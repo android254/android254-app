@@ -99,9 +99,9 @@ This task is big enough that the implementer may split it into two commits (shap
 **Serves:** R1, R5
 **Files:** `shared/src/App.kt`
 
-- [ ] Wrap the content of `App()` in `Android254Theme { … }`, replacing any `MaterialTheme` call there.
-- [ ] Check: `./kotlin build` passes, and `./kotlin run -m androidApp` shows the app on the Android254 surface colour (`#FBF8FF` light, `#12131A` dark).
-- [ ] Commit: `feat: apply Android254Theme to the app`
+- [x] Wrap the content of `App()` in `Android254Theme { … }`, replacing any `MaterialTheme` call there.
+- [x] Check: `./kotlin build` passes, and `./kotlin run -m androidApp` shows the app on the Android254 surface colour (`#FBF8FF` light, `#12131A` dark).
+- [x] Commit: `feat: apply Android254Theme to the app`
 
 ### Task 7: Skeleton
 **Serves:** R7, NF1

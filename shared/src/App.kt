@@ -17,6 +17,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import org.jetbrains.compose.reload.DevelopmentEntryPoint
 import org.jetbrains.compose.resources.painterResource
 
+import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.resources.Res
 import ke.kotlinke.android254.resources.compose_multiplatform
 
@@ -24,11 +25,11 @@ import ke.kotlinke.android254.resources.compose_multiplatform
 @Preview
 @DevelopmentEntryPoint
 fun App() {
-    MaterialTheme {
+    Android254Theme {
         var showContent by remember { mutableStateOf(false) }
         Column(
             modifier = Modifier
-                .background(MaterialTheme.colorScheme.primaryContainer)
+                .background(MaterialTheme.colorScheme.surface)
                 .safeContentPadding()
                 .fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
