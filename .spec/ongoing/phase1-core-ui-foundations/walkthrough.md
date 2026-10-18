@@ -2,13 +2,13 @@
 
 ## Current state
 
-- Tasks 1–4 are done: the `core/ui` module, the preview tooling, the colour tokens, and the typography (3 variable fonts, 15 Material styles plus 3 mono styles, README table updated).
-- Next is Task 5 (shape, spacing, sizes, elevation). It may stop if `Modifier.dropShadow` is missing.
+- Tasks 1–5 are done: the `core/ui` module, the preview tooling, and every token group (colour, type, shape, spacing, sizes, elevation) with showcase previews.
+- Next is Task 6 (wrap `App()` in `Android254Theme`). Then come the state components, tasks 7–10, which don't depend on each other.
 - Open:
-  - iOS targets haven't been compiled, because there's no Xcode here. Check the androidx `@Preview` import and `Font(..., variationSettings)` on iOS through CI or on a Mac with Xcode.
-  - Nobody has checked the preview rendering in Android Studio yet. Compare `ColorShowcase` and `TypographyShowcase` against Figma Foundations.
+  - iOS targets haven't been compiled, because there's no Xcode here. Check the androidx `@Preview` import, `Font(..., variationSettings)` and `dropShadow` on iOS through CI or on a Mac with Xcode.
+  - Nobody has checked the preview rendering yet. Compare `ColorShowcase`, `TypographyShowcase` and `ShapeSpacingShowcase` against Figma Foundations in Android Studio.
 - Build gotchas:
-  - If `Res.font.*` accessors are missing, clear `build/generated/ui` and `build/incremental.state`.
+  - If `Res.*` accessors are stale, clear `build/generated/ui` and `build/incremental.state`.
   - If the Toolchain's JDK download hangs, set `JAVA_HOME` to the cached JDK 25.
 - The module is addressed as `-m ui`. The phase stays on its branch until the whole phase is done.
 
@@ -27,6 +27,9 @@
 - Task 4:
   - `./kotlin test -m ui -p android` passes: 11 tests (7 colour, 4 type).
   - Open `core/ui/src/theme/TypographyShowcase.kt` and compare it with the Figma Foundations type specimen (`56:263`).
+- Task 5:
+  - `./kotlin test -m ui -p android` passes: 18 tests.
+  - Open `core/ui/src/theme/ShapeSpacingShowcase.kt` and compare it with Figma Foundations (`56:340`, `56:378`, `56:407`). The dark previews should show no shadows.
 
 ## Changes by task
 
@@ -78,6 +81,22 @@
   - The reviewer had no Figma tool. The coordinator cross-checked against values read from Figma node `56:263` during planning: titleLarge −0.3, labelMedium 0.2, labelSmall 12/16 0.3, and the mono styles at 12. They match.
   - The test run printed success, then the wrapper exited with code 144.
   - iOS is untested.
+
+### Task 5: Shape, spacing and elevation
+- New files in `core/ui/src/theme/`:
+  - `Shape.kt`: `Android254Shapes` (4/8/12/16/24) and `Android254ShapeTokens` (pill, card, sheet, button).
+  - `Spacing.kt`: the scale `space2`–`space64` and the layout aliases.
+  - `Sizes.kt`: touchMin, iconContainer and icon sizes sm/md/lg.
+  - `Elevation.kt`: `Android254Elevation`, `elevationFor(darkTheme)` and `Modifier.elevation(shadows, shape)`.
+  - `ShapeSpacingShowcase.kt`.
+- `Android254Theme.kt` provides all four token groups through locals and passes `Android254Shapes` to `MaterialTheme`. The `Android254Theme` object gains `shapes`, `spacing`, `sizes` and `elevation`.
+- `PreviewWrappers.kt`: the padding literal is now `Android254Theme.spacing.space16`.
+- `core/ui/test/theme/TokensTest.kt`: 7 tests.
+- The elevation check passed: Compose 1.12.1 has `Modifier.dropShadow(shape, Shadow)`. The shadow layers match Figma exactly, and dark has none.
+- `pill` is `RoundedCornerShape(percent = 50)`, not `CircleShape` as the task text says. The two are the same shape (`CircleShape` is defined as `RoundedCornerShape(50)`), so R4 is met.
+- Reviewer notes:
+  - NF1 holds: there's no `Color(0x` or `.dp` outside `theme/`.
+  - `ShapeSpacingShowcase.kt` has an unused `dp` import, which is harmless.
 
 ## Deviations from spec
 

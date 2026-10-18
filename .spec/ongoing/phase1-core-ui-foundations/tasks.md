@@ -72,28 +72,28 @@ Package root: `ke.kotlinke.android254.core.ui` (see design.md → Package layout
 
 This task is big enough that the implementer may split it into two commits (shape, spacing and sizes; then elevation).
 
-- [ ] Read the values with `get_variable_defs` on nodes `56:340` (spacing), `56:378` (shape) and `56:407` (elevation).
-- [ ] `Shape.kt`: `internal val Android254Shapes = Shapes(extraSmall = 4dp, small = 8dp, medium = 12dp, large = 16dp, extraLarge = 24dp)` as `RoundedCornerShape`s, and `@Immutable object Android254ShapeTokens { pill = CircleShape; card = RoundedCornerShape(24.dp); sheet = RoundedCornerShape(24.dp); button = pill }`. The KDoc on `pill` says it's only for buttons, chips and badges. Pass `Android254Shapes` to `MaterialTheme`, and expose the tokens as `Android254Theme.shapes`.
-- [ ] `Spacing.kt`: `@Immutable object Android254Spacing` with the Figma scale `space2 = 2.dp, space4, space8, space12, space16, space20, space24, space32, space40, space48, space64`, and the aliases `screenMargin = 16.dp`, `cardPadding = 16.dp`, `stackGap = 12.dp`, `inlineGap = 8.dp`, `sectionGap = 32.dp`. No 6, 10 or 14. Expose it as `Android254Theme.spacing`.
-- [ ] `Sizes.kt`: `@Immutable object Android254Sizes` with `touchMin = 48.dp`, `iconContainer = 40.dp`, `iconSm = 16.dp`, `iconMd = 20.dp`, `iconLg = 24.dp`, exposed as `Android254Theme.sizes`.
-- [ ] `Elevation.kt`: confirm that `Modifier.dropShadow` and `Shadow(radius, spread, color, offset)` exist in the Toolchain's Compose version. **If they don't, stop and report blocked** (see design.md → Elevation is a shadow spec). Add `@Immutable data class Android254Elevation(level1, level2, level3, primaryGlow: List<Shadow>)` with the exact Figma layers:
+- [x] Read the values with `get_variable_defs` on nodes `56:340` (spacing), `56:378` (shape) and `56:407` (elevation).
+- [x] `Shape.kt`: `internal val Android254Shapes = Shapes(extraSmall = 4dp, small = 8dp, medium = 12dp, large = 16dp, extraLarge = 24dp)` as `RoundedCornerShape`s, and `@Immutable object Android254ShapeTokens { pill = CircleShape; card = RoundedCornerShape(24.dp); sheet = RoundedCornerShape(24.dp); button = pill }`. The KDoc on `pill` says it's only for buttons, chips and badges. Pass `Android254Shapes` to `MaterialTheme`, and expose the tokens as `Android254Theme.shapes`.
+- [x] `Spacing.kt`: `@Immutable object Android254Spacing` with the Figma scale `space2 = 2.dp, space4, space8, space12, space16, space20, space24, space32, space40, space48, space64`, and the aliases `screenMargin = 16.dp`, `cardPadding = 16.dp`, `stackGap = 12.dp`, `inlineGap = 8.dp`, `sectionGap = 32.dp`. No 6, 10 or 14. Expose it as `Android254Theme.spacing`.
+- [x] `Sizes.kt`: `@Immutable object Android254Sizes` with `touchMin = 48.dp`, `iconContainer = 40.dp`, `iconSm = 16.dp`, `iconMd = 20.dp`, `iconLg = 24.dp`, exposed as `Android254Theme.sizes`.
+- [x] `Elevation.kt`: confirm that `Modifier.dropShadow` and `Shadow(radius, spread, color, offset)` exist in the Toolchain's Compose version. **If they don't, stop and report blocked** (see design.md → Elevation is a shadow spec). Add `@Immutable data class Android254Elevation(level1, level2, level3, primaryGlow: List<Shadow>)` with the exact Figma layers:
   - L1: #0000000D (0,1) blur 2 spread 0, plus #0000000D (0,2) blur 6 spread −2
   - L2: #00000014 (0,2) blur 4 spread −2, plus #00000014 (0,4) blur 12 spread −2
   - L3: #00000014 (0,−4) blur 24 spread 0
   - Glow: #6633E540 (0,6) blur 14 spread −6
 
   Add a pure `elevationFor(darkTheme: Boolean)`, where dark returns empty lists for every level. Add `fun Modifier.elevation(shadows: List<Shadow>, shape: Shape): Modifier`, `LocalElevation` provided by the theme, and `Android254Theme.elevation`.
-- [ ] Replace the `16.dp` in `ComponentPreviewWrapper` with `Android254Theme.spacing.space16`.
-- [ ] Add `ShapeSpacingShowcase()` showing each shape, each spacing token as a labelled bar, and a card at each elevation level and Primary Glow, previewed with `@Android254ComponentPreviews`.
-- [ ] Test in `TokensTest.kt`:
+- [x] Replace the `16.dp` in `ComponentPreviewWrapper` with `Android254Theme.spacing.space16`.
+- [x] Add `ShapeSpacingShowcase()` showing each shape, each spacing token as a labelled bar, and a card at each elevation level and Primary Glow, previewed with `@Android254ComponentPreviews`.
+- [x] Test in `TokensTest.kt`:
   - the spacing scale and aliases equal the Figma values
   - `elevationFor(darkTheme = true)` has every list empty
   - `elevationFor(false).level3` is one shadow with offset (0, −4) and radius 24
   - `level1` and `level2` have two layers each
   - the `Android254Shapes` corner sizes are 4/8/12/16/24 dp
   - `Android254Sizes.touchMin == 48.dp`
-- [ ] Check: `./kotlin test -m ui` passes, and the `ShapeSpacingShowcase` preview matches Figma Foundations, with no shadows in dark.
-- [ ] Commit: `feat: add Android254 shape, spacing and elevation tokens`
+- [x] Check: `./kotlin test -m ui` passes, and the `ShapeSpacingShowcase` preview matches Figma Foundations, with no shadows in dark.
+- [x] Commit: `feat: add Android254 shape, spacing and elevation tokens`
 
 ### Task 6: Theme the app
 **Serves:** R1, R5

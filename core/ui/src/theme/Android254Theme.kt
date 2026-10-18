@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 
-// Shapes still come from Material defaults until task 5 replaces them.
 @Composable
 fun Android254Theme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -18,10 +17,15 @@ fun Android254Theme(
         LocalExtendedColors provides if (darkTheme) DarkExtendedColors else LightExtendedColors,
         LocalBrandColors provides BrandColorsDefault,
         LocalMonoTypography provides monoTypography,
+        LocalShapeTokens provides Android254ShapeTokens,
+        LocalSpacing provides Android254Spacing,
+        LocalSizes provides Android254Sizes,
+        LocalElevation provides elevationFor(darkTheme),
     ) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
             typography = typography,
+            shapes = Android254Shapes,
             content = content,
         )
     }
@@ -43,4 +47,24 @@ object Android254Theme {
         @Composable
         @ReadOnlyComposable
         get() = LocalMonoTypography.current
+
+    val shapes: Android254ShapeTokens
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalShapeTokens.current
+
+    val spacing: Android254Spacing
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalSpacing.current
+
+    val sizes: Android254Sizes
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalSizes.current
+
+    val elevation: Android254Elevation
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalElevation.current
 }
