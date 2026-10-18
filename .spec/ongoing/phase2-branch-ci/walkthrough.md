@@ -2,19 +2,13 @@
 
 ## Current state
 
-- Tasks 1–6 are done on `ci/lint-and-branch-rules`, stacked on `ci/branch-rules` (plan PR #149, issue #150). Nothing is pushed yet.
-- Next steps:
-  1. Merge #149.
-  2. Rebase this branch onto `main`.
-  3. Push and open the implementation PR with `Closes #150`.
-  4. After it merges and `Lint` has run on `main`, Task 7: show the user the dry run, then `--apply` once they confirm.
-- Still to confirm on the phase PR:
-  - the `Lint` check runs, and takes under 60 s on a warm cache (NF1)
-  - the `sha256sum` fallback works on Ubuntu
-  - CODEOWNERS has no errors, and a review from donald-okara is requested automatically
-- iOS hasn't been built since `ViewController()` was renamed to `viewController()`. Check it on a Mac with Xcode, or in CI.
-- Work is on `ci/lint-and-branch-rules`, stacked on `ci/branch-rules` (plan PR #149, issue #150). Rebase onto `main` after #149 merges.
-- Downloads are slow on this machine, so a first run with an empty cache takes minutes.
+- All 7 tasks are done:
+  - The plan merged in #149 and the code in #151, which closes #150.
+  - The branch rules are live on GitHub as of 2026-10-18.
+- Open:
+  - **iOS hasn't been built** since `ViewController()` was renamed to `viewController()`. Build it on a Mac with Xcode.
+  - The `sha256sum` fallback hasn't been run. Ubuntu runners have `shasum`, so CI never takes that path.
+- Next: `/donatello:phase-archive`.
 
 ## How to verify
 
@@ -22,7 +16,14 @@
 - `scripts/lint.sh 2>&1 | grep -ciE 'deprecat|warning'` prints `0`, so detekt has no config warnings.
 - `./kotlin build -m androidApp -p android` passes, and `git ls-files '*baseline*'` prints nothing.
 - On the phase PR, the checks list shows `Lint` alongside `Tests (Android)` and `Build (Android)`. Push a violation and `Lint` fails, with a `lint-reports` artifact; fix it and `Lint` passes.
-- After pushing, `gh api repos/android254/android254-app/codeowners/errors -f ref=ci/lint-and-branch-rules --jq '.errors | length'` prints `0`, and the PR requests review from donald-okara automatically.
+- `gh api "repos/android254/android254-app/codeowners/errors?ref=main" --jq '.errors | length'` prints `0`. GitHub doesn't request a review from the PR author, so the automatic request shows up only on other people's PRs.
+- Live rules:
+  - `gh api repos/android254/android254-app/branches/main/protection` shows:
+    - the checks `Tests (Android)`, `Build (Android)` and `Lint`, each pinned to app 15368
+    - code-owner review on, and bypass `["donald-okara"]`
+    - 1 approval, stale approvals dismissed, strict, linear history, conversations resolved, no force-push or deletion
+  - `gh api repos/android254/android254-app --jq .allow_auto_merge` prints `true`.
+  - `gh api repos/android254/android254-app/rulesets` lists a single active `releases` ruleset (`refs/heads/releases/*`, `non_fast_forward`).
 - `scripts/github/branch-rules.sh` (dry run) prints three requests: main protection with the three checks pinned to app 15368, the auto-merge PATCH, and the `releases` ruleset. `scripts/github/branch-rules.sh --bogus; echo $?` prints `2`.
 - `scripts/lint.sh --bogus; echo $?` prints usage and `2`.
 
@@ -98,6 +99,13 @@
 - `docs/architecture.md`: added `scripts/lint.sh  # ktlint + detekt (Java 17+)` to the commands, and the CI bullet now says GitHub Actions builds, tests and lints every PR.
 - NOTE (reviewer): the docs describe code-owner review and auto-merge, which only become true once Task 7 applies the rules. Apply them soon after the merge.
 - NOTE (reviewer): the `#` comment on the new architecture command line is one column out of alignment. Cosmetic.
+
+### Task 7: Apply branch rules
+- #151 merged as `1c337be`. CI on `main` for that commit passed: Tests, Build and Lint.
+- After the user confirmed the dry run, `scripts/github/branch-rules.sh --apply` ran on 2026-10-18.
+- The live state matches R6 (see How to verify). The `releases` ruleset is ID 25348662.
+- Running `--apply` a second time sent `PUT rulesets/25348662` and left exactly 1 ruleset, so the script is idempotent.
+- CI on PR #151: `Lint` took 19 s on the first, cold-cache run (NF1 is under 60 s). Tests took 2m16s and Build 2m44s.
 
 ## Deviations from spec
 

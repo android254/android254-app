@@ -81,7 +81,7 @@
 
 This task runs in the main session, not through the implementer. It changes live repository settings, so it needs the user's explicit go-ahead.
 
-- [ ] Confirm that Tasks 1–6 are merged to `main` and that the `Lint` job has run on `main`.
-- [ ] Show the user the dry-run output of `scripts/github/branch-rules.sh` and get their confirmation.
-- [ ] Run `scripts/github/branch-rules.sh --apply`.
-- [ ] Check: `gh api repos/android254/android254-app/branches/main/protection --jq '{checks: .required_status_checks.contexts, owners: .required_pull_request_reviews.require_code_owner_reviews, bypass: [.required_pull_request_reviews.bypass_pull_request_allowances.users[].login]}'` shows the three checks, `true`, and `["donald-okara"]`. `gh api repos/android254/android254-app --jq .allow_auto_merge` prints `true`. `gh api repos/android254/android254-app/rulesets --jq '.[].name'` lists `releases`. Run the script with `--apply` a second time and confirm the ruleset isn't duplicated.
+- [x] Confirm that Tasks 1–6 are merged to `main` and that the `Lint` job has run on `main`.
+- [x] Show the user the dry-run output of `scripts/github/branch-rules.sh` and get their confirmation.
+- [x] Run `scripts/github/branch-rules.sh --apply`.
+- [x] Check: `gh api repos/android254/android254-app/branches/main/protection --jq '{checks: .required_status_checks.contexts, owners: .required_pull_request_reviews.require_code_owner_reviews, bypass: [.required_pull_request_reviews.bypass_pull_request_allowances.users[].login]}'` shows the three checks, `true`, and `["donald-okara"]`. `gh api repos/android254/android254-app --jq .allow_auto_merge` prints `true`. `gh api repos/android254/android254-app/rulesets --jq '.[].name'` lists `releases`. Run the script with `--apply` a second time and confirm the ruleset isn't duplicated.
