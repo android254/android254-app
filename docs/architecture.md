@@ -77,12 +77,13 @@ KSP-generated code is per platform and can't be reached from `src/`. Room's `exp
 ./kotlin build                 # build everything
 ./kotlin test                  # all tests
 ./kotlin test -m <module>      # one module, e.g. shared, core/ui
+scripts/lint.sh               # ktlint + detekt (Java 17+)
 ./kotlin run -m androidApp     # run Android
 ./kotlin run -m iosApp         # run iOS (macOS + Xcode)
 ```
 
 - Windows: use `kotlin.bat`.
-- CI: GitHub Actions builds and tests every PR (set up in phase 1).
+- CI: GitHub Actions builds, tests and lints every PR (set up in phase 1).
 - There's no screenshot-test command yet.
 
 ## Open questions

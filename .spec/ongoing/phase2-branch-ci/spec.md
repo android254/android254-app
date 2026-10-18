@@ -34,7 +34,7 @@
 
 ### R6. Branch rules as code
 - `scripts/github/branch-rules.sh` applies these settings to `android254/android254-app` with `gh api`:
-  - **`main` protection:** required checks `Tests (Android)`, `Build (Android)` and `Lint`, with branches kept up to date; 1 approval; stale approvals dismissed; code-owner review required; PR bypass for `donald-okara`; linear history; conversation resolution; no force-pushes; no deletion; admins not enforced.
+  - **`main` protection:** required checks `Tests (Android)`, `Build (Android)` and `Lint`, each pinned to GitHub Actions (app ID 15368, as the live checks already are), with branches kept up to date; 1 approval; stale approvals dismissed; code-owner review required; PR bypass for `donald-okara`; linear history; conversation resolution; no force-pushes; no deletion; admins not enforced.
   - **Repo:** auto-merge on; squash-only merges and branch deletion on merge stay as they are.
   - **Ruleset `releases`:** targets `refs/heads/releases/*`, enforcement active, blocks force-pushes (non-fast-forward).
 - It's idempotent: running it twice leaves the same state, and an existing `releases` ruleset is updated, not duplicated.

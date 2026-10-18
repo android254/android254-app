@@ -1,0 +1,182 @@
+# Ported from droidconKE. Only entries that differ from detekt 1.23.8 defaults;
+# applied on top of them (--build-upon-default-config).
+---
+complexity:
+  ComplexCondition:
+    active: false
+  ComplexInterface:
+    active: true
+    threshold: 15
+  CyclomaticComplexMethod:
+    active: false
+    threshold: 10
+  LongMethod:
+    active: false
+  LongParameterList:
+    active: false
+    functionThreshold: 10
+    constructorThreshold: 10
+    ignoreAnnotated:
+    - Composable
+  MethodOverloading:
+    active: true
+  StringLiteralDuplication:
+    active: true
+  TooManyFunctions:
+    thresholdInFiles: 30
+    thresholdInClasses: 30
+    thresholdInInterfaces: 30
+    thresholdInObjects: 15
+    thresholdInEnums: 15
+    excludes: "**/test/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
+empty-blocks:
+  EmptyCatchBlock:
+    allowedExceptionNameRegex: "^(_|(ignore|expected).*)"
+  EmptyFunctionBlock:
+    active: false
+exceptions:
+  ExceptionRaisedInUnexpectedLocation:
+    methodNames:
+    - toString
+    - hashCode
+    - equals
+    - finalize
+  PrintStackTrace:
+    active: false
+  RethrowCaughtException:
+    active: false
+  SwallowedException:
+    active: false
+    ignoredExceptionTypes:
+    - InterruptedException
+    - NumberFormatException
+    - ParseException
+    - MalformedURLException
+  ThrowingExceptionInMain:
+    active: true
+  ThrowingExceptionsWithoutMessageOrCause:
+    exceptions:
+    - IllegalArgumentException
+    - IllegalStateException
+    - IOException
+  TooGenericExceptionCaught:
+    active: false
+    exceptionNames:
+    - ArrayIndexOutOfBoundsException
+    - Error
+    - Exception
+    - IllegalMonitorStateException
+    - NullPointerException
+    - IndexOutOfBoundsException
+    - RuntimeException
+    - Throwable
+    allowedExceptionNameRegex: "^(_|(ignore|expected).*)"
+    excludes: "**/test/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
+  TooGenericExceptionThrown:
+    exceptionNames:
+    - Error
+    - Exception
+    - Throwable
+    - RuntimeException
+naming:
+  ClassNaming:
+    classPattern: "[A-Z$][a-zA-Z0-9$]*"
+    excludes: "**/test/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
+  ConstructorParameterNaming:
+    active: false
+    excludes: "**/test/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
+  EnumNaming:
+    enumEntryPattern: "^[A-Z][_a-zA-Z0-9]*"
+    excludes: "**/test/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
+  FunctionNaming:
+    functionPattern: "^([a-zA-Z$][a-zA-Z$0-9]*)|(`.*`)$"
+    ignoreAnnotated:
+    - Composable
+    excludes: "**/test/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
+  InvalidPackageDeclaration:
+    active: false
+  MemberNameEqualsClassName:
+    active: false
+  PackageNaming:
+    packagePattern: "^[a-z]+(\\.[a-z][A-Za-z0-9]*)*$"
+    excludes: "**/test/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
+performance:
+  SpreadOperator:
+    active: false
+    excludes: "**/test/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
+potential-bugs:
+  UnconditionalJumpStatementInLoop:
+    active: true
+  UnsafeCallOnNullableType:
+    active: false
+style:
+  CollapsibleIfStatements:
+    active: true
+  DestructuringDeclarationWithTooManyEntries:
+    maxDestructuringEntries: 5
+  EqualsOnSignatureLine:
+    active: true
+  ExpressionBodySyntax:
+    active: true
+  FunctionOnlyReturningConstant:
+    excludedFunctions:
+    - describeContents
+  MagicNumber:
+    active: false
+    ignorePropertyDeclaration: true
+    ignoreLocalVariableDeclaration: true
+    ignoreAnnotated:
+    - Preview
+    excludes: "**/test/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
+  MaxLineLength:
+    active: false
+  NewLineAtEndOfFile:
+    active: false
+  NoTabs:
+    active: true
+  OptionalUnit:
+    active: true
+  PreferToOverPairSyntax:
+    active: true
+  RedundantVisibilityModifierRule:
+    active: true
+  ReturnCount:
+    active: false
+  SpacingBetweenPackageAndImports:
+    active: true
+  ThrowsCount:
+    max: 3
+  TrailingWhitespace:
+    active: true
+  UnderscoresInNumericLiterals:
+    acceptableLength: 5
+  UnnecessaryAbstractClass:
+    active: false
+    ignoreAnnotated:
+    - dagger.Module
+  UnnecessaryApply:
+    active: false
+  UnnecessaryLet:
+    active: true
+  UntilInsteadOfRangeTo:
+    active: true
+  UnusedImports:
+    active: true
+  UnusedPrivateMember:
+    active: false
+    allowedNames: "(_|ignored|expected|serialVersionUID)"
+    ignoreAnnotated:
+    - Preview
+  UseRequire:
+    active: false
+  UselessCallOnNotNull:
+    active: false
+  WildcardImport:
+    active: false
+    excludeImports:
+    - java.util.*
+    - kotlinx.android.synthetic.*
+    excludes: "**/test/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
+  BracesOnIfStatements:
+    active: true
+    singleLine: always
