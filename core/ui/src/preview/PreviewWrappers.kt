@@ -8,7 +8,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 
 /** Theme, then a surface with a small inset so the component isn't cramped against the preview edges. */
@@ -16,8 +15,7 @@ import ke.kotlinke.android254.core.ui.theme.Android254Theme
 fun ComponentPreviewWrapper(content: @Composable () -> Unit) {
     Android254Theme {
         Surface {
-            // 16.dp becomes Android254Theme.spacing.space16 in task 5.
-            Box(Modifier.padding(16.dp)) {
+            Box(Modifier.padding(Android254Theme.spacing.space16)) {
                 content()
             }
         }
