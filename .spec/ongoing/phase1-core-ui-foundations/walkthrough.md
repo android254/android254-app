@@ -7,7 +7,6 @@
 - Open:
   - iOS targets haven't been compiled, because there's no Xcode here. Run `./kotlin build` on a Mac with Xcode, or rely on CI, and check that the androidx `@Preview` import resolves for iOS.
   - Nobody has checked the preview rendering in Android Studio yet. Compare `ColorShowcase` against Figma Foundations.
-  - Dark `inversePrimary` isn't in Figma. `#6633E5` is used for now; confirm it with the designer.
 - The module is addressed as `-m ui`. The phase stays on its branch until the whole phase is done.
 
 ## How to verify
@@ -54,7 +53,7 @@
 - `core/ui/test/theme/ColorTest.kt`: 6 tests cover every Figma role in both modes, all 9 extended colours per mode, the derived roles and the `surfaceCard` recipe.
 - Sources: Figma `get_variable_defs` on `55:10`, `55:95`, `72:276` and `91:556`.
 - Kotlin gradient: `#7F52FF` → `#C757BC` (50%) → `#FF7597`, left to right, read from `56:424`. It's the same in both modes, so there's one `BrandColors` instance.
-- Dark `inversePrimary` = `#6633E5`, derived (commented in code) because Figma doesn't define it. Light is Figma's `#CDBDFF`.
+- Dark `inversePrimary` = `#6633E5`, derived (commented in code) because Figma doesn't define it, and confirmed by the user (design.md → Dark inversePrimary). Light is Figma's `#CDBDFF`.
 - `surfaceCard`: `#FFFFFF` light and `#1A1B22` dark, matching the card recipe.
 - Reviewer notes:
   - The tests compare the code's values with hex values the implementer transcribed from Figma. Nobody independently re-checked those values against Figma, so a copying mistake wouldn't show up. Do a visual check of `ColorShowcase`.

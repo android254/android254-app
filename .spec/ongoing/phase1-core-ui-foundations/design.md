@@ -57,3 +57,8 @@ Task 4 updates the README typography table to match.
 **Decision:** `Toast` is a stateless visual. `Android254ToastHost` wraps `SnackbarHost` and renders a `Toast` for each `SnackbarData`.
 **Why:** It reuses Material's queueing, timing and accessibility announcements on both platforms, with no custom state machine.
 **Tradeoff:** Toast behaviour is limited to what `SnackbarHostState` supports (one at a time, three standard durations).
+
+### Dark inversePrimary
+**Decision:** Dark `inversePrimary` is `#6633E5`, the light primary.
+**Why:** Figma doesn't define it. This is the standard Material inverse, and the user confirmed it on 2026-10-18.
+**Tradeoff:** If Figma later adds the role with a different value, `Color.kt` and `ColorTest.kt` change.
