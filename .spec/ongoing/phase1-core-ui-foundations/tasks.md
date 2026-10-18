@@ -119,11 +119,12 @@ This task is big enough that the implementer may split it into two commits (shap
 **Files:** `core/ui/src/components/StateMessage.kt`
 **Skill:** figma:figma-design-to-code
 
-- [ ] Read the StateMessage component in Figma (`get_design_context`). Add `@Composable fun StateMessage(title: String, body: String, modifier: Modifier = Modifier, icon: ImageVector? = null, actionLabel: String? = null, onAction: (() -> Unit)? = null)`: centred icon, title (`titleMedium`), body (`bodyMedium` in `onSurfaceVariant`), and at most one action. Show the action only when both `actionLabel` and `onAction` are set, and give it at least `Android254Theme.sizes.touchMin` (48dp) as its touch target.
-- [ ] Use only Material icons that are available in common code (`material-icons-core` or the Toolchain equivalent; add the dependency to `core/ui/module.yaml` if needed). No emoji.
-- [ ] Add `StateMessagePreviewProvider : PreviewParameterProvider<…>` with Empty (no action), Error (with "Try again") and Offline (with "Retry") samples whose copy follows the README voice guide: what failed, then what to do. Preview with `@Android254ComponentPreviews` and `@PreviewParameter`.
-- [ ] Check: `./kotlin build` passes, and the previews match Figma, including at 200% font with no clipping.
-- [ ] Commit: `feat: add StateMessage component`
+- [x] Read the StateMessage component in Figma (`get_design_context`). Add `@Composable fun StateMessage(title: String, body: String, modifier: Modifier = Modifier, icon: ImageVector? = null, actionLabel: String? = null, onAction: (() -> Unit)? = null)`: centred icon, title (`titleMedium`), body (`bodyMedium` in `onSurfaceVariant`), and at most one action. Show the action only when both `actionLabel` and `onAction` are set, and give it at least `Android254Theme.sizes.touchMin` (48dp) as its touch target.
+- [x] Per design.md → StateMessage: a typed overload on top of a styled base, add `enum class StateMessageType { Empty, Error, Offline }`, `enum class StateMessageActionStyle { Tonal, Outlined }`, and a typed overload `StateMessage(type, title, body, modifier, icon, actionLabel, onAction)` that maps the type to Figma's tile colours and action style and calls the styled base overload.
+- [x] Use only Material icons that are available in common code (`material-icons-core` or the Toolchain equivalent; add the dependency to `core/ui/module.yaml` if needed). No emoji.
+- [x] Add `StateMessagePreviewProvider : PreviewParameterProvider<…>` with Empty (no action), Error (with "Try again") and Offline (with "Retry") samples whose copy follows the README voice guide: what failed, then what to do. Preview with `@Android254ComponentPreviews` and `@PreviewParameter`.
+- [x] Check: `./kotlin build` passes, and the previews match Figma, including at 200% font with no clipping.
+- [x] Commit: `feat: add StateMessage component`
 
 ### Task 9: InlineNote
 **Serves:** R7, NF1, NF2, NF3
