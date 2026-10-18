@@ -10,11 +10,11 @@ No AI attribution in the title or description.
 
 <!-- One or two sentences: what this changes and why. -->
 
-## 📋 Spec
+## 🔗 Issue
 
-- Phase: `.spec/ongoing/phase<N>-<slug>`
-- Task: <!-- e.g. Task 3 -->
-- Requirements: <!-- e.g. R2, R4 -->
+Closes #<!-- issue number -->
+
+<!-- Optional context: Donatello phase `.spec/ongoing/phase<N>-<slug>`, requirements e.g. R2, R4 -->
 
 ## 🔨 Changes
 
@@ -42,6 +42,7 @@ No AI attribution in the title or description.
 ## ✅ Checklist
 
 - [ ] Title uses the emoji convention
+- [ ] Linked issue (`Closes #n`)
 - [ ] Steps to test are filled in
 - [ ] UI changes have real-device screenshots or recordings (light and dark)
 - [ ] Previews cover every state I touched, using the `core/ui` wrappers

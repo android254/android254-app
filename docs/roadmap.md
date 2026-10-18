@@ -135,7 +135,8 @@ This replaces the earlier phase 1 plan (foundation and app shell), whose tasks b
 6. Fake/real environment switch. Fakes are the default until the API exists.
 7. An analytics interface, with no SDK yet.
 8. String resources for English, with a slot for `sw`.
-9. GitHub Actions CI that builds and tests every PR.
+9. GitHub Actions CI that builds and tests every PR. Done early: `Tests (Android)` runs `./kotlin test -p android`, and `Build (Android)` runs `./kotlin build -m androidApp -p android`. Both are required checks on `main`.
+10. Static analysis: **detekt** and **ktlint**. Rules are added later in this sprint, and once added they also become required CI checks.
 
 **Done when:** a developer can create a feature module, render a screen from fake data using shared components, preview it, test it, and open a PR that CI checks.
 
@@ -280,7 +281,8 @@ These run in parallel with phase 1.
   - If two developers create phases on separate branches at the same time, they can both get the same number.
   - So: pull `main`, run `/donatello:phase-new`, and merge that phase's plan (`docs: plan phase <N> (<slug>)`) to `main` straight away, before writing any code for it.
 - **Trunk-based development.**
-  - One PR per Donatello task, CI required, and another developer reviews.
+  - Roadmap work is tracked as **GitHub issues**. Every PR links its issue (`Closes #<n>`) rather than a Donatello task number.
+  - CI is required, and another developer reviews.
   - Changes to `core/*` need a second reviewer, because everyone depends on them.
 - **Testing by layer:**
 

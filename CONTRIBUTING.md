@@ -37,7 +37,7 @@ Thanks for helping build the Android254 / Kotlin Kenya community app. This guide
   3. Open a PR with just the phase plan (`📝 docs: plan phase <N> (<slug>)`) and merge it before writing any code.
 
   This stops two branches getting the same number.
-- **One PR per Donatello task.** Keep PRs small: a few files and one behaviour.
+- **Work starts from a GitHub issue.** Every roadmap item is an issue. Assign yourself before you start. One PR per issue; if an issue is too big for one PR, split it into sub-issues first. Keep PRs small: a few files and one behaviour.
 - **Module boundaries** (roadmap → Module layout):
   - Features depend only on `core/domain`, `core/ui` and `core/platform`, never on each other.
   - Only `core/data` sees DTOs and entities.
@@ -72,8 +72,8 @@ PRs use the [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Every PR 
 2. **Steps to test are always required.** Write numbered steps a reviewer can follow, including the build command, the screen to open, and the expected result.
 3. **UI work needs screenshots or a screen recording from a real device.** Previews or emulators don't count. Show light and dark mode, and any states you changed (loading, empty, error, offline).
 4. **GIFs are welcome** 🎉, as a celebration or as a recording.
-5. **Link the spec**: the Donatello phase, task and requirement IDs (e.g. `.spec/ongoing/phase4-feature-events`, Task 3, R2).
-6. **CI must pass** (build and tests).
+5. **Link the issue**: put `Closes #<n>` in the description so merging closes it. Link the Donatello phase and requirement IDs as extra context (e.g. `.spec/ongoing/phase4-feature-events`, R2), but the issue number is what tracks the work.
+6. **CI must pass**: `Tests (Android)` and `Build (Android)`. detekt and ktlint will be added as required checks later.
 
 ### Review and merge
 
