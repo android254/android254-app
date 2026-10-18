@@ -32,13 +32,13 @@ Package root: `ke.kotlinke.android254.core.ui` (see design.md → Package layout
 **Serves:** R5, R6
 **Files:** `core/ui/src/theme/Android254Theme.kt`, `core/ui/src/preview/`
 
-- [ ] Confirm that `@Preview` usable from common `src/` (androidx.compose.ui.tooling.preview or org.jetbrains.compose.ui.tooling.preview, whichever the Toolchain's Compose version provides) supports `uiMode`, `fontScale`, `widthDp` and `heightDp`, and can be used as a meta-annotation. **If it can't, stop and report blocked.** Where previews live is then a design decision.
-- [ ] In `Android254Theme.kt`, add `@Composable fun Android254Theme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit)` wrapping `MaterialTheme`, using Material's default `lightColorScheme()` / `darkColorScheme()` for now (tasks 3–5 replace them).
-- [ ] In `preview/PreviewWrappers.kt`, add `ComponentPreviewWrapper(content)` (Android254Theme → `Surface` → `Modifier.padding(16.dp)`, which becomes a spacing token in task 5) and `ScreenPreviewWrapper(content)` (Android254Theme → `Surface(Modifier.fillMaxSize())`, no padding).
-- [ ] In `preview/PreviewAnnotations.kt`, add `@Android254ComponentPreviews` (four previews: light/dark × fontScale 1.0/2.0, named e.g. "Light", "Dark", "Light 200%", "Dark 200%") and `@Android254ScreenPreviews` (the same four at 360×800, plus light at 412×915 and light at 600×960).
-- [ ] At the bottom of `PreviewWrappers.kt`, add a sample preview using each annotation that renders a `Text` with `MaterialTheme.typography.bodyLarge`, to prove the setup works.
-- [ ] Check: `./kotlin build` passes, and the sample previews render every configuration in Android Studio.
-- [ ] Commit: `feat: add Android254Theme skeleton and preview tooling`
+- [x] Confirm that `@Preview` usable from common `src/` (androidx.compose.ui.tooling.preview or org.jetbrains.compose.ui.tooling.preview, whichever the Toolchain's Compose version provides) supports `uiMode`, `fontScale`, `widthDp` and `heightDp`, and can be used as a meta-annotation. **If it can't, stop and report blocked.** Where previews live is then a design decision.
+- [x] In `Android254Theme.kt`, add `@Composable fun Android254Theme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit)` wrapping `MaterialTheme`, using Material's default `lightColorScheme()` / `darkColorScheme()` for now (tasks 3–5 replace them).
+- [x] In `preview/PreviewWrappers.kt`, add `ComponentPreviewWrapper(content)` (Android254Theme → `Surface` → `Modifier.padding(16.dp)`, which becomes a spacing token in task 5) and `ScreenPreviewWrapper(content)` (Android254Theme → `Surface(Modifier.fillMaxSize())`, no padding).
+- [x] In `preview/PreviewAnnotations.kt`, add `@Android254ComponentPreviews` (four previews: light/dark × fontScale 1.0/2.0, named e.g. "Light", "Dark", "Light 200%", "Dark 200%") and `@Android254ScreenPreviews` (the same four at 360×800, plus light at 412×915 and light at 600×960).
+- [x] At the bottom of `PreviewWrappers.kt`, add a sample preview using each annotation that renders a `Text` with `MaterialTheme.typography.bodyLarge`, to prove the setup works.
+- [x] Check: `./kotlin build` passes, and the sample previews render every configuration in Android Studio.
+- [x] Commit: `feat: add Android254Theme skeleton and preview tooling`
 
 ### Task 3: Colour tokens
 **Serves:** R2, R5, NF1
