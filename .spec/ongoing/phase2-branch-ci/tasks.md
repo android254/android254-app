@@ -16,14 +16,14 @@
 **Serves:** R1, NF2
 **Files:** `scripts/lint.sh`
 
-- [ ] Create the executable `scripts/lint.sh` (`#!/usr/bin/env bash`, `set -euo pipefail`). Pin `KTLINT_VERSION` (latest stable from `gh release view --repo pinterest/ktlint`) and `DETEKT_VERSION=1.23.8` at the top, each with its SHA-256. Get each SHA-256 by downloading the release asset once and running `shasum -a 256`. Assets: ktlint's `ktlint` binary, and detekt's `detekt-cli-<version>-all.jar`.
-- [ ] Add `fetch_tool <name> <url> <sha256>`. It downloads into `${XDG_CACHE_HOME:-$HOME/.cache}/android254-lint/<name>-<version>`, verifies the checksum (`shasum -a 256 -c`, or `sha256sum -c` when `shasum` is missing), deletes the file and exits 1 on a mismatch, and skips the download when a verified file already exists.
-- [ ] With no arguments, run ktlint over `**/*.kt` and `**/*.kts`, excluding `**/build/**`, then detekt with `--input` set to the repo root, `--excludes '**/build/**'`, `--build-upon-default-config`, and `--config config/detekt/detekt.yml` (only if the file exists, because Task 2 creates it). Write reports to `build/reports/lint/` (ktlint `--reporter=plain` and `checkstyle`, detekt `html`). Record each tool's exit code, run both tools, and exit 1 if either failed.
-- [ ] `--format` runs only `ktlint --format` with the same globs. Any other argument prints usage and exits 2.
-- [ ] Run both tools through `java -jar` (ktlint's binary is also a jar), so the script works wherever Java 17+ is on `PATH`. If `java -version` reports below 17, print a clear error and exit 1.
-- [ ] If detekt 1.23.8 crashes parsing this project's Kotlin (not just reporting violations), stop and report it. Don't switch versions on your own; the main session decides on the 2.0 alpha fallback (see design.md).
-- [ ] Check: `scripts/lint.sh; echo $?` runs both tools and prints their results; a non-zero exit is expected until Task 2. Run it again and confirm nothing is downloaded. Change one hash character, run it, and confirm the checksum error, then restore the hash.
-- [ ] Commit: `ci: add pinned ktlint and detekt lint script`
+- [x] Create the executable `scripts/lint.sh` (`#!/usr/bin/env bash`, `set -euo pipefail`). Pin `KTLINT_VERSION` (latest stable from `gh release view --repo pinterest/ktlint`) and `DETEKT_VERSION=1.23.8` at the top, each with its SHA-256. Get each SHA-256 by downloading the release asset once and running `shasum -a 256`. Assets: ktlint's `ktlint` binary, and detekt's `detekt-cli-<version>-all.jar`.
+- [x] Add `fetch_tool <name> <url> <sha256>`. It downloads into `${XDG_CACHE_HOME:-$HOME/.cache}/android254-lint/<name>-<version>`, verifies the checksum (`shasum -a 256 -c`, or `sha256sum -c` when `shasum` is missing), deletes the file and exits 1 on a mismatch, and skips the download when a verified file already exists.
+- [x] With no arguments, run ktlint over `**/*.kt` and `**/*.kts`, excluding `**/build/**`, then detekt with `--input` set to the repo root, `--excludes '**/build/**'`, `--build-upon-default-config`, and `--config config/detekt/detekt.yml` (only if the file exists, because Task 2 creates it). Write reports to `build/reports/lint/` (ktlint `--reporter=plain` and `checkstyle`, detekt `html`). Record each tool's exit code, run both tools, and exit 1 if either failed.
+- [x] `--format` runs only `ktlint --format` with the same globs. Any other argument prints usage and exits 2.
+- [x] Run both tools through `java -jar` (ktlint's binary is also a jar), so the script works wherever Java 17+ is on `PATH`. If `java -version` reports below 17, print a clear error and exit 1.
+- [x] If detekt 1.23.8 crashes parsing this project's Kotlin (not just reporting violations), stop and report it. Don't switch versions on your own; the main session decides on the 2.0 alpha fallback (see design.md).
+- [x] Check: `scripts/lint.sh; echo $?` runs both tools and prints their results; a non-zero exit is expected until Task 2. Run it again and confirm nothing is downloaded. Change one hash character, run it, and confirm the checksum error, then restore the hash.
+- [x] Commit: `ci: add pinned ktlint and detekt lint script`
 
 ### Task 2: Port lint config and fix existing violations
 **Serves:** R2
