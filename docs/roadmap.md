@@ -1,0 +1,279 @@
+# Roadmap
+
+How we get from the Compose template to an MVP in members' hands at the **Sunday 24 January 2027 meetup**, and what comes after.
+
+- Product scope and designs: [README.md](../README.md) and Figma.
+- Technical patterns and commands: [architecture.md](architecture.md).
+- Each phase below becomes a Donatello phase in `.spec/` when it starts.
+
+Agreed on 2026-10-18.
+
+## Principles
+
+1. **Foundations → data layer → features.** Shared work comes first, because three developers depend on it.
+2. **Contract-first with fakes.**
+   - The backend is being built in parallel and isn't documented yet.
+   - We write down the data shapes we expect, code against them, and run every feature on fakes.
+   - Each repository switches to the real API as its endpoints land, one DI change at a time.
+3. **Each feature is its own module and its own phase.**
+   - Features never depend on each other.
+   - The app module wires cross-feature navigation.
+4. **Ship to testers early.** The beta starts in mid-December, so hardening is not the first time anyone outside the team uses the app.
+
+## Context and constraints
+
+- **Target:** a public MVP on Play and the App Store by about 17 January 2027, one week before the meetup.
+- **Team:** 2–3 app developers, plus a separate backend team working in parallel.
+- **Backend:** an API built by the backend team, not yet documented. We assume data shapes and adjust as it lands.
+- **MVP is phone-first and English-only.**
+  - The app shell already switches to a NavigationRail at 600dp and wider.
+  - Strings are externalised from day one so Kiswahili can follow.
+
+## Timeline
+
+```
+Oct 19 ─ Nov 8   Phase 1  Foundations          3 weeks · 3 parallel tracks
+Nov 9  ─ Nov 22  Phase 2  Data layer           2 weeks · 3 parallel tracks
+Nov 23 ─ Jan 3   Features                      6 weeks · 3 parallel tracks, one phase per feature
+                   ~Dec 11  Call for Speakers ready for beta
+                   ~Dec 14  Beta starts (Play internal testing + TestFlight)
+                   ~Dec 15  App logo, crash and analytics vendors decided
+Jan 4  ─ Jan 17  Hardening and release         2 weeks
+                   ~Jan 8   Submitted to both stores
+                   ~Jan 17  Public release
+Sun Jan 24       Meetup
+```
+
+## Module layout
+
+```
+core/domain    pure Kotlin: models, repository interfaces, domain errors, domain rules
+core/ui        design system: theme, tokens, components, preview tooling
+core/testing   fakes and Figma-based fixture data (tests, previews, fake mode)
+core/network   Ktor client, API services, DTOs, auth header and refresh, NetworkError
+core/local     Room (KMP) entities and DAOs, DataStore preferences, secure token storage
+core/data      repositories implementing core/domain, all mappers, error mapping
+core/platform  QR scan and generate, push token registration, image loading setup
+feature/<x>    one module per feature
+shared         app assembly only: Metro graph, Navigation 3 shell, App(), fake/real switch
+```
+
+**Dependency rules**
+
+| Module | May depend on | Notes |
+|---|---|---|
+| `feature/*` | `core/domain`, `core/ui`, `core/platform` | Tests use `core/testing`. Never another feature, and never `core/data`, `core/network` or `core/local`. |
+| `core/data` | `core/network`, `core/local`, `core/domain` | The only module that sees all three. |
+| `core/network`, `core/local` | Nothing above | They don't know about each other or the domain. |
+| `shared` | Everything | Chooses fake or real repositories per repository. |
+
+**How data moves** (offline-first; the local database is the single source of truth):
+
+```
+read     Room entity ──(core/data: Entity → Domain)──▶ Flow<Domain> to features
+refresh  DTO ──(core/data: DTO → Entity)──▶ Room ──▶ the read Flow emits again
+write    Domain ──(core/data: Domain → DTO)──▶ network, then DTO → Entity into Room
+errors   NetworkError ──(core/data)──▶ DomainError ──(ViewModel)──▶ UiState error ──▶ StateMessage / InlineNote
+```
+
+When a refresh fails, cached data stays on screen. Error copy follows the voice guide in README: say what failed, then what to do next.
+
+## Phase 1: Foundations (Oct 19 – Nov 8)
+
+This replaces the earlier phase 1 plan (foundation and app shell), whose tasks become part of tracks A and C.
+
+### Track A: design system (`core/ui`)
+- Theme and tokens:
+  - Colour: 47 roles, light and dark, with success and warning as extended colours.
+  - Type: Space Grotesk, Inter, JetBrains Mono.
+  - Shape and spacing.
+- Preview wrappers and grouped multipreview annotations.
+- The reusable components that MVP screens use:
+
+  | Group | Components |
+  |---|---|
+  | Controls | Button, IconButton, Chip, SegmentedButton, TextField, SearchField, Switch |
+  | Lists | SectionHeader, ListItem, SettingsRow |
+  | Cards | EventCard, PromoCard, TicketCard, JobCard, SponsorRow, StatTile, ShortcutTile |
+  | Identity | Avatar, StatusBadge |
+  | States | StateMessage, Skeleton, InlineNote, Toast |
+
+- Components that only post-MVP screens use wait until those screens are built.
+
+### Track B: domain (`core/domain`) and API contract
+- **Entities:**
+  - People and topics: Member, Chapter, Topic.
+  - Meetups: Event, Session, Speaker, Venue, Sponsor.
+  - Attendance: Rsvp (going / waitlisted / cancelled), Ticket, CheckInResult (checked in / already checked in / not on the list).
+  - Community: Job, Connection.
+  - Other: TalkSubmission (with draft), Notification.
+- **Value types:**
+  - Typed IDs.
+  - `Money` in KES.
+  - Dates and times with kotlinx-datetime, in EAT.
+- **DomainError:** Network, Unauthorized, NotFound, Validation, Unknown.
+- **Repository interfaces** for each area.
+- **Domain rules**, for example:
+  - Seats left becomes a warning below 15% of capacity, and the event goes to waitlist at 0.
+  - Whether today is event day.
+- **Draft API contract** in `docs/api/contract.md`, derived from the models. It goes to the backend team at the end of week 1.
+
+### Track C: app platform (`shared` and tooling)
+1. **Build spike, week 1, 1–2 days, throwaway. This is a gate.** Both of these must pass on `android` and `iosSimulatorArm64`:
+   - A Metro graph resolves a binding.
+   - A Room database with one entity and one DAO builds, and an in-memory read/write test passes.
+
+   Any failure goes back to the main session as a decision before phase 2 (see Risks).
+2. Metro DI graph.
+3. Navigation 3 shell with one back stack per tab: Home · Events · Community · Profile.
+4. Adaptive bar or rail, with placeholder tabs.
+5. MVI conventions for UiState, intents and effects.
+6. Fake/real environment switch. Fakes are the default until the API exists.
+7. An analytics interface, with no SDK yet.
+8. String resources for English, with a slot for `sw`.
+9. GitHub Actions CI that builds and tests every PR.
+
+**Done when:** a developer can create a feature module, render a screen from fake data using shared components, preview it, test it, and open a PR that CI checks.
+
+## Phase 2: Data layer (Nov 9 – Nov 22)
+
+### Track A: `core/network`
+- Ktor client (OkHttp engine on Android, Darwin on iOS) with kotlinx.serialization.
+- DTOs and an API service interface for each area.
+- Auth:
+  - GitHub OAuth through the backend: sign in via the browser, and the app receives the backend's token.
+  - Token attached to requests and refreshed.
+  - Guest mode and sign-out.
+- A typed `NetworkError`.
+- **Contract tests:** Ktor `MockEngine` with JSON fixtures that follow the draft contract.
+  - When the backend publishes real responses, we swap in the real fixtures.
+  - The tests that fail show exactly what changed.
+
+### Track B: `core/local`
+- Room (KMP) with the bundled SQLite driver. KSP runs through the Kotlin Toolchain.
+- Entities for everything a screen needs offline on event day: events, sessions, venue, my RSVPs and my ticket.
+- DataStore preferences: theme, home chapter, onboarding done, notification settings.
+- Secure token storage via `expect`/`actual`: Android Keystore, iOS Keychain.
+- Tests run against an in-memory database and assert query results.
+
+### Track C: `core/data`, `core/platform`, fakes
+- **`core/data`:**
+  - Repositories, all mappers and error mapping, plus a connectivity monitor.
+  - Tests cover the cache-then-refresh order of emissions and error mapping.
+- **`core/platform`:**
+  - QR scanning (CameraX with ML Kit on Android, AVFoundation on iOS) and QR generation.
+  - Push token registration (FCM and APNs plumbing only).
+  - Coil 3 image loading.
+- **Fakes in `core/testing` are completed:**
+  - They keep realistic state, for example an RSVP moving to the waitlist, and check-in returning all three results.
+  - Latency and failures are configurable, so every Loading, Error and Offline state in Figma can be reproduced.
+
+**Done when:**
+- The app runs end to end in fake mode.
+- Each real repository passes its contract tests.
+- The ticket and venue survive airplane mode in an integration test.
+- Switching any one repository from fake to real is a single DI change.
+
+## Features (Nov 23 – Jan 3)
+
+Each feature is a Donatello phase and a `feature/<x>` module. Each developer owns one track.
+
+```
+Week of   Nov 23        Nov 30        Dec 7         Dec 14        Dec 21        Dec 28
+Track 1   Onboarding + sign-in ─┤ Home ──────┤ Profile + Settings ─────┤ Notifications ─┤
+Track 2   Events + detail + RSVP ───────────┤ Event day + ticket ┤ Check-in ─┤ buffer ─┤
+Track 3   Call for Speakers ───────────────┤ Jobs ──────┤ People ────┤ Quick connect ─┤
+```
+
+| Track | Feature | Scope (README → Features) |
+|---|---|---|
+| 1 · Member journey | Onboarding + sign-in | Welcome, GitHub sign-in, chapter, stack, how you build, what's next, complete. **Variant B only**; the A/B test comes after the MVP. |
+| | Home | Chapter switcher, greeting, next meetup, shortcuts, promo slot, trending topics, all states. |
+| | Profile + Settings | Profile, edit profile, theme sheet, notification and privacy settings, sign out, **account deletion**. |
+| | Notifications | Inbox (Today / Earlier, filters), push handling, deep links to events. Depends on the backend sending pushes. |
+| 2 · The meetup | Events | Calendar and list, event detail, RSVP, cancel, waitlist, few seats left, session detail. |
+| | Event day + ticket | Event-day mode on Home, ticket QR, venue info and Wi-Fi copy, offline. |
+| | Check-in | Organiser scanner with the three result sheets and a manual code. Week 6 is spare capacity for this, the riskiest flow. |
+| 3 · Community | Call for Speakers | 4 steps, drafts, title validation, returning speaker, submitted. **Beta-ready by about Dec 11** (the CFP closes 10 Feb). |
+| | Jobs | Job board with featured roles (max 2, labelled), filters, job detail, save, applications closed. |
+| | People | Developer network search, member profile, connect and remove connection. |
+| | Quick connect | Scan, member found, connected, my code and reset, camera permission, sponsor booth sharing. |
+
+**Every feature:**
+- Its first task confirms or updates its section of the API contract with the backend team.
+- **Definition of done:**
+  - Every Figma state is built where it applies: Default, Loading, Empty, Error, Offline, Dark and 200% font, each with previews.
+  - ViewModel tests run on fakes.
+  - Analytics events are logged where the design specifies them.
+  - The real API is switched on, **or** listed as pending in the walkthrough with its endpoint.
+
+## Hardening and release (Jan 4 – Jan 17)
+
+**Week 1 (Jan 4–8)**
+- Switch the remaining repositories to the real API. Any screen still on fakes is hidden for launch; the app never ships fake data.
+- QA on real devices: a low-end Android phone and an iPhone, plus a flaky-Wi-Fi run of the event-day flow.
+- Accessibility: TalkBack and VoiceOver, 200% font, contrast, 48dp touch targets.
+- Crash reporting and an analytics SDK go in behind the phase 1 interfaces.
+- **Submit to both stores around Jan 8.**
+
+**Week 2 (Jan 11–17)**
+- Fix reviewer feedback.
+- Staged rollout on Play.
+- **Public release around Jan 17**, with an in-app PromoCard for the 24 Jan meetup.
+
+## Start now: admin with long lead times
+
+These run in parallel with phase 1.
+
+| Item | Owner | Needed by |
+|---|---|---|
+| Apple Developer account and Google Play Console under the org; signing keys; bundle and application IDs | App team | Beta, about Dec 14 |
+| GitHub OAuth app | Backend team | Sign-in, Nov 23 |
+| Firebase project (FCM) and APNs key | Backend and app teams | Notifications, Dec 21 |
+| Privacy policy and account-deletion web pages (a minimal version on `android254.github.io`) | App team | Store submission, Jan 8 |
+| App logo decision (the current "K" is JetBrains' trademark; candidates A–E are in Figma) | Organisers | About Dec 15 |
+| Crash and analytics vendor (e.g. Firebase Crashlytics and Analytics) | App team | About Dec 15 |
+
+## Working agreements
+
+- **Backend sync weekly.**
+  - `docs/api/contract.md` is versioned.
+  - Every change to it is a PR that the backend team reviews.
+- **Trunk-based development.**
+  - One PR per Donatello task, CI required, and another developer reviews.
+  - Changes to `core/*` need a second reviewer, because everyone depends on them.
+- **Testing by layer:**
+
+  | Layer | What's tested |
+  |---|---|
+  | `core/domain` | Domain rules, as unit tests |
+  | `core/network` | Contract tests against JSON fixtures |
+  | `core/local` | In-memory Room tests |
+  | `core/data` | Cache-then-refresh and error mapping |
+  | Features | ViewModel tests on fakes, plus previews of every state |
+  | Hardening | A few end-to-end smoke tests |
+
+## Risks
+
+| Risk | Mitigation |
+|---|---|
+| **Room on iOS under the Kotlin Toolchain.** The Toolchain docs note KSP "gaps in support, such as issues with native targets", and generated code can't be reached from the common fragment. | Week-1 spike gate. If it fails, the options are: move the build to Gradle; use DataStore with JSON for the small MVP offline set; or wait for a Toolchain fix. The choice goes back to the main session. |
+| **Metro's compiler compatibility with the Toolchain's Kotlin version.** | Week-1 spike gate. If it fails, pin versions or fall back to manual DI, which is cheap while the graph is small. |
+| **Backend API is late or different from the contract.** | Fakes keep features moving. Contract tests show exactly what changed. Screens still on fakes at hardening are hidden for launch. |
+| **Scope is tight: 11 features in 6 weeks.** | Week 6 of Track 2 is spare capacity. The beta from Dec 14 catches problems early. If something must slip, it's Quick connect sponsor sharing, then Notifications, then People, in that order. |
+| **Store review delays before a fixed date.** | Submit around Jan 8, with a week of buffer before release and two weeks before the meetup. |
+
+## After the MVP
+
+In rough order:
+1. Rate the meetup and speaker feedback, to close the loop after 24 Jan.
+2. Kiswahili (`sw-KE`).
+3. Tablet and foldable layouts, including the tabletop check-in mode.
+4. Onboarding A/B test (interests first vs sign in first).
+5. Content tab.
+6. Mentorship.
+7. Panel discussions.
+8. Sponsored challenges and the sponsor impact report.
+9. Meetup posters.
+10. Drawer and list-detail layouts (M2).
+11. Web companion, as its own project.
