@@ -2,12 +2,13 @@
 
 ## Current state
 
-- Tasks 1–4 are done:
+- Tasks 1–5 are done:
   - `scripts/lint.sh` runs pinned ktlint 1.8.0 and detekt 1.23.8.
   - The config is ported from droidconKE, and lint exits 0 with no config warnings and no baseline.
   - `ci.yml` has the `Lint` job and the hardening.
   - CODEOWNERS is `* @donald-okara`.
-- Next are Tasks 5–6 (the branch rules script, docs). Task 7 waits until after the merge and needs the user's go-ahead.
+  - `scripts/github/branch-rules.sh` exists, and only `--apply` sends changes. It hasn't been applied.
+- Next is Task 6 (docs). Task 7 waits until after the merge and needs the user's go-ahead.
 - Still to confirm on the phase PR:
   - the `Lint` check runs, and takes under 60 s on a warm cache (NF1)
   - the `sha256sum` fallback works on Ubuntu
@@ -24,6 +25,7 @@
 - `./kotlin build -m androidApp -p android` passes, and `git ls-files '*baseline*'` prints nothing.
 - On the phase PR, the checks list shows `Lint` alongside `Tests (Android)` and `Build (Android)`. Push a violation and `Lint` fails, with a `lint-reports` artifact; fix it and `Lint` passes.
 - After pushing, `gh api repos/android254/android254-app/codeowners/errors -f ref=ci/lint-and-branch-rules --jq '.errors | length'` prints `0`, and the PR requests review from donald-okara automatically.
+- `scripts/github/branch-rules.sh` (dry run) prints three requests: main protection with the three checks pinned to app 15368, the auto-merge PATCH, and the `releases` ruleset. `scripts/github/branch-rules.sh --bogus; echo $?` prints `2`.
 - `scripts/lint.sh --bogus; echo $?` prints usage and `2`.
 
 ## Changes by task
@@ -73,6 +75,20 @@
 - Added `.github/CODEOWNERS`: `# Code owners: review and merge rules are in CONTRIBUTING.md`, then `* @donald-okara`.
 - The handle resolves (`gh api users/donald-okara`).
 - The task's codeowners-errors API check was deferred, because the branch isn't pushed yet. Run it on the phase PR.
+
+### Task 5: Branch rules script (dry run by default)
+- Added `scripts/github/branch-rules.sh`:
+  - With no flag or `--dry-run`, it prints each method, endpoint and payload and makes no network calls (verified with a `gh` stub that fails if called).
+  - `--apply` sends them. Anything else exits 2.
+  - Each payload is built in a quoted heredoc and sent with `gh api --method <M> <endpoint> --input -`.
+- What it sends:
+  - `PUT branches/main/protection`. Required checks use `checks` pinned to app ID 15368 (GitHub Actions) for `Tests (Android)`, `Build (Android)` and `Lint`.
+  - `PATCH` the repo with only `{"allow_auto_merge": true}`.
+  - The `releases` ruleset. In `--apply` mode it looks the ruleset up by name, then `PUT`s it by ID or `POST`s a new one.
+- Compared with `main`'s live protection (read-only `gh api` GET), the only changes are `Lint` added, code-owner review on, and bypass for donald-okara. Nothing else is weakened.
+- Review: the first review returned ISSUES because the payload used `contexts`, which drops the live pinning to GitHub Actions. It passed after one fix round. R6 and the Task 5 text were updated to require pinned checks; the plan had said `contexts`.
+- NOTE (reviewer): with `set -e`, a failed ruleset lookup aborts the run instead of `POST`ing a duplicate. A failure partway through leaves the settings partly applied, but re-running is safe.
+- `--apply` hasn't been run, and no GitHub write calls have been made.
 
 ## Deviations from spec
 

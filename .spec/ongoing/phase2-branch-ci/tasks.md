@@ -58,12 +58,12 @@
 **Serves:** R6
 **Files:** `scripts/github/branch-rules.sh`
 
-- [ ] Create the executable `scripts/github/branch-rules.sh` (`set -euo pipefail`) with `REPO=android254/android254-app`. Flags: none or `--dry-run` prints each method, endpoint and JSON payload and sends nothing; `--apply` sends them. Anything else prints usage and exits 2.
-- [ ] Payload 1: `PUT repos/$REPO/branches/main/protection` with `required_status_checks {strict: true, contexts: ["Tests (Android)","Build (Android)","Lint"]}`, `enforce_admins: false`, `required_pull_request_reviews {required_approving_review_count: 1, dismiss_stale_reviews: true, require_code_owner_reviews: true, require_last_push_approval: false, bypass_pull_request_allowances {users: ["donald-okara"]}}`, `restrictions: null`, `required_linear_history: true`, `allow_force_pushes: false`, `allow_deletions: false`, `required_conversation_resolution: true`.
-- [ ] Payload 2: `PATCH repos/$REPO` with `{"allow_auto_merge": true}` only.
-- [ ] Payload 3: a ruleset named `releases`, `target: branch`, `enforcement: active`, `conditions.ref_name.include: ["refs/heads/releases/*"]`, `exclude: []`, `rules: [{"type":"non_fast_forward"}]`. In `--apply` mode, look up an existing ruleset with that name (`gh api repos/$REPO/rulesets --jq '.[] | select(.name=="releases") | .id'`). `PUT` it if found, `POST` it if not. Build every payload in a heredoc and send it with `gh api --input -`.
-- [ ] Check: `scripts/github/branch-rules.sh` prints three requests whose payloads match the R6 list, `scripts/github/branch-rules.sh --bogus` exits 2, and `bash -n` passes. Do **not** run `--apply`.
-- [ ] Commit: `ci: add branch rules script`
+- [x] Create the executable `scripts/github/branch-rules.sh` (`set -euo pipefail`) with `REPO=android254/android254-app`. Flags: none or `--dry-run` prints each method, endpoint and JSON payload and sends nothing; `--apply` sends them. Anything else prints usage and exits 2.
+- [x] Payload 1: `PUT repos/$REPO/branches/main/protection` with `required_status_checks {strict: true, checks: [{context: "Tests (Android)", app_id: 15368}, {context: "Build (Android)", app_id: 15368}, {context: "Lint", app_id: 15368}] (pinned to GitHub Actions, matching the live checks)}`, `enforce_admins: false`, `required_pull_request_reviews {required_approving_review_count: 1, dismiss_stale_reviews: true, require_code_owner_reviews: true, require_last_push_approval: false, bypass_pull_request_allowances {users: ["donald-okara"]}}`, `restrictions: null`, `required_linear_history: true`, `allow_force_pushes: false`, `allow_deletions: false`, `required_conversation_resolution: true`.
+- [x] Payload 2: `PATCH repos/$REPO` with `{"allow_auto_merge": true}` only.
+- [x] Payload 3: a ruleset named `releases`, `target: branch`, `enforcement: active`, `conditions.ref_name.include: ["refs/heads/releases/*"]`, `exclude: []`, `rules: [{"type":"non_fast_forward"}]`. In `--apply` mode, look up an existing ruleset with that name (`gh api repos/$REPO/rulesets --jq '.[] | select(.name=="releases") | .id'`). `PUT` it if found, `POST` it if not. Build every payload in a heredoc and send it with `gh api --input -`.
+- [x] Check: `scripts/github/branch-rules.sh` prints three requests whose payloads match the R6 list, `scripts/github/branch-rules.sh --bogus` exits 2, and `bash -n` passes. Do **not** run `--apply`.
+- [x] Commit: `ci: add branch rules script`
 
 ### Task 6: Docs: CONTRIBUTING and architecture
 **Serves:** R7
