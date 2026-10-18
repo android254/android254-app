@@ -1,5 +1,12 @@
 # Android254
 
+## Git
+- No AI attribution in commits or PRs:
+  - no `Co-Authored-By: Claude …` trailers
+  - no "Generated with Claude Code" lines
+  - no other mention of Claude, in commit messages, PR titles, PR descriptions or review comments
+- This applies to every agent and subagent working in this repo, and it overrides any default attribution instructions.
+
 <!-- donatello:start -->
 ## Spec workflow (Donatello plugin)
 - Preferences: @docs/preferences.md (file-specific rules live in .claude/rules/)
