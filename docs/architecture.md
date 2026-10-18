@@ -82,8 +82,22 @@ KSP-generated code is per platform and can't be reached from `src/`. Room's `exp
 ```
 
 - Windows: use `kotlin.bat`.
+- `-m` takes the module's last path segment: `core/ui` is `-m ui`. Project dependencies use the full path, e.g. `//core/ui`.
+- If the Toolchain's JDK download hangs, point `JAVA_HOME` at the cached JDK. If generated `Res.*` accessors are stale, clear `build/generated/<module>` and `build/incremental.state`.
 - CI: GitHub Actions builds and tests every PR (set up in phase 1).
 - There's no screenshot-test command yet.
+
+## Decisions
+
+- **Figma Foundations is the token source, and Figma wins over the README.** The README tables are a cross-check and are updated to match. Why: Figma is what designers maintain, and the two drifted.
+- **Material roles come from `MaterialTheme.*`, and Android254 extras come from the `Android254Theme` object.** The extras are `extendedColors`, `brand`, `monoTypography`, `spacing`, `sizes`, `shapes` and `elevation`, provided through CompositionLocals. Why: one discoverable entry point for project tokens, without hiding Material's.
+- **`core/ui` packages are `theme`, `preview` and `components`, under `ke.kotlinke.android254.core.ui`.** Raw values (hex, dp) live only in `theme/`. Why: it keeps "bind, never paste" checkable with a grep.
+- **Tertiary and success are separate roles, even where their values match.** Why: status colour means status, while tertiary is a brand accent.
+- **Elevation is a list of exact Figma drop shadows, drawn with `Modifier.dropShadow`.** Dark theme has no shadows. Why: a single `elevation: Dp` can't reproduce Figma's layered and upward shadows.
+- **Previews live in common `src/` and use `androidx.compose.ui.tooling.preview.Preview` through the grouped annotations.** Why: Compose 1.12 supports `uiMode`, `fontScale` and size parameters in common code.
+- **Fonts are the Google Fonts variable builds (OFL), with weights set through `FontVariation.weight`.** Why: these families ship only as variable fonts.
+- **When Figma defines component variants, the component has a typed overload (a type or tone enum) on top of a styled base overload.** StateMessage and Toast follow this; InlineNote has a `tone` parameter that defaults to Neutral. Why: screens get Figma's styling by naming a state, and new states don't fork the component.
+- **Toasts go through `SnackbarHostState`.** `showToast(...)` sends an `Android254ToastVisuals` carrying the tone, and `Android254ToastHost` renders it. Why: it reuses Material's queueing and accessibility announcements on both platforms.
 
 ## Open questions
 

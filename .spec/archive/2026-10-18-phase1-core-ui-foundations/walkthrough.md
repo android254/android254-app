@@ -2,19 +2,30 @@
 
 ## Current state
 
-- All 10 tasks are done and reviewed. Next: run `/donatello:phase-archive`, then merge the `phase1-core-ui-foundations` branch (it's held back until the whole phase is done).
-- Before merging:
-  - Build iOS through CI or on a Mac with Xcode. That covers the androidx `@Preview` import, variable `Font(...)`, `dropShadow`, and `material-icons-core:1.7.3` alongside Compose 1.12.1.
-  - Check by eye in Android Studio: the showcases (colour, type, shape and spacing) against Figma Foundations, and the component previews including 200% font.
-- For a designer to confirm:
-  - the StateMessage Error and Offline icon tints and the `DateRange` stand-in
-  - the InlineNote tones and action
-  - the Toast shadow (it uses Level 3, blur 24; Figma's is 12)
-- Follow-ups:
-  - Skeleton: reduce motion and a `contentDescription`.
-  - Celebrate toast visuals, and toast motion (spring, swipe, per-tone durations, top placement), each its own `core/ui` scope.
-  - The next `core-ui-components` phase.
-- Agents must not use an emulator or device without the user's permission. The module is addressed as `-m ui`.
+- **Shipped (PR #152, which closes #10–#14 and #22):**
+  - the `core/ui` module
+  - `Android254Theme` with every Figma Foundations token: colour, type, shape, spacing, sizes, elevation, and the Kotlin gradient
+  - the preview wrappers and grouped preview annotations, plus token showcases
+  - the components `Skeleton`, `StateMessage`, `InlineNote` and `Toast` (with its host)
+  - 36 tests
+- **Deferred, each its own later `core/ui` scope:**
+  - the Celebrate toast's visuals (gradient medallion and confetti)
+  - toast motion (spring, swipe, durations per tone, top placement)
+  - Skeleton reduce-motion support and a `contentDescription`
+  - the other MVP components, which go in the `core-ui-components` phase (epic #9)
+- **Still open before merging PR #152:**
+  - the iOS build (no Xcode on the authoring machine)
+  - a visual check of the previews against Figma, including at 200% font
+  - real-device screenshots
+- **For design review:**
+  - StateMessage Error and Offline tints, and the `DateRange` stand-in
+  - InlineNote tones and action
+  - Toast shadow (Level 3 blur 24, where Figma's is 12)
+- **Gotchas:**
+  - Address the module as `-m ui`.
+  - If the Toolchain's JDK download hangs, set `JAVA_HOME` to the cached JDK 25.
+  - If generated accessors are stale, clear `build/generated/ui` and `build/incremental.state`.
+- Carried over: none.
 
 ## How to verify
 
