@@ -50,9 +50,9 @@
 **Serves:** R5
 **Files:** `.github/CODEOWNERS`
 
-- [ ] Create `.github/CODEOWNERS` with a comment line pointing to `CONTRIBUTING.md` → Review and merge, and the rule `* @donald-okara`.
-- [ ] Check: once pushed, `gh api repos/android254/android254-app/codeowners/errors --jq '.errors | length'` (with `-f ref=<branch>`) prints `0`.
-- [ ] Commit: `chore: add CODEOWNERS`
+- [x] Create `.github/CODEOWNERS` with a comment line pointing to `CONTRIBUTING.md` → Review and merge, and the rule `* @donald-okara`.
+- [x] Check: once pushed, `gh api repos/android254/android254-app/codeowners/errors --jq '.errors | length'` (with `-f ref=<branch>`) prints `0`.
+- [x] Commit: `chore: add CODEOWNERS`
 
 ### Task 5: Branch rules script (dry run by default)
 **Serves:** R6

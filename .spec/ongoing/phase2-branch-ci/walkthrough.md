@@ -2,12 +2,16 @@
 
 ## Current state
 
-- Tasks 1–3 are done:
+- Tasks 1–4 are done:
   - `scripts/lint.sh` runs pinned ktlint 1.8.0 and detekt 1.23.8.
   - The config is ported from droidconKE, and lint exits 0 with no config warnings and no baseline.
   - `ci.yml` has the `Lint` job and the hardening.
-- Next are Tasks 4–6 (CODEOWNERS, the branch rules script, docs). Task 7 waits until after the merge and needs the user's go-ahead.
-- Still to confirm on the phase PR: the `Lint` check runs, takes under 60 s on a warm cache (NF1), and the `sha256sum` fallback works on Ubuntu.
+  - CODEOWNERS is `* @donald-okara`.
+- Next are Tasks 5–6 (the branch rules script, docs). Task 7 waits until after the merge and needs the user's go-ahead.
+- Still to confirm on the phase PR:
+  - the `Lint` check runs, and takes under 60 s on a warm cache (NF1)
+  - the `sha256sum` fallback works on Ubuntu
+  - CODEOWNERS has no errors, and a review from donald-okara is requested automatically
 - iOS hasn't been built since `ViewController()` was renamed to `viewController()`. Check it on a Mac with Xcode, or in CI.
 - Work is on `ci/lint-and-branch-rules`, stacked on `ci/branch-rules` (plan PR #149, issue #150). Rebase onto `main` after #149 merges.
 - Open: run from the main checkout, the ktlint globs also lint the nested `.claude/worktrees/*`. CI isn't affected, but local runs are.
@@ -19,6 +23,7 @@
 - `scripts/lint.sh 2>&1 | grep -ciE 'deprecat|warning'` prints `0`, so detekt has no config warnings.
 - `./kotlin build -m androidApp -p android` passes, and `git ls-files '*baseline*'` prints nothing.
 - On the phase PR, the checks list shows `Lint` alongside `Tests (Android)` and `Build (Android)`. Push a violation and `Lint` fails, with a `lint-reports` artifact; fix it and `Lint` passes.
+- After pushing, `gh api repos/android254/android254-app/codeowners/errors -f ref=ci/lint-and-branch-rules --jq '.errors | length'` prints `0`, and the PR requests review from donald-okara automatically.
 - `scripts/lint.sh --bogus; echo $?` prints usage and `2`.
 
 ## Changes by task
@@ -63,6 +68,11 @@
   - Runs `scripts/lint.sh`. If it fails, upload-artifact@v4 uploads `lint-reports` from `build/reports/lint/`.
 - The `Tests (Android)` and `Build (Android)` jobs are untouched. `scripts/lint.sh` is mode 100755 in git.
 - NOTE (reviewer): actionlint wasn't available. NF1 (lint under 60 s on a warm cache) and the R3 check (a `Lint` check appears on the PR) can only be confirmed on the phase PR.
+
+### Task 4: CODEOWNERS
+- Added `.github/CODEOWNERS`: `# Code owners: review and merge rules are in CONTRIBUTING.md`, then `* @donald-okara`.
+- The handle resolves (`gh api users/donald-okara`).
+- The task's codeowners-errors API check was deferred, because the branch isn't pushed yet. Run it on the phase PR.
 
 ## Deviations from spec
 
