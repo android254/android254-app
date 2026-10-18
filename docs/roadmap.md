@@ -4,7 +4,11 @@ How we get from the Compose template to an MVP in members' hands at the **Saturd
 
 - Product scope and designs: [README.md](../README.md) and Figma.
 - Technical patterns and commands: [architecture.md](architecture.md).
-- Each phase below becomes a Donatello phase in `.spec/` when it starts.
+- **Sprints are not Donatello phases.** [Donatello](https://github.com/donald-okara/donatello) is the spec-driven workflow plugin we plan and build with. Read its README before starting your first phase.
+  - "Phase 1: Foundations", "Phase 2: Data layer", "Features" and "Hardening and release" below are **sprint titles**.
+  - A Donatello phase (`/donatello:phase-new`, in `.spec/`) is **one track item that one developer works on**: for example the `core/ui` design system, `core/domain` with the API contract, the build spike, or a single feature.
+  - So one sprint produces several Donatello phases running in parallel, one per developer and track item.
+  - Donatello numbers its phases in the order they start (`phase<N>-<slug>`), so those numbers won't match sprint numbers. Name the slug after the track item, e.g. `phase1-core-ui`, not `phase1-foundations`.
 
 Agreed on 2026-10-18.
 
@@ -271,6 +275,10 @@ These run in parallel with phase 1.
 - **Backend sync weekly.**
   - `docs/api/contract.md` is versioned.
   - Every change to it is a PR that the backend team reviews.
+- **Claim Donatello phase numbers on `main` first.**
+  - `/donatello:phase-new` picks the next number from whatever `.spec/` is on your branch.
+  - If two developers create phases on separate branches at the same time, they can both get the same number.
+  - So: pull `main`, run `/donatello:phase-new`, and merge that phase's plan (`docs: plan phase <N> (<slug>)`) to `main` straight away, before writing any code for it.
 - **Trunk-based development.**
   - One PR per Donatello task, CI required, and another developer reviews.
   - Changes to `core/*` need a second reviewer, because everyone depends on them.
