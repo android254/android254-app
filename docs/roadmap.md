@@ -41,7 +41,7 @@ Nov 23 ─ Jan 3   Features                      6 weeks · 3 parallel tracks, o
 Jan 4  ─ Jan 17  Hardening and release         2 weeks
                    ~Jan 8   Submitted to both stores
                    ~Jan 17  Public release
-Sun Jan 24       Meetup
+Sat Jan 23       Meetup
 ```
 
 ## Module layout
