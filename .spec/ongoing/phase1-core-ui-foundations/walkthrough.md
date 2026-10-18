@@ -2,8 +2,9 @@
 
 ## Current state
 
-- Tasks 1–6 are done: the `core/ui` module, the preview tooling, every token group with showcase previews, and the app themed with `Android254Theme`. It launches on the emulator without crashing.
-- Next are the state components, tasks 7–10, which don't depend on each other: Skeleton, StateMessage, InlineNote, Toast.
+- Tasks 1–7 are done: the `core/ui` module, the preview tooling, every token group with showcase previews, the app themed with `Android254Theme`, and `Skeleton`.
+- Next are tasks 8–10, which don't depend on each other: StateMessage, InlineNote, Toast.
+- Follow-ups for `Skeleton`: reduce-motion support (static bones) and an optional `contentDescription` for loading semantics.
 - Open:
   - iOS targets haven't been compiled, because there's no Xcode here. Check the androidx `@Preview` import, `Font(..., variationSettings)` and `dropShadow` on iOS through CI or on a Mac with Xcode.
   - Nobody has checked the preview rendering yet. Compare `ColorShowcase`, `TypographyShowcase` and `ShapeSpacingShowcase` against Figma Foundations in Android Studio, and check the app's surface colour on the emulator in light and dark.
@@ -33,6 +34,8 @@
 - Task 6:
   - `./kotlin build -p android` passes.
   - `./kotlin run -m androidApp` launches without crashing. The background should be `#FBF8FF` in light and `#12131A` in dark.
+- Task 7:
+  - Open `core/ui/src/components/Skeleton.kt` and compare its previews with Figma Skeleton (`70:278`). The pulse should be visible in interactive preview.
 
 ## Changes by task
 
@@ -107,6 +110,18 @@
 - Reviewer notes:
   - On emulator-5554 the app stays up: there's a live PID after 6 seconds and the crash log is empty. Neither the variable fonts nor `dropShadow` crash at startup.
   - Nobody looked at the rendered colours on screen.
+
+### Task 7: Skeleton
+- `core/ui/src/components/Skeleton.kt` is new:
+  - `Skeleton(modifier, shape)` pulses alpha from 0.4 to 1 over 1000ms, reversing, on `surfaceContainerHighest`, as Figma `70:278` specifies.
+  - `SkeletonListItem(modifier)` is a 72dp row with an avatar bone and two line bones at 66% and 88% of the text column, matching Figma.
+  - Previews use `@Android254ComponentPreviews`.
+- `core/ui/src/theme/Sizes.kt` gains `skeletonListItemHeight` 72, `skeletonLineLarge` 14 and `skeletonLineSmall` 12, so the component has no raw dp values (NF1). This file isn't in the task's file list.
+- The task text says the avatar bone is "a circle", but it uses Figma's 12dp corner (`MaterialTheme.shapes.medium`), because Figma wins (design.md). The spec doesn't specify the shape.
+- Not done, as follow-ups:
+  - Figma's reduce-motion variant (static bones): common code has no reduce-motion API.
+  - A "Loading…" `contentDescription`: the component is generic. The reviewer suggests an optional `contentDescription: String? = null` as the minimum.
+- `search_design_system` returned nothing. The Skeleton node was found through the Feedback & overlays section's content frame.
 
 ## Deviations from spec
 

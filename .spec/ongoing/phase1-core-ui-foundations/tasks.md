@@ -108,11 +108,11 @@ This task is big enough that the implementer may split it into two commits (shap
 **Files:** `core/ui/src/components/Skeleton.kt`
 **Skill:** figma:figma-design-to-code
 
-- [ ] Read the Skeleton component in Figma (`get_design_context`). Add `@Composable fun Skeleton(modifier: Modifier = Modifier, shape: Shape = MaterialTheme.shapes.small)`: a block sized by `modifier`, filled from theme colour roles, with an infinite shimmer or pulse animation as Figma specifies.
-- [ ] Add `SkeletonListItem(modifier)`: a ready-made row (a circle plus two text lines) for list loading states, built from `Skeleton`.
-- [ ] Previews at the bottom of the file use `@Android254ComponentPreviews` and `ComponentPreviewWrapper`: `Skeleton` at a few sizes and shapes, and three stacked `SkeletonListItem`s.
-- [ ] Check: `./kotlin build` passes, and the previews match Figma in light and dark.
-- [ ] Commit: `feat: add Skeleton component`
+- [x] Read the Skeleton component in Figma (`get_design_context`). Add `@Composable fun Skeleton(modifier: Modifier = Modifier, shape: Shape = MaterialTheme.shapes.small)`: a block sized by `modifier`, filled from theme colour roles, with an infinite shimmer or pulse animation as Figma specifies.
+- [x] Add `SkeletonListItem(modifier)`: a ready-made row (a circle plus two text lines) for list loading states, built from `Skeleton`.
+- [x] Previews at the bottom of the file use `@Android254ComponentPreviews` and `ComponentPreviewWrapper`: `Skeleton` at a few sizes and shapes, and three stacked `SkeletonListItem`s.
+- [x] Check: `./kotlin build` passes, and the previews match Figma in light and dark.
+- [x] Commit: `feat: add Skeleton component`
 
 ### Task 8: StateMessage
 **Serves:** R7, NF1, NF2, NF3

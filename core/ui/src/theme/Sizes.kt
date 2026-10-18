@@ -13,6 +13,12 @@ object Android254Sizes {
     val iconSm = 16.dp
     val iconMd = 20.dp
     val iconLg = 24.dp
+    /** Fixed height of a skeleton list row (Figma: Skeleton / ListItem). */
+    val skeletonListItemHeight = 72.dp
+    /** Height of the title bone in a skeleton list row. */
+    val skeletonLineLarge = 14.dp
+    /** Height of the body bone in a skeleton list row. */
+    val skeletonLineSmall = 12.dp
 }
 
 internal val LocalSizes = staticCompositionLocalOf { Android254Sizes }
