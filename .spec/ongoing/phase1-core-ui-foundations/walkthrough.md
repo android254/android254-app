@@ -2,11 +2,14 @@
 
 ## Current state
 
-- Tasks 1–3 are done: the `core/ui` module, the preview tooling, and the colour tokens (light and dark schemes, extended colours, Kotlin gradient) with a `ColorShowcase` preview.
-- Next is Task 4 (typography), then 5 (shape, spacing, elevation). Task 5 may stop if `Modifier.dropShadow` is missing.
+- Tasks 1–4 are done: the `core/ui` module, the preview tooling, the colour tokens, and the typography (3 variable fonts, 15 Material styles plus 3 mono styles, README table updated).
+- Next is Task 5 (shape, spacing, sizes, elevation). It may stop if `Modifier.dropShadow` is missing.
 - Open:
-  - iOS targets haven't been compiled, because there's no Xcode here. Run `./kotlin build` on a Mac with Xcode, or rely on CI, and check that the androidx `@Preview` import resolves for iOS.
-  - Nobody has checked the preview rendering in Android Studio yet. Compare `ColorShowcase` against Figma Foundations.
+  - iOS targets haven't been compiled, because there's no Xcode here. Check the androidx `@Preview` import and `Font(..., variationSettings)` on iOS through CI or on a Mac with Xcode.
+  - Nobody has checked the preview rendering in Android Studio yet. Compare `ColorShowcase` and `TypographyShowcase` against Figma Foundations.
+- Build gotchas:
+  - If `Res.font.*` accessors are missing, clear `build/generated/ui` and `build/incremental.state`.
+  - If the Toolchain's JDK download hangs, set `JAVA_HOME` to the cached JDK 25.
 - The module is addressed as `-m ui`. The phase stays on its branch until the whole phase is done.
 
 ## How to verify
@@ -21,6 +24,9 @@
 - Task 3:
   - `./kotlin test -m ui -p android` passes.
   - Open `core/ui/src/theme/ColorShowcase.kt` in Android Studio and compare the swatches with Figma Foundations (`55:10` light, `55:95` dark).
+- Task 4:
+  - `./kotlin test -m ui -p android` passes: 11 tests (7 colour, 4 type).
+  - Open `core/ui/src/theme/TypographyShowcase.kt` and compare it with the Figma Foundations type specimen (`56:263`).
 
 ## Changes by task
 
@@ -58,6 +64,20 @@
 - Reviewer notes:
   - The tests compare the code's values with hex values the implementer transcribed from Figma. Nobody independently re-checked those values against Figma, so a copying mistake wouldn't show up. Do a visual check of `ColorShowcase`.
   - NF1 holds: there's no `Color(0x` outside `theme/`.
+
+### Task 4: Typography
+- Fonts in `core/ui/composeResources/font/`: `space_grotesk.ttf`, `inter.ttf` and `jetbrains_mono.ttf`, each with an `*_OFL.txt` licence next to it. Google Fonts only ships these families as variable fonts, so each weight is chosen with `FontVariation.weight` in `variableFontFamily()` (`Type.kt`), not with static per-weight files.
+- `Type.kt`: `android254Typography(display, text)` covers all 15 slots with size, line height, weight and letter spacing. A named-argument `textStyle()` helper is used because `TextStyle`'s first positional parameter is colour.
+- `MonoTypography.kt`: `MonoTypography` (meta, overline, code), `monoTypography(mono)` and `LocalMonoTypography`.
+- `Android254Theme.kt` provides the typography and the mono typography, and the `Android254Theme` object gains `monoTypography`.
+- `TypographyShowcase.kt` has a preview with `@Android254ComponentPreviews`.
+- `TypeTest.kt`: 4 tests cover all 18 styles (size, line height, weight, letter spacing) and that nothing is under 11sp.
+- `README.md`: the typography table lists all 18 styles with letter spacing. Label S and the mono styles are now 12/16.
+- **Escalated to Sonnet.** The Haiku implementer used its 40 turns twice without reporting. It was held up by `Res.font` accessors that only generated after clearing `build/generated/ui` and `build/incremental.state`, and by the Toolchain's JDK download hanging (fixed by setting `JAVA_HOME` to the cached JDK 25). Sonnet found the work complete and correct, and ran the checks.
+- Reviewer notes:
+  - The reviewer had no Figma tool. The coordinator cross-checked against values read from Figma node `56:263` during planning: titleLarge −0.3, labelMedium 0.2, labelSmall 12/16 0.3, and the mono styles at 12. They match.
+  - The test run printed success, then the wrapper exited with code 144.
+  - iOS is untested.
 
 ## Deviations from spec
 

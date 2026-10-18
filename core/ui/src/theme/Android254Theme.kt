@@ -6,18 +6,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 
-// Placeholder typography and shape still come from Material defaults until tasks 4-5 replace them.
+// Shapes still come from Material defaults until task 5 replaces them.
 @Composable
 fun Android254Theme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
+    val typography = rememberAndroid254Typography()
+    val monoTypography = rememberMonoTypography()
     CompositionLocalProvider(
         LocalExtendedColors provides if (darkTheme) DarkExtendedColors else LightExtendedColors,
         LocalBrandColors provides BrandColorsDefault,
+        LocalMonoTypography provides monoTypography,
     ) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
+            typography = typography,
             content = content,
         )
     }
@@ -34,4 +38,9 @@ object Android254Theme {
         @Composable
         @ReadOnlyComposable
         get() = LocalBrandColors.current
+
+    val monoTypography: MonoTypography
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalMonoTypography.current
 }
