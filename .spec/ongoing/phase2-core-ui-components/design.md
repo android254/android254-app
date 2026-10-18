@@ -1,0 +1,31 @@
+# Phase 2: Design
+
+### Figma before code
+**Decision:** Every component task starts by reading the component in Figma (file key `DsYW3jrxkn1IyYGIQKwstT`; sections: Icons `72:234`, Actions `72:241`, Indicators & identity `72:248`, Lists & inputs `72:262`, Cards `72:269`, Feedback & overlays `72:276`). If Figma's variants, slots or states can't be expressed by the task's planned API, the implementer stops and reports a Figma-versus-task table before writing code. Purely visual details (colour, type, spacing, radius) follow Figma without asking.
+**Why:** In phase 1, StateMessage, InlineNote and Toast all differed from the plan. Two were caught only after building.
+**Tradeoff:** More stops for decisions, but less rework.
+
+### Variants use the phase 1 overload pattern
+**Decision:** When Figma defines variants, a component gets a typed overload (a style, tone or type enum) on top of a styled base overload. Style-to-colour mapping lives in pure functions that are unit-tested. See `docs/architecture.md` → Decisions.
+**Why:** It matches StateMessage and Toast, so screens name a variant and get Figma's styling.
+**Tradeoff:** More API surface per component.
+
+### Images and QR codes come from the caller
+**Decision:** Avatar, EventCard, SponsorRow, TicketCard and similar components take a `Painter?` or a `@Composable` slot for images and QR codes. `core/ui` doesn't depend on Coil or a QR library.
+**Why:** The module rules put image loading and QR generation in `core/platform`, and features can't reach `core/platform` from `core/ui`.
+**Tradeoff:** Callers wire up the painter. Previews use Figma's placeholder media (`09 — Placeholder media`) or the initials fallback.
+
+### Icons come from Figma, not material-icons
+**Decision:** Import the Figma icon set as vector resources in `core/ui` and expose it through `Android254Icons`. `material-icons-core` stays only where Figma uses Material Symbols that are already in it, and is removed if nothing uses it.
+**Why:** icons-core lacks glyphs Figma uses (`event`, `error`, the brand icons). Phase 1 needed stand-ins for them.
+**Tradeoff:** The icon set is maintained by hand when Figma adds icons.
+
+### A reduce-motion signal in core/ui
+**Decision:** `expect fun rememberReduceMotion(): Boolean`, provided as `LocalReduceMotion`, with the platform value by default and overridable in previews. Android reads `Settings.Global.ANIMATOR_DURATION_SCALE`; iOS reads `UIAccessibility.isReduceMotionEnabled`.
+**Why:** Figma specifies reduce-motion alternatives for Skeleton, confetti and the sponsor marquee. Common Compose has no API for it.
+**Tradeoff:** A small `expect`/`actual` in `core/ui`, which the NF4 exception covers.
+
+### Phase 2 is stacked on phase 1
+**Decision:** Work happens on the `phase2-core-ui-components` branch, created from `phase1-core-ui-foundations`. Its PR targets phase 1's branch until PR #152 merges, then `main`.
+**Why:** This phase builds on phase 1's code, and phase 1 isn't merged yet. The user chose this on 2026-10-18.
+**Tradeoff:** Changes to phase 1 during its review need rebasing into this branch.
