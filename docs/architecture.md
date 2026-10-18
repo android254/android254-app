@@ -77,7 +77,7 @@ KSP-generated code is per platform and can't be reached from `src/`. Room's `exp
 ./kotlin build                 # build everything
 ./kotlin test                  # all tests
 ./kotlin test -m <module>      # one module, e.g. shared, core/ui
-scripts/lint.sh               # ktlint + detekt (Java 17+)
+scripts/lint.sh                # ktlint + detekt (Java 17+)
 ./kotlin run -m androidApp     # run Android
 ./kotlin run -m iosApp         # run iOS (macOS + Xcode)
 ```
@@ -85,6 +85,15 @@ scripts/lint.sh               # ktlint + detekt (Java 17+)
 - Windows: use `kotlin.bat`.
 - CI: GitHub Actions builds, tests and lints every PR (set up in phase 1).
 - There's no screenshot-test command yet.
+
+## Decisions
+
+- **Lint runs standalone ktlint and detekt CLIs through `scripts/lint.sh`.** The Kotlin Toolchain has no lint integration, and one script gives developers and CI the same check. Tool versions are pinned and SHA-256-verified.
+- **No lint baseline.** Violations are fixed, not suppressed or baselined, so the baseline can't only ever grow.
+- **Branch rules live in `scripts/github/branch-rules.sh`, not the GitHub UI.** The script is reviewable in PRs, re-runnable, and only prints its changes unless run with `--apply`. Re-running it restores the scripted state after any manual edit.
+- **Required checks are pinned to GitHub Actions (app 15368).** No other app can report a check with the same name and satisfy it.
+- **`main` uses classic branch protection, and `releases/*` uses a repository ruleset.** Rulesets can target a branch pattern before any such branch exists. Moving `main` to a ruleset is deferred until a merge queue is switched on.
+- **One code owner for now (`* @donald-okara`).** Every outside PR waits on that reviewer, and adding owners is a one-line CODEOWNERS change.
 
 ## Open questions
 

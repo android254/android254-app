@@ -2,13 +2,17 @@
 
 ## Current state
 
-- All 7 tasks are done:
-  - The plan merged in #149 and the code in #151, which closes #150.
-  - The branch rules are live on GitHub as of 2026-10-18.
-- Open:
+- **Shipped:**
+  - `scripts/lint.sh` runs pinned ktlint 1.8.0 and detekt 1.23.8, with config ported from droidconKE and no baseline.
+  - `Lint` is a required CI check, and the workflow is hardened.
+  - CODEOWNERS is `* @donald-okara`.
+  - Branch rules are kept as code in `scripts/github/branch-rules.sh` and have been live since 2026-10-18.
+- **PRs:** plan #149, code #151 (closes #150). All 7 tasks done, none dropped or carried over.
+- **Open:**
   - **iOS hasn't been built** since `ViewController()` was renamed to `viewController()`. Build it on a Mac with Xcode.
-  - The `sha256sum` fallback hasn't been run. Ubuntu runners have `shasum`, so CI never takes that path.
-- Next: `/donatello:phase-archive`.
+  - The `sha256sum` fallback in `lint.sh` has never run, because CI's Ubuntu runners have `shasum`.
+  - Phase 1 (`phase1-core-ui-foundations`) has to pass `Lint`, and get code-owner approval, when it rebases on `main`.
+- **Left for later:** merge queue (the workflow already has the `merge_group` trigger) and per-path approval counts (the two-approvals rule for `core/*` stays a review convention).
 
 ## How to verify
 
