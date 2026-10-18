@@ -14,7 +14,6 @@
   - CODEOWNERS has no errors, and a review from donald-okara is requested automatically
 - iOS hasn't been built since `ViewController()` was renamed to `viewController()`. Check it on a Mac with Xcode, or in CI.
 - Work is on `ci/lint-and-branch-rules`, stacked on `ci/branch-rules` (plan PR #149, issue #150). Rebase onto `main` after #149 merges.
-- Open: run from the main checkout, the ktlint globs also lint the nested `.claude/worktrees/*`. CI isn't affected, but local runs are.
 - Downloads are slow on this machine, so a first run with an empty cache takes minutes.
 
 ## How to verify
@@ -38,7 +37,10 @@
 - First run with no config: 8 ktlint violations in 5 files. detekt found 18 weighted issues (`InvalidPackageDeclaration`, `FunctionNaming`, `MatchingDeclarationName`, `WildcardImport`) and exited with code 2, meaning issues found, not a crash.
 - The live checksum-mismatch test was skipped because the link is slow (it would re-download a 70 MB jar). The reviewer confirmed that code path by reading the script.
 - NOTE (reviewer): the `sha256sum` fallback hasn't been run on Linux yet. The first CI run on Ubuntu will exercise it.
-- NOTE (reviewer): in the main checkout, ktlint's globs also reach `.claude/worktrees/*`.
+- NOTE (reviewer): in the main checkout, ktlint's globs also reach `.claude/worktrees/*`. This was fixed in a follow-up, approved by the user after Task 6:
+  - ktlint excludes `!.claude/worktrees/**`.
+  - detekt excludes `**/.claude/worktrees/**`. detekt matches excludes against absolute paths, so the first, relative pattern didn't work.
+  - The reviewer checked both against a violating file in a nested worktree.
 
 ### Task 2: Port lint config and fix existing violations
 - `.editorconfig`:

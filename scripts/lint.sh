@@ -20,7 +20,7 @@ DETEKT_URL="https://github.com/detekt/detekt/releases/download/v${DETEKT_VERSION
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/android254-lint"
 REPORT_DIR="build/reports/lint"
 DETEKT_CONFIG="config/detekt/detekt.yml"
-KOTLIN_GLOBS=("**/*.kt" "**/*.kts" "!**/build/**")
+KOTLIN_GLOBS=("**/*.kt" "**/*.kts" "!**/build/**" "!.claude/worktrees/**")
 
 usage() {
   echo "usage: scripts/lint.sh [--format]" >&2
@@ -115,7 +115,7 @@ java -jar "$KTLINT_JAR" \
 
 detekt_args=(
   --input .
-  --excludes '**/build/**'
+  --excludes '**/build/**,**/.claude/worktrees/**'
   --build-upon-default-config
   --report "html:${REPORT_DIR}/detekt.html"
 )
