@@ -2,10 +2,12 @@
 
 ## Current state
 
-- Tasks 1–2 are done:
+- Tasks 1–3 are done:
   - `scripts/lint.sh` runs pinned ktlint 1.8.0 and detekt 1.23.8.
   - The config is ported from droidconKE, and lint exits 0 with no config warnings and no baseline.
-- Next is Task 3 (the `Lint` CI job and workflow hardening), then Tasks 4–6. Task 7 waits until after the merge and needs the user's go-ahead.
+  - `ci.yml` has the `Lint` job and the hardening.
+- Next are Tasks 4–6 (CODEOWNERS, the branch rules script, docs). Task 7 waits until after the merge and needs the user's go-ahead.
+- Still to confirm on the phase PR: the `Lint` check runs, takes under 60 s on a warm cache (NF1), and the `sha256sum` fallback works on Ubuntu.
 - iOS hasn't been built since `ViewController()` was renamed to `viewController()`. Check it on a Mac with Xcode, or in CI.
 - Work is on `ci/lint-and-branch-rules`, stacked on `ci/branch-rules` (plan PR #149, issue #150). Rebase onto `main` after #149 merges.
 - Open: run from the main checkout, the ktlint globs also lint the nested `.claude/worktrees/*`. CI isn't affected, but local runs are.
@@ -16,6 +18,7 @@
 - `scripts/lint.sh; echo $?`: runs ktlint and then detekt, and prints `lint: ktlint exit=<n>, detekt exit=<n>`, and exits `0`. A second run downloads nothing.
 - `scripts/lint.sh 2>&1 | grep -ciE 'deprecat|warning'` prints `0`, so detekt has no config warnings.
 - `./kotlin build -m androidApp -p android` passes, and `git ls-files '*baseline*'` prints nothing.
+- On the phase PR, the checks list shows `Lint` alongside `Tests (Android)` and `Build (Android)`. Push a violation and `Lint` fails, with a `lint-reports` artifact; fix it and `Lint` passes.
 - `scripts/lint.sh --bogus; echo $?` prints usage and `2`.
 
 ## Changes by task
@@ -49,6 +52,17 @@
 - Review: the first review returned ISSUES because the config was a near-verbatim copy that printed about 21 deprecation warnings. It passed after one fix round. When the reviewer suggested removing some rules as defaults, the implementer showed that ComplexInterface, MethodOverloading, StringLiteralDuplication, CollapsibleIfStatements, NoTabs and UnusedImports are off by default, so enabling them is a real difference.
 - NOTE (reviewer): some remaining entries may still just repeat defaults (test-path `excludes`, `ThrowsCount`). They're harmless. `BracesOnIfStatements` isn't in alphabetical order.
 - NOTE: the iOS rename hasn't been built on iOS, because there's no Xcode on this machine.
+
+### Task 3: Lint job and workflow hardening in CI
+- `.github/workflows/ci.yml`:
+  - Triggers are `pull_request`, `merge_group` (with a comment: it's there so a merge queue can be enabled later) and `push` to `main`.
+  - Top-level `permissions: contents: read`, and the concurrency group is `${{ github.workflow }}-${{ github.ref }}`.
+- New `lint` job named `Lint`:
+  - ubuntu-latest, 10 min timeout; checkout@v4, then setup-java@v4 (zulu 21).
+  - cache@v4 on `~/.cache/android254-lint`, keyed `lint-${{ runner.os }}-<hash of scripts/lint.sh>`. The prefix was the implementer's choice.
+  - Runs `scripts/lint.sh`. If it fails, upload-artifact@v4 uploads `lint-reports` from `build/reports/lint/`.
+- The `Tests (Android)` and `Build (Android)` jobs are untouched. `scripts/lint.sh` is mode 100755 in git.
+- NOTE (reviewer): actionlint wasn't available. NF1 (lint under 60 s on a warm cache) and the R3 check (a `Lint` check appears on the PR) can only be confirmed on the phase PR.
 
 ## Deviations from spec
 

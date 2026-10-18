@@ -39,12 +39,12 @@
 **Serves:** R3, R4, NF1, NF2
 **Files:** `.github/workflows/ci.yml`
 
-- [ ] Change `on:` to `pull_request:`, `merge_group:`, and `push: branches: [main]`. Add a comment that `merge_group` is there so a merge queue can be enabled later.
-- [ ] Add top-level `permissions: contents: read`, and change the concurrency group to `${{ github.workflow }}-${{ github.ref }}`, keeping `cancel-in-progress: true`.
-- [ ] Add a job `lint` with `name: Lint` on `ubuntu-latest`, `timeout-minutes: 10`. Steps: `actions/checkout@v4`; `actions/setup-java@v4` with `distribution: zulu`, `java-version: '21'`; `actions/cache@v4` on `~/.cache/android254-lint` keyed on `hashFiles('scripts/lint.sh')`; `run: scripts/lint.sh`; on `if: failure()`, `actions/upload-artifact@v4` with `name: lint-reports`, `path: build/reports/lint/`, `if-no-files-found: ignore`.
-- [ ] Leave the `Tests (Android)` and `Build (Android)` job names and steps unchanged.
-- [ ] Check: `ruby -ryaml -e 'YAML.load_file(".github/workflows/ci.yml")'` exits 0, and `grep -n 'name: Lint\|merge_group\|contents: read' .github/workflows/ci.yml` shows all three.
-- [ ] Commit: `ci: add lint job and harden workflow permissions`
+- [x] Change `on:` to `pull_request:`, `merge_group:`, and `push: branches: [main]`. Add a comment that `merge_group` is there so a merge queue can be enabled later.
+- [x] Add top-level `permissions: contents: read`, and change the concurrency group to `${{ github.workflow }}-${{ github.ref }}`, keeping `cancel-in-progress: true`.
+- [x] Add a job `lint` with `name: Lint` on `ubuntu-latest`, `timeout-minutes: 10`. Steps: `actions/checkout@v4`; `actions/setup-java@v4` with `distribution: zulu`, `java-version: '21'`; `actions/cache@v4` on `~/.cache/android254-lint` keyed on `hashFiles('scripts/lint.sh')`; `run: scripts/lint.sh`; on `if: failure()`, `actions/upload-artifact@v4` with `name: lint-reports`, `path: build/reports/lint/`, `if-no-files-found: ignore`.
+- [x] Leave the `Tests (Android)` and `Build (Android)` job names and steps unchanged.
+- [x] Check: `ruby -ryaml -e 'YAML.load_file(".github/workflows/ci.yml")'` exits 0, and `grep -n 'name: Lint\|merge_group\|contents: read' .github/workflows/ci.yml` shows all three.
+- [x] Commit: `ci: add lint job and harden workflow permissions`
 
 ### Task 4: CODEOWNERS
 **Serves:** R5

@@ -2,11 +2,16 @@ name: CI
 
 on:
   pull_request:
+  # merge_group lets a merge queue run these checks later. It has no effect until a queue is enabled.
+  merge_group:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -47,3 +52,33 @@ jobs:
 
       - name: Build Android app
         run: ./kotlin build -m androidApp -p android
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '21'
+
+      - name: Cache lint tools
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/android254-lint
+          key: lint-${{ runner.os }}-${{ hashFiles('scripts/lint.sh') }}
+
+      - name: Run lint
+        run: scripts/lint.sh
+
+      - name: Upload lint reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-reports
+          path: build/reports/lint/
+          if-no-files-found: ignore
