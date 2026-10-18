@@ -62,3 +62,12 @@ Task 4 updates the README typography table to match.
 **Decision:** Dark `inversePrimary` is `#6633E5`, the light primary.
 **Why:** Figma doesn't define it. This is the standard Material inverse, and the user confirmed it on 2026-10-18.
 **Tradeoff:** If Figma later adds the role with a different value, `Color.kt` and `ColorTest.kt` change.
+
+### StateMessage: a typed overload on top of a styled base
+**Decision:** `StateMessage` has two overloads.
+- **Base:** takes the style explicitly: `iconTileColors` (container and content colour) and `actionStyle: StateMessageActionStyle` (`Tonal`, `Outlined`).
+- **Convenience:** takes `type: StateMessageType` (`Empty`, `Error`, `Offline`), maps it to Figma's tile colours and action style (Empty is tonal; Error and Offline are outlined), and calls the base.
+
+The icon stays a parameter on both. The user chose this on 2026-10-18.
+**Why:** Most screens just say which state they're in and get Figma's styling for free. The base overload leaves room for states Figma hasn't drawn without forking the component.
+**Tradeoff:** There's more API surface, and callers of the base overload can drift from Figma. The KDoc points to the typed overload as the default.

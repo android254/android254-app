@@ -2,8 +2,10 @@
 
 ## Current state
 
-- Tasks 1–7 are done: the `core/ui` module, the preview tooling, every token group with showcase previews, the app themed with `Android254Theme`, and `Skeleton`.
-- Next are tasks 8–10, which don't depend on each other: StateMessage, InlineNote, Toast.
+- Tasks 1–8 are done: the `core/ui` module, the preview tooling, every token group with showcase previews, the app themed with `Android254Theme`, `Skeleton` and `StateMessage` (typed and styled overloads).
+- Next are Task 9 (InlineNote) and Task 10 (Toast).
+- To check by eye against Figma: the StateMessage Error and Offline icon tints (assumed), the `DateRange` stand-in for the "event" glyph, and whether the tile shows when there's no icon.
+- Agents must not use an emulator or device (no `./kotlin run`, no `adb`) without the user's permission.
 - Follow-ups for `Skeleton`: reduce-motion support (static bones) and an optional `contentDescription` for loading semantics.
 - Open:
   - iOS targets haven't been compiled, because there's no Xcode here. Check the androidx `@Preview` import, `Font(..., variationSettings)` and `dropShadow` on iOS through CI or on a Mac with Xcode.
@@ -36,6 +38,9 @@
   - `./kotlin run -m androidApp` launches without crashing. The background should be `#FBF8FF` in light and `#12131A` in dark.
 - Task 7:
   - Open `core/ui/src/components/Skeleton.kt` and compare its previews with Figma Skeleton (`70:278`). The pulse should be visible in interactive preview.
+- Task 8:
+  - `./kotlin test -m ui -p android` passes, including `StateMessageTest`.
+  - Open `core/ui/src/components/StateMessage.kt` and compare the Empty, Error and Offline previews with Figma, including at 200% font.
 
 ## Changes by task
 
@@ -122,6 +127,29 @@
   - Figma's reduce-motion variant (static bones): common code has no reduce-motion API.
   - A "Loading…" `contentDescription`: the component is generic. The reviewer suggests an optional `contentDescription: String? = null` as the minimum.
 - `search_design_system` returned nothing. The Skeleton node was found through the Feedback & overlays section's content frame.
+
+### Task 8: StateMessage
+- `core/ui/src/components/StateMessage.kt` is new. Per design.md → StateMessage: a typed overload on top of a styled base:
+  - A styled base overload: `title`, `body`, `iconTileColors`, `actionStyle`, `modifier`, `icon`, `actionLabel`, `onAction`. Its KDoc points to the typed overload.
+  - A typed overload: `type: StateMessageType` (Empty, Error, Offline).
+  - Pure mappers `StateMessageType.iconTileColors(colorScheme)` and `.actionStyle()`.
+  - `StateMessageIconTileColors` and `StateMessageActionStyle` (Tonal, Outlined).
+  - Previews through `@PreviewParameter`, plus one custom-colour preview of the base overload.
+- Mapping:
+  - Empty: `primaryContainer` / `onPrimaryContainer`, tonal.
+  - Error: `errorContainer` / `onErrorContainer`, outlined.
+  - Offline: `surfaceContainerHighest` / `onSurfaceVariant`, outlined.
+  - The Error and Offline icon tints are the implementer's assumption.
+- `core/ui/test/components/StateMessageTest.kt`: 5 tests on the mappers.
+- `core/ui/src/theme/Sizes.kt` gains `stateIconTile` 72dp.
+- `core/ui/module.yaml` adds `org.jetbrains.compose.material:material-icons-core:1.7.3` as an explicit coordinate, because the catalog has no alias. Whether that version works alongside Compose 1.12.1 on iOS isn't verified.
+- Title uses `titleLarge` (Figma Title/Large), not the task text's `titleMedium`. Figma wins.
+- The Empty icon is `Icons.Filled.DateRange`, because icons-core has no `Event`.
+- The first pass had no type. The user chose the typed and styled overloads (design.md), and the implementer was sent back to add them.
+- Reviewer notes:
+  - The action has a minimum touch size of `sizes.touchMin` (NF3).
+  - NF1 holds.
+  - The tile renders only when `icon` is set.
 
 ## Deviations from spec
 
