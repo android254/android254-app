@@ -16,7 +16,7 @@
   - `surfaceCard`, which follows the card recipe: `surfaceContainerLowest` in light, `surfaceContainerLow` in dark
 - The Kotlin gradient is exposed as a `Brush` (`Android254Theme.brand.kotlinGradient`), for accents only.
 - Every value matches Figma in both modes.
-- **Check:** `./kotlin test -m core/ui` (the colour tests), and the colour showcase preview compared side by side with Figma Foundations.
+- **Check:** `./kotlin test -m ui` (the colour tests), and the colour showcase preview compared side by side with Figma Foundations.
 
 ### R3. Typography
 - Space Grotesk, Inter and JetBrains Mono are bundled as resources in `core/ui`.
@@ -24,7 +24,7 @@
 - The mono styles (Meta, Overline, Code) are exposed through `Android254Theme.monoTypography`, with the same fidelity.
 - No style is smaller than 11sp.
 - The README typography table matches Figma (see design.md → Figma wins over the README).
-- **Check:** `./kotlin test -m core/ui` (the type scale tests), and the typography showcase preview.
+- **Check:** `./kotlin test -m ui` (the type scale tests), and the typography showcase preview.
 
 ### R4. Shape, spacing and elevation
 - Shapes:
@@ -40,7 +40,7 @@
   - levels 1, 2 and 3 and Primary Glow are the exact Figma drop shadows in light theme
   - every level has no shadow in dark theme
   - see design.md → Elevation is a shadow spec
-- **Check:** `./kotlin test -m core/ui` (the token tests), and the shape, spacing and elevation showcase preview compared with Figma Foundations.
+- **Check:** `./kotlin test -m ui` (the token tests), and the shape, spacing and elevation showcase preview compared with Figma Foundations.
 
 ### R5. Android254Theme
 - The `Android254Theme(darkTheme: Boolean = isSystemInDarkTheme(), content)` composable provides the colour scheme, typography, shapes, extended colours, mono typography and elevation for its content.

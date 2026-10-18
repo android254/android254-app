@@ -27,7 +27,7 @@ Stand up the `core/ui` module with the Android254 theme, its design tokens, the 
 
 ## Success Criteria
 
-- `./kotlin build` passes, and `./kotlin test -m core/ui` passes on android and iOS.
+- `./kotlin build` passes, and `./kotlin test -m ui` passes on android and iOS.
 - A theme showcase preview shows every colour role, type style, shape and spacing token in light and dark, and they match Figma.
 - Each state component has previews through the grouped annotations: light and dark, font scale 1.0 and 2.0, and its states through a `@PreviewParameter` provider.
 - `shared`'s `App()` renders inside `Android254Theme`.
