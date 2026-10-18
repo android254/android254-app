@@ -57,14 +57,14 @@ Package root: `ke.kotlinke.android254.core.ui` (see design.md → Package layout
 **Serves:** R3, R5
 **Files:** `core/ui/composeResources/font/`, `core/ui/src/theme/Type.kt`, `core/ui/src/theme/MonoTypography.kt`, `core/ui/src/theme/Android254Theme.kt`, `core/ui/src/theme/TypographyShowcase.kt`, `core/ui/test/theme/TypeTest.kt`, `README.md`
 
-- [ ] Add the font files to `core/ui/composeResources/font/`: Space Grotesk Bold, Inter Regular and SemiBold, JetBrains Mono Medium and Bold (from Google Fonts, OFL). Keep each font's licence file next to it.
-- [ ] Read the type styles with `get_variable_defs` on node `56:263`. In `Type.kt`, add a pure function `android254Typography(display: FontFamily, text: FontFamily): Typography` that sets all 15 slots from those values: font (Display, Headline and Title L use `display`; the rest use `text`), weight, size, line height and letter spacing in sp, all exactly as in Figma. Add `@Composable internal fun rememberAndroid254Typography()` that loads the fonts with `Font(Res.font.…)` and calls it.
-- [ ] In `MonoTypography.kt`, add `@Immutable data class MonoTypography(meta, overline, code: TextStyle)`, built by a pure `monoTypography(mono: FontFamily)` from Figma: Meta Bold 12/16 ls 0, Overline Bold 12/16 ls 0.5, Code Medium 13/20 ls 0. Add `LocalMonoTypography`. Provide both through `Android254Theme`, and add `Android254Theme.monoTypography`.
-- [ ] Add `TypographyShowcase()` listing every Material and mono style by name with sample text, previewed at the bottom of the file with `@Android254ComponentPreviews`.
-- [ ] Test in `TypeTest.kt`: call `android254Typography(FontFamily.Default, FontFamily.Default)` and `monoTypography(FontFamily.Default)`, and for all 18 Figma styles assert `fontSize`, `lineHeight`, `fontWeight` and `letterSpacing` (e.g. `displayLarge` 48/56, W700, −1sp; `labelSmall` 12/16, W600, 0.3sp). Also assert that no style has `fontSize` < 11.sp.
-- [ ] Update the README typography table (README.md → Design system → Typography) to the Figma values, adding a letter-spacing column.
-- [ ] Check: `./kotlin test -m ui` passes, and the `TypographyShowcase` preview matches the Figma Foundations type specimen.
-- [ ] Commit: `feat: add Android254 typography`
+- [x] Add the font files to `core/ui/composeResources/font/`: Space Grotesk Bold, Inter Regular and SemiBold, JetBrains Mono Medium and Bold (from Google Fonts, OFL). Keep each font's licence file next to it.
+- [x] Read the type styles with `get_variable_defs` on node `56:263`. In `Type.kt`, add a pure function `android254Typography(display: FontFamily, text: FontFamily): Typography` that sets all 15 slots from those values: font (Display, Headline and Title L use `display`; the rest use `text`), weight, size, line height and letter spacing in sp, all exactly as in Figma. Add `@Composable internal fun rememberAndroid254Typography()` that loads the fonts with `Font(Res.font.…)` and calls it.
+- [x] In `MonoTypography.kt`, add `@Immutable data class MonoTypography(meta, overline, code: TextStyle)`, built by a pure `monoTypography(mono: FontFamily)` from Figma: Meta Bold 12/16 ls 0, Overline Bold 12/16 ls 0.5, Code Medium 13/20 ls 0. Add `LocalMonoTypography`. Provide both through `Android254Theme`, and add `Android254Theme.monoTypography`.
+- [x] Add `TypographyShowcase()` listing every Material and mono style by name with sample text, previewed at the bottom of the file with `@Android254ComponentPreviews`.
+- [x] Test in `TypeTest.kt`: call `android254Typography(FontFamily.Default, FontFamily.Default)` and `monoTypography(FontFamily.Default)`, and for all 18 Figma styles assert `fontSize`, `lineHeight`, `fontWeight` and `letterSpacing` (e.g. `displayLarge` 48/56, W700, −1sp; `labelSmall` 12/16, W600, 0.3sp). Also assert that no style has `fontSize` < 11.sp.
+- [x] Update the README typography table (README.md → Design system → Typography) to the Figma values, adding a letter-spacing column.
+- [x] Check: `./kotlin test -m ui` passes, and the `TypographyShowcase` preview matches the Figma Foundations type specimen.
+- [x] Commit: `feat: add Android254 typography`
 
 ### Task 5: Shape, spacing and elevation
 **Serves:** R4, R5, NF1
