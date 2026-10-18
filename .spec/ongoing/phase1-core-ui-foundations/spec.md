@@ -58,7 +58,7 @@
 ### R7. State components
 - `Skeleton`: a placeholder block with a loading animation, sized by its caller, using theme colours.
 - `StateMessage`: a centred icon, title, body and optional single action, for Empty, Error and Offline.
-- `InlineNote`: a compact note with a tone (info, success, warning, error), text and an optional action, coloured from the tone's container roles.
+- `InlineNote`: a compact note with an icon, an optional title, body text and an optional action. Its tone defaults to Neutral (Figma's `surfaceContainer` design), and Info, Success, Warning and Error are coloured from their container roles. See design.md → InlineNote.
 - `Toast`: a short message with an optional action, plus `Android254ToastHost` that shows a `Toast` for each message in a `SnackbarHostState`.
 - Each one matches its Figma component, takes only the parameters it needs, and has previews covering its states through a `@PreviewParameter` provider.
 - **Check:** each component's previews in Android Studio, compared with Figma.

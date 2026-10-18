@@ -2,8 +2,9 @@
 
 ## Current state
 
-- Tasks 1–8 are done: the `core/ui` module, the preview tooling, every token group with showcase previews, the app themed with `Android254Theme`, `Skeleton` and `StateMessage` (typed and styled overloads).
-- Next are Task 9 (InlineNote) and Task 10 (Toast).
+- Tasks 1–9 are done: the `core/ui` module, the preview tooling, every token group with showcase previews, the app themed with `Android254Theme`, `Skeleton`, `StateMessage` (typed and styled overloads) and `InlineNote` (Figma's neutral note plus tones).
+- Next is Task 10 (Toast), the last task.
+- A designer should confirm the InlineNote tones and action, which Figma doesn't design yet.
 - To check by eye against Figma: the StateMessage Error and Offline icon tints (assumed), the `DateRange` stand-in for the "event" glyph, and whether the tile shows when there's no icon.
 - Agents must not use an emulator or device (no `./kotlin run`, no `adb`) without the user's permission.
 - Follow-ups for `Skeleton`: reduce-motion support (static bones) and an optional `contentDescription` for loading semantics.
@@ -41,6 +42,9 @@
 - Task 8:
   - `./kotlin test -m ui -p android` passes, including `StateMessageTest`.
   - Open `core/ui/src/components/StateMessage.kt` and compare the Empty, Error and Offline previews with Figma, including at 200% font.
+- Task 9:
+  - `./kotlin test -m ui -p android` passes: 28 tests, including `InlineNoteTest`.
+  - Open `core/ui/src/components/InlineNote.kt` and compare the Neutral preview with Figma `117:615`. Check wrapping at 200% font.
 
 ## Changes by task
 
@@ -150,6 +154,18 @@
   - The action has a minimum touch size of `sizes.touchMin` (NF3).
   - NF1 holds.
   - The tile renders only when `icon` is set.
+
+### Task 9: InlineNote
+- `core/ui/src/components/InlineNote.kt` is new. Per design.md → InlineNote: Figma's neutral note as the default, plus tones:
+  - Signature: `InlineNote(text, modifier, title = null, tone = Neutral, actionLabel, onAction)`, with `InlineNoteTone { Neutral, Info, Success, Warning, Error }`.
+  - `InlineNoteColors(container, icon, title, body)`.
+  - Pure mappers `InlineNoteTone.colors(colorScheme, extendedColors)` and `.icon()`.
+- Neutral follows Figma `117:615`: a `surfaceContainer` panel, `primary` icon, `onSurface` title and `onSurfaceVariant` body, with a 12dp radius (`shapes.medium`), a 20dp icon (`sizes.iconMd`), the title in `labelLarge` and the body in `bodySmall`. The other tones use their container roles.
+- Icons: Neutral uses Info, because Figma's icon is an unnamed raster. Error uses Clear, because icons-core has no error glyph.
+- Action: a TextButton below the text, at least 48dp, shown only when both the label and the callback are set.
+- 8 previews through the provider.
+- `core/ui/test/components/InlineNoteTest.kt` covers all 5 tones.
+- The first pass followed the original R7 (four tones, no title). The implementer then found that Figma has only a neutral note, with a title and no action. The user chose "Figma + tones", spec R7 and the task were updated, and it was reworked.
 
 ## Deviations from spec
 

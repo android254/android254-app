@@ -71,3 +71,13 @@ Task 4 updates the README typography table to match.
 The icon stays a parameter on both. The user chose this on 2026-10-18.
 **Why:** Most screens just say which state they're in and get Figma's styling for free. The base overload leaves room for states Figma hasn't drawn without forking the component.
 **Tradeoff:** There's more API surface, and callers of the base overload can drift from Figma. The KDoc points to the typed overload as the default.
+
+### InlineNote: Figma's neutral note as the default, plus tones
+**Decision:** `InlineNote(text, modifier, title: String? = null, tone: InlineNoteTone = InlineNoteTone.Neutral, actionLabel, onAction)`.
+- `Neutral` is Figma's design (node `117:615`): a `surfaceContainer` panel, 12dp padding, gap and radius, a 20dp icon, the title in Label/Large and the body in Body/Small.
+- `Info`, `Success`, `Warning` and `Error` reuse the same layout with their container colour roles.
+- The action is optional.
+
+The user chose this on 2026-10-18.
+**Why:** Figma only designs the neutral note, but status notes (offline warnings, errors) are expected on feature screens, and tones keep them consistent.
+**Tradeoff:** Figma doesn't design the tones or the action yet, so a designer should confirm them. Until then they follow the neutral layout with status container colours.
