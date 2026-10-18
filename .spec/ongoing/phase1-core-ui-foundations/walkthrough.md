@@ -2,13 +2,13 @@
 
 ## Current state
 
-- Tasks 1–2 are done: the `core/ui` module exists, with a placeholder `Android254Theme` (Material defaults) plus the preview wrappers and grouped preview annotations.
-- Next is Task 3 (colour tokens), then 4 (typography) and 5 (shape, spacing, elevation). Task 5 may stop if `Modifier.dropShadow` is missing.
+- Tasks 1–3 are done: the `core/ui` module, the preview tooling, and the colour tokens (light and dark schemes, extended colours, Kotlin gradient) with a `ColorShowcase` preview.
+- Next is Task 4 (typography), then 5 (shape, spacing, elevation). Task 5 may stop if `Modifier.dropShadow` is missing.
 - Open:
-  - iOS targets haven't been compiled, because Xcode isn't installed on this machine. Run `./kotlin build` on a Mac with Xcode, or rely on CI, before the phase is done. That includes checking that the androidx `@Preview` import resolves for iOS (fallback: `org.jetbrains.compose.ui.tooling.preview.Preview`).
-  - Preview rendering in Android Studio hasn't been checked by a person yet.
-- The Toolchain names the module `ui`. Use `-m ui`.
-- The phase stays on the `phase1-core-ui-foundations` branch and isn't merged until the whole phase is done.
+  - iOS targets haven't been compiled, because there's no Xcode here. Run `./kotlin build` on a Mac with Xcode, or rely on CI, and check that the androidx `@Preview` import resolves for iOS.
+  - Nobody has checked the preview rendering in Android Studio yet. Compare `ColorShowcase` against Figma Foundations.
+  - Dark `inversePrimary` isn't in Figma. `#6633E5` is used for now; confirm it with the designer.
+- The module is addressed as `-m ui`. The phase stays on its branch until the whole phase is done.
 
 ## How to verify
 
@@ -19,6 +19,9 @@
 - Task 2:
   - `./kotlin build -m ui -p android` passes.
   - Open `core/ui/src/preview/PreviewWrappers.kt` in Android Studio. `ComponentPreviewSample` should show 4 configurations (light, dark, light 200%, dark 200%). `ScreenPreviewSample` should show those 4 at 360×800, plus light at 412×915 and light at 600×960.
+- Task 3:
+  - `./kotlin test -m ui -p android` passes.
+  - Open `core/ui/src/theme/ColorShowcase.kt` in Android Studio and compare the swatches with Figma Foundations (`55:10` light, `55:95` dark).
 
 ## Changes by task
 
@@ -41,6 +44,21 @@
 - Reviewer notes:
   - The Android build passes. The preview configurations were judged from the code; rendering wasn't checked.
   - The 412 and 600 screen sizes are light-only at font scale 1, as the task specifies.
+
+### Task 3: Colour tokens
+- New files in `core/ui/src/theme/`:
+  - `Color.kt`: `LightColorScheme` and `DarkColorScheme`.
+  - `ExtendedColors.kt`: `ExtendedColors` (success and warning families, `surfaceCard`) and `BrandColors` (`kotlinGradient`).
+  - `ColorShowcase.kt`.
+- `Android254Theme.kt` now picks the scheme by `darkTheme`, provides the extended and brand locals, and has the `Android254Theme` object with `extendedColors` and `brand`.
+- `core/ui/test/theme/ColorTest.kt`: 6 tests cover every Figma role in both modes, all 9 extended colours per mode, the derived roles and the `surfaceCard` recipe.
+- Sources: Figma `get_variable_defs` on `55:10`, `55:95`, `72:276` and `91:556`.
+- Kotlin gradient: `#7F52FF` → `#C757BC` (50%) → `#FF7597`, left to right, read from `56:424`. It's the same in both modes, so there's one `BrandColors` instance.
+- Dark `inversePrimary` = `#6633E5`, derived (commented in code) because Figma doesn't define it. Light is Figma's `#CDBDFF`.
+- `surfaceCard`: `#FFFFFF` light and `#1A1B22` dark, matching the card recipe.
+- Reviewer notes:
+  - The tests compare the code's values with hex values the implementer transcribed from Figma. Nobody independently re-checked those values against Figma, so a copying mistake wouldn't show up. Do a visual check of `ColorShowcase`.
+  - NF1 holds: there's no `Color(0x` outside `theme/`.
 
 ## Deviations from spec
 
