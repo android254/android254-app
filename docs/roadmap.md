@@ -202,7 +202,7 @@ gantt
     Buffer                 :t2d, after t2c, 7d
 
     section Track 3 · Community
-    Call for Speakers      :t3a, 2026-11-23, 21d
+    Speaker CFP            :t3a, 2026-11-23, 21d
     Jobs                   :t3b, after t3a, 7d
     People                 :t3c, after t3b, 7d
     Quick connect          :t3d, after t3c, 7d
