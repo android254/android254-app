@@ -1,0 +1,97 @@
+# Contributing to Android254
+
+Thanks for helping build the Android254 / Kotlin Kenya community app. This guide covers how we work. For *what* we're building and *how it's built*, read these first:
+
+| Doc | What's in it |
+|---|---|
+| [README.md](README.md) | Product, features, design system, copy voice, screen rules |
+| [docs/roadmap.md](docs/roadmap.md) | Sprints, tracks, module layout, working agreements (**source of truth for the plan**) |
+| [docs/architecture.md](docs/architecture.md) | Stack, modules, patterns, build and test commands |
+| [docs/preferences.md](docs/preferences.md) | Naming, testing and agent conventions |
+| [Figma](https://www.figma.com/design/DsYW3jrxkn1IyYGIQKwstT/Kotlin-Kenya-app) | Designs, the source of truth for UI |
+
+## Setup
+
+1. Clone the repo. The Kotlin Toolchain wrapper (`./kotlin`, or `kotlin.bat` on Windows) downloads itself on first use.
+2. Install Android Studio or IntelliJ IDEA with the Android SDK. For iOS you also need macOS and Xcode.
+3. Build and test:
+   ```bash
+   ./kotlin build
+   ./kotlin test
+   ./kotlin run -m androidApp   # or iosApp
+   ```
+4. If you use Claude Code, install [Donatello](https://github.com/donald-okara/donatello) and read its README:
+   ```
+   /plugin marketplace add donald-okara/donatello
+   /plugin install donatello@donatello
+   ```
+
+## How work is organised
+
+- **Sprints and Donatello phases are different things** (see the roadmap):
+  - Sprints are titled "Phase 1: Foundations", "Phase 2: Data layer", and so on.
+  - Each developer owns one **track**. Each track item is its own Donatello phase in `.spec/`, for example `phase1-core-ui` or `phase4-feature-events`.
+- **Claim your phase number on `main` first:**
+  1. Pull `main`.
+  2. Run `/donatello:phase-new`.
+  3. Open a PR with just the phase plan (`📝 docs: plan phase <N> (<slug>)`) and merge it before writing any code.
+
+  This stops two branches getting the same number.
+- **One PR per Donatello task.** Keep PRs small: a few files and one behaviour.
+- **Module boundaries** (roadmap → Module layout):
+  - Features depend only on `core/domain`, `core/ui` and `core/platform`, never on each other.
+  - Only `core/data` sees DTOs and entities.
+
+## Branches and commits
+
+- **Trunk-based development.** Branch off `main`, keep branches short-lived, and rebase on `main` before opening a PR.
+- **Branch names** follow `<type>/<short-description>`, e.g. `feat/home-next-meetup`, `fix/ticket-offline-crash`.
+- **Commits** use [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`, `build:`, `ci:`. Commits inside a branch can be messy, because they're squashed on merge.
+- **No AI attribution, anywhere:** no `Co-Authored-By` AI trailers and no "Generated with …" lines in commits, PR titles or descriptions. AI tools are welcome; you own and sign the work.
+
+## Pull requests
+
+PRs use the [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Every PR must follow these rules:
+
+1. **Emoji title**: `<emoji> <type>(<scope>): <summary>`. With squash and merge, the title becomes the commit on `main`.
+
+   | Emoji | Type | Use for |
+   |---|---|---|
+   | ✨ | `feat` | New feature or behaviour |
+   | 🐛 | `fix` | Bug fix |
+   | 💄 | `ui` | UI or styling-only changes |
+   | ♻️ | `refactor` | Code change with no behaviour change |
+   | ✅ | `test` | Adding or fixing tests |
+   | 📝 | `docs` | Documentation, specs, phase plans |
+   | 🏗️ | `build` | Build config, modules, dependencies |
+   | 👷 | `ci` | CI workflows |
+   | ⚡ | `perf` | Performance |
+   | 🔧 | `chore` | Tooling and housekeeping |
+
+   Examples: `✨ feat(events): RSVP and waitlist on event detail`, `🐛 fix(ticket): show cached ticket when offline`.
+2. **Steps to test are always required.** Write numbered steps a reviewer can follow, including the build command, the screen to open, and the expected result.
+3. **UI work needs screenshots or a screen recording from a real device.** Previews or emulators don't count. Show light and dark mode, and any states you changed (loading, empty, error, offline).
+4. **GIFs are welcome** 🎉, as a celebration or as a recording.
+5. **Link the spec**: the Donatello phase, task and requirement IDs (e.g. `.spec/ongoing/phase4-feature-events`, Task 3, R2).
+6. **CI must pass** (build and tests).
+
+### Review and merge
+
+- At least **one approval** from another developer. Changes to `core/*` need **two**, because every track depends on them.
+- Reviewers check the work against the spec, the Figma design, and [docs/preferences.md](docs/preferences.md):
+  - previews in every state
+  - tests that assert results, not implementation
+  - tokens instead of raw values
+- **Squash and merge only.** Check that the squashed commit title still follows the emoji convention, then delete the branch.
+
+## Code expectations (summary)
+
+- Screens follow **Route + Content**. Previews render the `Content` and sit at the bottom of the file. Use the `core/ui` preview wrappers and grouped annotations.
+- Use **MVI**: one `UiState` per screen. Components take only the fields they need.
+- **Use theme roles and spacing tokens only**: no raw hex colours or ad-hoc dp values. Follow README → Screen-building rules and Copy voice.
+- **Every Figma state is built where it applies**: Default, Loading, Empty, Error, Offline, Dark, and 200% font.
+- **Tests:** kotlin.test with fakes from `core/testing`. Assert results, not interactions.
+
+## Questions
+
+Open a GitHub issue or ask in the Android254 community channels.
