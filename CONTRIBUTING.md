@@ -73,11 +73,13 @@ PRs use the [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Every PR 
 3. **UI work needs screenshots or a screen recording from a real device.** Previews or emulators don't count. Show light and dark mode, and any states you changed (loading, empty, error, offline).
 4. **GIFs are welcome** 🎉, as a celebration or as a recording.
 5. **Link the issue**: put `Closes #<n>` in the description so merging closes it. Link the Donatello phase and requirement IDs as extra context (e.g. `.spec/ongoing/phase4-feature-events`, R2), but the issue number is what tracks the work.
-6. **CI must pass**: `Tests (Android)` and `Build (Android)`. detekt and ktlint will be added as required checks later.
+6. **CI must pass**: `Tests (Android)`, `Build (Android)` and `Lint`. Run `scripts/lint.sh` before pushing (needs Java 17+). Run `scripts/lint.sh --format` to auto-fix ktlint issues.
 
 ### Review and merge
 
 - At least **one approval** from another developer. Changes to `core/*` need **two**, because every track depends on them.
+- **Code-owner review** is required on `main`. Owners are listed in [.github/CODEOWNERS](.github/CODEOWNERS). Once a PR is approved, you can turn on auto-merge.
+- Branch rules live in `scripts/github/branch-rules.sh`. Change them there, not in the GitHub UI.
 - Reviewers check the work against the spec, the Figma design, and [docs/preferences.md](docs/preferences.md):
   - previews in every state
   - tests that assert results, not implementation

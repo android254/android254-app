@@ -2,13 +2,12 @@
 
 ## Current state
 
-- Tasks 1–5 are done:
-  - `scripts/lint.sh` runs pinned ktlint 1.8.0 and detekt 1.23.8.
-  - The config is ported from droidconKE, and lint exits 0 with no config warnings and no baseline.
-  - `ci.yml` has the `Lint` job and the hardening.
-  - CODEOWNERS is `* @donald-okara`.
-  - `scripts/github/branch-rules.sh` exists, and only `--apply` sends changes. It hasn't been applied.
-- Next is Task 6 (docs). Task 7 waits until after the merge and needs the user's go-ahead.
+- Tasks 1–6 are done on `ci/lint-and-branch-rules`, stacked on `ci/branch-rules` (plan PR #149, issue #150). Nothing is pushed yet.
+- Next steps:
+  1. Merge #149.
+  2. Rebase this branch onto `main`.
+  3. Push and open the implementation PR with `Closes #150`.
+  4. After it merges and `Lint` has run on `main`, Task 7: show the user the dry run, then `--apply` once they confirm.
 - Still to confirm on the phase PR:
   - the `Lint` check runs, and takes under 60 s on a warm cache (NF1)
   - the `sha256sum` fallback works on Ubuntu
@@ -89,6 +88,14 @@
 - Review: the first review returned ISSUES because the payload used `contexts`, which drops the live pinning to GitHub Actions. It passed after one fix round. R6 and the Task 5 text were updated to require pinned checks; the plan had said `contexts`.
 - NOTE (reviewer): with `set -e`, a failed ruleset lookup aborts the run instead of `POST`ing a duplicate. A failure partway through leaves the settings partly applied, but re-running is safe.
 - `--apply` hasn't been run, and no GitHub write calls have been made.
+
+### Task 6: Docs: CONTRIBUTING and architecture
+- `CONTRIBUTING.md`:
+  - Pull requests item 6 now lists the required checks `Tests (Android)`, `Build (Android)` and `Lint`, and says to run `scripts/lint.sh` (Java 17+) before pushing and `scripts/lint.sh --format` to auto-fix ktlint issues.
+  - Review and merge has new bullets: code-owner review on `main` (`.github/CODEOWNERS`), auto-merge once a PR is approved, and that branch rules live in `scripts/github/branch-rules.sh`, not the GitHub UI.
+- `docs/architecture.md`: added `scripts/lint.sh  # ktlint + detekt (Java 17+)` to the commands, and the CI bullet now says GitHub Actions builds, tests and lints every PR.
+- NOTE (reviewer): the docs describe code-owner review and auto-merge, which only become true once Task 7 applies the rules. Apply them soon after the merge.
+- NOTE (reviewer): the `#` comment on the new architecture command line is one column out of alignment. Cosmetic.
 
 ## Deviations from spec
 

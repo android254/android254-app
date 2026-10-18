@@ -69,11 +69,11 @@
 **Serves:** R7
 **Files:** `CONTRIBUTING.md`, `docs/architecture.md`
 
-- [ ] In `CONTRIBUTING.md` → Pull requests item 6, replace the "detekt and ktlint will be added as required checks later" sentence: the required checks are `Tests (Android)`, `Build (Android)` and `Lint`; run `scripts/lint.sh` before pushing (needs Java 17+), and `scripts/lint.sh --format` to auto-fix ktlint issues.
-- [ ] In `CONTRIBUTING.md` → Review and merge, add a bullet: code-owner review is required on `main` (owners in `.github/CODEOWNERS`), and auto-merge can be turned on once a PR is approved. Branch rules live in `scripts/github/branch-rules.sh`; change them there, not in the GitHub UI.
-- [ ] In `docs/architecture.md` → Build and test commands, add `scripts/lint.sh  # ktlint + detekt (Java 17+)` to the code block, and change the CI bullet to say GitHub Actions builds, tests and lints every PR.
-- [ ] Check: `grep -n 'scripts/lint.sh' CONTRIBUTING.md docs/architecture.md` matches in both files, and `grep -n 'will be added as required checks later' CONTRIBUTING.md` matches nothing.
-- [ ] Commit: `docs: document lint and branch rules`
+- [x] In `CONTRIBUTING.md` → Pull requests item 6, replace the "detekt and ktlint will be added as required checks later" sentence: the required checks are `Tests (Android)`, `Build (Android)` and `Lint`; run `scripts/lint.sh` before pushing (needs Java 17+), and `scripts/lint.sh --format` to auto-fix ktlint issues.
+- [x] In `CONTRIBUTING.md` → Review and merge, add a bullet: code-owner review is required on `main` (owners in `.github/CODEOWNERS`), and auto-merge can be turned on once a PR is approved. Branch rules live in `scripts/github/branch-rules.sh`; change them there, not in the GitHub UI.
+- [x] In `docs/architecture.md` → Build and test commands, add `scripts/lint.sh  # ktlint + detekt (Java 17+)` to the code block, and change the CI bullet to say GitHub Actions builds, tests and lints every PR.
+- [x] Check: `grep -n 'scripts/lint.sh' CONTRIBUTING.md docs/architecture.md` matches in both files, and `grep -n 'will be added as required checks later' CONTRIBUTING.md` matches nothing.
+- [x] Commit: `docs: document lint and branch rules`
 
 ### Task 7: Apply branch rules
 **Serves:** R7
