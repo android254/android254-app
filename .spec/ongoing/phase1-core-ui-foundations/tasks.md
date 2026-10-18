@@ -131,11 +131,11 @@ This task is big enough that the implementer may split it into two commits (shap
 **Files:** `core/ui/src/components/InlineNote.kt`
 **Skill:** figma:figma-design-to-code
 
-- [ ] Read the InlineNote component in Figma (`get_design_context`). Add `enum class InlineNoteTone { Info, Success, Warning, Error }` and `@Composable fun InlineNote(text: String, tone: InlineNoteTone, modifier: Modifier = Modifier, actionLabel: String? = null, onAction: (() -> Unit)? = null)`.
-- [ ] Map tone to colours from tokens only. Info uses `secondaryContainer`/`onSecondaryContainer` (or Figma's choice). Success and Warning use `Android254Theme.extendedColors` container roles. Error uses `errorContainer`/`onErrorContainer`. Include a tone icon, and give the action at least a 48dp touch target.
-- [ ] Add `InlineNotePreviewProvider` covering all four tones, with and without an action, and one long-text case. Preview with `@Android254ComponentPreviews` and `@PreviewParameter`.
-- [ ] Check: `./kotlin build` passes, and the previews match Figma in light and dark, with text wrapping correctly at 200% font.
-- [ ] Commit: `feat: add InlineNote component`
+- [x] Read the InlineNote component in Figma (`get_design_context`). Add `enum class InlineNoteTone { Neutral, Info, Success, Warning, Error }` and `@Composable fun InlineNote(text: String, modifier: Modifier = Modifier, title: String? = null, tone: InlineNoteTone = InlineNoteTone.Neutral, actionLabel: String? = null, onAction: (() -> Unit)? = null)`, laid out as in Figma `117:615` (see design.md → InlineNote).
+- [x] Map tone to colours from tokens only. Info uses `secondaryContainer`/`onSecondaryContainer` (or Figma's choice). Success and Warning use `Android254Theme.extendedColors` container roles. Error uses `errorContainer`/`onErrorContainer`. Include a tone icon, and give the action at least a 48dp touch target.
+- [x] Add `InlineNotePreviewProvider` covering all four tones, with and without an action, and one long-text case. Preview with `@Android254ComponentPreviews` and `@PreviewParameter`.
+- [x] Check: `./kotlin build` passes, and the previews match Figma in light and dark, with text wrapping correctly at 200% font.
+- [x] Commit: `feat: add InlineNote component`
 
 ### Task 10: Toast and toast host
 **Serves:** R7, NF1, NF2, NF3
