@@ -81,3 +81,18 @@ The icon stays a parameter on both. The user chose this on 2026-10-18.
 The user chose this on 2026-10-18.
 **Why:** Figma only designs the neutral note, but status notes (offline warnings, errors) are expected on feature screens, and tones keep them consistent.
 **Tradeoff:** Figma doesn't design the tones or the action yet, so a designer should confirm them. Until then they follow the neutral layout with status container colours.
+
+### Toast: tones through overloads; Celebrate visuals and motion deferred
+**Decision:** `Toast` follows the StateMessage pattern.
+- **Styled base overload:** takes the badge directly: `badgeColors` (container and icon colour) and `icon`, plus `message`, `actionLabel` and `onAction`.
+- **Typed overload:** takes `tone: ToastTone` (`Success`, `Info`, `Warning`, `Error`, `Celebrate`), maps it to Figma's badge colour and icon, and calls the base.
+- **Celebrate:** a tone already, but its badge background is left bare (no gradient medallion or confetti) for now.
+- **Host:** `Android254ToastHost` reads a custom `Android254ToastVisuals : SnackbarVisuals` (message, tone, action label, duration) so the tone reaches the toast. A `SnackbarHostState.showToast(...)` helper builds it. Plain `SnackbarVisuals` fall back to a default tone.
+- **Motion:** uses SnackbarHost's default enter and exit for now.
+
+The user chose this on 2026-10-18.
+**Why:** The overloads make toasts easy to extend, matching StateMessage. The Celebrate visual (Kotlin gradient medallion and confetti) and Figma's toast motion (spring drop-in, badge pop, swipe to dismiss, durations per tone) are each their own `core/ui` scope.
+**Tradeoff:**
+- The Celebrate toast looks plain until its scope lands.
+- Toasts don't animate as Figma specifies yet.
+- The custom visuals type means callers should use `showToast(...)` rather than `showSnackbar(...)` to get a tone.

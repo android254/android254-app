@@ -2,19 +2,19 @@
 
 ## Current state
 
-- Tasks 1–9 are done: the `core/ui` module, the preview tooling, every token group with showcase previews, the app themed with `Android254Theme`, `Skeleton`, `StateMessage` (typed and styled overloads) and `InlineNote` (Figma's neutral note plus tones).
-- Next is Task 10 (Toast), the last task.
-- A designer should confirm the InlineNote tones and action, which Figma doesn't design yet.
-- To check by eye against Figma: the StateMessage Error and Offline icon tints (assumed), the `DateRange` stand-in for the "event" glyph, and whether the tile shows when there's no icon.
-- Agents must not use an emulator or device (no `./kotlin run`, no `adb`) without the user's permission.
-- Follow-ups for `Skeleton`: reduce-motion support (static bones) and an optional `contentDescription` for loading semantics.
-- Open:
-  - iOS targets haven't been compiled, because there's no Xcode here. Check the androidx `@Preview` import, `Font(..., variationSettings)` and `dropShadow` on iOS through CI or on a Mac with Xcode.
-  - Nobody has checked the preview rendering yet. Compare `ColorShowcase`, `TypographyShowcase` and `ShapeSpacingShowcase` against Figma Foundations in Android Studio, and check the app's surface colour on the emulator in light and dark.
-- Build gotchas:
-  - If `Res.*` accessors are stale, clear `build/generated/ui` and `build/incremental.state`.
-  - If the Toolchain's JDK download hangs, set `JAVA_HOME` to the cached JDK 25.
-- The module is addressed as `-m ui`. The phase stays on its branch until the whole phase is done.
+- All 10 tasks are done and reviewed. Next: run `/donatello:phase-archive`, then merge the `phase1-core-ui-foundations` branch (it's held back until the whole phase is done).
+- Before merging:
+  - Build iOS through CI or on a Mac with Xcode. That covers the androidx `@Preview` import, variable `Font(...)`, `dropShadow`, and `material-icons-core:1.7.3` alongside Compose 1.12.1.
+  - Check by eye in Android Studio: the showcases (colour, type, shape and spacing) against Figma Foundations, and the component previews including 200% font.
+- For a designer to confirm:
+  - the StateMessage Error and Offline icon tints and the `DateRange` stand-in
+  - the InlineNote tones and action
+  - the Toast shadow (it uses Level 3, blur 24; Figma's is 12)
+- Follow-ups:
+  - Skeleton: reduce motion and a `contentDescription`.
+  - Celebrate toast visuals, and toast motion (spring, swipe, per-tone durations, top placement), each its own `core/ui` scope.
+  - The next `core-ui-components` phase.
+- Agents must not use an emulator or device without the user's permission. The module is addressed as `-m ui`.
 
 ## How to verify
 
@@ -45,6 +45,11 @@
 - Task 9:
   - `./kotlin test -m ui -p android` passes: 28 tests, including `InlineNoteTest`.
   - Open `core/ui/src/components/InlineNote.kt` and compare the Neutral preview with Figma `117:615`. Check wrapping at 200% font.
+- Task 10:
+  - `./kotlin test -m ui -p android` passes: 36 tests, including `ToastTest`.
+  - Open `core/ui/src/components/Toast.kt` and compare each tone's preview with Figma `289:1199`, including at 200% font.
+- Whole phase:
+  - `./kotlin build` (needs Xcode for iOS) and `./kotlin test -m ui` on all platforms.
 
 ## Changes by task
 
@@ -166,6 +171,25 @@
 - 8 previews through the provider.
 - `core/ui/test/components/InlineNoteTest.kt` covers all 5 tones.
 - The first pass followed the original R7 (four tones, no title). The implementer then found that Figma has only a neutral note, with a title and no action. The user chose "Figma + tones", spec R7 and the task were updated, and it was reworked.
+
+### Task 10: Toast and toast host
+- `core/ui/src/components/Toast.kt` is new. Per design.md → Toast: tones through overloads; Celebrate visuals and motion deferred:
+  - `ToastTone` (Success, Info, Warning, Error, Celebrate) and `ToastBadgeColors`.
+  - A styled base `Toast(message, badgeColors, icon, …)` and a typed `Toast(message, modifier, tone = Success, …)`, both with KDoc.
+  - Pure mappers `ToastTone.badgeColors(colorScheme, extendedColors)` and `.icon()`.
+  - `Android254ToastVisuals : SnackbarVisuals`, `SnackbarHostState.showToast(...)`, `SnackbarVisuals.toastTone()` (plain visuals get Success) and `Android254ToastHost`.
+- Visuals per Figma `289:1199`:
+  - An `inverseSurface` pill with a 28dp corner radius (new `Shape` toast token), at least 56dp tall (new `Sizes.toastMinHeight`), and a 40dp badge.
+  - The action is `inversePrimary`, at least 48dp, and shown only when both the label and the callback are set.
+  - Badges: Success uses extended success, Info primary, Warning extended warning, Error error (icon Clear). Celebrate has a transparent badge with an `inversePrimary` Star icon (bare on purpose).
+- Shadow: elevation Level 3 (blur 24) is the closest token. Figma's toast shadow blur is 12. Dark has no shadow.
+- Deferred with the motion work: every tone uses `SnackbarDuration.Short`, and placement is wherever the screen puts the host (bottom by default), not Figma's top anchor.
+- `core/ui/test/components/ToastTest.kt` covers the tone mappers and `toastTone()`.
+- The first attempt stopped before writing code: Figma has 5 tones and a badge, which the task signature didn't cover. The user chose tones through overloads, a bare Celebrate, and motion deferred.
+- Reviewer notes:
+  - NF1 and NF3 hold.
+  - The `showToast` → host → `Toast` path has no automated test. `toastTone()` is tested on visuals constructed directly.
+  - The reviewer took Figma's 12 to be the corner radius. It's the shadow blur, and the 28dp corner radius matches Figma.
 
 ## Deviations from spec
 

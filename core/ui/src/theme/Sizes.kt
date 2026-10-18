@@ -21,6 +21,8 @@ object Android254Sizes {
     val skeletonLineSmall = 12.dp
     /** Square tile behind the icon in a StateMessage (Figma: StateMessage / Icon tile). */
     val stateIconTile = 72.dp
+    /** Minimum height of a Toast pill (Figma: Toast / min 56dp). */
+    val toastMinHeight = 56.dp
 }
 
 internal val LocalSizes = staticCompositionLocalOf { Android254Sizes }

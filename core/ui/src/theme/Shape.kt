@@ -25,6 +25,8 @@ object Android254ShapeTokens {
     val pill: Shape = RoundedCornerShape(percent = 50)
     val card: Shape = RoundedCornerShape(24.dp)
     val sheet: Shape = RoundedCornerShape(24.dp)
+    /** Toast pill (Figma: Toast / radius 28). */
+    val toast: Shape = RoundedCornerShape(28.dp)
     val button: Shape = pill
 }
 
