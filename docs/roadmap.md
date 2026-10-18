@@ -1,6 +1,6 @@
 # Roadmap
 
-How we get from the Compose template to an MVP in members' hands at the **Sunday 24 January 2027 meetup**, and what comes after.
+How we get from the Compose template to an MVP in members' hands at the **Saturday 23 January 2027 meetup**, and what comes after.
 
 - Product scope and designs: [README.md](../README.md) and Figma.
 - Technical patterns and commands: [architecture.md](architecture.md).
@@ -178,12 +178,44 @@ This replaces the earlier phase 1 plan (foundation and app shell), whose tasks b
 
 Each feature is a Donatello phase and a `feature/<x>` module. Each developer owns one track.
 
+```mermaid
+gantt
+    title Features, Nov 23 – Jan 3
+    dateFormat YYYY-MM-DD
+    axisFormat %b %d
+    tickInterval 1week
+
+    section Track 1 · Member journey
+    Onboarding + sign-in   :t1a, 2026-11-23, 14d
+    Home                   :t1b, after t1a, 7d
+    Profile + Settings     :t1c, after t1b, 14d
+    Notifications          :t1d, after t1c, 7d
+
+    section Track 2 · The meetup
+    Events + detail + RSVP :t2a, 2026-11-23, 21d
+    Event day + ticket     :t2b, after t2a, 7d
+    Check-in               :t2c, after t2b, 7d
+    Buffer                 :t2d, after t2c, 7d
+
+    section Track 3 · Community
+    Call for Speakers      :t3a, 2026-11-23, 21d
+    Jobs                   :t3b, after t3a, 7d
+    People                 :t3c, after t3b, 7d
+    Quick connect          :t3d, after t3c, 7d
+
+    section Milestones
+    CFP beta-ready         :milestone, 2026-12-11, 0d
+    Beta starts            :milestone, 2026-12-14, 0d
 ```
-Week of   Nov 23        Nov 30        Dec 7         Dec 14        Dec 21        Dec 28
-Track 1   Onboarding + sign-in ─┤ Home ──────┤ Profile + Settings ─────┤ Notifications ─┤
-Track 2   Events + detail + RSVP ───────────┤ Event day + ticket ┤ Check-in ─┤ buffer ─┤
-Track 3   Call for Speakers ───────────────┤ Jobs ──────┤ People ────┤ Quick connect ─┤
-```
+
+| Week of | Track 1 · Member journey | Track 2 · The meetup | Track 3 · Community |
+|---|---|---|---|
+| Nov 23 | Onboarding + sign-in | Events + detail + RSVP | Call for Speakers |
+| Nov 30 | Onboarding + sign-in | Events + detail + RSVP | Call for Speakers |
+| Dec 7 | Home | Events + detail + RSVP | Call for Speakers (beta-ready ~Dec 11) |
+| Dec 14 | Profile + Settings | Event day + ticket | Jobs |
+| Dec 21 | Profile + Settings | Check-in | People |
+| Dec 28 | Notifications | Buffer for check-in | Quick connect |
 
 | Track | Feature | Scope (README → Features) |
 |---|---|---|
@@ -219,7 +251,7 @@ Track 3   Call for Speakers ───────────────┤ Job
 **Week 2 (Jan 11–17)**
 - Fix reviewer feedback.
 - Staged rollout on Play.
-- **Public release around Jan 17**, with an in-app PromoCard for the 24 Jan meetup.
+- **Public release around Jan 17**, with an in-app PromoCard for the 23 Jan meetup.
 
 ## Start now: admin with long lead times
 
@@ -266,7 +298,7 @@ These run in parallel with phase 1.
 ## After the MVP
 
 In rough order:
-1. Rate the meetup and speaker feedback, to close the loop after 24 Jan.
+1. Rate the meetup and speaker feedback, to close the loop after 23 Jan.
 2. Kiswahili (`sw-KE`).
 3. Tablet and foldable layouts, including the tabletop check-in mode.
 4. Onboarding A/B test (interests first vs sign in first).

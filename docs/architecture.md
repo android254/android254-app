@@ -6,7 +6,7 @@
 
 ## What it is
 
-Android254 is a Kotlin Multiplatform app (Android + iOS) for Kenya's Kotlin & Android community. The MVP targets the 24 Jan 2027 meetup. The code is at template stage and is being built phase by phase.
+Android254 is a Kotlin Multiplatform app (Android + iOS) for Kenya's Kotlin & Android community. The MVP targets the Sat 23 Jan 2027 meetup. The code is at template stage and is being built phase by phase.
 
 ## Stack
 
