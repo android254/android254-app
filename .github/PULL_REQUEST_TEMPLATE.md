@@ -6,6 +6,8 @@ This PR is squash-merged, so the title becomes the commit on main.
 No AI attribution in the title or description.
 -->
 
+## 🎉 GIF (optional)
+
 ## 🎯 What & why
 
 <!-- One or two sentences: what this changes and why. -->
@@ -41,7 +43,6 @@ Closes #<!-- issue number -->
 
 ## ✅ Checklist
 
-- [ ] Title uses the emoji convention
 - [ ] Linked issue (`Closes #n`)
 - [ ] Steps to test are filled in
 - [ ] UI changes have real-device screenshots or recordings (light and dark)
@@ -49,8 +50,3 @@ Closes #<!-- issue number -->
 - [ ] Tests added or updated, asserting results rather than implementation
 - [ ] Theme tokens only (no raw hex or ad-hoc dp values)
 - [ ] `tasks.md` ticked and `walkthrough.md` updated (Donatello)
-- [ ] No AI attribution in commits, title or description
-
-## 🎉 GIF (optional)
-
-<!-- Celebrate. -->
