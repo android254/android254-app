@@ -2,15 +2,20 @@
 
 ## Current state
 
-- Task 1 is done: `scripts/lint.sh` runs pinned ktlint 1.8.0 and detekt 1.23.8, and 1.23.8 reads this project's Kotlin without crashing.
-- Next is Task 2 (port the config and fix the existing violations). Lint still exits 1 until then.
+- Tasks 1–2 are done:
+  - `scripts/lint.sh` runs pinned ktlint 1.8.0 and detekt 1.23.8.
+  - The config is ported from droidconKE, and lint exits 0 with no config warnings and no baseline.
+- Next is Task 3 (the `Lint` CI job and workflow hardening), then Tasks 4–6. Task 7 waits until after the merge and needs the user's go-ahead.
+- iOS hasn't been built since `ViewController()` was renamed to `viewController()`. Check it on a Mac with Xcode, or in CI.
 - Work is on `ci/lint-and-branch-rules`, stacked on `ci/branch-rules` (plan PR #149, issue #150). Rebase onto `main` after #149 merges.
 - Open: run from the main checkout, the ktlint globs also lint the nested `.claude/worktrees/*`. CI isn't affected, but local runs are.
 - Downloads are slow on this machine, so a first run with an empty cache takes minutes.
 
 ## How to verify
 
-- `scripts/lint.sh; echo $?`: runs ktlint and then detekt, and prints `lint: ktlint exit=<n>, detekt exit=<n>`. It exits 0 only when both are clean (expected from Task 2 on). A second run downloads nothing.
+- `scripts/lint.sh; echo $?`: runs ktlint and then detekt, and prints `lint: ktlint exit=<n>, detekt exit=<n>`, and exits `0`. A second run downloads nothing.
+- `scripts/lint.sh 2>&1 | grep -ciE 'deprecat|warning'` prints `0`, so detekt has no config warnings.
+- `./kotlin build -m androidApp -p android` passes, and `git ls-files '*baseline*'` prints nothing.
 - `scripts/lint.sh --bogus; echo $?` prints usage and `2`.
 
 ## Changes by task
@@ -25,6 +30,25 @@
 - The live checksum-mismatch test was skipped because the link is slow (it would re-download a 70 MB jar). The reviewer confirmed that code path by reading the script.
 - NOTE (reviewer): the `sha256sum` fallback hasn't been run on Linux yet. The first CI run on Ubuntu will exercise it.
 - NOTE (reviewer): in the main checkout, ktlint's globs also reach `.claude/worktrees/*`.
+
+### Task 2: Port lint config and fix existing violations
+- `.editorconfig`:
+  - `root = true`, plus utf-8, lf and a final newline for all files.
+  - For `*.kt`/`*.kts`: droidconKE's keys, with Composable and Test exempt from function naming, `max_line_length=off`, and the wildcard-import and package-name rules disabled.
+  - droidconKE's `ktlint_no-wildcard-imports` key isn't recognised by ktlint 1.8.0, so it became `ktlint_standard_no-wildcard-imports`.
+- `config/detekt/detekt.yml`:
+  - It's droidconKE's file compared against detekt 1.23.8's defaults, keeping only real differences.
+  - Rules that are deprecated or now enforced by the compiler were removed (`MissingWhenCase`, `RedundantElseInWhen`, `OptionalWhenBraces`, `LibraryCodeMustSpecifyReturnType`, `DuplicateCaseInWhenExpression`). So was `ForbiddenImport`, which pointed at droidconKE packages.
+  - Renamed rules and keys: `MandatoryBracesIfStatements`→`BracesOnIfStatements`, `ComplexMethod`→`CyclomaticComplexMethod`, `LongParameterList` `functionThreshold`/`constructorThreshold`, `acceptableLength`, and `ignoreAnnotated`. Comma-separated strings became YAML arrays.
+  - Added the four required `ignoreAnnotated` entries.
+- Code fixes:
+  - `ktlint --format` touched `shared/src/App.kt` (expanded the wildcard imports), `shared/src/Greeting.kt` and the iOS platform file.
+  - For MatchingDeclarationName, the platform files were renamed to `shared/src@android/AndroidPlatform.kt` and `shared/src@ios/IOSPlatform.kt`.
+  - For FunctionNaming, the iOS entry point `ViewController()` became `viewController()` (`iosApp/src/ViewController.kt`), and the Swift caller in `iosApp/src/iosApp.swift` became `ViewControllerKt.viewController()`.
+- `InvalidPackageDeclaration` stays disabled, as in droidconKE's config, because the Toolchain's `src/` layout doesn't mirror packages.
+- Review: the first review returned ISSUES because the config was a near-verbatim copy that printed about 21 deprecation warnings. It passed after one fix round. When the reviewer suggested removing some rules as defaults, the implementer showed that ComplexInterface, MethodOverloading, StringLiteralDuplication, CollapsibleIfStatements, NoTabs and UnusedImports are off by default, so enabling them is a real difference.
+- NOTE (reviewer): some remaining entries may still just repeat defaults (test-path `excludes`, `ThrowsCount`). They're harmless. `BracesOnIfStatements` isn't in alphabetical order.
+- NOTE: the iOS rename hasn't been built on iOS, because there's no Xcode on this machine.
 
 ## Deviations from spec
 

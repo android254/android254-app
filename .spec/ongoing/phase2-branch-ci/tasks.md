@@ -29,11 +29,11 @@
 **Serves:** R2
 **Files:** `.editorconfig`, `config/detekt/detekt.yml`, any `*.kt`/`*.kts` with violations
 
-- [ ] Create `.editorconfig` from `../droidconKeKotlin/.editorconfig`: `[*.{kt,kts}]` with `max_line_length=off`, `ktlint_function_naming_ignore_when_annotated_with=Composable,Test`, `ktlint_standard_no-wildcard-imports = disabled`, `ktlint_standard_package-name = disabled`. Leave out `insert_final_newline=false`; files keep their final newline. Also add `root = true` and `[*] charset = utf-8, end_of_line = lf, insert_final_newline = true`.
-- [ ] Create `config/detekt/detekt.yml` from `../droidconKeKotlin/detekt.yml`, keeping only entries that differ from detekt 1.23.8's defaults (the script uses `--build-upon-default-config`). Make sure it has: `naming>FunctionNaming>ignoreAnnotated: ['Composable']`, `complexity>LongParameterList>ignoreAnnotated: ['Composable']`, `style>MagicNumber>ignoreAnnotated: ['Preview']`, `style>UnusedPrivateMember>ignoreAnnotated: ['Preview']`. Remove anything that references Gradle tasks or droidconKE paths.
-- [ ] Run `scripts/lint.sh --format`, then `scripts/lint.sh`. Fix the remaining violations by hand. Don't add `@Suppress` or baseline files; if a violation can't be fixed without changing behaviour, stop and report it.
-- [ ] Check: `scripts/lint.sh; echo $?` prints `0`. `./kotlin build -m androidApp -p android` still passes. `git ls-files '*baseline*'` prints nothing.
-- [ ] Commit: `chore: port ktlint and detekt config and fix violations`
+- [x] Create `.editorconfig` from `../droidconKeKotlin/.editorconfig`: `[*.{kt,kts}]` with `max_line_length=off`, `ktlint_function_naming_ignore_when_annotated_with=Composable,Test`, `ktlint_standard_no-wildcard-imports = disabled`, `ktlint_standard_package-name = disabled`. Leave out `insert_final_newline=false`; files keep their final newline. Also add `root = true` and `[*] charset = utf-8, end_of_line = lf, insert_final_newline = true`.
+- [x] Create `config/detekt/detekt.yml` from `../droidconKeKotlin/detekt.yml`, keeping only entries that differ from detekt 1.23.8's defaults (the script uses `--build-upon-default-config`). Make sure it has: `naming>FunctionNaming>ignoreAnnotated: ['Composable']`, `complexity>LongParameterList>ignoreAnnotated: ['Composable']`, `style>MagicNumber>ignoreAnnotated: ['Preview']`, `style>UnusedPrivateMember>ignoreAnnotated: ['Preview']`. Remove anything that references Gradle tasks or droidconKE paths.
+- [x] Run `scripts/lint.sh --format`, then `scripts/lint.sh`. Fix the remaining violations by hand. Don't add `@Suppress` or baseline files; if a violation can't be fixed without changing behaviour, stop and report it.
+- [x] Check: `scripts/lint.sh; echo $?` prints `0`. `./kotlin build -m androidApp -p android` still passes. `git ls-files '*baseline*'` prints nothing.
+- [x] Commit: `chore: port ktlint and detekt config and fix violations`
 
 ### Task 3: Lint job and workflow hardening in CI
 **Serves:** R3, R4, NF1, NF2
