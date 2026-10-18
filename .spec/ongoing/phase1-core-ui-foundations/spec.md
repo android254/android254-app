@@ -59,7 +59,7 @@
 - `Skeleton`: a placeholder block with a loading animation, sized by its caller, using theme colours.
 - `StateMessage`: a centred icon, title, body and optional single action, for Empty, Error and Offline.
 - `InlineNote`: a compact note with an icon, an optional title, body text and an optional action. Its tone defaults to Neutral (Figma's `surfaceContainer` design), and Info, Success, Warning and Error are coloured from their container roles. See design.md → InlineNote.
-- `Toast`: a short message with an optional action, plus `Android254ToastHost` that shows a `Toast` for each message in a `SnackbarHostState`.
+- `Toast`: an `inverseSurface` pill with a tone badge (Success, Info, Warning, Error, Celebrate), a message and an optional action, through a typed overload on top of a styled base. `Android254ToastHost` shows a `Toast` for each message in a `SnackbarHostState`, keeping the tone sent with `showToast(...)`. Celebrate's special visuals and Figma's toast motion are out of scope. See design.md → Toast.
 - Each one matches its Figma component, takes only the parameters it needs, and has previews covering its states through a `@PreviewParameter` provider.
 - **Check:** each component's previews in Android Studio, compared with Figma.
 

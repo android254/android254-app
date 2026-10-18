@@ -22,6 +22,7 @@ Stand up the `core/ui` module with the Android254 theme, its design tokens, the 
 - Applying Primary Glow. Its token is defined here, but it's applied to the primary Button in the components phase.
 - Scene preview wrappers (dialogs, sheets, panes). They come when the first scene exists.
 - Navigation chrome (NavigationBar, NavigationRail, TopAppBar), which is roadmap Track C.
+- The Celebrate toast's visuals (gradient medallion and confetti) and Figma's toast motion. Each is its own later `core/ui` scope.
 - Screenshot tests. The Kotlin Toolchain has no screenshot-test command yet.
 - Motion, Breakpoint and Poster variable collections, and the Size tokens this phase doesn't use. They're added when a component first needs them.
 

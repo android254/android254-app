@@ -142,8 +142,9 @@ This task is big enough that the implementer may split it into two commits (shap
 **Files:** `core/ui/src/components/Toast.kt`
 **Skill:** figma:figma-design-to-code
 
-- [ ] Read the Toast component in Figma (`get_design_context`). Add the stateless `@Composable fun Toast(message: String, modifier: Modifier = Modifier, actionLabel: String? = null, onAction: (() -> Unit)? = null)`, styled from tokens per Figma, with the action at least 48dp.
-- [ ] Add `@Composable fun Android254ToastHost(hostState: SnackbarHostState, modifier: Modifier = Modifier)`, which wraps `SnackbarHost` and renders `Toast(data.visuals.message, actionLabel = data.visuals.actionLabel, onAction = data::performAction)` for each snackbar (see design.md → Toast is built on SnackbarHostState).
-- [ ] Add `ToastPreviewProvider` with a short message, a message with an action, and a long two-line message. Preview `Toast` with `@Android254ComponentPreviews` and `@PreviewParameter`.
-- [ ] Check: `./kotlin build` passes, and the previews match Figma, including at 200% font.
-- [ ] Commit: `feat: add Toast component and toast host`
+- [x] Read the Toast component in Figma (`get_design_context`). Per design.md → Toast: add `enum class ToastTone { Success, Info, Warning, Error, Celebrate }`, a `ToastBadgeColors` class, a styled base overload `Toast(message, badgeColors, icon, modifier, actionLabel, onAction)`, and a typed overload `Toast(message, modifier, tone = ToastTone.Success, actionLabel, onAction)` that maps the tone to Figma's badge colour and icon through pure mappers and calls the base. Celebrate's badge background is left bare. Style everything from tokens per Figma (`289:1199`), with the action at least 48dp.
+- [x] Add `@Composable fun Android254ToastHost(hostState: SnackbarHostState, modifier: Modifier = Modifier)`, which wraps `SnackbarHost` and renders a typed `Toast` for each snackbar, reading the tone from `Android254ToastVisuals` (with a default tone for plain visuals). Add the `suspend fun SnackbarHostState.showToast(message, tone, actionLabel, duration)` helper (see design.md → Toast).
+- [x] Test in `core/ui/test/components/ToastTest.kt`: each tone maps to Figma's badge colour role and icon, and plain `SnackbarVisuals` resolve to the default tone.
+- [x] Add `ToastPreviewProvider` with each tone, a message with an action, and a long two-line message. Preview `Toast` with `@Android254ComponentPreviews` and `@PreviewParameter`.
+- [x] Check: `./kotlin build` passes, and the previews match Figma, including at 200% font.
+- [x] Commit: `feat: add Toast component and toast host`
