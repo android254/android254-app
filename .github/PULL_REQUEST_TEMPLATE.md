@@ -50,5 +50,3 @@ Closes #<!-- issue number -->
 - [ ] Tests added or updated, asserting results rather than implementation
 - [ ] Theme tokens only (no raw hex or ad-hoc dp values)
 - [ ] `tasks.md` ticked and `walkthrough.md` updated (Donatello)
-
-<!-- Celebrate. -->
