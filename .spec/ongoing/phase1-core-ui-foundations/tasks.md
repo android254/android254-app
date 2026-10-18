@@ -22,11 +22,11 @@ Package root: `ke.kotlinke.android254.core.ui` (see design.md → Package layout
 **Serves:** R1
 **Files:** `core/ui/module.yaml`, `project.yaml`, `shared/module.yaml`, `core/ui/src/`
 
-- [ ] Create `core/ui/module.yaml` as `kmp/lib` on `android`, `iosArm64`, `iosSimulatorArm64`, with the same Compose dependencies as `shared/module.yaml` (runtime, foundation, material3, ui, components.resources, preview; `uiTooling` on android). Enable Compose, and set the resources `packageName: ke.kotlinke.android254.core.ui.resources` with `exposedAccessors: true`.
-- [ ] Add `core/ui` to `project.yaml` `modules`, and add `../core/ui` (or the Toolchain's syntax for a project-module dependency) to `shared/module.yaml` dependencies.
-- [ ] Add a placeholder `core/ui/src/theme/Android254Theme.kt` declaring `package ke.kotlinke.android254.core.ui.theme`, so the module has a source file.
-- [ ] Check: `./kotlin build` passes.
-- [ ] Commit: `chore: add core/ui module`
+- [x] Create `core/ui/module.yaml` as `kmp/lib` on `android`, `iosArm64`, `iosSimulatorArm64`, with the same Compose dependencies as `shared/module.yaml` (runtime, foundation, material3, ui, components.resources, preview; `uiTooling` on android). Enable Compose, and set the resources `packageName: ke.kotlinke.android254.core.ui.resources` with `exposedAccessors: true`.
+- [x] Add `core/ui` to `project.yaml` `modules`, and add `../core/ui` (or the Toolchain's syntax for a project-module dependency) to `shared/module.yaml` dependencies.
+- [x] Add a placeholder `core/ui/src/theme/Android254Theme.kt` declaring `package ke.kotlinke.android254.core.ui.theme`, so the module has a source file.
+- [x] Check: `./kotlin build` passes.
+- [x] Commit: `chore: add core/ui module`
 
 ### Task 2: Theme skeleton, preview wrappers and annotations
 **Serves:** R5, R6
@@ -50,7 +50,7 @@ Package root: `ke.kotlinke.android254.core.ui` (see design.md → Package layout
 - [ ] Use both schemes in `Android254Theme` according to `darkTheme`, and add `object Android254Theme { val extendedColors: ExtendedColors @Composable get(); val brand: BrandColors @Composable get() }`.
 - [ ] Add `ColorShowcase()`: a scrollable grid of labelled swatches for every `MaterialTheme.colorScheme` role and every extended colour, plus a Kotlin gradient bar. Preview it at the bottom of the file with `@Android254ComponentPreviews` and `ComponentPreviewWrapper`.
 - [ ] Test in `ColorTest.kt` (kotlin.test): for every Figma role in both modes, assert that the scheme value equals the Figma hex, e.g. `LightColorScheme.primary == Color(0xFF6633E5)`, `DarkColorScheme.surfaceContainerHighest == Color(0xFF34343C)`, `DarkExtendedColors.warning == Color(0xFFFFB77D)`, `LightExtendedColors.surfaceCard == Color(0xFFFFFFFF)`. Also assert the derived roles (e.g. `LightColorScheme.onBackground == LightColorScheme.onSurface`).
-- [ ] Check: `./kotlin test -m core/ui` passes, and the `ColorShowcase` preview matches Figma Foundations in light and dark.
+- [ ] Check: `./kotlin test -m ui` passes, and the `ColorShowcase` preview matches Figma Foundations in light and dark.
 - [ ] Commit: `feat: add Android254 colour tokens`
 
 ### Task 4: Typography
@@ -63,7 +63,7 @@ Package root: `ke.kotlinke.android254.core.ui` (see design.md → Package layout
 - [ ] Add `TypographyShowcase()` listing every Material and mono style by name with sample text, previewed at the bottom of the file with `@Android254ComponentPreviews`.
 - [ ] Test in `TypeTest.kt`: call `android254Typography(FontFamily.Default, FontFamily.Default)` and `monoTypography(FontFamily.Default)`, and for all 18 Figma styles assert `fontSize`, `lineHeight`, `fontWeight` and `letterSpacing` (e.g. `displayLarge` 48/56, W700, −1sp; `labelSmall` 12/16, W600, 0.3sp). Also assert that no style has `fontSize` < 11.sp.
 - [ ] Update the README typography table (README.md → Design system → Typography) to the Figma values, adding a letter-spacing column.
-- [ ] Check: `./kotlin test -m core/ui` passes, and the `TypographyShowcase` preview matches the Figma Foundations type specimen.
+- [ ] Check: `./kotlin test -m ui` passes, and the `TypographyShowcase` preview matches the Figma Foundations type specimen.
 - [ ] Commit: `feat: add Android254 typography`
 
 ### Task 5: Shape, spacing and elevation
@@ -92,7 +92,7 @@ This task is big enough that the implementer may split it into two commits (shap
   - `level1` and `level2` have two layers each
   - the `Android254Shapes` corner sizes are 4/8/12/16/24 dp
   - `Android254Sizes.touchMin == 48.dp`
-- [ ] Check: `./kotlin test -m core/ui` passes, and the `ShapeSpacingShowcase` preview matches Figma Foundations, with no shadows in dark.
+- [ ] Check: `./kotlin test -m ui` passes, and the `ShapeSpacingShowcase` preview matches Figma Foundations, with no shadows in dark.
 - [ ] Commit: `feat: add Android254 shape, spacing and elevation tokens`
 
 ### Task 6: Theme the app
