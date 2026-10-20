@@ -99,12 +99,12 @@ Every task below follows these. They aren't repeated in each task.
 **Serves:** R4, NF1, NF2, NF3
 **Files:** `core/ui/src/components/TextField.kt`, `core/ui/src/components/SearchField.kt`, `core/ui/test/components/TextFieldTest.kt`
 
-- [ ] Read TextField (`68:262`: Single and Multiline × Enabled, Focused, Error, Disabled) and SearchField (`123:662`).
-- [ ] Add `TextField(value, onValueChange, label, modifier, supportingText: String? = null, errorText: String? = null, singleLine = true, minLines = 1, enabled = true)`. It's in the error state when `errorText != null`, and the error text replaces the supporting text. Shape is `shapes.medium` (the 12dp input radius).
-- [ ] Add `SearchField(query, onQueryChange, placeholder, modifier, onSearch: () -> Unit = {})` with a search icon and a clear `IconButton` (shown only when the query isn't empty) that sets the query to "".
-- [ ] Test the pure helpers: `textFieldMessage(supportingText, errorText)` returns the error when one is present, and `showClear(query)`.
-- [ ] Previews: single and multiline in every state, a SearchField that's empty and one that's filled, plus 200%.
-- [ ] Commit: `feat: add TextField and SearchField components`
+- [x] Read TextField (`68:262`: Single and Multiline × Enabled, Focused, Error, Disabled) and SearchField (`123:662`).
+- [x] Add `TextField(value, onValueChange, label, modifier, supportingText: String? = null, errorText: String? = null, singleLine = true, minLines = 1, enabled = true)`. It's in the error state when `errorText != null`, and the error text replaces the supporting text. Shape is `shapes.medium` (the 12dp input radius).
+- [x] Add `SearchField(query, onQueryChange, placeholder, modifier, onSearch: () -> Unit = {})` with a search icon and a clear `IconButton` (shown only when the query isn't empty) that sets the query to "".
+- [x] Test the pure helpers: `textFieldMessage(supportingText, errorText)` returns the error when one is present, and `showClear(query)`.
+- [x] Previews: single and multiline in every state, a SearchField that's empty and one that's filled, plus 200%.
+- [x] Commit: `feat: add TextField and SearchField components`
 
 ### Task 8: Switch
 **Serves:** R4, NF1, NF3

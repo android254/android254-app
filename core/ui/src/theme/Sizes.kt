@@ -37,6 +37,12 @@ object Android254Sizes {
     val segmentedHeight = 40.dp
     /** Size of the check drawn on the selected segment (Figma: SegmentedButton / Check, 18dp). */
     val segmentedCheck = 18.dp
+    /** Minimum height of a single-line TextField field and of a SearchField (Figma: TextField / Single, SearchField). */
+    val fieldMinHeight = 56.dp
+    /** Minimum height of a multiline TextField field (Figma: TextField / Multiline, 136dp). */
+    val fieldMultilineMinHeight = 136.dp
+    /** Border width of a TextField that is focused or in error (Figma: TextField / Focused and Error, 2dp). */
+    val fieldFocusBorder = 2.dp
 }
 
 internal val LocalSizes = staticCompositionLocalOf { Android254Sizes }
