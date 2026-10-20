@@ -584,17 +584,21 @@ A round avatar for a person, in five sizes from Figma: `XS` 24dp, `SM` 32dp, `MD
 - **Use when** a person is shown: a member, an attendee, a speaker. Use it beside the person's name.
 - **Don't use when** the image is an event or sponsor logo (use a logo tile, not a round avatar).
 
-It shows, in order: `image` when given, the initials of `name`, or the person placeholder icon when `name` is blank. Initials sit on primaryContainer with onPrimaryContainer text. The image and placeholder sit on surfaceContainerHighest, and the placeholder glyph is onSurfaceVariant.
+It shows a photo loaded by Coil 3 from a model, or the initials of `name`, or the person placeholder icon when `name` is blank. The initials (or placeholder) show while the photo loads, when it fails, and when there is no model. Initials sit on primaryContainer with onPrimaryContainer text. The photo and placeholder sit on surfaceContainerHighest, and the placeholder glyph is onSurfaceVariant.
 
-- `Avatar(name: String, modifier: Modifier = Modifier, size: AvatarSize = AvatarSize.MD, image: Painter? = null)`.
+- `Avatar(name: String, modifier: Modifier = Modifier, size: AvatarSize = AvatarSize.MD, model: Any? = null)`: the base. `model` goes to Coil as is (a URL `String`, a `Uri`, a file, and so on). Null shows the fallback only.
+- `Avatar(name: String, imageUrl: String, modifier: Modifier = Modifier, size: AvatarSize = AvatarSize.MD)`: the same, for a URL.
+- `Avatar(name: String, image: Painter, modifier: Modifier = Modifier, size: AvatarSize = AvatarSize.MD)`: draws the caller's `Painter` directly, without Coil.
 - The name is the accessible label (merged into one node), so TalkBack reads the name only. Don't label the avatar again in the caller. A blank name makes the avatar unlabelled.
-- The image is the caller's `Painter`. `core/ui` doesn't load images, so the caller decides how a photo is loaded.
+- Coil needs a singleton `ImageLoader` with a network fetcher. The app roots set it (`setSingletonImageLoaderFactory` in `MainActivity` and `ViewController`), with `KtorNetworkFetcherFactory`. Previews pass no model, so they show the fallback and never reach Coil.
 - Pure helpers, unit-tested in `AvatarTest`: `initialsOf(name)` (first and last word's initials, at most two, uppercased), `AvatarSize.diameter()` and `AvatarSize.placeholderIconSize()`.
 
 ```kotlin
 Avatar(name = "Zawadi Ochieng", size = AvatarSize.LG)
 
-Avatar(name = member.name, image = memberPhoto, size = AvatarSize.SM)
+Avatar(name = member.name, imageUrl = member.photoUrl, size = AvatarSize.SM)
+
+Avatar(name = member.name, image = memberPainter, size = AvatarSize.SM)
 ```
 
 ### StatusBadge

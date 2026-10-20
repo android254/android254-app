@@ -5,6 +5,8 @@ dependencies:
   - $libs.androidx.activity.compose
   - $compose.preview
   - $compose.uiTooling
+  - $libs.coil.network.ktor3
+  - $libs.ktor.client.okhttp
 
 settings:
   compose: enabled
