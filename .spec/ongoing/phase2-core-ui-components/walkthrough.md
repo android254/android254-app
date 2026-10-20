@@ -2,9 +2,10 @@
 
 ## Current state
 
-- Done: Tasks 1–15 and 18 (16 and 17 deferred), plus the one-offs listed under Changes by task.
-- Review 1 (2026-10-20, changes requested) added Tasks 19–24: single-line labels, spring tokens with a motion catalog, animated selection and press/focus/enabled states with interactive previews, sponsor logos with an adaptive wide tile, and an interactive toast preview.
-- Next: `/donatello:phase-run` for Tasks 19–24 (20 before 21 and 22), then `/donatello:phase-review`.
+- Done: Tasks 1–15, 18 and 19 (16 and 17 deferred), plus the one-offs listed under Changes by task.
+- Review 1 (2026-10-20) added Tasks 19–24. Sponsor logos are now Coil URLs (`SponsorLogo(iconUrl, wideUrl)`; design.md, 2026-10-20).
+- Next: `/donatello:phase-run --all` from Task 20 (spring tokens and MotionCatalog), then 21 and 22, 23 and 24, then `/donatello:phase-review`.
+- Build check: use `./kotlin build -m ui -p android`. The full `./kotlin build` fails here at the Xcode step (environment).
 - History was rebuilt on 2026-10-20. The backup is tag `backup/phase2-before-rebuild`, and `stash@{0}` can be dropped. Stage with root-anchored pathspecs and check `git show --stat`.
 - Open (user): Toast's TalkBack hold is only partly met. Reduce motion fades over 150ms rather than instantly. EventCard's gradient stops differ from Figma, and its strip draw-in isn't built.
 - Open: the single-letter Avatar drift, the XS avatar at 200%, the touch-target minimum width for short Topic chips and narrow segments, and Toast and InlineNote's raw `TextButton`.
@@ -29,6 +30,7 @@
 - Task 14: build and tests pass (no new tests; no pure logic). The previews show PromoCard with and without the badge, TicketCardCompact and TicketCard with a placeholder QR, plus 200%.
 - Task 15: `JobCardTest` (3) and `SponsorRowTest` (6) pass. The previews show JobCard saved, unsaved and with a logo, SponsorRow with and without a logo, and SponsorLogoRow with 3 and 4 sponsors, plus 200%.
 - Task 18: `ToastTest` passes (170 tests in all). The host previews show each tone settled, plus the reduce-motion variant. On a device: the spring drop-in and badge pop, swipe up or sideways to dismiss, the TalkBack "Dismiss" action, and fade only with reduce motion on.
+- Task 19: build and tests pass. In the 200% previews, long labels end in an ellipsis on one line: `ChipEllipsisLabelPreview`, `SegmentedButtonEllipsisLabelPreview`, the Button long-label sample, `StatusBadgeLongLabelPreview` and `ShortcutTileLongLabelPreview`.
 
 ## Changes by task
 
@@ -197,6 +199,13 @@
 - Figma: Toast `289:1199` (motion notes in its description). The Celebrate medallion in `72:276` belongs to Tasks 16–17 and wasn't used; only the existing star badge pops.
 - Fix round: Material3's `SnackbarHost` added its own scale and fade (a pop even with reduce motion on), so the host now renders `hostState.currentSnackbarData` directly, with a polite live region on the pill. Host previews render the settled state. The timer uses `calculateRecommendedTimeoutMillis`, so TalkBack users get extended timeouts again.
 - NOTE: the "Dismiss" accessibility action label is hard-coded English. Haptics aren't built. If the host leaves composition mid-toast, the queue stays blocked (as with `SnackbarHost`).
+
+### Task 19: Single-line control labels
+- `maxLines = 1` and `TextOverflow.Ellipsis` are set on the labels of Button, Chip (label and count), SegmentedButton, StatusBadge (label, and `CountIndicator`'s count), ShortcutTile (label and meta) and the SettingsRow Value. Labels that can shrink sit in `weight(1f, fill = false)` slots.
+- Button's KDoc now says the label is single-line (fix round). The README has a new "Single-line control labels" section; the wrap notes for Button, Chip and SegmentedButton are replaced.
+- Previews: Chip's and SegmentedButton's long-label previews are renamed `...EllipsisLabelPreview`. `StatusBadgeLongLabelPreview` and `ShortcutTileLongLabelPreview` are new. SegmentedButton already had a long-label sample, so no new one was added.
+- NOTE: `CountIndicator` was made single-line too, slightly beyond the task's list but within its intent.
+- NOTE: the 200% previews were checked by reading the code, not by eye.
 
 ## Deviations from spec
 

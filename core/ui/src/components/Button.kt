@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
@@ -117,10 +118,10 @@ fun ButtonStyle.colors(colorScheme: ColorScheme): ButtonColorsSpec {
 fun ButtonStyle.allowsGlow(): Boolean = this == ButtonStyle.Filled
 
 /**
- * A pill button with an optional leading icon. It's at least 48dp tall and grows with the label at large font
- * sizes. The icon and label are centred in the pill, even when the button is wider than its content, and a label
- * that wraps is centred line by line. Pressed and focused states come from the interaction source. Focus draws the
- * shared focus ring. Its label and icon read as one button for TalkBack.
+ * A pill button with an optional leading icon. It's at least 48dp tall. The label is single-line and truncates with
+ * an ellipsis at large font sizes. The icon and label are centred in the pill, even when the button is wider than its
+ * content. Pressed and focused states come from the interaction source. Focus draws the shared focus ring. Its label
+ * and icon read as one button for TalkBack.
  */
 @Composable
 fun Button(
@@ -202,6 +203,9 @@ fun Button(
             style = MaterialTheme.typography.labelLarge,
             color = contentColor,
             textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
         )
     }
 }
@@ -234,7 +238,7 @@ class ButtonPreviewProvider : PreviewParameterProvider<ButtonSample> {
                 enabled = true,
                 withIcon = false,
                 fillWidth = true,
-                text = "Register for this event with a long label that wraps onto several lines",
+                text = "Register for this event with a long label that truncates with an ellipsis",
             ),
         )
     }

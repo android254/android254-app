@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import ke.kotlinke.android254.core.ui.icons.Android254Icons
@@ -111,6 +112,9 @@ private fun SettingsRowTrailingContent(trailing: SettingsRowTrailing) {
                 text = trailing.text,
                 style = MaterialTheme.typography.labelLarge,
                 color = colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
             )
             SettingsRowChevron(Android254Icons.ChevronRight)
         }

@@ -152,6 +152,12 @@ Where the 5dp outset lands, per control:
 - **Switch:** the 32dp track sits in a 48dp target, so the ring fits vertically. It spills 5dp past the 52dp width into neighbours.
 - **SearchField:** the field fills the width and has no touch-target padding. The ring spills 5dp past both edges into the screen margin and 5dp above and below into neighbours. A parent clip cuts it.
 
+### Single-line control labels
+
+Labels on controls and badges are single-line (R11, NF2). At 200% font a long label is cut off with an ellipsis (`maxLines = 1` and `TextOverflow.Ellipsis`) instead of wrapping, so the control keeps its height and shape and nothing overlaps. Screen readers still read the full text. Body and card text keeps wrapping.
+
+The rule covers `Button`, `Chip` (label and count), `SegmentedButton`, `StatusBadge` and `CountIndicator`, `ShortcutTile` (label and meta), and the `Value` text of `SettingsRow`. Keep labels short, because at 200% a long label shows only part of its text.
+
 ### Button
 
 A pill button for an action, in five styles from Figma: `Filled`, `Tonal`, `Outlined`, `Text` and `Inverse`.
@@ -169,7 +175,7 @@ Styles (`ButtonStyle`):
 | `Text` | none | primary | none |
 | `Inverse` | inverseSurface | inverseOnSurface | none |
 
-Every style is at least 48dp tall, with a pill shape. `Text` uses 12dp horizontal padding, and the others use 24dp. The icon and label are centred in the pill, so a button wider than its content (for example `Modifier.fillMaxWidth()`) keeps its label in the middle, and a label that wraps is centred line by line. Pressed draws a 10% state layer over the container. Focused draws the shared focus ring (see [Focus ring](#focus-ring)). Disabled draws the labels at onSurface 38%, and the Filled, Tonal and Inverse containers at onSurface 12%. Pressed and focused come from the interaction source, so the caller doesn't set them.
+Every style is at least 48dp tall, with a pill shape. `Text` uses 12dp horizontal padding, and the others use 24dp. The icon and label are centred in the pill, so a button wider than its content (for example `Modifier.fillMaxWidth()`) keeps its label in the middle. The label is single-line and truncates with an ellipsis (see [Single-line control labels](#single-line-control-labels)). Pressed draws a 10% state layer over the container. Focused draws the shared focus ring (see [Focus ring](#focus-ring)). Disabled draws the labels at onSurface 38%, and the Filled, Tonal and Inverse containers at onSurface 12%. Pressed and focused come from the interaction source, so the caller doesn't set them.
 
 Overloads and parameters:
 
@@ -250,7 +256,7 @@ The count pill is surfaceContainerHighest when unselected and primary when selec
 
 Figma draws no Topic Disabled state and no selected Topic Pressed state. Those two are derived from the shared rules, so they are not from Figma yet. Topic Disabled uses an onSurface 12% container and onSurface 38% content, with no border. Topic selected Pressed uses the onPrimaryContainer overlay at 10%. Update both when Figma draws them.
 
-Pressed draws a 10% state layer, and focus draws the shared focus ring (see [Focus ring](#focus-ring)). Disabled draws the label at onSurface 38%. Filter's disabled selected state has an onSurface 12% container, as in Figma. A chip is 32dp tall, and its touch target is at least 48dp. The icon, check, label and count stay together as one group, and wrapped label lines are centred.
+Pressed draws a 10% state layer, and focus draws the shared focus ring (see [Focus ring](#focus-ring)). Disabled draws the label at onSurface 38%. Filter's disabled selected state has an onSurface 12% container, as in Figma. A chip is 32dp tall, and its touch target is at least 48dp. The icon, check, label and count stay together as one group. The label is single-line and truncates with an ellipsis.
 
 Overloads and parameters:
 
@@ -258,7 +264,7 @@ Overloads and parameters:
 - `Chip(label, onClick, colors: ButtonColorsSpec, labelStyle: TextStyle, insets: ChipInsets, modifier, leadingIcon, showCheck, selected: Boolean?, count, countColors: ChipCountColors?, enabled)`: the styled overload, for colours Figma doesn't draw. `ChipStyle.colors(selected, colorScheme)` returns the colours for each style, and `ChipStyle.countColors`, `labelStyle` and `insets` return the rest.
 - Pure mappers, all unit-tested in `ChipTest`: `allowsSelected()`, `showsCheck(selected)`, `showsCount()`, `colors`, `countColors`, `labelStyle` and `insets`.
 - Pass `selected = null` to the styled overload for a plain chip. Pass a boolean for a toggle, which exposes its checked state through `selectable`. The typed overload sets this for you.
-- The label wraps instead of clipping, so a long label at 200% font stays readable.
+- The label is single-line: at 200% font a long label truncates with an ellipsis instead of wrapping or clipping. The count is single-line too.
 
 ```kotlin
 Chip(
@@ -284,7 +290,7 @@ A single-select pill that switches between two or more views of one screen, such
 - **Use when** a screen has two or more views of the same content, and exactly one must be shown at a time.
 - **Don't use when** the choice is a filter that can take several values (use `Chip` with `Filter`), or when it's an action (use `Button`). Use two or three segments, not more.
 
-Each segment shows its label. The selected segment has a `secondaryContainer` fill, `onSecondaryContainer` text and a check, so selection isn't shown by colour alone. Unselected segments have no fill and `onSurface` text. A 1dp `outline` border surrounds the group, with a divider between segments. The pill draws 40dp tall, inside a touch target of at least 48dp for each segment. The label wraps and the pill grows at 200% font, so nothing clips. Wrapped lines are centred, and the check and label stay together as one centred group in each segment.
+Each segment shows its label. The selected segment has a `secondaryContainer` fill, `onSecondaryContainer` text and a check, so selection isn't shown by colour alone. Unselected segments have no fill and `onSurface` text. A 1dp `outline` border surrounds the group, with a divider between segments. The pill draws 40dp tall, inside a touch target of at least 48dp for each segment. The label is single-line: at 200% font it truncates with an ellipsis, and the segment keeps its height, so nothing clips or overlaps. The check and label stay together as one centred group in each segment.
 
 Figma draws two and a selected First or Second, and the API takes any count. Pressed draws a 10% state layer over the segment, and focus draws the shared focus ring (see [Focus ring](#focus-ring)). There is no disabled state, because Figma doesn't draw one.
 
@@ -454,6 +460,7 @@ A settings list row: a title with optional supporting text, an optional leading 
 - The title uses `bodyLarge` (Inter Regular 16/24), in onSurface. Destructive uses `error`, from the pure `SettingsRowTrailing.titleColor(colorScheme)`, which is unit-tested in `SettingsRowTest`. The subtitle uses `bodyMedium` in onSurfaceVariant, as in Figma.
 - `Switch` makes the whole row the toggle (`Role.Switch`, one TalkBack node with its checked state), so `onClick` is ignored. The switch inside is display-only. `Value` and `External` use a chevron or an external-link icon in the trailing slot, with no interaction of their own.
 - `Action` is a `Button` in the `Text` style, a 48dp touch target. It stays a separate TalkBack node, so the row doesn't merge it. The button is the row's only interactive element, so `onClick` is ignored.
+- The `Value` text is single-line and truncates with an ellipsis at 200% font, so the row keeps its height.
 - `SettingsRow` is built on an internal base shared with `ListItem`, which takes the headline style and colour. `ListItem` keeps its own API and look.
 
 ```kotlin
@@ -519,6 +526,7 @@ A home shortcut: a 32dp primaryContainer icon tile (10dp corners, 20dp icon), a 
 - `ShortcutTile(label: String, icon: DrawableResource, onClick: () -> Unit, modifier: Modifier = Modifier, meta: String? = null)`. `icon` comes from `Android254Icons`.
 - The width is the caller's (Figma uses 160dp in a two-column grid). The tile is at least 56dp tall, with 10dp padding at the start and 8dp elsewhere, and 8dp between the icon tile and the text.
 - The label uses `labelLarge` (Inter SemiBold 14/20) in onSurface, and the meta uses `bodySmall` (Inter 12/18) in onSurfaceVariant.
+- The label and meta are single-line and truncate with an ellipsis at 200% font, so the tile keeps its size.
 - The whole tile is one button: TalkBack reads the label and meta together with the button role. It has a 10% pressed state and the shared focus ring.
 - The icon is decorative, because the label carries the meaning.
 
@@ -893,6 +901,7 @@ A non-interactive status label as a pill, in five tones from Figma: `Primary`, `
 
 `StatusBadge(label: String, modifier: Modifier = Modifier, tone: StatusBadgeTone = StatusBadgeTone.Neutral, showIcon: Boolean = false)`.
 
+- The label is single-line and truncates with an ellipsis at 200% font, so the pill keeps its height.
 - `showIcon = true` draws the tone's fixed glyph before the label: Primary bolt, Success check_circle, Warning schedule, Error error, Neutral info. The glyph can't be changed, so a status is never shown by colour alone. It's decorative, because the label carries the meaning.
 - Tone colours come from `StatusBadgeTone.colors(colorScheme, extendedColors)`: Primary uses primaryContainer, Success and Warning use the extended container colours, Error uses errorContainer, and Neutral uses surfaceContainerHighest with onSurfaceVariant text.
 - Pure helpers, unit-tested in `StatusBadgeTest`: `colors`, `icon()` and `countLabel(count)`.
@@ -906,7 +915,7 @@ StatusBadge(label = "Going", tone = StatusBadgeTone.Success, showIcon = true)
 Small error-coloured markers for something new, or for an unread count, usually placed on an icon or an avatar.
 
 - `DotIndicator(modifier)` is a 6dp dot. It's decorative, so the screen must describe what's new in some other way.
-- `CountIndicator(count: Int, modifier)` is a pill at least 16dp tall that grows with its label. Counts above 99 show "99+" through `countLabel`.
+- `CountIndicator(count: Int, modifier)` is a pill at least 16dp tall that grows with its label. Counts above 99 show "99+" through `countLabel`. The count is single-line.
 
 ```kotlin
 BadgedBox(badge = { CountIndicator(count = unreadCount) }) {

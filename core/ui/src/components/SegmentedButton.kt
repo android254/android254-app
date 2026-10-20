@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
@@ -189,6 +190,9 @@ private fun SegmentedButtonSegment(
                     style = MaterialTheme.typography.labelLarge,
                     color = content,
                     textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
             }
         }
@@ -222,12 +226,12 @@ private fun SegmentedButtonPreview(
 }
 
 /**
- * A narrow group with a label that wraps. The wrapped lines are centred in each segment, and the check and label
- * stay together as one centred group.
+ * A narrow group with a label that's too long for its segment. The label truncates with an ellipsis, and the segments
+ * keep their height and shape. The check and label stay together as one centred group.
  */
 @Android254ComponentPreviews
 @Composable
-private fun SegmentedButtonWrappedLabelPreview() {
+private fun SegmentedButtonEllipsisLabelPreview() {
     ComponentPreviewWrapper {
         Box(Modifier.width(240.dp)) {
             SegmentedButton(
