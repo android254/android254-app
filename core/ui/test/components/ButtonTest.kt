@@ -6,7 +6,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class ButtonTest {
-
     private val scheme = LightColorScheme
 
     @Test

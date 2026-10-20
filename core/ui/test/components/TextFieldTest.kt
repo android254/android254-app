@@ -7,7 +7,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class TextFieldTest {
-
     @Test
     fun `error replaces the supporting text when both are set`() {
         assertEquals("Title is required", textFieldMessage(supportingText = "Keep it under 60 characters", errorText = "Title is required"))

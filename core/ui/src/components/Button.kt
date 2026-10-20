@@ -33,8 +33,8 @@ import androidx.compose.ui.unit.Dp
 import ke.kotlinke.android254.core.ui.icons.Android254Icons
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
-import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.Android254StateLayer
+import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.elevation
 import ke.kotlinke.android254.core.ui.theme.focusRing
 import ke.kotlinke.android254.core.ui.theme.stateLayer
@@ -65,54 +65,68 @@ data class ButtonColorsSpec(
  * container at 12%, and every disabled label is onSurface at 38%.
  */
 fun ButtonStyle.colors(colorScheme: ColorScheme): ButtonColorsSpec {
-    val disabledContainer = colorScheme.onSurface.copy(alpha = Android254StateLayer.disabledContainerOpacity)
-    val disabledContent = colorScheme.onSurface.copy(alpha = Android254StateLayer.disabledContentOpacity)
+    val disabledContainer = colorScheme.onSurface.copy(alpha = Android254StateLayer.DISABLED_CONTAINER_OPACITY)
+    val disabledContent = colorScheme.onSurface.copy(alpha = Android254StateLayer.DISABLED_CONTENT_OPACITY)
     return when (this) {
-        ButtonStyle.Filled -> ButtonColorsSpec(
-            container = colorScheme.primary,
-            content = colorScheme.onPrimary,
-            border = Color.Transparent,
-            pressedOverlay = colorScheme.onPrimary.copy(alpha = Android254StateLayer.pressedOpacity),
-            disabledContainer = disabledContainer,
-            disabledContent = disabledContent,
-            disabledBorder = Color.Transparent,
-        )
-        ButtonStyle.Tonal -> ButtonColorsSpec(
-            container = colorScheme.primaryContainer,
-            content = colorScheme.onPrimaryContainer,
-            border = Color.Transparent,
-            pressedOverlay = colorScheme.onPrimaryContainer.copy(alpha = Android254StateLayer.pressedOpacity),
-            disabledContainer = disabledContainer,
-            disabledContent = disabledContent,
-            disabledBorder = Color.Transparent,
-        )
-        ButtonStyle.Outlined -> ButtonColorsSpec(
-            container = Color.Transparent,
-            content = colorScheme.primary,
-            border = colorScheme.outline,
-            pressedOverlay = colorScheme.primary.copy(alpha = Android254StateLayer.pressedOpacity),
-            disabledContainer = Color.Transparent,
-            disabledContent = disabledContent,
-            disabledBorder = colorScheme.outlineVariant,
-        )
-        ButtonStyle.Text -> ButtonColorsSpec(
-            container = Color.Transparent,
-            content = colorScheme.primary,
-            border = Color.Transparent,
-            pressedOverlay = colorScheme.primary.copy(alpha = Android254StateLayer.pressedOpacity),
-            disabledContainer = Color.Transparent,
-            disabledContent = disabledContent,
-            disabledBorder = Color.Transparent,
-        )
-        ButtonStyle.Inverse -> ButtonColorsSpec(
-            container = colorScheme.inverseSurface,
-            content = colorScheme.inverseOnSurface,
-            border = Color.Transparent,
-            pressedOverlay = colorScheme.inverseOnSurface.copy(alpha = Android254StateLayer.pressedOpacity),
-            disabledContainer = disabledContainer,
-            disabledContent = disabledContent,
-            disabledBorder = Color.Transparent,
-        )
+        ButtonStyle.Filled -> {
+            ButtonColorsSpec(
+                container = colorScheme.primary,
+                content = colorScheme.onPrimary,
+                border = Color.Transparent,
+                pressedOverlay = colorScheme.onPrimary.copy(alpha = Android254StateLayer.PRESSED_OPACITY),
+                disabledContainer = disabledContainer,
+                disabledContent = disabledContent,
+                disabledBorder = Color.Transparent,
+            )
+        }
+
+        ButtonStyle.Tonal -> {
+            ButtonColorsSpec(
+                container = colorScheme.primaryContainer,
+                content = colorScheme.onPrimaryContainer,
+                border = Color.Transparent,
+                pressedOverlay = colorScheme.onPrimaryContainer.copy(alpha = Android254StateLayer.PRESSED_OPACITY),
+                disabledContainer = disabledContainer,
+                disabledContent = disabledContent,
+                disabledBorder = Color.Transparent,
+            )
+        }
+
+        ButtonStyle.Outlined -> {
+            ButtonColorsSpec(
+                container = Color.Transparent,
+                content = colorScheme.primary,
+                border = colorScheme.outline,
+                pressedOverlay = colorScheme.primary.copy(alpha = Android254StateLayer.PRESSED_OPACITY),
+                disabledContainer = Color.Transparent,
+                disabledContent = disabledContent,
+                disabledBorder = colorScheme.outlineVariant,
+            )
+        }
+
+        ButtonStyle.Text -> {
+            ButtonColorsSpec(
+                container = Color.Transparent,
+                content = colorScheme.primary,
+                border = Color.Transparent,
+                pressedOverlay = colorScheme.primary.copy(alpha = Android254StateLayer.PRESSED_OPACITY),
+                disabledContainer = Color.Transparent,
+                disabledContent = disabledContent,
+                disabledBorder = Color.Transparent,
+            )
+        }
+
+        ButtonStyle.Inverse -> {
+            ButtonColorsSpec(
+                container = colorScheme.inverseSurface,
+                content = colorScheme.inverseOnSurface,
+                border = Color.Transparent,
+                pressedOverlay = colorScheme.inverseOnSurface.copy(alpha = Android254StateLayer.PRESSED_OPACITY),
+                disabledContainer = disabledContainer,
+                disabledContent = disabledContent,
+                disabledBorder = Color.Transparent,
+            )
+        }
     }
 }
 
@@ -140,7 +154,12 @@ fun Button(
         text = text,
         onClick = onClick,
         colors = style.colors(MaterialTheme.colorScheme),
-        horizontalPadding = if (style == ButtonStyle.Text) spacing.space12 else spacing.space24,
+        horizontalPadding =
+            if (style == ButtonStyle.Text) {
+                spacing.space12
+            } else {
+                spacing.space24
+            },
         modifier = modifier,
         enabled = enabled,
         leadingIcon = leadingIcon,
@@ -169,27 +188,64 @@ fun Button(
     val showFocus = enabled && focused
     // Enabled changes fade the colours on the effects spring. Under reduce motion they snap.
     val colorSpec = Android254Theme.motion.effects<Color>()
-    val containerColor by animateColorAsState(if (enabled) colors.container else colors.disabledContainer, colorSpec)
-    val contentColor by animateColorAsState(if (enabled) colors.content else colors.disabledContent, colorSpec)
-    val borderColor by animateColorAsState(if (enabled) colors.border else colors.disabledBorder, colorSpec)
-    val hasBorder = (if (enabled) colors.border else colors.disabledBorder) != Color.Transparent
+    val containerColor by animateColorAsState(
+        if (enabled) {
+            colors.container
+        } else {
+            colors.disabledContainer
+        },
+        colorSpec,
+    )
+    val contentColor by animateColorAsState(
+        if (enabled) {
+            colors.content
+        } else {
+            colors.disabledContent
+        },
+        colorSpec,
+    )
+    val borderColor by animateColorAsState(
+        if (enabled) {
+            colors.border
+        } else {
+            colors.disabledBorder
+        },
+        colorSpec,
+    )
+    val hasBorder =
+        (
+            if (enabled) {
+                colors.border
+            } else {
+                colors.disabledBorder
+            }
+        ) != Color.Transparent
 
     Row(
         modifier
-            .then(if (glow) Modifier.elevation(Android254Theme.elevation.primaryGlow, shape) else Modifier)
-            .defaultMinSize(minHeight = sizes.touchMin)
+            .then(
+                if (glow) {
+                    Modifier.elevation(Android254Theme.elevation.primaryGlow, shape)
+                } else {
+                    Modifier
+                },
+            ).defaultMinSize(minHeight = sizes.touchMin)
             .background(containerColor, shape)
             .stateLayer(colors.pressedOverlay, active = enabled && pressed, shape)
-            .then(if (hasBorder) Modifier.border(sizes.outlineBorder, borderColor, shape) else Modifier)
-            .focusRing(showFocus, shape)
+            .then(
+                if (hasBorder) {
+                    Modifier.border(sizes.outlineBorder, borderColor, shape)
+                } else {
+                    Modifier
+                },
+            ).focusRing(showFocus, shape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 enabled = enabled,
                 role = Role.Button,
                 onClick = onClick,
-            )
-            .padding(horizontal = horizontalPadding),
+            ).padding(horizontal = horizontalPadding),
         horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -224,41 +280,54 @@ data class ButtonSample(
 )
 
 class ButtonPreviewProvider : PreviewParameterProvider<ButtonSample> {
-    override val values: Sequence<ButtonSample> = sequence {
-        for (style in ButtonStyle.entries) {
-            for (enabled in listOf(true, false)) {
-                yield(ButtonSample(style, enabled, withIcon = false))
-                yield(ButtonSample(style, enabled, withIcon = true))
+    override val values: Sequence<ButtonSample> =
+        sequence {
+            for (style in ButtonStyle.entries) {
+                for (enabled in listOf(true, false)) {
+                    yield(ButtonSample(style, enabled, withIcon = false))
+                    yield(ButtonSample(style, enabled, withIcon = true))
+                }
             }
+            yield(ButtonSample(ButtonStyle.Filled, enabled = true, withIcon = false, glow = true))
+            yield(ButtonSample(ButtonStyle.Filled, enabled = true, withIcon = true, glow = true))
+            yield(ButtonSample(ButtonStyle.Filled, enabled = true, withIcon = false, fillWidth = true, text = "Save event"))
+            yield(ButtonSample(ButtonStyle.Filled, enabled = true, withIcon = true, fillWidth = true, text = "Save event"))
+            yield(
+                ButtonSample(
+                    ButtonStyle.Filled,
+                    enabled = true,
+                    withIcon = false,
+                    fillWidth = true,
+                    text = "Register for this event with a long label that truncates with an ellipsis",
+                ),
+            )
         }
-        yield(ButtonSample(ButtonStyle.Filled, enabled = true, withIcon = false, glow = true))
-        yield(ButtonSample(ButtonStyle.Filled, enabled = true, withIcon = true, glow = true))
-        yield(ButtonSample(ButtonStyle.Filled, enabled = true, withIcon = false, fillWidth = true, text = "Save event"))
-        yield(ButtonSample(ButtonStyle.Filled, enabled = true, withIcon = true, fillWidth = true, text = "Save event"))
-        yield(
-            ButtonSample(
-                ButtonStyle.Filled,
-                enabled = true,
-                withIcon = false,
-                fillWidth = true,
-                text = "Register for this event with a long label that truncates with an ellipsis",
-            ),
-        )
-    }
 }
 
 @Android254ComponentPreviews
 @Composable
-private fun ButtonPreview(@PreviewParameter(ButtonPreviewProvider::class) sample: ButtonSample) {
+private fun ButtonPreview(
+    @PreviewParameter(ButtonPreviewProvider::class) sample: ButtonSample,
+) {
     ComponentPreviewWrapper {
         Button(
             text = sample.text,
             onClick = {},
             style = sample.style,
             enabled = sample.enabled,
-            leadingIcon = if (sample.withIcon) Android254Icons.Add else null,
+            leadingIcon =
+                if (sample.withIcon) {
+                    Android254Icons.Add
+                } else {
+                    null
+                },
             glow = sample.glow,
-            modifier = if (sample.fillWidth) Modifier.fillMaxWidth() else Modifier,
+            modifier =
+                if (sample.fillWidth) {
+                    Modifier.fillMaxWidth()
+                } else {
+                    Modifier
+                },
         )
     }
 }

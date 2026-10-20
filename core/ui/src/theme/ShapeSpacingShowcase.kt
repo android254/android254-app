@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.shadow.Shadow
-import androidx.compose.ui.unit.dp
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 
@@ -33,10 +32,11 @@ fun ShapeSpacingShowcase(modifier: Modifier = Modifier) {
     val tokens = Android254ShapeTokens
 
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(spacing.space16),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(spacing.space16),
         verticalArrangement = Arrangement.spacedBy(spacing.space24),
     ) {
         ShowcaseSection("Shapes") {
@@ -53,19 +53,20 @@ fun ShapeSpacingShowcase(modifier: Modifier = Modifier) {
         }
 
         ShowcaseSection("Spacing") {
-            val steps = listOf(
-                "2" to spacing.space2,
-                "4" to spacing.space4,
-                "8" to spacing.space8,
-                "12" to spacing.space12,
-                "16" to spacing.space16,
-                "20" to spacing.space20,
-                "24" to spacing.space24,
-                "32" to spacing.space32,
-                "40" to spacing.space40,
-                "48" to spacing.space48,
-                "64" to spacing.space64,
-            )
+            val steps =
+                listOf(
+                    "2" to spacing.space2,
+                    "4" to spacing.space4,
+                    "8" to spacing.space8,
+                    "12" to spacing.space12,
+                    "16" to spacing.space16,
+                    "20" to spacing.space20,
+                    "24" to spacing.space24,
+                    "32" to spacing.space32,
+                    "40" to spacing.space40,
+                    "48" to spacing.space48,
+                    "64" to spacing.space64,
+                )
             Column(verticalArrangement = Arrangement.spacedBy(spacing.space4)) {
                 steps.forEach { (label, size) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -97,7 +98,10 @@ fun ShapeSpacingShowcase(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ShowcaseSection(title: String, content: @Composable () -> Unit) {
+private fun ShowcaseSection(
+    title: String,
+    content: @Composable () -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space12)) {
         Text(title, style = MaterialTheme.typography.titleSmall)
         content()
@@ -105,7 +109,10 @@ private fun ShowcaseSection(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun ShapeSample(label: String, shape: Shape) {
+private fun ShapeSample(
+    label: String,
+    shape: Shape,
+) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier

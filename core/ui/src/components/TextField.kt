@@ -42,16 +42,28 @@ import org.jetbrains.compose.resources.painterResource
 /**
  * The line under the field. An error replaces the supporting text, as in Figma. Null when both are null.
  */
-fun textFieldMessage(supportingText: String?, errorText: String?): String? = errorText ?: supportingText
+fun textFieldMessage(
+    supportingText: String?,
+    errorText: String?,
+): String? = errorText ?: supportingText
 
 /** The counter shown after the field, as "length/max". Null when there is no [maxLength]. */
-fun counterText(value: String, maxLength: Int?): String? = maxLength?.let { "${value.length}/$it" }
+fun counterText(
+    value: String,
+    maxLength: Int?,
+): String? = maxLength?.let { "${value.length}/$it" }
 
 /** Caps [value] at [maxLength] characters. With no max, the value comes back unchanged. */
-fun limitToMaxLength(value: String, maxLength: Int?): String = maxLength?.let { value.take(it) } ?: value
+fun limitToMaxLength(
+    value: String,
+    maxLength: Int?,
+): String = maxLength?.let { value.take(it) } ?: value
 
 /** Whether the placeholder shows. It shows only while the value is empty and a placeholder is set. */
-fun showPlaceholder(value: String, placeholder: String?): Boolean = value.isEmpty() && !placeholder.isNullOrEmpty()
+fun showPlaceholder(
+    value: String,
+    placeholder: String?,
+): Boolean = value.isEmpty() && !placeholder.isNullOrEmpty()
 
 /**
  * A labelled text field from Figma (Lists & inputs, node 68:262), single-line or multiline. The label sits above
@@ -120,22 +132,42 @@ internal fun TextFieldContent(
 
     // Colour and alpha changes (focus, error, enabled) fade on the effects spring. Under reduce motion they snap.
     val colorSpec = Android254Theme.motion.effects<Color>()
-    val borderTarget = when {
-        isError -> scheme.error
-        !enabled -> scheme.outlineVariant
-        showFocus -> scheme.primary
-        else -> scheme.outline
-    }
+    val borderTarget =
+        when {
+            isError -> scheme.error
+            !enabled -> scheme.outlineVariant
+            showFocus -> scheme.primary
+            else -> scheme.outline
+        }
     val borderColor by animateColorAsState(borderTarget, colorSpec)
-    val borderWidth = if (isError || showFocus) sizes.fieldFocusBorder else sizes.outlineBorder
-    val containerTarget = if (enabled) scheme.surfaceContainerLowest else scheme.surfaceContainerHighest
+    val borderWidth =
+        if (isError || showFocus) {
+            sizes.fieldFocusBorder
+        } else {
+            sizes.outlineBorder
+        }
+    val containerTarget =
+        if (enabled) {
+            scheme.surfaceContainerLowest
+        } else {
+            scheme.surfaceContainerHighest
+        }
     val containerColor by animateColorAsState(containerTarget, colorSpec)
     val fieldAlpha by animateFloatAsState(
-        if (enabled) 1f else Android254StateLayer.disabledFieldOpacity,
+        if (enabled) {
+            1f
+        } else {
+            Android254StateLayer.DISABLED_FIELD_OPACITY
+        },
         Android254Theme.motion.effects<Float>(),
     )
-    val minHeight = if (singleLine) sizes.fieldMinHeight else sizes.fieldMultilineMinHeight
-    val disabledAlpha = Android254StateLayer.disabledContentOpacity
+    val minHeight =
+        if (singleLine) {
+            sizes.fieldMinHeight
+        } else {
+            sizes.fieldMultilineMinHeight
+        }
+    val disabledAlpha = Android254StateLayer.DISABLED_CONTENT_OPACITY
 
     val labelColor by animateColorAsState(
         when {
@@ -154,7 +186,11 @@ internal fun TextFieldContent(
         colorSpec,
     )
     val counterColor by animateColorAsState(
-        if (enabled) scheme.onSurfaceVariant else scheme.onSurfaceVariant.copy(alpha = disabledAlpha),
+        if (enabled) {
+            scheme.onSurfaceVariant
+        } else {
+            scheme.onSurfaceVariant.copy(alpha = disabledAlpha)
+        },
         colorSpec,
     )
 
@@ -175,21 +211,41 @@ internal fun TextFieldContent(
                     .border(borderWidth, borderColor, MaterialTheme.shapes.medium)
                     .padding(spacing.space16),
                 horizontalArrangement = Arrangement.spacedBy(spacing.space12),
-                verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
+                verticalAlignment =
+                    if (singleLine) {
+                        Alignment.CenterVertically
+                    } else {
+                        Alignment.Top
+                    },
             ) {
                 BasicTextField(
                     value = value,
                     onValueChange = { onValueChange(limitToMaxLength(it, maxLength)) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .onFocusChanged { onFocusChange(it.isFocused) },
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .onFocusChanged { onFocusChange(it.isFocused) },
                     enabled = enabled,
                     singleLine = singleLine,
                     minLines = minLines,
                     textStyle = typography.bodyLarge.copy(color = scheme.onSurface),
-                    cursorBrush = SolidColor(if (isError) scheme.error else scheme.primary),
+                    cursorBrush =
+                        SolidColor(
+                            if (isError) {
+                                scheme.error
+                            } else {
+                                scheme.primary
+                            },
+                        ),
                     decorationBox = { inner ->
-                        Box(contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart) {
+                        Box(
+                            contentAlignment =
+                                if (singleLine) {
+                                    Alignment.CenterStart
+                                } else {
+                                    Alignment.TopStart
+                                },
+                        ) {
                             if (showPlaceholder(value, placeholder)) {
                                 Text(
                                     placeholder.orEmpty(),
@@ -238,39 +294,66 @@ internal fun TextFieldContent(
 internal enum class TextFieldPreviewState { Enabled, Focused, Error, Disabled }
 
 /** One TextField sample for previews. */
-internal data class TextFieldSample(val singleLine: Boolean, val state: TextFieldPreviewState)
+internal data class TextFieldSample(
+    val singleLine: Boolean,
+    val state: TextFieldPreviewState,
+)
 
 internal class TextFieldPreviewProvider : PreviewParameterProvider<TextFieldSample> {
-    override val values: Sequence<TextFieldSample> = sequence {
-        for (singleLine in listOf(true, false)) {
-            for (state in TextFieldPreviewState.entries) {
-                yield(TextFieldSample(singleLine, state))
+    override val values: Sequence<TextFieldSample> =
+        sequence {
+            for (singleLine in listOf(true, false)) {
+                for (state in TextFieldPreviewState.entries) {
+                    yield(TextFieldSample(singleLine, state))
+                }
             }
         }
-    }
 }
 
 @Android254ComponentPreviews
 @Composable
-private fun TextFieldPreview(@PreviewParameter(TextFieldPreviewProvider::class) sample: TextFieldSample) {
-    val text = if (sample.singleLine) {
-        "Demystifying KSP in Compose"
-    } else {
-        "Kotlin Symbol Processing powers Room, Moshi and Hilt. This talk walks through writing a processor for Compose previews."
-    }
+private fun TextFieldPreview(
+    @PreviewParameter(TextFieldPreviewProvider::class) sample: TextFieldSample,
+) {
+    val text =
+        if (sample.singleLine) {
+            "Demystifying KSP in Compose"
+        } else {
+            "Kotlin Symbol Processing powers Room, Moshi and Hilt. This talk walks through writing a processor for Compose previews."
+        }
     ComponentPreviewWrapper {
         TextFieldContent(
-            value = if (sample.state == TextFieldPreviewState.Enabled) "" else text,
+            value =
+                if (sample.state == TextFieldPreviewState.Enabled) {
+                    ""
+                } else {
+                    text
+                },
             onValueChange = {},
             label = "Talk title",
             modifier = Modifier.fillMaxWidth(),
             supportingText = "Keep it under 60 characters",
-            errorText = if (sample.state == TextFieldPreviewState.Error) "Title is required" else null,
+            errorText =
+                if (sample.state == TextFieldPreviewState.Error) {
+                    "Title is required"
+                } else {
+                    null
+                },
             singleLine = sample.singleLine,
             minLines = 1,
             enabled = sample.state != TextFieldPreviewState.Disabled,
-            maxLength = if (sample.singleLine) 60 else 600,
-            placeholder = if (sample.state == TextFieldPreviewState.Enabled) "e.g. Demystifying KSP in Compose" else null,
+            maxLength =
+                if (sample.singleLine) {
+                    60
+                } else {
+                    600
+                },
+            placeholder =
+                if (sample.state == TextFieldPreviewState.Enabled) {
+                    "e.g. Demystifying KSP in Compose"
+                } else {
+                    null
+                },
             focused = sample.state == TextFieldPreviewState.Focused,
             onFocusChange = {},
         )

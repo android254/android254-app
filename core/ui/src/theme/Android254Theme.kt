@@ -16,7 +16,12 @@ fun Android254Theme(
     val typography = rememberAndroid254Typography()
     val monoTypography = rememberMonoTypography()
     CompositionLocalProvider(
-        LocalExtendedColors provides if (darkTheme) DarkExtendedColors else LightExtendedColors,
+        LocalExtendedColors provides
+            if (darkTheme) {
+                DarkExtendedColors
+            } else {
+                LightExtendedColors
+            },
         LocalBrandColors provides BrandColorsDefault,
         LocalMonoTypography provides monoTypography,
         LocalShapeTokens provides Android254ShapeTokens,
@@ -26,7 +31,12 @@ fun Android254Theme(
         LocalReduceMotion provides rememberReduceMotion(),
     ) {
         MaterialTheme(
-            colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
+            colorScheme =
+                if (darkTheme) {
+                    DarkColorScheme
+                } else {
+                    LightColorScheme
+                },
             typography = typography,
             shapes = Android254Shapes,
             content = content,

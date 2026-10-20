@@ -7,7 +7,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class StatusBadgeTest {
-
     private val scheme = LightColorScheme
     private val extended = LightExtendedColors
 

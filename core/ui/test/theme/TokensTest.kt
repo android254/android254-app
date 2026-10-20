@@ -8,13 +8,25 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class TokensTest {
-
     @Test
     fun spacingScaleMatchesFigma() {
         val s = Android254Spacing
-        assertEquals(listOf(2, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64).map { it.dp },
-            listOf(s.space2, s.space4, s.space8, s.space12, s.space16, s.space20, s.space24,
-                s.space32, s.space40, s.space48, s.space64))
+        assertEquals(
+            listOf(2, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64).map { it.dp },
+            listOf(
+                s.space2,
+                s.space4,
+                s.space8,
+                s.space12,
+                s.space16,
+                s.space20,
+                s.space24,
+                s.space32,
+                s.space40,
+                s.space48,
+                s.space64,
+            ),
+        )
     }
 
     @Test

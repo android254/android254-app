@@ -37,7 +37,10 @@ private const val SKELETON_PULSE_MILLIS = 1000
  * Use it where content will appear, so the loading state keeps the shape of the real layout.
  */
 @Composable
-fun Skeleton(modifier: Modifier = Modifier, shape: Shape = MaterialTheme.shapes.small) {
+fun Skeleton(
+    modifier: Modifier = Modifier,
+    shape: Shape = MaterialTheme.shapes.small,
+) {
     if (Android254Theme.reduceMotion) {
         SkeletonBone(modifier, shape, alpha = 1f)
     } else {
@@ -46,22 +49,30 @@ fun Skeleton(modifier: Modifier = Modifier, shape: Shape = MaterialTheme.shapes.
 }
 
 @Composable
-private fun PulsingSkeleton(modifier: Modifier, shape: Shape) {
+private fun PulsingSkeleton(
+    modifier: Modifier,
+    shape: Shape,
+) {
     val transition = rememberInfiniteTransition(label = "skeleton")
     val alpha by transition.animateFloat(
         initialValue = SKELETON_MIN_ALPHA,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = SKELETON_PULSE_MILLIS),
-            repeatMode = RepeatMode.Reverse,
-        ),
+        animationSpec =
+            infiniteRepeatable(
+                animation = tween(durationMillis = SKELETON_PULSE_MILLIS),
+                repeatMode = RepeatMode.Reverse,
+            ),
         label = "skeletonAlpha",
     )
     SkeletonBone(modifier, shape, alpha)
 }
 
 @Composable
-private fun SkeletonBone(modifier: Modifier, shape: Shape, alpha: Float) {
+private fun SkeletonBone(
+    modifier: Modifier,
+    shape: Shape,
+    alpha: Float,
+) {
     Box(
         modifier
             .alpha(alpha)

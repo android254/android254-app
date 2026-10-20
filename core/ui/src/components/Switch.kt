@@ -12,7 +12,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,14 +47,22 @@ import ke.kotlinke.android254.core.ui.theme.focusRing
 import org.jetbrains.compose.resources.painterResource
 
 /** Colours of a Switch for one selection state, from theme colour roles (Figma: Switch, node 188:16427). */
-data class SwitchColorsSpec(val track: Color, val trackBorder: Color, val thumb: Color, val check: Color)
+data class SwitchColorsSpec(
+    val track: Color,
+    val trackBorder: Color,
+    val thumb: Color,
+    val check: Color,
+)
 
 /**
  * Colours for a Switch that is [checked] or not. On has a primary track, an onPrimary thumb and a primary check.
  * Off has a surfaceContainerHighest track, an outline border and an outline thumb. Off has no check, so its
  * check colour is transparent. Disabled colours are not included here: [switchAlpha] fades the whole control.
  */
-fun switchColors(checked: Boolean, colorScheme: ColorScheme): SwitchColorsSpec =
+fun switchColors(
+    checked: Boolean,
+    colorScheme: ColorScheme,
+): SwitchColorsSpec =
     if (checked) {
         SwitchColorsSpec(
             track = colorScheme.primary,
@@ -74,7 +81,11 @@ fun switchColors(checked: Boolean, colorScheme: ColorScheme): SwitchColorsSpec =
 
 /** The opacity of the whole Switch: full when enabled, and the disabled content opacity (38%) when not. */
 fun switchAlpha(enabled: Boolean): Float =
-    if (enabled) 1f else Android254StateLayer.disabledContentOpacity
+    if (enabled) {
+        1f
+    } else {
+        Android254StateLayer.DISABLED_CONTENT_OPACITY
+    }
 
 /**
  * A two-state switch that is on when [checked]. Pass [onCheckedChange] to make it interactive; it receives the
@@ -93,18 +104,19 @@ fun Switch(
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
 
-    val touchModifier = if (onCheckedChange != null) {
-        Modifier.toggleable(
-            value = checked,
-            interactionSource = interactionSource,
-            indication = null,
-            enabled = enabled,
-            role = Role.Switch,
-            onValueChange = onCheckedChange,
-        )
-    } else {
-        Modifier
-    }
+    val touchModifier =
+        if (onCheckedChange != null) {
+            Modifier.toggleable(
+                value = checked,
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            )
+        } else {
+            Modifier
+        }
 
     // Only a focusable switch (one with onCheckedChange, and enabled) can take focus.
     SwitchContent(
@@ -140,15 +152,30 @@ internal fun SwitchContent(
     val checkColor by animateColorAsState(target.check, colorSpec)
     val controlAlpha by animateFloatAsState(switchAlpha(enabled), motion.effects<Float>())
     val thumbSize by animateDpAsState(
-        if (checked) sizes.switchThumbChecked else sizes.switchThumbUnchecked,
+        if (checked) {
+            sizes.switchThumbChecked
+        } else {
+            sizes.switchThumbUnchecked
+        },
         motion.spatial<Dp>(),
     )
     // The off track's border sits inside the 52dp width, so the off thumb's inset starts after the border.
     val inset by animateDpAsState(
-        if (checked) sizes.switchInsetChecked else sizes.switchTrackBorder + sizes.switchInsetUnchecked,
+        if (checked) {
+            sizes.switchInsetChecked
+        } else {
+            sizes.switchTrackBorder + sizes.switchInsetUnchecked
+        },
         motion.spatial<Dp>(),
     )
-    val thumbBias by animateFloatAsState(if (checked) 1f else -1f, motion.spatial<Float>())
+    val thumbBias by animateFloatAsState(
+        if (checked) {
+            1f
+        } else {
+            -1f
+        },
+        motion.spatial<Float>(),
+    )
 
     Box(
         modifier
@@ -180,10 +207,12 @@ internal fun SwitchContent(
                     // The check pops in on the spatial spring when the switch turns on.
                     AnimatedVisibility(
                         visible = checked,
-                        enter = fadeIn(motion.spatial<Float>()) +
-                            scaleIn(motion.spatial<Float>(), initialScale = Android254MotionTokens.badgePopFromScale),
-                        exit = fadeOut(motion.spatial<Float>()) +
-                            scaleOut(motion.spatial<Float>(), targetScale = Android254MotionTokens.badgePopFromScale),
+                        enter =
+                            fadeIn(motion.spatial<Float>()) +
+                                scaleIn(motion.spatial<Float>(), initialScale = Android254MotionTokens.BADGE_POP_FROM_SCALE),
+                        exit =
+                            fadeOut(motion.spatial<Float>()) +
+                                scaleOut(motion.spatial<Float>(), targetScale = Android254MotionTokens.BADGE_POP_FROM_SCALE),
                     ) {
                         Icon(
                             painter = painterResource(Android254Icons.Check),
@@ -199,24 +228,31 @@ internal fun SwitchContent(
 }
 
 /** One Switch sample for previews. [focused] draws the focus ring, which the public API can't force. */
-data class SwitchSample(val checked: Boolean, val enabled: Boolean, val focused: Boolean = false)
+data class SwitchSample(
+    val checked: Boolean,
+    val enabled: Boolean,
+    val focused: Boolean = false,
+)
 
 class SwitchPreviewProvider : PreviewParameterProvider<SwitchSample> {
-    override val values: Sequence<SwitchSample> = sequence {
-        for (checked in listOf(true, false)) {
-            for (enabled in listOf(true, false)) {
-                yield(SwitchSample(checked, enabled))
+    override val values: Sequence<SwitchSample> =
+        sequence {
+            for (checked in listOf(true, false)) {
+                for (enabled in listOf(true, false)) {
+                    yield(SwitchSample(checked, enabled))
+                }
+            }
+            for (checked in listOf(true, false)) {
+                yield(SwitchSample(checked, enabled = true, focused = true))
             }
         }
-        for (checked in listOf(true, false)) {
-            yield(SwitchSample(checked, enabled = true, focused = true))
-        }
-    }
 }
 
 @Android254ComponentPreviews
 @Composable
-private fun SwitchPreview(@PreviewParameter(SwitchPreviewProvider::class) sample: SwitchSample) {
+private fun SwitchPreview(
+    @PreviewParameter(SwitchPreviewProvider::class) sample: SwitchSample,
+) {
     ComponentPreviewWrapper {
         SwitchContent(
             checked = sample.checked,

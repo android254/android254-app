@@ -21,12 +21,16 @@ object Android254Spacing {
 
     /** Horizontal inset for screen content. */
     val screenMargin = space16
+
     /** Inner padding of cards. */
     val cardPadding = space16
+
     /** Gap between stacked items. */
     val stackGap = space12
+
     /** Gap between an icon and its label, or between inline items. */
     val inlineGap = space8
+
     /** Gap between sections of a screen. */
     val sectionGap = space32
 }

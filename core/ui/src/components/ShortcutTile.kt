@@ -59,7 +59,7 @@ fun ShortcutTile(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val focused by interactionSource.collectIsFocusedAsState()
-    val overlay = colorScheme.onSurface.copy(alpha = Android254StateLayer.pressedOpacity)
+    val overlay = colorScheme.onSurface.copy(alpha = Android254StateLayer.PRESSED_OPACITY)
 
     Row(
         modifier
@@ -74,8 +74,7 @@ fun ShortcutTile(
                 indication = null,
                 role = Role.Button,
                 onClick = onClick,
-            )
-            .padding(
+            ).padding(
                 start = sizes.shortcutTilePaddingStart,
                 top = spacing.space8,
                 end = spacing.space8,
@@ -120,20 +119,27 @@ fun ShortcutTile(
 }
 
 /** One Home shortcut for previews: its label, icon and optional meta line. */
-data class ShortcutTileSample(val label: String, val icon: DrawableResource, val meta: String?)
+data class ShortcutTileSample(
+    val label: String,
+    val icon: DrawableResource,
+    val meta: String?,
+)
 
 class ShortcutTilePreviewProvider : PreviewParameterProvider<ShortcutTileSample> {
-    override val values: Sequence<ShortcutTileSample> = sequenceOf(
-        ShortcutTileSample(label = "Jobs", icon = Android254Icons.Work, meta = "48 open roles"),
-        ShortcutTileSample(label = "People", icon = Android254Icons.Groups, meta = null),
-        ShortcutTileSample(label = "Quick connect", icon = Android254Icons.QrCodeScanner, meta = null),
-        ShortcutTileSample(label = "Submit a talk", icon = Android254Icons.Mic, meta = null),
-    )
+    override val values: Sequence<ShortcutTileSample> =
+        sequenceOf(
+            ShortcutTileSample(label = "Jobs", icon = Android254Icons.Work, meta = "48 open roles"),
+            ShortcutTileSample(label = "People", icon = Android254Icons.Groups, meta = null),
+            ShortcutTileSample(label = "Quick connect", icon = Android254Icons.QrCodeScanner, meta = null),
+            ShortcutTileSample(label = "Submit a talk", icon = Android254Icons.Mic, meta = null),
+        )
 }
 
 @Android254ComponentPreviews
 @Composable
-private fun ShortcutTilePreview(@PreviewParameter(ShortcutTilePreviewProvider::class) sample: ShortcutTileSample) {
+private fun ShortcutTilePreview(
+    @PreviewParameter(ShortcutTilePreviewProvider::class) sample: ShortcutTileSample,
+) {
     ComponentPreviewWrapper {
         ShortcutTile(
             label = sample.label,

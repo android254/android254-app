@@ -5,7 +5,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class StateMessageTest {
-
     @Test
     fun `empty uses a tonal button`() {
         assertEquals(ButtonStyle.Tonal, StateMessageType.Empty.actionStyle())

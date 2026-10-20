@@ -49,9 +49,9 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import ke.kotlinke.android254.core.ui.icons.Android254Icons
@@ -66,27 +66,55 @@ import ke.kotlinke.android254.core.ui.theme.stateLayer
 import org.jetbrains.compose.resources.painterResource
 
 /** Which outer corners of a segment are rounded. Inner corners stay square, as in Figma. */
-data class SegmentCorners(val roundedStart: Boolean, val roundedEnd: Boolean)
+data class SegmentCorners(
+    val roundedStart: Boolean,
+    val roundedEnd: Boolean,
+)
 
 /**
  * The outer corners of segment [index] out of [count]. The first segment rounds its start, the last rounds its end,
  * and a single segment rounds both. Middle segments round neither.
  */
-fun segmentCorners(index: Int, count: Int): SegmentCorners =
-    SegmentCorners(roundedStart = index == 0, roundedEnd = index == count - 1)
+fun segmentCorners(
+    index: Int,
+    count: Int,
+): SegmentCorners = SegmentCorners(roundedStart = index == 0, roundedEnd = index == count - 1)
 
 /**
  * The shape of segment [index] out of [count]. Its outer corners are full pills, so the group reads as one pill.
  * Inner corners are square.
  */
-fun segmentShape(index: Int, count: Int): Shape {
+fun segmentShape(
+    index: Int,
+    count: Int,
+): Shape {
     val corners = segmentCorners(index, count)
     val outer = CornerSize(percent = 50)
     return RoundedCornerShape(
-        topStart = if (corners.roundedStart) outer else ZeroCornerSize,
-        bottomStart = if (corners.roundedStart) outer else ZeroCornerSize,
-        topEnd = if (corners.roundedEnd) outer else ZeroCornerSize,
-        bottomEnd = if (corners.roundedEnd) outer else ZeroCornerSize,
+        topStart =
+            if (corners.roundedStart) {
+                outer
+            } else {
+                ZeroCornerSize
+            },
+        bottomStart =
+            if (corners.roundedStart) {
+                outer
+            } else {
+                ZeroCornerSize
+            },
+        topEnd =
+            if (corners.roundedEnd) {
+                outer
+            } else {
+                ZeroCornerSize
+            },
+        bottomEnd =
+            if (corners.roundedEnd) {
+                outer
+            } else {
+                ZeroCornerSize
+            },
     )
 }
 
@@ -155,14 +183,22 @@ private fun SegmentedButtonSegment(
     val colorSpec = motion.effects<Color>()
     // Selection fades the fill and the content colour on the effects spring. Under reduce motion they snap.
     val container by animateColorAsState(
-        if (selected) scheme.secondaryContainer else Color.Transparent,
+        if (selected) {
+            scheme.secondaryContainer
+        } else {
+            Color.Transparent
+        },
         colorSpec,
     )
     val content by animateColorAsState(
-        if (selected) scheme.onSecondaryContainer else scheme.onSurface,
+        if (selected) {
+            scheme.onSecondaryContainer
+        } else {
+            scheme.onSurface
+        },
         colorSpec,
     )
-    val overlay = content.copy(alpha = Android254StateLayer.pressedOpacity)
+    val overlay = content.copy(alpha = Android254StateLayer.PRESSED_OPACITY)
     val inset = (sizes.touchMin - sizes.segmentedHeight) / 2
 
     Box(
@@ -170,8 +206,13 @@ private fun SegmentedButtonSegment(
             .fillMaxHeight()
             .defaultMinSize(minHeight = sizes.touchMin)
             // The focused segment draws after its neighbours, so its outer ring isn't covered by the next segment.
-            .zIndex(if (focused) 1f else 0f)
-            .selectable(
+            .zIndex(
+                if (focused) {
+                    1f
+                } else {
+                    0f
+                },
+            ).selectable(
                 selected = selected,
                 interactionSource = interactionSource,
                 indication = null,
@@ -204,12 +245,14 @@ private fun SegmentedButtonSegment(
                 // The check scales and fades in on the spatial spring. The label shifts with it as the width changes.
                 AnimatedVisibility(
                     visible = selected,
-                    enter = fadeIn(motion.spatial<Float>()) +
-                        scaleIn(motion.spatial<Float>(), initialScale = Android254MotionTokens.badgePopFromScale) +
-                        expandHorizontally(motion.spatial<IntSize>()),
-                    exit = fadeOut(motion.spatial<Float>()) +
-                        scaleOut(motion.spatial<Float>(), targetScale = Android254MotionTokens.badgePopFromScale) +
-                        shrinkHorizontally(motion.spatial<IntSize>()),
+                    enter =
+                        fadeIn(motion.spatial<Float>()) +
+                            scaleIn(motion.spatial<Float>(), initialScale = Android254MotionTokens.BADGE_POP_FROM_SCALE) +
+                            expandHorizontally(motion.spatial<IntSize>()),
+                    exit =
+                        fadeOut(motion.spatial<Float>()) +
+                            scaleOut(motion.spatial<Float>(), targetScale = Android254MotionTokens.BADGE_POP_FROM_SCALE) +
+                            shrinkHorizontally(motion.spatial<IntSize>()),
                 ) {
                     Icon(
                         painter = painterResource(Android254Icons.Check),
@@ -233,15 +276,19 @@ private fun SegmentedButtonSegment(
 }
 
 /** One SegmentedButton sample for previews: its options and which one is selected. */
-data class SegmentedButtonSample(val options: List<String>, val selectedIndex: Int)
+data class SegmentedButtonSample(
+    val options: List<String>,
+    val selectedIndex: Int,
+)
 
 class SegmentedButtonPreviewProvider : PreviewParameterProvider<SegmentedButtonSample> {
-    override val values: Sequence<SegmentedButtonSample> = sequence {
-        val two = listOf("Scan", "My code")
-        val three = listOf("Day", "Week", "Month")
-        for (index in two.indices) yield(SegmentedButtonSample(two, index))
-        for (index in three.indices) yield(SegmentedButtonSample(three, index))
-    }
+    override val values: Sequence<SegmentedButtonSample> =
+        sequence {
+            val two = listOf("Scan", "My code")
+            val three = listOf("Day", "Week", "Month")
+            for (index in two.indices) yield(SegmentedButtonSample(two, index))
+            for (index in three.indices) yield(SegmentedButtonSample(three, index))
+        }
 }
 
 @Android254ComponentPreviews

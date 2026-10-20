@@ -44,9 +44,18 @@ import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.focusRing
 import ke.kotlinke.android254.core.ui.theme.stateLayer
 
+private const val REMOTE_OK_TAG = "Remote OK"
+
 /** The tone of a JobCard tag: [highlightedTag] reads as Success ("Remote OK"), and every other tag is Neutral. */
-internal fun jobTagTone(tag: String, highlightedTag: String?): StatusBadgeTone =
-    if (tag == highlightedTag) StatusBadgeTone.Success else StatusBadgeTone.Neutral
+internal fun jobTagTone(
+    tag: String,
+    highlightedTag: String?,
+): StatusBadgeTone =
+    if (tag == highlightedTag) {
+        StatusBadgeTone.Success
+    } else {
+        StatusBadgeTone.Neutral
+    }
 
 /**
  * A job listing on Android254Card: the company logo, the job [title], the [companyLine], a row of [tags] (the one equal
@@ -79,7 +88,7 @@ fun JobCard(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val focused by interactionSource.collectIsFocusedAsState()
-    val overlay = colorScheme.onSurface.copy(alpha = Android254StateLayer.pressedOpacity)
+    val overlay = colorScheme.onSurface.copy(alpha = Android254StateLayer.PRESSED_OPACITY)
 
     Android254Card(modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth()) {
@@ -149,7 +158,12 @@ fun JobCard(
                 }
             }
             IconButton(
-                icon = if (saved) Android254Icons.BookmarkFilled else Android254Icons.Bookmark,
+                icon =
+                    if (saved) {
+                        Android254Icons.BookmarkFilled
+                    } else {
+                        Android254Icons.Bookmark
+                    },
                 contentDescription = "Save job",
                 onClick = onToggleSave,
                 modifier = Modifier.align(Alignment.TopEnd),
@@ -162,7 +176,10 @@ fun JobCard(
 
 /** The 48dp company logo tile: the [logo] cropped to fill it, or the [initials] on tertiaryContainer. */
 @Composable
-private fun JobLogoTile(logo: Painter?, initials: String) {
+private fun JobLogoTile(
+    logo: Painter?,
+    initials: String,
+) {
     val colorScheme = MaterialTheme.colorScheme
     Box(
         Modifier
@@ -190,24 +207,29 @@ private fun JobLogoTile(logo: Painter?, initials: String) {
 }
 
 /** One JobCard sample: saved or not. Each sample has a flat logo colour and a company tile of initials. */
-data class JobCardSample(val saved: Boolean)
+data class JobCardSample(
+    val saved: Boolean,
+)
 
 class JobCardPreviewProvider : PreviewParameterProvider<JobCardSample> {
-    override val values: Sequence<JobCardSample> = sequenceOf(
-        JobCardSample(saved = false),
-        JobCardSample(saved = true),
-    )
+    override val values: Sequence<JobCardSample> =
+        sequenceOf(
+            JobCardSample(saved = false),
+            JobCardSample(saved = true),
+        )
 }
 
 @Android254ComponentPreviews
 @Composable
-private fun JobCardPreview(@PreviewParameter(JobCardPreviewProvider::class) sample: JobCardSample) {
+private fun JobCardPreview(
+    @PreviewParameter(JobCardPreviewProvider::class) sample: JobCardSample,
+) {
     ComponentPreviewWrapper {
         JobCard(
             title = "Senior Android Engineer (KMP)",
             companyLine = "Safaricom · Nairobi",
-            tags = listOf("Remote OK", "Full-time", "Kotlin"),
-            highlightedTag = "Remote OK",
+            tags = listOf(REMOTE_OK_TAG, "Full-time", "Kotlin"),
+            highlightedTag = REMOTE_OK_TAG,
             salary = "KES 450K – 600K / MO",
             postedAge = "2D AGO",
             saved = sample.saved,
@@ -245,8 +267,8 @@ private fun JobCardBookmarkDemo() {
     JobCard(
         title = "Senior Android Engineer (KMP)",
         companyLine = "Safaricom · Nairobi",
-        tags = listOf("Remote OK", "Full-time", "Kotlin"),
-        highlightedTag = "Remote OK",
+        tags = listOf(REMOTE_OK_TAG, "Full-time", "Kotlin"),
+        highlightedTag = REMOTE_OK_TAG,
         salary = "KES 450K – 600K / MO",
         postedAge = "2D AGO",
         saved = saved,

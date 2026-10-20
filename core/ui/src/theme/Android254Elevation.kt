@@ -33,45 +33,51 @@ internal fun elevationFor(darkTheme: Boolean): Android254Elevation {
         )
     }
     return Android254Elevation(
-        level1 = listOf(
-            Shadow(radius = 2.dp, color = Color(0x0D000000), offset = DpOffset(0.dp, 1.dp)),
-            Shadow(
-                radius = 6.dp,
-                color = Color(0x0D000000),
-                spread = (-2).dp,
-                offset = DpOffset(0.dp, 2.dp),
+        level1 =
+            listOf(
+                Shadow(radius = 2.dp, color = Color(0x0D000000), offset = DpOffset(0.dp, 1.dp)),
+                Shadow(
+                    radius = 6.dp,
+                    color = Color(0x0D000000),
+                    spread = (-2).dp,
+                    offset = DpOffset(0.dp, 2.dp),
+                ),
             ),
-        ),
-        level2 = listOf(
-            Shadow(
-                radius = 4.dp,
-                color = Color(0x14000000),
-                spread = (-2).dp,
-                offset = DpOffset(0.dp, 2.dp),
+        level2 =
+            listOf(
+                Shadow(
+                    radius = 4.dp,
+                    color = Color(0x14000000),
+                    spread = (-2).dp,
+                    offset = DpOffset(0.dp, 2.dp),
+                ),
+                Shadow(
+                    radius = 12.dp,
+                    color = Color(0x14000000),
+                    spread = (-2).dp,
+                    offset = DpOffset(0.dp, 4.dp),
+                ),
             ),
-            Shadow(
-                radius = 12.dp,
-                color = Color(0x14000000),
-                spread = (-2).dp,
-                offset = DpOffset(0.dp, 4.dp),
+        level3 =
+            listOf(
+                Shadow(radius = 24.dp, color = Color(0x14000000), offset = DpOffset(0.dp, (-4).dp)),
             ),
-        ),
-        level3 = listOf(
-            Shadow(radius = 24.dp, color = Color(0x14000000), offset = DpOffset(0.dp, (-4).dp)),
-        ),
-        primaryGlow = listOf(
-            Shadow(
-                radius = 14.dp,
-                color = Color(0x406633E5),
-                spread = (-6).dp,
-                offset = DpOffset(0.dp, 6.dp),
+        primaryGlow =
+            listOf(
+                Shadow(
+                    radius = 14.dp,
+                    color = Color(0x406633E5),
+                    spread = (-6).dp,
+                    offset = DpOffset(0.dp, 6.dp),
+                ),
             ),
-        ),
     )
 }
 
 /** Applies each shadow layer to the shape's outline. An empty list leaves the content unshadowed. */
-fun Modifier.elevation(shadows: List<Shadow>, shape: Shape): Modifier =
-    shadows.fold(this) { acc, shadow -> acc.dropShadow(shape, shadow) }
+fun Modifier.elevation(
+    shadows: List<Shadow>,
+    shape: Shape,
+): Modifier = shadows.fold(this) { acc, shadow -> acc.dropShadow(shape, shadow) }
 
 internal val LocalElevation = staticCompositionLocalOf { elevationFor(darkTheme = false) }

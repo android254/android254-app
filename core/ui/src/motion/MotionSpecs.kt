@@ -11,8 +11,12 @@ import ke.kotlinke.android254.core.ui.theme.Android254MotionTokens
 fun motionSpringsOn(reduceMotion: Boolean): Boolean = !reduceMotion
 
 /** The short fade (duration/short) for an exit, or for an enter under reduce motion. */
-fun <T> toastFadeSpec(): FiniteAnimationSpec<T> = tween(durationMillis = Android254MotionTokens.durationShortMillis)
+fun <T> toastFadeSpec(): FiniteAnimationSpec<T> = tween(durationMillis = Android254MotionTokens.DURATION_SHORT_MILLIS)
 
 /** A toast's enter: the drop-in spring, or the short fade under reduce motion. */
 fun <T> toastEnterSpec(reduceMotion: Boolean): FiniteAnimationSpec<T> =
-    if (motionSpringsOn(reduceMotion)) Android254MotionTokens.toastSpring() else toastFadeSpec()
+    if (motionSpringsOn(reduceMotion)) {
+        Android254MotionTokens.toastSpring()
+    } else {
+        toastFadeSpec()
+    }

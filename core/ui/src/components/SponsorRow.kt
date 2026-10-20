@@ -29,9 +29,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -61,11 +61,17 @@ import kotlin.math.pow
 
 /** A sponsor's logos. [iconUrl] fills the 48dp tile in a SponsorRow; [wideUrl] is the wide logo. Null means no logo. */
 @Immutable
-data class SponsorLogo(val iconUrl: String? = null, val wideUrl: String? = null)
+data class SponsorLogo(
+    val iconUrl: String? = null,
+    val wideUrl: String? = null,
+)
 
 /** A sponsor for a SponsorLogoRow: the [name] (read by TalkBack and used for the monogram) and an optional [logo]. */
 @Immutable
-data class Sponsor(val name: String, val logo: SponsorLogo? = null)
+data class Sponsor(
+    val name: String,
+    val logo: SponsorLogo? = null,
+)
 
 /** The letter shown on a sponsor's placeholder mark: the first letter of [name], upper-cased. Empty for a blank name. */
 internal fun sponsorMonogram(name: String): String = name.trim().take(1).uppercase()
@@ -77,51 +83,79 @@ internal fun sponsorMonogram(name: String): String = name.trim().take(1).upperca
 internal fun sponsorRowLogoUrl(logo: SponsorLogo?): String? = logo?.iconUrl ?: logo?.wideUrl
 
 /** How a SponsorLogoRow splits its sponsors: the [shown] tiles and the number left for a "+N" overflow tile. */
-internal data class SponsorStack(val shown: List<Sponsor>, val overflow: Int)
+internal data class SponsorStack(
+    val shown: List<Sponsor>,
+    val overflow: Int,
+)
 
 /**
  * How a SponsorLogoRow splits [sponsors] between tiles and a "+N" overflow tile. Up to [maxVisible] sponsors all
  * show as tiles. With more, the last tile becomes the overflow, so the row never shows more than [maxVisible] tiles
  * in all. Pure, so it's unit-tested in `SponsorRowTest`.
  */
-internal fun sponsorLogoStack(sponsors: List<Sponsor>, maxVisible: Int): SponsorStack {
-    val limit = if (sponsors.size > maxVisible) maxVisible - 1 else maxVisible
+internal fun sponsorLogoStack(
+    sponsors: List<Sponsor>,
+    maxVisible: Int,
+): SponsorStack {
+    val limit =
+        if (sponsors.size > maxVisible) {
+            maxVisible - 1
+        } else {
+            maxVisible
+        }
     return SponsorStack(shown = sponsors.take(limit), overflow = (sponsors.size - limit).coerceAtLeast(0))
 }
 
 // region Backdrop
 
 /** WCAG relative luminance of a colour with channels in 0..1 (sRGB, linearised). */
-internal fun relativeLuminance(red: Float, green: Float, blue: Float): Float =
-    0.2126f * linearChannel(red) + 0.7152f * linearChannel(green) + 0.0722f * linearChannel(blue)
+internal fun relativeLuminance(
+    red: Float,
+    green: Float,
+    blue: Float,
+): Float = 0.2126f * linearChannel(red) + 0.7152f * linearChannel(green) + 0.0722f * linearChannel(blue)
 
 internal fun relativeLuminance(color: Color): Float = relativeLuminance(color.red, color.green, color.blue)
 
 private fun linearChannel(channel: Float): Float =
-    if (channel <= 0.03928f) channel / 12.92f else ((channel + 0.055f) / 1.055f).pow(2.4f)
+    if (channel <= 0.03928f) {
+        channel / 12.92f
+    } else {
+        ((channel + 0.055f) / 1.055f).pow(2.4f)
+    }
 
 /**
  * The mean relative luminance of the opaque pixels in [pixels] (ARGB ints). Pixels with an alpha below the token's
  * threshold are skipped, so transparent margins don't count. Returns null when every pixel is transparent.
  */
 internal fun averageLuminance(pixels: IntArray): Float? {
-    val threshold = Android254Theme.logoBackdrop.alphaThreshold
+    val threshold = Android254Theme.logoBackdrop.ALPHA_THRESHOLD
     var total = 0f
     var count = 0
     for (argb in pixels) {
-        if (argb ushr 24 < threshold) continue
-        total += relativeLuminance(
-            red = (argb shr 16 and 0xFF) / 255f,
-            green = (argb shr 8 and 0xFF) / 255f,
-            blue = (argb and 0xFF) / 255f,
-        )
+        if (argb ushr 24 < threshold) {
+            continue
+        }
+        total +=
+            relativeLuminance(
+                red = (argb shr 16 and 0xFF) / 255f,
+                green = (argb shr 8 and 0xFF) / 255f,
+                blue = (argb and 0xFF) / 255f,
+            )
         count++
     }
-    return if (count == 0) null else total / count
+    return if (count == 0) {
+        null
+    } else {
+        total / count
+    }
 }
 
 /** The WCAG contrast ratio between two relative luminances, from 1 to 21. */
-internal fun contrastRatio(l1: Float, l2: Float): Float {
+internal fun contrastRatio(
+    l1: Float,
+    l2: Float,
+): Float {
     val lighter = max(l1, l2)
     val darker = min(l1, l2)
     return (lighter + 0.05f) / (darker + 0.05f)
@@ -131,11 +165,21 @@ internal fun contrastRatio(l1: Float, l2: Float): Float {
  * The backdrop for a wide logo of [logoLuminance]. It's [plate] when the logo reaches the token's contrast ratio
  * (3:1) against it. Otherwise it's whichever of [plate] and [inverse] contrasts more with the logo.
  */
-internal fun wideLogoBackdrop(logoLuminance: Float, plate: Color, inverse: Color): Color {
+internal fun wideLogoBackdrop(
+    logoLuminance: Float,
+    plate: Color,
+    inverse: Color,
+): Color {
     val plateContrast = contrastRatio(logoLuminance, relativeLuminance(plate))
-    if (plateContrast >= Android254Theme.logoBackdrop.minContrastRatio) return plate
+    if (plateContrast >= Android254Theme.logoBackdrop.MIN_CONTRAST_RATIO) {
+        return plate
+    }
     val inverseContrast = contrastRatio(logoLuminance, relativeLuminance(inverse))
-    return if (inverseContrast > plateContrast) inverse else plate
+    return if (inverseContrast > plateContrast) {
+        inverse
+    } else {
+        plate
+    }
 }
 
 /** ARGB int of [color], with each channel rounded from 0..1 to 0..255. */
@@ -151,8 +195,12 @@ private fun argbOf(color: Color): Int {
  * The average luminance of [logo] as drawn into a small software ImageBitmap. The bitmap is read back with
  * `toPixelMap()`. Returns null when every sampled pixel is transparent.
  */
-internal fun measureLogoLuminance(logo: Painter, density: Density, layoutDirection: LayoutDirection): Float? {
-    val side = Android254Theme.logoBackdrop.sampleSize
+internal fun measureLogoLuminance(
+    logo: Painter,
+    density: Density,
+    layoutDirection: LayoutDirection,
+): Float? {
+    val side = Android254Theme.logoBackdrop.SAMPLE_SIZE
     val bounds = Size(side.toFloat(), side.toFloat())
     val bitmap = ImageBitmap(side, side)
     CanvasDrawScope().draw(density, layoutDirection, Canvas(bitmap), bounds) {
@@ -169,19 +217,33 @@ internal fun measureLogoLuminance(logo: Painter, density: Density, layoutDirecti
  * request options for a logo that is measured (see `measurableLogoOptions`).
  */
 @Composable
-private fun rememberLoadedLogo(url: String?, measurable: Boolean): Painter? {
+private fun rememberLoadedLogo(
+    url: String?,
+    measurable: Boolean,
+): Painter? {
     val context = LocalPlatformContext.current
-    val model = remember(url, measurable, context) {
-        url?.let { data ->
-            val builder = ImageRequest.Builder(context).data(data)
-            (if (measurable) builder.measurableLogoOptions() else builder).build()
+    val model =
+        remember(url, measurable, context) {
+            url?.let { data ->
+                val builder = ImageRequest.Builder(context).data(data)
+                (
+                    if (measurable) {
+                        builder.measurableLogoOptions()
+                    } else {
+                        builder
+                    }
+                ).build()
+            }
         }
-    }
     val painter = rememberAsyncImagePainter(model = model, imageLoader = SingletonImageLoader.get(context))
     val loaded by produceState(initialValue = false, key1 = painter) {
         painter.state.collect { value = it is AsyncImagePainter.State.Success }
     }
-    return if (loaded) painter else null
+    return if (loaded) {
+        painter
+    } else {
+        null
+    }
 }
 
 /**
@@ -189,7 +251,10 @@ private fun rememberLoadedLogo(url: String?, measurable: Boolean): Painter? {
  * every pixel is transparent). Otherwise it's [wideLogoBackdrop] for the logo's measured luminance.
  */
 @Composable
-private fun rememberLogoBackdrop(logo: Painter?, logoUrl: String?): Color {
+private fun rememberLogoBackdrop(
+    logo: Painter?,
+    logoUrl: String?,
+): Color {
     val colorScheme = MaterialTheme.colorScheme
     val plate = colorScheme.surfaceContainerLowest
     val inverse = colorScheme.inverseSurface
@@ -312,7 +377,10 @@ internal fun SponsorLogoRowLayout(
 
 /** The 48dp square tile at the start of a SponsorRow: the logo fitted inside, or a monogram when there's none. */
 @Composable
-private fun SponsorLogoTile(name: String, logo: Painter?) {
+private fun SponsorLogoTile(
+    name: String,
+    logo: Painter?,
+) {
     val colorScheme = MaterialTheme.colorScheme
     SponsorPlate(Modifier.size(Android254Sizes.logoTile)) {
         if (logo != null) {
@@ -346,7 +414,11 @@ private fun SponsorLogoTile(name: String, logo: Painter?) {
  * While it loads, on error, or with no URL, it shows the monogram and name. The tile reads as one node.
  */
 @Composable
-private fun SponsorWideTile(name: String, logoUrl: String?, modifier: Modifier = Modifier) {
+private fun SponsorWideTile(
+    name: String,
+    logoUrl: String?,
+    modifier: Modifier = Modifier,
+) {
     val logo = rememberLoadedLogo(url = logoUrl, measurable = true)
     SponsorWideTileBody(name = name, logo = logo, logoUrl = logoUrl, modifier = modifier)
 }
@@ -357,7 +429,12 @@ private fun SponsorWideTile(name: String, logoUrl: String?, modifier: Modifier =
  * the luminance so a new URL is measured again. Previews pass a painter without a URL.
  */
 @Composable
-internal fun SponsorWideTileBody(name: String, logo: Painter?, modifier: Modifier = Modifier, logoUrl: String? = null) {
+internal fun SponsorWideTileBody(
+    name: String,
+    logo: Painter?,
+    modifier: Modifier = Modifier,
+    logoUrl: String? = null,
+) {
     val colorScheme = MaterialTheme.colorScheme
     val spacing = Android254Theme.spacing
     val backdrop = rememberLogoBackdrop(logo, logoUrl)
@@ -369,9 +446,10 @@ internal fun SponsorWideTileBody(name: String, logo: Painter?, modifier: Modifie
             Image(
                 painter = logo,
                 contentDescription = name,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = spacing.space8, vertical = spacing.space4),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = spacing.space8, vertical = spacing.space4),
                 contentScale = ContentScale.Fit,
             )
         } else {
@@ -456,26 +534,34 @@ private fun SponsorLogoTone.painter(): Painter? {
     val colorScheme = MaterialTheme.colorScheme
     return when (this) {
         SponsorLogoTone.None -> null
+
         // qrPlate is white in both themes, so it's a light logo on the light and dark plates alike.
         SponsorLogoTone.Light -> ColorPainter(Android254Theme.extendedColors.qrPlate)
+
         SponsorLogoTone.Dark -> ColorPainter(colorScheme.scrim)
+
         SponsorLogoTone.Mid -> ColorPainter(colorScheme.outline)
     }
 }
 
 /** One SponsorRow sample: with a logo tone (none shows the monogram). */
-data class SponsorRowSample(val tone: SponsorLogoTone)
+data class SponsorRowSample(
+    val tone: SponsorLogoTone,
+)
 
 class SponsorRowPreviewProvider : PreviewParameterProvider<SponsorRowSample> {
-    override val values: Sequence<SponsorRowSample> = sequenceOf(
-        SponsorRowSample(tone = SponsorLogoTone.None),
-        SponsorRowSample(tone = SponsorLogoTone.Light),
-    )
+    override val values: Sequence<SponsorRowSample> =
+        sequenceOf(
+            SponsorRowSample(tone = SponsorLogoTone.None),
+            SponsorRowSample(tone = SponsorLogoTone.Light),
+        )
 }
 
 @Android254ComponentPreviews
 @Composable
-private fun SponsorRowPreview(@PreviewParameter(SponsorRowPreviewProvider::class) sample: SponsorRowSample) {
+private fun SponsorRowPreview(
+    @PreviewParameter(SponsorRowPreviewProvider::class) sample: SponsorRowSample,
+) {
     ComponentPreviewWrapper {
         SponsorRowBody(
             label = "Supported by",
@@ -488,12 +574,15 @@ private fun SponsorRowPreview(@PreviewParameter(SponsorRowPreviewProvider::class
 }
 
 /** One wide tile sample: a light, dark or mid-tone logo, or the monogram when [tone] is None. */
-data class SponsorWideTileSample(val tone: SponsorLogoTone)
+data class SponsorWideTileSample(
+    val tone: SponsorLogoTone,
+)
 
 class SponsorWideTilePreviewProvider : PreviewParameterProvider<SponsorWideTileSample> {
-    override val values: Sequence<SponsorWideTileSample> = SponsorLogoTone.entries.asSequence().map {
-        SponsorWideTileSample(tone = it)
-    }
+    override val values: Sequence<SponsorWideTileSample> =
+        SponsorLogoTone.entries.asSequence().map {
+            SponsorWideTileSample(tone = it)
+        }
 }
 
 @Android254ComponentPreviews
@@ -507,19 +596,25 @@ private fun SponsorWideTilePreview(
 }
 
 /** One SponsorLogoRow sample: the tone of each shown tile, and how many sponsors overflow to a "+N" tile. */
-data class SponsorLogoRowSample(val tones: List<SponsorLogoTone>, val overflow: Int)
+data class SponsorLogoRowSample(
+    val tones: List<SponsorLogoTone>,
+    val overflow: Int,
+)
 
 class SponsorLogoRowPreviewProvider : PreviewParameterProvider<SponsorLogoRowSample> {
-    override val values: Sequence<SponsorLogoRowSample> = sequenceOf(
-        SponsorLogoRowSample(tones = listOf(SponsorLogoTone.None, SponsorLogoTone.None, SponsorLogoTone.None), overflow = 0),
-        SponsorLogoRowSample(tones = listOf(SponsorLogoTone.Light, SponsorLogoTone.Dark, SponsorLogoTone.Mid), overflow = 0),
-        SponsorLogoRowSample(tones = listOf(SponsorLogoTone.Light, SponsorLogoTone.Dark), overflow = 2),
-    )
+    override val values: Sequence<SponsorLogoRowSample> =
+        sequenceOf(
+            SponsorLogoRowSample(tones = listOf(SponsorLogoTone.None, SponsorLogoTone.None, SponsorLogoTone.None), overflow = 0),
+            SponsorLogoRowSample(tones = listOf(SponsorLogoTone.Light, SponsorLogoTone.Dark, SponsorLogoTone.Mid), overflow = 0),
+            SponsorLogoRowSample(tones = listOf(SponsorLogoTone.Light, SponsorLogoTone.Dark), overflow = 2),
+        )
 }
 
 @Android254ComponentPreviews
 @Composable
-private fun SponsorLogoRowPreview(@PreviewParameter(SponsorLogoRowPreviewProvider::class) sample: SponsorLogoRowSample) {
+private fun SponsorLogoRowPreview(
+    @PreviewParameter(SponsorLogoRowPreviewProvider::class) sample: SponsorLogoRowSample,
+) {
     val names = listOf("Kasha", "Twiga", "Pesa")
     ComponentPreviewWrapper {
         SponsorLogoRowLayout(label = "Supported by", overflow = sample.overflow) {

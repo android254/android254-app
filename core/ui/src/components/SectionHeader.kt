@@ -48,9 +48,10 @@ fun SectionHeader(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { heading() },
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .semantics { heading() },
             )
             if (actionLabel != null && onAction != null) {
                 Button(
@@ -64,26 +65,47 @@ fun SectionHeader(
 }
 
 /** One SectionHeader sample for previews: whether it has an overline and an action. */
-data class SectionHeaderSample(val overline: Boolean, val action: Boolean)
+data class SectionHeaderSample(
+    val overline: Boolean,
+    val action: Boolean,
+)
 
 class SectionHeaderPreviewProvider : PreviewParameterProvider<SectionHeaderSample> {
-    override val values: Sequence<SectionHeaderSample> = sequenceOf(
-        SectionHeaderSample(overline = false, action = false),
-        SectionHeaderSample(overline = true, action = false),
-        SectionHeaderSample(overline = false, action = true),
-        SectionHeaderSample(overline = true, action = true),
-    )
+    override val values: Sequence<SectionHeaderSample> =
+        sequenceOf(
+            SectionHeaderSample(overline = false, action = false),
+            SectionHeaderSample(overline = true, action = false),
+            SectionHeaderSample(overline = false, action = true),
+            SectionHeaderSample(overline = true, action = true),
+        )
 }
 
 @Android254ComponentPreviews
 @Composable
-private fun SectionHeaderPreview(@PreviewParameter(SectionHeaderPreviewProvider::class) sample: SectionHeaderSample) {
+private fun SectionHeaderPreview(
+    @PreviewParameter(SectionHeaderPreviewProvider::class) sample: SectionHeaderSample,
+) {
     ComponentPreviewWrapper {
         SectionHeader(
             title = "Upcoming events",
-            overline = if (sample.overline) "THIS WEEK" else null,
-            actionLabel = if (sample.action) "See all" else null,
-            onAction = if (sample.action) ({}) else null,
+            overline =
+                if (sample.overline) {
+                    "THIS WEEK"
+                } else {
+                    null
+                },
+            actionLabel =
+                if (sample.action) {
+                    "See all"
+                } else {
+                    null
+                },
+            onAction =
+                if (sample.action) {
+                    ({})
+                } else {
+                    null
+                },
         )
     }
 }

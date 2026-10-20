@@ -33,17 +33,34 @@ import org.jetbrains.compose.resources.painterResource
  * - [Action]: its own text button, such as "Revoke". It's announced separately from the row.
  */
 sealed interface SettingsRowTrailing {
-    data class Switch(val checked: Boolean, val onCheckedChange: (Boolean) -> Unit) : SettingsRowTrailing
+    data class Switch(
+        val checked: Boolean,
+        val onCheckedChange: (Boolean) -> Unit,
+    ) : SettingsRowTrailing
+
     data object Chevron : SettingsRowTrailing
-    data class Value(val text: String) : SettingsRowTrailing
+
+    data class Value(
+        val text: String,
+    ) : SettingsRowTrailing
+
     data object External : SettingsRowTrailing
+
     data object Destructive : SettingsRowTrailing
-    data class Action(val label: String, val onClick: () -> Unit) : SettingsRowTrailing
+
+    data class Action(
+        val label: String,
+        val onClick: () -> Unit,
+    ) : SettingsRowTrailing
 }
 
 /** The title colour of a SettingsRow: `error` for [SettingsRowTrailing.Destructive], and `onSurface` for the rest. */
 fun SettingsRowTrailing.titleColor(colorScheme: ColorScheme): Color =
-    if (this is SettingsRowTrailing.Destructive) colorScheme.error else colorScheme.onSurface
+    if (this is SettingsRowTrailing.Destructive) {
+        colorScheme.error
+    } else {
+        colorScheme.onSurface
+    }
 
 /**
  * A settings row: a [title] with an optional [subtitle], an optional leading [icon] (a bare 24dp glyph), and a
@@ -64,30 +81,45 @@ fun SettingsRow(
     onClick: (() -> Unit)? = null,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val iconTint = if (trailing is SettingsRowTrailing.Destructive) colorScheme.error else colorScheme.onSurfaceVariant
+    val iconTint =
+        if (trailing is SettingsRowTrailing.Destructive) {
+            colorScheme.error
+        } else {
+            colorScheme.onSurfaceVariant
+        }
     ListItemBase(
         headline = title,
         headlineStyle = MaterialTheme.typography.bodyLarge,
         headlineColor = trailing.titleColor(colorScheme),
         modifier = modifier,
         supporting = subtitle,
-        leading = if (icon != null) {
-            { SettingsRowIcon(icon = icon, tint = iconTint) }
-        } else {
-            null
-        },
+        leading =
+            if (icon != null) {
+                { SettingsRowIcon(icon = icon, tint = iconTint) }
+            } else {
+                null
+            },
         trailing = { SettingsRowTrailingContent(trailing) },
-        onClick = if (trailing is SettingsRowTrailing.Switch || trailing is SettingsRowTrailing.Action) null else onClick,
-        toggle = (trailing as? SettingsRowTrailing.Switch)?.let {
-            ListItemToggle(checked = it.checked, onCheckedChange = it.onCheckedChange)
-        },
+        onClick =
+            if (trailing is SettingsRowTrailing.Switch || trailing is SettingsRowTrailing.Action) {
+                null
+            } else {
+                onClick
+            },
+        toggle =
+            (trailing as? SettingsRowTrailing.Switch)?.let {
+                ListItemToggle(checked = it.checked, onCheckedChange = it.onCheckedChange)
+            },
         mergeRow = trailing !is SettingsRowTrailing.Action,
     )
 }
 
 /** The 24dp leading glyph of a SettingsRow. It's decorative, because the title carries the meaning. */
 @Composable
-private fun SettingsRowIcon(icon: DrawableResource, tint: Color) {
+private fun SettingsRowIcon(
+    icon: DrawableResource,
+    tint: Color,
+) {
     Icon(
         painter = painterResource(icon),
         contentDescription = null,
@@ -101,28 +133,42 @@ private fun SettingsRowIcon(icon: DrawableResource, tint: Color) {
 private fun SettingsRowTrailingContent(trailing: SettingsRowTrailing) {
     val colorScheme = MaterialTheme.colorScheme
     when (trailing) {
-        is SettingsRowTrailing.Switch -> Switch(checked = trailing.checked, onCheckedChange = null)
-        SettingsRowTrailing.Chevron, SettingsRowTrailing.Destructive -> SettingsRowChevron(Android254Icons.ChevronRight)
-        SettingsRowTrailing.External -> SettingsRowChevron(Android254Icons.OpenInNew)
-        is SettingsRowTrailing.Value -> Row(
-            horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space4),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = trailing.text,
-                style = MaterialTheme.typography.labelLarge,
-                color = colorScheme.primary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
+        is SettingsRowTrailing.Switch -> {
+            Switch(checked = trailing.checked, onCheckedChange = null)
+        }
+
+        SettingsRowTrailing.Chevron, SettingsRowTrailing.Destructive -> {
             SettingsRowChevron(Android254Icons.ChevronRight)
         }
-        is SettingsRowTrailing.Action -> Button(
-            text = trailing.label,
-            onClick = trailing.onClick,
-            style = ButtonStyle.Text,
-        )
+
+        SettingsRowTrailing.External -> {
+            SettingsRowChevron(Android254Icons.OpenInNew)
+        }
+
+        is SettingsRowTrailing.Value -> {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space4),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = trailing.text,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                SettingsRowChevron(Android254Icons.ChevronRight)
+            }
+        }
+
+        is SettingsRowTrailing.Action -> {
+            Button(
+                text = trailing.label,
+                onClick = trailing.onClick,
+                style = ButtonStyle.Text,
+            )
+        }
     }
 }
 
@@ -138,20 +184,23 @@ private fun SettingsRowChevron(icon: DrawableResource) {
 
 /** Preview samples for each SettingsRow trailing. The Switch appears checked and unchecked. */
 class SettingsRowTrailingPreviewProvider : PreviewParameterProvider<SettingsRowTrailing> {
-    override val values: Sequence<SettingsRowTrailing> = sequenceOf(
-        SettingsRowTrailing.Switch(checked = true, onCheckedChange = {}),
-        SettingsRowTrailing.Switch(checked = false, onCheckedChange = {}),
-        SettingsRowTrailing.Chevron,
-        SettingsRowTrailing.Value(text = "System"),
-        SettingsRowTrailing.External,
-        SettingsRowTrailing.Destructive,
-        SettingsRowTrailing.Action(label = "Revoke", onClick = {}),
-    )
+    override val values: Sequence<SettingsRowTrailing> =
+        sequenceOf(
+            SettingsRowTrailing.Switch(checked = true, onCheckedChange = {}),
+            SettingsRowTrailing.Switch(checked = false, onCheckedChange = {}),
+            SettingsRowTrailing.Chevron,
+            SettingsRowTrailing.Value(text = "System"),
+            SettingsRowTrailing.External,
+            SettingsRowTrailing.Destructive,
+            SettingsRowTrailing.Action(label = "Revoke", onClick = {}),
+        )
 }
 
 @Android254ComponentPreviews
 @Composable
-private fun SettingsRowPreview(@PreviewParameter(SettingsRowTrailingPreviewProvider::class) trailing: SettingsRowTrailing) {
+private fun SettingsRowPreview(
+    @PreviewParameter(SettingsRowTrailingPreviewProvider::class) trailing: SettingsRowTrailing,
+) {
     ComponentPreviewWrapper {
         SettingsRow(
             title = "Headline",

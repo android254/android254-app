@@ -101,18 +101,23 @@ fun PromoCard(
 }
 
 /** One PromoCard sample: with or without the deadline badge. */
-data class PromoCardSample(val withBadge: Boolean)
+data class PromoCardSample(
+    val withBadge: Boolean,
+)
 
 class PromoCardPreviewProvider : PreviewParameterProvider<PromoCardSample> {
-    override val values: Sequence<PromoCardSample> = sequenceOf(
-        PromoCardSample(withBadge = true),
-        PromoCardSample(withBadge = false),
-    )
+    override val values: Sequence<PromoCardSample> =
+        sequenceOf(
+            PromoCardSample(withBadge = true),
+            PromoCardSample(withBadge = false),
+        )
 }
 
 @Android254ComponentPreviews
 @Composable
-private fun PromoCardPreview(@PreviewParameter(PromoCardPreviewProvider::class) sample: PromoCardSample) {
+private fun PromoCardPreview(
+    @PreviewParameter(PromoCardPreviewProvider::class) sample: PromoCardSample,
+) {
     ComponentPreviewWrapper {
         PromoCard(
             overline = "ANDROID254 MEETUP",
@@ -121,7 +126,12 @@ private fun PromoCardPreview(@PreviewParameter(PromoCardPreviewProvider::class) 
             actionLabel = "Submit a talk",
             onAction = {},
             modifier = Modifier.fillMaxWidth(),
-            badge = if (sample.withBadge) ({ StatusBadge(label = "Feb 10", tone = StatusBadgeTone.Warning, showIcon = true) }) else null,
+            badge =
+                if (sample.withBadge) {
+                    ({ StatusBadge(label = "Feb 10", tone = StatusBadgeTone.Warning, showIcon = true) })
+                } else {
+                    null
+                },
         )
     }
 }

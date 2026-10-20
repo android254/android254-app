@@ -13,7 +13,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ChipTest {
-
     private val scheme = LightColorScheme
 
     @Test

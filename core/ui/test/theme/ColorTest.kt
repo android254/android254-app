@@ -6,7 +6,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class ColorTest {
-
     @Test
     fun `light scheme matches Figma Theme Light`() {
         val s = LightColorScheme

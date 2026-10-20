@@ -5,7 +5,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class SettingsRowTest {
-
     private val scheme = LightColorScheme
 
     @Test

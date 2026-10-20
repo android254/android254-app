@@ -30,24 +30,29 @@ import org.jetbrains.compose.resources.painterResource
 enum class StatTileTone { Neutral, Primary, Success, Warning, Error }
 
 /** The value's colour for a tone, from theme colour roles and the extended status colours. */
-fun StatTileTone.valueColor(colorScheme: ColorScheme, extendedColors: ExtendedColors): Color = when (this) {
-    StatTileTone.Neutral -> colorScheme.onSurface
-    StatTileTone.Primary -> colorScheme.primary
-    StatTileTone.Success -> extendedColors.success
-    StatTileTone.Warning -> extendedColors.warning
-    StatTileTone.Error -> colorScheme.error
-}
+fun StatTileTone.valueColor(
+    colorScheme: ColorScheme,
+    extendedColors: ExtendedColors,
+): Color =
+    when (this) {
+        StatTileTone.Neutral -> colorScheme.onSurface
+        StatTileTone.Primary -> colorScheme.primary
+        StatTileTone.Success -> extendedColors.success
+        StatTileTone.Warning -> extendedColors.warning
+        StatTileTone.Error -> colorScheme.error
+    }
 
 /**
  * The status glyph a tone shows beside its value, or null for a tone without one. Neutral and Primary have none in
  * Figma. Success, Warning and Error show check_circle, warning and error, each in the value's colour.
  */
-fun StatTileTone.icon(): DrawableResource? = when (this) {
-    StatTileTone.Neutral, StatTileTone.Primary -> null
-    StatTileTone.Success -> Android254Icons.CheckCircle
-    StatTileTone.Warning -> Android254Icons.Warning
-    StatTileTone.Error -> Android254Icons.Error
-}
+fun StatTileTone.icon(): DrawableResource? =
+    when (this) {
+        StatTileTone.Neutral, StatTileTone.Primary -> null
+        StatTileTone.Success -> Android254Icons.CheckCircle
+        StatTileTone.Warning -> Android254Icons.Warning
+        StatTileTone.Error -> Android254Icons.Error
+    }
 
 /**
  * A stat in a small card: a large [value] with an optional tone glyph, and a [label] under it. The value and label
@@ -105,7 +110,9 @@ fun StatTile(
 }
 
 /** One StatTile sample for previews: a tone, shown with a sample value and label. */
-data class StatTileSample(val tone: StatTileTone)
+data class StatTileSample(
+    val tone: StatTileTone,
+)
 
 class StatTilePreviewProvider : PreviewParameterProvider<StatTileSample> {
     override val values: Sequence<StatTileSample> = StatTileTone.entries.asSequence().map { StatTileSample(it) }
@@ -113,7 +120,9 @@ class StatTilePreviewProvider : PreviewParameterProvider<StatTileSample> {
 
 @Android254ComponentPreviews
 @Composable
-private fun StatTilePreview(@PreviewParameter(StatTilePreviewProvider::class) sample: StatTileSample) {
+private fun StatTilePreview(
+    @PreviewParameter(StatTilePreviewProvider::class) sample: StatTileSample,
+) {
     ComponentPreviewWrapper {
         StatTile(value = "8", label = "Meetups attended", tone = sample.tone)
     }

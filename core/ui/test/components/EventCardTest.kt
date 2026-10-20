@@ -4,7 +4,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class EventCardTest {
-
     @Test
     fun `five names with max three show three and overflow two`() {
         val stack = avatarStack(listOf("Amani", "Faith", "Mwangi", "Zawadi", "Kasha"), max = 3)

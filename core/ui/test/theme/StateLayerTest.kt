@@ -5,8 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class StateLayerTest {
-
-    private val overlay = Color(0xFF112233).copy(alpha = Android254StateLayer.pressedOpacity)
+    private val overlay = Color(0xFF112233).copy(alpha = Android254StateLayer.PRESSED_OPACITY)
 
     @Test
     fun withStateProgressScalesTheAlphaOnly() {

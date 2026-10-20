@@ -6,20 +6,20 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class IconButtonTest {
-
     private val scheme = LightColorScheme
 
     @Test
     fun `standard plain and unselected toggle both use onSurfaceVariant with no container`() {
-        val expected = ButtonColorsSpec(
-            container = Color.Transparent,
-            content = scheme.onSurfaceVariant,
-            border = Color.Transparent,
-            pressedOverlay = scheme.onSurfaceVariant.copy(alpha = 0.10f),
-            disabledContainer = Color.Transparent,
-            disabledContent = scheme.onSurface.copy(alpha = 0.38f),
-            disabledBorder = Color.Transparent,
-        )
+        val expected =
+            ButtonColorsSpec(
+                container = Color.Transparent,
+                content = scheme.onSurfaceVariant,
+                border = Color.Transparent,
+                pressedOverlay = scheme.onSurfaceVariant.copy(alpha = 0.10f),
+                disabledContainer = Color.Transparent,
+                disabledContent = scheme.onSurface.copy(alpha = 0.38f),
+                disabledBorder = Color.Transparent,
+            )
         assertEquals(expected, IconButtonStyle.Standard.colors(selected = null, scheme))
         assertEquals(expected, IconButtonStyle.Standard.colors(selected = false, scheme))
     }

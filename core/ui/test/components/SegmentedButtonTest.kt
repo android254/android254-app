@@ -7,7 +7,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class SegmentedButtonTest {
-
     @Test
     fun `first segment of three rounds only its start corners`() {
         assertEquals(SegmentCorners(roundedStart = true, roundedEnd = false), segmentCorners(0, 3))

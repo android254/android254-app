@@ -24,13 +24,23 @@ import androidx.compose.ui.graphics.drawscope.clipPath
  * indicator never changes layout size or touch targets. It draws past the bounds, and a parent that clips cuts it off.
  */
 @Composable
-internal fun Modifier.focusRing(focused: Boolean, shape: Shape): Modifier {
+internal fun Modifier.focusRing(
+    focused: Boolean,
+    shape: Shape,
+): Modifier {
     val progress by animateFloatAsState(
-        targetValue = if (focused) 1f else 0f,
+        targetValue =
+            if (focused) {
+                1f
+            } else {
+                0f
+            },
         animationSpec = Android254Theme.motion.effects<Float>(MotionSpeed.Fast),
         label = "focusRing",
     )
-    if (progress == 0f) return this
+    if (progress == 0f) {
+        return this
+    }
     val sizes = Android254Theme.sizes
     val ringColor = MaterialTheme.colorScheme.onSurface.withStateProgress(progress)
     val gapColor = MaterialTheme.colorScheme.surface.withStateProgress(progress)
@@ -48,8 +58,9 @@ internal fun Modifier.focusRing(focused: Boolean, shape: Shape): Modifier {
     }
 }
 
-private fun Outline.toPath(): Path = when (this) {
-    is Outline.Rectangle -> Path().apply { addRect(rect) }
-    is Outline.Rounded -> Path().apply { addRoundRect(roundRect) }
-    is Outline.Generic -> path
-}
+private fun Outline.toPath(): Path =
+    when (this) {
+        is Outline.Rectangle -> Path().apply { addRect(rect) }
+        is Outline.Rounded -> Path().apply { addRoundRect(roundRect) }
+        is Outline.Generic -> path
+    }

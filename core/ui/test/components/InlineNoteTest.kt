@@ -6,7 +6,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class InlineNoteTest {
-
     @Test
     fun `neutral uses surfaceContainer with primary icon and onSurface title and onSurfaceVariant body`() {
         assertEquals(

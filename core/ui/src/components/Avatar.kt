@@ -30,41 +30,44 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
+import coil3.compose.SubcomposeAsyncImage
 import ke.kotlinke.android254.core.ui.icons.Android254Icons
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.theme.Android254Sizes
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
-import coil3.compose.SubcomposeAsyncImage
 import org.jetbrains.compose.resources.painterResource
 
 /** The Avatar sizes from Figma (Indicators & identity: Avatar, node 65:70). */
 enum class AvatarSize { XS, SM, MD, LG, XL }
 
 /** The diameter of an Avatar of [size]: 24, 32, 40, 48 or 64dp. */
-fun AvatarSize.diameter(): Dp = when (this) {
-    AvatarSize.XS -> Android254Sizes.avatarXs
-    AvatarSize.SM -> Android254Sizes.avatarSm
-    AvatarSize.MD -> Android254Sizes.avatarMd
-    AvatarSize.LG -> Android254Sizes.avatarLg
-    AvatarSize.XL -> Android254Sizes.avatarXl
-}
+fun AvatarSize.diameter(): Dp =
+    when (this) {
+        AvatarSize.XS -> Android254Sizes.avatarXs
+        AvatarSize.SM -> Android254Sizes.avatarSm
+        AvatarSize.MD -> Android254Sizes.avatarMd
+        AvatarSize.LG -> Android254Sizes.avatarLg
+        AvatarSize.XL -> Android254Sizes.avatarXl
+    }
 
 /** The placeholder glyph's size: 16dp for XS and SM, 20dp for MD, and 24dp for LG and XL, as in Figma. */
-fun AvatarSize.placeholderIconSize(): Dp = when (this) {
-    AvatarSize.XS, AvatarSize.SM -> Android254Sizes.iconSm
-    AvatarSize.MD -> Android254Sizes.iconMd
-    AvatarSize.LG, AvatarSize.XL -> Android254Sizes.iconLg
-}
+fun AvatarSize.placeholderIconSize(): Dp =
+    when (this) {
+        AvatarSize.XS, AvatarSize.SM -> Android254Sizes.iconSm
+        AvatarSize.MD -> Android254Sizes.iconMd
+        AvatarSize.LG, AvatarSize.XL -> Android254Sizes.iconLg
+    }
 
 /** The initials' text style for [size], following Figma. XL uses the display face. */
-internal fun AvatarSize.initialsStyle(typography: Typography): TextStyle = when (this) {
-    AvatarSize.XS -> typography.labelSmall
-    AvatarSize.SM -> typography.labelMedium
-    AvatarSize.MD -> typography.labelLarge
-    AvatarSize.LG -> typography.titleSmall
-    AvatarSize.XL -> typography.titleLarge
-}
+internal fun AvatarSize.initialsStyle(typography: Typography): TextStyle =
+    when (this) {
+        AvatarSize.XS -> typography.labelSmall
+        AvatarSize.SM -> typography.labelMedium
+        AvatarSize.MD -> typography.labelLarge
+        AvatarSize.LG -> typography.titleSmall
+        AvatarSize.XL -> typography.titleLarge
+    }
 
 /**
  * Compose adds letter-spacing after every glyph, the last one included, so a centred initials Text is
@@ -72,12 +75,22 @@ internal fun AvatarSize.initialsStyle(typography: Typography): TextStyle = when 
  * that half, as the offset that moves the glyphs back to centre. It applies to one or two letters alike.
  * Tracking is in sp, so the offset follows the font scale through [density].
  */
-internal fun initialsCentreOffset(style: TextStyle, density: Density): Dp {
+internal fun initialsCentreOffset(
+    style: TextStyle,
+    density: Density,
+): Dp {
     val tracking = style.letterSpacing
-    if (tracking == TextUnit.Unspecified || tracking.value == 0f) return 0.dp
-    val trackingPx = with(density) {
-        if (tracking.type == TextUnitType.Em) tracking.value * style.fontSize.toPx() else tracking.toPx()
+    if (tracking == TextUnit.Unspecified || tracking.value == 0f) {
+        return 0.dp
     }
+    val trackingPx =
+        with(density) {
+            if (tracking.type == TextUnitType.Em) {
+                tracking.value * style.fontSize.toPx()
+            } else {
+                tracking.toPx()
+            }
+        }
     return with(density) { (trackingPx / 2f).toDp() }
 }
 
@@ -87,8 +100,15 @@ internal fun initialsCentreOffset(style: TextStyle, density: Density): Dp {
  */
 fun initialsOf(name: String): String {
     val words = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
-    if (words.isEmpty()) return ""
-    val letters = if (words.size == 1) listOf(words.first().first()) else listOf(words.first().first(), words.last().first())
+    if (words.isEmpty()) {
+        return ""
+    }
+    val letters =
+        if (words.size == 1) {
+            listOf(words.first().first())
+        } else {
+            listOf(words.first().first(), words.last().first())
+        }
     return letters.joinToString(separator = "") { it.uppercase() }
 }
 
@@ -151,11 +171,12 @@ fun Avatar(
 
 /** The fill behind an Avatar: primaryContainer when initials show, otherwise surfaceContainerHighest. */
 @Composable
-private fun fallbackContainer(name: String): Color = if (initialsOf(name).isNotEmpty()) {
-    MaterialTheme.colorScheme.primaryContainer
-} else {
-    MaterialTheme.colorScheme.surfaceContainerHighest
-}
+private fun fallbackContainer(name: String): Color =
+    if (initialsOf(name).isNotEmpty()) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHighest
+    }
 
 /** The round frame, sized from [size], with [content] centred inside it. */
 @Composable
@@ -166,11 +187,12 @@ private fun AvatarFrame(
     container: Color,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val semanticsModifier = if (name.isNotBlank()) {
-        Modifier.semantics(mergeDescendants = true) { contentDescription = name }
-    } else {
-        Modifier
-    }
+    val semanticsModifier =
+        if (name.isNotBlank()) {
+            Modifier.semantics(mergeDescendants = true) { contentDescription = name }
+        } else {
+            Modifier
+        }
 
     Box(
         modifier
@@ -185,7 +207,10 @@ private fun AvatarFrame(
 
 /** The initials of [name] when it has any, otherwise the person placeholder icon. */
 @Composable
-private fun AvatarFallback(name: String, size: AvatarSize) {
+private fun AvatarFallback(
+    name: String,
+    size: AvatarSize,
+) {
     val colorScheme = MaterialTheme.colorScheme
     val initials = initialsOf(name)
     if (initials.isNotEmpty()) {
@@ -208,22 +233,29 @@ private fun AvatarFallback(name: String, size: AvatarSize) {
 }
 
 /** One Avatar sample for previews: a [size], a name, and whether it has a photo. */
-data class AvatarSample(val size: AvatarSize, val name: String, val hasImage: Boolean)
+data class AvatarSample(
+    val size: AvatarSize,
+    val name: String,
+    val hasImage: Boolean,
+)
 
 class AvatarPreviewProvider : PreviewParameterProvider<AvatarSample> {
-    override val values: Sequence<AvatarSample> = sequence {
-        for (size in AvatarSize.entries) {
-            yield(AvatarSample(size, name = "Zawadi Ochieng", hasImage = false))
-            yield(AvatarSample(size, name = "amani", hasImage = false))
-            yield(AvatarSample(size, name = "", hasImage = false))
-            yield(AvatarSample(size, name = "Zawadi Ochieng", hasImage = true))
+    override val values: Sequence<AvatarSample> =
+        sequence {
+            for (size in AvatarSize.entries) {
+                yield(AvatarSample(size, name = "Zawadi Ochieng", hasImage = false))
+                yield(AvatarSample(size, name = "amani", hasImage = false))
+                yield(AvatarSample(size, name = "", hasImage = false))
+                yield(AvatarSample(size, name = "Zawadi Ochieng", hasImage = true))
+            }
         }
-    }
 }
 
 @Android254ComponentPreviews
 @Composable
-private fun AvatarPreview(@PreviewParameter(AvatarPreviewProvider::class) sample: AvatarSample) {
+private fun AvatarPreview(
+    @PreviewParameter(AvatarPreviewProvider::class) sample: AvatarSample,
+) {
     ComponentPreviewWrapper {
         if (sample.hasImage) {
             Avatar(

@@ -57,118 +57,156 @@ enum class IconButtonStyle { Standard, Tonal, Filled, Outlined }
  * and Standard selected follows Figma (primary icon). Disabled Filled, Tonal and selected Outlined draw an
  * onSurface container at 12%, and every disabled icon is onSurface at 38%.
  */
-fun IconButtonStyle.colors(selected: Boolean?, colorScheme: ColorScheme): ButtonColorsSpec {
-    val disabledContainer = colorScheme.onSurface.copy(alpha = Android254StateLayer.disabledContainerOpacity)
-    val disabledContent = colorScheme.onSurface.copy(alpha = Android254StateLayer.disabledContentOpacity)
-    val onSurfaceVariantOverlay = colorScheme.onSurfaceVariant.copy(alpha = Android254StateLayer.pressedOpacity)
+fun IconButtonStyle.colors(
+    selected: Boolean?,
+    colorScheme: ColorScheme,
+): ButtonColorsSpec {
+    val disabledContainer = colorScheme.onSurface.copy(alpha = Android254StateLayer.DISABLED_CONTAINER_OPACITY)
+    val disabledContent = colorScheme.onSurface.copy(alpha = Android254StateLayer.DISABLED_CONTENT_OPACITY)
+    val onSurfaceVariantOverlay = colorScheme.onSurfaceVariant.copy(alpha = Android254StateLayer.PRESSED_OPACITY)
     return when (this) {
-        IconButtonStyle.Standard -> if (selected == true) {
-            ButtonColorsSpec(
-                container = Color.Transparent,
-                content = colorScheme.primary,
-                border = Color.Transparent,
-                pressedOverlay = onSurfaceVariantOverlay,
-                disabledContainer = Color.Transparent,
-                disabledContent = disabledContent,
-                disabledBorder = Color.Transparent,
-            )
-        } else {
-            ButtonColorsSpec(
-                container = Color.Transparent,
-                content = colorScheme.onSurfaceVariant,
-                border = Color.Transparent,
-                pressedOverlay = onSurfaceVariantOverlay,
-                disabledContainer = Color.Transparent,
-                disabledContent = disabledContent,
-                disabledBorder = Color.Transparent,
-            )
+        IconButtonStyle.Standard -> {
+            if (selected == true) {
+                ButtonColorsSpec(
+                    container = Color.Transparent,
+                    content = colorScheme.primary,
+                    border = Color.Transparent,
+                    pressedOverlay = onSurfaceVariantOverlay,
+                    disabledContainer = Color.Transparent,
+                    disabledContent = disabledContent,
+                    disabledBorder = Color.Transparent,
+                )
+            } else {
+                ButtonColorsSpec(
+                    container = Color.Transparent,
+                    content = colorScheme.onSurfaceVariant,
+                    border = Color.Transparent,
+                    pressedOverlay = onSurfaceVariantOverlay,
+                    disabledContainer = Color.Transparent,
+                    disabledContent = disabledContent,
+                    disabledBorder = Color.Transparent,
+                )
+            }
         }
-        IconButtonStyle.Tonal -> when (selected) {
-            null -> ButtonColorsSpec(
-                container = colorScheme.primaryContainer,
-                content = colorScheme.onPrimaryContainer,
-                border = Color.Transparent,
-                pressedOverlay = colorScheme.onPrimaryContainer.copy(alpha = Android254StateLayer.pressedOpacity),
-                disabledContainer = disabledContainer,
-                disabledContent = disabledContent,
-                disabledBorder = Color.Transparent,
-            )
-            false -> ButtonColorsSpec(
-                container = colorScheme.secondaryContainer,
-                content = colorScheme.onSecondaryContainer,
-                border = Color.Transparent,
-                pressedOverlay = colorScheme.onSecondaryContainer.copy(alpha = Android254StateLayer.pressedOpacity),
-                disabledContainer = disabledContainer,
-                disabledContent = disabledContent,
-                disabledBorder = Color.Transparent,
-            )
-            true -> ButtonColorsSpec(
-                container = colorScheme.secondary,
-                content = colorScheme.onSecondary,
-                border = Color.Transparent,
-                pressedOverlay = colorScheme.onSecondary.copy(alpha = Android254StateLayer.pressedOpacity),
-                disabledContainer = disabledContainer,
-                disabledContent = disabledContent,
-                disabledBorder = Color.Transparent,
-            )
+
+        IconButtonStyle.Tonal -> {
+            when (selected) {
+                null -> {
+                    ButtonColorsSpec(
+                        container = colorScheme.primaryContainer,
+                        content = colorScheme.onPrimaryContainer,
+                        border = Color.Transparent,
+                        pressedOverlay = colorScheme.onPrimaryContainer.copy(alpha = Android254StateLayer.PRESSED_OPACITY),
+                        disabledContainer = disabledContainer,
+                        disabledContent = disabledContent,
+                        disabledBorder = Color.Transparent,
+                    )
+                }
+
+                false -> {
+                    ButtonColorsSpec(
+                        container = colorScheme.secondaryContainer,
+                        content = colorScheme.onSecondaryContainer,
+                        border = Color.Transparent,
+                        pressedOverlay = colorScheme.onSecondaryContainer.copy(alpha = Android254StateLayer.PRESSED_OPACITY),
+                        disabledContainer = disabledContainer,
+                        disabledContent = disabledContent,
+                        disabledBorder = Color.Transparent,
+                    )
+                }
+
+                true -> {
+                    ButtonColorsSpec(
+                        container = colorScheme.secondary,
+                        content = colorScheme.onSecondary,
+                        border = Color.Transparent,
+                        pressedOverlay = colorScheme.onSecondary.copy(alpha = Android254StateLayer.PRESSED_OPACITY),
+                        disabledContainer = disabledContainer,
+                        disabledContent = disabledContent,
+                        disabledBorder = Color.Transparent,
+                    )
+                }
+            }
         }
-        IconButtonStyle.Filled -> when (selected) {
-            null -> ButtonColorsSpec(
-                container = colorScheme.primary,
-                content = colorScheme.onPrimary,
-                border = Color.Transparent,
-                pressedOverlay = colorScheme.onPrimary.copy(alpha = Android254StateLayer.pressedOpacity),
-                disabledContainer = disabledContainer,
-                disabledContent = disabledContent,
-                disabledBorder = Color.Transparent,
-            )
-            false -> ButtonColorsSpec(
-                container = colorScheme.surfaceContainer,
-                content = colorScheme.onSurfaceVariant,
-                border = Color.Transparent,
-                pressedOverlay = onSurfaceVariantOverlay,
-                disabledContainer = disabledContainer,
-                disabledContent = disabledContent,
-                disabledBorder = Color.Transparent,
-            )
-            true -> ButtonColorsSpec(
-                container = colorScheme.primary,
-                content = colorScheme.onPrimary,
-                border = Color.Transparent,
-                pressedOverlay = colorScheme.onPrimary.copy(alpha = Android254StateLayer.pressedOpacity),
-                disabledContainer = disabledContainer,
-                disabledContent = disabledContent,
-                disabledBorder = Color.Transparent,
-            )
+
+        IconButtonStyle.Filled -> {
+            when (selected) {
+                null -> {
+                    ButtonColorsSpec(
+                        container = colorScheme.primary,
+                        content = colorScheme.onPrimary,
+                        border = Color.Transparent,
+                        pressedOverlay = colorScheme.onPrimary.copy(alpha = Android254StateLayer.PRESSED_OPACITY),
+                        disabledContainer = disabledContainer,
+                        disabledContent = disabledContent,
+                        disabledBorder = Color.Transparent,
+                    )
+                }
+
+                false -> {
+                    ButtonColorsSpec(
+                        container = colorScheme.surfaceContainer,
+                        content = colorScheme.onSurfaceVariant,
+                        border = Color.Transparent,
+                        pressedOverlay = onSurfaceVariantOverlay,
+                        disabledContainer = disabledContainer,
+                        disabledContent = disabledContent,
+                        disabledBorder = Color.Transparent,
+                    )
+                }
+
+                true -> {
+                    ButtonColorsSpec(
+                        container = colorScheme.primary,
+                        content = colorScheme.onPrimary,
+                        border = Color.Transparent,
+                        pressedOverlay = colorScheme.onPrimary.copy(alpha = Android254StateLayer.PRESSED_OPACITY),
+                        disabledContainer = disabledContainer,
+                        disabledContent = disabledContent,
+                        disabledBorder = Color.Transparent,
+                    )
+                }
+            }
         }
-        IconButtonStyle.Outlined -> when (selected) {
-            null -> ButtonColorsSpec(
-                container = Color.Transparent,
-                content = colorScheme.onSurfaceVariant,
-                border = colorScheme.outline,
-                pressedOverlay = onSurfaceVariantOverlay,
-                disabledContainer = Color.Transparent,
-                disabledContent = disabledContent,
-                disabledBorder = colorScheme.outlineVariant,
-            )
-            false -> ButtonColorsSpec(
-                container = Color.Transparent,
-                content = colorScheme.onSurfaceVariant,
-                border = colorScheme.outlineVariant,
-                pressedOverlay = onSurfaceVariantOverlay,
-                disabledContainer = Color.Transparent,
-                disabledContent = disabledContent,
-                disabledBorder = colorScheme.outlineVariant,
-            )
-            true -> ButtonColorsSpec(
-                container = colorScheme.inverseSurface,
-                content = colorScheme.inverseOnSurface,
-                border = Color.Transparent,
-                pressedOverlay = colorScheme.inverseOnSurface.copy(alpha = Android254StateLayer.pressedOpacity),
-                disabledContainer = disabledContainer,
-                disabledContent = disabledContent,
-                disabledBorder = Color.Transparent,
-            )
+
+        IconButtonStyle.Outlined -> {
+            when (selected) {
+                null -> {
+                    ButtonColorsSpec(
+                        container = Color.Transparent,
+                        content = colorScheme.onSurfaceVariant,
+                        border = colorScheme.outline,
+                        pressedOverlay = onSurfaceVariantOverlay,
+                        disabledContainer = Color.Transparent,
+                        disabledContent = disabledContent,
+                        disabledBorder = colorScheme.outlineVariant,
+                    )
+                }
+
+                false -> {
+                    ButtonColorsSpec(
+                        container = Color.Transparent,
+                        content = colorScheme.onSurfaceVariant,
+                        border = colorScheme.outlineVariant,
+                        pressedOverlay = onSurfaceVariantOverlay,
+                        disabledContainer = Color.Transparent,
+                        disabledContent = disabledContent,
+                        disabledBorder = colorScheme.outlineVariant,
+                    )
+                }
+
+                true -> {
+                    ButtonColorsSpec(
+                        container = colorScheme.inverseSurface,
+                        content = colorScheme.inverseOnSurface,
+                        border = Color.Transparent,
+                        pressedOverlay = colorScheme.inverseOnSurface.copy(alpha = Android254StateLayer.PRESSED_OPACITY),
+                        disabledContainer = disabledContainer,
+                        disabledContent = disabledContent,
+                        disabledBorder = Color.Transparent,
+                    )
+                }
+            }
         }
     }
 }
@@ -198,32 +236,54 @@ fun IconButton(
     val colorSpec = motion.effects<Color>()
     val showFocus = enabled && focused
     // Colour changes (selection, enabled) fade on the effects spring. Under reduce motion they snap.
-    val containerColor by animateColorAsState(if (enabled) colors.container else colors.disabledContainer, colorSpec)
-    val contentColor by animateColorAsState(if (enabled) colors.content else colors.disabledContent, colorSpec)
-    val borderColor by animateColorAsState(if (enabled) colors.border else colors.disabledBorder, colorSpec)
+    val containerColor by animateColorAsState(
+        if (enabled) {
+            colors.container
+        } else {
+            colors.disabledContainer
+        },
+        colorSpec,
+    )
+    val contentColor by animateColorAsState(
+        if (enabled) {
+            colors.content
+        } else {
+            colors.disabledContent
+        },
+        colorSpec,
+    )
+    val borderColor by animateColorAsState(
+        if (enabled) {
+            colors.border
+        } else {
+            colors.disabledBorder
+        },
+        colorSpec,
+    )
     // A new icon (Bookmark to BookmarkFilled, say) scales and fades in on the spatial fast spring, with a bounce.
     val iconFade = motion.spatial<Float>(MotionSpeed.Fast)
-    val iconScaleIn = Android254MotionTokens.badgePopFromScale
+    val iconScaleIn = Android254MotionTokens.BADGE_POP_FROM_SCALE
 
     // A toggle (non-null selected) exposes its checked state to TalkBack. A plain button does not.
-    val touchModifier = if (selected != null) {
-        Modifier.selectable(
-            selected = selected,
-            interactionSource = interactionSource,
-            indication = null,
-            enabled = enabled,
-            role = Role.Button,
-            onClick = onClick,
-        )
-    } else {
-        Modifier.clickable(
-            interactionSource = interactionSource,
-            indication = null,
-            enabled = enabled,
-            role = Role.Button,
-            onClick = onClick,
-        )
-    }
+    val touchModifier =
+        if (selected != null) {
+            Modifier.selectable(
+                selected = selected,
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
+        } else {
+            Modifier.clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
+        }
 
     Box(
         modifier
@@ -293,20 +353,23 @@ data class IconButtonSample(
 )
 
 class IconButtonPreviewProvider : PreviewParameterProvider<IconButtonSample> {
-    override val values: Sequence<IconButtonSample> = sequence {
-        for (style in IconButtonStyle.entries) {
-            for (selected in listOf(null, false, true)) {
-                for (enabled in listOf(true, false)) {
-                    yield(IconButtonSample(style, selected, enabled))
+    override val values: Sequence<IconButtonSample> =
+        sequence {
+            for (style in IconButtonStyle.entries) {
+                for (selected in listOf(null, false, true)) {
+                    for (enabled in listOf(true, false)) {
+                        yield(IconButtonSample(style, selected, enabled))
+                    }
                 }
             }
         }
-    }
 }
 
 @Android254ComponentPreviews
 @Composable
-private fun IconButtonPreview(@PreviewParameter(IconButtonPreviewProvider::class) sample: IconButtonSample) {
+private fun IconButtonPreview(
+    @PreviewParameter(IconButtonPreviewProvider::class) sample: IconButtonSample,
+) {
     ComponentPreviewWrapper {
         IconButton(
             icon = Android254Icons.Bookmark,
@@ -324,7 +387,12 @@ private fun IconButtonPreview(@PreviewParameter(IconButtonPreviewProvider::class
 private fun IconButtonToggleDemo() {
     var saved by remember { mutableStateOf(false) }
     IconButton(
-        icon = if (saved) Android254Icons.BookmarkFilled else Android254Icons.Bookmark,
+        icon =
+            if (saved) {
+                Android254Icons.BookmarkFilled
+            } else {
+                Android254Icons.Bookmark
+            },
         contentDescription = "Save",
         onClick = { saved = !saved },
         style = IconButtonStyle.Standard,

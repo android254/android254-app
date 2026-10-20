@@ -9,7 +9,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class ToastTest {
-
     private val scheme = LightColorScheme
     private val extended = LightExtendedColors
 
@@ -127,7 +126,9 @@ class ToastTest {
     }
 
     /** A plain SnackbarVisuals, as a host would receive from showSnackbar. */
-    private class PlainVisuals(override val message: String) : SnackbarVisuals {
+    private class PlainVisuals(
+        override val message: String,
+    ) : SnackbarVisuals {
         override val actionLabel: String? = null
         override val withDismissAction: Boolean = false
         override val duration: SnackbarDuration = SnackbarDuration.Short

@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import ke.kotlinke.android254.core.ui.icons.Android254Icons
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
@@ -156,7 +155,12 @@ fun TicketCard(
 
 /** The white plate behind a QR code. The QR is laid out at [size] inside [padding], clipped to [shape]. */
 @Composable
-private fun QrPlate(size: Dp, padding: Dp, shape: Shape, qr: @Composable () -> Unit) {
+private fun QrPlate(
+    size: Dp,
+    padding: Dp,
+    shape: Shape,
+    qr: @Composable () -> Unit,
+) {
     Box(
         Modifier
             .clip(shape)

@@ -10,11 +10,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,13 +44,19 @@ import ke.kotlinke.android254.core.ui.theme.stateLayer
 import org.jetbrains.compose.resources.painterResource
 
 /** The avatars to draw for a stack, and how many more people are going beyond them. */
-data class AvatarStack(val shown: List<String>, val overflow: Int)
+data class AvatarStack(
+    val shown: List<String>,
+    val overflow: Int,
+)
 
 /**
  * Splits [names] into the first [max] avatars to draw and the number left over for a "+N going" label. A negative
  * [max] shows none. Pure, so it's unit-tested in `EventCardTest`.
  */
-fun avatarStack(names: List<String>, max: Int = 3): AvatarStack {
+fun avatarStack(
+    names: List<String>,
+    max: Int = 3,
+): AvatarStack {
     val limit = max.coerceAtLeast(0)
     return AvatarStack(shown = names.take(limit), overflow = (names.size - limit).coerceAtLeast(0))
 }
@@ -88,7 +94,7 @@ fun EventCardFeatured(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val focused by interactionSource.collectIsFocusedAsState()
-    val overlay = colorScheme.onSurface.copy(alpha = Android254StateLayer.pressedOpacity)
+    val overlay = colorScheme.onSurface.copy(alpha = Android254StateLayer.PRESSED_OPACITY)
     val stack = avatarStack(attendees)
     val goingMore = stack.overflow + extraAttendees
 
@@ -150,7 +156,15 @@ fun EventCardFeatured(
                             text = "+$goingMore going",
                             style = MaterialTheme.typography.labelMedium,
                             color = colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = if (stack.shown.isEmpty()) 0.dp else spacing.space8),
+                            modifier =
+                                Modifier.padding(
+                                    start =
+                                        if (stack.shown.isEmpty()) {
+                                            0.dp
+                                        } else {
+                                            spacing.space8
+                                        },
+                                ),
                         )
                     }
                     Spacer(Modifier.weight(1f))
@@ -168,9 +182,10 @@ fun EventCardFeatured(
             Button(
                 text = actionLabel,
                 onClick = onAction,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = spacing.space16),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = spacing.space16),
             )
         }
         Box(Modifier.matchParentSize().clip(shapes.card)) {
@@ -271,7 +286,10 @@ fun EventCardCompact(
 
 /** The month and day block at the start of a Compact EventCard (Figma: DateBlock, a 12dp radius on primaryContainer). */
 @Composable
-private fun DateBlock(month: String, day: String) {
+private fun DateBlock(
+    month: String,
+    day: String,
+) {
     val colorScheme = MaterialTheme.colorScheme
     Column(
         Modifier
@@ -297,24 +315,34 @@ private fun DateBlock(month: String, day: String) {
 }
 
 /** One Featured sample: with or without the RSVP badge. */
-data class EventCardFeaturedSample(val rsvped: Boolean)
+data class EventCardFeaturedSample(
+    val rsvped: Boolean,
+)
 
 class EventCardFeaturedPreviewProvider : PreviewParameterProvider<EventCardFeaturedSample> {
-    override val values: Sequence<EventCardFeaturedSample> = sequenceOf(
-        EventCardFeaturedSample(rsvped = true),
-        EventCardFeaturedSample(rsvped = false),
-    )
+    override val values: Sequence<EventCardFeaturedSample> =
+        sequenceOf(
+            EventCardFeaturedSample(rsvped = true),
+            EventCardFeaturedSample(rsvped = false),
+        )
 }
 
 @Android254ComponentPreviews
 @Composable
-private fun EventCardFeaturedPreview(@PreviewParameter(EventCardFeaturedPreviewProvider::class) sample: EventCardFeaturedSample) {
+private fun EventCardFeaturedPreview(
+    @PreviewParameter(EventCardFeaturedPreviewProvider::class) sample: EventCardFeaturedSample,
+) {
     ComponentPreviewWrapper {
         EventCardFeatured(
             overline = "UPCOMING MEETUP · JAN 24, 2027",
             title = "January Android254 & Kotlin Meetup",
             venueLine = "iHub Nairobi, Senteu Plaza · 09:30 AM EAT",
-            rsvpBadge = if (sample.rsvped) ({ StatusBadge(label = "You're RSVP'd", tone = StatusBadgeTone.Success, showIcon = true) }) else null,
+            rsvpBadge =
+                if (sample.rsvped) {
+                    ({ StatusBadge(label = "You're RSVP'd", tone = StatusBadgeTone.Success, showIcon = true) })
+                } else {
+                    null
+                },
             attendees = listOf("Amani Kimani", "Faith Jeptoo", "Mwangi Waweru"),
             extraAttendees = 42,
             sessionsLabel = "4 SESSIONS",
@@ -326,25 +354,35 @@ private fun EventCardFeaturedPreview(@PreviewParameter(EventCardFeaturedPreviewP
 }
 
 /** One Compact sample: with or without the spots badge. */
-data class EventCardCompactSample(val showSpots: Boolean)
+data class EventCardCompactSample(
+    val showSpots: Boolean,
+)
 
 class EventCardCompactPreviewProvider : PreviewParameterProvider<EventCardCompactSample> {
-    override val values: Sequence<EventCardCompactSample> = sequenceOf(
-        EventCardCompactSample(showSpots = true),
-        EventCardCompactSample(showSpots = false),
-    )
+    override val values: Sequence<EventCardCompactSample> =
+        sequenceOf(
+            EventCardCompactSample(showSpots = true),
+            EventCardCompactSample(showSpots = false),
+        )
 }
 
 @Android254ComponentPreviews
 @Composable
-private fun EventCardCompactPreview(@PreviewParameter(EventCardCompactPreviewProvider::class) sample: EventCardCompactSample) {
+private fun EventCardCompactPreview(
+    @PreviewParameter(EventCardCompactPreviewProvider::class) sample: EventCardCompactSample,
+) {
     ComponentPreviewWrapper {
         EventCardCompact(
             month = "JAN",
             day = "24",
             title = "January Android254 & Kotlin Meetup",
             metaLine = "iHub Nairobi · 09:30 AM",
-            spotsBadge = if (sample.showSpots) ({ StatusBadge(label = "120 spots left", tone = StatusBadgeTone.Primary, showIcon = true) }) else null,
+            spotsBadge =
+                if (sample.showSpots) {
+                    ({ StatusBadge(label = "120 spots left", tone = StatusBadgeTone.Primary, showIcon = true) })
+                } else {
+                    null
+                },
             onClick = {},
         )
     }

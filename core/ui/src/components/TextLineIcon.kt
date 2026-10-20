@@ -23,7 +23,10 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
 /** The icon size at a font scale: [base] times [fontScale]. At 2f, a 20.dp base becomes 40.dp. */
-fun fontScaledSize(base: Dp, fontScale: Float): Dp = base * fontScale
+fun fontScaledSize(
+    base: Dp,
+    fontScale: Float,
+): Dp = base * fontScale
 
 /**
  * A decorative icon that sits centred on the first line of text. Its box is as tall as [lineStyle]'s line height, so

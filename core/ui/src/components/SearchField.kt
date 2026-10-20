@@ -42,7 +42,11 @@ fun showClear(query: String): Boolean = query.isNotEmpty()
 
 /** The state description for the Filters button, such as "2 applied". Null when no filter is applied. */
 fun filtersStateDescription(appliedFilters: Int): String? =
-    if (appliedFilters > 0) "$appliedFilters applied" else null
+    if (appliedFilters > 0) {
+        "$appliedFilters applied"
+    } else {
+        null
+    }
 
 /**
  * A single-line search field from Figma (Lists & inputs, node 123:662): a pill with a search icon, the placeholder,
@@ -124,10 +128,11 @@ internal fun SearchFieldContent(
             BasicTextField(
                 value = query,
                 onValueChange = onQueryChange,
-                modifier = Modifier
-                    .weight(1f)
-                    .onFocusChanged { onFocusChange(it.isFocused) }
-                    .semantics(mergeDescendants = true) {},
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .onFocusChanged { onFocusChange(it.isFocused) }
+                        .semantics(mergeDescendants = true) {},
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
                 cursorBrush = SolidColor(scheme.primary),
@@ -164,30 +169,38 @@ internal fun SearchFieldContent(
                 onClick = onFilters,
                 style = IconButtonStyle.Standard,
                 selected = appliedFilters > 0,
-                modifier = Modifier.semantics {
-                    filtersStateDescription(appliedFilters)?.let { stateDescription = it }
-                },
+                modifier =
+                    Modifier.semantics {
+                        filtersStateDescription(appliedFilters)?.let { stateDescription = it }
+                    },
             )
         }
     }
 }
 
 /** One SearchField sample for previews. [filters] is null when the Filters button is hidden. */
-internal data class SearchFieldSample(val query: String, val filters: Int?, val focused: Boolean)
+internal data class SearchFieldSample(
+    val query: String,
+    val filters: Int?,
+    val focused: Boolean,
+)
 
 internal class SearchFieldPreviewProvider : PreviewParameterProvider<SearchFieldSample> {
-    override val values: Sequence<SearchFieldSample> = sequence {
-        yield(SearchFieldSample(query = "", filters = null, focused = false))
-        yield(SearchFieldSample(query = "Kotlin Multiplatform", filters = null, focused = false))
-        yield(SearchFieldSample(query = "", filters = 0, focused = false))
-        yield(SearchFieldSample(query = "Kotlin Multiplatform", filters = 1, focused = false))
-        yield(SearchFieldSample(query = "", filters = 0, focused = true))
-    }
+    override val values: Sequence<SearchFieldSample> =
+        sequence {
+            yield(SearchFieldSample(query = "", filters = null, focused = false))
+            yield(SearchFieldSample(query = "Kotlin Multiplatform", filters = null, focused = false))
+            yield(SearchFieldSample(query = "", filters = 0, focused = false))
+            yield(SearchFieldSample(query = "Kotlin Multiplatform", filters = 1, focused = false))
+            yield(SearchFieldSample(query = "", filters = 0, focused = true))
+        }
 }
 
 @Android254ComponentPreviews
 @Composable
-private fun SearchFieldPreview(@PreviewParameter(SearchFieldPreviewProvider::class) sample: SearchFieldSample) {
+private fun SearchFieldPreview(
+    @PreviewParameter(SearchFieldPreviewProvider::class) sample: SearchFieldSample,
+) {
     ComponentPreviewWrapper {
         SearchFieldContent(
             query = sample.query,
@@ -195,7 +208,12 @@ private fun SearchFieldPreview(@PreviewParameter(SearchFieldPreviewProvider::cla
             placeholder = "Search roles, companies, skills",
             modifier = Modifier.fillMaxWidth(),
             onSearch = {},
-            onFilters = if (sample.filters != null) ({}) else null,
+            onFilters =
+                if (sample.filters != null) {
+                    ({})
+                } else {
+                    null
+                },
             appliedFilters = sample.filters ?: 0,
             focused = sample.focused,
             onFocusChange = {},

@@ -8,7 +8,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class Android254IconsTest {
-
     @Test
     fun `each state message type has its icon`() {
         assertEquals(Android254Icons.Event, StateMessageType.Empty.icon())

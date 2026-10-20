@@ -5,7 +5,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class TextLineIconTest {
-
     @Test
     fun `icon keeps its base size at 100 percent font scale`() {
         assertEquals(20.dp, fontScaledSize(20.dp, 1f))

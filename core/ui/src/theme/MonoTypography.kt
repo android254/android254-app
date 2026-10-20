@@ -18,14 +18,14 @@ data class MonoTypography(
     val code: TextStyle,
 )
 
-internal fun monoTypography(mono: FontFamily): MonoTypography = MonoTypography(
-    meta = textStyle(mono, FontWeight.Bold, 12.sp, 16.sp, 0.sp),
-    overline = textStyle(mono, FontWeight.Bold, 12.sp, 16.sp, 0.5.sp),
-    code = textStyle(mono, FontWeight.Medium, 13.sp, 20.sp, 0.sp),
-)
+internal fun monoTypography(mono: FontFamily): MonoTypography =
+    MonoTypography(
+        meta = textStyle(mono, FontWeight.Bold, 12.sp, 16.sp, 0.sp),
+        overline = textStyle(mono, FontWeight.Bold, 12.sp, 16.sp, 0.5.sp),
+        code = textStyle(mono, FontWeight.Medium, 13.sp, 20.sp, 0.sp),
+    )
 
 @Composable
-internal fun rememberMonoTypography(): MonoTypography =
-    monoTypography(variableFontFamily(Res.font.jetbrains_mono, FontWeight.Medium, FontWeight.Bold))
+internal fun rememberMonoTypography(): MonoTypography = monoTypography(variableFontFamily(Res.font.jetbrains_mono, FontWeight.Medium, FontWeight.Bold))
 
 internal val LocalMonoTypography = staticCompositionLocalOf { monoTypography(FontFamily.Default) }

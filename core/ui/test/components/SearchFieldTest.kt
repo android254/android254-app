@@ -7,7 +7,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SearchFieldTest {
-
     @Test
     fun `clear shows for a non-empty query`() {
         assertTrue(showClear("Kotlin"))

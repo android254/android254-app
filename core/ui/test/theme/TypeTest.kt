@@ -1,16 +1,15 @@
 package ke.kotlinke.android254.core.ui.theme
 
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class TypeTest {
-
     private val typography = android254Typography(FontFamily.Default, FontFamily.Default)
     private val mono = monoTypography(FontFamily.Default)
 
@@ -63,14 +62,27 @@ class TypeTest {
 
     @Test
     fun `no style is smaller than 11sp`() {
-        val sizes = listOf(
-            typography.displayLarge, typography.displayMedium, typography.displaySmall,
-            typography.headlineLarge, typography.headlineMedium, typography.headlineSmall,
-            typography.titleLarge, typography.titleMedium, typography.titleSmall,
-            typography.bodyLarge, typography.bodyMedium, typography.bodySmall,
-            typography.labelLarge, typography.labelMedium, typography.labelSmall,
-            mono.meta, mono.overline, mono.code,
-        ).map { it.fontSize }
+        val sizes =
+            listOf(
+                typography.displayLarge,
+                typography.displayMedium,
+                typography.displaySmall,
+                typography.headlineLarge,
+                typography.headlineMedium,
+                typography.headlineSmall,
+                typography.titleLarge,
+                typography.titleMedium,
+                typography.titleSmall,
+                typography.bodyLarge,
+                typography.bodyMedium,
+                typography.bodySmall,
+                typography.labelLarge,
+                typography.labelMedium,
+                typography.labelSmall,
+                mono.meta,
+                mono.overline,
+                mono.code,
+            ).map { it.fontSize }
         assertTrue(sizes.all { it >= 11.sp }, "smaller than 11sp: $sizes")
     }
 }

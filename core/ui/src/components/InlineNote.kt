@@ -46,32 +46,53 @@ data class InlineNoteColors(
  * and an onSurfaceVariant body. Info uses secondaryContainer, Success and Warning use the extended container roles,
  * and Error uses errorContainer. A tone draws its icon, title and body in its onContainer colour.
  */
-fun InlineNoteTone.colors(colorScheme: ColorScheme, extendedColors: ExtendedColors): InlineNoteColors = when (this) {
-    InlineNoteTone.Neutral -> InlineNoteColors(
-        container = colorScheme.surfaceContainer,
-        icon = colorScheme.primary,
-        title = colorScheme.onSurface,
-        body = colorScheme.onSurfaceVariant,
-    )
-    InlineNoteTone.Info -> toneColors(colorScheme.secondaryContainer, colorScheme.onSecondaryContainer)
-    InlineNoteTone.Success -> toneColors(extendedColors.successContainer, extendedColors.onSuccessContainer)
-    InlineNoteTone.Warning -> toneColors(extendedColors.warningContainer, extendedColors.onWarningContainer)
-    InlineNoteTone.Error -> toneColors(colorScheme.errorContainer, colorScheme.onErrorContainer)
-}
+fun InlineNoteTone.colors(
+    colorScheme: ColorScheme,
+    extendedColors: ExtendedColors,
+): InlineNoteColors =
+    when (this) {
+        InlineNoteTone.Neutral -> {
+            InlineNoteColors(
+                container = colorScheme.surfaceContainer,
+                icon = colorScheme.primary,
+                title = colorScheme.onSurface,
+                body = colorScheme.onSurfaceVariant,
+            )
+        }
 
-private fun toneColors(container: Color, onContainer: Color) =
-    InlineNoteColors(container = container, icon = onContainer, title = onContainer, body = onContainer)
+        InlineNoteTone.Info -> {
+            toneColors(colorScheme.secondaryContainer, colorScheme.onSecondaryContainer)
+        }
+
+        InlineNoteTone.Success -> {
+            toneColors(extendedColors.successContainer, extendedColors.onSuccessContainer)
+        }
+
+        InlineNoteTone.Warning -> {
+            toneColors(extendedColors.warningContainer, extendedColors.onWarningContainer)
+        }
+
+        InlineNoteTone.Error -> {
+            toneColors(colorScheme.errorContainer, colorScheme.onErrorContainer)
+        }
+    }
+
+private fun toneColors(
+    container: Color,
+    onContainer: Color,
+) = InlineNoteColors(container = container, icon = onContainer, title = onContainer, body = onContainer)
 
 /**
  * The tone's icon from [Android254Icons]. Neutral and Info both use Info.
  */
-fun InlineNoteTone.icon(): DrawableResource = when (this) {
-    InlineNoteTone.Neutral -> Android254Icons.Info
-    InlineNoteTone.Info -> Android254Icons.Info
-    InlineNoteTone.Success -> Android254Icons.CheckCircle
-    InlineNoteTone.Warning -> Android254Icons.Warning
-    InlineNoteTone.Error -> Android254Icons.Error
-}
+fun InlineNoteTone.icon(): DrawableResource =
+    when (this) {
+        InlineNoteTone.Neutral -> Android254Icons.Info
+        InlineNoteTone.Info -> Android254Icons.Info
+        InlineNoteTone.Success -> Android254Icons.CheckCircle
+        InlineNoteTone.Warning -> Android254Icons.Warning
+        InlineNoteTone.Error -> Android254Icons.Error
+    }
 
 /**
  * A compact, non-interactive note with a tone icon, an optional [title] and body [text]. Use sparingly, one per screen.
@@ -103,7 +124,12 @@ fun InlineNote(
         TextLineIcon(
             icon = tone.icon(),
             tint = colors.icon,
-            lineStyle = if (title != null) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodySmall,
+            lineStyle =
+                if (title != null) {
+                    MaterialTheme.typography.labelLarge
+                } else {
+                    MaterialTheme.typography.bodySmall
+                },
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.space2)) {
             if (title != null) {
@@ -141,36 +167,45 @@ data class InlineNoteSample(
 
 class InlineNotePreviewProvider : PreviewParameterProvider<InlineNoteSample> {
     private val shortText = "Community leads review talks anonymously."
-    private val longText = "Community leads review talks anonymously, so every speaker gets a fair shot. " +
-        "Your name and photo stay hidden until the review closes, and you can see the decision on the event page."
+    private val longText =
+        "Community leads review talks anonymously, so every speaker gets a fair shot. " +
+            "Your name and photo stay hidden until the review closes, and you can see the decision on the event page."
 
-    override val values: Sequence<InlineNoteSample> = sequenceOf(
-        InlineNoteSample(
-            tone = InlineNoteTone.Neutral,
-            title = "Blind review",
-            text = "Community leads review talks anonymously, so every speaker gets a fair shot.",
-            actionLabel = null,
-        ),
-        InlineNoteSample(InlineNoteTone.Neutral, title = null, text = shortText, actionLabel = null),
-        InlineNoteSample(InlineNoteTone.Info, title = null, text = shortText, actionLabel = null),
-        InlineNoteSample(InlineNoteTone.Success, title = null, text = "Your talk proposal was saved.", actionLabel = null),
-        InlineNoteSample(InlineNoteTone.Warning, title = null, text = "This booth code has expired.", actionLabel = null),
-        InlineNoteSample(InlineNoteTone.Error, title = null, text = "Couldn’t connect to GitHub.", actionLabel = null),
-        InlineNoteSample(InlineNoteTone.Warning, title = null, text = "This booth code has expired.", actionLabel = "Refresh"),
-        InlineNoteSample(InlineNoteTone.Neutral, title = "Blind review", text = longText, actionLabel = "Learn more"),
-    )
+    override val values: Sequence<InlineNoteSample> =
+        sequenceOf(
+            InlineNoteSample(
+                tone = InlineNoteTone.Neutral,
+                title = "Blind review",
+                text = "Community leads review talks anonymously, so every speaker gets a fair shot.",
+                actionLabel = null,
+            ),
+            InlineNoteSample(InlineNoteTone.Neutral, title = null, text = shortText, actionLabel = null),
+            InlineNoteSample(InlineNoteTone.Info, title = null, text = shortText, actionLabel = null),
+            InlineNoteSample(InlineNoteTone.Success, title = null, text = "Your talk proposal was saved.", actionLabel = null),
+            InlineNoteSample(InlineNoteTone.Warning, title = null, text = "This booth code has expired.", actionLabel = null),
+            InlineNoteSample(InlineNoteTone.Error, title = null, text = "Couldn’t connect to GitHub.", actionLabel = null),
+            InlineNoteSample(InlineNoteTone.Warning, title = null, text = "This booth code has expired.", actionLabel = "Refresh"),
+            InlineNoteSample(InlineNoteTone.Neutral, title = "Blind review", text = longText, actionLabel = "Learn more"),
+        )
 }
 
 @Android254ComponentPreviews
 @Composable
-private fun InlineNotePreview(@PreviewParameter(InlineNotePreviewProvider::class) sample: InlineNoteSample) {
+private fun InlineNotePreview(
+    @PreviewParameter(InlineNotePreviewProvider::class) sample: InlineNoteSample,
+) {
     ComponentPreviewWrapper {
         InlineNote(
             text = sample.text,
             title = sample.title,
             tone = sample.tone,
             actionLabel = sample.actionLabel,
-            onAction = if (sample.actionLabel != null) ({}) else null,
+            onAction =
+                if (sample.actionLabel != null) {
+                    ({})
+                } else {
+                    null
+                },
         )
     }
 }

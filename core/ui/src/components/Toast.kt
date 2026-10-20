@@ -1,7 +1,7 @@
 package ke.kotlinke.android254.core.ui.components
 
-import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -56,8 +56,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import ke.kotlinke.android254.core.ui.icons.Android254Icons
 import ke.kotlinke.android254.core.ui.motion.LocalReduceMotion
 import ke.kotlinke.android254.core.ui.motion.motionSpringsOn
@@ -70,9 +68,13 @@ import ke.kotlinke.android254.core.ui.theme.Android254ShapeTokens
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.ExtendedColors
 import ke.kotlinke.android254.core.ui.theme.elevation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import kotlin.math.abs
+
+private const val DRAFT_SAVED_MESSAGE = "Draft saved"
 
 /** The tones of a Toast, from Figma's Toast component (node 289:1199). */
 enum class ToastTone { Success, Info, Warning, Error, Celebrate }
@@ -82,32 +84,40 @@ enum class ToastPlacement { Top, Bottom }
 
 /** The badge's container colour and the colour its icon is tinted with. */
 @Immutable
-data class ToastBadgeColors(val container: Color, val content: Color)
+data class ToastBadgeColors(
+    val container: Color,
+    val content: Color,
+)
 
 /**
  * Figma's badge colours for each tone, from theme colour roles. Success uses the extended success role, Info uses
  * primary, Warning uses the extended warning role and Error uses error. Celebrate's badge is bare (transparent),
  * with an inversePrimary icon, until its Celebrate visuals land.
  */
-fun ToastTone.badgeColors(colorScheme: ColorScheme, extendedColors: ExtendedColors): ToastBadgeColors = when (this) {
-    ToastTone.Success -> ToastBadgeColors(extendedColors.success, extendedColors.onSuccess)
-    ToastTone.Info -> ToastBadgeColors(colorScheme.primary, colorScheme.onPrimary)
-    ToastTone.Warning -> ToastBadgeColors(extendedColors.warning, extendedColors.onWarning)
-    ToastTone.Error -> ToastBadgeColors(colorScheme.error, colorScheme.onError)
-    ToastTone.Celebrate -> ToastBadgeColors(Color.Transparent, colorScheme.inversePrimary)
-}
+fun ToastTone.badgeColors(
+    colorScheme: ColorScheme,
+    extendedColors: ExtendedColors,
+): ToastBadgeColors =
+    when (this) {
+        ToastTone.Success -> ToastBadgeColors(extendedColors.success, extendedColors.onSuccess)
+        ToastTone.Info -> ToastBadgeColors(colorScheme.primary, colorScheme.onPrimary)
+        ToastTone.Warning -> ToastBadgeColors(extendedColors.warning, extendedColors.onWarning)
+        ToastTone.Error -> ToastBadgeColors(colorScheme.error, colorScheme.onError)
+        ToastTone.Celebrate -> ToastBadgeColors(Color.Transparent, colorScheme.inversePrimary)
+    }
 
 /**
  * The tone's icon from [Android254Icons]. Celebrate uses the filled star, a plain icon in place of Figma's
  * confetti medallion.
  */
-fun ToastTone.icon(): DrawableResource = when (this) {
-    ToastTone.Success -> Android254Icons.CheckCircle
-    ToastTone.Info -> Android254Icons.Info
-    ToastTone.Warning -> Android254Icons.Warning
-    ToastTone.Error -> Android254Icons.Error
-    ToastTone.Celebrate -> Android254Icons.StarFilled
-}
+fun ToastTone.icon(): DrawableResource =
+    when (this) {
+        ToastTone.Success -> Android254Icons.CheckCircle
+        ToastTone.Info -> Android254Icons.Info
+        ToastTone.Warning -> Android254Icons.Warning
+        ToastTone.Error -> Android254Icons.Error
+        ToastTone.Celebrate -> Android254Icons.StarFilled
+    }
 
 /**
  * How long a toast of this tone stays before it dismisses itself, in milliseconds: 4s for Success, Info and
@@ -116,10 +126,11 @@ fun ToastTone.icon(): DrawableResource = when (this) {
  * here, and [hasAction] doesn't change the time yet.
  */
 @Suppress("UNUSED_PARAMETER")
-fun ToastTone.defaultDuration(hasAction: Boolean): Long = when (this) {
-    ToastTone.Warning, ToastTone.Error -> Android254MotionTokens.longToastTimeoutMillis
-    ToastTone.Success, ToastTone.Info, ToastTone.Celebrate -> Android254MotionTokens.toastTimeoutMillis
-}
+fun ToastTone.defaultDuration(hasAction: Boolean): Long =
+    when (this) {
+        ToastTone.Warning, ToastTone.Error -> Android254MotionTokens.LONG_TOAST_TIMEOUT_MILLIS
+        ToastTone.Success, ToastTone.Info, ToastTone.Celebrate -> Android254MotionTokens.TOAST_TIMEOUT_MILLIS
+    }
 
 /**
  * A floating pill with a badge, a [message] and an optional action, styled from Figma. Use the typed overload [Toast]
@@ -267,14 +278,15 @@ suspend fun SnackbarHostState.showToast(
     tone: ToastTone = ToastTone.Success,
     actionLabel: String? = null,
     durationMillis: Long? = null,
-): SnackbarResult = showSnackbar(
-    Android254ToastVisuals(
-        message = message,
-        tone = tone,
-        actionLabel = actionLabel,
-        durationMillis = durationMillis ?: tone.defaultDuration(actionLabel != null),
-    ),
-)
+): SnackbarResult =
+    showSnackbar(
+        Android254ToastVisuals(
+            message = message,
+            tone = tone,
+            actionLabel = actionLabel,
+            durationMillis = durationMillis ?: tone.defaultDuration(actionLabel != null),
+        ),
+    )
 
 /**
  * Shows each snackbar in [hostState] as a [Toast] with the tone from its visuals, placed at the top (default) or the
@@ -294,10 +306,18 @@ fun Android254ToastHost(
         modifier
             .fillMaxWidth()
             .then(
-                if (top) Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(top = spacing.space8)
-                else Modifier,
+                if (top) {
+                    Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(top = spacing.space8)
+                } else {
+                    Modifier
+                },
             ),
-        contentAlignment = if (top) Alignment.TopCenter else Alignment.BottomCenter,
+        contentAlignment =
+            if (top) {
+                Alignment.TopCenter
+            } else {
+                Alignment.BottomCenter
+            },
     ) {
         // Render the current snackbar ourselves rather than through SnackbarHost, whose own fade and scale would
         // stack on the toast's motion. The queue and dismissal still come from hostState.
@@ -318,19 +338,23 @@ private class ToastExit {
  * starts at the resting state with no timers, for previews.
  */
 @Composable
-private fun ToastMotion(data: SnackbarData, settled: Boolean = false) {
+private fun ToastMotion(
+    data: SnackbarData,
+    settled: Boolean = false,
+) {
     val visuals = data.visuals
     val tone = visuals.toastTone()
     val hasAction = visuals.actionLabel != null
     val defaultMillis = (visuals as? Android254ToastVisuals)?.durationMillis ?: tone.defaultDuration(hasAction)
     // TalkBack and other accessibility services lengthen the timeout, more when the toast has controls.
     val accessibilityManager = LocalAccessibilityManager.current
-    val durationMillis = accessibilityManager?.calculateRecommendedTimeoutMillis(
-        defaultMillis,
-        containsIcons = true,
-        containsText = true,
-        containsControls = hasAction,
-    ) ?: defaultMillis
+    val durationMillis =
+        accessibilityManager?.calculateRecommendedTimeoutMillis(
+            defaultMillis,
+            containsIcons = true,
+            containsText = true,
+            containsControls = hasAction,
+        ) ?: defaultMillis
     val motion = Android254Theme.motion
     val reduceMotion = Android254Theme.reduceMotion
     val screenMargin = Android254Theme.spacing.screenMargin
@@ -340,20 +364,44 @@ private fun ToastMotion(data: SnackbarData, settled: Boolean = false) {
     val scope = rememberCoroutineScope()
     val exitState = remember { ToastExit() }
     // Enter progress runs 0 to 1 and may overshoot under the spring. Exit runs 0 to 1 as the toast leaves.
-    val enter = remember { Animatable(if (settled) 1f else 0f) }
+    val enter =
+        remember {
+            Animatable(
+                if (settled) {
+                    1f
+                } else {
+                    0f
+                },
+            )
+        }
     val exit = remember { Animatable(0f) }
-    val badgeScale = remember { Animatable(if (reduceMotion || settled) 1f else motion.badgePopFromScale) }
+    val badgeScale =
+        remember {
+            Animatable(
+                if (reduceMotion || settled) {
+                    1f
+                } else {
+                    motion.BADGE_POP_FROM_SCALE
+                },
+            )
+        }
     val drag = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
 
     suspend fun leave(finish: () -> Unit) {
-        if (exitState.started) return
+        if (exitState.started) {
+            return
+        }
         exitState.started = true
         exit.animateTo(1f, toastFadeSpec())
         finish()
     }
 
     suspend fun snapBack() {
-        if (motionSpringsOn(reduceMotion)) drag.animateTo(Offset.Zero, motion.toastSpring()) else drag.snapTo(Offset.Zero)
+        if (motionSpringsOn(reduceMotion)) {
+            drag.animateTo(Offset.Zero, motion.toastSpring())
+        } else {
+            drag.snapTo(Offset.Zero)
+        }
     }
 
     if (!settled) {
@@ -362,7 +410,7 @@ private fun ToastMotion(data: SnackbarData, settled: Boolean = false) {
             launch { enter.animateTo(1f, enterSpec) }
             if (motionSpringsOn(reduceMotion)) {
                 launch {
-                    delay(motion.staggerStepMillis.toLong())
+                    delay(motion.STAGGER_STEP_MILLIS.toLong())
                     badgeScale.animateTo(1f, motion.toastSpring())
                 }
             }
@@ -371,64 +419,78 @@ private fun ToastMotion(data: SnackbarData, settled: Boolean = false) {
         }
     }
 
-    val dragModifier = Modifier.pointerInput(data) {
-        detectDragGestures(
-            onDragEnd = {
-                val offset = drag.value
-                if (abs(offset.x) > swipeDistancePx || -offset.y > swipeDistancePx) {
-                    scope.launch { leave { data.dismiss() } }
-                } else {
-                    scope.launch { snapBack() }
-                }
-            },
-            onDragCancel = { scope.launch { snapBack() } },
-            onDrag = { change, amount ->
-                change.consume()
-                scope.launch {
-                    // Dragging down is held at the resting place: the toast only moves up or sideways.
-                    val target = Offset(drag.value.x + amount.x, (drag.value.y + amount.y).coerceAtMost(0f))
-                    drag.snapTo(target)
-                }
-            },
-        )
-    }
+    val dragModifier =
+        Modifier.pointerInput(data) {
+            detectDragGestures(
+                onDragEnd = {
+                    val offset = drag.value
+                    if (abs(offset.x) > swipeDistancePx || -offset.y > swipeDistancePx) {
+                        scope.launch { leave { data.dismiss() } }
+                    } else {
+                        scope.launch { snapBack() }
+                    }
+                },
+                onDragCancel = { scope.launch { snapBack() } },
+                onDrag = { change, amount ->
+                    change.consume()
+                    scope.launch {
+                        // Dragging down is held at the resting place: the toast only moves up or sideways.
+                        val target = Offset(drag.value.x + amount.x, (drag.value.y + amount.y).coerceAtMost(0f))
+                        drag.snapTo(target)
+                    }
+                },
+            )
+        }
 
     // Announced politely, never taking focus. TalkBack users dismiss with the Dismiss action, since they can't drag.
-    val accessibilityModifier = Modifier.semantics {
-        liveRegion = LiveRegionMode.Polite
-        customActions = listOf(
-            CustomAccessibilityAction(label = "Dismiss") {
-                scope.launch { leave { data.dismiss() } }
-                true
-            },
-        )
-    }
+    val accessibilityModifier =
+        Modifier.semantics {
+            liveRegion = LiveRegionMode.Polite
+            customActions =
+                listOf(
+                    CustomAccessibilityAction(label = "Dismiss") {
+                        scope.launch { leave { data.dismiss() } }
+                        true
+                    },
+                )
+        }
 
     val action = visuals.actionLabel
     ToastPill(
         message = visuals.message,
         badgeColors = tone.badgeColors(MaterialTheme.colorScheme, Android254Theme.extendedColors),
         icon = tone.icon(),
-        modifier = Modifier
-            .padding(horizontal = screenMargin)
-            .graphicsLayer {
-                val exitProgress = exit.value.coerceIn(0f, 1f)
-                val enterProgress = enter.value
-                // Reduce motion removes the travel and keeps the fade.
-                val travelY = if (reduceMotion) 0f else (enterProgress - 1f - exit.value) * travelPx
-                translationX = drag.value.x
-                translationY = travelY + drag.value.y
-                alpha = enterProgress.coerceIn(0f, 1f) * (1f - exitProgress)
-            }
-            .then(dragModifier)
-            .then(accessibilityModifier),
+        modifier =
+            Modifier
+                .padding(horizontal = screenMargin)
+                .graphicsLayer {
+                    val exitProgress = exit.value.coerceIn(0f, 1f)
+                    val enterProgress = enter.value
+                    // Reduce motion removes the travel and keeps the fade.
+                    val travelY =
+                        if (reduceMotion) {
+                            0f
+                        } else {
+                            (enterProgress - 1f - exit.value) * travelPx
+                        }
+                    translationX = drag.value.x
+                    translationY = travelY + drag.value.y
+                    alpha = enterProgress.coerceIn(0f, 1f) * (1f - exitProgress)
+                }.then(dragModifier)
+                .then(accessibilityModifier),
         actionLabel = action,
-        onAction = if (action != null) ({ scope.launch { leave { data.performAction() } } }) else null,
+        onAction =
+            if (action != null) {
+                ({ scope.launch { leave { data.performAction() } } })
+            } else {
+                null
+            },
         maxLines = 2,
-        badgeModifier = Modifier.graphicsLayer {
-            scaleX = badgeScale.value
-            scaleY = badgeScale.value
-        },
+        badgeModifier =
+            Modifier.graphicsLayer {
+                scaleX = badgeScale.value
+                scaleY = badgeScale.value
+            },
     )
 }
 
@@ -440,37 +502,46 @@ data class ToastSample(
 )
 
 class ToastPreviewProvider : PreviewParameterProvider<ToastSample> {
-    override val values: Sequence<ToastSample> = sequenceOf(
-        ToastSample(ToastTone.Success, message = "Draft saved", actionLabel = null),
-        ToastSample(ToastTone.Info, message = "You can rate until Friday from Events.", actionLabel = null),
-        ToastSample(ToastTone.Warning, message = "This booth code has expired.", actionLabel = null),
-        ToastSample(ToastTone.Error, message = "Couldn’t connect to GitHub.", actionLabel = null),
-        ToastSample(ToastTone.Celebrate, message = "Connected with Amani Kimani", actionLabel = null),
-        ToastSample(ToastTone.Success, message = "Draft saved", actionLabel = "Undo"),
-        ToastSample(
-            ToastTone.Error,
-            message = "That isn’t an Android254 member code. Check the code on your badge, or find them by name instead.",
-            actionLabel = "Search",
-        ),
-        ToastSample(
-            ToastTone.Warning,
-            message = "Your session at the Kotlin track has moved to Hall B because the original room is being " +
-                "reset for the workshop, and the booth code you scanned earlier no longer works there. " +
-                "Ask at the registration desk for a new code before you go.",
-            actionLabel = null,
-        ),
-    )
+    override val values: Sequence<ToastSample> =
+        sequenceOf(
+            ToastSample(ToastTone.Success, message = DRAFT_SAVED_MESSAGE, actionLabel = null),
+            ToastSample(ToastTone.Info, message = "You can rate until Friday from Events.", actionLabel = null),
+            ToastSample(ToastTone.Warning, message = "This booth code has expired.", actionLabel = null),
+            ToastSample(ToastTone.Error, message = "Couldn’t connect to GitHub.", actionLabel = null),
+            ToastSample(ToastTone.Celebrate, message = "Connected with Amani Kimani", actionLabel = null),
+            ToastSample(ToastTone.Success, message = DRAFT_SAVED_MESSAGE, actionLabel = "Undo"),
+            ToastSample(
+                ToastTone.Error,
+                message = "That isn’t an Android254 member code. Check the code on your badge, or find them by name instead.",
+                actionLabel = "Search",
+            ),
+            ToastSample(
+                ToastTone.Warning,
+                message =
+                    "Your session at the Kotlin track has moved to Hall B because the original room is being " +
+                        "reset for the workshop, and the booth code you scanned earlier no longer works there. " +
+                        "Ask at the registration desk for a new code before you go.",
+                actionLabel = null,
+            ),
+        )
 }
 
 @Android254ComponentPreviews
 @Composable
-private fun ToastPreview(@PreviewParameter(ToastPreviewProvider::class) sample: ToastSample) {
+private fun ToastPreview(
+    @PreviewParameter(ToastPreviewProvider::class) sample: ToastSample,
+) {
     ComponentPreviewWrapper {
         Toast(
             message = sample.message,
             tone = sample.tone,
             actionLabel = sample.actionLabel,
-            onAction = if (sample.actionLabel != null) ({}) else null,
+            onAction =
+                if (sample.actionLabel != null) {
+                    ({})
+                } else {
+                    null
+                },
         )
     }
 }
@@ -490,15 +561,20 @@ private fun ToastBaseOverloadPreview() {
 }
 
 /** A snackbar that is already on screen, for previews. Its actions do nothing. */
-private class PreviewSnackbarData(override val visuals: SnackbarVisuals) : SnackbarData {
+private class PreviewSnackbarData(
+    override val visuals: SnackbarVisuals,
+) : SnackbarData {
     override fun dismiss() = Unit
+
     override fun performAction() = Unit
 }
 
 /** The settled toast of each tone, as the host draws it at rest. */
 @Android254ComponentPreviews
 @Composable
-private fun ToastHostPreview(@PreviewParameter(ToastPreviewProvider::class) sample: ToastSample) {
+private fun ToastHostPreview(
+    @PreviewParameter(ToastPreviewProvider::class) sample: ToastSample,
+) {
     ComponentPreviewWrapper {
         ToastMotion(
             data = PreviewSnackbarData(Android254ToastVisuals(sample.message, sample.tone, sample.actionLabel)),
@@ -514,9 +590,10 @@ private fun ToastHostReduceMotionPreview() {
     ComponentPreviewWrapper {
         CompositionLocalProvider(LocalReduceMotion provides true) {
             ToastMotion(
-                data = PreviewSnackbarData(
-                    Android254ToastVisuals("Couldn’t connect to GitHub.", ToastTone.Error, actionLabel = "Retry"),
-                ),
+                data =
+                    PreviewSnackbarData(
+                        Android254ToastVisuals("Couldn’t connect to GitHub.", ToastTone.Error, actionLabel = "Retry"),
+                    ),
                 settled = true,
             )
         }
@@ -563,7 +640,7 @@ private fun ToastHostInteractivePreview() {
                             text = "Show with action",
                             onClick = {
                                 scope.launch {
-                                    hostState.showToast("Draft saved", ToastTone.Success, actionLabel = "Undo")
+                                    hostState.showToast(DRAFT_SAVED_MESSAGE, ToastTone.Success, actionLabel = "Undo")
                                 }
                             },
                         )

@@ -4,7 +4,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class JobCardTest {
-
     @Test
     fun `the highlighted tag is Success`() {
         assertEquals(StatusBadgeTone.Success, jobTagTone("Remote OK", highlightedTag = "Remote OK"))

@@ -15,8 +15,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class AvatarTest {
-
-    private fun assertNear(expectedDp: Float, actual: Dp) {
+    private fun assertNear(
+        expectedDp: Float,
+        actual: Dp,
+    ) {
         assertTrue(abs(expectedDp - actual.value) < 0.0001f, "expected $expectedDp dp but was ${actual.value} dp")
     }
 

@@ -9,7 +9,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class MotionSpecsTest {
-
     @Test
     fun springsAreOffUnderReduceMotion() {
         assertTrue(motionSpringsOn(reduceMotion = false))

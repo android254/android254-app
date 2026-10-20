@@ -47,30 +47,57 @@ import org.jetbrains.compose.resources.painterResource
  * The number of text lines in a ListItem: the headline, plus the overline and the supporting text when they're set.
  * Two lines is a headline with supporting text, and three adds the overline above it.
  */
-internal fun listItemLineCount(hasOverline: Boolean, hasSupporting: Boolean): Int =
-    1 + (if (hasOverline) 1 else 0) + (if (hasSupporting) 1 else 0)
+internal fun listItemLineCount(
+    hasOverline: Boolean,
+    hasSupporting: Boolean,
+): Int =
+    1 + (
+        if (hasOverline) {
+            1
+        } else {
+            0
+        }
+    ) + (
+        if (hasSupporting) {
+            1
+        } else {
+            0
+        }
+    )
 
 /** The minimum height of a ListItem with [lineCount] lines: 56dp for one, 72dp for two and 88dp for three. */
-internal fun listItemMinHeight(lineCount: Int): Dp = when {
-    lineCount <= 1 -> Android254Sizes.listItemOneLine
-    lineCount == 2 -> Android254Sizes.listItemTwoLines
-    else -> Android254Sizes.listItemThreeLines
-}
+internal fun listItemMinHeight(lineCount: Int): Dp =
+    when {
+        lineCount <= 1 -> Android254Sizes.listItemOneLine
+        lineCount == 2 -> Android254Sizes.listItemTwoLines
+        else -> Android254Sizes.listItemThreeLines
+    }
 
 /** The vertical padding of a ListItem: 8dp for one line and 12dp for two or three, as in Figma. */
 internal fun listItemVerticalPadding(lineCount: Int): Dp =
-    if (lineCount <= 1) Android254Spacing.space8 else Android254Spacing.space12
+    if (lineCount <= 1) {
+        Android254Spacing.space8
+    } else {
+        Android254Spacing.space12
+    }
 
 /** Leading and trailing content centre on a one or two line ListItem, and sit on the top line of a three line one. */
 internal fun listItemAlignment(lineCount: Int): Alignment.Vertical =
-    if (lineCount >= 3) Alignment.Top else Alignment.CenterVertically
+    if (lineCount >= 3) {
+        Alignment.Top
+    } else {
+        Alignment.CenterVertically
+    }
 
 /**
  * The 40dp leading tile for a ListItem: an [icon] at 20dp on a primaryContainer tile with 12dp corners, as in Figma.
  * It's decorative, so the row's headline is the only label.
  */
 @Composable
-fun ListItemIcon(icon: DrawableResource, modifier: Modifier = Modifier) {
+fun ListItemIcon(
+    icon: DrawableResource,
+    modifier: Modifier = Modifier,
+) {
     val colorScheme = MaterialTheme.colorScheme
     Box(
         modifier
@@ -89,7 +116,10 @@ fun ListItemIcon(icon: DrawableResource, modifier: Modifier = Modifier) {
 }
 
 /** The Switch state a [ListItemBase] row toggles: the current value, and the callback for a new one. */
-internal data class ListItemToggle(val checked: Boolean, val onCheckedChange: (Boolean) -> Unit)
+internal data class ListItemToggle(
+    val checked: Boolean,
+    val onCheckedChange: (Boolean) -> Unit,
+)
 
 /**
  * The shared row behind [ListItem] and SettingsRow. It takes the headline's [headlineStyle] and [headlineColor],
@@ -120,30 +150,44 @@ internal fun ListItemBase(
     val pressed by interactionSource.collectIsPressedAsState()
     val focused by interactionSource.collectIsFocusedAsState()
     val interactive = onClick != null || toggle != null
-    val overlay = colorScheme.onSurface.copy(alpha = Android254StateLayer.pressedOpacity)
-    val interaction = when {
-        toggle != null -> Modifier.toggleable(
-            value = toggle.checked,
-            interactionSource = interactionSource,
-            indication = null,
-            role = Role.Switch,
-            onValueChange = toggle.onCheckedChange,
-        )
-        onClick != null -> Modifier.clickable(
-            interactionSource = interactionSource,
-            indication = null,
-            role = Role.Button,
-            onClick = onClick,
-        )
-        else -> Modifier
-    }
+    val overlay = colorScheme.onSurface.copy(alpha = Android254StateLayer.PRESSED_OPACITY)
+    val interaction =
+        when {
+            toggle != null -> {
+                Modifier.toggleable(
+                    value = toggle.checked,
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Switch,
+                    onValueChange = toggle.onCheckedChange,
+                )
+            }
+
+            onClick != null -> {
+                Modifier.clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+            }
+
+            else -> {
+                Modifier
+            }
+        }
 
     Row(
         modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = maxOf(Android254Sizes.touchMin, listItemMinHeight(lineCount)))
-            .then(if (mergeRow) Modifier.semantics(mergeDescendants = true) {} else Modifier)
-            .stateLayer(overlay, active = interactive && pressed)
+            .then(
+                if (mergeRow) {
+                    Modifier.semantics(mergeDescendants = true) {}
+                } else {
+                    Modifier
+                },
+            ).stateLayer(overlay, active = interactive && pressed)
             .focusRing(interactive && focused, RectangleShape)
             .then(interaction)
             .padding(horizontal = spacing.screenMargin, vertical = listItemVerticalPadding(lineCount)),
@@ -223,25 +267,38 @@ data class ListItemSample(
 enum class ListItemPreviewTrailing { Meta, Chevron }
 
 class ListItemPreviewProvider : PreviewParameterProvider<ListItemSample> {
-    override val values: Sequence<ListItemSample> = sequence {
-        for (lineCount in 1..3) {
-            for (leadingAvatar in listOf(false, true)) {
-                for (trailing in ListItemPreviewTrailing.entries) {
-                    yield(ListItemSample(lineCount, leadingAvatar, trailing))
+    override val values: Sequence<ListItemSample> =
+        sequence {
+            for (lineCount in 1..3) {
+                for (leadingAvatar in listOf(false, true)) {
+                    for (trailing in ListItemPreviewTrailing.entries) {
+                        yield(ListItemSample(lineCount, leadingAvatar, trailing))
+                    }
                 }
             }
         }
-    }
 }
 
 @Android254ComponentPreviews
 @Composable
-private fun ListItemPreview(@PreviewParameter(ListItemPreviewProvider::class) sample: ListItemSample) {
+private fun ListItemPreview(
+    @PreviewParameter(ListItemPreviewProvider::class) sample: ListItemSample,
+) {
     ComponentPreviewWrapper {
         ListItem(
             headline = "Kotlin meetup",
-            overline = if (sample.lineCount >= 3) "NEXT UP" else null,
-            supporting = if (sample.lineCount >= 2) "Nairobi · 18:30" else null,
+            overline =
+                if (sample.lineCount >= 3) {
+                    "NEXT UP"
+                } else {
+                    null
+                },
+            supporting =
+                if (sample.lineCount >= 2) {
+                    "Nairobi · 18:30"
+                } else {
+                    null
+                },
             leading = {
                 if (sample.leadingAvatar) {
                     Avatar(name = "Zawadi Ochieng")
@@ -251,15 +308,26 @@ private fun ListItemPreview(@PreviewParameter(ListItemPreviewProvider::class) sa
             },
             trailing = {
                 when (sample.trailing) {
-                    ListItemPreviewTrailing.Meta -> Row(
-                        horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space4),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = "4h",
-                            style = Android254Theme.monoTypography.meta,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    ListItemPreviewTrailing.Meta -> {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space4),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "4h",
+                                style = Android254Theme.monoTypography.meta,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Icon(
+                                painter = painterResource(Android254Icons.ChevronRight),
+                                contentDescription = null,
+                                modifier = Modifier.size(Android254Sizes.iconLg),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+
+                    ListItemPreviewTrailing.Chevron -> {
                         Icon(
                             painter = painterResource(Android254Icons.ChevronRight),
                             contentDescription = null,
@@ -267,12 +335,6 @@ private fun ListItemPreview(@PreviewParameter(ListItemPreviewProvider::class) sa
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    ListItemPreviewTrailing.Chevron -> Icon(
-                        painter = painterResource(Android254Icons.ChevronRight),
-                        contentDescription = null,
-                        modifier = Modifier.size(Android254Sizes.iconLg),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
             },
             onClick = {},

@@ -23,7 +23,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
-import ke.kotlinke.android254.core.ui.theme.Android254Sizes
 import ke.kotlinke.android254.core.ui.theme.Android254StateLayer
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.elevation
@@ -51,19 +50,20 @@ fun Android254Card(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val focused by interactionSource.collectIsFocusedAsState()
-    val overlay = colorScheme.onSurface.copy(alpha = Android254StateLayer.pressedOpacity)
-    val interaction = if (onClick != null) {
-        Modifier
-            .semantics(mergeDescendants = true) {}
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            )
-    } else {
-        Modifier
-    }
+    val overlay = colorScheme.onSurface.copy(alpha = Android254StateLayer.PRESSED_OPACITY)
+    val interaction =
+        if (onClick != null) {
+            Modifier
+                .semantics(mergeDescendants = true) {}
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+        } else {
+            Modifier
+        }
 
     Column(
         modifier
@@ -80,7 +80,9 @@ fun Android254Card(
 }
 
 /** One Card preview: static, or clickable with the pressed and focus states. */
-data class CardSample(val clickable: Boolean)
+data class CardSample(
+    val clickable: Boolean,
+)
 
 class CardPreviewProvider : PreviewParameterProvider<CardSample> {
     override val values: Sequence<CardSample> = sequenceOf(CardSample(clickable = false), CardSample(clickable = true))
@@ -88,11 +90,18 @@ class CardPreviewProvider : PreviewParameterProvider<CardSample> {
 
 @Android254ComponentPreviews
 @Composable
-private fun Android254CardPreview(@PreviewParameter(CardPreviewProvider::class) sample: CardSample) {
+private fun Android254CardPreview(
+    @PreviewParameter(CardPreviewProvider::class) sample: CardSample,
+) {
     ComponentPreviewWrapper {
         Android254Card(
             modifier = Modifier.fillMaxWidth(),
-            onClick = if (sample.clickable) ({}) else null,
+            onClick =
+                if (sample.clickable) {
+                    ({})
+                } else {
+                    null
+                },
         ) {
             Text(
                 text = "Kotlin meetup",

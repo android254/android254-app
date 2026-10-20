@@ -6,7 +6,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class MotionTest {
-
     private val tokens = Android254MotionTokens
 
     @Test

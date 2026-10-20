@@ -8,7 +8,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class StatTileTest {
-
     private val scheme = LightColorScheme
     private val extended = LightExtendedColors
 

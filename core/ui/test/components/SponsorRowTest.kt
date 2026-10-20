@@ -8,14 +8,16 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SponsorRowTest {
-
     private val four = listOf("Kasha", "Twiga", "Pesa", "Safaricom").map { Sponsor(it) }
 
     private val white = 0xFFFFFFFF.toInt()
     private val black = 0xFF000000.toInt()
     private val transparent = 0x00000000
 
-    private fun assertNear(expected: Float, actual: Float) {
+    private fun assertNear(
+        expected: Float,
+        actual: Float,
+    ) {
         assertTrue(abs(expected - actual) < 0.0001f, "expected $expected but was $actual")
     }
 
@@ -48,7 +50,15 @@ class SponsorRowTest {
     @Test
     fun `the row never shows more tiles than the max`() {
         val stack = sponsorLogoStack(four + Sponsor("Equity"), maxVisible = 3)
-        assertEquals(3, stack.shown.size + if (stack.overflow > 0) 1 else 0)
+        assertEquals(
+            3,
+            stack.shown.size +
+                if (stack.overflow > 0) {
+                    1
+                } else {
+                    0
+                },
+        )
     }
 
     @Test

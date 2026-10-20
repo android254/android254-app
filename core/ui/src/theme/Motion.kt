@@ -14,7 +14,10 @@ enum class MotionSpeed { Fast, Default, Slow }
 
 /** A spring as Compose takes it: a damping ratio and a stiffness. */
 @Immutable
-data class SpringToken(val dampingRatio: Float, val stiffness: Float)
+data class SpringToken(
+    val dampingRatio: Float,
+    val stiffness: Float,
+)
 
 /**
  * Motion tokens from Figma's Motion collection and the Toast motion notes (Toast, node 289:1199).
@@ -23,37 +26,37 @@ data class SpringToken(val dampingRatio: Float, val stiffness: Float)
 @Immutable
 object Android254MotionTokens {
     /** duration/short (150ms): the toast's exit, and the fade that replaces motion under reduce motion. */
-    const val durationShortMillis = 150
+    const val DURATION_SHORT_MILLIS = 150
 
     /** duration/medium (300ms): the visible length of the toast's spring drop-in. */
-    const val durationMediumMillis = 300
+    const val DURATION_MEDIUM_MILLIS = 300
 
     /** stagger/step (40ms): the badge pops this long after the toast starts dropping in. */
-    const val staggerStepMillis = 40
+    const val STAGGER_STEP_MILLIS = 40
 
     /** A toast drops in from this far above its resting place, and leaves this far up. */
     val toastTravel: Dp = 24.dp
 
     /** The badge starts its pop at this scale and grows to 1. */
-    const val badgePopFromScale = 0.6f
+    const val BADGE_POP_FROM_SCALE = 0.6f
 
     /** A toast dragged this far (up or sideways) is dismissed on release. Figma gives no distance; this is ours. */
     val swipeDismissDistance: Dp = 48.dp
 
     /** Auto-dismiss for Success, Info and Celebrate. */
-    const val toastTimeoutMillis = 4000L
+    const val TOAST_TIMEOUT_MILLIS = 4000L
 
     /** Auto-dismiss for Warning and Error. */
-    const val longToastTimeoutMillis = 6000L
+    const val LONG_TOAST_TIMEOUT_MILLIS = 6000L
 
     /** spring/bounce-expressive (0.4), as a damping ratio: 1 - bounce. */
-    private const val springDampingRatio = 0.6f
+    private const val SPRING_DAMPING_RATIO = 0.6f
 
     /** Stiffness of a spring with a 300ms period: (2π / 0.3s)². */
-    private const val springStiffness = 438.6f
+    private const val SPRING_STIFFNESS = 438.6f
 
     /** The spring for the toast drop-in, the badge pop and the snap back after a drag. */
-    fun <T> toastSpring(): SpringSpec<T> = spring(dampingRatio = springDampingRatio, stiffness = springStiffness)
+    fun <T> toastSpring(): SpringSpec<T> = spring(dampingRatio = SPRING_DAMPING_RATIO, stiffness = SPRING_STIFFNESS)
 
     /*
      * Spatial springs move things: position, size and scale. Damping below 1 lets them overshoot and settle.
@@ -80,35 +83,48 @@ object Android254MotionTokens {
     val effectsSlow = SpringToken(dampingRatio = 1.0f, stiffness = 800f)
 
     /** The spatial spring for [speed], or `snap()` when [reduceMotion] is on. */
-    fun <T> spatialSpec(speed: MotionSpeed, reduceMotion: Boolean): FiniteAnimationSpec<T> {
-        val token = when (speed) {
-            MotionSpeed.Fast -> spatialFast
-            MotionSpeed.Default -> spatialDefault
-            MotionSpeed.Slow -> spatialSlow
-        }
+    fun <T> spatialSpec(
+        speed: MotionSpeed,
+        reduceMotion: Boolean,
+    ): FiniteAnimationSpec<T> {
+        val token =
+            when (speed) {
+                MotionSpeed.Fast -> spatialFast
+                MotionSpeed.Default -> spatialDefault
+                MotionSpeed.Slow -> spatialSlow
+            }
         return springOrSnap(token, reduceMotion)
     }
 
     /** The effects spring for [speed], or `snap()` when [reduceMotion] is on. */
-    fun <T> effectsSpec(speed: MotionSpeed, reduceMotion: Boolean): FiniteAnimationSpec<T> {
-        val token = when (speed) {
-            MotionSpeed.Fast -> effectsFast
-            MotionSpeed.Default -> effectsDefault
-            MotionSpeed.Slow -> effectsSlow
-        }
+    fun <T> effectsSpec(
+        speed: MotionSpeed,
+        reduceMotion: Boolean,
+    ): FiniteAnimationSpec<T> {
+        val token =
+            when (speed) {
+                MotionSpeed.Fast -> effectsFast
+                MotionSpeed.Default -> effectsDefault
+                MotionSpeed.Slow -> effectsSlow
+            }
         return springOrSnap(token, reduceMotion)
     }
 
     /** The spatial spring for [speed], snapping when the platform asks for reduced motion. */
     @Composable
-    fun <T> spatial(speed: MotionSpeed = MotionSpeed.Default): FiniteAnimationSpec<T> =
-        spatialSpec(speed, Android254Theme.reduceMotion)
+    fun <T> spatial(speed: MotionSpeed = MotionSpeed.Default): FiniteAnimationSpec<T> = spatialSpec(speed, Android254Theme.reduceMotion)
 
     /** The effects spring for [speed], snapping when the platform asks for reduced motion. */
     @Composable
-    fun <T> effects(speed: MotionSpeed = MotionSpeed.Default): FiniteAnimationSpec<T> =
-        effectsSpec(speed, Android254Theme.reduceMotion)
+    fun <T> effects(speed: MotionSpeed = MotionSpeed.Default): FiniteAnimationSpec<T> = effectsSpec(speed, Android254Theme.reduceMotion)
 
-    private fun <T> springOrSnap(token: SpringToken, reduceMotion: Boolean): FiniteAnimationSpec<T> =
-        if (reduceMotion) snap() else spring(dampingRatio = token.dampingRatio, stiffness = token.stiffness)
+    private fun <T> springOrSnap(
+        token: SpringToken,
+        reduceMotion: Boolean,
+    ): FiniteAnimationSpec<T> =
+        if (reduceMotion) {
+            snap()
+        } else {
+            spring(dampingRatio = token.dampingRatio, stiffness = token.stiffness)
+        }
 }

@@ -5,7 +5,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class ListItemTest {
-
     @Test
     fun `a headline alone is one line`() {
         assertEquals(1, listItemLineCount(hasOverline = false, hasSupporting = false))

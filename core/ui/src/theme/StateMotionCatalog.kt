@@ -59,7 +59,15 @@ fun StateMotionCatalog() {
             Chip(label = "Chip", onClick = {}, style = ChipStyle.Filter, enabled = enabled)
         }
         item(key = "card") {
-            Android254Card(modifier = Modifier.fillMaxWidth(), onClick = if (enabled) ({}) else null) {
+            Android254Card(
+                modifier = Modifier.fillMaxWidth(),
+                onClick =
+                    if (enabled) {
+                        ({})
+                    } else {
+                        null
+                    },
+            ) {
                 Text(
                     text = "Card",
                     style = MaterialTheme.typography.titleSmall,
@@ -71,7 +79,12 @@ fun StateMotionCatalog() {
             ListItem(
                 headline = "ListItem",
                 supporting = "Pressable when enabled",
-                onClick = if (enabled) ({}) else null,
+                onClick =
+                    if (enabled) {
+                        ({})
+                    } else {
+                        null
+                    },
             )
         }
     }

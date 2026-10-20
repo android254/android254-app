@@ -31,27 +31,33 @@ enum class StateMessageType { Empty, Error, Offline }
 
 /** The icon tile's container colour and the colour its icon is tinted with. */
 @Immutable
-data class StateMessageIconTileColors(val container: Color, val content: Color)
+data class StateMessageIconTileColors(
+    val container: Color,
+    val content: Color,
+)
 
 /** Figma's tile colours for each type, from theme colour roles. Offline's icon tint is an assumption: Figma gives no icon colour for it. */
-fun StateMessageType.iconTileColors(colors: ColorScheme): StateMessageIconTileColors = when (this) {
-    StateMessageType.Empty -> StateMessageIconTileColors(colors.primaryContainer, colors.onPrimaryContainer)
-    StateMessageType.Error -> StateMessageIconTileColors(colors.errorContainer, colors.onErrorContainer)
-    StateMessageType.Offline -> StateMessageIconTileColors(colors.surfaceContainerHighest, colors.onSurfaceVariant)
-}
+fun StateMessageType.iconTileColors(colors: ColorScheme): StateMessageIconTileColors =
+    when (this) {
+        StateMessageType.Empty -> StateMessageIconTileColors(colors.primaryContainer, colors.onPrimaryContainer)
+        StateMessageType.Error -> StateMessageIconTileColors(colors.errorContainer, colors.onErrorContainer)
+        StateMessageType.Offline -> StateMessageIconTileColors(colors.surfaceContainerHighest, colors.onSurfaceVariant)
+    }
 
 /** Figma's action style for each type: Empty is Tonal, Error and Offline are Outlined. The action is a [Button]. */
-fun StateMessageType.actionStyle(): ButtonStyle = when (this) {
-    StateMessageType.Empty -> ButtonStyle.Tonal
-    StateMessageType.Error, StateMessageType.Offline -> ButtonStyle.Outlined
-}
+fun StateMessageType.actionStyle(): ButtonStyle =
+    when (this) {
+        StateMessageType.Empty -> ButtonStyle.Tonal
+        StateMessageType.Error, StateMessageType.Offline -> ButtonStyle.Outlined
+    }
 
 /** Figma's icon for each type: an event for Empty, a warning for Error and an info glyph for Offline. */
-fun StateMessageType.icon(): DrawableResource = when (this) {
-    StateMessageType.Empty -> Android254Icons.Event
-    StateMessageType.Error -> Android254Icons.Warning
-    StateMessageType.Offline -> Android254Icons.Info
-}
+fun StateMessageType.icon(): DrawableResource =
+    when (this) {
+        StateMessageType.Empty -> Android254Icons.Event
+        StateMessageType.Error -> Android254Icons.Warning
+        StateMessageType.Offline -> Android254Icons.Info
+    }
 
 /**
  * A centred full-area state for a list or screen: an icon in a tile, a title, a body and at most one action.
@@ -155,34 +161,37 @@ data class StateMessageSample(
 )
 
 class StateMessagePreviewProvider : PreviewParameterProvider<StateMessageSample> {
-    override val values: Sequence<StateMessageSample> = sequenceOf(
-        StateMessageSample(
-            type = StateMessageType.Empty,
-            title = "No upcoming events yet",
-            body = "New meetups are announced every month. Turn on reminders so you don’t miss the next one.",
-            icon = Android254Icons.Event,
-            actionLabel = "Turn on reminders",
-        ),
-        StateMessageSample(
-            type = StateMessageType.Error,
-            title = "Couldn’t load events",
-            body = "Check your connection and try again. Saved events are still available offline.",
-            icon = Android254Icons.Warning,
-            actionLabel = "Try again",
-        ),
-        StateMessageSample(
-            type = StateMessageType.Offline,
-            title = "You’re offline",
-            body = "Showing events saved on this device. We’ll refresh when you’re back online.",
-            icon = Android254Icons.Info,
-            actionLabel = "Retry",
-        ),
-    )
+    override val values: Sequence<StateMessageSample> =
+        sequenceOf(
+            StateMessageSample(
+                type = StateMessageType.Empty,
+                title = "No upcoming events yet",
+                body = "New meetups are announced every month. Turn on reminders so you don’t miss the next one.",
+                icon = Android254Icons.Event,
+                actionLabel = "Turn on reminders",
+            ),
+            StateMessageSample(
+                type = StateMessageType.Error,
+                title = "Couldn’t load events",
+                body = "Check your connection and try again. Saved events are still available offline.",
+                icon = Android254Icons.Warning,
+                actionLabel = "Try again",
+            ),
+            StateMessageSample(
+                type = StateMessageType.Offline,
+                title = "You’re offline",
+                body = "Showing events saved on this device. We’ll refresh when you’re back online.",
+                icon = Android254Icons.Info,
+                actionLabel = "Retry",
+            ),
+        )
 }
 
 @Android254ComponentPreviews
 @Composable
-private fun StateMessagePreview(@PreviewParameter(StateMessagePreviewProvider::class) sample: StateMessageSample) {
+private fun StateMessagePreview(
+    @PreviewParameter(StateMessagePreviewProvider::class) sample: StateMessageSample,
+) {
     ComponentPreviewWrapper {
         StateMessage(
             type = sample.type,
@@ -190,7 +199,12 @@ private fun StateMessagePreview(@PreviewParameter(StateMessagePreviewProvider::c
             body = sample.body,
             icon = sample.icon,
             actionLabel = sample.actionLabel,
-            onAction = if (sample.actionLabel != null) ({}) else null,
+            onAction =
+                if (sample.actionLabel != null) {
+                    ({})
+                } else {
+                    null
+                },
         )
     }
 }

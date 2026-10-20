@@ -33,28 +33,36 @@ import org.jetbrains.compose.resources.painterResource
 enum class StatusBadgeTone { Primary, Success, Warning, Error, Neutral }
 
 /** The container and label colours of a StatusBadge tone. */
-data class StatusBadgeColors(val container: Color, val content: Color)
+data class StatusBadgeColors(
+    val container: Color,
+    val content: Color,
+)
 
 /** Colours from theme colour roles for each tone, following Figma. */
-fun StatusBadgeTone.colors(colorScheme: ColorScheme, extendedColors: ExtendedColors): StatusBadgeColors = when (this) {
-    StatusBadgeTone.Primary -> StatusBadgeColors(colorScheme.primaryContainer, colorScheme.onPrimaryContainer)
-    StatusBadgeTone.Success -> StatusBadgeColors(extendedColors.successContainer, extendedColors.onSuccessContainer)
-    StatusBadgeTone.Warning -> StatusBadgeColors(extendedColors.warningContainer, extendedColors.onWarningContainer)
-    StatusBadgeTone.Error -> StatusBadgeColors(colorScheme.errorContainer, colorScheme.onErrorContainer)
-    StatusBadgeTone.Neutral -> StatusBadgeColors(colorScheme.surfaceContainerHighest, colorScheme.onSurfaceVariant)
-}
+fun StatusBadgeTone.colors(
+    colorScheme: ColorScheme,
+    extendedColors: ExtendedColors,
+): StatusBadgeColors =
+    when (this) {
+        StatusBadgeTone.Primary -> StatusBadgeColors(colorScheme.primaryContainer, colorScheme.onPrimaryContainer)
+        StatusBadgeTone.Success -> StatusBadgeColors(extendedColors.successContainer, extendedColors.onSuccessContainer)
+        StatusBadgeTone.Warning -> StatusBadgeColors(extendedColors.warningContainer, extendedColors.onWarningContainer)
+        StatusBadgeTone.Error -> StatusBadgeColors(colorScheme.errorContainer, colorScheme.onErrorContainer)
+        StatusBadgeTone.Neutral -> StatusBadgeColors(colorScheme.surfaceContainerHighest, colorScheme.onSurfaceVariant)
+    }
 
 /**
  * The glyph a tone always shows when its icon is on. Each tone has a fixed glyph, so status isn't conveyed by
  * colour alone (Figma: Primary bolt, Success check_circle, Warning schedule, Error error, Neutral info).
  */
-fun StatusBadgeTone.icon(): DrawableResource = when (this) {
-    StatusBadgeTone.Primary -> Android254Icons.Bolt
-    StatusBadgeTone.Success -> Android254Icons.CheckCircle
-    StatusBadgeTone.Warning -> Android254Icons.Schedule
-    StatusBadgeTone.Error -> Android254Icons.Error
-    StatusBadgeTone.Neutral -> Android254Icons.Info
-}
+fun StatusBadgeTone.icon(): DrawableResource =
+    when (this) {
+        StatusBadgeTone.Primary -> Android254Icons.Bolt
+        StatusBadgeTone.Success -> Android254Icons.CheckCircle
+        StatusBadgeTone.Warning -> Android254Icons.Schedule
+        StatusBadgeTone.Error -> Android254Icons.Error
+        StatusBadgeTone.Neutral -> Android254Icons.Info
+    }
 
 /**
  * A non-interactive status label as a pill, such as an RSVP state or a deadline. With [showIcon] it leads with
@@ -109,14 +117,16 @@ fun DotIndicator(modifier: Modifier = Modifier) {
 
 /** An error-coloured count pill. Counts above 99 show "99+" (see [countLabel]). */
 @Composable
-fun CountIndicator(count: Int, modifier: Modifier = Modifier) {
+fun CountIndicator(
+    count: Int,
+    modifier: Modifier = Modifier,
+) {
     Box(
         modifier
             .defaultMinSize(
                 minWidth = Android254Theme.sizes.badgeCountMin,
                 minHeight = Android254Theme.sizes.badgeCountMin,
-            )
-            .clip(Android254Theme.shapes.pill)
+            ).clip(Android254Theme.shapes.pill)
             .background(MaterialTheme.colorScheme.error)
             .padding(horizontal = Android254Theme.spacing.space4),
         contentAlignment = Alignment.Center,
@@ -132,23 +142,34 @@ fun CountIndicator(count: Int, modifier: Modifier = Modifier) {
 }
 
 /** The text a count indicator shows: the number itself, or "99+" above 99. */
-fun countLabel(count: Int): String = if (count > 99) "99+" else count.toString()
+fun countLabel(count: Int): String =
+    if (count > 99) {
+        "99+"
+    } else {
+        count.toString()
+    }
 
 /** One StatusBadge sample for previews. */
-data class StatusBadgeSample(val tone: StatusBadgeTone, val showIcon: Boolean)
+data class StatusBadgeSample(
+    val tone: StatusBadgeTone,
+    val showIcon: Boolean,
+)
 
 class StatusBadgePreviewProvider : PreviewParameterProvider<StatusBadgeSample> {
-    override val values: Sequence<StatusBadgeSample> = sequence {
-        for (tone in StatusBadgeTone.entries) {
-            yield(StatusBadgeSample(tone, showIcon = false))
-            yield(StatusBadgeSample(tone, showIcon = true))
+    override val values: Sequence<StatusBadgeSample> =
+        sequence {
+            for (tone in StatusBadgeTone.entries) {
+                yield(StatusBadgeSample(tone, showIcon = false))
+                yield(StatusBadgeSample(tone, showIcon = true))
+            }
         }
-    }
 }
 
 @Android254ComponentPreviews
 @Composable
-private fun StatusBadgePreview(@PreviewParameter(StatusBadgePreviewProvider::class) sample: StatusBadgeSample) {
+private fun StatusBadgePreview(
+    @PreviewParameter(StatusBadgePreviewProvider::class) sample: StatusBadgeSample,
+) {
     ComponentPreviewWrapper {
         StatusBadge(
             label = "Status",
@@ -178,7 +199,9 @@ class IndicatorPreviewProvider : PreviewParameterProvider<Int> {
 
 @Android254ComponentPreviews
 @Composable
-private fun IndicatorPreview(@PreviewParameter(IndicatorPreviewProvider::class) count: Int) {
+private fun IndicatorPreview(
+    @PreviewParameter(IndicatorPreviewProvider::class) count: Int,
+) {
     ComponentPreviewWrapper {
         Row(horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space12)) {
             DotIndicator()

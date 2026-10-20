@@ -107,20 +107,22 @@ fun MotionCatalog() {
  * Owns every track's progress and running animation above the lazy list. Rows that scroll off screen are disposed,
  * but their progress and jobs live on here, so Play all still reaches them and a scrolled-off track keeps its place.
  */
-private class MotionCatalogPlayer(private val scope: CoroutineScope) {
+private class MotionCatalogPlayer(
+    private val scope: CoroutineScope,
+) {
     private val progress = HashMap<String, Animatable<Float, AnimationVector1D>>()
     private val jobs = HashMap<String, Job>()
 
-    fun progressOf(label: String): Animatable<Float, AnimationVector1D> =
-        progress.getOrPut(label) { Animatable(0f) }
+    fun progressOf(label: String): Animatable<Float, AnimationVector1D> = progress.getOrPut(label) { Animatable(0f) }
 
     fun play(row: MotionCatalogRow) {
         val animatable = progressOf(row.label)
         jobs[row.label]?.cancel()
-        jobs[row.label] = scope.launch {
-            animatable.animateTo(1f, row.spec)
-            animatable.animateTo(0f, row.spec)
-        }
+        jobs[row.label] =
+            scope.launch {
+                animatable.animateTo(1f, row.spec)
+                animatable.animateTo(0f, row.spec)
+            }
     }
 }
 
@@ -135,17 +137,29 @@ private fun motionCatalogRows(reduceMotion: Boolean): List<MotionCatalogRow> {
         MotionCatalogRow("Effects slow · 1.0 / 800", tokens.effectsSpec(MotionSpeed.Slow, reduceMotion), true),
         MotionCatalogRow(
             "toastSpring() · 0.6 / 438.6",
-            if (reduceMotion) snap<Float>() else tokens.toastSpring<Float>(),
+            if (reduceMotion) {
+                snap<Float>()
+            } else {
+                tokens.toastSpring<Float>()
+            },
             false,
         ),
         MotionCatalogRow(
-            "durationShortMillis · 150 ms",
-            if (reduceMotion) snap<Float>() else tween<Float>(durationMillis = Android254MotionTokens.durationShortMillis),
+            "DURATION_SHORT_MILLIS · 150 ms",
+            if (reduceMotion) {
+                snap<Float>()
+            } else {
+                tween<Float>(durationMillis = Android254MotionTokens.DURATION_SHORT_MILLIS)
+            },
             false,
         ),
         MotionCatalogRow(
-            "durationMediumMillis · 300 ms",
-            if (reduceMotion) snap<Float>() else tween<Float>(durationMillis = Android254MotionTokens.durationMediumMillis),
+            "DURATION_MEDIUM_MILLIS · 300 ms",
+            if (reduceMotion) {
+                snap<Float>()
+            } else {
+                tween<Float>(durationMillis = Android254MotionTokens.DURATION_MEDIUM_MILLIS)
+            },
             false,
         ),
     )
@@ -166,8 +180,18 @@ private fun MotionCatalogTrack(
     val fraction = progress.value
     val track = Android254Theme.shapes.pill
     val colours = MaterialTheme.colorScheme
-    val circleColour = if (row.colourAndAlpha) lerp(colours.primary, colours.tertiary, fraction) else colours.primary
-    val circleAlpha = if (row.colourAndAlpha) 0.25f + 0.75f * fraction else 1f
+    val circleColour =
+        if (row.colourAndAlpha) {
+            lerp(colours.primary, colours.tertiary, fraction)
+        } else {
+            colours.primary
+        }
+    val circleAlpha =
+        if (row.colourAndAlpha) {
+            0.25f + 0.75f * fraction
+        } else {
+            1f
+        }
 
     Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space4)) {
         Text(

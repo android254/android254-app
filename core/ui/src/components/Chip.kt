@@ -51,8 +51,8 @@ import ke.kotlinke.android254.core.ui.icons.Android254Icons
 import ke.kotlinke.android254.core.ui.motion.LocalReduceMotion
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
-import ke.kotlinke.android254.core.ui.theme.Android254Spacing
 import ke.kotlinke.android254.core.ui.theme.Android254MotionTokens
+import ke.kotlinke.android254.core.ui.theme.Android254Spacing
 import ke.kotlinke.android254.core.ui.theme.Android254StateLayer
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.MonoTypography
@@ -60,6 +60,8 @@ import ke.kotlinke.android254.core.ui.theme.focusRing
 import ke.kotlinke.android254.core.ui.theme.stateLayer
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
+
+private const val COROUTINES_TALK_LABEL = "Kotlin coroutines and structured concurrency in practice"
 
 /** The Chip styles from Figma (Actions, node 64:110). */
 enum class ChipStyle { Assist, Filter, Topic }
@@ -77,7 +79,10 @@ fun ChipStyle.showsCheck(selected: Boolean): Boolean = allowsSelected() && selec
 fun ChipStyle.showsCount(): Boolean = this == ChipStyle.Topic
 
 /** Colours of the count pill in a Topic chip. */
-data class ChipCountColors(val container: Color, val content: Color)
+data class ChipCountColors(
+    val container: Color,
+    val content: Color,
+)
 
 /**
  * Colours from theme colour roles for one Chip style and selection, following Figma. [selected] has no effect
@@ -88,61 +93,72 @@ data class ChipCountColors(val container: Color, val content: Color)
  * Button and IconButton do. Topic selected pressed uses the onPrimaryContainer overlay at 10%, as Filter
  * selected pressed does. Both are derived until Figma draws them.
  */
-fun ChipStyle.colors(selected: Boolean, colorScheme: ColorScheme): ButtonColorsSpec {
+fun ChipStyle.colors(
+    selected: Boolean,
+    colorScheme: ColorScheme,
+): ButtonColorsSpec {
     val isSelected = selected && allowsSelected()
-    val disabledContent = colorScheme.onSurface.copy(alpha = Android254StateLayer.disabledContentOpacity)
-    val disabledSelectedContainer = colorScheme.onSurface.copy(alpha = Android254StateLayer.disabledContainerOpacity)
+    val disabledContent = colorScheme.onSurface.copy(alpha = Android254StateLayer.DISABLED_CONTENT_OPACITY)
+    val disabledSelectedContainer = colorScheme.onSurface.copy(alpha = Android254StateLayer.DISABLED_CONTAINER_OPACITY)
     return when (this) {
-        ChipStyle.Assist -> ButtonColorsSpec(
-            container = Color.Transparent,
-            content = colorScheme.onSurface,
-            border = colorScheme.outline,
-            pressedOverlay = colorScheme.onSurface.copy(alpha = Android254StateLayer.pressedOpacity),
-            disabledContainer = Color.Transparent,
-            disabledContent = disabledContent,
-            disabledBorder = colorScheme.outlineVariant,
-        )
-        ChipStyle.Filter -> if (isSelected) {
-            ButtonColorsSpec(
-                container = colorScheme.primaryContainer,
-                content = colorScheme.onPrimaryContainer,
-                border = Color.Transparent,
-                pressedOverlay = colorScheme.onPrimaryContainer.copy(alpha = Android254StateLayer.pressedOpacity),
-                disabledContainer = disabledSelectedContainer,
-                disabledContent = disabledContent,
-                disabledBorder = Color.Transparent,
-            )
-        } else {
+        ChipStyle.Assist -> {
             ButtonColorsSpec(
                 container = Color.Transparent,
-                content = colorScheme.onSurfaceVariant,
+                content = colorScheme.onSurface,
                 border = colorScheme.outline,
-                pressedOverlay = colorScheme.onSurfaceVariant.copy(alpha = Android254StateLayer.pressedOpacity),
+                pressedOverlay = colorScheme.onSurface.copy(alpha = Android254StateLayer.PRESSED_OPACITY),
                 disabledContainer = Color.Transparent,
                 disabledContent = disabledContent,
                 disabledBorder = colorScheme.outlineVariant,
             )
         }
-        ChipStyle.Topic -> if (isSelected) {
-            ButtonColorsSpec(
-                container = colorScheme.primaryContainer,
-                content = colorScheme.onPrimaryContainer,
-                border = Color.Transparent,
-                pressedOverlay = colorScheme.onPrimaryContainer.copy(alpha = Android254StateLayer.pressedOpacity),
-                disabledContainer = disabledSelectedContainer,
-                disabledContent = disabledContent,
-                disabledBorder = Color.Transparent,
-            )
-        } else {
-            ButtonColorsSpec(
-                container = Color.Transparent,
-                content = colorScheme.onSurfaceVariant,
-                border = colorScheme.outline,
-                pressedOverlay = colorScheme.onSurfaceVariant.copy(alpha = Android254StateLayer.pressedOpacity),
-                disabledContainer = disabledSelectedContainer,
-                disabledContent = disabledContent,
-                disabledBorder = Color.Transparent,
-            )
+
+        ChipStyle.Filter -> {
+            if (isSelected) {
+                ButtonColorsSpec(
+                    container = colorScheme.primaryContainer,
+                    content = colorScheme.onPrimaryContainer,
+                    border = Color.Transparent,
+                    pressedOverlay = colorScheme.onPrimaryContainer.copy(alpha = Android254StateLayer.PRESSED_OPACITY),
+                    disabledContainer = disabledSelectedContainer,
+                    disabledContent = disabledContent,
+                    disabledBorder = Color.Transparent,
+                )
+            } else {
+                ButtonColorsSpec(
+                    container = Color.Transparent,
+                    content = colorScheme.onSurfaceVariant,
+                    border = colorScheme.outline,
+                    pressedOverlay = colorScheme.onSurfaceVariant.copy(alpha = Android254StateLayer.PRESSED_OPACITY),
+                    disabledContainer = Color.Transparent,
+                    disabledContent = disabledContent,
+                    disabledBorder = colorScheme.outlineVariant,
+                )
+            }
+        }
+
+        ChipStyle.Topic -> {
+            if (isSelected) {
+                ButtonColorsSpec(
+                    container = colorScheme.primaryContainer,
+                    content = colorScheme.onPrimaryContainer,
+                    border = Color.Transparent,
+                    pressedOverlay = colorScheme.onPrimaryContainer.copy(alpha = Android254StateLayer.PRESSED_OPACITY),
+                    disabledContainer = disabledSelectedContainer,
+                    disabledContent = disabledContent,
+                    disabledBorder = Color.Transparent,
+                )
+            } else {
+                ButtonColorsSpec(
+                    container = Color.Transparent,
+                    content = colorScheme.onSurfaceVariant,
+                    border = colorScheme.outline,
+                    pressedOverlay = colorScheme.onSurfaceVariant.copy(alpha = Android254StateLayer.PRESSED_OPACITY),
+                    disabledContainer = disabledSelectedContainer,
+                    disabledContent = disabledContent,
+                    disabledBorder = Color.Transparent,
+                )
+            }
         }
     }
 }
@@ -151,8 +167,13 @@ fun ChipStyle.colors(selected: Boolean, colorScheme: ColorScheme): ButtonColorsS
  * Colours of the count pill for [style], or `null` when the style has no count. The pill is surfaceContainerHighest
  * when unselected and primary when selected, as in Figma. A disabled chip draws its count in the disabled colours.
  */
-fun ChipStyle.countColors(selected: Boolean, colorScheme: ColorScheme): ChipCountColors? {
-    if (!showsCount()) return null
+fun ChipStyle.countColors(
+    selected: Boolean,
+    colorScheme: ColorScheme,
+): ChipCountColors? {
+    if (!showsCount()) {
+        return null
+    }
     return if (selected && allowsSelected()) {
         ChipCountColors(container = colorScheme.primary, content = colorScheme.onPrimary)
     } else {
@@ -161,26 +182,47 @@ fun ChipStyle.countColors(selected: Boolean, colorScheme: ColorScheme): ChipCoun
 }
 
 /** The label style for [style]: Topic uses the mono meta style, and the others use Label/Large. */
-fun ChipStyle.labelStyle(typography: Typography, monoTypography: MonoTypography): TextStyle =
-    if (this == ChipStyle.Topic) monoTypography.meta else typography.labelLarge
+fun ChipStyle.labelStyle(
+    typography: Typography,
+    monoTypography: MonoTypography,
+): TextStyle =
+    if (this == ChipStyle.Topic) {
+        monoTypography.meta
+    } else {
+        typography.labelLarge
+    }
 
 /** The horizontal padding of a chip, from its start and end edges. */
-data class ChipInsets(val start: Dp, val end: Dp)
+data class ChipInsets(
+    val start: Dp,
+    val end: Dp,
+)
 
 /**
  * The padding from Figma. Assist is 8dp start and 16dp end. Unselected Filter is 16dp on both sides, and selected
  * Filter is 8dp start and 16dp end to fit its check. Topic is 12dp start and 8dp end.
  */
-fun ChipStyle.insets(selected: Boolean, spacing: Android254Spacing): ChipInsets {
+fun ChipStyle.insets(
+    selected: Boolean,
+    spacing: Android254Spacing,
+): ChipInsets {
     val isSelected = selected && allowsSelected()
     return when (this) {
-        ChipStyle.Assist -> ChipInsets(start = spacing.space8, end = spacing.space16)
-        ChipStyle.Filter -> if (isSelected) {
+        ChipStyle.Assist -> {
             ChipInsets(start = spacing.space8, end = spacing.space16)
-        } else {
-            ChipInsets(start = spacing.space16, end = spacing.space16)
         }
-        ChipStyle.Topic -> ChipInsets(start = spacing.space12, end = spacing.space8)
+
+        ChipStyle.Filter -> {
+            if (isSelected) {
+                ChipInsets(start = spacing.space8, end = spacing.space16)
+            } else {
+                ChipInsets(start = spacing.space16, end = spacing.space16)
+            }
+        }
+
+        ChipStyle.Topic -> {
+            ChipInsets(start = spacing.space12, end = spacing.space8)
+        }
     }
 }
 
@@ -215,34 +257,61 @@ fun Chip(
     val colorSpec = motion.effects<Color>()
     val showFocus = enabled && focused
     // Colour changes (selection, enabled) fade on the effects spring. Under reduce motion they snap.
-    val containerColor by animateColorAsState(if (enabled) colors.container else colors.disabledContainer, colorSpec)
-    val contentColor by animateColorAsState(if (enabled) colors.content else colors.disabledContent, colorSpec)
-    val borderColor by animateColorAsState(if (enabled) colors.border else colors.disabledBorder, colorSpec)
-    val countTarget = countColors?.let {
-        if (enabled) it else ChipCountColors(container = colors.disabledContainer, content = colors.disabledContent)
-    }
+    val containerColor by animateColorAsState(
+        if (enabled) {
+            colors.container
+        } else {
+            colors.disabledContainer
+        },
+        colorSpec,
+    )
+    val contentColor by animateColorAsState(
+        if (enabled) {
+            colors.content
+        } else {
+            colors.disabledContent
+        },
+        colorSpec,
+    )
+    val borderColor by animateColorAsState(
+        if (enabled) {
+            colors.border
+        } else {
+            colors.disabledBorder
+        },
+        colorSpec,
+    )
+    val countTarget =
+        countColors?.let {
+            if (enabled) {
+                it
+            } else {
+                ChipCountColors(container = colors.disabledContainer, content = colors.disabledContent)
+            }
+        }
     val countContainer by animateColorAsState(countTarget?.container ?: Color.Transparent, colorSpec)
     val countContent by animateColorAsState(countTarget?.content ?: Color.Transparent, colorSpec)
 
     // A toggle (non-null selected) exposes its checked state to TalkBack. A plain chip does not.
-    val touchModifier = if (selected != null) {
-        Modifier.selectable(
-            selected = selected,
-            interactionSource = interactionSource,
-            indication = null,
-            enabled = enabled,
-            role = Role.Button,
-            onClick = onClick,
-        )
-    } else {
-        Modifier.clickable(
-            interactionSource = interactionSource,
-            indication = null,
-            enabled = enabled,
-            role = Role.Button,
-            onClick = onClick,
-        )
-    }
+    val touchModifier =
+        if (selected != null) {
+            Modifier.selectable(
+                selected = selected,
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
+        } else {
+            Modifier.clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
+        }
 
     Box(
         modifier
@@ -272,12 +341,14 @@ fun Chip(
             // The check scales and fades in on the spatial spring. The label shifts with it as the width changes.
             AnimatedVisibility(
                 visible = showCheck,
-                enter = fadeIn(motion.spatial<Float>()) +
-                    scaleIn(motion.spatial<Float>(), initialScale = Android254MotionTokens.badgePopFromScale) +
-                    expandHorizontally(motion.spatial<IntSize>()),
-                exit = fadeOut(motion.spatial<Float>()) +
-                    scaleOut(motion.spatial<Float>(), targetScale = Android254MotionTokens.badgePopFromScale) +
-                    shrinkHorizontally(motion.spatial<IntSize>()),
+                enter =
+                    fadeIn(motion.spatial<Float>()) +
+                        scaleIn(motion.spatial<Float>(), initialScale = Android254MotionTokens.BADGE_POP_FROM_SCALE) +
+                        expandHorizontally(motion.spatial<IntSize>()),
+                exit =
+                    fadeOut(motion.spatial<Float>()) +
+                        scaleOut(motion.spatial<Float>(), targetScale = Android254MotionTokens.BADGE_POP_FROM_SCALE) +
+                        shrinkHorizontally(motion.spatial<IntSize>()),
             ) {
                 Icon(
                     painter = painterResource(Android254Icons.Check),
@@ -342,7 +413,12 @@ fun Chip(
         modifier = modifier,
         leadingIcon = leadingIcon,
         showCheck = style.showsCheck(selected),
-        selected = if (style.allowsSelected()) selected else null,
+        selected =
+            if (style.allowsSelected()) {
+                selected
+            } else {
+                null
+            },
         count = count.takeIf { style.showsCount() },
         countColors = style.countColors(selected, scheme),
         enabled = enabled,
@@ -358,28 +434,48 @@ data class ChipSample(
 )
 
 class ChipPreviewProvider : PreviewParameterProvider<ChipSample> {
-    override val values: Sequence<ChipSample> = sequence {
-        for (style in ChipStyle.entries) {
+    override val values: Sequence<ChipSample> =
+        sequence {
+            for (style in ChipStyle.entries) {
+                for (selected in listOf(false, true)) {
+                    for (enabled in listOf(true, false)) {
+                        yield(
+                            ChipSample(
+                                style,
+                                selected,
+                                enabled,
+                                count =
+                                    if (style.showsCount()) {
+                                        "12"
+                                    } else {
+                                        null
+                                    },
+                            ),
+                        )
+                    }
+                }
+            }
+            // Topic without its count.
             for (selected in listOf(false, true)) {
                 for (enabled in listOf(true, false)) {
-                    yield(ChipSample(style, selected, enabled, count = if (style.showsCount()) "12" else null))
+                    yield(ChipSample(ChipStyle.Topic, selected, enabled, count = null))
                 }
             }
         }
-        // Topic without its count.
-        for (selected in listOf(false, true)) {
-            for (enabled in listOf(true, false)) {
-                yield(ChipSample(ChipStyle.Topic, selected, enabled, count = null))
-            }
-        }
-    }
 }
 
-private fun previewLabel(style: ChipStyle): String = if (style == ChipStyle.Topic) "Jetpack Compose" else "Kotlin 2.0+"
+private fun previewLabel(style: ChipStyle): String =
+    if (style == ChipStyle.Topic) {
+        "Jetpack Compose"
+    } else {
+        "Kotlin 2.0+"
+    }
 
 @Android254ComponentPreviews
 @Composable
-private fun ChipPreview(@PreviewParameter(ChipPreviewProvider::class) sample: ChipSample) {
+private fun ChipPreview(
+    @PreviewParameter(ChipPreviewProvider::class) sample: ChipSample,
+) {
     ComponentPreviewWrapper {
         Chip(
             label = previewLabel(sample.style),
@@ -387,7 +483,12 @@ private fun ChipPreview(@PreviewParameter(ChipPreviewProvider::class) sample: Ch
             style = sample.style,
             selected = sample.selected,
             enabled = sample.enabled,
-            leadingIcon = if (sample.style == ChipStyle.Assist) Android254Icons.CalendarMonth else null,
+            leadingIcon =
+                if (sample.style == ChipStyle.Assist) {
+                    Android254Icons.CalendarMonth
+                } else {
+                    null
+                },
             count = sample.count,
         )
     }
@@ -403,14 +504,14 @@ private fun ChipEllipsisLabelPreview() {
     ComponentPreviewWrapper {
         Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
             Chip(
-                label = "Kotlin coroutines and structured concurrency in practice",
+                label = COROUTINES_TALK_LABEL,
                 onClick = {},
                 style = ChipStyle.Filter,
                 selected = true,
                 modifier = Modifier.width(160.dp),
             )
             Chip(
-                label = "Kotlin coroutines and structured concurrency in practice",
+                label = COROUTINES_TALK_LABEL,
                 onClick = {},
                 style = ChipStyle.Assist,
                 leadingIcon = Android254Icons.CalendarMonth,
@@ -430,19 +531,19 @@ private fun ChipLongLabelPreview() {
     ComponentPreviewWrapper {
         Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
             Chip(
-                label = "Kotlin coroutines and structured concurrency in practice",
+                label = COROUTINES_TALK_LABEL,
                 onClick = {},
                 style = ChipStyle.Assist,
                 leadingIcon = Android254Icons.CalendarMonth,
             )
             Chip(
-                label = "Kotlin coroutines and structured concurrency in practice",
+                label = COROUTINES_TALK_LABEL,
                 onClick = {},
                 style = ChipStyle.Filter,
                 selected = true,
             )
             Chip(
-                label = "Kotlin coroutines and structured concurrency in practice",
+                label = COROUTINES_TALK_LABEL,
                 onClick = {},
                 style = ChipStyle.Topic,
                 selected = true,
