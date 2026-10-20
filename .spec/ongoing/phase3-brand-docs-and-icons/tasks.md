@@ -122,16 +122,16 @@ All Figma nodes are in the file `DsYW3jrxkn1IyYGIQKwstT`. To export a node, load
 **Serves:** R7
 **Files:** `androidApp/res/drawable/ic_launcher_background.xml`, `androidApp/res/drawable-v24/ic_launcher_foreground.xml`, `androidApp/res/drawable/ic_launcher_monochrome.xml` (new), `androidApp/res/mipmap-anydpi-v26/`, `androidApp/res/mipmap-*dpi/`
 
-- [ ] Replace `ic_launcher_background.xml` with a 108dp vector (viewport 108) containing one path, `M0,0h108v108h-108z`, filled `#FF2F3037`.
-- [ ] Replace `ic_launcher_foreground.xml` with a 108dp vector (viewport 108) containing one path, `M76.0008,76.0009H31.999V31.9991H76.0008L53.9999,54L76.0008,76.0009Z`. This path is from the Figma SVG export of `2033:1223`. Fill it through `aapt:attr` with `<gradient android:type="radial" android:centerX="76.0008" android:centerY="31.9991" android:gradientRadius="44.0018">` and the items `#FFE44857` at 0, `#FFC711E1` at 0.504494 and `#FF7F52FF` at 1.
-- [ ] Add `drawable/ic_launcher_monochrome.xml`, with the same vector and path filled `#FFFFFFFF`. Add `<monochrome android:drawable="@drawable/ic_launcher_monochrome" />` to `mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml`.
-- [ ] Regenerate the legacy PNGs:
+- [x] Replace `ic_launcher_background.xml` with a 108dp vector (viewport 108) containing one path, `M0,0h108v108h-108z`, filled `#FF2F3037`.
+- [x] Replace `ic_launcher_foreground.xml` with a 108dp vector (viewport 108) containing one path, `M76.0008,76.0009H31.999V31.9991H76.0008L53.9999,54L76.0008,76.0009Z`. This path is from the Figma SVG export of `2033:1223`. Fill it through `aapt:attr` with `<gradient android:type="radial" android:centerX="76.0008" android:centerY="31.9991" android:gradientRadius="44.0018">` and the items `#FFE44857` at 0, `#FFC711E1` at 0.504494 and `#FF7F52FF` at 1.
+- [x] Add `drawable/ic_launcher_monochrome.xml`, with the same vector and path filled `#FFFFFFFF`. Add `<monochrome android:drawable="@drawable/ic_launcher_monochrome" />` to `mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml`.
+- [x] Regenerate the legacy PNGs:
   - Export the store icon `2033:1216` with `download_assets` (PNG, `defaultScale: 1`, 512×512) to the scratchpad.
   - Write `ic_launcher.png` and `ic_launcher_round.png` with `sips -z <px> <px>` into `mipmap-mdpi` (48), `hdpi` (72), `xhdpi` (96), `xxhdpi` (144) and `xxxhdpi` (192).
 
   Legacy icons only show below API 26, so the round file uses the same square art.
-- [ ] Check: `./kotlin build -m androidApp -p android` passes, and `grep -rn "3DDC84\|a4c639" androidApp/res` finds nothing. Open `mipmap-xxxhdpi/ic_launcher.png` with the Read tool and confirm the gradient K is on `#2F3037`. Ask the user to look at the `ic_launcher.xml` preview in Android Studio.
-- [ ] Commit: `feat(androidApp): Android254 launcher icon`
+- [x] Check: `./kotlin build -m androidApp -p android` passes, and `grep -rn "3DDC84\|a4c639" androidApp/res` finds nothing. Open `mipmap-xxxhdpi/ic_launcher.png` with the Read tool and confirm the gradient K is on `#2F3037`. Ask the user to look at the `ic_launcher.xml` preview in Android Studio.
+- [x] Commit: `feat(androidApp): Android254 launcher icon`
 
 ### Task 8: iOS app icon
 **Serves:** R8
