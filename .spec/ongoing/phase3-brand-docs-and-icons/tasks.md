@@ -102,21 +102,21 @@ All Figma nodes are in the file `DsYW3jrxkn1IyYGIQKwstT`. To export a node, load
 **Serves:** R6
 **Files:** `docs/decisions.md`, `docs/architecture.md`, `docs/roadmap.md`, `CONTRIBUTING.md`
 
-- [ ] Create `docs/decisions.md` with the intro "Product and brand decisions, newest first." and the entry `## 2026-10-19 · App logo`, written as Decision / Why / Tradeoff:
+- [x] Create `docs/decisions.md` with the intro "Product and brand decisions, newest first." and the entry `## 2026-10-19 · App logo`, written as Decision / Why / Tradeoff:
   - Decision: the Kotlin-gradient K on a `#2F3037` tile, as a community mark under JetBrains' Kotlin brand guidelines.
   - The candidates not picked: 254 monogram, +254 dial code, Antenna, Peak and Meetup pin.
   - Link to `brand.md`.
-- [ ] In `docs/architecture.md`:
+- [x] In `docs/architecture.md`:
   - delete the "App logo" line from "Open questions".
   - add a Decisions bullet in the file's style: "**`AppLogo`'s tile follows `inverseSurface`; launcher and store art is fixed at `#2F3037`.** Why: Figma binds the in-app tile to the theme, while store art can't follow it."
-- [ ] In `docs/roadmap.md`:
+- [x] In `docs/roadmap.md`:
   - mark the "App logo decision" row in "Start now: admin with long lead times" as done (decided 2026-10-19, see `docs/decisions.md`).
   - on the timeline line `~Dec 15  App logo, crash and analytics vendors decided`, drop "App logo, ".
-- [ ] In `CONTRIBUTING.md`'s doc table:
+- [x] In `CONTRIBUTING.md`'s doc table:
   - add rows for `docs/brand.md` ("Logo, name, colour and type rules") and `docs/decisions.md` ("Product and brand decisions").
   - point the Figma row's link at the Cover page, `?node-id=50-234`.
-- [ ] Check: `grep -rn "candidates A\|can't ship" README.md CONTRIBUTING.md docs/` finds nothing, and every link this task adds resolves to an existing file.
-- [ ] Commit: `docs: record the app logo decision`
+- [x] Check: `grep -rn "candidates A\|can't ship" README.md CONTRIBUTING.md docs/` finds nothing, and every link this task adds resolves to an existing file.
+- [x] Commit: `docs: record the app logo decision`
 
 ### Task 7: Android adaptive launcher icon
 **Serves:** R7

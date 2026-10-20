@@ -41,7 +41,7 @@ Nov 9  ─ Nov 22  Phase 2  Data layer           2 weeks · 3 parallel tracks
 Nov 23 ─ Jan 3   Features                      6 weeks · 3 parallel tracks, one phase per feature
                    ~Dec 11  Call for Speakers ready for beta
                    ~Dec 14  Beta starts (Play internal testing + TestFlight)
-                   ~Dec 15  App logo, crash and analytics vendors decided
+                   ~Dec 15  Crash and analytics vendors decided
 Jan 4  ─ Jan 17  Hardening and release         2 weeks
                    ~Jan 8   Submitted to both stores
                    ~Jan 17  Public release
@@ -269,7 +269,7 @@ These run in parallel with phase 1.
 | GitHub OAuth app | Backend team | Sign-in, Nov 23 |
 | Firebase project (FCM) and APNs key | Backend and app teams | Notifications, Dec 21 |
 | Privacy policy and account-deletion web pages (a minimal version on `android254.github.io`) | App team | Store submission, Jan 8 |
-| App logo decision (the current "K" is JetBrains' trademark; candidates A–E are in Figma) | Organisers | About Dec 15 |
+| App logo decision: Kotlin-gradient K on `#2F3037`, decided 2026-10-19 (see `docs/decisions.md`) | Organisers | Done |
 | Crash and analytics vendor (e.g. Firebase Crashlytics and Analytics) | App team | About Dec 15 |
 
 ## Working agreements
