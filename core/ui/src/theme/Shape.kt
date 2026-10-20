@@ -32,6 +32,8 @@ object Android254ShapeTokens {
     /** Toast pill (Figma: Toast / radius 28). */
     val toast: Shape = RoundedCornerShape(28.dp)
     val button: Shape = pill
+    /** Corner radius of a sponsor's monogram mark (Figma: SponsorLogo / Mark, 6dp). */
+    val mark: Shape = RoundedCornerShape(6.dp)
 }
 
 internal val LocalShapeTokens = staticCompositionLocalOf { Android254ShapeTokens }

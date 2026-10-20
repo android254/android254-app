@@ -35,9 +35,9 @@ Read the tokens like this:
 | Type | `MaterialTheme.typography` | `MaterialTheme.typography.bodyLarge` |
 | Mono type | `Android254Theme.monoTypography` | `.meta`, `.overline`, `.code` |
 | Material shapes | `MaterialTheme.shapes` | `.small`, `.medium`, `.large` |
-| Semantic shapes | `Android254Theme.shapes` | `.card` (24dp), `.tile` (16dp), `.iconTile` (10dp), `.sheet`, `.toast`, `.button`, `.pill` |
+| Semantic shapes | `Android254Theme.shapes` | `.card` (24dp), `.tile` (16dp), `.iconTile` (10dp), `.mark` (6dp), `.sheet`, `.toast`, `.button`, `.pill` |
 | Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
-| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin` |
+| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin`, `.logoTile`, `.sponsorMark`, `.sponsorMarkWide`, `.sponsorOverflowWidth` |
 | Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
 | Motion | `Android254Theme.reduceMotion` | `true` when the platform asks for reduced motion (Android animator scale 0, iOS Reduce Motion) |
 
@@ -558,6 +558,50 @@ EventCardFeatured(
     onAction = onViewEvent,
     onClick = onViewEvent,
 )
+```
+
+### JobCard
+
+A job listing from Figma (Cards, JobCard, `69:230`). It sits on `Android254Card` with a 24dp radius and is the whole card's button. Use it for each job in a job board list.
+
+- `JobCard(title, companyLine, tags, highlightedTag, salary, postedAge, saved, onToggleSave, onClick, modifier, logo: Painter? = null, logoInitials)`. The logo is a 48dp tile with `medium` corners: the `logo` cropped to fill it, or `logoInitials` on tertiaryContainer.
+- The title is `titleSmall`, the company line is `bodyMedium` and one line, and the salary and posted age are Mono/Meta. The tags are `StatusBadge`s with no icon, wrapped in a `FlowRow`. The tag equal to `highlightedTag` is Success, and the rest are Neutral (`jobTagTone`, pure and tested in `JobCardTest`).
+- The bookmark is an `IconButton` (Standard) in the top corner, with `saved` as its selected state. It's its own node, so TalkBack reaches it separately. Its icon is `BookmarkFilled` when saved. Its label is "Save job". TalkBack announces its state as selected or not selected, through the toggle semantics that `IconButton` gets from a non-null `selected`.
+- The rest of the card is one merged button node with the pressed overlay and the shared focus ring. `onClick` runs on tap.
+- Not built from Figma yet: the Featured label above the header and the Verified check after the company name. Both come from Figma's boolean variants but aren't in the API.
+
+```kotlin
+JobCard(
+    title = "Senior Android Engineer (KMP)",
+    companyLine = "Safaricom · Nairobi",
+    tags = listOf("Remote OK", "Full-time", "Kotlin"),
+    highlightedTag = "Remote OK",
+    salary = "KES 450K – 600K / MO",
+    postedAge = "2D AGO",
+    saved = isSaved,
+    onToggleSave = onToggleSave,
+    onClick = onOpenJob,
+    logoInitials = "SF",
+)
+```
+
+### SponsorRow and SponsorLogoRow
+
+Sponsor attribution from Figma (Indicators & identity, SponsorRow, `193:780`). Both take the overline as `label`, which is "Supported by" or "Hosted by". Always label them.
+
+- `SponsorRow(label, name, roleLine, onClick, modifier, logo: Painter? = null)` is the headline sponsor, with the name and a `roleLine` such as "Venue partner · Gold sponsor". The whole row is one button. It's a `ListItem` built on the shared row base, with the overline in onSurfaceVariant and the role line in `bodySmall`, as Figma draws them. The 48dp tile shows `logo` fitted, or a monogram of the name when there's no logo. The logo is decorative, because the name is in the text. The row has a 16dp side inset, as list rows do.
+- `SponsorLogoRow(label, sponsors: List<String>, maxVisible = 3, modifier)` shows up to `maxVisible` sponsors as Wide tiles at equal widths. With more, the last tile becomes a "+N" overflow tile, so the row holds `maxVisible` tiles at most. `maxVisible` must be at least 2. The row takes names only, so its tiles show a monogram and the name. It's display-only: the tiles aren't buttons.
+- The overflow split is `sponsorLogoStack`, built on `avatarStack`. It's pure and tested in `SponsorRowTest`, with `sponsorMonogram`.
+
+```kotlin
+SponsorRow(
+    label = "Supported by",
+    name = "Kasha Health",
+    roleLine = "Venue partner · Gold sponsor",
+    onClick = onOpenSponsor,
+)
+
+SponsorLogoRow(label = "Supported by", sponsors = listOf("Kasha", "Twiga", "Pesa", "Safaricom"))
 ```
 
 ### PromoCard

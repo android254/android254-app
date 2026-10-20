@@ -1,0 +1,239 @@
+package ke.kotlinke.android254.core.ui.components
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import ke.kotlinke.android254.core.ui.icons.Android254Icons
+import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
+import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
+import ke.kotlinke.android254.core.ui.theme.Android254Sizes
+import ke.kotlinke.android254.core.ui.theme.Android254StateLayer
+import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.core.ui.theme.focusRing
+
+/** The tone of a JobCard tag: [highlightedTag] reads as Success ("Remote OK"), and every other tag is Neutral. */
+internal fun jobTagTone(tag: String, highlightedTag: String?): StatusBadgeTone =
+    if (tag == highlightedTag) StatusBadgeTone.Success else StatusBadgeTone.Neutral
+
+/**
+ * A job listing on Android254Card: the company logo, the job [title], the [companyLine], a row of [tags] (the one equal
+ * to [highlightedTag] is Success, the rest are Neutral), the mono [salary] and the [postedAge].
+ *
+ * The bookmark is an IconButton in the top corner, with [saved] as its selected state. TalkBack announces it as selected
+ * or not selected, through IconButton's toggle semantics. It's its own node, so it's separate from the card. The rest of the card is one button, and [onClick] runs when it's tapped. [logo] fills
+ * the logo tile when there's one. Without it, [logoInitials] are drawn instead. The logo is decorative, because the
+ * company name is in the text.
+ */
+@Composable
+fun JobCard(
+    title: String,
+    companyLine: String,
+    tags: List<String>,
+    highlightedTag: String?,
+    salary: String,
+    postedAge: String,
+    saved: Boolean,
+    onToggleSave: () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    logo: Painter? = null,
+    logoInitials: String,
+) {
+    val spacing = Android254Theme.spacing
+    val shapes = Android254Theme.shapes
+    val colorScheme = MaterialTheme.colorScheme
+    val mono = Android254Theme.monoTypography
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val focused by interactionSource.collectIsFocusedAsState()
+    val overlay = if (pressed) {
+        colorScheme.onSurface.copy(alpha = Android254StateLayer.pressedOpacity)
+    } else {
+        Color.Transparent
+    }
+
+    Android254Card(modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth()) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .semantics(mergeDescendants = true) {}
+                    .background(overlay, shapes.tile)
+                    .focusRing(focused, shapes.tile)
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = onClick,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(spacing.space12),
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.space12)) {
+                    JobLogoTile(logo = logo, initials = logoInitials)
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            // Keeps the title clear of the bookmark in the top corner.
+                            .padding(end = Android254Sizes.touchMin),
+                        verticalArrangement = Arrangement.spacedBy(spacing.space2),
+                    ) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = colorScheme.onSurface,
+                        )
+                        Text(
+                            text = companyLine,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(spacing.space8),
+                    verticalArrangement = Arrangement.spacedBy(spacing.space8),
+                ) {
+                    tags.forEach { tag ->
+                        StatusBadge(label = tag, tone = jobTagTone(tag, highlightedTag))
+                    }
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(spacing.space8),
+                ) {
+                    Text(
+                        text = salary,
+                        style = mono.meta,
+                        color = colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = postedAge,
+                        style = mono.meta,
+                        color = colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+            }
+            IconButton(
+                icon = if (saved) Android254Icons.BookmarkFilled else Android254Icons.Bookmark,
+                contentDescription = "Save job",
+                onClick = onToggleSave,
+                modifier = Modifier.align(Alignment.TopEnd),
+                style = IconButtonStyle.Standard,
+                selected = saved,
+            )
+        }
+    }
+}
+
+/** The 48dp company logo tile: the [logo] cropped to fill it, or the [initials] on tertiaryContainer. */
+@Composable
+private fun JobLogoTile(logo: Painter?, initials: String) {
+    val colorScheme = MaterialTheme.colorScheme
+    Box(
+        Modifier
+            .size(Android254Sizes.logoTile)
+            .clip(MaterialTheme.shapes.medium)
+            .background(colorScheme.tertiaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (logo != null) {
+            Image(
+                painter = logo,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+        } else {
+            Text(
+                text = initials,
+                style = MaterialTheme.typography.titleMedium,
+                color = colorScheme.onTertiaryContainer,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** One JobCard sample: saved or not. Each sample has a flat logo colour and a company tile of initials. */
+data class JobCardSample(val saved: Boolean)
+
+class JobCardPreviewProvider : PreviewParameterProvider<JobCardSample> {
+    override val values: Sequence<JobCardSample> = sequenceOf(
+        JobCardSample(saved = false),
+        JobCardSample(saved = true),
+    )
+}
+
+@Android254ComponentPreviews
+@Composable
+private fun JobCardPreview(@PreviewParameter(JobCardPreviewProvider::class) sample: JobCardSample) {
+    ComponentPreviewWrapper {
+        JobCard(
+            title = "Senior Android Engineer (KMP)",
+            companyLine = "Safaricom · Nairobi",
+            tags = listOf("Remote OK", "Full-time", "Kotlin"),
+            highlightedTag = "Remote OK",
+            salary = "KES 450K – 600K / MO",
+            postedAge = "2D AGO",
+            saved = sample.saved,
+            onToggleSave = {},
+            onClick = {},
+            logoInitials = "SF",
+        )
+    }
+}
+
+@Android254ComponentPreviews
+@Composable
+private fun JobCardWithLogoPreview() {
+    ComponentPreviewWrapper {
+        JobCard(
+            title = "Android Developer",
+            companyLine = "Kasha Health · Remote",
+            tags = listOf("Contract"),
+            highlightedTag = null,
+            salary = "Competitive",
+            postedAge = "5H AGO",
+            saved = false,
+            onToggleSave = {},
+            onClick = {},
+            logo = ColorPainter(MaterialTheme.colorScheme.primary),
+            logoInitials = "KH",
+        )
+    }
+}

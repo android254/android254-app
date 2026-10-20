@@ -109,6 +109,8 @@ internal fun ListItemBase(
     onClick: (() -> Unit)? = null,
     toggle: ListItemToggle? = null,
     mergeRow: Boolean = true,
+    overlineColor: Color? = null,
+    supportingStyle: TextStyle? = null,
 ) {
     val spacing = Android254Theme.spacing
     val colorScheme = MaterialTheme.colorScheme
@@ -162,7 +164,7 @@ internal fun ListItemBase(
                 Text(
                     text = overline,
                     style = Android254Theme.monoTypography.overline,
-                    color = colorScheme.primary,
+                    color = overlineColor ?: colorScheme.primary,
                 )
             }
             Text(
@@ -173,7 +175,7 @@ internal fun ListItemBase(
             if (supporting != null) {
                 Text(
                     text = supporting,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = supportingStyle ?: MaterialTheme.typography.bodyMedium,
                     color = colorScheme.onSurfaceVariant,
                 )
             }
