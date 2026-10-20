@@ -61,6 +61,25 @@
 - Skeleton and toast motion use static or instant alternatives when it's on.
 - **Check:** `./kotlin build`, and the previews with a `LocalReduceMotion` override.
 
+### R11. Single-line control labels
+- Labels on controls and badges are one line, ending in an ellipsis when they don't fit: Button, Chip (label and count), SegmentedButton, StatusBadge (label and count), ShortcutTile (label and meta), and the SettingsRow Value text.
+- At 200% font they truncate instead of wrapping, which satisfies NF2 (no clipping or overlap). Screen readers still read the full text.
+- **Check:** the 200% previews with long labels.
+
+### R12. State-change motion
+- `Android254MotionTokens` defines the project's springs: spatial (fast, default, slow; bouncy, for size, offset and scale) and effects (fast, default, slow; no bounce, for colour and alpha), seeded from M3 Expressive's values.
+- Selection controls animate their state changes: Chip, SegmentedButton, IconButton, Switch, and JobCard's bookmark through IconButton. Colours use effects springs. Check marks, the thumb and icon swaps use spatial springs, so they bounce.
+- Pressed overlays, focus rings and enabled/disabled colours fade with effects springs, shared through the state layer and `focusRing`.
+- With reduce motion on, every one of these snaps (R10). Toast keeps its own motion.
+- Every motion token and every animated component has an interactive preview. A motion catalog moves a circle from point A to point B on each token, so each spring can be seen and compared.
+- **Check:** `./kotlin test -m ui` (token and reduce-motion spec helpers), and the motion catalog and component previews in interactive mode.
+
+### R13. Sponsor logos
+- `SponsorLogo` holds a sponsor's icon logo and an optional wide logo, both as `Painter`s. SponsorRow and SponsorLogoRow take it instead of a bare `Painter?` or a name.
+- `SponsorWideTile` shows the wide logo when there is one, and otherwise falls back to today's monogram and name.
+- The wide tile measures the logo's average luminance (ignoring transparent pixels) and checks its contrast against the theme's default plate colour, in light and dark. Below 3:1, it uses the contrasting backdrop (`inverseSurface`). Otherwise it keeps the default plate.
+- **Check:** `./kotlin test -m ui` (luminance averaging, contrast and backdrop choice for light and dark logos in both themes), and previews with light, dark and transparent wide logos in both themes.
+
 ## Non-Functional Requirements
 
 - **NF1. Bind, never paste:** no raw hex or ad-hoc dp values outside `core/ui/src/theme/`. Check by grepping for `Color(0x` and `.dp` outside `theme/`.

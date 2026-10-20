@@ -15,6 +15,7 @@ Build the rest of the MVP component library in `core/ui`, plus the toast motion 
   - a reduce-motion signal for common code (Android and iOS)
   - toast motion: spring drop-in, badge pop, swipe to dismiss, duration per tone
 - Previews for every component and state, and unit tests for every style mapper and pure helper.
+- **Review 1 revisions:** single-line control labels, our own spring tokens with animated selection, press, focus and enabled states, interactive previews for every token and animated component (including a motion catalog), sponsor logos with a wide tile whose backdrop adapts to the theme, and an interactive toast preview.
 
 ## Out of Scope
 

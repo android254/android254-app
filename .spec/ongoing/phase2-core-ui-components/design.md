@@ -34,3 +34,18 @@
 **Decision:** Defer Task 16 (CelebrationMedallion and confetti) and Task 17 (CelebrationSection and the Celebrate toast badge) to a ramble that explores `drawBehind` and Compose animations, and drop R8. Task 18 keeps the toast motion (spring drop-in, badge pop, swipe to dismiss, durations per tone) but doesn't play confetti on Celebrate. R10 now covers only Skeleton and toast motion.
 **Why:** The user wants to explore drawing and animation freely before committing to a design for the celebration visuals.
 **Tradeoff:** The Celebrate toast keeps phase 1's bare badge for now. The celebrations come back in a later phase, shaped by what the ramble finds.
+
+### Our own spring tokens (2026-10-20)
+**Decision:** State-change motion uses springs in `Android254MotionTokens` (spatial and effects, fast, default and slow), seeded from M3 Expressive's published values (expected: spatial 0.6/800, 0.8/380, 0.8/200; effects 1.0/3800, 1.0/1600, 1.0/800; damping/stiffness, to be checked against M3). It doesn't use `MotionScheme.expressive()`. Theme helpers return `snap()` when reduce motion is on. A motion catalog preview shows every token on a circle moving from point A to point B. Serves R12 and R10.
+**Why:** Almost every control is custom-built, so M3's scheme would reach few components. The expressive API is experimental and depends on the Compose version. The celebrations ramble wants to reuse and tune the same springs. Review 1 asked for the bounce.
+**Tradeoff:** If Google retunes its values, we don't inherit the change. A `MotionScheme` adapter can be added later if M3 components ever need the same feel.
+
+### Control labels are single-line (2026-10-20)
+**Decision:** Labels on controls and badges use `maxLines = 1` with an ellipsis (R11). This replaces Task 3's and Task 5's rule (and the README note) that Button and Chip labels wrap at 200%. Body and card text keeps wrapping.
+**Why:** Review 1: controls such as SegmentedButton should hold their height and shape. Truncating with an ellipsis meets NF2, and screen readers still get the full label.
+**Tradeoff:** At 200% a long label shows only part of its text. Copy has to stay short.
+
+### Wide logo backdrop is measured against the theme (2026-10-20)
+**Decision:** `SponsorWideTile` draws the wide logo once into a small offscreen `ImageBitmap`, averages its non-transparent luminance (cached per painter), and uses a pure function to choose between the theme's plate and `inverseSurface` by contrast, with a 3:1 threshold (R13). Logos come in as `SponsorLogo(icon, wide)`.
+**Why:** Sponsors bring their own wide logos, which may be light or dark. Measuring against the theme's background respects both light and dark mode, without asking sponsor data for a tone (user decision).
+**Tradeoff:** One offscreen draw per logo. A logo with mixed tones is judged by its average.
