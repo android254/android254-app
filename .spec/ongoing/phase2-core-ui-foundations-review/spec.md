@@ -40,6 +40,10 @@
   - keep the README up to date when components change
 - **Check:** read both files. Each one links `core/ui/README.md`, and the `CLAUDE.md` section applies to every agent.
 
+### R8. core/ui tests compile on every target
+- Test function names under `core/ui/test` contain no commas, which the iOS (Kotlin/Native) compile rejects.
+- **Check:** a grep for backticked test names containing `,` under `core/ui/test` finds nothing, and the JVM tests in `./kotlin test -m ui` pass.
+
 ## Non-Functional Requirements
 
 - **NF1. Accessibility:** InlineNote and Toast actions keep a touch target of at least 48dp. Checked in the R3 and R4 previews.

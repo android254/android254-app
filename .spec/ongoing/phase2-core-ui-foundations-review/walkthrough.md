@@ -2,13 +2,12 @@
 
 ## Current state
 
-- All live tasks are done: 1, 2, 3, 5 and 6. Task 4 was removed (StateMessage stays as is).
-- Open, and blocking the "tests pass" success criterion: `./kotlin test -m ui` exits 1 on the iOS step.
-  - the iOS step can't find an Xcode installation
-  - the iOS compile rejects the comma-named tests in `InlineNoteTest.kt` and `ToastTest.kt`
+- Tasks 1, 2, 3, 5 and 6 are done. Task 4 was removed (StateMessage stays as is).
+- Next: Task 7 (remove commas from the core/ui test names, R8).
+- Open: the iOS step of `./kotlin test -m ui` also fails because it can't find an Xcode installation. That needs fixing on the machine.
 - The JVM tests pass (39 of 39).
 - Open: the visual checks for the TextLineIcon, InlineNote and Toast previews at 100% and 200% still need a look in Studio.
-- Next: resolve or accept the open items, then run `/donatello:phase-archive`.
+- After that: run `/donatello:phase-archive`.
 
 ## How to verify
 

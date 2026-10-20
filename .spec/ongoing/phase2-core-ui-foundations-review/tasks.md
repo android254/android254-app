@@ -6,6 +6,7 @@
 3. Toast maxLines            (independent)
 2, 3 ─> 5. core/ui README
             └─> 6. Reuse-first instruction in CLAUDE.md and README
+7. Comma-free test names     (independent)
 ```
 
 ---
@@ -83,3 +84,13 @@
 - [x] In `README.md`, add a short "Reusing core/ui" note with the same message and a link to `core/ui/README.md`. Put it in the development or contributing area, or next to "Component library (Figma → Compose)".
 - [x] Check: both files link `core/ui/README.md` and state reuse-first.
 - [x] Commit: `docs: add reuse-first instruction for core/ui`
+
+### Task 7: Comma-free test names
+**Serves:** R8
+**Files:** `core/ui/test/components/InlineNoteTest.kt`, `core/ui/test/components/ToastTest.kt`
+
+- [ ] In `InlineNoteTest.kt`, rename `neutral uses surfaceContainer with primary icon, onSurface title and onSurfaceVariant body` to `neutral uses surfaceContainer with primary icon and onSurface title and onSurfaceVariant body`. Leave the body unchanged.
+- [ ] In `ToastTest.kt`, rename `celebrate badge is bare, with an inversePrimary icon` to `celebrate badge is bare with an inversePrimary icon`. Leave the body unchanged.
+- [ ] Grep every backticked test name under `core/ui/test` for `,`, and rename any other hit the same way (drop the comma, or swap it for "and").
+- [ ] Check: the grep finds no comma test names, and the JVM tests in `./kotlin test -m ui` pass with the same count as before (39). The iOS step needs Xcode installed, so report its result but don't block on it.
+- [ ] Commit: `test: remove commas from core/ui test names`
