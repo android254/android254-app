@@ -14,12 +14,12 @@
 **Serves:** R1, R2
 **Files:** `core/ui/src/components/TextLineIcon.kt` (new), `core/ui/test/components/TextLineIconTest.kt` (new)
 
-- [ ] Add a pure function `fontScaledSize(base: Dp, fontScale: Float): Dp` that returns `base * fontScale`.
-- [ ] Add `@Composable fun TextLineIcon(imageVector: ImageVector, tint: Color, lineStyle: TextStyle, modifier: Modifier = Modifier, baseSize: Dp = Android254Theme.sizes.iconMd)`. It's a `Box` whose height is `lineStyle.lineHeight` converted to dp with `LocalDensity`. Inside it, an `Icon` sized `fontScaledSize(baseSize, LocalDensity.current.fontScale)`, centred, with `contentDescription = null`. Add a KDoc in the style of the other components.
-- [ ] Add a preview at the bottom of the file: `@Android254ComponentPreviews`, inside `ComponentPreviewWrapper`, showing a `TextLineIcon` in a `Row` next to a `Text` with the same style.
-- [ ] Test (`kotlin.test`, results only): `fontScaledSize(20.dp, 1f) == 20.dp`, `fontScaledSize(20.dp, 1.5f) == 30.dp`, `fontScaledSize(20.dp, 2f) == 40.dp`.
-- [ ] Check: `./kotlin test -m ui` passes, and the preview shows the icon centred on the text line at 100% and 200%.
-- [ ] Commit: `feat: add font-scaled TextLineIcon`
+- [x] Add a pure function `fontScaledSize(base: Dp, fontScale: Float): Dp` that returns `base * fontScale`.
+- [x] Add `@Composable fun TextLineIcon(imageVector: ImageVector, tint: Color, lineStyle: TextStyle, modifier: Modifier = Modifier, baseSize: Dp = Android254Theme.sizes.iconMd)`. It's a `Box` whose height is `lineStyle.lineHeight` converted to dp with `LocalDensity`. Inside it, an `Icon` sized `fontScaledSize(baseSize, LocalDensity.current.fontScale)`, centred, with `contentDescription = null`. Add a KDoc in the style of the other components.
+- [x] Add a preview at the bottom of the file: `@Android254ComponentPreviews`, inside `ComponentPreviewWrapper`, showing a `TextLineIcon` in a `Row` next to a `Text` with the same style.
+- [x] Test (`kotlin.test`, results only): `fontScaledSize(20.dp, 1f) == 20.dp`, `fontScaledSize(20.dp, 1.5f) == 30.dp`, `fontScaledSize(20.dp, 2f) == 40.dp`.
+- [x] Check: `./kotlin test -m ui` passes, and the preview shows the icon centred on the text line at 100% and 200%.
+- [x] Commit: `feat: add font-scaled TextLineIcon`
 
 ### Task 2: InlineNote alignment and scaling fixes
 **Serves:** R1, R2, R3, NF1, NF2
