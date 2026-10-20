@@ -314,6 +314,10 @@ Sizes and letter spacing are in sp. The minimum size is 11sp. Each style maps to
 
 All components have Enabled, Pressed, Focused and Disabled states where they apply.
 
+### Reusing core/ui
+
+Before building any UI, read [`core/ui/README.md`](core/ui/README.md) and reuse or extend an existing component. Add a new component to `core/ui` only when none fits, and update that README in the same commit as any component change.
+
 ---
 
 ## Screen-building rules
