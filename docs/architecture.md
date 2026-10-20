@@ -115,6 +115,9 @@ scripts/lint.sh                # ktlint + detekt (Java 17+)
 - **Labels on controls and badges are single-line with an ellipsis; body and card text wraps.** Why: controls keep their height and shape at 200%, which still meets "no clipping", and screen readers get the full label.
 - **`core/ui` loads URL images with Coil only for Avatar and sponsor logos; other images and QR codes come in as a `Painter` or slot.** Why: backend data gives those as URLs, while QR generation and other image loading stay in `core/platform`.
 - **`AppLogo`'s tile follows `inverseSurface`; launcher and store art is fixed at `#2F3037`.** Why: Figma binds the in-app tile to the theme, while store art can't follow it.
+- **The K mark has its own gradient token, `brand.kotlinMark` (radial), separate from the accent `brand.kotlinGradient`.** Why: Figma fills the K with the official Kotlin radial gradient, and reusing the accent brush would recolour the mark, which the brand misuse rules forbid.
+- **Launcher icon layers are vector drawables written from Figma's SVG export. PNGs are used only for the legacy mipmaps and the iOS icon, exported with Figma `download_assets`.** Why: vectors stay sharp at every density and mask, and the SVG gives the exact path and gradient.
+- **The repo holds only the brand images the docs use, under `docs/assets/brand/`. Store screenshots stay in Figma until a release phase.** Why: the README and `docs/brand.md` need images that render on GitHub, while screenshots change with every screen.
 - **Test function names contain no commas.** Why: Kotlin/Native rejects commas in backticked names, which breaks the iOS test compile.
 
 ## Open questions

@@ -33,7 +33,8 @@ What the app does today. This file describes current behaviour and is updated as
 ### Colour
 - The light and dark schemes fill every Material 3 role with the Figma Foundations values. Roles Figma doesn't define are derived: `onBackground` = `onSurface`, `surfaceVariant` = `surfaceContainerHighest`, `surfaceTint` = `primary`, `scrim` = black, and dark `inversePrimary` = `#6633E5`.
 - The extended colours are the success and warning families (4 roles each) and `surfaceCard`, which is `surfaceContainerLowest` in light and `surfaceContainerLow` in dark.
-- The Kotlin gradient (`#7F52FF` → `#C757BC` → `#FF7597`) is a `Brush`, for accents only.
+- The Kotlin gradient (`#7F52FF` → `#C757BC` → `#FF7597`, `brand.kotlinGradient`) is a `Brush`, for accents only.
+- `brand.kotlinMark` is the K's radial gradient (`#E44857` at 0, `#C711E1` at 0.504, `#7F52FF` at 1). It's centred on the top-right corner, with a radius equal to the filled width. It's the same in both themes and is used only for the K mark.
 
 ### Typography
 - Space Grotesk (display, headline and title L), Inter (all other Material styles) and JetBrains Mono (the mono styles) are bundled.
@@ -66,6 +67,7 @@ What the app does today. This file describes current behaviour and is updated as
 - Labels on controls and badges stay on one line and end in an ellipsis, including at 200%: Button, Chip, SegmentedButton, StatusBadge, ShortcutTile and the SettingsRow value. Body and card text wraps.
 
 ### Identity
+- `AppLogo`: the Kotlin K filled with `kotlinMark` on an `inverseSurface` tile. The corner is 8/36 and the mark 20/36 of the size. The size is 36dp by default and never below 24dp. It's decorative unless given a `contentDescription`.
 - `Avatar`: XS to XL (24–64dp), showing initials from `initialsOf(name)`, a photo loaded from a URL with Coil, or a placeholder glyph. The name is its accessible label.
 - `StatusBadge`: Primary, Success, Warning, Error and Neutral tones, each with a fixed glyph shown when `showIcon` is on. `DotIndicator` and `CountIndicator` are separate components.
 
@@ -98,3 +100,10 @@ What the app does today. This file describes current behaviour and is updated as
 - Outside `core/ui/src/theme/`, UI code has no raw hex colours and no ad-hoc dp values.
 - The theme and components are common code. Only font loading, the reduce-motion signal and preview tooling may be platform-specific.
 - `core/ui/README.md` documents every public component, the theme and tokens, and the preview helpers. It is updated in the same commit as any component or token change.
+
+## Brand and app icons
+
+- The app mark is the Kotlin-gradient K on a `#2F3037` tile, used as a community mark under JetBrains' Kotlin brand guidelines. `docs/brand.md` holds the guidelines, and `docs/decisions.md` records the decision.
+- `docs/assets/brand/` holds the README cover, the logo tile, the light and dark lockups, the Play feature graphic and the share image. All are exported from Figma, and each is under 1 MB.
+- Android: an adaptive launcher icon with a `#2F3037` background, the gradient K foreground inside the safe zone, and a monochrome layer for themed icons. The legacy mipmaps show the same art.
+- iOS: the app icon is the 1024×1024 store icon: square, full-bleed `#2F3037`, with no alpha.
