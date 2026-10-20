@@ -228,13 +228,15 @@ Types (`StateMessageType`), styled from Figma:
 | `Error` | errorContainer | `Outlined` |
 | `Offline` | surfaceContainerHighest | `Outlined` |
 
+The action is a `Button` in the style from the table (`ButtonStyle`). Empty's action is "Turn on reminders", Error's is "Try again" and Offline's is "Retry".
+
 The offline icon tint is an assumption, since Figma gives no icon colour for it.
 
 Overloads and parameters:
 
-- `StateMessage(type: StateMessageType, title: String, body: String, modifier: Modifier = Modifier, icon: ImageVector? = null, actionLabel: String? = null, onAction: (() -> Unit)? = null)`: the default. It applies the type's colours and action style.
-- `StateMessage(title: String, body: String, iconTileColors: StateMessageIconTileColors, actionStyle: StateMessageActionStyle, modifier: Modifier = Modifier, icon: ImageVector? = null, actionLabel: String? = null, onAction: (() -> Unit)? = null)`: the styled overload, for states Figma doesn't draw.
-- `StateMessageActionStyle`: `Tonal` or `Outlined`.
+- `StateMessage(type: StateMessageType, title: String, body: String, modifier: Modifier = Modifier, icon: DrawableResource? = type.icon(), actionLabel: String? = null, onAction: (() -> Unit)? = null)`: the default. It applies the type's colours and action style.
+- `StateMessage(title: String, body: String, iconTileColors: StateMessageIconTileColors, actionStyle: ButtonStyle, modifier: Modifier = Modifier, icon: DrawableResource? = null, actionLabel: String? = null, onAction: (() -> Unit)? = null)`: the styled overload, for states Figma doesn't draw.
+- `actionStyle` takes a `ButtonStyle`, and the action is drawn with `Button`. Use `Tonal` or `Outlined`, the two styles Figma uses for a StateMessage action.
 - `StateMessageIconTileColors(container, content)`: the tile's container and icon tint.
 - The action shows only when both `actionLabel` and `onAction` are set, with a 48dp touch target.
 
@@ -243,7 +245,7 @@ StateMessage(
     type = StateMessageType.Error,
     title = "Couldn’t load events",
     body = "Check your connection and try again.",
-    icon = Icons.Filled.Warning,
+    icon = Android254Icons.Warning,
     actionLabel = "Try again",
     onAction = onRetry,
 )
@@ -259,8 +261,8 @@ StateMessage(
         MaterialTheme.colorScheme.secondaryContainer,
         MaterialTheme.colorScheme.onSecondaryContainer,
     ),
-    actionStyle = StateMessageActionStyle.Outlined,
-    icon = Icons.Filled.DateRange,
+    actionStyle = ButtonStyle.Outlined,
+    icon = Android254Icons.Event,
     actionLabel = "Browse events",
     onAction = onBrowse,
 )

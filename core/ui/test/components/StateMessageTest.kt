@@ -7,14 +7,14 @@ import kotlin.test.assertEquals
 class StateMessageTest {
 
     @Test
-    fun `empty uses a tonal action`() {
-        assertEquals(StateMessageActionStyle.Tonal, StateMessageType.Empty.actionStyle())
+    fun `empty uses a tonal button`() {
+        assertEquals(ButtonStyle.Tonal, StateMessageType.Empty.actionStyle())
     }
 
     @Test
-    fun `error and offline use an outlined action`() {
-        assertEquals(StateMessageActionStyle.Outlined, StateMessageType.Error.actionStyle())
-        assertEquals(StateMessageActionStyle.Outlined, StateMessageType.Offline.actionStyle())
+    fun `error and offline use an outlined button`() {
+        assertEquals(ButtonStyle.Outlined, StateMessageType.Error.actionStyle())
+        assertEquals(ButtonStyle.Outlined, StateMessageType.Offline.actionStyle())
     }
 
     @Test
