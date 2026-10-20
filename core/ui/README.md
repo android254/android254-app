@@ -40,6 +40,7 @@ Read the tokens like this:
 | Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin`, `.logoTile`, `.sponsorMark`, `.sponsorMarkWide`, `.sponsorOverflowWidth` |
 | Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
 | Motion tokens | `Android254Theme.motion` | `.durationShortMillis` (150), `.durationMediumMillis` (300), `.staggerStepMillis` (40), `.toastTravel` (24dp), `.badgePopFromScale`, `.swipeDismissDistance`, `.toastTimeoutMillis`, `.longToastTimeoutMillis`, `.toastSpring()`, `.spatial(speed)`, `.effects(speed)` (springs, see Motion) |
+| Logo backdrop | `Android254Theme.logoBackdrop` | `.minContrastRatio` (3f), `.sampleSize` (32 px), `.alphaThreshold` (128): the wide sponsor logo's plate choice |
 | Reduce motion | `Android254Theme.reduceMotion` | `true` when the platform asks for reduced motion (Android animator scale 0, iOS Reduce Motion) |
 
 Usage:
@@ -636,9 +637,15 @@ JobCard(
 
 Sponsor attribution from Figma (Indicators & identity, SponsorRow, `193:780`). Both take the overline as `label`, which is "Supported by" or "Hosted by". Always label them.
 
-- `SponsorRow(label, name, roleLine, onClick, modifier, logo: Painter? = null)` is the headline sponsor, with the name and a `roleLine` such as "Venue partner · Gold sponsor". The whole row is one button. It's a `ListItem` built on the shared row base, with the overline in onSurfaceVariant and the role line in `bodySmall`, as Figma draws them. The 48dp tile shows `logo` fitted, or a monogram of the name when there's no logo. The logo is decorative, because the name is in the text. The row has a 16dp side inset, as list rows do.
-- `SponsorLogoRow(label, sponsors: List<String>, maxVisible = 3, modifier)` shows up to `maxVisible` sponsors as Wide tiles at equal widths. With more, the last tile becomes a "+N" overflow tile, so the row holds `maxVisible` tiles at most. `maxVisible` must be at least 2. The row takes names only, so its tiles show a monogram and the name. It's display-only: the tiles aren't buttons.
-- The overflow split is `sponsorLogoStack`, built on `avatarStack`. It's pure and tested in `SponsorRowTest`, with `sponsorMonogram`.
+- `SponsorLogo(iconUrl: String? = null, wideUrl: String? = null)` holds a sponsor's logos. `iconUrl` is the square logo for the 48dp tile, and `wideUrl` is the wide logo. Both are optional, and Coil loads them.
+- `Sponsor(name: String, logo: SponsorLogo? = null)` is one sponsor for a `SponsorLogoRow`.
+- `SponsorRow(label, name, roleLine, onClick, modifier, logo: SponsorLogo? = null)` is the headline sponsor, with the name and a `roleLine` such as "Venue partner · Gold sponsor". The whole row is one button. It's a `ListItem` built on the shared row base, with the overline in onSurfaceVariant and the role line in `bodySmall`, as Figma draws them. The 48dp tile loads `logo.iconUrl` through Coil and draws it fitted. While it loads, on error, or with no icon, the tile shows a monogram of the name. The logo is decorative, because the name is in the text. The row has a 16dp side inset, as list rows do.
+- `SponsorLogoRow(label, sponsors: List<Sponsor>, maxVisible = 3, modifier)` shows up to `maxVisible` sponsors as Wide tiles at equal widths. With more, the last tile becomes a "+N" overflow tile, so the row holds `maxVisible` tiles at most. `maxVisible` must be at least 2. The tiles are display-only, so they aren't buttons.
+- Each Wide tile draws the sponsor's `iconUrl` when it has one, otherwise its `wideUrl`, otherwise a monogram and the name. The choice is `sponsorRowLogoUrl(logo)`, a pure helper. While the logo loads, on error, or with no URL, the tile shows the monogram and name on the default plate. The plate keeps its shape and border.
+- **Backdrop.** When a Wide tile draws a logo, the plate's fill is chosen from the logo's luminance, so a light or dark logo stays readable. The logo is drawn once into a small `ImageBitmap` (`Android254Theme.logoBackdrop.sampleSize`, 32 px square). Transparent pixels (alpha under `alphaThreshold`) are skipped, and the mean luminance is taken. `wideLogoBackdrop(logoLuminance, plate, inverse)` returns the default plate when the logo reaches `minContrastRatio` (3:1) against it. Otherwise it returns whichever of the plate and `inverseSurface` contrasts more. A fully transparent logo keeps the default plate.
+- **Platform option.** On Android, Coil's hardware bitmaps can't be drawn into a software `ImageBitmap`, so the wide tile's request turns them off through `measurableLogoOptions()` (`allowHardware(false)`). The 48dp icon keeps Coil's default. iOS needs no change, and its `actual` is a no-op.
+- Pure helpers, unit-tested in `SponsorRowTest`: `sponsorMonogram`, `sponsorLogoStack`, `sponsorRowLogoUrl`, `averageLuminance`, `contrastRatio` and `wideLogoBackdrop`.
+- Previews don't reach Coil. They pass a flat-colour painter through the stateless `SponsorRowBody`, `SponsorWideTileBody` and `SponsorLogoRowLayout`, which are the same shape as Avatar's Painter overload. The previews show light, dark and mid-tone logos on both themes, plus the monogram fallback. Font scale 2.0 comes from the annotation.
 
 ```kotlin
 SponsorRow(
@@ -646,9 +653,18 @@ SponsorRow(
     name = "Kasha Health",
     roleLine = "Venue partner · Gold sponsor",
     onClick = onOpenSponsor,
+    logo = SponsorLogo(iconUrl = "https://example.com/kasha-icon.png"),
 )
 
-SponsorLogoRow(label = "Supported by", sponsors = listOf("Kasha", "Twiga", "Pesa", "Safaricom"))
+SponsorLogoRow(
+    label = "Supported by",
+    sponsors = listOf(
+        Sponsor("Kasha", SponsorLogo(iconUrl = "https://example.com/kasha-icon.png")),
+        Sponsor("Twiga", SponsorLogo(wideUrl = "https://example.com/twiga-wide.png")),
+        Sponsor("Pesa"),
+        Sponsor("Safaricom"),
+    ),
+)
 ```
 
 ### PromoCard
