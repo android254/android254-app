@@ -154,12 +154,12 @@ Every task below follows these. They aren't repeated in each task.
 **Serves:** R7, NF1, NF2, NF3
 **Files:** `core/ui/src/components/Card.kt`, `core/ui/src/components/StatTile.kt`, `core/ui/src/components/ShortcutTile.kt`, `core/ui/test/components/StatTileTest.kt`
 
-- [ ] Add `Android254Card(modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit)`, following the README card recipe: `extendedColors.surfaceCard`, a 1dp `outlineVariant` border, `shapes.card`, `spacing.cardPadding`, `elevation.level1`, `widthIn(max = 560.dp)` (add the 560 to `Sizes`), and the whole card clickable when `onClick` is set.
-- [ ] Read StatTile (in `72:248`: neutral, primary, success, warning and error values) and ShortcutTile (`198:22891`).
-- [ ] Add `enum class StatTileTone`, a pure value-colour mapper, `StatTile(value: String, label: String, modifier, tone = Neutral)` (the tone icon follows Figma), and `ShortcutTile(label, icon: DrawableResource, onClick, modifier)`.
-- [ ] Test the StatTile tone colours and icons.
-- [ ] Previews: `Android254Card` with sample content, StatTile in every tone, and the four ShortcutTiles from Home (Jobs, People, Quick connect, Submit a talk).
-- [ ] Commit: `feat: add card container, StatTile and ShortcutTile`
+- [x] Add `Android254Card(modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit)`, following the README card recipe: `extendedColors.surfaceCard`, a 1dp `outlineVariant` border, `shapes.card`, `spacing.cardPadding`, `elevation.level1`, `widthIn(max = 560.dp)` (add the 560 to `Sizes`), and the whole card clickable when `onClick` is set.
+- [x] Read StatTile (in `72:248`: neutral, primary, success, warning and error values) and ShortcutTile (`198:22891`).
+- [x] Add `enum class StatTileTone`, a pure value-colour mapper, `StatTile(value: String, label: String, modifier, tone = Neutral)` (the tone icon follows Figma), and `ShortcutTile(label, icon: DrawableResource, onClick, modifier)`.
+- [x] Test the StatTile tone colours and icons.
+- [x] Previews: `Android254Card` with sample content, StatTile in every tone, and the four ShortcutTiles from Home (Jobs, People, Quick connect, Submit a talk).
+- [x] Commit: `feat: add card container, StatTile and ShortcutTile`
 
 ### Task 13: EventCard
 **Serves:** R7, NF1, NF2, NF3

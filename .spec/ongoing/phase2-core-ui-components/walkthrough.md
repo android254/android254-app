@@ -2,9 +2,9 @@
 
 ## Current state
 
-- Done: Tasks 1–11. One-offs (user requests): StateMessage uses Button, SearchField's "Search" label, Switch focus ring, a shared outset focus ring (`Modifier.focusRing`), Avatar initials centring, Avatar images through Coil.
+- Done: Tasks 1–12. One-offs (user requests): StateMessage uses Button, SearchField's "Search" label, Switch focus ring, a shared outset focus ring (`Modifier.focusRing`), Avatar initials centring, Avatar images through Coil.
 - History was rebuilt on 2026-10-20 so each commit holds its own files. The backup is tag `backup/phase2-before-rebuild` (old tip f3f21bf), and `stash@{0}` (phase2-rebuild-wip) is redundant and can be dropped. Stage with root-anchored pathspecs and check `git show --stat` after each commit.
-- Next: Task 12 (Android254Card, StatTile, ShortcutTile), then 13–15 and 18. 16 and 17 are deferred.
+- Next: Task 13 (EventCard), then 14, 15 and 18. 16 and 17 are deferred. Content cards use `shapes.card` (24dp, as in Figma); tiles use `shapes.tile` (16dp).
 - Open: the visible single-letter Avatar drift (left) isn't explained by the code; waiting on the user's screenshot. Avatar has no decorative option. The XS avatar may clip at 200%.
 - Open: the touch-target minimum width isn't enforced for short Topic chips (`Chip.kt:178`) or for narrow segments (`SegmentedButton.kt:~108`). Topic's check mark hasn't been confirmed against Figma.
 - Open: Toast (`Toast.kt:128`) and InlineNote (`InlineNote.kt:122`) still use a raw `TextButton`; swapping them is undecided.
@@ -24,6 +24,7 @@
 - Task 9: `AvatarTest` and `StatusBadgeTest` pass. The previews show every Avatar size × initials, photo and placeholder; every StatusBadge tone with and without its icon; and the dot and count indicators. Check the XS avatar at 200%.
 - Task 10: `ListItemTest` passes. The previews show SectionHeader with and without the overline and action, and ListItem with one, two and three lines × `ListItemIcon` or `Avatar` leading × meta or chevron trailing, plus 200%.
 - Task 11: `SettingsRowTest` passes (6 tests). The previews show every trailing variant, plus 200%. With TalkBack, the Switch row reads as one switch with its state, and the Action button is its own node.
+- Task 12: `StatTileTest` passes (9 tests; 143 in all). The previews show `Android254Card` static and clickable, StatTile in every tone, and the four Home ShortcutTiles.
 
 ## Changes by task
 
@@ -155,6 +156,12 @@
 - Switch row: the whole row is `toggleable(Role.Switch)`, and the trailing Switch is display-only. Action row: `onClick` is ignored, so the Button keeps its own TalkBack node (fix round after review).
 - NOTE: the leading icon colour (onSurfaceVariant) is assumed from the render, not a Figma variable. The class KDoc and README opening still say "the whole row is the touch target", which isn't true for Action rows.
 
+### Task 12: Card container, StatTile and ShortcutTile
+- Added `Card.kt` (`Android254Card`), `StatTile.kt` (`StatTileTone`, pure `valueColor` and `icon`), `ShortcutTile.kt` and `StatTileTest` (9 tests). Added `shapes.tile` (16dp) and `shapes.iconTile` (10dp), and `Sizes.cardMaxWidth` (560), `shortcutTileMinHeight` (56), `shortcutTilePaddingStart` (10) and `shortcutIconTile` (32). The showcase has the new shapes. README: the card recipe (it was missing) and the three component sections.
+- First attempt BLOCKED on Figma. User decisions: radii follow Figma; the other content cards in `72:269` are 24dp, so `shapes.card` stays 24dp, and only the tiles use 16dp. ShortcutTile gains `meta: String? = null` and a built-in 32dp icon tile; its width is the caller's (Figma's 160dp isn't fixed). StatTile's component is frame `187:11430` and its siblings, not `72:248` (the section).
+- Clickable card and tile: one merged `Role.Button` node, pressed overlay, shared `focusRing`. `Android254Card` caps at 560dp and hugs its content, so callers pass `fillMaxWidth()`.
+- NOTE: StatTile's tone glyph is decorative, so TalkBack doesn't say the tone; the label has to carry it (documented). Accepted by review; a `stateDescription` could come later with localised strings. `Android254Card` has no minimum height. EventCard and TicketCard radii weren't checked.
+
 ## Deviations from spec
 
 - NF5 (Figma first), Task 4: IconButton's selected colours for Tonal, Filled and Outlined, and the colours of every unselected toggle, come from M3, because Figma doesn't draw them. The user decided this. Update them when Figma adds those variants.
@@ -163,3 +170,4 @@
 - R5 and NF5, Task 9: StatusBadge has no `icon` parameter. The glyph is fixed per tone, as Figma requires, and shown with `showIcon` (user decision). The brand tone is `Primary` (Figma), not `Brand`. The Avatar Photo preview uses a flat colour instead of Figma's placeholder portrait, because the asset isn't in the repo.
 - R6 and NF5, Task 10: `ListItem` has `overline` instead of `tertiary` (Figma has no third line below the supporting text), and adds `ListItemIcon` (user decisions). Focus uses the shared outset ring, not Figma's 3dp inset border.
 - R6, Task 11: `SettingsRow` ignores `onClick` for Switch rows (the row toggles) and Action rows (only the button acts).
+- R7 and NF5, Task 12: ShortcutTile has an extra `meta` parameter and a built-in icon tile (user decisions, from Figma). StatTile and ShortcutTile use a 16dp tile shape, not the card's 24dp, as Figma does.

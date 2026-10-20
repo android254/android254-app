@@ -73,6 +73,15 @@ object Android254Sizes {
     val avatarLg = 48.dp
     val avatarXl = 64.dp
 
+    /** Maximum width of an Android254Card, so a card on a tablet stays readable (Figma: Card, 560dp). */
+    val cardMaxWidth = 560.dp
+    /** Minimum height of a ShortcutTile (Figma: ShortcutTile, min 56dp). */
+    val shortcutTileMinHeight = 56.dp
+    /** Left padding of a ShortcutTile, which is 10dp, while the right and vertical padding is 8dp (Figma: ShortcutTile). */
+    val shortcutTilePaddingStart = 10.dp
+    /** Square icon tile in a ShortcutTile (Figma: ShortcutTile / Icon tile, 32dp). */
+    val shortcutIconTile = 32.dp
+
     /** Badge dot diameter (Figma: Badge / Dot, node 65:41). */
     val badgeDot = 6.dp
     /** Smallest Badge count pill, which grows with its label (Figma: Badge / Count, node 65:42). */
