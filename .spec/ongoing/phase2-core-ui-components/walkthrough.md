@@ -2,9 +2,10 @@
 
 ## Current state
 
-- Done: Tasks 1–15. One-offs (user requests): StateMessage uses Button, SearchField's "Search" label, Switch focus ring, a shared outset focus ring (`Modifier.focusRing`), Avatar initials centring, Avatar images through Coil, centred Button, Chip and SegmentedButton labels.
+- Done: Tasks 1–15 and 18 (16 and 17 deferred). One-offs (user requests): StateMessage uses Button, SearchField's "Search" label, Switch focus ring, a shared outset focus ring (`Modifier.focusRing`), Avatar initials centring, Avatar images through Coil, centred Button, Chip and SegmentedButton labels.
 - History was rebuilt on 2026-10-20 so each commit holds its own files. The backup is tag `backup/phase2-before-rebuild` (old tip f3f21bf), and `stash@{0}` (phase2-rebuild-wip) is redundant and can be dropped. Stage with root-anchored pathspecs and check `git show --stat` after each commit.
-- Next: Task 18 (Toast motion), the last task not deferred (16 and 17 are deferred). Then `/donatello:phase-review`.
+- Next: `/donatello:phase-review`, then `/donatello:phase-archive`. Deferred: Tasks 16 and 17 (celebration medallion, confetti, Celebrate badge).
+- Open (user): Toast's Figma rule "hold a toast with an action while TalkBack is on" is only partly met (the accessibility timeout lengthens it, but it can still time out). Reduce motion fades over 150ms; confirm whether "instant" meant 0ms.
 - Open (user): EventCard's brand strip uses `brand.kotlinGradient` (#7F52FF, #C757BC, #FF7597); Figma's stops are #7F52FF, #C711E1, #E44857. Which wins? Featured's 700ms strip draw-in motion isn't built.
 - Open: the visible single-letter Avatar drift (left) isn't explained by the code; waiting on the user's screenshot. Avatar has no decorative option. The XS avatar may clip at 200%.
 - Open: the touch-target minimum width isn't enforced for short Topic chips (`Chip.kt:178`) or for narrow segments (`SegmentedButton.kt:~108`). Topic's check mark hasn't been confirmed against Figma.
@@ -29,6 +30,7 @@
 - Task 13: `EventCardTest` passes (6 tests; 149 in all). The previews show Featured with and without the RSVP badge and Compact with and without the spots badge, plus 200%. With TalkBack, Featured's info block and its Button are separate nodes.
 - Task 14: build and tests pass (no new tests; no pure logic). The previews show PromoCard with and without the badge, TicketCardCompact and TicketCard with a placeholder QR, plus 200%.
 - Task 15: `JobCardTest` (3) and `SponsorRowTest` (6) pass. The previews show JobCard saved, unsaved and with a logo, SponsorRow with and without a logo, and SponsorLogoRow with 3 and 4 sponsors, plus 200%.
+- Task 18: `ToastTest` passes (170 tests in all). The host previews show each tone settled, plus the reduce-motion variant. On a device: the spring drop-in and badge pop, swipe up or sideways to dismiss, the TalkBack "Dismiss" action, and fade only with reduce motion on.
 
 ## Changes by task
 
@@ -192,6 +194,12 @@
 - JobCard's bookmark is an `IconButton` with `selected = saved`, a sibling of the merged clickable body, so it's its own node and TalkBack announces selected or not selected (README corrected in a fix round). SponsorLogoRow tiles are display-only (no onClick in the API); the overflow tile reads "N more sponsors". `SponsorLogoRow` requires `maxVisible >= 2`.
 - NOTE: Figma's JobCard Featured label and Verified check aren't built (not in the task API). Logos are Painter only; add a Coil `model` overload when URLs arrive. The monogram uses `titleSmall` (no Space Grotesk 16 role).
 
+### Task 18: Toast motion
+- Added `theme/Motion.kt` (`Android254MotionTokens` from Figma's Motion variables: duration short 150 and medium 300, stagger 40, bounce 0.4 → `toastSpring()` with damping 0.6 and stiffness 438.6) and `Android254Theme.motion`. `Toast.kt`: pure `ToastTone.defaultDuration(hasAction)` (4000ms Success, Info and Celebrate; 6000ms Warning and Error), `ToastPlacement` (Top default), the 24dp spring drop-in, badge pop 0.6 → 1 after 40ms, exit 24dp up with a 150ms fade, a custom swipe up or sideways (48dp threshold), and the top anchor 8dp below the status bar. `ToastTest` covers every tone with and without an action. README: Toast host and motion, and the stale tones table fixed (Error, StarFilled, `DrawableResource`).
+- Figma: Toast `289:1199` (motion notes in its description). The Celebrate medallion in `72:276` belongs to Tasks 16–17 and wasn't used; only the existing star badge pops.
+- Fix round: Material3's `SnackbarHost` added its own scale and fade (a pop even with reduce motion on), so the host now renders `hostState.currentSnackbarData` directly, with a polite live region on the pill. Host previews render the settled state. The timer uses `calculateRecommendedTimeoutMillis`, so TalkBack users get extended timeouts again.
+- NOTE: the "Dismiss" accessibility action label is hard-coded English. Haptics aren't built. If the host leaves composition mid-toast, the queue stays blocked (as with `SnackbarHost`).
+
 ## Deviations from spec
 
 - NF5 (Figma first), Task 4: IconButton's selected colours for Tonal, Filled and Outlined, and the colours of every unselected toggle, come from M3, because Figma doesn't draw them. The user decided this. Update them when Figma adds those variants.
@@ -204,3 +212,4 @@
 - R7, Task 13 (allowed by the task): `attendees`, `extraAttendees` and `sessionsLabel` have defaults, `onClick` is required on both cards, and `avatarStack` returns an `AvatarStack` data class.
 - R7, Task 14: PromoCard isn't built on `Android254Card` (Figma has no border or shadow) and shows a default Campaign glyph when `icon` is null. TicketCard takes the event and date as two lines, where Figma draws one.
 - NF5, Task 15: SponsorLogoRow's wide tile name is `labelLarge` (14sp) and its gap 4dp, where Figma has Space Grotesk 15 and 6dp; the type and spacing scales have no 15sp or 6dp step. SponsorRow is at least 88dp tall with a 16dp side inset (from ListItem), where Figma has 86dp and no inset.
+- R9, Task 18: `defaultDuration` returns milliseconds (a `Long`), and `showToast` takes `durationMillis: Long? = null`, because `SnackbarDuration` can't express 6s. Swipe is a custom drag, since `SwipeToDismissBox` is horizontal only. The host no longer uses `SnackbarHost`. Figma's TalkBack hold for toasts with an action is only partly met. Reduce motion fades over 150ms rather than instantly.
