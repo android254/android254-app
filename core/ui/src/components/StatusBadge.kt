@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -16,8 +17,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.dp
 import ke.kotlinke.android254.core.ui.icons.Android254Icons
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
@@ -86,6 +89,9 @@ fun StatusBadge(
             text = label,
             style = MaterialTheme.typography.labelMedium,
             color = colors.content,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
         )
     }
 }
@@ -119,6 +125,8 @@ fun CountIndicator(count: Int, modifier: Modifier = Modifier) {
             text = countLabel(count),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onError,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -146,6 +154,20 @@ private fun StatusBadgePreview(@PreviewParameter(StatusBadgePreviewProvider::cla
             label = "Status",
             tone = sample.tone,
             showIcon = sample.showIcon,
+        )
+    }
+}
+
+/** A long label in a narrow badge. At 200% font it truncates with an ellipsis, and the pill keeps its height. */
+@Android254ComponentPreviews
+@Composable
+private fun StatusBadgeLongLabelPreview() {
+    ComponentPreviewWrapper {
+        StatusBadge(
+            label = "Registration closes on Friday at 5pm",
+            tone = StatusBadgeTone.Warning,
+            showIcon = true,
+            modifier = Modifier.width(160.dp),
         )
     }
 }

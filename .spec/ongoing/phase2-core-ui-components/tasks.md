@@ -216,10 +216,10 @@ Every task below follows these. They aren't repeated in each task.
 **Serves:** R11, NF2
 **Files:** `core/ui/src/components/Button.kt`, `Chip.kt`, `SegmentedButton.kt`, `StatusBadge.kt`, `ShortcutTile.kt`, `SettingsRow.kt`, `core/ui/README.md`
 
-- [ ] Set `maxLines = 1` and `overflow = TextOverflow.Ellipsis` on: the Button label, the Chip label and count, the SegmentedButton label, the StatusBadge label and count, the ShortcutTile label and meta, and the SettingsRow Value text. Keep labels centred where they're centred now. A label that can shrink must sit in a weighted or `fill = false` slot, so the ellipsis applies instead of overflow.
-- [ ] Update the README: remove the "wraps at 200%" notes for Button and Chip, and state the single-line rule for each listed component.
-- [ ] Previews: switch the existing long-label 200% samples to show the ellipsis, and add a long-label 200% sample to SegmentedButton, StatusBadge and ShortcutTile where they have none.
-- [ ] Commit: `fix: keep control labels on one line`
+- [x] Set `maxLines = 1` and `overflow = TextOverflow.Ellipsis` on: the Button label, the Chip label and count, the SegmentedButton label, the StatusBadge label and count, the ShortcutTile label and meta, and the SettingsRow Value text. Keep labels centred where they're centred now. A label that can shrink must sit in a weighted or `fill = false` slot, so the ellipsis applies instead of overflow.
+- [x] Update the README: remove the "wraps at 200%" notes for Button and Chip, and state the single-line rule for each listed component.
+- [x] Previews: switch the existing long-label 200% samples to show the ellipsis, and add a long-label 200% sample to SegmentedButton, StatusBadge and ShortcutTile where they have none.
+- [x] Commit: `fix: keep control labels on one line`
 
 ### Task 20: Spring tokens
 **Serves:** R12, R10, NF1

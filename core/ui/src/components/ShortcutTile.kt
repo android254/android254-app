@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
@@ -106,12 +107,16 @@ fun ShortcutTile(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
                 color = colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             if (meta != null) {
                 Text(
                     text = meta,
                     style = MaterialTheme.typography.bodySmall,
                     color = colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -138,6 +143,21 @@ private fun ShortcutTilePreview(@PreviewParameter(ShortcutTilePreviewProvider::c
             label = sample.label,
             icon = sample.icon,
             meta = sample.meta,
+            onClick = {},
+            modifier = Modifier.width(160.dp),
+        )
+    }
+}
+
+/** A long label and meta in a narrow tile. At 200% font both truncate with an ellipsis, and the tile keeps its size. */
+@Android254ComponentPreviews
+@Composable
+private fun ShortcutTileLongLabelPreview() {
+    ComponentPreviewWrapper {
+        ShortcutTile(
+            label = "Submit a talk for the conference",
+            icon = Android254Icons.Mic,
+            meta = "Call for speakers closes Friday",
             onClick = {},
             modifier = Modifier.width(160.dp),
         )

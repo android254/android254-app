@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
@@ -258,7 +259,15 @@ fun Chip(
                     tint = contentColor,
                 )
             }
-            Text(text = label, style = labelStyle, color = contentColor, textAlign = TextAlign.Center)
+            Text(
+                text = label,
+                style = labelStyle,
+                color = contentColor,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
             if (count != null && countPalette != null) {
                 Box(
                     Modifier
@@ -271,6 +280,8 @@ fun Chip(
                         text = count,
                         style = MaterialTheme.typography.labelSmall,
                         color = countPalette.content,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -356,12 +367,12 @@ private fun ChipPreview(@PreviewParameter(ChipPreviewProvider::class) sample: Ch
 }
 
 /**
- * A long label in a narrow chip and a full-width chip. The wrapped lines are centred, and the icon and label stay
- * together as one centred group.
+ * A long label in a narrow chip and a full-width chip. The label truncates with an ellipsis, and the icon and label
+ * stay together as one centred group.
  */
 @Android254ComponentPreviews
 @Composable
-private fun ChipWrappedLabelPreview() {
+private fun ChipEllipsisLabelPreview() {
     ComponentPreviewWrapper {
         Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
             Chip(
@@ -382,7 +393,10 @@ private fun ChipWrappedLabelPreview() {
     }
 }
 
-/** A long label in every style. The 200% font scale preview is the check that it wraps and doesn't clip. */
+/**
+ * A long label in every style. The 200% font scale preview is the check that it truncates with an ellipsis and
+ * doesn't clip.
+ */
 @Android254ComponentPreviews
 @Composable
 private fun ChipLongLabelPreview() {
