@@ -8,11 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,13 +17,14 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import ke.kotlinke.android254.core.ui.icons.Android254Icons
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.ExtendedColors
+import org.jetbrains.compose.resources.DrawableResource
 
 /**
  * The tones of an InlineNote. Neutral is Figma's design (node 117:615). The other four reuse the same layout
@@ -67,15 +63,14 @@ private fun toneColors(container: Color, onContainer: Color) =
     InlineNoteColors(container = container, icon = onContainer, title = onContainer, body = onContainer)
 
 /**
- * The tone's icon. Neutral uses Info, since Figma's icon is a raster with no named glyph. Error uses Clear,
- * because Material's core set has no error glyph.
+ * The tone's icon from [Android254Icons]. Neutral and Info both use Info.
  */
-fun InlineNoteTone.icon(): ImageVector = when (this) {
-    InlineNoteTone.Neutral -> Icons.Filled.Info
-    InlineNoteTone.Info -> Icons.Filled.Info
-    InlineNoteTone.Success -> Icons.Filled.CheckCircle
-    InlineNoteTone.Warning -> Icons.Filled.Warning
-    InlineNoteTone.Error -> Icons.Filled.Clear
+fun InlineNoteTone.icon(): DrawableResource = when (this) {
+    InlineNoteTone.Neutral -> Android254Icons.Info
+    InlineNoteTone.Info -> Android254Icons.Info
+    InlineNoteTone.Success -> Android254Icons.CheckCircle
+    InlineNoteTone.Warning -> Android254Icons.Warning
+    InlineNoteTone.Error -> Android254Icons.Error
 }
 
 /**
@@ -106,7 +101,7 @@ fun InlineNote(
         verticalAlignment = Alignment.Top,
     ) {
         TextLineIcon(
-            imageVector = tone.icon(),
+            icon = tone.icon(),
             tint = colors.icon,
             lineStyle = if (title != null) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodySmall,
         )

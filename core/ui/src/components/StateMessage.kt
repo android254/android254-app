@@ -9,10 +9,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -24,13 +20,15 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import ke.kotlinke.android254.core.ui.icons.Android254Icons
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 
 /** The states Figma draws for StateMessage. Each one maps to a tile colour pair and an action style. */
 enum class StateMessageType { Empty, Error, Offline }
@@ -55,6 +53,13 @@ fun StateMessageType.actionStyle(): StateMessageActionStyle = when (this) {
     StateMessageType.Error, StateMessageType.Offline -> StateMessageActionStyle.Outlined
 }
 
+/** Figma's icon for each type: an event for Empty, a warning for Error and an info glyph for Offline. */
+fun StateMessageType.icon(): DrawableResource = when (this) {
+    StateMessageType.Empty -> Android254Icons.Event
+    StateMessageType.Error -> Android254Icons.Warning
+    StateMessageType.Offline -> Android254Icons.Info
+}
+
 /**
  * A centred full-area state for a list or screen: an icon in a tile, a title, a body and at most one action.
  * The action shows only when both [actionLabel] and [onAction] are set, with a 48dp touch target.
@@ -69,7 +74,7 @@ fun StateMessage(
     iconTileColors: StateMessageIconTileColors,
     actionStyle: StateMessageActionStyle,
     modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
+    icon: DrawableResource? = null,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
@@ -90,7 +95,7 @@ fun StateMessage(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = icon,
+                    painter = painterResource(icon),
                     contentDescription = null,
                     modifier = Modifier.size(sizes.iconLg),
                     tint = iconTileColors.content,
@@ -150,7 +155,7 @@ fun StateMessage(
     title: String,
     body: String,
     modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
+    icon: DrawableResource? = type.icon(),
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
@@ -171,7 +176,7 @@ data class StateMessageSample(
     val type: StateMessageType,
     val title: String,
     val body: String,
-    val icon: ImageVector,
+    val icon: DrawableResource,
     val actionLabel: String?,
 )
 
@@ -181,21 +186,21 @@ class StateMessagePreviewProvider : PreviewParameterProvider<StateMessageSample>
             type = StateMessageType.Empty,
             title = "No upcoming events yet",
             body = "New meetups are announced every month. Turn on reminders so you don’t miss the next one.",
-            icon = Icons.Filled.DateRange,
+            icon = Android254Icons.Event,
             actionLabel = null,
         ),
         StateMessageSample(
             type = StateMessageType.Error,
             title = "Couldn’t load events",
             body = "Check your connection and try again. Saved events are still available offline.",
-            icon = Icons.Filled.Warning,
+            icon = Android254Icons.Warning,
             actionLabel = "Try again",
         ),
         StateMessageSample(
             type = StateMessageType.Offline,
             title = "You’re offline",
             body = "Showing events saved on this device. We’ll refresh when you’re back online.",
-            icon = Icons.Filled.Info,
+            icon = Android254Icons.Info,
             actionLabel = "Retry",
         ),
     )
@@ -226,7 +231,7 @@ private fun StateMessageCustomStylePreview() {
             body = "Save an event and it will show up here.",
             iconTileColors = StateMessageIconTileColors(colors.secondaryContainer, colors.onSecondaryContainer),
             actionStyle = StateMessageActionStyle.Outlined,
-            icon = Icons.Filled.DateRange,
+            icon = Android254Icons.Event,
             actionLabel = "Browse events",
             onAction = {},
         )

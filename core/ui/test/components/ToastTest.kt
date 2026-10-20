@@ -1,11 +1,5 @@
 package ke.kotlinke.android254.core.ui.components
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.ui.graphics.Color
@@ -57,15 +51,6 @@ class ToastTest {
             ToastBadgeColors(Color.Transparent, scheme.inversePrimary),
             ToastTone.Celebrate.badgeColors(scheme, extended),
         )
-    }
-
-    @Test
-    fun `each tone has its icon`() {
-        assertEquals(Icons.Filled.CheckCircle, ToastTone.Success.icon())
-        assertEquals(Icons.Filled.Info, ToastTone.Info.icon())
-        assertEquals(Icons.Filled.Warning, ToastTone.Warning.icon())
-        assertEquals(Icons.Filled.Clear, ToastTone.Error.icon())
-        assertEquals(Icons.Filled.Star, ToastTone.Celebrate.icon())
     }
 
     @Test

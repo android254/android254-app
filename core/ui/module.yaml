@@ -9,7 +9,6 @@ dependencies:
   - $compose.ui
   - $compose.components.resources
   - $compose.preview
-  - org.jetbrains.compose.material:material-icons-core:1.7.3
 
 dependencies@android:
   - $compose.uiTooling
