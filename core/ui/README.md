@@ -1,0 +1,301 @@
+# core/ui
+
+`core/ui` holds the Android254 theme, its design tokens, the shared components, and the preview wrappers and annotations. Every screen and component in the app is built from it.
+
+Packages: `theme`, `preview` and `components`, all under `ke.kotlinke.android254.core.ui`.
+
+## Depending on core/ui
+
+A feature module depends on `core/ui` the same way it depends on `core/domain` and `core/platform`. Add it to the `dependencies` list of the module's `module.yaml`:
+
+```yaml
+dependencies:
+  - //core/ui
+```
+
+Features depend only on `core/domain`, `core/ui` and `core/platform`, never on each other (see `docs/architecture.md`).
+
+## Theme and tokens
+
+Wrap screens and previews in `Android254Theme`. It provides Material's `MaterialTheme` and the Android254 tokens together.
+
+```kotlin
+Android254Theme(darkTheme = isSystemInDarkTheme()) {
+    // content
+}
+```
+
+Read the tokens like this:
+
+| Token | Where it comes from | Example |
+|---|---|---|
+| Colour roles | `MaterialTheme.colorScheme` | `MaterialTheme.colorScheme.primary` |
+| Status and card colours | `Android254Theme.extendedColors` | `Android254Theme.extendedColors.success`, `.successContainer`, `.warning`, `.warningContainer`, `.surfaceCard` |
+| Brand accent | `Android254Theme.brand` | `Android254Theme.brand.kotlinGradient` (accents only) |
+| Type | `MaterialTheme.typography` | `MaterialTheme.typography.bodyLarge` |
+| Mono type | `Android254Theme.monoTypography` | `.meta`, `.overline`, `.code` |
+| Material shapes | `MaterialTheme.shapes` | `.small`, `.medium`, `.large` |
+| Semantic shapes | `Android254Theme.shapes` | `.card`, `.sheet`, `.toast`, `.button`, `.pill` |
+| Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
+| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight` |
+| Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
+
+Usage:
+
+```kotlin
+Column(
+    Modifier
+        .fillMaxWidth()
+        .padding(horizontal = Android254Theme.spacing.screenMargin),
+    verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.stackGap),
+) {
+    Text("Upcoming", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+}
+```
+
+Elevation is a list of drop shadows, so apply it with the `elevation` modifier and the shape it should follow:
+
+```kotlin
+Modifier.elevation(Android254Theme.elevation.level2, Android254Theme.shapes.card)
+```
+
+Dark theme resolves every elevation level to no shadow.
+
+### Raw values live only in `theme/`
+
+Hex colours and dp values are defined only in `core/ui/src/theme/`. Everywhere else, bind to a token and never paste a value. A screen or component that writes `Color(0xFF...)`, `16.dp` or `RoundedCornerShape(...)` is off-system. If a value you need is missing, add a token in `theme/` first, then use it.
+
+## Previews
+
+Previews are part of testing, so every composable has one. Put previews at the bottom of the file, and render the stateless component or `...Content`, never the `...Route`.
+
+### Wrappers
+
+- `ComponentPreviewWrapper`: theme, then a `Surface`, then a small inset. Use it for components.
+- `ScreenPreviewWrapper`: theme, then a full-size `Surface` with no padding, which matches what a screen gets at runtime. Use it for screens.
+- Scene wrappers: none yet. When a screen is shown as a Navigation 3 scene (dialog, bottom sheet, list-detail), add a wrapper here that reproduces that scene's decoration.
+
+### Annotations
+
+- `@Android254ComponentPreviews`: light and dark, each at font scale 1.0 and 2.0. Use it on component previews.
+- `@Android254ScreenPreviews`: the same four, plus 412x915 and 600x960 sizes. Use it on screen previews.
+
+Use these grouped annotations rather than stacking individual `@Preview`s. For states, use a `@PreviewParameter` provider instead of one preview per state.
+
+### Example
+
+```kotlin
+@Android254ComponentPreviews
+@Composable
+private fun InlineNotePreview(@PreviewParameter(InlineNotePreviewProvider::class) sample: InlineNoteSample) {
+    ComponentPreviewWrapper {
+        InlineNote(
+            text = sample.text,
+            title = sample.title,
+            tone = sample.tone,
+            actionLabel = sample.actionLabel,
+            onAction = if (sample.actionLabel != null) ({}) else null,
+        )
+    }
+}
+```
+
+## Components
+
+Every public component lives in `core/ui/src/components`.
+
+### Skeleton
+
+A loading placeholder that keeps the shape of the content it stands in for. It pulses between alpha 0.4 and 1 over one second.
+
+- **Use when** content will appear and the loading state should match the real layout.
+- **Don't use when** you need a spinner or progress indicator, or when nothing is loading.
+
+Overloads and parameters:
+
+- `Skeleton(modifier: Modifier = Modifier, shape: Shape = MaterialTheme.shapes.small)`: a block sized by `modifier`.
+- `SkeletonListItem(modifier: Modifier = Modifier)`: a fixed-height list row with a rounded avatar block and two text lines. Use it for list loading states.
+
+```kotlin
+Skeleton(Modifier.fillMaxWidth().height(Android254Theme.spacing.space64), shape = Android254Theme.shapes.card)
+SkeletonListItem()
+```
+
+### StateMessage
+
+A centred full-area state for a list or screen: an icon in a tile, a title, a body and at most one action.
+
+- **Use when** a screen or list is empty, failed to load, or is offline.
+- **Don't use when** the message is small and sits beside other content. Use `InlineNote` for that.
+
+Types (`StateMessageType`), styled from Figma:
+
+| Type | Tile colours | Action style |
+|---|---|---|
+| `Empty` | primaryContainer | `Tonal` |
+| `Error` | errorContainer | `Outlined` |
+| `Offline` | surfaceContainerHighest | `Outlined` |
+
+The offline icon tint is an assumption, since Figma gives no icon colour for it.
+
+Overloads and parameters:
+
+- `StateMessage(type: StateMessageType, title: String, body: String, modifier: Modifier = Modifier, icon: ImageVector? = null, actionLabel: String? = null, onAction: (() -> Unit)? = null)`: the default. It applies the type's colours and action style.
+- `StateMessage(title: String, body: String, iconTileColors: StateMessageIconTileColors, actionStyle: StateMessageActionStyle, modifier: Modifier = Modifier, icon: ImageVector? = null, actionLabel: String? = null, onAction: (() -> Unit)? = null)`: the styled overload, for states Figma doesn't draw.
+- `StateMessageActionStyle`: `Tonal` or `Outlined`.
+- `StateMessageIconTileColors(container, content)`: the tile's container and icon tint.
+- The action shows only when both `actionLabel` and `onAction` are set, with a 48dp touch target.
+
+```kotlin
+StateMessage(
+    type = StateMessageType.Error,
+    title = "Couldn’t load events",
+    body = "Check your connection and try again.",
+    icon = Icons.Filled.Warning,
+    actionLabel = "Try again",
+    onAction = onRetry,
+)
+```
+
+Styled overload, for a state Figma doesn't draw:
+
+```kotlin
+StateMessage(
+    title = "Nothing saved yet",
+    body = "Save an event and it will show up here.",
+    iconTileColors = StateMessageIconTileColors(
+        MaterialTheme.colorScheme.secondaryContainer,
+        MaterialTheme.colorScheme.onSecondaryContainer,
+    ),
+    actionStyle = StateMessageActionStyle.Outlined,
+    icon = Icons.Filled.DateRange,
+    actionLabel = "Browse events",
+    onAction = onBrowse,
+)
+```
+
+### InlineNote
+
+A compact, non-interactive note with a tone icon, an optional title and body text. Use it sparingly, about one per screen.
+
+- **Use when** a section needs a short, inline hint, status or warning.
+- **Don't use when** the message blocks the screen or needs a full-area layout. Use `StateMessage` for that, or `Toast` for a transient message.
+
+Tones (`InlineNoteTone`):
+
+| Tone | Container | Icon |
+|---|---|---|
+| `Neutral` | surfaceContainer, primary icon | `Info` |
+| `Info` | secondaryContainer | `Info` |
+| `Success` | extended successContainer | `CheckCircle` |
+| `Warning` | extended warningContainer | `Warning` |
+| `Error` | errorContainer | `Clear` |
+
+Neutral follows Figma. The other tones reuse the same layout, and Figma doesn't design them yet.
+
+Overload and parameters:
+
+- `InlineNote(text: String, modifier: Modifier = Modifier, title: String? = null, tone: InlineNoteTone = InlineNoteTone.Neutral, actionLabel: String? = null, onAction: (() -> Unit)? = null)`.
+- The icon centres on the first line of text and scales with the system font size, through `TextLineIcon`.
+- The action shows only when both `actionLabel` and `onAction` are set, with a 48dp touch target.
+
+```kotlin
+InlineNote(
+    title = "Blind review",
+    text = "Community leads review talks anonymously.",
+    tone = InlineNoteTone.Warning,
+    actionLabel = "Refresh",
+    onAction = onRefresh,
+)
+```
+
+### TextLineIcon
+
+A decorative icon centred on the first line of a text block. Its box is as tall as the line height of `lineStyle`, so it lines up with a `Text` that uses the same style. The icon grows with the system font scale, from `baseSize`.
+
+- **Use when** an icon sits beside text and should follow the first line, not the whole block. `InlineNote` uses it.
+- **Don't use when** the icon has to be announced by TalkBack or act as a control. It sets `contentDescription = null`.
+
+Overload and parameters:
+
+- `TextLineIcon(imageVector: ImageVector, tint: Color, lineStyle: TextStyle, modifier: Modifier = Modifier, baseSize: Dp = Android254Theme.sizes.iconMd)`.
+- `fontScaledSize(base: Dp, fontScale: Float): Dp` is the scaling helper it uses. It returns `base * fontScale`.
+
+```kotlin
+Row(horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
+    TextLineIcon(
+        imageVector = Icons.Filled.Info,
+        tint = MaterialTheme.colorScheme.primary,
+        lineStyle = MaterialTheme.typography.bodyLarge,
+    )
+    Text("Centred on the first line of text", style = MaterialTheme.typography.bodyLarge)
+}
+```
+
+### Toast
+
+A floating pill with a badge, a message and an optional action, for short messages that appear over the content.
+
+- **Use when** a short, transient result needs to be shown, such as "Draft saved" or an undo action. Show it through `showToast` and `Android254ToastHost`.
+- **Don't use when** the message is long, needs the user to act before continuing, or must stay on screen. Use `InlineNote` or `StateMessage`.
+
+Tones (`ToastTone`), from Figma's Toast component:
+
+| Tone | Badge | Icon |
+|---|---|---|
+| `Success` | extended success role | `CheckCircle` |
+| `Info` | primary | `Info` |
+| `Warning` | extended warning role | `Warning` |
+| `Error` | error | `Clear` |
+| `Celebrate` | transparent, inversePrimary icon | `Star` (a stand-in for Figma's confetti medallion) |
+
+Overloads and parameters:
+
+- `Toast(message: String, modifier: Modifier = Modifier, tone: ToastTone = ToastTone.Success, actionLabel: String? = null, onAction: (() -> Unit)? = null, maxLines: Int = 2)`: the default. It applies the tone's badge and icon.
+- `Toast(message: String, badgeColors: ToastBadgeColors, icon: ImageVector?, modifier: Modifier = Modifier, actionLabel: String? = null, onAction: (() -> Unit)? = null, maxLines: Int = 2)`: the styled overload, for tones or icons Figma doesn't draw.
+- `maxLines` caps the message and cuts it off with an ellipsis. The default is 2.
+- The action shows only when both `actionLabel` and `onAction` are set, with a 48dp touch target.
+
+```kotlin
+Toast(
+    message = "Draft saved",
+    tone = ToastTone.Success,
+    actionLabel = "Undo",
+    onAction = onUndo,
+)
+```
+
+#### Showing a toast: `showToast` and `Android254ToastHost`
+
+Use `showToast` instead of `showSnackbar`, so the tone reaches the toast. `Android254ToastHost` renders each snackbar as a `Toast`. Place the host where the screen's snackbar goes, and pass the `SnackbarHostState` to it.
+
+```kotlin
+val snackbarHostState = remember { SnackbarHostState() }
+val scope = rememberCoroutineScope()
+
+Scaffold(
+    snackbarHost = { Android254ToastHost(hostState = snackbarHostState) },
+) { padding ->
+    Button(
+        onClick = {
+            scope.launch {
+                snackbarHostState.showToast(
+                    message = "Draft saved",
+                    tone = ToastTone.Success,
+                    actionLabel = "Undo",
+                )
+            }
+        },
+        modifier = Modifier.padding(padding),
+    ) { Text("Save") }
+}
+```
+
+`showToast` takes `message`, `tone` (default `Success`), `actionLabel` and `duration` (default `SnackbarDuration.Short`). It suspends until the toast is dismissed or its action is pressed. Plain `SnackbarVisuals` have no tone, so they render as `Success`.
+
+## Reuse first
+
+- Look here before building UI. Check the components above and the tokens in `theme/`.
+- Extend a component instead of forking it. Add a new tone or type to an existing enum, or use a styled overload, rather than copying the composable into a feature.
+- Add a new component to `core/ui` only when none fits.
+- Update this README in the same commit as any component or token change.

@@ -52,24 +52,24 @@
 **Serves:** R6
 **Files:** `core/ui/README.md` (new). Read `core/ui/src/**` and `module.yaml`.
 
-- [ ] Write the intro: what `core/ui` is, and the dependency line a feature module adds (`//core/ui`, following `docs/architecture.md`).
-- [ ] Write a "Theme and tokens" section: `Android254Theme`, and how to read `MaterialTheme.colorScheme`, `Android254Theme.extendedColors`, `spacing`, `sizes`, `shapes` and `elevation`. Include the "raw values live only in `theme/`" rule.
-- [ ] Write a "Previews" section covering:
+- [x] Write the intro: what `core/ui` is, and the dependency line a feature module adds (`//core/ui`, following `docs/architecture.md`).
+- [x] Write a "Theme and tokens" section: `Android254Theme`, and how to read `MaterialTheme.colorScheme`, `Android254Theme.extendedColors`, `spacing`, `sizes`, `shapes` and `elevation`. Include the "raw values live only in `theme/`" rule.
+- [x] Write a "Previews" section covering:
   - `ComponentPreviewWrapper` and its screen and scene counterparts
   - `@Android254ComponentPreviews` and `@Android254ScreenPreviews`
   - one example preview
-- [ ] Write a "Components" section with one entry each for Skeleton, StateMessage, InlineNote, and Toast (with `Android254ToastHost` and `showToast`). Each entry covers:
+- [x] Write a "Components" section with one entry each for Skeleton, StateMessage, InlineNote, and Toast (with `Android254ToastHost` and `showToast`). Each entry covers:
   - purpose
   - when to use it and when not
   - its overloads and parameters
   - its tones or types
   - a Kotlin snippet matching the current signatures
-- [ ] End with a "Reuse first" section:
+- [x] End with a "Reuse first" section:
   - look here before building UI
   - extend a component (a new tone or type, or the styled overload) instead of forking it
   - update this README in the same commit as any component or token change
-- [ ] Check: every `public` `@Composable` and `enum class` under `core/ui/src/components` appears in the README (grep), and each snippet's parameter names match the source.
-- [ ] Commit: `docs: add core/ui README`
+- [x] Check: every `public` `@Composable` and `enum class` under `core/ui/src/components` appears in the README (grep), and each snippet's parameter names match the source.
+- [x] Commit: `docs: add core/ui README`
 
 ### Task 6: Reuse-first instruction in CLAUDE.md and README
 **Serves:** R7
