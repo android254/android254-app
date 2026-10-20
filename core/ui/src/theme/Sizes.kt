@@ -25,6 +25,10 @@ object Android254Sizes {
     val toastMinHeight = 56.dp
     /** Square cell that holds one icon and its name in IconCatalog. */
     val iconCatalogCell = 96.dp
+    /** Border width of an Outlined control in its enabled and disabled states (Figma: Button / Outlined). */
+    val outlineBorder = 1.dp
+    /** Focus ring width on any focusable control (Figma: Button / Focused). */
+    val focusRing = 3.dp
 }
 
 internal val LocalSizes = staticCompositionLocalOf { Android254Sizes }

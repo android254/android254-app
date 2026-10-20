@@ -59,11 +59,11 @@ Every task below follows these. They aren't repeated in each task.
 **Serves:** R2, NF1, NF2, NF3
 **Files:** `core/ui/src/components/Button.kt`, `core/ui/test/components/ButtonTest.kt`
 
-- [ ] Read the Button variants in `72:241` (`Style=Filled|Tonal|Outlined|Text|Inverse`, `State=Enabled|Pressed|Focused|Disabled`).
-- [ ] Add `enum class ButtonStyle { Filled, Tonal, Outlined, Text, Inverse }`, a pure `ButtonStyle.colors(colorScheme): ButtonColorsSpec` (container, content, border, and their disabled versions), and `Button(text, onClick, modifier, style = ButtonStyle.Filled, enabled = true, leadingIcon: DrawableResource? = null, glow = false)`. It's a pill (`shapes.button`), at least 48dp tall, and applies `Android254Theme.elevation.primaryGlow` only when `glow` is true and the style is Filled. Pressed and focused states use Material's interaction source.
-- [ ] Test the colours for every style (Disabled included), and that `glow` has no effect on non-Filled styles. Use a pure `ButtonStyle.allowsGlow()` for that.
-- [ ] Previews: every style × Enabled and Disabled, with and without an icon, and Filled with glow.
-- [ ] Commit: `feat: add Button component`
+- [x] Read the Button variants in `72:241` (`Style=Filled|Tonal|Outlined|Text|Inverse`, `State=Enabled|Pressed|Focused|Disabled`).
+- [x] Add `enum class ButtonStyle { Filled, Tonal, Outlined, Text, Inverse }`, a pure `ButtonStyle.colors(colorScheme): ButtonColorsSpec` (container, content, border, and their disabled versions), and `Button(text, onClick, modifier, style = ButtonStyle.Filled, enabled = true, leadingIcon: DrawableResource? = null, glow = false)`. It's a pill (`shapes.button`), at least 48dp tall, and applies `Android254Theme.elevation.primaryGlow` only when `glow` is true and the style is Filled. Pressed and focused states use Material's interaction source.
+- [x] Test the colours for every style (Disabled included), and that `glow` has no effect on non-Filled styles. Use a pure `ButtonStyle.allowsGlow()` for that.
+- [x] Previews: every style × Enabled and Disabled, with and without an icon, and Filled with glow.
+- [x] Commit: `feat: add Button component`
 
 ### Task 4: IconButton
 **Serves:** R2, NF1, NF3
