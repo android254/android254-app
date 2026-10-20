@@ -282,7 +282,7 @@ States, from Figma: Enabled, Focused, Error and Disabled. The field has a 12dp r
 - `errorText` puts the field in the Error state, and replaces `supportingText` with the error text. The error is also announced to TalkBack.
 - `maxLength` shows a counter as "length/max" under the field, and stops input at the max. The counter is drawn in every state, and faded when disabled, as in Figma.
 - Pure helpers, unit-tested in `TextFieldTest`: `textFieldMessage(supportingText, errorText)`, `counterText(value, maxLength)`, `limitToMaxLength(value, maxLength)`, and `showPlaceholder(value, placeholder)`.
-- The SearchField's text field is merged the same way (`mergeDescendants`), so TalkBack reads the placeholder while it's empty and the query once there's one. Its clear and Filters buttons stay separate nodes.
+- The SearchField's search icon and text field are merged into one node (`mergeDescendants`), so TalkBack reads "Search, <placeholder>" while it's empty and "Search, <query>" once there's one. The icon's `contentDescription` is "Search". Its clear and Filters buttons stay separate nodes.
 - Focus is tracked inside the field. The Focused state can't be forced from outside, so previews use the internal `TextFieldContent`.
 
 ```kotlin
