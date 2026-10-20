@@ -98,6 +98,14 @@ fun ColorShowcase(modifier: Modifier = Modifier) {
                     .background(Android254Theme.brand.kotlinGradient, RoundedCornerShape(12.dp)),
             )
         }
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .background(Android254Theme.brand.kotlinMark, RoundedCornerShape(12.dp)),
+            )
+        }
         items(swatches) { swatch -> SwatchTile(swatch) }
     }
 }

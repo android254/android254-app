@@ -114,10 +114,10 @@ scripts/lint.sh                # ktlint + detekt (Java 17+)
 - **Pressed overlays and focus rings live in shared helpers (`StateLayer`, `Modifier.focusRing`), not in each component.** The focus ring is drawn outside the shape, with a surface gap. Why: one place to animate and fix them, and the outset ring keeps 3:1 contrast on primary fills. Parents mustn't clip flush to a focusable control.
 - **Labels on controls and badges are single-line with an ellipsis; body and card text wraps.** Why: controls keep their height and shape at 200%, which still meets "no clipping", and screen readers get the full label.
 - **`core/ui` loads URL images with Coil only for Avatar and sponsor logos; other images and QR codes come in as a `Painter` or slot.** Why: backend data gives those as URLs, while QR generation and other image loading stay in `core/platform`.
+- **`AppLogo`'s tile follows `inverseSurface`; launcher and store art is fixed at `#2F3037`.** Why: Figma binds the in-app tile to the theme, while store art can't follow it.
 - **Test function names contain no commas.** Why: Kotlin/Native rejects commas in backticked names, which breaks the iOS test compile.
 
 ## Open questions
 
 - The backend API is undocumented. GitHub OAuth is assumed to go through the backend.
 - Crash reporting and analytics vendor (decision due around 15 Dec).
-- App logo: candidates A–E are in Figma; the current "K" can't ship.

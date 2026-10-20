@@ -1,12 +1,14 @@
 # Android254
 
+![Android254: events, talks, jobs and people for Kenya's Android and Kotlin developers](docs/assets/brand/cover.png)
+
 **Events, Call for Speakers, community and profile for Kenya's Kotlin & Android developers.**
 
 Android254 is the official app of the Android254 / Kotlin Kenya developer community. Members use it to find the next meetup and RSVP, submit talks, get into meetups on the day with a QR ticket, connect with other developers, browse jobs from community sponsors, and keep a speaker and member profile.
 
 The app is built with **Kotlin Multiplatform + Compose Multiplatform**. It uses Material 3 chrome on Android and native-feeling chrome on iOS, and both platforms share the brand content (cards, chips, state messages, type and colour tokens).
 
-> 🎨 **Design source of truth:** [Kotlin Kenya app on Figma](https://www.figma.com/design/DsYW3jrxkn1IyYGIQKwstT/Kotlin-Kenya-app?node-id=50-240)
+> 🎨 **Design source of truth:** [Android254 on Figma](https://www.figma.com/design/DsYW3jrxkn1IyYGIQKwstT/Kotlin-Kenya-app?node-id=50-240)
 > Design system v1.1: 131 components, Android + iOS, Oct 2026.
 
 ---
@@ -27,6 +29,7 @@ The app is built with **Kotlin Multiplatform + Compose Multiplatform**. It uses 
   - [Profile & settings](#8-profile--settings)
   - [Meetup posters](#9-meetup-posters)
   - [Web companion](#10-web-companion)
+- [Brand](#brand)
 - [Design system](#design-system)
 - [Screen-building rules](#screen-building-rules)
 - [Copy voice & localisation](#copy-voice--localisation)
@@ -232,6 +235,21 @@ The companion website is responsive: Desktop 1280 and Mobile 360, Light and Dark
 - **W2 (forms)**: Call for Speakers (sign in → 4 steps → submitted), Call for Sponsors (form, errors, success), Call for Donations.
 - **Organizer**: a sponsor submissions dashboard.
 - Web shell: top bar, footer, mobile menu, skip link, keyboard focus styles, theme toggle, photo gallery, organiser marquee, a *Get the app* CTA and an *iOS coming soon* notice.
+
+---
+
+## Brand
+
+The Android254 mark is the Kotlin K on a dark rounded tile. Use the `AppLogo` component in `core/ui` and never redraw it.
+
+- **Mark:** the K on a `#2F3037` tile. Show it at 24dp or larger, and never stretch it.
+- **Name:** "Android254", one word, capital A. Not "Android 254" or "android254".
+- **Tagline:** `ANDROID · KOTLIN · KENYA`.
+- **Gradient:** accents only. Never put a gradient behind the mark or text.
+
+![Android254 lockup for light backgrounds](docs/assets/brand/lockup-light.png)
+
+Full guidelines are in [docs/brand.md](docs/brand.md). The feature graphic is at [docs/assets/brand/feature-graphic.jpg](docs/assets/brand/feature-graphic.jpg).
 
 ---
 
@@ -448,14 +466,6 @@ You can also use the run configurations in your IDE's toolbar.
 
 ## Open decisions
 
-- **App logo**: the current "K" mark is Kotlin's own logo shape. It is JetBrains' trademark and shouldn't be the app icon. The candidates in Figma are:
-  - **A** · 254 monogram
-  - **B** · +254 dial code
-  - **C** · Antenna (Android robot: CC BY 3.0, can't be trademarked)
-  - **D** · Peak (Mt Kenya "A")
-  - **E** · Meetup pin
-
-  The chosen mark replaces `AppLogo` everywhere, on a fixed dark tile in both themes.
 - **Onboarding order**: A/B test pending (see [Onboarding](#1-onboarding)).
 - **Navigation drawer**: designed, but out of the MVP.
 - Decisions are logged in `docs/decisions.md`. Create it as decisions are made.

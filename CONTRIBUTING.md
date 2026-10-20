@@ -8,7 +8,9 @@ Thanks for helping build the Android254 / Kotlin Kenya community app. This guide
 | [docs/roadmap.md](docs/roadmap.md) | Sprints, tracks, module layout, working agreements (**source of truth for the plan**) |
 | [docs/architecture.md](docs/architecture.md) | Stack, modules, patterns, build and test commands |
 | [docs/preferences.md](docs/preferences.md) | Naming, testing and agent conventions |
-| [Figma](https://www.figma.com/design/DsYW3jrxkn1IyYGIQKwstT/Kotlin-Kenya-app) | Designs, the source of truth for UI |
+| [docs/brand.md](docs/brand.md) | Logo, name, colour and type rules |
+| [docs/decisions.md](docs/decisions.md) | Product and brand decisions |
+| [Figma](https://www.figma.com/design/DsYW3jrxkn1IyYGIQKwstT/Kotlin-Kenya-app?node-id=50-234) | Designs, the source of truth for UI (opens on the Cover page) |
 
 ## Setup
 

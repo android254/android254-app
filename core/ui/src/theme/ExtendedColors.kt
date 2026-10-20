@@ -2,8 +2,13 @@ package ke.kotlinke.android254.core.ui.theme
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RadialGradientShader
+import androidx.compose.ui.graphics.Shader
+import androidx.compose.ui.graphics.ShaderBrush
 
 /** Status and card colours that Material's ColorScheme doesn't cover. */
 @Immutable
@@ -26,7 +31,26 @@ data class ExtendedColors(
 @Immutable
 data class BrandColors(
     val kotlinGradient: Brush,
+    val kotlinMark: Brush,
 )
+
+/**
+ * Figma Icon/brand/kotlin glyph fill, official Kotlin radial gradient; for the K mark only, not for accents.
+ * The radial gradient is centred on the top-right corner of the fill and runs out to the fill's width.
+ */
+internal class KotlinMarkBrush : ShaderBrush() {
+    override fun createShader(size: Size): Shader =
+        RadialGradientShader(
+            center = kotlinMarkCenter(size),
+            radius = kotlinMarkRadius(size),
+            colors = listOf(Color(0xFFE44857), Color(0xFFC711E1), Color(0xFF7F52FF)),
+            colorStops = listOf(0f, 0.504f, 1f),
+        )
+}
+
+internal fun kotlinMarkCenter(size: Size): Offset = Offset(size.width, 0f)
+
+internal fun kotlinMarkRadius(size: Size): Float = size.width
 
 internal val LightExtendedColors =
     ExtendedColors(
@@ -68,6 +92,7 @@ internal val BrandColorsDefault =
                         1f to Color(0xFFFF7597),
                     ),
             ),
+        kotlinMark = KotlinMarkBrush(),
     )
 
 internal val LocalExtendedColors = staticCompositionLocalOf { LightExtendedColors }
