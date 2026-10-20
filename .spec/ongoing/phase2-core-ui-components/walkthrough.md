@@ -2,13 +2,13 @@
 
 ## Current state
 
-- Done: Tasks 1–15 and 18–22 (16 and 17 are deferred), plus the one-offs under Changes by task. Toast's reduce-motion helpers now live in `core.ui.motion`.
-- Next: Task 23 (sponsor logos and the adaptive wide tile), then 24, then `/donatello:phase-review`, then `/donatello:phase-review`.
+- Done: Tasks 1–15 and 18–23 (16 and 17 are deferred), plus the one-offs under Changes by task. Toast's reduce-motion helpers now live in `core.ui.motion`.
+- Next: the StateMotionCatalog LazyColumn one-off (user request), then Task 24, then `/donatello:phase-review`, then `/donatello:phase-review`.
 - Build check: use `./kotlin build -m ui -p android`. The full `./kotlin build` fails here at the Xcode step (environment).
 - Stage with root-anchored pathspecs and check `git show --stat`. The backup tag `backup/phase2-before-rebuild` remains.
 - Open (user): Toast's TalkBack hold is only partly met. Reduce motion fades over 150ms rather than instantly. EventCard's gradient stops differ from Figma, and its strip draw-in isn't built.
 - Open: the single-letter Avatar drift, the XS avatar at 200%, the touch-target minimum width for short Topic chips and narrow segments, and Toast and InlineNote's raw `TextButton`.
-- Unverified: the iOS build, TalkBack, MotionCatalog, the Task 21 and 22 interactive previews, and the 200% and IconCatalog previews by eye.
+- Unverified: the iOS build, TalkBack, MotionCatalog, the Task 21 and 22 interactive previews, a real Android wide-logo load, and the 200% and IconCatalog previews by eye.
 
 ## How to verify
 
@@ -33,6 +33,7 @@
 - Task 20: `MotionTest` and `MotionSpecsTest` pass (178 tests in all). In interactive mode, `MotionCatalog` shows the six springs, `toastSpring()` and the two tweens. Tap a row or Play all; spatial rows bounce and effects rows don't. The reduce-motion toggle makes every row snap.
 - Task 21: build and tests pass (178). In interactive mode, the Chip, SegmentedButton, IconButton, Switch and JobCard bookmark previews toggle on tap. Colours ease on effects, the checks scale and fade in with a bounce, the Switch thumb slides, and the bookmark icon pops. The reduce-motion previews snap.
 - Task 22: build and tests pass (181). In interactive mode, `StateMotionCatalog` shows a Button, Chip, Card and ListItem with an Enabled toggle. The pressed overlay and focus ring fade in and out, and enabled colours ease. With reduce motion on, these snap.
+- Task 23: `SponsorRowTest` passes (194 tests in all). The wide-tile previews show light, dark and mid-tone logos and the monogram fallback, in both themes, plus 200%. Each logo sits on a backdrop with at least 3:1 contrast. On an Android device, check that a real wide logo loads (as a software bitmap) and picks its backdrop.
 
 ## Changes by task
 
@@ -235,6 +236,16 @@
 - `StateMotionCatalog` has the same scrolling-column shape, but it was left unchanged (not asked for).
 - NOTE (reviewer): the list uses `fillMaxSize()` where the old column used `fillMaxWidth()`. The old column scrolled vertically, so it already needed a bounded height. The preview is unrendered.
 
+### Task 23: Sponsor logos and adaptive wide tile
+- `SponsorLogo(iconUrl, wideUrl)` and `Sponsor(name, logo)` are in `SponsorRow.kt`. `SponsorRow`'s 48dp tile loads `iconUrl` through Coil, and shows the monogram while loading, on error and without a URL.
+- User decision (BLOCKED → option a): Coil returns hardware bitmaps by default on Android, so the expect/actual `measurableLogoOptions()` (`core/ui/src/components/SponsorLogoRequest.kt`, with actuals in `src@android` and `src@ios`) sets `allowHardware(false)` on Android for the wide-logo request only. The iOS actual is a no-op. There's a single load, and one painter both displays and is measured.
+- User decision: `SponsorLogoRow` tiles use `sponsorRowLogoUrl(logo)` = `iconUrl ?: wideUrl`, with the monogram as the last fallback. `SponsorWideTile` draws whatever URL it's given.
+- Backdrop: the logo is drawn into a 32px `ImageBitmap` and read with `toPixelMap()`. `averageLuminance` (skips alpha < 128), `contrastRatio` and `wideLogoBackdrop` (3:1, else the plate or `inverseSurface`, whichever contrasts more) pick the backdrop. The tokens are `Android254Theme.logoBackdrop` (`LogoBackdrop.kt`). The measurement is remembered per painter.
+- Loading moved into the public composables. The stateless `SponsorRowBody`, `SponsorWideTileBody` and `SponsorLogoRowLayout` take painters, so the previews inject flat-colour painters the way Avatar's do, rather than going through Coil's preview handler. README updated.
+- Took a resume after the implementer hit its turn limit; no escalation.
+- NOTE (reviewer): R13's Check mentions a transparent wide logo preview. There's no such preview, but the `averageLuminance` test covers the case.
+- NOTE (reviewer): `rememberLogoBackdrop` keys on the painter alone. If a Coil painter were reused for a new URL without a not-loaded composition in between, the luminance could be stale. Adding the URL to the key would remove that risk.
+
 ## Deviations from spec
 
 - NF5 (Figma first), Task 4: IconButton's selected colours for Tonal, Filled and Outlined, and the colours of every unselected toggle, come from M3, because Figma doesn't draw them. The user decided this. Update them when Figma adds those variants.
@@ -248,3 +259,4 @@
 - R7, Task 14: PromoCard isn't built on `Android254Card` (Figma has no border or shadow) and shows a default Campaign glyph when `icon` is null. TicketCard takes the event and date as two lines, where Figma draws one.
 - NF5, Task 15: SponsorLogoRow's wide tile name is `labelLarge` (14sp) and its gap 4dp, where Figma has Space Grotesk 15 and 6dp; the type and spacing scales have no 15sp or 6dp step. SponsorRow is at least 88dp tall with a 16dp side inset (from ListItem), where Figma has 86dp and no inset.
 - R9, Task 18: `defaultDuration` returns milliseconds (a `Long`), and `showToast` takes `durationMillis: Long? = null`, because `SnackbarDuration` can't express 6s. Swipe is a custom drag, since `SwipeToDismissBox` is horizontal only. The host no longer uses `SnackbarHost`. Figma's TalkBack hold for toasts with an action is only partly met. Reduce motion fades over 150ms rather than instantly.
+- Task 23: `SponsorLogoRow` tiles load `iconUrl` first, then `wideUrl` (user decision). The task said the small tiles load the icon URL. The wide-logo measurement is remembered per painter, not keyed on the URL.

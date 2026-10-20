@@ -75,6 +75,10 @@ object Android254Theme {
     val motion: Android254MotionTokens
         get() = Android254MotionTokens
 
+    /** Backdrop tokens for a sponsor's wide logo: the contrast threshold and the measuring sample. Plain values. */
+    val logoBackdrop: Android254LogoBackdropTokens
+        get() = Android254LogoBackdropTokens
+
     /** True when the platform asks for reduced motion. Static or instant alternatives replace animation. */
     val reduceMotion: Boolean
         @Composable
