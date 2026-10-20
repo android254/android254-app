@@ -2,9 +2,9 @@
 
 ## Current state
 
-- Done: Tasks 1–9. One-offs (user requests): StateMessage uses Button, SearchField's "Search" label, Switch focus ring, a shared outset focus ring (`Modifier.focusRing`), Avatar initials centring, Avatar images through Coil.
+- Done: Tasks 1–10. One-offs (user requests): StateMessage uses Button, SearchField's "Search" label, Switch focus ring, a shared outset focus ring (`Modifier.focusRing`), Avatar initials centring, Avatar images through Coil.
 - History was rebuilt on 2026-10-20 so each commit holds its own files. The backup is tag `backup/phase2-before-rebuild` (old tip f3f21bf), and `stash@{0}` (phase2-rebuild-wip) is redundant and can be dropped. Stage with root-anchored pathspecs and check `git show --stat` after each commit.
-- Next: Task 10 (SectionHeader and ListItem). Tasks 12 and 18 are also unblocked.
+- Next: Task 11 (SettingsRow, on ListItem). Every ListItem row merges its descendants, so the Switch row should make the whole row toggleable and keep the Switch display-only. Tasks 12 and 18 are also unblocked.
 - Open: the visible single-letter Avatar drift (left) isn't explained by the code; waiting on the user's screenshot. Avatar has no decorative option. The XS avatar may clip at 200%.
 - Open: the touch-target minimum width isn't enforced for short Topic chips (`Chip.kt:178`) or for narrow segments (`SegmentedButton.kt:~108`). Topic's check mark hasn't been confirmed against Figma.
 - Open: Toast (`Toast.kt:128`) and InlineNote (`InlineNote.kt:122`) still use a raw `TextButton`; swapping them is undecided.
@@ -22,6 +22,7 @@
 - Task 7: `TextFieldTest` and `SearchFieldTest` pass. The previews show TextField single and multiline × Enabled, Focused, Error and Disabled, with a counter and placeholder, and SearchField empty, filled, focused, and with filters (0 and 1 applied). With TalkBack on a device, check that it reads the label then the value, the placeholder only while empty, and the error.
 - Task 8: `SwitchTest` passes (4 tests). The Switch previews show checked and unchecked × Enabled and Disabled.
 - Task 9: `AvatarTest` and `StatusBadgeTest` pass. The previews show every Avatar size × initials, photo and placeholder; every StatusBadge tone with and without its icon; and the dot and count indicators. Check the XS avatar at 200%.
+- Task 10: `ListItemTest` passes. The previews show SectionHeader with and without the overline and action, and ListItem with one, two and three lines × `ListItemIcon` or `Avatar` leading × meta or chevron trailing, plus 200%.
 
 ## Changes by task
 
@@ -140,9 +141,17 @@
 - Checks: ui build, 121 tests and the `androidApp` Android build pass. iOS not built.
 - NOTE: while loading, the container stays `primaryContainer` (when there are initials), so it shows through transparent parts of a loaded photo.
 
+### Task 10: SectionHeader and ListItem
+- Added `SectionHeader.kt`, `ListItem.kt` (with `ListItemIcon`), `ListItemTest` (pure `listItemLineCount` and `listItemMinHeight`). Added `Sizes.listItemOneLine`/`TwoLines`/`ThreeLines` (56, 72, 88dp). Updated `core/ui/README.md`.
+- First attempt BLOCKED on a Figma mismatch (NF5). User decisions: `overline` above the headline replaces `tertiary`; add `ListItemIcon(icon)` for Figma's 40dp leading tile; keep the shared outset `focusRing`.
+- A follow-up round checked against Figma (`68:263`, `68:201`) and fixed overline colours (primary), headline style (`titleSmall`), text-line gap (2dp), vertical padding (8/12dp), alignment (top for three lines) and chevron size (24dp). Re-reviewed: PASS.
+- The SectionHeader title is a heading; the action shows only with both label and callback. The row is `Role.Button` when clickable, and every row merges its descendants.
+- NOTE: because rows merge, an interactive control in `trailing` is folded into the row's node. The README doesn't yet say `trailing` is for display content. SectionHeader has no tests (no logic).
+
 ## Deviations from spec
 
 - NF5 (Figma first), Task 4: IconButton's selected colours for Tonal, Filled and Outlined, and the colours of every unselected toggle, come from M3, because Figma doesn't draw them. The user decided this. Update them when Figma adds those variants.
 - NF5, Task 5: Topic chip's Disabled and selected-Pressed states are derived from the shared state rules because Figma doesn't draw them (user decision). Chip gained a `count` parameter that the task API didn't list.
 - R4, Task 7: TextField gained `maxLength` and `placeholder`, and SearchField gained `onFilters` and `appliedFilters`, beyond the task's API (user decisions, to match Figma). SearchField's placeholder isn't kept as the label after typing, unlike Figma's note.
 - R5 and NF5, Task 9: StatusBadge has no `icon` parameter. The glyph is fixed per tone, as Figma requires, and shown with `showIcon` (user decision). The brand tone is `Primary` (Figma), not `Brand`. The Avatar Photo preview uses a flat colour instead of Figma's placeholder portrait, because the asset isn't in the repo.
+- R6 and NF5, Task 10: `ListItem` has `overline` instead of `tertiary` (Figma has no third line below the supporting text), and adds `ListItemIcon` (user decisions). Focus uses the shared outset ring, not Figma's 3dp inset border.
