@@ -49,11 +49,11 @@ Every task below follows these. They aren't repeated in each task.
 **Serves:** R10, NF4
 **Files:** `core/ui/src/motion/ReduceMotion.kt`, `core/ui/src@android/motion/ReduceMotion.android.kt`, `core/ui/src@ios/motion/ReduceMotion.ios.kt`, `core/ui/src/theme/Android254Theme.kt`, `core/ui/src/components/Skeleton.kt`
 
-- [ ] Add `@Composable expect fun rememberReduceMotion(): Boolean` in common code (package `ke.kotlinke.android254.core.ui.motion`). The Android actual returns true when `Settings.Global.ANIMATOR_DURATION_SCALE` is 0. The iOS actual returns `UIAccessibilityIsReduceMotionEnabled()`.
-- [ ] Add `val LocalReduceMotion = staticCompositionLocalOf { false }`. Have `Android254Theme` provide `rememberReduceMotion()`, and add `Android254Theme.reduceMotion`.
-- [ ] Make `Skeleton` draw static bones (alpha 1, no animation) when `Android254Theme.reduceMotion` is true. Add a preview with `LocalReduceMotion provides true`.
-- [ ] Check: `./kotlin build -m ui -p android` passes (iOS: `./kotlin build` where Xcode is available).
-- [ ] Commit: `feat: add reduce-motion signal and static skeleton`
+- [x] Add `@Composable expect fun rememberReduceMotion(): Boolean` in common code (package `ke.kotlinke.android254.core.ui.motion`). The Android actual returns true when `Settings.Global.ANIMATOR_DURATION_SCALE` is 0. The iOS actual returns `UIAccessibilityIsReduceMotionEnabled()`.
+- [x] Add `val LocalReduceMotion = staticCompositionLocalOf { false }`. Have `Android254Theme` provide `rememberReduceMotion()`, and add `Android254Theme.reduceMotion`.
+- [x] Make `Skeleton` draw static bones (alpha 1, no animation) when `Android254Theme.reduceMotion` is true. Add a preview with `LocalReduceMotion provides true`.
+- [x] Check: `./kotlin build -m ui -p android` passes (iOS: `./kotlin build` where Xcode is available).
+- [x] Commit: `feat: add reduce-motion signal and static skeleton`
 
 ### Task 3: Button
 **Serves:** R2, NF1, NF2, NF3

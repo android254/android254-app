@@ -17,11 +17,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Shape
+import ke.kotlinke.android254.core.ui.motion.LocalReduceMotion
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
@@ -31,10 +33,20 @@ private const val SKELETON_PULSE_MILLIS = 1000
 
 /**
  * A loading placeholder block, sized by [modifier]. It pulses between alpha 0.4 and 1 over one second.
+ * With reduce motion on, it stays at full alpha and doesn't pulse.
  * Use it where content will appear, so the loading state keeps the shape of the real layout.
  */
 @Composable
 fun Skeleton(modifier: Modifier = Modifier, shape: Shape = MaterialTheme.shapes.small) {
+    if (Android254Theme.reduceMotion) {
+        SkeletonBone(modifier, shape, alpha = 1f)
+    } else {
+        PulsingSkeleton(modifier, shape)
+    }
+}
+
+@Composable
+private fun PulsingSkeleton(modifier: Modifier, shape: Shape) {
     val transition = rememberInfiniteTransition(label = "skeleton")
     val alpha by transition.animateFloat(
         initialValue = SKELETON_MIN_ALPHA,
@@ -45,6 +57,11 @@ fun Skeleton(modifier: Modifier = Modifier, shape: Shape = MaterialTheme.shapes.
         ),
         label = "skeletonAlpha",
     )
+    SkeletonBone(modifier, shape, alpha)
+}
+
+@Composable
+private fun SkeletonBone(modifier: Modifier, shape: Shape, alpha: Float) {
     Box(
         modifier
             .alpha(alpha)
@@ -88,6 +105,21 @@ private fun SkeletonPreview() {
             Skeleton(Modifier.width(spacing.space64).height(spacing.space12), shape = MaterialTheme.shapes.extraSmall)
             Skeleton(Modifier.fillMaxWidth().height(spacing.space24), shape = Android254Theme.shapes.button)
             Skeleton(Modifier.fillMaxWidth().height(spacing.space64), shape = Android254Theme.shapes.card)
+        }
+    }
+}
+
+@Android254ComponentPreviews
+@Composable
+private fun SkeletonReduceMotionPreview() {
+    val spacing = Android254Theme.spacing
+    ComponentPreviewWrapper {
+        CompositionLocalProvider(LocalReduceMotion provides true) {
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.stackGap)) {
+                Skeleton(Modifier.fillMaxWidth().height(spacing.space24), shape = Android254Theme.shapes.button)
+                Skeleton(Modifier.fillMaxWidth().height(spacing.space64), shape = Android254Theme.shapes.card)
+                SkeletonListItem()
+            }
         }
     }
 }

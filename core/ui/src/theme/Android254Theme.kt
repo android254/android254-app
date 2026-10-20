@@ -5,6 +5,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import ke.kotlinke.android254.core.ui.motion.LocalReduceMotion
+import ke.kotlinke.android254.core.ui.motion.rememberReduceMotion
 
 @Composable
 fun Android254Theme(
@@ -21,6 +23,7 @@ fun Android254Theme(
         LocalSpacing provides Android254Spacing,
         LocalSizes provides Android254Sizes,
         LocalElevation provides elevationFor(darkTheme),
+        LocalReduceMotion provides rememberReduceMotion(),
     ) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
@@ -67,4 +70,10 @@ object Android254Theme {
         @Composable
         @ReadOnlyComposable
         get() = LocalElevation.current
+
+    /** True when the platform asks for reduced motion. Static or instant alternatives replace animation. */
+    val reduceMotion: Boolean
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalReduceMotion.current
 }
