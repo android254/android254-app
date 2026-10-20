@@ -2,13 +2,13 @@
 
 ## Current state
 
-- Tasks 1–3 and 5 are done: `TextLineIcon`, the InlineNote alignment, the Toast `maxLines`, and `core/ui/README.md`.
-- Next: Task 6 (reuse-first instruction in `CLAUDE.md` and `README.md`), the last task.
-- Open: `./kotlin test -m ui` still exits 1 on the iOS step, so the phase's "tests pass" criterion is not met:
+- All live tasks are done: 1, 2, 3, 5 and 6. Task 4 was removed (StateMessage stays as is).
+- Open, and blocking the "tests pass" success criterion: `./kotlin test -m ui` exits 1 on the iOS step.
   - the iOS step can't find an Xcode installation
-  - the iOS compile rejects the existing comma-named tests in `InlineNoteTest.kt` and `ToastTest.kt`
+  - the iOS compile rejects the comma-named tests in `InlineNoteTest.kt` and `ToastTest.kt`
 - The JVM tests pass (39 of 39).
 - Open: the visual checks for the TextLineIcon, InlineNote and Toast previews at 100% and 200% still need a look in Studio.
+- Next: resolve or accept the open items, then run `/donatello:phase-archive`.
 
 ## How to verify
 
@@ -20,6 +20,7 @@
   - "Refresh" and "Learn more" start at the same x as the body text
 - Task 3: the new long Warning sample in `ToastPreview` shows 2 lines ending in "…" at 100% and 200%.
 - Task 5: every public `@Composable` and `enum class` under `core/ui/src/components` appears in `core/ui/README.md`, and each snippet's parameters match the source.
+- Task 6: root `CLAUDE.md` has a `## UI components` section and root `README.md` has a "Reusing core/ui" note. Both point to `core/ui/README.md` and state reuse-first.
 
 ## Changes by task
 
@@ -53,6 +54,11 @@
 - `core/ui` has no scene preview wrapper yet, so the README says "none yet" where the task mentions scene counterparts.
 - Fix round: a styled StateMessage snippet used an undefined `colors` variable. It now uses `MaterialTheme.colorScheme` directly.
 - NOTE (reviewer): secondary public helpers are left out on purpose: `ToastBadgeColors`, `Android254ToastVisuals`, `toastTone`, `InlineNoteColors`, and the per-type colour, icon and style extensions.
+
+### Task 6: Reuse-first instruction in CLAUDE.md and README
+- `CLAUDE.md`: added a `## UI components` section after `## Git`, with three points and an "every agent and subagent" line. `## Git` is unchanged.
+- `README.md`: added a `### Reusing core/ui` subsection after the component library table, with a link to `core/ui/README.md`.
+- NOTE (reviewer): `CLAUDE.md` names `core/ui/README.md` in backticks, matching the file's other paths, rather than as a markdown link.
 
 ## Deviations from spec
 

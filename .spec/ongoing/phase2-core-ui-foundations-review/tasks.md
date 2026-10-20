@@ -75,11 +75,11 @@
 **Serves:** R7
 **Files:** `CLAUDE.md`, `README.md`
 
-- [ ] In `CLAUDE.md`, add a `## UI components` section after `## Git` with three points:
+- [x] In `CLAUDE.md`, add a `## UI components` section after `## Git` with three points:
   - before building any UI, read `core/ui/README.md` and reuse or extend an existing component
   - add a new component to `core/ui` only when none fits
   - update the README in the same commit as a component change
-- [ ] Say that the section applies to every agent and subagent.
-- [ ] In `README.md`, add a short "Reusing core/ui" note with the same message and a link to `core/ui/README.md`. Put it in the development or contributing area, or next to "Component library (Figma → Compose)".
-- [ ] Check: both files link `core/ui/README.md` and state reuse-first.
-- [ ] Commit: `docs: add reuse-first instruction for core/ui`
+- [x] Say that the section applies to every agent and subagent.
+- [x] In `README.md`, add a short "Reusing core/ui" note with the same message and a link to `core/ui/README.md`. Put it in the development or contributing area, or next to "Component library (Figma → Compose)".
+- [x] Check: both files link `core/ui/README.md` and state reuse-first.
+- [x] Commit: `docs: add reuse-first instruction for core/ui`
