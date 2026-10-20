@@ -1,5 +1,12 @@
 package ke.kotlinke.android254.core.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,8 +21,11 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,10 +33,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import ke.kotlinke.android254.core.ui.icons.Android254Icons
+import ke.kotlinke.android254.core.ui.motion.LocalReduceMotion
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
+import ke.kotlinke.android254.core.ui.theme.Android254MotionTokens
 import ke.kotlinke.android254.core.ui.theme.Android254StateLayer
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.core.ui.theme.MotionSpeed
 import ke.kotlinke.android254.core.ui.theme.focusRing
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -180,12 +193,17 @@ fun IconButton(
     val pressed by interactionSource.collectIsPressedAsState()
     val focused by interactionSource.collectIsFocusedAsState()
 
+    val motion = Android254Theme.motion
+    val colorSpec = motion.effects<Color>()
     val showFocus = enabled && focused
-    val containerColor = if (enabled) colors.container else colors.disabledContainer
-    val contentColor = if (enabled) colors.content else colors.disabledContent
-    val borderColor = if (enabled) colors.border else colors.disabledBorder
-    val hasBorder = borderColor != Color.Transparent
+    // Colour changes (selection, enabled) fade on the effects spring. Under reduce motion they snap.
+    val containerColor by animateColorAsState(if (enabled) colors.container else colors.disabledContainer, colorSpec)
+    val contentColor by animateColorAsState(if (enabled) colors.content else colors.disabledContent, colorSpec)
+    val borderColor by animateColorAsState(if (enabled) colors.border else colors.disabledBorder, colorSpec)
     val overlayColor = if (enabled && pressed) colors.pressedOverlay else Color.Transparent
+    // A new icon (Bookmark to BookmarkFilled, say) scales and fades in on the spatial fast spring, with a bounce.
+    val iconFade = motion.spatial<Float>(MotionSpeed.Fast)
+    val iconScaleIn = Android254MotionTokens.badgePopFromScale
 
     // A toggle (non-null selected) exposes its checked state to TalkBack. A plain button does not.
     val touchModifier = if (selected != null) {
@@ -218,16 +236,26 @@ fun IconButton(
                 .size(sizes.iconContainer)
                 .background(containerColor, shape)
                 .background(overlayColor, shape)
-                .then(if (hasBorder) Modifier.border(sizes.outlineBorder, borderColor, shape) else Modifier)
+                .border(sizes.outlineBorder, borderColor, shape)
                 .focusRing(showFocus, shape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                painter = painterResource(icon),
-                contentDescription = contentDescription,
-                modifier = Modifier.size(sizes.iconLg),
-                tint = contentColor,
-            )
+            AnimatedContent(
+                targetState = icon,
+                contentAlignment = Alignment.Center,
+                transitionSpec = {
+                    (fadeIn(iconFade) + scaleIn(iconFade, initialScale = iconScaleIn)) togetherWith
+                        (fadeOut(iconFade) + scaleOut(iconFade, targetScale = iconScaleIn))
+                },
+                label = "IconButtonIcon",
+            ) { target ->
+                Icon(
+                    painter = painterResource(target),
+                    contentDescription = contentDescription,
+                    modifier = Modifier.size(sizes.iconLg),
+                    tint = contentColor,
+                )
+            }
         }
     }
 }
@@ -288,5 +316,38 @@ private fun IconButtonPreview(@PreviewParameter(IconButtonPreviewProvider::class
             selected = sample.selected,
             enabled = sample.enabled,
         )
+    }
+}
+
+/** A Standard IconButton that toggles its own saved state, swapping the bookmark icon. */
+@Composable
+private fun IconButtonToggleDemo() {
+    var saved by remember { mutableStateOf(false) }
+    IconButton(
+        icon = if (saved) Android254Icons.BookmarkFilled else Android254Icons.Bookmark,
+        contentDescription = "Save",
+        onClick = { saved = !saved },
+        style = IconButtonStyle.Standard,
+        selected = saved,
+    )
+}
+
+/** Tap to toggle. The colours fade, and the icon swaps with a scale bounce. */
+@Android254ComponentPreviews
+@Composable
+private fun IconButtonInteractivePreview() {
+    ComponentPreviewWrapper {
+        IconButtonToggleDemo()
+    }
+}
+
+/** The same toggle under reduce motion. Everything snaps, with no fade or bounce. */
+@Android254ComponentPreviews
+@Composable
+private fun IconButtonReduceMotionPreview() {
+    ComponentPreviewWrapper {
+        CompositionLocalProvider(LocalReduceMotion provides true) {
+            IconButtonToggleDemo()
+        }
     }
 }

@@ -1,5 +1,13 @@
 package ke.kotlinke.android254.core.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -26,8 +34,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,13 +49,16 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import ke.kotlinke.android254.core.ui.icons.Android254Icons
+import ke.kotlinke.android254.core.ui.motion.LocalReduceMotion
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
+import ke.kotlinke.android254.core.ui.theme.Android254MotionTokens
 import ke.kotlinke.android254.core.ui.theme.Android254StateLayer
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.focusRing
@@ -136,8 +150,17 @@ private fun SegmentedButtonSegment(
     val pressed by interactionSource.collectIsPressedAsState()
     val focused by interactionSource.collectIsFocusedAsState()
 
-    val container = if (selected) scheme.secondaryContainer else Color.Transparent
-    val content = if (selected) scheme.onSecondaryContainer else scheme.onSurface
+    val motion = Android254Theme.motion
+    val colorSpec = motion.effects<Color>()
+    // Selection fades the fill and the content colour on the effects spring. Under reduce motion they snap.
+    val container by animateColorAsState(
+        if (selected) scheme.secondaryContainer else Color.Transparent,
+        colorSpec,
+    )
+    val content by animateColorAsState(
+        if (selected) scheme.onSecondaryContainer else scheme.onSurface,
+        colorSpec,
+    )
     val overlay = if (pressed) content.copy(alpha = Android254StateLayer.pressedOpacity) else Color.Transparent
     val inset = (sizes.touchMin - sizes.segmentedHeight) / 2
 
@@ -177,7 +200,16 @@ private fun SegmentedButtonSegment(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(spacing.space8, Alignment.CenterHorizontally),
             ) {
-                if (selected) {
+                // The check scales and fades in on the spatial spring. The label shifts with it as the width changes.
+                AnimatedVisibility(
+                    visible = selected,
+                    enter = fadeIn(motion.spatial<Float>()) +
+                        scaleIn(motion.spatial<Float>(), initialScale = Android254MotionTokens.badgePopFromScale) +
+                        expandHorizontally(motion.spatial<IntSize>()),
+                    exit = fadeOut(motion.spatial<Float>()) +
+                        scaleOut(motion.spatial<Float>(), targetScale = Android254MotionTokens.badgePopFromScale) +
+                        shrinkHorizontally(motion.spatial<IntSize>()),
+                ) {
                     Icon(
                         painter = painterResource(Android254Icons.Check),
                         contentDescription = null,
@@ -239,6 +271,37 @@ private fun SegmentedButtonEllipsisLabelPreview() {
                 selectedIndex = 1,
                 onSelect = {},
             )
+        }
+    }
+}
+
+/** A two-segment group that moves its own selection, so the fill and check animations can be watched. */
+@Composable
+private fun SegmentedButtonToggleDemo() {
+    var selectedIndex by remember { mutableStateOf(0) }
+    SegmentedButton(
+        options = listOf("Scan", "My code"),
+        selectedIndex = selectedIndex,
+        onSelect = { selectedIndex = it },
+    )
+}
+
+/** Tap a segment to select it. The fill fades, and the check springs in. */
+@Android254ComponentPreviews
+@Composable
+private fun SegmentedButtonInteractivePreview() {
+    ComponentPreviewWrapper {
+        SegmentedButtonToggleDemo()
+    }
+}
+
+/** The same selection under reduce motion. Everything snaps, with no fade or spring. */
+@Android254ComponentPreviews
+@Composable
+private fun SegmentedButtonReduceMotionPreview() {
+    ComponentPreviewWrapper {
+        CompositionLocalProvider(LocalReduceMotion provides true) {
+            SegmentedButtonToggleDemo()
         }
     }
 }
