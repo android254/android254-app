@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CornerSize
@@ -35,8 +36,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import ke.kotlinke.android254.core.ui.icons.Android254Icons
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
@@ -171,7 +174,7 @@ private fun SegmentedButtonSegment(
             Row(
                 Modifier.padding(horizontal = spacing.space12),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(spacing.space8),
+                horizontalArrangement = Arrangement.spacedBy(spacing.space8, Alignment.CenterHorizontally),
             ) {
                 if (selected) {
                     Icon(
@@ -181,7 +184,12 @@ private fun SegmentedButtonSegment(
                         tint = content,
                     )
                 }
-                Text(text = label, style = MaterialTheme.typography.labelLarge, color = content)
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = content,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }
@@ -210,5 +218,23 @@ private fun SegmentedButtonPreview(
             selectedIndex = sample.selectedIndex,
             onSelect = {},
         )
+    }
+}
+
+/**
+ * A narrow group with a label that wraps. The wrapped lines are centred in each segment, and the check and label
+ * stay together as one centred group.
+ */
+@Android254ComponentPreviews
+@Composable
+private fun SegmentedButtonWrappedLabelPreview() {
+    ComponentPreviewWrapper {
+        Box(Modifier.width(240.dp)) {
+            SegmentedButton(
+                options = listOf("Scan", "Scan a ticket with the camera"),
+                selectedIndex = 1,
+                onSelect = {},
+            )
+        }
     }
 }

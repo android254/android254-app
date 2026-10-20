@@ -249,7 +249,7 @@ The count pill is surfaceContainerHighest when unselected and primary when selec
 
 Figma draws no Topic Disabled state and no selected Topic Pressed state. Those two are derived from the shared rules, so they are not from Figma yet. Topic Disabled uses an onSurface 12% container and onSurface 38% content, with no border. Topic selected Pressed uses the onPrimaryContainer overlay at 10%. Update both when Figma draws them.
 
-Pressed draws a 10% state layer, and focus draws the shared focus ring (see [Focus ring](#focus-ring)). Disabled draws the label at onSurface 38%. Filter's disabled selected state has an onSurface 12% container, as in Figma. A chip is 32dp tall, and its touch target is at least 48dp.
+Pressed draws a 10% state layer, and focus draws the shared focus ring (see [Focus ring](#focus-ring)). Disabled draws the label at onSurface 38%. Filter's disabled selected state has an onSurface 12% container, as in Figma. A chip is 32dp tall, and its touch target is at least 48dp. The icon, check, label and count stay together as one group, and wrapped label lines are centred.
 
 Overloads and parameters:
 
@@ -283,7 +283,7 @@ A single-select pill that switches between two or more views of one screen, such
 - **Use when** a screen has two or more views of the same content, and exactly one must be shown at a time.
 - **Don't use when** the choice is a filter that can take several values (use `Chip` with `Filter`), or when it's an action (use `Button`). Use two or three segments, not more.
 
-Each segment shows its label. The selected segment has a `secondaryContainer` fill, `onSecondaryContainer` text and a check, so selection isn't shown by colour alone. Unselected segments have no fill and `onSurface` text. A 1dp `outline` border surrounds the group, with a divider between segments. The pill draws 40dp tall, inside a touch target of at least 48dp for each segment. The label wraps and the pill grows at 200% font, so nothing clips.
+Each segment shows its label. The selected segment has a `secondaryContainer` fill, `onSecondaryContainer` text and a check, so selection isn't shown by colour alone. Unselected segments have no fill and `onSurface` text. A 1dp `outline` border surrounds the group, with a divider between segments. The pill draws 40dp tall, inside a touch target of at least 48dp for each segment. The label wraps and the pill grows at 200% font, so nothing clips. Wrapped lines are centred, and the check and label stay together as one centred group in each segment.
 
 Figma draws two and a selected First or Second, and the API takes any count. Pressed draws a 10% state layer over the segment, and focus draws the shared focus ring (see [Focus ring](#focus-ring)). There is no disabled state, because Figma doesn't draw one.
 

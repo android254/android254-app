@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
@@ -27,9 +29,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import ke.kotlinke.android254.core.ui.icons.Android254Icons
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
@@ -236,7 +240,7 @@ fun Chip(
                 .focusRing(showFocus, shape)
                 .padding(start = insets.start, end = insets.end),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.space8),
+            horizontalArrangement = Arrangement.spacedBy(spacing.space8, Alignment.CenterHorizontally),
         ) {
             if (leadingIcon != null) {
                 Icon(
@@ -254,7 +258,7 @@ fun Chip(
                     tint = contentColor,
                 )
             }
-            Text(text = label, style = labelStyle, color = contentColor)
+            Text(text = label, style = labelStyle, color = contentColor, textAlign = TextAlign.Center)
             if (count != null && countPalette != null) {
                 Box(
                     Modifier
@@ -348,6 +352,33 @@ private fun ChipPreview(@PreviewParameter(ChipPreviewProvider::class) sample: Ch
             leadingIcon = if (sample.style == ChipStyle.Assist) Android254Icons.CalendarMonth else null,
             count = sample.count,
         )
+    }
+}
+
+/**
+ * A long label in a narrow chip and a full-width chip. The wrapped lines are centred, and the icon and label stay
+ * together as one centred group.
+ */
+@Android254ComponentPreviews
+@Composable
+private fun ChipWrappedLabelPreview() {
+    ComponentPreviewWrapper {
+        Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
+            Chip(
+                label = "Kotlin coroutines and structured concurrency in practice",
+                onClick = {},
+                style = ChipStyle.Filter,
+                selected = true,
+                modifier = Modifier.width(160.dp),
+            )
+            Chip(
+                label = "Kotlin coroutines and structured concurrency in practice",
+                onClick = {},
+                style = ChipStyle.Assist,
+                leadingIcon = Android254Icons.CalendarMonth,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 
