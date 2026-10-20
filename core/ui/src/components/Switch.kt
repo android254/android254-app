@@ -3,6 +3,7 @@ package ke.kotlinke.android254.core.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
@@ -14,6 +15,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,8 +63,9 @@ fun switchAlpha(enabled: Boolean): Float =
 /**
  * A two-state switch that is on when [checked]. Pass [onCheckedChange] to make it interactive; it receives the
  * new value. Pass `null` when a row around the switch handles the toggle, as in SettingsRow. Then the switch
- * draws with no toggle semantics. The touch target is at least 48dp in both directions. Figma draws no pressed or
- * focused states, so the switch has none.
+ * draws with no toggle semantics. The touch target is at least 48dp in both directions. Figma draws no pressed
+ * state, so the switch has none. Focus draws a 3dp onSurface ring on the track, from the shared focus rule (not
+ * Figma). The ring sits inside the track, so it doesn't change the layout.
  */
 @Composable
 fun Switch(
@@ -71,10 +74,8 @@ fun Switch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val sizes = Android254Theme.sizes
-    val shape = Android254Theme.shapes.pill
-    val colors = switchColors(checked, MaterialTheme.colorScheme)
     val interactionSource = remember { MutableInteractionSource() }
+    val focused by interactionSource.collectIsFocusedAsState()
 
     val touchModifier = if (onCheckedChange != null) {
         Modifier.toggleable(
@@ -89,9 +90,40 @@ fun Switch(
         Modifier
     }
 
-    val trackBorder = if (checked) Modifier else Modifier.border(sizes.switchTrackBorder, colors.trackBorder, shape)
+    // Only a focusable switch (one with onCheckedChange, and enabled) can take focus.
+    SwitchContent(
+        checked = checked,
+        modifier = modifier,
+        touchModifier = touchModifier,
+        enabled = enabled,
+        showFocus = onCheckedChange != null && enabled && focused,
+    )
+}
+
+/**
+ * The stateless body of [Switch]. [showFocus] draws the focus ring, so previews can show the Focused state.
+ * [touchModifier] carries the toggle semantics and is empty when the switch isn't interactive.
+ */
+@Composable
+internal fun SwitchContent(
+    checked: Boolean,
+    modifier: Modifier,
+    touchModifier: Modifier,
+    enabled: Boolean,
+    showFocus: Boolean,
+) {
+    val sizes = Android254Theme.sizes
+    val shape = Android254Theme.shapes.pill
+    val colors = switchColors(checked, MaterialTheme.colorScheme)
+
+    val trackBorder = when {
+        showFocus -> Modifier.border(sizes.focusRing, MaterialTheme.colorScheme.onSurface, shape)
+        checked -> Modifier
+        else -> Modifier.border(sizes.switchTrackBorder, colors.trackBorder, shape)
+    }
     val thumbSize = if (checked) sizes.switchThumbChecked else sizes.switchThumbUnchecked
     // The off track's border sits inside the 52dp width, so the off thumb's inset starts after the border.
+    // The focus ring is 3dp, which is narrower than that inset, so the thumb doesn't move when focus changes.
     val inset = if (checked) sizes.switchInsetChecked else sizes.switchTrackBorder + sizes.switchInsetUnchecked
 
     Box(
@@ -133,8 +165,8 @@ fun Switch(
     }
 }
 
-/** One Switch sample for previews. */
-data class SwitchSample(val checked: Boolean, val enabled: Boolean)
+/** One Switch sample for previews. [focused] draws the focus ring, which the public API can't force. */
+data class SwitchSample(val checked: Boolean, val enabled: Boolean, val focused: Boolean = false)
 
 class SwitchPreviewProvider : PreviewParameterProvider<SwitchSample> {
     override val values: Sequence<SwitchSample> = sequence {
@@ -143,6 +175,9 @@ class SwitchPreviewProvider : PreviewParameterProvider<SwitchSample> {
                 yield(SwitchSample(checked, enabled))
             }
         }
+        for (checked in listOf(true, false)) {
+            yield(SwitchSample(checked, enabled = true, focused = true))
+        }
     }
 }
 
@@ -150,10 +185,12 @@ class SwitchPreviewProvider : PreviewParameterProvider<SwitchSample> {
 @Composable
 private fun SwitchPreview(@PreviewParameter(SwitchPreviewProvider::class) sample: SwitchSample) {
     ComponentPreviewWrapper {
-        Switch(
+        SwitchContent(
             checked = sample.checked,
-            onCheckedChange = if (sample.enabled) ({}) else null,
+            modifier = Modifier,
+            touchModifier = Modifier,
             enabled = sample.enabled,
+            showFocus = sample.focused,
         )
     }
 }
