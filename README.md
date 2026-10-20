@@ -264,18 +264,28 @@ All UI binds to **semantic tokens**, never to raw hex values or palette tones. T
 
 ### Typography
 
-| Style | Font | Size/line |
-|---|---|---|
-| Display L / M / S | Space Grotesk Bold | 48/56 · 40/48 · 32/40 |
-| Headline L / M / S | Space Grotesk Bold | 28/36 · 26/34 · 24/32 |
-| Title L | Space Grotesk Bold | 20/28 |
-| Title M / S | Inter Semi Bold | 18/26 · 16/24 |
-| Body L / M / S | Inter Regular | 16/24 · 14/22 · 12/18 |
-| Label L / M / S | Inter Semi Bold | 14/20 · 12/16 · 11/16 |
-| Mono/Meta, Mono/Overline | JetBrains Mono Bold | 11/16 |
-| Mono/Code | JetBrains Mono Medium | 13/20 |
+| Style | Font | Size/line | Letter spacing |
+|---|---|---|---|
+| Display L | Space Grotesk Bold | 48/56 | −1 |
+| Display M | Space Grotesk Bold | 40/48 | −0.5 |
+| Display S | Space Grotesk Bold | 32/40 | −0.5 |
+| Headline L | Space Grotesk Bold | 28/36 | −0.5 |
+| Headline M | Space Grotesk Bold | 26/34 | −0.5 |
+| Headline S | Space Grotesk Bold | 24/32 | −0.5 |
+| Title L | Space Grotesk Bold | 20/28 | −0.3 |
+| Title M | Inter Semi Bold | 18/26 | 0 |
+| Title S | Inter Semi Bold | 16/24 | 0 |
+| Body L | Inter Regular | 16/24 | 0 |
+| Body M | Inter Regular | 14/22 | 0 |
+| Body S | Inter Regular | 12/18 | 0 |
+| Label L | Inter Semi Bold | 14/20 | 0 |
+| Label M | Inter Semi Bold | 12/16 | 0.2 |
+| Label S | Inter Semi Bold | 12/16 | 0.3 |
+| Mono/Meta | JetBrains Mono Bold | 12/16 | 0 |
+| Mono/Overline | JetBrains Mono Bold | 12/16 | 0.5 |
+| Mono/Code | JetBrains Mono Medium | 13/20 | 0 |
 
-The minimum size is 11sp. Each style maps to a `MaterialTheme.typography` slot and to an iOS Dynamic Type style. JetBrains Mono is for metadata only (e.g. `JAN 24 · 09:30 AM EAT`).
+Sizes and letter spacing are in sp. The minimum size is 11sp. Each style maps to a `MaterialTheme.typography` slot and to an iOS Dynamic Type style. JetBrains Mono is for metadata only (e.g. `JAN 24 · 09:30 AM EAT`).
 
 ### Spacing, shape, elevation
 
@@ -303,6 +313,10 @@ The minimum size is 11sp. Each style maps to a `MaterialTheme.typography` slot a
 | iOS chrome | StatusBar, NavigationBar (Large/Inline), TabBar, GlassButton, ListRow, Toggle |
 
 All components have Enabled, Pressed, Focused and Disabled states where they apply.
+
+### Reusing core/ui
+
+Before building any UI, read [`core/ui/README.md`](core/ui/README.md) and reuse or extend an existing component. Add a new component to `core/ui` only when none fits, and update that README in the same commit as any component change.
 
 ---
 

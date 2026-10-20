@@ -1,0 +1,986 @@
+# core/ui
+
+`core/ui` holds the Android254 theme, its design tokens, the shared components, and the preview wrappers and annotations. Every screen and component in the app is built from it.
+
+Packages: `theme`, `preview` and `components`, all under `ke.kotlinke.android254.core.ui`.
+
+## Depending on core/ui
+
+A feature module depends on `core/ui` the same way it depends on `core/domain` and `core/platform`. Add it to the `dependencies` list of the module's `module.yaml`:
+
+```yaml
+dependencies:
+  - //core/ui
+```
+
+Features depend only on `core/domain`, `core/ui` and `core/platform`, never on each other (see `docs/architecture.md`).
+
+## Theme and tokens
+
+Wrap screens and previews in `Android254Theme`. It provides Material's `MaterialTheme` and the Android254 tokens together.
+
+```kotlin
+Android254Theme(darkTheme = isSystemInDarkTheme()) {
+    // content
+}
+```
+
+Read the tokens like this:
+
+| Token | Where it comes from | Example |
+|---|---|---|
+| Colour roles | `MaterialTheme.colorScheme` | `MaterialTheme.colorScheme.primary` |
+| Status and card colours | `Android254Theme.extendedColors` | `Android254Theme.extendedColors.success`, `.successContainer`, `.warning`, `.warningContainer`, `.surfaceCard`, `.qrPlate` (white behind a QR in both themes) |
+| Brand accent | `Android254Theme.brand` | `Android254Theme.brand.kotlinGradient` (accents only) |
+| Type | `MaterialTheme.typography` | `MaterialTheme.typography.bodyLarge` |
+| Mono type | `Android254Theme.monoTypography` | `.meta`, `.overline`, `.code` |
+| Material shapes | `MaterialTheme.shapes` | `.small`, `.medium`, `.large` |
+| Semantic shapes | `Android254Theme.shapes` | `.card` (24dp), `.tile` (16dp), `.iconTile` (10dp), `.mark` (6dp), `.sheet`, `.toast`, `.button`, `.pill` |
+| Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
+| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin`, `.logoTile`, `.sponsorMark`, `.sponsorMarkWide`, `.sponsorOverflowWidth` |
+| Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
+| Motion tokens | `Android254Theme.motion` | `.DURATION_SHORT_MILLIS` (150), `.DURATION_MEDIUM_MILLIS` (300), `.STAGGER_STEP_MILLIS` (40), `.toastTravel` (24dp), `.BADGE_POP_FROM_SCALE`, `.swipeDismissDistance`, `.TOAST_TIMEOUT_MILLIS`, `.LONG_TOAST_TIMEOUT_MILLIS`, `.toastSpring()`, `.spatial(speed)`, `.effects(speed)` (springs, see Motion) |
+| Logo backdrop | `Android254Theme.logoBackdrop` | `.MIN_CONTRAST_RATIO` (3f), `.SAMPLE_SIZE` (32 px), `.ALPHA_THRESHOLD` (128): the wide sponsor logo's plate choice |
+| Reduce motion | `Android254Theme.reduceMotion` | `true` when the platform asks for reduced motion (Android animator scale 0, iOS Reduce Motion) |
+
+Usage:
+
+```kotlin
+Column(
+    Modifier
+        .fillMaxWidth()
+        .padding(horizontal = Android254Theme.spacing.screenMargin),
+    verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.stackGap),
+) {
+    Text("Upcoming", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+}
+```
+
+Elevation is a list of drop shadows, so apply it with the `elevation` modifier and the shape it should follow:
+
+```kotlin
+Modifier.elevation(Android254Theme.elevation.level2, Android254Theme.shapes.card)
+```
+
+Dark theme resolves every elevation level to no shadow.
+
+### Raw values live only in `theme/`
+
+Hex colours and dp values are defined only in `core/ui/src/theme/`. Everywhere else, bind to a token and never paste a value. A screen or component that writes `Color(0xFF...)`, `16.dp` or `RoundedCornerShape(...)` is off-system. If a value you need is missing, add a token in `theme/` first, then use it.
+
+## Previews
+
+Previews are part of testing, so every composable has one. Put previews at the bottom of the file, and render the stateless component or `...Content`, never the `...Route`.
+
+### Wrappers
+
+- `ComponentPreviewWrapper`: theme, then a `Surface`, then a small inset. Use it for components.
+- `ScreenPreviewWrapper`: theme, then a full-size `Surface` with no padding, which matches what a screen gets at runtime. Use it for screens.
+- Scene wrappers: none yet. When a screen is shown as a Navigation 3 scene (dialog, bottom sheet, list-detail), add a wrapper here that reproduces that scene's decoration.
+
+### Annotations
+
+- `@Android254ComponentPreviews`: light and dark, each at font scale 1.0 and 2.0. Use it on component previews.
+- `@Android254ScreenPreviews`: the same four, plus 412x915 and 600x960 sizes. Use it on screen previews.
+
+Use these grouped annotations rather than stacking individual `@Preview`s. For states, use a `@PreviewParameter` provider instead of one preview per state.
+
+### Example
+
+```kotlin
+@Android254ComponentPreviews
+@Composable
+private fun InlineNotePreview(@PreviewParameter(InlineNotePreviewProvider::class) sample: InlineNoteSample) {
+    ComponentPreviewWrapper {
+        InlineNote(
+            text = sample.text,
+            title = sample.title,
+            tone = sample.tone,
+            actionLabel = sample.actionLabel,
+            onAction = if (sample.actionLabel != null) ({}) else null,
+        )
+    }
+}
+```
+
+## Motion
+
+Springs drive state changes, such as selection, press and enabled. Read them through `Android254Theme.motion`, which holds the M3 Expressive values in `Android254MotionTokens`.
+
+| Family | Use it for | Speed | Damping / stiffness |
+|---|---|---|---|
+| Spatial | Position, size and scale: a thumb sliding, a check scaling in, an icon bounce | fast, default, slow | 0.6 / 800, 0.8 / 380, 0.8 / 200 |
+| Effects | Colour and alpha: container and content colour, a press overlay, a focus ring | fast, default, slow | 1.0 / 3800, 1.0 / 1600, 1.0 / 800 |
+
+- **Spatial or effects?** If something moves or changes size, use spatial. If it only changes colour or alpha, use effects. Spatial springs have damping below 1, so they overshoot and bounce. Effects springs have damping 1, so they settle without overshoot.
+- **Speed:** fast for small or quick changes, default for most, slow for large moves across the screen.
+- **Shorthands:** `Android254Theme.motion.spatial<T>(speed)` and `Android254Theme.motion.effects<T>(speed)` are composable and read `Android254Theme.reduceMotion`. Pass the result as `animationSpec`, for example `animateColorAsState(target, Android254Theme.motion.effects())`.
+- **Pure helpers:** `Android254MotionTokens.spatialSpec<T>(speed, reduceMotion)` and `effectsSpec<T>(speed, reduceMotion)` return the spring, or `snap()` when `reduceMotion` is true. Use them where there's no composable scope, and in tests.
+- **Reduce motion:** with `Android254Theme.reduceMotion` on, every spring snaps to its end value. Components keep their final state and drop the animation.
+- **Shared toast helpers** (`ke.kotlinke.android254.core.ui.motion`, `MotionSpecs.kt`): `motionSpringsOn(reduceMotion)` is false under reduce motion, and gates spring-driven moves such as a drop-in, a pop or a snap back. `toastFadeSpec<T>()` is the short fade (`DURATION_SHORT_MILLIS`) for exits, and for enters under reduce motion. `toastEnterSpec<T>(reduceMotion)` picks the drop-in spring or that fade. Android254ToastHost uses them, so other components can match its reduce-motion behaviour.
+- **Shared state layer and focus ring:** `Modifier.stateLayer(overlay, active, shape)` (`theme/Android254StateLayer.kt`, internal) fades a pressed overlay in and out, and `Modifier.focusRing` (`theme/FocusRing.kt`) fades the focus ring, both on `effects(MotionSpeed.Fast)`. Controls don't animate these themselves. Button, IconButton, Chip, SegmentedButton, Card, ListItem, EventCard, JobCard and ShortcutTile get the fade through the shared helpers, and so do SearchField and Switch for the focus ring.
+- **Enabled colours:** wherever a component switches its colours or alpha on `enabled`, it animates them on `effects()` (default speed): Button, IconButton, Chip, Switch and TextField. Under reduce motion they snap.
+- **`toastSpring()`:** the toast's own spring (damping 0.6, stiffness 438.6), kept for the drop-in, the badge pop and the snap back after a drag. It's unchanged.
+
+### StateMotionCatalog
+
+`StateMotionCatalog()` (`core/ui/src/theme/StateMotionCatalog.kt`) is the interactive preview for the shared fades. A Button, a Chip, a Card and a ListItem sit under an Enabled switch. Press a control to watch its state layer fade in and out, Tab to a control to watch its focus ring fade, and flip Enabled to watch the colours fade between enabled and disabled. The rows sit in a `LazyColumn` with stable keys, and the Enabled switch state is held above the list so it survives rows scrolling off screen. Its preview is `@Android254ComponentPreviews`, and it works in interactive mode.
+
+### MotionCatalog
+
+`MotionCatalog()` (`core/ui/src/theme/MotionCatalog.kt`) shows every motion token on its own track: the six springs, `toastSpring()`, and the `DURATION_SHORT_MILLIS` and `DURATION_MEDIUM_MILLIS` tweens. Each track moves a circle from point A to point B and back. Tap a track, or use Play all, to run it. Effects tracks also animate the circle's colour and alpha, so the lack of bounce is visible. The reduce-motion switch starts from the platform setting and shows the snap. The rows sit in a `LazyColumn` keyed by label, and Play all still runs every track, including ones scrolled off screen, because each track's progress and animation are held above the list. Its preview is `@Android254ComponentPreviews`, and it works in interactive mode.
+
+## Icons
+
+`Android254Icons` (package `ke.kotlinke.android254.core.ui.icons`) is the Figma icon set, drawn from `composeResources/drawable`. Use it instead of Material icons, which lack some of Figma's glyphs (`event`, `error`, the brand marks).
+
+- Each accessor is a `DrawableResource`, such as `Android254Icons.Event` or `Android254Icons.BrandGithub`. Draw one with `painterResource`, or pass it to a component's `icon` parameter.
+- `IconCatalog()` shows every icon with its Figma name. Its preview is the check that the set matches Figma.
+- To add an icon, export it from Figma as an Android vector drawable named `ic_<name>.xml` in snake_case after the Figma name, then add an accessor to `Android254Icons` and an entry to the catalog.
+
+```kotlin
+Icon(painter = painterResource(Android254Icons.Search), contentDescription = "Search")
+```
+
+## Components
+
+Every public component lives in `core/ui/src/components`.
+
+### Focus ring
+
+Every focusable control draws the same focus indicator through `Modifier.focusRing(focused: Boolean, shape: Shape)` (`core/ui/src/theme/FocusRing.kt`, internal). Don't draw a focus border by hand.
+
+- **Gap:** a `Sizes.focusGap` (2dp) `surface` band, drawn just outside the shape's edge, so the fill and the ring never touch.
+- **Ring:** a `Sizes.focusRing` (3dp) `onSurface` ring, drawn outside the gap. The ring's outer edge sits 5dp out from the shape.
+- **Outline:** the indicator follows the shape's outline, so pills and rounded corners get a matching ring. Only the area outside the shape is painted, so the control's fill, own border and content don't change, focused or not.
+- **Layout:** the indicator draws past the bounds and doesn't change the control's size or touch target. A parent that clips cuts it off.
+- **Fade:** the ring fades in and out on `effects(MotionSpeed.Fast)` as `focused` changes. Under reduce motion it snaps.
+- **When:** nothing is drawn unless `focused` is true. Each control passes the `focused` flag from its interaction source. Controls with a disabled state (Button, IconButton, Chip) pass `showFocus`, which is `focused` and enabled, and Switch also requires `onCheckedChange` to be set, so disabled and non-focusable controls never show a ring. SegmentedButton and SearchField have no disabled state and pass `focused` directly.
+
+The indicator draws up to 5dp outside the control. A parent that clips to its bounds, or puts edge-to-edge controls flush against its edge, cuts it off. Give the parent room: use inner padding on a Card or container, and `contentPadding` on a `LazyColumn`, `LazyRow` or similar list, so that a control at the edge still has 5dp of clear space around it. Don't clip the parent to its exact bounds.
+
+Apply it to the control's shape, after the fill and border, as Button, Chip, IconButton, Switch and SearchField do. Don't put it inside a `clip`, or the indicator gets cut off. SegmentedButton applies it just outside its `clip`, which is equivalent because only the area outside the shape is painted. A control whose siblings can draw over the indicator should raise the focused item with `zIndex`, as SegmentedButton does.
+
+Contrast, computed from the theme colours (light, then dark):
+
+| Pair | Light | Dark |
+|---|---|---|
+| Ring (`onSurface`) on surface, its outer side | 16.32:1 | 14.32:1 |
+| Ring on gap (`surface`) | 16.32:1 | 14.32:1 |
+| Gap on primary fill | 6.30:1 | 10.87:1 |
+| Gap on surface parent | 1.00:1 | 1.00:1 |
+
+The ring always has its gap on its inner side, so it never sits on the fill. Against its outer side it has 14:1 or more in both themes, above the 3:1 non-text target. The gap is the surface colour, so it is invisible on a surface parent. It only shows where the parent isn't surface.
+
+Where the 5dp outset lands, per control:
+
+- **Button:** the pill is the whole Row, so there's no touch-target padding. The ring spills 5dp into the parent's padding and any neighbour closer than 5dp.
+- **IconButton:** the 40dp icon sits in a 48dp touch target, so the ring fits the 4dp side padding, with 1dp past the target.
+- **Chip:** the 32dp pill sits in a 48dp target, so the ring fits the 8dp top and bottom padding. It spills 5dp sideways into a neighbouring chip or the parent's edge.
+- **SegmentedButton:** the pill is inset 4dp in the 48dp target, so the ring reaches 1dp past it above and below, and 5dp past the group's start and end. The focused segment has `zIndex` 1, so its ring and gap draw over the next segment's fill and divider, which would otherwise cover them. The group outline is drawn over the segments, inside the pill's bounds, so on the outer sides of the first and last segment it never meets the indicator. On a segment's inner side (every side facing a neighbour, so both sides of a middle segment) the ring and gap spill into the neighbour, and the outline's 1dp top and bottom lines cross that band. The draw order is unchanged, so the outline stays on top there.
+- **Switch:** the 32dp track sits in a 48dp target, so the ring fits vertically. It spills 5dp past the 52dp width into neighbours.
+- **SearchField:** the field fills the width and has no touch-target padding. The ring spills 5dp past both edges into the screen margin and 5dp above and below into neighbours. A parent clip cuts it.
+
+### Single-line control labels
+
+Labels on controls and badges are single-line (R11, NF2). At 200% font a long label is cut off with an ellipsis (`maxLines = 1` and `TextOverflow.Ellipsis`) instead of wrapping, so the control keeps its height and shape and nothing overlaps. Screen readers still read the full text. Body and card text keeps wrapping.
+
+The rule covers `Button`, `Chip` (label and count), `SegmentedButton`, `StatusBadge` and `CountIndicator`, `ShortcutTile` (label and meta), and the `Value` text of `SettingsRow`. Keep labels short, because at 200% a long label shows only part of its text.
+
+### Button
+
+A pill button for an action, in five styles from Figma: `Filled`, `Tonal`, `Outlined`, `Text` and `Inverse`.
+
+- **Use when** a screen or dialog needs an action. Use `Filled` for the one primary call to action, and `Tonal` or `Outlined` for secondary actions.
+- **Don't use when** the control is an icon only (use `IconButton`), or when the action is a row or chip. Keep to one `Filled` button per screen.
+
+Styles (`ButtonStyle`):
+
+| Style | Container | Content | Border |
+|---|---|---|---|
+| `Filled` | primary | onPrimary | none |
+| `Tonal` | primaryContainer | onPrimaryContainer | none |
+| `Outlined` | none | primary | 1dp outline |
+| `Text` | none | primary | none |
+| `Inverse` | inverseSurface | inverseOnSurface | none |
+
+Every style is at least 48dp tall, with a pill shape. `Text` uses 12dp horizontal padding, and the others use 24dp. The icon and label are centred in the pill, so a button wider than its content (for example `Modifier.fillMaxWidth()`) keeps its label in the middle. The label is single-line and truncates with an ellipsis (see [Single-line control labels](#single-line-control-labels)). Pressed draws a 10% state layer over the container. Focused draws the shared focus ring (see [Focus ring](#focus-ring)). Disabled draws the labels at onSurface 38%, and the Filled, Tonal and Inverse containers at onSurface 12%. Pressed and focused come from the interaction source, so the caller doesn't set them.
+
+Overloads and parameters:
+
+- `Button(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, style: ButtonStyle = ButtonStyle.Filled, enabled: Boolean = true, leadingIcon: DrawableResource? = null, glow: Boolean = false)`: the default. `leadingIcon` comes from `Android254Icons` and is drawn at `iconMd`.
+- `Button(text, onClick, colors: ButtonColorsSpec, horizontalPadding: Dp, modifier, enabled, leadingIcon, glow)`: the styled overload, for colours Figma doesn't draw. `ButtonColorsSpec` is public, and `ButtonStyle.colors(colorScheme)` returns the default spec for each style.
+- `glow = true` applies `elevation.primaryGlow`. It only takes effect on `Filled`, see `ButtonStyle.allowsGlow()`.
+- Figma also draws a trailing icon. It isn't in the API yet, so add it when a screen needs one.
+
+```kotlin
+Button(
+    text = "Continue with GitHub",
+    onClick = onContinue,
+    style = ButtonStyle.Inverse,
+    leadingIcon = Android254Icons.BrandGithub,
+)
+
+Button(text = "Save event", onClick = onSave, glow = true)
+```
+
+### IconButton
+
+An icon-only button in a 40dp container, inside a touch target of at least 48dp, in four styles from Figma: `Standard`, `Tonal`, `Filled` and `Outlined`. Pass `selected` as `null` for a plain button, or as `true` or `false` for a toggle, such as a bookmark that's saved.
+
+- **Use when** the action is an icon with no text, such as a toolbar action, a bookmark or a clear button in a field.
+- **Don't use when** the action has a label. Use `Button`, or a text action, instead.
+
+Styles (`IconButtonStyle`):
+
+| Style | Plain (`null`) | Toggle unselected (`false`) | Toggle selected (`true`) |
+|---|---|---|---|
+| `Standard` | no container, onSurfaceVariant icon (Figma) | same as plain | primary icon (Figma) |
+| `Tonal` | primaryContainer, onPrimaryContainer icon (Figma) | secondaryContainer, onSecondaryContainer icon (M3) | secondary, onSecondary icon (M3) |
+| `Filled` | primary, onPrimary icon (Figma) | surfaceContainer, onSurfaceVariant icon (M3) | primary, onPrimary icon (M3) |
+| `Outlined` | 1dp outline border, onSurfaceVariant icon (Figma) | outlineVariant border, onSurfaceVariant icon (M3) | inverseSurface, inverseOnSurface icon, no border (M3) |
+
+Figma draws no toggle state for Tonal, Filled or Outlined, so their toggle colours are Material 3 defaults. Pressed draws a 10% state layer over the container, or over the icon when there's no container. Focused draws the shared focus ring (see [Focus ring](#focus-ring)). Disabled draws the icon at onSurface 38%, and the Filled, Tonal and selected Outlined containers at onSurface 12%.
+
+Overloads and parameters:
+
+- `IconButton(icon: DrawableResource, contentDescription: String?, onClick: () -> Unit, modifier: Modifier = Modifier, style: IconButtonStyle = IconButtonStyle.Standard, selected: Boolean? = null, enabled: Boolean = true)`: the default. `icon` comes from `Android254Icons`, and is drawn at `iconLg`.
+- `IconButton(icon, contentDescription, onClick, colors: ButtonColorsSpec, modifier, selected, enabled)`: the styled overload, for colours Figma doesn't draw. `IconButtonStyle.colors(selected, colorScheme)` returns the default spec for each style and selection. The spec type is `ButtonColorsSpec`, shared with `Button`.
+- Always set `contentDescription`, because TalkBack reads it. A toggle (`true` or `false`) exposes its checked state through `selectable`. A plain button (`null`) does not.
+- Figma swaps the bookmark glyph to its filled version when `Standard` is selected. The API takes one `icon`, so pass the filled icon (`Android254Icons.BookmarkFilled`) when the button is selected.
+- **Animation:** the container, content and border colours fade on the effects default spring when `selected` or `enabled` changes. When `icon` changes (Bookmark to BookmarkFilled), the new icon scales and fades in on the spatial fast spring, so it bounces, and the old one scales and fades out. With reduce motion on, both snap.
+- **Previews:** `IconButtonInteractivePreview` holds its own toggle, so tapping it plays the colour fade and icon bounce. `IconButtonReduceMotionPreview` is the same toggle under `LocalReduceMotion`, where everything snaps.
+
+```kotlin
+IconButton(
+    icon = if (isSaved) Android254Icons.BookmarkFilled else Android254Icons.Bookmark,
+    contentDescription = "Save event",
+    onClick = onSave,
+    style = IconButtonStyle.Standard,
+    selected = isSaved,
+)
+
+IconButton(
+    icon = Android254Icons.Close,
+    contentDescription = "Clear search",
+    onClick = onClear,
+    style = IconButtonStyle.Tonal,
+)
+```
+
+### Chip
+
+A pill that filters, tags or labels, in three styles from Figma: `Assist`, `Filter` and `Topic`. Filter and Topic toggle with `selected`. Assist does not.
+
+- **Use when** a row of tags or filters needs one short label each. `Assist` is an action with an optional leading icon, such as add to calendar. `Filter` narrows a list. `Topic` is a hashtag with an optional count.
+- **Don't use when** the control is a button with a label (use `Button`), or an icon only (use `IconButton`). Keep at least 8dp between rows of chips.
+
+Styles (`ChipStyle`):
+
+| Style | Unselected | Selected | Shows |
+|---|---|---|---|
+| `Assist` | outline border, onSurface label | none (ignores `selected`) | leading icon |
+| `Filter` | outline border, onSurfaceVariant label | primaryContainer, onPrimaryContainer label, check | check when selected |
+| `Topic` | outline border, onSurfaceVariant mono label | primaryContainer, onPrimaryContainer mono label, check | count pill when set |
+
+The count pill is surfaceContainerHighest when unselected and primary when selected. Only `Topic` shows it.
+
+Figma draws no Topic Disabled state and no selected Topic Pressed state. Those two are derived from the shared rules, so they are not from Figma yet. Topic Disabled uses an onSurface 12% container and onSurface 38% content, with no border. Topic selected Pressed uses the onPrimaryContainer overlay at 10%. Update both when Figma draws them.
+
+Pressed draws a 10% state layer, and focus draws the shared focus ring (see [Focus ring](#focus-ring)). Disabled draws the label at onSurface 38%. Filter's disabled selected state has an onSurface 12% container, as in Figma. A chip is 32dp tall, and its touch target is at least 48dp. The icon, check, label and count stay together as one group. The label is single-line and truncates with an ellipsis.
+
+Overloads and parameters:
+
+- `Chip(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, style: ChipStyle = ChipStyle.Assist, selected: Boolean = false, enabled: Boolean = true, leadingIcon: DrawableResource? = null, count: String? = null)`: the default. `leadingIcon` comes from `Android254Icons` and is drawn at `iconMd`, for any style. `count` shows only for `Topic`, and is ignored for the others.
+- `Chip(label, onClick, colors: ButtonColorsSpec, labelStyle: TextStyle, insets: ChipInsets, modifier, leadingIcon, showCheck, selected: Boolean?, count, countColors: ChipCountColors?, enabled)`: the styled overload, for colours Figma doesn't draw. `ChipStyle.colors(selected, colorScheme)` returns the colours for each style, and `ChipStyle.countColors`, `labelStyle` and `insets` return the rest.
+- Pure mappers, all unit-tested in `ChipTest`: `allowsSelected()`, `showsCheck(selected)`, `showsCount()`, `colors`, `countColors`, `labelStyle` and `insets`.
+- Pass `selected = null` to the styled overload for a plain chip. Pass a boolean for a toggle, which exposes its checked state through `selectable`. The typed overload sets this for you.
+- The label is single-line: at 200% font a long label truncates with an ellipsis instead of wrapping or clipping. The count is single-line too.
+- **Animation:** the container, content, border and count-pill colours fade on the effects default spring when `selected` or `enabled` changes. The check scales and fades in and out on the spatial default spring, and the label shifts with it as the width changes. With reduce motion on, both snap.
+- **Previews:** `ChipInteractivePreview` holds its own selection, so tapping the Filter chip plays the animation. `ChipReduceMotionPreview` is the same toggle under `LocalReduceMotion`, where everything snaps.
+
+```kotlin
+Chip(
+    label = "Kotlin 2.0+",
+    onClick = onFilter,
+    style = ChipStyle.Filter,
+    selected = isSelected,
+)
+
+Chip(
+    label = "Jetpack Compose",
+    onClick = onTopic,
+    style = ChipStyle.Topic,
+    selected = true,
+    count = "12",
+)
+```
+
+### SegmentedButton
+
+A single-select pill that switches between two or more views of one screen, such as Scan and My code.
+
+- **Use when** a screen has two or more views of the same content, and exactly one must be shown at a time.
+- **Don't use when** the choice is a filter that can take several values (use `Chip` with `Filter`), or when it's an action (use `Button`). Use two or three segments, not more.
+
+Each segment shows its label. The selected segment has a `secondaryContainer` fill, `onSecondaryContainer` text and a check, so selection isn't shown by colour alone. Unselected segments have no fill and `onSurface` text. A 1dp `outline` border surrounds the group, with a divider between segments. The pill draws 40dp tall, inside a touch target of at least 48dp for each segment. The label is single-line: at 200% font it truncates with an ellipsis, and the segment keeps its height, so nothing clips or overlaps. The check and label stay together as one centred group in each segment.
+
+Figma draws two and a selected First or Second, and the API takes any count. Pressed draws a 10% state layer over the segment, and focus draws the shared focus ring (see [Focus ring](#focus-ring)). There is no disabled state, because Figma doesn't draw one.
+
+- `SegmentedButton(options: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier)`. It requires at least two options, and `selectedIndex` must be within them. `onSelect` receives the index of the tapped segment, and the caller updates `selectedIndex`.
+- Segments are radio buttons in a `selectableGroup`, so TalkBack announces the selected one.
+- **Animation:** a segment's fill and content colour fade on the effects default spring when its selection changes. Its check scales and fades in and out on the spatial default spring, and the label shifts with it. With reduce motion on, both snap.
+- **Previews:** `SegmentedButtonInteractivePreview` holds its own selection, so tapping a segment plays the animation. `SegmentedButtonReduceMotionPreview` is the same selection under `LocalReduceMotion`, where everything snaps.
+- `segmentCorners(index, count)` and `segmentShape(index, count)` give the outer-corner rounding. The first segment rounds its start, the last rounds its end, and a single segment rounds both. Pure, and unit-tested in `SegmentedButtonTest`.
+
+```kotlin
+var view by remember { mutableIntStateOf(0) }
+
+SegmentedButton(
+    options = listOf("Scan", "My code"),
+    selectedIndex = view,
+    onSelect = { view = it },
+)
+```
+
+### TextField
+
+A labelled text field for a form, single-line or multiline, from Figma's TextField. The label sits above the field, never as a placeholder.
+
+- **Use when** a form needs one piece of typed text, such as a title. Use `singleLine = false` with `minLines` for a longer description.
+- **Don't use when** the field is a search box (use `SearchField`), or when the input is a choice from a fixed set (use `SegmentedButton` or `Chip`).
+
+States, from Figma: Enabled, Focused, Error and Disabled. The field has a 12dp radius and a `surfaceContainerLowest` fill. Enabled draws a 1dp `outline` border, Focused draws 2dp `primary`, and Error draws 2dp `error`, with a trailing error icon and the error text. Disabled draws a `surfaceContainerHighest` fill, an `outlineVariant` border, and the whole field at 60%. Single-line fields are at least 56dp tall, and multiline fields at least 136dp. The field grows with its text.
+
+- `TextField(value: String, onValueChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, supportingText: String? = null, errorText: String? = null, singleLine: Boolean = true, minLines: Int = 1, enabled: Boolean = true, maxLength: Int? = null, placeholder: String? = null)`.
+- `placeholder` is a hint in `onSurfaceVariant` at `bodyLarge`, drawn only while `value` is empty (`showPlaceholder(value, placeholder)`, unit-tested). Figma's Enabled variant shows one.
+- Semantics, as Material 3 does it: the label and the field are merged into one node (`mergeDescendants`), with the error on that node. TalkBack reads the label, then the value. While the value is empty it reads the placeholder instead, because the placeholder is only composed then. Nothing is announced twice. No `contentDescription` is set on the text field, so the typed value is never replaced.
+- `errorText` puts the field in the Error state, and replaces `supportingText` with the error text. The error is also announced to TalkBack.
+- `maxLength` shows a counter as "length/max" under the field, and stops input at the max. The counter is drawn in every state, and faded when disabled, as in Figma.
+- Pure helpers, unit-tested in `TextFieldTest`: `textFieldMessage(supportingText, errorText)`, `counterText(value, maxLength)`, `limitToMaxLength(value, maxLength)`, and `showPlaceholder(value, placeholder)`.
+- The SearchField's search icon and text field are merged into one node (`mergeDescendants`), so TalkBack reads "Search, <placeholder>" while it's empty and "Search, <query>" once there's one. The icon's `contentDescription` is "Search". Its clear and Filters buttons stay separate nodes.
+- Focus is tracked inside the field. The Focused state can't be forced from outside, so previews use the internal `TextFieldContent`.
+
+```kotlin
+var title by remember { mutableStateOf("") }
+
+TextField(
+    value = title,
+    onValueChange = { title = it },
+    label = "Talk title",
+    supportingText = "Keep it under 60 characters",
+    errorText = if (title.isBlank()) "Title is required" else null,
+    maxLength = 60,
+)
+```
+
+### SearchField
+
+A single-line search pill with a search icon, a placeholder, and a clear button. It's from Figma's SearchField.
+
+- **Use when** a screen filters or searches a list. The placeholder says what can be searched, such as "Search roles, companies, skills".
+- **Don't use when** the field is a form input with a label (use `TextField`).
+
+The pill has a `surfaceContainerHigh` fill, a 1dp `outline` border, and a 56dp minimum height. Focused draws the shared focus ring (see [Focus ring](#focus-ring)). The clear button shows while the query isn't empty, and sets the query to "". Both trailing buttons are 48dp touch targets.
+
+- `SearchField(query: String, onQueryChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, onSearch: () -> Unit = {}, onFilters: (() -> Unit)? = null, appliedFilters: Int = 0)`.
+- `onFilters` shows a Filters button, using `Android254Icons.Tune`. The button is a toggle. It's selected while `appliedFilters` is above zero, and its state reads "N applied".
+- `onSearch` runs when the keyboard's search action is pressed.
+- Pure helpers, unit-tested in `SearchFieldTest`: `showClear(query)` and `filtersStateDescription(appliedFilters)`.
+
+```kotlin
+SearchField(
+    query = query,
+    onQueryChange = { query = it },
+    placeholder = "Search roles, companies, skills",
+    onFilters = onOpenFilters,
+    appliedFilters = activeFilterCount,
+)
+```
+
+### Switch
+
+A two-state on/off switch, 52×32dp, drawn from Figma's Switch. It's on when `checked` is true.
+
+- **Use when** a setting turns something on or off, usually inside a `SettingsRow` that is the touch target.
+- **Don't use when** the choice has more than two options (use `SegmentedButton` or a list of radio choices), or when the action runs something rather than setting a value (use `Button`).
+
+On draws a primary track, an onPrimary thumb with a primary check. Off draws a surfaceContainerHighest track, a 2dp outline border and an outline thumb. Disabled fades the whole switch to 38%. Figma draws no pressed state, so the switch has none.
+
+Focus draws the shared focus ring (see [Focus ring](#focus-ring)) around the track's pill. The off track keeps its 2dp border while focused. This is derived from the shared focus rule, not from Figma. The ring sits outside the 52dp track and doesn't change the layout or the 48dp touch target: it fits in the 48dp touch target's height, but spills past its width. It shows only when the switch is focusable, that is when `onCheckedChange` is set and the switch is enabled.
+
+- `Switch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true)`.
+- Pass `onCheckedChange` to make the switch interactive. It has `Role.Switch` toggle semantics, and receives the new value. Pass `null` when a row around the switch handles the toggle, as in `SettingsRow`. Then the switch has no toggle semantics of its own, and the row must expose them.
+- The touch target is at least 48dp in both width and height. The 32dp track is centred in it.
+- **Animation:** the track, its border, the thumb and the check colour fade on the effects default spring when `checked` changes. The thumb slides from one end to the other and resizes, and its inset moves, on the spatial default spring. The check pops in and out with a scale and fade on the same spring. With reduce motion on, all of it snaps.
+- **Previews:** `SwitchInteractivePreview` holds its own value, so tapping it plays the animation. `SwitchReduceMotionPreview` is the same toggle under `LocalReduceMotion`, where everything snaps.
+- Previews include a Focused sample for each checked state. They render the stateless `SwitchContent`, because the public API can't force focus.
+- Pure helpers, unit-tested in `SwitchTest`: `switchColors(checked, colorScheme)` and `switchAlpha(enabled)`.
+
+```kotlin
+Switch(
+    checked = notificationsOn,
+    onCheckedChange = onNotificationsChange,
+)
+
+Switch(
+    checked = true,
+    onCheckedChange = null,
+    enabled = false,
+)
+```
+
+### SectionHeader
+
+A heading for a group of content on a screen: an optional mono overline above a title, with an optional text action at the end of the title row. The title is a heading for TalkBack.
+
+- **Use when** a screen groups content under a title, such as "Upcoming events", and may offer "See all" for the group.
+- **Don't use when** the text is a list row (use `ListItem`), or a title for the whole screen (use the top bar).
+
+- `SectionHeader(title: String, modifier: Modifier = Modifier, overline: String? = null, actionLabel: String? = null, onAction: (() -> Unit)? = null)`.
+- The overline uses `monoTypography.overline` in primary, and sits directly above the title with no gap, as in Figma. The title uses `titleLarge`, and the action sits 8dp after it.
+- The action is a `Button` in the `Text` style, shown only when both `actionLabel` and `onAction` are set. It has a 48dp touch target.
+
+```kotlin
+SectionHeader(
+    title = "Upcoming events",
+    overline = "THIS WEEK",
+    actionLabel = "See all",
+    onAction = onSeeAll,
+)
+```
+
+### ListItem
+
+A row in a list: an optional mono overline, a headline and supporting text, with optional leading and trailing slots. The whole row is one button when it's clickable.
+
+- **Use when** a list shows one entry per row, such as people, events or jobs. Put a `ListItemIcon` or an `Avatar` in `leading`, and a meta label such as "4h" or a `Chevron` in `trailing`.
+- **Don't use when** the row is a setting with a switch or value (use `SettingsRow`), or a card-sized entry (use a card).
+- `trailing` is for display content, such as a meta label or a chevron. Interactive rows should use `SettingsRow`.
+
+- `ListItem(headline: String, modifier: Modifier = Modifier, overline: String? = null, supporting: String? = null, leading: @Composable (() -> Unit)? = null, trailing: @Composable (() -> Unit)? = null, onClick: (() -> Unit)? = null)`.
+- Line count sets the minimum height: one line (headline only) is 56dp, two (headline and supporting text) is 72dp, and three (overline, headline and supporting text) is 88dp. Vertical padding is 8dp for one line and 12dp for two or three. Three lines align the slots to the top, and one or two centre them. Longer text grows the row. The row is never shorter than the 48dp touch target. Horizontal padding is 16dp, with 16dp between the slots and 2dp between the text lines.
+- The overline is primary, the headline is `titleSmall` (Inter SemiBold 16/24), and the supporting text is `bodyMedium` in onSurfaceVariant, as in Figma.
+- The row merges its descendants, so TalkBack reads it as one item. `onClick` makes it clickable, with a 10% pressed state and the shared focus ring. Leave it null for a row that isn't interactive.
+- Pure helpers, unit-tested in `ListItemTest`: `listItemLineCount(hasOverline, hasSupporting)` and `listItemMinHeight(lineCount)`.
+- Figma's Tertiary text line isn't in the API. Add it when a screen needs one.
+
+```kotlin
+ListItem(
+    headline = "Kotlin meetup",
+    overline = "NEXT UP",
+    supporting = "Nairobi · 18:30",
+    leading = { ListItemIcon(icon = Android254Icons.Event) },
+    trailing = { Text("4h", style = Android254Theme.monoTypography.meta) },
+    onClick = onOpen,
+)
+```
+
+### ListItemIcon
+
+The 40dp leading tile for a `ListItem`: a 20dp icon on a primaryContainer tile with 12dp corners and an onPrimaryContainer icon, as in Figma.
+
+- `ListItemIcon(icon: DrawableResource, modifier: Modifier = Modifier)`. `icon` comes from `Android254Icons`.
+- It's decorative (no content description), because the row's headline carries the meaning.
+- In `trailing`, Figma puts the meta label and a 24dp chevron 4dp apart.
+
+### SettingsRow
+
+A settings list row: a title with optional supporting text, an optional leading icon, and a trailing control. The whole row is the touch target, and it's at least 56dp tall, as in Figma.
+
+- **Use when** a row is a setting: it turns something on or off (`Switch`), opens a sub-screen (`Chevron`), shows the current choice (`Value`), opens a browser (`External`), opens a confirmation (`Destructive`), or runs one action (`Action`).
+- **Don't use when** the row is a list entry such as a person, event or job (use `ListItem`), or the control has more than one choice (use `SegmentedButton` or a sheet).
+
+- `SettingsRow(title: String, modifier: Modifier = Modifier, subtitle: String? = null, icon: DrawableResource? = null, trailing: SettingsRowTrailing = SettingsRowTrailing.Chevron, onClick: (() -> Unit)? = null)`.
+- `SettingsRowTrailing` is a sealed interface: `Switch(checked, onCheckedChange)`, `Chevron`, `Value(text)`, `External`, `Destructive` and `Action(label, onClick)`.
+- Figma's leading icon is a bare 24dp glyph, not a `ListItemIcon` tile. `icon` comes from `Android254Icons`, and its colour is onSurfaceVariant (Destructive uses `error`). The onSurfaceVariant colour is assumed from the Figma render, because the icon colour isn't a Figma variable.
+- The title uses `bodyLarge` (Inter Regular 16/24), in onSurface. Destructive uses `error`, from the pure `SettingsRowTrailing.titleColor(colorScheme)`, which is unit-tested in `SettingsRowTest`. The subtitle uses `bodyMedium` in onSurfaceVariant, as in Figma.
+- `Switch` makes the whole row the toggle (`Role.Switch`, one TalkBack node with its checked state), so `onClick` is ignored. The switch inside is display-only. `Value` and `External` use a chevron or an external-link icon in the trailing slot, with no interaction of their own.
+- `Action` is a `Button` in the `Text` style, a 48dp touch target. It stays a separate TalkBack node, so the row doesn't merge it. The button is the row's only interactive element, so `onClick` is ignored.
+- The `Value` text is single-line and truncates with an ellipsis at 200% font, so the row keeps its height.
+- `SettingsRow` is built on an internal base shared with `ListItem`, which takes the headline style and colour. `ListItem` keeps its own API and look.
+
+```kotlin
+SettingsRow(
+    title = "Notifications",
+    subtitle = "Event reminders",
+    icon = Android254Icons.Tune,
+    trailing = SettingsRowTrailing.Switch(checked = notificationsOn, onCheckedChange = onNotificationsChange),
+)
+
+SettingsRow(
+    title = "Theme",
+    icon = Android254Icons.Tune,
+    trailing = SettingsRowTrailing.Value("System"),
+    onClick = onThemeClick,
+)
+```
+
+### Android254Card
+
+The shared card container for a grouped block of content, such as an event, a job or a session. It draws a `surfaceCard` fill, a 1dp `outlineVariant` border, the `shapes.card` corners (24dp, as in Figma's content cards), `spacing.cardPadding` (16dp) and `elevation.level1`. It's at most 560dp wide, so a card on a tablet stays readable.
+
+- **Use when** a block of content is grouped in one surface, such as an event, a job, a session, a promo or a recap.
+- **Don't use when** the surface is one stat (use `StatTile`), a home shortcut (use `ShortcutTile`), or a row in a list (use `ListItem`).
+
+- `Android254Card(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit)`.
+- The card hugs its content, so pass `Modifier.fillMaxWidth()` for a full-width card. The 560dp cap applies either way.
+- When `onClick` is set, the whole card is one button: it merges its content into one TalkBack node with `Role.Button`, it has a 10% pressed state, and it shows the shared focus ring. Leave `onClick` null for a card that isn't interactive.
+- Dark theme takes `surfaceCard` from `extendedColors` (`#1A1B22`), and the elevation resolves to no shadow.
+
+```kotlin
+Android254Card(modifier = Modifier.fillMaxWidth(), onClick = onOpenJob) {
+    Text("Android engineer", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+    Text("Nairobi · Full time", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+```
+
+### StatTile
+
+A stat in a small card: a large value, with a status glyph for the non-neutral tones, and a label under it. Figma's StatTile is 16dp-cornered (`shapes.tile`), not a content card, so it doesn't use `Android254Card`.
+
+- **Use when** a number needs a label and an optional status, such as meetups attended or sessions submitted. Put several in a row for a stats strip.
+- **Don't use when** the number is a count on an icon (use `CountIndicator`), or the value needs a whole card of content (use `Android254Card`).
+
+- `StatTile(value: String, label: String, modifier: Modifier = Modifier, tone: StatTileTone = StatTileTone.Neutral)`.
+- `StatTileTone` is `Neutral`, `Primary`, `Success`, `Warning` and `Error`. The value colour comes from the pure `StatTileTone.valueColor(colorScheme, extendedColors)`: onSurface, primary, extended success, extended warning and error. The glyph comes from `StatTileTone.icon()`: none for Neutral and Primary, `CheckCircle` for Success, `Warning` for Warning and `Error` for Error, each 20dp in the value colour.
+- The value uses `displayMedium` (Space Grotesk Bold 40/48, -0.5 tracking), and the label uses `bodySmall` (Inter 12/18) in onSurfaceVariant, with 4dp between them, as in Figma. The tile is 16dp padding and `outlineVariant` border on `surfaceCard`.
+- The tile hugs its content and has no fixed width, so the caller's layout sets it.
+- The value and label read as one TalkBack node. The glyph is decorative, because the tone isn't part of the spoken text, so its status isn't announced. Colour and glyph show it on screen only.
+- Pure helpers, unit-tested in `StatTileTest`: `valueColor`, and `icon()`.
+
+```kotlin
+StatTile(value = "8", label = "Meetups attended", tone = StatTileTone.Success)
+```
+
+### ShortcutTile
+
+A home shortcut: a 32dp primaryContainer icon tile (10dp corners, 20dp icon), a label, and an optional live meta line such as "48 open roles". The tile has `surfaceCard`, a 1dp `outlineVariant` border and 16dp corners (`shapes.tile`), as in Figma.
+
+- **Use when** a home screen links to a section, such as Jobs, People, Quick connect or Submit a talk. Lay them out in a two-column grid with 8dp gaps.
+- **Don't use when** the row is a list entry (use `ListItem`), or the tile is a setting (use `SettingsRow`).
+
+- `ShortcutTile(label: String, icon: DrawableResource, onClick: () -> Unit, modifier: Modifier = Modifier, meta: String? = null)`. `icon` comes from `Android254Icons`.
+- The width is the caller's (Figma uses 160dp in a two-column grid). The tile is at least 56dp tall, with 10dp padding at the start and 8dp elsewhere, and 8dp between the icon tile and the text.
+- The label uses `labelLarge` (Inter SemiBold 14/20) in onSurface, and the meta uses `bodySmall` (Inter 12/18) in onSurfaceVariant.
+- The label and meta are single-line and truncate with an ellipsis at 200% font, so the tile keeps its size.
+- The whole tile is one button: TalkBack reads the label and meta together with the button role. It has a 10% pressed state and the shared focus ring.
+- The icon is decorative, because the label carries the meaning.
+
+```kotlin
+ShortcutTile(
+    label = "Jobs",
+    icon = Android254Icons.Work,
+    meta = "48 open roles",
+    onClick = onJobs,
+    modifier = Modifier.width(160.dp),
+)
+```
+
+### EventCard
+
+Two event cards from Figma (Cards, Event). `EventCardFeatured` is the hero card on Home, with one per screen. `EventCardCompact` is a row in an Events list. Both sit on `Android254Card`, at 24dp corners (`shapes.card`).
+
+- **Use when** an event needs a card: Featured for the one upcoming event to highlight, and Compact in a list of events.
+- **Don't use when** the item is a job, a session or a talk (use `JobCard` or `SessionCard` when they exist), or a ticket (use `TicketCard`).
+
+- `EventCardFeatured(overline, title, venueLine, modifier, rsvpBadge: (@Composable () -> Unit)? = null, attendees: List<String> = emptyList(), extraAttendees: Int = 0, sessionsLabel: String? = null, actionLabel: String, onAction: () -> Unit, onClick: () -> Unit)`. The overline is Mono/Overline in primary, the title is `headlineSmall`, and the venue line is `bodySmall` with a 16dp location icon. `rsvpBadge` is a `StatusBadge`, usually with `Success` and `showIcon`.
+- The Featured card has a 4dp brand strip along its top edge (`Android254Theme.brand.kotlinGradient`), clipped to the card's corners. The strip is decorative.
+- The information above the button is one button node: TalkBack reads the overline, title, venue, RSVP state, and "+N going" with the button role, and `onClick` runs on tap. The primary button is its own node, so TalkBack reaches it separately. The card's 16dp padding isn't part of that target.
+- The attendee stack shows at most three avatars (`avatarStack`), 32dp, overlapping by 8dp, each with a 2dp `surfaceCard` ring. The avatars are decorative and cleared from TalkBack. `extraAttendees` and any names past three make up the "+N going" label, which carries the meaning. `sessionsLabel` is Mono/Meta on the right.
+- `EventCardCompact(month, day, title, metaLine, modifier, spotsBadge: (@Composable () -> Unit)? = null, onClick: () -> Unit)`. A 56 × 64dp date block (`medium` corners, primaryContainer, Mono month and Headline day) sits beside the title (`titleSmall`, one line), the meta line (`bodySmall`, one line), an optional `spotsBadge` and a chevron. The whole row is one button, like `Android254Card` with `onClick`.
+- `avatarStack(names, max = 3)` returns `AvatarStack(shown, overflow)`. It's pure and tested in `EventCardTest`.
+
+```kotlin
+EventCardFeatured(
+    overline = "UPCOMING MEETUP · JAN 24, 2027",
+    title = "January Android254 & Kotlin Meetup",
+    venueLine = "iHub Nairobi, Senteu Plaza · 09:30 AM EAT",
+    rsvpBadge = { StatusBadge("You're RSVP'd", tone = StatusBadgeTone.Success, showIcon = true) },
+    attendees = listOf("Amani Kimani", "Faith Jeptoo", "Mwangi Waweru"),
+    extraAttendees = 42,
+    sessionsLabel = "4 SESSIONS",
+    actionLabel = "View event & sessions",
+    onAction = onViewEvent,
+    onClick = onViewEvent,
+)
+```
+
+### JobCard
+
+A job listing from Figma (Cards, JobCard, `69:230`). It sits on `Android254Card` with a 24dp radius and is the whole card's button. Use it for each job in a job board list.
+
+- `JobCard(title, companyLine, tags, highlightedTag, salary, postedAge, saved, onToggleSave, onClick, modifier, logo: Painter? = null, logoInitials)`. The logo is a 48dp tile with `medium` corners: the `logo` cropped to fill it, or `logoInitials` on tertiaryContainer.
+- The title is `titleSmall`, the company line is `bodyMedium` and one line, and the salary and posted age are Mono/Meta. The tags are `StatusBadge`s with no icon, wrapped in a `FlowRow`. The tag equal to `highlightedTag` is Success, and the rest are Neutral (`jobTagTone`, pure and tested in `JobCardTest`).
+- The bookmark is an `IconButton` (Standard) in the top corner, with `saved` as its selected state. It's its own node, so TalkBack reaches it separately. Its icon is `BookmarkFilled` when saved. Its label is "Save job". TalkBack announces its state as selected or not selected, through the toggle semantics that `IconButton` gets from a non-null `selected`.
+- The rest of the card is one merged button node with the pressed overlay and the shared focus ring. `onClick` runs on tap.
+- **Animation:** the bookmark inherits its animation from `IconButton`: the colours fade and the icon bounces when it's saved. The card itself doesn't change.
+- **Previews:** `JobCardBookmarkInteractivePreview` holds its own saved state, so tapping the bookmark plays the animation. `JobCardBookmarkReduceMotionPreview` is the same toggle under `LocalReduceMotion`, where everything snaps.
+- Not built from Figma yet: the Featured label above the header and the Verified check after the company name. Both come from Figma's boolean variants but aren't in the API.
+
+```kotlin
+JobCard(
+    title = "Senior Android Engineer (KMP)",
+    companyLine = "Safaricom · Nairobi",
+    tags = listOf("Remote OK", "Full-time", "Kotlin"),
+    highlightedTag = "Remote OK",
+    salary = "KES 450K – 600K / MO",
+    postedAge = "2D AGO",
+    saved = isSaved,
+    onToggleSave = onToggleSave,
+    onClick = onOpenJob,
+    logoInitials = "SF",
+)
+```
+
+### SponsorRow and SponsorLogoRow
+
+Sponsor attribution from Figma (Indicators & identity, SponsorRow, `193:780`). Both take the overline as `label`, which is "Supported by" or "Hosted by". Always label them.
+
+- `SponsorLogo(iconUrl: String? = null, wideUrl: String? = null)` holds a sponsor's logos. `iconUrl` is the square logo for the 48dp tile, and `wideUrl` is the wide logo. Both are optional, and Coil loads them.
+- `Sponsor(name: String, logo: SponsorLogo? = null)` is one sponsor for a `SponsorLogoRow`.
+- `SponsorRow(label, name, roleLine, onClick, modifier, logo: SponsorLogo? = null)` is the headline sponsor, with the name and a `roleLine` such as "Venue partner · Gold sponsor". The whole row is one button. It's a `ListItem` built on the shared row base, with the overline in onSurfaceVariant and the role line in `bodySmall`, as Figma draws them. The 48dp tile loads `logo.iconUrl` through Coil and draws it fitted. While it loads, on error, or with no icon, the tile shows a monogram of the name. The logo is decorative, because the name is in the text. The row has a 16dp side inset, as list rows do.
+- `SponsorLogoRow(label, sponsors: List<Sponsor>, maxVisible = 3, modifier)` shows up to `maxVisible` sponsors as Wide tiles at equal widths. With more, the last tile becomes a "+N" overflow tile, so the row holds `maxVisible` tiles at most. `maxVisible` must be at least 2. The tiles are display-only, so they aren't buttons.
+- Each Wide tile draws the sponsor's `iconUrl` when it has one, otherwise its `wideUrl`, otherwise a monogram and the name. The choice is `sponsorRowLogoUrl(logo)`, a pure helper. While the logo loads, on error, or with no URL, the tile shows the monogram and name on the default plate. The plate keeps its shape and border.
+- **Backdrop.** When a Wide tile draws a logo, the plate's fill is chosen from the logo's luminance, so a light or dark logo stays readable. The logo is drawn once into a small `ImageBitmap` (`Android254Theme.logoBackdrop.SAMPLE_SIZE`, 32 px square). Transparent pixels (alpha under `ALPHA_THRESHOLD`) are skipped, and the mean luminance is taken. `wideLogoBackdrop(logoLuminance, plate, inverse)` returns the default plate when the logo reaches `MIN_CONTRAST_RATIO` (3:1) against it. Otherwise it returns whichever of the plate and `inverseSurface` contrasts more. A fully transparent logo keeps the default plate.
+- **Platform option.** On Android, Coil's hardware bitmaps can't be drawn into a software `ImageBitmap`, so the wide tile's request turns them off through `measurableLogoOptions()` (`allowHardware(false)`). The 48dp icon keeps Coil's default. iOS needs no change, and its `actual` is a no-op.
+- Pure helpers, unit-tested in `SponsorRowTest`: `sponsorMonogram`, `sponsorLogoStack`, `sponsorRowLogoUrl`, `averageLuminance`, `contrastRatio` and `wideLogoBackdrop`.
+- Previews don't reach Coil. They pass a flat-colour painter through the stateless `SponsorRowBody`, `SponsorWideTileBody` and `SponsorLogoRowLayout`, which are the same shape as Avatar's Painter overload. The previews show light, dark and mid-tone logos on both themes, plus the monogram fallback. Font scale 2.0 comes from the annotation.
+
+```kotlin
+SponsorRow(
+    label = "Supported by",
+    name = "Kasha Health",
+    roleLine = "Venue partner · Gold sponsor",
+    onClick = onOpenSponsor,
+    logo = SponsorLogo(iconUrl = "https://example.com/kasha-icon.png"),
+)
+
+SponsorLogoRow(
+    label = "Supported by",
+    sponsors = listOf(
+        Sponsor("Kasha", SponsorLogo(iconUrl = "https://example.com/kasha-icon.png")),
+        Sponsor("Twiga", SponsorLogo(wideUrl = "https://example.com/twiga-wide.png")),
+        Sponsor("Pesa"),
+        Sponsor("Safaricom"),
+    ),
+)
+```
+
+### PromoCard
+
+A tinted promo for one call to action, such as a call for speakers, from Figma's PromoCard (`70:210`). Max one per screen.
+
+- **Use when** a campaign or call needs one clear action on a screen, such as submitting a talk.
+- **Don't use when** the item is an event, a job or a session (use the matching card), or a ticket (use `TicketCard`).
+
+- `PromoCard(overline, title, body, actionLabel, onAction, modifier, icon: DrawableResource? = null, badge: (@Composable () -> Unit)? = null)`. It's a `primaryContainer` card at 24dp corners with `spacing.cardPadding`, and no border or shadow. It doesn't use `Android254Card`, because Figma's promo has neither.
+- The top row has a 40dp primary icon tile (`shapes.medium`, 20dp icon in `onPrimary`), the mono overline in `onPrimaryContainer`, and an optional `badge` on the right. The badge is usually a `StatusBadge` with `Warning` and `showIcon`, for a deadline. `icon` is the campaign glyph when it's null, and it's decorative.
+- The title is `titleLarge` and the body is `bodyMedium`, both in `onPrimaryContainer`. The action is a filled `Button` at its natural width, which is its own TalkBack node. The card isn't a click target.
+- Figma's optional "Presented by" line isn't in this API yet. It's off by default in Figma.
+
+```kotlin
+PromoCard(
+    overline = "ANDROID254 MEETUP",
+    title = "Call for Speakers is open",
+    body = "Submit a talk for the Kotlin Kenya & Android254 meetup. First-time speakers get a mentor.",
+    actionLabel = "Submit a talk",
+    onAction = onSubmitTalk,
+    modifier = Modifier.fillMaxWidth(),
+    badge = { StatusBadge("Feb 10", tone = StatusBadgeTone.Warning, showIcon = true) },
+)
+```
+
+### TicketCard and TicketCardCompact
+
+Two tickets from Figma (Cards, Ticket, `199:5121`), both with the QR in a slot. The QR is the caller's: the app renders the real member code at runtime, and the previews use a grey placeholder box. Both sit on `Android254Card`, at 24dp corners.
+
+- **Use when** a member needs their entry ticket. `TicketCardCompact` is the event-day row on Home, and `TicketCard` is the full ticket on the Ticket screen.
+- **Don't use when** the item is an event (use `EventCard`).
+
+- `TicketCardCompact(overline, name, detail, qr: @Composable () -> Unit, onClick: () -> Unit, modifier = Modifier)`. A 6dp-padded white plate (`shapes.medium`, 12dp) holds the QR at 64dp. Beside it are the overline (`overline`, in primary), the name (`titleSmall`), and the detail (`bodySmall`, in onSurfaceVariant), then a 24dp chevron. The whole row is one button, with the pressed state and focus ring, like `Android254Card` with `onClick`.
+- `TicketCard(overline, name, eventLine, dateLine, footer, qr: @Composable () -> Unit, modifier = Modifier)`. A centred column: the overline, a 12dp-padded white plate (`shapes.tile`, 16dp) holding the QR at 216dp, the name (`headlineSmall`), the event line and the date line (`bodyMedium`), and the footer (Mono/Meta). It has 24dp padding in total (`cardPadding` plus 8dp). It isn't a click target.
+- The white plate uses `extendedColors.qrPlate` in both themes, so the QR stays scannable in Dark, as Figma requires.
+- **The QR's label:** give the QR a `contentDescription` such as "Your Android254 member code". In `TicketCardCompact` the row merges its descendants, so that label joins the row's TalkBack label. In `TicketCard` the QR is its own node, and it needs the label directly.
+- Figma's full ticket has one line for the event and the date. This API takes them as two lines (`eventLine` and `dateLine`), so each is its own paragraph.
+
+```kotlin
+TicketCardCompact(
+    overline = "YOUR TICKET · TODAY",
+    name = member.name,
+    detail = "Free entry · Show at the door",
+    qr = { MemberQrCode(modifier = Modifier.fillMaxSize(), description = "Your Android254 member code") },
+    onClick = onOpenTicket,
+    modifier = Modifier.fillMaxWidth(),
+)
+```
+
+### Skeleton
+
+A loading placeholder that keeps the shape of the content it stands in for. It pulses between alpha 0.4 and 1 over one second.
+
+- **Use when** content will appear and the loading state should match the real layout.
+- **Don't use when** you need a spinner or progress indicator, or when nothing is loading.
+
+Overloads and parameters:
+
+- `Skeleton(modifier: Modifier = Modifier, shape: Shape = MaterialTheme.shapes.small)`: a block sized by `modifier`. With `Android254Theme.reduceMotion` on, it stays at full alpha and doesn't pulse.
+- `SkeletonListItem(modifier: Modifier = Modifier)`: a fixed-height list row with a rounded avatar block and two text lines. Use it for list loading states.
+
+```kotlin
+Skeleton(Modifier.fillMaxWidth().height(Android254Theme.spacing.space64), shape = Android254Theme.shapes.card)
+SkeletonListItem()
+```
+
+### StateMessage
+
+A centred full-area state for a list or screen: an icon in a tile, a title, a body and at most one action.
+
+- **Use when** a screen or list is empty, failed to load, or is offline.
+- **Don't use when** the message is small and sits beside other content. Use `InlineNote` for that.
+
+Types (`StateMessageType`), styled from Figma:
+
+| Type | Tile colours | Action style |
+|---|---|---|
+| `Empty` | primaryContainer | `Tonal` |
+| `Error` | errorContainer | `Outlined` |
+| `Offline` | surfaceContainerHighest | `Outlined` |
+
+The action is a `Button` in the style from the table (`ButtonStyle`). Empty's action is "Turn on reminders", Error's is "Try again" and Offline's is "Retry".
+
+The offline icon tint is an assumption, since Figma gives no icon colour for it.
+
+Overloads and parameters:
+
+- `StateMessage(type: StateMessageType, title: String, body: String, modifier: Modifier = Modifier, icon: DrawableResource? = type.icon(), actionLabel: String? = null, onAction: (() -> Unit)? = null)`: the default. It applies the type's colours and action style.
+- `StateMessage(title: String, body: String, iconTileColors: StateMessageIconTileColors, actionStyle: ButtonStyle, modifier: Modifier = Modifier, icon: DrawableResource? = null, actionLabel: String? = null, onAction: (() -> Unit)? = null)`: the styled overload, for states Figma doesn't draw.
+- `actionStyle` takes a `ButtonStyle`, and the action is drawn with `Button`. Use `Tonal` or `Outlined`, the two styles Figma uses for a StateMessage action.
+- `StateMessageIconTileColors(container, content)`: the tile's container and icon tint.
+- The action shows only when both `actionLabel` and `onAction` are set, with a 48dp touch target.
+
+```kotlin
+StateMessage(
+    type = StateMessageType.Error,
+    title = "Couldn’t load events",
+    body = "Check your connection and try again.",
+    icon = Android254Icons.Warning,
+    actionLabel = "Try again",
+    onAction = onRetry,
+)
+```
+
+Styled overload, for a state Figma doesn't draw:
+
+```kotlin
+StateMessage(
+    title = "Nothing saved yet",
+    body = "Save an event and it will show up here.",
+    iconTileColors = StateMessageIconTileColors(
+        MaterialTheme.colorScheme.secondaryContainer,
+        MaterialTheme.colorScheme.onSecondaryContainer,
+    ),
+    actionStyle = ButtonStyle.Outlined,
+    icon = Android254Icons.Event,
+    actionLabel = "Browse events",
+    onAction = onBrowse,
+)
+```
+
+### InlineNote
+
+A compact, non-interactive note with a tone icon, an optional title and body text. Use it sparingly, about one per screen.
+
+- **Use when** a section needs a short, inline hint, status or warning.
+- **Don't use when** the message blocks the screen or needs a full-area layout. Use `StateMessage` for that, or `Toast` for a transient message.
+
+Tones (`InlineNoteTone`):
+
+| Tone | Container | Icon |
+|---|---|---|
+| `Neutral` | surfaceContainer, primary icon | `Info` |
+| `Info` | secondaryContainer | `Info` |
+| `Success` | extended successContainer | `CheckCircle` |
+| `Warning` | extended warningContainer | `Warning` |
+| `Error` | errorContainer | `Clear` |
+
+Neutral follows Figma. The other tones reuse the same layout, and Figma doesn't design them yet.
+
+Overload and parameters:
+
+- `InlineNote(text: String, modifier: Modifier = Modifier, title: String? = null, tone: InlineNoteTone = InlineNoteTone.Neutral, actionLabel: String? = null, onAction: (() -> Unit)? = null)`.
+- The icon centres on the first line of text and scales with the system font size, through `TextLineIcon`.
+- The action shows only when both `actionLabel` and `onAction` are set, with a 48dp touch target.
+
+```kotlin
+InlineNote(
+    title = "Blind review",
+    text = "Community leads review talks anonymously.",
+    tone = InlineNoteTone.Warning,
+    actionLabel = "Refresh",
+    onAction = onRefresh,
+)
+```
+
+### TextLineIcon
+
+A decorative icon centred on the first line of a text block. Its box is as tall as the line height of `lineStyle`, so it lines up with a `Text` that uses the same style. The icon grows with the system font scale, from `baseSize`.
+
+- **Use when** an icon sits beside text and should follow the first line, not the whole block. `InlineNote` uses it.
+- **Don't use when** the icon has to be announced by TalkBack or act as a control. It sets `contentDescription = null`.
+
+Overload and parameters:
+
+- `TextLineIcon(imageVector: ImageVector, tint: Color, lineStyle: TextStyle, modifier: Modifier = Modifier, baseSize: Dp = Android254Theme.sizes.iconMd)`.
+- `fontScaledSize(base: Dp, fontScale: Float): Dp` is the scaling helper it uses. It returns `base * fontScale`.
+
+```kotlin
+Row(horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
+    TextLineIcon(
+        imageVector = Icons.Filled.Info,
+        tint = MaterialTheme.colorScheme.primary,
+        lineStyle = MaterialTheme.typography.bodyLarge,
+    )
+    Text("Centred on the first line of text", style = MaterialTheme.typography.bodyLarge)
+}
+```
+
+### Toast
+
+A floating pill with a badge, a message and an optional action, for short messages that appear over the content.
+
+- **Use when** a short, transient result needs to be shown, such as "Draft saved" or an undo action. Show it through `showToast` and `Android254ToastHost`.
+- **Don't use when** the message is long, needs the user to act before continuing, or must stay on screen. Use `InlineNote` or `StateMessage`.
+
+Tones (`ToastTone`), from Figma's Toast component:
+
+| Tone | Badge | Icon |
+|---|---|---|
+| `Success` | extended success role | `CheckCircle` |
+| `Info` | primary | `Info` |
+| `Warning` | extended warning role | `Warning` |
+| `Error` | error | `Error` |
+| `Celebrate` | transparent, inversePrimary icon | `StarFilled` (a stand-in for Figma's confetti medallion) |
+
+Overloads and parameters:
+
+- `Toast(message: String, modifier: Modifier = Modifier, tone: ToastTone = ToastTone.Success, actionLabel: String? = null, onAction: (() -> Unit)? = null, maxLines: Int = 2)`: the default. It applies the tone's badge and icon.
+- `Toast(message: String, badgeColors: ToastBadgeColors, icon: DrawableResource?, modifier: Modifier = Modifier, actionLabel: String? = null, onAction: (() -> Unit)? = null, maxLines: Int = 2)`: the styled overload, for tones or icons Figma doesn't draw.
+- `maxLines` caps the message and cuts it off with an ellipsis. The default is 2.
+- The action shows only when both `actionLabel` and `onAction` are set, with a 48dp touch target.
+- The host's motion and placement are below.
+
+### Toast host and motion
+
+`Android254ToastHost(hostState, modifier, placement: ToastPlacement = ToastPlacement.Top)` shows the toasts sent by `SnackbarHostState.showToast(message, tone, actionLabel, durationMillis: Long? = null)`.
+
+- **Placement:** `Top` (default) sits 8dp below the status bar, inside the 16dp side margins. `Bottom` sits at the bottom of the space the host is given.
+- **Durations:** `ToastTone.defaultDuration(hasAction)` gives 4000ms for Success, Info and Celebrate, and 6000ms for Warning and Error. `showToast` uses it when no `durationMillis` is passed. The host times the toast itself, so the Snackbar's own timeout is off. The timer then goes through `LocalAccessibilityManager.calculateRecommendedTimeoutMillis`, which lengthens it when an accessibility service such as TalkBack is on, and more so when the toast has an action.
+- **Rendering:** the host draws `hostState.currentSnackbarData` itself, not through `SnackbarHost`, because SnackbarHost adds its own fade and scale on top of the toast's motion. The queue and dismissal still come from `hostState`.
+- **Drop-in:** each toast starts 24dp above its resting place and springs down with `Android254Theme.motion.toastSpring()`. Figma's spring/bounce-expressive (0.4) is used as a damping ratio of 0.6 (1 − bounce), with a stiffness of 438.6 for a 300ms period.
+- **Badge pop:** the badge scales from 0.6 to 1 with the same spring, 40ms after the toast starts to drop in.
+- **Exit:** the toast moves up 24dp and fades over `DURATION_SHORT_MILLIS` (150ms). This runs on timeout, on drag and on action.
+- **Swipe:** drag the toast up or sideways. Release past 48dp to dismiss it, or it springs back. Dragging down holds at the resting place.
+- **TalkBack:** the toast has a `Dismiss` custom action, so TalkBack users dismiss it without the drag. It's a polite live region, so the message is announced without taking focus.
+- **Reduce motion:** no spring, no drop-in and no pop. The toast only fades in and out over `DURATION_SHORT_MILLIS`, and the drag still follows the finger.
+- **Partly built:** Figma's rule to keep a toast with an action on screen while TalkBack is on. The accessibility timeout only lengthens it, so a toast with an action can still time out under TalkBack. Full "never auto-dismiss" needs a TalkBack-specific signal, which common code doesn't have. Haptics and the Celebrate medallion are also left out.
+- **Previews:** the static previews show each settled toast. `ToastHostInteractivePreview` in `Toast.kt` is meant for interactive mode: buttons send a toast per tone and one with an action through `Android254ToastHost`, and a reduce-motion switch sets `LocalReduceMotion` so the spring path and the fade-only path can be compared side by side.
+
+```kotlin
+Toast(
+    message = "Draft saved",
+    tone = ToastTone.Success,
+    actionLabel = "Undo",
+    onAction = onUndo,
+)
+```
+
+#### Showing a toast: `showToast` and `Android254ToastHost`
+
+Use `showToast` instead of `showSnackbar`, so the tone reaches the toast. `Android254ToastHost` renders each snackbar as a `Toast`. Place the host where the screen's snackbar goes, and pass the `SnackbarHostState` to it.
+
+```kotlin
+val snackbarHostState = remember { SnackbarHostState() }
+val scope = rememberCoroutineScope()
+
+Scaffold(
+    snackbarHost = { Android254ToastHost(hostState = snackbarHostState) },
+) { padding ->
+    Button(
+        onClick = {
+            scope.launch {
+                snackbarHostState.showToast(
+                    message = "Draft saved",
+                    tone = ToastTone.Success,
+                    actionLabel = "Undo",
+                )
+            }
+        },
+        modifier = Modifier.padding(padding),
+    ) { Text("Save") }
+}
+```
+
+`showToast` takes `message`, `tone` (default `Success`), `actionLabel` and `durationMillis: Long? = null` (default `ToastTone.defaultDuration(hasAction)`, see Durations below). It suspends until the toast is dismissed or its action is pressed. Plain `SnackbarVisuals` have no tone, so they render as `Success`.
+
+### Avatar
+
+A round avatar for a person, in five sizes from Figma: `XS` 24dp, `SM` 32dp, `MD` 40dp, `LG` 48dp and `XL` 64dp.
+
+- **Use when** a person is shown: a member, an attendee, a speaker. Use it beside the person's name.
+- **Don't use when** the image is an event or sponsor logo (use a logo tile, not a round avatar).
+
+It shows a photo loaded by Coil 3 from a model, or the initials of `name`, or the person placeholder icon when `name` is blank. The initials (or placeholder) show while the photo loads, when it fails, and when there is no model. Initials sit on primaryContainer with onPrimaryContainer text. The photo and placeholder sit on surfaceContainerHighest, and the placeholder glyph is onSurfaceVariant.
+
+- `Avatar(name: String, modifier: Modifier = Modifier, size: AvatarSize = AvatarSize.MD, model: Any? = null)`: the base. `model` goes to Coil as is (a URL `String`, a `Uri`, a file, and so on). Null shows the fallback only.
+- `Avatar(name: String, imageUrl: String, modifier: Modifier = Modifier, size: AvatarSize = AvatarSize.MD)`: the same, for a URL.
+- `Avatar(name: String, image: Painter, modifier: Modifier = Modifier, size: AvatarSize = AvatarSize.MD)`: draws the caller's `Painter` directly, without Coil.
+- The name is the accessible label (merged into one node), so TalkBack reads the name only. Don't label the avatar again in the caller. A blank name makes the avatar unlabelled.
+- Coil needs a singleton `ImageLoader` with a network fetcher. The app roots set it (`setSingletonImageLoaderFactory` in `MainActivity` and `ViewController`), with `KtorNetworkFetcherFactory`. Previews pass no model, so they show the fallback and never reach Coil.
+- Pure helpers, unit-tested in `AvatarTest`: `initialsOf(name)` (first and last word's initials, at most two, uppercased), `AvatarSize.diameter()` and `AvatarSize.placeholderIconSize()`.
+
+```kotlin
+Avatar(name = "Zawadi Ochieng", size = AvatarSize.LG)
+
+Avatar(name = member.name, imageUrl = member.photoUrl, size = AvatarSize.SM)
+
+Avatar(name = member.name, image = memberPainter, size = AvatarSize.SM)
+```
+
+### StatusBadge
+
+A non-interactive status label as a pill, in five tones from Figma: `Primary`, `Success`, `Warning`, `Error` and `Neutral`. It's used for states such as an RSVP, a call for speakers that's open, or a read marker.
+
+- **Use when** a short status needs a label and a colour, such as "Going" or "Open".
+- **Don't use when** the status can be changed by the user (use a `Chip`), or when the text is a count (use `CountIndicator`).
+
+`StatusBadge(label: String, modifier: Modifier = Modifier, tone: StatusBadgeTone = StatusBadgeTone.Neutral, showIcon: Boolean = false)`.
+
+- The label is single-line and truncates with an ellipsis at 200% font, so the pill keeps its height.
+- `showIcon = true` draws the tone's fixed glyph before the label: Primary bolt, Success check_circle, Warning schedule, Error error, Neutral info. The glyph can't be changed, so a status is never shown by colour alone. It's decorative, because the label carries the meaning.
+- Tone colours come from `StatusBadgeTone.colors(colorScheme, extendedColors)`: Primary uses primaryContainer, Success and Warning use the extended container colours, Error uses errorContainer, and Neutral uses surfaceContainerHighest with onSurfaceVariant text.
+- Pure helpers, unit-tested in `StatusBadgeTest`: `colors`, `icon()` and `countLabel(count)`.
+
+```kotlin
+StatusBadge(label = "Going", tone = StatusBadgeTone.Success, showIcon = true)
+```
+
+### DotIndicator and CountIndicator
+
+Small error-coloured markers for something new, or for an unread count, usually placed on an icon or an avatar.
+
+- `DotIndicator(modifier)` is a 6dp dot. It's decorative, so the screen must describe what's new in some other way.
+- `CountIndicator(count: Int, modifier)` is a pill at least 16dp tall that grows with its label. Counts above 99 show "99+" through `countLabel`. The count is single-line.
+
+```kotlin
+BadgedBox(badge = { CountIndicator(count = unreadCount) }) {
+    Icon(painter = painterResource(Android254Icons.Notifications), contentDescription = "Notifications")
+}
+```
+
+## Reuse first
+
+- Look here before building UI. Check the components above and the tokens in `theme/`.
+- Extend a component instead of forking it. Add a new tone or type to an existing enum, or use a styled overload, rather than copying the composable into a feature.
+- Add a new component to `core/ui` only when none fits.
+- Update this README in the same commit as any component or token change.

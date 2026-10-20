@@ -130,6 +130,7 @@ This replaces the earlier phase 1 plan (foundation and app shell), whose tasks b
    Any failure goes back to the main session as a decision before phase 2 (see Risks).
 2. Metro DI graph.
 3. Navigation 3 shell with one back stack per tab: Home · Events · Community · Profile.
+   - **Open decision: where `Android254ToastHost` lives.** We may need to choose how to place it in the top-level navigator. Starting point: a singleton `SnackbarHostState` in the DI graph, injected into any ViewModel that shows toasts and into the one `Android254ToastHost` in the shell. Refine from there.
 4. Adaptive bar or rail, with placeholder tabs.
 5. MVI conventions for UiState, intents and effects.
 6. Fake/real environment switch. Fakes are the default until the API exists.

@@ -83,6 +83,8 @@ scripts/lint.sh                # ktlint + detekt (Java 17+)
 ```
 
 - Windows: use `kotlin.bat`.
+- `-m` takes the module's last path segment: `core/ui` is `-m ui`. Project dependencies use the full path, e.g. `//core/ui`.
+- If the Toolchain's JDK download hangs, point `JAVA_HOME` at the cached JDK. If generated `Res.*` accessors are stale, clear `build/generated/<module>` and `build/incremental.state`.
 - CI: GitHub Actions builds, tests and lints every PR (set up in phase 1).
 - There's no screenshot-test command yet.
 
@@ -94,6 +96,25 @@ scripts/lint.sh                # ktlint + detekt (Java 17+)
 - **Required checks are pinned to GitHub Actions (app 15368).** No other app can report a check with the same name and satisfy it.
 - **`main` uses classic branch protection, and `releases/*` uses a repository ruleset.** Rulesets can target a branch pattern before any such branch exists. Moving `main` to a ruleset is deferred until a merge queue is switched on.
 - **One code owner for now (`* @donald-okara`).** Every outside PR waits on that reviewer, and adding owners is a one-line CODEOWNERS change.
+- **Figma Foundations is the token source, and Figma wins over the README.** The README tables are a cross-check and are updated to match. Why: Figma is what designers maintain, and the two drifted.
+- **Material roles come from `MaterialTheme.*`, and Android254 extras come from the `Android254Theme` object.** The extras are `extendedColors`, `brand`, `monoTypography`, `spacing`, `sizes`, `shapes` and `elevation`, provided through CompositionLocals. Why: one discoverable entry point for project tokens, without hiding Material's.
+- **`core/ui` packages are `theme`, `preview`, `components`, `icons` and `motion`, under `ke.kotlinke.android254.core.ui`.** Raw values (hex, dp) live only in `theme/`. Why: it keeps "bind, never paste" checkable with a grep.
+- **Tertiary and success are separate roles, even where their values match.** Why: status colour means status, while tertiary is a brand accent.
+- **Elevation is a list of exact Figma drop shadows, drawn with `Modifier.dropShadow`.** Dark theme has no shadows. Why: a single `elevation: Dp` can't reproduce Figma's layered and upward shadows.
+- **Previews live in common `src/` and use `androidx.compose.ui.tooling.preview.Preview` through the grouped annotations.** Why: Compose 1.12 supports `uiMode`, `fontScale` and size parameters in common code.
+- **Fonts are the Google Fonts variable builds (OFL), with weights set through `FontVariation.weight`.** Why: these families ship only as variable fonts.
+- **When Figma defines component variants, the component has a typed overload (a type or tone enum) on top of a styled base overload.** StateMessage and Toast follow this; InlineNote has a `tone` parameter that defaults to Neutral. Why: screens get Figma's styling by naming a state, and new states don't fork the component.
+- **Toasts go through `SnackbarHostState`.** `showToast(...)` sends an `Android254ToastVisuals` carrying the tone, and `Android254ToastHost` renders it with its own motion and swipe, not `SnackbarHost`. Why: it reuses Material's queueing, and `SnackbarHost` can't do the top anchor, the spring drop-in or a vertical swipe.
+- **Icons next to text sit on the first line and scale with font size.** `TextLineIcon` gives the icon a box as tall as the first line and sizes it with `fontScaledSize(base, fontScale)`. Icons inside fixed-size tiles (Toast, StateMessage) keep fixed sizes. Why: aligning to the top of the Row drifts with line spacing, and text-adjacent icons should grow with the text.
+- **`core/ui/README.md` is the component catalogue, and reuse comes first.** Before building UI, check it and reuse or extend a component (a new tone or type, or the styled overload). Any component or token change updates the README in the same commit. Root `CLAUDE.md` makes this binding for every agent. Why: it stops duplicate components, and keeps the catalogue trustworthy.
+- **Icons come from Figma as vector resources, exposed through `Android254Icons`; `core/ui` doesn't use `material-icons`.** Why: icons-core lacks glyphs Figma uses (event, error, the brand icons). The set is maintained by hand when Figma adds icons.
+- **Component work starts from Figma.** If Figma's variants, slots or states don't fit a planned API, stop and settle the API with the user before building. Visual details follow Figma without asking. Why: in phase 1, several components were found to differ from the plan only after they were built.
+- **Reduce motion is a common `expect fun rememberReduceMotion()`, provided as `LocalReduceMotion`.** Every animation goes through helpers that snap when it's on. Why: common Compose has no API for it, and one signal keeps every component consistent.
+- **State-change motion uses our own springs in `Android254MotionTokens` (spatial and effects × fast, default, slow), seeded from M3 Expressive, not `MotionScheme.expressive()`.** Why: almost every control is custom-built, the expressive API is experimental, and later work (celebrations) can reuse and tune the same springs.
+- **Pressed overlays and focus rings live in shared helpers (`StateLayer`, `Modifier.focusRing`), not in each component.** The focus ring is drawn outside the shape, with a surface gap. Why: one place to animate and fix them, and the outset ring keeps 3:1 contrast on primary fills. Parents mustn't clip flush to a focusable control.
+- **Labels on controls and badges are single-line with an ellipsis; body and card text wraps.** Why: controls keep their height and shape at 200%, which still meets "no clipping", and screen readers get the full label.
+- **`core/ui` loads URL images with Coil only for Avatar and sponsor logos; other images and QR codes come in as a `Painter` or slot.** Why: backend data gives those as URLs, while QR generation and other image loading stay in `core/platform`.
+- **Test function names contain no commas.** Why: Kotlin/Native rejects commas in backticked names, which breaks the iOS test compile.
 
 ## Open questions
 

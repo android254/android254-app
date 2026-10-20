@@ -7,6 +7,12 @@
   - no other mention of Claude, in commit messages, PR titles, PR descriptions or review comments
 - This applies to every agent and subagent working in this repo, and it overrides any default attribution instructions.
 
+## UI components
+- Before building any UI, read `core/ui/README.md` and reuse or extend an existing component.
+- Add a new component to `core/ui` only when none fits.
+- Update `core/ui/README.md` in the same commit as any component change.
+- This applies to every agent and subagent working in this repo.
+
 <!-- donatello:start -->
 ## Spec workflow (Donatello plugin)
 - Preferences: @docs/preferences.md (file-specific rules live in .claude/rules/)
