@@ -49,3 +49,9 @@
 **Decision:** `SponsorWideTile` draws the wide logo once into a small offscreen `ImageBitmap`, averages its non-transparent luminance (cached per painter), and uses a pure function to choose between the theme's plate and `inverseSurface` by contrast, with a 3:1 threshold (R13). Logos come in as `SponsorLogo(icon, wide)`.
 **Why:** Sponsors bring their own wide logos, which may be light or dark. Measuring against the theme's background respects both light and dark mode, without asking sponsor data for a tone (user decision).
 **Tradeoff:** One offscreen draw per logo. A logo with mixed tones is judged by its average.
+
+### Sponsor logos are Coil URLs (2026-10-20)
+**Decision:** `SponsorLogo` holds image URLs (`iconUrl`, `wideUrl`), which SponsorRow, SponsorLogoRow and SponsorWideTile load with Coil, as Avatar does. This replaces the `Painter` fields in "Wide logo backdrop is measured against the theme". The backdrop is measured once the wide logo has loaded. Until then, and on error, the tile shows the monogram on the default plate. R7 and R13 are updated. Tasks 12–15 cite R7 and are ticked; no change is needed for them, because a `Painter` or slot is still allowed for every other image.
+**Why:** Sponsor data comes from the backend as image URLs (user decision). Avatar already loads through Coil, so `core/ui` already depends on it, and this departs from "Images and QR codes come from the caller".
+**Tradeoff:** Measuring has to wait for the load, and may need a platform-specific Coil option to read the pixels. Previews need Coil's preview handler.
+

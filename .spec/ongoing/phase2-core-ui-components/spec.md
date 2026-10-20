@@ -44,7 +44,7 @@
 - EventCard (Featured and Compact), PromoCard, TicketCard (compact row and full ticket), JobCard, SponsorRow, StatTile and ShortcutTile match Figma (`06 — Cards`, `03 — Indicators & identity`) and are built on the container where Figma uses it.
 - Content order is mono overline → title → meta → tags → one action. Secondary actions are 48dp IconButtons.
 - StatTile is neutral by default, and its tone (success, warning, error) is set by the caller.
-- Images and QR codes come in as a `Painter` or a composable slot. `core/ui` doesn't load or generate them.
+- Images and QR codes come in as a `Painter` or a composable slot, except Avatar and sponsor logos, which take an image URL that `core/ui` loads with Coil. `core/ui` doesn't generate QR codes.
 - **Check:** the previews, and `./kotlin test -m ui` for any pure helpers.
 
 ### R8. Celebrations (dropped 2026-10-20)
@@ -75,9 +75,9 @@
 - **Check:** `./kotlin test -m ui` (token and reduce-motion spec helpers), and the motion catalog and component previews in interactive mode.
 
 ### R13. Sponsor logos
-- `SponsorLogo` holds a sponsor's icon logo and an optional wide logo, both as `Painter`s. SponsorRow and SponsorLogoRow take it instead of a bare `Painter?` or a name.
+- `SponsorLogo` holds a sponsor's icon logo URL and an optional wide logo URL (`String`s), loaded with Coil the way Avatar loads its image. SponsorRow and SponsorLogoRow take it instead of a bare `Painter?` or a name. While a logo loads, or if it fails, the tile shows the monogram (and, for the wide tile, the name) on the default plate.
 - `SponsorWideTile` shows the wide logo when there is one, and otherwise falls back to today's monogram and name.
-- The wide tile measures the logo's average luminance (ignoring transparent pixels) and checks its contrast against the theme's default plate colour, in light and dark. Below 3:1, it uses the contrasting backdrop (`inverseSurface`). Otherwise it keeps the default plate.
+- Once the wide logo has loaded, the tile measures its average luminance (ignoring transparent pixels) and checks its contrast against the theme's default plate colour, in light and dark. Below 3:1, it uses the contrasting backdrop (`inverseSurface`). Otherwise it keeps the default plate.
 - **Check:** `./kotlin test -m ui` (luminance averaging, contrast and backdrop choice for light and dark logos in both themes), and previews with light, dark and transparent wide logos in both themes.
 
 ## Non-Functional Requirements

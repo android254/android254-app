@@ -259,12 +259,12 @@ Every task below follows these. They aren't repeated in each task.
 **Serves:** R13, R7, NF1, NF4
 **Files:** `core/ui/src/components/SponsorRow.kt`, `core/ui/test/components/SponsorRowTest.kt`, `core/ui/README.md`
 
-- [ ] Add `@Immutable data class SponsorLogo(val icon: Painter? = null, val wide: Painter? = null)`. Change `SponsorRow`'s `logo: Painter?` to `logo: SponsorLogo?`; it draws the icon. Change `SponsorLogoRow` to take `sponsors: List<Sponsor>`, where `Sponsor(name, logo: SponsorLogo? = null)`. The small tiles draw the icon, and the monogram is the fallback.
-- [ ] `SponsorWideTile` draws the wide logo when there is one, and today's monogram and name otherwise. It keeps the plate's shape and border.
+- [ ] Add `@Immutable data class SponsorLogo(val iconUrl: String? = null, val wideUrl: String? = null)`. Change `SponsorRow`'s `logo: Painter?` to `logo: SponsorLogo?`; it loads the icon URL with Coil, following Avatar's Coil setup (`Avatar.kt`). Change `SponsorLogoRow` to take `sponsors: List<Sponsor>`, where `Sponsor(name, logo: SponsorLogo? = null)`. The small tiles load the icon URL. The monogram shows while loading, on error, and when there's no URL.
+- [ ] `SponsorWideTile` loads and draws the wide logo URL when there is one. While it loads, on error, or with no URL, it shows today's monogram and name on the default plate. It keeps the plate's shape and border.
 - [ ] Add pure helpers: `averageLuminance(pixels: IntArray)` (skips pixels below an alpha threshold and returns null when every pixel is transparent), `contrastRatio(l1, l2)` and `wideLogoBackdrop(logoLuminance, plate, inverse)`, which returns the plate when contrast is at least 3:1, and otherwise whichever of the two contrasts more. Put the 3:1 threshold and the sample size in theme tokens.
-- [ ] Measure in common code: draw the painter once into a small `ImageBitmap` through `CanvasDrawScope`, read it with `toPixelMap()`, and `remember` the result keyed on the painter. If the luminance is null, use the plate.
+- [ ] Measure in common code once the wide logo's Coil painter reaches its success state: draw it once into a small `ImageBitmap` through `CanvasDrawScope`, read it with `toPixelMap()`, and `remember` the result keyed on the URL. If the luminance is null (or the load hasn't succeeded), use the plate. If drawing a loaded Coil image into a software bitmap needs a platform-specific request option (e.g. Android hardware bitmaps), stop and report BLOCKED with the options.
 - [ ] Test the helpers: a fully transparent image, a light logo and a dark logo on the light and dark plates, and the boundary at 3:1. Keep the existing overflow tests, adapted to `Sponsor`.
-- [ ] Previews: wide tiles with a light, a dark and a mid-tone logo (painters drawn in the preview), in both themes, plus the monogram fallback and 200%.
+- [ ] Previews: wide tiles with a light, a dark and a mid-tone logo, in both themes, plus the monogram fallback and 200%. Feed the logos through Coil's preview hook (`LocalAsyncImagePreviewHandler`, or whatever Avatar's previews use), so no network is needed.
 - [ ] Update `core/ui/README.md` for SponsorRow and SponsorLogoRow: the `SponsorLogo` and `Sponsor` types, the wide tile, and how the backdrop is chosen.
 - [ ] Commit: `feat: add sponsor logos with an adaptive wide tile`
 
