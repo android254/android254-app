@@ -3,7 +3,7 @@
 ## Current state
 
 - Done: Tasks 1–15 and 18–24 (16 and 17 are deferred); every task in tasks.md is ticked, plus the one-offs under Changes by task. Toast's reduce-motion helpers now live in `core.ui.motion`.
-- Next: two user-requested one-offs (add the URL to the logo backdrop `remember` key; fix the README Toast sample's `duration` → `durationMillis`), then `/donatello:phase-review` and `/donatello:phase-archive`., then `/donatello:phase-review`.
+- Next: `/donatello:phase-review` and `/donatello:phase-archive`., then `/donatello:phase-review`.
 - Build check: use `./kotlin build -m ui -p android`. The full `./kotlin build` fails here at the Xcode step (environment).
 - Stage with root-anchored pathspecs and check `git show --stat`. The backup tag `backup/phase2-before-rebuild` remains.
 - Open (user): Toast's TalkBack hold is only partly met. Reduce motion fades over 150ms rather than instantly. EventCard's gradient stops differ from Figma, and its strip draw-in isn't built.
@@ -241,11 +241,10 @@
 - `SponsorLogo(iconUrl, wideUrl)` and `Sponsor(name, logo)` are in `SponsorRow.kt`. `SponsorRow`'s 48dp tile loads `iconUrl` through Coil, and shows the monogram while loading, on error and without a URL.
 - User decision (BLOCKED → option a): Coil returns hardware bitmaps by default on Android, so the expect/actual `measurableLogoOptions()` (`core/ui/src/components/SponsorLogoRequest.kt`, with actuals in `src@android` and `src@ios`) sets `allowHardware(false)` on Android for the wide-logo request only. The iOS actual is a no-op. There's a single load, and one painter both displays and is measured.
 - User decision: `SponsorLogoRow` tiles use `sponsorRowLogoUrl(logo)` = `iconUrl ?: wideUrl`, with the monogram as the last fallback. `SponsorWideTile` draws whatever URL it's given.
-- Backdrop: the logo is drawn into a 32px `ImageBitmap` and read with `toPixelMap()`. `averageLuminance` (skips alpha < 128), `contrastRatio` and `wideLogoBackdrop` (3:1, else the plate or `inverseSurface`, whichever contrasts more) pick the backdrop. The tokens are `Android254Theme.logoBackdrop` (`LogoBackdrop.kt`). The measurement is remembered per painter.
+- Backdrop: the logo is drawn into a 32px `ImageBitmap` and read with `toPixelMap()`. `averageLuminance` (skips alpha < 128), `contrastRatio` and `wideLogoBackdrop` (3:1, else the plate or `inverseSurface`, whichever contrasts more) pick the backdrop. The tokens are `Android254Theme.logoBackdrop` (`LogoBackdrop.kt`). The measurement is remembered per painter (and, since a later one-off, per URL).
 - Loading moved into the public composables. The stateless `SponsorRowBody`, `SponsorWideTileBody` and `SponsorLogoRowLayout` take painters, so the previews inject flat-colour painters the way Avatar's do, rather than going through Coil's preview handler. README updated.
 - Took a resume after the implementer hit its turn limit; no escalation.
 - NOTE (reviewer): R13's Check mentions a transparent wide logo preview. There's no such preview, but the `averageLuminance` test covers the case.
-- NOTE (reviewer): `rememberLogoBackdrop` keys on the painter alone. If a Coil painter were reused for a new URL without a not-loaded composition in between, the luminance could be stale. Adding the URL to the key would remove that risk.
 
 ### One-off: StateMotionCatalog as a LazyColumn (user request, not in tasks.md)
 - `StateMotionCatalog` is now a `LazyColumn` that follows `MotionCatalog`'s pattern (`fillMaxSize`, horizontal `screenMargin` padding, `stackGap` spacing) with stable keys. The `enabled` toggle stays in `rememberSaveable` above the list. The README notes this.
@@ -256,6 +255,10 @@
 - Fix round: the first review found `Android254ToastHost` outside the `LocalReduceMotion` provider, so the switch did nothing. It now sits inside the provider.
 - NOTE (reviewer): the provider around the buttons column is now redundant, since the buttons only call `showToast`. It's harmless.
 - The interactive-mode check (the task's third step) was ticked but needs a human. See How to verify.
+
+### One-off: logo backdrop keyed on the URL (user request, not in tasks.md)
+- `rememberLogoBackdrop(logo, logoUrl)` now uses `remember(logo, logoUrl)`, so a reused Coil painter can't keep a stale luminance for a new URL. `SponsorWideTileBody` gains a trailing `logoUrl: String? = null`, which `SponsorWideTile` passes through, so the previews are unchanged.
+- NOTE (reviewer): nothing tests the stale-painter case (not asked for).
 
 ## Deviations from spec
 
@@ -270,4 +273,4 @@
 - R7, Task 14: PromoCard isn't built on `Android254Card` (Figma has no border or shadow) and shows a default Campaign glyph when `icon` is null. TicketCard takes the event and date as two lines, where Figma draws one.
 - NF5, Task 15: SponsorLogoRow's wide tile name is `labelLarge` (14sp) and its gap 4dp, where Figma has Space Grotesk 15 and 6dp; the type and spacing scales have no 15sp or 6dp step. SponsorRow is at least 88dp tall with a 16dp side inset (from ListItem), where Figma has 86dp and no inset.
 - R9, Task 18: `defaultDuration` returns milliseconds (a `Long`), and `showToast` takes `durationMillis: Long? = null`, because `SnackbarDuration` can't express 6s. Swipe is a custom drag, since `SwipeToDismissBox` is horizontal only. The host no longer uses `SnackbarHost`. Figma's TalkBack hold for toasts with an action is only partly met. Reduce motion fades over 150ms rather than instantly.
-- Task 23: `SponsorLogoRow` tiles load `iconUrl` first, then `wideUrl` (user decision). The task said the small tiles load the icon URL. The wide-logo measurement is remembered per painter, not keyed on the URL.
+- Task 23: `SponsorLogoRow` tiles load `iconUrl` first, then `wideUrl` (user decision). The task said the small tiles load the icon URL.
