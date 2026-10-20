@@ -248,12 +248,12 @@ Every task below follows these. They aren't repeated in each task.
 **Serves:** R12, R10
 **Files:** `core/ui/src/theme/StateLayer.kt`, `core/ui/src/theme/FocusRing.kt`, `core/ui/src/components/Button.kt` and the other components that use the pressed overlay, `core/ui/README.md`
 
-- [ ] Fade the pressed overlay and the focus ring with the effects fast spec, in one shared place (the state-layer helper and `Modifier.focusRing`), so Button, IconButton, Chip, SegmentedButton, Card, ListItem, EventCard and ShortcutTile all get it without code in each file. If a component draws its overlay inline, move it to the shared helper.
-- [ ] Animate enabled and disabled colour changes with the effects default spec, wherever a component switches colours on `enabled`.
-- [ ] With reduce motion on, these snap.
-- [ ] Add an interactive preview that shows a Button, a Chip, a Card and a ListItem with an "Enabled" toggle, so pressing, focusing and enabling can be watched fading in and out. Existing tests stay green.
-- [ ] Update `core/ui/README.md`: the shared state layer and `focusRing` now fade, which components inherit it, and the interactive preview.
-- [ ] Commit: `feat: animate press, focus and enabled states`
+- [x] Fade the pressed overlay and the focus ring with the effects fast spec, in one shared place (the state-layer helper and `Modifier.focusRing`), so Button, IconButton, Chip, SegmentedButton, Card, ListItem, EventCard and ShortcutTile all get it without code in each file. If a component draws its overlay inline, move it to the shared helper.
+- [x] Animate enabled and disabled colour changes with the effects default spec, wherever a component switches colours on `enabled`.
+- [x] With reduce motion on, these snap.
+- [x] Add an interactive preview that shows a Button, a Chip, a Card and a ListItem with an "Enabled" toggle, so pressing, focusing and enabling can be watched fading in and out. Existing tests stay green.
+- [x] Update `core/ui/README.md`: the shared state layer and `focusRing` now fade, which components inherit it, and the interactive preview.
+- [x] Commit: `feat: animate press, focus and enabled states`
 
 ### Task 23: Sponsor logos and adaptive wide tile (revises Task 15)
 **Serves:** R13, R7, NF1, NF4

@@ -2,13 +2,13 @@
 
 ## Current state
 
-- Done: Tasks 1–15 and 18–21 (16 and 17 are deferred), plus the one-offs under Changes by task. Toast's reduce-motion helpers now live in `core.ui.motion`.
-- Next: Task 22 (press, focus and enabled; Chip and IconButton already animate enabled colours), then 23 and 24, then `/donatello:phase-review`.
+- Done: Tasks 1–15 and 18–22 (16 and 17 are deferred), plus the one-offs under Changes by task. Toast's reduce-motion helpers now live in `core.ui.motion`.
+- Next: the MotionCatalog LazyColumn one-off (user request), then Tasks 23 and 24, then `/donatello:phase-review`.
 - Build check: use `./kotlin build -m ui -p android`. The full `./kotlin build` fails here at the Xcode step (environment).
 - Stage with root-anchored pathspecs and check `git show --stat`. The backup tag `backup/phase2-before-rebuild` remains.
 - Open (user): Toast's TalkBack hold is only partly met. Reduce motion fades over 150ms rather than instantly. EventCard's gradient stops differ from Figma, and its strip draw-in isn't built.
 - Open: the single-letter Avatar drift, the XS avatar at 200%, the touch-target minimum width for short Topic chips and narrow segments, and Toast and InlineNote's raw `TextButton`.
-- Unverified: the iOS build, TalkBack, MotionCatalog, the Task 21 interactive previews, and the 200% and IconCatalog previews by eye.
+- Unverified: the iOS build, TalkBack, MotionCatalog, the Task 21 and 22 interactive previews, and the 200% and IconCatalog previews by eye.
 
 ## How to verify
 
@@ -32,6 +32,7 @@
 - Task 19: build and tests pass. In the 200% previews, long labels end in an ellipsis on one line: `ChipEllipsisLabelPreview`, `SegmentedButtonEllipsisLabelPreview`, the Button long-label sample, `StatusBadgeLongLabelPreview` and `ShortcutTileLongLabelPreview`.
 - Task 20: `MotionTest` and `MotionSpecsTest` pass (178 tests in all). In interactive mode, `MotionCatalog` shows the six springs, `toastSpring()` and the two tweens. Tap a row or Play all; spatial rows bounce and effects rows don't. The reduce-motion toggle makes every row snap.
 - Task 21: build and tests pass (178). In interactive mode, the Chip, SegmentedButton, IconButton, Switch and JobCard bookmark previews toggle on tap. Colours ease on effects, the checks scale and fade in with a bounce, the Switch thumb slides, and the bookmark icon pops. The reduce-motion previews snap.
+- Task 22: build and tests pass (181). In interactive mode, `StateMotionCatalog` shows a Button, Chip, Card and ListItem with an Enabled toggle. The pressed overlay and focus ring fade in and out, and enabled colours ease. With reduce motion on, these snap.
 
 ## Changes by task
 
@@ -221,6 +222,13 @@
 - Chip and IconButton always apply the border, with an animated colour that's transparent when unused. They animate their final colours, so enabled changes already animate there, which overlaps Task 22.
 - JobCard gains only previews (bookmark-only), since it inherits IconButton's animation. All five have an interactive preview and a reduce-motion preview. The mappers and their tests are unchanged, and the README is updated.
 - NOTE (reviewer): an `IntSize` import in SegmentedButton.kt is out of alphabetical order (cosmetic only).
+
+### Task 22: Animate press, focus and enabled
+- `StateLayer.kt` gains `Modifier.stateLayer(overlay, active, shape)` and a pure `Color.withStateProgress`. `FocusRing.kt` fades the ring on effects fast. Both use `motion.effects`, with no new reduce-motion checks.
+- Button, Chip, IconButton, SegmentedButton, Card, ListItem, EventCard, JobCard and ShortcutTile now draw their pressed overlay through `stateLayer`. JobCard had its own inline overlay, so it moved too.
+- Enabled colours animate on effects default in Button, plus the whole-control alpha in TextField and Switch. Chip and IconButton were already covered by Task 21.
+- `StateMotionCatalog.kt` is the interactive preview. Card and ListItem have no enabled state, so the toggle there makes them non-clickable. `StateLayerTest` is added, and the README is updated. Unused `Color` imports were removed.
+- NOTE (reviewer): `StateLayerTest` covers only `withStateProgress`. The fades of `stateLayer` and `focusRing` have no automated test, and the task doesn't require one.
 
 ## Deviations from spec
 

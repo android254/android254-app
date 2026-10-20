@@ -62,6 +62,7 @@ import ke.kotlinke.android254.core.ui.theme.Android254MotionTokens
 import ke.kotlinke.android254.core.ui.theme.Android254StateLayer
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.focusRing
+import ke.kotlinke.android254.core.ui.theme.stateLayer
 import org.jetbrains.compose.resources.painterResource
 
 /** Which outer corners of a segment are rounded. Inner corners stay square, as in Figma. */
@@ -161,7 +162,7 @@ private fun SegmentedButtonSegment(
         if (selected) scheme.onSecondaryContainer else scheme.onSurface,
         colorSpec,
     )
-    val overlay = if (pressed) content.copy(alpha = Android254StateLayer.pressedOpacity) else Color.Transparent
+    val overlay = content.copy(alpha = Android254StateLayer.pressedOpacity)
     val inset = (sizes.touchMin - sizes.segmentedHeight) / 2
 
     Box(
@@ -185,7 +186,7 @@ private fun SegmentedButtonSegment(
                 .focusRing(focused, shape)
                 .clip(shape)
                 .background(container)
-                .background(overlay)
+                .stateLayer(overlay, active = pressed)
                 .drawBehind {
                     if (hasDivider) {
                         val stroke = sizes.outlineBorder.toPx()

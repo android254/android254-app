@@ -138,6 +138,7 @@ internal fun SwitchContent(
     val trackBorder by animateColorAsState(target.trackBorder, colorSpec)
     val thumbColor by animateColorAsState(target.thumb, colorSpec)
     val checkColor by animateColorAsState(target.check, colorSpec)
+    val controlAlpha by animateFloatAsState(switchAlpha(enabled), motion.effects<Float>())
     val thumbSize by animateDpAsState(
         if (checked) sizes.switchThumbChecked else sizes.switchThumbUnchecked,
         motion.spatial<Dp>(),
@@ -158,7 +159,7 @@ internal fun SwitchContent(
         Box(
             Modifier
                 .size(width = sizes.switchWidth, height = sizes.switchHeight)
-                .alpha(switchAlpha(enabled))
+                .alpha(controlAlpha)
                 .background(track, shape)
                 .border(sizes.switchTrackBorder, trackBorder, shape)
                 .focusRing(showFocus, shape),

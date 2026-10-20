@@ -25,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
@@ -41,6 +40,7 @@ import ke.kotlinke.android254.core.ui.theme.Android254Sizes
 import ke.kotlinke.android254.core.ui.theme.Android254StateLayer
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.focusRing
+import ke.kotlinke.android254.core.ui.theme.stateLayer
 import org.jetbrains.compose.resources.painterResource
 
 /** The avatars to draw for a stack, and how many more people are going beyond them. */
@@ -88,11 +88,7 @@ fun EventCardFeatured(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val focused by interactionSource.collectIsFocusedAsState()
-    val overlay = if (pressed) {
-        colorScheme.onSurface.copy(alpha = Android254StateLayer.pressedOpacity)
-    } else {
-        Color.Transparent
-    }
+    val overlay = colorScheme.onSurface.copy(alpha = Android254StateLayer.pressedOpacity)
     val stack = avatarStack(attendees)
     val goingMore = stack.overflow + extraAttendees
 
@@ -102,7 +98,7 @@ fun EventCardFeatured(
                 Modifier
                     .fillMaxWidth()
                     .semantics(mergeDescendants = true) {}
-                    .background(overlay, shapes.tile)
+                    .stateLayer(overlay, active = pressed, shapes.tile)
                     .focusRing(focused, shapes.tile)
                     .clickable(
                         interactionSource = interactionSource,

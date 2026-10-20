@@ -23,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,6 +35,7 @@ import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.theme.Android254StateLayer
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.focusRing
+import ke.kotlinke.android254.core.ui.theme.stateLayer
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -59,18 +59,14 @@ fun ShortcutTile(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val focused by interactionSource.collectIsFocusedAsState()
-    val overlay = if (pressed) {
-        colorScheme.onSurface.copy(alpha = Android254StateLayer.pressedOpacity)
-    } else {
-        Color.Transparent
-    }
+    val overlay = colorScheme.onSurface.copy(alpha = Android254StateLayer.pressedOpacity)
 
     Row(
         modifier
             .defaultMinSize(minHeight = sizes.shortcutTileMinHeight)
             .semantics(mergeDescendants = true) {}
             .background(Android254Theme.extendedColors.surfaceCard, shapes.tile)
-            .background(overlay, shapes.tile)
+            .stateLayer(overlay, active = pressed, shapes.tile)
             .border(sizes.outlineBorder, colorScheme.outlineVariant, shapes.tile)
             .focusRing(focused, shapes.tile)
             .clickable(

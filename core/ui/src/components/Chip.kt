@@ -57,6 +57,7 @@ import ke.kotlinke.android254.core.ui.theme.Android254StateLayer
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.MonoTypography
 import ke.kotlinke.android254.core.ui.theme.focusRing
+import ke.kotlinke.android254.core.ui.theme.stateLayer
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -217,7 +218,6 @@ fun Chip(
     val containerColor by animateColorAsState(if (enabled) colors.container else colors.disabledContainer, colorSpec)
     val contentColor by animateColorAsState(if (enabled) colors.content else colors.disabledContent, colorSpec)
     val borderColor by animateColorAsState(if (enabled) colors.border else colors.disabledBorder, colorSpec)
-    val overlayColor = if (enabled && pressed) colors.pressedOverlay else Color.Transparent
     val countTarget = countColors?.let {
         if (enabled) it else ChipCountColors(container = colors.disabledContainer, content = colors.disabledContent)
     }
@@ -254,7 +254,7 @@ fun Chip(
             Modifier
                 .defaultMinSize(minHeight = sizes.chipHeight)
                 .background(containerColor, shape)
-                .background(overlayColor, shape)
+                .stateLayer(colors.pressedOverlay, active = enabled && pressed, shape)
                 .border(sizes.outlineBorder, borderColor, shape)
                 .focusRing(showFocus, shape)
                 .padding(start = insets.start, end = insets.end),

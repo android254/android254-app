@@ -1,5 +1,7 @@
 package ke.kotlinke.android254.core.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
@@ -115,28 +118,45 @@ internal fun TextFieldContent(
     val isError = errorText != null
     val showFocus = enabled && focused
 
-    val borderColor = when {
+    // Colour and alpha changes (focus, error, enabled) fade on the effects spring. Under reduce motion they snap.
+    val colorSpec = Android254Theme.motion.effects<Color>()
+    val borderTarget = when {
         isError -> scheme.error
         !enabled -> scheme.outlineVariant
         showFocus -> scheme.primary
         else -> scheme.outline
     }
+    val borderColor by animateColorAsState(borderTarget, colorSpec)
     val borderWidth = if (isError || showFocus) sizes.fieldFocusBorder else sizes.outlineBorder
-    val containerColor = if (enabled) scheme.surfaceContainerLowest else scheme.surfaceContainerHighest
+    val containerTarget = if (enabled) scheme.surfaceContainerLowest else scheme.surfaceContainerHighest
+    val containerColor by animateColorAsState(containerTarget, colorSpec)
+    val fieldAlpha by animateFloatAsState(
+        if (enabled) 1f else Android254StateLayer.disabledFieldOpacity,
+        Android254Theme.motion.effects<Float>(),
+    )
     val minHeight = if (singleLine) sizes.fieldMinHeight else sizes.fieldMultilineMinHeight
     val disabledAlpha = Android254StateLayer.disabledContentOpacity
 
-    val labelColor = when {
-        isError -> scheme.error
-        enabled -> scheme.onSurface
-        else -> scheme.onSurface.copy(alpha = disabledAlpha)
-    }
-    val supportingColor = when {
-        isError -> scheme.error
-        enabled -> scheme.onSurfaceVariant
-        else -> scheme.onSurfaceVariant.copy(alpha = disabledAlpha)
-    }
-    val counterColor = if (enabled) scheme.onSurfaceVariant else scheme.onSurfaceVariant.copy(alpha = disabledAlpha)
+    val labelColor by animateColorAsState(
+        when {
+            isError -> scheme.error
+            enabled -> scheme.onSurface
+            else -> scheme.onSurface.copy(alpha = disabledAlpha)
+        },
+        colorSpec,
+    )
+    val supportingColor by animateColorAsState(
+        when {
+            isError -> scheme.error
+            enabled -> scheme.onSurfaceVariant
+            else -> scheme.onSurfaceVariant.copy(alpha = disabledAlpha)
+        },
+        colorSpec,
+    )
+    val counterColor by animateColorAsState(
+        if (enabled) scheme.onSurfaceVariant else scheme.onSurfaceVariant.copy(alpha = disabledAlpha),
+        colorSpec,
+    )
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
         // The label and the field are one node for TalkBack, which reads the label, then the value. While the value is
@@ -149,7 +169,7 @@ internal fun TextFieldContent(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .alpha(if (enabled) 1f else Android254StateLayer.disabledFieldOpacity)
+                    .alpha(fieldAlpha)
                     .heightIn(min = minHeight)
                     .background(containerColor, MaterialTheme.shapes.medium)
                     .border(borderWidth, borderColor, MaterialTheme.shapes.medium)
