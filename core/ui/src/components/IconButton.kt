@@ -27,6 +27,7 @@ import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.theme.Android254StateLayer
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.core.ui.theme.focusRing
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -161,7 +162,7 @@ fun IconButtonStyle.colors(selected: Boolean?, colorScheme: ColorScheme): Button
 /**
  * An icon in a 40dp container, inside a touch target of at least 48dp. Pass [selected] as `null` for a plain
  * button, or as `true` or `false` for a toggle. Pressed and focused states come from the interaction source.
- * Focus draws a 3dp onSurface ring. [contentDescription] names the button for TalkBack.
+ * Focus draws the shared focus ring. [contentDescription] names the button for TalkBack.
  */
 @Composable
 fun IconButton(
@@ -178,18 +179,12 @@ fun IconButton(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val focused by interactionSource.collectIsFocusedAsState()
-    val onSurface = MaterialTheme.colorScheme.onSurface
 
     val showFocus = enabled && focused
     val containerColor = if (enabled) colors.container else colors.disabledContainer
     val contentColor = if (enabled) colors.content else colors.disabledContent
-    val borderColor = when {
-        showFocus -> onSurface
-        enabled -> colors.border
-        else -> colors.disabledBorder
-    }
-    val hasBorder = showFocus || borderColor != Color.Transparent
-    val borderWidth = if (showFocus) sizes.focusRing else sizes.outlineBorder
+    val borderColor = if (enabled) colors.border else colors.disabledBorder
+    val hasBorder = borderColor != Color.Transparent
     val overlayColor = if (enabled && pressed) colors.pressedOverlay else Color.Transparent
 
     // A toggle (non-null selected) exposes its checked state to TalkBack. A plain button does not.
@@ -223,7 +218,8 @@ fun IconButton(
                 .size(sizes.iconContainer)
                 .background(containerColor, shape)
                 .background(overlayColor, shape)
-                .then(if (hasBorder) Modifier.border(borderWidth, borderColor, shape) else Modifier),
+                .then(if (hasBorder) Modifier.border(sizes.outlineBorder, borderColor, shape) else Modifier)
+                .focusRing(showFocus, shape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

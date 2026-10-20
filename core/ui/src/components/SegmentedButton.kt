@@ -37,11 +37,13 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.zIndex
 import ke.kotlinke.android254.core.ui.icons.Android254Icons
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.theme.Android254StateLayer
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.core.ui.theme.focusRing
 import org.jetbrains.compose.resources.painterResource
 
 /** Which outer corners of a segment are rounded. Inner corners stay square, as in Figma. */
@@ -139,6 +141,8 @@ private fun SegmentedButtonSegment(
         modifier
             .fillMaxHeight()
             .defaultMinSize(minHeight = sizes.touchMin)
+            // The focused segment draws after its neighbours, so its outer ring isn't covered by the next segment.
+            .zIndex(if (focused) 1f else 0f)
             .selectable(
                 selected = selected,
                 interactionSource = interactionSource,
@@ -151,10 +155,10 @@ private fun SegmentedButtonSegment(
             Modifier
                 .fillMaxSize()
                 .padding(vertical = inset)
+                .focusRing(focused, shape)
                 .clip(shape)
                 .background(container)
                 .background(overlay)
-                .then(if (focused) Modifier.border(sizes.focusRing, scheme.onSurface, shape) else Modifier)
                 .drawBehind {
                     if (hasDivider) {
                         val stroke = sizes.outlineBorder.toPx()

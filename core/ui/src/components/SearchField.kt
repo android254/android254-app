@@ -34,6 +34,7 @@ import ke.kotlinke.android254.core.ui.icons.Android254Icons
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.core.ui.theme.focusRing
 import org.jetbrains.compose.resources.painterResource
 
 /** Whether the clear button shows. It shows whenever the query isn't empty. */
@@ -75,7 +76,7 @@ fun SearchField(
 
 /**
  * The stateless body of [SearchField]. [focused] and [onFocusChange] are passed in, so previews can show the
- * Focused state, which draws a 3dp onSurface ring.
+ * Focused state, which draws the shared focus ring.
  */
 @Composable
 internal fun SearchFieldContent(
@@ -94,15 +95,13 @@ internal fun SearchFieldContent(
     val spacing = Android254Theme.spacing
     val shape = Android254Theme.shapes.pill
 
-    val borderColor = if (focused) scheme.onSurface else scheme.outline
-    val borderWidth = if (focused) sizes.focusRing else sizes.outlineBorder
-
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = sizes.fieldMinHeight)
             .background(scheme.surfaceContainerHigh, shape)
-            .border(borderWidth, borderColor, shape)
+            .border(sizes.outlineBorder, scheme.outline, shape)
+            .focusRing(focused, shape)
             .padding(start = spacing.space16, top = spacing.space4, end = spacing.space4, bottom = spacing.space4),
         horizontalArrangement = Arrangement.spacedBy(spacing.space12),
         verticalAlignment = Alignment.CenterVertically,

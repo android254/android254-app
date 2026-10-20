@@ -32,6 +32,7 @@ import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.Android254StateLayer
 import ke.kotlinke.android254.core.ui.theme.elevation
+import ke.kotlinke.android254.core.ui.theme.focusRing
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -115,7 +116,7 @@ fun ButtonStyle.allowsGlow(): Boolean = this == ButtonStyle.Filled
 
 /**
  * A pill button with an optional leading icon. It's at least 48dp tall and grows with the label at large font
- * sizes. Pressed and focused states come from the interaction source. Focus draws a 3dp onSurface ring.
+ * sizes. Pressed and focused states come from the interaction source. Focus draws the shared focus ring.
  * Its label and icon read as one button for TalkBack.
  */
 @Composable
@@ -158,18 +159,12 @@ fun Button(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val focused by interactionSource.collectIsFocusedAsState()
-    val onSurface = MaterialTheme.colorScheme.onSurface
 
     val showFocus = enabled && focused
     val containerColor = if (enabled) colors.container else colors.disabledContainer
     val contentColor = if (enabled) colors.content else colors.disabledContent
-    val borderColor = when {
-        showFocus -> onSurface
-        enabled -> colors.border
-        else -> colors.disabledBorder
-    }
-    val hasBorder = showFocus || borderColor != Color.Transparent
-    val borderWidth = if (showFocus) sizes.focusRing else sizes.outlineBorder
+    val borderColor = if (enabled) colors.border else colors.disabledBorder
+    val hasBorder = borderColor != Color.Transparent
     val overlayColor = if (enabled && pressed) colors.pressedOverlay else Color.Transparent
 
     Row(
@@ -178,7 +173,8 @@ fun Button(
             .defaultMinSize(minHeight = sizes.touchMin)
             .background(containerColor, shape)
             .background(overlayColor, shape)
-            .then(if (hasBorder) Modifier.border(borderWidth, borderColor, shape) else Modifier)
+            .then(if (hasBorder) Modifier.border(sizes.outlineBorder, borderColor, shape) else Modifier)
+            .focusRing(showFocus, shape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,

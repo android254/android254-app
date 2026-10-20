@@ -29,6 +29,7 @@ import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.theme.Android254StateLayer
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.core.ui.theme.focusRing
 import org.jetbrains.compose.resources.painterResource
 
 /** Colours of a Switch for one selection state, from theme colour roles (Figma: Switch, node 188:16427). */
@@ -64,8 +65,8 @@ fun switchAlpha(enabled: Boolean): Float =
  * A two-state switch that is on when [checked]. Pass [onCheckedChange] to make it interactive; it receives the
  * new value. Pass `null` when a row around the switch handles the toggle, as in SettingsRow. Then the switch
  * draws with no toggle semantics. The touch target is at least 48dp in both directions. Figma draws no pressed
- * state, so the switch has none. Focus draws a 3dp onSurface ring on the track, from the shared focus rule (not
- * Figma). The ring sits inside the track, so it doesn't change the layout.
+ * state, so the switch has none. Focus draws the shared focus ring on the track, from the shared focus rule (not
+ * Figma). The ring sits outside the track, and doesn't change the layout.
  */
 @Composable
 fun Switch(
@@ -116,14 +117,9 @@ internal fun SwitchContent(
     val shape = Android254Theme.shapes.pill
     val colors = switchColors(checked, MaterialTheme.colorScheme)
 
-    val trackBorder = when {
-        showFocus -> Modifier.border(sizes.focusRing, MaterialTheme.colorScheme.onSurface, shape)
-        checked -> Modifier
-        else -> Modifier.border(sizes.switchTrackBorder, colors.trackBorder, shape)
-    }
+    val trackBorder = if (checked) Modifier else Modifier.border(sizes.switchTrackBorder, colors.trackBorder, shape)
     val thumbSize = if (checked) sizes.switchThumbChecked else sizes.switchThumbUnchecked
     // The off track's border sits inside the 52dp width, so the off thumb's inset starts after the border.
-    // The focus ring is 3dp, which is narrower than that inset, so the thumb doesn't move when focus changes.
     val inset = if (checked) sizes.switchInsetChecked else sizes.switchTrackBorder + sizes.switchInsetUnchecked
 
     Box(
@@ -137,7 +133,8 @@ internal fun SwitchContent(
                 .size(width = sizes.switchWidth, height = sizes.switchHeight)
                 .alpha(switchAlpha(enabled))
                 .background(colors.track, shape)
-                .then(trackBorder),
+                .then(trackBorder)
+                .focusRing(showFocus, shape),
         ) {
             Box(
                 Modifier

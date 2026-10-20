@@ -29,6 +29,8 @@ object Android254Sizes {
     val outlineBorder = 1.dp
     /** Focus ring width on any focusable control (Figma: Button / Focused). */
     val focusRing = 3.dp
+    /** Surface gap between a control's edge and its focus ring, so the ring stands apart from the fill (see FocusRing.kt). */
+    val focusGap = 2.dp
     /** Visual height of a Chip pill. Its touch target is still at least touchMin (Figma: Chip, 32dp). */
     val chipHeight = 32.dp
     /** Minimum height of the count pill in a Topic chip (Figma: Chip / Count, min 20dp). */
