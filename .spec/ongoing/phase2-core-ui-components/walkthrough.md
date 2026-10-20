@@ -14,8 +14,10 @@
 - SearchField's icon now carries a "Search" label, merged into the field node (one-off, user request).
 - Switch now has a focus ring from the shared rule (one-off, user request).
 - Task 9 (Avatar and StatusBadge) done.
-- Next: a one-off shared focus-ring modifier with an outer `surface` halo (user request), to fix the ring's contrast below 3:1 on primary fills. Then Task 10 (SectionHeader and ListItem). Tasks 12 and 18 are also unblocked.
-- Open: Avatar has no decorative option (a name shown beside it is read twice). The XS avatar may clip at 200%. The 200% previews haven't been checked by eye.
+- A shared outset focus ring (`Modifier.focusRing`: a 2dp surface gap, then a 3dp onSurface ring outside the shape) is in place across the controls (one-off, user request).
+- In progress: an Avatar trailing-tracking fix, then Avatar loading images through Coil (user request: a `model: Any?` base with `imageUrl` and `Painter` overloads; core/ui gets coil-compose only, and the app module does the network setup).
+- Next: Task 10 (SectionHeader and ListItem). Tasks 12 and 18 are also unblocked.
+- Open: a visible leftward drift on single-letter Avatars isn't explained by the code (the user is asked for a screenshot). Avatar has no decorative option. The XS avatar may clip at 200%. The 200% previews haven't been checked by eye.
 - Open: once a query is typed, SearchField has no accessible name (Figma asks for the placeholder to stay as its label). TalkBack reading order hasn't been checked on a device.
 - Open: touch-target minimum width isn't enforced in code for short Topic chips (`Chip.kt:178`) or for segments in a narrow row (`SegmentedButton.kt:~108`). Topic's check mark hasn't been confirmed against Figma. The iOS compile wasn't verified for Task 6.
 - Open: Toast (`Toast.kt:128`) and InlineNote (`InlineNote.kt:122`) still use a raw Material `TextButton`. It's undecided whether to swap them to `Button`.
@@ -129,6 +131,14 @@
 - NOTE: the Photo preview uses a flat `ColorPainter`, because there's no portrait asset.
 - NOTE: the XS avatar is a fixed circle, so its initials may clip at 200%.
 - NOTE: there's no decorative flag on Avatar, and the dot and count indicators have no accessibility label (the screen has to describe them).
+
+### One-off: shared outset focus ring (user request, not in tasks.md)
+- Added `core/ui/src/theme/FocusRing.kt` (`Modifier.focusRing`) and `Sizes.focusGap` (2dp). When focused, it paints only outside the shape: a 2dp `surface` gap, then the 3dp `onSurface` ring, about 5dp out in total. The fill, the control's own border and its content are untouched. Own borders no longer swap for the ring when focused.
+- Moved onto it: Button, IconButton, Chip, SegmentedButton (the focused segment gets zIndex 1), Switch and SearchField. TextField keeps its 2dp focused border, which is a field state, not a ring.
+- Contrast (light / dark): the ring is 16.32 / 14.32 against the surface and the gap; the gap is 6.30 / 10.87 against a primary fill. The ring never touches the fill.
+- The first attempt (a halo outside an inside ring) didn't fix the contrast. The user chose the outset ring with a gap. There were two README fix rounds, the second escalated to Sonnet.
+- NOTE: the ring spills up to 5dp past Button, the sides of Chip and Switch, SearchField, and SegmentedButton's ends. Parents mustn't clip flush; the README gives guidance (inner padding, contentPadding).
+- NOTE: on SegmentedButton's inner sides, the group's 1dp outline crosses the ring band. This is cosmetic and was accepted.
 
 ## Deviations from spec
 

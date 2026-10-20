@@ -37,7 +37,7 @@ Read the tokens like this:
 | Material shapes | `MaterialTheme.shapes` | `.small`, `.medium`, `.large` |
 | Semantic shapes | `Android254Theme.shapes` | `.card`, `.sheet`, `.toast`, `.button`, `.pill` |
 | Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
-| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.badgeDot`, `.badgeCountMin` |
+| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.badgeDot`, `.badgeCountMin` |
 | Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
 | Motion | `Android254Theme.reduceMotion` | `true` when the platform asks for reduced motion (Android animator scale 0, iOS Reduce Motion) |
 
@@ -117,6 +117,40 @@ Icon(painter = painterResource(Android254Icons.Search), contentDescription = "Se
 
 Every public component lives in `core/ui/src/components`.
 
+### Focus ring
+
+Every focusable control draws the same focus indicator through `Modifier.focusRing(focused: Boolean, shape: Shape)` (`core/ui/src/theme/FocusRing.kt`, internal). Don't draw a focus border by hand.
+
+- **Gap:** a `Sizes.focusGap` (2dp) `surface` band, drawn just outside the shape's edge, so the fill and the ring never touch.
+- **Ring:** a `Sizes.focusRing` (3dp) `onSurface` ring, drawn outside the gap. The ring's outer edge sits 5dp out from the shape.
+- **Outline:** the indicator follows the shape's outline, so pills and rounded corners get a matching ring. Only the area outside the shape is painted, so the control's fill, own border and content don't change, focused or not.
+- **Layout:** the indicator draws past the bounds and doesn't change the control's size or touch target. A parent that clips cuts it off.
+- **When:** nothing is drawn unless `focused` is true. Each control passes the `focused` flag from its interaction source. Controls with a disabled state (Button, IconButton, Chip) pass `showFocus`, which is `focused` and enabled, and Switch also requires `onCheckedChange` to be set, so disabled and non-focusable controls never show a ring. SegmentedButton and SearchField have no disabled state and pass `focused` directly.
+
+The indicator draws up to 5dp outside the control. A parent that clips to its bounds, or puts edge-to-edge controls flush against its edge, cuts it off. Give the parent room: use inner padding on a Card or container, and `contentPadding` on a `LazyColumn`, `LazyRow` or similar list, so that a control at the edge still has 5dp of clear space around it. Don't clip the parent to its exact bounds.
+
+Apply it to the control's shape, after the fill and border, as Button, Chip, IconButton, Switch and SearchField do. Don't put it inside a `clip`, or the indicator gets cut off. SegmentedButton applies it just outside its `clip`, which is equivalent because only the area outside the shape is painted. A control whose siblings can draw over the indicator should raise the focused item with `zIndex`, as SegmentedButton does.
+
+Contrast, computed from the theme colours (light, then dark):
+
+| Pair | Light | Dark |
+|---|---|---|
+| Ring (`onSurface`) on surface, its outer side | 16.32:1 | 14.32:1 |
+| Ring on gap (`surface`) | 16.32:1 | 14.32:1 |
+| Gap on primary fill | 6.30:1 | 10.87:1 |
+| Gap on surface parent | 1.00:1 | 1.00:1 |
+
+The ring always has its gap on its inner side, so it never sits on the fill. Against its outer side it has 14:1 or more in both themes, above the 3:1 non-text target. The gap is the surface colour, so it is invisible on a surface parent. It only shows where the parent isn't surface.
+
+Where the 5dp outset lands, per control:
+
+- **Button:** the pill is the whole Row, so there's no touch-target padding. The ring spills 5dp into the parent's padding and any neighbour closer than 5dp.
+- **IconButton:** the 40dp icon sits in a 48dp touch target, so the ring fits the 4dp side padding, with 1dp past the target.
+- **Chip:** the 32dp pill sits in a 48dp target, so the ring fits the 8dp top and bottom padding. It spills 5dp sideways into a neighbouring chip or the parent's edge.
+- **SegmentedButton:** the pill is inset 4dp in the 48dp target, so the ring reaches 1dp past it above and below, and 5dp past the group's start and end. The focused segment has `zIndex` 1, so its ring and gap draw over the next segment's fill and divider, which would otherwise cover them. The group outline is drawn over the segments, inside the pill's bounds, so on the outer sides of the first and last segment it never meets the indicator. On a segment's inner side (every side facing a neighbour, so both sides of a middle segment) the ring and gap spill into the neighbour, and the outline's 1dp top and bottom lines cross that band. The draw order is unchanged, so the outline stays on top there.
+- **Switch:** the 32dp track sits in a 48dp target, so the ring fits vertically. It spills 5dp past the 52dp width into neighbours.
+- **SearchField:** the field fills the width and has no touch-target padding. The ring spills 5dp past both edges into the screen margin and 5dp above and below into neighbours. A parent clip cuts it.
+
 ### Button
 
 A pill button for an action, in five styles from Figma: `Filled`, `Tonal`, `Outlined`, `Text` and `Inverse`.
@@ -134,7 +168,7 @@ Styles (`ButtonStyle`):
 | `Text` | none | primary | none |
 | `Inverse` | inverseSurface | inverseOnSurface | none |
 
-Every style is at least 48dp tall, with a pill shape. `Text` uses 12dp horizontal padding, and the others use 24dp. Pressed draws a 10% state layer over the container. Focused draws a 3dp onSurface ring. Disabled draws the labels at onSurface 38%, and the Filled, Tonal and Inverse containers at onSurface 12%. Pressed and focused come from the interaction source, so the caller doesn't set them.
+Every style is at least 48dp tall, with a pill shape. `Text` uses 12dp horizontal padding, and the others use 24dp. Pressed draws a 10% state layer over the container. Focused draws the shared focus ring (see [Focus ring](#focus-ring)). Disabled draws the labels at onSurface 38%, and the Filled, Tonal and Inverse containers at onSurface 12%. Pressed and focused come from the interaction source, so the caller doesn't set them.
 
 Overloads and parameters:
 
@@ -170,7 +204,7 @@ Styles (`IconButtonStyle`):
 | `Filled` | primary, onPrimary icon (Figma) | surfaceContainer, onSurfaceVariant icon (M3) | primary, onPrimary icon (M3) |
 | `Outlined` | 1dp outline border, onSurfaceVariant icon (Figma) | outlineVariant border, onSurfaceVariant icon (M3) | inverseSurface, inverseOnSurface icon, no border (M3) |
 
-Figma draws no toggle state for Tonal, Filled or Outlined, so their toggle colours are Material 3 defaults. Pressed draws a 10% state layer over the container, or over the icon when there's no container. Focused draws a 3dp onSurface ring. Disabled draws the icon at onSurface 38%, and the Filled, Tonal and selected Outlined containers at onSurface 12%.
+Figma draws no toggle state for Tonal, Filled or Outlined, so their toggle colours are Material 3 defaults. Pressed draws a 10% state layer over the container, or over the icon when there's no container. Focused draws the shared focus ring (see [Focus ring](#focus-ring)). Disabled draws the icon at onSurface 38%, and the Filled, Tonal and selected Outlined containers at onSurface 12%.
 
 Overloads and parameters:
 
@@ -215,7 +249,7 @@ The count pill is surfaceContainerHighest when unselected and primary when selec
 
 Figma draws no Topic Disabled state and no selected Topic Pressed state. Those two are derived from the shared rules, so they are not from Figma yet. Topic Disabled uses an onSurface 12% container and onSurface 38% content, with no border. Topic selected Pressed uses the onPrimaryContainer overlay at 10%. Update both when Figma draws them.
 
-Pressed draws a 10% state layer, and focus draws a 3dp onSurface ring. Disabled draws the label at onSurface 38%. Filter's disabled selected state has an onSurface 12% container, as in Figma. A chip is 32dp tall, and its touch target is at least 48dp.
+Pressed draws a 10% state layer, and focus draws the shared focus ring (see [Focus ring](#focus-ring)). Disabled draws the label at onSurface 38%. Filter's disabled selected state has an onSurface 12% container, as in Figma. A chip is 32dp tall, and its touch target is at least 48dp.
 
 Overloads and parameters:
 
@@ -251,7 +285,7 @@ A single-select pill that switches between two or more views of one screen, such
 
 Each segment shows its label. The selected segment has a `secondaryContainer` fill, `onSecondaryContainer` text and a check, so selection isn't shown by colour alone. Unselected segments have no fill and `onSurface` text. A 1dp `outline` border surrounds the group, with a divider between segments. The pill draws 40dp tall, inside a touch target of at least 48dp for each segment. The label wraps and the pill grows at 200% font, so nothing clips.
 
-Figma draws two and a selected First or Second, and the API takes any count. Pressed draws a 10% state layer over the segment, and focus draws a 3dp `onSurface` ring. There is no disabled state, because Figma doesn't draw one.
+Figma draws two and a selected First or Second, and the API takes any count. Pressed draws a 10% state layer over the segment, and focus draws the shared focus ring (see [Focus ring](#focus-ring)). There is no disabled state, because Figma doesn't draw one.
 
 - `SegmentedButton(options: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier)`. It requires at least two options, and `selectedIndex` must be within them. `onSelect` receives the index of the tapped segment, and the caller updates `selectedIndex`.
 - Segments are radio buttons in a `selectableGroup`, so TalkBack announces the selected one.
@@ -305,7 +339,7 @@ A single-line search pill with a search icon, a placeholder, and a clear button.
 - **Use when** a screen filters or searches a list. The placeholder says what can be searched, such as "Search roles, companies, skills".
 - **Don't use when** the field is a form input with a label (use `TextField`).
 
-The pill has a `surfaceContainerHigh` fill, a 1dp `outline` border, and a 56dp minimum height. Focused draws a 3dp `onSurface` ring. The clear button shows while the query isn't empty, and sets the query to "". Both trailing buttons are 48dp touch targets.
+The pill has a `surfaceContainerHigh` fill, a 1dp `outline` border, and a 56dp minimum height. Focused draws the shared focus ring (see [Focus ring](#focus-ring)). The clear button shows while the query isn't empty, and sets the query to "". Both trailing buttons are 48dp touch targets.
 
 - `SearchField(query: String, onQueryChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, onSearch: () -> Unit = {}, onFilters: (() -> Unit)? = null, appliedFilters: Int = 0)`.
 - `onFilters` shows a Filters button, using `Android254Icons.Tune`. The button is a toggle. It's selected while `appliedFilters` is above zero, and its state reads "N applied".
@@ -331,7 +365,7 @@ A two-state on/off switch, 52×32dp, drawn from Figma's Switch. It's on when `ch
 
 On draws a primary track, an onPrimary thumb with a primary check. Off draws a surfaceContainerHighest track, a 2dp outline border and an outline thumb. Disabled fades the whole switch to 38%. Figma draws no pressed state, so the switch has none.
 
-Focus draws a 3dp onSurface ring on the track's pill, and replaces the off track's 2dp border while focused. This is derived from the shared focus rule (`Sizes.focusRing`, as in Button, IconButton, Chip and SegmentedButton), not from Figma. The ring is drawn inside the 52×32dp track, so it doesn't change the layout or the 48dp touch target. It shows only when the switch is focusable, that is when `onCheckedChange` is set and the switch is enabled.
+Focus draws the shared focus ring (see [Focus ring](#focus-ring)) around the track's pill. The off track keeps its 2dp border while focused. This is derived from the shared focus rule, not from Figma. The ring sits outside the 52dp track and doesn't change the layout or the 48dp touch target: it fits in the 48dp touch target's height, but spills past its width. It shows only when the switch is focusable, that is when `onCheckedChange` is set and the switch is enabled.
 
 - `Switch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true)`.
 - Pass `onCheckedChange` to make the switch interactive. It has `Role.Switch` toggle semantics, and receives the new value. Pass `null` when a row around the switch handles the toggle, as in `SettingsRow`. Then the switch has no toggle semantics of its own, and the row must expose them.

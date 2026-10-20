@@ -37,6 +37,7 @@ import ke.kotlinke.android254.core.ui.theme.Android254Spacing
 import ke.kotlinke.android254.core.ui.theme.Android254StateLayer
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.MonoTypography
+import ke.kotlinke.android254.core.ui.theme.focusRing
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -165,7 +166,7 @@ fun ChipStyle.insets(selected: Boolean, spacing: Android254Spacing): ChipInsets 
 
 /**
  * A pill of 32dp visual height inside a touch target of at least 48dp. [selected] is `null` for a plain chip, and
- * `true` or `false` for a toggle. Pressed and focused come from the interaction source. Focus draws a 3dp onSurface
+ * `true` or `false` for a toggle. Pressed and focused come from the interaction source. Focus draws the shared focus
  * ring. The count shows only when both [count] and [countColors] are set.
  */
 @Composable
@@ -189,18 +190,12 @@ fun Chip(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val focused by interactionSource.collectIsFocusedAsState()
-    val onSurface = MaterialTheme.colorScheme.onSurface
 
     val showFocus = enabled && focused
     val containerColor = if (enabled) colors.container else colors.disabledContainer
     val contentColor = if (enabled) colors.content else colors.disabledContent
-    val borderColor = when {
-        showFocus -> onSurface
-        enabled -> colors.border
-        else -> colors.disabledBorder
-    }
-    val hasBorder = showFocus || borderColor != Color.Transparent
-    val borderWidth = if (showFocus) sizes.focusRing else sizes.outlineBorder
+    val borderColor = if (enabled) colors.border else colors.disabledBorder
+    val hasBorder = borderColor != Color.Transparent
     val overlayColor = if (enabled && pressed) colors.pressedOverlay else Color.Transparent
     val countPalette = countColors?.let {
         if (enabled) it else ChipCountColors(container = colors.disabledContainer, content = colors.disabledContent)
@@ -237,7 +232,8 @@ fun Chip(
                 .defaultMinSize(minHeight = sizes.chipHeight)
                 .background(containerColor, shape)
                 .background(overlayColor, shape)
-                .then(if (hasBorder) Modifier.border(borderWidth, borderColor, shape) else Modifier)
+                .then(if (hasBorder) Modifier.border(sizes.outlineBorder, borderColor, shape) else Modifier)
+                .focusRing(showFocus, shape)
                 .padding(start = insets.start, end = insets.end),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(spacing.space8),
