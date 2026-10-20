@@ -64,6 +64,68 @@ class ToastTest {
         assertEquals(ToastTone.Success, PlainVisuals("Draft saved").toastTone())
     }
 
+    @Test
+    fun `success lasts four seconds without an action`() {
+        assertEquals(4000L, ToastTone.Success.defaultDuration(hasAction = false))
+    }
+
+    @Test
+    fun `success lasts four seconds with an action`() {
+        assertEquals(4000L, ToastTone.Success.defaultDuration(hasAction = true))
+    }
+
+    @Test
+    fun `info lasts four seconds without an action`() {
+        assertEquals(4000L, ToastTone.Info.defaultDuration(hasAction = false))
+    }
+
+    @Test
+    fun `info lasts four seconds with an action`() {
+        assertEquals(4000L, ToastTone.Info.defaultDuration(hasAction = true))
+    }
+
+    @Test
+    fun `warning lasts six seconds without an action`() {
+        assertEquals(6000L, ToastTone.Warning.defaultDuration(hasAction = false))
+    }
+
+    @Test
+    fun `warning lasts six seconds with an action`() {
+        assertEquals(6000L, ToastTone.Warning.defaultDuration(hasAction = true))
+    }
+
+    @Test
+    fun `error lasts six seconds without an action`() {
+        assertEquals(6000L, ToastTone.Error.defaultDuration(hasAction = false))
+    }
+
+    @Test
+    fun `error lasts six seconds with an action`() {
+        assertEquals(6000L, ToastTone.Error.defaultDuration(hasAction = true))
+    }
+
+    @Test
+    fun `celebrate lasts four seconds without an action`() {
+        assertEquals(4000L, ToastTone.Celebrate.defaultDuration(hasAction = false))
+    }
+
+    @Test
+    fun `celebrate lasts four seconds with an action`() {
+        assertEquals(4000L, ToastTone.Celebrate.defaultDuration(hasAction = true))
+    }
+
+    @Test
+    fun `visuals take their tone's default duration`() {
+        val visuals = Android254ToastVisuals(message = "Couldn’t connect", tone = ToastTone.Error)
+        assertEquals(6000L, visuals.durationMillis)
+    }
+
+    @Test
+    fun `visuals keep an explicit duration`() {
+        val visuals = Android254ToastVisuals(message = "Draft saved", tone = ToastTone.Error, durationMillis = 2000L)
+        assertEquals(2000L, visuals.durationMillis)
+    }
+
     /** A plain SnackbarVisuals, as a host would receive from showSnackbar. */
     private class PlainVisuals(override val message: String) : SnackbarVisuals {
         override val actionLabel: String? = null

@@ -1,45 +1,76 @@
 package ke.kotlinke.android254.core.ui.components
 
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import ke.kotlinke.android254.core.ui.icons.Android254Icons
+import ke.kotlinke.android254.core.ui.motion.LocalReduceMotion
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
+import ke.kotlinke.android254.core.ui.theme.Android254MotionTokens
 import ke.kotlinke.android254.core.ui.theme.Android254ShapeTokens
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.ExtendedColors
 import ke.kotlinke.android254.core.ui.theme.elevation
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
+import kotlin.math.abs
 
 /** The tones of a Toast, from Figma's Toast component (node 289:1199). */
 enum class ToastTone { Success, Info, Warning, Error, Celebrate }
+
+/** Where the toast host shows toasts. Top is Figma's anchor: 8dp below the status bar. */
+enum class ToastPlacement { Top, Bottom }
 
 /** The badge's container colour and the colour its icon is tinted with. */
 @Immutable
@@ -71,6 +102,18 @@ fun ToastTone.icon(): DrawableResource = when (this) {
 }
 
 /**
+ * How long a toast of this tone stays before it dismisses itself, in milliseconds: 4s for Success, Info and
+ * Celebrate, and 6s for Warning and Error (Figma, node 289:1199). Figma also says a toast with an action isn't
+ * auto-dismissed while TalkBack is on. That needs a platform signal common code doesn't have, so it isn't built
+ * here, and [hasAction] doesn't change the time yet.
+ */
+@Suppress("UNUSED_PARAMETER")
+fun ToastTone.defaultDuration(hasAction: Boolean): Long = when (this) {
+    ToastTone.Warning, ToastTone.Error -> Android254MotionTokens.longToastTimeoutMillis
+    ToastTone.Success, ToastTone.Info, ToastTone.Celebrate -> Android254MotionTokens.toastTimeoutMillis
+}
+
+/**
  * A floating pill with a badge, a [message] and an optional action, styled from Figma. Use the typed overload [Toast]
  * with a [ToastTone] by default. This overload takes the badge directly, for tones or icons Figma doesn't draw.
  * The action shows only when both [actionLabel] and [onAction] are set, with a 48dp touch target.
@@ -86,6 +129,30 @@ fun Toast(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
     maxLines: Int = 2,
+) {
+    ToastPill(
+        message = message,
+        badgeColors = badgeColors,
+        icon = icon,
+        modifier = modifier,
+        actionLabel = actionLabel,
+        onAction = onAction,
+        maxLines = maxLines,
+        badgeModifier = Modifier,
+    )
+}
+
+/** The pill itself. [badgeModifier] lets the host pop the badge without changing the pill's layout. */
+@Composable
+internal fun ToastPill(
+    message: String,
+    badgeColors: ToastBadgeColors,
+    icon: DrawableResource?,
+    modifier: Modifier,
+    actionLabel: String?,
+    onAction: (() -> Unit)?,
+    maxLines: Int,
+    badgeModifier: Modifier,
 ) {
     val spacing = Android254Theme.spacing
     val sizes = Android254Theme.sizes
@@ -104,6 +171,7 @@ fun Toast(
         Box(
             Modifier
                 .size(sizes.iconContainer)
+                .then(badgeModifier)
                 .background(badgeColors.container, Android254ShapeTokens.pill),
             contentAlignment = Alignment.Center,
         ) {
@@ -164,50 +232,197 @@ fun Toast(
 }
 
 /**
- * Snackbar visuals that carry a [ToastTone] to [Android254ToastHost]. Send them with [showToast], which builds them.
- * Per-tone durations and Figma's toast motion are not part of this yet, so [duration] is the only timing.
+ * Snackbar visuals that carry a [ToastTone] and its timing to [Android254ToastHost]. Send them with [showToast], which
+ * builds them. [durationMillis] defaults to the tone's [defaultDuration]. The host does the timing, so the Snackbar's
+ * own timeout is [SnackbarDuration.Indefinite].
  */
 class Android254ToastVisuals(
     override val message: String,
     val tone: ToastTone = ToastTone.Success,
     override val actionLabel: String? = null,
-    override val withDismissAction: Boolean = false,
-    override val duration: SnackbarDuration = SnackbarDuration.Short,
-) : SnackbarVisuals
+    val durationMillis: Long = tone.defaultDuration(actionLabel != null),
+) : SnackbarVisuals {
+    override val withDismissAction: Boolean = false
+    override val duration: SnackbarDuration = SnackbarDuration.Indefinite
+}
 
 /** The tone of these visuals. Plain [SnackbarVisuals] have no tone, so they get [ToastTone.Success]. */
 fun SnackbarVisuals.toastTone(): ToastTone = (this as? Android254ToastVisuals)?.tone ?: ToastTone.Success
 
 /**
  * Shows a toast for [message] in this host, with [tone] and an optional [actionLabel]. Use this instead of
- * `showSnackbar` so the tone reaches the toast. Suspends until the toast is dismissed or its action is pressed.
+ * `showSnackbar` so the tone reaches the toast. [durationMillis] defaults to the tone's [defaultDuration]. Suspends
+ * until the toast is dismissed, times out or its action is pressed.
  */
 suspend fun SnackbarHostState.showToast(
     message: String,
     tone: ToastTone = ToastTone.Success,
     actionLabel: String? = null,
-    duration: SnackbarDuration = SnackbarDuration.Short,
+    durationMillis: Long? = null,
 ): SnackbarResult = showSnackbar(
-    Android254ToastVisuals(message = message, tone = tone, actionLabel = actionLabel, duration = duration),
+    Android254ToastVisuals(
+        message = message,
+        tone = tone,
+        actionLabel = actionLabel,
+        durationMillis = durationMillis ?: tone.defaultDuration(actionLabel != null),
+    ),
 )
 
 /**
- * Shows each snackbar in [hostState] as a [Toast] with the tone from its visuals. Uses SnackbarHost's default
- * placement and motion. Tapping the action performs it and dismisses the toast.
+ * Shows each snackbar in [hostState] as a [Toast] with the tone from its visuals, placed at the top (default) or the
+ * bottom of the space it's given. The top placement sits 8dp below the status bar. Each toast drops in with a spring
+ * and its badge pops, then it exits up and fades. Drag it up or sideways past 48dp to dismiss it, or use the TalkBack
+ * "Dismiss" action. Tapping the action performs it and dismisses the toast. With reduce motion on, it only fades.
  */
 @Composable
-fun Android254ToastHost(hostState: SnackbarHostState, modifier: Modifier = Modifier) {
+fun Android254ToastHost(
+    hostState: SnackbarHostState,
+    modifier: Modifier = Modifier,
+    placement: ToastPlacement = ToastPlacement.Top,
+) {
+    val spacing = Android254Theme.spacing
+    val top = placement == ToastPlacement.Top
+    Box(
+        modifier
+            .fillMaxWidth()
+            .then(
+                if (top) Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(top = spacing.space8)
+                else Modifier,
+            ),
+        contentAlignment = if (top) Alignment.TopCenter else Alignment.BottomCenter,
+    ) {
+        // Render the current snackbar ourselves rather than through SnackbarHost, whose own fade and scale would
+        // stack on the toast's motion. The queue and dismissal still come from hostState.
+        val data = hostState.currentSnackbarData
+        if (data != null) {
+            key(data) { ToastMotion(data) }
+        }
+    }
+}
+
+/** Tracks whether a toast has started to leave, so a second dismissal does nothing. */
+private class ToastExit {
+    var started = false
+}
+
+/**
+ * Figma's toast motion for one snackbar: the drop-in, the badge pop, the timeout, the drag and the exit. [settled]
+ * starts at the resting state with no timers, for previews.
+ */
+@Composable
+private fun ToastMotion(data: SnackbarData, settled: Boolean = false) {
+    val visuals = data.visuals
+    val tone = visuals.toastTone()
+    val hasAction = visuals.actionLabel != null
+    val defaultMillis = (visuals as? Android254ToastVisuals)?.durationMillis ?: tone.defaultDuration(hasAction)
+    // TalkBack and other accessibility services lengthen the timeout, more when the toast has controls.
+    val accessibilityManager = LocalAccessibilityManager.current
+    val durationMillis = accessibilityManager?.calculateRecommendedTimeoutMillis(
+        defaultMillis,
+        containsIcons = true,
+        containsText = true,
+        containsControls = hasAction,
+    ) ?: defaultMillis
+    val motion = Android254Theme.motion
+    val reduceMotion = Android254Theme.reduceMotion
     val screenMargin = Android254Theme.spacing.screenMargin
-    SnackbarHost(hostState = hostState, modifier = modifier) { data ->
-        val visuals = data.visuals
-        Toast(
-            message = visuals.message,
-            modifier = Modifier.padding(horizontal = screenMargin),
-            tone = visuals.toastTone(),
-            actionLabel = visuals.actionLabel,
-            onAction = if (visuals.actionLabel != null) ({ data.performAction() }) else null,
+    val density = LocalDensity.current
+    val travelPx = with(density) { motion.toastTravel.toPx() }
+    val swipeDistancePx = with(density) { motion.swipeDismissDistance.toPx() }
+    val scope = rememberCoroutineScope()
+    val exitState = remember { ToastExit() }
+    // Enter progress runs 0 to 1 and may overshoot under the spring. Exit runs 0 to 1 as the toast leaves.
+    val enter = remember { Animatable(if (settled) 1f else 0f) }
+    val exit = remember { Animatable(0f) }
+    val badgeScale = remember { Animatable(if (reduceMotion || settled) 1f else motion.badgePopFromScale) }
+    val drag = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+
+    suspend fun leave(finish: () -> Unit) {
+        if (exitState.started) return
+        exitState.started = true
+        exit.animateTo(1f, tween(motion.durationShortMillis))
+        finish()
+    }
+
+    suspend fun snapBack() {
+        if (reduceMotion) drag.snapTo(Offset.Zero) else drag.animateTo(Offset.Zero, motion.toastSpring())
+    }
+
+    if (!settled) {
+        LaunchedEffect(data) {
+            val enterSpec: AnimationSpec<Float> =
+                if (reduceMotion) tween(motion.durationShortMillis) else motion.toastSpring()
+            launch { enter.animateTo(1f, enterSpec) }
+            if (!reduceMotion) {
+                launch {
+                    delay(motion.staggerStepMillis.toLong())
+                    badgeScale.animateTo(1f, motion.toastSpring())
+                }
+            }
+            delay(durationMillis)
+            leave { data.dismiss() }
+        }
+    }
+
+    val dragModifier = Modifier.pointerInput(data) {
+        detectDragGestures(
+            onDragEnd = {
+                val offset = drag.value
+                if (abs(offset.x) > swipeDistancePx || -offset.y > swipeDistancePx) {
+                    scope.launch { leave { data.dismiss() } }
+                } else {
+                    scope.launch { snapBack() }
+                }
+            },
+            onDragCancel = { scope.launch { snapBack() } },
+            onDrag = { change, amount ->
+                change.consume()
+                scope.launch {
+                    // Dragging down is held at the resting place: the toast only moves up or sideways.
+                    val target = Offset(drag.value.x + amount.x, (drag.value.y + amount.y).coerceAtMost(0f))
+                    drag.snapTo(target)
+                }
+            },
         )
     }
+
+    // Announced politely, never taking focus. TalkBack users dismiss with the Dismiss action, since they can't drag.
+    val accessibilityModifier = Modifier.semantics {
+        liveRegion = LiveRegionMode.Polite
+        customActions = listOf(
+            CustomAccessibilityAction(label = "Dismiss") {
+                scope.launch { leave { data.dismiss() } }
+                true
+            },
+        )
+    }
+
+    val action = visuals.actionLabel
+    ToastPill(
+        message = visuals.message,
+        badgeColors = tone.badgeColors(MaterialTheme.colorScheme, Android254Theme.extendedColors),
+        icon = tone.icon(),
+        modifier = Modifier
+            .padding(horizontal = screenMargin)
+            .graphicsLayer {
+                val exitProgress = exit.value.coerceIn(0f, 1f)
+                val enterProgress = enter.value
+                // Reduce motion removes the travel and keeps the fade.
+                val travelY = if (reduceMotion) 0f else (enterProgress - 1f - exit.value) * travelPx
+                translationX = drag.value.x
+                translationY = travelY + drag.value.y
+                alpha = enterProgress.coerceIn(0f, 1f) * (1f - exitProgress)
+            }
+            .then(dragModifier)
+            .then(accessibilityModifier),
+        actionLabel = action,
+        onAction = if (action != null) ({ scope.launch { leave { data.performAction() } } }) else null,
+        maxLines = 2,
+        badgeModifier = Modifier.graphicsLayer {
+            scaleX = badgeScale.value
+            scaleY = badgeScale.value
+        },
+    )
 }
 
 /** One Toast sample for previews. */
@@ -264,5 +479,39 @@ private fun ToastBaseOverloadPreview() {
             actionLabel = "View",
             onAction = {},
         )
+    }
+}
+
+/** A snackbar that is already on screen, for previews. Its actions do nothing. */
+private class PreviewSnackbarData(override val visuals: SnackbarVisuals) : SnackbarData {
+    override fun dismiss() = Unit
+    override fun performAction() = Unit
+}
+
+/** The settled toast of each tone, as the host draws it at rest. */
+@Android254ComponentPreviews
+@Composable
+private fun ToastHostPreview(@PreviewParameter(ToastPreviewProvider::class) sample: ToastSample) {
+    ComponentPreviewWrapper {
+        ToastMotion(
+            data = PreviewSnackbarData(Android254ToastVisuals(sample.message, sample.tone, sample.actionLabel)),
+            settled = true,
+        )
+    }
+}
+
+/** The settled toast under reduce motion. The motion is off, so it looks the same as the static toast. */
+@Android254ComponentPreviews
+@Composable
+private fun ToastHostReduceMotionPreview() {
+    ComponentPreviewWrapper {
+        CompositionLocalProvider(LocalReduceMotion provides true) {
+            ToastMotion(
+                data = PreviewSnackbarData(
+                    Android254ToastVisuals("Couldn’t connect to GitHub.", ToastTone.Error, actionLabel = "Retry"),
+                ),
+                settled = true,
+            )
+        }
     }
 }

@@ -39,7 +39,8 @@ Read the tokens like this:
 | Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
 | Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin`, `.logoTile`, `.sponsorMark`, `.sponsorMarkWide`, `.sponsorOverflowWidth` |
 | Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
-| Motion | `Android254Theme.reduceMotion` | `true` when the platform asks for reduced motion (Android animator scale 0, iOS Reduce Motion) |
+| Motion tokens | `Android254Theme.motion` | `.durationShortMillis` (150), `.durationMediumMillis` (300), `.staggerStepMillis` (40), `.toastTravel` (24dp), `.badgePopFromScale`, `.swipeDismissDistance`, `.toastTimeoutMillis`, `.longToastTimeoutMillis`, `.toastSpring()` |
+| Reduce motion | `Android254Theme.reduceMotion` | `true` when the platform asks for reduced motion (Android animator scale 0, iOS Reduce Motion) |
 
 Usage:
 
@@ -796,15 +797,31 @@ Tones (`ToastTone`), from Figma's Toast component:
 | `Success` | extended success role | `CheckCircle` |
 | `Info` | primary | `Info` |
 | `Warning` | extended warning role | `Warning` |
-| `Error` | error | `Clear` |
-| `Celebrate` | transparent, inversePrimary icon | `Star` (a stand-in for Figma's confetti medallion) |
+| `Error` | error | `Error` |
+| `Celebrate` | transparent, inversePrimary icon | `StarFilled` (a stand-in for Figma's confetti medallion) |
 
 Overloads and parameters:
 
 - `Toast(message: String, modifier: Modifier = Modifier, tone: ToastTone = ToastTone.Success, actionLabel: String? = null, onAction: (() -> Unit)? = null, maxLines: Int = 2)`: the default. It applies the tone's badge and icon.
-- `Toast(message: String, badgeColors: ToastBadgeColors, icon: ImageVector?, modifier: Modifier = Modifier, actionLabel: String? = null, onAction: (() -> Unit)? = null, maxLines: Int = 2)`: the styled overload, for tones or icons Figma doesn't draw.
+- `Toast(message: String, badgeColors: ToastBadgeColors, icon: DrawableResource?, modifier: Modifier = Modifier, actionLabel: String? = null, onAction: (() -> Unit)? = null, maxLines: Int = 2)`: the styled overload, for tones or icons Figma doesn't draw.
 - `maxLines` caps the message and cuts it off with an ellipsis. The default is 2.
 - The action shows only when both `actionLabel` and `onAction` are set, with a 48dp touch target.
+- The host's motion and placement are below.
+
+### Toast host and motion
+
+`Android254ToastHost(hostState, modifier, placement: ToastPlacement = ToastPlacement.Top)` shows the toasts sent by `SnackbarHostState.showToast(message, tone, actionLabel, durationMillis: Long? = null)`.
+
+- **Placement:** `Top` (default) sits 8dp below the status bar, inside the 16dp side margins. `Bottom` sits at the bottom of the space the host is given.
+- **Durations:** `ToastTone.defaultDuration(hasAction)` gives 4000ms for Success, Info and Celebrate, and 6000ms for Warning and Error. `showToast` uses it when no `durationMillis` is passed. The host times the toast itself, so the Snackbar's own timeout is off. The timer then goes through `LocalAccessibilityManager.calculateRecommendedTimeoutMillis`, which lengthens it when an accessibility service such as TalkBack is on, and more so when the toast has an action.
+- **Rendering:** the host draws `hostState.currentSnackbarData` itself, not through `SnackbarHost`, because SnackbarHost adds its own fade and scale on top of the toast's motion. The queue and dismissal still come from `hostState`.
+- **Drop-in:** each toast starts 24dp above its resting place and springs down with `Android254Theme.motion.toastSpring()`. Figma's spring/bounce-expressive (0.4) is used as a damping ratio of 0.6 (1 − bounce), with a stiffness of 438.6 for a 300ms period.
+- **Badge pop:** the badge scales from 0.6 to 1 with the same spring, 40ms after the toast starts to drop in.
+- **Exit:** the toast moves up 24dp and fades over `durationShortMillis` (150ms). This runs on timeout, on drag and on action.
+- **Swipe:** drag the toast up or sideways. Release past 48dp to dismiss it, or it springs back. Dragging down holds at the resting place.
+- **TalkBack:** the toast has a `Dismiss` custom action, so TalkBack users dismiss it without the drag. It's a polite live region, so the message is announced without taking focus.
+- **Reduce motion:** no spring, no drop-in and no pop. The toast only fades in and out over `durationShortMillis`, and the drag still follows the finger.
+- **Partly built:** Figma's rule to keep a toast with an action on screen while TalkBack is on. The accessibility timeout only lengthens it, so a toast with an action can still time out under TalkBack. Full "never auto-dismiss" needs a TalkBack-specific signal, which common code doesn't have. Haptics and the Celebrate medallion are also left out.
 
 ```kotlin
 Toast(

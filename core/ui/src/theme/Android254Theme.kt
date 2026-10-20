@@ -71,6 +71,10 @@ object Android254Theme {
         @ReadOnlyComposable
         get() = LocalElevation.current
 
+    /** Motion tokens from Figma's Motion collection. Plain values, so they don't depend on the theme. */
+    val motion: Android254MotionTokens
+        get() = Android254MotionTokens
+
     /** True when the platform asks for reduced motion. Static or instant alternatives replace animation. */
     val reduceMotion: Boolean
         @Composable

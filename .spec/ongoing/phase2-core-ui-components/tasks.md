@@ -200,9 +200,9 @@ Every task below follows these. They aren't repeated in each task.
 **Serves:** R9, R10, NF3
 **Files:** `core/ui/src/components/Toast.kt`, `core/ui/test/components/ToastTest.kt`
 
-- [ ] Read "Toast · Motion (Celebrate)" in `72:276`, and the toast motion notes on the Toast component (`289:1199`): the spring drop-in values, the badge pop, swipe to dismiss, durations per tone and the top anchor.
-- [ ] Add a pure `ToastTone.defaultDuration(hasAction: Boolean): SnackbarDuration` (or a millisecond value) per Figma, and use it in `showToast` when no duration is passed.
-- [ ] In `Android254ToastHost`, add `placement: ToastPlacement = ToastPlacement.Top`. Animate each toast in with Figma's spring (offset and alpha) and pop the badge (scale). Wrap it in `SwipeToDismissBox`, or an equivalent drag, that calls `data.dismiss()`. With reduce motion on, there's no spring or pop: the toast fades in and out instantly.
-- [ ] Test `defaultDuration` for every tone, with and without an action.
-- [ ] Previews: the host with a toast of each tone (static), and the reduce-motion variant.
-- [ ] Commit: `feat: add toast motion`
+- [x] Read "Toast · Motion (Celebrate)" in `72:276`, and the toast motion notes on the Toast component (`289:1199`): the spring drop-in values, the badge pop, swipe to dismiss, durations per tone and the top anchor.
+- [x] Add a pure `ToastTone.defaultDuration(hasAction: Boolean): SnackbarDuration` (or a millisecond value) per Figma, and use it in `showToast` when no duration is passed.
+- [x] In `Android254ToastHost`, add `placement: ToastPlacement = ToastPlacement.Top`. Animate each toast in with Figma's spring (offset and alpha) and pop the badge (scale). Wrap it in `SwipeToDismissBox`, or an equivalent drag, that calls `data.dismiss()`. With reduce motion on, there's no spring or pop: the toast fades in and out instantly.
+- [x] Test `defaultDuration` for every tone, with and without an action.
+- [x] Previews: the host with a toast of each tone (static), and the reduce-motion variant.
+- [x] Commit: `feat: add toast motion`
