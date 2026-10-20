@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Tasks 1–3 are done: `TextLineIcon`, the InlineNote alignment, and the Toast `maxLines`.
-- Next: Task 5 (`core/ui` README), then Task 6 (reuse-first instruction).
+- Tasks 1–3 and 5 are done: `TextLineIcon`, the InlineNote alignment, the Toast `maxLines`, and `core/ui/README.md`.
+- Next: Task 6 (reuse-first instruction in `CLAUDE.md` and `README.md`), the last task.
 - Open: `./kotlin test -m ui` still exits 1 on the iOS step, so the phase's "tests pass" criterion is not met:
   - the iOS step can't find an Xcode installation
   - the iOS compile rejects the existing comma-named tests in `InlineNoteTest.kt` and `ToastTest.kt`
@@ -19,6 +19,7 @@
   - the icon is larger at 200%
   - "Refresh" and "Learn more" start at the same x as the body text
 - Task 3: the new long Warning sample in `ToastPreview` shows 2 lines ending in "…" at 100% and 200%.
+- Task 5: every public `@Composable` and `enum class` under `core/ui/src/components` appears in `core/ui/README.md`, and each snippet's parameters match the source.
 
 ## Changes by task
 
@@ -41,6 +42,17 @@
 - `core/ui/src/components/Toast.kt`: both overloads take `maxLines: Int = 2` (the last parameter). The message `Text` uses `TextOverflow.Ellipsis`. `Android254ToastHost` keeps the default.
 - Updated both KDocs. Added a long Warning sample (about 230 characters, no action) to `ToastPreviewProvider`.
 - NOTE (reviewer): the long sample has no action, so it doesn't test the 48dp action target next to a truncated message. The existing action samples still cover NF1.
+
+### Task 5: core/ui README
+- Added `core/ui/README.md`. It covers:
+  - the intro and the `//core/ui` dependency line
+  - theme and tokens, with the "raw values only in `theme/`" rule
+  - previews: the wrappers, both annotations, and an example
+  - components: Skeleton and SkeletonListItem, StateMessage, InlineNote, TextLineIcon with `fontScaledSize`, and Toast with `showToast` and `Android254ToastHost`
+  - Reuse first
+- `core/ui` has no scene preview wrapper yet, so the README says "none yet" where the task mentions scene counterparts.
+- Fix round: a styled StateMessage snippet used an undefined `colors` variable. It now uses `MaterialTheme.colorScheme` directly.
+- NOTE (reviewer): secondary public helpers are left out on purpose: `ToastBadgeColors`, `Android254ToastVisuals`, `toastTone`, `InlineNoteColors`, and the per-type colour, icon and style extensions.
 
 ## Deviations from spec
 
