@@ -241,6 +241,7 @@ Every task below follows these. They aren't repeated in each task.
 - [ ] Switch: slide the thumb and resize it on the spatial default spec, and pop the check in. IconButton: swap the icon (e.g. JobCard's Bookmark ↔ BookmarkFilled) with a scale bounce on the spatial fast spec. JobCard and SettingsRow inherit these and don't change.
 - [ ] With reduce motion on, everything snaps (the Task 20 helpers do this). Add one reduce-motion preview per component next to the existing ones.
 - [ ] Add an interactive preview per component (Chip, SegmentedButton, IconButton, Switch, JobCard bookmark) that holds its own state, so tapping toggles it and the animation plays. Pure mappers keep their tests unchanged.
+- [ ] Update `core/ui/README.md` for Chip, SegmentedButton, IconButton, Switch and JobCard: what animates, which spec it uses, the reduce-motion snap, and the interactive previews.
 - [ ] Commit: `feat: animate selection control state changes`
 
 ### Task 22: Animate press, focus and enabled (revises Tasks 3, 12 and the shared focus ring)
@@ -251,6 +252,7 @@ Every task below follows these. They aren't repeated in each task.
 - [ ] Animate enabled and disabled colour changes with the effects default spec, wherever a component switches colours on `enabled`.
 - [ ] With reduce motion on, these snap.
 - [ ] Add an interactive preview that shows a Button, a Chip, a Card and a ListItem with an "Enabled" toggle, so pressing, focusing and enabling can be watched fading in and out. Existing tests stay green.
+- [ ] Update `core/ui/README.md`: the shared state layer and `focusRing` now fade, which components inherit it, and the interactive preview.
 - [ ] Commit: `feat: animate press, focus and enabled states`
 
 ### Task 23: Sponsor logos and adaptive wide tile (revises Task 15)
@@ -263,6 +265,7 @@ Every task below follows these. They aren't repeated in each task.
 - [ ] Measure in common code: draw the painter once into a small `ImageBitmap` through `CanvasDrawScope`, read it with `toPixelMap()`, and `remember` the result keyed on the painter. If the luminance is null, use the plate.
 - [ ] Test the helpers: a fully transparent image, a light logo and a dark logo on the light and dark plates, and the boundary at 3:1. Keep the existing overflow tests, adapted to `Sponsor`.
 - [ ] Previews: wide tiles with a light, a dark and a mid-tone logo (painters drawn in the preview), in both themes, plus the monogram fallback and 200%.
+- [ ] Update `core/ui/README.md` for SponsorRow and SponsorLogoRow: the `SponsorLogo` and `Sponsor` types, the wide tile, and how the backdrop is chosen.
 - [ ] Commit: `feat: add sponsor logos with an adaptive wide tile`
 
 ### Task 24: Interactive toast preview (revises Task 18)
