@@ -3,7 +3,7 @@
 ## Current state
 
 - Done: Tasks 1–15 and 18–24 (16 and 17 are deferred); every task in tasks.md is ticked, plus the one-offs under Changes by task. Toast's reduce-motion helpers now live in `core.ui.motion`.
-- Next: `/donatello:phase-review` and `/donatello:phase-archive`., then `/donatello:phase-review`.
+- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
 - Build check: use `./kotlin build -m ui -p android`. The full `./kotlin build` fails here at the Xcode step (environment).
 - Stage with root-anchored pathspecs and check `git show --stat`. The backup tag `backup/phase2-before-rebuild` remains.
 - Open (user): Toast's TalkBack hold is only partly met. Reduce motion fades over 150ms rather than instantly. EventCard's gradient stops differ from Figma, and its strip draw-in isn't built.
@@ -259,6 +259,9 @@
 ### One-off: logo backdrop keyed on the URL (user request, not in tasks.md)
 - `rememberLogoBackdrop(logo, logoUrl)` now uses `remember(logo, logoUrl)`, so a reused Coil painter can't keep a stale luminance for a new URL. `SponsorWideTileBody` gains a trailing `logoUrl: String? = null`, which `SponsorWideTile` passes through, so the previews are unchanged.
 - NOTE (reviewer): nothing tests the stale-painter case (not asked for).
+
+### One-off: README Toast duration text (user request, not in tasks.md)
+- The prose under the README's Toast sample now gives `showToast`'s parameter as `durationMillis: Long? = null` (it said `duration`). The code block was already correct.
 
 ## Deviations from spec
 
