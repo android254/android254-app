@@ -98,6 +98,9 @@ KSP-generated code is per platform and can't be reached from `src/`. Room's `exp
 - **Fonts are the Google Fonts variable builds (OFL), with weights set through `FontVariation.weight`.** Why: these families ship only as variable fonts.
 - **When Figma defines component variants, the component has a typed overload (a type or tone enum) on top of a styled base overload.** StateMessage and Toast follow this; InlineNote has a `tone` parameter that defaults to Neutral. Why: screens get Figma's styling by naming a state, and new states don't fork the component.
 - **Toasts go through `SnackbarHostState`.** `showToast(...)` sends an `Android254ToastVisuals` carrying the tone, and `Android254ToastHost` renders it. Why: it reuses Material's queueing and accessibility announcements on both platforms.
+- **Icons next to text sit on the first line and scale with font size.** `TextLineIcon` gives the icon a box as tall as the first line and sizes it with `fontScaledSize(base, fontScale)`. Icons inside fixed-size tiles (Toast, StateMessage) keep fixed sizes. Why: aligning to the top of the Row drifts with line spacing, and text-adjacent icons should grow with the text.
+- **`core/ui/README.md` is the component catalogue, and reuse comes first.** Before building UI, check it and reuse or extend a component (a new tone or type, or the styled overload). Any component or token change updates the README in the same commit. Root `CLAUDE.md` makes this binding for every agent. Why: it stops duplicate components, and keeps the catalogue trustworthy.
+- **Test function names contain no commas.** Why: Kotlin/Native rejects commas in backticked names, which breaks the iOS test compile.
 
 ## Open questions
 
