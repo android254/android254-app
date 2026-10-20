@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Done: Tasks 1–14. One-offs (user requests): StateMessage uses Button, SearchField's "Search" label, Switch focus ring, a shared outset focus ring (`Modifier.focusRing`), Avatar initials centring, Avatar images through Coil, centred Button labels.
+- Done: Tasks 1–14. One-offs (user requests): StateMessage uses Button, SearchField's "Search" label, Switch focus ring, a shared outset focus ring (`Modifier.focusRing`), Avatar initials centring, Avatar images through Coil, centred Button, Chip and SegmentedButton labels.
 - History was rebuilt on 2026-10-20 so each commit holds its own files. The backup is tag `backup/phase2-before-rebuild` (old tip f3f21bf), and `stash@{0}` (phase2-rebuild-wip) is redundant and can be dropped. Stage with root-anchored pathspecs and check `git show --stat` after each commit.
 - Next: Task 15 (JobCard and SponsorRow; reuse `avatarStack` from Task 13), then 18. 16 and 17 are deferred. Content cards use `shapes.card` (24dp); tiles use `shapes.tile` (16dp). Cards with their own Button keep it as a separate node (EventCardFeatured pattern).
 - Open (user): EventCard's brand strip uses `brand.kotlinGradient` (#7F52FF, #C757BC, #FF7597); Figma's stops are #7F52FF, #C711E1, #E44857. Which wins? Featured's 700ms strip draw-in motion isn't built.
@@ -173,13 +173,17 @@
 
 ### One-off: centred Button labels (user report, not in tasks.md)
 - `Button.kt`: the icon and label are centred as a group when the button is wider than its content (`Arrangement.spacedBy(space8, CenterHorizontally)`), and wrapped labels centre line by line (`TextAlign.Center`). EventCardFeatured's full-width Button, StateMessage, SectionHeader and SettingsRow pick it up. Previews add full-width and long-label samples. README Button section updated.
-- NOTE: Chip (`Chip.kt:~239`) and SegmentedButton (`SegmentedButton.kt:~174`) labels aren't centred either when given extra width; not changed (outside the ask). No unit test for centring; the previews are the check.
+- No unit test for centring; the previews are the check.
 
 ### Task 14: PromoCard and TicketCard
 - Added `PromoCard.kt` and `TicketCard.kt` (`TicketCardCompact`, `TicketCard`). Added `extendedColors.qrPlate` (white in both themes, so the QR scans in Dark) with a showcase swatch, and `Sizes.ticketQrCompact` (64), `ticketQrPlateCompact` (6), `ticketQrFull` (216) and `ticketQrPlateFull` (12). README: both sections and the token row.
 - Figma: PromoCard `70:210`; TicketCard `199:5121` (Compact `199:5103`, Full `199:5113`); QR placeholder `134:671`.
 - PromoCard isn't on `Android254Card` (Figma has no border or shadow): the card recipe on `primaryContainer`, `shapes.card`, no click target, and its Button is its own node. `icon = null` shows the Campaign glyph. TicketCardCompact is a clickable `Android254Card`; TicketCard pads `cardPadding` + 8dp (24dp, as Figma).
 - NOTE: Figma's TalkBack label for the full ticket ("Your ticket for <event>, <name>, ticket number <no>") isn't met; the QR is the caller's own node and labelled by the caller (documented). A `contentDescription` or merge could come later. Figma's optional "Presented by" line is omitted. The ticket shadow is `elevation.level1` (near Figma, not exact).
+
+### One-off: centred Chip and SegmentedButton labels (user request, not in tasks.md)
+- `Chip.kt` and `SegmentedButton.kt`: same fix as Button (centred arrangement, `TextAlign.Center`). Wrapped labels now centre, and a segment's check and label stay a centred group. New previews: `ChipWrappedLabelPreview` and `SegmentedButtonWrappedLabelPreview`. README: one sentence each.
+- NOTE: a Chip given `fillMaxWidth()` stays a wrap-content pill centred in the wider box (unchanged); it doesn't stretch. Stretching the pill would be a design decision. `ChipWrappedLabelPreview` isn't the last preview in `Chip.kt`.
 
 ## Deviations from spec
 
