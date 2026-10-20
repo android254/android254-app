@@ -2,11 +2,11 @@
 
 ## Current state
 
-- Tasks 1–5 are done: the `core/ui` module, the preview tooling, and every token group (colour, type, shape, spacing, sizes, elevation) with showcase previews.
-- Next is Task 6 (wrap `App()` in `Android254Theme`). Then come the state components, tasks 7–10, which don't depend on each other.
+- Tasks 1–6 are done: the `core/ui` module, the preview tooling, every token group with showcase previews, and the app themed with `Android254Theme`. It launches on the emulator without crashing.
+- Next are the state components, tasks 7–10, which don't depend on each other: Skeleton, StateMessage, InlineNote, Toast.
 - Open:
   - iOS targets haven't been compiled, because there's no Xcode here. Check the androidx `@Preview` import, `Font(..., variationSettings)` and `dropShadow` on iOS through CI or on a Mac with Xcode.
-  - Nobody has checked the preview rendering yet. Compare `ColorShowcase`, `TypographyShowcase` and `ShapeSpacingShowcase` against Figma Foundations in Android Studio.
+  - Nobody has checked the preview rendering yet. Compare `ColorShowcase`, `TypographyShowcase` and `ShapeSpacingShowcase` against Figma Foundations in Android Studio, and check the app's surface colour on the emulator in light and dark.
 - Build gotchas:
   - If `Res.*` accessors are stale, clear `build/generated/ui` and `build/incremental.state`.
   - If the Toolchain's JDK download hangs, set `JAVA_HOME` to the cached JDK 25.
@@ -30,6 +30,9 @@
 - Task 5:
   - `./kotlin test -m ui -p android` passes: 18 tests.
   - Open `core/ui/src/theme/ShapeSpacingShowcase.kt` and compare it with Figma Foundations (`56:340`, `56:378`, `56:407`). The dark previews should show no shadows.
+- Task 6:
+  - `./kotlin build -p android` passes.
+  - `./kotlin run -m androidApp` launches without crashing. The background should be `#FBF8FF` in light and `#12131A` in dark.
 
 ## Changes by task
 
@@ -97,6 +100,13 @@
 - Reviewer notes:
   - NF1 holds: there's no `Color(0x` or `.dp` outside `theme/`.
   - `ShapeSpacingShowcase.kt` has an unused `dp` import, which is harmless.
+
+### Task 6: Theme the app
+- `shared/src/App.kt`: the content is wrapped in `Android254Theme` instead of `MaterialTheme`.
+- The template `Column` background changed from `primaryContainer` to `surface`, so the themed surface is visible. That screen is the template and gets replaced by the feature screens.
+- Reviewer notes:
+  - On emulator-5554 the app stays up: there's a live PID after 6 seconds and the crash log is empty. Neither the variable fonts nor `dropShadow` crash at startup.
+  - Nobody looked at the rendered colours on screen.
 
 ## Deviations from spec
 
