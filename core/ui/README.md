@@ -37,7 +37,7 @@ Read the tokens like this:
 | Material shapes | `MaterialTheme.shapes` | `.small`, `.medium`, `.large` |
 | Semantic shapes | `Android254Theme.shapes` | `.card` (24dp), `.tile` (16dp), `.iconTile` (10dp), `.sheet`, `.toast`, `.button`, `.pill` |
 | Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
-| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.badgeDot`, `.badgeCountMin` |
+| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin` |
 | Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
 | Motion | `Android254Theme.reduceMotion` | `true` when the platform asks for reduced motion (Android animator scale 0, iOS Reduce Motion) |
 
@@ -528,6 +528,35 @@ ShortcutTile(
     meta = "48 open roles",
     onClick = onJobs,
     modifier = Modifier.width(160.dp),
+)
+```
+
+### EventCard
+
+Two event cards from Figma (Cards, Event). `EventCardFeatured` is the hero card on Home, with one per screen. `EventCardCompact` is a row in an Events list. Both sit on `Android254Card`, at 24dp corners (`shapes.card`).
+
+- **Use when** an event needs a card: Featured for the one upcoming event to highlight, and Compact in a list of events.
+- **Don't use when** the item is a job, a session or a talk (use `JobCard` or `SessionCard` when they exist), or a ticket (use `TicketCard`).
+
+- `EventCardFeatured(overline, title, venueLine, modifier, rsvpBadge: (@Composable () -> Unit)? = null, attendees: List<String> = emptyList(), extraAttendees: Int = 0, sessionsLabel: String? = null, actionLabel: String, onAction: () -> Unit, onClick: () -> Unit)`. The overline is Mono/Overline in primary, the title is `headlineSmall`, and the venue line is `bodySmall` with a 16dp location icon. `rsvpBadge` is a `StatusBadge`, usually with `Success` and `showIcon`.
+- The Featured card has a 4dp brand strip along its top edge (`Android254Theme.brand.kotlinGradient`), clipped to the card's corners. The strip is decorative.
+- The information above the button is one button node: TalkBack reads the overline, title, venue, RSVP state, and "+N going" with the button role, and `onClick` runs on tap. The primary button is its own node, so TalkBack reaches it separately. The card's 16dp padding isn't part of that target.
+- The attendee stack shows at most three avatars (`avatarStack`), 32dp, overlapping by 8dp, each with a 2dp `surfaceCard` ring. The avatars are decorative and cleared from TalkBack. `extraAttendees` and any names past three make up the "+N going" label, which carries the meaning. `sessionsLabel` is Mono/Meta on the right.
+- `EventCardCompact(month, day, title, metaLine, modifier, spotsBadge: (@Composable () -> Unit)? = null, onClick: () -> Unit)`. A 56 × 64dp date block (`medium` corners, primaryContainer, Mono month and Headline day) sits beside the title (`titleSmall`, one line), the meta line (`bodySmall`, one line), an optional `spotsBadge` and a chevron. The whole row is one button, like `Android254Card` with `onClick`.
+- `avatarStack(names, max = 3)` returns `AvatarStack(shown, overflow)`. It's pure and tested in `EventCardTest`.
+
+```kotlin
+EventCardFeatured(
+    overline = "UPCOMING MEETUP · JAN 24, 2027",
+    title = "January Android254 & Kotlin Meetup",
+    venueLine = "iHub Nairobi, Senteu Plaza · 09:30 AM EAT",
+    rsvpBadge = { StatusBadge("You're RSVP'd", tone = StatusBadgeTone.Success, showIcon = true) },
+    attendees = listOf("Amani Kimani", "Faith Jeptoo", "Mwangi Waweru"),
+    extraAttendees = 42,
+    sessionsLabel = "4 SESSIONS",
+    actionLabel = "View event & sessions",
+    onAction = onViewEvent,
+    onClick = onViewEvent,
 )
 ```
 

@@ -82,6 +82,15 @@ object Android254Sizes {
     /** Square icon tile in a ShortcutTile (Figma: ShortcutTile / Icon tile, 32dp). */
     val shortcutIconTile = 32.dp
 
+    /** Width of the date block in a Compact EventCard (Figma: EventCard / DateBlock, 56dp). */
+    val eventDateBlockWidth = 56.dp
+    /** Height of the date block in a Compact EventCard (Figma: EventCard / DateBlock, 64dp). */
+    val eventDateBlockHeight = 64.dp
+    /** Overlap between avatars in a Featured EventCard's stack (Figma: AvatarStack, -8dp). */
+    val avatarStackOverlap = 8.dp
+    /** Ring of surface colour around each avatar in a stack (Figma: AvatarStack, 2dp stroke). */
+    val avatarStackBorder = 2.dp
+
     /** Badge dot diameter (Figma: Badge / Dot, node 65:41). */
     val badgeDot = 6.dp
     /** Smallest Badge count pill, which grows with its label (Figma: Badge / Count, node 65:42). */
