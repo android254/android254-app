@@ -124,7 +124,7 @@ Springs drive state changes, such as selection, press and enabled. Read them thr
 
 ### StateMotionCatalog
 
-`StateMotionCatalog()` (`core/ui/src/theme/StateMotionCatalog.kt`) is the interactive preview for the shared fades. A Button, a Chip, a Card and a ListItem sit under an Enabled switch. Press a control to watch its state layer fade in and out, Tab to a control to watch its focus ring fade, and flip Enabled to watch the colours fade between enabled and disabled. Its preview is `@Android254ComponentPreviews`, and it works in interactive mode.
+`StateMotionCatalog()` (`core/ui/src/theme/StateMotionCatalog.kt`) is the interactive preview for the shared fades. A Button, a Chip, a Card and a ListItem sit under an Enabled switch. Press a control to watch its state layer fade in and out, Tab to a control to watch its focus ring fade, and flip Enabled to watch the colours fade between enabled and disabled. The rows sit in a `LazyColumn` with stable keys, and the Enabled switch state is held above the list so it survives rows scrolling off screen. Its preview is `@Android254ComponentPreviews`, and it works in interactive mode.
 
 ### MotionCatalog
 

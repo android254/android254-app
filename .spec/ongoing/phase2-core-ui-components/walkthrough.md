@@ -3,7 +3,7 @@
 ## Current state
 
 - Done: Tasks 1–15 and 18–23 (16 and 17 are deferred), plus the one-offs under Changes by task. Toast's reduce-motion helpers now live in `core.ui.motion`.
-- Next: the StateMotionCatalog LazyColumn one-off (user request), then Task 24, then `/donatello:phase-review`, then `/donatello:phase-review`.
+- Next: Task 24 (interactive toast preview), then `/donatello:phase-review`. An uncommitted one-line edit to `SegmentedButton.kt` (not from an agent) awaits the user., then `/donatello:phase-review`.
 - Build check: use `./kotlin build -m ui -p android`. The full `./kotlin build` fails here at the Xcode step (environment).
 - Stage with root-anchored pathspecs and check `git show --stat`. The backup tag `backup/phase2-before-rebuild` remains.
 - Open (user): Toast's TalkBack hold is only partly met. Reduce motion fades over 150ms rather than instantly. EventCard's gradient stops differ from Figma, and its strip draw-in isn't built.
@@ -245,6 +245,9 @@
 - Took a resume after the implementer hit its turn limit; no escalation.
 - NOTE (reviewer): R13's Check mentions a transparent wide logo preview. There's no such preview, but the `averageLuminance` test covers the case.
 - NOTE (reviewer): `rememberLogoBackdrop` keys on the painter alone. If a Coil painter were reused for a new URL without a not-loaded composition in between, the luminance could be stale. Adding the URL to the key would remove that risk.
+
+### One-off: StateMotionCatalog as a LazyColumn (user request, not in tasks.md)
+- `StateMotionCatalog` is now a `LazyColumn` that follows `MotionCatalog`'s pattern (`fillMaxSize`, horizontal `screenMargin` padding, `stackGap` spacing) with stable keys. The `enabled` toggle stays in `rememberSaveable` above the list. The README notes this.
 
 ## Deviations from spec
 

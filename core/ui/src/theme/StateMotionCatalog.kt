@@ -1,12 +1,11 @@
 package ke.kotlinke.android254.core.ui.theme
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,38 +34,46 @@ import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 @Composable
 fun StateMotionCatalog() {
     var enabled by rememberSaveable { mutableStateOf(true) }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Android254Theme.spacing.screenMargin),
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = Android254Theme.spacing.screenMargin),
         verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.stackGap),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = "Enabled",
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Switch(checked = enabled, onCheckedChange = { enabled = it })
+        item(key = "enabled") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Enabled",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Switch(checked = enabled, onCheckedChange = { enabled = it })
+            }
         }
-        Button(text = "Button", onClick = {}, enabled = enabled)
-        Chip(label = "Chip", onClick = {}, style = ChipStyle.Filter, enabled = enabled)
-        Android254Card(modifier = Modifier.fillMaxWidth(), onClick = if (enabled) ({}) else null) {
-            Text(
-                text = "Card",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
+        item(key = "button") {
+            Button(text = "Button", onClick = {}, enabled = enabled)
+        }
+        item(key = "chip") {
+            Chip(label = "Chip", onClick = {}, style = ChipStyle.Filter, enabled = enabled)
+        }
+        item(key = "card") {
+            Android254Card(modifier = Modifier.fillMaxWidth(), onClick = if (enabled) ({}) else null) {
+                Text(
+                    text = "Card",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+        item(key = "list-item") {
+            ListItem(
+                headline = "ListItem",
+                supporting = "Pressable when enabled",
+                onClick = if (enabled) ({}) else null,
             )
         }
-        ListItem(
-            headline = "ListItem",
-            supporting = "Pressable when enabled",
-            onClick = if (enabled) ({}) else null,
-        )
     }
 }
 
