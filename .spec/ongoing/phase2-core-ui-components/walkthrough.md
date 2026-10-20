@@ -2,9 +2,10 @@
 
 ## Current state
 
-- Done: Tasks 1–12. One-offs (user requests): StateMessage uses Button, SearchField's "Search" label, Switch focus ring, a shared outset focus ring (`Modifier.focusRing`), Avatar initials centring, Avatar images through Coil.
+- Done: Tasks 1–13. One-offs (user requests): StateMessage uses Button, SearchField's "Search" label, Switch focus ring, a shared outset focus ring (`Modifier.focusRing`), Avatar initials centring, Avatar images through Coil.
 - History was rebuilt on 2026-10-20 so each commit holds its own files. The backup is tag `backup/phase2-before-rebuild` (old tip f3f21bf), and `stash@{0}` (phase2-rebuild-wip) is redundant and can be dropped. Stage with root-anchored pathspecs and check `git show --stat` after each commit.
-- Next: Task 13 (EventCard), then 14, 15 and 18. 16 and 17 are deferred. Content cards use `shapes.card` (24dp, as in Figma); tiles use `shapes.tile` (16dp).
+- Next: Task 14 (PromoCard and TicketCard), then 15 and 18. 16 and 17 are deferred. Content cards use `shapes.card` (24dp); tiles use `shapes.tile` (16dp). Cards with their own Button keep it as a separate node (EventCardFeatured pattern).
+- Open (user): EventCard's brand strip uses `brand.kotlinGradient` (#7F52FF, #C757BC, #FF7597); Figma's stops are #7F52FF, #C711E1, #E44857. Which wins? Featured's 700ms strip draw-in motion isn't built.
 - Open: the visible single-letter Avatar drift (left) isn't explained by the code; waiting on the user's screenshot. Avatar has no decorative option. The XS avatar may clip at 200%.
 - Open: the touch-target minimum width isn't enforced for short Topic chips (`Chip.kt:178`) or for narrow segments (`SegmentedButton.kt:~108`). Topic's check mark hasn't been confirmed against Figma.
 - Open: Toast (`Toast.kt:128`) and InlineNote (`InlineNote.kt:122`) still use a raw `TextButton`; swapping them is undecided.
@@ -25,6 +26,7 @@
 - Task 10: `ListItemTest` passes. The previews show SectionHeader with and without the overline and action, and ListItem with one, two and three lines × `ListItemIcon` or `Avatar` leading × meta or chevron trailing, plus 200%.
 - Task 11: `SettingsRowTest` passes (6 tests). The previews show every trailing variant, plus 200%. With TalkBack, the Switch row reads as one switch with its state, and the Action button is its own node.
 - Task 12: `StatTileTest` passes (9 tests; 143 in all). The previews show `Android254Card` static and clickable, StatTile in every tone, and the four Home ShortcutTiles.
+- Task 13: `EventCardTest` passes (6 tests; 149 in all). The previews show Featured with and without the RSVP badge and Compact with and without the spots badge, plus 200%. With TalkBack, Featured's info block and its Button are separate nodes.
 
 ## Changes by task
 
@@ -162,6 +164,12 @@
 - Clickable card and tile: one merged `Role.Button` node, pressed overlay, shared `focusRing`. `Android254Card` caps at 560dp and hugs its content, so callers pass `fillMaxWidth()`.
 - NOTE: StatTile's tone glyph is decorative, so TalkBack doesn't say the tone; the label has to carry it (documented). Accepted by review; a `stateDescription` could come later with localised strings. `Android254Card` has no minimum height. EventCard and TicketCard radii weren't checked.
 
+### Task 13: EventCard
+- Added `EventCard.kt` (`EventCardFeatured`, `EventCardCompact`, pure `avatarStack` returning an `AvatarStack` data class) and `EventCardTest` (6 tests). Added `Sizes.eventDateBlockWidth` (56), `eventDateBlockHeight` (64), `avatarStackOverlap` (8) and `avatarStackBorder` (2). README: EventCard section.
+- Figma: component set `69:197` (Featured `69:152`, Compact `69:181`) inside `72:269`. `search_design_system` only finds published components, so on-canvas nodes were read via `72:270`.
+- Featured: the info block above the button is one merged `Role.Button` node with the pressed overlay and focus ring; the primary Button (Filled, no glow) is its own node. Compact: the whole card is the target. Avatars are decorative; "+N going" carries the meaning. The date block uses `MaterialTheme.shapes.medium`.
+- NOTE: the brand strip uses `brand.kotlinGradient`, whose stops differ from Figma's (open for the user). Featured's BrandAccent draw-in motion (700ms, once per session, off with reduce motion) isn't built. "+N going" is hard-coded English, like other components.
+
 ## Deviations from spec
 
 - NF5 (Figma first), Task 4: IconButton's selected colours for Tonal, Filled and Outlined, and the colours of every unselected toggle, come from M3, because Figma doesn't draw them. The user decided this. Update them when Figma adds those variants.
@@ -171,3 +179,4 @@
 - R6 and NF5, Task 10: `ListItem` has `overline` instead of `tertiary` (Figma has no third line below the supporting text), and adds `ListItemIcon` (user decisions). Focus uses the shared outset ring, not Figma's 3dp inset border.
 - R6, Task 11: `SettingsRow` ignores `onClick` for Switch rows (the row toggles) and Action rows (only the button acts).
 - R7 and NF5, Task 12: ShortcutTile has an extra `meta` parameter and a built-in icon tile (user decisions, from Figma). StatTile and ShortcutTile use a 16dp tile shape, not the card's 24dp, as Figma does.
+- R7, Task 13 (allowed by the task): `attendees`, `extraAttendees` and `sessionsLabel` have defaults, `onClick` is required on both cards, and `avatarStack` returns an `AvatarStack` data class.

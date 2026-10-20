@@ -165,11 +165,11 @@ Every task below follows these. They aren't repeated in each task.
 **Serves:** R7, NF1, NF2, NF3
 **Files:** `core/ui/src/components/EventCard.kt`
 
-- [ ] Read EventCard Featured and Compact in `72:269`. Featured has a gradient top bar, overline, title, venue meta, an RSVP StatusBadge, an attendee avatar stack with a "+N going" count, a sessions count and a primary Button. Compact has a date block, title, meta, a spots-left badge and a chevron.
-- [ ] Add `EventCardFeatured(overline, title, venueLine, modifier, rsvpBadge: (@Composable () -> Unit)? = null, attendees: List<String>, extraAttendees: Int, sessionsLabel: String?, actionLabel: String, onAction, onClick)` and `EventCardCompact(month, day, title, metaLine, modifier, spotsBadge: (@Composable () -> Unit)? = null, onClick)`, built on `Android254Card`, `Avatar`, `StatusBadge` and `Button`. Adjust the parameters to whatever Figma's content needs, and report the changes.
-- [ ] Add a pure `avatarStack(names, max = 3)` that returns the names to show and the overflow count, and test it (e.g. 5 names, max 3 → 3 shown, +2).
-- [ ] Previews: Featured with and without the RSVP badge, Compact with and without the spots badge, plus 200%.
-- [ ] Commit: `feat: add EventCard component`
+- [x] Read EventCard Featured and Compact in `72:269`. Featured has a gradient top bar, overline, title, venue meta, an RSVP StatusBadge, an attendee avatar stack with a "+N going" count, a sessions count and a primary Button. Compact has a date block, title, meta, a spots-left badge and a chevron.
+- [x] Add `EventCardFeatured(overline, title, venueLine, modifier, rsvpBadge: (@Composable () -> Unit)? = null, attendees: List<String>, extraAttendees: Int, sessionsLabel: String?, actionLabel: String, onAction, onClick)` and `EventCardCompact(month, day, title, metaLine, modifier, spotsBadge: (@Composable () -> Unit)? = null, onClick)`, built on `Android254Card`, `Avatar`, `StatusBadge` and `Button`. Adjust the parameters to whatever Figma's content needs, and report the changes.
+- [x] Add a pure `avatarStack(names, max = 3)` that returns the names to show and the overflow count, and test it (e.g. 5 names, max 3 → 3 shown, +2).
+- [x] Previews: Featured with and without the RSVP badge, Compact with and without the spots badge, plus 200%.
+- [x] Commit: `feat: add EventCard component`
 
 ### Task 14: PromoCard and TicketCard
 **Serves:** R7, NF1, NF2, NF3
