@@ -13,8 +13,9 @@
 - Task 8 (Switch) done.
 - SearchField's icon now carries a "Search" label, merged into the field node (one-off, user request).
 - Switch now has a focus ring from the shared rule (one-off, user request).
-- Next: Task 9 (Avatar and StatusBadge). Task 18 is also unblocked.
-- Open: the shared onSurface focus ring is below 3:1 against primary fills (2.59:1 light, 1.32:1 dark) in Button, IconButton, Chip and Switch. Its outer edge against the surface is over 14:1.
+- Task 9 (Avatar and StatusBadge) done.
+- Next: a one-off shared focus-ring modifier with an outer `surface` halo (user request), to fix the ring's contrast below 3:1 on primary fills. Then Task 10 (SectionHeader and ListItem). Tasks 12 and 18 are also unblocked.
+- Open: Avatar has no decorative option (a name shown beside it is read twice). The XS avatar may clip at 200%. The 200% previews haven't been checked by eye.
 - Open: once a query is typed, SearchField has no accessible name (Figma asks for the placeholder to stay as its label). TalkBack reading order hasn't been checked on a device.
 - Open: touch-target minimum width isn't enforced in code for short Topic chips (`Chip.kt:178`) or for segments in a narrow row (`SegmentedButton.kt:~108`). Topic's check mark hasn't been confirmed against Figma. The iOS compile wasn't verified for Task 6.
 - Open: Toast (`Toast.kt:128`) and InlineNote (`InlineNote.kt:122`) still use a raw Material `TextButton`. It's undecided whether to swap them to `Button`.
@@ -31,6 +32,7 @@
 - Task 6: `SegmentedButtonTest` passes. The SegmentedButton previews show 2 and 3 segments with each one selected, at 100% and 200%.
 - Task 7: `TextFieldTest` and `SearchFieldTest` pass. The previews show TextField single and multiline × Enabled, Focused, Error and Disabled, with a counter and placeholder, and SearchField empty, filled, focused, and with filters (0 and 1 applied). With TalkBack on a device, check that it reads the label then the value, the placeholder only while empty, and the error.
 - Task 8: `SwitchTest` passes (4 tests). The Switch previews show checked and unchecked × Enabled and Disabled.
+- Task 9: `AvatarTest` and `StatusBadgeTest` pass. The previews show every Avatar size × initials, photo and placeholder; every StatusBadge tone with and without its icon; and the dot and count indicators. Check the XS avatar at 200%.
 
 ## Changes by task
 
@@ -119,8 +121,18 @@
 - The body is split into an internal stateless `SwitchContent` with a `showFocus` flag. The previews add focused checked and unchecked samples. `core/ui/README.md` marks the ring as derived from the shared rule, not Figma.
 - NOTE: the ring's contrast against the checked primary track is below 3:1 (2.59:1 light, 1.32:1 dark), the same as the other controls on primary fills. Against the surface it's over 14:1.
 
+### Task 9: Avatar and StatusBadge
+- Added `Avatar.kt`, `StatusBadge.kt` (with `DotIndicator` and `CountIndicator`), `AvatarTest` and `StatusBadgeTest`. Added `Sizes.avatarXs` to `avatarXl` (24, 32, 40, 48 and 64dp), `badgeDot` (6dp) and `badgeCountMin` (16dp). Updated `core/ui/README.md`.
+- Avatar follows Figma `65:70` (Initials, Placeholder and Photo × XS–XL). Its initials use the existing typography roles. The name is the avatar's merged accessible label.
+- StatusBadge (user decisions): the tones are Figma's `Primary`, `Success`, `Warning`, `Error` and `Neutral`, and the signature is `StatusBadge(label, modifier, tone, showIcon = false)`. The glyph is fixed per tone through a pure `StatusBadgeTone.icon()` (bolt, check_circle, schedule, error and info) and is decorative.
+- The placeholder glyph colour (onSurfaceVariant) is inferred, not checked against Figma.
+- NOTE: the Photo preview uses a flat `ColorPainter`, because there's no portrait asset.
+- NOTE: the XS avatar is a fixed circle, so its initials may clip at 200%.
+- NOTE: there's no decorative flag on Avatar, and the dot and count indicators have no accessibility label (the screen has to describe them).
+
 ## Deviations from spec
 
 - NF5 (Figma first), Task 4: IconButton's selected colours for Tonal, Filled and Outlined, and the colours of every unselected toggle, come from M3, because Figma doesn't draw them. The user decided this. Update them when Figma adds those variants.
 - NF5, Task 5: Topic chip's Disabled and selected-Pressed states are derived from the shared state rules because Figma doesn't draw them (user decision). Chip gained a `count` parameter that the task API didn't list.
 - R4, Task 7: TextField gained `maxLength` and `placeholder`, and SearchField gained `onFilters` and `appliedFilters`, beyond the task's API (user decisions, to match Figma). SearchField's placeholder isn't kept as the label after typing, unlike Figma's note.
+- R5 and NF5, Task 9: StatusBadge has no `icon` parameter. The glyph is fixed per tone, as Figma requires, and shown with `showIcon` (user decision). The brand tone is `Primary` (Figma), not `Brand`. The Avatar Photo preview uses a flat colour instead of Figma's placeholder portrait, because the asset isn't in the repo.

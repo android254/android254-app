@@ -120,15 +120,15 @@ Every task below follows these. They aren't repeated in each task.
 **Serves:** R5, NF1, NF2
 **Files:** `core/ui/src/components/Avatar.kt`, `core/ui/src/components/StatusBadge.kt`, `core/ui/test/components/AvatarTest.kt`, `core/ui/test/components/StatusBadgeTest.kt`
 
-- [ ] Read Avatar and StatusBadge in `72:248` (Avatar sizes; initials, image and placeholder; badge tones; the dot and count indicators).
-- [ ] Add `enum class AvatarSize` with Figma's sizes, a pure `initialsOf(name: String): String` (first letters of the first and last words, uppercased, at most 2; "" gives ""), and `Avatar(name, modifier, size = Medium, image: Painter? = null)`. It shows the image, otherwise the initials, otherwise the placeholder icon.
-- [ ] Add `enum class StatusBadgeTone`, following Figma's tones (expected: Brand, Success, Warning, Error, Neutral), with a pure colour mapper, and `StatusBadge(label, modifier, tone = Neutral, icon: DrawableResource? = null)` as a pill. Also add `DotIndicator(modifier)` and `CountIndicator(count: Int, modifier)`. Counts above 99 show "99+" through a pure `countLabel(count)`.
-- [ ] Tests:
+- [x] Read Avatar and StatusBadge in `72:248` (Avatar sizes; initials, image and placeholder; badge tones; the dot and count indicators).
+- [x] Add `enum class AvatarSize` with Figma's sizes, a pure `initialsOf(name: String): String` (first letters of the first and last words, uppercased, at most 2; "" gives ""), and `Avatar(name, modifier, size = Medium, image: Painter? = null)`. It shows the image, otherwise the initials, otherwise the placeholder icon.
+- [x] Add `enum class StatusBadgeTone`, following Figma's tones (expected: Brand, Success, Warning, Error, Neutral), with a pure colour mapper, and `StatusBadge(label, modifier, tone = Neutral, icon: DrawableResource? = null)` as a pill. Also add `DotIndicator(modifier)` and `CountIndicator(count: Int, modifier)`. Counts above 99 show "99+" through a pure `countLabel(count)`.
+- [x] Tests:
   - `initialsOf`: "Zawadi Ochieng" → "ZO", "amani" → "A", "  " → "", "Mary Wanjiku Kamau" → "MK"
   - the tone colours
   - `countLabel`: 3 → "3", 120 → "99+"
-- [ ] Previews: every Avatar size × initials, image (Figma placeholder portrait) and placeholder; every StatusBadge tone with and without an icon; the indicators.
-- [ ] Commit: `feat: add Avatar and StatusBadge components`
+- [x] Previews: every Avatar size × initials, image (Figma placeholder portrait) and placeholder; every StatusBadge tone with and without an icon; the indicators.
+- [x] Commit: `feat: add Avatar and StatusBadge components`
 
 ### Task 10: SectionHeader and ListItem
 **Serves:** R6, NF1, NF2, NF3
