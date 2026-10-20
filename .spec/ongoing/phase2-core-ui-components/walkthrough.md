@@ -12,7 +12,9 @@
 - Task 7 (TextField and SearchField) done, including a counter, a placeholder and Filters (user decisions).
 - Task 8 (Switch) done.
 - SearchField's icon now carries a "Search" label, merged into the field node (one-off, user request).
-- Next: a one-off Switch focus ring (user request), then Task 9 (Avatar and StatusBadge). Task 18 is also unblocked.
+- Switch now has a focus ring from the shared rule (one-off, user request).
+- Next: Task 9 (Avatar and StatusBadge). Task 18 is also unblocked.
+- Open: the shared onSurface focus ring is below 3:1 against primary fills (2.59:1 light, 1.32:1 dark) in Button, IconButton, Chip and Switch. Its outer edge against the surface is over 14:1.
 - Open: once a query is typed, SearchField has no accessible name (Figma asks for the placeholder to stay as its label). TalkBack reading order hasn't been checked on a device.
 - Open: touch-target minimum width isn't enforced in code for short Topic chips (`Chip.kt:178`) or for segments in a narrow row (`SegmentedButton.kt:~108`). Topic's check mark hasn't been confirmed against Figma. The iOS compile wasn't verified for Task 6.
 - Open: Toast (`Toast.kt:128`) and InlineNote (`InlineNote.kt:122`) still use a raw Material `TextButton`. It's undecided whether to swap them to `Button`.
@@ -111,6 +113,11 @@
 - `SearchField.kt`: the search icon has contentDescription "Search" and sits with the BasicTextField in an inner Row with `mergeDescendants`. TalkBack reads "Search, <placeholder or query>" as one stop. The clear and Filters buttons stay separate nodes. Updated `core/ui/README.md`.
 - The label is hardcoded, like the clear and Filters labels.
 - NOTE: the inner `semantics(mergeDescendants = true)` on the BasicTextField is now redundant, though harmless.
+
+### One-off: Switch focus ring (user request, not in tasks.md)
+- `Switch.kt`: while focused and focusable (`onCheckedChange != null && enabled`), the track draws `Sizes.focusRing` (3dp) in onSurface on its pill shape, the same as Button, IconButton, Chip and SegmentedButton. It's inside the track, so layout and the 48dp target don't change. `indication = null` stays.
+- The body is split into an internal stateless `SwitchContent` with a `showFocus` flag. The previews add focused checked and unchecked samples. `core/ui/README.md` marks the ring as derived from the shared rule, not Figma.
+- NOTE: the ring's contrast against the checked primary track is below 3:1 (2.59:1 light, 1.32:1 dark), the same as the other controls on primary fills. Against the surface it's over 14:1.
 
 ## Deviations from spec
 
