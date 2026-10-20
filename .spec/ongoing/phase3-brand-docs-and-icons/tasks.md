@@ -50,15 +50,15 @@ All Figma nodes are in the file `DsYW3jrxkn1IyYGIQKwstT`. To export a node, load
 **Serves:** R3
 **Files:** `docs/assets/brand/`
 
-- [ ] Export these PNGs to `docs/assets/brand/` with `download_assets` at `defaultScale: 2`:
+- [x] Export these PNGs to `docs/assets/brand/` with `download_assets` at `defaultScale: 2`:
   - `cover.png` from `73:33` (1920×960).
   - `logo-tile.png` from `2018:56` (240×240).
   - `lockup-light.png` from `2017:149` (884×124).
   - `lockup-dark.png` from `2017:152` (884×124).
-- [ ] Export `2033:1255` (1024×500) and `2033:1267` (1200×630) as PNG at `defaultScale: 2` to the scratchpad. Convert them with `sips -s format jpeg -s formatOptions 85 <in> --out docs/assets/brand/feature-graphic.jpg` and `.../share-image.jpg`.
-- [ ] Run `sips -g pixelWidth -g pixelHeight docs/assets/brand/*` and confirm the sizes in R3. Any PNG over 1 MB gets compressed with `sips -s formatOptions 80` and stays a PNG.
-- [ ] Check: `ls -la docs/assets/brand/` lists six files, each under 1 MB. Open each with the Read tool and confirm it shows the right frame.
-- [ ] Commit: `docs: add brand images exported from Figma`
+- [x] Export `2033:1255` (1024×500) and `2033:1267` (1200×630) as PNG at `defaultScale: 2` to the scratchpad. Convert them with `sips -s format jpeg -s formatOptions 85 <in> --out docs/assets/brand/feature-graphic.jpg` and `.../share-image.jpg`.
+- [x] Run `sips -g pixelWidth -g pixelHeight docs/assets/brand/*` and confirm the sizes in R3. Any PNG over 1 MB gets compressed with `sips -s formatOptions 80` and stays a PNG.
+- [x] Check: `ls -la docs/assets/brand/` lists six files, each under 1 MB. Open each with the Read tool and confirm it shows the right frame.
+- [x] Commit: `docs: add brand images exported from Figma`
 
 ### Task 4: Write docs/brand.md
 **Serves:** R4
