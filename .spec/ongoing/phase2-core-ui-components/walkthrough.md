@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Done: Tasks 1–13. One-offs (user requests): StateMessage uses Button, SearchField's "Search" label, Switch focus ring, a shared outset focus ring (`Modifier.focusRing`), Avatar initials centring, Avatar images through Coil.
+- Done: Tasks 1–13. One-offs (user requests): StateMessage uses Button, SearchField's "Search" label, Switch focus ring, a shared outset focus ring (`Modifier.focusRing`), Avatar initials centring, Avatar images through Coil, centred Button labels.
 - History was rebuilt on 2026-10-20 so each commit holds its own files. The backup is tag `backup/phase2-before-rebuild` (old tip f3f21bf), and `stash@{0}` (phase2-rebuild-wip) is redundant and can be dropped. Stage with root-anchored pathspecs and check `git show --stat` after each commit.
 - Next: Task 14 (PromoCard and TicketCard), then 15 and 18. 16 and 17 are deferred. Content cards use `shapes.card` (24dp); tiles use `shapes.tile` (16dp). Cards with their own Button keep it as a separate node (EventCardFeatured pattern).
 - Open (user): EventCard's brand strip uses `brand.kotlinGradient` (#7F52FF, #C757BC, #FF7597); Figma's stops are #7F52FF, #C711E1, #E44857. Which wins? Featured's 700ms strip draw-in motion isn't built.
@@ -169,6 +169,10 @@
 - Figma: component set `69:197` (Featured `69:152`, Compact `69:181`) inside `72:269`. `search_design_system` only finds published components, so on-canvas nodes were read via `72:270`.
 - Featured: the info block above the button is one merged `Role.Button` node with the pressed overlay and focus ring; the primary Button (Filled, no glow) is its own node. Compact: the whole card is the target. Avatars are decorative; "+N going" carries the meaning. The date block uses `MaterialTheme.shapes.medium`.
 - NOTE: the brand strip uses `brand.kotlinGradient`, whose stops differ from Figma's (open for the user). Featured's BrandAccent draw-in motion (700ms, once per session, off with reduce motion) isn't built. "+N going" is hard-coded English, like other components.
+
+### One-off: centred Button labels (user report, not in tasks.md)
+- `Button.kt`: the icon and label are centred as a group when the button is wider than its content (`Arrangement.spacedBy(space8, CenterHorizontally)`), and wrapped labels centre line by line (`TextAlign.Center`). EventCardFeatured's full-width Button, StateMessage, SectionHeader and SettingsRow pick it up. Previews add full-width and long-label samples. README Button section updated.
+- NOTE: Chip (`Chip.kt:~239`) and SegmentedButton (`SegmentedButton.kt:~174`) labels aren't centred either when given extra width; not changed (outside the ask). No unit test for centring; the previews are the check.
 
 ## Deviations from spec
 

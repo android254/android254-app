@@ -9,6 +9,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ColorScheme
@@ -23,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
@@ -116,8 +118,9 @@ fun ButtonStyle.allowsGlow(): Boolean = this == ButtonStyle.Filled
 
 /**
  * A pill button with an optional leading icon. It's at least 48dp tall and grows with the label at large font
- * sizes. Pressed and focused states come from the interaction source. Focus draws the shared focus ring.
- * Its label and icon read as one button for TalkBack.
+ * sizes. The icon and label are centred in the pill, even when the button is wider than its content, and a label
+ * that wraps is centred line by line. Pressed and focused states come from the interaction source. Focus draws the
+ * shared focus ring. Its label and icon read as one button for TalkBack.
  */
 @Composable
 fun Button(
@@ -183,7 +186,7 @@ fun Button(
                 onClick = onClick,
             )
             .padding(horizontal = horizontalPadding),
-        horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8),
+        horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (leadingIcon != null) {
@@ -198,6 +201,7 @@ fun Button(
             text = text,
             style = MaterialTheme.typography.labelLarge,
             color = contentColor,
+            textAlign = TextAlign.Center,
         )
     }
 }
@@ -208,6 +212,8 @@ data class ButtonSample(
     val enabled: Boolean,
     val withIcon: Boolean,
     val glow: Boolean = false,
+    val fillWidth: Boolean = false,
+    val text: String = "Button",
 )
 
 class ButtonPreviewProvider : PreviewParameterProvider<ButtonSample> {
@@ -220,6 +226,17 @@ class ButtonPreviewProvider : PreviewParameterProvider<ButtonSample> {
         }
         yield(ButtonSample(ButtonStyle.Filled, enabled = true, withIcon = false, glow = true))
         yield(ButtonSample(ButtonStyle.Filled, enabled = true, withIcon = true, glow = true))
+        yield(ButtonSample(ButtonStyle.Filled, enabled = true, withIcon = false, fillWidth = true, text = "Save event"))
+        yield(ButtonSample(ButtonStyle.Filled, enabled = true, withIcon = true, fillWidth = true, text = "Save event"))
+        yield(
+            ButtonSample(
+                ButtonStyle.Filled,
+                enabled = true,
+                withIcon = false,
+                fillWidth = true,
+                text = "Register for this event with a long label that wraps onto several lines",
+            ),
+        )
     }
 }
 
@@ -228,12 +245,13 @@ class ButtonPreviewProvider : PreviewParameterProvider<ButtonSample> {
 private fun ButtonPreview(@PreviewParameter(ButtonPreviewProvider::class) sample: ButtonSample) {
     ComponentPreviewWrapper {
         Button(
-            text = "Button",
+            text = sample.text,
             onClick = {},
             style = sample.style,
             enabled = sample.enabled,
             leadingIcon = if (sample.withIcon) Android254Icons.Add else null,
             glow = sample.glow,
+            modifier = if (sample.fillWidth) Modifier.fillMaxWidth() else Modifier,
         )
     }
 }
