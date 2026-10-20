@@ -9,7 +9,9 @@
 - StateMessage now uses `Button`. This was a one-off the user asked for and isn't in tasks.md.
 - Task 5 (Chip) done: Assist, Filter and Topic; Topic has a count slot.
 - Task 6 (SegmentedButton) done.
-- Next: Task 7 (TextField and SearchField). Tasks 8, 9 and 18 are also unblocked.
+- Task 7 (TextField and SearchField) done, including a counter, a placeholder and Filters (user decisions).
+- Next: Task 8 (Switch). Tasks 9 and 18 are also unblocked.
+- Open: once a query is typed, SearchField has no accessible name (Figma asks for the placeholder to stay as its label). TalkBack reading order hasn't been checked on a device.
 - Open: touch-target minimum width isn't enforced in code for short Topic chips (`Chip.kt:178`) or for segments in a narrow row (`SegmentedButton.kt:~108`). Topic's check mark hasn't been confirmed against Figma. The iOS compile wasn't verified for Task 6.
 - Open: Toast (`Toast.kt:128`) and InlineNote (`InlineNote.kt:122`) still use a raw Material `TextButton`. It's undecided whether to swap them to `Button`.
 - Open: the iOS build hasn't been run (no Xcode here), so the iOS reduce-motion actual is uncompiled. The IconCatalog preview hasn't been checked by eye.
@@ -23,6 +25,7 @@
 - Task 4: `IconButtonTest` passes. The IconButton previews show 4 styles × selected null/false/true × Enabled and Disabled; Filled selected is visibly different from Filled unselected.
 - Task 5: `ChipTest` passes (12 tests). The Chip previews cover every style × selected × Enabled and Disabled, Topic with and without a count, and long labels wrapping at 200%.
 - Task 6: `SegmentedButtonTest` passes. The SegmentedButton previews show 2 and 3 segments with each one selected, at 100% and 200%.
+- Task 7: `TextFieldTest` and `SearchFieldTest` pass. The previews show TextField single and multiline × Enabled, Focused, Error and Disabled, with a counter and placeholder, and SearchField empty, filled, focused, and with filters (0 and 1 applied). With TalkBack on a device, check that it reads the label then the value, the placeholder only while empty, and the error.
 
 ## Changes by task
 
@@ -84,7 +87,16 @@
 - NOTE: segment height is at least 48dp, but width comes from `weight(1f)` and isn't enforced. Many options in a narrow container could go under 48dp; `widthIn(min = touchMin)` would guarantee it.
 - NOTE: the iOS compile wasn't verified for this task.
 
+### Task 7: TextField and SearchField
+- Added `TextField.kt`, `SearchField.kt`, `TextFieldTest` and `SearchFieldTest`. Added `Sizes.fieldMinHeight` (56), `fieldMultilineMinHeight` (136) and `fieldFocusBorder` (2), and `StateLayer.disabledFieldOpacity` (0.60). Updated `core/ui/README.md`.
+- Both fields are built on `BasicTextField` with Figma's measurements (the 2dp error border and the 3dp search ring), not on M3's OutlinedTextField or SearchBar.
+- User decisions beyond the task API: TextField `maxLength: Int?` (a counter through the pure `counterText`, with input capped) and `placeholder: String?` (pure `showPlaceholder`); SearchField `onFilters` and `appliedFilters` (the Filters IconButton is a selected toggle when filters are applied, with a "N applied" stateDescription through a pure helper).
+- The counter stays visible in Error and Disabled (faded to 38% in Disabled), as Figma `68:224` and `68:231` draw it.
+- Fix rounds (accessibility): the error semantics moved onto the field node. There's no `contentDescription` on either BasicTextField, because it can replace the typed value in the announcement. The label and field are merged (`mergeDescendants`), M3 style. The placeholder is composed only while the value is empty, so TalkBack reads it only then (user decision).
+- NOTE: once a query is typed, SearchField has no accessible name. A fix is a `contentDescription` ("Search") on the search icon. Don't put one on the field itself.
+
 ## Deviations from spec
 
 - NF5 (Figma first), Task 4: IconButton's selected colours for Tonal, Filled and Outlined, and the colours of every unselected toggle, come from M3, because Figma doesn't draw them. The user decided this. Update them when Figma adds those variants.
 - NF5, Task 5: Topic chip's Disabled and selected-Pressed states are derived from the shared state rules because Figma doesn't draw them (user decision). Chip gained a `count` parameter that the task API didn't list.
+- R4, Task 7: TextField gained `maxLength` and `placeholder`, and SearchField gained `onFilters` and `appliedFilters`, beyond the task's API (user decisions, to match Figma). SearchField's placeholder isn't kept as the label after typing, unlike Figma's note.

@@ -37,7 +37,7 @@ Read the tokens like this:
 | Material shapes | `MaterialTheme.shapes` | `.small`, `.medium`, `.large` |
 | Semantic shapes | `Android254Theme.shapes` | `.card`, `.sheet`, `.toast`, `.button`, `.pill` |
 | Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
-| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck` |
+| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder` |
 | Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
 | Motion | `Android254Theme.reduceMotion` | `true` when the platform asks for reduced motion (Android animator scale 0, iOS Reduce Motion) |
 
@@ -264,6 +264,61 @@ SegmentedButton(
     options = listOf("Scan", "My code"),
     selectedIndex = view,
     onSelect = { view = it },
+)
+```
+
+### TextField
+
+A labelled text field for a form, single-line or multiline, from Figma's TextField. The label sits above the field, never as a placeholder.
+
+- **Use when** a form needs one piece of typed text, such as a title. Use `singleLine = false` with `minLines` for a longer description.
+- **Don't use when** the field is a search box (use `SearchField`), or when the input is a choice from a fixed set (use `SegmentedButton` or `Chip`).
+
+States, from Figma: Enabled, Focused, Error and Disabled. The field has a 12dp radius and a `surfaceContainerLowest` fill. Enabled draws a 1dp `outline` border, Focused draws 2dp `primary`, and Error draws 2dp `error`, with a trailing error icon and the error text. Disabled draws a `surfaceContainerHighest` fill, an `outlineVariant` border, and the whole field at 60%. Single-line fields are at least 56dp tall, and multiline fields at least 136dp. The field grows with its text.
+
+- `TextField(value: String, onValueChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, supportingText: String? = null, errorText: String? = null, singleLine: Boolean = true, minLines: Int = 1, enabled: Boolean = true, maxLength: Int? = null, placeholder: String? = null)`.
+- `placeholder` is a hint in `onSurfaceVariant` at `bodyLarge`, drawn only while `value` is empty (`showPlaceholder(value, placeholder)`, unit-tested). Figma's Enabled variant shows one.
+- Semantics, as Material 3 does it: the label and the field are merged into one node (`mergeDescendants`), with the error on that node. TalkBack reads the label, then the value. While the value is empty it reads the placeholder instead, because the placeholder is only composed then. Nothing is announced twice. No `contentDescription` is set on the text field, so the typed value is never replaced.
+- `errorText` puts the field in the Error state, and replaces `supportingText` with the error text. The error is also announced to TalkBack.
+- `maxLength` shows a counter as "length/max" under the field, and stops input at the max. The counter is drawn in every state, and faded when disabled, as in Figma.
+- Pure helpers, unit-tested in `TextFieldTest`: `textFieldMessage(supportingText, errorText)`, `counterText(value, maxLength)`, `limitToMaxLength(value, maxLength)`, and `showPlaceholder(value, placeholder)`.
+- The SearchField's text field is merged the same way (`mergeDescendants`), so TalkBack reads the placeholder while it's empty and the query once there's one. Its clear and Filters buttons stay separate nodes.
+- Focus is tracked inside the field. The Focused state can't be forced from outside, so previews use the internal `TextFieldContent`.
+
+```kotlin
+var title by remember { mutableStateOf("") }
+
+TextField(
+    value = title,
+    onValueChange = { title = it },
+    label = "Talk title",
+    supportingText = "Keep it under 60 characters",
+    errorText = if (title.isBlank()) "Title is required" else null,
+    maxLength = 60,
+)
+```
+
+### SearchField
+
+A single-line search pill with a search icon, a placeholder, and a clear button. It's from Figma's SearchField.
+
+- **Use when** a screen filters or searches a list. The placeholder says what can be searched, such as "Search roles, companies, skills".
+- **Don't use when** the field is a form input with a label (use `TextField`).
+
+The pill has a `surfaceContainerHigh` fill, a 1dp `outline` border, and a 56dp minimum height. Focused draws a 3dp `onSurface` ring. The clear button shows while the query isn't empty, and sets the query to "". Both trailing buttons are 48dp touch targets.
+
+- `SearchField(query: String, onQueryChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, onSearch: () -> Unit = {}, onFilters: (() -> Unit)? = null, appliedFilters: Int = 0)`.
+- `onFilters` shows a Filters button, using `Android254Icons.Tune`. The button is a toggle. It's selected while `appliedFilters` is above zero, and its state reads "N applied".
+- `onSearch` runs when the keyboard's search action is pressed.
+- Pure helpers, unit-tested in `SearchFieldTest`: `showClear(query)` and `filtersStateDescription(appliedFilters)`.
+
+```kotlin
+SearchField(
+    query = query,
+    onQueryChange = { query = it },
+    placeholder = "Search roles, companies, skills",
+    onFilters = onOpenFilters,
+    appliedFilters = activeFilterCount,
 )
 ```
 

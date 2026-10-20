@@ -8,4 +8,6 @@ internal object Android254StateLayer {
     const val disabledContainerOpacity = 0.12f
     /** Disabled content for every style, drawn in onSurface. */
     const val disabledContentOpacity = 0.38f
+    /** Disabled TextField field, drawn as a whole at 60% (Figma: TextField / Disabled, opacity 60). */
+    const val disabledFieldOpacity = 0.60f
 }
