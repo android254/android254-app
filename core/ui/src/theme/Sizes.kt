@@ -57,6 +57,18 @@ object Android254Sizes {
     val switchInsetChecked = 4.dp
     /** Inset of the off thumb from the track's border (Figma: Switch / Off, 8dp). */
     val switchInsetUnchecked = 8.dp
+
+    /** Avatar diameters from Figma (Indicators & identity: Avatar, node 65:70). */
+    val avatarXs = 24.dp
+    val avatarSm = 32.dp
+    val avatarMd = 40.dp
+    val avatarLg = 48.dp
+    val avatarXl = 64.dp
+
+    /** Badge dot diameter (Figma: Badge / Dot, node 65:41). */
+    val badgeDot = 6.dp
+    /** Smallest Badge count pill, which grows with its label (Figma: Badge / Count, node 65:42). */
+    val badgeCountMin = 16.dp
 }
 
 internal val LocalSizes = staticCompositionLocalOf { Android254Sizes }

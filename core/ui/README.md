@@ -37,7 +37,7 @@ Read the tokens like this:
 | Material shapes | `MaterialTheme.shapes` | `.small`, `.medium`, `.large` |
 | Semantic shapes | `Android254Theme.shapes` | `.card`, `.sheet`, `.toast`, `.button`, `.pill` |
 | Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
-| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked` |
+| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.badgeDot`, `.badgeCountMin` |
 | Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
 | Motion | `Android254Theme.reduceMotion` | `true` when the platform asks for reduced motion (Android animator scale 0, iOS Reduce Motion) |
 
@@ -542,6 +542,56 @@ Scaffold(
 ```
 
 `showToast` takes `message`, `tone` (default `Success`), `actionLabel` and `duration` (default `SnackbarDuration.Short`). It suspends until the toast is dismissed or its action is pressed. Plain `SnackbarVisuals` have no tone, so they render as `Success`.
+
+### Avatar
+
+A round avatar for a person, in five sizes from Figma: `XS` 24dp, `SM` 32dp, `MD` 40dp, `LG` 48dp and `XL` 64dp.
+
+- **Use when** a person is shown: a member, an attendee, a speaker. Use it beside the person's name.
+- **Don't use when** the image is an event or sponsor logo (use a logo tile, not a round avatar).
+
+It shows, in order: `image` when given, the initials of `name`, or the person placeholder icon when `name` is blank. Initials sit on primaryContainer with onPrimaryContainer text. The image and placeholder sit on surfaceContainerHighest, and the placeholder glyph is onSurfaceVariant.
+
+- `Avatar(name: String, modifier: Modifier = Modifier, size: AvatarSize = AvatarSize.MD, image: Painter? = null)`.
+- The name is the accessible label (merged into one node), so TalkBack reads the name only. Don't label the avatar again in the caller. A blank name makes the avatar unlabelled.
+- The image is the caller's `Painter`. `core/ui` doesn't load images, so the caller decides how a photo is loaded.
+- Pure helpers, unit-tested in `AvatarTest`: `initialsOf(name)` (first and last word's initials, at most two, uppercased), `AvatarSize.diameter()` and `AvatarSize.placeholderIconSize()`.
+
+```kotlin
+Avatar(name = "Zawadi Ochieng", size = AvatarSize.LG)
+
+Avatar(name = member.name, image = memberPhoto, size = AvatarSize.SM)
+```
+
+### StatusBadge
+
+A non-interactive status label as a pill, in five tones from Figma: `Primary`, `Success`, `Warning`, `Error` and `Neutral`. It's used for states such as an RSVP, a call for speakers that's open, or a read marker.
+
+- **Use when** a short status needs a label and a colour, such as "Going" or "Open".
+- **Don't use when** the status can be changed by the user (use a `Chip`), or when the text is a count (use `CountIndicator`).
+
+`StatusBadge(label: String, modifier: Modifier = Modifier, tone: StatusBadgeTone = StatusBadgeTone.Neutral, showIcon: Boolean = false)`.
+
+- `showIcon = true` draws the tone's fixed glyph before the label: Primary bolt, Success check_circle, Warning schedule, Error error, Neutral info. The glyph can't be changed, so a status is never shown by colour alone. It's decorative, because the label carries the meaning.
+- Tone colours come from `StatusBadgeTone.colors(colorScheme, extendedColors)`: Primary uses primaryContainer, Success and Warning use the extended container colours, Error uses errorContainer, and Neutral uses surfaceContainerHighest with onSurfaceVariant text.
+- Pure helpers, unit-tested in `StatusBadgeTest`: `colors`, `icon()` and `countLabel(count)`.
+
+```kotlin
+StatusBadge(label = "Going", tone = StatusBadgeTone.Success, showIcon = true)
+```
+
+### DotIndicator and CountIndicator
+
+Small error-coloured markers for something new, or for an unread count, usually placed on an icon or an avatar.
+
+- `DotIndicator(modifier)` is a 6dp dot. It's decorative, so the screen must describe what's new in some other way.
+- `CountIndicator(count: Int, modifier)` is a pill at least 16dp tall that grows with its label. Counts above 99 show "99+" through `countLabel`.
+
+```kotlin
+BadgedBox(badge = { CountIndicator(count = unreadCount) }) {
+    Icon(painter = painterResource(Android254Icons.Notifications), contentDescription = "Notifications")
+}
+```
 
 ## Reuse first
 
