@@ -47,11 +47,7 @@
 - Images and QR codes come in as a `Painter` or a composable slot. `core/ui` doesn't load or generate them.
 - **Check:** the previews, and `./kotlin test -m ui` for any pure helpers.
 
-### R8. Celebrations
-- `CelebrationMedallion` is a circular Kotlin-gradient medallion with an icon. It has optional confetti that bursts and then drifts, drawn from theme and brand colours.
-- `CelebrationSection` shows the medallion, a title (e.g. "You're in!") and a body, centred, matching Figma (`07 — Feedback & overlays`).
-- The Celebrate toast tone shows the medallion as its badge.
-- **Check:** the previews (static frame), and the confetti seen in interactive preview.
+### R8. Celebrations (dropped 2026-10-20)
 
 ### R9. Toast motion
 - Toasts enter with a spring drop-in, and the badge pops in.
@@ -62,7 +58,7 @@
 
 ### R10. Reduce motion
 - `rememberReduceMotion(): Boolean` reports the platform's reduce-motion setting: Android's animator duration scale = 0, iOS `UIAccessibility.isReduceMotionEnabled`.
-- Skeleton, the celebrations and toast motion use static or instant alternatives when it's on.
+- Skeleton and toast motion use static or instant alternatives when it's on.
 - **Check:** `./kotlin build`, and the previews with a `LocalReduceMotion` override.
 
 ## Non-Functional Requirements
