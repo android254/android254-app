@@ -2,14 +2,13 @@
 
 ## Current state
 
-- Done: Tasks 1–15, 18 and 19 (16 and 17 deferred), plus the one-offs listed under Changes by task.
-- Review 1 (2026-10-20) added Tasks 19–24. Sponsor logos are now Coil URLs (`SponsorLogo(iconUrl, wideUrl)`; design.md, 2026-10-20).
-- Next: `/donatello:phase-run --all` from Task 20 (spring tokens and MotionCatalog), then 21 and 22, 23 and 24, then `/donatello:phase-review`.
+- Done: Tasks 1–15 and 18–20 (16 and 17 are deferred), plus the one-offs under Changes by task. Toast's reduce-motion helpers now live in `core.ui.motion`.
+- Next: Task 21 (animate selection controls), then 22, 23 and 24, then `/donatello:phase-review`.
 - Build check: use `./kotlin build -m ui -p android`. The full `./kotlin build` fails here at the Xcode step (environment).
-- History was rebuilt on 2026-10-20. The backup is tag `backup/phase2-before-rebuild`, and `stash@{0}` can be dropped. Stage with root-anchored pathspecs and check `git show --stat`.
+- Stage with root-anchored pathspecs and check `git show --stat`. The backup tag `backup/phase2-before-rebuild` remains.
 - Open (user): Toast's TalkBack hold is only partly met. Reduce motion fades over 150ms rather than instantly. EventCard's gradient stops differ from Figma, and its strip draw-in isn't built.
 - Open: the single-letter Avatar drift, the XS avatar at 200%, the touch-target minimum width for short Topic chips and narrow segments, and Toast and InlineNote's raw `TextButton`.
-- Unverified: the iOS build, TalkBack, and the 200% and IconCatalog previews by eye.
+- Unverified: the iOS build, TalkBack, MotionCatalog, and the 200% and IconCatalog previews by eye.
 
 ## How to verify
 
@@ -31,6 +30,7 @@
 - Task 15: `JobCardTest` (3) and `SponsorRowTest` (6) pass. The previews show JobCard saved, unsaved and with a logo, SponsorRow with and without a logo, and SponsorLogoRow with 3 and 4 sponsors, plus 200%.
 - Task 18: `ToastTest` passes (170 tests in all). The host previews show each tone settled, plus the reduce-motion variant. On a device: the spring drop-in and badge pop, swipe up or sideways to dismiss, the TalkBack "Dismiss" action, and fade only with reduce motion on.
 - Task 19: build and tests pass. In the 200% previews, long labels end in an ellipsis on one line: `ChipEllipsisLabelPreview`, `SegmentedButtonEllipsisLabelPreview`, the Button long-label sample, `StatusBadgeLongLabelPreview` and `ShortcutTileLongLabelPreview`.
+- Task 20: `MotionTest` and `MotionSpecsTest` pass (178 tests in all). In interactive mode, `MotionCatalog` shows the six springs, `toastSpring()` and the two tweens. Tap a row or Play all; spatial rows bounce and effects rows don't. The reduce-motion toggle makes every row snap.
 
 ## Changes by task
 
@@ -206,6 +206,13 @@
 - Previews: Chip's and SegmentedButton's long-label previews are renamed `...EllipsisLabelPreview`. `StatusBadgeLongLabelPreview` and `ShortcutTileLongLabelPreview` are new. SegmentedButton already had a long-label sample, so no new one was added.
 - NOTE: `CountIndicator` was made single-line too, slightly beyond the task's list but within its intent.
 - NOTE: the 200% previews were checked by reading the code, not by eye.
+
+### Task 20: Spring tokens
+- The M3 Expressive values were checked against the material3 1.4.0 source (`ExpressiveMotionTokens.kt`) and match design.md. Spatial: fast 0.6/800, default 0.8/380, slow 0.8/200. Effects: fast 1.0/3800, default 1.0/1600, slow 1.0/800.
+- `Motion.kt` adds `SpringToken`, `MotionSpeed`, and the pure `spatialSpec` and `effectsSpec` (which snap under reduce motion). The composable `spatial()` and `effects()` shorthands are on `Android254MotionTokens`. `toastSpring()` is unchanged.
+- `MotionCatalog.kt` is the interactive catalog, with Play all and a reduce-motion switch. Tests are in `core/ui/test/theme/MotionTest.kt`, and the README has a motion section.
+- One-off (user request, not in tasks.md): Toast's reduce-motion handling moved to `core/ui/src/motion/MotionSpecs.kt` (`motionSpringsOn`, `toastFadeSpec`, `toastEnterSpec`), tested in `MotionSpecsTest`. `Android254ToastHost` uses it; it's a pure refactor, and Toast's results are unchanged.
+- NOTE (reviewer): `toastFadeSpec` and `toastEnterSpec` have toast-specific names, but `motionSpringsOn` is generic. Rename the fade helper if another component ends up reusing it.
 
 ## Deviations from spec
 

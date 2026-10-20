@@ -3,7 +3,6 @@ package ke.kotlinke.android254.core.ui.components
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -55,6 +54,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ke.kotlinke.android254.core.ui.icons.Android254Icons
 import ke.kotlinke.android254.core.ui.motion.LocalReduceMotion
+import ke.kotlinke.android254.core.ui.motion.motionSpringsOn
+import ke.kotlinke.android254.core.ui.motion.toastEnterSpec
+import ke.kotlinke.android254.core.ui.motion.toastFadeSpec
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.theme.Android254MotionTokens
@@ -340,20 +342,19 @@ private fun ToastMotion(data: SnackbarData, settled: Boolean = false) {
     suspend fun leave(finish: () -> Unit) {
         if (exitState.started) return
         exitState.started = true
-        exit.animateTo(1f, tween(motion.durationShortMillis))
+        exit.animateTo(1f, toastFadeSpec())
         finish()
     }
 
     suspend fun snapBack() {
-        if (reduceMotion) drag.snapTo(Offset.Zero) else drag.animateTo(Offset.Zero, motion.toastSpring())
+        if (motionSpringsOn(reduceMotion)) drag.animateTo(Offset.Zero, motion.toastSpring()) else drag.snapTo(Offset.Zero)
     }
 
     if (!settled) {
         LaunchedEffect(data) {
-            val enterSpec: AnimationSpec<Float> =
-                if (reduceMotion) tween(motion.durationShortMillis) else motion.toastSpring()
+            val enterSpec: AnimationSpec<Float> = toastEnterSpec(reduceMotion)
             launch { enter.animateTo(1f, enterSpec) }
-            if (!reduceMotion) {
+            if (motionSpringsOn(reduceMotion)) {
                 launch {
                     delay(motion.staggerStepMillis.toLong())
                     badgeScale.animateTo(1f, motion.toastSpring())

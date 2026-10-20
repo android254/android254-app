@@ -225,12 +225,12 @@ Every task below follows these. They aren't repeated in each task.
 **Serves:** R12, R10, NF1
 **Files:** `core/ui/src/theme/Motion.kt`, `core/ui/src/theme/MotionCatalog.kt`, `core/ui/src/theme/Android254Theme.kt`, `core/ui/test/theme/MotionTest.kt`, `core/ui/README.md`
 
-- [ ] Check M3 Expressive's spatial and effects spring values (fast, default, slow) against the M3 docs or source, and report any that differ from design.md → Our own spring tokens.
-- [ ] Add those springs to `Android254MotionTokens` as dampingRatio and stiffness pairs. Add pure helpers that return a `FiniteAnimationSpec<T>`: `spatialSpec(speed, reduceMotion)` and `effectsSpec(speed, reduceMotion)`, which return `snap()` when reduce motion is on. Add composable shorthands on `Android254Theme.motion` that read `Android254Theme.reduceMotion`. Leave `toastSpring()` as it is.
-- [ ] Add `MotionCatalog()`, an interactive preview of every motion token: the six springs, `toastSpring()`, and the duration tokens as tweens. Each row has a labelled track, and tapping it (or a shared "Play" control) moves a circle from point A to point B and back with that token. Effects rows also animate the circle's colour and alpha, so the lack of bounce is visible. Add a reduce-motion toggle that shows the snap. Preview it with `@Android254ComponentPreviews`, for use in interactive mode.
-- [ ] Test that each helper returns the expected `spring(...)` for each speed, and `snap()` with reduce motion on.
-- [ ] Document the tokens, when to use spatial or effects, and the catalog, in the README.
-- [ ] Commit: `feat: add spring motion tokens`
+- [x] Check M3 Expressive's spatial and effects spring values (fast, default, slow) against the M3 docs or source, and report any that differ from design.md → Our own spring tokens.
+- [x] Add those springs to `Android254MotionTokens` as dampingRatio and stiffness pairs. Add pure helpers that return a `FiniteAnimationSpec<T>`: `spatialSpec(speed, reduceMotion)` and `effectsSpec(speed, reduceMotion)`, which return `snap()` when reduce motion is on. Add composable shorthands on `Android254Theme.motion` that read `Android254Theme.reduceMotion`. Leave `toastSpring()` as it is.
+- [x] Add `MotionCatalog()`, an interactive preview of every motion token: the six springs, `toastSpring()`, and the duration tokens as tweens. Each row has a labelled track, and tapping it (or a shared "Play" control) moves a circle from point A to point B and back with that token. Effects rows also animate the circle's colour and alpha, so the lack of bounce is visible. Add a reduce-motion toggle that shows the snap. Preview it with `@Android254ComponentPreviews`, for use in interactive mode.
+- [x] Test that each helper returns the expected `spring(...)` for each speed, and `snap()` with reduce motion on.
+- [x] Document the tokens, when to use spatial or effects, and the catalog, in the README.
+- [x] Commit: `feat: add spring motion tokens`
 
 ### Task 21: Animate selection controls (revises Tasks 4, 5, 6, 8, 15)
 **Serves:** R12, R10
