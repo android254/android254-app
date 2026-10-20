@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Done: Task 1 (kotlinMark brush), Task 2 (AppLogo) and Task 3 (brand images in `docs/assets/brand/`).
-- Next: Tasks 4–6 (brand docs), then Tasks 7 and 8 (app icons).
+- Done: Task 1 (kotlinMark brush), Task 2 (AppLogo), Task 3 (brand images in `docs/assets/brand/`) and Task 4 (`docs/brand.md`).
+- Next: Tasks 5 and 6 (README brand pass, close the logo decision), then Tasks 7 and 8 (app icons).
 - Figma downloads work. `download_assets` URLs are on `www.figma.com/api/mcp/asset/…` and `curl -f -L` gets them. Don't use `curl -I https://www.figma.com` to test this: a HEAD request to the homepage times out even when downloads work.
 - Plan change: exports now use `download_assets` with `defaultScale` (tasks.md was updated), because `get_screenshot` won't render above a node's natural size.
 - Open: in Studio, look at the ColorShowcase kotlinMark swatch and at the AppLogo preview next to Figma `280:1130`.
@@ -13,6 +13,7 @@
 - Task 1: `./kotlin test -m ui -p android` passes. The ColorShowcase preview shows the `kotlinMark` swatch below `kotlinGradient`, pink top-right fading to purple.
 - Task 2: `./kotlin test -m ui -p android` passes (`AppLogoTest`). In the AppLogo preview, light theme is a dark tile and dark theme a light tile, the K's pink corner is top-right, and the 24, 36, 56 and 120dp sizes match Figma `280:1130`.
 - Task 3: `sips -g pixelWidth -g pixelHeight docs/assets/brand/*` gives 1920×960, 240×240, 884×124 (×2), 1024×500 and 1200×630. `ls -la docs/assets/brand/` lists six files, each under 1 MB.
+- Task 4: `grep -c '^## ' docs/brand.md` prints 8. The mark gradient (`#E44857`, `#C711E1`, `#7F52FF`) and the accent gradient (`#7F52FF`, `#C757BC`, `#FF7597`) match `ExtendedColors.kt`, and every section ends with a Figma link.
 
 ## Changes by task
 
@@ -41,6 +42,13 @@
 - `docs/assets/brand/` (new): `cover.png`, `logo-tile.png`, `lockup-light.png` and `lockup-dark.png` (PNG at 2×), plus `feature-graphic.jpg` and `share-image.jpg` (2× PNG converted to JPEG at quality 85 with sips).
 - No file needed recompressing. The largest is `cover.png` at 991,401 bytes.
 - Reviewer NOTE: `cover.png` is only about 8 KB under the 1 MB limit.
+
+### Task 4: Write docs/brand.md
+- `docs/brand.md` (new): an intro and eight sections, from The mark to Assets. Each section ends with its Figma link, and Assets also links the store frame `2033:1206`.
+- The copy was read from Figma with read-only `use_figma` scripts. The intro keeps Figma's line about the 19 Oct 2026 logo decision.
+- Figma's colour swatches (Purple `#7F52FF`, Magenta `#C711E1`, Coral `#E44857`) are the mark gradient. The accent stops (`#C757BC`, `#FF7597`) aren't in the Figma text, so they come from the task and `ExtendedColors.kt`.
+- The 56dp launcher size comes from the task and R4. Figma lists the launcher with no size.
+- Reviewer NOTE: the reviewer didn't check the hex values against Figma. The implementer did, and the values match the code.
 
 ## Deviations from spec
 

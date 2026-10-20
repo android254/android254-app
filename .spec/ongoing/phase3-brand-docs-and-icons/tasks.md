@@ -65,9 +65,9 @@ All Figma nodes are in the file `DsYW3jrxkn1IyYGIQKwstT`. To export a node, load
 **Files:** `docs/brand.md`
 **Skill:** figma:figma-use
 
-- [ ] Read the guidelines copy from `2017:105` with a read-only `use_figma` script that returns every TEXT node's `characters` in order, one call per section if needed: `2017:106`, `2017:110`, `2017:142`, `2017:175`, `2017:223`, `2017:247`, `2017:267` and `2017:325`.
-- [ ] Create `docs/brand.md`. Start with an intro paragraph (from `2017:109`), then these headings in order: `## The mark`, `## Lockup and sizes`, `## Colour`, `## Typography`, `## Name`, `## Misuse`, `## Affiliation`, `## Assets`.
-- [ ] Fill each section:
+- [x] Read the guidelines copy from `2017:105` with a read-only `use_figma` script that returns every TEXT node's `characters` in order, one call per section if needed: `2017:106`, `2017:110`, `2017:142`, `2017:175`, `2017:223`, `2017:247`, `2017:267` and `2017:325`.
+- [x] Create `docs/brand.md`. Start with an intro paragraph (from `2017:109`), then these headings in order: `## The mark`, `## Lockup and sizes`, `## Colour`, `## Typography`, `## Name`, `## Misuse`, `## Affiliation`, `## Assets`.
+- [x] Fill each section:
   - **The mark:** `logo-tile.png` at 120px wide, the anatomy rows (component, tile, mark, clear space, minimum, a11y) as a two-column table, and the line "In code: `AppLogo` in `core/ui`".
   - **Lockup and sizes:** both lockup images, and a table of 120dp, launcher 56dp, 36dp and 24dp with their uses.
   - **Colour:** the logo background `#2F3037` text. Then the two gradients, kept apart: the mark's radial Kotlin gradient (`#E44857`, `#C711E1`, `#7F52FF`; K only, `brand.kotlinMark`), and the accent gradient (Kotlin purple `#7F52FF`, Orchid `#C757BC`, Coral `#FF7597`; `brand.kotlinGradient`). Then the six-token table (role, token, light, dark, use) and the gradient-text rule.
@@ -76,9 +76,9 @@ All Figma nodes are in the file `DsYW3jrxkn1IyYGIQKwstT`. To export a node, load
   - **Misuse:** the six rules.
   - **Affiliation:** the five trademark notes.
   - **Assets:** list `docs/assets/brand/` and the Figma "Store & brand assets" frame `2033:1206` for the store set.
-- [ ] End each section with its Figma link: `https://www.figma.com/design/DsYW3jrxkn1IyYGIQKwstT/Android254?node-id=<id, with - for :>`.
-- [ ] Check: `grep -c '^## ' docs/brand.md` prints 8, and every hex value matches the Figma text you read.
-- [ ] Commit: `docs: add brand guidelines`
+- [x] End each section with its Figma link: `https://www.figma.com/design/DsYW3jrxkn1IyYGIQKwstT/Android254?node-id=<id, with - for :>`.
+- [x] Check: `grep -c '^## ' docs/brand.md` prints 8, and every hex value matches the Figma text you read.
+- [x] Commit: `docs: add brand guidelines`
 
 ### Task 5: Brand pass on README.md
 **Serves:** R5
