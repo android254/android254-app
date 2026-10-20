@@ -144,11 +144,11 @@ Every task below follows these. They aren't repeated in each task.
 **Serves:** R6, NF1, NF2, NF3
 **Files:** `core/ui/src/components/SettingsRow.kt`, `core/ui/test/components/SettingsRowTest.kt`
 
-- [ ] Read SettingsRow (`188:16476`: `Trailing=Switch|Chevron|Value|External|Destructive|Action`).
-- [ ] Add `sealed interface SettingsRowTrailing` with `Switch(checked, onCheckedChange)`, `Chevron`, `Value(text)`, `External`, `Destructive` and `Action(label, onClick)`, plus `SettingsRow(title, modifier, subtitle: String? = null, icon: DrawableResource? = null, trailing: SettingsRowTrailing = Chevron, onClick: (() -> Unit)? = null)` built on `ListItem`. Destructive colours the title `error`. The Switch row toggles when the row is tapped.
-- [ ] Test a pure `SettingsRowTrailing.titleColor(colorScheme)` (Destructive gives `error`, everything else `onSurface`).
-- [ ] Previews: every trailing variant, plus 200%.
-- [ ] Commit: `feat: add SettingsRow component`
+- [x] Read SettingsRow (`188:16476`: `Trailing=Switch|Chevron|Value|External|Destructive|Action`).
+- [x] Add `sealed interface SettingsRowTrailing` with `Switch(checked, onCheckedChange)`, `Chevron`, `Value(text)`, `External`, `Destructive` and `Action(label, onClick)`, plus `SettingsRow(title, modifier, subtitle: String? = null, icon: DrawableResource? = null, trailing: SettingsRowTrailing = Chevron, onClick: (() -> Unit)? = null)` built on `ListItem`. Destructive colours the title `error`. The Switch row toggles when the row is tapped.
+- [x] Test a pure `SettingsRowTrailing.titleColor(colorScheme)` (Destructive gives `error`, everything else `onSurface`).
+- [x] Previews: every trailing variant, plus 200%.
+- [x] Commit: `feat: add SettingsRow component`
 
 ### Task 12: Card container, StatTile and ShortcutTile
 **Serves:** R7, NF1, NF2, NF3
