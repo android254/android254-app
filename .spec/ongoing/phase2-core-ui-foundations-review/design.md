@@ -29,3 +29,8 @@
 **Decision:** Drop R5. StateMessage keeps `iconLg` in its 72dp tile, and no `stateIcon` token is added.
 **Why:** We're keeping StateMessage as it is. The 40dp size was our own guess and never had design confirmation.
 **Tradeoff:** The icon stays small in its tile until a designer says otherwise.
+
+### Comma-free test names (2026-10-20)
+**Decision:** Add R8: test names under `core/ui/test` contain no commas. Task 7 renames the two from phase 1.
+**Why:** Kotlin/Native rejects commas in backticked function names, so the iOS step of `./kotlin test -m ui` fails to compile and the phase's "tests pass" criterion can't be met.
+**Tradeoff:** The names read slightly less naturally. The missing Xcode installation is a separate machine-level problem that this doesn't fix.
