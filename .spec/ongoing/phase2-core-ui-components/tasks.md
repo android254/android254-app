@@ -37,13 +37,13 @@ Every task below follows these. They aren't repeated in each task.
 **Files:** `core/ui/composeResources/drawable/`, `core/ui/src/icons/Android254Icons.kt`, `core/ui/src/icons/IconCatalog.kt`, `core/ui/src/components/StateMessage.kt`, `core/ui/src/components/InlineNote.kt`, `core/ui/src/components/Toast.kt`, `core/ui/module.yaml`
 **Skill:** figma:figma-design-to-code
 
-- [ ] List the `Icon/*` symbols in Figma section `72:234` with `get_metadata`. Export each as SVG with `download_assets`, or read its vector data with `get_design_context`. Convert each to a Compose vector resource in `core/ui/composeResources/drawable/`, named in snake_case after the Figma name (e.g. `Icon/bookmark.filled` → `ic_bookmark_filled`).
-- [ ] Add `object Android254Icons` in `core/ui/src/icons/` (package `ke.kotlinke.android254.core.ui.icons`), with one `DrawableResource` accessor per icon (e.g. `Android254Icons.Event`, `Android254Icons.Error`, `Android254Icons.BrandGithub`).
-- [ ] Add `IconCatalog()`: a grid of every icon with its name, previewed with `@Android254ComponentPreviews`.
-- [ ] Replace the phase 1 stand-ins with Figma icons. StateMessage Empty uses `Event` instead of `DateRange`. InlineNote and Toast Error use `Error` instead of `Clear`. Switch the other existing icon uses to `Android254Icons` where Figma has the glyph. If `material-icons-core` is then unused, remove it from `core/ui/module.yaml`.
-- [ ] Test in `core/ui/test/icons/Android254IconsTest.kt`: each `StateMessageType`, `InlineNoteTone` and `ToastTone` maps to the expected `Android254Icons` resource.
-- [ ] Check: build and test pass, and `IconCatalog` shows every icon.
-- [ ] Commit: `feat: add Android254 icon set from Figma`
+- [x] List the `Icon/*` symbols in Figma section `72:234` with `get_metadata`. Export each as SVG with `download_assets`, or read its vector data with `get_design_context`. Convert each to a Compose vector resource in `core/ui/composeResources/drawable/`, named in snake_case after the Figma name (e.g. `Icon/bookmark.filled` → `ic_bookmark_filled`).
+- [x] Add `object Android254Icons` in `core/ui/src/icons/` (package `ke.kotlinke.android254.core.ui.icons`), with one `DrawableResource` accessor per icon (e.g. `Android254Icons.Event`, `Android254Icons.Error`, `Android254Icons.BrandGithub`).
+- [x] Add `IconCatalog()`: a grid of every icon with its name, previewed with `@Android254ComponentPreviews`.
+- [x] Replace the phase 1 stand-ins with Figma icons. StateMessage Empty uses `Event` instead of `DateRange`. InlineNote and Toast Error use `Error` instead of `Clear`. Switch the other existing icon uses to `Android254Icons` where Figma has the glyph. If `material-icons-core` is then unused, remove it from `core/ui/module.yaml`.
+- [x] Test in `core/ui/test/icons/Android254IconsTest.kt`: each `StateMessageType`, `InlineNoteTone` and `ToastTone` maps to the expected `Android254Icons` resource.
+- [x] Check: build and test pass, and `IconCatalog` shows every icon.
+- [x] Commit: `feat: add Android254 icon set from Figma`
 
 ### Task 2: Reduce-motion signal
 **Serves:** R10, NF4

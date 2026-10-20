@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -14,13 +12,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
+import ke.kotlinke.android254.core.ui.icons.Android254Icons
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 
 /** The icon size at a font scale: [base] times [fontScale]. At 2f, a 20.dp base becomes 40.dp. */
 fun fontScaledSize(base: Dp, fontScale: Float): Dp = base * fontScale
@@ -32,7 +32,7 @@ fun fontScaledSize(base: Dp, fontScale: Float): Dp = base * fontScale
  */
 @Composable
 fun TextLineIcon(
-    imageVector: ImageVector,
+    icon: DrawableResource,
     tint: Color,
     lineStyle: TextStyle,
     modifier: Modifier = Modifier,
@@ -45,7 +45,7 @@ fun TextLineIcon(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = imageVector,
+            painter = painterResource(icon),
             contentDescription = null,
             modifier = Modifier.size(fontScaledSize(baseSize, density.fontScale)),
             tint = tint,
@@ -60,7 +60,7 @@ private fun TextLineIconPreview() {
         val style = MaterialTheme.typography.bodyLarge
         Row(horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
             TextLineIcon(
-                imageVector = Icons.Filled.Info,
+                icon = Android254Icons.Info,
                 tint = MaterialTheme.colorScheme.primary,
                 lineStyle = style,
             )

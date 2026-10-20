@@ -100,6 +100,18 @@ private fun InlineNotePreview(@PreviewParameter(InlineNotePreviewProvider::class
 }
 ```
 
+## Icons
+
+`Android254Icons` (package `ke.kotlinke.android254.core.ui.icons`) is the Figma icon set, drawn from `composeResources/drawable`. Use it instead of Material icons, which lack some of Figma's glyphs (`event`, `error`, the brand marks).
+
+- Each accessor is a `DrawableResource`, such as `Android254Icons.Event` or `Android254Icons.BrandGithub`. Draw one with `painterResource`, or pass it to a component's `icon` parameter.
+- `IconCatalog()` shows every icon with its Figma name. Its preview is the check that the set matches Figma.
+- To add an icon, export it from Figma as an Android vector drawable named `ic_<name>.xml` in snake_case after the Figma name, then add an accessor to `Android254Icons` and an entry to the catalog.
+
+```kotlin
+Icon(painter = painterResource(Android254Icons.Search), contentDescription = "Search")
+```
+
 ## Components
 
 Every public component lives in `core/ui/src/components`.

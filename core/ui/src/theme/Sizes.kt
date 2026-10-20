@@ -23,6 +23,8 @@ object Android254Sizes {
     val stateIconTile = 72.dp
     /** Minimum height of a Toast pill (Figma: Toast / min 56dp). */
     val toastMinHeight = 56.dp
+    /** Square cell that holds one icon and its name in IconCatalog. */
+    val iconCatalogCell = 96.dp
 }
 
 internal val LocalSizes = staticCompositionLocalOf { Android254Sizes }

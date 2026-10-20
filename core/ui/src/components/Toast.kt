@@ -9,12 +9,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
@@ -31,16 +25,18 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import ke.kotlinke.android254.core.ui.icons.Android254Icons
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.theme.Android254ShapeTokens
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.ExtendedColors
 import ke.kotlinke.android254.core.ui.theme.elevation
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 
 /** The tones of a Toast, from Figma's Toast component (node 289:1199). */
 enum class ToastTone { Success, Info, Warning, Error, Celebrate }
@@ -63,15 +59,15 @@ fun ToastTone.badgeColors(colorScheme: ColorScheme, extendedColors: ExtendedColo
 }
 
 /**
- * The tone's icon. Error uses Clear, since Material's core set has no error glyph (as InlineNote does).
- * Celebrate uses Star, a plain icon in place of Figma's confetti medallion.
+ * The tone's icon from [Android254Icons]. Celebrate uses the filled star, a plain icon in place of Figma's
+ * confetti medallion.
  */
-fun ToastTone.icon(): ImageVector = when (this) {
-    ToastTone.Success -> Icons.Filled.CheckCircle
-    ToastTone.Info -> Icons.Filled.Info
-    ToastTone.Warning -> Icons.Filled.Warning
-    ToastTone.Error -> Icons.Filled.Clear
-    ToastTone.Celebrate -> Icons.Filled.Star
+fun ToastTone.icon(): DrawableResource = when (this) {
+    ToastTone.Success -> Android254Icons.CheckCircle
+    ToastTone.Info -> Android254Icons.Info
+    ToastTone.Warning -> Android254Icons.Warning
+    ToastTone.Error -> Android254Icons.Error
+    ToastTone.Celebrate -> Android254Icons.StarFilled
 }
 
 /**
@@ -85,7 +81,7 @@ fun ToastTone.icon(): ImageVector = when (this) {
 fun Toast(
     message: String,
     badgeColors: ToastBadgeColors,
-    icon: ImageVector?,
+    icon: DrawableResource?,
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
@@ -113,7 +109,7 @@ fun Toast(
         ) {
             if (icon != null) {
                 Icon(
-                    imageVector = icon,
+                    painter = painterResource(icon),
                     contentDescription = null,
                     modifier = Modifier.size(sizes.iconLg),
                     tint = badgeColors.content,
@@ -264,7 +260,7 @@ private fun ToastBaseOverloadPreview() {
         Toast(
             message = "Saved to your schedule",
             badgeColors = ToastBadgeColors(MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer),
-            icon = Icons.Filled.Star,
+            icon = Android254Icons.StarFilled,
             actionLabel = "View",
             onAction = {},
         )
