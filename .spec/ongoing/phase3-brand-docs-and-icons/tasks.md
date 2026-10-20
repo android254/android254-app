@@ -137,7 +137,7 @@ All Figma nodes are in the file `DsYW3jrxkn1IyYGIQKwstT`. To export a node, load
 **Serves:** R8
 **Files:** `iosApp/src/Assets.xcassets/AppIcon.appiconset/app-icon-1024.png`
 
-- [ ] Export the store icon `2033:1216` with `download_assets` (PNG, `defaultScale: 2`, 1024×1024) to the scratchpad.
-- [ ] Strip the alpha channel by converting through JPEG: `sips -s format jpeg -s formatOptions 100 icon.png --out icon.jpg`, then `sips -s format png icon.jpg --out iosApp/src/Assets.xcassets/AppIcon.appiconset/app-icon-1024.png`. Leave `Contents.json` as it is.
-- [ ] Check: `sips -g pixelWidth -g pixelHeight -g hasAlpha iosApp/src/Assets.xcassets/AppIcon.appiconset/app-icon-1024.png` prints 1024, 1024 and `hasAlpha: no`. Open the file with the Read tool and confirm it's the square K on `#2F3037` with no rounded corners. Don't build iOS (there's no Xcode on this machine).
-- [ ] Commit: `feat(iosApp): Android254 app icon`
+- [x] Export the store icon `2033:1216` with `download_assets` (PNG, `defaultScale: 2`, 1024×1024) to the scratchpad.
+- [x] Strip the alpha channel by converting through JPEG: `sips -s format jpeg -s formatOptions 100 icon.png --out icon.jpg`, then `sips -s format png icon.jpg --out iosApp/src/Assets.xcassets/AppIcon.appiconset/app-icon-1024.png`. Leave `Contents.json` as it is.
+- [x] Check: `sips -g pixelWidth -g pixelHeight -g hasAlpha iosApp/src/Assets.xcassets/AppIcon.appiconset/app-icon-1024.png` prints 1024, 1024 and `hasAlpha: no`. Open the file with the Read tool and confirm it's the square K on `#2F3037` with no rounded corners. Don't build iOS (there's no Xcode on this machine).
+- [x] Commit: `feat(iosApp): Android254 app icon`

@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Done: Task 1 (kotlinMark brush), Task 2 (AppLogo), Task 3 (brand images in `docs/assets/brand/`), Task 4 (`docs/brand.md`), Task 5 (README brand pass), Task 6 (logo decision recorded in `docs/decisions.md`) and Task 7 (Android launcher icon).
-- Next: Task 8 (iOS app icon).
+- Done: all eight tasks. That's `kotlinMark` and `AppLogo` in `core/ui`, the brand images, `docs/brand.md`, the README brand pass, `docs/decisions.md`, and the Android and iOS app icons.
+- Next: `/donatello:phase-review` for the maintainer's review, then `/donatello:phase-archive`.
 - Figma downloads work. `download_assets` URLs are on `www.figma.com/api/mcp/asset/…` and `curl -f -L` gets them. Don't use `curl -I https://www.figma.com` to test this: a HEAD request to the homepage times out even when downloads work.
 - Plan change: exports now use `download_assets` with `defaultScale` (tasks.md was updated), because `get_screenshot` won't render above a node's natural size.
 - Open: in Studio, look at the ColorShowcase kotlinMark swatch, the AppLogo preview next to Figma `280:1130`, and the `mipmap-anydpi-v26/ic_launcher.xml` preview (gradient K and monochrome layer).
@@ -17,6 +17,7 @@
 - Task 5: `grep -n "candidates\|Kotlin Kenya app\|254 monogram" README.md` finds nothing. In a Markdown preview the cover renders first and the ToC "Brand" link jumps to the section.
 - Task 6: `grep -rn "candidates A\|can't ship" README.md CONTRIBUTING.md docs/` finds nothing. The links to `docs/brand.md` and `docs/decisions.md` in CONTRIBUTING.md and the roadmap resolve.
 - Task 7: `./kotlin build -m androidApp -p android` passes and `grep -rn "3DDC84\|a4c639" androidApp/res` finds nothing. `mipmap-xxxhdpi/ic_launcher.png` shows the gradient K on `#2F3037`. In Android Studio, the `mipmap-anydpi-v26/ic_launcher.xml` preview shows the gradient K on the dark tile, and the monochrome layer shows the K in white.
+- Task 8: `sips -g pixelWidth -g pixelHeight -g hasAlpha iosApp/src/Assets.xcassets/AppIcon.appiconset/app-icon-1024.png` prints 1024, 1024 and `hasAlpha: no`. The image is the square gradient K on `#2F3037`, with no rounded corners.
 
 ## Changes by task
 
@@ -81,6 +82,11 @@
 - The foreground path and gradient come from the task text and weren't re-exported from `2033:1223`.
 - The legacy PNGs keep the store export's alpha channel. Only Task 8 asks for it to be stripped.
 - Reviewer NOTE: the user still needs to look at the `ic_launcher.xml` preview in Android Studio.
+
+### Task 8: iOS app icon
+- `app-icon-1024.png`: the store icon `2033:1216` exported at 2× (1024×1024). The alpha channel was stripped by converting to JPEG at quality 100 and back to PNG. `Contents.json` is unchanged.
+- No iOS build was run, because there's no Xcode on this machine.
+- Reviewer NOTE: the background was checked by eye, not by sampling pixels for `#2F3037`.
 
 ## Deviations from spec
 
