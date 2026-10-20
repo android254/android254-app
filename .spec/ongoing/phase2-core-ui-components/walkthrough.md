@@ -10,7 +10,9 @@
 - Task 5 (Chip) done: Assist, Filter and Topic; Topic has a count slot.
 - Task 6 (SegmentedButton) done.
 - Task 7 (TextField and SearchField) done, including a counter, a placeholder and Filters (user decisions).
-- Next: Task 8 (Switch). Tasks 9 and 18 are also unblocked.
+- Task 8 (Switch) done.
+- Next: a one-off "Search" label on SearchField's icon (user request), then Task 9 (Avatar and StatusBadge). Tasks 10, 11 and 18 are also unblocked once 9 is done.
+- Open: Switch has no focus ring or press feedback (Figma draws none); a focus ring from the shared rules is suggested as a follow-up.
 - Open: once a query is typed, SearchField has no accessible name (Figma asks for the placeholder to stay as its label). TalkBack reading order hasn't been checked on a device.
 - Open: touch-target minimum width isn't enforced in code for short Topic chips (`Chip.kt:178`) or for segments in a narrow row (`SegmentedButton.kt:~108`). Topic's check mark hasn't been confirmed against Figma. The iOS compile wasn't verified for Task 6.
 - Open: Toast (`Toast.kt:128`) and InlineNote (`InlineNote.kt:122`) still use a raw Material `TextButton`. It's undecided whether to swap them to `Button`.
@@ -26,6 +28,7 @@
 - Task 5: `ChipTest` passes (12 tests). The Chip previews cover every style × selected × Enabled and Disabled, Topic with and without a count, and long labels wrapping at 200%.
 - Task 6: `SegmentedButtonTest` passes. The SegmentedButton previews show 2 and 3 segments with each one selected, at 100% and 200%.
 - Task 7: `TextFieldTest` and `SearchFieldTest` pass. The previews show TextField single and multiline × Enabled, Focused, Error and Disabled, with a counter and placeholder, and SearchField empty, filled, focused, and with filters (0 and 1 applied). With TalkBack on a device, check that it reads the label then the value, the placeholder only while empty, and the error.
+- Task 8: `SwitchTest` passes (4 tests). The Switch previews show checked and unchecked × Enabled and Disabled.
 
 ## Changes by task
 
@@ -94,6 +97,15 @@
 - The counter stays visible in Error and Disabled (faded to 38% in Disabled), as Figma `68:224` and `68:231` draw it.
 - Fix rounds (accessibility): the error semantics moved onto the field node. There's no `contentDescription` on either BasicTextField, because it can replace the typed value in the announcement. The label and field are merged (`mergeDescendants`), M3 style. The placeholder is composed only while the value is empty, so TalkBack reads it only then (user decision).
 - NOTE: once a query is typed, SearchField has no accessible name. A fix is a `contentDescription` ("Search") on the search icon. Don't put one on the field itself.
+
+### Task 8: Switch
+- Added `core/ui/src/components/Switch.kt` and `SwitchTest` (4 tests). Added seven Switch size tokens to `Sizes`. Updated `core/ui/README.md`.
+- Figma's Checked × State variants fit the planned API. The pure `switchColors(checked, colorScheme)` gives the colours; disabled is `switchAlpha(enabled)` = 0.38 over the whole control, as Figma's group opacity.
+- `toggleable(role = Role.Switch)` applies only when `onCheckedChange` is non-null. When it's null, the Switch has no semantics, because the row (SettingsRow) is the touch target.
+- The outer box is at least 48dp both ways, around the 52×32 track. The check reuses `Android254Icons.Check`.
+- The unchecked thumb inset (10dp) comes from reading Figma's CSS and wasn't checked against the frame.
+- NOTE: there's no focus ring or press feedback (`indication = null`), because Figma draws none. Keyboard and D-pad users can't see focus. A follow-up could reuse the shared `focusRing`.
+- NOTE: with `onCheckedChange = null`, the disabled state isn't exposed to accessibility. That's consistent with the SettingsRow use.
 
 ## Deviations from spec
 

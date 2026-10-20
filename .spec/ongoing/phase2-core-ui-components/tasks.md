@@ -110,11 +110,11 @@ Every task below follows these. They aren't repeated in each task.
 **Serves:** R4, NF1, NF3
 **Files:** `core/ui/src/components/Switch.kt`, `core/ui/test/components/SwitchTest.kt`
 
-- [ ] Read Switch (`188:16427`: `Checked` × `State`).
-- [ ] Add `Switch(checked, onCheckedChange: ((Boolean) -> Unit)?, modifier, enabled = true)`, styled per Figma through a pure colour mapper, with a touch target of at least 48dp.
-- [ ] Test the colours for checked × enabled.
-- [ ] Previews: checked and unchecked × Enabled and Disabled.
-- [ ] Commit: `feat: add Switch component`
+- [x] Read Switch (`188:16427`: `Checked` × `State`).
+- [x] Add `Switch(checked, onCheckedChange: ((Boolean) -> Unit)?, modifier, enabled = true)`, styled per Figma through a pure colour mapper, with a touch target of at least 48dp.
+- [x] Test the colours for checked × enabled.
+- [x] Previews: checked and unchecked × Enabled and Disabled.
+- [x] Commit: `feat: add Switch component`
 
 ### Task 9: Avatar and StatusBadge
 **Serves:** R5, NF1, NF2
