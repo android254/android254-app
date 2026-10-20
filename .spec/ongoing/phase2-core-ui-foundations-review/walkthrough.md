@@ -2,11 +2,13 @@
 
 ## Current state
 
-- Tasks 1 and 2 are done: the `TextLineIcon` helper, and the InlineNote icon and action alignment.
-- Next: Task 3 (Toast maxLines), then Task 5 and Task 6.
-- Open: the iOS step of `./kotlin test -m ui` fails because it can't find an Xcode installation. The JVM tests pass (39 of 39).
-- Open: the comma-named tests in `InlineNoteTest.kt` and `ToastTest.kt` failed in Task 1's run but were not reported as failing in Task 2's run.
-- Open: the visual checks for the `TextLineIcon` and `InlineNotePreview` previews at 100% and 200% still need a look in Studio.
+- Tasks 1–3 are done: `TextLineIcon`, the InlineNote alignment, and the Toast `maxLines`.
+- Next: Task 5 (`core/ui` README), then Task 6 (reuse-first instruction).
+- Open: `./kotlin test -m ui` still exits 1 on the iOS step, so the phase's "tests pass" criterion is not met:
+  - the iOS step can't find an Xcode installation
+  - the iOS compile rejects the existing comma-named tests in `InlineNoteTest.kt` and `ToastTest.kt`
+- The JVM tests pass (39 of 39).
+- Open: the visual checks for the TextLineIcon, InlineNote and Toast previews at 100% and 200% still need a look in Studio.
 
 ## How to verify
 
@@ -16,6 +18,7 @@
   - the icon is centred on the first line, with and without a title
   - the icon is larger at 200%
   - "Refresh" and "Learn more" start at the same x as the body text
+- Task 3: the new long Warning sample in `ToastPreview` shows 2 lines ending in "…" at 100% and 200%.
 
 ## Changes by task
 
@@ -33,6 +36,11 @@
 - The action `TextButton` uses `contentPadding = PaddingValues()` and `defaultMinSize(touchMin, touchMin)`, which keeps the 48dp touch target (NF1) with no `.dp` literal (NF2).
 - Updated the KDoc and removed the unused `Icon` and `size` imports. `InlineNotePreviewProvider` is unchanged.
 - NOTE (reviewer): labels wider than 48dp sit flush with the text. Only a very short label would be centred inside the 48dp minimum.
+
+### Task 3: Toast maxLines
+- `core/ui/src/components/Toast.kt`: both overloads take `maxLines: Int = 2` (the last parameter). The message `Text` uses `TextOverflow.Ellipsis`. `Android254ToastHost` keeps the default.
+- Updated both KDocs. Added a long Warning sample (about 230 characters, no action) to `ToastPreviewProvider`.
+- NOTE (reviewer): the long sample has no action, so it doesn't test the 48dp action target next to a truncated message. The existing action samples still cover NF1.
 
 ## Deviations from spec
 
