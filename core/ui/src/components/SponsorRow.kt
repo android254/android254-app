@@ -189,13 +189,14 @@ private fun rememberLoadedLogo(url: String?, measurable: Boolean): Painter? {
  * every pixel is transparent). Otherwise it's [wideLogoBackdrop] for the logo's measured luminance.
  */
 @Composable
-private fun rememberLogoBackdrop(logo: Painter?): Color {
+private fun rememberLogoBackdrop(logo: Painter?, logoUrl: String?): Color {
     val colorScheme = MaterialTheme.colorScheme
     val plate = colorScheme.surfaceContainerLowest
     val inverse = colorScheme.inverseSurface
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
-    val luminance = remember(logo) { logo?.let { measureLogoLuminance(it, density, layoutDirection) } }
+    // The URL is in the key: a reused Coil painter can keep its drawable across URLs, so the painter alone goes stale.
+    val luminance = remember(logo, logoUrl) { logo?.let { measureLogoLuminance(it, density, layoutDirection) } }
     return luminance?.let { wideLogoBackdrop(it, plate, inverse) } ?: plate
 }
 
@@ -347,18 +348,19 @@ private fun SponsorLogoTile(name: String, logo: Painter?) {
 @Composable
 private fun SponsorWideTile(name: String, logoUrl: String?, modifier: Modifier = Modifier) {
     val logo = rememberLoadedLogo(url = logoUrl, measurable = true)
-    SponsorWideTileBody(name = name, logo = logo, modifier = modifier)
+    SponsorWideTileBody(name = name, logo = logo, logoUrl = logoUrl, modifier = modifier)
 }
 
 /**
  * The stateless Wide tile: [logo] is the loaded painter, or null for the monogram and name. The plate's colour is
- * chosen from the logo's luminance (see [rememberLogoBackdrop]). Previews render this.
+ * chosen from the logo's luminance (see [rememberLogoBackdrop]). [logoUrl] is the URL [logo] was loaded from; it keys
+ * the luminance so a new URL is measured again. Previews pass a painter without a URL.
  */
 @Composable
-internal fun SponsorWideTileBody(name: String, logo: Painter?, modifier: Modifier = Modifier) {
+internal fun SponsorWideTileBody(name: String, logo: Painter?, modifier: Modifier = Modifier, logoUrl: String? = null) {
     val colorScheme = MaterialTheme.colorScheme
     val spacing = Android254Theme.spacing
-    val backdrop = rememberLogoBackdrop(logo)
+    val backdrop = rememberLogoBackdrop(logo, logoUrl)
     SponsorPlate(
         modifier.height(Android254Sizes.logoTile).semantics(mergeDescendants = true) {},
         backdrop = backdrop,
