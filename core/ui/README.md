@@ -921,7 +921,7 @@ Scaffold(
 }
 ```
 
-`showToast` takes `message`, `tone` (default `Success`), `actionLabel` and `duration` (default `SnackbarDuration.Short`). It suspends until the toast is dismissed or its action is pressed. Plain `SnackbarVisuals` have no tone, so they render as `Success`.
+`showToast` takes `message`, `tone` (default `Success`), `actionLabel` and `durationMillis: Long? = null` (default `ToastTone.defaultDuration(hasAction)`, see Durations below). It suspends until the toast is dismissed or its action is pressed. Plain `SnackbarVisuals` have no tone, so they render as `Success`.
 
 ### Avatar
 
