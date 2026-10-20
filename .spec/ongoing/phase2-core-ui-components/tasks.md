@@ -272,7 +272,7 @@ Every task below follows these. They aren't repeated in each task.
 **Serves:** R9, R10
 **Files:** `core/ui/src/components/Toast.kt`, `core/ui/README.md`
 
-- [ ] Add `ToastHostInteractivePreview`: a host state and an `Android254ToastHost` over a column of buttons (the core/ui `Button`), one per tone, plus one with an action, each calling `showToast`. A reduce-motion toggle switches `LocalReduceMotion` so both paths can be compared.
-- [ ] Keep the existing static previews. Note in the README that this preview is meant for interactive mode.
-- [ ] Check in interactive mode that the drop-in, badge pop, swipe to dismiss and per-tone timeouts play, and that reduce motion only fades.
-- [ ] Commit: `feat: add interactive toast preview`
+- [x] Add `ToastHostInteractivePreview`: a host state and an `Android254ToastHost` over a column of buttons (the core/ui `Button`), one per tone, plus one with an action, each calling `showToast`. A reduce-motion toggle switches `LocalReduceMotion` so both paths can be compared.
+- [x] Keep the existing static previews. Note in the README that this preview is meant for interactive mode.
+- [x] Check in interactive mode that the drop-in, badge pop, swipe to dismiss and per-tone timeouts play, and that reduce motion only fades.
+- [x] Commit: `feat: add interactive toast preview`
