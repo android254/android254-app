@@ -134,11 +134,11 @@ Every task below follows these. They aren't repeated in each task.
 **Serves:** R6, NF1, NF2, NF3
 **Files:** `core/ui/src/components/SectionHeader.kt`, `core/ui/src/components/ListItem.kt`
 
-- [ ] Read SectionHeader (`68:263`) and ListItem (`68:201`: one, two or three lines × icon or avatar leading).
-- [ ] Add `SectionHeader(title, modifier, overline: String? = null, actionLabel: String? = null, onAction: (() -> Unit)? = null)`. The overline uses `monoTypography.overline`. The action is a Text `Button`, shown only when both the label and the callback are set.
-- [ ] Add `ListItem(headline, modifier, supporting: String? = null, tertiary: String? = null, leading: @Composable (() -> Unit)? = null, trailing: @Composable (() -> Unit)? = null, onClick: (() -> Unit)? = null)`. The whole row is clickable when `onClick` is set, and is at least 48dp tall.
-- [ ] Previews: SectionHeader with and without the overline and action; ListItem with one, two and three lines × an icon or an `Avatar` leading, plus 200%.
-- [ ] Commit: `feat: add SectionHeader and ListItem components`
+- [x] Read SectionHeader (`68:263`) and ListItem (`68:201`: one, two or three lines × icon or avatar leading).
+- [x] Add `SectionHeader(title, modifier, overline: String? = null, actionLabel: String? = null, onAction: (() -> Unit)? = null)`. The overline uses `monoTypography.overline`. The action is a Text `Button`, shown only when both the label and the callback are set.
+- [x] Add `ListItem(headline, modifier, supporting: String? = null, tertiary: String? = null, leading: @Composable (() -> Unit)? = null, trailing: @Composable (() -> Unit)? = null, onClick: (() -> Unit)? = null)`. The whole row is clickable when `onClick` is set, and is at least 48dp tall.
+- [x] Previews: SectionHeader with and without the overline and action; ListItem with one, two and three lines × an icon or an `Avatar` leading, plus 200%.
+- [x] Commit: `feat: add SectionHeader and ListItem components`
 
 ### Task 11: SettingsRow
 **Serves:** R6, NF1, NF2, NF3

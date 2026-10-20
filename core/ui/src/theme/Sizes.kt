@@ -19,6 +19,12 @@ object Android254Sizes {
     val skeletonLineLarge = 14.dp
     /** Height of the body bone in a skeleton list row. */
     val skeletonLineSmall = 12.dp
+    /** Minimum height of a ListItem with one text line (Figma: ListItem / One line, 56dp). */
+    val listItemOneLine = 56.dp
+    /** Minimum height of a ListItem with two text lines (Figma: ListItem / Two lines, 72dp). */
+    val listItemTwoLines = 72.dp
+    /** Minimum height of a ListItem with three text lines (Figma: ListItem / Three lines, 88dp). */
+    val listItemThreeLines = 88.dp
     /** Square tile behind the icon in a StateMessage (Figma: StateMessage / Icon tile). */
     val stateIconTile = 72.dp
     /** Minimum height of a Toast pill (Figma: Toast / min 56dp). */

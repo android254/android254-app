@@ -37,7 +37,7 @@ Read the tokens like this:
 | Material shapes | `MaterialTheme.shapes` | `.small`, `.medium`, `.large` |
 | Semantic shapes | `Android254Theme.shapes` | `.card`, `.sheet`, `.toast`, `.button`, `.pill` |
 | Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
-| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.badgeDot`, `.badgeCountMin` |
+| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.badgeDot`, `.badgeCountMin` |
 | Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
 | Motion | `Android254Theme.reduceMotion` | `true` when the platform asks for reduced motion (Android animator scale 0, iOS Reduce Motion) |
 
@@ -385,6 +385,59 @@ Switch(
     enabled = false,
 )
 ```
+
+### SectionHeader
+
+A heading for a group of content on a screen: an optional mono overline above a title, with an optional text action at the end of the title row. The title is a heading for TalkBack.
+
+- **Use when** a screen groups content under a title, such as "Upcoming events", and may offer "See all" for the group.
+- **Don't use when** the text is a list row (use `ListItem`), or a title for the whole screen (use the top bar).
+
+- `SectionHeader(title: String, modifier: Modifier = Modifier, overline: String? = null, actionLabel: String? = null, onAction: (() -> Unit)? = null)`.
+- The overline uses `monoTypography.overline` in primary, and sits directly above the title with no gap, as in Figma. The title uses `titleLarge`, and the action sits 8dp after it.
+- The action is a `Button` in the `Text` style, shown only when both `actionLabel` and `onAction` are set. It has a 48dp touch target.
+
+```kotlin
+SectionHeader(
+    title = "Upcoming events",
+    overline = "THIS WEEK",
+    actionLabel = "See all",
+    onAction = onSeeAll,
+)
+```
+
+### ListItem
+
+A row in a list: an optional mono overline, a headline and supporting text, with optional leading and trailing slots. The whole row is one button when it's clickable.
+
+- **Use when** a list shows one entry per row, such as people, events or jobs. Put a `ListItemIcon` or an `Avatar` in `leading`, and a meta label such as "4h" or a `Chevron` in `trailing`.
+- **Don't use when** the row is a setting with a switch or value (use `SettingsRow`), or a card-sized entry (use a card).
+
+- `ListItem(headline: String, modifier: Modifier = Modifier, overline: String? = null, supporting: String? = null, leading: @Composable (() -> Unit)? = null, trailing: @Composable (() -> Unit)? = null, onClick: (() -> Unit)? = null)`.
+- Line count sets the minimum height: one line (headline only) is 56dp, two (headline and supporting text) is 72dp, and three (overline, headline and supporting text) is 88dp. Vertical padding is 8dp for one line and 12dp for two or three. Three lines align the slots to the top, and one or two centre them. Longer text grows the row. The row is never shorter than the 48dp touch target. Horizontal padding is 16dp, with 16dp between the slots and 2dp between the text lines.
+- The overline is primary, the headline is `titleSmall` (Inter SemiBold 16/24), and the supporting text is `bodyMedium` in onSurfaceVariant, as in Figma.
+- The row merges its descendants, so TalkBack reads it as one item. `onClick` makes it clickable, with a 10% pressed state and the shared focus ring. Leave it null for a row that isn't interactive.
+- Pure helpers, unit-tested in `ListItemTest`: `listItemLineCount(hasOverline, hasSupporting)` and `listItemMinHeight(lineCount)`.
+- Figma's Tertiary text line isn't in the API. Add it when a screen needs one.
+
+```kotlin
+ListItem(
+    headline = "Kotlin meetup",
+    overline = "NEXT UP",
+    supporting = "Nairobi · 18:30",
+    leading = { ListItemIcon(icon = Android254Icons.Event) },
+    trailing = { Text("4h", style = Android254Theme.monoTypography.meta) },
+    onClick = onOpen,
+)
+```
+
+### ListItemIcon
+
+The 40dp leading tile for a `ListItem`: a 20dp icon on a primaryContainer tile with 12dp corners and an onPrimaryContainer icon, as in Figma.
+
+- `ListItemIcon(icon: DrawableResource, modifier: Modifier = Modifier)`. `icon` comes from `Android254Icons`.
+- It's decorative (no content description), because the row's headline carries the meaning.
+- In `trailing`, Figma puts the meta label and a 24dp chevron 4dp apart.
 
 ### Skeleton
 
