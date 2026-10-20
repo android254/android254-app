@@ -7,10 +7,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,9 +33,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -513,6 +519,60 @@ private fun ToastHostReduceMotionPreview() {
                 ),
                 settled = true,
             )
+        }
+    }
+}
+
+/**
+ * Buttons that send a toast per tone, plus one with an action, through [Android254ToastHost]. A reduce-motion switch
+ * sets [LocalReduceMotion] for the toasts it sends, so the spring path and the fade-only path can be compared. It
+ * starts from the platform setting. Meant for interactive mode: the drop-in, the badge pop, the swipe and the
+ * per-tone timeouts only play when you press the buttons.
+ */
+@Android254ComponentPreviews
+@Composable
+private fun ToastHostInteractivePreview() {
+    ComponentPreviewWrapper {
+        val platformReduceMotion = Android254Theme.reduceMotion
+        var reduceMotion by rememberSaveable { mutableStateOf(platformReduceMotion) }
+        val hostState = remember { SnackbarHostState() }
+        val scope = rememberCoroutineScope()
+        val spacing = Android254Theme.spacing
+        Box(Modifier.fillMaxSize()) {
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.stackGap)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Reduce motion",
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Switch(checked = reduceMotion, onCheckedChange = { reduceMotion = it })
+                }
+                CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.stackGap)) {
+                        ToastTone.entries.forEach { tone ->
+                            Button(
+                                text = "Show ${tone.name.lowercase()}",
+                                onClick = {
+                                    scope.launch { hostState.showToast("${tone.name} toast", tone = tone) }
+                                },
+                            )
+                        }
+                        Button(
+                            text = "Show with action",
+                            onClick = {
+                                scope.launch {
+                                    hostState.showToast("Draft saved", ToastTone.Success, actionLabel = "Undo")
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+            CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
+                Android254ToastHost(hostState = hostState, modifier = Modifier.align(Alignment.TopCenter))
+            }
         }
     }
 }

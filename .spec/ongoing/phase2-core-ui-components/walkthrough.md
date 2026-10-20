@@ -2,13 +2,13 @@
 
 ## Current state
 
-- Done: Tasks 1–15 and 18–23 (16 and 17 are deferred), plus the one-offs under Changes by task. Toast's reduce-motion helpers now live in `core.ui.motion`.
-- Next: Task 24 (interactive toast preview), then `/donatello:phase-review`. An uncommitted one-line edit to `SegmentedButton.kt` (not from an agent) awaits the user., then `/donatello:phase-review`.
+- Done: Tasks 1–15 and 18–24 (16 and 17 are deferred); every task in tasks.md is ticked, plus the one-offs under Changes by task. Toast's reduce-motion helpers now live in `core.ui.motion`.
+- Next: two user-requested one-offs (add the URL to the logo backdrop `remember` key; fix the README Toast sample's `duration` → `durationMillis`), then `/donatello:phase-review` and `/donatello:phase-archive`., then `/donatello:phase-review`.
 - Build check: use `./kotlin build -m ui -p android`. The full `./kotlin build` fails here at the Xcode step (environment).
 - Stage with root-anchored pathspecs and check `git show --stat`. The backup tag `backup/phase2-before-rebuild` remains.
 - Open (user): Toast's TalkBack hold is only partly met. Reduce motion fades over 150ms rather than instantly. EventCard's gradient stops differ from Figma, and its strip draw-in isn't built.
 - Open: the single-letter Avatar drift, the XS avatar at 200%, the touch-target minimum width for short Topic chips and narrow segments, and Toast and InlineNote's raw `TextButton`.
-- Unverified: the iOS build, TalkBack, MotionCatalog, the Task 21 and 22 interactive previews, a real Android wide-logo load, and the 200% and IconCatalog previews by eye.
+- Unverified: the iOS build, TalkBack, MotionCatalog, the Task 21 and 22 interactive previews, a real Android wide-logo load, the Task 24 interactive toast check, and the 200% and IconCatalog previews by eye.
 
 ## How to verify
 
@@ -34,6 +34,7 @@
 - Task 21: build and tests pass (178). In interactive mode, the Chip, SegmentedButton, IconButton, Switch and JobCard bookmark previews toggle on tap. Colours ease on effects, the checks scale and fade in with a bounce, the Switch thumb slides, and the bookmark icon pops. The reduce-motion previews snap.
 - Task 22: build and tests pass (181). In interactive mode, `StateMotionCatalog` shows a Button, Chip, Card and ListItem with an Enabled toggle. The pressed overlay and focus ring fade in and out, and enabled colours ease. With reduce motion on, these snap.
 - Task 23: `SponsorRowTest` passes (194 tests in all). The wide-tile previews show light, dark and mid-tone logos and the monogram fallback, in both themes, plus 200%. Each logo sits on a backdrop with at least 3:1 contrast. On an Android device, check that a real wide logo loads (as a software bitmap) and picks its backdrop.
+- Task 24: build and tests pass (194). In Android Studio interactive mode, open `ToastHostInteractivePreview`. With reduce motion off: each tone drops in on the spring and pops its badge. Swiping up or sideways past 48dp dismisses, and a drag down snaps back. Timeouts are about 4s (Success, Info, Celebrate) and 6s (Warning, Error), and a second toast waits for the first. Undo dismisses. With reduce motion on: only the 150ms fade, with no travel or pop, and the drag still follows the finger. Not yet checked by a human.
 
 ## Changes by task
 
@@ -248,6 +249,13 @@
 
 ### One-off: StateMotionCatalog as a LazyColumn (user request, not in tasks.md)
 - `StateMotionCatalog` is now a `LazyColumn` that follows `MotionCatalog`'s pattern (`fillMaxSize`, horizontal `screenMargin` padding, `stackGap` spacing) with stable keys. The `enabled` toggle stays in `rememberSaveable` above the list. The README notes this.
+
+### Task 24: Interactive toast preview
+- `ToastHostInteractivePreview` (private, `@Android254ComponentPreviews`, at the bottom of `Toast.kt`) has one core/ui `Button` per `ToastTone`, plus "Show with action" (Undo), each calling `showToast`. A reduce-motion `Switch` starts from the platform value and switches `LocalReduceMotion`. The existing static previews are kept. The README notes that this preview is for interactive mode.
+- The diff is additive only (new imports and the preview).
+- Fix round: the first review found `Android254ToastHost` outside the `LocalReduceMotion` provider, so the switch did nothing. It now sits inside the provider.
+- NOTE (reviewer): the provider around the buttons column is now redundant, since the buttons only call `showToast`. It's harmless.
+- The interactive-mode check (the task's third step) was ticked but needs a human. See How to verify.
 
 ## Deviations from spec
 
