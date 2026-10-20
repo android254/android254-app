@@ -107,39 +107,49 @@ internal fun SearchFieldContent(
         horizontalArrangement = Arrangement.spacedBy(spacing.space12),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            painter = painterResource(Android254Icons.Search),
-            contentDescription = null,
-            modifier = Modifier.size(sizes.iconLg),
-            tint = scheme.onSurfaceVariant,
-        )
-        BasicTextField(
-            value = query,
-            onValueChange = onQueryChange,
-            modifier = Modifier
+        // The search icon and the text field share one merged node, so TalkBack announces "Search, <query>"
+        // (or "Search, <placeholder>" while empty) as one focus stop. The clear and Filters buttons stay separate.
+        Row(
+            Modifier
                 .weight(1f)
-                .onFocusChanged { onFocusChange(it.isFocused) }
                 .semantics(mergeDescendants = true) {},
-            singleLine = true,
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
-            cursorBrush = SolidColor(scheme.primary),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { onSearch() }),
-            decorationBox = { inner ->
-                Box(contentAlignment = Alignment.CenterStart) {
-                    if (query.isEmpty()) {
-                        Text(
-                            placeholder,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = scheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+            horizontalArrangement = Arrangement.spacedBy(spacing.space12),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = painterResource(Android254Icons.Search),
+                contentDescription = "Search",
+                modifier = Modifier.size(sizes.iconLg),
+                tint = scheme.onSurfaceVariant,
+            )
+            BasicTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                modifier = Modifier
+                    .weight(1f)
+                    .onFocusChanged { onFocusChange(it.isFocused) }
+                    .semantics(mergeDescendants = true) {},
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
+                cursorBrush = SolidColor(scheme.primary),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+                decorationBox = { inner ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (query.isEmpty()) {
+                            Text(
+                                placeholder,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = scheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        inner()
                     }
-                    inner()
-                }
-            },
-        )
+                },
+            )
+        }
         if (showClear(query)) {
             IconButton(
                 icon = Android254Icons.Close,

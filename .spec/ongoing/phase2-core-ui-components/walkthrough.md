@@ -11,8 +11,8 @@
 - Task 6 (SegmentedButton) done.
 - Task 7 (TextField and SearchField) done, including a counter, a placeholder and Filters (user decisions).
 - Task 8 (Switch) done.
-- Next: a one-off "Search" label on SearchField's icon (user request), then Task 9 (Avatar and StatusBadge). Tasks 10, 11 and 18 are also unblocked once 9 is done.
-- Open: Switch has no focus ring or press feedback (Figma draws none); a focus ring from the shared rules is suggested as a follow-up.
+- SearchField's icon now carries a "Search" label, merged into the field node (one-off, user request).
+- Next: a one-off Switch focus ring (user request), then Task 9 (Avatar and StatusBadge). Task 18 is also unblocked.
 - Open: once a query is typed, SearchField has no accessible name (Figma asks for the placeholder to stay as its label). TalkBack reading order hasn't been checked on a device.
 - Open: touch-target minimum width isn't enforced in code for short Topic chips (`Chip.kt:178`) or for segments in a narrow row (`SegmentedButton.kt:~108`). Topic's check mark hasn't been confirmed against Figma. The iOS compile wasn't verified for Task 6.
 - Open: Toast (`Toast.kt:128`) and InlineNote (`InlineNote.kt:122`) still use a raw Material `TextButton`. It's undecided whether to swap them to `Button`.
@@ -106,6 +106,11 @@
 - The unchecked thumb inset (10dp) comes from reading Figma's CSS and wasn't checked against the frame.
 - NOTE: there's no focus ring or press feedback (`indication = null`), because Figma draws none. Keyboard and D-pad users can't see focus. A follow-up could reuse the shared `focusRing`.
 - NOTE: with `onCheckedChange = null`, the disabled state isn't exposed to accessibility. That's consistent with the SettingsRow use.
+
+### One-off: SearchField "Search" label (user request, not in tasks.md)
+- `SearchField.kt`: the search icon has contentDescription "Search" and sits with the BasicTextField in an inner Row with `mergeDescendants`. TalkBack reads "Search, <placeholder or query>" as one stop. The clear and Filters buttons stay separate nodes. Updated `core/ui/README.md`.
+- The label is hardcoded, like the clear and Filters labels.
+- NOTE: the inner `semantics(mergeDescendants = true)` on the BasicTextField is now redundant, though harmless.
 
 ## Deviations from spec
 
