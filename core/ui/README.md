@@ -39,7 +39,7 @@ Read the tokens like this:
 | Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
 | Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin`, `.logoTile`, `.sponsorMark`, `.sponsorMarkWide`, `.sponsorOverflowWidth` |
 | Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
-| Motion tokens | `Android254Theme.motion` | `.durationShortMillis` (150), `.durationMediumMillis` (300), `.staggerStepMillis` (40), `.toastTravel` (24dp), `.badgePopFromScale`, `.swipeDismissDistance`, `.toastTimeoutMillis`, `.longToastTimeoutMillis`, `.toastSpring()` |
+| Motion tokens | `Android254Theme.motion` | `.durationShortMillis` (150), `.durationMediumMillis` (300), `.staggerStepMillis` (40), `.toastTravel` (24dp), `.badgePopFromScale`, `.swipeDismissDistance`, `.toastTimeoutMillis`, `.longToastTimeoutMillis`, `.toastSpring()`, `.spatial(speed)`, `.effects(speed)` (springs, see Motion) |
 | Reduce motion | `Android254Theme.reduceMotion` | `true` when the platform asks for reduced motion (Android animator scale 0, iOS Reduce Motion) |
 
 Usage:
@@ -101,6 +101,27 @@ private fun InlineNotePreview(@PreviewParameter(InlineNotePreviewProvider::class
     }
 }
 ```
+
+## Motion
+
+Springs drive state changes, such as selection, press and enabled. Read them through `Android254Theme.motion`, which holds the M3 Expressive values in `Android254MotionTokens`.
+
+| Family | Use it for | Speed | Damping / stiffness |
+|---|---|---|---|
+| Spatial | Position, size and scale: a thumb sliding, a check scaling in, an icon bounce | fast, default, slow | 0.6 / 800, 0.8 / 380, 0.8 / 200 |
+| Effects | Colour and alpha: container and content colour, a press overlay, a focus ring | fast, default, slow | 1.0 / 3800, 1.0 / 1600, 1.0 / 800 |
+
+- **Spatial or effects?** If something moves or changes size, use spatial. If it only changes colour or alpha, use effects. Spatial springs have damping below 1, so they overshoot and bounce. Effects springs have damping 1, so they settle without overshoot.
+- **Speed:** fast for small or quick changes, default for most, slow for large moves across the screen.
+- **Shorthands:** `Android254Theme.motion.spatial<T>(speed)` and `Android254Theme.motion.effects<T>(speed)` are composable and read `Android254Theme.reduceMotion`. Pass the result as `animationSpec`, for example `animateColorAsState(target, Android254Theme.motion.effects())`.
+- **Pure helpers:** `Android254MotionTokens.spatialSpec<T>(speed, reduceMotion)` and `effectsSpec<T>(speed, reduceMotion)` return the spring, or `snap()` when `reduceMotion` is true. Use them where there's no composable scope, and in tests.
+- **Reduce motion:** with `Android254Theme.reduceMotion` on, every spring snaps to its end value. Components keep their final state and drop the animation.
+- **Shared toast helpers** (`ke.kotlinke.android254.core.ui.motion`, `MotionSpecs.kt`): `motionSpringsOn(reduceMotion)` is false under reduce motion, and gates spring-driven moves such as a drop-in, a pop or a snap back. `toastFadeSpec<T>()` is the short fade (`durationShortMillis`) for exits, and for enters under reduce motion. `toastEnterSpec<T>(reduceMotion)` picks the drop-in spring or that fade. Android254ToastHost uses them, so other components can match its reduce-motion behaviour.
+- **`toastSpring()`:** the toast's own spring (damping 0.6, stiffness 438.6), kept for the drop-in, the badge pop and the snap back after a drag. It's unchanged.
+
+### MotionCatalog
+
+`MotionCatalog()` (`core/ui/src/theme/MotionCatalog.kt`) shows every motion token on its own track: the six springs, `toastSpring()`, and the `durationShortMillis` and `durationMediumMillis` tweens. Each track moves a circle from point A to point B and back. Tap a track, or use Play all, to run it. Effects tracks also animate the circle's colour and alpha, so the lack of bounce is visible. The reduce-motion switch starts from the platform setting and shows the snap. Its preview is `@Android254ComponentPreviews`, and it works in interactive mode.
 
 ## Icons
 
