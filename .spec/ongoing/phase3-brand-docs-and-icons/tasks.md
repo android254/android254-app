@@ -31,20 +31,20 @@ All Figma nodes are in the file `DsYW3jrxkn1IyYGIQKwstT`. To export a node as PN
 **Files:** `core/ui/src/components/AppLogo.kt` (new), `core/ui/test/components/AppLogoTest.kt` (new), `core/ui/README.md`
 **Skill:** figma:figma-design-to-code
 
-- [ ] Read Figma `280:1130` (Components page) with `get_design_context` to confirm: a 36×36 tile, radius 8, fill `Surface/inverseSurface`, and a 20×20 `Icon/brand/kotlin` instance at (8, 8). Use it as a reference only.
-- [ ] Add `internal data class AppLogoMetrics(val tile: Dp, val corner: Dp, val mark: Dp)` and `internal fun appLogoMetrics(size: Dp): AppLogoMetrics`. The tile is `max(size, 24.dp)`, the corner is `tile * 8 / 36`, and the mark is `tile * 20 / 36`.
-- [ ] Add `@Composable fun AppLogo(modifier: Modifier = Modifier, size: Dp = 36.dp, contentDescription: String? = null)`:
+- [x] Read Figma `280:1130` (Components page) with `get_design_context` to confirm: a 36×36 tile, radius 8, fill `Surface/inverseSurface`, and a 20×20 `Icon/brand/kotlin` instance at (8, 8). Use it as a reference only.
+- [x] Add `internal data class AppLogoMetrics(val tile: Dp, val corner: Dp, val mark: Dp)` and `internal fun appLogoMetrics(size: Dp): AppLogoMetrics`. The tile is `max(size, 24.dp)`, the corner is `tile * 8 / 36`, and the mark is `tile * 20 / 36`.
+- [x] Add `@Composable fun AppLogo(modifier: Modifier = Modifier, size: Dp = 36.dp, contentDescription: String? = null)`:
   - a `Box` of `metrics.tile` with `background(MaterialTheme.colorScheme.inverseSurface, RoundedCornerShape(metrics.corner))` and the content centred.
   - inside it, an `Image(painterResource(Android254Icons.BrandKotlin))` of `metrics.mark`, with `Modifier.graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent { drawContent(); inset(size.width / 12f) { drawRect(Android254Theme.brand.kotlinMark, blendMode = BlendMode.SrcIn) } }`. The glyph spans 2..22 of its 24 viewport, so the gradient is fitted to the glyph, as it is in Figma.
   - semantics: when `contentDescription` is null the logo is decorative and has no semantics node. Otherwise it gets `contentDescription` and `Role.Image`.
   - KDoc: 36dp in the TopAppBar, 120dp for hero art, 24dp minimum; decorative next to the "Android254" wordmark; pass `"Android254"` when it stands alone.
-- [ ] Test in `AppLogoTest.kt` (kotlin.test, results only):
+- [x] Test in `AppLogoTest.kt` (kotlin.test, results only):
   - `appLogoMetrics(36.dp)` is (36, 8, 20).
   - `appLogoMetrics(120.dp)` is (120, 26.67, 66.67) within 0.01.
   - `appLogoMetrics(12.dp)` and `appLogoMetrics(24.dp)` both give a 24dp tile.
-- [ ] Add the preview at the bottom of the file: `@Android254ComponentPreviews` with `ComponentPreviewWrapper`, and a `Row` of `AppLogo` at 24, 36, 56 and 120dp. Then add a `### AppLogo` entry to the Components section of `core/ui/README.md`, before `### Avatar`, in the same format as `### StatusBadge` (use when, don't use when, signature, notes, example). Note that the tile follows `inverseSurface` in the app, and that launcher and store art is fixed at `#2F3037`.
-- [ ] Check: `./kotlin test -m ui -p android` passes. In the AppLogo preview, light theme is a dark tile and dark theme a light tile, the K's pink corner is top-right, and the logo matches `get_screenshot` of `280:1130`.
-- [ ] Commit: `feat(core/ui): AppLogo`
+- [x] Add the preview at the bottom of the file: `@Android254ComponentPreviews` with `ComponentPreviewWrapper`, and a `Row` of `AppLogo` at 24, 36, 56 and 120dp. Then add a `### AppLogo` entry to the Components section of `core/ui/README.md`, before `### Avatar`, in the same format as `### StatusBadge` (use when, don't use when, signature, notes, example). Note that the tile follows `inverseSurface` in the app, and that launcher and store art is fixed at `#2F3037`.
+- [x] Check: `./kotlin test -m ui -p android` passes. In the AppLogo preview, light theme is a dark tile and dark theme a light tile, the K's pink corner is top-right, and the logo matches `get_screenshot` of `280:1130`.
+- [x] Commit: `feat(core/ui): AppLogo`
 
 ### Task 3: Export brand images from Figma
 **Serves:** R3

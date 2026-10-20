@@ -924,6 +924,24 @@ Scaffold(
 
 `showToast` takes `message`, `tone` (default `Success`), `actionLabel` and `durationMillis: Long? = null` (default `ToastTone.defaultDuration(hasAction)`, see Durations below). It suspends until the toast is dismissed or its action is pressed. Plain `SnackbarVisuals` have no tone, so they render as `Success`.
 
+### AppLogo
+
+The Android254 mark: the Kotlin K on a tile, from Figma `280:1130`. The tile is 36dp by default, with an 8/36 corner radius, and the K is a 20/36 glyph filled with `brand.kotlinMark`.
+
+- **Use when** the mark is needed in the app, such as in a TopAppBar (36dp), on hero art (120dp), or next to the wordmark.
+- **Don't use when** the mark is needed for launcher or store art. That art is fixed at `#2F3037` and isn't drawn with this composable.
+
+`AppLogo(modifier: Modifier = Modifier, size: Dp = 36.dp, contentDescription: String? = null)`.
+
+- The tile follows `MaterialTheme.colorScheme.inverseSurface`, so it is dark in light theme and light in dark theme.
+- Sizes below 24dp draw at 24dp (`appLogoMetrics`, unit-tested in `AppLogoTest`).
+- It's decorative by default (`contentDescription = null`), with no semantics node. Pass `"Android254"` when the logo stands alone.
+
+```kotlin
+AppLogo(size = 36.dp)
+AppLogo(size = 36.dp, contentDescription = "Android254")
+```
+
 ### Avatar
 
 A round avatar for a person, in five sizes from Figma: `XS` 24dp, `SM` 32dp, `MD` 40dp, `LG` 48dp and `XL` 64dp.
