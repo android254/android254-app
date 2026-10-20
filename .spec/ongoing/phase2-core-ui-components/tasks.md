@@ -89,11 +89,11 @@ Every task below follows these. They aren't repeated in each task.
 **Serves:** R3, NF1, NF3
 **Files:** `core/ui/src/components/SegmentedButton.kt`, `core/ui/test/components/SegmentedButtonTest.kt`
 
-- [ ] Read SegmentedButton (`134:656`, `Selected=First|Second`).
-- [ ] Add `SegmentedButton(options: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit, modifier)`, styled per Figma, with each segment's touch target at least 48dp. Add a pure `segmentShape(index, count)` for the outer-corner rounding.
-- [ ] Test `segmentShape` for the first, middle and last segment, and for a single segment.
-- [ ] Previews: 2 and 3 segments with each one selected, plus 200%.
-- [ ] Commit: `feat: add SegmentedButton component`
+- [x] Read SegmentedButton (`134:656`, `Selected=First|Second`).
+- [x] Add `SegmentedButton(options: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit, modifier)`, styled per Figma, with each segment's touch target at least 48dp. Add a pure `segmentShape(index, count)` for the outer-corner rounding.
+- [x] Test `segmentShape` for the first, middle and last segment, and for a single segment.
+- [x] Previews: 2 and 3 segments with each one selected, plus 200%.
+- [x] Commit: `feat: add SegmentedButton component`
 
 ### Task 7: TextField and SearchField
 **Serves:** R4, NF1, NF2, NF3

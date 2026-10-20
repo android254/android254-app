@@ -33,6 +33,10 @@ object Android254Sizes {
     val chipHeight = 32.dp
     /** Minimum height of the count pill in a Topic chip (Figma: Chip / Count, min 20dp). */
     val chipCountHeight = 20.dp
+    /** Visual height of a SegmentedButton pill. Its touch target is still at least touchMin (Figma: SegmentedButton, 40dp). */
+    val segmentedHeight = 40.dp
+    /** Size of the check drawn on the selected segment (Figma: SegmentedButton / Check, 18dp). */
+    val segmentedCheck = 18.dp
 }
 
 internal val LocalSizes = staticCompositionLocalOf { Android254Sizes }
