@@ -21,9 +21,7 @@
 - Text past the limit is cut off with an ellipsis. `Android254ToastHost` uses the default.
 - **Check:** a Toast preview with a long message shows 2 lines ending in "…" at 100% and at 200% font.
 
-### R5. StateMessage icon is larger
-- The icon inside the StateMessage tile uses a size token, `stateIcon` = 40dp, in place of `iconLg`. The tile stays 72dp.
-- **Check:** the StateMessage previews show the larger icon. `TokensTest` asserts `stateIcon` is 40dp.
+### R5. StateMessage icon is larger (dropped 2026-10-20)
 
 ### R6. `core/ui` README
 - `core/ui/README.md` documents:
@@ -45,4 +43,4 @@
 ## Non-Functional Requirements
 
 - **NF1. Accessibility:** InlineNote and Toast actions keep a touch target of at least 48dp. Checked in the R3 and R4 previews.
-- **NF2. Bind, never paste:** new dp values go only in `theme/` (for example, `stateIcon`). Check with a grep for `.dp` under `core/ui/src/components`: there are no new hits.
+- **NF2. Bind, never paste:** new dp values go only in `theme/`. Check with a grep for `.dp` under `core/ui/src/components`: there are no new hits.
