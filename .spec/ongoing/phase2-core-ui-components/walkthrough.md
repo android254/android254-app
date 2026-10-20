@@ -3,7 +3,7 @@
 ## Current state
 
 - Done: Tasks 1–15 and 18–22 (16 and 17 are deferred), plus the one-offs under Changes by task. Toast's reduce-motion helpers now live in `core.ui.motion`.
-- Next: the MotionCatalog LazyColumn one-off (user request), then Tasks 23 and 24, then `/donatello:phase-review`.
+- Next: Task 23 (sponsor logos and the adaptive wide tile), then 24, then `/donatello:phase-review`, then `/donatello:phase-review`.
 - Build check: use `./kotlin build -m ui -p android`. The full `./kotlin build` fails here at the Xcode step (environment).
 - Stage with root-anchored pathspecs and check `git show --stat`. The backup tag `backup/phase2-before-rebuild` remains.
 - Open (user): Toast's TalkBack hold is only partly met. Reduce motion fades over 150ms rather than instantly. EventCard's gradient stops differ from Figma, and its strip draw-in isn't built.
@@ -229,6 +229,11 @@
 - Enabled colours animate on effects default in Button, plus the whole-control alpha in TextField and Switch. Chip and IconButton were already covered by Task 21.
 - `StateMotionCatalog.kt` is the interactive preview. Card and ListItem have no enabled state, so the toggle there makes them non-clickable. `StateLayerTest` is added, and the README is updated. Unused `Color` imports were removed.
 - NOTE (reviewer): `StateLayerTest` covers only `withStateProgress`. The fades of `stateLayer` and `focusRing` have no automated test, and the task doesn't require one.
+
+### One-off: MotionCatalog as a LazyColumn (user request, not in tasks.md)
+- `MotionCatalog` is now a `LazyColumn` with stable keys (`reduce-motion`, `play-all`, then each row's label). Each row's `Animatable` and job moved into a private `MotionCatalogPlayer` above the list, so Play all reaches rows that are scrolled off screen. The README notes this.
+- `StateMotionCatalog` has the same scrolling-column shape, but it was left unchanged (not asked for).
+- NOTE (reviewer): the list uses `fillMaxSize()` where the old column used `fillMaxWidth()`. The old column scrolled vertically, so it already needed a bounded height. The preview is unrendered.
 
 ## Deviations from spec
 

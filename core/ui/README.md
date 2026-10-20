@@ -127,7 +127,7 @@ Springs drive state changes, such as selection, press and enabled. Read them thr
 
 ### MotionCatalog
 
-`MotionCatalog()` (`core/ui/src/theme/MotionCatalog.kt`) shows every motion token on its own track: the six springs, `toastSpring()`, and the `durationShortMillis` and `durationMediumMillis` tweens. Each track moves a circle from point A to point B and back. Tap a track, or use Play all, to run it. Effects tracks also animate the circle's colour and alpha, so the lack of bounce is visible. The reduce-motion switch starts from the platform setting and shows the snap. Its preview is `@Android254ComponentPreviews`, and it works in interactive mode.
+`MotionCatalog()` (`core/ui/src/theme/MotionCatalog.kt`) shows every motion token on its own track: the six springs, `toastSpring()`, and the `durationShortMillis` and `durationMediumMillis` tweens. Each track moves a circle from point A to point B and back. Tap a track, or use Play all, to run it. Effects tracks also animate the circle's colour and alpha, so the lack of bounce is visible. The reduce-motion switch starts from the platform setting and shows the snap. The rows sit in a `LazyColumn` keyed by label, and Play all still runs every track, including ones scrolled off screen, because each track's progress and animation are held above the list. Its preview is `@Android254ComponentPreviews`, and it works in interactive mode.
 
 ## Icons
 
