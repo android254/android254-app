@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 class InlineNoteTest {
 
     @Test
-    fun `neutral uses surfaceContainer with primary icon, onSurface title and onSurfaceVariant body`() {
+    fun `neutral uses surfaceContainer with primary icon and onSurface title and onSurfaceVariant body`() {
         assertEquals(
             InlineNoteColors(
                 container = LightColorScheme.surfaceContainer,

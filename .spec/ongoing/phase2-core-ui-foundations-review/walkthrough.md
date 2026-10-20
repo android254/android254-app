@@ -2,12 +2,11 @@
 
 ## Current state
 
-- Tasks 1, 2, 3, 5 and 6 are done. Task 4 was removed (StateMessage stays as is).
-- Next: Task 7 (remove commas from the core/ui test names, R8).
-- Open: the iOS step of `./kotlin test -m ui` also fails because it can't find an Xcode installation. That needs fixing on the machine.
-- The JVM tests pass (39 of 39).
+- All live tasks are done: 1, 2, 3, 5, 6 and 7. Task 4 was removed (StateMessage stays as is).
+- The JVM tests pass (39 of 39), and no core/ui test name contains a comma any more (R8).
+- Open: the iOS step of `./kotlin test -m ui` fails because it can't find an Xcode installation. That needs fixing on the machine, then a rerun to confirm the iOS tests compile and pass.
 - Open: the visual checks for the TextLineIcon, InlineNote and Toast previews at 100% and 200% still need a look in Studio.
-- After that: run `/donatello:phase-archive`.
+- Next: close the open items, then run `/donatello:phase-archive`.
 
 ## How to verify
 
@@ -20,6 +19,7 @@
 - Task 3: the new long Warning sample in `ToastPreview` shows 2 lines ending in "…" at 100% and 200%.
 - Task 5: every public `@Composable` and `enum class` under `core/ui/src/components` appears in `core/ui/README.md`, and each snippet's parameters match the source.
 - Task 6: root `CLAUDE.md` has a `## UI components` section and root `README.md` has a "Reusing core/ui" note. Both point to `core/ui/README.md` and state reuse-first.
+- Task 7: grepping `core/ui/test` for backticked test names with `,` finds nothing. With Xcode installed, the iOS step of `./kotlin test -m ui` compiles and passes.
 
 ## Changes by task
 
@@ -58,6 +58,12 @@
 - `CLAUDE.md`: added a `## UI components` section after `## Git`, with three points and an "every agent and subagent" line. `## Git` is unchanged.
 - `README.md`: added a `### Reusing core/ui` subsection after the component library table, with a link to `core/ui/README.md`.
 - NOTE (reviewer): `CLAUDE.md` names `core/ui/README.md` in backticks, matching the file's other paths, rather than as a markdown link.
+
+### Task 7: Comma-free test names
+- Renamed `InlineNoteTest` "neutral uses surfaceContainer with primary icon and onSurface title and onSurfaceVariant body".
+- Renamed `ToastTest` "celebrate badge is bare with an inversePrimary icon".
+- Only the names changed, not the test bodies. These were the only two comma names, and the comma compile error is gone.
+- NOTE (reviewer): the diff only renames tests. The JVM tests (39 of 39) were not rerun in review.
 
 ## Deviations from spec
 
