@@ -154,6 +154,48 @@ Button(
 Button(text = "Save event", onClick = onSave, glow = true)
 ```
 
+### IconButton
+
+An icon-only button in a 40dp container, inside a touch target of at least 48dp, in four styles from Figma: `Standard`, `Tonal`, `Filled` and `Outlined`. Pass `selected` as `null` for a plain button, or as `true` or `false` for a toggle, such as a bookmark that's saved.
+
+- **Use when** the action is an icon with no text, such as a toolbar action, a bookmark or a clear button in a field.
+- **Don't use when** the action has a label. Use `Button`, or a text action, instead.
+
+Styles (`IconButtonStyle`):
+
+| Style | Plain (`null`) | Toggle unselected (`false`) | Toggle selected (`true`) |
+|---|---|---|---|
+| `Standard` | no container, onSurfaceVariant icon (Figma) | same as plain | primary icon (Figma) |
+| `Tonal` | primaryContainer, onPrimaryContainer icon (Figma) | secondaryContainer, onSecondaryContainer icon (M3) | secondary, onSecondary icon (M3) |
+| `Filled` | primary, onPrimary icon (Figma) | surfaceContainer, onSurfaceVariant icon (M3) | primary, onPrimary icon (M3) |
+| `Outlined` | 1dp outline border, onSurfaceVariant icon (Figma) | outlineVariant border, onSurfaceVariant icon (M3) | inverseSurface, inverseOnSurface icon, no border (M3) |
+
+Figma draws no toggle state for Tonal, Filled or Outlined, so their toggle colours are Material 3 defaults. Pressed draws a 10% state layer over the container, or over the icon when there's no container. Focused draws a 3dp onSurface ring. Disabled draws the icon at onSurface 38%, and the Filled, Tonal and selected Outlined containers at onSurface 12%.
+
+Overloads and parameters:
+
+- `IconButton(icon: DrawableResource, contentDescription: String?, onClick: () -> Unit, modifier: Modifier = Modifier, style: IconButtonStyle = IconButtonStyle.Standard, selected: Boolean? = null, enabled: Boolean = true)`: the default. `icon` comes from `Android254Icons`, and is drawn at `iconLg`.
+- `IconButton(icon, contentDescription, onClick, colors: ButtonColorsSpec, modifier, selected, enabled)`: the styled overload, for colours Figma doesn't draw. `IconButtonStyle.colors(selected, colorScheme)` returns the default spec for each style and selection. The spec type is `ButtonColorsSpec`, shared with `Button`.
+- Always set `contentDescription`, because TalkBack reads it. A toggle (`true` or `false`) exposes its checked state through `selectable`. A plain button (`null`) does not.
+- Figma swaps the bookmark glyph to its filled version when `Standard` is selected. The API takes one `icon`, so pass the filled icon (`Android254Icons.BookmarkFilled`) when the button is selected.
+
+```kotlin
+IconButton(
+    icon = if (isSaved) Android254Icons.BookmarkFilled else Android254Icons.Bookmark,
+    contentDescription = "Save event",
+    onClick = onSave,
+    style = IconButtonStyle.Standard,
+    selected = isSaved,
+)
+
+IconButton(
+    icon = Android254Icons.Close,
+    contentDescription = "Clear search",
+    onClick = onClear,
+    style = IconButtonStyle.Tonal,
+)
+```
+
 ### Skeleton
 
 A loading placeholder that keeps the shape of the content it stands in for. It pulses between alpha 0.4 and 1 over one second.

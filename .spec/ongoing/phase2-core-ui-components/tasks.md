@@ -69,11 +69,11 @@ Every task below follows these. They aren't repeated in each task.
 **Serves:** R2, NF1, NF3
 **Files:** `core/ui/src/components/IconButton.kt`, `core/ui/test/components/IconButtonTest.kt`
 
-- [ ] Read the IconButton variants in `72:241` (`Style=Standard|Tonal|Filled|Outlined`, `Selected`, `State`).
-- [ ] Add `enum class IconButtonStyle`, a pure colour mapper for each style and selection, and `IconButton(icon: DrawableResource, contentDescription: String?, onClick, modifier, style = Standard, selected = false, enabled = true)` with a touch target of at least 48dp.
-- [ ] Test the colours for every style × selected.
-- [ ] Previews: every style × selected and unselected × Enabled and Disabled.
-- [ ] Commit: `feat: add IconButton component`
+- [x] Read the IconButton variants in `72:241` (`Style=Standard|Tonal|Filled|Outlined`, `Selected`, `State`).
+- [x] Add `enum class IconButtonStyle`, a pure colour mapper for each style and selection, and `IconButton(icon: DrawableResource, contentDescription: String?, onClick, modifier, style = Standard, selected = false, enabled = true)` with a touch target of at least 48dp.
+- [x] Test the colours for every style × selected.
+- [x] Previews: every style × selected and unselected × Enabled and Disabled.
+- [x] Commit: `feat: add IconButton component`
 
 ### Task 5: Chip
 **Serves:** R3, NF1, NF2, NF3
