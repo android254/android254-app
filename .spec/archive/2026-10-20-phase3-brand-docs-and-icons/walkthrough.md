@@ -2,13 +2,18 @@
 
 ## Current state
 
-- Done: all eight tasks. That's `kotlinMark` and `AppLogo` in `core/ui`, the brand images, `docs/brand.md`, the README brand pass, `docs/decisions.md`, and the Android and iOS app icons.
-- Next: `/donatello:phase-review` for the maintainer's review, then `/donatello:phase-archive`.
-- Figma downloads work. `download_assets` URLs are on `www.figma.com/api/mcp/asset/…` and `curl -f -L` gets them. Don't use `curl -I https://www.figma.com` to test this: a HEAD request to the homepage times out even when downloads work.
-- Plan change: exports now use `download_assets` with `defaultScale` (tasks.md was updated), because `get_screenshot` won't render above a node's natural size.
-- Open: in Studio, look at the ColorShowcase kotlinMark swatch, the AppLogo preview next to Figma `280:1130`, and the `mipmap-anydpi-v26/ic_launcher.xml` preview (gradient K and monochrome layer).
+- Shipped (PR #156, CI green), all 8 tasks:
+  - `brand.kotlinMark` and `AppLogo` in `core/ui`.
+  - brand images in `docs/assets/brand/`, `docs/brand.md`, the README brand pass, and `docs/decisions.md` (logo decision closed).
+  - the Android adaptive launcher icon and the iOS app icon.
+- Archived without a phase review.
+- Deferred: store screenshots and `assets/store/`, `AppLogo` on a screen (Home feature), the splash screen, iOS dark and tinted icons, the web favicon, and meetup poster and sponsor logo rules.
+- Open: in Studio, look at the `kotlinMark` swatch, the `AppLogo` preview next to Figma `280:1130`, and the `ic_launcher.xml` preview.
+- Figma exports: use `download_assets` and `curl -f -L` the `www.figma.com/api/mcp/asset/…` URL. A HEAD request to the figma.com homepage times out even when downloads work.
 
 ## How to verify
+
+- Whole phase: `scripts/lint.sh`, `./kotlin test -m ui -p android` and `./kotlin build -m androidApp -p android` pass (CI on PR #156). The checks for each task follow.
 
 - Task 1: `./kotlin test -m ui -p android` passes. The ColorShowcase preview shows the `kotlinMark` swatch below `kotlinGradient`, pink top-right fading to purple.
 - Task 2: `./kotlin test -m ui -p android` passes (`AppLogoTest`). In the AppLogo preview, light theme is a dark tile and dark theme a light tile, the K's pink corner is top-right, and the 24, 36, 56 and 120dp sizes match Figma `280:1130`.
