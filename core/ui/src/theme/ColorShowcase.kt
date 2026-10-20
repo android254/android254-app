@@ -76,6 +76,7 @@ fun ColorShowcase(modifier: Modifier = Modifier) {
         Swatch("warningContainer", ext.warningContainer, ext.onWarningContainer),
         Swatch("onWarningContainer", ext.onWarningContainer, ext.warningContainer),
         Swatch("surfaceCard", ext.surfaceCard, cs.onSurface),
+        Swatch("qrPlate", ext.qrPlate, cs.onSurface),
     )
 
     LazyVerticalGrid(
