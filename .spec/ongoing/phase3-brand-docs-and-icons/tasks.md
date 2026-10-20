@@ -10,7 +10,7 @@
    └─> 8. iOS app icon
 ```
 
-All Figma nodes are in the file `DsYW3jrxkn1IyYGIQKwstT`. To export a node as PNG, call `get_screenshot` with `maxDimension` set to the target's longest edge, then run `curl -f -L -o <file> "<image_url>"`. To get SVG or exact values, load the `figma:figma-use` skill and run a **read-only** `use_figma` script (for example `await node.exportAsync({ format: 'SVG_STRING' })`). Never change the Figma file. Don't boot an emulator or run `./kotlin run` or `adb` (NF3).
+All Figma nodes are in the file `DsYW3jrxkn1IyYGIQKwstT`. To export a node, load `mcp__claude_ai_Figma__download_assets` with ToolSearch and call it with `nodeId`, `defaultFormat: "png"` and `defaultScale` (2 for 2×; `get_screenshot` won't render above a node's natural size). Then run `curl -f -L -o <file> "<export.url>"` straight away, because the URL is short-lived. The sandbox allows `figma.com` and `www.figma.com` through `.claude/settings.local.json`. If curl still times out, stop and report it as blocked. Don't bypass the sandbox. To get SVG or exact values, load the `figma:figma-use` skill and run a **read-only** `use_figma` script (for example `await node.exportAsync({ format: 'SVG_STRING' })`). Never change the Figma file. Don't boot an emulator or run `./kotlin run` or `adb` (NF3).
 
 ---
 
@@ -50,13 +50,13 @@ All Figma nodes are in the file `DsYW3jrxkn1IyYGIQKwstT`. To export a node as PN
 **Serves:** R3
 **Files:** `docs/assets/brand/`
 
-- [ ] Export these PNGs to `docs/assets/brand/`:
-  - `cover.png` from `73:33` (maxDimension 1920).
-  - `logo-tile.png` from `2018:56` (240).
-  - `lockup-light.png` from `2017:149` (884).
-  - `lockup-dark.png` from `2017:152` (884).
-- [ ] Export `2033:1255` (maxDimension 1024) and `2033:1267` (maxDimension 1200) to the scratchpad. Convert them with `sips -s format jpeg -s formatOptions 85 <in> --out docs/assets/brand/feature-graphic.jpg` and `.../share-image.jpg`.
-- [ ] Run `sips -g pixelWidth -g pixelHeight docs/assets/brand/*` and confirm the sizes in R3. Any PNG over 1 MB gets re-exported at a smaller maxDimension.
+- [ ] Export these PNGs to `docs/assets/brand/` with `download_assets` at `defaultScale: 2`:
+  - `cover.png` from `73:33` (1920×960).
+  - `logo-tile.png` from `2018:56` (240×240).
+  - `lockup-light.png` from `2017:149` (884×124).
+  - `lockup-dark.png` from `2017:152` (884×124).
+- [ ] Export `2033:1255` (1024×500) and `2033:1267` (1200×630) as PNG at `defaultScale: 2` to the scratchpad. Convert them with `sips -s format jpeg -s formatOptions 85 <in> --out docs/assets/brand/feature-graphic.jpg` and `.../share-image.jpg`.
+- [ ] Run `sips -g pixelWidth -g pixelHeight docs/assets/brand/*` and confirm the sizes in R3. Any PNG over 1 MB gets compressed with `sips -s formatOptions 80` and stays a PNG.
 - [ ] Check: `ls -la docs/assets/brand/` lists six files, each under 1 MB. Open each with the Read tool and confirm it shows the right frame.
 - [ ] Commit: `docs: add brand images exported from Figma`
 
@@ -126,7 +126,7 @@ All Figma nodes are in the file `DsYW3jrxkn1IyYGIQKwstT`. To export a node as PN
 - [ ] Replace `ic_launcher_foreground.xml` with a 108dp vector (viewport 108) containing one path, `M76.0008,76.0009H31.999V31.9991H76.0008L53.9999,54L76.0008,76.0009Z`. This path is from the Figma SVG export of `2033:1223`. Fill it through `aapt:attr` with `<gradient android:type="radial" android:centerX="76.0008" android:centerY="31.9991" android:gradientRadius="44.0018">` and the items `#FFE44857` at 0, `#FFC711E1` at 0.504494 and `#FF7F52FF` at 1.
 - [ ] Add `drawable/ic_launcher_monochrome.xml`, with the same vector and path filled `#FFFFFFFF`. Add `<monochrome android:drawable="@drawable/ic_launcher_monochrome" />` to `mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml`.
 - [ ] Regenerate the legacy PNGs:
-  - Export the store icon `2033:1216` at maxDimension 512 to the scratchpad.
+  - Export the store icon `2033:1216` with `download_assets` (PNG, `defaultScale: 1`, 512×512) to the scratchpad.
   - Write `ic_launcher.png` and `ic_launcher_round.png` with `sips -z <px> <px>` into `mipmap-mdpi` (48), `hdpi` (72), `xhdpi` (96), `xxhdpi` (144) and `xxxhdpi` (192).
 
   Legacy icons only show below API 26, so the round file uses the same square art.
@@ -137,7 +137,7 @@ All Figma nodes are in the file `DsYW3jrxkn1IyYGIQKwstT`. To export a node as PN
 **Serves:** R8
 **Files:** `iosApp/src/Assets.xcassets/AppIcon.appiconset/app-icon-1024.png`
 
-- [ ] Export the store icon `2033:1216` at maxDimension 1024 to the scratchpad.
+- [ ] Export the store icon `2033:1216` with `download_assets` (PNG, `defaultScale: 2`, 1024×1024) to the scratchpad.
 - [ ] Strip the alpha channel by converting through JPEG: `sips -s format jpeg -s formatOptions 100 icon.png --out icon.jpg`, then `sips -s format png icon.jpg --out iosApp/src/Assets.xcassets/AppIcon.appiconset/app-icon-1024.png`. Leave `Contents.json` as it is.
 - [ ] Check: `sips -g pixelWidth -g pixelHeight -g hasAlpha iosApp/src/Assets.xcassets/AppIcon.appiconset/app-icon-1024.png` prints 1024, 1024 and `hasAlpha: no`. Open the file with the Read tool and confirm it's the square K on `#2F3037` with no rounded corners. Don't build iOS (there's no Xcode on this machine).
 - [ ] Commit: `feat(iosApp): Android254 app icon`

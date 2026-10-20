@@ -3,7 +3,9 @@
 ## Current state
 
 - Done: Task 1 (kotlinMark brush) and Task 2 (AppLogo).
-- Next: Task 3 (export brand images from Figma).
+- Next: Task 3 (export brand images from Figma), then Tasks 4–6, then Tasks 7 and 8.
+- Blocked: the first Task 3 run couldn't download from figma.com, because curl timed out inside the sandbox. `figma.com` and `www.figma.com` were added to `sandbox.network.allowedDomains` in `.claude/settings.local.json` (2026-10-20). A retest in the same session still timed out: either the settings need a session restart, or figma.com was down. Before re-running Task 3, check that `curl -sI https://www.figma.com` answers.
+- Plan change: exports now use `download_assets` with `defaultScale` (tasks.md was updated), because `get_screenshot` won't render above a node's natural size.
 - Open: in Studio, look at the ColorShowcase kotlinMark swatch and at the AppLogo preview next to Figma `280:1130`.
 
 ## How to verify
