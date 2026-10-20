@@ -8,14 +8,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -82,8 +80,10 @@ fun InlineNoteTone.icon(): ImageVector = when (this) {
 
 /**
  * A compact, non-interactive note with a tone icon, an optional [title] and body [text]. Use sparingly, one per screen.
- * The optional action shows only when both [actionLabel] and [onAction] are set, with a 48dp touch target.
- * The icon is decorative, so TalkBack reads the title, the text and then the action.
+ * The icon centres on the first line of text (the title, or the body when there is no title) and scales with the
+ * system font size. The optional action shows only when both [actionLabel] and [onAction] are set, with a 48dp touch
+ * target, and its label starts in line with the text. The icon is decorative, so TalkBack reads the title, the text
+ * and then the action.
  */
 @Composable
 fun InlineNote(
@@ -105,11 +105,10 @@ fun InlineNote(
         horizontalArrangement = Arrangement.spacedBy(spacing.space12),
         verticalAlignment = Alignment.Top,
     ) {
-        Icon(
+        TextLineIcon(
             imageVector = tone.icon(),
-            contentDescription = null,
-            modifier = Modifier.size(sizes.iconMd),
             tint = colors.icon,
+            lineStyle = if (title != null) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodySmall,
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.space2)) {
             if (title != null) {
@@ -127,8 +126,8 @@ fun InlineNote(
             if (actionLabel != null && onAction != null) {
                 TextButton(
                     onClick = onAction,
-                    modifier = Modifier.defaultMinSize(minHeight = sizes.touchMin),
-                    contentPadding = PaddingValues(horizontal = spacing.space12),
+                    modifier = Modifier.defaultMinSize(minWidth = sizes.touchMin, minHeight = sizes.touchMin),
+                    contentPadding = PaddingValues(),
                 ) {
                     Text(actionLabel, style = MaterialTheme.typography.labelLarge, color = colors.title)
                 }

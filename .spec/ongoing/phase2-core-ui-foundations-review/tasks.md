@@ -25,15 +25,15 @@
 **Serves:** R1, R2, R3, NF1, NF2
 **Files:** `core/ui/src/components/InlineNote.kt`
 
-- [ ] Replace the `Icon` in `InlineNote` with `TextLineIcon(tone.icon(), colors.icon, lineStyle = if (title != null) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodySmall)`.
-- [ ] Change the action `TextButton` to `contentPadding = PaddingValues(0.dp)` and `Modifier.defaultMinSize(minWidth = sizes.touchMin, minHeight = sizes.touchMin)`, so the label starts in line with the body text. Keep `0.dp` as the only literal, or use `PaddingValues()`.
-- [ ] Update the KDoc: the icon centres on the first line and scales with the font size.
-- [ ] Leave `InlineNotePreviewProvider` as it is. It already covers titled, untitled, long text and action samples.
-- [ ] Check: `./kotlin test -m ui` passes. In the `InlineNotePreview` set (Light, Dark, 200%):
+- [x] Replace the `Icon` in `InlineNote` with `TextLineIcon(tone.icon(), colors.icon, lineStyle = if (title != null) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodySmall)`.
+- [x] Change the action `TextButton` to `contentPadding = PaddingValues(0.dp)` and `Modifier.defaultMinSize(minWidth = sizes.touchMin, minHeight = sizes.touchMin)`, so the label starts in line with the body text. Keep `0.dp` as the only literal, or use `PaddingValues()`.
+- [x] Update the KDoc: the icon centres on the first line and scales with the font size.
+- [x] Leave `InlineNotePreviewProvider` as it is. It already covers titled, untitled, long text and action samples.
+- [x] Check: `./kotlin test -m ui` passes. In the `InlineNotePreview` set (Light, Dark, 200%):
   - the icon is centred on the first line
   - the icon is larger at 200%
   - "Refresh" and "Learn more" line up with the body text
-- [ ] Commit: `fix: align InlineNote icon and action with its text`
+- [x] Commit: `fix: align InlineNote icon and action with its text`
 
 ### Task 3: Toast maxLines
 **Serves:** R4, NF1
