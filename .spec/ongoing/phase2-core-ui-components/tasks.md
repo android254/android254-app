@@ -11,12 +11,10 @@
               └─> 13. EventCard
               └─> 14. PromoCard + TicketCard
               └─> 15. JobCard + SponsorRow
-2. Reduce-motion signal ─> 16. CelebrationMedallion + confetti
-                           └─> 17. CelebrationSection + Celebrate toast badge
-                                └─> 18. Toast motion
+2. Reduce-motion signal ─> 18. Toast motion
 ```
 
-Tasks 2 and 16–18 don't depend on the controls (3–15). After task 1, both chains can run in either order.
+Tasks 2 and 18 don't depend on the controls (3–15). After task 1, both chains can run in either order.
 
 ## Conventions for every component task
 
@@ -194,33 +192,17 @@ Every task below follows these. They aren't repeated in each task.
 - [ ] Previews: JobCard saved and unsaved, SponsorRow, and SponsorLogoRow with and without overflow, plus 200%.
 - [ ] Commit: `feat: add JobCard and SponsorRow components`
 
-### Task 16: CelebrationMedallion and confetti
-**Serves:** R8, R10, NF1
-**Files:** `core/ui/src/components/CelebrationMedallion.kt`, `core/ui/src/components/Confetti.kt`, `core/ui/test/components/ConfettiTest.kt`
+### Task 16: CelebrationMedallion and confetti (deferred)
 
-- [ ] Read the celebration hero ("You're in!") and "Toast · Motion (Celebrate)" in `72:276`: the medallion size, ring, gradient, icon, confetti colours, count and motion (burst, then drift).
-- [ ] Add `CelebrationMedallion(icon: DrawableResource, modifier, size = Large)`: a circle filled with `Android254Theme.brand.kotlinGradient`, with Figma's ring and icon. Add a `Small` size for the toast badge.
-- [ ] Add `Confetti(modifier, playing: Boolean, seed: Int = 0)`, which draws particles on a `Canvas`. A pure `confettiParticles(seed, count, palette)` returns deterministic start positions, colours and velocities. The animation runs when `playing` is true. With reduce motion on, it draws one static scatter and doesn't animate.
-- [ ] Test `confettiParticles`: same seed gives the same list, `count` is respected, and colours come only from the palette.
-- [ ] Previews: the medallion in both sizes, and the medallion with static confetti (seeded), light and dark.
-- [ ] Commit: `feat: add CelebrationMedallion and confetti`
-
-### Task 17: CelebrationSection and the Celebrate toast badge
-**Serves:** R8, NF1, NF2
-**Files:** `core/ui/src/components/CelebrationSection.kt`, `core/ui/src/components/Toast.kt`
-
-- [ ] Add `CelebrationSection(title, body, modifier, icon: DrawableResource = Android254Icons.Event, celebrate: Boolean = true)`: a centred medallion with confetti behind it, the title in Figma's style, and the body in `onSurfaceVariant`, matching the "You're in!" frame.
-- [ ] In `Toast.kt`, make the Celebrate tone's badge a `CelebrationMedallion(size = Small)` in place of the bare badge. Update `ToastTest` if the mapper output changes.
-- [ ] Previews: CelebrationSection in light, dark and 200%, and the Celebrate toast.
-- [ ] Commit: `feat: add CelebrationSection and Celebrate toast badge`
+### Task 17: CelebrationSection and the Celebrate toast badge (deferred)
 
 ### Task 18: Toast motion
 **Serves:** R9, R10, NF3
 **Files:** `core/ui/src/components/Toast.kt`, `core/ui/test/components/ToastTest.kt`
 
-- [ ] Read "Toast · Motion (Celebrate)" in `72:276`, and the toast motion notes on the Toast component (`289:1199`): the spring drop-in values, the badge pop, the confetti drift on Celebrate, swipe to dismiss, durations per tone and the top anchor.
+- [ ] Read "Toast · Motion (Celebrate)" in `72:276`, and the toast motion notes on the Toast component (`289:1199`): the spring drop-in values, the badge pop, swipe to dismiss, durations per tone and the top anchor.
 - [ ] Add a pure `ToastTone.defaultDuration(hasAction: Boolean): SnackbarDuration` (or a millisecond value) per Figma, and use it in `showToast` when no duration is passed.
-- [ ] In `Android254ToastHost`, add `placement: ToastPlacement = ToastPlacement.Top`. Animate each toast in with Figma's spring (offset and alpha) and pop the badge (scale). Wrap it in `SwipeToDismissBox`, or an equivalent drag, that calls `data.dismiss()`. Celebrate plays `Confetti` once. With reduce motion on, there's no spring, pop or confetti: the toast fades in and out instantly.
+- [ ] In `Android254ToastHost`, add `placement: ToastPlacement = ToastPlacement.Top`. Animate each toast in with Figma's spring (offset and alpha) and pop the badge (scale). Wrap it in `SwipeToDismissBox`, or an equivalent drag, that calls `data.dismiss()`. With reduce motion on, there's no spring or pop: the toast fades in and out instantly.
 - [ ] Test `defaultDuration` for every tone, with and without an action.
 - [ ] Previews: the host with a toast of each tone (static), and the reduce-motion variant.
 - [ ] Commit: `feat: add toast motion`

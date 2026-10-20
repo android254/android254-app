@@ -29,3 +29,8 @@
 **Decision:** Work happens on the `phase2-core-ui-components` branch, created from `phase1-core-ui-foundations`. Its PR targets phase 1's branch until PR #152 merges, then `main`.
 **Why:** This phase builds on phase 1's code, and phase 1 isn't merged yet. The user chose this on 2026-10-18.
 **Tradeoff:** Changes to phase 1 during its review need rebasing into this branch.
+
+### Celebrations move to a ramble (2026-10-20)
+**Decision:** Defer Task 16 (CelebrationMedallion and confetti) and Task 17 (CelebrationSection and the Celebrate toast badge) to a ramble that explores `drawBehind` and Compose animations, and drop R8. Task 18 keeps the toast motion (spring drop-in, badge pop, swipe to dismiss, durations per tone) but doesn't play confetti on Celebrate. R10 now covers only Skeleton and toast motion.
+**Why:** The user wants to explore drawing and animation freely before committing to a design for the celebration visuals.
+**Tradeoff:** The Celebrate toast keeps phase 1's bare badge for now. The celebrations come back in a later phase, shaped by what the ramble finds.
