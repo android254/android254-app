@@ -2,13 +2,13 @@
 
 ## Current state
 
-- Done: Tasks 1–15 and 18–24 (16 and 17 are deferred); every task in tasks.md is ticked, plus the one-offs under Changes by task. Toast's reduce-motion helpers now live in `core.ui.motion`.
-- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
-- Build check: use `./kotlin build -m ui -p android`. The full `./kotlin build` fails here at the Xcode step (environment).
-- Stage with root-anchored pathspecs and check `git show --stat`. The backup tag `backup/phase2-before-rebuild` remains.
-- Open (user): Toast's TalkBack hold is only partly met. Reduce motion fades over 150ms rather than instantly. EventCard's gradient stops differ from Figma, and its strip draw-in isn't built.
-- Open: the single-letter Avatar drift, the XS avatar at 200%, the touch-target minimum width for short Topic chips and narrow segments, and Toast and InlineNote's raw `TextButton`.
-- Unverified: the iOS build, TalkBack, MotionCatalog, the Task 21 and 22 interactive previews, a real Android wide-logo load, the Task 24 interactive toast check, and the 200% and IconCatalog previews by eye.
+- Shipped: the Figma icon set (76 icons), the reduce-motion signal, every MVP control, identity, list and card component, toast motion, and the Review 1 revisions (Tasks 19–24): single-line labels, spring tokens with animated states, sponsor logos with an adaptive wide tile, and an interactive toast preview.
+- Dropped: R8 (celebrations). Review 1 requested changes; Tasks 19–24 address them, but no second round was held before archiving.
+- Open: Toast's TalkBack hold is only partly met, and its reduce-motion fade takes 150ms. EventCard's gradient stops differ from Figma, and its strip draw-in isn't built. Also open: the single-letter Avatar drift, the XS avatar at 200%, the 48dp minimum width for short Topic chips and narrow segments, and Toast's and InlineNote's raw `TextButton`.
+- Unverified: the iOS build (no Xcode here; use `./kotlin build -m ui -p android`), TalkBack, the interactive previews (MotionCatalog, StateMotionCatalog, Task 21, toast), a real Android wide-logo load, and the 200% and IconCatalog previews by eye.
+- Branch: `phase2-core-ui-components`, stacked on phase 1 (PR #152). The backup tag `backup/phase2-before-rebuild` remains.
+- Carried over: none.
+- Deferred: Task 16, CelebrationMedallion and confetti, and Task 17, CelebrationSection and the Celebrate toast badge. Both go to a ramble on `drawBehind` and animations, after this phase.
 
 ## How to verify
 

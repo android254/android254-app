@@ -22,19 +22,56 @@ What the app does today. This file describes current behaviour and is updated as
 - Sizes: the minimum touch target is 48, the icon container is 40, and icons are 16/20/24. There are also component sizes (skeleton row and lines, state icon tile, toast minimum height).
 - Elevation levels 1–3 and Primary Glow are Figma's exact drop shadows in light theme. Dark theme has no shadows.
 
+### Icons
+- `Android254Icons` exposes the Figma icon set (76 icons, including the filled variants and the GitHub, Google Play and Kotlin brand glyphs) as `DrawableResource`s from common code. Glyphs are single-colour and tinted where they're used. `core/ui` doesn't use `material-icons`.
+- `IconCatalog` previews every icon with its name.
+
+### Motion
+- `rememberReduceMotion()` reports the platform setting: Android's animator duration scale is 0, or iOS's `UIAccessibilityIsReduceMotionEnabled()`. `Android254Theme` provides it as `LocalReduceMotion` (also `Android254Theme.reduceMotion`), and previews can override it.
+- `Android254MotionTokens` defines spatial springs (fast, default and slow; with bounce, for size, offset and scale) and effects springs (fast, default and slow; no bounce, for colour and alpha), seeded from M3 Expressive's values. `spatialSpec` and `effectsSpec` return `snap()` when reduce motion is on.
+- Selection controls animate state changes: colours use effects springs, and check marks, the Switch thumb and icon swaps use spatial springs. Pressed overlays, focus rings and enabled/disabled colours fade through the shared state layer and `Modifier.focusRing`. All of these snap with reduce motion on.
+- `MotionCatalog` moves a circle on each token, and `StateMotionCatalog` shows press, focus and enabled fading. Every animated component has an interactive preview.
+
+### Controls
+- `Button`: Filled, Tonal, Outlined, Text and Inverse, as a pill at least 48dp tall with an optional leading icon. Primary Glow is opt-in and, on the typed overload, Filled only.
+- `IconButton`: Standard, Tonal, Filled and Outlined, with `selected: Boolean?` (null means it isn't a toggle), and a 48dp target.
+- `Chip`: Assist, Filter and Topic. Topic has an optional count, Assist ignores `selected`, and a selected Filter or Topic shows a check.
+- `SegmentedButton`: two or more segments with exactly one selected, each a 48dp target with a 40dp pill drawn inside.
+- `TextField` (single-line or multiline, with a label, supporting or error text, an optional placeholder and an optional `maxLength` counter) and `SearchField` (a search icon labelled "Search", a clear action, and an optional Filters toggle showing how many filters are applied). Both are built on `BasicTextField`.
+- `Switch`: checked and unchecked, Enabled and Disabled, with the focus ring. It has no semantics of its own when `onCheckedChange` is null, so a row can own the toggle.
+- Every focusable control draws the shared outset focus ring: a 2dp surface gap, then a 3dp onSurface ring, outside the shape.
+- Labels on controls and badges stay on one line and end in an ellipsis, including at 200%: Button, Chip, SegmentedButton, StatusBadge, ShortcutTile and the SettingsRow value. Body and card text wraps.
+
+### Identity
+- `Avatar`: XS to XL (24–64dp), showing initials from `initialsOf(name)`, a photo loaded from a URL with Coil, or a placeholder glyph. The name is its accessible label.
+- `StatusBadge`: Primary, Success, Warning, Error and Neutral tones, each with a fixed glyph shown when `showIcon` is on. `DotIndicator` and `CountIndicator` are separate components.
+
+### Lists
+- `SectionHeader`: an optional mono overline, a title, and at most one action.
+- `ListItem`: one to three lines (an optional overline, the headline, and supporting text), a `ListItemIcon` or `Avatar` leading, and optional trailing content. The whole row is the tap target and is at least 48dp tall.
+- `SettingsRow`: Switch, Chevron, Value, External, Destructive and Action trailing. A Switch row toggles as one switch, and on an Action row only the button acts.
+
+### Cards
+- `Android254Card` follows the README card recipe (surfaceCard fill, 1dp outlineVariant stroke, 24dp shape, 16dp padding, elevation 1 in light theme, the whole card as the tap target, at most 560dp wide). It can be static or clickable.
+- `EventCard` (Featured and Compact), `TicketCard` (a compact row and the full ticket, with a caller-supplied QR slot), `JobCard` (with an animated bookmark), `StatTile` (neutral by default, or a success, warning or error tone set by the caller) and `ShortcutTile` are built on it. `PromoCard` isn't, because Figma gives it no border or shadow.
+- Images and QR codes come in as a `Painter` or a slot, except Avatar and sponsor logos, which `core/ui` loads from URLs with Coil.
+- `SponsorRow` and `SponsorLogoRow` take a `SponsorLogo(iconUrl, wideUrl)`, and the row takes a list of `Sponsor(name, logo)`. Tiles load the icon URL first, then the wide URL, and show the monogram while loading, on error, or with no URL.
+- `SponsorWideTile` draws the wide logo when there is one. After it loads, the tile averages the logo's non-transparent luminance and keeps the default plate when the contrast is at least 3:1, or otherwise uses whichever of the plate and `inverseSurface` contrasts more. Without a logo it shows the monogram and name on the plate.
+
 ### Preview tooling
 - `ComponentPreviewWrapper` is the theme, then a `Surface`, then 16dp padding. `ScreenPreviewWrapper` is the theme, then a full-size `Surface`, with no padding.
 - `@Android254ComponentPreviews` covers light and dark at font scale 1.0 and 2.0. `@Android254ScreenPreviews` adds 360×800, 412×915 and 600×960.
 
 ### State components
-- `Skeleton` is a caller-sized placeholder that pulses (alpha 0.4–1, 1s, reversing) on `surfaceContainerHighest`. `SkeletonListItem` is a ready-made 72dp loading row.
-- `StateMessage` has a centred icon tile, a title, a body and at most one action. Its typed overload (Empty, Error, Offline) picks Figma's tile colours and action style: tonal for Empty, outlined for Error and Offline. A styled base overload takes the colours and style directly.
-- `InlineNote` has an icon, an optional title, body text and an optional action. Its tone defaults to Neutral (`surfaceContainer`), and Info, Success, Warning and Error use their container roles. The icon is centred on the first line (of the title, or of the body when there is no title) and scales with the system font size. The action label starts at the same x as the text.
+- `Skeleton` is a caller-sized placeholder that pulses (alpha 0.4–1, 1s, reversing) on `surfaceContainerHighest`, and holds still with reduce motion on. `SkeletonListItem` is a ready-made 72dp loading row.
+- `StateMessage` has a centred icon tile (Event for Empty, Warning for Error, Info for Offline), a title, a body and at most one action, drawn with `Button`. Its typed overload (Empty, Error, Offline) picks Figma's tile colours and button style: Tonal for Empty, Outlined for Error and Offline. A styled base overload takes the colours and style directly.
+- `InlineNote` has an icon (Error uses the Figma `error` glyph), an optional title, body text and an optional action. Its tone defaults to Neutral (`surfaceContainer`), and Info, Success, Warning and Error use their container roles. The icon is centred on the first line (of the title, or of the body when there is no title) and scales with the system font size. The action label starts at the same x as the text.
 - `TextLineIcon` is an icon centred in a box one text line tall, sized `base × fontScale` (default base `iconMd`). `fontScaledSize(base, fontScale)` is the pure helper behind it.
-- `Toast` is an `inverseSurface` pill with a tone badge (Success, Info, Warning, Error, Celebrate), a message and an optional action, through typed and styled overloads. The message stops at `maxLines` (default 2) and ends with an ellipsis. The Celebrate badge is currently plain. `SnackbarHostState.showToast(...)` and `Android254ToastHost` carry the tone. Plain snackbars show as Success. Toasts use the default snackbar motion and placement.
+- `Toast` is an `inverseSurface` pill with a tone badge (Success, Info, Warning, Error, Celebrate), a message and an optional action, through typed and styled overloads. The message stops at `maxLines` (default 2) and ends with an ellipsis. The Celebrate badge is currently plain. `SnackbarHostState.showToast(...)` and `Android254ToastHost` carry the tone. Plain snackbars show as Success.
+- `Android254ToastHost` places toasts at the top (default, 8dp below the status bar) or bottom. A toast drops in on a spring, its badge pops in, and swiping up or sideways dismisses it. Default durations are about 4s for Success, Info and Celebrate and 6s for Warning and Error; `showToast` takes `durationMillis` to override them. With reduce motion on, toasts only fade (150ms).
 - Every action in these components is shown only when both a label and a callback are given, and has at least a 48dp touch target.
 
 ### Rules
 - Outside `core/ui/src/theme/`, UI code has no raw hex colours and no ad-hoc dp values.
-- The theme and components are common code. Only font loading and preview tooling may be platform-specific.
+- The theme and components are common code. Only font loading, the reduce-motion signal and preview tooling may be platform-specific.
 - `core/ui/README.md` documents every public component, the theme and tokens, and the preview helpers. It is updated in the same commit as any component or token change.
