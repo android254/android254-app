@@ -43,6 +43,20 @@ object Android254Sizes {
     val fieldMultilineMinHeight = 136.dp
     /** Border width of a TextField that is focused or in error (Figma: TextField / Focused and Error, 2dp). */
     val fieldFocusBorder = 2.dp
+    /** Width of a Switch track (Figma: Switch, 52dp). Its touch target is still at least touchMin. */
+    val switchWidth = 52.dp
+    /** Height of a Switch track (Figma: Switch, 32dp). Its touch target is still at least touchMin. */
+    val switchHeight = 32.dp
+    /** Diameter of the thumb when a Switch is on (Figma: Switch / Thumb, 24dp). */
+    val switchThumbChecked = 24.dp
+    /** Diameter of the thumb when a Switch is off (Figma: Switch / Thumb, 16dp). */
+    val switchThumbUnchecked = 16.dp
+    /** Border width of an off Switch track (Figma: Switch / Off, 2dp). */
+    val switchTrackBorder = 2.dp
+    /** Inset of the on thumb from the track's end edge (Figma: Switch / On, 4dp). */
+    val switchInsetChecked = 4.dp
+    /** Inset of the off thumb from the track's border (Figma: Switch / Off, 8dp). */
+    val switchInsetUnchecked = 8.dp
 }
 
 internal val LocalSizes = staticCompositionLocalOf { Android254Sizes }

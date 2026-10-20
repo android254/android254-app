@@ -37,7 +37,7 @@ Read the tokens like this:
 | Material shapes | `MaterialTheme.shapes` | `.small`, `.medium`, `.large` |
 | Semantic shapes | `Android254Theme.shapes` | `.card`, `.sheet`, `.toast`, `.button`, `.pill` |
 | Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
-| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder` |
+| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked` |
 | Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
 | Motion | `Android254Theme.reduceMotion` | `true` when the platform asks for reduced motion (Android animator scale 0, iOS Reduce Motion) |
 
@@ -319,6 +319,33 @@ SearchField(
     placeholder = "Search roles, companies, skills",
     onFilters = onOpenFilters,
     appliedFilters = activeFilterCount,
+)
+```
+
+### Switch
+
+A two-state on/off switch, 52×32dp, drawn from Figma's Switch. It's on when `checked` is true.
+
+- **Use when** a setting turns something on or off, usually inside a `SettingsRow` that is the touch target.
+- **Don't use when** the choice has more than two options (use `SegmentedButton` or a list of radio choices), or when the action runs something rather than setting a value (use `Button`).
+
+On draws a primary track, an onPrimary thumb with a primary check. Off draws a surfaceContainerHighest track, a 2dp outline border and an outline thumb. Disabled fades the whole switch to 38%. Figma draws no pressed or focused states, so the switch has none.
+
+- `Switch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true)`.
+- Pass `onCheckedChange` to make the switch interactive. It has `Role.Switch` toggle semantics, and receives the new value. Pass `null` when a row around the switch handles the toggle, as in `SettingsRow`. Then the switch has no toggle semantics of its own, and the row must expose them.
+- The touch target is at least 48dp in both width and height. The 32dp track is centred in it.
+- Pure helpers, unit-tested in `SwitchTest`: `switchColors(checked, colorScheme)` and `switchAlpha(enabled)`.
+
+```kotlin
+Switch(
+    checked = notificationsOn,
+    onCheckedChange = onNotificationsChange,
+)
+
+Switch(
+    checked = true,
+    onCheckedChange = null,
+    enabled = false,
 )
 ```
 
