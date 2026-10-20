@@ -2,27 +2,14 @@
 
 ## Current state
 
-- Task 1 (icon set) done: 76 Figma icons as vector drawables, `Android254Icons`, `IconCatalog`, and the phase 1 stand-ins replaced.
-- Task 2 (reduce-motion signal) done: `rememberReduceMotion()`, `LocalReduceMotion`, `Android254Theme.reduceMotion`, and a static Skeleton under reduce motion.
-- Task 3 (Button) done: 5 styles, glow only on Filled, state-layer opacities in `theme/StateLayer.kt`.
-- Task 4 (IconButton) done: 4 styles, `selected: Boolean?` (null = plain button with Figma colours, true/false = M3 toggle).
-- StateMessage now uses `Button`. This was a one-off the user asked for and isn't in tasks.md.
-- Task 5 (Chip) done: Assist, Filter and Topic; Topic has a count slot.
-- Task 6 (SegmentedButton) done.
-- Task 7 (TextField and SearchField) done, including a counter, a placeholder and Filters (user decisions).
-- Task 8 (Switch) done.
-- SearchField's icon now carries a "Search" label, merged into the field node (one-off, user request).
-- Switch now has a focus ring from the shared rule (one-off, user request).
-- Task 9 (Avatar and StatusBadge) done.
-- A shared outset focus ring (`Modifier.focusRing`: a 2dp surface gap, then a 3dp onSurface ring outside the shape) is in place across the controls (one-off, user request).
-- Avatar initials compensate for trailing letter-spacing (one-off, user report).
-- In progress: Avatar loading images through Coil (user request: a `model: Any?` base with `imageUrl` and `Painter` overloads; core/ui gets coil-compose only, and the app module does the network setup).
-- Next: Task 10 (SectionHeader and ListItem). Tasks 12 and 18 are also unblocked.
-- Open: a visible leftward drift on single-letter Avatars isn't explained by the code (the user is asked for a screenshot). Avatar has no decorative option. The XS avatar may clip at 200%. The 200% previews haven't been checked by eye.
-- Open: once a query is typed, SearchField has no accessible name (Figma asks for the placeholder to stay as its label). TalkBack reading order hasn't been checked on a device.
-- Open: touch-target minimum width isn't enforced in code for short Topic chips (`Chip.kt:178`) or for segments in a narrow row (`SegmentedButton.kt:~108`). Topic's check mark hasn't been confirmed against Figma. The iOS compile wasn't verified for Task 6.
-- Open: Toast (`Toast.kt:128`) and InlineNote (`InlineNote.kt:122`) still use a raw Material `TextButton`. It's undecided whether to swap them to `Button`.
-- Open: the iOS build hasn't been run (no Xcode here), so the iOS reduce-motion actual is uncompiled. The IconCatalog preview hasn't been checked by eye.
+- Done: Tasks 1–9. One-offs (user requests): StateMessage uses Button, SearchField's "Search" label, Switch focus ring, a shared outset focus ring (`Modifier.focusRing`), Avatar initials centring.
+- History was rebuilt on 2026-10-20 so each commit holds its own files. The backup is tag `backup/phase2-before-rebuild` (old tip f3f21bf), and `stash@{0}` (phase2-rebuild-wip) is redundant and can be dropped. Stage with root-anchored pathspecs and check `git show --stat` after each commit.
+- Next: Avatar images through Coil (user decisions): a base `Avatar(..., model: Any? = null)` passed to Coil, plus overloads `imageUrl: String` and `image: Painter` (drawn directly). Initials or placeholder show while loading and on error. core/ui gets `coil-compose` only; the app module adds `coil-network-ktor3` with Ktor engines (OkHttp on Android, Darwin on iOS) and sets the singleton ImageLoader. Build the app module too, so it "doesn't break".
+- Then: Task 10 (SectionHeader and ListItem). Tasks 12 and 18 are also unblocked.
+- Open: the visible single-letter Avatar drift (left) isn't explained by the code; waiting on the user's screenshot. Avatar has no decorative option. The XS avatar may clip at 200%.
+- Open: the touch-target minimum width isn't enforced for short Topic chips (`Chip.kt:178`) or for narrow segments (`SegmentedButton.kt:~108`). Topic's check mark hasn't been confirmed against Figma.
+- Open: Toast (`Toast.kt:128`) and InlineNote (`InlineNote.kt:122`) still use a raw `TextButton`; swapping them is undecided.
+- Unverified: the iOS build (no Xcode), TalkBack on a device, and the 200% and IconCatalog previews by eye.
 
 ## How to verify
 
