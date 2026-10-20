@@ -6,7 +6,9 @@
 - Task 2 (reduce-motion signal) done: `rememberReduceMotion()`, `LocalReduceMotion`, `Android254Theme.reduceMotion`, and a static Skeleton under reduce motion.
 - Task 3 (Button) done: 5 styles, glow only on Filled, state-layer opacities in `theme/StateLayer.kt`.
 - Task 4 (IconButton) done: 4 styles, `selected: Boolean?` (null = plain button with Figma colours, true/false = M3 toggle).
-- Next: a one-off StateMessage → `Button` swap (the user asked for it; it's not in tasks.md), then Task 5 (Chip). Tasks 7, 8, 9 and 18 are also unblocked.
+- StateMessage now uses `Button`. This was a one-off the user asked for and isn't in tasks.md.
+- Next: Task 5 (Chip). Tasks 7, 8, 9 and 18 are also unblocked.
+- Open: Toast (`Toast.kt:128`) and InlineNote (`InlineNote.kt:122`) still use a raw Material `TextButton`. It's undecided whether to swap them to `Button`.
 - Open: the iOS build hasn't been run (no Xcode here), so the iOS reduce-motion actual is uncompiled. The IconCatalog preview hasn't been checked by eye.
 
 ## How to verify
@@ -53,6 +55,11 @@
 - The selected Outlined disabled container uses onSurface at 12% (M3 uses 10%), to match the other styles.
 - Fix round: removed commas from two test names, which Kotlin/Native rejects.
 - NOTE: the Tonal and Outlined selected colours weren't checked against the M3 token source by the reviewer.
+
+### One-off: StateMessage uses Button (user request, not in tasks.md)
+- `StateMessage.kt` draws its action with `Button`. `StateMessageActionStyle` is removed in favour of `ButtonStyle`: Empty is Tonal, Error and Offline are Outlined (as Figma `70:228`–`70:259` shows).
+- `StateMessageTest`, the previews and `core/ui/README.md` are updated. The README's stale `ImageVector` and `Icons.Filled` examples are now `DrawableResource` and `Android254Icons`.
+- NOTE: the action now looks like Button (primaryContainer for Tonal, with Button's own padding) instead of Material's `FilledTonalButton` and `OutlinedButton`. Worth a visual check.
 
 ## Deviations from spec
 

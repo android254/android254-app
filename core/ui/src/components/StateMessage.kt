@@ -4,16 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -33,9 +29,6 @@ import org.jetbrains.compose.resources.painterResource
 /** The states Figma draws for StateMessage. Each one maps to a tile colour pair and an action style. */
 enum class StateMessageType { Empty, Error, Offline }
 
-/** How the single action is drawn: a tonal fill or an outline. */
-enum class StateMessageActionStyle { Tonal, Outlined }
-
 /** The icon tile's container colour and the colour its icon is tinted with. */
 @Immutable
 data class StateMessageIconTileColors(val container: Color, val content: Color)
@@ -47,10 +40,10 @@ fun StateMessageType.iconTileColors(colors: ColorScheme): StateMessageIconTileCo
     StateMessageType.Offline -> StateMessageIconTileColors(colors.surfaceContainerHighest, colors.onSurfaceVariant)
 }
 
-/** Figma's action style for each type: Empty is tonal, Error and Offline are outlined. */
-fun StateMessageType.actionStyle(): StateMessageActionStyle = when (this) {
-    StateMessageType.Empty -> StateMessageActionStyle.Tonal
-    StateMessageType.Error, StateMessageType.Offline -> StateMessageActionStyle.Outlined
+/** Figma's action style for each type: Empty is Tonal, Error and Offline are Outlined. The action is a [Button]. */
+fun StateMessageType.actionStyle(): ButtonStyle = when (this) {
+    StateMessageType.Empty -> ButtonStyle.Tonal
+    StateMessageType.Error, StateMessageType.Offline -> ButtonStyle.Outlined
 }
 
 /** Figma's icon for each type: an event for Empty, a warning for Error and an info glyph for Offline. */
@@ -72,7 +65,7 @@ fun StateMessage(
     title: String,
     body: String,
     iconTileColors: StateMessageIconTileColors,
-    actionStyle: StateMessageActionStyle,
+    actionStyle: ButtonStyle,
     modifier: Modifier = Modifier,
     icon: DrawableResource? = null,
     actionLabel: String? = null,
@@ -121,26 +114,7 @@ fun StateMessage(
             )
         }
         if (actionLabel != null && onAction != null) {
-            val actionModifier = Modifier.defaultMinSize(minHeight = sizes.touchMin)
-            val actionPadding = PaddingValues(horizontal = spacing.space24)
-            when (actionStyle) {
-                StateMessageActionStyle.Tonal -> FilledTonalButton(
-                    onClick = onAction,
-                    modifier = actionModifier,
-                    shape = Android254Theme.shapes.button,
-                    contentPadding = actionPadding,
-                ) {
-                    Text(actionLabel, style = MaterialTheme.typography.labelLarge)
-                }
-                StateMessageActionStyle.Outlined -> OutlinedButton(
-                    onClick = onAction,
-                    modifier = actionModifier,
-                    shape = Android254Theme.shapes.button,
-                    contentPadding = actionPadding,
-                ) {
-                    Text(actionLabel, style = MaterialTheme.typography.labelLarge)
-                }
-            }
+            Button(text = actionLabel, onClick = onAction, style = actionStyle)
         }
     }
 }
@@ -187,7 +161,7 @@ class StateMessagePreviewProvider : PreviewParameterProvider<StateMessageSample>
             title = "No upcoming events yet",
             body = "New meetups are announced every month. Turn on reminders so you don’t miss the next one.",
             icon = Android254Icons.Event,
-            actionLabel = null,
+            actionLabel = "Turn on reminders",
         ),
         StateMessageSample(
             type = StateMessageType.Error,
@@ -230,7 +204,7 @@ private fun StateMessageCustomStylePreview() {
             title = "Nothing saved yet",
             body = "Save an event and it will show up here.",
             iconTileColors = StateMessageIconTileColors(colors.secondaryContainer, colors.onSecondaryContainer),
-            actionStyle = StateMessageActionStyle.Outlined,
+            actionStyle = ButtonStyle.Outlined,
             icon = Android254Icons.Event,
             actionLabel = "Browse events",
             onAction = {},
