@@ -89,8 +89,8 @@
 **Serves:** R8
 **Files:** `core/ui/test/components/InlineNoteTest.kt`, `core/ui/test/components/ToastTest.kt`
 
-- [ ] In `InlineNoteTest.kt`, rename `neutral uses surfaceContainer with primary icon, onSurface title and onSurfaceVariant body` to `neutral uses surfaceContainer with primary icon and onSurface title and onSurfaceVariant body`. Leave the body unchanged.
-- [ ] In `ToastTest.kt`, rename `celebrate badge is bare, with an inversePrimary icon` to `celebrate badge is bare with an inversePrimary icon`. Leave the body unchanged.
-- [ ] Grep every backticked test name under `core/ui/test` for `,`, and rename any other hit the same way (drop the comma, or swap it for "and").
-- [ ] Check: the grep finds no comma test names, and the JVM tests in `./kotlin test -m ui` pass with the same count as before (39). The iOS step needs Xcode installed, so report its result but don't block on it.
-- [ ] Commit: `test: remove commas from core/ui test names`
+- [x] In `InlineNoteTest.kt`, rename `neutral uses surfaceContainer with primary icon, onSurface title and onSurfaceVariant body` to `neutral uses surfaceContainer with primary icon and onSurface title and onSurfaceVariant body`. Leave the body unchanged.
+- [x] In `ToastTest.kt`, rename `celebrate badge is bare, with an inversePrimary icon` to `celebrate badge is bare with an inversePrimary icon`. Leave the body unchanged.
+- [x] Grep every backticked test name under `core/ui/test` for `,`, and rename any other hit the same way (drop the comma, or swap it for "and").
+- [x] Check: the grep finds no comma test names, and the JVM tests in `./kotlin test -m ui` pass with the same count as before (39). The iOS step needs Xcode installed, so report its result but don't block on it.
+- [x] Commit: `test: remove commas from core/ui test names`
