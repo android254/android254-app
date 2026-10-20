@@ -84,9 +84,9 @@ All Figma nodes are in the file `DsYW3jrxkn1IyYGIQKwstT`. To export a node, load
 **Serves:** R5
 **Files:** `README.md`
 
-- [ ] Directly under `# Android254`, insert `![Android254: events, talks, jobs and people for Kenya's Android and Kotlin developers](docs/assets/brand/cover.png)`.
-- [ ] Change the Figma link label on line 9 from "Kotlin Kenya app on Figma" to "Android254 on Figma". Keep the URL.
-- [ ] Add `## Brand` before `## Design system`, and add it to the table of contents. In 6–10 lines, cover:
+- [x] Directly under `# Android254`, insert `![Android254: events, talks, jobs and people for Kenya's Android and Kotlin developers](docs/assets/brand/cover.png)`.
+- [x] Change the Figma link label on line 9 from "Kotlin Kenya app on Figma" to "Android254 on Figma". Keep the URL.
+- [x] Add `## Brand` before `## Design system`, and add it to the table of contents. In 6–10 lines, cover:
   - the mark: the K on a `#2F3037` tile, 24dp minimum, `AppLogo` in code, with `docs/assets/brand/lockup-light.png`.
   - the name rule: "Android254", one word, capital A.
   - the tagline `ANDROID · KOTLIN · KENYA`.
@@ -94,9 +94,9 @@ All Figma nodes are in the file `DsYW3jrxkn1IyYGIQKwstT`. To export a node, load
   - links to `docs/brand.md` and `docs/assets/brand/feature-graphic.jpg`.
 
   Take the facts only from `docs/brand.md`.
-- [ ] In `## Open decisions`, delete the "App logo" bullet and its A–E sub-list. Keep the other bullets.
-- [ ] Check: `grep -n "candidates\|Kotlin Kenya app\|254 monogram" README.md` finds nothing. In a Markdown preview the cover renders first and the ToC "Brand" link jumps to the section.
-- [ ] Commit: `docs: add the cover and a brand section to the README`
+- [x] In `## Open decisions`, delete the "App logo" bullet and its A–E sub-list. Keep the other bullets.
+- [x] Check: `grep -n "candidates\|Kotlin Kenya app\|254 monogram" README.md` finds nothing. In a Markdown preview the cover renders first and the ToC "Brand" link jumps to the section.
+- [x] Commit: `docs: add the cover and a brand section to the README`
 
 ### Task 6: Close the logo decision across docs
 **Serves:** R6

@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Done: Task 1 (kotlinMark brush), Task 2 (AppLogo), Task 3 (brand images in `docs/assets/brand/`) and Task 4 (`docs/brand.md`).
-- Next: Tasks 5 and 6 (README brand pass, close the logo decision), then Tasks 7 and 8 (app icons).
+- Done: Task 1 (kotlinMark brush), Task 2 (AppLogo), Task 3 (brand images in `docs/assets/brand/`), Task 4 (`docs/brand.md`) and Task 5 (README brand pass).
+- Next: Task 6 (close the logo decision), then Tasks 7 and 8 (app icons).
 - Figma downloads work. `download_assets` URLs are on `www.figma.com/api/mcp/asset/…` and `curl -f -L` gets them. Don't use `curl -I https://www.figma.com` to test this: a HEAD request to the homepage times out even when downloads work.
 - Plan change: exports now use `download_assets` with `defaultScale` (tasks.md was updated), because `get_screenshot` won't render above a node's natural size.
 - Open: in Studio, look at the ColorShowcase kotlinMark swatch and at the AppLogo preview next to Figma `280:1130`.
@@ -14,6 +14,7 @@
 - Task 2: `./kotlin test -m ui -p android` passes (`AppLogoTest`). In the AppLogo preview, light theme is a dark tile and dark theme a light tile, the K's pink corner is top-right, and the 24, 36, 56 and 120dp sizes match Figma `280:1130`.
 - Task 3: `sips -g pixelWidth -g pixelHeight docs/assets/brand/*` gives 1920×960, 240×240, 884×124 (×2), 1024×500 and 1200×630. `ls -la docs/assets/brand/` lists six files, each under 1 MB.
 - Task 4: `grep -c '^## ' docs/brand.md` prints 8. The mark gradient (`#E44857`, `#C711E1`, `#7F52FF`) and the accent gradient (`#7F52FF`, `#C757BC`, `#FF7597`) match `ExtendedColors.kt`, and every section ends with a Figma link.
+- Task 5: `grep -n "candidates\|Kotlin Kenya app\|254 monogram" README.md` finds nothing. In a Markdown preview the cover renders first and the ToC "Brand" link jumps to the section.
 
 ## Changes by task
 
@@ -49,6 +50,15 @@
 - Figma's colour swatches (Purple `#7F52FF`, Magenta `#C711E1`, Coral `#E44857`) are the mark gradient. The accent stops (`#C757BC`, `#FF7597`) aren't in the Figma text, so they come from the task and `ExtendedColors.kt`.
 - The 56dp launcher size comes from the task and R4. Figma lists the launcher with no size.
 - Reviewer NOTE: the reviewer didn't check the hex values against Figma. The implementer did, and the values match the code.
+
+### Task 5: Brand pass on README.md
+- `README.md`:
+  - the cover image is under the title.
+  - the Figma link label now reads "Android254 on Figma".
+  - a `Brand` ToC entry, and a 7-line `## Brand` section before `## Design system`.
+- From Open decisions, removed the App logo bullet, its A–E list and the "The chosen mark replaces `AppLogo`…" paragraph that followed them.
+- The gradient bullet ("never behind the mark or text") follows the task. It is consistent with brand.md, whose Display wordmark exception is gradient text, not a gradient behind text.
+- Reviewer NOTE: the Brand section doesn't say the K uses the Kotlin gradient. That's fine for a summary.
 
 ## Deviations from spec
 
