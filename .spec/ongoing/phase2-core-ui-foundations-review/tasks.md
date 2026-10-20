@@ -4,9 +4,8 @@
 1. Font-scaled, first-line icon helper
    └─> 2. InlineNote alignment and scaling fixes
 3. Toast maxLines            (independent)
-4. StateMessage icon size    (independent)
-2, 3, 4 ─> 5. core/ui README
-               └─> 6. Reuse-first instruction in CLAUDE.md and README
+2, 3 ─> 5. core/ui README
+            └─> 6. Reuse-first instruction in CLAUDE.md and README
 ```
 
 ---
@@ -23,7 +22,7 @@
 - [ ] Commit: `feat: add font-scaled TextLineIcon`
 
 ### Task 2: InlineNote alignment and scaling fixes
-**Serves:** R1, R2, R3, NF1
+**Serves:** R1, R2, R3, NF1, NF2
 **Files:** `core/ui/src/components/InlineNote.kt`
 
 - [ ] Replace the `Icon` in `InlineNote` with `TextLineIcon(tone.icon(), colors.icon, lineStyle = if (title != null) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodySmall)`.
@@ -47,15 +46,7 @@
 - [ ] Check: `./kotlin test -m ui` passes, and the long-message preview shows 2 lines ending in "…" at 100% and 200%.
 - [ ] Commit: `feat: limit Toast message lines`
 
-### Task 4: StateMessage icon size
-**Serves:** R5, NF2
-**Files:** `core/ui/src/theme/Sizes.kt`, `core/ui/src/components/StateMessage.kt`, `core/ui/test/theme/TokensTest.kt`
-
-- [ ] Add `val stateIcon = 40.dp` to `Android254Sizes`, with a KDoc: the icon inside the StateMessage tile.
-- [ ] In `StateMessage`, size the icon with `sizes.stateIcon` in place of `sizes.iconLg`.
-- [ ] Test: in `TokensTest`, assert `Android254Sizes.stateIcon == 40.dp`.
-- [ ] Check: `./kotlin test -m ui` passes, and the StateMessage previews show the larger icon in the 72dp tile.
-- [ ] Commit: `fix: enlarge StateMessage icon`
+### Task 4: StateMessage icon size (removed: StateMessage stays as is)
 
 ### Task 5: core/ui README
 **Serves:** R6

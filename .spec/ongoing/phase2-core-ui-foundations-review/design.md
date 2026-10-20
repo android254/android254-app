@@ -24,3 +24,8 @@
 **Decision:** A new `stateIcon = 40.dp` size token, in a 72dp tile.
 **Why:** 24dp looked tiny in the tile. 40dp is about 55% of the tile. Figma doesn't give an icon size.
 **Tradeoff:** It's our own choice, so it needs design confirmation.
+
+### StateMessage icon change dropped (2026-10-20)
+**Decision:** Drop R5. StateMessage keeps `iconLg` in its 72dp tile, and no `stateIcon` token is added.
+**Why:** We're keeping StateMessage as it is. The 40dp size was our own guess and never had design confirmation.
+**Tradeoff:** The icon stays small in its tile until a designer says otherwise.
