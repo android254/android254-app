@@ -15,7 +15,8 @@
 - Switch now has a focus ring from the shared rule (one-off, user request).
 - Task 9 (Avatar and StatusBadge) done.
 - A shared outset focus ring (`Modifier.focusRing`: a 2dp surface gap, then a 3dp onSurface ring outside the shape) is in place across the controls (one-off, user request).
-- In progress: an Avatar trailing-tracking fix, then Avatar loading images through Coil (user request: a `model: Any?` base with `imageUrl` and `Painter` overloads; core/ui gets coil-compose only, and the app module does the network setup).
+- Avatar initials compensate for trailing letter-spacing (one-off, user report).
+- In progress: Avatar loading images through Coil (user request: a `model: Any?` base with `imageUrl` and `Painter` overloads; core/ui gets coil-compose only, and the app module does the network setup).
 - Next: Task 10 (SectionHeader and ListItem). Tasks 12 and 18 are also unblocked.
 - Open: a visible leftward drift on single-letter Avatars isn't explained by the code (the user is asked for a screenshot). Avatar has no decorative option. The XS avatar may clip at 200%. The 200% previews haven't been checked by eye.
 - Open: once a query is typed, SearchField has no accessible name (Figma asks for the placeholder to stay as its label). TalkBack reading order hasn't been checked on a device.
@@ -139,6 +140,13 @@
 - The first attempt (a halo outside an inside ring) didn't fix the contrast. The user chose the outset ring with a gap. There were two README fix rounds, the second escalated to Sonnet.
 - NOTE: the ring spills up to 5dp past Button, the sides of Chip and Switch, SearchField, and SegmentedButton's ends. Parents mustn't clip flush; the README gives guidance (inner padding, contentPadding).
 - NOTE: on SegmentedButton's inner sides, the group's 1dp outline crosses the ring band. This is cosmetic and was accepted.
+
+### One-off: Avatar initials centring (user report, not in tasks.md)
+- The user reported a single initial sitting left of centre. Cause found: Compose adds letter-spacing after the last glyph too, so the initials sit left by half a tracking (0.15dp at XS, 0.1dp at SM, 0 at MD and LG; XL's negative tracking shifts right).
+- `Avatar.kt`: a pure internal `initialsCentreOffset(style, density)` (half the letter-spacing, sp or em, following font scale), applied with `absoluteOffset` so it's also right in RTL. Tested in `AvatarTest`. `AvatarPreviewProvider` adds a single-letter "amani" sample per size.
+- Fix round: `offset` → `absoluteOffset` (RTL), plus an em test.
+- Because of a commit mix-up, this fix sits in the Task 9 commit together with Avatar.
+- NOTE: the correction is sub-pixel. The visible drift the user saw isn't explained by the code (layout centred, `initialsOf` returns "A", Inter's "A" has symmetric bearings). It's open until there's a screenshot.
 
 ## Deviations from spec
 
