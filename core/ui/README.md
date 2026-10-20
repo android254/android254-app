@@ -37,7 +37,7 @@ Read the tokens like this:
 | Material shapes | `MaterialTheme.shapes` | `.small`, `.medium`, `.large` |
 | Semantic shapes | `Android254Theme.shapes` | `.card`, `.sheet`, `.toast`, `.button`, `.pill` |
 | Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
-| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing` |
+| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.chipHeight`, `.chipCountHeight` |
 | Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
 | Motion | `Android254Theme.reduceMotion` | `true` when the platform asks for reduced motion (Android animator scale 0, iOS Reduce Motion) |
 
@@ -193,6 +193,52 @@ IconButton(
     contentDescription = "Clear search",
     onClick = onClear,
     style = IconButtonStyle.Tonal,
+)
+```
+
+### Chip
+
+A pill that filters, tags or labels, in three styles from Figma: `Assist`, `Filter` and `Topic`. Filter and Topic toggle with `selected`. Assist does not.
+
+- **Use when** a row of tags or filters needs one short label each. `Assist` is an action with an optional leading icon, such as add to calendar. `Filter` narrows a list. `Topic` is a hashtag with an optional count.
+- **Don't use when** the control is a button with a label (use `Button`), or an icon only (use `IconButton`). Keep at least 8dp between rows of chips.
+
+Styles (`ChipStyle`):
+
+| Style | Unselected | Selected | Shows |
+|---|---|---|---|
+| `Assist` | outline border, onSurface label | none (ignores `selected`) | leading icon |
+| `Filter` | outline border, onSurfaceVariant label | primaryContainer, onPrimaryContainer label, check | check when selected |
+| `Topic` | outline border, onSurfaceVariant mono label | primaryContainer, onPrimaryContainer mono label, check | count pill when set |
+
+The count pill is surfaceContainerHighest when unselected and primary when selected. Only `Topic` shows it.
+
+Figma draws no Topic Disabled state and no selected Topic Pressed state. Those two are derived from the shared rules, so they are not from Figma yet. Topic Disabled uses an onSurface 12% container and onSurface 38% content, with no border. Topic selected Pressed uses the onPrimaryContainer overlay at 10%. Update both when Figma draws them.
+
+Pressed draws a 10% state layer, and focus draws a 3dp onSurface ring. Disabled draws the label at onSurface 38%. Filter's disabled selected state has an onSurface 12% container, as in Figma. A chip is 32dp tall, and its touch target is at least 48dp.
+
+Overloads and parameters:
+
+- `Chip(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, style: ChipStyle = ChipStyle.Assist, selected: Boolean = false, enabled: Boolean = true, leadingIcon: DrawableResource? = null, count: String? = null)`: the default. `leadingIcon` comes from `Android254Icons` and is drawn at `iconMd`, for any style. `count` shows only for `Topic`, and is ignored for the others.
+- `Chip(label, onClick, colors: ButtonColorsSpec, labelStyle: TextStyle, insets: ChipInsets, modifier, leadingIcon, showCheck, selected: Boolean?, count, countColors: ChipCountColors?, enabled)`: the styled overload, for colours Figma doesn't draw. `ChipStyle.colors(selected, colorScheme)` returns the colours for each style, and `ChipStyle.countColors`, `labelStyle` and `insets` return the rest.
+- Pure mappers, all unit-tested in `ChipTest`: `allowsSelected()`, `showsCheck(selected)`, `showsCount()`, `colors`, `countColors`, `labelStyle` and `insets`.
+- Pass `selected = null` to the styled overload for a plain chip. Pass a boolean for a toggle, which exposes its checked state through `selectable`. The typed overload sets this for you.
+- The label wraps instead of clipping, so a long label at 200% font stays readable.
+
+```kotlin
+Chip(
+    label = "Kotlin 2.0+",
+    onClick = onFilter,
+    style = ChipStyle.Filter,
+    selected = isSelected,
+)
+
+Chip(
+    label = "Jetpack Compose",
+    onClick = onTopic,
+    style = ChipStyle.Topic,
+    selected = true,
+    count = "12",
 )
 ```
 
