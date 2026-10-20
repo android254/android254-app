@@ -37,7 +37,7 @@ Read the tokens like this:
 | Material shapes | `MaterialTheme.shapes` | `.small`, `.medium`, `.large` |
 | Semantic shapes | `Android254Theme.shapes` | `.card`, `.sheet`, `.toast`, `.button`, `.pill` |
 | Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
-| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.chipHeight`, `.chipCountHeight` |
+| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck` |
 | Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
 | Motion | `Android254Theme.reduceMotion` | `true` when the platform asks for reduced motion (Android animator scale 0, iOS Reduce Motion) |
 
@@ -239,6 +239,31 @@ Chip(
     style = ChipStyle.Topic,
     selected = true,
     count = "12",
+)
+```
+
+### SegmentedButton
+
+A single-select pill that switches between two or more views of one screen, such as Scan and My code.
+
+- **Use when** a screen has two or more views of the same content, and exactly one must be shown at a time.
+- **Don't use when** the choice is a filter that can take several values (use `Chip` with `Filter`), or when it's an action (use `Button`). Use two or three segments, not more.
+
+Each segment shows its label. The selected segment has a `secondaryContainer` fill, `onSecondaryContainer` text and a check, so selection isn't shown by colour alone. Unselected segments have no fill and `onSurface` text. A 1dp `outline` border surrounds the group, with a divider between segments. The pill draws 40dp tall, inside a touch target of at least 48dp for each segment. The label wraps and the pill grows at 200% font, so nothing clips.
+
+Figma draws two and a selected First or Second, and the API takes any count. Pressed draws a 10% state layer over the segment, and focus draws a 3dp `onSurface` ring. There is no disabled state, because Figma doesn't draw one.
+
+- `SegmentedButton(options: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier)`. It requires at least two options, and `selectedIndex` must be within them. `onSelect` receives the index of the tapped segment, and the caller updates `selectedIndex`.
+- Segments are radio buttons in a `selectableGroup`, so TalkBack announces the selected one.
+- `segmentCorners(index, count)` and `segmentShape(index, count)` give the outer-corner rounding. The first segment rounds its start, the last rounds its end, and a single segment rounds both. Pure, and unit-tested in `SegmentedButtonTest`.
+
+```kotlin
+var view by remember { mutableIntStateOf(0) }
+
+SegmentedButton(
+    options = listOf("Scan", "My code"),
+    selectedIndex = view,
+    onSelect = { view = it },
 )
 ```
 

@@ -8,8 +8,9 @@
 - Task 4 (IconButton) done: 4 styles, `selected: Boolean?` (null = plain button with Figma colours, true/false = M3 toggle).
 - StateMessage now uses `Button`. This was a one-off the user asked for and isn't in tasks.md.
 - Task 5 (Chip) done: Assist, Filter and Topic; Topic has a count slot.
-- Next: Task 6 (SegmentedButton). Tasks 7, 8, 9 and 18 are also unblocked.
-- Open: a short Topic chip may be narrower than 48dp (`Chip.kt:178`); a fix is `defaultMinSize(minWidth = touchMin)`. Topic's check mark hasn't been confirmed against Figma.
+- Task 6 (SegmentedButton) done.
+- Next: Task 7 (TextField and SearchField). Tasks 8, 9 and 18 are also unblocked.
+- Open: touch-target minimum width isn't enforced in code for short Topic chips (`Chip.kt:178`) or for segments in a narrow row (`SegmentedButton.kt:~108`). Topic's check mark hasn't been confirmed against Figma. The iOS compile wasn't verified for Task 6.
 - Open: Toast (`Toast.kt:128`) and InlineNote (`InlineNote.kt:122`) still use a raw Material `TextButton`. It's undecided whether to swap them to `Button`.
 - Open: the iOS build hasn't been run (no Xcode here), so the iOS reduce-motion actual is uncompiled. The IconCatalog preview hasn't been checked by eye.
 
@@ -21,6 +22,7 @@
 - Task 3: `ButtonTest` passes (6 tests). The Button previews show every style × Enabled and Disabled, with and without an icon, and Filled with glow.
 - Task 4: `IconButtonTest` passes. The IconButton previews show 4 styles × selected null/false/true × Enabled and Disabled; Filled selected is visibly different from Filled unselected.
 - Task 5: `ChipTest` passes (12 tests). The Chip previews cover every style × selected × Enabled and Disabled, Topic with and without a count, and long labels wrapping at 200%.
+- Task 6: `SegmentedButtonTest` passes. The SegmentedButton previews show 2 and 3 segments with each one selected, at 100% and 200%.
 
 ## Changes by task
 
@@ -72,6 +74,15 @@
 - At 200%, labels wrap instead of following Figma's no-wrap (NF2).
 - NOTE: the check mark on a selected Topic hasn't been confirmed against Figma `64:110`.
 - NOTE: a Topic chip with a very short label and no count could be narrower than 48dp (`Chip.kt:178`). Adding `defaultMinSize(minWidth = touchMin)` to the outer Box would fix it.
+
+### Task 6: SegmentedButton
+- Added `core/ui/src/components/SegmentedButton.kt` and `SegmentedButtonTest`. Added `Sizes.segmentedHeight` (40dp) and `Sizes.segmentedCheck` (18dp). Updated `core/ui/README.md`.
+- Figma `134:656` and `134:663` fit the planned API. The selected segment has a check and secondaryContainer, on a 40dp pill.
+- Besides `segmentShape`, added a pure `segmentCorners(index, count)` that returns plain booleans, so the corner logic can be tested on values. Both are tested.
+- Each segment has a 48dp touch target, with its 40dp visual inset 4dp. The row grows at 200% so labels don't clip. Segments are `selectable` with `Role.RadioButton`, inside a `selectableGroup`.
+- Figma has no pressed or focus states, so they reuse the shared Button rules.
+- NOTE: segment height is at least 48dp, but width comes from `weight(1f)` and isn't enforced. Many options in a narrow container could go under 48dp; `widthIn(min = touchMin)` would guarantee it.
+- NOTE: the iOS compile wasn't verified for this task.
 
 ## Deviations from spec
 
