@@ -41,6 +41,7 @@
 - `core/ui/README.md`: `### AppLogo` entry before `### Avatar`.
 - The task's first step (reading Figma `280:1130`) was skipped. The values in the task were read from Figma at planning time.
 - Reviewer NOTE: the preview isn't rendered or compared with Figma yet. That check is in How to verify.
+- After the PR: CI Lint (detekt `MatchingDeclarationName`) failed on `AppLogo.kt`. `AppLogoMetrics` and `appLogoMetrics()` moved unchanged to `core/ui/src/components/AppLogoMetrics.kt`.
 
 ### Task 3: Export brand images from Figma
 - `docs/assets/brand/` (new): `cover.png`, `logo-tile.png`, `lockup-light.png` and `lockup-dark.png` (PNG at 2×), plus `feature-graphic.jpg` and `share-image.jpg` (2× PNG converted to JPEG at quality 85 with sips).

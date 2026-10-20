@@ -28,23 +28,6 @@ import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import org.jetbrains.compose.resources.painterResource
 
-/** The sizes of an [AppLogo] tile and its K mark, from Figma `280:1130` (36dp tile, 8dp corner, 20dp mark). */
-internal data class AppLogoMetrics(
-    val tile: Dp,
-    val corner: Dp,
-    val mark: Dp,
-)
-
-/** Scales the Figma 36dp logo to [size], with the tile never smaller than 24dp. */
-internal fun appLogoMetrics(size: Dp): AppLogoMetrics {
-    val tile = maxOf(size, 24.dp)
-    return AppLogoMetrics(
-        tile = tile,
-        corner = tile * 8f / 36f,
-        mark = tile * 20f / 36f,
-    )
-}
-
 /**
  * The Android254 mark: the Kotlin K on a tile, from Figma `280:1130`. The tile follows `inverseSurface`, so it is
  * dark in light theme and light in dark theme. Launcher and store art use a fixed `#2F3037` instead.
