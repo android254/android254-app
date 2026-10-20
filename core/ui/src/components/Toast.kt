@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
@@ -77,6 +78,8 @@ fun ToastTone.icon(): ImageVector = when (this) {
  * A floating pill with a badge, a [message] and an optional action, styled from Figma. Use the typed overload [Toast]
  * with a [ToastTone] by default. This overload takes the badge directly, for tones or icons Figma doesn't draw.
  * The action shows only when both [actionLabel] and [onAction] are set, with a 48dp touch target.
+ *
+ * Toasts are for short messages. A [message] longer than [maxLines] is cut off with an ellipsis (default 2 lines).
  */
 @Composable
 fun Toast(
@@ -86,6 +89,7 @@ fun Toast(
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    maxLines: Int = 2,
 ) {
     val spacing = Android254Theme.spacing
     val sizes = Android254Theme.sizes
@@ -121,6 +125,8 @@ fun Toast(
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
             color = colors.inverseOnSurface,
+            maxLines = maxLines,
+            overflow = TextOverflow.Ellipsis,
         )
         if (actionLabel != null && onAction != null) {
             TextButton(
@@ -138,6 +144,8 @@ fun Toast(
 /**
  * A toast for [tone], styled from Figma: the tone's badge colour and icon, and the default pill. This is the default
  * way to use Toast. It calls the styled overload with the tone's colours and icon.
+ *
+ * Toasts are for short messages. A [message] longer than [maxLines] is cut off with an ellipsis (default 2 lines).
  */
 @Composable
 fun Toast(
@@ -146,6 +154,7 @@ fun Toast(
     tone: ToastTone = ToastTone.Success,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    maxLines: Int = 2,
 ) {
     Toast(
         message = message,
@@ -154,6 +163,7 @@ fun Toast(
         modifier = modifier,
         actionLabel = actionLabel,
         onAction = onAction,
+        maxLines = maxLines,
     )
 }
 
@@ -223,6 +233,13 @@ class ToastPreviewProvider : PreviewParameterProvider<ToastSample> {
             ToastTone.Error,
             message = "That isn’t an Android254 member code. Check the code on your badge, or find them by name instead.",
             actionLabel = "Search",
+        ),
+        ToastSample(
+            ToastTone.Warning,
+            message = "Your session at the Kotlin track has moved to Hall B because the original room is being " +
+                "reset for the workshop, and the booth code you scanned earlier no longer works there. " +
+                "Ask at the registration desk for a new code before you go.",
+            actionLabel = null,
         ),
     )
 }

@@ -39,12 +39,12 @@
 **Serves:** R4, NF1
 **Files:** `core/ui/src/components/Toast.kt`
 
-- [ ] Add `maxLines: Int = 2` to the styled base `Toast` overload and pass it to the message `Text` with `overflow = TextOverflow.Ellipsis`.
-- [ ] Add `maxLines: Int = 2` to the typed `Toast` overload and pass it through. `Android254ToastHost` keeps the default.
-- [ ] Update both KDocs: toasts are for short messages, and longer text is cut off at `maxLines`.
-- [ ] Add a long-message sample (at least 3 lines' worth at 100%) to `ToastPreviewProvider`.
-- [ ] Check: `./kotlin test -m ui` passes, and the long-message preview shows 2 lines ending in "…" at 100% and 200%.
-- [ ] Commit: `feat: limit Toast message lines`
+- [x] Add `maxLines: Int = 2` to the styled base `Toast` overload and pass it to the message `Text` with `overflow = TextOverflow.Ellipsis`.
+- [x] Add `maxLines: Int = 2` to the typed `Toast` overload and pass it through. `Android254ToastHost` keeps the default.
+- [x] Update both KDocs: toasts are for short messages, and longer text is cut off at `maxLines`.
+- [x] Add a long-message sample (at least 3 lines' worth at 100%) to `ToastPreviewProvider`.
+- [x] Check: `./kotlin test -m ui` passes, and the long-message preview shows 2 lines ending in "…" at 100% and 200%.
+- [x] Commit: `feat: limit Toast message lines`
 
 ### Task 4: StateMessage icon size (removed: StateMessage stays as is)
 
