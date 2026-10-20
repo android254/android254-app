@@ -240,6 +240,8 @@ Overloads and parameters:
 - `IconButton(icon, contentDescription, onClick, colors: ButtonColorsSpec, modifier, selected, enabled)`: the styled overload, for colours Figma doesn't draw. `IconButtonStyle.colors(selected, colorScheme)` returns the default spec for each style and selection. The spec type is `ButtonColorsSpec`, shared with `Button`.
 - Always set `contentDescription`, because TalkBack reads it. A toggle (`true` or `false`) exposes its checked state through `selectable`. A plain button (`null`) does not.
 - Figma swaps the bookmark glyph to its filled version when `Standard` is selected. The API takes one `icon`, so pass the filled icon (`Android254Icons.BookmarkFilled`) when the button is selected.
+- **Animation:** the container, content and border colours fade on the effects default spring when `selected` or `enabled` changes. When `icon` changes (Bookmark to BookmarkFilled), the new icon scales and fades in on the spatial fast spring, so it bounces, and the old one scales and fades out. With reduce motion on, both snap.
+- **Previews:** `IconButtonInteractivePreview` holds its own toggle, so tapping it plays the colour fade and icon bounce. `IconButtonReduceMotionPreview` is the same toggle under `LocalReduceMotion`, where everything snaps.
 
 ```kotlin
 IconButton(
@@ -286,6 +288,8 @@ Overloads and parameters:
 - Pure mappers, all unit-tested in `ChipTest`: `allowsSelected()`, `showsCheck(selected)`, `showsCount()`, `colors`, `countColors`, `labelStyle` and `insets`.
 - Pass `selected = null` to the styled overload for a plain chip. Pass a boolean for a toggle, which exposes its checked state through `selectable`. The typed overload sets this for you.
 - The label is single-line: at 200% font a long label truncates with an ellipsis instead of wrapping or clipping. The count is single-line too.
+- **Animation:** the container, content, border and count-pill colours fade on the effects default spring when `selected` or `enabled` changes. The check scales and fades in and out on the spatial default spring, and the label shifts with it as the width changes. With reduce motion on, both snap.
+- **Previews:** `ChipInteractivePreview` holds its own selection, so tapping the Filter chip plays the animation. `ChipReduceMotionPreview` is the same toggle under `LocalReduceMotion`, where everything snaps.
 
 ```kotlin
 Chip(
@@ -317,6 +321,8 @@ Figma draws two and a selected First or Second, and the API takes any count. Pre
 
 - `SegmentedButton(options: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier)`. It requires at least two options, and `selectedIndex` must be within them. `onSelect` receives the index of the tapped segment, and the caller updates `selectedIndex`.
 - Segments are radio buttons in a `selectableGroup`, so TalkBack announces the selected one.
+- **Animation:** a segment's fill and content colour fade on the effects default spring when its selection changes. Its check scales and fades in and out on the spatial default spring, and the label shifts with it. With reduce motion on, both snap.
+- **Previews:** `SegmentedButtonInteractivePreview` holds its own selection, so tapping a segment plays the animation. `SegmentedButtonReduceMotionPreview` is the same selection under `LocalReduceMotion`, where everything snaps.
 - `segmentCorners(index, count)` and `segmentShape(index, count)` give the outer-corner rounding. The first segment rounds its start, the last rounds its end, and a single segment rounds both. Pure, and unit-tested in `SegmentedButtonTest`.
 
 ```kotlin
@@ -398,6 +404,8 @@ Focus draws the shared focus ring (see [Focus ring](#focus-ring)) around the tra
 - `Switch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true)`.
 - Pass `onCheckedChange` to make the switch interactive. It has `Role.Switch` toggle semantics, and receives the new value. Pass `null` when a row around the switch handles the toggle, as in `SettingsRow`. Then the switch has no toggle semantics of its own, and the row must expose them.
 - The touch target is at least 48dp in both width and height. The 32dp track is centred in it.
+- **Animation:** the track, its border, the thumb and the check colour fade on the effects default spring when `checked` changes. The thumb slides from one end to the other and resizes, and its inset moves, on the spatial default spring. The check pops in and out with a scale and fade on the same spring. With reduce motion on, all of it snaps.
+- **Previews:** `SwitchInteractivePreview` holds its own value, so tapping it plays the animation. `SwitchReduceMotionPreview` is the same toggle under `LocalReduceMotion`, where everything snaps.
 - Previews include a Focused sample for each checked state. They render the stateless `SwitchContent`, because the public API can't force focus.
 - Pure helpers, unit-tested in `SwitchTest`: `switchColors(checked, colorScheme)` and `switchAlpha(enabled)`.
 
@@ -598,6 +606,8 @@ A job listing from Figma (Cards, JobCard, `69:230`). It sits on `Android254Card`
 - The title is `titleSmall`, the company line is `bodyMedium` and one line, and the salary and posted age are Mono/Meta. The tags are `StatusBadge`s with no icon, wrapped in a `FlowRow`. The tag equal to `highlightedTag` is Success, and the rest are Neutral (`jobTagTone`, pure and tested in `JobCardTest`).
 - The bookmark is an `IconButton` (Standard) in the top corner, with `saved` as its selected state. It's its own node, so TalkBack reaches it separately. Its icon is `BookmarkFilled` when saved. Its label is "Save job". TalkBack announces its state as selected or not selected, through the toggle semantics that `IconButton` gets from a non-null `selected`.
 - The rest of the card is one merged button node with the pressed overlay and the shared focus ring. `onClick` runs on tap.
+- **Animation:** the bookmark inherits its animation from `IconButton`: the colours fade and the icon bounces when it's saved. The card itself doesn't change.
+- **Previews:** `JobCardBookmarkInteractivePreview` holds its own saved state, so tapping the bookmark plays the animation. `JobCardBookmarkReduceMotionPreview` is the same toggle under `LocalReduceMotion`, where everything snaps.
 - Not built from Figma yet: the Featured label above the header and the Verified check after the company name. Both come from Figma's boolean variants but aren't in the API.
 
 ```kotlin

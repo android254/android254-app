@@ -18,14 +18,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -33,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import ke.kotlinke.android254.core.ui.icons.Android254Icons
+import ke.kotlinke.android254.core.ui.motion.LocalReduceMotion
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.theme.Android254Sizes
@@ -235,5 +239,43 @@ private fun JobCardWithLogoPreview() {
             logo = ColorPainter(MaterialTheme.colorScheme.primary),
             logoInitials = "KH",
         )
+    }
+}
+
+/** A JobCard whose bookmark toggles its own saved state. The bookmark is the only control that changes. */
+@Composable
+private fun JobCardBookmarkDemo() {
+    var saved by remember { mutableStateOf(false) }
+    JobCard(
+        title = "Senior Android Engineer (KMP)",
+        companyLine = "Safaricom · Nairobi",
+        tags = listOf("Remote OK", "Full-time", "Kotlin"),
+        highlightedTag = "Remote OK",
+        salary = "KES 450K – 600K / MO",
+        postedAge = "2D AGO",
+        saved = saved,
+        onToggleSave = { saved = !saved },
+        onClick = {},
+        logoInitials = "SF",
+    )
+}
+
+/** Tap the bookmark to save the job. Its icon swaps with a bounce, and the colours fade. */
+@Android254ComponentPreviews
+@Composable
+private fun JobCardBookmarkInteractivePreview() {
+    ComponentPreviewWrapper {
+        JobCardBookmarkDemo()
+    }
+}
+
+/** The same bookmark toggle under reduce motion. The icon and colours snap. */
+@Android254ComponentPreviews
+@Composable
+private fun JobCardBookmarkReduceMotionPreview() {
+    ComponentPreviewWrapper {
+        CompositionLocalProvider(LocalReduceMotion provides true) {
+            JobCardBookmarkDemo()
+        }
     }
 }

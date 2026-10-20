@@ -236,13 +236,13 @@ Every task below follows these. They aren't repeated in each task.
 **Serves:** R12, R10
 **Files:** `core/ui/src/components/Chip.kt`, `SegmentedButton.kt`, `IconButton.kt`, `Switch.kt`, `JobCard.kt`, `core/ui/README.md`
 
-- [ ] Animate colour changes driven by selection or checked state (container, content, border, Chip count, Switch track and thumb) with `animateColorAsState` on the effects default spec.
-- [ ] Make the Chip check and the SegmentedButton check scale and fade in and out with `AnimatedVisibility` on the spatial default spec, so they bounce. The label shifts with the same spec.
-- [ ] Switch: slide the thumb and resize it on the spatial default spec, and pop the check in. IconButton: swap the icon (e.g. JobCard's Bookmark ↔ BookmarkFilled) with a scale bounce on the spatial fast spec. JobCard and SettingsRow inherit these and don't change.
-- [ ] With reduce motion on, everything snaps (the Task 20 helpers do this). Add one reduce-motion preview per component next to the existing ones.
-- [ ] Add an interactive preview per component (Chip, SegmentedButton, IconButton, Switch, JobCard bookmark) that holds its own state, so tapping toggles it and the animation plays. Pure mappers keep their tests unchanged.
-- [ ] Update `core/ui/README.md` for Chip, SegmentedButton, IconButton, Switch and JobCard: what animates, which spec it uses, the reduce-motion snap, and the interactive previews.
-- [ ] Commit: `feat: animate selection control state changes`
+- [x] Animate colour changes driven by selection or checked state (container, content, border, Chip count, Switch track and thumb) with `animateColorAsState` on the effects default spec.
+- [x] Make the Chip check and the SegmentedButton check scale and fade in and out with `AnimatedVisibility` on the spatial default spec, so they bounce. The label shifts with the same spec.
+- [x] Switch: slide the thumb and resize it on the spatial default spec, and pop the check in. IconButton: swap the icon (e.g. JobCard's Bookmark ↔ BookmarkFilled) with a scale bounce on the spatial fast spec. JobCard and SettingsRow inherit these and don't change.
+- [x] With reduce motion on, everything snaps (the Task 20 helpers do this). Add one reduce-motion preview per component next to the existing ones.
+- [x] Add an interactive preview per component (Chip, SegmentedButton, IconButton, Switch, JobCard bookmark) that holds its own state, so tapping toggles it and the animation plays. Pure mappers keep their tests unchanged.
+- [x] Update `core/ui/README.md` for Chip, SegmentedButton, IconButton, Switch and JobCard: what animates, which spec it uses, the reduce-motion snap, and the interactive previews.
+- [x] Commit: `feat: animate selection control state changes`
 
 ### Task 22: Animate press, focus and enabled (revises Tasks 3, 12 and the shared focus ring)
 **Serves:** R12, R10

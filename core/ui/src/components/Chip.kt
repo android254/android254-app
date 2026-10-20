@@ -1,5 +1,13 @@
 package ke.kotlinke.android254.core.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,8 +30,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -34,11 +45,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import ke.kotlinke.android254.core.ui.icons.Android254Icons
+import ke.kotlinke.android254.core.ui.motion.LocalReduceMotion
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.theme.Android254Spacing
+import ke.kotlinke.android254.core.ui.theme.Android254MotionTokens
 import ke.kotlinke.android254.core.ui.theme.Android254StateLayer
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.MonoTypography
@@ -196,15 +210,19 @@ fun Chip(
     val pressed by interactionSource.collectIsPressedAsState()
     val focused by interactionSource.collectIsFocusedAsState()
 
+    val motion = Android254Theme.motion
+    val colorSpec = motion.effects<Color>()
     val showFocus = enabled && focused
-    val containerColor = if (enabled) colors.container else colors.disabledContainer
-    val contentColor = if (enabled) colors.content else colors.disabledContent
-    val borderColor = if (enabled) colors.border else colors.disabledBorder
-    val hasBorder = borderColor != Color.Transparent
+    // Colour changes (selection, enabled) fade on the effects spring. Under reduce motion they snap.
+    val containerColor by animateColorAsState(if (enabled) colors.container else colors.disabledContainer, colorSpec)
+    val contentColor by animateColorAsState(if (enabled) colors.content else colors.disabledContent, colorSpec)
+    val borderColor by animateColorAsState(if (enabled) colors.border else colors.disabledBorder, colorSpec)
     val overlayColor = if (enabled && pressed) colors.pressedOverlay else Color.Transparent
-    val countPalette = countColors?.let {
+    val countTarget = countColors?.let {
         if (enabled) it else ChipCountColors(container = colors.disabledContainer, content = colors.disabledContent)
     }
+    val countContainer by animateColorAsState(countTarget?.container ?: Color.Transparent, colorSpec)
+    val countContent by animateColorAsState(countTarget?.content ?: Color.Transparent, colorSpec)
 
     // A toggle (non-null selected) exposes its checked state to TalkBack. A plain chip does not.
     val touchModifier = if (selected != null) {
@@ -237,7 +255,7 @@ fun Chip(
                 .defaultMinSize(minHeight = sizes.chipHeight)
                 .background(containerColor, shape)
                 .background(overlayColor, shape)
-                .then(if (hasBorder) Modifier.border(sizes.outlineBorder, borderColor, shape) else Modifier)
+                .border(sizes.outlineBorder, borderColor, shape)
                 .focusRing(showFocus, shape)
                 .padding(start = insets.start, end = insets.end),
             verticalAlignment = Alignment.CenterVertically,
@@ -251,7 +269,16 @@ fun Chip(
                     tint = contentColor,
                 )
             }
-            if (showCheck) {
+            // The check scales and fades in on the spatial spring. The label shifts with it as the width changes.
+            AnimatedVisibility(
+                visible = showCheck,
+                enter = fadeIn(motion.spatial<Float>()) +
+                    scaleIn(motion.spatial<Float>(), initialScale = Android254MotionTokens.badgePopFromScale) +
+                    expandHorizontally(motion.spatial<IntSize>()),
+                exit = fadeOut(motion.spatial<Float>()) +
+                    scaleOut(motion.spatial<Float>(), targetScale = Android254MotionTokens.badgePopFromScale) +
+                    shrinkHorizontally(motion.spatial<IntSize>()),
+            ) {
                 Icon(
                     painter = painterResource(Android254Icons.Check),
                     contentDescription = null,
@@ -268,18 +295,18 @@ fun Chip(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            if (count != null && countPalette != null) {
+            if (count != null && countTarget != null) {
                 Box(
                     Modifier
                         .defaultMinSize(minHeight = sizes.chipCountHeight)
-                        .background(countPalette.container, Android254Theme.shapes.pill)
+                        .background(countContainer, Android254Theme.shapes.pill)
                         .padding(horizontal = spacing.space4),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = count,
                         style = MaterialTheme.typography.labelSmall,
-                        color = countPalette.content,
+                        color = countContent,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -421,6 +448,38 @@ private fun ChipLongLabelPreview() {
                 selected = true,
                 count = "12",
             )
+        }
+    }
+}
+
+/** A Filter chip that flips its own selection, so the colour and check animations can be watched. */
+@Composable
+private fun ChipToggleDemo() {
+    var selected by remember { mutableStateOf(false) }
+    Chip(
+        label = "Jetpack Compose",
+        onClick = { selected = !selected },
+        style = ChipStyle.Filter,
+        selected = selected,
+    )
+}
+
+/** Tap to toggle the chip. The colours fade and the check springs in. */
+@Android254ComponentPreviews
+@Composable
+private fun ChipInteractivePreview() {
+    ComponentPreviewWrapper {
+        ChipToggleDemo()
+    }
+}
+
+/** The same toggle under reduce motion. Everything snaps, with no fade or spring. */
+@Android254ComponentPreviews
+@Composable
+private fun ChipReduceMotionPreview() {
+    ComponentPreviewWrapper {
+        CompositionLocalProvider(LocalReduceMotion provides true) {
+            ChipToggleDemo()
         }
     }
 }

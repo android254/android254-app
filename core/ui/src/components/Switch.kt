@@ -1,5 +1,13 @@
 package ke.kotlinke.android254.core.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -15,18 +23,25 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.Dp
 import ke.kotlinke.android254.core.ui.icons.Android254Icons
+import ke.kotlinke.android254.core.ui.motion.LocalReduceMotion
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
+import ke.kotlinke.android254.core.ui.theme.Android254MotionTokens
 import ke.kotlinke.android254.core.ui.theme.Android254StateLayer
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.focusRing
@@ -115,12 +130,24 @@ internal fun SwitchContent(
 ) {
     val sizes = Android254Theme.sizes
     val shape = Android254Theme.shapes.pill
-    val colors = switchColors(checked, MaterialTheme.colorScheme)
-
-    val trackBorder = if (checked) Modifier else Modifier.border(sizes.switchTrackBorder, colors.trackBorder, shape)
-    val thumbSize = if (checked) sizes.switchThumbChecked else sizes.switchThumbUnchecked
+    val motion = Android254Theme.motion
+    val target = switchColors(checked, MaterialTheme.colorScheme)
+    val colorSpec = motion.effects<Color>()
+    // Colours fade on the effects spring. The thumb slides, resizes and moves its inset on the spatial spring.
+    val track by animateColorAsState(target.track, colorSpec)
+    val trackBorder by animateColorAsState(target.trackBorder, colorSpec)
+    val thumbColor by animateColorAsState(target.thumb, colorSpec)
+    val checkColor by animateColorAsState(target.check, colorSpec)
+    val thumbSize by animateDpAsState(
+        if (checked) sizes.switchThumbChecked else sizes.switchThumbUnchecked,
+        motion.spatial<Dp>(),
+    )
     // The off track's border sits inside the 52dp width, so the off thumb's inset starts after the border.
-    val inset = if (checked) sizes.switchInsetChecked else sizes.switchTrackBorder + sizes.switchInsetUnchecked
+    val inset by animateDpAsState(
+        if (checked) sizes.switchInsetChecked else sizes.switchTrackBorder + sizes.switchInsetUnchecked,
+        motion.spatial<Dp>(),
+    )
+    val thumbBias by animateFloatAsState(if (checked) 1f else -1f, motion.spatial<Float>())
 
     Box(
         modifier
@@ -132,28 +159,36 @@ internal fun SwitchContent(
             Modifier
                 .size(width = sizes.switchWidth, height = sizes.switchHeight)
                 .alpha(switchAlpha(enabled))
-                .background(colors.track, shape)
-                .then(trackBorder)
+                .background(track, shape)
+                .border(sizes.switchTrackBorder, trackBorder, shape)
                 .focusRing(showFocus, shape),
         ) {
+            // The thumb slides from one end to the other as the bias moves from -1 to 1.
             Box(
                 Modifier
                     .fillMaxSize()
                     .padding(horizontal = inset),
-                contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
+                contentAlignment = BiasAlignment(horizontalBias = thumbBias, verticalBias = 0f),
             ) {
                 Box(
                     Modifier
                         .size(thumbSize)
-                        .background(colors.thumb, shape),
+                        .background(thumbColor, shape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (checked) {
+                    // The check pops in on the spatial spring when the switch turns on.
+                    AnimatedVisibility(
+                        visible = checked,
+                        enter = fadeIn(motion.spatial<Float>()) +
+                            scaleIn(motion.spatial<Float>(), initialScale = Android254MotionTokens.badgePopFromScale),
+                        exit = fadeOut(motion.spatial<Float>()) +
+                            scaleOut(motion.spatial<Float>(), targetScale = Android254MotionTokens.badgePopFromScale),
+                    ) {
                         Icon(
                             painter = painterResource(Android254Icons.Check),
                             contentDescription = null,
                             modifier = Modifier.size(sizes.iconSm),
-                            tint = colors.check,
+                            tint = checkColor,
                         )
                     }
                 }
@@ -189,5 +224,32 @@ private fun SwitchPreview(@PreviewParameter(SwitchPreviewProvider::class) sample
             enabled = sample.enabled,
             showFocus = sample.focused,
         )
+    }
+}
+
+/** A Switch that flips its own value, so the track, thumb and check animations can be watched. */
+@Composable
+private fun SwitchToggleDemo() {
+    var checked by remember { mutableStateOf(false) }
+    Switch(checked = checked, onCheckedChange = { checked = it })
+}
+
+/** Tap to toggle the switch. The track fades, the thumb slides and resizes, and the check pops in. */
+@Android254ComponentPreviews
+@Composable
+private fun SwitchInteractivePreview() {
+    ComponentPreviewWrapper {
+        SwitchToggleDemo()
+    }
+}
+
+/** The same toggle under reduce motion. Everything snaps, with no slide or pop. */
+@Android254ComponentPreviews
+@Composable
+private fun SwitchReduceMotionPreview() {
+    ComponentPreviewWrapper {
+        CompositionLocalProvider(LocalReduceMotion provides true) {
+            SwitchToggleDemo()
+        }
     }
 }

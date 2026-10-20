@@ -2,13 +2,13 @@
 
 ## Current state
 
-- Done: Tasks 1–15 and 18–20 (16 and 17 are deferred), plus the one-offs under Changes by task. Toast's reduce-motion helpers now live in `core.ui.motion`.
-- Next: Task 21 (animate selection controls), then 22, 23 and 24, then `/donatello:phase-review`.
+- Done: Tasks 1–15 and 18–21 (16 and 17 are deferred), plus the one-offs under Changes by task. Toast's reduce-motion helpers now live in `core.ui.motion`.
+- Next: Task 22 (press, focus and enabled; Chip and IconButton already animate enabled colours), then 23 and 24, then `/donatello:phase-review`.
 - Build check: use `./kotlin build -m ui -p android`. The full `./kotlin build` fails here at the Xcode step (environment).
 - Stage with root-anchored pathspecs and check `git show --stat`. The backup tag `backup/phase2-before-rebuild` remains.
 - Open (user): Toast's TalkBack hold is only partly met. Reduce motion fades over 150ms rather than instantly. EventCard's gradient stops differ from Figma, and its strip draw-in isn't built.
 - Open: the single-letter Avatar drift, the XS avatar at 200%, the touch-target minimum width for short Topic chips and narrow segments, and Toast and InlineNote's raw `TextButton`.
-- Unverified: the iOS build, TalkBack, MotionCatalog, and the 200% and IconCatalog previews by eye.
+- Unverified: the iOS build, TalkBack, MotionCatalog, the Task 21 interactive previews, and the 200% and IconCatalog previews by eye.
 
 ## How to verify
 
@@ -31,6 +31,7 @@
 - Task 18: `ToastTest` passes (170 tests in all). The host previews show each tone settled, plus the reduce-motion variant. On a device: the spring drop-in and badge pop, swipe up or sideways to dismiss, the TalkBack "Dismiss" action, and fade only with reduce motion on.
 - Task 19: build and tests pass. In the 200% previews, long labels end in an ellipsis on one line: `ChipEllipsisLabelPreview`, `SegmentedButtonEllipsisLabelPreview`, the Button long-label sample, `StatusBadgeLongLabelPreview` and `ShortcutTileLongLabelPreview`.
 - Task 20: `MotionTest` and `MotionSpecsTest` pass (178 tests in all). In interactive mode, `MotionCatalog` shows the six springs, `toastSpring()` and the two tweens. Tap a row or Play all; spatial rows bounce and effects rows don't. The reduce-motion toggle makes every row snap.
+- Task 21: build and tests pass (178). In interactive mode, the Chip, SegmentedButton, IconButton, Switch and JobCard bookmark previews toggle on tap. Colours ease on effects, the checks scale and fade in with a bounce, the Switch thumb slides, and the bookmark icon pops. The reduce-motion previews snap.
 
 ## Changes by task
 
@@ -213,6 +214,13 @@
 - `MotionCatalog.kt` is the interactive catalog, with Play all and a reduce-motion switch. Tests are in `core/ui/test/theme/MotionTest.kt`, and the README has a motion section.
 - One-off (user request, not in tasks.md): Toast's reduce-motion handling moved to `core/ui/src/motion/MotionSpecs.kt` (`motionSpringsOn`, `toastFadeSpec`, `toastEnterSpec`), tested in `MotionSpecsTest`. `Android254ToastHost` uses it; it's a pure refactor, and Toast's results are unchanged.
 - NOTE (reviewer): `toastFadeSpec` and `toastEnterSpec` have toast-specific names, but `motionSpringsOn` is generic. Rename the fade helper if another component ends up reusing it.
+
+### Task 21: Animate selection controls
+- Chip, SegmentedButton, IconButton and Switch animate their colours with `animateColorAsState` on `motion.effects()`. They use only the Task 20 helpers, with no new reduce-motion checks.
+- The Chip and SegmentedButton checks use `AnimatedVisibility` (scale and fade on spatial default, plus expand and shrink horizontally, so the label shifts). The Switch thumb slides and resizes, and its check pops in. IconButton swaps its icon with `AnimatedContent` on spatial fast, with a 0.6 scale pop.
+- Chip and IconButton always apply the border, with an animated colour that's transparent when unused. They animate their final colours, so enabled changes already animate there, which overlaps Task 22.
+- JobCard gains only previews (bookmark-only), since it inherits IconButton's animation. All five have an interactive preview and a reduce-motion preview. The mappers and their tests are unchanged, and the README is updated.
+- NOTE (reviewer): an `IntSize` import in SegmentedButton.kt is out of alphabetical order (cosmetic only).
 
 ## Deviations from spec
 
