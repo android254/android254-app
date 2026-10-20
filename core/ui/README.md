@@ -168,7 +168,7 @@ Styles (`ButtonStyle`):
 | `Text` | none | primary | none |
 | `Inverse` | inverseSurface | inverseOnSurface | none |
 
-Every style is at least 48dp tall, with a pill shape. `Text` uses 12dp horizontal padding, and the others use 24dp. Pressed draws a 10% state layer over the container. Focused draws the shared focus ring (see [Focus ring](#focus-ring)). Disabled draws the labels at onSurface 38%, and the Filled, Tonal and Inverse containers at onSurface 12%. Pressed and focused come from the interaction source, so the caller doesn't set them.
+Every style is at least 48dp tall, with a pill shape. `Text` uses 12dp horizontal padding, and the others use 24dp. The icon and label are centred in the pill, so a button wider than its content (for example `Modifier.fillMaxWidth()`) keeps its label in the middle, and a label that wraps is centred line by line. Pressed draws a 10% state layer over the container. Focused draws the shared focus ring (see [Focus ring](#focus-ring)). Disabled draws the labels at onSurface 38%, and the Filled, Tonal and Inverse containers at onSurface 12%. Pressed and focused come from the interaction source, so the caller doesn't set them.
 
 Overloads and parameters:
 
