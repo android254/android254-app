@@ -3,6 +3,8 @@ product: ios/app
 dependencies:
   - //shared
   - $compose.ui
+  - $libs.coil.network.ktor3
+  - $libs.ktor.client.darwin
 
 settings:
   compose: enabled

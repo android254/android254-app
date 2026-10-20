@@ -2,10 +2,9 @@
 
 ## Current state
 
-- Done: Tasks 1–9. One-offs (user requests): StateMessage uses Button, SearchField's "Search" label, Switch focus ring, a shared outset focus ring (`Modifier.focusRing`), Avatar initials centring.
+- Done: Tasks 1–9. One-offs (user requests): StateMessage uses Button, SearchField's "Search" label, Switch focus ring, a shared outset focus ring (`Modifier.focusRing`), Avatar initials centring, Avatar images through Coil.
 - History was rebuilt on 2026-10-20 so each commit holds its own files. The backup is tag `backup/phase2-before-rebuild` (old tip f3f21bf), and `stash@{0}` (phase2-rebuild-wip) is redundant and can be dropped. Stage with root-anchored pathspecs and check `git show --stat` after each commit.
-- Next: Avatar images through Coil (user decisions): a base `Avatar(..., model: Any? = null)` passed to Coil, plus overloads `imageUrl: String` and `image: Painter` (drawn directly). Initials or placeholder show while loading and on error. core/ui gets `coil-compose` only; the app module adds `coil-network-ktor3` with Ktor engines (OkHttp on Android, Darwin on iOS) and sets the singleton ImageLoader. Build the app module too, so it "doesn't break".
-- Then: Task 10 (SectionHeader and ListItem). Tasks 12 and 18 are also unblocked.
+- Next: Task 10 (SectionHeader and ListItem). Tasks 12 and 18 are also unblocked.
 - Open: the visible single-letter Avatar drift (left) isn't explained by the code; waiting on the user's screenshot. Avatar has no decorative option. The XS avatar may clip at 200%.
 - Open: the touch-target minimum width isn't enforced for short Topic chips (`Chip.kt:178`) or for narrow segments (`SegmentedButton.kt:~108`). Topic's check mark hasn't been confirmed against Figma.
 - Open: Toast (`Toast.kt:128`) and InlineNote (`InlineNote.kt:122`) still use a raw `TextButton`; swapping them is undecided.
@@ -134,6 +133,12 @@
 - Fix round: `offset` → `absoluteOffset` (RTL), plus an em test.
 - Because of a commit mix-up, this fix sits in the Task 9 commit together with Avatar.
 - NOTE: the correction is sub-pixel. The visible drift the user saw isn't explained by the code (layout centred, `initialsOf` returns "A", Inter's "A" has symmetric bearings). It's open until there's a screenshot.
+
+### One-off: Avatar images through Coil (user request, not in tasks.md)
+- `Avatar.kt`: the base is `Avatar(name, modifier, size, model: Any? = null)`, loaded with Coil's `SubcomposeAsyncImage`. Initials or the placeholder show while loading, on error and when `model` is null. Overloads: `imageUrl: String` (delegates to the base) and `image: Painter` (drawn directly, no Coil; replaces the old `image: Painter?`). Previews never reach Coil.
+- Dependencies in `libs.versions.toml`: Coil 3.6.3, Ktor 3.6.0. `core/ui` adds `coil-compose` only. `androidApp` and `iosApp` add `coil-network-ktor3` plus their engine (OkHttp, Darwin) and set the singleton `ImageLoader` in `MainActivity` and `ViewController` (a three-line builder, duplicated per platform because the engine is platform-specific). README Avatar section updated.
+- Checks: ui build, 121 tests and the `androidApp` Android build pass. iOS not built.
+- NOTE: while loading, the container stays `primaryContainer` (when there are initials), so it shows through transparent parts of a loaded photo.
 
 ## Deviations from spec
 

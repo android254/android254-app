@@ -3,6 +3,7 @@ package ke.kotlinke.android254.core.ui.components
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -14,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
@@ -33,6 +35,7 @@ import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.theme.Android254Sizes
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import coil3.compose.SubcomposeAsyncImage
 import org.jetbrains.compose.resources.painterResource
 
 /** The Avatar sizes from Figma (Indicators & identity: Avatar, node 65:70). */
@@ -90,24 +93,84 @@ fun initialsOf(name: String): String {
 }
 
 /**
- * A round avatar for a person. It shows [image] when given, otherwise the initials of [name], otherwise the
- * person placeholder icon. The name is the accessible label, so callers don't need to label it again.
+ * A round avatar for a person. It shows the photo that Coil loads from [model]. While it loads, on error,
+ * and when [model] is null, it shows the initials of [name], or the person placeholder icon when the name is
+ * blank. The name is the accessible label, so callers don't need to label it again.
  */
 @Composable
 fun Avatar(
     name: String,
     modifier: Modifier = Modifier,
     size: AvatarSize = AvatarSize.MD,
-    image: Painter? = null,
+    model: Any? = null,
 ) {
-    val colorScheme = MaterialTheme.colorScheme
-    val initials = initialsOf(name)
+    AvatarFrame(name, modifier, size, container = fallbackContainer(name)) {
+        if (model == null) {
+            AvatarFallback(name, size)
+        } else {
+            SubcomposeAsyncImage(
+                model = model,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                loading = { AvatarFallback(name, size) },
+                error = { AvatarFallback(name, size) },
+            )
+        }
+    }
+}
+
+/** An Avatar for a photo at [imageUrl], loaded by Coil. It behaves like the [model] overload. */
+@Composable
+fun Avatar(
+    name: String,
+    imageUrl: String,
+    modifier: Modifier = Modifier,
+    size: AvatarSize = AvatarSize.MD,
+) {
+    Avatar(name = name, modifier = modifier, size = size, model = imageUrl)
+}
+
+/** An Avatar that draws [image] directly, without Coil. Use it for a Painter the caller already has. */
+@Composable
+fun Avatar(
+    name: String,
+    image: Painter,
+    modifier: Modifier = Modifier,
+    size: AvatarSize = AvatarSize.MD,
+) {
+    AvatarFrame(name, modifier, size, container = MaterialTheme.colorScheme.surfaceContainerHighest) {
+        Image(
+            painter = image,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+        )
+    }
+}
+
+/** The fill behind an Avatar: primaryContainer when initials show, otherwise surfaceContainerHighest. */
+@Composable
+private fun fallbackContainer(name: String): Color = if (initialsOf(name).isNotEmpty()) {
+    MaterialTheme.colorScheme.primaryContainer
+} else {
+    MaterialTheme.colorScheme.surfaceContainerHighest
+}
+
+/** The round frame, sized from [size], with [content] centred inside it. */
+@Composable
+private fun AvatarFrame(
+    name: String,
+    modifier: Modifier,
+    size: AvatarSize,
+    container: Color,
+    content: @Composable BoxScope.() -> Unit,
+) {
     val semanticsModifier = if (name.isNotBlank()) {
         Modifier.semantics(mergeDescendants = true) { contentDescription = name }
     } else {
         Modifier
     }
-    val container = if (image == null && initials.isNotEmpty()) colorScheme.primaryContainer else colorScheme.surfaceContainerHighest
 
     Box(
         modifier
@@ -116,31 +179,31 @@ fun Avatar(
             .background(container)
             .then(semanticsModifier),
         contentAlignment = Alignment.Center,
-    ) {
-        when {
-            image != null -> Image(
-                painter = image,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-            )
-            initials.isNotEmpty() -> {
-                val style = size.initialsStyle(MaterialTheme.typography)
-                Text(
-                    text = initials,
-                    style = style,
-                    color = colorScheme.onPrimaryContainer,
-                    // absoluteOffset, not offset: trailing tracking sits on the glyphs' visual right in any layout direction.
-                    modifier = Modifier.absoluteOffset(x = initialsCentreOffset(style, LocalDensity.current)),
-                )
-            }
-            else -> Icon(
-                painter = painterResource(Android254Icons.Person),
-                contentDescription = null,
-                modifier = Modifier.size(size.placeholderIconSize()),
-                tint = colorScheme.onSurfaceVariant,
-            )
-        }
+        content = content,
+    )
+}
+
+/** The initials of [name] when it has any, otherwise the person placeholder icon. */
+@Composable
+private fun AvatarFallback(name: String, size: AvatarSize) {
+    val colorScheme = MaterialTheme.colorScheme
+    val initials = initialsOf(name)
+    if (initials.isNotEmpty()) {
+        val style = size.initialsStyle(MaterialTheme.typography)
+        Text(
+            text = initials,
+            style = style,
+            color = colorScheme.onPrimaryContainer,
+            // absoluteOffset, not offset: trailing tracking sits on the glyphs' visual right in any layout direction.
+            modifier = Modifier.absoluteOffset(x = initialsCentreOffset(style, LocalDensity.current)),
+        )
+    } else {
+        Icon(
+            painter = painterResource(Android254Icons.Person),
+            contentDescription = null,
+            modifier = Modifier.size(size.placeholderIconSize()),
+            tint = colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -162,11 +225,16 @@ class AvatarPreviewProvider : PreviewParameterProvider<AvatarSample> {
 @Composable
 private fun AvatarPreview(@PreviewParameter(AvatarPreviewProvider::class) sample: AvatarSample) {
     ComponentPreviewWrapper {
-        Avatar(
-            name = sample.name,
-            size = sample.size,
-            // Figma's placeholder portrait isn't in the asset set yet, so previews use a flat theme colour.
-            image = if (sample.hasImage) ColorPainter(MaterialTheme.colorScheme.outlineVariant) else null,
-        )
+        if (sample.hasImage) {
+            Avatar(
+                name = sample.name,
+                size = sample.size,
+                // Previews draw a flat theme colour through the Painter overload, so they never reach Coil.
+                image = ColorPainter(MaterialTheme.colorScheme.outlineVariant),
+            )
+        } else {
+            // No model, so the initials or placeholder show. Coil isn't called in previews.
+            Avatar(name = sample.name, size = sample.size)
+        }
     }
 }
