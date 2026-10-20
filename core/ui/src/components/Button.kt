@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -36,6 +37,7 @@ import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.Android254StateLayer
 import ke.kotlinke.android254.core.ui.theme.elevation
 import ke.kotlinke.android254.core.ui.theme.focusRing
+import ke.kotlinke.android254.core.ui.theme.stateLayer
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -165,18 +167,19 @@ fun Button(
     val focused by interactionSource.collectIsFocusedAsState()
 
     val showFocus = enabled && focused
-    val containerColor = if (enabled) colors.container else colors.disabledContainer
-    val contentColor = if (enabled) colors.content else colors.disabledContent
-    val borderColor = if (enabled) colors.border else colors.disabledBorder
-    val hasBorder = borderColor != Color.Transparent
-    val overlayColor = if (enabled && pressed) colors.pressedOverlay else Color.Transparent
+    // Enabled changes fade the colours on the effects spring. Under reduce motion they snap.
+    val colorSpec = Android254Theme.motion.effects<Color>()
+    val containerColor by animateColorAsState(if (enabled) colors.container else colors.disabledContainer, colorSpec)
+    val contentColor by animateColorAsState(if (enabled) colors.content else colors.disabledContent, colorSpec)
+    val borderColor by animateColorAsState(if (enabled) colors.border else colors.disabledBorder, colorSpec)
+    val hasBorder = (if (enabled) colors.border else colors.disabledBorder) != Color.Transparent
 
     Row(
         modifier
             .then(if (glow) Modifier.elevation(Android254Theme.elevation.primaryGlow, shape) else Modifier)
             .defaultMinSize(minHeight = sizes.touchMin)
             .background(containerColor, shape)
-            .background(overlayColor, shape)
+            .stateLayer(colors.pressedOverlay, active = enabled && pressed, shape)
             .then(if (hasBorder) Modifier.border(sizes.outlineBorder, borderColor, shape) else Modifier)
             .focusRing(showFocus, shape)
             .clickable(

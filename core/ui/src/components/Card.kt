@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -29,6 +28,7 @@ import ke.kotlinke.android254.core.ui.theme.Android254StateLayer
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.elevation
 import ke.kotlinke.android254.core.ui.theme.focusRing
+import ke.kotlinke.android254.core.ui.theme.stateLayer
 
 /**
  * The shared card container: a surfaceCard fill, a 1dp outlineVariant border, the card shape, the card padding and
@@ -51,11 +51,7 @@ fun Android254Card(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val focused by interactionSource.collectIsFocusedAsState()
-    val overlay = if (onClick != null && pressed) {
-        colorScheme.onSurface.copy(alpha = Android254StateLayer.pressedOpacity)
-    } else {
-        Color.Transparent
-    }
+    val overlay = colorScheme.onSurface.copy(alpha = Android254StateLayer.pressedOpacity)
     val interaction = if (onClick != null) {
         Modifier
             .semantics(mergeDescendants = true) {}
@@ -74,7 +70,7 @@ fun Android254Card(
             .widthIn(max = sizes.cardMaxWidth)
             .elevation(Android254Theme.elevation.level1, shapes.card)
             .background(Android254Theme.extendedColors.surfaceCard, shapes.card)
-            .background(overlay, shapes.card)
+            .stateLayer(overlay, active = onClick != null && pressed, shapes.card)
             .border(sizes.outlineBorder, colorScheme.outlineVariant, shapes.card)
             .focusRing(onClick != null && focused, shapes.card)
             .then(interaction)

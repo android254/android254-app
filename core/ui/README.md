@@ -117,7 +117,13 @@ Springs drive state changes, such as selection, press and enabled. Read them thr
 - **Pure helpers:** `Android254MotionTokens.spatialSpec<T>(speed, reduceMotion)` and `effectsSpec<T>(speed, reduceMotion)` return the spring, or `snap()` when `reduceMotion` is true. Use them where there's no composable scope, and in tests.
 - **Reduce motion:** with `Android254Theme.reduceMotion` on, every spring snaps to its end value. Components keep their final state and drop the animation.
 - **Shared toast helpers** (`ke.kotlinke.android254.core.ui.motion`, `MotionSpecs.kt`): `motionSpringsOn(reduceMotion)` is false under reduce motion, and gates spring-driven moves such as a drop-in, a pop or a snap back. `toastFadeSpec<T>()` is the short fade (`durationShortMillis`) for exits, and for enters under reduce motion. `toastEnterSpec<T>(reduceMotion)` picks the drop-in spring or that fade. Android254ToastHost uses them, so other components can match its reduce-motion behaviour.
+- **Shared state layer and focus ring:** `Modifier.stateLayer(overlay, active, shape)` (`theme/StateLayer.kt`, internal) fades a pressed overlay in and out, and `Modifier.focusRing` (`theme/FocusRing.kt`) fades the focus ring, both on `effects(MotionSpeed.Fast)`. Controls don't animate these themselves. Button, IconButton, Chip, SegmentedButton, Card, ListItem, EventCard, JobCard and ShortcutTile get the fade through the shared helpers, and so do SearchField and Switch for the focus ring.
+- **Enabled colours:** wherever a component switches its colours or alpha on `enabled`, it animates them on `effects()` (default speed): Button, IconButton, Chip, Switch and TextField. Under reduce motion they snap.
 - **`toastSpring()`:** the toast's own spring (damping 0.6, stiffness 438.6), kept for the drop-in, the badge pop and the snap back after a drag. It's unchanged.
+
+### StateMotionCatalog
+
+`StateMotionCatalog()` (`core/ui/src/theme/StateMotionCatalog.kt`) is the interactive preview for the shared fades. A Button, a Chip, a Card and a ListItem sit under an Enabled switch. Press a control to watch its state layer fade in and out, Tab to a control to watch its focus ring fade, and flip Enabled to watch the colours fade between enabled and disabled. Its preview is `@Android254ComponentPreviews`, and it works in interactive mode.
 
 ### MotionCatalog
 
@@ -147,6 +153,7 @@ Every focusable control draws the same focus indicator through `Modifier.focusRi
 - **Ring:** a `Sizes.focusRing` (3dp) `onSurface` ring, drawn outside the gap. The ring's outer edge sits 5dp out from the shape.
 - **Outline:** the indicator follows the shape's outline, so pills and rounded corners get a matching ring. Only the area outside the shape is painted, so the control's fill, own border and content don't change, focused or not.
 - **Layout:** the indicator draws past the bounds and doesn't change the control's size or touch target. A parent that clips cuts it off.
+- **Fade:** the ring fades in and out on `effects(MotionSpeed.Fast)` as `focused` changes. Under reduce motion it snaps.
 - **When:** nothing is drawn unless `focused` is true. Each control passes the `focused` flag from its interaction source. Controls with a disabled state (Button, IconButton, Chip) pass `showFocus`, which is `focused` and enabled, and Switch also requires `onCheckedChange` to be set, so disabled and non-focusable controls never show a ring. SegmentedButton and SearchField have no disabled state and pass `focused` directly.
 
 The indicator draws up to 5dp outside the control. A parent that clips to its bounds, or puts edge-to-edge controls flush against its edge, cuts it off. Give the parent room: use inner padding on a Card or container, and `contentPadding` on a `LazyColumn`, `LazyRow` or similar list, so that a control at the edge still has 5dp of clear space around it. Don't clip the parent to its exact bounds.

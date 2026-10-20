@@ -41,6 +41,7 @@ import ke.kotlinke.android254.core.ui.theme.Android254StateLayer
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.MotionSpeed
 import ke.kotlinke.android254.core.ui.theme.focusRing
+import ke.kotlinke.android254.core.ui.theme.stateLayer
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -200,7 +201,6 @@ fun IconButton(
     val containerColor by animateColorAsState(if (enabled) colors.container else colors.disabledContainer, colorSpec)
     val contentColor by animateColorAsState(if (enabled) colors.content else colors.disabledContent, colorSpec)
     val borderColor by animateColorAsState(if (enabled) colors.border else colors.disabledBorder, colorSpec)
-    val overlayColor = if (enabled && pressed) colors.pressedOverlay else Color.Transparent
     // A new icon (Bookmark to BookmarkFilled, say) scales and fades in on the spatial fast spring, with a bounce.
     val iconFade = motion.spatial<Float>(MotionSpeed.Fast)
     val iconScaleIn = Android254MotionTokens.badgePopFromScale
@@ -235,7 +235,7 @@ fun IconButton(
             Modifier
                 .size(sizes.iconContainer)
                 .background(containerColor, shape)
-                .background(overlayColor, shape)
+                .stateLayer(colors.pressedOverlay, active = enabled && pressed, shape)
                 .border(sizes.outlineBorder, borderColor, shape)
                 .focusRing(showFocus, shape),
             contentAlignment = Alignment.Center,
