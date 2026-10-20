@@ -2,15 +2,13 @@
 
 ## Current state
 
-- Done: Tasks 1–15 and 18 (16 and 17 deferred). One-offs (user requests): StateMessage uses Button, SearchField's "Search" label, Switch focus ring, a shared outset focus ring (`Modifier.focusRing`), Avatar initials centring, Avatar images through Coil, centred Button, Chip and SegmentedButton labels.
-- History was rebuilt on 2026-10-20 so each commit holds its own files. The backup is tag `backup/phase2-before-rebuild` (old tip f3f21bf), and `stash@{0}` (phase2-rebuild-wip) is redundant and can be dropped. Stage with root-anchored pathspecs and check `git show --stat` after each commit.
-- Next: `/donatello:phase-review`, then `/donatello:phase-archive`. Deferred: Tasks 16 and 17 (celebration medallion, confetti, Celebrate badge).
-- Open (user): Toast's Figma rule "hold a toast with an action while TalkBack is on" is only partly met (the accessibility timeout lengthens it, but it can still time out). Reduce motion fades over 150ms; confirm whether "instant" meant 0ms.
-- Open (user): EventCard's brand strip uses `brand.kotlinGradient` (#7F52FF, #C757BC, #FF7597); Figma's stops are #7F52FF, #C711E1, #E44857. Which wins? Featured's 700ms strip draw-in motion isn't built.
-- Open: the visible single-letter Avatar drift (left) isn't explained by the code; waiting on the user's screenshot. Avatar has no decorative option. The XS avatar may clip at 200%.
-- Open: the touch-target minimum width isn't enforced for short Topic chips (`Chip.kt:178`) or for narrow segments (`SegmentedButton.kt:~108`). Topic's check mark hasn't been confirmed against Figma.
-- Open: Toast (`Toast.kt:128`) and InlineNote (`InlineNote.kt:122`) still use a raw `TextButton`; swapping them is undecided.
-- Unverified: the iOS build (no Xcode), TalkBack on a device, and the 200% and IconCatalog previews by eye.
+- Done: Tasks 1–15 and 18 (16 and 17 deferred), plus the one-offs listed under Changes by task.
+- Review 1 (2026-10-20, changes requested) added Tasks 19–24: single-line labels, spring tokens with a motion catalog, animated selection and press/focus/enabled states with interactive previews, sponsor logos with an adaptive wide tile, and an interactive toast preview.
+- Next: `/donatello:phase-run` for Tasks 19–24 (20 before 21 and 22), then `/donatello:phase-review`.
+- History was rebuilt on 2026-10-20. The backup is tag `backup/phase2-before-rebuild`, and `stash@{0}` can be dropped. Stage with root-anchored pathspecs and check `git show --stat`.
+- Open (user): Toast's TalkBack hold is only partly met. Reduce motion fades over 150ms rather than instantly. EventCard's gradient stops differ from Figma, and its strip draw-in isn't built.
+- Open: the single-letter Avatar drift, the XS avatar at 200%, the touch-target minimum width for short Topic chips and narrow segments, and Toast and InlineNote's raw `TextButton`.
+- Unverified: the iOS build, TalkBack, and the 200% and IconCatalog previews by eye.
 
 ## How to verify
 

@@ -12,9 +12,14 @@
               └─> 14. PromoCard + TicketCard
               └─> 15. JobCard + SponsorRow
 2. Reduce-motion signal ─> 18. Toast motion
+19. Single-line control labels
+2 ─> 20. Spring tokens ─┬─> 21. Animate selection controls
+                        └─> 22. Animate press, focus and enabled
+15 ─> 23. Sponsor logos and adaptive wide tile
+18 ─> 24. Interactive toast preview
 ```
 
-Tasks 2 and 18 don't depend on the controls (3–15). After task 1, both chains can run in either order.
+Tasks 2 and 18 don't depend on the controls (3–15). After task 1, both chains can run in either order. Tasks 19–24 come from Review 1. 19, 23 and 24 are independent of each other; 21 and 22 need 20.
 
 ## Conventions for every component task
 
@@ -206,3 +211,65 @@ Every task below follows these. They aren't repeated in each task.
 - [x] Test `defaultDuration` for every tone, with and without an action.
 - [x] Previews: the host with a toast of each tone (static), and the reduce-motion variant.
 - [x] Commit: `feat: add toast motion`
+
+### Task 19: Single-line control labels (revises Tasks 3, 5, 6, 9, 11, 12)
+**Serves:** R11, NF2
+**Files:** `core/ui/src/components/Button.kt`, `Chip.kt`, `SegmentedButton.kt`, `StatusBadge.kt`, `ShortcutTile.kt`, `SettingsRow.kt`, `core/ui/README.md`
+
+- [ ] Set `maxLines = 1` and `overflow = TextOverflow.Ellipsis` on: the Button label, the Chip label and count, the SegmentedButton label, the StatusBadge label and count, the ShortcutTile label and meta, and the SettingsRow Value text. Keep labels centred where they're centred now. A label that can shrink must sit in a weighted or `fill = false` slot, so the ellipsis applies instead of overflow.
+- [ ] Update the README: remove the "wraps at 200%" notes for Button and Chip, and state the single-line rule for each listed component.
+- [ ] Previews: switch the existing long-label 200% samples to show the ellipsis, and add a long-label 200% sample to SegmentedButton, StatusBadge and ShortcutTile where they have none.
+- [ ] Commit: `fix: keep control labels on one line`
+
+### Task 20: Spring tokens
+**Serves:** R12, R10, NF1
+**Files:** `core/ui/src/theme/Motion.kt`, `core/ui/src/theme/MotionCatalog.kt`, `core/ui/src/theme/Android254Theme.kt`, `core/ui/test/theme/MotionTest.kt`, `core/ui/README.md`
+
+- [ ] Check M3 Expressive's spatial and effects spring values (fast, default, slow) against the M3 docs or source, and report any that differ from design.md → Our own spring tokens.
+- [ ] Add those springs to `Android254MotionTokens` as dampingRatio and stiffness pairs. Add pure helpers that return a `FiniteAnimationSpec<T>`: `spatialSpec(speed, reduceMotion)` and `effectsSpec(speed, reduceMotion)`, which return `snap()` when reduce motion is on. Add composable shorthands on `Android254Theme.motion` that read `Android254Theme.reduceMotion`. Leave `toastSpring()` as it is.
+- [ ] Add `MotionCatalog()`, an interactive preview of every motion token: the six springs, `toastSpring()`, and the duration tokens as tweens. Each row has a labelled track, and tapping it (or a shared "Play" control) moves a circle from point A to point B and back with that token. Effects rows also animate the circle's colour and alpha, so the lack of bounce is visible. Add a reduce-motion toggle that shows the snap. Preview it with `@Android254ComponentPreviews`, for use in interactive mode.
+- [ ] Test that each helper returns the expected `spring(...)` for each speed, and `snap()` with reduce motion on.
+- [ ] Document the tokens, when to use spatial or effects, and the catalog, in the README.
+- [ ] Commit: `feat: add spring motion tokens`
+
+### Task 21: Animate selection controls (revises Tasks 4, 5, 6, 8, 15)
+**Serves:** R12, R10
+**Files:** `core/ui/src/components/Chip.kt`, `SegmentedButton.kt`, `IconButton.kt`, `Switch.kt`, `JobCard.kt`, `core/ui/README.md`
+
+- [ ] Animate colour changes driven by selection or checked state (container, content, border, Chip count, Switch track and thumb) with `animateColorAsState` on the effects default spec.
+- [ ] Make the Chip check and the SegmentedButton check scale and fade in and out with `AnimatedVisibility` on the spatial default spec, so they bounce. The label shifts with the same spec.
+- [ ] Switch: slide the thumb and resize it on the spatial default spec, and pop the check in. IconButton: swap the icon (e.g. JobCard's Bookmark ↔ BookmarkFilled) with a scale bounce on the spatial fast spec. JobCard and SettingsRow inherit these and don't change.
+- [ ] With reduce motion on, everything snaps (the Task 20 helpers do this). Add one reduce-motion preview per component next to the existing ones.
+- [ ] Add an interactive preview per component (Chip, SegmentedButton, IconButton, Switch, JobCard bookmark) that holds its own state, so tapping toggles it and the animation plays. Pure mappers keep their tests unchanged.
+- [ ] Commit: `feat: animate selection control state changes`
+
+### Task 22: Animate press, focus and enabled (revises Tasks 3, 12 and the shared focus ring)
+**Serves:** R12, R10
+**Files:** `core/ui/src/theme/StateLayer.kt`, `core/ui/src/theme/FocusRing.kt`, `core/ui/src/components/Button.kt` and the other components that use the pressed overlay, `core/ui/README.md`
+
+- [ ] Fade the pressed overlay and the focus ring with the effects fast spec, in one shared place (the state-layer helper and `Modifier.focusRing`), so Button, IconButton, Chip, SegmentedButton, Card, ListItem, EventCard and ShortcutTile all get it without code in each file. If a component draws its overlay inline, move it to the shared helper.
+- [ ] Animate enabled and disabled colour changes with the effects default spec, wherever a component switches colours on `enabled`.
+- [ ] With reduce motion on, these snap.
+- [ ] Add an interactive preview that shows a Button, a Chip, a Card and a ListItem with an "Enabled" toggle, so pressing, focusing and enabling can be watched fading in and out. Existing tests stay green.
+- [ ] Commit: `feat: animate press, focus and enabled states`
+
+### Task 23: Sponsor logos and adaptive wide tile (revises Task 15)
+**Serves:** R13, R7, NF1, NF4
+**Files:** `core/ui/src/components/SponsorRow.kt`, `core/ui/test/components/SponsorRowTest.kt`, `core/ui/README.md`
+
+- [ ] Add `@Immutable data class SponsorLogo(val icon: Painter? = null, val wide: Painter? = null)`. Change `SponsorRow`'s `logo: Painter?` to `logo: SponsorLogo?`; it draws the icon. Change `SponsorLogoRow` to take `sponsors: List<Sponsor>`, where `Sponsor(name, logo: SponsorLogo? = null)`. The small tiles draw the icon, and the monogram is the fallback.
+- [ ] `SponsorWideTile` draws the wide logo when there is one, and today's monogram and name otherwise. It keeps the plate's shape and border.
+- [ ] Add pure helpers: `averageLuminance(pixels: IntArray)` (skips pixels below an alpha threshold and returns null when every pixel is transparent), `contrastRatio(l1, l2)` and `wideLogoBackdrop(logoLuminance, plate, inverse)`, which returns the plate when contrast is at least 3:1, and otherwise whichever of the two contrasts more. Put the 3:1 threshold and the sample size in theme tokens.
+- [ ] Measure in common code: draw the painter once into a small `ImageBitmap` through `CanvasDrawScope`, read it with `toPixelMap()`, and `remember` the result keyed on the painter. If the luminance is null, use the plate.
+- [ ] Test the helpers: a fully transparent image, a light logo and a dark logo on the light and dark plates, and the boundary at 3:1. Keep the existing overflow tests, adapted to `Sponsor`.
+- [ ] Previews: wide tiles with a light, a dark and a mid-tone logo (painters drawn in the preview), in both themes, plus the monogram fallback and 200%.
+- [ ] Commit: `feat: add sponsor logos with an adaptive wide tile`
+
+### Task 24: Interactive toast preview (revises Task 18)
+**Serves:** R9, R10
+**Files:** `core/ui/src/components/Toast.kt`, `core/ui/README.md`
+
+- [ ] Add `ToastHostInteractivePreview`: a host state and an `Android254ToastHost` over a column of buttons (the core/ui `Button`), one per tone, plus one with an action, each calling `showToast`. A reduce-motion toggle switches `LocalReduceMotion` so both paths can be compared.
+- [ ] Keep the existing static previews. Note in the README that this preview is meant for interactive mode.
+- [ ] Check in interactive mode that the drop-in, badge pop, swipe to dismiss and per-tone timeouts play, and that reduce motion only fades.
+- [ ] Commit: `feat: add interactive toast preview`
