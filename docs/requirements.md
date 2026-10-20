@@ -52,10 +52,12 @@ What the app does today. This file describes current behaviour and is updated as
 ### State components
 - `Skeleton` is a caller-sized placeholder that pulses (alpha 0.4–1, 1s, reversing) on `surfaceContainerHighest`. `SkeletonListItem` is a ready-made 72dp loading row.
 - `StateMessage` has a centred icon tile, a title, a body and at most one action. Its typed overload (Empty, Error, Offline) picks Figma's tile colours and action style: tonal for Empty, outlined for Error and Offline. A styled base overload takes the colours and style directly.
-- `InlineNote` has an icon, an optional title, body text and an optional action. Its tone defaults to Neutral (`surfaceContainer`), and Info, Success, Warning and Error use their container roles.
-- `Toast` is an `inverseSurface` pill with a tone badge (Success, Info, Warning, Error, Celebrate), a message and an optional action, through typed and styled overloads. The Celebrate badge is currently plain. `SnackbarHostState.showToast(...)` and `Android254ToastHost` carry the tone. Plain snackbars show as Success. Toasts use the default snackbar motion and placement.
+- `InlineNote` has an icon, an optional title, body text and an optional action. Its tone defaults to Neutral (`surfaceContainer`), and Info, Success, Warning and Error use their container roles. The icon is centred on the first line (of the title, or of the body when there is no title) and scales with the system font size. The action label starts at the same x as the text.
+- `TextLineIcon` is an icon centred in a box one text line tall, sized `base × fontScale` (default base `iconMd`). `fontScaledSize(base, fontScale)` is the pure helper behind it.
+- `Toast` is an `inverseSurface` pill with a tone badge (Success, Info, Warning, Error, Celebrate), a message and an optional action, through typed and styled overloads. The message stops at `maxLines` (default 2) and ends with an ellipsis. The Celebrate badge is currently plain. `SnackbarHostState.showToast(...)` and `Android254ToastHost` carry the tone. Plain snackbars show as Success. Toasts use the default snackbar motion and placement.
 - Every action in these components is shown only when both a label and a callback are given, and has at least a 48dp touch target.
 
 ### Rules
 - Outside `core/ui/src/theme/`, UI code has no raw hex colours and no ad-hoc dp values.
 - The theme and components are common code. Only font loading and preview tooling may be platform-specific.
+- `core/ui/README.md` documents every public component, the theme and tokens, and the preview helpers. It is updated in the same commit as any component or token change.

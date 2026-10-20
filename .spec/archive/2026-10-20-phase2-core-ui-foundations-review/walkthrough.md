@@ -2,14 +2,19 @@
 
 ## Current state
 
-- All live tasks are done: 1, 2, 3, 5, 6 and 7. Task 4 was removed (StateMessage stays as is).
-- The JVM tests pass (39 of 39), and no core/ui test name contains a comma any more (R8).
-- Open: the iOS step of `./kotlin test -m ui` fails because it can't find an Xcode installation. That needs fixing on the machine, then a rerun to confirm the iOS tests compile and pass.
-- Open: the visual checks for the TextLineIcon, InlineNote and Toast previews at 100% and 200% still need a look in Studio.
-- Next: close the open items, then run `/donatello:phase-archive`.
+- Shipped:
+  - InlineNote: the icon is centred on the first line and scales with font size (`TextLineIcon`, `fontScaledSize`), and the action label lines up with the text.
+  - Toast: `maxLines` (default 2) with an ellipsis.
+  - `core/ui/README.md`, and a reuse-first instruction in the root `CLAUDE.md` and `README.md`.
+  - comma-free test names, so the iOS tests can compile.
+- Dropped: R5 / Task 4 (larger StateMessage icon). StateMessage keeps `iconLg`.
+- Open: the iOS step of `./kotlin test -m ui` fails because it can't find an Xcode installation (a machine issue). The JVM tests pass (39 of 39).
+- Open: the preview visual checks at 100% and 200% (TextLineIcon, InlineNote, Toast) haven't been done in Studio.
+- Deferred from phase 1: the Celebrate toast's visuals, toast motion, Skeleton reduce-motion support, and the other MVP components (epic #9).
 
 ## How to verify
 
+- Whole phase: `./kotlin test -m ui` passes. The JVM tests pass now; the iOS step needs Xcode installed.
 - `./kotlin test -m ui`: the `TextLineIconTest` tests pass (`fontScaledSize` at 1f, 1.5f and 2f).
 - Task 1: in Studio, open the `TextLineIcon` preview and check that the icon is centred on the text line at 100% and 200%.
 - Task 2: in the `InlineNotePreview` set (Light, Dark, 200%):
