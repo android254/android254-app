@@ -35,9 +35,9 @@ Read the tokens like this:
 | Type | `MaterialTheme.typography` | `MaterialTheme.typography.bodyLarge` |
 | Mono type | `Android254Theme.monoTypography` | `.meta`, `.overline`, `.code` |
 | Material shapes | `MaterialTheme.shapes` | `.small`, `.medium`, `.large` |
-| Semantic shapes | `Android254Theme.shapes` | `.card`, `.sheet`, `.toast`, `.button`, `.pill` |
+| Semantic shapes | `Android254Theme.shapes` | `.card` (24dp), `.tile` (16dp), `.iconTile` (10dp), `.sheet`, `.toast`, `.button`, `.pill` |
 | Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
-| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.badgeDot`, `.badgeCountMin` |
+| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.badgeDot`, `.badgeCountMin` |
 | Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
 | Motion | `Android254Theme.reduceMotion` | `true` when the platform asks for reduced motion (Android animator scale 0, iOS Reduce Motion) |
 
@@ -468,6 +468,66 @@ SettingsRow(
     icon = Android254Icons.Tune,
     trailing = SettingsRowTrailing.Value("System"),
     onClick = onThemeClick,
+)
+```
+
+### Android254Card
+
+The shared card container for a grouped block of content, such as an event, a job or a session. It draws a `surfaceCard` fill, a 1dp `outlineVariant` border, the `shapes.card` corners (24dp, as in Figma's content cards), `spacing.cardPadding` (16dp) and `elevation.level1`. It's at most 560dp wide, so a card on a tablet stays readable.
+
+- **Use when** a block of content is grouped in one surface, such as an event, a job, a session, a promo or a recap.
+- **Don't use when** the surface is one stat (use `StatTile`), a home shortcut (use `ShortcutTile`), or a row in a list (use `ListItem`).
+
+- `Android254Card(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit)`.
+- The card hugs its content, so pass `Modifier.fillMaxWidth()` for a full-width card. The 560dp cap applies either way.
+- When `onClick` is set, the whole card is one button: it merges its content into one TalkBack node with `Role.Button`, it has a 10% pressed state, and it shows the shared focus ring. Leave `onClick` null for a card that isn't interactive.
+- Dark theme takes `surfaceCard` from `extendedColors` (`#1A1B22`), and the elevation resolves to no shadow.
+
+```kotlin
+Android254Card(modifier = Modifier.fillMaxWidth(), onClick = onOpenJob) {
+    Text("Android engineer", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+    Text("Nairobi · Full time", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+```
+
+### StatTile
+
+A stat in a small card: a large value, with a status glyph for the non-neutral tones, and a label under it. Figma's StatTile is 16dp-cornered (`shapes.tile`), not a content card, so it doesn't use `Android254Card`.
+
+- **Use when** a number needs a label and an optional status, such as meetups attended or sessions submitted. Put several in a row for a stats strip.
+- **Don't use when** the number is a count on an icon (use `CountIndicator`), or the value needs a whole card of content (use `Android254Card`).
+
+- `StatTile(value: String, label: String, modifier: Modifier = Modifier, tone: StatTileTone = StatTileTone.Neutral)`.
+- `StatTileTone` is `Neutral`, `Primary`, `Success`, `Warning` and `Error`. The value colour comes from the pure `StatTileTone.valueColor(colorScheme, extendedColors)`: onSurface, primary, extended success, extended warning and error. The glyph comes from `StatTileTone.icon()`: none for Neutral and Primary, `CheckCircle` for Success, `Warning` for Warning and `Error` for Error, each 20dp in the value colour.
+- The value uses `displayMedium` (Space Grotesk Bold 40/48, -0.5 tracking), and the label uses `bodySmall` (Inter 12/18) in onSurfaceVariant, with 4dp between them, as in Figma. The tile is 16dp padding and `outlineVariant` border on `surfaceCard`.
+- The tile hugs its content and has no fixed width, so the caller's layout sets it.
+- The value and label read as one TalkBack node. The glyph is decorative, because the tone isn't part of the spoken text, so its status isn't announced. Colour and glyph show it on screen only.
+- Pure helpers, unit-tested in `StatTileTest`: `valueColor`, and `icon()`.
+
+```kotlin
+StatTile(value = "8", label = "Meetups attended", tone = StatTileTone.Success)
+```
+
+### ShortcutTile
+
+A home shortcut: a 32dp primaryContainer icon tile (10dp corners, 20dp icon), a label, and an optional live meta line such as "48 open roles". The tile has `surfaceCard`, a 1dp `outlineVariant` border and 16dp corners (`shapes.tile`), as in Figma.
+
+- **Use when** a home screen links to a section, such as Jobs, People, Quick connect or Submit a talk. Lay them out in a two-column grid with 8dp gaps.
+- **Don't use when** the row is a list entry (use `ListItem`), or the tile is a setting (use `SettingsRow`).
+
+- `ShortcutTile(label: String, icon: DrawableResource, onClick: () -> Unit, modifier: Modifier = Modifier, meta: String? = null)`. `icon` comes from `Android254Icons`.
+- The width is the caller's (Figma uses 160dp in a two-column grid). The tile is at least 56dp tall, with 10dp padding at the start and 8dp elsewhere, and 8dp between the icon tile and the text.
+- The label uses `labelLarge` (Inter SemiBold 14/20) in onSurface, and the meta uses `bodySmall` (Inter 12/18) in onSurfaceVariant.
+- The whole tile is one button: TalkBack reads the label and meta together with the button role. It has a 10% pressed state and the shared focus ring.
+- The icon is decorative, because the label carries the meaning.
+
+```kotlin
+ShortcutTile(
+    label = "Jobs",
+    icon = Android254Icons.Work,
+    meta = "48 open roles",
+    onClick = onJobs,
+    modifier = Modifier.width(160.dp),
 )
 ```
 

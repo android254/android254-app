@@ -47,6 +47,8 @@ fun ShapeSpacingShowcase(modifier: Modifier = Modifier) {
                 ShapeSample("lg 16", MaterialTheme.shapes.large)
                 ShapeSample("xl 24", MaterialTheme.shapes.extraLarge)
                 ShapeSample("pill", tokens.pill)
+                ShapeSample("tile 16", tokens.tile)
+                ShapeSample("icon tile 10", tokens.iconTile)
             }
         }
 

@@ -24,6 +24,10 @@ object Android254ShapeTokens {
     /** Fully rounded ends. Only for buttons, chips and badges. */
     val pill: Shape = RoundedCornerShape(percent = 50)
     val card: Shape = RoundedCornerShape(24.dp)
+    /** Corner radius of StatTile and ShortcutTile (Figma radius/lg, 16dp). Content cards use [card]. */
+    val tile: Shape = RoundedCornerShape(16.dp)
+    /** Icon tile inside a ShortcutTile (Figma: ShortcutTile / Icon tile, 10dp). */
+    val iconTile: Shape = RoundedCornerShape(10.dp)
     val sheet: Shape = RoundedCornerShape(24.dp)
     /** Toast pill (Figma: Toast / radius 28). */
     val toast: Shape = RoundedCornerShape(28.dp)
