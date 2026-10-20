@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
@@ -85,22 +87,28 @@ fun ListItemIcon(icon: DrawableResource, modifier: Modifier = Modifier) {
     }
 }
 
+/** The Switch state a [ListItemBase] row toggles: the current value, and the callback for a new one. */
+internal data class ListItemToggle(val checked: Boolean, val onCheckedChange: (Boolean) -> Unit)
+
 /**
- * A row in a list: an optional overline, a headline and supporting text, with optional [leading] and [trailing]
- * slots. Use [ListItemIcon] or an `Avatar` for [leading], and a meta label or chevron for [trailing].
- *
- * The row is at least 56dp, 72dp or 88dp tall for one, two or three text lines, and never shorter than the 48dp
- * touch target. When [onClick] is set, the whole row is one button, with a pressed state and the shared focus ring.
+ * The shared row behind [ListItem] and SettingsRow. It takes the headline's [headlineStyle] and [headlineColor],
+ * and a [toggle] that makes the whole row a Switch. When [mergeRow] is true (the default), the row is one TalkBack
+ * node, and [trailing] is folded into it. Pass `false` when [trailing] holds its own button, so that the button
+ * stays a separate node. The headline and supporting text still read as one item.
  */
 @Composable
-fun ListItem(
+internal fun ListItemBase(
     headline: String,
+    headlineStyle: TextStyle,
+    headlineColor: Color,
     modifier: Modifier = Modifier,
     overline: String? = null,
     supporting: String? = null,
     leading: @Composable (() -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
+    toggle: ListItemToggle? = null,
+    mergeRow: Boolean = true,
 ) {
     val spacing = Android254Theme.spacing
     val colorScheme = MaterialTheme.colorScheme
@@ -108,38 +116,48 @@ fun ListItem(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val focused by interactionSource.collectIsFocusedAsState()
-    val clickable = onClick != null
-    val overlay = if (clickable && pressed) {
+    val interactive = onClick != null || toggle != null
+    val overlay = if (interactive && pressed) {
         colorScheme.onSurface.copy(alpha = Android254StateLayer.pressedOpacity)
     } else {
         Color.Transparent
+    }
+    val interaction = when {
+        toggle != null -> Modifier.toggleable(
+            value = toggle.checked,
+            interactionSource = interactionSource,
+            indication = null,
+            role = Role.Switch,
+            onValueChange = toggle.onCheckedChange,
+        )
+        onClick != null -> Modifier.clickable(
+            interactionSource = interactionSource,
+            indication = null,
+            role = Role.Button,
+            onClick = onClick,
+        )
+        else -> Modifier
     }
 
     Row(
         modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = maxOf(Android254Sizes.touchMin, listItemMinHeight(lineCount)))
-            .semantics(mergeDescendants = true) {}
+            .then(if (mergeRow) Modifier.semantics(mergeDescendants = true) {} else Modifier)
             .background(overlay)
-            .focusRing(clickable && focused, RectangleShape)
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(
-                        interactionSource = interactionSource,
-                        indication = null,
-                        role = Role.Button,
-                        onClick = onClick,
-                    )
-                } else {
-                    Modifier
-                },
-            )
+            .focusRing(interactive && focused, RectangleShape)
+            .then(interaction)
             .padding(horizontal = spacing.screenMargin, vertical = listItemVerticalPadding(lineCount)),
         horizontalArrangement = Arrangement.spacedBy(spacing.space16),
         verticalAlignment = listItemAlignment(lineCount),
     ) {
         leading?.invoke()
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.space2)) {
+        Column(
+            Modifier
+                .weight(1f)
+                .semantics(mergeDescendants = true) {},
+            verticalArrangement = Arrangement.spacedBy(spacing.space2),
+        ) {
             if (overline != null) {
                 Text(
                     text = overline,
@@ -149,8 +167,8 @@ fun ListItem(
             }
             Text(
                 text = headline,
-                style = MaterialTheme.typography.titleSmall,
-                color = colorScheme.onSurface,
+                style = headlineStyle,
+                color = headlineColor,
             )
             if (supporting != null) {
                 Text(
@@ -162,6 +180,37 @@ fun ListItem(
         }
         trailing?.invoke()
     }
+}
+
+/**
+ * A row in a list: an optional overline, a headline and supporting text, with optional [leading] and [trailing]
+ * slots. Use [ListItemIcon] or an `Avatar` for [leading], and a meta label or chevron for [trailing].
+ *
+ * The row is at least 56dp, 72dp or 88dp tall for one, two or three text lines, and never shorter than the 48dp
+ * touch target. When [onClick] is set, the whole row is one button, with a pressed state and the shared focus ring.
+ * [trailing] is for display content, so interactive rows should use SettingsRow.
+ */
+@Composable
+fun ListItem(
+    headline: String,
+    modifier: Modifier = Modifier,
+    overline: String? = null,
+    supporting: String? = null,
+    leading: @Composable (() -> Unit)? = null,
+    trailing: @Composable (() -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    ListItemBase(
+        headline = headline,
+        headlineStyle = MaterialTheme.typography.titleSmall,
+        headlineColor = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier,
+        overline = overline,
+        supporting = supporting,
+        leading = leading,
+        trailing = trailing,
+        onClick = onClick,
+    )
 }
 
 /** One ListItem sample for previews: its line count, a leading avatar or icon, and a trailing meta or chevron. */

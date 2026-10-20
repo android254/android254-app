@@ -412,6 +412,7 @@ A row in a list: an optional mono overline, a headline and supporting text, with
 
 - **Use when** a list shows one entry per row, such as people, events or jobs. Put a `ListItemIcon` or an `Avatar` in `leading`, and a meta label such as "4h" or a `Chevron` in `trailing`.
 - **Don't use when** the row is a setting with a switch or value (use `SettingsRow`), or a card-sized entry (use a card).
+- `trailing` is for display content, such as a meta label or a chevron. Interactive rows should use `SettingsRow`.
 
 - `ListItem(headline: String, modifier: Modifier = Modifier, overline: String? = null, supporting: String? = null, leading: @Composable (() -> Unit)? = null, trailing: @Composable (() -> Unit)? = null, onClick: (() -> Unit)? = null)`.
 - Line count sets the minimum height: one line (headline only) is 56dp, two (headline and supporting text) is 72dp, and three (overline, headline and supporting text) is 88dp. Vertical padding is 8dp for one line and 12dp for two or three. Three lines align the slots to the top, and one or two centre them. Longer text grows the row. The row is never shorter than the 48dp touch target. Horizontal padding is 16dp, with 16dp between the slots and 2dp between the text lines.
@@ -438,6 +439,37 @@ The 40dp leading tile for a `ListItem`: a 20dp icon on a primaryContainer tile w
 - `ListItemIcon(icon: DrawableResource, modifier: Modifier = Modifier)`. `icon` comes from `Android254Icons`.
 - It's decorative (no content description), because the row's headline carries the meaning.
 - In `trailing`, Figma puts the meta label and a 24dp chevron 4dp apart.
+
+### SettingsRow
+
+A settings list row: a title with optional supporting text, an optional leading icon, and a trailing control. The whole row is the touch target, and it's at least 56dp tall, as in Figma.
+
+- **Use when** a row is a setting: it turns something on or off (`Switch`), opens a sub-screen (`Chevron`), shows the current choice (`Value`), opens a browser (`External`), opens a confirmation (`Destructive`), or runs one action (`Action`).
+- **Don't use when** the row is a list entry such as a person, event or job (use `ListItem`), or the control has more than one choice (use `SegmentedButton` or a sheet).
+
+- `SettingsRow(title: String, modifier: Modifier = Modifier, subtitle: String? = null, icon: DrawableResource? = null, trailing: SettingsRowTrailing = SettingsRowTrailing.Chevron, onClick: (() -> Unit)? = null)`.
+- `SettingsRowTrailing` is a sealed interface: `Switch(checked, onCheckedChange)`, `Chevron`, `Value(text)`, `External`, `Destructive` and `Action(label, onClick)`.
+- Figma's leading icon is a bare 24dp glyph, not a `ListItemIcon` tile. `icon` comes from `Android254Icons`, and its colour is onSurfaceVariant (Destructive uses `error`). The onSurfaceVariant colour is assumed from the Figma render, because the icon colour isn't a Figma variable.
+- The title uses `bodyLarge` (Inter Regular 16/24), in onSurface. Destructive uses `error`, from the pure `SettingsRowTrailing.titleColor(colorScheme)`, which is unit-tested in `SettingsRowTest`. The subtitle uses `bodyMedium` in onSurfaceVariant, as in Figma.
+- `Switch` makes the whole row the toggle (`Role.Switch`, one TalkBack node with its checked state), so `onClick` is ignored. The switch inside is display-only. `Value` and `External` use a chevron or an external-link icon in the trailing slot, with no interaction of their own.
+- `Action` is a `Button` in the `Text` style, a 48dp touch target. It stays a separate TalkBack node, so the row doesn't merge it. The button is the row's only interactive element, so `onClick` is ignored.
+- `SettingsRow` is built on an internal base shared with `ListItem`, which takes the headline style and colour. `ListItem` keeps its own API and look.
+
+```kotlin
+SettingsRow(
+    title = "Notifications",
+    subtitle = "Event reminders",
+    icon = Android254Icons.Tune,
+    trailing = SettingsRowTrailing.Switch(checked = notificationsOn, onCheckedChange = onNotificationsChange),
+)
+
+SettingsRow(
+    title = "Theme",
+    icon = Android254Icons.Tune,
+    trailing = SettingsRowTrailing.Value("System"),
+    onClick = onThemeClick,
+)
+```
 
 ### Skeleton
 
