@@ -185,12 +185,12 @@ Every task below follows these. They aren't repeated in each task.
 **Serves:** R7, NF1, NF2, NF3
 **Files:** `core/ui/src/components/JobCard.kt`, `core/ui/src/components/SponsorRow.kt`
 
-- [ ] Read JobCard in `72:269` (logo tile, title, company line, tag chips including a highlighted "Remote OK", mono salary, posted age, and a bookmark `IconButton`) and SponsorRow in `72:248` ("Supported by", with a logo, name, role line and chevron; also the compact logo-chip row with "+N").
-- [ ] Add `JobCard(title, companyLine, tags: List<String>, highlightedTag: String?, salary: String, postedAge: String, saved: Boolean, onToggleSave, onClick, modifier, logo: Painter? = null, logoInitials: String)` on `Android254Card`.
-- [ ] Add `SponsorRow(label, name, roleLine, onClick, modifier, logo: Painter? = null)` and `SponsorLogoRow(label, sponsors: List<String>, maxVisible = 3, modifier)`. Reuse `avatarStack` from Task 13, or a shared helper, for the "+N" overflow.
-- [ ] Test the overflow helper if it's new. Otherwise reuse Task 13's tests.
-- [ ] Previews: JobCard saved and unsaved, SponsorRow, and SponsorLogoRow with and without overflow, plus 200%.
-- [ ] Commit: `feat: add JobCard and SponsorRow components`
+- [x] Read JobCard in `72:269` (logo tile, title, company line, tag chips including a highlighted "Remote OK", mono salary, posted age, and a bookmark `IconButton`) and SponsorRow in `72:248` ("Supported by", with a logo, name, role line and chevron; also the compact logo-chip row with "+N").
+- [x] Add `JobCard(title, companyLine, tags: List<String>, highlightedTag: String?, salary: String, postedAge: String, saved: Boolean, onToggleSave, onClick, modifier, logo: Painter? = null, logoInitials: String)` on `Android254Card`.
+- [x] Add `SponsorRow(label, name, roleLine, onClick, modifier, logo: Painter? = null)` and `SponsorLogoRow(label, sponsors: List<String>, maxVisible = 3, modifier)`. Reuse `avatarStack` from Task 13, or a shared helper, for the "+N" overflow.
+- [x] Test the overflow helper if it's new. Otherwise reuse Task 13's tests.
+- [x] Previews: JobCard saved and unsaved, SponsorRow, and SponsorLogoRow with and without overflow, plus 200%.
+- [x] Commit: `feat: add JobCard and SponsorRow components`
 
 ### Task 16: CelebrationMedallion and confetti (deferred)
 

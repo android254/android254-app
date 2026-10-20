@@ -104,6 +104,14 @@ object Android254Sizes {
     val badgeDot = 6.dp
     /** Smallest Badge count pill, which grows with its label (Figma: Badge / Count, node 65:42). */
     val badgeCountMin = 16.dp
+    /** The company or sponsor logo tile on a JobCard and a SponsorRow (Figma: JobCard / Logo, SponsorLogo, 48dp). */
+    val logoTile = 48.dp
+    /** The monogram mark on a sponsor placeholder logo (Figma: SponsorLogo / Mark, 28dp). */
+    val sponsorMark = 28.dp
+    /** The smaller monogram mark on a Wide sponsor tile in a SponsorLogoRow (Figma: SponsorLogo / Mark, 20dp). */
+    val sponsorMarkWide = 20.dp
+    /** The "+N" overflow tile at the end of a SponsorLogoRow (Figma: SponsorLogoRow / Overflow, 64dp wide). */
+    val sponsorOverflowWidth = 64.dp
 }
 
 internal val LocalSizes = staticCompositionLocalOf { Android254Sizes }
