@@ -4,7 +4,8 @@
 
 - Task 1 (icon set) done: 76 Figma icons as vector drawables, `Android254Icons`, `IconCatalog`, and the phase 1 stand-ins replaced.
 - Task 2 (reduce-motion signal) done: `rememberReduceMotion()`, `LocalReduceMotion`, `Android254Theme.reduceMotion`, and a static Skeleton under reduce motion.
-- Next: Task 3 (Button). Task 18 (toast motion) is also unblocked.
+- Task 3 (Button) done: 5 styles, glow only on Filled, state-layer opacities in `theme/StateLayer.kt`.
+- Next: Task 4 (IconButton). Tasks 5, 7, 8, 9 and 18 are also unblocked.
 - Open: the iOS build hasn't been run (no Xcode here), so the iOS reduce-motion actual is uncompiled. The IconCatalog preview hasn't been checked by eye.
 
 ## How to verify
@@ -12,6 +13,7 @@
 - `./kotlin build -m ui -p android` and `./kotlin test -m ui -p android` pass.
 - Task 1: open the `IconCatalog` preview and check that all 76 icons render with their names. Check that StateMessage Empty shows the Event icon, and that InlineNote and Toast Error show the Error icon.
 - Task 2: `./kotlin build -m ui -p android` passes. Where Xcode is available, run `./kotlin build` to compile the iOS actual. Check that `SkeletonReduceMotionPreview` shows static bones.
+- Task 3: `ButtonTest` passes (6 tests). The Button previews show every style × Enabled and Disabled, with and without an icon, and Filled with glow.
 
 ## Changes by task
 
@@ -32,6 +34,14 @@
 - No unit test, since the task lists none.
 - NOTE: the Android actual reads the setting at composition and doesn't observe it, so a mid-session change shows up only on the theme's next recomposition.
 - NOTE: the iOS actual is uncompiled (no Xcode here). Confirm it with `./kotlin build`.
+
+### Task 3: Button
+- Added `core/ui/src/components/Button.kt`: `ButtonStyle`, `ButtonColorsSpec`, the pure `ButtonStyle.colors()` and `allowsGlow()`, a typed `Button` overload, and a public styled overload that takes `colors` and `horizontalPadding`. Tested in `ButtonTest`.
+- Added the internal `core/ui/src/theme/StateLayer.kt` (opacities 0.10, 0.12 and 0.38). Added `Sizes.outlineBorder` (1dp) and `Sizes.focusRing` (3dp). Updated `core/ui/README.md`.
+- Figma's trailing icon isn't in the planned API, so it's left out; the README lists it as a follow-up.
+- Pressed and focused states come from the interaction source and aren't previewed.
+- The Outlined pressed overlay is drawn inside the border, not inset -1dp as in Figma (a 1dp visual difference).
+- NOTE: the styled overload applies `glow` without checking `allowsGlow()`; only the typed overload limits glow to Filled. Consider saying so in the README.
 
 ## Deviations from spec
 

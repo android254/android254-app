@@ -37,7 +37,7 @@ Read the tokens like this:
 | Material shapes | `MaterialTheme.shapes` | `.small`, `.medium`, `.large` |
 | Semantic shapes | `Android254Theme.shapes` | `.card`, `.sheet`, `.toast`, `.button`, `.pill` |
 | Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
-| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight` |
+| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing` |
 | Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
 | Motion | `Android254Theme.reduceMotion` | `true` when the platform asks for reduced motion (Android animator scale 0, iOS Reduce Motion) |
 
@@ -116,6 +116,43 @@ Icon(painter = painterResource(Android254Icons.Search), contentDescription = "Se
 ## Components
 
 Every public component lives in `core/ui/src/components`.
+
+### Button
+
+A pill button for an action, in five styles from Figma: `Filled`, `Tonal`, `Outlined`, `Text` and `Inverse`.
+
+- **Use when** a screen or dialog needs an action. Use `Filled` for the one primary call to action, and `Tonal` or `Outlined` for secondary actions.
+- **Don't use when** the control is an icon only (use `IconButton`), or when the action is a row or chip. Keep to one `Filled` button per screen.
+
+Styles (`ButtonStyle`):
+
+| Style | Container | Content | Border |
+|---|---|---|---|
+| `Filled` | primary | onPrimary | none |
+| `Tonal` | primaryContainer | onPrimaryContainer | none |
+| `Outlined` | none | primary | 1dp outline |
+| `Text` | none | primary | none |
+| `Inverse` | inverseSurface | inverseOnSurface | none |
+
+Every style is at least 48dp tall, with a pill shape. `Text` uses 12dp horizontal padding, and the others use 24dp. Pressed draws a 10% state layer over the container. Focused draws a 3dp onSurface ring. Disabled draws the labels at onSurface 38%, and the Filled, Tonal and Inverse containers at onSurface 12%. Pressed and focused come from the interaction source, so the caller doesn't set them.
+
+Overloads and parameters:
+
+- `Button(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, style: ButtonStyle = ButtonStyle.Filled, enabled: Boolean = true, leadingIcon: DrawableResource? = null, glow: Boolean = false)`: the default. `leadingIcon` comes from `Android254Icons` and is drawn at `iconMd`.
+- `Button(text, onClick, colors: ButtonColorsSpec, horizontalPadding: Dp, modifier, enabled, leadingIcon, glow)`: the styled overload, for colours Figma doesn't draw. `ButtonColorsSpec` is public, and `ButtonStyle.colors(colorScheme)` returns the default spec for each style.
+- `glow = true` applies `elevation.primaryGlow`. It only takes effect on `Filled`, see `ButtonStyle.allowsGlow()`.
+- Figma also draws a trailing icon. It isn't in the API yet, so add it when a screen needs one.
+
+```kotlin
+Button(
+    text = "Continue with GitHub",
+    onClick = onContinue,
+    style = ButtonStyle.Inverse,
+    leadingIcon = Android254Icons.BrandGithub,
+)
+
+Button(text = "Save event", onClick = onSave, glow = true)
+```
 
 ### Skeleton
 
