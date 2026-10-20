@@ -29,6 +29,10 @@ object Android254Sizes {
     val outlineBorder = 1.dp
     /** Focus ring width on any focusable control (Figma: Button / Focused). */
     val focusRing = 3.dp
+    /** Visual height of a Chip pill. Its touch target is still at least touchMin (Figma: Chip, 32dp). */
+    val chipHeight = 32.dp
+    /** Minimum height of the count pill in a Topic chip (Figma: Chip / Count, min 20dp). */
+    val chipCountHeight = 20.dp
 }
 
 internal val LocalSizes = staticCompositionLocalOf { Android254Sizes }

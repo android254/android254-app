@@ -79,11 +79,11 @@ Every task below follows these. They aren't repeated in each task.
 **Serves:** R3, NF1, NF2, NF3
 **Files:** `core/ui/src/components/Chip.kt`, `core/ui/test/components/ChipTest.kt`
 
-- [ ] Read the Chip variants in `72:241` (`Style=Assist|Filter|Topic`, `Selected`, `State`).
-- [ ] Add `enum class ChipStyle { Assist, Filter, Topic }`, a pure colour mapper for each style and selection, and `Chip(label, onClick, modifier, style = Assist, selected = false, enabled = true, leadingIcon: DrawableResource? = null)`. Filter shows a check when selected, if Figma does. It's a pill, and its touch target is at least 48dp even though it draws 32dp tall.
-- [ ] Test the colours for every style × selected, and which styles show the selected check.
-- [ ] Previews: every style × selected × Enabled and Disabled, plus a long label at 200%.
-- [ ] Commit: `feat: add Chip component`
+- [x] Read the Chip variants in `72:241` (`Style=Assist|Filter|Topic`, `Selected`, `State`).
+- [x] Add `enum class ChipStyle { Assist, Filter, Topic }`, a pure colour mapper for each style and selection, and `Chip(label, onClick, modifier, style = Assist, selected = false, enabled = true, leadingIcon: DrawableResource? = null)`. Filter shows a check when selected, if Figma does. It's a pill, and its touch target is at least 48dp even though it draws 32dp tall.
+- [x] Test the colours for every style × selected, and which styles show the selected check.
+- [x] Previews: every style × selected × Enabled and Disabled, plus a long label at 200%.
+- [x] Commit: `feat: add Chip component`
 
 ### Task 6: SegmentedButton
 **Serves:** R3, NF1, NF3

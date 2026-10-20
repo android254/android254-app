@@ -7,7 +7,9 @@
 - Task 3 (Button) done: 5 styles, glow only on Filled, state-layer opacities in `theme/StateLayer.kt`.
 - Task 4 (IconButton) done: 4 styles, `selected: Boolean?` (null = plain button with Figma colours, true/false = M3 toggle).
 - StateMessage now uses `Button`. This was a one-off the user asked for and isn't in tasks.md.
-- Next: Task 5 (Chip). Tasks 7, 8, 9 and 18 are also unblocked.
+- Task 5 (Chip) done: Assist, Filter and Topic; Topic has a count slot.
+- Next: Task 6 (SegmentedButton). Tasks 7, 8, 9 and 18 are also unblocked.
+- Open: a short Topic chip may be narrower than 48dp (`Chip.kt:178`); a fix is `defaultMinSize(minWidth = touchMin)`. Topic's check mark hasn't been confirmed against Figma.
 - Open: Toast (`Toast.kt:128`) and InlineNote (`InlineNote.kt:122`) still use a raw Material `TextButton`. It's undecided whether to swap them to `Button`.
 - Open: the iOS build hasn't been run (no Xcode here), so the iOS reduce-motion actual is uncompiled. The IconCatalog preview hasn't been checked by eye.
 
@@ -18,6 +20,7 @@
 - Task 2: `./kotlin build -m ui -p android` passes. Where Xcode is available, run `./kotlin build` to compile the iOS actual. Check that `SkeletonReduceMotionPreview` shows static bones.
 - Task 3: `ButtonTest` passes (6 tests). The Button previews show every style × Enabled and Disabled, with and without an icon, and Filled with glow.
 - Task 4: `IconButtonTest` passes. The IconButton previews show 4 styles × selected null/false/true × Enabled and Disabled; Filled selected is visibly different from Filled unselected.
+- Task 5: `ChipTest` passes (12 tests). The Chip previews cover every style × selected × Enabled and Disabled, Topic with and without a count, and long labels wrapping at 200%.
 
 ## Changes by task
 
@@ -61,6 +64,16 @@
 - `StateMessageTest`, the previews and `core/ui/README.md` are updated. The README's stale `ImageVector` and `Icons.Filled` examples are now `DrawableResource` and `Android254Icons`.
 - NOTE: the action now looks like Button (primaryContainer for Tonal, with Button's own padding) instead of Material's `FilledTonalButton` and `OutlinedButton`. Worth a visual check.
 
+### Task 5: Chip
+- Added `core/ui/src/components/Chip.kt` and `ChipTest` (12 tests). Added `Sizes.chipHeight` (32dp) and `Sizes.chipCountHeight` (20dp). Updated `core/ui/README.md`.
+- Figma's Topic has a count pill that the planned API didn't have. The user chose `count: String? = null`, honoured only for Topic (`showsCount()`), with colours from `countColors()` and Topic's mono label from `labelStyle()`.
+- Assist ignores `selected` (`allowsSelected()`, user decision). Only chips that allow selection use `selectable` semantics. `showsCheck()` is true for a selected Filter or Topic.
+- Topic Disabled and Topic selected-Pressed are derived from the shared state rules (user decision) and marked as derived in the KDoc and README.
+- At 200%, labels wrap instead of following Figma's no-wrap (NF2).
+- NOTE: the check mark on a selected Topic hasn't been confirmed against Figma `64:110`.
+- NOTE: a Topic chip with a very short label and no count could be narrower than 48dp (`Chip.kt:178`). Adding `defaultMinSize(minWidth = touchMin)` to the outer Box would fix it.
+
 ## Deviations from spec
 
 - NF5 (Figma first), Task 4: IconButton's selected colours for Tonal, Filled and Outlined, and the colours of every unselected toggle, come from M3, because Figma doesn't draw them. The user decided this. Update them when Figma adds those variants.
+- NF5, Task 5: Topic chip's Disabled and selected-Pressed states are derived from the shared state rules because Figma doesn't draw them (user decision). Chip gained a `count` parameter that the task API didn't list.
