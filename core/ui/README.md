@@ -39,6 +39,7 @@ Read the tokens like this:
 | Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
 | Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight` |
 | Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
+| Motion | `Android254Theme.reduceMotion` | `true` when the platform asks for reduced motion (Android animator scale 0, iOS Reduce Motion) |
 
 Usage:
 
@@ -125,7 +126,7 @@ A loading placeholder that keeps the shape of the content it stands in for. It p
 
 Overloads and parameters:
 
-- `Skeleton(modifier: Modifier = Modifier, shape: Shape = MaterialTheme.shapes.small)`: a block sized by `modifier`.
+- `Skeleton(modifier: Modifier = Modifier, shape: Shape = MaterialTheme.shapes.small)`: a block sized by `modifier`. With `Android254Theme.reduceMotion` on, it stays at full alpha and doesn't pulse.
 - `SkeletonListItem(modifier: Modifier = Modifier)`: a fixed-height list row with a rounded avatar block and two text lines. Use it for list loading states.
 
 ```kotlin
