@@ -5,7 +5,8 @@
 - Task 1 (icon set) done: 76 Figma icons as vector drawables, `Android254Icons`, `IconCatalog`, and the phase 1 stand-ins replaced.
 - Task 2 (reduce-motion signal) done: `rememberReduceMotion()`, `LocalReduceMotion`, `Android254Theme.reduceMotion`, and a static Skeleton under reduce motion.
 - Task 3 (Button) done: 5 styles, glow only on Filled, state-layer opacities in `theme/StateLayer.kt`.
-- Next: Task 4 (IconButton). Tasks 5, 7, 8, 9 and 18 are also unblocked.
+- Task 4 (IconButton) done: 4 styles, `selected: Boolean?` (null = plain button with Figma colours, true/false = M3 toggle).
+- Next: a one-off StateMessage → `Button` swap (the user asked for it; it's not in tasks.md), then Task 5 (Chip). Tasks 7, 8, 9 and 18 are also unblocked.
 - Open: the iOS build hasn't been run (no Xcode here), so the iOS reduce-motion actual is uncompiled. The IconCatalog preview hasn't been checked by eye.
 
 ## How to verify
@@ -14,6 +15,7 @@
 - Task 1: open the `IconCatalog` preview and check that all 76 icons render with their names. Check that StateMessage Empty shows the Event icon, and that InlineNote and Toast Error show the Error icon.
 - Task 2: `./kotlin build -m ui -p android` passes. Where Xcode is available, run `./kotlin build` to compile the iOS actual. Check that `SkeletonReduceMotionPreview` shows static bones.
 - Task 3: `ButtonTest` passes (6 tests). The Button previews show every style × Enabled and Disabled, with and without an icon, and Filled with glow.
+- Task 4: `IconButtonTest` passes. The IconButton previews show 4 styles × selected null/false/true × Enabled and Disabled; Filled selected is visibly different from Filled unselected.
 
 ## Changes by task
 
@@ -43,6 +45,15 @@
 - The Outlined pressed overlay is drawn inside the border, not inset -1dp as in Figma (a 1dp visual difference).
 - NOTE: the styled overload applies `glow` without checking `allowsGlow()`; only the typed overload limits glow to Filled. Consider saying so in the README.
 
+### Task 4: IconButton
+- Added `core/ui/src/components/IconButton.kt` and `IconButtonTest` (every style × null/false/true). It reuses `ButtonColorsSpec` and the Task 3 tokens; no new tokens. Updated `core/ui/README.md`.
+- In Figma, only Standard has a Selected variant. The user chose to honour `selected` for every style. Toggles use M3 1.4.0 toggle colours: Filled is surfaceContainer/onSurfaceVariant when unselected and primary/onPrimary when selected; Tonal is secondaryContainer when unselected and secondary/onSecondary when selected; Outlined has an outlineVariant border when unselected and is inverseSurface when selected. Non-toggles keep Figma's colours.
+- `selected` is now `Boolean? = null` instead of the task's `selected = false`, so a plain Filled button (Figma's primary) can be told apart from an unselected toggle. Toggles use `selectable` semantics.
+- Figma's filled-glyph swap on selected Standard isn't in the API. The README tells callers to pass `BookmarkFilled`.
+- The selected Outlined disabled container uses onSurface at 12% (M3 uses 10%), to match the other styles.
+- Fix round: removed commas from two test names, which Kotlin/Native rejects.
+- NOTE: the Tonal and Outlined selected colours weren't checked against the M3 token source by the reviewer.
+
 ## Deviations from spec
 
-None.
+- NF5 (Figma first), Task 4: IconButton's selected colours for Tonal, Filled and Outlined, and the colours of every unselected toggle, come from M3, because Figma doesn't draw them. The user decided this. Update them when Figma adds those variants.
