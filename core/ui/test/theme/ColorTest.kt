@@ -1,9 +1,13 @@
 package ke.kotlinke.android254.core.ui.theme
 
 import androidx.compose.material3.ColorScheme
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ShaderBrush
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 class ColorTest {
     @Test
@@ -117,6 +121,21 @@ class ColorTest {
     fun `surface card follows the card recipe`() {
         assertEquals(LightColorScheme.surfaceContainerLowest, LightExtendedColors.surfaceCard)
         assertEquals(DarkColorScheme.surfaceContainerLow, DarkExtendedColors.surfaceCard)
+    }
+
+    @Test
+    fun `kotlin mark centre sits on the top right corner`() {
+        assertEquals(Offset(100f, 0f), kotlinMarkCenter(Size(100f, 40f)))
+    }
+
+    @Test
+    fun `kotlin mark radius equals the fill width`() {
+        assertEquals(100f, kotlinMarkRadius(Size(100f, 40f)))
+    }
+
+    @Test
+    fun `default kotlin mark brand is a shader brush`() {
+        assertIs<ShaderBrush>(BrandColorsDefault.kotlinMark)
     }
 
     private fun assertDerived(s: ColorScheme) {

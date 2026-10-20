@@ -18,13 +18,13 @@ All Figma nodes are in the file `DsYW3jrxkn1IyYGIQKwstT`. To export a node as PN
 **Serves:** R1, NF4
 **Files:** `core/ui/src/theme/ExtendedColors.kt`, `core/ui/src/theme/ColorShowcase.kt`, `core/ui/test/theme/ColorTest.kt`, `core/ui/README.md`
 
-- [ ] In `ExtendedColors.kt`, add `KotlinMarkBrush`, an internal `ShaderBrush` subclass. Its `createShader(size)` returns `RadialGradientShader(center = kotlinMarkCenter(size), radius = kotlinMarkRadius(size), colors = [#E44857, #C711E1, #7F52FF], colorStops = [0f, 0.504f, 1f])`. Add the internal pure helpers `kotlinMarkCenter(size: Size): Offset = Offset(size.width, 0f)` and `kotlinMarkRadius(size: Size): Float = size.width`. Add a KDoc comment that cites Figma ("Icon/brand/kotlin glyph fill, official Kotlin radial gradient; for the K mark only, not for accents").
-- [ ] Add `val kotlinMark: Brush` to `BrandColors`, and set it to `KotlinMarkBrush` in `BrandColorsDefault`. Leave `kotlinGradient` as it is.
-- [ ] In `ColorShowcase.kt`, add a `kotlinMark` swatch next to the existing `kotlinGradient` one, with the same shape and size.
-- [ ] Test in `ColorTest.kt` (kotlin.test): for `Size(100f, 40f)`, `kotlinMarkCenter` returns `Offset(100f, 0f)` and `kotlinMarkRadius` returns `100f`. Also test that `BrandColorsDefault.kotlinMark` is a `ShaderBrush`. Test names contain no commas.
-- [ ] In `core/ui/README.md` "Theme and tokens", add one line under the brand gradient: `kotlinMark` is the K's radial gradient, for `AppLogo` and launcher art only.
-- [ ] Check: `./kotlin test -m ui -p android` passes. The `ColorShowcase` preview shows the new swatch, pink in the top-right fading to purple.
-- [ ] Commit: `feat(core/ui): kotlinMark brand gradient`
+- [x] In `ExtendedColors.kt`, add `KotlinMarkBrush`, an internal `ShaderBrush` subclass. Its `createShader(size)` returns `RadialGradientShader(center = kotlinMarkCenter(size), radius = kotlinMarkRadius(size), colors = [#E44857, #C711E1, #7F52FF], colorStops = [0f, 0.504f, 1f])`. Add the internal pure helpers `kotlinMarkCenter(size: Size): Offset = Offset(size.width, 0f)` and `kotlinMarkRadius(size: Size): Float = size.width`. Add a KDoc comment that cites Figma ("Icon/brand/kotlin glyph fill, official Kotlin radial gradient; for the K mark only, not for accents").
+- [x] Add `val kotlinMark: Brush` to `BrandColors`, and set it to `KotlinMarkBrush` in `BrandColorsDefault`. Leave `kotlinGradient` as it is.
+- [x] In `ColorShowcase.kt`, add a `kotlinMark` swatch next to the existing `kotlinGradient` one, with the same shape and size.
+- [x] Test in `ColorTest.kt` (kotlin.test): for `Size(100f, 40f)`, `kotlinMarkCenter` returns `Offset(100f, 0f)` and `kotlinMarkRadius` returns `100f`. Also test that `BrandColorsDefault.kotlinMark` is a `ShaderBrush`. Test names contain no commas.
+- [x] In `core/ui/README.md` "Theme and tokens", add one line under the brand gradient: `kotlinMark` is the K's radial gradient, for `AppLogo` and launcher art only.
+- [x] Check: `./kotlin test -m ui -p android` passes. The `ColorShowcase` preview shows the new swatch, pink in the top-right fading to purple.
+- [x] Commit: `feat(core/ui): kotlinMark brand gradient`
 
 ### Task 2: AppLogo
 **Serves:** R2, NF4
