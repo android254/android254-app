@@ -2,9 +2,9 @@
 
 ## Current state
 
-- Done: Tasks 1–13. One-offs (user requests): StateMessage uses Button, SearchField's "Search" label, Switch focus ring, a shared outset focus ring (`Modifier.focusRing`), Avatar initials centring, Avatar images through Coil, centred Button labels.
+- Done: Tasks 1–14. One-offs (user requests): StateMessage uses Button, SearchField's "Search" label, Switch focus ring, a shared outset focus ring (`Modifier.focusRing`), Avatar initials centring, Avatar images through Coil, centred Button labels.
 - History was rebuilt on 2026-10-20 so each commit holds its own files. The backup is tag `backup/phase2-before-rebuild` (old tip f3f21bf), and `stash@{0}` (phase2-rebuild-wip) is redundant and can be dropped. Stage with root-anchored pathspecs and check `git show --stat` after each commit.
-- Next: Task 14 (PromoCard and TicketCard), then 15 and 18. 16 and 17 are deferred. Content cards use `shapes.card` (24dp); tiles use `shapes.tile` (16dp). Cards with their own Button keep it as a separate node (EventCardFeatured pattern).
+- Next: Task 15 (JobCard and SponsorRow; reuse `avatarStack` from Task 13), then 18. 16 and 17 are deferred. Content cards use `shapes.card` (24dp); tiles use `shapes.tile` (16dp). Cards with their own Button keep it as a separate node (EventCardFeatured pattern).
 - Open (user): EventCard's brand strip uses `brand.kotlinGradient` (#7F52FF, #C757BC, #FF7597); Figma's stops are #7F52FF, #C711E1, #E44857. Which wins? Featured's 700ms strip draw-in motion isn't built.
 - Open: the visible single-letter Avatar drift (left) isn't explained by the code; waiting on the user's screenshot. Avatar has no decorative option. The XS avatar may clip at 200%.
 - Open: the touch-target minimum width isn't enforced for short Topic chips (`Chip.kt:178`) or for narrow segments (`SegmentedButton.kt:~108`). Topic's check mark hasn't been confirmed against Figma.
@@ -27,6 +27,7 @@
 - Task 11: `SettingsRowTest` passes (6 tests). The previews show every trailing variant, plus 200%. With TalkBack, the Switch row reads as one switch with its state, and the Action button is its own node.
 - Task 12: `StatTileTest` passes (9 tests; 143 in all). The previews show `Android254Card` static and clickable, StatTile in every tone, and the four Home ShortcutTiles.
 - Task 13: `EventCardTest` passes (6 tests; 149 in all). The previews show Featured with and without the RSVP badge and Compact with and without the spots badge, plus 200%. With TalkBack, Featured's info block and its Button are separate nodes.
+- Task 14: build and tests pass (no new tests; no pure logic). The previews show PromoCard with and without the badge, TicketCardCompact and TicketCard with a placeholder QR, plus 200%.
 
 ## Changes by task
 
@@ -174,6 +175,12 @@
 - `Button.kt`: the icon and label are centred as a group when the button is wider than its content (`Arrangement.spacedBy(space8, CenterHorizontally)`), and wrapped labels centre line by line (`TextAlign.Center`). EventCardFeatured's full-width Button, StateMessage, SectionHeader and SettingsRow pick it up. Previews add full-width and long-label samples. README Button section updated.
 - NOTE: Chip (`Chip.kt:~239`) and SegmentedButton (`SegmentedButton.kt:~174`) labels aren't centred either when given extra width; not changed (outside the ask). No unit test for centring; the previews are the check.
 
+### Task 14: PromoCard and TicketCard
+- Added `PromoCard.kt` and `TicketCard.kt` (`TicketCardCompact`, `TicketCard`). Added `extendedColors.qrPlate` (white in both themes, so the QR scans in Dark) with a showcase swatch, and `Sizes.ticketQrCompact` (64), `ticketQrPlateCompact` (6), `ticketQrFull` (216) and `ticketQrPlateFull` (12). README: both sections and the token row.
+- Figma: PromoCard `70:210`; TicketCard `199:5121` (Compact `199:5103`, Full `199:5113`); QR placeholder `134:671`.
+- PromoCard isn't on `Android254Card` (Figma has no border or shadow): the card recipe on `primaryContainer`, `shapes.card`, no click target, and its Button is its own node. `icon = null` shows the Campaign glyph. TicketCardCompact is a clickable `Android254Card`; TicketCard pads `cardPadding` + 8dp (24dp, as Figma).
+- NOTE: Figma's TalkBack label for the full ticket ("Your ticket for <event>, <name>, ticket number <no>") isn't met; the QR is the caller's own node and labelled by the caller (documented). A `contentDescription` or merge could come later. Figma's optional "Presented by" line is omitted. The ticket shadow is `elevation.level1` (near Figma, not exact).
+
 ## Deviations from spec
 
 - NF5 (Figma first), Task 4: IconButton's selected colours for Tonal, Filled and Outlined, and the colours of every unselected toggle, come from M3, because Figma doesn't draw them. The user decided this. Update them when Figma adds those variants.
@@ -184,3 +191,4 @@
 - R6, Task 11: `SettingsRow` ignores `onClick` for Switch rows (the row toggles) and Action rows (only the button acts).
 - R7 and NF5, Task 12: ShortcutTile has an extra `meta` parameter and a built-in icon tile (user decisions, from Figma). StatTile and ShortcutTile use a 16dp tile shape, not the card's 24dp, as Figma does.
 - R7, Task 13 (allowed by the task): `attendees`, `extraAttendees` and `sessionsLabel` have defaults, `onClick` is required on both cards, and `avatarStack` returns an `AvatarStack` data class.
+- R7, Task 14: PromoCard isn't built on `Android254Card` (Figma has no border or shadow) and shows a default Campaign glyph when `icon` is null. TicketCard takes the event and date as two lines, where Figma draws one.

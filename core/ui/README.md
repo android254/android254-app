@@ -30,7 +30,7 @@ Read the tokens like this:
 | Token | Where it comes from | Example |
 |---|---|---|
 | Colour roles | `MaterialTheme.colorScheme` | `MaterialTheme.colorScheme.primary` |
-| Status and card colours | `Android254Theme.extendedColors` | `Android254Theme.extendedColors.success`, `.successContainer`, `.warning`, `.warningContainer`, `.surfaceCard` |
+| Status and card colours | `Android254Theme.extendedColors` | `Android254Theme.extendedColors.success`, `.successContainer`, `.warning`, `.warningContainer`, `.surfaceCard`, `.qrPlate` (white behind a QR in both themes) |
 | Brand accent | `Android254Theme.brand` | `Android254Theme.brand.kotlinGradient` (accents only) |
 | Type | `MaterialTheme.typography` | `MaterialTheme.typography.bodyLarge` |
 | Mono type | `Android254Theme.monoTypography` | `.meta`, `.overline`, `.code` |
@@ -557,6 +557,54 @@ EventCardFeatured(
     actionLabel = "View event & sessions",
     onAction = onViewEvent,
     onClick = onViewEvent,
+)
+```
+
+### PromoCard
+
+A tinted promo for one call to action, such as a call for speakers, from Figma's PromoCard (`70:210`). Max one per screen.
+
+- **Use when** a campaign or call needs one clear action on a screen, such as submitting a talk.
+- **Don't use when** the item is an event, a job or a session (use the matching card), or a ticket (use `TicketCard`).
+
+- `PromoCard(overline, title, body, actionLabel, onAction, modifier, icon: DrawableResource? = null, badge: (@Composable () -> Unit)? = null)`. It's a `primaryContainer` card at 24dp corners with `spacing.cardPadding`, and no border or shadow. It doesn't use `Android254Card`, because Figma's promo has neither.
+- The top row has a 40dp primary icon tile (`shapes.medium`, 20dp icon in `onPrimary`), the mono overline in `onPrimaryContainer`, and an optional `badge` on the right. The badge is usually a `StatusBadge` with `Warning` and `showIcon`, for a deadline. `icon` is the campaign glyph when it's null, and it's decorative.
+- The title is `titleLarge` and the body is `bodyMedium`, both in `onPrimaryContainer`. The action is a filled `Button` at its natural width, which is its own TalkBack node. The card isn't a click target.
+- Figma's optional "Presented by" line isn't in this API yet. It's off by default in Figma.
+
+```kotlin
+PromoCard(
+    overline = "ANDROID254 MEETUP",
+    title = "Call for Speakers is open",
+    body = "Submit a talk for the Kotlin Kenya & Android254 meetup. First-time speakers get a mentor.",
+    actionLabel = "Submit a talk",
+    onAction = onSubmitTalk,
+    modifier = Modifier.fillMaxWidth(),
+    badge = { StatusBadge("Feb 10", tone = StatusBadgeTone.Warning, showIcon = true) },
+)
+```
+
+### TicketCard and TicketCardCompact
+
+Two tickets from Figma (Cards, Ticket, `199:5121`), both with the QR in a slot. The QR is the caller's: the app renders the real member code at runtime, and the previews use a grey placeholder box. Both sit on `Android254Card`, at 24dp corners.
+
+- **Use when** a member needs their entry ticket. `TicketCardCompact` is the event-day row on Home, and `TicketCard` is the full ticket on the Ticket screen.
+- **Don't use when** the item is an event (use `EventCard`).
+
+- `TicketCardCompact(overline, name, detail, qr: @Composable () -> Unit, onClick: () -> Unit, modifier = Modifier)`. A 6dp-padded white plate (`shapes.medium`, 12dp) holds the QR at 64dp. Beside it are the overline (`overline`, in primary), the name (`titleSmall`), and the detail (`bodySmall`, in onSurfaceVariant), then a 24dp chevron. The whole row is one button, with the pressed state and focus ring, like `Android254Card` with `onClick`.
+- `TicketCard(overline, name, eventLine, dateLine, footer, qr: @Composable () -> Unit, modifier = Modifier)`. A centred column: the overline, a 12dp-padded white plate (`shapes.tile`, 16dp) holding the QR at 216dp, the name (`headlineSmall`), the event line and the date line (`bodyMedium`), and the footer (Mono/Meta). It has 24dp padding in total (`cardPadding` plus 8dp). It isn't a click target.
+- The white plate uses `extendedColors.qrPlate` in both themes, so the QR stays scannable in Dark, as Figma requires.
+- **The QR's label:** give the QR a `contentDescription` such as "Your Android254 member code". In `TicketCardCompact` the row merges its descendants, so that label joins the row's TalkBack label. In `TicketCard` the QR is its own node, and it needs the label directly.
+- Figma's full ticket has one line for the event and the date. This API takes them as two lines (`eventLine` and `dateLine`), so each is its own paragraph.
+
+```kotlin
+TicketCardCompact(
+    overline = "YOUR TICKET · TODAY",
+    name = member.name,
+    detail = "Free entry · Show at the door",
+    qr = { MemberQrCode(modifier = Modifier.fillMaxSize(), description = "Your Android254 member code") },
+    onClick = onOpenTicket,
+    modifier = Modifier.fillMaxWidth(),
 )
 ```
 

@@ -91,6 +91,15 @@ object Android254Sizes {
     /** Ring of surface colour around each avatar in a stack (Figma: AvatarStack, 2dp stroke). */
     val avatarStackBorder = 2.dp
 
+    /** Side of the QR in a Compact TicketCard (Figma: TicketCard / QRCode, 64dp). */
+    val ticketQrCompact = 64.dp
+    /** Padding around the QR on a Compact TicketCard's white plate (Figma: QR plate, 6dp). */
+    val ticketQrPlateCompact = 6.dp
+    /** Side of the QR in a full TicketCard (Figma: TicketCard / QRCode, 216dp). */
+    val ticketQrFull = 216.dp
+    /** Padding around the QR on a full TicketCard's white plate (Figma: QR plate, 12dp). */
+    val ticketQrPlateFull = 12.dp
+
     /** Badge dot diameter (Figma: Badge / Dot, node 65:41). */
     val badgeDot = 6.dp
     /** Smallest Badge count pill, which grows with its label (Figma: Badge / Count, node 65:42). */

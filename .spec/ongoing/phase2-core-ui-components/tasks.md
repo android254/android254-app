@@ -175,11 +175,11 @@ Every task below follows these. They aren't repeated in each task.
 **Serves:** R7, NF1, NF2, NF3
 **Files:** `core/ui/src/components/PromoCard.kt`, `core/ui/src/components/TicketCard.kt`
 
-- [ ] Read PromoCard ("Call for Speakers is open") and TicketCard (the compact row with QR, and the full ticket) in `72:269`.
-- [ ] Add `PromoCard(overline, title, body, actionLabel, onAction, modifier, icon: DrawableResource? = null, badge: (@Composable () -> Unit)? = null)`. It uses Figma's `primaryContainer` fill (not the standard card fill), with a single action.
-- [ ] Add `TicketCardCompact(overline, name, detail, qr: @Composable () -> Unit, onClick, modifier)` and `TicketCard(overline, name, eventLine, dateLine, footer, qr: @Composable () -> Unit, modifier)`, both taking the QR as a slot. Previews use a placeholder QR box.
-- [ ] Previews: each card, plus 200%.
-- [ ] Commit: `feat: add PromoCard and TicketCard components`
+- [x] Read PromoCard ("Call for Speakers is open") and TicketCard (the compact row with QR, and the full ticket) in `72:269`.
+- [x] Add `PromoCard(overline, title, body, actionLabel, onAction, modifier, icon: DrawableResource? = null, badge: (@Composable () -> Unit)? = null)`. It uses Figma's `primaryContainer` fill (not the standard card fill), with a single action.
+- [x] Add `TicketCardCompact(overline, name, detail, qr: @Composable () -> Unit, onClick, modifier)` and `TicketCard(overline, name, eventLine, dateLine, footer, qr: @Composable () -> Unit, modifier)`, both taking the QR as a slot. Previews use a placeholder QR box.
+- [x] Previews: each card, plus 200%.
+- [x] Commit: `feat: add PromoCard and TicketCard components`
 
 ### Task 15: JobCard and SponsorRow
 **Serves:** R7, NF1, NF2, NF3
