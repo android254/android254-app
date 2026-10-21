@@ -48,3 +48,4 @@ How should celebrations be animated in Android254 in general? That covers which 
 
 - skill added: figma-keyframes-to-compose-timeline
 - branch kept: ramble/celebration-animations (b0b519c)
+- promoted: phase4-celebrations
