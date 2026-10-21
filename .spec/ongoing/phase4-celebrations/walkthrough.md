@@ -2,11 +2,12 @@
 
 ## Current state
 
-- Branch `phase4-celebrations`: the ramble code merged in `324d8cd`, plan in `171da50`.
-- Done: Task 1 (brand `onGradient` token), Task 2 (celebration tokens into theme/), Task 3 (toast burst retimed to Figma 289:25594), Task 4 (BottomSheetContent), Task 5 (Android254BottomSheet).
-- Next: Task 6 (CelebrationSheet), the last task.
-- Open for the maintainer: iOS build on a Mac with Xcode, haptics on a device, Figma side-by-side checks.
-- Follow-ups for the designer: Celebration description (13 pieces, 0.6 → 1) vs keyframes (12, 0.3 → 1); medallion and badge fills use the K mark's stops instead of the accent gradient; toast "no confetti" under reduce motion (read as no movement).
+- All 6 tasks done on `phase4-celebrations` (ramble code merged in `324d8cd`, plan `171da50`, tasks `37f0aec`…Task 6). Build, 213 tests and lint pass on Android.
+- Delivered: CelebrationSection/Medallion, timeline helpers, Celebrate toast (retimed to `289:25594`), haptics, brand `onGradient`, celebration and sheet tokens in theme/, BottomSheetContent, Android254BottomSheet, CelebrationSheet.
+- Deviation: the bottom sheet draws no upward Level 3 shadow (see below).
+- For the maintainer: iOS build on a Mac with Xcode; haptics and TalkBack pane title on a device; Figma side-by-sides and the interactive previews (incl. whether the celebration burst plays visibly while the sheet slides in; if clipped, start playback once `sheetState` is Expanded).
+- For the designer: Celebration description (13 pieces, 0.6 → 1) vs keyframes (12, 0.3 → 1); medallion and badge fills use the K mark's stops instead of the accent gradient; toast "no confetti" under reduce motion (read as no movement).
+- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
 
 ## How to verify
 
@@ -15,6 +16,7 @@
 - Task 3: `./kotlin test -m ui -p android` passes (`CelebrationTest`: speck starts 300 and 460ms, timeline 910ms). In `ToastHostInteractivePreview`, a Celebrate toast's badge should pop first, then the specks drift out (not yet checked by eye).
 - Task 4: `./kotlin test -m ui -p android` passes (`BottomSheetTest`). `BottomSheetContentPreview` next to Figma `70:279`, light and dark, 100% and 200% (not yet checked by eye).
 - Task 5: `./kotlin build -m ui -p android` passes. In interactive mode, `Android254BottomSheetPlaygroundPreview` opens the sheet fully expanded; the ✕ and the scrim close it; the sheet hugs its content (not yet checked by hand).
+- Task 6: `./kotlin build -m ui -p android` and `scripts/lint.sh` pass. `CelebrationSheetContentPreview` (with and without a primary action) and, in interactive mode, `CelebrationSheetPlaygroundPreview`: "Open sheet" replays the burst once per open; TalkBack announces the title as the sheet opens (device).
 
 ## Changes by task
 
@@ -49,6 +51,11 @@
 - `theme/Shape.kt`: `shapes.sheet` is now top-only 24dp, the single source of truth for both the modal and the content; Task 4's duplicate `sheetShape` token is removed. Nothing else used `shapes.sheet`.
 - Sheet state: `rememberBottomSheetState(initialValue = Hidden, enabledValues = setOf(Hidden, Expanded))`, the non-deprecated replacement for `rememberModalBottomSheetState(skipPartiallyExpanded = true)` named in the task (present in the resolved Material3 1.5.0-beta01). It opens fully expanded.
 - Fix round: the first attempt put `elevation(level3)` on the modal's modifier, which the reviewer found lands at the sheet's un-offset bounds (above `draggableAnchors`), not on the sheet. Removed; see Deviations. KDoc and README updated.
+
+### Task 6: CelebrationSheet
+- New `components/CelebrationSheet.kt`: `CelebrationSheet` (`Android254BottomSheet(title = null, paneTitle = title)` with `CelebrationSection` in the slot, playback from `rememberCelebrationPlayback(key)` at the top of the composable) and the stateless `CelebrationSheetContent` (`BottomSheetContent(title = null)` + `CelebrationSection`) for previews. Previews: `CelebrationSheetContentPreview` and the interactive `CelebrationSheetPlaygroundPreview`. README "CelebrationSheet" section; the CelebrationSection pane-title bullet now points to it.
+- Task text vs code: step 2 says `CelebrationSheet` uses `CelebrationSheetContent`. It doesn't, since the modal already draws `BottomSheetContent` and nesting would double the container and handle; the two render the same visuals (reviewer checked), and R6 is met. `@OptIn(ExperimentalMaterial3Api::class)` on `CelebrationSheet` and its playground, matching `Android254BottomSheet`.
+- NOTE (reviewer): `ModalBottomSheet` composes its content while still Hidden, so the burst and its 390ms haptic run partly during the slide-in. Check on a device; if the burst looks clipped, start playback once `sheetState` reaches Expanded.
 
 ## Deviations from spec
 

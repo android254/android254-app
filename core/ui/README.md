@@ -946,7 +946,29 @@ Figma's Celebration (`151:652`) is the body of a bottom sheet for an achievement
 - **Previews:** `@PreviewLightDark` for frames along the timeline, the reduce-motion fade and the playground. Each achievement at rest uses `@Android254ComponentPreviews`, so long titles are checked at 200%. The playground is interactive, with Replay, a slider to move through the timeline, and a reduce-motion switch.
 - **Haptics:** `rememberCelebrationPlayback` plays a Confirm haptic at the burst's peak (390ms, when the medallion overshoots), including under reduce motion.
 - **Tokens:** the burst, medallion and icon sizes, the text rise, and the confetti pieces (`Pieces` for the burst, `ToastPieces` for the Celebrate toast) live in `theme/Android254CelebrationTokens.kt` (internal). The confetti colours come from `confettiColors()`, which maps each token to the theme. The white icon is `brand.onGradient`.
-- **Not built:** announcing the title as the pane title when the sheet opens (that's the sheet's job).
+- **Sheet:** `CelebrationSheet` puts it in a modal sheet (below).
+
+### CelebrationSheet
+
+A celebration in `Android254BottomSheet` (`components/CelebrationSheet.kt`). The sheet has no header title, because the celebration's title is the heading. The title is also the sheet's pane title, so TalkBack announces it when the sheet opens.
+
+- `CelebrationSheet(title, body, onDismissRequest, closeContentDescription, modifier, icon = Android254Icons.Event, primaryAction = null, key = Unit)`: the modal. The celebration plays once per `key` while the sheet is composed; change `key` to replay it.
+- **Caller's job:** decide when an achievement fires, and compose the sheet once per achievement, so the celebration doesn't replay on revisit.
+- `CelebrationSheetContent(title, body, playback, onClose, closeContentDescription, modifier, icon, primaryAction)`: the stateless body with no modal, for previews. `CelebrationSheet` doesn't go through it, because `Android254BottomSheet` already draws the content's `BottomSheetContent`.
+- **Previews:** `CelebrationSheetContentPreview` (settled frame, with and without "View ticket", at 100% and 200%, in light and dark) and `CelebrationSheetPlaygroundPreview` (interactive: Open sheet replays the burst).
+
+```kotlin
+if (achievement != null) {
+    CelebrationSheet(
+        title = "You’re in!",
+        body = "See you at iHub on Sun, 24 Jan at 9:30 AM.",
+        onDismissRequest = { achievement = null },
+        closeContentDescription = "Close",
+        primaryAction = BottomSheetAction("View ticket") { achievement = null },
+        key = achievement,
+    )
+}
+```
 
 ### AppLogo
 
