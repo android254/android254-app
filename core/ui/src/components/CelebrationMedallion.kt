@@ -7,13 +7,17 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -28,15 +32,17 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import ke.kotlinke.android254.core.ui.icons.Android254Icons
+import ke.kotlinke.android254.core.ui.motion.LocalReduceMotion
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.theme.Android254MotionTokens
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
@@ -179,31 +185,45 @@ private val Pieces =
     )
 
 /**
- * Plays the celebration once and returns its progress (0 → 1) as a lambda, so readers stay in the draw phase.
- * Change [key] to replay. Under reduce motion it jumps straight to the final frame.
+ * Where a celebration is: [progress] through the timeline (0 → 1), and [alpha], the crossfade that replaces the
+ * timeline under reduce motion. Both are lambdas so they're read only while drawing.
+ */
+@Stable
+class CelebrationPlayback(
+    val progress: () -> Float,
+    val alpha: () -> Float = { 1f },
+)
+
+/**
+ * Plays the celebration once. Change [key] to replay. Under reduce motion the timeline skips to its resting frame,
+ * which crossfades in over duration/short (150ms), as Figma's Celebration notes ask.
  */
 @Composable
-fun rememberCelebrationProgress(key: Any? = Unit): () -> Float {
+fun rememberCelebrationPlayback(key: Any? = Unit): CelebrationPlayback {
     val reduceMotion = Android254Theme.reduceMotion
     val progress = remember(key) { Animatable(0f) }
-    LaunchedEffect(progress, reduceMotion) {
+    val alpha = remember(key) { Animatable(1f) }
+    LaunchedEffect(progress, alpha, reduceMotion) {
         if (reduceMotion) {
             progress.snapTo(1f)
+            alpha.snapTo(0f)
+            alpha.animateTo(1f, tween(Android254MotionTokens.DURATION_SHORT_MILLIS))
         } else {
+            alpha.snapTo(1f)
             progress.animateTo(1f, tween(TIMELINE_MILLIS, easing = LinearEasing))
         }
     }
-    return { progress.value }
+    return remember(progress, alpha) { CelebrationPlayback(progress = { progress.value }, alpha = { alpha.value }) }
 }
 
 /**
  * The Celebrate medallion: a primaryContainer halo, a Kotlin-gradient medallion with a white [icon] that lands with
- * a twist, and confetti in token colours that bursts out and settles around it. Stateless: [progress] is read only
+ * a twist, and confetti in token colours that bursts out and settles around it. Stateless: [playback] is read only
  * while drawing, so a running animation redraws this composable without recomposing it.
  */
 @Composable
 fun CelebrationMedallion(
-    progress: () -> Float,
+    playback: CelebrationPlayback,
     modifier: Modifier = Modifier,
     icon: DrawableResource = Android254Icons.Event,
     contentDescription: String? = null,
@@ -229,6 +249,8 @@ fun CelebrationMedallion(
     Spacer(
         modifier
             .size(CanvasWidth, CanvasHeight)
+            // The lambda form of graphicsLayer reads alpha in the draw phase too: the crossfade never recomposes.
+            .graphicsLayer { alpha = playback.alpha() }
             .then(
                 if (contentDescription != null) {
                     Modifier.semantics {
@@ -247,7 +269,7 @@ fun CelebrationMedallion(
                 val cornerRadius = CornerRadius(ConfettiCornerRadius.toPx())
 
                 onDrawBehind {
-                    val t = progress() * TIMELINE_MILLIS
+                    val t = playback.progress() * TIMELINE_MILLIS
 
                     // Halo first, so everything else sits on it.
                     val haloScale =
@@ -323,37 +345,93 @@ private class CelebrationFrameProvider : PreviewParameterProvider<Float> {
     override val values = sequenceOf(0.15f, 0.3f, 0.45f, 1f)
 }
 
-@Preview
+/** The timeline frozen at a few frames. */
+@PreviewLightDark
 @Composable
 private fun CelebrationMedallionFramePreview(
     @PreviewParameter(CelebrationFrameProvider::class) progress: Float,
 ) {
     ComponentPreviewWrapper {
-        CelebrationMedallion(progress = { progress })
+        CelebrationMedallion(CelebrationPlayback(progress = { progress }))
     }
 }
 
-/** Interactive mode: Replay plays the timeline; dragging the slider scrubs it frame by frame. */
-@Preview
+private class CelebrationAchievementProvider : PreviewParameterProvider<DrawableResource> {
+    // Figma's achievements: RSVP confirmed, talk accepted, first connection, onboarding complete.
+    override val values =
+        sequenceOf(Android254Icons.Event, Android254Icons.Mic, Android254Icons.Groups, Android254Icons.RocketLaunch)
+}
+
+/** The resting frame with each achievement's icon. */
+@PreviewLightDark
+@Composable
+private fun CelebrationMedallionAchievementPreview(
+    @PreviewParameter(CelebrationAchievementProvider::class) icon: DrawableResource,
+) {
+    ComponentPreviewWrapper {
+        CelebrationMedallion(CelebrationPlayback(progress = { 1f }), icon = icon)
+    }
+}
+
+private class CelebrationCrossfadeProvider : PreviewParameterProvider<Float> {
+    // 50ms, 100ms and 150ms into the reduce-motion crossfade.
+    override val values = sequenceOf(0.33f, 0.66f, 1f)
+}
+
+/** Reduce motion: no timeline, the resting frame fades in. */
+@PreviewLightDark
+@Composable
+private fun CelebrationMedallionReduceMotionPreview(
+    @PreviewParameter(CelebrationCrossfadeProvider::class) alpha: Float,
+) {
+    ComponentPreviewWrapper {
+        CelebrationMedallion(CelebrationPlayback(progress = { 1f }, alpha = { alpha }))
+    }
+}
+
+/** Interactive mode: Replay plays it, the slider scrubs the timeline, and the switch tries the reduce-motion path. */
+@PreviewLightDark
 @Composable
 private fun CelebrationMedallionPlaygroundPreview() {
     ComponentPreviewWrapper {
         var replays by remember { mutableIntStateOf(0) }
         var scrub by remember { mutableStateOf<Float?>(null) }
-        val playing = rememberCelebrationProgress(replays)
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8),
-        ) {
-            CelebrationMedallion(progress = { scrub ?: playing() })
-            Slider(value = scrub ?: 0f, onValueChange = { scrub = it }, modifier = Modifier.width(CanvasWidth))
-            Button(
-                text = "Replay",
-                onClick = {
-                    scrub = null
-                    replays++
-                },
-            )
+        var reduceMotion by remember { mutableStateOf(false) }
+        CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
+            val playing = rememberCelebrationPlayback(replays)
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8),
+            ) {
+                CelebrationMedallion(CelebrationPlayback(progress = { scrub ?: playing.progress() }, alpha = playing.alpha))
+                Slider(value = scrub ?: 0f, onValueChange = { scrub = it }, modifier = Modifier.width(CanvasWidth))
+                Row(
+                    modifier = Modifier.width(CanvasWidth),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Reduce motion",
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Switch(
+                        checked = reduceMotion,
+                        onCheckedChange = {
+                            reduceMotion = it
+                            scrub = null
+                            replays++
+                        },
+                    )
+                }
+                Button(
+                    text = "Replay",
+                    onClick = {
+                        scrub = null
+                        replays++
+                    },
+                )
+            }
         }
     }
 }
