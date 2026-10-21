@@ -55,15 +55,15 @@ The ramble code (R1, R2 and R4, and R3 before its retiming) is already on this b
 **Files:** `core/ui/src/components/BottomSheet.kt` (new), `core/ui/test/components/BottomSheetTest.kt` (new), `core/ui/README.md`
 **Skill:** figma:figma-design-to-code
 
-- [ ] Read Figma BottomSheet `70:279` (file `DsYW3jrxkn1IyYGIQKwstT`) with `get_design_context`. Read `core/ui/README.md` and reuse `Button`, `IconButton`, `Android254Icons.Close` and the spacing and shape tokens.
-- [ ] Add `data class BottomSheetAction(val label: String, val onClick: () -> Unit)`.
-- [ ] Add `internal fun bottomSheetActionCount(primary: BottomSheetAction?, secondary: BottomSheetAction?): Int`. It returns 0 without a primary (a secondary alone is ignored), 1 with only a primary, and 2 with both. The actions row uses it.
-- [ ] Add a stateless `BottomSheetContent(title: String?, onClose: () -> Unit, closeContentDescription: String, modifier: Modifier = Modifier, primaryAction: BottomSheetAction? = null, secondaryAction: BottomSheetAction? = null, content: @Composable ColumnScope.() -> Unit)`, laid out as R5 lists. Buttons are `Button(style = Filled)` for the primary and `Outlined` for the secondary, each with `Modifier.weight(1f)`. The secondary sits to the left. The title is single-line text in `titleLarge`, onSurface, and is a heading. Put any new dp values (the handle's 32x4dp and its 40% alpha) in `theme/` (`Android254Sizes` or a new token), not in the component.
-- [ ] Test `bottomSheetActionCount` for all four combinations of primary and secondary.
-- [ ] Previews at the bottom, with `@Android254ComponentPreviews` and a `@PreviewParameter` provider: title with a primary action; title with both actions; no title with no actions; and a long title. Use a placeholder content box.
-- [ ] README: a "BottomSheet" section under Components.
-- [ ] Check: `./kotlin test -m ui -p android` passes. `BottomSheetContentPreview` matches Figma `70:279` side by side, in light and dark, at 100% and 200%.
-- [ ] Commit: `feat(core/ui): add BottomSheetContent from Figma`
+- [x] Read Figma BottomSheet `70:279` (file `DsYW3jrxkn1IyYGIQKwstT`) with `get_design_context`. Read `core/ui/README.md` and reuse `Button`, `IconButton`, `Android254Icons.Close` and the spacing and shape tokens.
+- [x] Add `data class BottomSheetAction(val label: String, val onClick: () -> Unit)`.
+- [x] Add `internal fun bottomSheetActionCount(primary: BottomSheetAction?, secondary: BottomSheetAction?): Int`. It returns 0 without a primary (a secondary alone is ignored), 1 with only a primary, and 2 with both. The actions row uses it.
+- [x] Add a stateless `BottomSheetContent(title: String?, onClose: () -> Unit, closeContentDescription: String, modifier: Modifier = Modifier, primaryAction: BottomSheetAction? = null, secondaryAction: BottomSheetAction? = null, content: @Composable ColumnScope.() -> Unit)`, laid out as R5 lists. Buttons are `Button(style = Filled)` for the primary and `Outlined` for the secondary, each with `Modifier.weight(1f)`. The secondary sits to the left. The title is single-line text in `titleLarge`, onSurface, and is a heading. Put any new dp values (the handle's 32x4dp and its 40% alpha) in `theme/` (`Android254Sizes` or a new token), not in the component.
+- [x] Test `bottomSheetActionCount` for all four combinations of primary and secondary.
+- [x] Previews at the bottom, with `@Android254ComponentPreviews` and a `@PreviewParameter` provider: title with a primary action; title with both actions; no title with no actions; and a long title. Use a placeholder content box.
+- [x] README: a "BottomSheet" section under Components.
+- [x] Check: `./kotlin test -m ui -p android` passes. `BottomSheetContentPreview` matches Figma `70:279` side by side, in light and dark, at 100% and 200%.
+- [x] Commit: `feat(core/ui): add BottomSheetContent from Figma`
 
 ### Task 5: Android254BottomSheet
 **Serves:** R5

@@ -3,8 +3,8 @@
 ## Current state
 
 - Branch `phase4-celebrations`: the ramble code merged in `324d8cd`, plan in `171da50`.
-- Done: Task 1 (brand `onGradient` token), Task 2 (celebration tokens into theme/), Task 3 (toast burst retimed to Figma 289:25594).
-- Next: Task 4 (BottomSheetContent), then 5 and 6.
+- Done: Task 1 (brand `onGradient` token), Task 2 (celebration tokens into theme/), Task 3 (toast burst retimed to Figma 289:25594), Task 4 (BottomSheetContent).
+- Next: Task 5 (Android254BottomSheet): add Figma's upward shadow on the modal and reconcile the two 24dp sheet shapes; then Task 6.
 - Open for the maintainer: iOS build on a Mac with Xcode, haptics on a device, Figma side-by-side checks.
 - Follow-ups for the designer: Celebration description (13 pieces, 0.6 → 1) vs keyframes (12, 0.3 → 1); medallion and badge fills use the K mark's stops instead of the accent gradient; toast "no confetti" under reduce motion (read as no movement).
 
@@ -13,6 +13,7 @@
 - Task 1: `./kotlin test -m ui -p android` passes; `grep -n "Color.White" core/ui/src/components/Celebration.kt core/ui/src/components/Toast.kt` finds nothing.
 - Task 2: `./kotlin build -m ui -p android` and `./kotlin test -m ui -p android` pass; `grep -nE "\.dp\b|Color\." core/ui/src/components/Celebration.kt` matches only the `dp` import and `PreviewWidth`; `CelebrationSectionFramePreview` should look unchanged (not yet checked by eye).
 - Task 3: `./kotlin test -m ui -p android` passes (`CelebrationTest`: speck starts 300 and 460ms, timeline 910ms). In `ToastHostInteractivePreview`, a Celebrate toast's badge should pop first, then the specks drift out (not yet checked by eye).
+- Task 4: `./kotlin test -m ui -p android` passes (`BottomSheetTest`). `BottomSheetContentPreview` next to Figma `70:279`, light and dark, 100% and 200% (not yet checked by eye).
 
 ## Changes by task
 
@@ -33,6 +34,14 @@
 - `Celebration.kt`: `celebrateToastSpeckStartMillis(index)` = `DURATION_MEDIUM_MILLIS + index * STAGGER_STEP_MILLIS` builds `ToastPieceWindows`; `CELEBRATE_TOAST_TIMELINE_MILLIS` is now an `internal val` computed as the last speck's start + `TOAST_SPECK_SPIN_MILLIS` (450) = 910, since a function call can't be a `const`.
 - New `test/components/CelebrationTest.kt` (3 tests). README Celebrate bullet and the section comment updated. 210 tests pass, lint clean.
 - The `ToastPieces` KDoc lives in `theme/Android254CelebrationTokens.kt` since Task 2, so it was edited there (the task's file list predates the move). The reviewer agreed.
+
+### Task 4: BottomSheetContent
+- New `components/BottomSheet.kt`: `BottomSheetAction`, `bottomSheetActionCount` (0 without a primary, 1 or 2), and stateless `BottomSheetContent` per R5 (handle, header with optional heading title and close `IconButton`, content slot, equal-width Outlined secondary + Filled primary). Reuses `Button`, `IconButton`, `Android254Icons.Close` and spacing tokens.
+- New `theme/Android254BottomSheetTokens.kt`: handle 32x4dp at 40% alpha, top-only 24dp `sheetShape`.
+- `test/components/BottomSheetTest.kt` (all four action combinations). Previews: `@Android254ComponentPreviews` with a parameter provider (title + primary, both, no title/no actions, long title). README "BottomSheet" section.
+- Read Figma `70:279` via design context; no assets needed.
+- NOTE (implementer/reviewer): Figma's upward drop shadow (Elevation Level 3) isn't drawn; it belongs on the modal surface in Task 5 (`shadowElevation`), or goes under Deviations.
+- NOTE (reviewer): `sheetShape` (top-only, raw 24dp) duplicates `Android254Theme.shapes.sheet` (all corners, 24dp). Task 5 should derive one from the other or document the split.
 
 ## Deviations from spec
 

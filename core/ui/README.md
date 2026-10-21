@@ -1021,6 +1021,31 @@ BadgedBox(badge = { CountIndicator(count = unreadCount) }) {
 }
 ```
 
+### BottomSheet
+
+The body of a bottom sheet (Figma BottomSheet, `70:279`), in `components/BottomSheet.kt`. It draws the surfaceContainerLow container with top-only 24dp corners, the 32x4dp drag handle (onSurfaceVariant at 40%), a header with an optional title and a close `IconButton`, the content slot, and an optional actions row.
+
+- **Use when** a sheet needs a header, a body and up to two actions. `BottomSheetContent` is stateless, so previews render it without the modal.
+- **Don't use when** the sheet's content is the whole screen. Use a screen. Don't put a Material drag handle on the modal, because the content draws its own.
+- **Title:** pass a `title` for most sheets. A `null` title shows only the close button, for content that brings its own heading (such as a celebration). The title is a heading, single-line, and truncates with an ellipsis.
+- **Actions:** `primaryAction` is a `Button(style = Filled)` and `secondaryAction` an outlined `Button` to its left, both sharing the row equally. A secondary action shows only with a primary (`bottomSheetActionCount`: 0, 1 or 2).
+- **Close:** `onClose` runs from the close `IconButton`, and `closeContentDescription` names it for TalkBack.
+- The sheet hugs its content. Callers with long content should put a scrolling column in the content slot.
+
+```kotlin
+BottomSheetContent(
+    title = "Update topics",
+    onClose = onDismiss,
+    closeContentDescription = "Close",
+    primaryAction = BottomSheetAction("Save topics", onSave),
+    secondaryAction = BottomSheetAction("Not now", onDismiss),
+) {
+    TopicsList(topics)
+}
+```
+
+Theme values for the sheet's own shape, handle and handle opacity are in `theme/Android254BottomSheetTokens.kt`. Previews: `BottomSheetContentPreview` covers a title with a primary action, a title with both, no title and no actions, and a long title, in light, dark, and at 200%.
+
 ## Reuse first
 
 - Look here before building UI. Check the components above and the tokens in `theme/`.
