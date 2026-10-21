@@ -2,12 +2,13 @@
 
 ## Current state
 
-- All 6 tasks done on `phase4-celebrations` (ramble code merged in `324d8cd`, plan `171da50`, tasks `37f0aec`…Task 6). Build, 213 tests and lint pass on Android.
+- Tasks 1–6 done on `phase4-celebrations` (ramble code merged in `324d8cd`, plan `171da50`, tasks `37f0aec`…`a390d37`). Build, 213 tests and lint pass on Android.
+- Review 1 (changes requested): text previews must use `@Android254ComponentPreviews`, not `@PreviewLightDark`. Task 7 (open) switches the five affected previews.
 - Delivered: CelebrationSection/Medallion, timeline helpers, Celebrate toast (retimed to `289:25594`), haptics, brand `onGradient`, celebration and sheet tokens in theme/, BottomSheetContent, Android254BottomSheet, CelebrationSheet.
 - Deviation: the bottom sheet draws no upward Level 3 shadow (see below).
 - For the maintainer: iOS build on a Mac with Xcode; haptics and TalkBack pane title on a device; Figma side-by-sides and the interactive previews (incl. whether the celebration burst plays visibly while the sheet slides in; if clipped, start playback once `sheetState` is Expanded).
 - For the designer: Celebration description (13 pieces, 0.6 → 1) vs keyframes (12, 0.3 → 1); medallion and badge fills use the K mark's stops instead of the accent gradient; toast "no confetti" under reduce motion (read as no movement).
-- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
+- Next: `/donatello:phase-run` for Task 7, then `/donatello:phase-review`.
 
 ## How to verify
 
