@@ -945,6 +945,7 @@ Figma's Celebration (`151:652`) is the body of a bottom sheet for an achievement
 - `rememberCelebrationPlayback(key)` plays the 2s timeline (`CELEBRATION_TIMELINE_MILLIS`) once. Play it once per achievement, never on revisit. Under reduce motion the resting frame fades in over 150ms.
 - **Previews:** `@PreviewLightDark` for frames along the timeline, the reduce-motion fade and the playground. Each achievement at rest uses `@Android254ComponentPreviews`, so long titles are checked at 200%. The playground is interactive, with Replay, a slider to move through the timeline, and a reduce-motion switch.
 - **Haptics:** `rememberCelebrationPlayback` plays a Confirm haptic at the burst's peak (390ms, when the medallion overshoots), including under reduce motion.
+- **Tokens:** the burst, medallion and icon sizes, the text rise, and the confetti pieces (`Pieces` for the burst, `ToastPieces` for the Celebrate toast) live in `theme/Android254CelebrationTokens.kt` (internal). The confetti colours come from `confettiColors()`, which maps each token to the theme. The white icon is `brand.onGradient`.
 - **Not built:** announcing the title as the pane title when the sheet opens (that's the sheet's job).
 
 ### AppLogo

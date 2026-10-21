@@ -29,14 +29,14 @@ The ramble code (R1, R2 and R4, and R3 before its retiming) is already on this b
 **Serves:** R7, R1, R3
 **Files:** `core/ui/src/theme/Android254CelebrationTokens.kt` (new), `core/ui/src/components/Celebration.kt`, `core/ui/README.md`
 
-- [ ] Create `internal object Android254CelebrationTokens` in `theme/`, holding Figma's values with their node IDs in KDoc:
+- [x] Create `internal object Android254CelebrationTokens` in `theme/`, holding Figma's values with their node IDs in KDoc:
   - `burstWidth` 240dp and `burstHeight` 136dp, `haloRadius` 60dp, `medallionRadius` 48dp, `iconSize` 44dp, `textRise` 12dp (Celebration `151:652`).
   - `sectionTopPadding` is `Android254Spacing`'s 8dp. Reuse the existing spacing token rather than adding a new one.
-- [ ] Move `ConfettiColor`, `ConfettiPiece` and the two piece tables (`Pieces` for the burst, `ToastPieces` for the toast badge) from `Celebration.kt` into the same file, all `internal`. Store sizes and offsets as `Dp` (for example `restX: Dp`) instead of bare floats, and keep the per-piece comments with their Figma node IDs.
-- [ ] Update `Celebration.kt` to read every size from `Android254CelebrationTokens`, and use `piece.restX.toPx()` and similar in the draw code. Keep the timing windows (milliseconds) in `Celebration.kt`.
-- [ ] Leave the preview-only `PreviewWidth` (312dp) and the sample strings in `Celebration.kt`.
-- [ ] Check: `./kotlin build -m ui -p android` and `./kotlin test -m ui -p android` pass. `grep -nE "\.dp\b|Color\." core/ui/src/components/Celebration.kt` matches only imports and `PreviewWidth`. `CelebrationSectionFramePreview` looks the same as before the move.
-- [ ] Commit: `refactor(core/ui): move celebration sizes and confetti geometry into theme`
+- [x] Move `ConfettiColor`, `ConfettiPiece` and the two piece tables (`Pieces` for the burst, `ToastPieces` for the toast badge) from `Celebration.kt` into the same file, all `internal`. Store sizes and offsets as `Dp` (for example `restX: Dp`) instead of bare floats, and keep the per-piece comments with their Figma node IDs.
+- [x] Update `Celebration.kt` to read every size from `Android254CelebrationTokens`, and use `piece.restX.toPx()` and similar in the draw code. Keep the timing windows (milliseconds) in `Celebration.kt`.
+- [x] Leave the preview-only `PreviewWidth` (312dp) and the sample strings in `Celebration.kt`.
+- [x] Check: `./kotlin build -m ui -p android` and `./kotlin test -m ui -p android` pass. `grep -nE "\.dp\b|Color\." core/ui/src/components/Celebration.kt` matches only imports and `PreviewWidth`. `CelebrationSectionFramePreview` looks the same as before the move.
+- [x] Commit: `refactor(core/ui): move celebration sizes and confetti geometry into theme`
 
 ### Task 3: Retime the Celebrate toast burst
 **Serves:** R3

@@ -3,14 +3,15 @@
 ## Current state
 
 - Branch `phase4-celebrations`: the ramble code merged in `324d8cd`, plan in `171da50`.
-- Done: Task 1 (brand `onGradient` token).
-- Next: Task 2 (celebration tokens into theme/), then 3; Tasks 4–6 (bottom sheet) after.
+- Done: Task 1 (brand `onGradient` token), Task 2 (celebration tokens into theme/).
+- Next: Task 3 (retime the Celebrate toast burst); then Tasks 4–6 (bottom sheet).
 - Open for the maintainer: iOS build on a Mac with Xcode, haptics on a device, Figma side-by-side checks.
 - Follow-ups for the designer: Celebration description (13 pieces, 0.6 → 1) vs keyframes (12, 0.3 → 1); medallion and badge fills use the K mark's stops instead of the accent gradient; toast "no confetti" under reduce motion (read as no movement).
 
 ## How to verify
 
 - Task 1: `./kotlin test -m ui -p android` passes; `grep -n "Color.White" core/ui/src/components/Celebration.kt core/ui/src/components/Toast.kt` finds nothing.
+- Task 2: `./kotlin build -m ui -p android` and `./kotlin test -m ui -p android` pass; `grep -nE "\.dp\b|Color\." core/ui/src/components/Celebration.kt` matches only the `dp` import and `PreviewWidth`; `CelebrationSectionFramePreview` should look unchanged (not yet checked by eye).
 
 ## Changes by task
 
@@ -20,6 +21,12 @@
 - `Toast.kt`: `ToastTone.badgeColors` takes `brandColors: BrandColors = BrandColorsDefault`; Celebrate returns `onGradient` content; callers pass `Android254Theme.brand`.
 - Tests: `ColorTest` asserts `onGradient` is white; `ToastTest`'s Celebrate case asserts `BrandColorsDefault.onGradient`. README theme table row updated. 207 tests pass.
 - NOTE (reviewer): the `badgeColors` KDoc line in `Toast.kt` is slightly long; wrap it only if ktlint complains.
+
+### Task 2: Celebration tokens into theme/
+- New `theme/Android254CelebrationTokens.kt` (internal): burst, halo, medallion and icon sizes, `textRise`, `sectionTopPadding` (reuses `space8`), and `ConfettiColor`, `ConfettiPiece` (Dp-typed), `Pieces`, `ToastPieces` with their Figma node comments.
+- `Celebration.kt` binds to the tokens; timings (windows, `CELEBRATE_TOAST_TIMELINE_MILLIS`) stay in the component. README: a Tokens bullet.
+- Beyond the task's list: `confettiColors()` (token to theme colour) moved into the token file too, so the component has no `ConfettiColor.*` references. The reviewer judged it fits R7.
+- NOTE (reviewer): no per-frame allocation (Dp is an inline class). Several lines in the token tables and `Celebration.kt` exceed 120 characters; lint passes, so no rule enforces it. The frame preview wasn't compared by eye.
 
 ## Deviations from spec
 
