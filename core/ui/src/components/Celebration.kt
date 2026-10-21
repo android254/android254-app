@@ -1,14 +1,13 @@
 package ke.kotlinke.android254.core.ui.components
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.Easing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.EaseInOut
+import androidx.compose.animation.core.EaseOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -16,8 +15,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -33,111 +30,69 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import ke.kotlinke.android254.core.ui.icons.Android254Icons
 import ke.kotlinke.android254.core.ui.motion.LocalReduceMotion
+import ke.kotlinke.android254.core.ui.motion.TimelinePlayback
+import ke.kotlinke.android254.core.ui.motion.TimelineWindow
+import ke.kotlinke.android254.core.ui.motion.rememberTimelinePlayback
+import ke.kotlinke.android254.core.ui.motion.springEasing
+import ke.kotlinke.android254.core.ui.motion.timelineFadeIn
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.theme.Android254MotionTokens
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.core.ui.theme.SpringToken
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
-import kotlin.math.cos
-import kotlin.math.exp
-import kotlin.math.sin
-import kotlin.math.sqrt
 
 /*
- * RAMBLE SKETCH (ramble/celebration-animations). Single-timeline version of Figma's Celebrate medallion
- * (section 72:276, layers 151:654–151:669). One progress value, 0 → 1 over TIMELINE_MILLIS, drives every
- * layer; each layer maps it to its own window and easing, the way Figma's keyframes do.
- * Sizes, colours and resting positions come from the Celebration component (151:652).
+ * RAMBLE SKETCH (ramble/celebration-animations). Figma's Celebration (151:652) on a single timeline: one
+ * progress value, 0 → 1 over CELEBRATION_TIMELINE_MILLIS, drives every layer through its own TimelineWindow,
+ * the way Figma's keyframes do. Sizes, colours, resting positions and timings come from the component.
  */
 
-/** Figma's timeline length. In the app it plays once; Figma loops it only for the prototype. */
-private const val TIMELINE_MILLIS = 2000
+/** Figma's timeline length. It plays once; Figma loops it only for the prototype. */
+const val CELEBRATION_TIMELINE_MILLIS = 2000
 
-// Figma Celebration (151:652) › Burst (151:653): a 240x136 box, everything centred on (120, 68).
-private val CanvasWidth = 240.dp
-private val CanvasHeight = 136.dp
+// Burst (151:653): a 240x136 box, everything centred on (120, 68).
+private val BurstWidth = 240.dp
+private val BurstHeight = 136.dp
 private val HaloRadius = 60.dp
 private val MedallionRadius = 48.dp
 private val IconSize = 44.dp
 private val ConfettiCornerRadius = 2.dp
 
-// CSS easings Figma exported: ease-out, ease-in-out, and M3 emphasized decelerate for the confetti flight.
-private val EaseOut = CubicBezierEasing(0f, 0f, 0.58f, 1f)
-private val EaseInOut = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
-private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+// Medallion (151:654): fades in, then springs 0.3 → 1 (about 9% overshoot, which spatialFast matches).
+private val MedallionFade = TimelineWindow(250, 150, EaseOut)
+private val MedallionScale = TimelineWindow(250, 500, springEasing(Android254MotionTokens.spatialFast, 500))
 
-/**
- * A spring's step response squeezed into an [Easing] over [durationMillis], like Figma's `linear(...)` curves.
- * Only for underdamped springs (damping below 1). It returns exactly 1 at the end so the last frame settles.
- */
-private fun springEasing(
-    dampingRatio: Float,
-    stiffness: Float,
-    durationMillis: Int,
-): Easing {
-    val omega = sqrt(stiffness)
-    val dampedOmega = omega * sqrt(1f - dampingRatio * dampingRatio)
-    return Easing { fraction ->
-        if (fraction >= 1f) {
-            1f
-        } else {
-            val seconds = fraction * durationMillis / 1000f
-            val decay = exp(-dampingRatio * omega * seconds)
-            1f - decay * (cos(dampedOmega * seconds) + dampingRatio * omega / dampedOmega * sin(dampedOmega * seconds))
-        }
-    }
-}
+// Halo (151:655): fades in, swells 0.6 → 1.12, then settles to 1.
+private val HaloFade = TimelineWindow(300, 250, EaseOut)
+private val HaloSwell = TimelineWindow(300, 450, EaseOut)
+private val HaloSettle = TimelineWindow(750, 400, EaseInOut)
 
-/** One keyframe window on the timeline: 0 before [startMillis], 1 after [endMillis], eased in between. */
-private class Track(
-    val startMillis: Int,
-    val endMillis: Int,
-    val easing: Easing = LinearEasing,
-) {
-    fun at(timeMillis: Float): Float = eased(timeMillis, startMillis, endMillis - startMillis, easing)
-}
-
-private fun lerp(
-    start: Float,
-    stop: Float,
-    fraction: Float,
-): Float = start + (stop - start) * fraction
-
-// Medallion (151:654): fades in 250–400ms, scales 0.3 → 1 on a ~0.6 damping spring (spatialFast is close).
-private val MedallionFade = Track(250, 400, EaseOut)
-private val MedallionScale =
-    Track(
-        250,
-        750,
-        springEasing(Android254MotionTokens.spatialFast.dampingRatio, Android254MotionTokens.spatialFast.stiffness, 500),
-    )
-
-// Halo (151:655): fades in 300–550ms, swells 0.6 → 1.12 by 750ms, then settles to 1 by 1150ms.
-private val HaloFade = Track(300, 550, EaseOut)
-private val HaloSwell = Track(300, 750, EaseOut)
-private val HaloSettle = Track(750, 1150, EaseInOut)
-
-// Icon (151:656): tilts -25° → 0° and pops 0 → 1 on a bouncier spring (~0.5 damping, ~16% overshoot), 400–850ms.
-private val IconTilt = Track(400, 850, EaseOut)
-private val IconScale = Track(400, 850, springEasing(0.5f, 1100f, 450))
+// Icon (151:656): tilts -25° → 0° and pops 0 → 1 on a bouncier spring than any token (about 16% overshoot).
+private val IconPopSpring = SpringToken(dampingRatio = 0.5f, stiffness = 1100f)
+private val IconTilt = TimelineWindow(400, 450, EaseOut)
+private val IconScale = TimelineWindow(400, 450, springEasing(IconPopSpring, 450))
 private const val ICON_FROM_DEGREES = -25f
 
-// Confetti (151:658–669): piece i starts at 450 + 40i ms. Fade 80ms, flight and scale 550ms, spin 950ms.
-private const val CONFETTI_START_MILLIS = 450
-private const val CONFETTI_FADE_MILLIS = 80
-private const val CONFETTI_FLIGHT_MILLIS = 550
-private const val CONFETTI_SPIN_MILLIS = 950
-private const val CONFETTI_FROM_SCALE = 0.4f
+// Title and Body (151:670, 151:671): fade up 12dp over duration/medium, the body two stagger steps behind.
+private val TextRise = 12.dp
+private val TitleFadeIn = TimelineWindow(700, Android254MotionTokens.DURATION_MEDIUM_MILLIS, EaseOut)
+private val BodyFadeIn =
+    TimelineWindow(
+        700 + 2 * Android254MotionTokens.STAGGER_STEP_MILLIS,
+        Android254MotionTokens.DURATION_MEDIUM_MILLIS,
+        EaseOut,
+    )
 
 /** The confetti token colours Figma uses: primary, inversePrimary, success, warning, error. */
 private enum class ConfettiColor { Primary, InversePrimary, Success, Warning, Error }
@@ -159,15 +114,7 @@ private class ConfettiPiece(
     val color: ConfettiColor,
 )
 
-/** [easing] applied to how far [timeMillis] is through the window that starts at [startMillis]. */
-private fun eased(
-    timeMillis: Float,
-    startMillis: Int,
-    lengthMillis: Int,
-    easing: Easing,
-): Float = easing.transform(((timeMillis - startMillis) / lengthMillis).coerceIn(0f, 1f))
-
-// Figma 151:658–151:669 in burst order. Rest = the layer's centre minus (120, 68); rotations from radians.
+// Confetti (151:658–151:669) in burst order. Rest = the layer's centre minus (120, 68); rotations from radians.
 private val Pieces =
     listOf(
         ConfettiPiece(-97f, -33f, 97f, 33f, 120f, 0f, 10f, 10f, round = true, ConfettiColor.Primary),
@@ -184,49 +131,77 @@ private val Pieces =
         ConfettiPiece(35.7f, 58f, -34f, -62f, -212f, -45f, 8f, 8f, round = false, ConfettiColor.Primary),
     )
 
-/**
- * Where a celebration is: [progress] through the timeline (0 → 1), and [alpha], the crossfade that replaces the
- * timeline under reduce motion. Both are lambdas so they're read only while drawing.
- */
-@Stable
-class CelebrationPlayback(
-    val progress: () -> Float,
-    val alpha: () -> Float = { 1f },
-)
+/** A confetti piece's windows: it starts 450ms in, one stagger step after the piece before it. */
+private class ConfettiWindows(
+    start: Int,
+) {
+    val fade = TimelineWindow(start, 80, EaseOut)
+    val flight = TimelineWindow(start, 550, Android254MotionTokens.emphasizedDecelerate)
+    val grow = TimelineWindow(start, 550, EaseOut)
+    val spin = TimelineWindow(start, 950, EaseOut)
+}
+
+private val PieceWindows = Pieces.indices.map { ConfettiWindows(450 + it * Android254MotionTokens.STAGGER_STEP_MILLIS) }
+
+private const val CONFETTI_FROM_SCALE = 0.4f
+
+/** Plays the celebration once; change [key] to replay. Under reduce motion its resting frame crossfades in. */
+@Composable
+fun rememberCelebrationPlayback(key: Any? = Unit): TimelinePlayback = rememberTimelinePlayback(CELEBRATION_TIMELINE_MILLIS, key)
 
 /**
- * Plays the celebration once. Change [key] to replay. Under reduce motion the timeline skips to its resting frame,
- * which crossfades in over duration/short (150ms), as Figma's Celebration notes ask.
+ * Figma's Celebration, the body of a bottom sheet for an achievement: the [CelebrationMedallion], then [title]
+ * (a heading) and [body], which fade up once the burst has landed. All of it follows [playback].
  */
 @Composable
-fun rememberCelebrationPlayback(key: Any? = Unit): CelebrationPlayback {
-    val reduceMotion = Android254Theme.reduceMotion
-    val progress = remember(key) { Animatable(0f) }
-    val alpha = remember(key) { Animatable(1f) }
-    LaunchedEffect(progress, alpha, reduceMotion) {
-        if (reduceMotion) {
-            progress.snapTo(1f)
-            alpha.snapTo(0f)
-            alpha.animateTo(1f, tween(Android254MotionTokens.DURATION_SHORT_MILLIS))
-        } else {
-            alpha.snapTo(1f)
-            progress.animateTo(1f, tween(TIMELINE_MILLIS, easing = LinearEasing))
-        }
+fun CelebrationSection(
+    title: String,
+    body: String,
+    playback: TimelinePlayback,
+    modifier: Modifier = Modifier,
+    icon: DrawableResource = Android254Icons.Event,
+) {
+    val spacing = Android254Theme.spacing
+    Column(
+        modifier = modifier.padding(top = spacing.space8),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(spacing.space8),
+    ) {
+        CelebrationMedallion(playback, icon = icon)
+        Text(
+            text = title,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .semantics { heading() }
+                    .timelineFadeIn(playback, CELEBRATION_TIMELINE_MILLIS, TitleFadeIn, riseBy = TextRise),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = body,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .timelineFadeIn(playback, CELEBRATION_TIMELINE_MILLIS, BodyFadeIn, riseBy = TextRise),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
-    return remember(progress, alpha) { CelebrationPlayback(progress = { progress.value }, alpha = { alpha.value }) }
 }
 
 /**
- * The Celebrate medallion: a primaryContainer halo, a Kotlin-gradient medallion with a white [icon] that lands with
- * a twist, and confetti in token colours that bursts out and settles around it. Stateless: [playback] is read only
- * while drawing, so a running animation redraws this composable without recomposing it.
+ * The burst: a primaryContainer halo, a Kotlin-gradient medallion with a white [icon] that lands with a twist, and
+ * confetti in token colours that bursts out and settles around it. Decorative, so it has no semantics. [playback]
+ * is read only while drawing, so a running animation redraws this composable without recomposing it.
  */
 @Composable
 fun CelebrationMedallion(
-    playback: CelebrationPlayback,
+    playback: TimelinePlayback,
     modifier: Modifier = Modifier,
     icon: DrawableResource = Android254Icons.Event,
-    contentDescription: String? = null,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val extendedColors = Android254Theme.extendedColors
@@ -248,19 +223,10 @@ fun CelebrationMedallion(
 
     Spacer(
         modifier
-            .size(CanvasWidth, CanvasHeight)
+            .size(BurstWidth, BurstHeight)
             // The lambda form of graphicsLayer reads alpha in the draw phase too: the crossfade never recomposes.
             .graphicsLayer { alpha = playback.alpha() }
-            .then(
-                if (contentDescription != null) {
-                    Modifier.semantics {
-                        this.contentDescription = contentDescription
-                        role = Role.Image
-                    }
-                } else {
-                    Modifier
-                },
-            ).drawWithCache {
+            .drawWithCache {
                 // Runs once per size (and per colour change), not every frame.
                 val centre = Offset(size.width / 2, size.height / 2)
                 val medallionRadius = MedallionRadius.toPx()
@@ -269,27 +235,27 @@ fun CelebrationMedallion(
                 val cornerRadius = CornerRadius(ConfettiCornerRadius.toPx())
 
                 onDrawBehind {
-                    val t = playback.progress() * TIMELINE_MILLIS
+                    val t = playback.timeMillis(CELEBRATION_TIMELINE_MILLIS)
 
                     // Halo first, so everything else sits on it.
                     val haloScale =
                         if (t < HaloSwell.endMillis) {
-                            lerp(0.6f, 1.12f, HaloSwell.at(t))
+                            lerp(0.6f, 1.12f, HaloSwell.fractionAt(t))
                         } else {
-                            lerp(1.12f, 1f, HaloSettle.at(t))
+                            lerp(1.12f, 1f, HaloSettle.fractionAt(t))
                         }
-                    drawCircle(haloColor, radius = haloRadius * haloScale, center = centre, alpha = HaloFade.at(t))
+                    drawCircle(haloColor, radius = haloRadius * haloScale, center = centre, alpha = HaloFade.fractionAt(t))
 
                     // Confetti before the medallion, so pieces emerge from behind it.
                     Pieces.forEachIndexed { i, piece ->
-                        val start = CONFETTI_START_MILLIS + i * Android254MotionTokens.STAGGER_STEP_MILLIS
-                        val alpha = eased(t, start, CONFETTI_FADE_MILLIS, EaseOut)
+                        val windows = PieceWindows[i]
+                        val alpha = windows.fade.fractionAt(t)
                         if (alpha <= 0f) return@forEachIndexed
-                        val remaining = 1f - eased(t, start, CONFETTI_FLIGHT_MILLIS, EmphasizedDecelerate)
+                        val remaining = 1f - windows.flight.fractionAt(t)
                         val x = centre.x + (piece.restX + piece.fromX * remaining).dp.toPx()
                         val y = centre.y + (piece.restY + piece.fromY * remaining).dp.toPx()
-                        val scale = lerp(CONFETTI_FROM_SCALE, 1f, eased(t, start, CONFETTI_FLIGHT_MILLIS, EaseOut))
-                        val degrees = lerp(piece.fromDegrees, piece.toDegrees, eased(t, start, CONFETTI_SPIN_MILLIS, EaseOut))
+                        val scale = lerp(CONFETTI_FROM_SCALE, 1f, windows.grow.fractionAt(t))
+                        val degrees = lerp(piece.fromDegrees, piece.toDegrees, windows.spin.fractionAt(t))
                         val color = confettiColors.getValue(piece.color)
                         val pieceSize = Size(piece.width.dp.toPx(), piece.height.dp.toPx())
                         withTransform({
@@ -313,7 +279,7 @@ fun CelebrationMedallion(
 
                     // The brand gradient spans whatever it's drawn into. inset() shrinks the draw scope to the
                     // medallion's bounds, so the gradient runs edge to edge across the circle, not the whole burst.
-                    val medallionScale = lerp(0.3f, 1f, MedallionScale.at(t))
+                    val medallionScale = lerp(0.3f, 1f, MedallionScale.fractionAt(t))
                     withTransform({
                         scale(medallionScale, medallionScale, pivot = centre)
                         inset(
@@ -323,11 +289,11 @@ fun CelebrationMedallion(
                             bottom = size.height - centre.y - medallionRadius,
                         )
                     }) {
-                        drawCircle(medallionBrush, alpha = MedallionFade.at(t))
+                        drawCircle(medallionBrush, alpha = MedallionFade.fractionAt(t))
                     }
 
-                    val iconScale = IconScale.at(t)
-                    val iconDegrees = lerp(ICON_FROM_DEGREES, 0f, IconTilt.at(t))
+                    val iconScale = IconScale.fractionAt(t)
+                    val iconDegrees = lerp(ICON_FROM_DEGREES, 0f, IconTilt.fractionAt(t))
                     withTransform({
                         translate(centre.x - iconPx / 2, centre.y - iconPx / 2)
                         rotate(iconDegrees, pivot = Offset(iconPx / 2, iconPx / 2))
@@ -340,36 +306,77 @@ fun CelebrationMedallion(
     )
 }
 
+// Figma's Celebration is 312dp wide, the width of a bottom sheet's content on a phone.
+private val PreviewWidth = 312.dp
+
 private class CelebrationFrameProvider : PreviewParameterProvider<Float> {
-    // 300ms medallion popping, 600ms confetti mid-flight, 900ms confetti spinning, 2000ms settled.
+    // 300ms medallion popping, 600ms confetti mid-flight, 900ms title rising, 2000ms settled.
     override val values = sequenceOf(0.15f, 0.3f, 0.45f, 1f)
 }
 
 /** The timeline frozen at a few frames. */
 @PreviewLightDark
 @Composable
-private fun CelebrationMedallionFramePreview(
+private fun CelebrationSectionFramePreview(
     @PreviewParameter(CelebrationFrameProvider::class) progress: Float,
 ) {
     ComponentPreviewWrapper {
-        CelebrationMedallion(CelebrationPlayback(progress = { progress }))
+        CelebrationSection(
+            title = "You’re in!",
+            body = "See you at iHub on Sun, 24 Jan at 9:30 AM. We’ll remind you the day before.",
+            playback = TimelinePlayback(progress = { progress }),
+            modifier = Modifier.width(PreviewWidth),
+        )
     }
 }
 
-private class CelebrationAchievementProvider : PreviewParameterProvider<DrawableResource> {
+private class CelebrationAchievement(
+    val icon: DrawableResource,
+    val title: String,
+    val body: String,
+)
+
+private class CelebrationAchievementProvider : PreviewParameterProvider<CelebrationAchievement> {
     // Figma's achievements: RSVP confirmed, talk accepted, first connection, onboarding complete.
     override val values =
-        sequenceOf(Android254Icons.Event, Android254Icons.Mic, Android254Icons.Groups, Android254Icons.RocketLaunch)
+        sequenceOf(
+            CelebrationAchievement(
+                Android254Icons.Event,
+                "You’re in!",
+                "See you at iHub on Sun, 24 Jan at 9:30 AM. We’ll remind you the day before.",
+            ),
+            CelebrationAchievement(
+                Android254Icons.Mic,
+                "Your talk is in!",
+                "“Compose Multiplatform in production” is on the DevFest agenda. Check your email for speaker details.",
+            ),
+            CelebrationAchievement(
+                Android254Icons.Groups,
+                "First connection",
+                "You and Amani Kimani are connected. Say hi before the next meetup.",
+            ),
+            CelebrationAchievement(
+                Android254Icons.RocketLaunch,
+                "You’re all set",
+                "Your profile is ready. Find an event near you to get started.",
+            ),
+        )
 }
 
-/** The resting frame with each achievement's icon. */
+/** The resting frame for each achievement. */
 @PreviewLightDark
 @Composable
-private fun CelebrationMedallionAchievementPreview(
-    @PreviewParameter(CelebrationAchievementProvider::class) icon: DrawableResource,
+private fun CelebrationSectionAchievementPreview(
+    @PreviewParameter(CelebrationAchievementProvider::class) achievement: CelebrationAchievement,
 ) {
     ComponentPreviewWrapper {
-        CelebrationMedallion(CelebrationPlayback(progress = { 1f }), icon = icon)
+        CelebrationSection(
+            title = achievement.title,
+            body = achievement.body,
+            playback = TimelinePlayback(progress = { 1f }),
+            modifier = Modifier.width(PreviewWidth),
+            icon = achievement.icon,
+        )
     }
 }
 
@@ -381,18 +388,23 @@ private class CelebrationCrossfadeProvider : PreviewParameterProvider<Float> {
 /** Reduce motion: no timeline, the resting frame fades in. */
 @PreviewLightDark
 @Composable
-private fun CelebrationMedallionReduceMotionPreview(
+private fun CelebrationSectionReduceMotionPreview(
     @PreviewParameter(CelebrationCrossfadeProvider::class) alpha: Float,
 ) {
     ComponentPreviewWrapper {
-        CelebrationMedallion(CelebrationPlayback(progress = { 1f }, alpha = { alpha }))
+        CelebrationSection(
+            title = "You’re in!",
+            body = "See you at iHub on Sun, 24 Jan at 9:30 AM. We’ll remind you the day before.",
+            playback = TimelinePlayback(progress = { 1f }, alpha = { alpha }),
+            modifier = Modifier.width(PreviewWidth),
+        )
     }
 }
 
 /** Interactive mode: Replay plays it, the slider scrubs the timeline, and the switch tries the reduce-motion path. */
 @PreviewLightDark
 @Composable
-private fun CelebrationMedallionPlaygroundPreview() {
+private fun CelebrationSectionPlaygroundPreview() {
     ComponentPreviewWrapper {
         var replays by remember { mutableIntStateOf(0) }
         var scrub by remember { mutableStateOf<Float?>(null) }
@@ -400,15 +412,17 @@ private fun CelebrationMedallionPlaygroundPreview() {
         CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
             val playing = rememberCelebrationPlayback(replays)
             Column(
+                modifier = Modifier.width(PreviewWidth),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8),
             ) {
-                CelebrationMedallion(CelebrationPlayback(progress = { scrub ?: playing.progress() }, alpha = playing.alpha))
-                Slider(value = scrub ?: 0f, onValueChange = { scrub = it }, modifier = Modifier.width(CanvasWidth))
-                Row(
-                    modifier = Modifier.width(CanvasWidth),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                CelebrationSection(
+                    title = "You’re in!",
+                    body = "See you at iHub on Sun, 24 Jan at 9:30 AM. We’ll remind you the day before.",
+                    playback = TimelinePlayback(progress = { scrub ?: playing.progress() }, alpha = playing.alpha),
+                )
+                Slider(value = scrub ?: 0f, onValueChange = { scrub = it })
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "Reduce motion",
                         modifier = Modifier.weight(1f),
