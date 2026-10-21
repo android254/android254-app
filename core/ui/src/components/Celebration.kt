@@ -298,19 +298,29 @@ fun CelebrationMedallion(
 /*
  * The Celebrate toast's badge (Toast, Tone=Celebrate, 289:1182): a Kotlin-gradient badge with a white star and five
  * confetti specks just outside it. Figma draws it at rest with no keyframes, so the burst below is ours: the specks
- * fly out of the badge as it pops, on the same windows as the big burst at toast scale.
+ * fly out once the badge has rested, on the same windows as the big burst at toast scale.
  */
 
-/** The Celebrate toast's timeline: the badge pop, then the specks' burst. */
-internal const val CELEBRATE_TOAST_TIMELINE_MILLIS = 700
+/**
+ * When speck [index] starts to fly out, in ms from the toast's start. Figma's storyboard (`289:25594`) has the badge
+ * rest at 300ms, so the specks start there and follow one stagger step apart.
+ */
+internal fun celebrateToastSpeckStartMillis(index: Int): Int = Android254MotionTokens.DURATION_MEDIUM_MILLIS + index * Android254MotionTokens.STAGGER_STEP_MILLIS
 
-// The specks start two stagger steps in, once the badge has begun its pop, and land over duration/medium.
+// How long each speck spins, from its start.
+private const val TOAST_SPECK_SPIN_MILLIS = 450
+
+/** The Celebrate toast's timeline: the badge pop, then the specks' burst, which ends when the last speck stops spinning. */
+internal val CELEBRATE_TOAST_TIMELINE_MILLIS: Int =
+    celebrateToastSpeckStartMillis(ToastPieces.lastIndex) + TOAST_SPECK_SPIN_MILLIS
+
+// The specks start once the badge rests, one stagger step apart, and land over duration/medium.
 private val ToastPieceWindows =
     ToastPieces.indices.map {
         ConfettiWindows(
-            start = (2 + it) * Android254MotionTokens.STAGGER_STEP_MILLIS,
+            start = celebrateToastSpeckStartMillis(it),
             flightMillis = Android254MotionTokens.DURATION_MEDIUM_MILLIS,
-            spinMillis = 450,
+            spinMillis = TOAST_SPECK_SPIN_MILLIS,
         )
     }
 

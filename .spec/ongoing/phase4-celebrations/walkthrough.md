@@ -3,8 +3,8 @@
 ## Current state
 
 - Branch `phase4-celebrations`: the ramble code merged in `324d8cd`, plan in `171da50`.
-- Done: Task 1 (brand `onGradient` token), Task 2 (celebration tokens into theme/).
-- Next: Task 3 (retime the Celebrate toast burst); then Tasks 4–6 (bottom sheet).
+- Done: Task 1 (brand `onGradient` token), Task 2 (celebration tokens into theme/), Task 3 (toast burst retimed to Figma 289:25594).
+- Next: Task 4 (BottomSheetContent), then 5 and 6.
 - Open for the maintainer: iOS build on a Mac with Xcode, haptics on a device, Figma side-by-side checks.
 - Follow-ups for the designer: Celebration description (13 pieces, 0.6 → 1) vs keyframes (12, 0.3 → 1); medallion and badge fills use the K mark's stops instead of the accent gradient; toast "no confetti" under reduce motion (read as no movement).
 
@@ -12,6 +12,7 @@
 
 - Task 1: `./kotlin test -m ui -p android` passes; `grep -n "Color.White" core/ui/src/components/Celebration.kt core/ui/src/components/Toast.kt` finds nothing.
 - Task 2: `./kotlin build -m ui -p android` and `./kotlin test -m ui -p android` pass; `grep -nE "\.dp\b|Color\." core/ui/src/components/Celebration.kt` matches only the `dp` import and `PreviewWidth`; `CelebrationSectionFramePreview` should look unchanged (not yet checked by eye).
+- Task 3: `./kotlin test -m ui -p android` passes (`CelebrationTest`: speck starts 300 and 460ms, timeline 910ms). In `ToastHostInteractivePreview`, a Celebrate toast's badge should pop first, then the specks drift out (not yet checked by eye).
 
 ## Changes by task
 
@@ -27,6 +28,11 @@
 - `Celebration.kt` binds to the tokens; timings (windows, `CELEBRATE_TOAST_TIMELINE_MILLIS`) stay in the component. README: a Tokens bullet.
 - Beyond the task's list: `confettiColors()` (token to theme colour) moved into the token file too, so the component has no `ConfettiColor.*` references. The reviewer judged it fits R7.
 - NOTE (reviewer): no per-frame allocation (Dp is an inline class). Several lines in the token tables and `Celebration.kt` exceed 120 characters; lint passes, so no rule enforces it. The frame preview wasn't compared by eye.
+
+### Task 3: Retime the Celebrate toast burst
+- `Celebration.kt`: `celebrateToastSpeckStartMillis(index)` = `DURATION_MEDIUM_MILLIS + index * STAGGER_STEP_MILLIS` builds `ToastPieceWindows`; `CELEBRATE_TOAST_TIMELINE_MILLIS` is now an `internal val` computed as the last speck's start + `TOAST_SPECK_SPIN_MILLIS` (450) = 910, since a function call can't be a `const`.
+- New `test/components/CelebrationTest.kt` (3 tests). README Celebrate bullet and the section comment updated. 210 tests pass, lint clean.
+- The `ToastPieces` KDoc lives in `theme/Android254CelebrationTokens.kt` since Task 2, so it was edited there (the task's file list predates the move). The reviewer agreed.
 
 ## Deviations from spec
 

@@ -42,13 +42,13 @@ The ramble code (R1, R2 and R4, and R3 before its retiming) is already on this b
 **Serves:** R3
 **Files:** `core/ui/src/components/Celebration.kt`, `core/ui/test/components/CelebrationTest.kt` (new), `core/ui/README.md`
 
-- [ ] Add `internal fun celebrateToastSpeckStartMillis(index: Int): Int`, returning `Android254MotionTokens.DURATION_MEDIUM_MILLIS + index * Android254MotionTokens.STAGGER_STEP_MILLIS`. That's 300ms, when the badge rests in Figma's storyboard `289:25594`, then 40ms apart. Use it to build `ToastPieceWindows`.
-- [ ] Set `CELEBRATE_TOAST_TIMELINE_MILLIS` to the end of the last speck's spin window: `celebrateToastSpeckStartMillis(4) + 450` = 910. Compute it from the function so the two can't drift apart.
-- [ ] Update the KDoc above `ToastPieces`: the timing now follows Figma's storyboard, not the ramble's 80ms start.
-- [ ] Test in the new `CelebrationTest`: `celebrateToastSpeckStartMillis(0)` is 300, `celebrateToastSpeckStartMillis(4)` is 460, and `CELEBRATE_TOAST_TIMELINE_MILLIS` is 910.
-- [ ] README: update the Toast "Celebrate" bullet (the specks start at 300ms, after the badge rests, per `289:25594`).
-- [ ] Check: `./kotlin test -m ui -p android` passes. In `ToastHostInteractivePreview` (interactive mode), a Celebrate toast's badge pops first, then the specks drift out.
-- [ ] Commit: `fix(core/ui): start Celebrate toast confetti after the badge rests`
+- [x] Add `internal fun celebrateToastSpeckStartMillis(index: Int): Int`, returning `Android254MotionTokens.DURATION_MEDIUM_MILLIS + index * Android254MotionTokens.STAGGER_STEP_MILLIS`. That's 300ms, when the badge rests in Figma's storyboard `289:25594`, then 40ms apart. Use it to build `ToastPieceWindows`.
+- [x] Set `CELEBRATE_TOAST_TIMELINE_MILLIS` to the end of the last speck's spin window: `celebrateToastSpeckStartMillis(4) + 450` = 910. Compute it from the function so the two can't drift apart.
+- [x] Update the KDoc above `ToastPieces`: the timing now follows Figma's storyboard, not the ramble's 80ms start.
+- [x] Test in the new `CelebrationTest`: `celebrateToastSpeckStartMillis(0)` is 300, `celebrateToastSpeckStartMillis(4)` is 460, and `CELEBRATE_TOAST_TIMELINE_MILLIS` is 910.
+- [x] README: update the Toast "Celebrate" bullet (the specks start at 300ms, after the badge rests, per `289:25594`).
+- [x] Check: `./kotlin test -m ui -p android` passes. In `ToastHostInteractivePreview` (interactive mode), a Celebrate toast's badge pops first, then the specks drift out.
+- [x] Commit: `fix(core/ui): start Celebrate toast confetti after the badge rests`
 
 ### Task 4: BottomSheetContent
 **Serves:** R5

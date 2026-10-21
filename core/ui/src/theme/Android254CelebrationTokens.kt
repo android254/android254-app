@@ -72,7 +72,11 @@ internal val Pieces =
         ConfettiPiece(35.7f.dp, 58.dp, (-34).dp, (-62).dp, -212f, -45f, 8.dp, 8.dp, round = false, ConfettiColor.Primary),
     )
 
-// BadgeWrap's specks (289:1183), in dp from the badge centre. Each one bursts out of the centre.
+/*
+ * BadgeWrap's specks (289:1183), in dp from the badge centre. Each one bursts out of the centre. Their timing follows
+ * Figma's motion storyboard (289:25594): they start once the badge rests at 300ms, one stagger step apart, not the
+ * 80ms start the ramble used. See `celebrateToastSpeckStartMillis`.
+ */
 internal val ToastPieces =
     listOf(
         ConfettiPiece((-21).dp, (-15).dp, 21.dp, 15.dp, 150f, 0f, 6.dp, 6.dp, round = true, ConfettiColor.Success),
