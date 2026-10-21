@@ -4,6 +4,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import ke.kotlinke.android254.core.ui.theme.BrandColorsDefault
 import ke.kotlinke.android254.core.ui.theme.LightColorScheme
 import ke.kotlinke.android254.core.ui.theme.LightExtendedColors
 import kotlin.test.Test
@@ -47,9 +48,9 @@ class ToastTest {
     }
 
     @Test
-    fun `celebrate badge colour is left to its gradient, with a white icon`() {
+    fun `celebrate badge colour is left to its gradient, with the brand's on-gradient icon`() {
         assertEquals(
-            ToastBadgeColors(Color.Transparent, Color.White),
+            ToastBadgeColors(Color.Transparent, BrandColorsDefault.onGradient),
             ToastTone.Celebrate.badgeColors(scheme, extended),
         )
     }

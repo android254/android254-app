@@ -17,13 +17,13 @@ The ramble code (R1, R2 and R4, and R3 before its retiming) is already on this b
 **Serves:** R7, R1, R3
 **Files:** `core/ui/src/theme/ExtendedColors.kt`, `core/ui/src/components/Celebration.kt`, `core/ui/src/components/Toast.kt`, `core/ui/test/theme/ColorTest.kt`, `core/ui/test/components/ToastTest.kt`, `core/ui/README.md`
 
-- [ ] Add `val onGradient: Color` to `BrandColors`, with the KDoc "Content on `kotlinGradient` (Figma neutral-100). The same in both themes." Set it to `Color(0xFFFFFFFF)` in `BrandColorsDefault`.
-- [ ] Replace every `Color.White` in `Celebration.kt` (the medallion icon tint and `CelebrateToastBadge`'s icon tint) with `Android254Theme.brand.onGradient`.
-- [ ] Change `ToastTone.badgeColors` so Celebrate returns `ToastBadgeColors(Color.Transparent, brandColors.onGradient)`: add a `brandColors: BrandColors` parameter with the default `BrandColorsDefault`, and update the callers in `Toast.kt` to pass `Android254Theme.brand`.
-- [ ] Test in `ColorTest`: `BrandColorsDefault.onGradient` equals `Color(0xFFFFFFFF)`. In `ToastTest`, the Celebrate badge test asserts content equals `BrandColorsDefault.onGradient`.
-- [ ] README: add `onGradient` to the Brand accent row of the theme table.
-- [ ] Check: `./kotlin test -m ui -p android` passes. `grep -n "Color.White" core/ui/src/components/Celebration.kt core/ui/src/components/Toast.kt` finds nothing.
-- [ ] Commit: `feat(core/ui): add brand onGradient token for content on the Kotlin gradient`
+- [x] Add `val onGradient: Color` to `BrandColors`, with the KDoc "Content on `kotlinGradient` (Figma neutral-100). The same in both themes." Set it to `Color(0xFFFFFFFF)` in `BrandColorsDefault`.
+- [x] Replace every `Color.White` in `Celebration.kt` (the medallion icon tint and `CelebrateToastBadge`'s icon tint) with `Android254Theme.brand.onGradient`.
+- [x] Change `ToastTone.badgeColors` so Celebrate returns `ToastBadgeColors(Color.Transparent, brandColors.onGradient)`: add a `brandColors: BrandColors` parameter with the default `BrandColorsDefault`, and update the callers in `Toast.kt` to pass `Android254Theme.brand`.
+- [x] Test in `ColorTest`: `BrandColorsDefault.onGradient` equals `Color(0xFFFFFFFF)`. In `ToastTest`, the Celebrate badge test asserts content equals `BrandColorsDefault.onGradient`.
+- [x] README: add `onGradient` to the Brand accent row of the theme table.
+- [x] Check: `./kotlin test -m ui -p android` passes. `grep -n "Color.White" core/ui/src/components/Celebration.kt core/ui/src/components/Toast.kt` finds nothing.
+- [x] Commit: `feat(core/ui): add brand onGradient token for content on the Kotlin gradient`
 
 ### Task 2: Celebration tokens into theme/
 **Serves:** R7, R1, R3

@@ -69,6 +69,8 @@ import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.theme.Android254MotionTokens
 import ke.kotlinke.android254.core.ui.theme.Android254ShapeTokens
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.core.ui.theme.BrandColors
+import ke.kotlinke.android254.core.ui.theme.BrandColorsDefault
 import ke.kotlinke.android254.core.ui.theme.ExtendedColors
 import ke.kotlinke.android254.core.ui.theme.elevation
 import kotlinx.coroutines.delay
@@ -95,18 +97,19 @@ data class ToastBadgeColors(
 /**
  * Figma's badge colours for each tone, from theme colour roles. Success uses the extended success role, Info uses
  * primary, Warning uses the extended warning role and Error uses error. Celebrate's badge is drawn by
- * [CelebrateToastBadge] (the Kotlin gradient with confetti), so only its white icon colour is used here.
+ * [CelebrateToastBadge] (the Kotlin gradient with confetti), so only its icon colour, the brand's `onGradient`, is used here.
  */
 fun ToastTone.badgeColors(
     colorScheme: ColorScheme,
     extendedColors: ExtendedColors,
+    brandColors: BrandColors = BrandColorsDefault,
 ): ToastBadgeColors =
     when (this) {
         ToastTone.Success -> ToastBadgeColors(extendedColors.success, extendedColors.onSuccess)
         ToastTone.Info -> ToastBadgeColors(colorScheme.primary, colorScheme.onPrimary)
         ToastTone.Warning -> ToastBadgeColors(extendedColors.warning, extendedColors.onWarning)
         ToastTone.Error -> ToastBadgeColors(colorScheme.error, colorScheme.onError)
-        ToastTone.Celebrate -> ToastBadgeColors(Color.Transparent, Color.White)
+        ToastTone.Celebrate -> ToastBadgeColors(Color.Transparent, brandColors.onGradient)
     }
 
 /**
@@ -248,7 +251,8 @@ fun Toast(
 ) {
     ToastPill(
         message = message,
-        badgeColors = tone.badgeColors(MaterialTheme.colorScheme, Android254Theme.extendedColors),
+        badgeColors =
+            tone.badgeColors(MaterialTheme.colorScheme, Android254Theme.extendedColors, Android254Theme.brand),
         icon = tone.icon(),
         modifier = modifier,
         actionLabel = actionLabel,
@@ -487,7 +491,8 @@ private fun ToastMotion(
     val action = visuals.actionLabel
     ToastPill(
         message = visuals.message,
-        badgeColors = tone.badgeColors(MaterialTheme.colorScheme, Android254Theme.extendedColors),
+        badgeColors =
+            tone.badgeColors(MaterialTheme.colorScheme, Android254Theme.extendedColors, Android254Theme.brand),
         icon = tone.icon(),
         modifier =
             Modifier

@@ -291,7 +291,7 @@ fun CelebrationMedallion(
     val haloColor = MaterialTheme.colorScheme.primaryContainer
     val medallionBrush = Android254Theme.brand.kotlinGradient
     // Figma fixes the icon to neutral-100 (white) in both themes, for contrast on the gradient.
-    val iconTint = ColorFilter.tint(Color.White)
+    val iconTint = ColorFilter.tint(Android254Theme.brand.onGradient)
     val confettiColors = confettiColors()
     val painter = painterResource(icon)
 
@@ -414,7 +414,7 @@ internal fun CelebrateToastBadge(
             contentDescription = null,
             modifier = Modifier.size(sizes.iconLg),
             // Figma's star is white on the gradient in both themes.
-            tint = Color.White,
+            tint = Android254Theme.brand.onGradient,
         )
     }
 }
