@@ -131,6 +131,16 @@ Springs drive state changes, such as selection, press and enabled. Read them thr
 
 `MotionCatalog()` (`core/ui/src/theme/MotionCatalog.kt`) shows every motion token on its own track: the six springs, `toastSpring()`, and the `DURATION_SHORT_MILLIS` and `DURATION_MEDIUM_MILLIS` tweens. Each track moves a circle from point A to point B and back. Tap a track, or use Play all, to run it. Effects tracks also animate the circle's colour and alpha, so the lack of bounce is visible. The reduce-motion switch starts from the platform setting and shows the snap. The rows sit in a `LazyColumn` keyed by label, and Play all still runs every track, including ones scrolled off screen, because each track's progress and animation are held above the list. Its preview is `@Android254ComponentPreviews`, and it works in interactive mode.
 
+### Timelines
+
+For choreographed sequences such as the celebration, use `ke.kotlinke.android254.core.ui.motion` (`Timeline.kt`) instead of one animation per element. One clock runs from 0 to 1, and each element reads its own window of it. This mirrors Figma's keyframe tracks.
+
+- `TimelineWindow(startMillis, durationMillis, easing)` is one keyframe window, and `fractionAt(timeMillis)` is the eased 0..1 inside it. Compose's `EaseOut` and `EaseInOut` match Figma's CSS curves. `Android254MotionTokens.emphasizedDecelerate` is M3's emphasized decelerate curve.
+- `springEasing(spring: SpringToken, durationMillis)` turns a spring into an easing curve, so it can sit in a window (Figma exports these as `linear(...)`). Only use it with springs that have damping below 1.
+- `rememberTimelinePlayback(durationMillis, key)` plays the timeline once, and changing `key` replays it. It returns a `TimelinePlayback` holding two lambdas, `progress` and `alpha`. Under reduce motion it jumps to the resting frame and fades it in over `DURATION_SHORT_MILLIS`.
+- `Modifier.timelineFadeIn(playback, timelineMillis, window, riseBy)` fades an element in on its window and raises it into place.
+- Read a playback only in the draw phase (`drawWithCache`/`onDrawBehind`, or the lambda form of `graphicsLayer`). A running timeline then redraws without recomposing. To show a fixed frame in a preview, pass `TimelinePlayback(progress = { 0.3f })`.
+
 ## Icons
 
 `Android254Icons` (package `ke.kotlinke.android254.core.ui.icons`) is the Figma icon set, drawn from `composeResources/drawable`. Use it instead of Material icons, which lack some of Figma's glyphs (`event`, `error`, the brand marks).
@@ -861,7 +871,7 @@ Tones (`ToastTone`), from Figma's Toast component:
 | `Info` | primary | `Info` |
 | `Warning` | extended warning role | `Warning` |
 | `Error` | error | `Error` |
-| `Celebrate` | transparent, inversePrimary icon | `StarFilled` (a stand-in for Figma's confetti medallion) |
+| `Celebrate` | `brand.kotlinGradient` with confetti, white icon (drawn by `CelebrateToastBadge`) | `StarFilled` |
 
 Overloads and parameters:
 
@@ -884,7 +894,9 @@ Overloads and parameters:
 - **Swipe:** drag the toast up or sideways. Release past 48dp to dismiss it, or it springs back. Dragging down holds at the resting place.
 - **TalkBack:** the toast has a `Dismiss` custom action, so TalkBack users dismiss it without the drag. It's a polite live region, so the message is announced without taking focus.
 - **Reduce motion:** no spring, no drop-in and no pop. The toast only fades in and out over `DURATION_SHORT_MILLIS`, and the drag still follows the finger.
-- **Partly built:** Figma's rule to keep a toast with an action on screen while TalkBack is on. The accessibility timeout only lengthens it, so a toast with an action can still time out under TalkBack. Full "never auto-dismiss" needs a TalkBack-specific signal, which common code doesn't have. Haptics and the Celebrate medallion are also left out.
+- **Partly built:** Figma's rule to keep a toast with an action on screen while TalkBack is on. The accessibility timeout only lengthens it, so a toast with an action can still time out under TalkBack. Full "never auto-dismiss" needs a TalkBack-specific signal, which common code doesn't have.
+- **Haptics:** `ToastTone.haptic()` gives Confirm for Success and Celebrate, Reject for Error, and none for Info and Warning. The host plays it through `LocalHapticFeedback` as the toast appears, including under reduce motion.
+- **Celebrate:** the badge is Figma's BadgeWrap (`289:1183`). It's the Kotlin gradient with a white star, plus five confetti specks drawn outside the 40dp badge. Figma draws the specks only at rest, so their burst is ours. They fly out of the badge as it pops, from 80ms, 40ms apart, landing over `DURATION_MEDIUM_MILLIS`, on a 700ms timeline (`rememberCelebrateToastPlayback`). The pop scales the badge but not the specks. Under reduce motion the specks are drawn at rest, and the toast only fades.
 - **Previews:** the static previews show each settled toast. `ToastHostInteractivePreview` in `Toast.kt` is meant for interactive mode: buttons send a toast per tone and one with an action through `Android254ToastHost`, and a reduce-motion switch sets `LocalReduceMotion` so the spring path and the fade-only path can be compared side by side.
 
 ```kotlin
@@ -923,6 +935,17 @@ Scaffold(
 ```
 
 `showToast` takes `message`, `tone` (default `Success`), `actionLabel` and `durationMillis: Long? = null` (default `ToastTone.defaultDuration(hasAction)`, see Durations below). It suspends until the toast is dismissed or its action is pressed. Plain `SnackbarVisuals` have no tone, so they render as `Success`.
+
+### CelebrationSection and CelebrationMedallion
+
+Figma's Celebration (`151:652`) is the body of a bottom sheet for an achievement, such as an RSVP confirmed, a talk accepted, a first connection or onboarding complete. It lives in `components/Celebration.kt` and is still a ramble sketch (`ramble/celebration-animations`).
+
+- `CelebrationSection(title, body, playback, modifier, icon = Android254Icons.Event)`: the medallion, then the title (a heading, `headlineSmall`) and the body (`bodyMedium`, onSurfaceVariant). The title and body fade up 12dp after the burst.
+- `CelebrationMedallion(playback, modifier, icon)`: the 240x136dp burst, drawn in a single `drawWithCache`. It has a primaryContainer halo, a medallion filled with `brand.kotlinGradient`, a white icon that lands with a 25° twist, and 12 confetti pieces in primary, inversePrimary, success, warning and error. It's decorative, so it has no semantics.
+- `rememberCelebrationPlayback(key)` plays the 2s timeline (`CELEBRATION_TIMELINE_MILLIS`) once. Play it once per achievement, never on revisit. Under reduce motion the resting frame fades in over 150ms.
+- **Previews:** `@PreviewLightDark` for frames along the timeline, the reduce-motion fade and the playground. Each achievement at rest uses `@Android254ComponentPreviews`, so long titles are checked at 200%. The playground is interactive, with Replay, a slider to move through the timeline, and a reduce-motion switch.
+- **Haptics:** `rememberCelebrationPlayback` plays a Confirm haptic at the burst's peak (390ms, when the medallion overshoots), including under reduce motion.
+- **Not built:** announcing the title as the pane title when the sheet opens (that's the sheet's job).
 
 ### AppLogo
 

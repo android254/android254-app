@@ -45,9 +45,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.customActions
@@ -58,6 +60,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import ke.kotlinke.android254.core.ui.icons.Android254Icons
 import ke.kotlinke.android254.core.ui.motion.LocalReduceMotion
+import ke.kotlinke.android254.core.ui.motion.TimelinePlayback
 import ke.kotlinke.android254.core.ui.motion.motionSpringsOn
 import ke.kotlinke.android254.core.ui.motion.toastEnterSpec
 import ke.kotlinke.android254.core.ui.motion.toastFadeSpec
@@ -91,8 +94,8 @@ data class ToastBadgeColors(
 
 /**
  * Figma's badge colours for each tone, from theme colour roles. Success uses the extended success role, Info uses
- * primary, Warning uses the extended warning role and Error uses error. Celebrate's badge is bare (transparent),
- * with an inversePrimary icon, until its Celebrate visuals land.
+ * primary, Warning uses the extended warning role and Error uses error. Celebrate's badge is drawn by
+ * [CelebrateToastBadge] (the Kotlin gradient with confetti), so only its white icon colour is used here.
  */
 fun ToastTone.badgeColors(
     colorScheme: ColorScheme,
@@ -103,12 +106,11 @@ fun ToastTone.badgeColors(
         ToastTone.Info -> ToastBadgeColors(colorScheme.primary, colorScheme.onPrimary)
         ToastTone.Warning -> ToastBadgeColors(extendedColors.warning, extendedColors.onWarning)
         ToastTone.Error -> ToastBadgeColors(colorScheme.error, colorScheme.onError)
-        ToastTone.Celebrate -> ToastBadgeColors(Color.Transparent, colorScheme.inversePrimary)
+        ToastTone.Celebrate -> ToastBadgeColors(Color.Transparent, Color.White)
     }
 
 /**
- * The tone's icon from [Android254Icons]. Celebrate uses the filled star, a plain icon in place of Figma's
- * confetti medallion.
+ * The tone's icon from [Android254Icons]. Celebrate uses the filled star, drawn white on its gradient badge.
  */
 fun ToastTone.icon(): DrawableResource =
     when (this) {
@@ -172,6 +174,7 @@ internal fun ToastPill(
     onAction: (() -> Unit)?,
     maxLines: Int,
     badgeModifier: Modifier,
+    celebrate: TimelinePlayback? = null,
 ) {
     val spacing = Android254Theme.spacing
     val sizes = Android254Theme.sizes
@@ -187,20 +190,24 @@ internal fun ToastPill(
         horizontalArrangement = Arrangement.spacedBy(spacing.space12),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier
-                .size(sizes.iconContainer)
-                .then(badgeModifier)
-                .background(badgeColors.container, Android254ShapeTokens.pill),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (icon != null) {
-                Icon(
-                    painter = painterResource(icon),
-                    contentDescription = null,
-                    modifier = Modifier.size(sizes.iconLg),
-                    tint = badgeColors.content,
-                )
+        if (celebrate != null && icon != null) {
+            CelebrateToastBadge(celebrate, icon, badgeModifier)
+        } else {
+            Box(
+                Modifier
+                    .size(sizes.iconContainer)
+                    .then(badgeModifier)
+                    .background(badgeColors.container, Android254ShapeTokens.pill),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (icon != null) {
+                    Icon(
+                        painter = painterResource(icon),
+                        contentDescription = null,
+                        modifier = Modifier.size(sizes.iconLg),
+                        tint = badgeColors.content,
+                    )
+                }
             }
         }
         Text(
@@ -239,7 +246,7 @@ fun Toast(
     onAction: (() -> Unit)? = null,
     maxLines: Int = 2,
 ) {
-    Toast(
+    ToastPill(
         message = message,
         badgeColors = tone.badgeColors(MaterialTheme.colorScheme, Android254Theme.extendedColors),
         icon = tone.icon(),
@@ -247,8 +254,21 @@ fun Toast(
         actionLabel = actionLabel,
         onAction = onAction,
         maxLines = maxLines,
+        badgeModifier = Modifier,
+        celebrate = SettledCelebrateToast.takeIf { tone == ToastTone.Celebrate },
     )
 }
+
+/**
+ * The haptic a toast of this tone plays as it appears (Figma, node 289:1199): confirm for Success and Celebrate,
+ * reject for Error, none for Info and Warning.
+ */
+fun ToastTone.haptic(): HapticFeedbackType? =
+    when (this) {
+        ToastTone.Success, ToastTone.Celebrate -> HapticFeedbackType.Confirm
+        ToastTone.Error -> HapticFeedbackType.Reject
+        ToastTone.Info, ToastTone.Warning -> null
+    }
 
 /**
  * Snackbar visuals that carry a [ToastTone] and its timing to [Android254ToastHost]. Send them with [showToast], which
@@ -362,6 +382,7 @@ private fun ToastMotion(
     val travelPx = with(density) { motion.toastTravel.toPx() }
     val swipeDistancePx = with(density) { motion.swipeDismissDistance.toPx() }
     val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
     val exitState = remember { ToastExit() }
     // Enter progress runs 0 to 1 and may overshoot under the spring. Exit runs 0 to 1 as the toast leaves.
     val enter =
@@ -386,6 +407,13 @@ private fun ToastMotion(
             )
         }
     val drag = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+    // Celebrate's confetti bursts out of the badge as it pops. Under reduce motion it's drawn at rest.
+    val celebrate =
+        when {
+            tone != ToastTone.Celebrate -> null
+            settled -> SettledCelebrateToast
+            else -> rememberCelebrateToastPlayback(data)
+        }
 
     suspend fun leave(finish: () -> Unit) {
         if (exitState.started) {
@@ -406,6 +434,7 @@ private fun ToastMotion(
 
     if (!settled) {
         LaunchedEffect(data) {
+            tone.haptic()?.let(haptics::performHapticFeedback)
             val enterSpec: AnimationSpec<Float> = toastEnterSpec(reduceMotion)
             launch { enter.animateTo(1f, enterSpec) }
             if (motionSpringsOn(reduceMotion)) {
@@ -491,6 +520,7 @@ private fun ToastMotion(
                 scaleX = badgeScale.value
                 scaleY = badgeScale.value
             },
+        celebrate = celebrate,
     )
 }
 

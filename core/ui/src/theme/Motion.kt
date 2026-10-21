@@ -1,5 +1,7 @@
 package ke.kotlinke.android254.core.ui.theme
 
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.snap
@@ -54,6 +56,9 @@ object Android254MotionTokens {
 
     /** Stiffness of a spring with a 300ms period: (2π / 0.3s)². */
     private const val SPRING_STIFFNESS = 438.6f
+
+    /** M3 emphasized decelerate: leaves fast and glides to rest. The celebration confetti flies out on it. */
+    val emphasizedDecelerate: Easing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
     /** The spring for the toast drop-in, the badge pop and the snap back after a drag. */
     fun <T> toastSpring(): SpringSpec<T> = spring(dampingRatio = SPRING_DAMPING_RATIO, stiffness = SPRING_STIFFNESS)
