@@ -894,7 +894,8 @@ Overloads and parameters:
 - **Swipe:** drag the toast up or sideways. Release past 48dp to dismiss it, or it springs back. Dragging down holds at the resting place.
 - **TalkBack:** the toast has a `Dismiss` custom action, so TalkBack users dismiss it without the drag. It's a polite live region, so the message is announced without taking focus.
 - **Reduce motion:** no spring, no drop-in and no pop. The toast only fades in and out over `DURATION_SHORT_MILLIS`, and the drag still follows the finger.
-- **Partly built:** Figma's rule to keep a toast with an action on screen while TalkBack is on. The accessibility timeout only lengthens it, so a toast with an action can still time out under TalkBack. Full "never auto-dismiss" needs a TalkBack-specific signal, which common code doesn't have. Haptics are also left out.
+- **Partly built:** Figma's rule to keep a toast with an action on screen while TalkBack is on. The accessibility timeout only lengthens it, so a toast with an action can still time out under TalkBack. Full "never auto-dismiss" needs a TalkBack-specific signal, which common code doesn't have.
+- **Haptics:** `ToastTone.haptic()` gives Confirm for Success and Celebrate, Reject for Error, and none for Info and Warning. The host plays it through `LocalHapticFeedback` as the toast appears, including under reduce motion.
 - **Celebrate:** the badge is Figma's BadgeWrap (`289:1183`). It's the Kotlin gradient with a white star, plus five confetti specks drawn outside the 40dp badge. Figma draws the specks only at rest, so their burst is ours. They fly out of the badge as it pops, from 80ms, 40ms apart, landing over `DURATION_MEDIUM_MILLIS`, on a 700ms timeline (`rememberCelebrateToastPlayback`). The pop scales the badge but not the specks. Under reduce motion the specks are drawn at rest, and the toast only fades.
 - **Previews:** the static previews show each settled toast. `ToastHostInteractivePreview` in `Toast.kt` is meant for interactive mode: buttons send a toast per tone and one with an action through `Android254ToastHost`, and a reduce-motion switch sets `LocalReduceMotion` so the spring path and the fade-only path can be compared side by side.
 
@@ -942,8 +943,9 @@ Figma's Celebration (`151:652`) is the body of a bottom sheet for an achievement
 - `CelebrationSection(title, body, playback, modifier, icon = Android254Icons.Event)`: the medallion, then the title (a heading, `headlineSmall`) and the body (`bodyMedium`, onSurfaceVariant). The title and body fade up 12dp after the burst.
 - `CelebrationMedallion(playback, modifier, icon)`: the 240x136dp burst, drawn in a single `drawWithCache`. It has a primaryContainer halo, a medallion filled with `brand.kotlinGradient`, a white icon that lands with a 25° twist, and 12 confetti pieces in primary, inversePrimary, success, warning and error. It's decorative, so it has no semantics.
 - `rememberCelebrationPlayback(key)` plays the 2s timeline (`CELEBRATION_TIMELINE_MILLIS`) once. Play it once per achievement, never on revisit. Under reduce motion the resting frame fades in over 150ms.
-- **Previews** (`@PreviewLightDark`): frames along the timeline, each achievement at rest, the reduce-motion fade, and an interactive playground with Replay, a slider to move through the timeline, and a reduce-motion switch.
-- **Not built:** the haptic confirmation at the burst's peak, and announcing the title as the pane title when the sheet opens (that's the sheet's job).
+- **Previews:** `@PreviewLightDark` for frames along the timeline, the reduce-motion fade and the playground. Each achievement at rest uses `@Android254ComponentPreviews`, so long titles are checked at 200%. The playground is interactive, with Replay, a slider to move through the timeline, and a reduce-motion switch.
+- **Haptics:** `rememberCelebrationPlayback` plays a Confirm haptic at the burst's peak (390ms, when the medallion overshoots), including under reduce motion.
+- **Not built:** announcing the title as the pane title when the sheet opens (that's the sheet's job).
 
 ### AppLogo
 

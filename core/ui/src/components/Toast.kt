@@ -45,9 +45,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.customActions
@@ -258,6 +260,17 @@ fun Toast(
 }
 
 /**
+ * The haptic a toast of this tone plays as it appears (Figma, node 289:1199): confirm for Success and Celebrate,
+ * reject for Error, none for Info and Warning.
+ */
+fun ToastTone.haptic(): HapticFeedbackType? =
+    when (this) {
+        ToastTone.Success, ToastTone.Celebrate -> HapticFeedbackType.Confirm
+        ToastTone.Error -> HapticFeedbackType.Reject
+        ToastTone.Info, ToastTone.Warning -> null
+    }
+
+/**
  * Snackbar visuals that carry a [ToastTone] and its timing to [Android254ToastHost]. Send them with [showToast], which
  * builds them. [durationMillis] defaults to the tone's [defaultDuration]. The host does the timing, so the Snackbar's
  * own timeout is [SnackbarDuration.Indefinite].
@@ -369,6 +382,7 @@ private fun ToastMotion(
     val travelPx = with(density) { motion.toastTravel.toPx() }
     val swipeDistancePx = with(density) { motion.swipeDismissDistance.toPx() }
     val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
     val exitState = remember { ToastExit() }
     // Enter progress runs 0 to 1 and may overshoot under the spring. Exit runs 0 to 1 as the toast leaves.
     val enter =
@@ -420,6 +434,7 @@ private fun ToastMotion(
 
     if (!settled) {
         LaunchedEffect(data) {
+            tone.haptic()?.let(haptics::performHapticFeedback)
             val enterSpec: AnimationSpec<Float> = toastEnterSpec(reduceMotion)
             launch { enter.animateTo(1f, enterSpec) }
             if (motionSpringsOn(reduceMotion)) {

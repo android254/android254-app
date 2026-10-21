@@ -18,6 +18,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +36,8 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -50,11 +53,13 @@ import ke.kotlinke.android254.core.ui.motion.TimelineWindow
 import ke.kotlinke.android254.core.ui.motion.rememberTimelinePlayback
 import ke.kotlinke.android254.core.ui.motion.springEasing
 import ke.kotlinke.android254.core.ui.motion.timelineFadeIn
+import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.theme.Android254MotionTokens
 import ke.kotlinke.android254.core.ui.theme.Android254ShapeTokens
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.SpringToken
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -182,7 +187,9 @@ private fun DrawScope.drawConfetti(
     pieces.forEachIndexed { i, piece ->
         val window = windows[i]
         val alpha = window.fade.fractionAt(timeMillis)
-        if (alpha <= 0f) return@forEachIndexed
+        if (alpha <= 0f) {
+            return@forEachIndexed
+        }
         val remaining = 1f - window.flight.fractionAt(timeMillis)
         val x = centre.x + (piece.restX + piece.fromX * remaining).dp.toPx()
         val y = centre.y + (piece.restY + piece.fromY * remaining).dp.toPx()
@@ -210,9 +217,22 @@ private fun DrawScope.drawConfetti(
     }
 }
 
-/** Plays the celebration once; change [key] to replay. Under reduce motion its resting frame crossfades in. */
+// Figma: haptic CONFIRM at the burst's peak, when the medallion's spring overshoots (about 140ms into its pop).
+private val HapticAtMillis = MedallionScale.startMillis + 140
+
+/**
+ * Plays the celebration once, with a confirm haptic at the burst's peak; change [key] to replay. Under reduce
+ * motion its resting frame crossfades in, and the haptic still plays: it isn't motion.
+ */
 @Composable
-fun rememberCelebrationPlayback(key: Any? = Unit): TimelinePlayback = rememberTimelinePlayback(CELEBRATION_TIMELINE_MILLIS, key)
+fun rememberCelebrationPlayback(key: Any? = Unit): TimelinePlayback {
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(key) {
+        delay(HapticAtMillis.toLong())
+        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+    }
+    return rememberTimelinePlayback(CELEBRATION_TIMELINE_MILLIS, key)
+}
 
 /**
  * Figma's Celebration, the body of a bottom sheet for an achievement: the [CelebrationMedallion], then [title]
@@ -399,6 +419,9 @@ internal fun CelebrateToastBadge(
     }
 }
 
+private const val SAMPLE_TITLE = "You’re in!"
+private const val SAMPLE_BODY = "See you at iHub on Sun, 24 Jan at 9:30 AM. We’ll remind you the day before."
+
 // Figma's Celebration is 312dp wide, the width of a bottom sheet's content on a phone.
 private val PreviewWidth = 312.dp
 
@@ -415,8 +438,8 @@ private fun CelebrationSectionFramePreview(
 ) {
     ComponentPreviewWrapper {
         CelebrationSection(
-            title = "You’re in!",
-            body = "See you at iHub on Sun, 24 Jan at 9:30 AM. We’ll remind you the day before.",
+            title = SAMPLE_TITLE,
+            body = SAMPLE_BODY,
             playback = TimelinePlayback(progress = { progress }),
             modifier = Modifier.width(PreviewWidth),
         )
@@ -435,8 +458,8 @@ private class CelebrationAchievementProvider : PreviewParameterProvider<Celebrat
         sequenceOf(
             CelebrationAchievement(
                 Android254Icons.Event,
-                "You’re in!",
-                "See you at iHub on Sun, 24 Jan at 9:30 AM. We’ll remind you the day before.",
+                SAMPLE_TITLE,
+                SAMPLE_BODY,
             ),
             CelebrationAchievement(
                 Android254Icons.Mic,
@@ -456,8 +479,8 @@ private class CelebrationAchievementProvider : PreviewParameterProvider<Celebrat
         )
 }
 
-/** The resting frame for each achievement. */
-@PreviewLightDark
+/** The resting frame for each achievement, at 100% and 200% text, where long titles wrap. */
+@Android254ComponentPreviews
 @Composable
 private fun CelebrationSectionAchievementPreview(
     @PreviewParameter(CelebrationAchievementProvider::class) achievement: CelebrationAchievement,
@@ -486,8 +509,8 @@ private fun CelebrationSectionReduceMotionPreview(
 ) {
     ComponentPreviewWrapper {
         CelebrationSection(
-            title = "You’re in!",
-            body = "See you at iHub on Sun, 24 Jan at 9:30 AM. We’ll remind you the day before.",
+            title = SAMPLE_TITLE,
+            body = SAMPLE_BODY,
             playback = TimelinePlayback(progress = { 1f }, alpha = { alpha }),
             modifier = Modifier.width(PreviewWidth),
         )
@@ -510,8 +533,8 @@ private fun CelebrationSectionPlaygroundPreview() {
                 verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8),
             ) {
                 CelebrationSection(
-                    title = "You’re in!",
-                    body = "See you at iHub on Sun, 24 Jan at 9:30 AM. We’ll remind you the day before.",
+                    title = SAMPLE_TITLE,
+                    body = SAMPLE_BODY,
                     playback = TimelinePlayback(progress = { scrub ?: playing.progress() }, alpha = playing.alpha),
                 )
                 Slider(value = scrub ?: 0f, onValueChange = { scrub = it })
