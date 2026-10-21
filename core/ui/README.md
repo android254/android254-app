@@ -871,7 +871,7 @@ Tones (`ToastTone`), from Figma's Toast component:
 | `Info` | primary | `Info` |
 | `Warning` | extended warning role | `Warning` |
 | `Error` | error | `Error` |
-| `Celebrate` | transparent, inversePrimary icon | `StarFilled` (a stand-in for Figma's confetti medallion) |
+| `Celebrate` | `brand.kotlinGradient` with confetti, white icon (drawn by `CelebrateToastBadge`) | `StarFilled` |
 
 Overloads and parameters:
 
@@ -894,7 +894,8 @@ Overloads and parameters:
 - **Swipe:** drag the toast up or sideways. Release past 48dp to dismiss it, or it springs back. Dragging down holds at the resting place.
 - **TalkBack:** the toast has a `Dismiss` custom action, so TalkBack users dismiss it without the drag. It's a polite live region, so the message is announced without taking focus.
 - **Reduce motion:** no spring, no drop-in and no pop. The toast only fades in and out over `DURATION_SHORT_MILLIS`, and the drag still follows the finger.
-- **Partly built:** Figma's rule to keep a toast with an action on screen while TalkBack is on. The accessibility timeout only lengthens it, so a toast with an action can still time out under TalkBack. Full "never auto-dismiss" needs a TalkBack-specific signal, which common code doesn't have. Haptics and the Celebrate medallion are also left out.
+- **Partly built:** Figma's rule to keep a toast with an action on screen while TalkBack is on. The accessibility timeout only lengthens it, so a toast with an action can still time out under TalkBack. Full "never auto-dismiss" needs a TalkBack-specific signal, which common code doesn't have. Haptics are also left out.
+- **Celebrate:** the badge is Figma's BadgeWrap (`289:1183`). It's the Kotlin gradient with a white star, plus five confetti specks drawn outside the 40dp badge. Figma draws the specks only at rest, so their burst is ours. They fly out of the badge as it pops, from 80ms, 40ms apart, landing over `DURATION_MEDIUM_MILLIS`, on a 700ms timeline (`rememberCelebrateToastPlayback`). The pop scales the badge but not the specks. Under reduce motion the specks are drawn at rest, and the toast only fades.
 - **Previews:** the static previews show each settled toast. `ToastHostInteractivePreview` in `Toast.kt` is meant for interactive mode: buttons send a toast per tone and one with an action through `Android254ToastHost`, and a reduce-motion switch sets `LocalReduceMotion` so the spring path and the fade-only path can be compared side by side.
 
 ```kotlin

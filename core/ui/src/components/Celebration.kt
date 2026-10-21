@@ -2,7 +2,9 @@ package ke.kotlinke.android254.core.ui.components
 
 import androidx.compose.animation.core.EaseInOut
 import androidx.compose.animation.core.EaseOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -22,12 +25,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.heading
@@ -47,6 +52,7 @@ import ke.kotlinke.android254.core.ui.motion.springEasing
 import ke.kotlinke.android254.core.ui.motion.timelineFadeIn
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.theme.Android254MotionTokens
+import ke.kotlinke.android254.core.ui.theme.Android254ShapeTokens
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.SpringToken
 import org.jetbrains.compose.resources.DrawableResource
@@ -67,7 +73,6 @@ private val BurstHeight = 136.dp
 private val HaloRadius = 60.dp
 private val MedallionRadius = 48.dp
 private val IconSize = 44.dp
-private val ConfettiCornerRadius = 2.dp
 
 // Medallion (151:654): fades in, then springs 0.3 → 1 (about 9% overshoot, which spatialFast matches).
 private val MedallionFade = TimelineWindow(250, 150, EaseOut)
@@ -112,6 +117,7 @@ private class ConfettiPiece(
     val height: Float,
     val round: Boolean,
     val color: ConfettiColor,
+    val cornerRadius: Float = 2f,
 )
 
 // Confetti (151:658–151:669) in burst order. Rest = the layer's centre minus (120, 68); rotations from radians.
@@ -131,19 +137,78 @@ private val Pieces =
         ConfettiPiece(35.7f, 58f, -34f, -62f, -212f, -45f, 8f, 8f, round = false, ConfettiColor.Primary),
     )
 
-/** A confetti piece's windows: it starts 450ms in, one stagger step after the piece before it. */
+/** A confetti piece's windows on its timeline: it fades in fast, flies out and grows, and spins a little longer. */
 private class ConfettiWindows(
     start: Int,
+    flightMillis: Int,
+    spinMillis: Int,
 ) {
     val fade = TimelineWindow(start, 80, EaseOut)
-    val flight = TimelineWindow(start, 550, Android254MotionTokens.emphasizedDecelerate)
-    val grow = TimelineWindow(start, 550, EaseOut)
-    val spin = TimelineWindow(start, 950, EaseOut)
+    val flight = TimelineWindow(start, flightMillis, Android254MotionTokens.emphasizedDecelerate)
+    val grow = TimelineWindow(start, flightMillis, EaseOut)
+    val spin = TimelineWindow(start, spinMillis, EaseOut)
 }
 
-private val PieceWindows = Pieces.indices.map { ConfettiWindows(450 + it * Android254MotionTokens.STAGGER_STEP_MILLIS) }
+// The burst's pieces start 450ms in, one stagger step apart.
+private val PieceWindows =
+    Pieces.indices.map { ConfettiWindows(450 + it * Android254MotionTokens.STAGGER_STEP_MILLIS, 550, 950) }
 
 private const val CONFETTI_FROM_SCALE = 0.4f
+
+/** The confetti colours from the theme. */
+@Composable
+private fun confettiColors(): Map<ConfettiColor, Color> {
+    val colorScheme = MaterialTheme.colorScheme
+    val extendedColors = Android254Theme.extendedColors
+    return ConfettiColor.entries.associateWith {
+        when (it) {
+            ConfettiColor.Primary -> colorScheme.primary
+            ConfettiColor.InversePrimary -> colorScheme.inversePrimary
+            ConfettiColor.Success -> extendedColors.success
+            ConfettiColor.Warning -> extendedColors.warning
+            ConfettiColor.Error -> colorScheme.error
+        }
+    }
+}
+
+/** Draws [pieces] around [centre] as they are [timeMillis] into their [windows]. */
+private fun DrawScope.drawConfetti(
+    pieces: List<ConfettiPiece>,
+    windows: List<ConfettiWindows>,
+    timeMillis: Float,
+    centre: Offset,
+    colors: Map<ConfettiColor, Color>,
+) {
+    pieces.forEachIndexed { i, piece ->
+        val window = windows[i]
+        val alpha = window.fade.fractionAt(timeMillis)
+        if (alpha <= 0f) return@forEachIndexed
+        val remaining = 1f - window.flight.fractionAt(timeMillis)
+        val x = centre.x + (piece.restX + piece.fromX * remaining).dp.toPx()
+        val y = centre.y + (piece.restY + piece.fromY * remaining).dp.toPx()
+        val scale = lerp(CONFETTI_FROM_SCALE, 1f, window.grow.fractionAt(timeMillis))
+        val degrees = lerp(piece.fromDegrees, piece.toDegrees, window.spin.fractionAt(timeMillis))
+        val color = colors.getValue(piece.color)
+        val pieceSize = Size(piece.width.dp.toPx(), piece.height.dp.toPx())
+        withTransform({
+            translate(x, y)
+            rotate(degrees, pivot = Offset.Zero)
+            scale(scale, scale, pivot = Offset.Zero)
+        }) {
+            if (piece.round) {
+                drawCircle(color, radius = pieceSize.width / 2, center = Offset.Zero, alpha = alpha)
+            } else {
+                drawRoundRect(
+                    color,
+                    topLeft = Offset(-pieceSize.width / 2, -pieceSize.height / 2),
+                    size = pieceSize,
+                    cornerRadius = CornerRadius(piece.cornerRadius.dp.toPx()),
+                    alpha = alpha,
+                )
+            }
+        }
+    }
+}
 
 /** Plays the celebration once; change [key] to replay. Under reduce motion its resting frame crossfades in. */
 @Composable
@@ -203,22 +268,11 @@ fun CelebrationMedallion(
     modifier: Modifier = Modifier,
     icon: DrawableResource = Android254Icons.Event,
 ) {
-    val colorScheme = MaterialTheme.colorScheme
-    val extendedColors = Android254Theme.extendedColors
-    val haloColor = colorScheme.primaryContainer
+    val haloColor = MaterialTheme.colorScheme.primaryContainer
     val medallionBrush = Android254Theme.brand.kotlinGradient
     // Figma fixes the icon to neutral-100 (white) in both themes, for contrast on the gradient.
     val iconTint = ColorFilter.tint(Color.White)
-    val confettiColors =
-        ConfettiColor.entries.associateWith {
-            when (it) {
-                ConfettiColor.Primary -> colorScheme.primary
-                ConfettiColor.InversePrimary -> colorScheme.inversePrimary
-                ConfettiColor.Success -> extendedColors.success
-                ConfettiColor.Warning -> extendedColors.warning
-                ConfettiColor.Error -> colorScheme.error
-            }
-        }
+    val confettiColors = confettiColors()
     val painter = painterResource(icon)
 
     Spacer(
@@ -232,7 +286,6 @@ fun CelebrationMedallion(
                 val medallionRadius = MedallionRadius.toPx()
                 val haloRadius = HaloRadius.toPx()
                 val iconPx = IconSize.toPx()
-                val cornerRadius = CornerRadius(ConfettiCornerRadius.toPx())
 
                 onDrawBehind {
                     val t = playback.timeMillis(CELEBRATION_TIMELINE_MILLIS)
@@ -247,35 +300,7 @@ fun CelebrationMedallion(
                     drawCircle(haloColor, radius = haloRadius * haloScale, center = centre, alpha = HaloFade.fractionAt(t))
 
                     // Confetti before the medallion, so pieces emerge from behind it.
-                    Pieces.forEachIndexed { i, piece ->
-                        val windows = PieceWindows[i]
-                        val alpha = windows.fade.fractionAt(t)
-                        if (alpha <= 0f) return@forEachIndexed
-                        val remaining = 1f - windows.flight.fractionAt(t)
-                        val x = centre.x + (piece.restX + piece.fromX * remaining).dp.toPx()
-                        val y = centre.y + (piece.restY + piece.fromY * remaining).dp.toPx()
-                        val scale = lerp(CONFETTI_FROM_SCALE, 1f, windows.grow.fractionAt(t))
-                        val degrees = lerp(piece.fromDegrees, piece.toDegrees, windows.spin.fractionAt(t))
-                        val color = confettiColors.getValue(piece.color)
-                        val pieceSize = Size(piece.width.dp.toPx(), piece.height.dp.toPx())
-                        withTransform({
-                            translate(x, y)
-                            rotate(degrees, pivot = Offset.Zero)
-                            scale(scale, scale, pivot = Offset.Zero)
-                        }) {
-                            if (piece.round) {
-                                drawCircle(color, radius = pieceSize.width / 2, center = Offset.Zero, alpha = alpha)
-                            } else {
-                                drawRoundRect(
-                                    color,
-                                    topLeft = Offset(-pieceSize.width / 2, -pieceSize.height / 2),
-                                    size = pieceSize,
-                                    cornerRadius = cornerRadius,
-                                    alpha = alpha,
-                                )
-                            }
-                        }
-                    }
+                    drawConfetti(Pieces, PieceWindows, t, centre, confettiColors)
 
                     // The brand gradient spans whatever it's drawn into. inset() shrinks the draw scope to the
                     // medallion's bounds, so the gradient runs edge to edge across the circle, not the whole burst.
@@ -304,6 +329,74 @@ fun CelebrationMedallion(
                 }
             },
     )
+}
+
+/*
+ * The Celebrate toast's badge (Toast, Tone=Celebrate, 289:1182): a Kotlin-gradient badge with a white star and five
+ * confetti specks just outside it. Figma draws it at rest with no keyframes, so the burst below is ours: the specks
+ * fly out of the badge as it pops, on the same windows as the big burst at toast scale.
+ */
+
+/** The Celebrate toast's timeline: the badge pop, then the specks' burst. */
+internal const val CELEBRATE_TOAST_TIMELINE_MILLIS = 700
+
+// BadgeWrap's specks (289:1183), in dp from the badge centre. Each one bursts out of the centre.
+private val ToastPieces =
+    listOf(
+        ConfettiPiece(-21f, -15f, 21f, 15f, 150f, 0f, 6f, 6f, round = true, ConfettiColor.Success),
+        ConfettiPiece(18.2f, -21.8f, -18.2f, 21.8f, -180f, -30f, 5f, 8f, round = false, ConfettiColor.Warning, 1.5f),
+        ConfettiPiece(21f, 13f, -21f, -13f, -150f, 0f, 6f, 6f, round = true, ConfettiColor.InversePrimary),
+        ConfettiPiece(-18.8f, 14.2f, 18.8f, -14.2f, 120f, -30f, 5f, 8f, round = false, ConfettiColor.Error, 1.5f),
+        ConfettiPiece(0f, -25f, 0f, 25f, 150f, 0f, 4f, 4f, round = true, ConfettiColor.Primary),
+    )
+
+// The specks start two stagger steps in, once the badge has begun its pop, and land over duration/medium.
+private val ToastPieceWindows =
+    ToastPieces.indices.map {
+        ConfettiWindows(
+            start = (2 + it) * Android254MotionTokens.STAGGER_STEP_MILLIS,
+            flightMillis = Android254MotionTokens.DURATION_MEDIUM_MILLIS,
+            spinMillis = 450,
+        )
+    }
+
+/** A Celebrate toast at rest, for the static toast and settled previews. */
+internal val SettledCelebrateToast = TimelinePlayback(progress = { 1f })
+
+/** Plays the Celebrate toast's burst once per [key]. Under reduce motion the specks are drawn at rest. */
+@Composable
+internal fun rememberCelebrateToastPlayback(key: Any?): TimelinePlayback = rememberTimelinePlayback(CELEBRATE_TOAST_TIMELINE_MILLIS, key)
+
+/**
+ * The Celebrate toast's badge. The specks are drawn behind the badge and outside its 40dp bounds, as in Figma, and
+ * before [badgeModifier], so the host's badge pop scales the badge but not the confetti. Only [playback]'s
+ * progress is used: the toast does its own fading.
+ */
+@Composable
+internal fun CelebrateToastBadge(
+    playback: TimelinePlayback,
+    icon: DrawableResource,
+    badgeModifier: Modifier,
+) {
+    val sizes = Android254Theme.sizes
+    val confettiColors = confettiColors()
+    Box(
+        Modifier
+            .size(sizes.iconContainer)
+            .drawBehind {
+                drawConfetti(ToastPieces, ToastPieceWindows, playback.timeMillis(CELEBRATE_TOAST_TIMELINE_MILLIS), center, confettiColors)
+            }.then(badgeModifier)
+            .background(Android254Theme.brand.kotlinGradient, Android254ShapeTokens.pill),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            modifier = Modifier.size(sizes.iconLg),
+            // Figma's star is white on the gradient in both themes.
+            tint = Color.White,
+        )
+    }
 }
 
 // Figma's Celebration is 312dp wide, the width of a bottom sheet's content on a phone.

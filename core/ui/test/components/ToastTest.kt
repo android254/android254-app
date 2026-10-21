@@ -45,9 +45,9 @@ class ToastTest {
     }
 
     @Test
-    fun `celebrate badge is bare with an inversePrimary icon`() {
+    fun `celebrate badge colour is left to its gradient, with a white icon`() {
         assertEquals(
-            ToastBadgeColors(Color.Transparent, scheme.inversePrimary),
+            ToastBadgeColors(Color.Transparent, Color.White),
             ToastTone.Celebrate.badgeColors(scheme, extended),
         )
     }
