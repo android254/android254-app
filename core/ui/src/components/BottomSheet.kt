@@ -11,15 +11,27 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
@@ -28,6 +40,7 @@ import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.theme.Android254BottomSheetTokens
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import kotlinx.coroutines.launch
 
 /** A button in a bottom sheet's actions row. [onClick] runs when the button is tapped. */
 data class BottomSheetAction(
@@ -75,7 +88,7 @@ fun BottomSheetContent(
     Column(
         modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainerLow, Android254BottomSheetTokens.sheetShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow, Android254Theme.shapes.sheet)
             .padding(bottom = spacing.space24),
     ) {
         DragHandleArea()
@@ -139,6 +152,68 @@ fun BottomSheetContent(
                 }
             }
         }
+    }
+}
+
+/**
+ * A [BottomSheetContent] in Material's modal bottom sheet (Figma BottomSheet, `70:279`), with a 32% scrim.
+ *
+ * The sheet hugs its content and has no Material drag handle, because [BottomSheetContent] draws its own. Its corners are
+ * `Android254Theme.shapes.sheet`, the same shape the content uses. [modifier] goes on the modal.
+ *
+ * No Figma elevation (Level 3) shadow is drawn. Material's modal has no upward shadow, and a drop shadow on [modifier]
+ * sits at the modal's un-offset bounds, not on the sheet, because the sheet's anchor offset is applied inside it. A
+ * shadow inside [BottomSheetContent] would be clipped by the sheet's shape. Drawing it needs a custom overlay that tracks
+ * the sheet offset.
+ *
+ * Closing with the ✕ or a primary or secondary action hides the sheet first, then calls [onDismissRequest]. Dragging
+ * the sheet down or tapping the scrim calls [onDismissRequest] too. The caller removes the sheet from composition there.
+ * [paneTitle] is announced by TalkBack when the sheet opens, and it defaults to [title]. Pass `null` to skip it.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun Android254BottomSheet(
+    onDismissRequest: () -> Unit,
+    title: String?,
+    closeContentDescription: String,
+    modifier: Modifier = Modifier,
+    sheetState: SheetState =
+        rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        ),
+    primaryAction: BottomSheetAction? = null,
+    secondaryAction: BottomSheetAction? = null,
+    paneTitle: String? = title,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val shape = Android254Theme.shapes.sheet
+    val colorScheme = MaterialTheme.colorScheme
+    val contentModifier =
+        if (paneTitle != null) {
+            Modifier.semantics { this.paneTitle = paneTitle }
+        } else {
+            Modifier
+        }
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+        sheetState = sheetState,
+        shape = shape,
+        containerColor = colorScheme.surfaceContainerLow,
+        scrimColor = colorScheme.scrim.copy(alpha = Android254BottomSheetTokens.SCRIM_ALPHA),
+        dragHandle = null,
+    ) {
+        BottomSheetContent(
+            title = title,
+            onClose = { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismissRequest() } },
+            closeContentDescription = closeContentDescription,
+            modifier = contentModifier,
+            primaryAction = primaryAction,
+            secondaryAction = secondaryAction,
+            content = content,
+        )
     }
 }
 
@@ -211,19 +286,45 @@ private fun BottomSheetContentPreview(
             primaryAction = primary,
             secondaryAction = secondary,
         ) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(120.dp)
-                    .clip(Android254Theme.shapes.tile)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                contentAlignment = Alignment.Center,
+            BottomSheetPlaceholder()
+        }
+    }
+}
+
+/** Stand-in content for previews. */
+@Composable
+private fun BottomSheetPlaceholder() {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(120.dp)
+            .clip(Android254Theme.shapes.tile)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = "Placeholder content",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@PreviewLightDark
+@Composable
+private fun Android254BottomSheetPlaygroundPreview() {
+    var open by remember { mutableStateOf(false) }
+    ComponentPreviewWrapper {
+        Button(text = "Open sheet", onClick = { open = true })
+        if (open) {
+            Android254BottomSheet(
+                onDismissRequest = { open = false },
+                title = "Pick topics",
+                closeContentDescription = "Close",
+                primaryAction = BottomSheetAction("Save topics") { open = false },
             ) {
-                Text(
-                    text = "Placeholder content",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                BottomSheetPlaceholder()
             }
         }
     }

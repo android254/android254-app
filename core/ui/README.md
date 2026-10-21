@@ -36,7 +36,7 @@ Read the tokens like this:
 | Type | `MaterialTheme.typography` | `MaterialTheme.typography.bodyLarge` |
 | Mono type | `Android254Theme.monoTypography` | `.meta`, `.overline`, `.code` |
 | Material shapes | `MaterialTheme.shapes` | `.small`, `.medium`, `.large` |
-| Semantic shapes | `Android254Theme.shapes` | `.card` (24dp), `.tile` (16dp), `.iconTile` (10dp), `.mark` (6dp), `.sheet`, `.toast`, `.button`, `.pill` |
+| Semantic shapes | `Android254Theme.shapes` | `.card` (24dp), `.tile` (16dp), `.iconTile` (10dp), `.mark` (6dp), `.sheet` (top corners 24dp), `.toast`, `.button`, `.pill` |
 | Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
 | Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin`, `.logoTile`, `.sponsorMark`, `.sponsorMarkWide`, `.sponsorOverflowWidth` |
 | Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
@@ -1044,7 +1044,32 @@ BottomSheetContent(
 }
 ```
 
-Theme values for the sheet's own shape, handle and handle opacity are in `theme/Android254BottomSheetTokens.kt`. Previews: `BottomSheetContentPreview` covers a title with a primary action, a title with both, no title and no actions, and a long title, in light, dark, and at 200%.
+Theme values for the sheet's handle, handle opacity and scrim are in `theme/Android254BottomSheetTokens.kt`. The sheet's corners are `Android254Theme.shapes.sheet`, the one 24dp top-corner shape that both the modal and the content use. Previews: `BottomSheetContentPreview` covers a title with a primary action, a title with both, no title and no actions, and a long title, in light, dark, and at 200%.
+
+#### Android254BottomSheet (the modal)
+
+`Android254BottomSheet` shows `BottomSheetContent` in Material's `ModalBottomSheet`. Use it for a sheet that opens over a screen. It takes the same title, close, and action parameters, plus:
+
+- **Scrim:** `colorScheme.scrim` at 32% (`SCRIM_ALPHA`). The sheet has no Material drag handle, because the content draws its own.
+- **Elevation:** no Figma Level 3 shadow is drawn. Material's modal has no upward shadow, and a drop shadow on `modifier` lands at the sheet's un-offset bounds (the top of the screen) rather than on the sheet. A shadow inside the content would be clipped by the sheet shape. Drawing it needs a custom overlay that tracks the sheet offset, which isn't built yet.
+- **Hiding:** the ✕ and the primary and secondary actions hide the sheet first, then call `onDismissRequest`. Dragging down or tapping the scrim calls it too. The caller removes the sheet from composition there.
+- **`paneTitle`:** TalkBack announces it when the sheet opens. It defaults to `title`, and `null` skips it.
+- **`sheetState`:** defaults to `rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))`, so the sheet opens fully and skips the partially expanded state.
+
+```kotlin
+if (showSheet) {
+    Android254BottomSheet(
+        onDismissRequest = { showSheet = false },
+        title = "Update topics",
+        closeContentDescription = "Close",
+        primaryAction = BottomSheetAction("Save topics") { showSheet = false },
+    ) {
+        TopicsList(topics)
+    }
+}
+```
+
+The interactive preview is `Android254BottomSheetPlaygroundPreview`: Open sheet shows the sheet, and the ✕, the scrim, and dragging it down all close it.
 
 ## Reuse first
 

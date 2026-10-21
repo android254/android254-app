@@ -3,8 +3,8 @@
 ## Current state
 
 - Branch `phase4-celebrations`: the ramble code merged in `324d8cd`, plan in `171da50`.
-- Done: Task 1 (brand `onGradient` token), Task 2 (celebration tokens into theme/), Task 3 (toast burst retimed to Figma 289:25594), Task 4 (BottomSheetContent).
-- Next: Task 5 (Android254BottomSheet): add Figma's upward shadow on the modal and reconcile the two 24dp sheet shapes; then Task 6.
+- Done: Task 1 (brand `onGradient` token), Task 2 (celebration tokens into theme/), Task 3 (toast burst retimed to Figma 289:25594), Task 4 (BottomSheetContent), Task 5 (Android254BottomSheet).
+- Next: Task 6 (CelebrationSheet), the last task.
 - Open for the maintainer: iOS build on a Mac with Xcode, haptics on a device, Figma side-by-side checks.
 - Follow-ups for the designer: Celebration description (13 pieces, 0.6 → 1) vs keyframes (12, 0.3 → 1); medallion and badge fills use the K mark's stops instead of the accent gradient; toast "no confetti" under reduce motion (read as no movement).
 
@@ -14,6 +14,7 @@
 - Task 2: `./kotlin build -m ui -p android` and `./kotlin test -m ui -p android` pass; `grep -nE "\.dp\b|Color\." core/ui/src/components/Celebration.kt` matches only the `dp` import and `PreviewWidth`; `CelebrationSectionFramePreview` should look unchanged (not yet checked by eye).
 - Task 3: `./kotlin test -m ui -p android` passes (`CelebrationTest`: speck starts 300 and 460ms, timeline 910ms). In `ToastHostInteractivePreview`, a Celebrate toast's badge should pop first, then the specks drift out (not yet checked by eye).
 - Task 4: `./kotlin test -m ui -p android` passes (`BottomSheetTest`). `BottomSheetContentPreview` next to Figma `70:279`, light and dark, 100% and 200% (not yet checked by eye).
+- Task 5: `./kotlin build -m ui -p android` passes. In interactive mode, `Android254BottomSheetPlaygroundPreview` opens the sheet fully expanded; the ✕ and the scrim close it; the sheet hugs its content (not yet checked by hand).
 
 ## Changes by task
 
@@ -43,6 +44,12 @@
 - NOTE (implementer/reviewer): Figma's upward drop shadow (Elevation Level 3) isn't drawn; it belongs on the modal surface in Task 5 (`shadowElevation`), or goes under Deviations.
 - NOTE (reviewer): `sheetShape` (top-only, raw 24dp) duplicates `Android254Theme.shapes.sheet` (all corners, 24dp). Task 5 should derive one from the other or document the split.
 
+### Task 5: Android254BottomSheet
+- `components/BottomSheet.kt`: `Android254BottomSheet` wraps `ModalBottomSheet` with `shapes.sheet`, surfaceContainerLow, the scrim at 32% (`Android254BottomSheetTokens.SCRIM_ALPHA`), no Material drag handle, and `BottomSheetContent`; ✕ hides the sheet, then calls `onDismissRequest`. `paneTitle` (defaults to `title`) is set on the content's root only when non-null. `Android254BottomSheetPlaygroundPreview` (interactive); a shared `BottomSheetPlaceholder` for previews.
+- `theme/Shape.kt`: `shapes.sheet` is now top-only 24dp, the single source of truth for both the modal and the content; Task 4's duplicate `sheetShape` token is removed. Nothing else used `shapes.sheet`.
+- Sheet state: `rememberBottomSheetState(initialValue = Hidden, enabledValues = setOf(Hidden, Expanded))`, the non-deprecated replacement for `rememberModalBottomSheetState(skipPartiallyExpanded = true)` named in the task (present in the resolved Material3 1.5.0-beta01). It opens fully expanded.
+- Fix round: the first attempt put `elevation(level3)` on the modal's modifier, which the reviewer found lands at the sheet's un-offset bounds (above `draggableAnchors`), not on the sheet. Removed; see Deviations. KDoc and README updated.
+
 ## Deviations from spec
 
-None.
+- R5 / Figma `70:279`: the sheet draws no Elevation/Level 3 upward shadow. Material's `ModalBottomSheet` applies the caller's modifier outside the offset that places the sheet, so a shadow there doesn't follow it, and a shadow inside the content is clipped by the sheet shape. A custom overlay tracking the sheet offset would be needed. In dark theme elevation draws no shadow anyway.

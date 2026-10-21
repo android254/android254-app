@@ -69,13 +69,13 @@ The ramble code (R1, R2 and R4, and R3 before its retiming) is already on this b
 **Serves:** R5
 **Files:** `core/ui/src/components/BottomSheet.kt`, `core/ui/README.md`
 
-- [ ] Add `Android254BottomSheet(onDismissRequest: () -> Unit, title: String?, closeContentDescription: String, modifier: Modifier = Modifier, sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), primaryAction: BottomSheetAction? = null, secondaryAction: BottomSheetAction? = null, paneTitle: String? = title, content: @Composable ColumnScope.() -> Unit)`. Opt in to `ExperimentalMaterial3Api` locally.
-- [ ] Inside, call `ModalBottomSheet(onDismissRequest, sheetState = sheetState, shape = Android254Theme.shapes.sheet, containerColor = surfaceContainerLow, scrimColor = colorScheme.scrim.copy(alpha = …), dragHandle = null)`. Put the 32% scrim alpha in `theme/`. Pass `BottomSheetContent` as the content, with `onClose` hiding the sheet (`sheetState.hide()`, then `onDismissRequest()`).
-- [ ] When `paneTitle` isn't null, set `Modifier.semantics { paneTitle = it }` on the sheet content, so TalkBack announces it when the sheet opens.
-- [ ] Interactive preview `Android254BottomSheetPlaygroundPreview` (`@PreviewLightDark`): a Button "Open sheet" shows the sheet with a title, a primary action and placeholder content. Closing or dismissing hides it.
-- [ ] README: the modal wrapper, its scrim, and paneTitle, in the BottomSheet section.
-- [ ] Check: `./kotlin build -m ui -p android` passes. In interactive mode the sheet opens, the ✕ and the scrim close it, and the sheet hugs its content.
-- [ ] Commit: `feat(core/ui): add Android254BottomSheet modal wrapper`
+- [x] Add `Android254BottomSheet(onDismissRequest: () -> Unit, title: String?, closeContentDescription: String, modifier: Modifier = Modifier, sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), primaryAction: BottomSheetAction? = null, secondaryAction: BottomSheetAction? = null, paneTitle: String? = title, content: @Composable ColumnScope.() -> Unit)`. Opt in to `ExperimentalMaterial3Api` locally.
+- [x] Inside, call `ModalBottomSheet(onDismissRequest, sheetState = sheetState, shape = Android254Theme.shapes.sheet, containerColor = surfaceContainerLow, scrimColor = colorScheme.scrim.copy(alpha = …), dragHandle = null)`. Put the 32% scrim alpha in `theme/`. Pass `BottomSheetContent` as the content, with `onClose` hiding the sheet (`sheetState.hide()`, then `onDismissRequest()`).
+- [x] When `paneTitle` isn't null, set `Modifier.semantics { paneTitle = it }` on the sheet content, so TalkBack announces it when the sheet opens.
+- [x] Interactive preview `Android254BottomSheetPlaygroundPreview` (`@PreviewLightDark`): a Button "Open sheet" shows the sheet with a title, a primary action and placeholder content. Closing or dismissing hides it.
+- [x] README: the modal wrapper, its scrim, and paneTitle, in the BottomSheet section.
+- [x] Check: `./kotlin build -m ui -p android` passes. In interactive mode the sheet opens, the ✕ and the scrim close it, and the sheet hugs its content.
+- [x] Commit: `feat(core/ui): add Android254BottomSheet modal wrapper`
 
 ### Task 6: CelebrationSheet
 **Serves:** R6, R1, R4
