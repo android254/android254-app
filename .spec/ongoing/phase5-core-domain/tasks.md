@@ -48,11 +48,11 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
 **Serves:** R3
 **Files:** `core/domain/src/money/Money.kt`, `core/domain/test/money/MoneyTest.kt`, `core/domain/README.md`
 
-- [ ] Add `data class Money(val cents: Long) : Comparable<Money>` with `companion fun ofShillings(shillings: Long)`, `operator fun plus`, `compareTo`, and `toDisplayString()`.
-- [ ] `toDisplayString()` returns `"KES 1,500"` for whole shillings and `"KES 1,500.50"` otherwise, with comma thousands separators, `"KES 0"` for zero and `"-KES 1,500"` for negatives. No platform formatter: build the string by hand so it's identical on iOS.
-- [ ] Test `MoneyTest`: 0, 999, 1,000, 1,500, 1,000,000, 1,500.50, 0.05 (`"KES 0.05"`), a negative, `plus`, and ordering.
-- [ ] Check: `./kotlin test -m domain` passes.
-- [ ] Commit: `feat(core/domain): add Money in KES`
+- [x] Add `data class Money(val cents: Long) : Comparable<Money>` with `companion fun ofShillings(shillings: Long)`, `operator fun plus`, `compareTo`, and `toDisplayString()`.
+- [x] `toDisplayString()` returns `"KES 1,500"` for whole shillings and `"KES 1,500.50"` otherwise, with comma thousands separators, `"KES 0"` for zero and `"-KES 1,500"` for negatives. No platform formatter: build the string by hand so it's identical on iOS.
+- [x] Test `MoneyTest`: 0, 999, 1,000, 1,500, 1,000,000, 1,500.50, 0.05 (`"KES 0.05"`), a negative, `plus`, and ordering.
+- [x] Check: `./kotlin test -m domain` passes.
+- [x] Commit: `feat(core/domain): add Money in KES`
 
 ### Task 4: DomainError and DomainResult
 **Serves:** R5

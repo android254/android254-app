@@ -4,7 +4,8 @@
 
 - Task 1 done: `docs/api/contract.md` v0.1 (draft) is written, ready to share with the backend team by 23 Oct.
 - Task 2 done: `core/domain` module with 12 typed IDs, EAT time helpers (on `kotlin.time.Instant`) and a README.
-- Next: Task 3, Money in KES.
+- Task 3 done: `Money` with hand-built `toDisplayString()` (`"KES 1,500.50"`, `"-KES 1,500"`).
+- Next: Task 4, DomainError and DomainResult.
 - Environment: `xcode-select` points at CommandLineTools, so all-target `./kotlin test` fails unless `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` is set (or `sudo xcode-select --switch` is run).
 - Open for the backend (marked **Open:** in the contract): 403 has no `DomainError` case and maps to `Unknown`; the payload for a member's own QR code is proposed, not modelled; `saveDraft` assumes the app generates the TalkSubmission ID.
 - Later model tasks must update the contract in the same commit if a shape changes.
@@ -13,6 +14,7 @@
 
 - Task 1: open `docs/api/contract.md`; check that it covers auth, conventions and error mapping, a section for each of the 11 repositories in R11, the R6–R9 models, and a line for each planned area in R13. `README.md` and `docs/roadmap.md` (Track B) link to it.
 - Task 2: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin test -m domain` passes (3 `EatTest` cases on all targets); `./kotlin build -m domain -p android` and `scripts/lint.sh` are clean.
+- Task 3: the same `./kotlin test -m domain` run includes `MoneyTest` (0, 999, 1,000, 1,500, 1,000,000, 1,500.50, 0.05, a negative, `plus`, ordering).
 
 ## Changes by task
 
@@ -29,6 +31,12 @@
 - `core/domain/README.md` added with purpose, dependency rule, how to add a model, and IDs and time sections.
 - First review flagged ktlint import ordering in `Eat.kt` and `EatTest.kt`; fixed by the reformat after the `Instant` switch, and the re-review passed.
 - NOTE (reviewer): some ID KDocs link to types (`Member`, `Event`, …) that later tasks add.
+
+### Task 3: Money in KES
+- Added `money/Money.kt`: `data class Money(cents)` with `ofShillings`, `plus`, `compareTo` and a hand-built `toDisplayString()` (comma grouping, no platform formatter); README gains a Money section.
+- Added `MoneyTest` covering every case the task lists.
+- Uses `abs()` and `takeIf` rather than if-expressions, because detekt's BracesOnIfStatements also flags if-expressions.
+- NOTE (reviewer): `Money(Long.MIN_VALUE)` overflows `abs`; no requirement covers it.
 
 ## Deviations from spec
 

@@ -2,7 +2,7 @@
 
 `core/domain` holds the Android254 domain: the models, the typed IDs, the rules and the repository interfaces that the features and the data layer share. It's pure Kotlin, so it compiles for Android, iosArm64 and iosSimulatorArm64.
 
-Packages, all under `ke.kotlinke.android254.core.domain`: `ids` and `time`. More packages (`result`, `people`, `events`, `attendance`, `community`, `talks`, `notifications`, `rules`, `repository`) are added in later tasks of phase 5.
+Packages, all under `ke.kotlinke.android254.core.domain`: `ids`, `time` and `money`. More packages (`result`, `people`, `events`, `attendance`, `community`, `talks`, `notifications`, `rules`, `repository`) are added in later tasks of phase 5.
 
 ## Dependency rule
 
@@ -28,3 +28,10 @@ Each ID is a `@JvmInline value class` wrapping a `String`, so an `EventId` can't
 - `Instant.toEatDateTime()`: the date and wall-clock time in EAT.
 
 Dates and times are grouped in EAT whatever the device's zone is, so an event at 21:00 UTC belongs to the next day.
+
+## Money (`money`)
+
+- `Money(cents: Long)`: an amount of Kenyan shillings in cents, so sums never drift. Negative amounts are allowed. Comparable.
+- `Money.ofShillings(shillings: Long)`: creates an amount from whole shillings.
+- `Money.plus(other)`: adds two amounts.
+- `Money.toDisplayString()`: `KES 1,500`, `KES 1,500.50`, `KES 0`, or `-KES 1,500` for negatives. It's built by hand, not with a platform formatter, so iOS and Android print the same text.
