@@ -58,11 +58,11 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
 **Serves:** R5
 **Files:** `core/domain/src/result/DomainError.kt`, `core/domain/src/result/DomainResult.kt`, `core/domain/test/result/DomainResultTest.kt`, `core/domain/README.md`
 
-- [ ] Add `sealed interface DomainError` with `data object Network`, `data object Unauthorized`, `data object NotFound`, `data class Validation(val field: String?, val reason: String)`, `data class Unknown(val message: String?)`.
-- [ ] Add `sealed interface DomainResult<out T>` with `data class Success<T>(val value: T)` and `data class Failure(val error: DomainError) : DomainResult<Nothing>`, plus extension functions `map`, `onSuccess`, `onFailure` (both return the receiver) and `getOrNull`.
-- [ ] Test `DomainResultTest`: `map` on Success transforms the value; `map` on Failure returns the same error; `getOrNull` gives the value or null; `onSuccess` and `onFailure` each run only for their case (record calls in a local list and assert its contents).
-- [ ] Check: `./kotlin test -m domain` passes.
-- [ ] Commit: `feat(core/domain): add DomainError and DomainResult`
+- [x] Add `sealed interface DomainError` with `data object Network`, `data object Unauthorized`, `data object NotFound`, `data class Validation(val field: String?, val reason: String)`, `data class Unknown(val message: String?)`.
+- [x] Add `sealed interface DomainResult<out T>` with `data class Success<T>(val value: T)` and `data class Failure(val error: DomainError) : DomainResult<Nothing>`, plus extension functions `map`, `onSuccess`, `onFailure` (both return the receiver) and `getOrNull`.
+- [x] Test `DomainResultTest`: `map` on Success transforms the value; `map` on Failure returns the same error; `getOrNull` gives the value or null; `onSuccess` and `onFailure` each run only for their case (record calls in a local list and assert its contents).
+- [x] Check: `./kotlin test -m domain` passes.
+- [x] Commit: `feat(core/domain): add DomainError and DomainResult`
 
 ### Task 5: Member, Chapter and Topic
 **Serves:** R6
