@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.domain.repository
 
+import androidx.paging.PagingData
 import ke.kotlinke.android254.core.domain.ids.NotificationId
 import ke.kotlinke.android254.core.domain.notifications.Notification
 import ke.kotlinke.android254.core.domain.result.DomainResult
@@ -10,12 +11,12 @@ import kotlinx.coroutines.flow.Flow
  */
 interface NotificationRepository {
     /**
-     * The viewer's notifications, newest first.
+     * The viewer's notifications, newest first, one page at a time.
      *
-     * Emits: the cached list first when there is one, then the fresh list after [refresh] succeeds. Never fails; a
-     * failed refresh keeps the cached list.
+     * Emits: pages come from the local cache, and more load from the network as the list is read. Failures arrive as
+     * `LoadState.Error` holding a `DomainException`. [refresh] updates the cache.
      */
-    fun observeNotifications(): Flow<List<Notification>>
+    fun observeNotifications(): Flow<PagingData<Notification>>
 
     /**
      * How many of the viewer's notifications are unread.

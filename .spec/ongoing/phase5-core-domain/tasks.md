@@ -160,8 +160,8 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
 **Serves:** R11, R12, R13
 **Files:** `core/domain/src/repository/`, `core/domain/README.md`, `docs/api/contract.md`
 
-- [ ] Return `Flow<PagingData<T>>` from `JobRepository.observeJobs(query, filters)`, `ConnectionRepository.observeConnections()`, `TalkSubmissionRepository.observeMySubmissions()` and `NotificationRepository.observeNotifications()`. Leave `observeSavedJobIds` as `Flow<List<JobId>>`.
-- [ ] KDoc as in Task 12.
-- [ ] Contract: the endpoints behind these four reads use the cursor pagination convention; fix any that don't and add a changelog line.
-- [ ] Check: `./kotlin build -m domain` passes, `scripts/lint.sh` is clean, and every public declaration in `src/` is in the README.
-- [ ] Commit: `feat(core/domain): page community, talks and notifications list reads`
+- [x] Return `Flow<PagingData<T>>` from `JobRepository.observeJobs(query, filters)`, `ConnectionRepository.observeConnections()`, `TalkSubmissionRepository.observeMySubmissions()` and `NotificationRepository.observeNotifications()`. Leave `observeSavedJobIds` as `Flow<List<JobId>>`.
+- [x] KDoc as in Task 12.
+- [x] Contract: the endpoints behind these four reads use the cursor pagination convention; fix any that don't and add a changelog line.
+- [x] Check: `./kotlin build -m domain` passes, `scripts/lint.sh` is clean, and every public declaration in `src/` is in the README.
+- [x] Commit: `feat(core/domain): page community, talks and notifications list reads`

@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.domain.repository
 
+import androidx.paging.PagingData
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.result.DomainResult
@@ -10,12 +11,12 @@ import kotlinx.coroutines.flow.Flow
 /** Reads and writes the viewer's talk and panel proposals, including drafts, submission and panel invitations. */
 interface TalkSubmissionRepository {
     /**
-     * The viewer's own talk and panel submissions, drafts included.
+     * The viewer's own talk and panel submissions, drafts included, one page at a time.
      *
-     * Emits: the cached list first when there is one, then the fresh list after a network read succeeds. Never fails;
-     * a failed read keeps the cached list.
+     * Emits: pages come from the local cache, and more load from the network as the list is read. Failures arrive as
+     * `LoadState.Error` holding a `DomainException`.
      */
-    fun observeMySubmissions(): Flow<List<TalkSubmission>>
+    fun observeMySubmissions(): Flow<PagingData<TalkSubmission>>
 
     /**
      * One of the viewer's submissions.

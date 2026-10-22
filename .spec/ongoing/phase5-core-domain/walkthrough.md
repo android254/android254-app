@@ -2,9 +2,8 @@
 
 ## Current state
 
-- Tasks 1–12 done: contract v0.1 (draft) and `core/domain` with all models, rules and the 11 repository interfaces; paging-common and `DomainException` added, and the people, events and attendance list reads are paged.
-- Next: Task 13 (page the community, talks and notifications list reads).
-- Open: stale searchMembers **Open:** at `docs/api/contract.md:128` (Flow vs suspend).
+- All 13 tasks done: contract v0.1 (draft) and `core/domain` with all models, rules and the 11 repository interfaces; paging-common and `DomainException` added, and every unbounded list read is a `Flow<PagingData<T>>` backed by a cursor-paginated endpoint.
+- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
 - Builds modify `iosApp/.../iosApp.xcscheme` (Xcode noise); keep it out of commits.
 - Open: `TalkSubmission.level` is nullable; four chapter/topic writes return `DomainResult<Unit>` where the contract returns `Member`; there's no Conflict `DomainError`.
 - Open: full `./kotlin build` fails on pre-existing `core/ui` test names with commas (`BottomSheetTest.kt:11`, `ToastTest.kt:51`, `:59`).
@@ -25,6 +24,7 @@
 - Task 10: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin build -m domain` passes; every function in `core/domain/src/repository/` has KDoc with an "Emits:" or "Returns:" line; README has a Repositories section.
 - Task 11: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin build -m domain` passes and `scripts/lint.sh` is clean; every function in `core/domain/src/repository/` has KDoc with an "Emits:" or "Returns:" line; the README Repositories section lists all 11 repositories plus `JobFilters`, and every top-level declaration in `core/domain/src` appears in the README.
 - Task 12: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin build -m domain` passes and `scripts/lint.sh` is clean; `observeEvents`, `observeRecentCheckIns` and `searchMembers` return `Flow<PagingData<T>>`, and their contract endpoints use cursor pagination.
+- Task 13: the same build and lint pass; `observeJobs`, `observeConnections`, `observeMySubmissions` and `observeNotifications` return `Flow<PagingData<T>>` and their contract endpoints use cursor pagination; every public declaration in `core/domain/src` is in the README.
 
 ## Changes by task
 
@@ -112,6 +112,13 @@
 - NOTE (reviewer): the README paged-reads bullet already names the Task 13 lists.
 - NOTE: the build touched `iosApp/.../iosApp.xcscheme` (Xcode noise); it was left out of the commit and restored.
 - Tokens: ~100k (implementer 77k, review 23k).
+
+### Task 13: Page community, talks and notifications list reads
+- `JobRepository.observeJobs`, `ConnectionRepository.observeConnections`, `TalkSubmissionRepository.observeMySubmissions` and `NotificationRepository.observeNotifications` now return `Flow<PagingData<T>>`, with Task 12's KDoc wording; `observeSavedJobIds` stays `Flow<List<JobId>>`.
+- Contract: `GET /v1/me/talk-submissions` now uses cursor pagination, with a changelog line; jobs, connections and notifications already did. Also removed the stale searchMembers **Open:** from Task 12.
+- README unchanged: no new public declarations, and its paged-reads bullet already covered these lists.
+- NOTE (reviewer): `./kotlin test -m domain` wasn't run; the change is only to interface signatures, and the build passes.
+- Tokens: ~88k (implementer 68k, review 19k).
 
 ## Deviations from spec
 

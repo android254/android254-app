@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.domain.repository
 
+import androidx.paging.PagingData
 import ke.kotlinke.android254.core.domain.community.Job
 import ke.kotlinke.android254.core.domain.community.WorkMode
 import ke.kotlinke.android254.core.domain.ids.JobId
@@ -25,10 +26,11 @@ data class JobFilters(
  */
 interface JobRepository {
     /**
-     * Open and closed job postings that match the search and filters, in the order the backend sends them.
+     * Open and closed job postings that match the search and filters, in the order the backend sends them, one page at
+     * a time.
      *
-     * Emits: the cached list first when there is one, then the fresh list after [refresh] or a network read succeeds.
-     * Never fails; a failed read keeps the cached list.
+     * Emits: pages come from the local cache, and more load from the network as the list is read. Failures arrive as
+     * `LoadState.Error` holding a `DomainException`. [refresh] updates the cache.
      *
      * @param query free text matched against titles and companies; blank means no text search.
      * @param filters the work modes, topics and featured flag to narrow the list by.
@@ -36,7 +38,7 @@ interface JobRepository {
     fun observeJobs(
         query: String,
         filters: JobFilters,
-    ): Flow<List<Job>>
+    ): Flow<PagingData<Job>>
 
     /**
      * One job posting.

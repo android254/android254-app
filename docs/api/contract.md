@@ -12,6 +12,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 - **v0.1, draft (2026-10-22):** First draft. Auth, conventions, and endpoints for people, topics, meetups, attendance, community, talks and notifications, derived from the domain models. Planned areas listed without payloads.
 - **v0.1, draft (2026-10-22):** `GET /v1/chapters/{chapterId}/events` and `GET /v1/events/{eventId}/check-ins/recent` now use the cursor pagination convention (`cursor`, `limit`, `nextCursor`) instead of returning `{ "items" }` in full.
+- **v0.1, draft (2026-10-22):** `GET /v1/me/talk-submissions` now uses the cursor pagination convention (`cursor`, `limit`, `nextCursor`) instead of returning `{ "items" }` in full.
 - **v0.1, draft (2026-10-22):** `Rsvp.updatedAt` is non-null. For `NOT_RESPONDED` the backend sends the event's creation time (replaces the earlier open question about `null`).
 - **v0.1, draft (2026-10-22):** `TalkSubmission.level` is nullable. A draft has `null` until the author picks a level, so drafts can be saved incomplete.
 
@@ -125,7 +126,7 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
 | --- | --- | --- | --- | --- |
 | `GET /v1/me` | none | `Member` | `UNAUTHORIZED` | `MemberRepository.observeMe()`, `refresh()` |
 | `GET /v1/members/{id}` | none | `Member` | `NOT_FOUND`, `UNAUTHORIZED` | `MemberRepository.observeMember(id)` |
-| `GET /v1/members?q=<query>&cursor=&limit=` | none | Paginated `Member` | `VALIDATION_FAILED` (query too short) | `MemberRepository.searchMembers(query)` **Open:** whether search is a `Flow` or a one-shot `suspend` call. The contract assumes a one-shot paged result. |
+| `GET /v1/members?q=<query>&cursor=&limit=` | none | Paginated `Member` | `VALIDATION_FAILED` (query too short) | `MemberRepository.searchMembers(query)` (a paged `Flow`) |
 | `PUT /v1/me` | Editable `Member` fields: `displayName`, `headline`, `bio`, `links`, `openToWork` | `Member` | `VALIDATION_FAILED` (for example a bad link URL, with `field` set to `links`) | `MemberRepository.updateProfile(member)` |
 | `PUT /v1/me/home-chapter` | `{ "chapterId": "chp_nairobi" }` | `Member` | `NOT_FOUND` (chapter), `VALIDATION_FAILED` (chapter cannot be a home chapter) | `ChapterRepository.setHomeChapter(id)` |
 | `PUT /v1/me/chapters/{chapterId}/follow` | none | `Member` | `NOT_FOUND` | `ChapterRepository.followChapter(id)` |
@@ -468,7 +469,7 @@ Covers `TalkSubmissionRepository` and `NotificationRepository` (R9, R11). Models
 
 | Method and path | Request | Response | Errors | Repository |
 | --- | --- | --- | --- | --- |
-| `GET /v1/me/talk-submissions` | none | `{ "items": [ TalkSubmission ] }` | `UNAUTHORIZED` | `TalkSubmissionRepository.observeMySubmissions()` |
+| `GET /v1/me/talk-submissions?cursor=&limit=` | none | Paginated `TalkSubmission` | `UNAUTHORIZED` | `TalkSubmissionRepository.observeMySubmissions()` |
 | `GET /v1/me/talk-submissions/{id}` | none | `TalkSubmission` | `NOT_FOUND` | `TalkSubmissionRepository.observeSubmission(id)` |
 | `PUT /v1/me/talk-submissions/{id}` | `TalkSubmission` (status `DRAFT`) | `TalkSubmission` | `VALIDATION_FAILED` (`field` names the bad field), `NOT_FOUND` | `TalkSubmissionRepository.saveDraft(submission)` **Open:** who issues the ID for a new draft. The contract assumes the app generates it and the backend stores it. |
 | `POST /v1/me/talk-submissions/{id}/submit` | none | `TalkSubmission` (status `SUBMITTED`) | `VALIDATION_FAILED` (`field` is the first missing field), `NOT_FOUND`, `CONFLICT` (already submitted) | `TalkSubmissionRepository.submit(id)` |

@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.domain.repository
 
+import androidx.paging.PagingData
 import ke.kotlinke.android254.core.domain.community.Connection
 import ke.kotlinke.android254.core.domain.community.ConnectionState
 import ke.kotlinke.android254.core.domain.ids.MemberId
@@ -9,12 +10,12 @@ import kotlinx.coroutines.flow.Flow
 /** Reads and changes the viewer's connections with other members, and manages the viewer's own connection code. */
 interface ConnectionRepository {
     /**
-     * The members the viewer is connected to.
+     * The members the viewer is connected to, one page at a time.
      *
-     * Emits: the cached list first when there is one, then the fresh list after a network read succeeds. Never fails;
-     * a failed read keeps the cached list.
+     * Emits: pages come from the local cache, and more load from the network as the list is read. Failures arrive as
+     * `LoadState.Error` holding a `DomainException`.
      */
-    fun observeConnections(): Flow<List<Connection>>
+    fun observeConnections(): Flow<PagingData<Connection>>
 
     /**
      * Whether the viewer is connected to one member.
