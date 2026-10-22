@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Tasks 1–15 done: contract v0.1 (draft) and `core/domain` with all models, rules, the 11 paged repository interfaces and nested related objects.
-- Next: Tasks 16–20 (full `Member` in replies; errors and `Idempotency-Key`; comma-free `core/ui` tests; online and multi-day events and `jobStatus`; list order and guest access), then `/donatello:phase-review` (review 3).
+- Tasks 1–16 done: contract v0.1 (draft) and `core/domain` with all models, rules, the 11 paged repository interfaces and nested related objects; connection and panel invite replies nest the full `Member`.
+- Next: Tasks 17–20 (errors and `Idempotency-Key`; comma-free `core/ui` tests; online and multi-day events and `jobStatus`; list order and guest access), then `/donatello:phase-review` (review 3).
 - The contract stays `v0.1, draft` until the PR merges.
 - Out of scope: the attendee list read, upcoming/past filters, a saved jobs list and offline check-in (core remote work); input limits (feature phases).
 - Open: whether the attendee preview must respect privacy settings; how long the backend keeps idempotency keys; `saveDraft` assumes app-generated IDs; own QR payload proposed.
@@ -27,6 +27,7 @@
 - Task 13: the same build and lint pass; `observeJobs`, `observeConnections`, `observeMySubmissions` and `observeNotifications` return `Flow<PagingData<T>>` and their contract endpoints use cursor pagination; every public declaration in `core/domain/src` is in the README.
 - Task 14: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin test -m domain` passes, including `CappedListTest` (`totalCount` below `items.size` throws; equal and greater construct; `remaining` is 7 for 5 of 12); `scripts/lint.sh` is clean.
 - Task 15: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin test -m domain` passes (128 tests, `DomainRulesTest` and `EventModelTest` with unchanged expected results, plus the `totalCount` seat test); `scripts/lint.sh` is clean; every public declaration in `src/` is in the README.
+- Task 16: every `Connection` and `PanelInvite` example in `docs/api/contract.md` nests a full `Member`, no request body nests one, and the changelog has the line (docs only, no build).
 
 ## Changes by task
 
@@ -136,6 +137,12 @@
 - Contract: added `GET /v1/events/{eventId}/attendees` (cursor-paginated `MemberSummary`), marked **Open:**, with no repository method yet. The event payload keeps `goingCount`. The `Connection` and `PanelInvite` examples now nest the `MemberSummary` shape instead of a full `Member`, with changelog lines.
 - NOTE (reviewer): the `MemberSummary` nesting in those two payloads is consistent with R14, since they already nested a member. A stricter "payloads keep IDs" reading would use `memberId`, so the maintainer should confirm the shape.
 - Tokens: ~113k (implementer 91k, review 22k).
+
+### Task 16: Full Member in connection and panel invite replies
+- Contract only: the `Connection` and `PanelInvite` examples (connections list, connect by code, invite panelist, panelists in talk submission replies) now nest the full `Member` payload (`homeChapterId`, `followedChapterIds`, `topicIds`, `joinedOn` and the rest). Requests stay ID-only (`memberId`, `qrPayload`).
+- The Community and Talks sections each gained a sentence stating the full-`Member` rule. The new changelog line gives the Room offline-profile reason, says it supersedes the Task 15 `MemberSummary` payload line (kept as history), and says the domain models are unchanged.
+- NOTE (reviewer): PASS. The changelog line first omitted the "domain models are unchanged" sentence and read as contradicting the Task 15 line. A fix round added both sentences.
+- Tokens: ~127k (implementer 66k, review 18k, fix round 43k).
 
 ## Deviations from spec
 

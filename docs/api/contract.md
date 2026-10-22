@@ -20,6 +20,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 - **v0.1, draft (2026-10-22):** `TalkSubmission.level` is nullable. A draft has `null` until the author picks a level, so drafts can be saved incomplete.
 - **v0.1, draft (2026-10-22):** `Connection.member` and `PanelInvite.member` are `MemberSummary` (`id`, `displayName`, `githubHandle`, `avatarUrl`) instead of the full `Member`. The payload examples are updated to match.
 - **v0.1, draft (2026-10-22):** Added `GET /v1/events/{eventId}/attendees`, cursor-paginated `MemberSummary`, marked **Open:** (`Event.attendees` needs a source). `Event.goingCount` stays in the payload.
+- **v0.1, draft (2026-10-22):** `Connection` and `PanelInvite` replies (the connections list, connect by code, invite panelist, and panelists in talk submission replies) nest the full `Member`, not `MemberSummary`. `core/data` stores the member so that their profile reads from Room offline. Requests stay ID-only. This supersedes the `MemberSummary` payload shape for `Connection.member` and `PanelInvite.member` in the earlier entry above. The domain models are unchanged (`Connection.member` and `PanelInvite.member` stay `MemberSummary`).
 
 ---
 
@@ -397,6 +398,8 @@ A check-in that is not on the list, or is already checked in, returns `200` with
 
 Covers `JobRepository` and `ConnectionRepository` (R9, R11). Models: `Job`, `JobPlacement`, `SalaryRange`, `Connection`, `ConnectionState`, `JobFilters`.
 
+Replies that return a `Connection` nest the full `Member` (the shape in People and topics → Models), so the app can store the member for offline profile reads. Requests stay ID-only.
+
 ### Jobs
 
 | Method and path | Request | Response | Errors | Repository |
@@ -460,7 +463,20 @@ Covers `JobRepository` and `ConnectionRepository` (R9, R11). Models: `Job`, `Job
 
 ```json
 {
-  "member": { "id": "mem_07", "displayName": "Wanjiru Kamau", "githubHandle": "wanjiru", "avatarUrl": null },
+  "member": {
+    "id": "mem_07",
+    "displayName": "Wanjiru Kamau",
+    "githubHandle": "wanjiru",
+    "avatarUrl": null,
+    "headline": "Android engineer",
+    "bio": null,
+    "homeChapterId": "chp_nairobi",
+    "followedChapterIds": ["chp_nairobi"],
+    "topicIds": ["top_compose"],
+    "links": [],
+    "openToWork": false,
+    "joinedOn": "2026-05-02"
+  },
   "connectedAt": "2027-01-22T16:05:00Z"
 }
 ```
@@ -472,6 +488,8 @@ Covers `JobRepository` and `ConnectionRepository` (R9, R11). Models: `Job`, `Job
 ## Talks and notifications
 
 Covers `TalkSubmissionRepository` and `NotificationRepository` (R9, R11). Models: `TalkSubmission`, `TalkSubmissionStatus`, `PanelInvite`, `Notification`, `NotificationTarget`.
+
+Every `PanelInvite` (in `panelists` of a `TalkSubmission` reply, and in the invite panelist reply) nests the full `Member`, as in Community → Connections. Requests stay ID-only.
 
 ### Talk submissions
 
@@ -527,7 +545,20 @@ On `submit`, `field` uses the same JSON names as the model: `title`, `abstract`,
 
 ```json
 {
-  "member": { "id": "mem_07", "displayName": "Wanjiru Kamau", "githubHandle": "wanjiru", "avatarUrl": null },
+  "member": {
+    "id": "mem_07",
+    "displayName": "Wanjiru Kamau",
+    "githubHandle": "wanjiru",
+    "avatarUrl": null,
+    "headline": "Android engineer",
+    "bio": null,
+    "homeChapterId": "chp_nairobi",
+    "followedChapterIds": ["chp_nairobi"],
+    "topicIds": ["top_compose"],
+    "links": [],
+    "openToWork": false,
+    "joinedOn": "2026-05-02"
+  },
   "status": "PENDING"
 }
 ```

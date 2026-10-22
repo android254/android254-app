@@ -202,11 +202,11 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
 **Serves:** R13, R14
 **Files:** `docs/api/contract.md`
 
-- [ ] In every reply that returns a `Connection` or a `PanelInvite` (connections list, connect by code, invite panelist, and panelists inside talk submission replies), nest the full `Member` payload (with `homeChapterId`, `followedChapterIds` and `topicIds`) instead of the `MemberSummary` shape.
-- [ ] Requests stay ID-only: invite panelist sends `memberId`, and connect sends the scanned code.
-- [ ] Add a changelog line saying why: `core/data` stores the member so that their profile reads from Room offline. The domain models are unchanged (`Connection.member` and `PanelInvite.member` stay `MemberSummary`).
-- [ ] Check: every `Connection` and `PanelInvite` example in the contract nests a full `Member`, no request body nests one, and the changelog has the line.
-- [ ] Commit: `docs: send full Member in connection and panel invite replies`
+- [x] In every reply that returns a `Connection` or a `PanelInvite` (connections list, connect by code, invite panelist, and panelists inside talk submission replies), nest the full `Member` payload (with `homeChapterId`, `followedChapterIds` and `topicIds`) instead of the `MemberSummary` shape.
+- [x] Requests stay ID-only: invite panelist sends `memberId`, and connect sends the scanned code.
+- [x] Add a changelog line saying why: `core/data` stores the member so that their profile reads from Room offline. The domain models are unchanged (`Connection.member` and `PanelInvite.member` stay `MemberSummary`).
+- [x] Check: every `Connection` and `PanelInvite` example in the contract nests a full `Member`, no request body nests one, and the changelog has the line.
+- [x] Commit: `docs: send full Member in connection and panel invite replies`
 
 ### Task 17: Conflict and Forbidden errors, write KDoc and idempotent writes (revises Tasks 1 and 4)
 **Serves:** R5, R9, R11, R12, R13
