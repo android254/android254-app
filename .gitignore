@@ -8,6 +8,7 @@ captures
 !**/module.xcodeproj/xcshareddata/
 !**/module.xcodeproj/project.xcworkspace/
 **/xcshareddata/WorkspaceSettings.xcsettings
+**/xcshareddata/xcschemes/app.xcscheme
 xcuserdata
 .claude/settings.local.json
 .claude/scheduled_tasks.lock
