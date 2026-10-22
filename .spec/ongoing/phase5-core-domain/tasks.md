@@ -122,12 +122,12 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
 **Serves:** R11
 **Files:** `core/domain/src/repository/`, `core/domain/README.md`
 
-- [ ] `AuthState` (sealed: `SignedOut`, `Guest`, `SignedIn(memberId)`) and `AuthRepository`: `authState: Flow<AuthState>`, `gitHubSignInUrl(): String`, `completeGitHubSignIn(code: String): DomainResult<Unit>`, `continueAsGuest()`, `signOut()`.
-- [ ] `MemberRepository`: `observeMe()`, `observeMember(id)`, `searchMembers(query)`, `updateProfile(member)`, `refresh()`. `ChapterRepository`: `observeChapters()`, `observeHomeChapter()`, `setHomeChapter(id)`, `followChapter(id)`, `unfollowChapter(id)`, `refresh()`. `TopicRepository`: `observeTopics()`, `observeTrending(chapterId)`, `setMyTopics(ids)`.
-- [ ] `EventRepository`: `observeEvents(chapterId)`, `observeEvent(id)`, `observeSessions(eventId)`, `observeSession(id)`, `refresh(chapterId)`. `RsvpRepository`: `observeRsvp(eventId): Flow<Rsvp>` (NotResponded when none), `rsvp(eventId)`, `cancelRsvp(eventId)`, `observeTicket(eventId)`. `CheckInRepository`: `checkIn(eventId, qrPayloadOrCode): DomainResult<CheckInResult>`, `undoLastCheckIn(eventId)`, `observeSummary(eventId)`, `observeRecentCheckIns(eventId)`.
-- [ ] KDoc on every function with an "Emits:" or "Returns:" line, naming cached-then-fresh behaviour for reads and the `DomainError` cases for writes. A missing single item emits a `NotFound` failure through `Flow<DomainResult<T>>`, not null.
-- [ ] Check: `./kotlin build` passes; every function has KDoc.
-- [ ] Commit: `feat(core/domain): add repository interfaces for people, events and attendance`
+- [x] `AuthState` (sealed: `SignedOut`, `Guest`, `SignedIn(memberId)`) and `AuthRepository`: `authState: Flow<AuthState>`, `gitHubSignInUrl(): String`, `completeGitHubSignIn(code: String): DomainResult<Unit>`, `continueAsGuest()`, `signOut()`.
+- [x] `MemberRepository`: `observeMe()`, `observeMember(id)`, `searchMembers(query)`, `updateProfile(member)`, `refresh()`. `ChapterRepository`: `observeChapters()`, `observeHomeChapter()`, `setHomeChapter(id)`, `followChapter(id)`, `unfollowChapter(id)`, `refresh()`. `TopicRepository`: `observeTopics()`, `observeTrending(chapterId)`, `setMyTopics(ids)`.
+- [x] `EventRepository`: `observeEvents(chapterId)`, `observeEvent(id)`, `observeSessions(eventId)`, `observeSession(id)`, `refresh(chapterId)`. `RsvpRepository`: `observeRsvp(eventId): Flow<Rsvp>` (NotResponded when none), `rsvp(eventId)`, `cancelRsvp(eventId)`, `observeTicket(eventId)`. `CheckInRepository`: `checkIn(eventId, qrPayloadOrCode): DomainResult<CheckInResult>`, `undoLastCheckIn(eventId)`, `observeSummary(eventId)`, `observeRecentCheckIns(eventId)`.
+- [x] KDoc on every function with an "Emits:" or "Returns:" line, naming cached-then-fresh behaviour for reads and the `DomainError` cases for writes. A missing single item emits a `NotFound` failure through `Flow<DomainResult<T>>`, not null.
+- [x] Check: `./kotlin build` passes; every function has KDoc.
+- [x] Commit: `feat(core/domain): add repository interfaces for people, events and attendance`
 
 ### Task 11: Repository interfaces for community, talks and notifications
 **Serves:** R11, R12

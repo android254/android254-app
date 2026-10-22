@@ -1,0 +1,39 @@
+package ke.kotlinke.android254.core.domain.repository
+
+import ke.kotlinke.android254.core.domain.ids.ChapterId
+import ke.kotlinke.android254.core.domain.ids.TopicId
+import ke.kotlinke.android254.core.domain.people.Topic
+import ke.kotlinke.android254.core.domain.people.TrendingTopic
+import ke.kotlinke.android254.core.domain.result.DomainResult
+import kotlinx.coroutines.flow.Flow
+
+/** Reads topics and trending topics, and saves the viewer's own topics. */
+interface TopicRepository {
+    /**
+     * Every topic the app knows about.
+     *
+     * Emits: the cached list first when there is one, then the fresh list. Never fails; topics are read with the
+     * chapter list and a failed read keeps the cached list.
+     */
+    fun observeTopics(): Flow<List<Topic>>
+
+    /**
+     * The topics trending in a chapter, most mentioned first.
+     *
+     * Emits: the cached list first when there is one, then the fresh list. Emits an empty list when the chapter has
+     * no trending topics. Never fails with a chapter that exists; an unknown [chapterId] leaves the cache empty.
+     *
+     * @param chapterId the chapter to read.
+     */
+    fun observeTrending(chapterId: ChapterId): Flow<List<TrendingTopic>>
+
+    /**
+     * Replaces the signed-in member's topics with [ids].
+     *
+     * Returns: `Success(Unit)` once saved. `Failure` with `Validation` (`field` is `topicIds`, for an unknown topic),
+     * `Unauthorized` or `Network`.
+     *
+     * @param ids the topics the member follows.
+     */
+    suspend fun setMyTopics(ids: List<TopicId>): DomainResult<Unit>
+}

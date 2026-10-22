@@ -2,7 +2,7 @@
 
 `core/domain` holds the Android254 domain: the models, the typed IDs, the rules and the repository interfaces that the features and the data layer share. It's pure Kotlin, so it compiles for Android, iosArm64 and iosSimulatorArm64.
 
-Packages, all under `ke.kotlinke.android254.core.domain`: `ids`, `time`, `money`, `result`, `people`, `events`, `attendance`, `community`, `talks`, `notifications` and `rules`. The `repository` package is added in a later task of phase 5.
+Packages, all under `ke.kotlinke.android254.core.domain`: `ids`, `time`, `money`, `result`, `people`, `events`, `attendance`, `community`, `talks`, `notifications` and `rules`. The `repository` package holds the repository interfaces. Its people, events and attendance interfaces are listed below; the community, talks and notifications ones follow in Task 11 of phase 5.
 
 ## Dependency rule
 
@@ -102,6 +102,17 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 - `Notification`: a message, with `id`, `type`, `title`, `body`, `createdAt`, `isRead` and `target`.
 - `NotificationType`: `TalkAccepted`, `MeetupReminder`, `MentorAssigned`, `RecordingAvailable`, `TrendingTopic`, `WaitlistPromoted` or `General`.
 - `NotificationTarget`: sealed, `Event(id)`, `Session(eventId, sessionId)`, `TalkSubmission(id)`, `Job(id)`, `Member(id)`, `Topic(id)` or `None`.
+
+## Repositories (`repository`)
+
+- `AuthRepository`: sign-in and sign-out. Exposes `authState`, `gitHubSignInUrl()`, `completeGitHubSignIn(code)`, `continueAsGuest()` and `signOut()`.
+- `AuthState`: sealed, `SignedOut`, `Guest` or `SignedIn(memberId)`.
+- `MemberRepository`: the signed-in member and other members. `observeMe()`, `observeMember(id)`, `searchMembers(query)`, `updateProfile(member)` and `refresh()`.
+- `ChapterRepository`: chapters and the viewer's home and followed chapters. `observeChapters()`, `observeHomeChapter()`, `setHomeChapter(id)`, `followChapter(id)`, `unfollowChapter(id)` and `refresh()`.
+- `TopicRepository`: topics and trending topics. `observeTopics()`, `observeTrending(chapterId)` and `setMyTopics(ids)`.
+- `EventRepository`: events and sessions. `observeEvents(chapterId)`, `observeEvent(id)`, `observeSessions(eventId)`, `observeSession(id)` and `refresh(chapterId)`.
+- `RsvpRepository`: the viewer's RSVP and ticket. `observeRsvp(eventId)`, `rsvp(eventId)`, `cancelRsvp(eventId)` and `observeTicket(eventId)`.
+- `CheckInRepository`: door check-in for organisers. `checkIn(eventId, qrPayloadOrCode)`, `undoLastCheckIn(eventId)`, `observeSummary(eventId)` and `observeRecentCheckIns(eventId)`.
 
 ## Rules (`rules`)
 

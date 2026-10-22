@@ -1,0 +1,60 @@
+package ke.kotlinke.android254.core.domain.repository
+
+import ke.kotlinke.android254.core.domain.ids.ChapterId
+import ke.kotlinke.android254.core.domain.people.Chapter
+import ke.kotlinke.android254.core.domain.result.DomainResult
+import kotlinx.coroutines.flow.Flow
+
+/** Reads chapters and manages the viewer's home chapter and followed chapters. */
+interface ChapterRepository {
+    /**
+     * Every chapter the app knows about.
+     *
+     * Emits: the cached list first when there is one, then the fresh list after [refresh] succeeds. Never fails; a
+     * failed refresh leaves the cached list in place.
+     */
+    fun observeChapters(): Flow<List<Chapter>>
+
+    /**
+     * The signed-in member's home chapter.
+     *
+     * Emits: the cached home chapter first when there is one, then the fresh one. Emits `Failure(NotFound)` when no
+     * home chapter is set, and `Failure(Unauthorized)` when nobody is signed in.
+     */
+    fun observeHomeChapter(): Flow<DomainResult<Chapter>>
+
+    /**
+     * Sets the signed-in member's home chapter.
+     *
+     * Returns: `Success(Unit)` once saved. `Failure` with `NotFound` (no chapter with that [id]), `Validation` (the
+     * chapter cannot be a home chapter), `Unauthorized` or `Network`.
+     *
+     * @param id the chapter to make home.
+     */
+    suspend fun setHomeChapter(id: ChapterId): DomainResult<Unit>
+
+    /**
+     * Adds a chapter to the signed-in member's followed chapters.
+     *
+     * Returns: `Success(Unit)` once saved. `Failure` with `NotFound`, `Unauthorized` or `Network`.
+     *
+     * @param id the chapter to follow.
+     */
+    suspend fun followChapter(id: ChapterId): DomainResult<Unit>
+
+    /**
+     * Removes a chapter from the signed-in member's followed chapters.
+     *
+     * Returns: `Success(Unit)` once saved. `Failure` with `NotFound`, `Unauthorized` or `Network`.
+     *
+     * @param id the chapter to unfollow.
+     */
+    suspend fun unfollowChapter(id: ChapterId): DomainResult<Unit>
+
+    /**
+     * Fetches the chapter list from the backend and updates the cache that [observeChapters] reads.
+     *
+     * Returns: `Success(Unit)` when the cache is up to date. `Failure` with `Network`, `Unauthorized` or `Unknown`.
+     */
+    suspend fun refresh(): DomainResult<Unit>
+}
