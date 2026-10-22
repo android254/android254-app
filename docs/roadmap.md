@@ -173,6 +173,7 @@ This replaces the earlier phase 1 plan (foundation and app shell), whose tasks b
 - **Fakes in `core/testing` are completed:**
   - They keep realistic state, for example an RSVP moving to the waitlist, and check-in returning all three results.
   - Latency and failures are configurable, so every Loading, Error and Offline state in Figma can be reproduced.
+- **Note:** this track needs WorkManager.
 
 **Done when:**
 - The app runs end to end in fake mode.
