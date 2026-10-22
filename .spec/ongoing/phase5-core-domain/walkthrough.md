@@ -3,7 +3,8 @@
 ## Current state
 
 - Tasks 1–13 done: contract v0.1 (draft) and `core/domain` with all models, rules and the 11 repository interfaces, and every unbounded list read is paged.
-- Review 2 (changes requested): models should hold related objects, joined from Room, for display. Plan revised: Task 14 adds `CappedList` and `MemberSummary` and nests related objects in `Member`; Task 15 does the same for `Event` (attendees replace `goingCount`), `Job`, `Connection` and `TalkSubmission`. Contract payloads keep IDs.
+- Review 2 (changes requested): models should hold related objects, joined from Room, for display. Plan revised: Task 14 adds `CappedList`, `MemberSummary`, `ProfileUpdate` and `observeMyTopics()` and nests related objects in `Member`; Task 15 does the same for `Event` (attendees replace `goingCount`), `Job`, `Connection` and `TalkSubmission`. Contract payloads keep IDs; every `totalCount` is read from Room.
+- Open: whether the attendee preview has to respect privacy settings.
 - Next: Task 14, then Task 15.
 - Open: `TalkSubmission.level` is nullable; four chapter/topic writes return `DomainResult<Unit>` where the contract returns `Member`; there's no Conflict `DomainError`.
 - Open: full `./kotlin build` fails on pre-existing `core/ui` test names with commas (`BottomSheetTest.kt:11`, `ToastTest.kt:51`, `:59`).

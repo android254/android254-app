@@ -85,6 +85,8 @@ Package root: `ke.kotlinke.android254.core.domain`. Fields below are the minimum
 ### R14. Related objects for display (review 2)
 - Models hold the related objects a screen displays, not their IDs. `core/data` joins them from Room, which is the single source of truth, so this is for display and not accuracy.
 - `CappedList<out T>(items: List<T>, totalCount: Int)` holds the first items of a relation and its full size, plus `remaining` (totalCount − items.size). `init` requires `totalCount >= items.size`. `core/data` chooses the cap per read; for example, the events page needs at least 5 attendees.
+- `totalCount` is the relation's full size and is always read from Room: a count of the stored link rows when the payload carries every related ID, or a count column saved from the parent payload when the app stores only a preview (for `Event.attendees`, the event's `goingCount`).
+- Edit screens read complete lists, and writes take input types, never a capped display model: `updateProfile` takes `ProfileUpdate`, and the topic picker reads `observeMyTopics()`.
 - IDs stay for links from a child back to its parent (`Session.eventId`, `Rsvp.eventId`, `Ticket.eventId`, `CheckInSummary.eventId`), for `Event.chapterId` and `Speaker.memberId`, and in `NotificationTarget`.
 - The contract keeps IDs in payloads. Nesting is a domain concern only.
 - **Check:** a test asserts `CappedList` rejects `totalCount` below `items.size` and computes `remaining`; `seatStatus` reads `attendees.totalCount` and `DomainRulesTest` still passes.

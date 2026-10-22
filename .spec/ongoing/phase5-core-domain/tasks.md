@@ -16,7 +16,7 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
                  └─> 11. Repositories: community, talks, notifications
 10 ─> 12. Page people, events and attendance reads (revises 2, 10)
 11, 12 ─> 13. Page community, talks and notifications reads (revises 11)
-5 ─> 14. CappedList, MemberSummary and related objects on Member (revises 5)
+5, 10 ─> 14. CappedList, MemberSummary, ProfileUpdate and related objects on Member (revises 5, 10)
 6, 8, 9, 14 ─> 15. Related objects on Event, Job, Connection and TalkSubmission (revises 6, 8, 9)
 ```
 
@@ -168,23 +168,25 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
 - [x] Check: `./kotlin build -m domain` passes, `scripts/lint.sh` is clean, and every public declaration in `src/` is in the README.
 - [x] Commit: `feat(core/domain): page community, talks and notifications list reads`
 
-### Task 14: CappedList, MemberSummary and related objects on Member (revises Task 5)
-**Serves:** R6, R12, R13, R14
-**Files:** `core/domain/src/common/CappedList.kt`, `core/domain/src/people/`, `core/domain/test/common/CappedListTest.kt`, `core/domain/README.md`, `docs/api/contract.md`
+### Task 14: CappedList, MemberSummary, ProfileUpdate and related objects on Member (revises Tasks 5 and 10)
+**Serves:** R6, R11, R12, R13, R14
+**Files:** `core/domain/src/common/CappedList.kt`, `core/domain/src/people/`, `core/domain/src/repository/`, `core/domain/test/common/CappedListTest.kt`, `core/domain/README.md`, `docs/api/contract.md`
 
-- [ ] Add `data class CappedList<out T>(val items: List<T>, val totalCount: Int)` in `common/`, with `init { require(totalCount >= items.size) }` and `val remaining: Int`. Its KDoc says `core/data` picks the cap per read.
+- [ ] Add `data class CappedList<out T>(val items: List<T>, val totalCount: Int)` in `common/`, with `init { require(totalCount >= items.size) }` and `val remaining: Int`. Its KDoc says `core/data` picks the cap per read, and that `totalCount` is always read from Room: a count of the stored link rows, or a count column saved from the parent payload when only a preview is stored.
 - [ ] Add `MemberSummary` (id, displayName, githubHandle, avatarUrl?) in `people/`.
+- [ ] Add `ProfileUpdate` (displayName, headline?, bio?, links, openToWork) in `people/`. `MemberRepository.updateProfile(update: ProfileUpdate)` returns `DomainResult<Member>`.
+- [ ] Add `TopicRepository.observeMyTopics(): Flow<List<Topic>>`, with KDoc saying it's the complete list for the topic picker and is bounded, so not paged.
 - [ ] Change `Member`: `homeChapterId` → `homeChapter: Chapter`, `followedChapterIds` → `followedChapters: CappedList<Chapter>`, `topics` → `CappedList<Topic>`. Fix any test that builds a `Member`.
-- [ ] Contract: payloads keep IDs. Add a conventions line, "Payloads reference related resources by ID; the app joins them from its local database." Remove the **Open:** on `Member`'s `topicIds` vs `topics`, and add a changelog line.
+- [ ] Contract: payloads keep IDs. Add a conventions line, "Payloads reference related resources by ID; the app joins them from its local database." Remove the **Open:** on `Member`'s `topicIds` vs `topics`. Make sure the profile-update request matches `ProfileUpdate` and an endpoint returns my topics. Add a changelog line.
 - [ ] Test `CappedListTest`: `totalCount` below `items.size` throws; equal and greater construct; `remaining` is 7 for 5 of 12.
 - [ ] Check: `./kotlin test -m domain` passes; `scripts/lint.sh` is clean.
-- [ ] Commit: `feat(core/domain): add CappedList and MemberSummary and nest related objects in Member`
+- [ ] Commit: `feat(core/domain): add CappedList, MemberSummary and ProfileUpdate and nest related objects in Member`
 
 ### Task 15: Related objects on Event, Job, Connection and TalkSubmission (revises Tasks 6, 8 and 9)
 **Serves:** R7, R9, R10, R12, R13, R14
 **Files:** `core/domain/src/events/Event.kt`, `core/domain/src/community/`, `core/domain/src/talks/`, `core/domain/src/rules/SeatStatus.kt`, `core/domain/test/`, `core/domain/README.md`, `docs/api/contract.md`
 
-- [ ] `Event`: replace `goingCount` with `attendees: CappedList<MemberSummary>`, and drop `goingCount >= 0` from `init` (`CappedList` already guarantees it). Keep `capacity >= 0`.
+- [ ] `Event`: replace `goingCount` with `attendees: CappedList<MemberSummary>` (KDoc: `totalCount` is the event's `goingCount`, saved in Room when the event syncs), and drop `goingCount >= 0` from `init` (`CappedList` already guarantees it). Keep `capacity >= 0`.
 - [ ] `seatStatus` reads `event.attendees.totalCount`. `DomainRulesTest` and `EventModelTest` keep their cases and expected results and change only how events are built.
 - [ ] `Job.topics` → `CappedList<Topic>`; `JobPlacement.Featured(sponsorId)` → `Featured(sponsor: Sponsor)`; `Connection.member` and `PanelInvite.member` → `MemberSummary`; `TalkSubmission.topics` → `List<Topic>`. `missingFields()` results are unchanged.
 - [ ] Contract: payloads keep IDs and `goingCount`. If no endpoint gives the app an event's attendees to store, add `GET /v1/events/{id}/attendees` (cursor-paginated, `MemberSummary` fields) marked **Open:**, with a changelog line.
