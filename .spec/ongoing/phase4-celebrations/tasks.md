@@ -95,8 +95,8 @@ The ramble code (R1, R2 and R4, and R3 before its retiming) is already on this b
 
 Maintainer review 1: previews that render text use the preset `@Android254ComponentPreviews` (light, dark, and 200% font scale, from `core/ui/src/preview/PreviewAnnotations.kt`), not `@PreviewLightDark`. Keep `@PreviewLightDark` only for previews that render no text.
 
-- [ ] Replace `@PreviewLightDark` with `@Android254ComponentPreviews` on these previews, all of which render text: `CelebrationSectionFramePreview`, `CelebrationSectionReduceMotionPreview` and `CelebrationSectionPlaygroundPreview` (`Celebration.kt`), `Android254BottomSheetPlaygroundPreview` (`BottomSheet.kt`), and `CelebrationSheetPlaygroundPreview` (`CelebrationSheet.kt`).
-- [ ] Wrap each preview's body the way the file's existing `@Android254ComponentPreviews` previews do (with `ComponentPreviewWrapper`, if they use it). Don't change what the previews render.
-- [ ] Remove the `PreviewLightDark` imports that are no longer used.
-- [ ] Check: `./kotlin build -m ui -p android` and `scripts/lint.sh` pass. `grep -rn "PreviewLightDark" core/ui/src/components/Celebration.kt core/ui/src/components/BottomSheet.kt core/ui/src/components/CelebrationSheet.kt` finds nothing. Each of the five previews shows Light, Dark, Light 200% and Dark 200%, and nothing at 200% is clipped or overflows.
-- [ ] Commit: `fix(core/ui): use the preset preview annotation on text previews`
+- [x] Replace `@PreviewLightDark` with `@Android254ComponentPreviews` on these previews, all of which render text: `CelebrationSectionFramePreview`, `CelebrationSectionReduceMotionPreview` and `CelebrationSectionPlaygroundPreview` (`Celebration.kt`), `Android254BottomSheetPlaygroundPreview` (`BottomSheet.kt`), and `CelebrationSheetPlaygroundPreview` (`CelebrationSheet.kt`).
+- [x] Wrap each preview's body the way the file's existing `@Android254ComponentPreviews` previews do (with `ComponentPreviewWrapper`, if they use it). Don't change what the previews render.
+- [x] Remove the `PreviewLightDark` imports that are no longer used.
+- [x] Check: `./kotlin build -m ui -p android` and `scripts/lint.sh` pass. `grep -rn "PreviewLightDark" core/ui/src/components/Celebration.kt core/ui/src/components/BottomSheet.kt core/ui/src/components/CelebrationSheet.kt` finds nothing. Each of the five previews shows Light, Dark, Light 200% and Dark 200%, and nothing at 200% is clipped or overflows.
+- [x] Commit: `fix(core/ui): use the preset preview annotation on text previews`

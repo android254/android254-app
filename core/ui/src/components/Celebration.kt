@@ -41,7 +41,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
@@ -375,7 +374,7 @@ private class CelebrationFrameProvider : PreviewParameterProvider<Float> {
 }
 
 /** The timeline frozen at a few frames. */
-@PreviewLightDark
+@Android254ComponentPreviews
 @Composable
 private fun CelebrationSectionFramePreview(
     @PreviewParameter(CelebrationFrameProvider::class) progress: Float,
@@ -446,7 +445,7 @@ private class CelebrationCrossfadeProvider : PreviewParameterProvider<Float> {
 }
 
 /** Reduce motion: no timeline, the resting frame fades in. */
-@PreviewLightDark
+@Android254ComponentPreviews
 @Composable
 private fun CelebrationSectionReduceMotionPreview(
     @PreviewParameter(CelebrationCrossfadeProvider::class) alpha: Float,
@@ -462,7 +461,7 @@ private fun CelebrationSectionReduceMotionPreview(
 }
 
 /** Interactive mode: Replay plays it, the slider scrubs the timeline, and the switch tries the reduce-motion path. */
-@PreviewLightDark
+@Android254ComponentPreviews
 @Composable
 private fun CelebrationSectionPlaygroundPreview() {
     ComponentPreviewWrapper {

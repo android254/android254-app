@@ -9,7 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import ke.kotlinke.android254.core.ui.icons.Android254Icons
@@ -124,7 +123,7 @@ private fun CelebrationSheetContentPreview(
 
 /** Interactive mode: Open sheet shows the sheet, and each opening replays the celebration with a new key. */
 @OptIn(ExperimentalMaterial3Api::class)
-@PreviewLightDark
+@Android254ComponentPreviews
 @Composable
 private fun CelebrationSheetPlaygroundPreview() {
     ComponentPreviewWrapper {

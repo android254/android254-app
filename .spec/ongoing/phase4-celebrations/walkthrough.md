@@ -2,13 +2,13 @@
 
 ## Current state
 
-- Tasks 1–6 done on `phase4-celebrations` (ramble code merged in `324d8cd`, plan `171da50`, tasks `37f0aec`…`a390d37`). Build, 213 tests and lint pass on Android.
-- Review 1 (changes requested): text previews must use `@Android254ComponentPreviews`, not `@PreviewLightDark`. Task 7 (open) switches the five affected previews.
+- Tasks 1–7 done on `phase4-celebrations` (ramble code merged in `324d8cd`, plan `171da50`, tasks `37f0aec`…). Build, 213 tests and lint pass on Android.
+- Review 1 (changes requested) addressed by Task 7: the five text previews now use `@Android254ComponentPreviews`. Their 200% renders haven't been checked by eye yet.
 - Delivered: CelebrationSection/Medallion, timeline helpers, Celebrate toast (retimed to `289:25594`), haptics, brand `onGradient`, celebration and sheet tokens in theme/, BottomSheetContent, Android254BottomSheet, CelebrationSheet.
 - Deviation: the bottom sheet draws no upward Level 3 shadow (see below).
 - For the maintainer: iOS build on a Mac with Xcode; haptics and TalkBack pane title on a device; Figma side-by-sides and the interactive previews (incl. whether the celebration burst plays visibly while the sheet slides in; if clipped, start playback once `sheetState` is Expanded).
 - For the designer: Celebration description (13 pieces, 0.6 → 1) vs keyframes (12, 0.3 → 1); medallion and badge fills use the K mark's stops instead of the accent gradient; toast "no confetti" under reduce motion (read as no movement).
-- Next: `/donatello:phase-run` for Task 7, then `/donatello:phase-review`.
+- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
 
 ## How to verify
 
@@ -18,6 +18,7 @@
 - Task 4: `./kotlin test -m ui -p android` passes (`BottomSheetTest`). `BottomSheetContentPreview` next to Figma `70:279`, light and dark, 100% and 200% (not yet checked by eye).
 - Task 5: `./kotlin build -m ui -p android` passes. In interactive mode, `Android254BottomSheetPlaygroundPreview` opens the sheet fully expanded; the ✕ and the scrim close it; the sheet hugs its content (not yet checked by hand).
 - Task 6: `./kotlin build -m ui -p android` and `scripts/lint.sh` pass. `CelebrationSheetContentPreview` (with and without a primary action) and, in interactive mode, `CelebrationSheetPlaygroundPreview`: "Open sheet" replays the burst once per open; TalkBack announces the title as the sheet opens (device).
+- Task 7: `./kotlin build -m ui -p android` and `scripts/lint.sh` pass; `grep -rn "PreviewLightDark" core/ui/src/components/Celebration.kt core/ui/src/components/BottomSheet.kt core/ui/src/components/CelebrationSheet.kt` finds nothing. The five previews each show Light, Dark, Light 200% and Dark 200% with nothing clipped at 200% (not yet checked by eye).
 
 ## Changes by task
 
@@ -57,6 +58,10 @@
 - New `components/CelebrationSheet.kt`: `CelebrationSheet` (`Android254BottomSheet(title = null, paneTitle = title)` with `CelebrationSection` in the slot, playback from `rememberCelebrationPlayback(key)` at the top of the composable) and the stateless `CelebrationSheetContent` (`BottomSheetContent(title = null)` + `CelebrationSection`) for previews. Previews: `CelebrationSheetContentPreview` and the interactive `CelebrationSheetPlaygroundPreview`. README "CelebrationSheet" section; the CelebrationSection pane-title bullet now points to it.
 - Task text vs code: step 2 says `CelebrationSheet` uses `CelebrationSheetContent`. It doesn't, since the modal already draws `BottomSheetContent` and nesting would double the container and handle; the two render the same visuals (reviewer checked), and R6 is met. `@OptIn(ExperimentalMaterial3Api::class)` on `CelebrationSheet` and its playground, matching `Android254BottomSheet`.
 - NOTE (reviewer): `ModalBottomSheet` composes its content while still Hidden, so the burst and its 390ms haptic run partly during the slide-in. Check on a device; if the burst looks clipped, start playback once `sheetState` reaches Expanded.
+
+### Task 7: Preset preview annotation on text previews
+- `@PreviewLightDark` → `@Android254ComponentPreviews` on `CelebrationSectionFramePreview`, `CelebrationSectionReduceMotionPreview`, `CelebrationSectionPlaygroundPreview` (`Celebration.kt`), `Android254BottomSheetPlaygroundPreview` (`BottomSheet.kt`) and `CelebrationSheetPlaygroundPreview` (`CelebrationSheet.kt`). All five were already inside `ComponentPreviewWrapper`, so their bodies didn't change. Unused `PreviewLightDark` imports removed.
+- NOTE (reviewer): the reviewer didn't re-run build or lint, since the diff only swaps annotations and imports. The 200% clipping check wasn't run because the emulator wasn't allowed. Check Light/Dark 200% in Android Studio.
 
 ## Deviations from spec
 
