@@ -6,7 +6,7 @@ This PR is squash-merged, so the title becomes the commit on main.
 No AI attribution in the title or description.
 -->
 
-## 🎉 GIF (optional)
+<!-- 🎉 GIF (optional): paste one here, e.g. ![gif](https://media.giphy.com/...) -->
 
 ## 🎯 What & why
 
