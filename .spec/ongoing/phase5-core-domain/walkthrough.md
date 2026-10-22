@@ -2,9 +2,9 @@
 
 ## Current state
 
-- All 15 tasks done: contract v0.1 (draft) and `core/domain` with all models, rules and the 11 repository interfaces, paged list reads, and related objects nested for display (`CappedList`, `MemberSummary`, `ProfileUpdate`). Attendees replace `goingCount`.
-- Next: `/donatello:phase-review` (review 3), then `/donatello:phase-archive`.
-- Open: confirm the contract's `Connection` and `PanelInvite` payloads should nest `MemberSummary` (not `memberId`); whether the attendee preview has to respect privacy settings; `GET /v1/events/{eventId}/attendees` is **Open:** with no repository method yet.
+- Tasks 1–15 done: contract v0.1 (draft) and `core/domain` with all models, rules and the 11 repository interfaces, paged list reads, and related objects nested for display (`CappedList`, `MemberSummary`, `ProfileUpdate`). Attendees replace `goingCount`.
+- Next: Task 16 (full `Member` in connection and panel invite replies), then `/donatello:phase-review` (review 3).
+- Open: whether the attendee preview has to respect privacy settings; `GET /v1/events/{eventId}/attendees` is **Open:** with no repository method yet.
 - Open: `TalkSubmission.level` is nullable; four chapter/topic writes return `DomainResult<Unit>` where the contract returns `Member`; there's no Conflict `DomainError`.
 - Open: full `./kotlin build` fails on pre-existing `core/ui` test names with commas (`BottomSheetTest.kt:11`, `ToastTest.kt:51`, `:59`).
 - Environment: set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for all-target builds and tests. Builds modify `iosApp/.../iosApp.xcscheme` (Xcode noise); keep it out of commits.

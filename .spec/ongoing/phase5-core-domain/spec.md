@@ -88,7 +88,7 @@ Package root: `ke.kotlinke.android254.core.domain`. Fields below are the minimum
 - `totalCount` is the relation's full size and is always read from Room: a count of the stored link rows when the payload carries every related ID, or a count column saved from the parent payload when the app stores only a preview (for `Event.attendees`, the event's `goingCount`).
 - Edit screens read complete lists, and writes take input types, never a capped display model: `updateProfile` takes `ProfileUpdate`, and the topic picker reads `observeMyTopics()`.
 - IDs stay for links from a child back to its parent (`Session.eventId`, `Rsvp.eventId`, `Ticket.eventId`, `CheckInSummary.eventId`), for `Event.chapterId` and `Speaker.memberId`, and in `NotificationTarget`.
-- The contract keeps IDs in payloads. Nesting is a domain concern only.
+- The contract keeps IDs in payloads; nesting is a domain concern. Exception: a reply that introduces a member the app may not have stored (`Connection`, `PanelInvite`) carries the full `Member`, so later reads of that member from Room work offline. Requests stay ID-only.
 - **Check:** a test asserts `CappedList` rejects `totalCount` below `items.size` and computes `remaining`; `seatStatus` reads `attendees.totalCount` and `DomainRulesTest` still passes.
 
 ## Non-Functional Requirements

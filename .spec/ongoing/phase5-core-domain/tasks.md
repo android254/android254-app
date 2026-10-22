@@ -18,6 +18,7 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
 11, 12 ─> 13. Page community, talks and notifications reads (revises 11)
 5, 10 ─> 14. CappedList, MemberSummary, ProfileUpdate and related objects on Member (revises 5, 10)
 6, 8, 9, 14 ─> 15. Related objects on Event, Job, Connection and TalkSubmission (revises 6, 8, 9)
+15 ─> 16. Full Member in connection and panel invite replies (revises 15)
 ```
 
 ---
@@ -192,3 +193,13 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
 - [x] Contract: payloads keep IDs and `goingCount`. If no endpoint gives the app an event's attendees to store, add `GET /v1/events/{id}/attendees` (cursor-paginated, `MemberSummary` fields) marked **Open:**, with a changelog line.
 - [x] Check: `./kotlin test -m domain` passes, `scripts/lint.sh` is clean, and every public declaration in `src/` is in the README.
 - [x] Commit: `feat(core/domain): nest related objects in Event, Job, Connection and TalkSubmission`
+
+### Task 16: Full Member in connection and panel invite replies (revises Task 15)
+**Serves:** R13, R14
+**Files:** `docs/api/contract.md`
+
+- [ ] In every reply that returns a `Connection` or a `PanelInvite` (connections list, connect by code, invite panelist, and panelists inside talk submission replies), nest the full `Member` payload (with `homeChapterId`, `followedChapterIds` and `topicIds`) instead of the `MemberSummary` shape.
+- [ ] Requests stay ID-only: invite panelist sends `memberId`, and connect sends the scanned code.
+- [ ] Add a changelog line saying why: `core/data` stores the member so that their profile reads from Room offline. The domain models are unchanged (`Connection.member` and `PanelInvite.member` stay `MemberSummary`).
+- [ ] Check: every `Connection` and `PanelInvite` example in the contract nests a full `Member`, no request body nests one, and the changelog has the line.
+- [ ] Commit: `docs: send full Member in connection and panel invite replies`
