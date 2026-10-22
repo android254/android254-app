@@ -7,7 +7,8 @@
 - Task 3 done: `Money` with hand-built `toDisplayString()` (`"KES 1,500.50"`, `"-KES 1,500"`).
 - Task 4 done: `DomainError` and `DomainResult` with `map`, `onSuccess`, `onFailure` and `getOrNull`.
 - Task 5 done: `Member`, `Chapter` and `Topic` in `people/`; `Member.topics` holds `TopicId`s.
-- Next: Task 6, Event, Session, Speaker, Venue and Sponsor.
+- Task 6 done: `Event`, `Session`, `Speaker`, `Venue`, `WifiInfo`, `Sponsor` and `LivePoll` in `events/`, with `init` checks on time order and counts.
+- Next: Task 7, Rsvp, Ticket and CheckInResult (Task 9, domain rules, is also unblocked).
 - Open: full `./kotlin build` fails in `:ui:compileIosSimulatorArm64TestDebug` on three pre-existing `core/ui` test names with commas (`BottomSheetTest.kt:11`, `ToastTest.kt:51`, `:59`); `core/domain` builds for all targets.
 - Environment: `xcode-select` points at CommandLineTools, so all-target `./kotlin test` fails unless `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` is set (or `sudo xcode-select --switch` is run).
 - Open for the backend (marked **Open:** in the contract): 403 has no `DomainError` case and maps to `Unknown`; the payload for a member's own QR code is proposed, not modelled; `saveDraft` assumes the app generates the TalkSubmission ID.
@@ -20,6 +21,7 @@
 - Task 3: the same `./kotlin test -m domain` run includes `MoneyTest` (0, 999, 1,000, 1,500, 1,000,000, 1,500.50, 0.05, a negative, `plus`, ordering).
 - Task 4: the same run includes `DomainResultTest` (`map` on Success and Failure, `getOrNull`, and each callback running only for its case).
 - Task 5: `./kotlin test -m domain` compiles the new `people/` types on all targets; `core/domain/README.md` has a People section listing them.
+- Task 6: the same run includes `EventModelTest` (reversed times throw for `Event` and `Session`, negative counts throw, equal start and end is valid).
 
 ## Changes by task
 
@@ -52,7 +54,13 @@
 - `Member.topics` is `List<TopicId>` and `followedChapterIds` is `List<ChapterId>`, matching the contract; `Chapter.city` is `String?` (null for online chapters). Contract unchanged.
 - No tests (no behaviour).
 - NOTE (reviewer): R6 gives no element type for `topics`, so IDs fit; showing topic names on a profile will need a lookup.
-- NOTE (reviewer): the KDoc on `Chapter.city` links `[ChapterKind.ONLINE]`, but the entry is `Online` (broken link; "an" should be "a").
+- NOTE (reviewer): the KDoc on `Chapter.city` links `[ChapterKind.ONLINE]`, but the entry is `Online` (broken link; "an" should be "a"). Fixed in Task 6.
+
+### Task 6: Event, Session, Speaker, Venue and Sponsor
+- Added `events/` with `Event`/`EventStatus`, `Session`/`SessionFormat`/`LivePoll`, `Speaker`, `Venue`/`WifiInfo`, and `Sponsor`/`EventSponsor`/`SponsorRole`; README gains an Events section.
+- `Event` and `Session` `require(endsAt >= startsAt)`; `Event` also requires non-negative `capacity` and `goingCount`. `EventModelTest` covers these.
+- Contract already matched; unchanged. Also fixed the `Chapter.city` KDoc link from the Task 5 note.
+- NOTE (reviewer): `WifiInfo.password` is plain text, as the spec says.
 
 ## Deviations from spec
 

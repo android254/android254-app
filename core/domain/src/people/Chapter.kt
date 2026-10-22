@@ -7,7 +7,7 @@ import ke.kotlinke.android254.core.domain.ids.ChapterId
  *
  * @property id the chapter's identifier.
  * @property name the display name, such as "Nairobi" or "Online".
- * @property city the city the chapter meets in, or null for an [ChapterKind.ONLINE] chapter that has none.
+ * @property city the city the chapter meets in, or null for an [ChapterKind.Online] chapter that has none.
  * @property kind whether the chapter meets in person in a city or is online.
  * @property memberCount the number of members who belong to the chapter.
  */

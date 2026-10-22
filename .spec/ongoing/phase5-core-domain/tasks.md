@@ -78,11 +78,11 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
 **Serves:** R7
 **Files:** `core/domain/src/events/`, `core/domain/test/events/EventModelTest.kt`, `core/domain/README.md`
 
-- [ ] Add `Venue` and `WifiInfo`, `Sponsor`, `EventSponsor` and `SponsorRole` (Host, Support), and `Speaker`, with the fields in R7.
-- [ ] Add `Session`, `SessionFormat` and `LivePoll`, and `Event` and `EventStatus` (Scheduled, Cancelled), with the fields in R7. In `init`, `require(endsAt >= startsAt)` on both, and `require(capacity >= 0 && goingCount >= 0)` on `Event`.
-- [ ] Test `EventModelTest`: an `Event` and a `Session` with `endsAt` before `startsAt` throw `IllegalArgumentException`; valid ones construct.
-- [ ] Check: `./kotlin test -m domain` passes.
-- [ ] Commit: `feat(core/domain): add Event, Session, Speaker, Venue and Sponsor`
+- [x] Add `Venue` and `WifiInfo`, `Sponsor`, `EventSponsor` and `SponsorRole` (Host, Support), and `Speaker`, with the fields in R7.
+- [x] Add `Session`, `SessionFormat` and `LivePoll`, and `Event` and `EventStatus` (Scheduled, Cancelled), with the fields in R7. In `init`, `require(endsAt >= startsAt)` on both, and `require(capacity >= 0 && goingCount >= 0)` on `Event`.
+- [x] Test `EventModelTest`: an `Event` and a `Session` with `endsAt` before `startsAt` throw `IllegalArgumentException`; valid ones construct.
+- [x] Check: `./kotlin test -m domain` passes.
+- [x] Commit: `feat(core/domain): add Event, Session, Speaker, Venue and Sponsor`
 
 ### Task 7: Rsvp, Ticket and CheckInResult
 **Serves:** R8

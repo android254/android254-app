@@ -2,7 +2,7 @@
 
 `core/domain` holds the Android254 domain: the models, the typed IDs, the rules and the repository interfaces that the features and the data layer share. It's pure Kotlin, so it compiles for Android, iosArm64 and iosSimulatorArm64.
 
-Packages, all under `ke.kotlinke.android254.core.domain`: `ids`, `time`, `money`, `result` and `people`. More packages (`events`, `attendance`, `community`, `talks`, `notifications`, `rules`, `repository`) are added in later tasks of phase 5.
+Packages, all under `ke.kotlinke.android254.core.domain`: `ids`, `time`, `money`, `result`, `people` and `events`. More packages (`attendance`, `community`, `talks`, `notifications`, `rules`, `repository`) are added in later tasks of phase 5.
 
 ## Dependency rule
 
@@ -53,3 +53,17 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 - `ChapterKind`: `City` or `Online`.
 - `Topic`: an interest, with `id` and `name`.
 - `TrendingTopic`: a `Topic` with how often it came up, as `topic` and `count`.
+
+## Events (`events`)
+
+- `Event`: a meetup, with `id`, `chapterId`, `title`, `description`, `startsAt`, `endsAt`, `doorsOpenAt`, `venue`, `capacity`, `goingCount`, `sessionCount`, `status`, `sponsors` (`EventSponsor` list) and `coverImageUrl?`. `endsAt` before `startsAt`, or a negative `capacity` or `goingCount`, throws.
+- `EventStatus`: `Scheduled` or `Cancelled`.
+- `Session`: a schedule item, with `id`, `eventId`, `title`, `description`, `format`, `startsAt`, `endsAt`, `speakers`, `room?` and `poll?` (`LivePoll`). `endsAt` before `startsAt` throws.
+- `SessionFormat`: `Talk`, `Panel`, `Workshop`, `Lightning` or `Break`.
+- `LivePoll`: a poll during a session, with `sponsor?` (`Sponsor`) and `isOpen`.
+- `Speaker`: a presenter, with `id`, `name`, `headline?`, `company?`, `avatarUrl?`, `bio?` and `memberId?`.
+- `Venue`: where an event is held, with `id`, `name`, `address`, `directions?`, `wifi?` and `mapUrl?`.
+- `WifiInfo`: a venue's guest Wi-Fi, with `network` and `password`.
+- `Sponsor`: a supporting company, with `id`, `name`, `logoUrl`, `websiteUrl?` and `description?`.
+- `EventSponsor`: a `Sponsor` with its `role` at an event.
+- `SponsorRole`: `Host` or `Support`.
