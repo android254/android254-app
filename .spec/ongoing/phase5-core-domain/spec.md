@@ -6,9 +6,9 @@ Package root: `ke.kotlinke.android254.core.domain`. Fields below are the minimum
 
 ### R1. Pure `core/domain` module
 - `core/domain` is a `kmp/lib` for android, iosArm64 and iosSimulatorArm64, listed in `project.yaml`.
-- Its only dependencies are kotlinx-datetime and kotlinx-coroutines-core, declared in `libs.versions.toml`. No Compose, Ktor, Room or serialization.
+- Its only dependencies are kotlinx-datetime, kotlinx-coroutines-core and androidx paging-common, declared in `libs.versions.toml`. No Compose, Ktor, Room or serialization.
 - Every public type has KDoc.
-- **Check:** `core/domain/module.yaml` has exactly those two dependencies; `./kotlin build` passes.
+- **Check:** `core/domain/module.yaml` has exactly those three dependencies; `./kotlin build` passes.
 
 ### R2. Typed IDs (#24)
 - Value classes wrapping a `String`: `MemberId`, `ChapterId`, `TopicId`, `EventId`, `SessionId`, `SpeakerId`, `VenueId`, `SponsorId`, `TicketId`, `JobId`, `TalkSubmissionId`, `NotificationId`.
@@ -25,6 +25,7 @@ Package root: `ke.kotlinke.android254.core.domain`. Fields below are the minimum
 ### R5. DomainError and DomainResult (#25)
 - `DomainError` is sealed: `Network`, `Unauthorized`, `NotFound`, `Validation(field: String?, reason: String)`, `Unknown(message: String?)`.
 - `DomainResult<out T>` is `Success(value)` or `Failure(error)`, with `map`, `onSuccess`, `onFailure` and `getOrNull`.
+- `DomainException(error: DomainError)` is the `Throwable` that carries a `DomainError` where an API needs one (Paging's `LoadState.Error`).
 - **Check:** `DomainResultTest` asserts that `map` transforms only `Success`, `getOrNull` returns null on `Failure`, and each callback runs only for its case.
 
 ### R6. People and topics (#26)
@@ -66,7 +67,8 @@ Package root: `ke.kotlinke.android254.core.domain`. Fields below are the minimum
 ### R11. Repository interfaces (#30)
 - One interface per area: `AuthRepository`, `MemberRepository`, `ChapterRepository`, `TopicRepository`, `EventRepository`, `RsvpRepository` (RSVPs and tickets), `CheckInRepository`, `JobRepository`, `ConnectionRepository`, `TalkSubmissionRepository`, `NotificationRepository`.
 - Reads return `Flow`; a read of one item by ID returns `Flow<DomainResult<T>>` so a missing item is `NotFound`, not null. Writes and `refresh` are `suspend` and return `DomainResult`. Each member's KDoc says what it emits or returns, including when it emits cached data and which `DomainError`s it can fail with.
-- **Check:** the interfaces compile, and each function has KDoc with an "Emits" or "Returns" line.
+- Unbounded lists are paged with Paging 3 and return `Flow<PagingData<T>>`: events, member search, recent check-ins, jobs, connections, my talk submissions and notifications. A paged read fails through `LoadState.Error` holding a `DomainException`. Bounded lists (chapters, topics, trending topics, an event's sessions, saved job IDs) stay `Flow<List<T>>`, and their KDoc says why.
+- **Check:** the interfaces compile, each function has KDoc with an "Emits" or "Returns" line, and exactly the reads listed above return `Flow<PagingData<T>>`.
 
 ### R12. Catalogue README
 - `core/domain/README.md` lists every public type, rule and repository, one line each, grouped like the packages, plus the dependency rule and how to add a model.

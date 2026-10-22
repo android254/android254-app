@@ -2,14 +2,13 @@
 
 ## Current state
 
-- All 11 tasks done: contract v0.1 (draft); `core/domain` with typed IDs, EAT time, `Money`, `DomainError`/`DomainResult`, all R6–R9 models, the R10 rules, and the 11 repository interfaces; README lists every public declaration.
-- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
-- Open (to discuss later): `TalkSubmission.level` is nullable (`TalkLevel?`) so an empty draft can report Level as missing; confirm null is the intended encoding vs a sealed NotPicked/Picked.
-- Open: `setHomeChapter`, `followChapter`, `unfollowChapter` and `setMyTopics` return `DomainResult<Unit>`, but the contract endpoints return the updated `Member`; confirm the observe flows carry the new state.
-- Open: `DomainError` has no Conflict case, so already-connected and already-invited map to `Unknown`; contract pagination isn't modelled in the repositories.
-- Open: full `./kotlin build` fails in `:ui:compileIosSimulatorArm64TestDebug` on three pre-existing `core/ui` test names with commas (`BottomSheetTest.kt:11`, `ToastTest.kt:51`, `:59`); `core/domain` builds for all targets.
-- Environment: `xcode-select` points at CommandLineTools, so all-target `./kotlin test` fails unless `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` is set (or `sudo xcode-select --switch` is run).
-- Open for the backend (marked **Open:** in the contract): 403 has no `DomainError` case and maps to `Unknown`; the payload for a member's own QR code is proposed, not modelled; `saveDraft` assumes the app generates the TalkSubmission ID.
+- Tasks 1–11 done: contract v0.1 (draft) and `core/domain` with all models, rules and the 11 repository interfaces.
+- Review 1 (changes requested): page list reads with Paging 3. Plan revised: Tasks 12 and 13 add paging-common and `DomainException` and switch the unbounded list reads to `Flow<PagingData<T>>`.
+- Next: Task 12, then Task 13.
+- Open: `TalkSubmission.level` is nullable; four chapter/topic writes return `DomainResult<Unit>` where the contract returns `Member`; there's no Conflict `DomainError`.
+- Open: full `./kotlin build` fails on pre-existing `core/ui` test names with commas (`BottomSheetTest.kt:11`, `ToastTest.kt:51`, `:59`).
+- Environment: set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for all-target builds and tests.
+- Open for the backend (in the contract): 403 → `Unknown`; own QR payload proposed; `saveDraft` assumes app-generated IDs.
 
 ## How to verify
 

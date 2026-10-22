@@ -49,3 +49,8 @@
 **Decision:** R13's contract gives full endpoints, payloads, responses and errors only for areas with domain models (R6–R11). Other backend needs are listed under "Planned areas" with rough endpoints and **Open:**, and each feature phase's first sub-issue defines their payloads.
 **Why:** #32 derives the contract from the domain models and asks features to confirm or extend their sections. The backend team still sees the whole surface for planning, without us inventing shapes for unmodelled features before the 23 Oct deadline.
 **Tradeoff:** The backend can't build the planned areas from this doc yet; each one waits for its feature phase.
+
+### Unbounded list reads are paged with Paging 3 (2026-10-22)
+**Decision:** `core/domain` adds `androidx.paging:paging-common` (KMP, pure Kotlin) as a third dependency. Unbounded list reads return `Flow<PagingData<T>>` (R11); `core/data` will back them with Room's `PagingSource` and a `RemoteMediator`. Bounded lists stay `Flow<List<T>>`. Paged failures arrive as `LoadState.Error(DomainException(error))` (R5). This replaces the two-dependency rule in "Domain stays pure" (R1).
+**Why:** Maintainer review 1: lists come from Room and should be paged, preferably with Paging 3. Putting `PagingData` in the interfaces means `core/data` and the features don't need an adapter layer, and Paging 3 supports every target this module builds.
+**Tradeoff:** The domain is no longer just kotlinx. Fakes in `core/testing` build `PagingData.from(list)`. Callers that need a whole bounded list read it directly. Ticked Tasks 2, 4, 10 and 11 keep their text; Tasks 12 and 13 do the rework.

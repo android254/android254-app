@@ -14,6 +14,8 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
                └─> 9. Domain rules (needs 6)
 4, 5, 6, 7, 8 ─> 10. Repositories: people, events, attendance
                  └─> 11. Repositories: community, talks, notifications
+10 ─> 12. Page people, events and attendance reads (revises 2, 10)
+11, 12 ─> 13. Page community, talks and notifications reads (revises 11)
 ```
 
 ---
@@ -141,3 +143,25 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
 - [x] Check: `./kotlin build` and `scripts/lint.sh` pass.
 - [x] Commit: `feat(core/domain): add repository interfaces for community, talks and notifications`
 
+### Task 12: Page people, events and attendance list reads (revises Tasks 2 and 10)
+**Serves:** R1, R5, R11, R12
+**Files:** `libs.versions.toml`, `core/domain/module.yaml`, `core/domain/src/result/DomainException.kt`, `core/domain/src/repository/`, `core/domain/README.md`, `docs/api/contract.md`
+
+- [ ] Add `androidx.paging:paging-common` to `libs.versions.toml` at its latest stable version and to `core/domain/module.yaml` as the third dependency; check that it resolves for android, iosArm64 and iosSimulatorArm64.
+- [ ] Add `class DomainException(val error: DomainError) : Exception()` in `result/`.
+- [ ] Return `Flow<PagingData<T>>` from `EventRepository.observeEvents(chapterId)`, `CheckInRepository.observeRecentCheckIns(eventId)` and `MemberRepository.searchMembers(query)` (no longer `suspend` or `DomainResult`). Leave `observeChapters`, `observeTopics`, `observeTrending` and `observeSessions` as `Flow<List<T>>`.
+- [ ] KDoc: each paged read's "Emits:" line says that pages come from the local cache, that more load from the network as the list is read, and that failures arrive as `LoadState.Error` holding a `DomainException`. Each remaining list read's KDoc says why it isn't paged.
+- [ ] Contract: the endpoints behind these three reads use the cursor pagination convention; fix any that don't and add a changelog line.
+- [ ] README: the dependency rule names paging-common, and `DomainException` is listed.
+- [ ] Check: `./kotlin build -m domain` passes; `scripts/lint.sh` is clean.
+- [ ] Commit: `feat(core/domain): page people, events and attendance list reads`
+
+### Task 13: Page community, talks and notifications list reads (revises Task 11)
+**Serves:** R11, R12, R13
+**Files:** `core/domain/src/repository/`, `core/domain/README.md`, `docs/api/contract.md`
+
+- [ ] Return `Flow<PagingData<T>>` from `JobRepository.observeJobs(query, filters)`, `ConnectionRepository.observeConnections()`, `TalkSubmissionRepository.observeMySubmissions()` and `NotificationRepository.observeNotifications()`. Leave `observeSavedJobIds` as `Flow<List<JobId>>`.
+- [ ] KDoc as in Task 12.
+- [ ] Contract: the endpoints behind these four reads use the cursor pagination convention; fix any that don't and add a changelog line.
+- [ ] Check: `./kotlin build -m domain` passes, `scripts/lint.sh` is clean, and every public declaration in `src/` is in the README.
+- [ ] Commit: `feat(core/domain): page community, talks and notifications list reads`

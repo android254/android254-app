@@ -28,7 +28,7 @@ Build `core/domain`, the pure-Kotlin module every feature, `core/data` and `core
 ## Success Criteria
 
 - `./kotlin build` and `./kotlin test -m domain` pass, and `scripts/lint.sh` is clean.
-- `core/domain/module.yaml` lists only kotlinx-datetime and kotlinx-coroutines-core (for `Flow`) as dependencies.
+- `core/domain/module.yaml` lists only kotlinx-datetime, kotlinx-coroutines-core (for `Flow`) and androidx paging-common (for `PagingData`) as dependencies.
 - Every requirement's Check in `spec.md` passes.
 - `core/domain/README.md` lists every public type, rule and repository.
 - `docs/api/contract.md` exists, has a version line and covers every repository area plus the auth flow.
