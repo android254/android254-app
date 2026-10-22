@@ -1,9 +1,10 @@
 package ke.kotlinke.android254.core.domain.community
 
+import ke.kotlinke.android254.core.domain.common.CappedList
+import ke.kotlinke.android254.core.domain.events.Sponsor
 import ke.kotlinke.android254.core.domain.ids.JobId
-import ke.kotlinke.android254.core.domain.ids.SponsorId
-import ke.kotlinke.android254.core.domain.ids.TopicId
 import ke.kotlinke.android254.core.domain.money.Money
+import ke.kotlinke.android254.core.domain.people.Topic
 import kotlin.time.Instant
 
 /**
@@ -22,7 +23,7 @@ import kotlin.time.Instant
  * @property closesAt when applications close, or null when there is no closing date.
  * @property applyUrl the link members follow to apply.
  * @property description what the job involves.
- * @property topics the topics the job is tagged with.
+ * @property topics the topics the job is tagged with, with only the first few loaded.
  * @throws IllegalArgumentException when [placement] is [JobPlacement.Featured] and [salaryRange] is null.
  */
 data class Job(
@@ -39,7 +40,7 @@ data class Job(
     val closesAt: Instant?,
     val applyUrl: String,
     val description: String,
-    val topics: List<TopicId>,
+    val topics: CappedList<Topic>,
 ) {
     init {
         require(placement !is JobPlacement.Featured || salaryRange != null) {
@@ -93,9 +94,9 @@ sealed interface JobPlacement {
     /**
      * A listing paid for by a sponsor, shown first.
      *
-     * @property sponsorId the sponsor who paid for the listing.
+     * @property sponsor the sponsor who paid for the listing.
      */
     data class Featured(
-        val sponsorId: SponsorId,
+        val sponsor: Sponsor,
     ) : JobPlacement
 }

@@ -37,7 +37,7 @@ sealed interface SeatStatus {
  *   [SeatStatus.Available] otherwise.
  */
 fun seatStatus(event: Event): SeatStatus {
-    val seatsLeft = (event.capacity - event.goingCount).coerceAtLeast(0)
+    val seatsLeft = (event.capacity - event.attendees.totalCount).coerceAtLeast(0)
     return when {
         seatsLeft == 0 -> SeatStatus.Full
         seatsLeft.toLong() * 100L < event.capacity.toLong() * 15L -> SeatStatus.FewLeft(seatsLeft)

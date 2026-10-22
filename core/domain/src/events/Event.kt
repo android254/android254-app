@@ -1,7 +1,9 @@
 package ke.kotlinke.android254.core.domain.events
 
+import ke.kotlinke.android254.core.domain.common.CappedList
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.people.MemberSummary
 import kotlin.time.Instant
 
 /**
@@ -17,12 +19,13 @@ import kotlin.time.Instant
  * @property doorsOpenAt when members can start arriving at the venue.
  * @property venue where the event is held.
  * @property capacity the number of seats at the venue. Never negative.
- * @property goingCount the number of members who have RSVP'd as going. Never negative.
+ * @property attendees the members going to the event, with only the first few loaded. `attendees.totalCount` is the
+ *   event's going count, saved in Room when the event syncs, so it is not computed from the loaded items.
  * @property sessionCount the number of sessions in the schedule.
  * @property status whether the event is still scheduled or has been cancelled.
  * @property sponsors the sponsors of the event, with their roles.
  * @property coverImageUrl the URL of the event's cover image, or null when it has none.
- * @throws IllegalArgumentException when [endsAt] is before [startsAt], or [capacity] or [goingCount] is negative.
+ * @throws IllegalArgumentException when [endsAt] is before [startsAt] or [capacity] is negative.
  */
 data class Event(
     val id: EventId,
@@ -34,7 +37,7 @@ data class Event(
     val doorsOpenAt: Instant,
     val venue: Venue,
     val capacity: Int,
-    val goingCount: Int,
+    val attendees: CappedList<MemberSummary>,
     val sessionCount: Int,
     val status: EventStatus,
     val sponsors: List<EventSponsor>,
@@ -42,7 +45,7 @@ data class Event(
 ) {
     init {
         require(endsAt >= startsAt) { "An event cannot end before it starts" }
-        require(capacity >= 0 && goingCount >= 0) { "Capacity and going count cannot be negative" }
+        require(capacity >= 0) { "Capacity cannot be negative" }
     }
 }
 

@@ -2,9 +2,9 @@
 
 ## Current state
 
-- Tasks 1–14 done: contract v0.1 (draft), `core/domain` with all models, rules and the 11 repository interfaces, paged list reads, and `CappedList`, `MemberSummary` and `ProfileUpdate` with related objects nested in `Member`.
-- Next: Task 15 (related objects on `Event`, `Job`, `Connection` and `TalkSubmission`; attendees replace `goingCount`).
-- Open: whether the attendee preview has to respect privacy settings.
+- All 15 tasks done: contract v0.1 (draft) and `core/domain` with all models, rules and the 11 repository interfaces, paged list reads, and related objects nested for display (`CappedList`, `MemberSummary`, `ProfileUpdate`). Attendees replace `goingCount`.
+- Next: `/donatello:phase-review` (review 3), then `/donatello:phase-archive`.
+- Open: confirm the contract's `Connection` and `PanelInvite` payloads should nest `MemberSummary` (not `memberId`); whether the attendee preview has to respect privacy settings; `GET /v1/events/{eventId}/attendees` is **Open:** with no repository method yet.
 - Open: `TalkSubmission.level` is nullable; four chapter/topic writes return `DomainResult<Unit>` where the contract returns `Member`; there's no Conflict `DomainError`.
 - Open: full `./kotlin build` fails on pre-existing `core/ui` test names with commas (`BottomSheetTest.kt:11`, `ToastTest.kt:51`, `:59`).
 - Environment: set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for all-target builds and tests. Builds modify `iosApp/.../iosApp.xcscheme` (Xcode noise); keep it out of commits.
@@ -26,6 +26,7 @@
 - Task 12: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin build -m domain` passes and `scripts/lint.sh` is clean; `observeEvents`, `observeRecentCheckIns` and `searchMembers` return `Flow<PagingData<T>>`, and their contract endpoints use cursor pagination.
 - Task 13: the same build and lint pass; `observeJobs`, `observeConnections`, `observeMySubmissions` and `observeNotifications` return `Flow<PagingData<T>>` and their contract endpoints use cursor pagination; every public declaration in `core/domain/src` is in the README.
 - Task 14: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin test -m domain` passes, including `CappedListTest` (`totalCount` below `items.size` throws; equal and greater construct; `remaining` is 7 for 5 of 12); `scripts/lint.sh` is clean.
+- Task 15: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin test -m domain` passes (128 tests, `DomainRulesTest` and `EventModelTest` with unchanged expected results, plus the `totalCount` seat test); `scripts/lint.sh` is clean; every public declaration in `src/` is in the README.
 
 ## Changes by task
 
@@ -127,7 +128,14 @@
 - `MemberRepository.updateProfile` takes `ProfileUpdate`; `TopicRepository.observeMyTopics()` added (bounded, not paged).
 - Contract: a "Related objects" conventions row, `GET /v1/me/topics`, a `PUT /v1/me` row naming `ProfileUpdate`, and changelog lines. The **Open:** on `topicIds` vs `topics` (including `followedChapterIds`) is removed.
 - NOTE (reviewer): the contract's payloads still use `homeChapterId`, `followedChapterIds` and `topicIds`, as the "payloads keep IDs" rule intends.
-- Tokens: ~108k (implementer 83k, review 25k).
+- Tokens: ~108k (implementer 83k, review 24k).
+
+### Task 15: Related objects on Event, Job, Connection and TalkSubmission
+- `Event.goingCount` is replaced by `attendees: CappedList<MemberSummary>`, and `seatStatus` reads `attendees.totalCount`. `Event.init` keeps only `capacity >= 0`; the negative-count test still passes through `CappedList`'s `init`.
+- `Job.topics` → `CappedList<Topic>`, `Featured(sponsor: Sponsor)`, `TalkSubmission.topics` → `List<Topic>`, and `Connection.member` and `PanelInvite.member` → `MemberSummary`. Existing tests keep their cases, with one test added: seats left come from `totalCount`, not the loaded items.
+- Contract: added `GET /v1/events/{eventId}/attendees` (cursor-paginated `MemberSummary`), marked **Open:**, with no repository method yet. The event payload keeps `goingCount`. The `Connection` and `PanelInvite` examples now nest the `MemberSummary` shape instead of a full `Member`, with changelog lines.
+- NOTE (reviewer): the `MemberSummary` nesting in those two payloads is consistent with R14, since they already nested a member. A stricter "payloads keep IDs" reading would use `memberId`, so the maintainer should confirm the shape.
+- Tokens: ~113k (implementer 91k, review 22k).
 
 ## Deviations from spec
 

@@ -1,10 +1,12 @@
 package ke.kotlinke.android254.core.domain.events
 
+import ke.kotlinke.android254.core.domain.common.CappedList
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.ids.SpeakerId
 import ke.kotlinke.android254.core.domain.ids.VenueId
+import ke.kotlinke.android254.core.domain.people.MemberSummary
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Instant
@@ -68,7 +70,7 @@ class EventModelTest {
         doorsOpenAt = startsAt,
         venue = venue,
         capacity = capacity,
-        goingCount = goingCount,
+        attendees = CappedList(items = emptyList<MemberSummary>(), totalCount = goingCount),
         sessionCount = 6,
         status = EventStatus.Scheduled,
         sponsors = emptyList(),

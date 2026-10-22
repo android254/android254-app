@@ -186,9 +186,9 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
 **Serves:** R7, R9, R10, R12, R13, R14
 **Files:** `core/domain/src/events/Event.kt`, `core/domain/src/community/`, `core/domain/src/talks/`, `core/domain/src/rules/SeatStatus.kt`, `core/domain/test/`, `core/domain/README.md`, `docs/api/contract.md`
 
-- [ ] `Event`: replace `goingCount` with `attendees: CappedList<MemberSummary>` (KDoc: `totalCount` is the event's `goingCount`, saved in Room when the event syncs), and drop `goingCount >= 0` from `init` (`CappedList` already guarantees it). Keep `capacity >= 0`.
-- [ ] `seatStatus` reads `event.attendees.totalCount`. `DomainRulesTest` and `EventModelTest` keep their cases and expected results and change only how events are built.
-- [ ] `Job.topics` → `CappedList<Topic>`; `JobPlacement.Featured(sponsorId)` → `Featured(sponsor: Sponsor)`; `Connection.member` and `PanelInvite.member` → `MemberSummary`; `TalkSubmission.topics` → `List<Topic>`. `missingFields()` results are unchanged.
-- [ ] Contract: payloads keep IDs and `goingCount`. If no endpoint gives the app an event's attendees to store, add `GET /v1/events/{id}/attendees` (cursor-paginated, `MemberSummary` fields) marked **Open:**, with a changelog line.
-- [ ] Check: `./kotlin test -m domain` passes, `scripts/lint.sh` is clean, and every public declaration in `src/` is in the README.
-- [ ] Commit: `feat(core/domain): nest related objects in Event, Job, Connection and TalkSubmission`
+- [x] `Event`: replace `goingCount` with `attendees: CappedList<MemberSummary>` (KDoc: `totalCount` is the event's `goingCount`, saved in Room when the event syncs), and drop `goingCount >= 0` from `init` (`CappedList` already guarantees it). Keep `capacity >= 0`.
+- [x] `seatStatus` reads `event.attendees.totalCount`. `DomainRulesTest` and `EventModelTest` keep their cases and expected results and change only how events are built.
+- [x] `Job.topics` → `CappedList<Topic>`; `JobPlacement.Featured(sponsorId)` → `Featured(sponsor: Sponsor)`; `Connection.member` and `PanelInvite.member` → `MemberSummary`; `TalkSubmission.topics` → `List<Topic>`. `missingFields()` results are unchanged.
+- [x] Contract: payloads keep IDs and `goingCount`. If no endpoint gives the app an event's attendees to store, add `GET /v1/events/{id}/attendees` (cursor-paginated, `MemberSummary` fields) marked **Open:**, with a changelog line.
+- [x] Check: `./kotlin test -m domain` passes, `scripts/lint.sh` is clean, and every public declaration in `src/` is in the README.
+- [x] Commit: `feat(core/domain): nest related objects in Event, Job, Connection and TalkSubmission`

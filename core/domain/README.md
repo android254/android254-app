@@ -63,7 +63,7 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 
 ## Events (`events`)
 
-- `Event`: a meetup, with `id`, `chapterId`, `title`, `description`, `startsAt`, `endsAt`, `doorsOpenAt`, `venue`, `capacity`, `goingCount`, `sessionCount`, `status`, `sponsors` (`EventSponsor` list) and `coverImageUrl?`. `endsAt` before `startsAt`, or a negative `capacity` or `goingCount`, throws.
+- `Event`: a meetup, with `id`, `chapterId`, `title`, `description`, `startsAt`, `endsAt`, `doorsOpenAt`, `venue`, `capacity`, `attendees` (`CappedList<MemberSummary>`, whose `totalCount` is the going count), `sessionCount`, `status`, `sponsors` (`EventSponsor` list) and `coverImageUrl?`. `endsAt` before `startsAt`, or a negative `capacity`, throws.
 - `EventStatus`: `Scheduled` or `Cancelled`.
 - `Session`: a schedule item, with `id`, `eventId`, `title`, `description`, `format`, `startsAt`, `endsAt`, `speakers`, `room?` and `poll?` (`LivePoll`). `endsAt` before `startsAt` throws.
 - `SessionFormat`: `Talk`, `Panel`, `Workshop`, `Lightning` or `Break`.
@@ -86,21 +86,21 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 
 ## Community (`community`)
 
-- `Job`: a job posting, with `id`, `title`, `company`, `companyLogoUrl?`, `location`, `workMode`, `placement`, `salaryRange?`, `status`, `postedAt`, `closesAt?`, `applyUrl`, `description` and `topics`. A `Featured` placement without a `salaryRange` throws.
+- `Job`: a job posting, with `id`, `title`, `company`, `companyLogoUrl?`, `location`, `workMode`, `placement`, `salaryRange?`, `status`, `postedAt`, `closesAt?`, `applyUrl`, `description` and `topics` (`CappedList<Topic>`). A `Featured` placement without a `salaryRange` throws.
 - `WorkMode`: `Onsite`, `Remote` or `Hybrid`.
 - `JobStatus`: `Open` or `Closed`.
-- `JobPlacement`: sealed, `Standard` or `Featured(sponsorId)`.
+- `JobPlacement`: sealed, `Standard` or `Featured(sponsor)`, with the `Sponsor` who paid.
 - `SalaryRange`: `min` and `max` as `Money`. A `min` above `max` throws.
-- `Connection`: a connected member, with `member` and `connectedAt`.
+- `Connection`: a connected member, with `member` (`MemberSummary`) and `connectedAt`.
 - `ConnectionState`: sealed, `NotConnected` or `Connected(since)`.
 
 ## Talks (`talks`)
 
-- `TalkSubmission`: a talk or panel proposal, with `id`, `title`, `format`, `abstract`, `outline`, `level?`, `topics`, `priorSpeaking`, `isFirstTimeSpeaker`, `materialLinks`, `panelists`, and `status`. `missingFields()` returns the `TalkField`s still needed before submitting; blank strings count as missing.
+- `TalkSubmission`: a talk or panel proposal, with `id`, `title`, `format`, `abstract`, `outline`, `level?`, `topics` (`List<Topic>`), `priorSpeaking`, `isFirstTimeSpeaker`, `materialLinks`, `panelists`, and `status`. `missingFields()` returns the `TalkField`s still needed before submitting; blank strings count as missing.
 - `TalkFormat`: `Talk` or `Panel`.
 - `TalkLevel`: `Beginner`, `Intermediate` or `Advanced`.
 - `TalkField`: `Title`, `Abstract`, `Outline`, `Level`, `Topics` or `Panelists`.
-- `PanelInvite`: an invitation, with `member` and `status`.
+- `PanelInvite`: an invitation, with `member` (`MemberSummary`) and `status`.
 - `PanelInviteStatus`: `Pending`, `Accepted`, `Declined` or `Expired`.
 - `TalkSubmissionStatus`: sealed, `Draft(lastSavedAt)`, `Submitted(at)`, `Accepted` or `Declined`.
 

@@ -18,6 +18,8 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 - **v0.1, draft (2026-10-22):** `PUT /v1/me` takes the `ProfileUpdate` fields (`displayName`, `headline`, `bio`, `links`, `openToWork`); the repository method is now `updateProfile(update)`.
 - **v0.1, draft (2026-10-22):** Payloads keep IDs for related resources, and the app joins them from its local database. The open question about `Member`'s `topicIds` against `topics` is closed.
 - **v0.1, draft (2026-10-22):** `TalkSubmission.level` is nullable. A draft has `null` until the author picks a level, so drafts can be saved incomplete.
+- **v0.1, draft (2026-10-22):** `Connection.member` and `PanelInvite.member` are `MemberSummary` (`id`, `displayName`, `githubHandle`, `avatarUrl`) instead of the full `Member`. The payload examples are updated to match.
+- **v0.1, draft (2026-10-22):** Added `GET /v1/events/{eventId}/attendees`, cursor-paginated `MemberSummary`, marked **Open:** (`Event.attendees` needs a source). `Event.goingCount` stays in the payload.
 
 ---
 
@@ -206,8 +208,11 @@ Covers `EventRepository` (R7, R11). Models: `Event`, `Session`, `Speaker`, `Venu
 | --- | --- | --- | --- | --- |
 | `GET /v1/chapters/{chapterId}/events?cursor=&limit=` | none | Paginated `Event` | `NOT_FOUND` (chapter), `UNAUTHORIZED` | `EventRepository.observeEvents(chapterId)`, `refresh(chapterId)` |
 | `GET /v1/events/{id}` | none | `Event` | `NOT_FOUND` | `EventRepository.observeEvent(id)` |
+| `GET /v1/events/{eventId}/attendees?cursor=&limit=` | none | Paginated `MemberSummary` | `NOT_FOUND` (event), `UNAUTHORIZED` | None yet. **Open:** no repository method reads an event's attendees; the app only stores `goingCount` from the `Event` payload. |
 | `GET /v1/events/{eventId}/sessions` | none | `{ "items": [ Session ] }` | `NOT_FOUND` | `EventRepository.observeSessions(eventId)` |
 | `GET /v1/sessions/{id}` | none | `Session` | `NOT_FOUND` | `EventRepository.observeSession(id)` |
+
+**Open:** Whether the app needs `GET /v1/events/{eventId}/attendees` at all. No payload gives the app an event's attendees to store, so the `Event.attendees` preview has no source yet. The endpoint is a proposal for the backend to confirm or drop.
 
 **Open:** Whether the chapter events list needs a date window (for the calendar), for example `?from=&to=`. The contract returns all events for the chapter until the backend confirms.
 
@@ -455,7 +460,7 @@ Covers `JobRepository` and `ConnectionRepository` (R9, R11). Models: `Job`, `Job
 
 ```json
 {
-  "member": { "id": "mem_07", "displayName": "Wanjiru Kamau", "githubHandle": "wanjiru", "avatarUrl": null, "headline": null, "bio": null, "homeChapterId": "chp_nairobi", "followedChapterIds": [], "topicIds": [], "links": [], "openToWork": false, "joinedOn": "2026-01-02" },
+  "member": { "id": "mem_07", "displayName": "Wanjiru Kamau", "githubHandle": "wanjiru", "avatarUrl": null },
   "connectedAt": "2027-01-22T16:05:00Z"
 }
 ```
@@ -522,7 +527,7 @@ On `submit`, `field` uses the same JSON names as the model: `title`, `abstract`,
 
 ```json
 {
-  "member": { "id": "mem_07", "displayName": "Wanjiru Kamau", "githubHandle": "wanjiru", "avatarUrl": null, "headline": null, "bio": null, "homeChapterId": "chp_nairobi", "followedChapterIds": [], "topicIds": [], "links": [], "openToWork": false, "joinedOn": "2026-01-02" },
+  "member": { "id": "mem_07", "displayName": "Wanjiru Kamau", "githubHandle": "wanjiru", "avatarUrl": null },
   "status": "PENDING"
 }
 ```

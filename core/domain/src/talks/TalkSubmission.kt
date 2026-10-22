@@ -1,8 +1,8 @@
 package ke.kotlinke.android254.core.domain.talks
 
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
-import ke.kotlinke.android254.core.domain.ids.TopicId
-import ke.kotlinke.android254.core.domain.people.Member
+import ke.kotlinke.android254.core.domain.people.MemberSummary
+import ke.kotlinke.android254.core.domain.people.Topic
 import kotlin.time.Instant
 
 /**
@@ -14,7 +14,7 @@ import kotlin.time.Instant
  * @property abstract the summary shown to organisers and attendees. Blank while the draft has none.
  * @property outline how the talk or panel is structured. Blank while the draft has none.
  * @property level the audience level the talk is pitched at, or null until the author picks one.
- * @property topics the topics the talk covers. Empty while the draft has none.
+ * @property topics the topics the talk covers, in full because the form edits them. Empty while the draft has none.
  * @property priorSpeaking what the author has spoken about before, or blank when nothing.
  * @property isFirstTimeSpeaker whether the author has never spoken at a meetup.
  * @property materialLinks links to slides or other material, in the order the author added them.
@@ -28,7 +28,7 @@ data class TalkSubmission(
     val abstract: String,
     val outline: String,
     val level: TalkLevel?,
-    val topics: List<TopicId>,
+    val topics: List<Topic>,
     val priorSpeaking: String,
     val isFirstTimeSpeaker: Boolean,
     val materialLinks: List<String>,
@@ -109,11 +109,11 @@ enum class TalkField {
 /**
  * An invitation to a member to join a panel.
  *
- * @property member the invited member.
+ * @property member the invited member, shown as a summary.
  * @property status where the invitation stands.
  */
 data class PanelInvite(
-    val member: Member,
+    val member: MemberSummary,
     val status: PanelInviteStatus,
 )
 

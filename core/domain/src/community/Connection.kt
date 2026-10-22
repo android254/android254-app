@@ -1,16 +1,16 @@
 package ke.kotlinke.android254.core.domain.community
 
-import ke.kotlinke.android254.core.domain.people.Member
+import ke.kotlinke.android254.core.domain.people.MemberSummary
 import kotlin.time.Instant
 
 /**
  * A member the signed-in member has connected with, usually by scanning a QR code at an event.
  *
- * @property member the connected member.
+ * @property member the connected member, shown as a summary.
  * @property connectedAt when the connection was made.
  */
 data class Connection(
-    val member: Member,
+    val member: MemberSummary,
     val connectedAt: Instant,
 )
 

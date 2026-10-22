@@ -1,5 +1,7 @@
 package ke.kotlinke.android254.core.domain.community
 
+import ke.kotlinke.android254.core.domain.common.CappedList
+import ke.kotlinke.android254.core.domain.events.Sponsor
 import ke.kotlinke.android254.core.domain.ids.JobId
 import ke.kotlinke.android254.core.domain.ids.SponsorId
 import ke.kotlinke.android254.core.domain.money.Money
@@ -12,14 +14,14 @@ class JobTest {
     @Test
     fun `a featured job without a salary range is rejected`() {
         assertFailsWith<IllegalArgumentException> {
-            job(placement = JobPlacement.Featured(SponsorId("spn_kasha")), salaryRange = null)
+            job(placement = JobPlacement.Featured(kasha), salaryRange = null)
         }
     }
 
     @Test
     fun `a featured job with a salary range is accepted`() {
-        val job = job(placement = JobPlacement.Featured(SponsorId("spn_kasha")), salaryRange = range(150_000, 250_000))
-        assertEquals(JobPlacement.Featured(SponsorId("spn_kasha")), job.placement)
+        val job = job(placement = JobPlacement.Featured(kasha), salaryRange = range(150_000, 250_000))
+        assertEquals(JobPlacement.Featured(kasha), job.placement)
     }
 
     @Test
@@ -32,6 +34,15 @@ class JobTest {
     fun `a salary range whose minimum is above its maximum is rejected`() {
         assertFailsWith<IllegalArgumentException> { range(250_000, 150_000) }
     }
+
+    private val kasha =
+        Sponsor(
+            id = SponsorId("spn_kasha"),
+            name = "Kasha Health",
+            logoUrl = "https://cdn.example.com/kasha.png",
+            websiteUrl = null,
+            description = null,
+        )
 
     private fun range(
         min: Long,
@@ -55,6 +66,6 @@ class JobTest {
         closesAt = null,
         applyUrl = "https://kasha.example.com/careers/android",
         description = "Build the Kasha patient app in Compose.",
-        topics = emptyList(),
+        topics = CappedList(items = emptyList(), totalCount = 0),
     )
 }

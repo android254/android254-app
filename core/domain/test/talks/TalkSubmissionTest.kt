@@ -2,6 +2,7 @@ package ke.kotlinke.android254.core.domain.talks
 
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.ids.TopicId
+import ke.kotlinke.android254.core.domain.people.Topic
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -49,7 +50,7 @@ class TalkSubmissionTest {
         abstract: String = "A practical tour of state hoisting.",
         outline: String = "Problem, three patterns, a demo.",
         level: TalkLevel? = TalkLevel.Intermediate,
-        topics: List<TopicId> = listOf(TopicId("top_compose")),
+        topics: List<Topic> = listOf(Topic(TopicId("top_compose"), "Jetpack Compose")),
         panelists: List<PanelInvite> = emptyList(),
     ) = TalkSubmission(
         id = TalkSubmissionId("tsb_01"),

@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.domain.rules
 
+import ke.kotlinke.android254.core.domain.common.CappedList
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.events.Session
@@ -7,8 +8,10 @@ import ke.kotlinke.android254.core.domain.events.SessionFormat
 import ke.kotlinke.android254.core.domain.events.Venue
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.ids.VenueId
+import ke.kotlinke.android254.core.domain.people.MemberSummary
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -48,6 +51,13 @@ class DomainRulesTest {
     @Test
     fun `an event with no capacity is full`() {
         assertEquals(SeatStatus.Full, seatStatus(event(capacity = 0, goingCount = 0)))
+    }
+
+    @Test
+    fun `seats left come from the going count and not the loaded attendees`() {
+        val loaded = List(3) { MemberSummary(MemberId("mem_$it"), "Member $it", "member$it", null) }
+
+        assertEquals(SeatStatus.Available(15), seatStatus(event(capacity = 100, goingCount = 85, loaded = loaded)))
     }
 
     @Test
@@ -122,6 +132,7 @@ class DomainRulesTest {
     private fun event(
         capacity: Int = 100,
         goingCount: Int = 0,
+        loaded: List<MemberSummary> = emptyList(),
         status: EventStatus = EventStatus.Scheduled,
     ) = Event(
         id = EventId("evt_2701"),
@@ -141,7 +152,7 @@ class DomainRulesTest {
                 mapUrl = null,
             ),
         capacity = capacity,
-        goingCount = goingCount,
+        attendees = CappedList(items = loaded, totalCount = goingCount),
         sessionCount = 6,
         status = status,
         sponsors = emptyList(),
