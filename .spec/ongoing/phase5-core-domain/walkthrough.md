@@ -6,7 +6,9 @@
 - Task 2 done: `core/domain` module with 12 typed IDs, EAT time helpers (on `kotlin.time.Instant`) and a README.
 - Task 3 done: `Money` with hand-built `toDisplayString()` (`"KES 1,500.50"`, `"-KES 1,500"`).
 - Task 4 done: `DomainError` and `DomainResult` with `map`, `onSuccess`, `onFailure` and `getOrNull`.
-- Next: Task 5, Member, Chapter and Topic (Task 6, Meetups, is also unblocked).
+- Task 5 done: `Member`, `Chapter` and `Topic` in `people/`; `Member.topics` holds `TopicId`s.
+- Next: Task 6, Event, Session, Speaker, Venue and Sponsor.
+- Open: full `./kotlin build` fails in `:ui:compileIosSimulatorArm64TestDebug` on three pre-existing `core/ui` test names with commas (`BottomSheetTest.kt:11`, `ToastTest.kt:51`, `:59`); `core/domain` builds for all targets.
 - Environment: `xcode-select` points at CommandLineTools, so all-target `./kotlin test` fails unless `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` is set (or `sudo xcode-select --switch` is run).
 - Open for the backend (marked **Open:** in the contract): 403 has no `DomainError` case and maps to `Unknown`; the payload for a member's own QR code is proposed, not modelled; `saveDraft` assumes the app generates the TalkSubmission ID.
 - Later model tasks must update the contract in the same commit if a shape changes.
@@ -17,6 +19,7 @@
 - Task 2: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin test -m domain` passes (3 `EatTest` cases on all targets); `./kotlin build -m domain -p android` and `scripts/lint.sh` are clean.
 - Task 3: the same `./kotlin test -m domain` run includes `MoneyTest` (0, 999, 1,000, 1,500, 1,000,000, 1,500.50, 0.05, a negative, `plus`, ordering).
 - Task 4: the same run includes `DomainResultTest` (`map` on Success and Failure, `getOrNull`, and each callback running only for its case).
+- Task 5: `./kotlin test -m domain` compiles the new `people/` types on all targets; `core/domain/README.md` has a People section listing them.
 
 ## Changes by task
 
@@ -44,7 +47,14 @@
 - Added `result/DomainError.kt` and `result/DomainResult.kt` (Success and Failure nested in `DomainResult`; `map`, `onSuccess`, `onFailure`, `getOrNull` as top-level extensions).
 - Added `DomainResultTest` with the four assertions from the task; README gains a Results section.
 
+### Task 5: Member, Chapter and Topic
+- Added `people/Chapter.kt` (`Chapter`, `ChapterKind`), `people/Topic.kt` (`Topic`, `TrendingTopic`) and `people/Member.kt` (`Member`, `ProfileLink`, `ProfileLinkType`); README gains a People section.
+- `Member.topics` is `List<TopicId>` and `followedChapterIds` is `List<ChapterId>`, matching the contract; `Chapter.city` is `String?` (null for online chapters). Contract unchanged.
+- No tests (no behaviour).
+- NOTE (reviewer): R6 gives no element type for `topics`, so IDs fit; showing topic names on a profile will need a lookup.
+- NOTE (reviewer): the KDoc on `Chapter.city` links `[ChapterKind.ONLINE]`, but the entry is `Online` (broken link; "an" should be "a").
+
 ## Deviations from spec
 
-- R13 / R6: the contract's `Member` payload carries `topicIds` instead of full `topics`. This is the wire shape only, flagged **Open:** in the contract; the domain model still follows R6.
+- R13 / R6: the contract's `Member` payload carries `topicIds` instead of full `topics`. Flagged **Open:** in the contract. Task 5 made the domain model match: `Member.topics` is `List<TopicId>` (R6 names the field but not its element type).
 - R4 / Task 2: EAT helpers extend `kotlin.time.Instant`, not `kotlinx.datetime.Instant`, which is deprecated in kotlinx-datetime 0.8.0.

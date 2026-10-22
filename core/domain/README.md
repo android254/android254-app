@@ -2,7 +2,7 @@
 
 `core/domain` holds the Android254 domain: the models, the typed IDs, the rules and the repository interfaces that the features and the data layer share. It's pure Kotlin, so it compiles for Android, iosArm64 and iosSimulatorArm64.
 
-Packages, all under `ke.kotlinke.android254.core.domain`: `ids`, `time`, `money` and `result`. More packages (`people`, `events`, `attendance`, `community`, `talks`, `notifications`, `rules`, `repository`) are added in later tasks of phase 5.
+Packages, all under `ke.kotlinke.android254.core.domain`: `ids`, `time`, `money`, `result` and `people`. More packages (`events`, `attendance`, `community`, `talks`, `notifications`, `rules`, `repository`) are added in later tasks of phase 5.
 
 ## Dependency rule
 
@@ -43,3 +43,13 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 - `map`: transforms a `Success` value; a `Failure` passes through unchanged.
 - `onSuccess` and `onFailure`: run their callback only for their case, and return the same result.
 - `getOrNull`: the value of a `Success`, or null for a `Failure`.
+
+## People (`people`)
+
+- `Member`: a person in the community, with `id`, `displayName`, `githubHandle`, `avatarUrl?`, `headline?`, `bio?`, `homeChapterId`, `followedChapterIds`, `topics` (topic IDs), `links`, `openToWork`, and `joinedOn` (`LocalDate`, EAT).
+- `ProfileLink`: a link on a profile, with `type` and `url`.
+- `ProfileLinkType`: `GitHub`, `LinkedIn`, `X`, `Website` or `Other`.
+- `Chapter`: a city or online community, with `id`, `name`, `city?` (null for online chapters), `kind` and `memberCount`.
+- `ChapterKind`: `City` or `Online`.
+- `Topic`: an interest, with `id` and `name`.
+- `TrendingTopic`: a `Topic` with how often it came up, as `topic` and `count`.

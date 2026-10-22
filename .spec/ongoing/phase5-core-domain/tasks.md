@@ -68,11 +68,11 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
 **Serves:** R6
 **Files:** `core/domain/src/people/`, `core/domain/README.md`
 
-- [ ] Add `Chapter` and `ChapterKind` (City, Online), `Topic` and `TrendingTopic`, in `people/`.
-- [ ] Add `Member`, `ProfileLink` and `ProfileLinkType` with the fields in R6.
-- [ ] No behaviour, so no tests; make sure every field from R6 is present and documented.
-- [ ] Check: `./kotlin build` passes; README lists the types.
-- [ ] Commit: `feat(core/domain): add Member, Chapter and Topic`
+- [x] Add `Chapter` and `ChapterKind` (City, Online), `Topic` and `TrendingTopic`, in `people/`.
+- [x] Add `Member`, `ProfileLink` and `ProfileLinkType` with the fields in R6.
+- [x] No behaviour, so no tests; make sure every field from R6 is present and documented.
+- [x] Check: `./kotlin build` passes; README lists the types.
+- [x] Commit: `feat(core/domain): add Member, Chapter and Topic`
 
 ### Task 6: Event, Session, Speaker, Venue and Sponsor
 **Serves:** R7
