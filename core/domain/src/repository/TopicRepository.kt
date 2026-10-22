@@ -13,7 +13,7 @@ interface TopicRepository {
      * Every topic the app knows about.
      *
      * Emits: the cached list first when there is one, then the fresh list. Never fails; topics are read with the
-     * chapter list and a failed read keeps the cached list.
+     * chapter list and a failed read keeps the cached list. Not paged: the topic catalogue is small and bounded.
      */
     fun observeTopics(): Flow<List<Topic>>
 
@@ -21,7 +21,8 @@ interface TopicRepository {
      * The topics trending in a chapter, most mentioned first.
      *
      * Emits: the cached list first when there is one, then the fresh list. Emits an empty list when the chapter has
-     * no trending topics. Never fails with a chapter that exists; an unknown [chapterId] leaves the cache empty.
+     * no trending topics. Never fails with a chapter that exists; an unknown [chapterId] leaves the cache empty. Not
+     * paged: the backend returns a fixed top list per chapter.
      *
      * @param chapterId the chapter to read.
      */

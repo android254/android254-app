@@ -6,7 +6,7 @@ Packages, all under `ke.kotlinke.android254.core.domain`: `ids`, `time`, `money`
 
 ## Dependency rule
 
-`core/domain` depends only on `kotlinx-datetime` and `kotlinx-coroutines-core` (declared in `module.yaml`). No Compose, Ktor, Room or serialization, and no network or storage code. Features and the data layer depend on it, never the other way round.
+`core/domain` depends only on `kotlinx-datetime`, `kotlinx-coroutines-core` and `paging-common` (declared in `module.yaml`). Paging is used only for the `PagingData` type in paged reads. No Compose, Ktor, Room or serialization, and no network or storage code. Features and the data layer depend on it, never the other way round.
 
 ## Adding a model
 
@@ -39,6 +39,7 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 ## Results (`result`)
 
 - `DomainError`: why an operation failed. `Network`, `Unauthorized`, `NotFound` (objects), `Validation(field: String?, reason: String)` and `Unknown(message: String?)`.
+- `DomainException(error)`: a `Throwable` carrying a `DomainError`, for APIs that only accept exceptions, such as Paging's `LoadState.Error`.
 - `DomainResult<out T>`: `Success(value)` or `Failure(error)`.
 - `map`: transforms a `Success` value; a `Failure` passes through unchanged.
 - `onSuccess` and `onFailure`: run their callback only for their case, and return the same result.
@@ -107,12 +108,13 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 
 - `AuthRepository`: sign-in and sign-out. Exposes `authState`, `gitHubSignInUrl()`, `completeGitHubSignIn(code)`, `continueAsGuest()` and `signOut()`.
 - `AuthState`: sealed, `SignedOut`, `Guest` or `SignedIn(memberId)`.
-- `MemberRepository`: the signed-in member and other members. `observeMe()`, `observeMember(id)`, `searchMembers(query)`, `updateProfile(member)` and `refresh()`.
+- `MemberRepository`: the signed-in member and other members. `observeMe()`, `observeMember(id)`, `searchMembers(query)` (paged), `updateProfile(member)` and `refresh()`.
 - `ChapterRepository`: chapters and the viewer's home and followed chapters. `observeChapters()`, `observeHomeChapter()`, `setHomeChapter(id)`, `followChapter(id)`, `unfollowChapter(id)` and `refresh()`.
 - `TopicRepository`: topics and trending topics. `observeTopics()`, `observeTrending(chapterId)` and `setMyTopics(ids)`.
+- Paged reads (`observeEvents`, `observeRecentCheckIns`, `searchMembers`, and the community, talks and notifications lists) return `Flow<PagingData<T>>`. Their failures arrive as `LoadState.Error` holding a `DomainException`. Other list reads return `Flow<List<T>>`, and their KDoc says why they aren't paged.
 - `EventRepository`: events and sessions. `observeEvents(chapterId)`, `observeEvent(id)`, `observeSessions(eventId)`, `observeSession(id)` and `refresh(chapterId)`.
 - `RsvpRepository`: the viewer's RSVP and ticket. `observeRsvp(eventId)`, `rsvp(eventId)`, `cancelRsvp(eventId)` and `observeTicket(eventId)`.
-- `CheckInRepository`: door check-in for organisers. `checkIn(eventId, qrPayloadOrCode)`, `undoLastCheckIn(eventId)`, `observeSummary(eventId)` and `observeRecentCheckIns(eventId)`.
+- `CheckInRepository`: door check-in for organisers. `checkIn(eventId, qrPayloadOrCode)`, `undoLastCheckIn(eventId)`, `observeSummary(eventId)` and `observeRecentCheckIns(eventId)` (paged).
 - `JobRepository`: job postings and saved jobs. `observeJobs(query, filters)`, `observeJob(id)`, `observeSavedJobIds()`, `setSaved(id, saved)` and `refresh()`.
 - `JobFilters`: the work modes, topics and featured flag a job search is narrowed by.
 - `ConnectionRepository`: the viewer's connections and own connection code. `observeConnections()`, `observeConnectionState(memberId)`, `connectByCode(qrPayload)`, `removeConnection(memberId)`, `observeMyCode()` and `resetMyCode()`.

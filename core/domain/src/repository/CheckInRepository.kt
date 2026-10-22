@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.domain.repository
 
+import androidx.paging.PagingData
 import ke.kotlinke.android254.core.domain.attendance.CheckInResult
 import ke.kotlinke.android254.core.domain.attendance.CheckInSummary
 import ke.kotlinke.android254.core.domain.ids.EventId
@@ -45,12 +46,12 @@ interface CheckInRepository {
     fun observeSummary(eventId: EventId): Flow<DomainResult<CheckInSummary>>
 
     /**
-     * The latest check-ins for an event, newest first.
+     * The latest check-ins for an event, newest first, one page at a time.
      *
-     * Emits: the cached list first when there is one, then the fresh list. Never fails; a failed read keeps the cached
-     * list.
+     * Emits: pages come from the local cache, and more load from the network as the list is read. Failures arrive as
+     * `LoadState.Error` holding a `DomainException`. Organisers only.
      *
      * @param eventId the event whose check-ins to list.
      */
-    fun observeRecentCheckIns(eventId: EventId): Flow<List<CheckInResult>>
+    fun observeRecentCheckIns(eventId: EventId): Flow<PagingData<CheckInResult>>
 }

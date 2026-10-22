@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.domain.repository
 
+import androidx.paging.PagingData
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.ids.ChapterId
@@ -11,14 +12,14 @@ import kotlinx.coroutines.flow.Flow
 /** Reads meetups and their sessions. Reads come from the local cache first, then refresh from the backend. */
 interface EventRepository {
     /**
-     * The events of a chapter, in the order the backend sends them.
+     * The events of a chapter, in the order the backend sends them, one page at a time.
      *
-     * Emits: the cached list first when there is one, then the fresh list after [refresh] succeeds. Never fails; a
-     * failed refresh keeps the cached list.
+     * Emits: pages come from the local cache, and more load from the network as the list is read. Failures arrive as
+     * `LoadState.Error` holding a `DomainException`. [refresh] updates the cache.
      *
      * @param chapterId the chapter whose events to list.
      */
-    fun observeEvents(chapterId: ChapterId): Flow<List<Event>>
+    fun observeEvents(chapterId: ChapterId): Flow<PagingData<Event>>
 
     /**
      * One event.
@@ -34,7 +35,7 @@ interface EventRepository {
      * The sessions of an event, in schedule order.
      *
      * Emits: the cached list first when there is one, then the fresh list. Never fails; a failed read keeps the cached
-     * list.
+     * list. Not paged: a schedule is a small, bounded list for one event.
      *
      * @param eventId the event whose sessions to list.
      */

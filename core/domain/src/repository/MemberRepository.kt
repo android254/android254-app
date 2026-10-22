@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.domain.repository
 
+import androidx.paging.PagingData
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.result.DomainResult
@@ -27,14 +28,14 @@ interface MemberRepository {
     fun observeMember(id: MemberId): Flow<DomainResult<Member>>
 
     /**
-     * Searches members by name or GitHub handle.
+     * Searches members by name or GitHub handle, one page at a time.
      *
-     * Returns: `Success` with the matching members, one page at a time. `Failure` with `Network`, `Unauthorized` or
-     * `Validation` (the [query] is too short).
+     * Emits: pages come from the local cache, and more load from the network as the list is read. Failures arrive as
+     * `LoadState.Error` holding a `DomainException`; a query that is too short fails with `Validation`.
      *
      * @param query the text to search for.
      */
-    suspend fun searchMembers(query: String): DomainResult<List<Member>>
+    fun searchMembers(query: String): Flow<PagingData<Member>>
 
     /**
      * Saves the editable fields of the signed-in member's profile: display name, headline, bio, links and open to work.

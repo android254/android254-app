@@ -2,9 +2,10 @@
 
 ## Current state
 
-- Tasks 1–11 done: contract v0.1 (draft) and `core/domain` with all models, rules and the 11 repository interfaces.
-- Review 1 (changes requested): page list reads with Paging 3. Plan revised: Tasks 12 and 13 add paging-common and `DomainException` and switch the unbounded list reads to `Flow<PagingData<T>>`.
-- Next: Task 12, then Task 13.
+- Tasks 1–12 done: contract v0.1 (draft) and `core/domain` with all models, rules and the 11 repository interfaces; paging-common and `DomainException` added, and the people, events and attendance list reads are paged.
+- Next: Task 13 (page the community, talks and notifications list reads).
+- Open: stale searchMembers **Open:** at `docs/api/contract.md:128` (Flow vs suspend).
+- Builds modify `iosApp/.../iosApp.xcscheme` (Xcode noise); keep it out of commits.
 - Open: `TalkSubmission.level` is nullable; four chapter/topic writes return `DomainResult<Unit>` where the contract returns `Member`; there's no Conflict `DomainError`.
 - Open: full `./kotlin build` fails on pre-existing `core/ui` test names with commas (`BottomSheetTest.kt:11`, `ToastTest.kt:51`, `:59`).
 - Environment: set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for all-target builds and tests.
@@ -23,6 +24,7 @@
 - Task 9: the same run includes `DomainRulesTest` (seat status at 85, 86, 99, 100 and 120 of 100 going; event and session phases at start − 1s, start, end − 1s, end, and Cancelled; event day at the EAT midnight boundaries).
 - Task 10: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin build -m domain` passes; every function in `core/domain/src/repository/` has KDoc with an "Emits:" or "Returns:" line; README has a Repositories section.
 - Task 11: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin build -m domain` passes and `scripts/lint.sh` is clean; every function in `core/domain/src/repository/` has KDoc with an "Emits:" or "Returns:" line; the README Repositories section lists all 11 repositories plus `JobFilters`, and every top-level declaration in `core/domain/src` appears in the README.
+- Task 12: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin build -m domain` passes and `scripts/lint.sh` is clean; `observeEvents`, `observeRecentCheckIns` and `searchMembers` return `Flow<PagingData<T>>`, and their contract endpoints use cursor pagination.
 
 ## Changes by task
 
@@ -100,6 +102,16 @@
 - NOTE (reviewer): `observeJobs` keeps the backend's order. The contract's pagination wording doesn't contradict this.
 - NOTE (reviewer): the `submit` KDoc says it fails with `Validation` before any network call, and the contract says the backend returns `VALIDATION_FAILED`. Both map to `Validation`, so they're consistent.
 - Tokens: ~97k (implementer 75k, review 22k).
+
+### Task 12: Page people, events and attendance list reads
+- Added `androidx.paging:paging-common` 3.5.3 (latest stable; its module metadata includes iosArm64 and iosSimulatorArm64) as `core/domain`'s third dependency, and `result/DomainException.kt`.
+- `EventRepository.observeEvents`, `CheckInRepository.observeRecentCheckIns` and `MemberRepository.searchMembers` now return `Flow<PagingData<T>>` (`searchMembers` is no longer `suspend` or `DomainResult`). `ChapterRepository`, `TopicRepository` and `observeSessions` gained KDoc saying why they aren't paged.
+- Contract: the events list and recent check-ins endpoints now use cursor pagination, with a changelog line. Member search already did.
+- README: the dependency rule names paging-common; it lists `DomainException` and has a paged-reads note.
+- NOTE (reviewer): `docs/api/contract.md:128`: the searchMembers **Open:** about "Flow or one-shot suspend" is stale now that it's a paged Flow.
+- NOTE (reviewer): the README paged-reads bullet already names the Task 13 lists.
+- NOTE: the build touched `iosApp/.../iosApp.xcscheme` (Xcode noise); it was left out of the commit and restored.
+- Tokens: ~100k (implementer 77k, review 23k).
 
 ## Deviations from spec
 

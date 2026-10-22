@@ -11,7 +11,8 @@ interface ChapterRepository {
      * Every chapter the app knows about.
      *
      * Emits: the cached list first when there is one, then the fresh list after [refresh] succeeds. Never fails; a
-     * failed refresh leaves the cached list in place.
+     * failed refresh leaves the cached list in place. Not paged: the chapter list is small and bounded, and the app
+     * shows all of it at once.
      */
     fun observeChapters(): Flow<List<Chapter>>
 

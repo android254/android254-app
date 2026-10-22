@@ -5,3 +5,4 @@ product:
 dependencies:
   - $libs.kotlinx.datetime
   - $libs.kotlinx.coroutines.core
+  - $libs.androidx.paging.common

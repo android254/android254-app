@@ -11,6 +11,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 ## Changelog
 
 - **v0.1, draft (2026-10-22):** First draft. Auth, conventions, and endpoints for people, topics, meetups, attendance, community, talks and notifications, derived from the domain models. Planned areas listed without payloads.
+- **v0.1, draft (2026-10-22):** `GET /v1/chapters/{chapterId}/events` and `GET /v1/events/{eventId}/check-ins/recent` now use the cursor pagination convention (`cursor`, `limit`, `nextCursor`) instead of returning `{ "items" }` in full.
 - **v0.1, draft (2026-10-22):** `Rsvp.updatedAt` is non-null. For `NOT_RESPONDED` the backend sends the event's creation time (replaces the earlier open question about `null`).
 - **v0.1, draft (2026-10-22):** `TalkSubmission.level` is nullable. A draft has `null` until the author picks a level, so drafts can be saved incomplete.
 
@@ -199,7 +200,7 @@ Covers `EventRepository` (R7, R11). Models: `Event`, `Session`, `Speaker`, `Venu
 
 | Method and path | Request | Response | Errors | Repository |
 | --- | --- | --- | --- | --- |
-| `GET /v1/chapters/{chapterId}/events` | none | `{ "items": [ Event ] }` | `NOT_FOUND` (chapter), `UNAUTHORIZED` | `EventRepository.observeEvents(chapterId)`, `refresh(chapterId)` |
+| `GET /v1/chapters/{chapterId}/events?cursor=&limit=` | none | Paginated `Event` | `NOT_FOUND` (chapter), `UNAUTHORIZED` | `EventRepository.observeEvents(chapterId)`, `refresh(chapterId)` |
 | `GET /v1/events/{id}` | none | `Event` | `NOT_FOUND` | `EventRepository.observeEvent(id)` |
 | `GET /v1/events/{eventId}/sessions` | none | `{ "items": [ Session ] }` | `NOT_FOUND` | `EventRepository.observeSessions(eventId)` |
 | `GET /v1/sessions/{id}` | none | `Session` | `NOT_FOUND` | `EventRepository.observeSession(id)` |
@@ -310,7 +311,7 @@ Covers `RsvpRepository` and `CheckInRepository` (R8, R11). Models: `Rsvp`, `Rsvp
 | `POST /v1/events/{eventId}/check-ins` | `{ "type": "QR_PAYLOAD", "value": "..." }` or `{ "type": "SHORT_CODE", "value": "AB12CD" }` | `CheckInResult` | `NOT_FOUND` (event), `FORBIDDEN` (not an organiser), `VALIDATION_FAILED` (malformed code) | `CheckInRepository.checkIn(eventId, qrPayloadOrCode)` |
 | `POST /v1/events/{eventId}/check-ins/undo` | none | `CheckInResult` (the check-in that was undone) | `NOT_FOUND` (nothing to undo), `FORBIDDEN` | `CheckInRepository.undoLastCheckIn(eventId)` |
 | `GET /v1/events/{eventId}/check-in-summary` | none | `CheckInSummary` | `NOT_FOUND`, `FORBIDDEN` | `CheckInRepository.observeSummary(eventId)` |
-| `GET /v1/events/{eventId}/check-ins/recent?limit=` | none | `{ "items": [ CheckInResult ] }` | `NOT_FOUND`, `FORBIDDEN` | `CheckInRepository.observeRecentCheckIns(eventId)` |
+| `GET /v1/events/{eventId}/check-ins/recent?cursor=&limit=` | none | Paginated `CheckInResult` | `NOT_FOUND`, `FORBIDDEN` | `CheckInRepository.observeRecentCheckIns(eventId)` |
 
 A check-in that is not on the list, or is already checked in, returns `200` with the matching `CheckInResult` case. It is not an error.
 
