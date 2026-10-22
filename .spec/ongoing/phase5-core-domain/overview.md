@@ -24,6 +24,9 @@ Build `core/domain`, the pure-Kotlin module every feature, `core/data` and `core
 - Badges, mentorship, polls' questions, sponsor impact reports and posters. They get models when their features are planned.
 - Sharing the contract with the backend team and the weekly sync; the phase only writes the doc.
 - Payloads for backend areas without domain models (push, ratings, content, sponsors directory, mentorship and others). The contract lists them as planned areas; each feature phase defines them.
+- Reads the contract implies but no repository exposes yet: an event's attendee list (`GET /v1/events/{id}/attendees`), upcoming/past event filters, and a saved jobs list. The core remote work (roadmap phase 2) adds them when it wires those endpoints.
+- Offline check-in (a stored guest list and check-ins synced later). The core remote work designs it; the contract lists it as a planned area.
+- Input limits (field lengths, URL formats) on talk submissions and profile updates. Each feature phase sets them from Figma and backend validation; until then the backend's `Validation` error covers them.
 
 ## Success Criteria
 

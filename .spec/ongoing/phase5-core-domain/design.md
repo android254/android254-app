@@ -69,3 +69,23 @@
 **Decision:** Contract replies for `Connection` and `PanelInvite` nest the full `Member`, and requests stay ID-only (R13, R14). `core/data` stores the member in Room. The domain still exposes `MemberSummary` on these models.
 **Why:** Every read comes from Room, including `observeMember(id)`. Connections and co-panelists are often members the app has never stored, so with only a summary their profile would show nothing offline. Connecting happens at the venue, where the network is worst.
 **Tradeoff:** Bigger replies on the paged connections list and in submissions with panels. Reverses Task 15's `MemberSummary` contract examples; ticked Task 15 keeps its text, and Task 16 does the rework.
+
+### Conflict and Forbidden errors, idempotent writes (2026-10-22)
+**Decision:** `DomainError` gains `Forbidden` and `Conflict(reason)`, mapped from 403 and 409 (R5, R13). Writes that change state on the server send an `Idempotency-Key`, and the backend replays the first response for a repeated key. Chapter and topic writes keep returning `DomainResult<Unit>`, and the `Member` the backend replies with reaches the UI through `observeMe()` (R11). `TalkSubmission.level` is nullable while the talk is a draft, and `missingFields()` reports it (R9).
+**Why:** Phase discussion. Without these, a non-organiser scan showed as `Unknown`, clashes (submitting twice, inviting an existing panelist) had no error, and retries at the venue could check someone in twice. Returning `Unit` keeps Room as the only source the UI reads from.
+**Tradeoff:** The backend has to store keys (retention is **Open:**). `updateProfile` still returns `Member` (ticked Task 14), so writes aren't uniform. Ticked Tasks 1 and 4 are revised by Task 17. Ticked Tasks 8, 10–15 need no change: their text stays valid and Task 17 only adds KDoc and contract lines.
+
+### Contract stays v0.1 until merged (2026-10-22)
+**Decision:** `docs/api/contract.md` stays `v0.1, draft` through this phase, and changes are changelog lines under v0.1.
+**Why:** The contract hasn't gone to the backend team yet; it's shared only after the PR merges.
+**Tradeoff:** The changelog records in-phase churn that the backend team never saw as a separate version.
+
+### Online events, multi-day event day and time-based job closing (2026-10-22)
+**Decision:** `Event.location` is `InPerson(venue)` or `Online(joinUrl)`, `capacity` is nullable (no limit), and `seatStatus` gains `Unlimited` (R7, R10). `Event` requires `doorsOpenAt <= startsAt`. `isEventDay` is true on every EAT date from start to end. `jobStatus(job, now)` closes a job once `closesAt` has passed. Offline check-in is out of scope and listed as a planned area in the contract (R13).
+**Why:** Phase discussion. Online chapters had no way to hold an online event, and capacity 0 read as Full. Day two of a conference wasn't "event day". A stored job status goes stale offline, which breaks "time-based state is a rule".
+**Tradeoff:** `SeatStatus` has a fourth case and callers `when` over it. Check-in stays in-person only, and `CheckInSummary.capacity` stays `Int`. Ticked Tasks 6, 9 and 15 are revised by Task 19; ticked Task 8 needs no change (`Job` keeps its fields).
+
+### List order, guest access and online attendance (2026-10-22)
+**Decision:** Each list read fixes its order in KDoc and the contract (R11, R13), and each function states whether a guest can call it. Online events take RSVPs but have no ticket or check-in (R8). Input limits are left to feature phases.
+**Why:** Phase discussion. Cursor pagination and Room's paging need one agreed order, guest mode had no stated rules, and `EventLocation.Online` raised the question of tickets.
+**Tradeoff:** Changing an order later is a contract change. Ticked Tasks 7, 10–13 need no change; Tasks 19 and 20 add the KDoc and contract lines.

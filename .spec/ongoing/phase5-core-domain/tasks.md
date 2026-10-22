@@ -19,6 +19,10 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
 5, 10 ─> 14. CappedList, MemberSummary, ProfileUpdate and related objects on Member (revises 5, 10)
 6, 8, 9, 14 ─> 15. Related objects on Event, Job, Connection and TalkSubmission (revises 6, 8, 9)
 15 ─> 16. Full Member in connection and panel invite replies (revises 15)
+16 ─> 17. Conflict and Forbidden errors, write KDoc and idempotent writes (revises 1, 4)
+17 ─> 19. Online events, multi-day event day, job closing and doors-open check (revises 6, 9, 15)
+19 ─> 20. List order and guest access in KDoc and contract
+18. Remove commas from core/ui test names (independent)
 ```
 
 ---
@@ -203,3 +207,59 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
 - [ ] Add a changelog line saying why: `core/data` stores the member so that their profile reads from Room offline. The domain models are unchanged (`Connection.member` and `PanelInvite.member` stay `MemberSummary`).
 - [ ] Check: every `Connection` and `PanelInvite` example in the contract nests a full `Member`, no request body nests one, and the changelog has the line.
 - [ ] Commit: `docs: send full Member in connection and panel invite replies`
+
+### Task 17: Conflict and Forbidden errors, write KDoc and idempotent writes (revises Tasks 1 and 4)
+**Serves:** R5, R9, R11, R12, R13
+**Files:** `core/domain/src/result/DomainError.kt`, `core/domain/src/repository/`, `core/domain/src/talks/`, `core/domain/README.md`, `docs/api/contract.md`
+
+- [ ] Add `data object Forbidden` and `data class Conflict(val reason: String?)` to `DomainError`, with KDoc as in R5. Fix any exhaustive `when` over `DomainError`.
+- [ ] KDoc: every `CheckInRepository` function names `Forbidden` (organisers only). Name `Conflict` on `submit` and `saveDraft` of a non-draft, `invitePanelist` for someone already on the panel, and `undoLastCheckIn` with nothing to undo.
+- [ ] KDoc on `setHomeChapter`, `followChapter`, `unfollowChapter` and `setMyTopics`: they return `Unit`, and the updated `Member` is stored and emitted by `observeMe()`. No signature changes.
+- [ ] KDoc on `TalkSubmission.level`: null in a draft until chosen; `missingFields()` reports `Level`.
+- [ ] Contract: map 403 → `Forbidden` and 409 → `Conflict` in the error table, and remove the 403 → `Unknown` **Open:**. List 409 on the endpoints above. Add an `Idempotency-Key` convention (an app-generated UUID, reused on retries; the backend returns the first response for a repeated key) on check-in, undo check-in, RSVP, cancel RSVP, connect by code, submit and invite panelist, with **Open:** on how long keys are kept. Add a changelog line; the version stays `v0.1, draft`.
+- [ ] README lists the two new errors.
+- [ ] Check: `./kotlin test -m domain` passes, `scripts/lint.sh` is clean, and every public declaration in `src/` is in the README.
+- [ ] Commit: `feat(core/domain): add Conflict and Forbidden errors and idempotent writes`
+
+### Task 18: Remove commas from core/ui test names
+**Serves:** R1
+**Files:** `BottomSheetTest.kt` and `ToastTest.kt` in `core/ui`'s tests
+
+- [ ] Rename the tests at `BottomSheetTest.kt:11`, `ToastTest.kt:51` and `ToastTest.kt:59` so their names have no commas (Kotlin/Native). Don't change their bodies.
+- [ ] Check: a full `./kotlin build` passes (with `DEVELOPER_DIR` set).
+- [ ] Commit: `test(core/ui): remove commas from test names`
+
+### Task 19: Online events, multi-day event day, job closing and doors-open check (revises Tasks 6, 9 and 15)
+**Serves:** R7, R8, R10, R12, R13
+**Files:** `core/domain/src/events/`, `core/domain/src/rules/`, `core/domain/src/repository/`, `core/domain/test/events/EventModelTest.kt`, `core/domain/test/rules/DomainRulesTest.kt`, `core/domain/README.md`, `docs/api/contract.md`
+
+- [ ] Add sealed `EventLocation` (`InPerson(venue: Venue)`, `Online(joinUrl: String)`) in `events/`. `Event.venue` → `location: EventLocation`; `capacity` → `Int?` (KDoc: null means no limit); `init` requires `capacity` to be null or at least 0, and `doorsOpenAt <= startsAt`.
+- [ ] `SeatStatus` gains `data object Unlimited`, which `seatStatus` returns when capacity is null; other results are unchanged.
+- [ ] `isEventDay` is true when `now.toEatDate()` is within `startsAt.toEatDate()..endsAt.toEatDate()`.
+- [ ] Add `fun jobStatus(job: Job, now: Instant): JobStatus` in `rules/`: Closed if `job.status` is Closed or `closesAt` is not null and `now >= closesAt`, else Open.
+- [ ] KDoc on `RsvpRepository.observeTicket` and `CheckInRepository.checkIn`: an `Online` event has no ticket (`NotFound`) and can't be checked into (`Conflict`). The contract says the same on those endpoints.
+- [ ] Tests:
+  - `EventModelTest`: `doorsOpenAt` after `startsAt` throws; equal constructs.
+  - `DomainRulesTest`: existing cases keep their results; add no capacity → `Unlimited`, day two of a two-day event → true, the day after → false, and `jobStatus` before, at and after `closesAt`, with null `closesAt` and when already Closed.
+- [ ] Contract: the event payload carries `location` with a `type` discriminator (`IN_PERSON` with `venue`, `ONLINE` with `joinUrl`) and a nullable `capacity`. Add the offline check-in line to "Planned areas" with **Open:**. Add a changelog line; the version stays `v0.1, draft`.
+- [ ] README lists `EventLocation`, `SeatStatus.Unlimited` and `jobStatus`.
+- [ ] Check: `./kotlin test -m domain` passes, `scripts/lint.sh` is clean, and every public declaration in `src/` is in the README.
+- [ ] Commit: `feat(core/domain): add online events, multi-day event day and job closing rule`
+
+### Task 20: List order and guest access in KDoc and contract
+**Serves:** R11, R13
+**Files:** `core/domain/src/repository/`, `docs/api/contract.md`
+
+- [ ] Add the order to each list read's "Emits:" line:
+  - events and sessions: `startsAt` ascending
+  - chapters and topics: by name
+  - trending topics: count descending
+  - member search: `displayName`
+  - recent check-ins, connections and notifications: newest first
+  - jobs: Featured first, then `postedAt` newest first
+  - my submissions: most recently changed first
+  - saved job IDs and my topics: unordered
+- [ ] KDoc on every repository function says whether a `Guest` can call it. Public reads are events, sessions, chapters, topics, trending and jobs; writes and reads of "my" data fail with `Unauthorized` for a guest.
+- [ ] Contract: each list endpoint states the same order, and each endpoint is marked public or token-required. Add a changelog line; the version stays `v0.1, draft`.
+- [ ] Check: `./kotlin build -m domain` passes, `scripts/lint.sh` is clean, and every list read's KDoc names an order.
+- [ ] Commit: `docs(core/domain): state list order and guest access`

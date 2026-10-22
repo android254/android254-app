@@ -2,13 +2,13 @@
 
 ## Current state
 
-- Tasks 1–15 done: contract v0.1 (draft) and `core/domain` with all models, rules and the 11 repository interfaces, paged list reads, and related objects nested for display (`CappedList`, `MemberSummary`, `ProfileUpdate`). Attendees replace `goingCount`.
-- Next: Task 16 (full `Member` in connection and panel invite replies), then `/donatello:phase-review` (review 3).
-- Open: whether the attendee preview has to respect privacy settings; `GET /v1/events/{eventId}/attendees` is **Open:** with no repository method yet.
-- Open: `TalkSubmission.level` is nullable; four chapter/topic writes return `DomainResult<Unit>` where the contract returns `Member`; there's no Conflict `DomainError`.
-- Open: full `./kotlin build` fails on pre-existing `core/ui` test names with commas (`BottomSheetTest.kt:11`, `ToastTest.kt:51`, `:59`).
+- Tasks 1–15 done: contract v0.1 (draft) and `core/domain` with all models, rules, the 11 paged repository interfaces and nested related objects.
+- Next: Tasks 16–20 (full `Member` in replies; errors and `Idempotency-Key`; comma-free `core/ui` tests; online and multi-day events and `jobStatus`; list order and guest access), then `/donatello:phase-review` (review 3).
+- The contract stays `v0.1, draft` until the PR merges.
+- Out of scope: the attendee list read, upcoming/past filters, a saved jobs list and offline check-in (core remote work); input limits (feature phases).
+- Open: whether the attendee preview must respect privacy settings; how long the backend keeps idempotency keys; `saveDraft` assumes app-generated IDs; own QR payload proposed.
+- Known: full `./kotlin build` fails on `core/ui` test names with commas until Task 18.
 - Environment: set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for all-target builds and tests. Builds modify `iosApp/.../iosApp.xcscheme` (Xcode noise); keep it out of commits.
-- Open for the backend (in the contract): 403 → `Unknown`; own QR payload proposed; `saveDraft` assumes app-generated IDs.
 
 ## How to verify
 

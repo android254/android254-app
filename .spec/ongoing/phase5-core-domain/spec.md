@@ -23,7 +23,7 @@ Package root: `ke.kotlinke.android254.core.domain`. Fields below are the minimum
 - **Check:** a test asserts that 20:59:59 UTC is the same EAT date and 21:00:00 UTC is the next one.
 
 ### R5. DomainError and DomainResult (#25)
-- `DomainError` is sealed: `Network`, `Unauthorized`, `NotFound`, `Validation(field: String?, reason: String)`, `Unknown(message: String?)`.
+- `DomainError` is sealed: `Network`, `Unauthorized`, `Forbidden` (signed in but not allowed, e.g. a non-organiser checking people in), `NotFound`, `Conflict(reason: String?)` (the write clashes with the server's current state), `Validation(field: String?, reason: String)`, `Unknown(message: String?)`.
 - `DomainResult<out T>` is `Success(value)` or `Failure(error)`, with `map`, `onSuccess`, `onFailure` and `getOrNull`.
 - `DomainException(error: DomainError)` is the `Throwable` that carries a `DomainError` where an API needs one (Paging's `LoadState.Error`).
 - **Check:** `DomainResultTest` asserts that `map` transforms only `Success`, `getOrNull` returns null on `Failure`, and each callback runs only for its case.
@@ -41,34 +41,38 @@ Package root: `ke.kotlinke.android254.core.domain`. Fields below are the minimum
 - `Sponsor`: id, name, logoUrl, websiteUrl?, description?. `EventSponsor`: sponsor and `role` (Host or Support).
 - `Speaker`: id, name, headline?, company?, avatarUrl?, bio?, memberId?.
 - `Session`: id, eventId, title, description, `format` (Talk, Panel, Workshop, Lightning, Break), startsAt, endsAt, speakers, room?, `poll: LivePoll?` (sponsor: Sponsor?, isOpen).
-- `Event`: id, chapterId, title, description, startsAt, endsAt, doorsOpenAt, venue, capacity, attendees (`CappedList<MemberSummary>`, whose `totalCount` is the going count), sessionCount, `status` (Scheduled or Cancelled), sponsors (`List<EventSponsor>`), coverImageUrl?.
-- **Check:** the models compile; `Event` and `Session` reject `endsAt` before `startsAt` (`require`), asserted in a test.
+- `Event`: id, chapterId, title, description, startsAt, endsAt, doorsOpenAt, `location` (`EventLocation` sealed: `InPerson(venue)` or `Online(joinUrl)`), `capacity: Int?` (null means no limit), attendees (`CappedList<MemberSummary>`, whose `totalCount` is the going count), sessionCount, `status` (Scheduled or Cancelled), sponsors (`List<EventSponsor>`), coverImageUrl?.
+- **Check:** the models compile; `Event` and `Session` reject `endsAt` before `startsAt`, and `Event` rejects `doorsOpenAt` after `startsAt` (`require`), asserted in a test.
 
 ### R8. Attendance (#28)
 - `RsvpStatus` is sealed: `NotResponded`, `Going`, `Waitlisted(position: Int)`, `Cancelled`. `Rsvp`: eventId, status, updatedAt.
 - `Ticket`: id, eventId, attendeeName, `entryType` (General, Speaker, Organiser, Sponsor, Volunteer), hall, floor, qrPayload, shortCode (exactly 6 uppercase letters or digits, enforced).
 - `CheckInResult` is sealed: `CheckedIn(attendeeName, entryType, at)`, `AlreadyCheckedIn(attendeeName, firstCheckedInAt)`, `NotOnList(scannedCode)`.
 - `CheckInSummary`: eventId, checkedIn, capacity, and `stillToArrive` (capacity − checkedIn, never below 0).
+- An `Online` event takes RSVPs but has no ticket or check-in: `observeTicket` emits `NotFound` and `checkIn` fails with `Conflict`.
 - **Check:** tests assert the short-code validation and `stillToArrive`; no state in these types is expressed as null.
 
 ### R9. Community and other (#29)
 - `SalaryRange(min: Money, max: Money)`, with min ≤ max enforced.
 - `Job`: id, title, company, companyLogoUrl?, location, `workMode` (Onsite, Remote, Hybrid), `placement` (Standard, or Featured with a `Sponsor`), salaryRange?, `status` (Open or Closed), postedAt, closesAt?, applyUrl, description, topics (`CappedList<Topic>`). A Featured job without a salary range is rejected.
 - `Connection`: member (`MemberSummary`), connectedAt. `ConnectionState`: NotConnected or Connected(since).
-- `TalkSubmission`: id, title, `format` (Talk or Panel), abstract, outline, `level` (Beginner, Intermediate, Advanced), topics (`List<Topic>`, complete because the form edits them), priorSpeaking, isFirstTimeSpeaker, materialLinks, panelists (`PanelInvite`: member (`MemberSummary`), `status` Pending, Accepted, Declined or Expired), and `status` sealed: `Draft(lastSavedAt)`, `Submitted(at)`, `Accepted`, `Declined`. `missingFields()` returns the `TalkField`s required before submitting (title, abstract, outline, level, at least one topic; at least one panelist for a Panel).
+- `TalkSubmission`: id, title, `format` (Talk or Panel), abstract, outline, `level?` (Beginner, Intermediate, Advanced; null in a draft until chosen), topics (`List<Topic>`, complete because the form edits them), priorSpeaking, isFirstTimeSpeaker, materialLinks, panelists (`PanelInvite`: member (`MemberSummary`), `status` Pending, Accepted, Declined or Expired), and `status` sealed: `Draft(lastSavedAt)`, `Submitted(at)`, `Accepted`, `Declined`. `missingFields()` returns the `TalkField`s required before submitting (title, abstract, outline, level, at least one topic; at least one panelist for a Panel).
 - `Notification`: id, `type` (TalkAccepted, MeetupReminder, MentorAssigned, RecordingAvailable, TrendingTopic, WaitlistPromoted, General), title, body, createdAt, isRead, `target` sealed: `Event(id)`, `Session(eventId, sessionId)`, `TalkSubmission(id)`, `Job(id)`, `Member(id)`, `Topic(id)`, `None`.
 - **Check:** tests assert the Featured-job rule, `SalaryRange` ordering and `missingFields()` for an empty draft, a complete talk and a panel with no panelists.
 
 ### R10. Domain rules (#31)
-- `seatStatus(event)`: `Available(seatsLeft)`, `FewLeft(seatsLeft)` when seats left are below 15% of capacity, `Full` at 0 (the event goes to waitlist). Exactly 15% is Available.
+- `seatStatus(event)`: `Unlimited` when capacity is null, otherwise `Available(seatsLeft)`, `FewLeft(seatsLeft)` when seats left are below 15% of capacity, `Full` at 0 (the event goes to waitlist). Exactly 15% is Available.
 - `eventPhase(event, now)` and `sessionPhase(session, now)`: Upcoming before start, Live from start until end, Ended from end. A Cancelled event is `Cancelled`.
-- `isEventDay(event, now)`: true when `now` falls on the event's start date in EAT.
-- **Check:** `DomainRulesTest` covers 15% exactly, just under 15%, 1 seat, 0 seats, the start and end instants, and 23:59:59 / 00:00:00 EAT around the event day.
+- `isEventDay(event, now)`: true when `now` falls on any EAT date from the event's start date to its end date.
+- `jobStatus(job, now)`: `Closed` when `job.status` is Closed or `now` is at or after `closesAt`, otherwise `Open`.
+- **Check:** `DomainRulesTest` covers 15% exactly, just under 15%, 1 seat, 0 seats, no capacity, the start and end instants, 23:59:59 / 00:00:00 EAT around a one-day and a two-day event, and `jobStatus` before, at and after `closesAt`, with no `closesAt` and when already Closed.
 
 ### R11. Repository interfaces (#30)
 - One interface per area: `AuthRepository`, `MemberRepository`, `ChapterRepository`, `TopicRepository`, `EventRepository`, `RsvpRepository` (RSVPs and tickets), `CheckInRepository`, `JobRepository`, `ConnectionRepository`, `TalkSubmissionRepository`, `NotificationRepository`.
 - Reads return `Flow`; a read of one item by ID returns `Flow<DomainResult<T>>` so a missing item is `NotFound`, not null. Writes and `refresh` are `suspend` and return `DomainResult`. Each member's KDoc says what it emits or returns, including when it emits cached data and which `DomainError`s it can fail with.
 - Unbounded lists are paged with Paging 3 and return `Flow<PagingData<T>>`: events, member search, recent check-ins, jobs, connections, my talk submissions and notifications. A paged read fails through `LoadState.Error` holding a `DomainException`. Bounded lists (chapters, topics, trending topics, an event's sessions, saved job IDs) stay `Flow<List<T>>`, and their KDoc says why.
+- Chapter and topic writes (`setHomeChapter`, `followChapter`, `unfollowChapter`, `setMyTopics`) return `DomainResult<Unit>`: the backend replies with the updated `Member`, which `core/data` stores, and `observeMe()` emits it. Organiser-only calls name `Forbidden`; writes that can clash with server state name `Conflict`.
+- Every list read's KDoc states its order, and the contract's endpoint uses the same one. Every function's KDoc states guest access: public reads (events, sessions, chapters, topics, trending, jobs) work as `Guest`; writes and reads of "my" data fail with `Unauthorized`.
 - **Check:** the interfaces compile, each function has KDoc with an "Emits" or "Returns" line, and exactly the reads listed above return `Flow<PagingData<T>>`.
 
 ### R12. Catalogue README
@@ -78,9 +82,10 @@ Package root: `ke.kotlinke.android254.core.domain`. Fields below are the minimum
 ### R13. Draft API contract (#32)
 - `docs/api/contract.md`, with a version line (`v0.1, draft`) and a changelog section.
 - The auth flow: GitHub OAuth through the backend, token exchange, refresh, and sign-out.
-- Per repository area: endpoints (method, path), request and response JSON shapes derived from the models, pagination, and error responses mapped to `DomainError`.
-- A "Planned areas" section listing each backend need that has no domain model yet (push tokens and notification settings, meetup ratings and speaker feedback, live poll votes, community content, the sponsors directory and booth sharing, sponsored challenges, badges, mentorship, privacy settings, Open to work and the public profile, job role insights, account deletion, sponsor impact reports). Each gets rough endpoints, the feature phase that will define it, and an **Open:** marker; no payloads.
-- Conventions: ISO-8601 UTC instants, money as integer cents with a currency field, IDs as strings, enums as `SCREAMING_SNAKE_CASE`.
+- Per repository area: endpoints (method, path), request and response JSON shapes derived from the models, pagination and sort order, whether the endpoint is public (no token), and error responses mapped to `DomainError`.
+- A "Planned areas" section listing each backend need that has no domain model yet (push tokens and notification settings, meetup ratings and speaker feedback, live poll votes, community content, the sponsors directory and booth sharing, sponsored challenges, badges, mentorship, privacy settings, Open to work and the public profile, job role insights, account deletion, sponsor impact reports, offline check-in: a guest-list download and check-in sync). Each gets rough endpoints, the feature phase that will define it, and an **Open:** marker; no payloads.
+- Conventions: ISO-8601 UTC instants, money as integer cents with a currency field, IDs as strings, enums as `SCREAMING_SNAKE_CASE`, 403 → `Forbidden` and 409 → `Conflict`, and an `Idempotency-Key` header (a UUID reused on retries) on writes that change state on the server, so a retry over a bad venue network never applies twice.
+- The version stays `v0.1, draft` until the phase's PR merges; changes before then are changelog lines under v0.1.
 - **Check:** every R11 area and every R6–R9 model has a section; every planned area above has a line; README and roadmap link to the doc.
 ### R14. Related objects for display (review 2)
 - Models hold the related objects a screen displays, not their IDs. `core/data` joins them from Room, which is the single source of truth, so this is for display and not accuracy.
