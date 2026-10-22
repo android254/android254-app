@@ -1,0 +1,85 @@
+# Phase 5: Specification
+
+Package root: `ke.kotlinke.android254.core.domain`. Fields below are the minimum; Figma links in sub-issues #26–#29 are the reference if a screen shows something missing.
+
+## Requirements
+
+### R1. Pure `core/domain` module
+- `core/domain` is a `kmp/lib` for android, iosArm64 and iosSimulatorArm64, listed in `project.yaml`.
+- Its only dependencies are kotlinx-datetime and kotlinx-coroutines-core, declared in `libs.versions.toml`. No Compose, Ktor, Room or serialization.
+- Every public type has KDoc.
+- **Check:** `core/domain/module.yaml` has exactly those two dependencies; `./kotlin build` passes.
+
+### R2. Typed IDs (#24)
+- Value classes wrapping a `String`: `MemberId`, `ChapterId`, `TopicId`, `EventId`, `SessionId`, `SpeakerId`, `VenueId`, `SponsorId`, `TicketId`, `JobId`, `TalkSubmissionId`, `NotificationId`.
+- **Check:** they compile as `@JvmInline value class`; `EventId("a")` can't be passed where `MemberId` is expected.
+
+### R3. Money in KES (#24)
+- `Money(cents: Long)`, `Money.ofShillings(Long)`, `plus`, `compareTo`, and `toDisplayString()`: `"KES 1,500"` for whole shillings, `"KES 1,500.50"` otherwise, `"KES 0"` for zero, thousands separated by commas, a leading minus for negatives.
+- **Check:** `MoneyTest` asserts those strings, including 999, 1,000, 1,000,000 and 50 cents.
+
+### R4. EAT time (#24)
+- `Eat` is the `Africa/Nairobi` `TimeZone`. `Instant.toEatDate()` and `Instant.toEatDateTime()` convert to EAT.
+- **Check:** a test asserts that 20:59:59 UTC is the same EAT date and 21:00:00 UTC is the next one.
+
+### R5. DomainError and DomainResult (#25)
+- `DomainError` is sealed: `Network`, `Unauthorized`, `NotFound`, `Validation(field: String?, reason: String)`, `Unknown(message: String?)`.
+- `DomainResult<out T>` is `Success(value)` or `Failure(error)`, with `map`, `onSuccess`, `onFailure` and `getOrNull`.
+- **Check:** `DomainResultTest` asserts that `map` transforms only `Success`, `getOrNull` returns null on `Failure`, and each callback runs only for its case.
+
+### R6. People and topics (#26)
+- `Chapter`: id, name, city, `kind` (City or Online), memberCount.
+- `Topic`: id, name. `TrendingTopic`: topic, count.
+- `Member`: id, displayName, githubHandle, avatarUrl?, headline?, bio?, homeChapterId, followedChapterIds, topics, links (`ProfileLink`: type GitHub, LinkedIn, X, Website or Other, and url), openToWork, joinedOn (`LocalDate`).
+- `Member.initials` isn't added; `core/ui`'s `initialsOf` already does it.
+- **Check:** the models compile with those fields; README lists them.
+
+### R7. Meetups (#27)
+- `Venue`: id, name, address, directions?, `wifi: WifiInfo?` (network, password), mapUrl?.
+- `Sponsor`: id, name, logoUrl, websiteUrl?, description?. `EventSponsor`: sponsor and `role` (Host or Support).
+- `Speaker`: id, name, headline?, company?, avatarUrl?, bio?, memberId?.
+- `Session`: id, eventId, title, description, `format` (Talk, Panel, Workshop, Lightning, Break), startsAt, endsAt, speakers, room?, `poll: LivePoll?` (sponsor: Sponsor?, isOpen).
+- `Event`: id, chapterId, title, description, startsAt, endsAt, doorsOpenAt, venue, capacity, goingCount, sessionCount, `status` (Scheduled or Cancelled), sponsors (`List<EventSponsor>`), coverImageUrl?.
+- **Check:** the models compile; `Event` and `Session` reject `endsAt` before `startsAt` (`require`), asserted in a test.
+
+### R8. Attendance (#28)
+- `RsvpStatus` is sealed: `NotResponded`, `Going`, `Waitlisted(position: Int)`, `Cancelled`. `Rsvp`: eventId, status, updatedAt.
+- `Ticket`: id, eventId, attendeeName, `entryType` (General, Speaker, Organiser, Sponsor, Volunteer), hall, floor, qrPayload, shortCode (exactly 6 uppercase letters or digits, enforced).
+- `CheckInResult` is sealed: `CheckedIn(attendeeName, entryType, at)`, `AlreadyCheckedIn(attendeeName, firstCheckedInAt)`, `NotOnList(scannedCode)`.
+- `CheckInSummary`: eventId, checkedIn, capacity, and `stillToArrive` (capacity − checkedIn, never below 0).
+- **Check:** tests assert the short-code validation and `stillToArrive`; no state in these types is expressed as null.
+
+### R9. Community and other (#29)
+- `SalaryRange(min: Money, max: Money)`, with min ≤ max enforced.
+- `Job`: id, title, company, companyLogoUrl?, location, `workMode` (Onsite, Remote, Hybrid), `placement` (Standard, or Featured with a sponsorId), salaryRange?, `status` (Open or Closed), postedAt, closesAt?, applyUrl, description, topics. A Featured job without a salary range is rejected.
+- `Connection`: member (`Member`), connectedAt. `ConnectionState`: NotConnected or Connected(since).
+- `TalkSubmission`: id, title, `format` (Talk or Panel), abstract, outline, `level` (Beginner, Intermediate, Advanced), topics, priorSpeaking, isFirstTimeSpeaker, materialLinks, panelists (`PanelInvite`: member, `status` Pending, Accepted, Declined or Expired), and `status` sealed: `Draft(lastSavedAt)`, `Submitted(at)`, `Accepted`, `Declined`. `missingFields()` returns the `TalkField`s required before submitting (title, abstract, outline, level, at least one topic; at least one panelist for a Panel).
+- `Notification`: id, `type` (TalkAccepted, MeetupReminder, MentorAssigned, RecordingAvailable, TrendingTopic, WaitlistPromoted, General), title, body, createdAt, isRead, `target` sealed: `Event(id)`, `Session(eventId, sessionId)`, `TalkSubmission(id)`, `Job(id)`, `Member(id)`, `Topic(id)`, `None`.
+- **Check:** tests assert the Featured-job rule, `SalaryRange` ordering and `missingFields()` for an empty draft, a complete talk and a panel with no panelists.
+
+### R10. Domain rules (#31)
+- `seatStatus(event)`: `Available(seatsLeft)`, `FewLeft(seatsLeft)` when seats left are below 15% of capacity, `Full` at 0 (the event goes to waitlist). Exactly 15% is Available.
+- `eventPhase(event, now)` and `sessionPhase(session, now)`: Upcoming before start, Live from start until end, Ended from end. A Cancelled event is `Cancelled`.
+- `isEventDay(event, now)`: true when `now` falls on the event's start date in EAT.
+- **Check:** `DomainRulesTest` covers 15% exactly, just under 15%, 1 seat, 0 seats, the start and end instants, and 23:59:59 / 00:00:00 EAT around the event day.
+
+### R11. Repository interfaces (#30)
+- One interface per area: `AuthRepository`, `MemberRepository`, `ChapterRepository`, `TopicRepository`, `EventRepository`, `RsvpRepository` (RSVPs and tickets), `CheckInRepository`, `JobRepository`, `ConnectionRepository`, `TalkSubmissionRepository`, `NotificationRepository`.
+- Reads return `Flow`; a read of one item by ID returns `Flow<DomainResult<T>>` so a missing item is `NotFound`, not null. Writes and `refresh` are `suspend` and return `DomainResult`. Each member's KDoc says what it emits or returns, including when it emits cached data and which `DomainError`s it can fail with.
+- **Check:** the interfaces compile, and each function has KDoc with an "Emits" or "Returns" line.
+
+### R12. Catalogue README
+- `core/domain/README.md` lists every public type, rule and repository, one line each, grouped like the packages, plus the dependency rule and how to add a model.
+- **Check:** every public top-level declaration in `core/domain/src` appears in the README.
+
+### R13. Draft API contract (#32)
+- `docs/api/contract.md`, with a version line (`v0.1, draft`) and a changelog section.
+- The auth flow: GitHub OAuth through the backend, token exchange, refresh, and sign-out.
+- Per repository area: endpoints (method, path), request and response JSON shapes derived from the models, pagination, and error responses mapped to `DomainError`.
+- Conventions: ISO-8601 UTC instants, money as integer cents with a currency field, IDs as strings, enums as `SCREAMING_SNAKE_CASE`.
+- **Check:** every R11 area and every R6–R9 model has a section; README and roadmap link to the doc.
+
+## Non-Functional Requirements
+
+- **NF1. Tests:** `kotlin.test` in `core/domain/test/`, asserting results only, with no mocking library. Test names contain no commas (Kotlin/Native). `./kotlin test -m domain` passes.
+- **NF2. Lint:** `scripts/lint.sh` reports no violations.

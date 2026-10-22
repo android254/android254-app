@@ -1,0 +1,142 @@
+# Phase 5: Tasks
+
+Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on every public declaration, tests in `core/domain/test/` with `kotlin.test` and no commas in test names. Each task adds its types to `core/domain/README.md` in the same commit. Don't run the app or an emulator. If a model or repository turns out different from `docs/api/contract.md`, update the contract in the same commit and add a changelog line.
+
+```
+1. Draft API contract (from spec.md, due 23 Oct)
+   └─> 2. Module, IDs and EAT time
+         ├─> 3. Money
+         ├─> 4. DomainError and DomainResult
+         ├─> 5. People and topics
+         │     └─> 8. Community and other (needs 3, 5)
+         └─> 6. Meetups
+               ├─> 7. Attendance
+               └─> 9. Domain rules (needs 6)
+4, 5, 6, 7, 8 ─> 10. Repositories: people, events, attendance
+                 └─> 11. Repositories: community, talks, notifications
+```
+
+---
+
+### Task 1: Draft API contract
+**Serves:** R13
+**Files:** `docs/api/contract.md`, `docs/roadmap.md`, `README.md`
+
+- [ ] Write it before the code exists, from the models in `spec.md` R6–R9 and the repository functions listed in Tasks 10 and 11 of this file, and the decisions in `design.md`.
+- [ ] Write `docs/api/contract.md`: version line `v0.1, draft`, a changelog, and conventions (base path `/v1`, bearer auth, ISO-8601 UTC instants, money as `{ "amountCents": 150000, "currency": "KES" }`, string IDs, `SCREAMING_SNAKE_CASE` enums, cursor pagination, and an error body `{ "code", "message", "field" }` with a table mapping HTTP status and code to `DomainError`).
+- [ ] Auth: GitHub OAuth through the backend (app opens the backend's authorize URL, receives a code on a redirect, exchanges it for access and refresh tokens), refresh and sign-out endpoints.
+- [ ] One section per repository area from Tasks 10 and 11: each endpoint's method and path, request and response JSON derived from the `core/domain` models (sealed types as a `type` discriminator), and which errors it returns. Mark anything the app assumes but the backend must confirm with **Open:**.
+- [ ] Link the doc from `docs/roadmap.md` (Track B) and the README's docs list.
+- [ ] Check: every R11 repository and every R6–R9 model appears in the doc.
+- [ ] Commit: `docs: add draft API contract v0.1`
+
+### Task 2: Create `core/domain` with typed IDs and EAT time
+**Serves:** R1, R2, R4, R12
+**Files:** `project.yaml`, `libs.versions.toml`, `core/domain/module.yaml`, `core/domain/src/ids/`, `core/domain/src/time/`, `core/domain/README.md`
+
+- [ ] Add `kotlinx-datetime` and `kotlinx-coroutines-core` to `libs.versions.toml` at their latest stable versions (check they resolve with the Toolchain).
+- [ ] Create `core/domain/module.yaml` (`kmp/lib`, android, iosArm64, iosSimulatorArm64) with only those two dependencies, and add `core/domain` to `project.yaml`.
+- [ ] Add the 12 ID value classes from R2 in `ids/Ids.kt`, each `@JvmInline value class XId(val value: String)`.
+- [ ] Add `time/Eat.kt`: `val Eat: TimeZone = TimeZone.of("Africa/Nairobi")`, `Instant.toEatDate(): LocalDate` and `Instant.toEatDateTime(): LocalDateTime`.
+- [ ] Test `EatTest`: 2027-01-22T20:59:59Z → 2027-01-22, 2027-01-22T21:00:00Z → 2027-01-23, and `toEatDateTime` of 06:00Z is 09:00.
+- [ ] Create `core/domain/README.md` (modelled on `core/ui/README.md`'s layout): purpose, the dependency rule (pure Kotlin, no Compose, network or storage), how to add a model (sealed types over nullable states, KDoc, README line), and sections for IDs and time.
+- [ ] Check: `./kotlin build` and `./kotlin test -m domain` pass; `scripts/lint.sh` is clean.
+- [ ] Commit: `feat(core/domain): add module with typed IDs and EAT time`
+
+### Task 3: Money in KES
+**Serves:** R3
+**Files:** `core/domain/src/money/Money.kt`, `core/domain/test/money/MoneyTest.kt`, `core/domain/README.md`
+
+- [ ] Add `data class Money(val cents: Long) : Comparable<Money>` with `companion fun ofShillings(shillings: Long)`, `operator fun plus`, `compareTo`, and `toDisplayString()`.
+- [ ] `toDisplayString()` returns `"KES 1,500"` for whole shillings and `"KES 1,500.50"` otherwise, with comma thousands separators, `"KES 0"` for zero and `"-KES 1,500"` for negatives. No platform formatter: build the string by hand so it's identical on iOS.
+- [ ] Test `MoneyTest`: 0, 999, 1,000, 1,500, 1,000,000, 1,500.50, 0.05 (`"KES 0.05"`), a negative, `plus`, and ordering.
+- [ ] Check: `./kotlin test -m domain` passes.
+- [ ] Commit: `feat(core/domain): add Money in KES`
+
+### Task 4: DomainError and DomainResult
+**Serves:** R5
+**Files:** `core/domain/src/result/DomainError.kt`, `core/domain/src/result/DomainResult.kt`, `core/domain/test/result/DomainResultTest.kt`, `core/domain/README.md`
+
+- [ ] Add `sealed interface DomainError` with `data object Network`, `data object Unauthorized`, `data object NotFound`, `data class Validation(val field: String?, val reason: String)`, `data class Unknown(val message: String?)`.
+- [ ] Add `sealed interface DomainResult<out T>` with `data class Success<T>(val value: T)` and `data class Failure(val error: DomainError) : DomainResult<Nothing>`, plus extension functions `map`, `onSuccess`, `onFailure` (both return the receiver) and `getOrNull`.
+- [ ] Test `DomainResultTest`: `map` on Success transforms the value; `map` on Failure returns the same error; `getOrNull` gives the value or null; `onSuccess` and `onFailure` each run only for their case (record calls in a local list and assert its contents).
+- [ ] Check: `./kotlin test -m domain` passes.
+- [ ] Commit: `feat(core/domain): add DomainError and DomainResult`
+
+### Task 5: Member, Chapter and Topic
+**Serves:** R6
+**Files:** `core/domain/src/people/`, `core/domain/README.md`
+
+- [ ] Add `Chapter` and `ChapterKind` (City, Online), `Topic` and `TrendingTopic`, in `people/`.
+- [ ] Add `Member`, `ProfileLink` and `ProfileLinkType` with the fields in R6.
+- [ ] No behaviour, so no tests; make sure every field from R6 is present and documented.
+- [ ] Check: `./kotlin build` passes; README lists the types.
+- [ ] Commit: `feat(core/domain): add Member, Chapter and Topic`
+
+### Task 6: Event, Session, Speaker, Venue and Sponsor
+**Serves:** R7
+**Files:** `core/domain/src/events/`, `core/domain/test/events/EventModelTest.kt`, `core/domain/README.md`
+
+- [ ] Add `Venue` and `WifiInfo`, `Sponsor`, `EventSponsor` and `SponsorRole` (Host, Support), and `Speaker`, with the fields in R7.
+- [ ] Add `Session`, `SessionFormat` and `LivePoll`, and `Event` and `EventStatus` (Scheduled, Cancelled), with the fields in R7. In `init`, `require(endsAt >= startsAt)` on both, and `require(capacity >= 0 && goingCount >= 0)` on `Event`.
+- [ ] Test `EventModelTest`: an `Event` and a `Session` with `endsAt` before `startsAt` throw `IllegalArgumentException`; valid ones construct.
+- [ ] Check: `./kotlin test -m domain` passes.
+- [ ] Commit: `feat(core/domain): add Event, Session, Speaker, Venue and Sponsor`
+
+### Task 7: Rsvp, Ticket and CheckInResult
+**Serves:** R8
+**Files:** `core/domain/src/attendance/`, `core/domain/test/attendance/AttendanceTest.kt`, `core/domain/README.md`
+
+- [ ] Add `RsvpStatus` (sealed: `NotResponded`, `Going`, `Waitlisted(position: Int)`, `Cancelled`) and `Rsvp`.
+- [ ] Add `EntryType` and `Ticket`; `init` requires `shortCode` to match `[A-Z0-9]{6}`.
+- [ ] Add `CheckInResult` (sealed: `CheckedIn`, `AlreadyCheckedIn`, `NotOnList`) and `CheckInSummary` with `val stillToArrive: Int` = `(capacity - checkedIn).coerceAtLeast(0)`.
+- [ ] Test `AttendanceTest`: `"AB12CD"` is accepted; `"ab12cd"`, `"AB12C"` and `"AB12CDE"` throw; `stillToArrive` is 38 for 62 of 100 and 0 for 105 of 100.
+- [ ] Check: `./kotlin test -m domain` passes.
+- [ ] Commit: `feat(core/domain): add Rsvp, Ticket and CheckInResult`
+
+### Task 8: Job, Connection, TalkSubmission and Notification
+**Serves:** R9
+**Files:** `core/domain/src/community/`, `core/domain/src/talks/`, `core/domain/src/notifications/`, `core/domain/test/community/JobTest.kt`, `core/domain/test/talks/TalkSubmissionTest.kt`, `core/domain/README.md`
+
+- [ ] Add `SalaryRange` (requires min ≤ max), `WorkMode`, `JobPlacement` (sealed: `Standard`, `Featured(sponsorId)`), `JobStatus` and `Job`; `Job.init` requires a salary range when placement is Featured. Add `Connection` and `ConnectionState` (sealed: `NotConnected`, `Connected(since)`) in `community/`.
+- [ ] Add `TalkFormat`, `TalkLevel`, `PanelInvite` and `PanelInviteStatus`, `TalkSubmissionStatus` (sealed), `TalkField` and `TalkSubmission` in `talks/`, with `fun missingFields(): Set<TalkField>` as R9 describes. Blank strings count as missing.
+- [ ] Add `NotificationType`, `NotificationTarget` (sealed, including `None`) and `Notification` in `notifications/`.
+- [ ] Test `JobTest`: Featured without salary throws; Featured with salary and Standard without salary construct; `SalaryRange` with min > max throws.
+- [ ] Test `TalkSubmissionTest`: an empty draft is missing title, abstract, outline, level and topics; a complete Talk is missing nothing; a complete Panel with no panelists is missing exactly `Panelists`.
+- [ ] Check: `./kotlin test -m domain` passes.
+- [ ] Commit: `feat(core/domain): add Job, Connection, TalkSubmission and Notification`
+
+### Task 9: Domain rules
+**Serves:** R10
+**Files:** `core/domain/src/rules/`, `core/domain/test/rules/DomainRulesTest.kt`, `core/domain/README.md`
+
+- [ ] Add `SeatStatus` (sealed: `Available(seatsLeft)`, `FewLeft(seatsLeft)`, `Full`) and `fun seatStatus(event: Event): SeatStatus`. Seats left = capacity − goingCount, floored at 0. FewLeft when seatsLeft × 100 < capacity × 15 (integer maths, so exactly 15% is Available).
+- [ ] Add `Phase` (Upcoming, Live, Ended, Cancelled), `fun eventPhase(event: Event, now: Instant): Phase` and `fun sessionPhase(session: Session, now: Instant): Phase` (Live on `[startsAt, endsAt)`; Cancelled only for a Cancelled event).
+- [ ] Add `fun isEventDay(event: Event, now: Instant): Boolean` comparing `now.toEatDate()` with `event.startsAt.toEatDate()`.
+- [ ] Test `DomainRulesTest`: capacity 100 with 85 going is Available(15), 86 going is FewLeft(14), 99 is FewLeft(1), 100 and 120 are Full; phases at start − 1s, start, end − 1s and end, and Cancelled; event day at 23:59:59 EAT the day before is false, 00:00:00 and 23:59:59 EAT on the day are true, 00:00:00 EAT the next day is false.
+- [ ] Check: `./kotlin test -m domain` passes.
+- [ ] Commit: `feat(core/domain): add seat status, phase and event day rules`
+
+### Task 10: Repository interfaces for people, events and attendance
+**Serves:** R11
+**Files:** `core/domain/src/repository/`, `core/domain/README.md`
+
+- [ ] `AuthState` (sealed: `SignedOut`, `Guest`, `SignedIn(memberId)`) and `AuthRepository`: `authState: Flow<AuthState>`, `gitHubSignInUrl(): String`, `completeGitHubSignIn(code: String): DomainResult<Unit>`, `continueAsGuest()`, `signOut()`.
+- [ ] `MemberRepository`: `observeMe()`, `observeMember(id)`, `searchMembers(query)`, `updateProfile(member)`, `refresh()`. `ChapterRepository`: `observeChapters()`, `observeHomeChapter()`, `setHomeChapter(id)`, `followChapter(id)`, `unfollowChapter(id)`, `refresh()`. `TopicRepository`: `observeTopics()`, `observeTrending(chapterId)`, `setMyTopics(ids)`.
+- [ ] `EventRepository`: `observeEvents(chapterId)`, `observeEvent(id)`, `observeSessions(eventId)`, `observeSession(id)`, `refresh(chapterId)`. `RsvpRepository`: `observeRsvp(eventId): Flow<Rsvp>` (NotResponded when none), `rsvp(eventId)`, `cancelRsvp(eventId)`, `observeTicket(eventId)`. `CheckInRepository`: `checkIn(eventId, qrPayloadOrCode): DomainResult<CheckInResult>`, `undoLastCheckIn(eventId)`, `observeSummary(eventId)`, `observeRecentCheckIns(eventId)`.
+- [ ] KDoc on every function with an "Emits:" or "Returns:" line, naming cached-then-fresh behaviour for reads and the `DomainError` cases for writes. A missing single item emits a `NotFound` failure through `Flow<DomainResult<T>>`, not null.
+- [ ] Check: `./kotlin build` passes; every function has KDoc.
+- [ ] Commit: `feat(core/domain): add repository interfaces for people, events and attendance`
+
+### Task 11: Repository interfaces for community, talks and notifications
+**Serves:** R11, R12
+**Files:** `core/domain/src/repository/`, `core/domain/README.md`
+
+- [ ] `JobRepository`: `observeJobs(query, filters)`, `observeJob(id)`, `observeSavedJobIds()`, `setSaved(id, saved)`, `refresh()`. Define `JobFilters` (workMode set, topics, featuredOnly).
+- [ ] `ConnectionRepository`: `observeConnections()`, `observeConnectionState(memberId)`, `connectByCode(qrPayload): DomainResult<Connection>`, `removeConnection(memberId)`, `observeMyCode()`, `resetMyCode()`.
+- [ ] `TalkSubmissionRepository`: `observeMySubmissions()`, `observeSubmission(id)`, `saveDraft(submission)`, `submit(id)` (fails with `Validation` naming the first missing field), `invitePanelist(id, memberId)`, `leavePanel(id)`.
+- [ ] `NotificationRepository`: `observeNotifications()`, `observeUnreadCount()`, `markRead(id)`, `markAllRead()`, `refresh()`.
+- [ ] KDoc as in Task 10. Finish the README: a Repositories section listing all 11, and a check that every public declaration in `src/` is listed.
+- [ ] Check: `./kotlin build` and `scripts/lint.sh` pass.
+- [ ] Commit: `feat(core/domain): add repository interfaces for community, talks and notifications`
+

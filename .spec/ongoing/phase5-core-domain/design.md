@@ -1,0 +1,46 @@
+# Phase 5: Design
+
+### Domain stays pure, with two dependencies
+**Decision:** `core/domain` depends only on kotlinx-datetime and kotlinx-coroutines-core (for `Flow`). It has no kotlinx.serialization annotations.
+**Why:** The roadmap says pure Kotlin. Serialization shapes belong to DTOs in `core/network`, and only `core/data` maps between them.
+**Tradeoff:** Every model needs a DTO and a mapper later. That cost buys a contract that can change without touching the domain.
+
+### Typed IDs are value classes
+**Decision:** Each entity gets its own `@JvmInline value class XId(val value: String)`.
+**Why:** It stops passing an `EventId` where a `MemberId` is expected, at no runtime cost.
+**Tradeoff:** Callers wrap and unwrap strings at the edges (mappers, navigation keys).
+
+### Money is minor units in KES
+**Decision:** `Money(val cents: Long)` is always KES. `Money.ofShillings(Long)` builds it, and `toDisplayString()` gives `"KES 1,500"` (whole shillings) or `"KES 1,500.50"`.
+**Why:** The app only deals in KES, and integer cents avoid floating-point errors. One display string keeps every screen consistent.
+**Tradeoff:** A second currency would need a breaking change. The display string isn't localised; `sw` formatting can wrap it later in the UI layer.
+
+### Time is `Instant` plus one EAT zone
+**Decision:** Models store `kotlin.time.Instant`. `Eat` is `TimeZone.of("Africa/Nairobi")`, and helpers convert to EAT dates. Rules take `now: Instant` as a parameter instead of reading a clock.
+**Why:** Instants are unambiguous for the backend. Passing `now` keeps rules pure and makes boundary tests (midnight EAT) trivial.
+**Tradeoff:** Callers supply `now`, typically from an injected `Clock` in the ViewModel.
+
+### Writes return `DomainResult`, reads return `Flow`
+**Decision:** `DomainResult<out T>` is a sealed type, `Success(value)` or `Failure(error: DomainError)`, with `map`, `onSuccess`, `onFailure` and `getOrNull`. Repository reads return `Flow<T>`; writes and refreshes are `suspend` and return `DomainResult`.
+**Why:** `kotlin.Result` carries a `Throwable`, not a `DomainError`, so callers would cast. The roadmap's data flow is offline-first, which suits observed reads plus an explicit `refresh()`.
+**Tradeoff:** One more type to learn; the helpers keep it short to use.
+
+### States are sealed types, never nulls with meaning
+**Decision:** Every state with more than "present or absent" is a sealed type or enum: `RsvpStatus` (NotResponded, Going, Waitlisted, Cancelled), `CheckInResult`, `NotificationTarget` (including `None`), `TalkSubmissionStatus`, `JobStatus`. A nullable field only ever means "not provided" (e.g. an avatar URL).
+**Why:** Issue #28 asks for it, and UI code can `when` over every state.
+**Tradeoff:** `RsvpStatus.NotResponded` is a fourth state beyond the issue's three, added so "no RSVP" isn't a null.
+
+### Time-based state is a rule, not a stored field
+**Decision:** `Event.status` stores only what the backend decides (Scheduled, Cancelled). Upcoming / live / ended for events and sessions, seat status and event day are pure functions of the model and `now`.
+**Why:** A stored phase goes stale offline; computed phases stay right on event day without a refresh.
+**Tradeoff:** The backend and app must agree on start and end instants, which the contract pins down.
+
+### A catalogue README in the module
+**Decision:** `core/domain/README.md` lists every public type, rule and repository with one line each, and is updated in the same commit as any change, like `core/ui/README.md`.
+**Why:** The user asked for everything to be easy to reuse; the catalogue is where contributors look before adding a model.
+**Tradeoff:** It has to be kept in step by hand; reviewers check it.
+
+### Contract first, one PR
+**Decision:** The draft API contract (#32) is written first, from the models and repository functions in `spec.md`, so it can go to the backend team on 23 Oct. Later tasks that change a model update the contract in the same commit with a changelog line. The whole phase ships as one PR that closes #23 and #24–#32.
+**Why:** The contract has a fixed date, while the code doesn't, and the spec already pins the shapes down.
+**Tradeoff:** The code may drift from v0.1 while it's built; the same-commit rule keeps the doc honest, and the backend sees the changes in its review.
