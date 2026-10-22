@@ -2,9 +2,9 @@
 
 ## Current state
 
-- Tasks 1–8 done: contract v0.1 (draft); `core/domain` with typed IDs, EAT time, `Money`, `DomainError`/`DomainResult`, and the people, events, attendance, community, talks and notifications models.
+- Tasks 1–9 done: contract v0.1 (draft); `core/domain` with typed IDs, EAT time, `Money`, `DomainError`/`DomainResult`, the people, events, attendance, community, talks and notifications models, and the seat status, phase and event-day rules.
 - Task 7 settled `Rsvp.updatedAt`: always non-null; for NOT_RESPONDED the backend sends the event's creation time (contract updated, changelog line added).
-- Next: Task 9 (domain rules); then Task 10 (repositories: people, events, attendance).
+- Next: Task 10 (repositories: people, events, attendance), then Task 11.
 - Open (to discuss later): `TalkSubmission.level` is nullable (`TalkLevel?`) so an empty draft can report Level as missing; confirm null is the intended encoding vs a sealed NotPicked/Picked.
 - Open: full `./kotlin build` fails in `:ui:compileIosSimulatorArm64TestDebug` on three pre-existing `core/ui` test names with commas (`BottomSheetTest.kt:11`, `ToastTest.kt:51`, `:59`); `core/domain` builds for all targets.
 - Environment: `xcode-select` points at CommandLineTools, so all-target `./kotlin test` fails unless `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` is set (or `sudo xcode-select --switch` is run).
@@ -21,6 +21,7 @@
 - Task 6: the same run includes `EventModelTest` (reversed times throw for `Event` and `Session`, negative counts throw, equal start and end is valid).
 - Task 7: the same run includes `AttendanceTest` (`"AB12CD"` accepted; `"ab12cd"`, `"AB12C"`, `"AB12CDE"` throw; `stillToArrive` is 38 for 62 of 100 and 0 for 105 of 100).
 - Task 8: the same run includes `JobTest` (Featured without salary throws; Featured with salary and Standard without construct; min > max throws) and `TalkSubmissionTest` (empty draft missing title, abstract, outline, level and topics; complete Talk missing nothing; Panel without panelists missing exactly `Panelists`); `scripts/lint.sh` is clean.
+- Task 9: the same run includes `DomainRulesTest` (seat status at 85, 86, 99, 100 and 120 of 100 going; event and session phases at start − 1s, start, end − 1s, end, and Cancelled; event day at the EAT midnight boundaries).
 
 ## Changes by task
 
@@ -74,6 +75,13 @@
 - `TalkSubmission.level` is `TalkLevel?` so an empty draft reports Level missing; contract notes this, with a changelog line. Discussion deferred (see Current state).
 - NOTE (reviewer): null for `level` fits R9 (the no-null rule is explicit only for R8); a sealed NotPicked/Picked is the heavier alternative.
 - Tokens: ~113k (implementer 92k, review 21k).
+
+### Task 9: Domain rules
+- Added `rules/SeatStatus.kt` (`SeatStatus`, `seatStatus`), `rules/Phase.kt` (`Phase` enum, `eventPhase`, `sessionPhase`) and `rules/EventDay.kt` (`isEventDay`); README gains a Rules section. Test: `DomainRulesTest`.
+- The 15% check uses Long maths so large capacities can't overflow; a capacity of 0 is Full.
+- Contract unchanged (it already says phase is computed by the app; seat status isn't in it).
+- NOTE (reviewer): `sessionPhase` never returns Cancelled (`Session` has no status, and the signature takes no event); callers check `eventPhase` for a cancelled event.
+- Tokens: ~93k (implementer 75k, review 18k).
 
 ## Deviations from spec
 

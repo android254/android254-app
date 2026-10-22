@@ -1,0 +1,164 @@
+package ke.kotlinke.android254.core.domain.rules
+
+import ke.kotlinke.android254.core.domain.events.Event
+import ke.kotlinke.android254.core.domain.events.EventStatus
+import ke.kotlinke.android254.core.domain.events.Session
+import ke.kotlinke.android254.core.domain.events.SessionFormat
+import ke.kotlinke.android254.core.domain.events.Venue
+import ke.kotlinke.android254.core.domain.ids.ChapterId
+import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.ids.SessionId
+import ke.kotlinke.android254.core.domain.ids.VenueId
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+
+class DomainRulesTest {
+    private val start = Instant.parse("2027-01-22T10:00:00Z")
+    private val end = Instant.parse("2027-01-22T14:00:00Z")
+
+    @Test
+    fun `exactly 15 percent of seats left is available`() {
+        assertEquals(SeatStatus.Available(15), seatStatus(event(capacity = 100, goingCount = 85)))
+    }
+
+    @Test
+    fun `just under 15 percent of seats left is few left`() {
+        assertEquals(SeatStatus.FewLeft(14), seatStatus(event(capacity = 100, goingCount = 86)))
+    }
+
+    @Test
+    fun `one seat left is few left`() {
+        assertEquals(SeatStatus.FewLeft(1), seatStatus(event(capacity = 100, goingCount = 99)))
+    }
+
+    @Test
+    fun `zero seats left is full`() {
+        assertEquals(SeatStatus.Full, seatStatus(event(capacity = 100, goingCount = 100)))
+    }
+
+    @Test
+    fun `more members going than seats is full`() {
+        assertEquals(SeatStatus.Full, seatStatus(event(capacity = 100, goingCount = 120)))
+    }
+
+    @Test
+    fun `an event with no capacity is full`() {
+        assertEquals(SeatStatus.Full, seatStatus(event(capacity = 0, goingCount = 0)))
+    }
+
+    @Test
+    fun `an event before its start is upcoming`() {
+        assertEquals(Phase.Upcoming, eventPhase(event(), start - 1.seconds))
+    }
+
+    @Test
+    fun `an event at its start is live`() {
+        assertEquals(Phase.Live, eventPhase(event(), start))
+    }
+
+    @Test
+    fun `an event one second before its end is live`() {
+        assertEquals(Phase.Live, eventPhase(event(), end - 1.seconds))
+    }
+
+    @Test
+    fun `an event at its end is ended`() {
+        assertEquals(Phase.Ended, eventPhase(event(), end))
+    }
+
+    @Test
+    fun `a cancelled event is cancelled whatever the time`() {
+        val cancelled = event(status = EventStatus.Cancelled)
+
+        assertEquals(Phase.Cancelled, eventPhase(cancelled, start - 1.seconds))
+        assertEquals(Phase.Cancelled, eventPhase(cancelled, start))
+        assertEquals(Phase.Cancelled, eventPhase(cancelled, end))
+    }
+
+    @Test
+    fun `a session before its start is upcoming`() {
+        assertEquals(Phase.Upcoming, sessionPhase(session(), start - 1.seconds))
+    }
+
+    @Test
+    fun `a session at its start is live`() {
+        assertEquals(Phase.Live, sessionPhase(session(), start))
+    }
+
+    @Test
+    fun `a session one second before its end is live`() {
+        assertEquals(Phase.Live, sessionPhase(session(), end - 1.seconds))
+    }
+
+    @Test
+    fun `a session at its end is ended`() {
+        assertEquals(Phase.Ended, sessionPhase(session(), end))
+    }
+
+    @Test
+    fun `the instant before midnight EAT on the day before is not event day`() {
+        assertFalse(isEventDay(event(), Instant.parse("2027-01-21T20:59:59Z")))
+    }
+
+    @Test
+    fun `midnight EAT at the start of the event day is event day`() {
+        assertTrue(isEventDay(event(), Instant.parse("2027-01-21T21:00:00Z")))
+    }
+
+    @Test
+    fun `the last second of the event day in EAT is event day`() {
+        assertTrue(isEventDay(event(), Instant.parse("2027-01-22T20:59:59Z")))
+    }
+
+    @Test
+    fun `midnight EAT the day after is not event day`() {
+        assertFalse(isEventDay(event(), Instant.parse("2027-01-22T21:00:00Z")))
+    }
+
+    private fun event(
+        capacity: Int = 100,
+        goingCount: Int = 0,
+        status: EventStatus = EventStatus.Scheduled,
+    ) = Event(
+        id = EventId("evt_2701"),
+        chapterId = ChapterId("chp_nairobi"),
+        title = "Android254 January meetup",
+        description = "Compose, coroutines and a lightning round.",
+        startsAt = start,
+        endsAt = end,
+        doorsOpenAt = start,
+        venue =
+            Venue(
+                id = VenueId("ven_01"),
+                name = "Kasha Hub",
+                address = "Westlands, Nairobi",
+                directions = null,
+                wifi = null,
+                mapUrl = null,
+            ),
+        capacity = capacity,
+        goingCount = goingCount,
+        sessionCount = 6,
+        status = status,
+        sponsors = emptyList(),
+        coverImageUrl = null,
+    )
+
+    private fun session() =
+        Session(
+            id = SessionId("ses_01"),
+            eventId = EventId("evt_2701"),
+            title = "Compose state without tears",
+            description = "Where state lives and why.",
+            format = SessionFormat.Talk,
+            startsAt = start,
+            endsAt = end,
+            speakers = emptyList(),
+            room = "Hall A",
+            poll = null,
+        )
+}

@@ -2,7 +2,7 @@
 
 `core/domain` holds the Android254 domain: the models, the typed IDs, the rules and the repository interfaces that the features and the data layer share. It's pure Kotlin, so it compiles for Android, iosArm64 and iosSimulatorArm64.
 
-Packages, all under `ke.kotlinke.android254.core.domain`: `ids`, `time`, `money`, `result`, `people`, `events`, `attendance`, `community`, `talks` and `notifications`. More packages (`rules`, `repository`) are added in later tasks of phase 5.
+Packages, all under `ke.kotlinke.android254.core.domain`: `ids`, `time`, `money`, `result`, `people`, `events`, `attendance`, `community`, `talks`, `notifications` and `rules`. The `repository` package is added in a later task of phase 5.
 
 ## Dependency rule
 
@@ -102,3 +102,12 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 - `Notification`: a message, with `id`, `type`, `title`, `body`, `createdAt`, `isRead` and `target`.
 - `NotificationType`: `TalkAccepted`, `MeetupReminder`, `MentorAssigned`, `RecordingAvailable`, `TrendingTopic`, `WaitlistPromoted` or `General`.
 - `NotificationTarget`: sealed, `Event(id)`, `Session(eventId, sessionId)`, `TalkSubmission(id)`, `Job(id)`, `Member(id)`, `Topic(id)` or `None`.
+
+## Rules (`rules`)
+
+- `SeatStatus`: sealed, `Available(seatsLeft)`, `FewLeft(seatsLeft)` or `Full`.
+- `seatStatus(event)`: seats left are capacity minus going, never below 0. `Full` at 0, `FewLeft` when seats left are below 15% of capacity (integer maths, so exactly 15% is `Available`).
+- `Phase`: `Upcoming`, `Live`, `Ended` or `Cancelled`.
+- `eventPhase(event, now)`: `Cancelled` for a cancelled event; otherwise `Upcoming` before the start, `Live` from the start up to the end, and `Ended` from the end.
+- `sessionPhase(session, now)`: `Upcoming`, `Live` or `Ended` by the same rule as events. A session is never `Cancelled`.
+- `isEventDay(event, now)`: true when `now` falls on the event's start date in EAT.

@@ -111,12 +111,12 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
 **Serves:** R10
 **Files:** `core/domain/src/rules/`, `core/domain/test/rules/DomainRulesTest.kt`, `core/domain/README.md`
 
-- [ ] Add `SeatStatus` (sealed: `Available(seatsLeft)`, `FewLeft(seatsLeft)`, `Full`) and `fun seatStatus(event: Event): SeatStatus`. Seats left = capacity − goingCount, floored at 0. FewLeft when seatsLeft × 100 < capacity × 15 (integer maths, so exactly 15% is Available).
-- [ ] Add `Phase` (Upcoming, Live, Ended, Cancelled), `fun eventPhase(event: Event, now: Instant): Phase` and `fun sessionPhase(session: Session, now: Instant): Phase` (Live on `[startsAt, endsAt)`; Cancelled only for a Cancelled event).
-- [ ] Add `fun isEventDay(event: Event, now: Instant): Boolean` comparing `now.toEatDate()` with `event.startsAt.toEatDate()`.
-- [ ] Test `DomainRulesTest`: capacity 100 with 85 going is Available(15), 86 going is FewLeft(14), 99 is FewLeft(1), 100 and 120 are Full; phases at start − 1s, start, end − 1s and end, and Cancelled; event day at 23:59:59 EAT the day before is false, 00:00:00 and 23:59:59 EAT on the day are true, 00:00:00 EAT the next day is false.
-- [ ] Check: `./kotlin test -m domain` passes.
-- [ ] Commit: `feat(core/domain): add seat status, phase and event day rules`
+- [x] Add `SeatStatus` (sealed: `Available(seatsLeft)`, `FewLeft(seatsLeft)`, `Full`) and `fun seatStatus(event: Event): SeatStatus`. Seats left = capacity − goingCount, floored at 0. FewLeft when seatsLeft × 100 < capacity × 15 (integer maths, so exactly 15% is Available).
+- [x] Add `Phase` (Upcoming, Live, Ended, Cancelled), `fun eventPhase(event: Event, now: Instant): Phase` and `fun sessionPhase(session: Session, now: Instant): Phase` (Live on `[startsAt, endsAt)`; Cancelled only for a Cancelled event).
+- [x] Add `fun isEventDay(event: Event, now: Instant): Boolean` comparing `now.toEatDate()` with `event.startsAt.toEatDate()`.
+- [x] Test `DomainRulesTest`: capacity 100 with 85 going is Available(15), 86 going is FewLeft(14), 99 is FewLeft(1), 100 and 120 are Full; phases at start − 1s, start, end − 1s and end, and Cancelled; event day at 23:59:59 EAT the day before is false, 00:00:00 and 23:59:59 EAT on the day are true, 00:00:00 EAT the next day is false.
+- [x] Check: `./kotlin test -m domain` passes.
+- [x] Commit: `feat(core/domain): add seat status, phase and event day rules`
 
 ### Task 10: Repository interfaces for people, events and attendance
 **Serves:** R11
