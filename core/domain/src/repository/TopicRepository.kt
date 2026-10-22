@@ -40,6 +40,9 @@ interface TopicRepository {
     /**
      * Replaces the signed-in member's topics with [ids].
      *
+     * Returns `Unit`, not the updated member: the updated `Member` is stored and emitted by
+     * `MemberRepository.observeMe()`, and the new list shows up in [observeMyTopics].
+     *
      * Returns: `Success(Unit)` once saved. `Failure` with `Validation` (`field` is `topicIds`, for an unknown topic),
      * `Unauthorized` or `Network`.
      *

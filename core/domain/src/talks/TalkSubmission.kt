@@ -13,7 +13,8 @@ import kotlin.time.Instant
  * @property format whether this is a single talk or a panel.
  * @property abstract the summary shown to organisers and attendees. Blank while the draft has none.
  * @property outline how the talk or panel is structured. Blank while the draft has none.
- * @property level the audience level the talk is pitched at, or null until the author picks one.
+ * @property level the audience level the talk is pitched at. Null in a draft until the author picks one, and
+ *   [missingFields] reports [TalkField.Level] while it is null.
  * @property topics the topics the talk covers, in full because the form edits them. Empty while the draft has none.
  * @property priorSpeaking what the author has spoken about before, or blank when nothing.
  * @property isFirstTimeSpeaker whether the author has never spoken at a meetup.

@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Tasks 1–16 done: contract v0.1 (draft) and `core/domain` with all models, rules, the 11 paged repository interfaces and nested related objects; connection and panel invite replies nest the full `Member`.
-- Next: Tasks 17–20 (errors and `Idempotency-Key`; comma-free `core/ui` tests; online and multi-day events and `jobStatus`; list order and guest access), then `/donatello:phase-review` (review 3).
+- Tasks 1–17 done: contract v0.1 (draft) and `core/domain` with all models, rules, the 11 paged repository interfaces and nested related objects; connection and panel invite replies nest the full `Member`; `Forbidden` and `Conflict` errors and `Idempotency-Key` on writes.
+- Next: Tasks 18–20 (comma-free `core/ui` tests; online and multi-day events and `jobStatus`; list order and guest access), then `/donatello:phase-review` (review 3).
 - The contract stays `v0.1, draft` until the PR merges.
 - Out of scope: the attendee list read, upcoming/past filters, a saved jobs list and offline check-in (core remote work); input limits (feature phases).
 - Open: whether the attendee preview must respect privacy settings; how long the backend keeps idempotency keys; `saveDraft` assumes app-generated IDs; own QR payload proposed.
@@ -28,6 +28,7 @@
 - Task 14: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin test -m domain` passes, including `CappedListTest` (`totalCount` below `items.size` throws; equal and greater construct; `remaining` is 7 for 5 of 12); `scripts/lint.sh` is clean.
 - Task 15: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin test -m domain` passes (128 tests, `DomainRulesTest` and `EventModelTest` with unchanged expected results, plus the `totalCount` seat test); `scripts/lint.sh` is clean; every public declaration in `src/` is in the README.
 - Task 16: every `Connection` and `PanelInvite` example in `docs/api/contract.md` nests a full `Member`, no request body nests one, and the changelog has the line (docs only, no build).
+- Task 17: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin test -m domain` passes; `scripts/lint.sh` is clean; every public declaration in `src/` (including `Forbidden` and `Conflict`) is in the README.
 
 ## Changes by task
 
@@ -143,6 +144,13 @@
 - The Community and Talks sections each gained a sentence stating the full-`Member` rule. The new changelog line gives the Room offline-profile reason, says it supersedes the Task 15 `MemberSummary` payload line (kept as history), and says the domain models are unchanged.
 - NOTE (reviewer): PASS. The changelog line first omitted the "domain models are unchanged" sentence and read as contradicting the Task 15 line. A fix round added both sentences.
 - Tokens: ~127k (implementer 66k, review 18k, fix round 43k).
+
+### Task 17: Conflict and Forbidden errors, write KDoc and idempotent writes
+- `DomainError` gains `Forbidden` and `Conflict(reason: String?)`. No exhaustive `when` over it exists, so nothing else changed.
+- KDoc: every `CheckInRepository` function names `Forbidden`. `Conflict` replaces `Unknown` for clashes on RSVP, connect, `submit`, `invitePanelist` and `saveDraft` of a non-draft. `undoLastCheckIn` with nothing to undo is now `Conflict`, not `NotFound`. The chapter and topic writes say the updated `Member` is emitted by `observeMe()`. `TalkSubmission.level` KDoc covers drafts. No signature changes.
+- Contract: 403 → `Forbidden` and 409 → `Conflict` in the error table. The 403 → `Unknown` **Open:** is replaced by a **Decided:** line. An Idempotency subsection covers the seven endpoints, with an **Open:** on key retention, plus a changelog line. Version stays `v0.1, draft`. README lists both errors.
+- NOTE (reviewer): no 409 on check-in or cancel RSVP is correct, since the task lists none for them.
+- Tokens: ~113k (implementer 89k, review 24k).
 
 ## Deviations from spec
 

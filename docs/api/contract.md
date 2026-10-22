@@ -21,6 +21,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 - **v0.1, draft (2026-10-22):** `Connection.member` and `PanelInvite.member` are `MemberSummary` (`id`, `displayName`, `githubHandle`, `avatarUrl`) instead of the full `Member`. The payload examples are updated to match.
 - **v0.1, draft (2026-10-22):** Added `GET /v1/events/{eventId}/attendees`, cursor-paginated `MemberSummary`, marked **Open:** (`Event.attendees` needs a source). `Event.goingCount` stays in the payload.
 - **v0.1, draft (2026-10-22):** `Connection` and `PanelInvite` replies (the connections list, connect by code, invite panelist, and panelists in talk submission replies) nest the full `Member`, not `MemberSummary`. `core/data` stores the member so that their profile reads from Room offline. Requests stay ID-only. This supersedes the `MemberSummary` payload shape for `Connection.member` and `PanelInvite.member` in the earlier entry above. The domain models are unchanged (`Connection.member` and `PanelInvite.member` stay `MemberSummary`).
+- **v0.1, draft (2026-10-22):** Errors: `403` maps to `Forbidden` and `409` maps to `Conflict` (both `DomainError` cases are added), replacing the `Unknown` mapping and its **Open:** markers. Undo with nothing to undo is `CONFLICT`, not `NOT_FOUND`. Added the `Idempotency-Key` convention for check-in, undo, RSVP, cancel RSVP, connect by code, submit and invite panelist, and `PUT` talk submissions returns `CONFLICT` for a submitted talk.
 
 ---
 
@@ -70,12 +71,20 @@ Every non-2xx response has this body:
 | 401 | `UNAUTHORIZED` | `Unauthorized` |
 | 404 | `NOT_FOUND` | `NotFound` |
 | 400 or 422 | `VALIDATION_FAILED` | `Validation(field, reason = message)` |
-| 403 | `FORBIDDEN` | `Unknown(message)` **Open:** a dedicated case may be needed for "not an organiser". |
-| 409 | `CONFLICT` | `Unknown(message)` |
+| 403 | `FORBIDDEN` | `Forbidden` |
+| 409 | `CONFLICT` | `Conflict(reason = message)` |
 | 5xx | `INTERNAL` | `Unknown(message)` |
 | Any other status, or a body the app cannot parse | (any) | `Unknown(message)`, with `message` null if the body is unreadable |
 
 A `401` on an authenticated call triggers one `POST /v1/auth/refresh`, then one retry. If the refresh also fails, the app signs out and the call fails with `Unauthorized`.
+
+### Idempotency
+
+Writes that change state on the server send an `Idempotency-Key` header: an app-generated UUID, created once per user action and reused on every retry of that action. The backend returns the first response for a repeated key without applying the write again, so a retry over a bad venue network never checks someone in twice or RSVPs twice.
+
+Endpoints that take the header: `POST /v1/events/{eventId}/check-ins`, `POST /v1/events/{eventId}/check-ins/undo`, `POST /v1/events/{eventId}/rsvp`, `DELETE /v1/events/{eventId}/rsvp`, `POST /v1/me/connections`, `POST /v1/me/talk-submissions/{id}/submit` and `POST /v1/me/talk-submissions/{id}/panelists`.
+
+**Open:** how long the backend keeps an idempotency key, and what it returns for a key reused after that.
 
 ---
 
@@ -319,15 +328,13 @@ Covers `RsvpRepository` and `CheckInRepository` (R8, R11). Models: `Rsvp`, `Rsvp
 | `DELETE /v1/events/{eventId}/rsvp` | none | `Rsvp` (`status` `CANCELLED`) | `NOT_FOUND` | `RsvpRepository.cancelRsvp(eventId)` |
 | `GET /v1/events/{eventId}/ticket` | none | `Ticket` | `NOT_FOUND` (no ticket yet), `UNAUTHORIZED` | `RsvpRepository.observeTicket(eventId)` |
 | `POST /v1/events/{eventId}/check-ins` | `{ "type": "QR_PAYLOAD", "value": "..." }` or `{ "type": "SHORT_CODE", "value": "AB12CD" }` | `CheckInResult` | `NOT_FOUND` (event), `FORBIDDEN` (not an organiser), `VALIDATION_FAILED` (malformed code) | `CheckInRepository.checkIn(eventId, qrPayloadOrCode)` |
-| `POST /v1/events/{eventId}/check-ins/undo` | none | `CheckInResult` (the check-in that was undone) | `NOT_FOUND` (nothing to undo), `FORBIDDEN` | `CheckInRepository.undoLastCheckIn(eventId)` |
+| `POST /v1/events/{eventId}/check-ins/undo` | none | `CheckInResult` (the check-in that was undone) | `CONFLICT` (nothing to undo), `FORBIDDEN`, `NOT_FOUND` (event) | `CheckInRepository.undoLastCheckIn(eventId)` |
 | `GET /v1/events/{eventId}/check-in-summary` | none | `CheckInSummary` | `NOT_FOUND`, `FORBIDDEN` | `CheckInRepository.observeSummary(eventId)` |
 | `GET /v1/events/{eventId}/check-ins/recent?cursor=&limit=` | none | Paginated `CheckInResult` | `NOT_FOUND`, `FORBIDDEN` | `CheckInRepository.observeRecentCheckIns(eventId)` |
 
 A check-in that is not on the list, or is already checked in, returns `200` with the matching `CheckInResult` case. It is not an error.
 
-**Open:** `FORBIDDEN` for non-organisers maps to `Unknown` in this draft. Confirm the backend returns `403` for this case, or agree a `DomainError` case for it.
-
-**Open:** `undo` when there is nothing to undo: `NOT_FOUND` is used here. A `CONFLICT` would also fit.
+**Decided:** `FORBIDDEN` (`403`, not an organiser) maps to `DomainError.Forbidden`. Undo with nothing to undo is `CONFLICT` (`409`), which maps to `DomainError.Conflict`.
 
 **Open:** `observeRecentCheckIns` returns `CheckInResult` items. The app expects `CHECKED_IN` items only, and the backend may send others.
 
@@ -497,7 +504,7 @@ Every `PanelInvite` (in `panelists` of a `TalkSubmission` reply, and in the invi
 | --- | --- | --- | --- | --- |
 | `GET /v1/me/talk-submissions?cursor=&limit=` | none | Paginated `TalkSubmission` | `UNAUTHORIZED` | `TalkSubmissionRepository.observeMySubmissions()` |
 | `GET /v1/me/talk-submissions/{id}` | none | `TalkSubmission` | `NOT_FOUND` | `TalkSubmissionRepository.observeSubmission(id)` |
-| `PUT /v1/me/talk-submissions/{id}` | `TalkSubmission` (status `DRAFT`) | `TalkSubmission` | `VALIDATION_FAILED` (`field` names the bad field), `NOT_FOUND` | `TalkSubmissionRepository.saveDraft(submission)` **Open:** who issues the ID for a new draft. The contract assumes the app generates it and the backend stores it. |
+| `PUT /v1/me/talk-submissions/{id}` | `TalkSubmission` (status `DRAFT`) | `TalkSubmission` | `VALIDATION_FAILED` (`field` names the bad field), `CONFLICT` (already submitted, so not a draft), `NOT_FOUND` | `TalkSubmissionRepository.saveDraft(submission)` **Open:** who issues the ID for a new draft. The contract assumes the app generates it and the backend stores it. |
 | `POST /v1/me/talk-submissions/{id}/submit` | none | `TalkSubmission` (status `SUBMITTED`) | `VALIDATION_FAILED` (`field` is the first missing field), `NOT_FOUND`, `CONFLICT` (already submitted) | `TalkSubmissionRepository.submit(id)` |
 | `POST /v1/me/talk-submissions/{id}/panelists` | `{ "memberId": "mem_07" }` | `201` with `PanelInvite` | `VALIDATION_FAILED` (not a panel, or member not found), `NOT_FOUND`, `CONFLICT` (already invited) | `TalkSubmissionRepository.invitePanelist(id, memberId)` |
 | `DELETE /v1/me/talk-submissions/{id}/panelists/me` | none | `204` | `NOT_FOUND` | `TalkSubmissionRepository.leavePanel(id)` |

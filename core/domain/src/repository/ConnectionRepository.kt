@@ -31,7 +31,7 @@ interface ConnectionRepository {
      * Connects the viewer to the member whose connection code is [qrPayload], usually from a scanned QR code.
      *
      * Returns: `Success` with the new connection. `Failure` with `NotFound` (not a member's code), `Validation` (a
-     * malformed payload, or the viewer's own code), `Unknown` (already connected), `Unauthorized` or `Network`.
+     * malformed payload, or the viewer's own code), `Conflict` (already connected), `Unauthorized` or `Network`.
      *
      * @param qrPayload the payload read from the other member's connection code.
      */

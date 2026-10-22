@@ -22,8 +22,8 @@ interface RsvpRepository {
      * RSVPs to an event. The backend puts the viewer on the list as going, or on the waiting list when the event is
      * full.
      *
-     * Returns: `Success` with the new RSVP. `Failure` with `NotFound` (the event), `Unknown` (already RSVP'd, a
-     * conflict), `Validation` (the event is cancelled), `Unauthorized` or `Network`.
+     * Returns: `Success` with the new RSVP. `Failure` with `NotFound` (the event), `Conflict` (already RSVP'd),
+     * `Validation` (the event is cancelled), `Unauthorized` or `Network`.
      *
      * @param eventId the event to RSVP to.
      */

@@ -212,14 +212,14 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
 **Serves:** R5, R9, R11, R12, R13
 **Files:** `core/domain/src/result/DomainError.kt`, `core/domain/src/repository/`, `core/domain/src/talks/`, `core/domain/README.md`, `docs/api/contract.md`
 
-- [ ] Add `data object Forbidden` and `data class Conflict(val reason: String?)` to `DomainError`, with KDoc as in R5. Fix any exhaustive `when` over `DomainError`.
-- [ ] KDoc: every `CheckInRepository` function names `Forbidden` (organisers only). Name `Conflict` on `submit` and `saveDraft` of a non-draft, `invitePanelist` for someone already on the panel, and `undoLastCheckIn` with nothing to undo.
-- [ ] KDoc on `setHomeChapter`, `followChapter`, `unfollowChapter` and `setMyTopics`: they return `Unit`, and the updated `Member` is stored and emitted by `observeMe()`. No signature changes.
-- [ ] KDoc on `TalkSubmission.level`: null in a draft until chosen; `missingFields()` reports `Level`.
-- [ ] Contract: map 403 → `Forbidden` and 409 → `Conflict` in the error table, and remove the 403 → `Unknown` **Open:**. List 409 on the endpoints above. Add an `Idempotency-Key` convention (an app-generated UUID, reused on retries; the backend returns the first response for a repeated key) on check-in, undo check-in, RSVP, cancel RSVP, connect by code, submit and invite panelist, with **Open:** on how long keys are kept. Add a changelog line; the version stays `v0.1, draft`.
-- [ ] README lists the two new errors.
-- [ ] Check: `./kotlin test -m domain` passes, `scripts/lint.sh` is clean, and every public declaration in `src/` is in the README.
-- [ ] Commit: `feat(core/domain): add Conflict and Forbidden errors and idempotent writes`
+- [x] Add `data object Forbidden` and `data class Conflict(val reason: String?)` to `DomainError`, with KDoc as in R5. Fix any exhaustive `when` over `DomainError`.
+- [x] KDoc: every `CheckInRepository` function names `Forbidden` (organisers only). Name `Conflict` on `submit` and `saveDraft` of a non-draft, `invitePanelist` for someone already on the panel, and `undoLastCheckIn` with nothing to undo.
+- [x] KDoc on `setHomeChapter`, `followChapter`, `unfollowChapter` and `setMyTopics`: they return `Unit`, and the updated `Member` is stored and emitted by `observeMe()`. No signature changes.
+- [x] KDoc on `TalkSubmission.level`: null in a draft until chosen; `missingFields()` reports `Level`.
+- [x] Contract: map 403 → `Forbidden` and 409 → `Conflict` in the error table, and remove the 403 → `Unknown` **Open:**. List 409 on the endpoints above. Add an `Idempotency-Key` convention (an app-generated UUID, reused on retries; the backend returns the first response for a repeated key) on check-in, undo check-in, RSVP, cancel RSVP, connect by code, submit and invite panelist, with **Open:** on how long keys are kept. Add a changelog line; the version stays `v0.1, draft`.
+- [x] README lists the two new errors.
+- [x] Check: `./kotlin test -m domain` passes, `scripts/lint.sh` is clean, and every public declaration in `src/` is in the README.
+- [x] Commit: `feat(core/domain): add Conflict and Forbidden errors and idempotent writes`
 
 ### Task 18: Remove commas from core/ui test names
 **Serves:** R1

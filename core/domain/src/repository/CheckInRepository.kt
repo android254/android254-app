@@ -15,7 +15,7 @@ interface CheckInRepository {
      *
      * Returns: `Success` with the outcome. A ticket already checked in, or not on the list, is a `Success` carrying
      * `CheckInResult.AlreadyCheckedIn` or `CheckInResult.NotOnList`, not a failure. `Failure` with `NotFound` (the
-     * event), `Unknown` (the viewer is not an organiser), `Validation` (malformed code), `Unauthorized` or `Network`.
+     * event), `Forbidden` (the viewer is not an organiser), `Validation` (malformed code), `Unauthorized` or `Network`.
      *
      * @param eventId the event being checked into.
      * @param qrPayloadOrCode the scanned QR payload, or a short code typed at the door.
@@ -28,8 +28,8 @@ interface CheckInRepository {
     /**
      * Undoes the most recent check-in for an event.
      *
-     * Returns: `Success` with the check-in that was undone. `Failure` with `NotFound` (nothing to undo), `Unknown` (the
-     * viewer is not an organiser), `Unauthorized` or `Network`.
+     * Returns: `Success` with the check-in that was undone. `Failure` with `Conflict` (nothing to undo), `Forbidden`
+     * (the viewer is not an organiser), `NotFound` (the event), `Unauthorized` or `Network`.
      *
      * @param eventId the event whose last check-in to undo.
      */
@@ -39,7 +39,7 @@ interface CheckInRepository {
      * Live check-in counts for an event.
      *
      * Emits: the cached summary first when there is one, then the fresh one. Emits `Failure(NotFound)` when the event
-     * does not exist, and `Failure(Unknown)` when the viewer is not an organiser.
+     * does not exist, and `Failure(Forbidden)` when the viewer is not an organiser.
      *
      * @param eventId the event to count.
      */
@@ -49,7 +49,8 @@ interface CheckInRepository {
      * The latest check-ins for an event, newest first, one page at a time.
      *
      * Emits: pages come from the local cache, and more load from the network as the list is read. Failures arrive as
-     * `LoadState.Error` holding a `DomainException`. Organisers only.
+     * `LoadState.Error` holding a `DomainException`, with `Forbidden` when the viewer is not an organiser. Organisers
+     * only.
      *
      * @param eventId the event whose check-ins to list.
      */

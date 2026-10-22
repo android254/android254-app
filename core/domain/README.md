@@ -42,7 +42,7 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 
 ## Results (`result`)
 
-- `DomainError`: why an operation failed. `Network`, `Unauthorized`, `NotFound` (objects), `Validation(field: String?, reason: String)` and `Unknown(message: String?)`.
+- `DomainError`: why an operation failed. `Network`, `Unauthorized`, `Forbidden` (signed in but not allowed), `NotFound` (objects), `Conflict(reason: String?)` (the write clashes with server state), `Validation(field: String?, reason: String)` and `Unknown(message: String?)`.
 - `DomainException(error)`: a `Throwable` carrying a `DomainError`, for APIs that only accept exceptions, such as Paging's `LoadState.Error`.
 - `DomainResult<out T>`: `Success(value)` or `Failure(error)`.
 - `map`: transforms a `Success` value; a `Failure` passes through unchanged.
