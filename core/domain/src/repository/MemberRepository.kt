@@ -3,6 +3,7 @@ package ke.kotlinke.android254.core.domain.repository
 import androidx.paging.PagingData
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.people.Member
+import ke.kotlinke.android254.core.domain.people.ProfileUpdate
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import kotlinx.coroutines.flow.Flow
 
@@ -43,9 +44,9 @@ interface MemberRepository {
      * Returns: `Success` with the saved profile. `Failure` with `Validation` (`field` names the bad field, such as
      * `links` for a bad URL), `Unauthorized` or `Network`.
      *
-     * @param member the profile with the new values.
+     * @param update the new values for the editable fields.
      */
-    suspend fun updateProfile(member: Member): DomainResult<Member>
+    suspend fun updateProfile(update: ProfileUpdate): DomainResult<Member>
 
     /**
      * Fetches the signed-in member's profile from the backend and updates the cache that [observeMe] reads.

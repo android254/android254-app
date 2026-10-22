@@ -18,6 +18,15 @@ interface TopicRepository {
     fun observeTopics(): Flow<List<Topic>>
 
     /**
+     * The signed-in member's own topics: the complete list for the topic picker.
+     *
+     * Emits: the cached list first when there is one, then the fresh list from the backend. Changes made by
+     * [setMyTopics] show up here. Emits an empty list when the member has no topics. Never fails; a failed read keeps
+     * the cached list. Not paged: a member lists only a handful of topics, so the list is bounded.
+     */
+    fun observeMyTopics(): Flow<List<Topic>>
+
+    /**
      * The topics trending in a chapter, most mentioned first.
      *
      * Emits: the cached list first when there is one, then the fresh list. Emits an empty list when the chapter has

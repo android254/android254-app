@@ -2,10 +2,9 @@
 
 ## Current state
 
-- Tasks 1–13 done: contract v0.1 (draft) and `core/domain` with all models, rules and the 11 repository interfaces, and every unbounded list read is paged.
-- Review 2 (changes requested): models should hold related objects, joined from Room, for display. Plan revised: Task 14 adds `CappedList`, `MemberSummary`, `ProfileUpdate` and `observeMyTopics()` and nests related objects in `Member`; Task 15 does the same for `Event` (attendees replace `goingCount`), `Job`, `Connection` and `TalkSubmission`. Contract payloads keep IDs; every `totalCount` is read from Room.
+- Tasks 1–14 done: contract v0.1 (draft), `core/domain` with all models, rules and the 11 repository interfaces, paged list reads, and `CappedList`, `MemberSummary` and `ProfileUpdate` with related objects nested in `Member`.
+- Next: Task 15 (related objects on `Event`, `Job`, `Connection` and `TalkSubmission`; attendees replace `goingCount`).
 - Open: whether the attendee preview has to respect privacy settings.
-- Next: Task 14, then Task 15.
 - Open: `TalkSubmission.level` is nullable; four chapter/topic writes return `DomainResult<Unit>` where the contract returns `Member`; there's no Conflict `DomainError`.
 - Open: full `./kotlin build` fails on pre-existing `core/ui` test names with commas (`BottomSheetTest.kt:11`, `ToastTest.kt:51`, `:59`).
 - Environment: set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for all-target builds and tests. Builds modify `iosApp/.../iosApp.xcscheme` (Xcode noise); keep it out of commits.
@@ -26,6 +25,7 @@
 - Task 11: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin build -m domain` passes and `scripts/lint.sh` is clean; every function in `core/domain/src/repository/` has KDoc with an "Emits:" or "Returns:" line; the README Repositories section lists all 11 repositories plus `JobFilters`, and every top-level declaration in `core/domain/src` appears in the README.
 - Task 12: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin build -m domain` passes and `scripts/lint.sh` is clean; `observeEvents`, `observeRecentCheckIns` and `searchMembers` return `Flow<PagingData<T>>`, and their contract endpoints use cursor pagination.
 - Task 13: the same build and lint pass; `observeJobs`, `observeConnections`, `observeMySubmissions` and `observeNotifications` return `Flow<PagingData<T>>` and their contract endpoints use cursor pagination; every public declaration in `core/domain/src` is in the README.
+- Task 14: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin test -m domain` passes, including `CappedListTest` (`totalCount` below `items.size` throws; equal and greater construct; `remaining` is 7 for 5 of 12); `scripts/lint.sh` is clean.
 
 ## Changes by task
 
@@ -120,6 +120,14 @@
 - README unchanged: no new public declarations, and its paged-reads bullet already covered these lists.
 - NOTE (reviewer): `./kotlin test -m domain` wasn't run; the change is only to interface signatures, and the build passes.
 - Tokens: ~88k (implementer 68k, review 19k).
+
+### Task 14: CappedList, MemberSummary, ProfileUpdate and related objects on Member
+- Added `common/CappedList.kt` (new `common` package), `people/MemberSummary.kt`, `people/ProfileUpdate.kt` and `CappedListTest`.
+- `Member` now holds `homeChapter: Chapter`, `followedChapters: CappedList<Chapter>` and `topics: CappedList<Topic>`. No existing code or test built a `Member`, so nothing else changed.
+- `MemberRepository.updateProfile` takes `ProfileUpdate`; `TopicRepository.observeMyTopics()` added (bounded, not paged).
+- Contract: a "Related objects" conventions row, `GET /v1/me/topics`, a `PUT /v1/me` row naming `ProfileUpdate`, and changelog lines. The **Open:** on `topicIds` vs `topics` (including `followedChapterIds`) is removed.
+- NOTE (reviewer): the contract's payloads still use `homeChapterId`, `followedChapterIds` and `topicIds`, as the "payloads keep IDs" rule intends.
+- Tokens: ~108k (implementer 83k, review 25k).
 
 ## Deviations from spec
 

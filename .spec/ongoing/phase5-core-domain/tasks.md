@@ -172,15 +172,15 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
 **Serves:** R6, R11, R12, R13, R14
 **Files:** `core/domain/src/common/CappedList.kt`, `core/domain/src/people/`, `core/domain/src/repository/`, `core/domain/test/common/CappedListTest.kt`, `core/domain/README.md`, `docs/api/contract.md`
 
-- [ ] Add `data class CappedList<out T>(val items: List<T>, val totalCount: Int)` in `common/`, with `init { require(totalCount >= items.size) }` and `val remaining: Int`. Its KDoc says `core/data` picks the cap per read, and that `totalCount` is always read from Room: a count of the stored link rows, or a count column saved from the parent payload when only a preview is stored.
-- [ ] Add `MemberSummary` (id, displayName, githubHandle, avatarUrl?) in `people/`.
-- [ ] Add `ProfileUpdate` (displayName, headline?, bio?, links, openToWork) in `people/`. `MemberRepository.updateProfile(update: ProfileUpdate)` returns `DomainResult<Member>`.
-- [ ] Add `TopicRepository.observeMyTopics(): Flow<List<Topic>>`, with KDoc saying it's the complete list for the topic picker and is bounded, so not paged.
-- [ ] Change `Member`: `homeChapterId` → `homeChapter: Chapter`, `followedChapterIds` → `followedChapters: CappedList<Chapter>`, `topics` → `CappedList<Topic>`. Fix any test that builds a `Member`.
-- [ ] Contract: payloads keep IDs. Add a conventions line, "Payloads reference related resources by ID; the app joins them from its local database." Remove the **Open:** on `Member`'s `topicIds` vs `topics`. Make sure the profile-update request matches `ProfileUpdate` and an endpoint returns my topics. Add a changelog line.
-- [ ] Test `CappedListTest`: `totalCount` below `items.size` throws; equal and greater construct; `remaining` is 7 for 5 of 12.
-- [ ] Check: `./kotlin test -m domain` passes; `scripts/lint.sh` is clean.
-- [ ] Commit: `feat(core/domain): add CappedList, MemberSummary and ProfileUpdate and nest related objects in Member`
+- [x] Add `data class CappedList<out T>(val items: List<T>, val totalCount: Int)` in `common/`, with `init { require(totalCount >= items.size) }` and `val remaining: Int`. Its KDoc says `core/data` picks the cap per read, and that `totalCount` is always read from Room: a count of the stored link rows, or a count column saved from the parent payload when only a preview is stored.
+- [x] Add `MemberSummary` (id, displayName, githubHandle, avatarUrl?) in `people/`.
+- [x] Add `ProfileUpdate` (displayName, headline?, bio?, links, openToWork) in `people/`. `MemberRepository.updateProfile(update: ProfileUpdate)` returns `DomainResult<Member>`.
+- [x] Add `TopicRepository.observeMyTopics(): Flow<List<Topic>>`, with KDoc saying it's the complete list for the topic picker and is bounded, so not paged.
+- [x] Change `Member`: `homeChapterId` → `homeChapter: Chapter`, `followedChapterIds` → `followedChapters: CappedList<Chapter>`, `topics` → `CappedList<Topic>`. Fix any test that builds a `Member`.
+- [x] Contract: payloads keep IDs. Add a conventions line, "Payloads reference related resources by ID; the app joins them from its local database." Remove the **Open:** on `Member`'s `topicIds` vs `topics`. Make sure the profile-update request matches `ProfileUpdate` and an endpoint returns my topics. Add a changelog line.
+- [x] Test `CappedListTest`: `totalCount` below `items.size` throws; equal and greater construct; `remaining` is 7 for 5 of 12.
+- [x] Check: `./kotlin test -m domain` passes; `scripts/lint.sh` is clean.
+- [x] Commit: `feat(core/domain): add CappedList, MemberSummary and ProfileUpdate and nest related objects in Member`
 
 ### Task 15: Related objects on Event, Job, Connection and TalkSubmission (revises Tasks 6, 8 and 9)
 **Serves:** R7, R9, R10, R12, R13, R14

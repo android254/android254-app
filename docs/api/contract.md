@@ -14,6 +14,9 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 - **v0.1, draft (2026-10-22):** `GET /v1/chapters/{chapterId}/events` and `GET /v1/events/{eventId}/check-ins/recent` now use the cursor pagination convention (`cursor`, `limit`, `nextCursor`) instead of returning `{ "items" }` in full.
 - **v0.1, draft (2026-10-22):** `GET /v1/me/talk-submissions` now uses the cursor pagination convention (`cursor`, `limit`, `nextCursor`) instead of returning `{ "items" }` in full.
 - **v0.1, draft (2026-10-22):** `Rsvp.updatedAt` is non-null. For `NOT_RESPONDED` the backend sends the event's creation time (replaces the earlier open question about `null`).
+- **v0.1, draft (2026-10-22):** Added `GET /v1/me/topics`, which returns the signed-in member's topics in full (`TopicRepository.observeMyTopics()`).
+- **v0.1, draft (2026-10-22):** `PUT /v1/me` takes the `ProfileUpdate` fields (`displayName`, `headline`, `bio`, `links`, `openToWork`); the repository method is now `updateProfile(update)`.
+- **v0.1, draft (2026-10-22):** Payloads keep IDs for related resources, and the app joins them from its local database. The open question about `Member`'s `topicIds` against `topics` is closed.
 - **v0.1, draft (2026-10-22):** `TalkSubmission.level` is nullable. A draft has `null` until the author picks a level, so drafts can be saved incomplete.
 
 ---
@@ -36,6 +39,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 | Pagination | Cursor based. Request: `?cursor=<cursor>&limit=<n>`, default `limit` 20, maximum 100. Response: `{ "items": [ ... ], "nextCursor": "<cursor>" }`, where `nextCursor` is `null` on the last page. |
 | Unknown fields | The app ignores fields it does not know. The backend may add fields without a version bump. |
 | Writes | Successful writes return the updated resource, or `204 No Content` when there is nothing to return. |
+| Related objects | Payloads reference related resources by ID; the app joins them from its local database. |
 
 ### Errors
 
@@ -127,18 +131,17 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
 | `GET /v1/me` | none | `Member` | `UNAUTHORIZED` | `MemberRepository.observeMe()`, `refresh()` |
 | `GET /v1/members/{id}` | none | `Member` | `NOT_FOUND`, `UNAUTHORIZED` | `MemberRepository.observeMember(id)` |
 | `GET /v1/members?q=<query>&cursor=&limit=` | none | Paginated `Member` | `VALIDATION_FAILED` (query too short) | `MemberRepository.searchMembers(query)` (a paged `Flow`) |
-| `PUT /v1/me` | Editable `Member` fields: `displayName`, `headline`, `bio`, `links`, `openToWork` | `Member` | `VALIDATION_FAILED` (for example a bad link URL, with `field` set to `links`) | `MemberRepository.updateProfile(member)` |
+| `PUT /v1/me` | `ProfileUpdate`: `displayName`, `headline`, `bio`, `links`, `openToWork` | `Member` | `VALIDATION_FAILED` (for example a bad link URL, with `field` set to `links`) | `MemberRepository.updateProfile(update)` |
 | `PUT /v1/me/home-chapter` | `{ "chapterId": "chp_nairobi" }` | `Member` | `NOT_FOUND` (chapter), `VALIDATION_FAILED` (chapter cannot be a home chapter) | `ChapterRepository.setHomeChapter(id)` |
 | `PUT /v1/me/chapters/{chapterId}/follow` | none | `Member` | `NOT_FOUND` | `ChapterRepository.followChapter(id)` |
 | `DELETE /v1/me/chapters/{chapterId}/follow` | none | `Member` | `NOT_FOUND` | `ChapterRepository.unfollowChapter(id)` |
 | `GET /v1/chapters` | none | `{ "items": [ Chapter ] }` | `UNAUTHORIZED` | `ChapterRepository.observeChapters()`, `refresh()` |
 | `GET /v1/topics` | none | `{ "items": [ Topic ] }` | `UNAUTHORIZED` | `TopicRepository.observeTopics()` |
 | `GET /v1/chapters/{chapterId}/trending-topics` | none | `{ "items": [ TrendingTopic ] }` | `NOT_FOUND` | `TopicRepository.observeTrending(chapterId)` |
+| `GET /v1/me/topics` | none | `{ "items": [ Topic ] }` | `UNAUTHORIZED` | `TopicRepository.observeMyTopics()` |
 | `PUT /v1/me/topics` | `{ "topicIds": [ "top_compose" ] }` | `Member` | `VALIDATION_FAILED` (unknown topic ID, `field` `topicIds`) | `TopicRepository.setMyTopics(ids)` |
 
 `observeHomeChapter()` reads `homeChapterId` from `GET /v1/me`. It has no endpoint of its own.
-
-**Open:** Whether `Member` should carry `followedChapterIds` and `topicIds` (as in this contract), or the backend exposes them through separate endpoints. The model in R6 says `followedChapterIds` and `topics`; the contract sends topics as IDs, because `setMyTopics` takes IDs.
 
 **Open:** `Chapter.city` is nullable (Online chapters have no city). Confirm the backend sends `null` for Online chapters.
 

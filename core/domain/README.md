@@ -2,7 +2,7 @@
 
 `core/domain` holds the Android254 domain: the models, the typed IDs, the rules and the repository interfaces that the features and the data layer share. It's pure Kotlin, so it compiles for Android, iosArm64 and iosSimulatorArm64.
 
-Packages, all under `ke.kotlinke.android254.core.domain`: `ids`, `time`, `money`, `result`, `people`, `events`, `attendance`, `community`, `talks`, `notifications` and `rules`. The `repository` package holds the repository interfaces, listed below.
+Packages, all under `ke.kotlinke.android254.core.domain`: `ids`, `time`, `money`, `common`, `result`, `people`, `events`, `attendance`, `community`, `talks`, `notifications` and `rules`. The `repository` package holds the repository interfaces, listed below.
 
 ## Dependency rule
 
@@ -29,6 +29,10 @@ Each ID is a `@JvmInline value class` wrapping a `String`, so an `EventId` can't
 
 Dates and times are grouped in EAT whatever the device's zone is, so an event at 21:00 UTC belongs to the next day.
 
+## Common (`common`)
+
+- `CappedList<T>`: a related list with only the first few items loaded, with `items` and `totalCount`. `remaining` is `totalCount` less the items loaded. A `totalCount` below `items.size` throws. `core/data` picks the cap for each read, and `totalCount` always comes from Room.
+
 ## Money (`money`)
 
 - `Money(cents: Long)`: an amount of Kenyan shillings in cents, so sums never drift. Negative amounts are allowed. Comparable.
@@ -47,7 +51,9 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 
 ## People (`people`)
 
-- `Member`: a person in the community, with `id`, `displayName`, `githubHandle`, `avatarUrl?`, `headline?`, `bio?`, `homeChapterId`, `followedChapterIds`, `topics` (topic IDs), `links`, `openToWork`, and `joinedOn` (`LocalDate`, EAT).
+- `Member`: a person in the community, with `id`, `displayName`, `githubHandle`, `avatarUrl?`, `headline?`, `bio?`, `homeChapter` (`Chapter`), `followedChapters` (`CappedList<Chapter>`), `topics` (`CappedList<Topic>`), `links`, `openToWork`, and `joinedOn` (`LocalDate`, EAT).
+- `MemberSummary`: the part of a `Member` that lists need, with `id`, `displayName`, `githubHandle` and `avatarUrl?`.
+- `ProfileUpdate`: the editable profile fields, with `displayName`, `headline?`, `bio?`, `links` and `openToWork`.
 - `ProfileLink`: a link on a profile, with `type` and `url`.
 - `ProfileLinkType`: `GitHub`, `LinkedIn`, `X`, `Website` or `Other`.
 - `Chapter`: a city or online community, with `id`, `name`, `city?` (null for online chapters), `kind` and `memberCount`.
@@ -108,9 +114,9 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 
 - `AuthRepository`: sign-in and sign-out. Exposes `authState`, `gitHubSignInUrl()`, `completeGitHubSignIn(code)`, `continueAsGuest()` and `signOut()`.
 - `AuthState`: sealed, `SignedOut`, `Guest` or `SignedIn(memberId)`.
-- `MemberRepository`: the signed-in member and other members. `observeMe()`, `observeMember(id)`, `searchMembers(query)` (paged), `updateProfile(member)` and `refresh()`.
+- `MemberRepository`: the signed-in member and other members. `observeMe()`, `observeMember(id)`, `searchMembers(query)` (paged), `updateProfile(update)` and `refresh()`.
 - `ChapterRepository`: chapters and the viewer's home and followed chapters. `observeChapters()`, `observeHomeChapter()`, `setHomeChapter(id)`, `followChapter(id)`, `unfollowChapter(id)` and `refresh()`.
-- `TopicRepository`: topics and trending topics. `observeTopics()`, `observeTrending(chapterId)` and `setMyTopics(ids)`.
+- `TopicRepository`: topics and trending topics. `observeTopics()`, `observeMyTopics()`, `observeTrending(chapterId)` and `setMyTopics(ids)`.
 - Paged reads (`observeEvents`, `observeRecentCheckIns`, `searchMembers`, and the community, talks and notifications lists) return `Flow<PagingData<T>>`. Their failures arrive as `LoadState.Error` holding a `DomainException`. Other list reads return `Flow<List<T>>`, and their KDoc says why they aren't paged.
 - `EventRepository`: events and sessions. `observeEvents(chapterId)`, `observeEvent(id)`, `observeSessions(eventId)`, `observeSession(id)` and `refresh(chapterId)`.
 - `RsvpRepository`: the viewer's RSVP and ticket. `observeRsvp(eventId)`, `rsvp(eventId)`, `cancelRsvp(eventId)` and `observeTicket(eventId)`.
