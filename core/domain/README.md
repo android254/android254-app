@@ -2,7 +2,7 @@
 
 `core/domain` holds the Android254 domain: the models, the typed IDs, the rules and the repository interfaces that the features and the data layer share. It's pure Kotlin, so it compiles for Android, iosArm64 and iosSimulatorArm64.
 
-Packages, all under `ke.kotlinke.android254.core.domain`: `ids`, `time`, `money`, `result`, `people`, `events`, `attendance`, `community`, `talks`, `notifications` and `rules`. The `repository` package holds the repository interfaces. Its people, events and attendance interfaces are listed below; the community, talks and notifications ones follow in Task 11 of phase 5.
+Packages, all under `ke.kotlinke.android254.core.domain`: `ids`, `time`, `money`, `result`, `people`, `events`, `attendance`, `community`, `talks`, `notifications` and `rules`. The `repository` package holds the repository interfaces, listed below.
 
 ## Dependency rule
 
@@ -113,6 +113,11 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 - `EventRepository`: events and sessions. `observeEvents(chapterId)`, `observeEvent(id)`, `observeSessions(eventId)`, `observeSession(id)` and `refresh(chapterId)`.
 - `RsvpRepository`: the viewer's RSVP and ticket. `observeRsvp(eventId)`, `rsvp(eventId)`, `cancelRsvp(eventId)` and `observeTicket(eventId)`.
 - `CheckInRepository`: door check-in for organisers. `checkIn(eventId, qrPayloadOrCode)`, `undoLastCheckIn(eventId)`, `observeSummary(eventId)` and `observeRecentCheckIns(eventId)`.
+- `JobRepository`: job postings and saved jobs. `observeJobs(query, filters)`, `observeJob(id)`, `observeSavedJobIds()`, `setSaved(id, saved)` and `refresh()`.
+- `JobFilters`: the work modes, topics and featured flag a job search is narrowed by.
+- `ConnectionRepository`: the viewer's connections and own connection code. `observeConnections()`, `observeConnectionState(memberId)`, `connectByCode(qrPayload)`, `removeConnection(memberId)`, `observeMyCode()` and `resetMyCode()`.
+- `TalkSubmissionRepository`: talk and panel proposals. `observeMySubmissions()`, `observeSubmission(id)`, `saveDraft(submission)`, `submit(id)`, `invitePanelist(id, memberId)` and `leavePanel(id)`.
+- `NotificationRepository`: the viewer's notifications. `observeNotifications()`, `observeUnreadCount()`, `markRead(id)`, `markAllRead()` and `refresh()`.
 
 ## Rules (`rules`)
 

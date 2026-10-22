@@ -2,14 +2,14 @@
 
 ## Current state
 
-- Tasks 1–10 done: contract v0.1 (draft); `core/domain` with typed IDs, EAT time, `Money`, `DomainError`/`DomainResult`, the people, events, attendance, community, talks and notifications models, the seat status, phase and event-day rules, and the repository interfaces for people, events and attendance.
-- Next: Task 11 (repositories: community, talks, notifications). It must also drop the README's "follow in Task 11" wording.
+- All 11 tasks done: contract v0.1 (draft); `core/domain` with typed IDs, EAT time, `Money`, `DomainError`/`DomainResult`, all R6–R9 models, the R10 rules, and the 11 repository interfaces; README lists every public declaration.
+- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
 - Open (to discuss later): `TalkSubmission.level` is nullable (`TalkLevel?`) so an empty draft can report Level as missing; confirm null is the intended encoding vs a sealed NotPicked/Picked.
 - Open: `setHomeChapter`, `followChapter`, `unfollowChapter` and `setMyTopics` return `DomainResult<Unit>`, but the contract endpoints return the updated `Member`; confirm the observe flows carry the new state.
+- Open: `DomainError` has no Conflict case, so already-connected and already-invited map to `Unknown`; contract pagination isn't modelled in the repositories.
 - Open: full `./kotlin build` fails in `:ui:compileIosSimulatorArm64TestDebug` on three pre-existing `core/ui` test names with commas (`BottomSheetTest.kt:11`, `ToastTest.kt:51`, `:59`); `core/domain` builds for all targets.
 - Environment: `xcode-select` points at CommandLineTools, so all-target `./kotlin test` fails unless `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` is set (or `sudo xcode-select --switch` is run).
 - Open for the backend (marked **Open:** in the contract): 403 has no `DomainError` case and maps to `Unknown`; the payload for a member's own QR code is proposed, not modelled; `saveDraft` assumes the app generates the TalkSubmission ID.
-- Later tasks must update the contract in the same commit if a shape changes.
 
 ## How to verify
 
@@ -23,6 +23,7 @@
 - Task 8: the same run includes `JobTest` (Featured without salary throws; Featured with salary and Standard without construct; min > max throws) and `TalkSubmissionTest` (empty draft missing title, abstract, outline, level and topics; complete Talk missing nothing; Panel without panelists missing exactly `Panelists`); `scripts/lint.sh` is clean.
 - Task 9: the same run includes `DomainRulesTest` (seat status at 85, 86, 99, 100 and 120 of 100 going; event and session phases at start − 1s, start, end − 1s, end, and Cancelled; event day at the EAT midnight boundaries).
 - Task 10: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin build -m domain` passes; every function in `core/domain/src/repository/` has KDoc with an "Emits:" or "Returns:" line; README has a Repositories section.
+- Task 11: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin build -m domain` passes and `scripts/lint.sh` is clean; every function in `core/domain/src/repository/` has KDoc with an "Emits:" or "Returns:" line; the README Repositories section lists all 11 repositories plus `JobFilters`, and every top-level declaration in `core/domain/src` appears in the README.
 
 ## Changes by task
 
@@ -91,6 +92,15 @@
 - NOTE (reviewer): `setHomeChapter`, `followChapter`, `unfollowChapter` and `setMyTopics` return `DomainResult<Unit>` while the contract endpoints return the updated `Member`; fine if the observe flows carry the new state, but worth confirming.
 - NOTE (reviewer): README intro says community, talks and notifications interfaces "follow in Task 11"; Task 11 should remove that.
 - Tokens: ~112k (implementer 86k, review 26k).
+
+### Task 11: Repository interfaces for community, talks and notifications
+- Added `repository/`: `JobRepository` (with `JobFilters`: `workModes`, `topics: Set<TopicId>`, `featuredOnly`, all defaulted), `ConnectionRepository`, `TalkSubmissionRepository`, `NotificationRepository`. The README lists all 11 repositories and no longer says "follow in Task 11".
+- `observeMyCode`/`resetMyCode` return the QR payload as `DomainResult<String>` (the contract's payload is only proposed). `observeConnectionState` is `Flow<DomainResult<ConnectionState>>`. Writes return the updated model (`saveDraft`, `submit`; `invitePanelist` → `PanelInvite`).
+- `observeSavedJobIds` returns `Flow<List<JobId>>` to match the other list reads. A blank `query` in `observeJobs` means no text search. Contract pagination isn't modelled.
+- `DomainError` has no Conflict case, so the contract's conflict cases (already connected, already invited) map to `Unknown`, as in Task 10.
+- NOTE (reviewer): `observeJobs` keeps the backend's order. The contract's pagination wording doesn't contradict this.
+- NOTE (reviewer): the `submit` KDoc says it fails with `Validation` before any network call, and the contract says the backend returns `VALIDATION_FAILED`. Both map to `Validation`, so they're consistent.
+- Tokens: ~97k (implementer 75k, review 22k).
 
 ## Deviations from spec
 

@@ -1,0 +1,63 @@
+package ke.kotlinke.android254.core.domain.repository
+
+import ke.kotlinke.android254.core.domain.community.Connection
+import ke.kotlinke.android254.core.domain.community.ConnectionState
+import ke.kotlinke.android254.core.domain.ids.MemberId
+import ke.kotlinke.android254.core.domain.result.DomainResult
+import kotlinx.coroutines.flow.Flow
+
+/** Reads and changes the viewer's connections with other members, and manages the viewer's own connection code. */
+interface ConnectionRepository {
+    /**
+     * The members the viewer is connected to.
+     *
+     * Emits: the cached list first when there is one, then the fresh list after a network read succeeds. Never fails;
+     * a failed read keeps the cached list.
+     */
+    fun observeConnections(): Flow<List<Connection>>
+
+    /**
+     * Whether the viewer is connected to one member.
+     *
+     * Emits: the cached state first when there is one, then the fresh state. Emits `Failure(NotFound)` when no member
+     * has the given [memberId], and `Failure(Network)` when the backend cannot be reached and nothing is cached.
+     *
+     * @param memberId the member to check.
+     */
+    fun observeConnectionState(memberId: MemberId): Flow<DomainResult<ConnectionState>>
+
+    /**
+     * Connects the viewer to the member whose connection code is [qrPayload], usually from a scanned QR code.
+     *
+     * Returns: `Success` with the new connection. `Failure` with `NotFound` (not a member's code), `Validation` (a
+     * malformed payload, or the viewer's own code), `Unknown` (already connected), `Unauthorized` or `Network`.
+     *
+     * @param qrPayload the payload read from the other member's connection code.
+     */
+    suspend fun connectByCode(qrPayload: String): DomainResult<Connection>
+
+    /**
+     * Removes the viewer's connection with a member.
+     *
+     * Returns: `Success(Unit)` once the connection is removed. `Failure` with `NotFound` (the member or the
+     * connection), `Unauthorized` or `Network`.
+     *
+     * @param memberId the member to disconnect from.
+     */
+    suspend fun removeConnection(memberId: MemberId): DomainResult<Unit>
+
+    /**
+     * The viewer's own connection code, the payload other members scan to connect with them.
+     *
+     * Emits: the cached code first when there is one, then the fresh code. Emits `Failure(Unauthorized)` when nobody is
+     * signed in, and `Failure(Network)` when the backend cannot be reached and nothing is cached.
+     */
+    fun observeMyCode(): Flow<DomainResult<String>>
+
+    /**
+     * Replaces the viewer's connection code. The previous code stops working once this succeeds.
+     *
+     * Returns: `Success` with the new code payload. `Failure` with `Unauthorized` or `Network`.
+     */
+    suspend fun resetMyCode(): DomainResult<String>
+}

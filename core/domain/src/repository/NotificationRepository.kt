@@ -1,0 +1,51 @@
+package ke.kotlinke.android254.core.domain.repository
+
+import ke.kotlinke.android254.core.domain.ids.NotificationId
+import ke.kotlinke.android254.core.domain.notifications.Notification
+import ke.kotlinke.android254.core.domain.result.DomainResult
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * Reads the viewer's notifications and unread count, and marks them as read. Reads come from the local cache first.
+ */
+interface NotificationRepository {
+    /**
+     * The viewer's notifications, newest first.
+     *
+     * Emits: the cached list first when there is one, then the fresh list after [refresh] succeeds. Never fails; a
+     * failed refresh keeps the cached list.
+     */
+    fun observeNotifications(): Flow<List<Notification>>
+
+    /**
+     * How many of the viewer's notifications are unread.
+     *
+     * Emits: the cached count first when there is one, then the count after each change. Emits `0` when there are no
+     * notifications. Never fails.
+     */
+    fun observeUnreadCount(): Flow<Int>
+
+    /**
+     * Marks one notification as read.
+     *
+     * Returns: `Success(Unit)` once the backend has recorded it. `Failure` with `NotFound`, `Unauthorized` or
+     * `Network`.
+     *
+     * @param id the notification to mark as read.
+     */
+    suspend fun markRead(id: NotificationId): DomainResult<Unit>
+
+    /**
+     * Marks every notification as read.
+     *
+     * Returns: `Success(Unit)` once the backend has recorded it. `Failure` with `Unauthorized` or `Network`.
+     */
+    suspend fun markAllRead(): DomainResult<Unit>
+
+    /**
+     * Fetches the viewer's notifications from the backend and updates the caches that the observe functions read.
+     *
+     * Returns: `Success(Unit)` when the caches are up to date. `Failure` with `Unauthorized`, `Network` or `Unknown`.
+     */
+    suspend fun refresh(): DomainResult<Unit>
+}

@@ -133,11 +133,11 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
 **Serves:** R11, R12
 **Files:** `core/domain/src/repository/`, `core/domain/README.md`
 
-- [ ] `JobRepository`: `observeJobs(query, filters)`, `observeJob(id)`, `observeSavedJobIds()`, `setSaved(id, saved)`, `refresh()`. Define `JobFilters` (workMode set, topics, featuredOnly).
-- [ ] `ConnectionRepository`: `observeConnections()`, `observeConnectionState(memberId)`, `connectByCode(qrPayload): DomainResult<Connection>`, `removeConnection(memberId)`, `observeMyCode()`, `resetMyCode()`.
-- [ ] `TalkSubmissionRepository`: `observeMySubmissions()`, `observeSubmission(id)`, `saveDraft(submission)`, `submit(id)` (fails with `Validation` naming the first missing field), `invitePanelist(id, memberId)`, `leavePanel(id)`.
-- [ ] `NotificationRepository`: `observeNotifications()`, `observeUnreadCount()`, `markRead(id)`, `markAllRead()`, `refresh()`.
-- [ ] KDoc as in Task 10. Finish the README: a Repositories section listing all 11, and a check that every public declaration in `src/` is listed.
-- [ ] Check: `./kotlin build` and `scripts/lint.sh` pass.
-- [ ] Commit: `feat(core/domain): add repository interfaces for community, talks and notifications`
+- [x] `JobRepository`: `observeJobs(query, filters)`, `observeJob(id)`, `observeSavedJobIds()`, `setSaved(id, saved)`, `refresh()`. Define `JobFilters` (workMode set, topics, featuredOnly).
+- [x] `ConnectionRepository`: `observeConnections()`, `observeConnectionState(memberId)`, `connectByCode(qrPayload): DomainResult<Connection>`, `removeConnection(memberId)`, `observeMyCode()`, `resetMyCode()`.
+- [x] `TalkSubmissionRepository`: `observeMySubmissions()`, `observeSubmission(id)`, `saveDraft(submission)`, `submit(id)` (fails with `Validation` naming the first missing field), `invitePanelist(id, memberId)`, `leavePanel(id)`.
+- [x] `NotificationRepository`: `observeNotifications()`, `observeUnreadCount()`, `markRead(id)`, `markAllRead()`, `refresh()`.
+- [x] KDoc as in Task 10. Finish the README: a Repositories section listing all 11, and a check that every public declaration in `src/` is listed.
+- [x] Check: `./kotlin build` and `scripts/lint.sh` pass.
+- [x] Commit: `feat(core/domain): add repository interfaces for community, talks and notifications`
 
