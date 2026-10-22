@@ -12,6 +12,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 - **v0.1, draft (2026-10-22):** First draft. Auth, conventions, and endpoints for people, topics, meetups, attendance, community, talks and notifications, derived from the domain models. Planned areas listed without payloads.
 - **v0.1, draft (2026-10-22):** `Rsvp.updatedAt` is non-null. For `NOT_RESPONDED` the backend sends the event's creation time (replaces the earlier open question about `null`).
+- **v0.1, draft (2026-10-22):** `TalkSubmission.level` is nullable. A draft has `null` until the author picks a level, so drafts can be saved incomplete.
 
 ---
 
@@ -508,7 +509,7 @@ On `submit`, `field` uses the same JSON names as the model: `title`, `abstract`,
 }
 ```
 
-`TalkSubmission.format`: `TALK`, `PANEL`. `level`: `BEGINNER`, `INTERMEDIATE`, `ADVANCED`.
+`TalkSubmission.format`: `TALK`, `PANEL`. `level`: `BEGINNER`, `INTERMEDIATE`, `ADVANCED`. `level` is `null` until the author picks one.
 
 `TalkSubmissionStatus` cases: `{ "type": "DRAFT", "lastSavedAt": "..." }`, `{ "type": "SUBMITTED", "at": "..." }`, `{ "type": "ACCEPTED" }`, `{ "type": "DECLINED" }`.
 

@@ -2,7 +2,7 @@
 
 `core/domain` holds the Android254 domain: the models, the typed IDs, the rules and the repository interfaces that the features and the data layer share. It's pure Kotlin, so it compiles for Android, iosArm64 and iosSimulatorArm64.
 
-Packages, all under `ke.kotlinke.android254.core.domain`: `ids`, `time`, `money`, `result`, `people`, `events` and `attendance`. More packages (`community`, `talks`, `notifications`, `rules`, `repository`) are added in later tasks of phase 5.
+Packages, all under `ke.kotlinke.android254.core.domain`: `ids`, `time`, `money`, `result`, `people`, `events`, `attendance`, `community`, `talks` and `notifications`. More packages (`rules`, `repository`) are added in later tasks of phase 5.
 
 ## Dependency rule
 
@@ -76,3 +76,29 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 - `EntryType`: `General`, `Speaker`, `Organiser`, `Sponsor` or `Volunteer`.
 - `CheckInResult`: sealed, `CheckedIn(attendeeName, entryType, at)`, `AlreadyCheckedIn(attendeeName, firstCheckedInAt)` or `NotOnList(scannedCode)`.
 - `CheckInSummary`: `eventId`, `checkedIn` and `capacity`, with `stillToArrive` (capacity minus checked in, never below 0).
+
+## Community (`community`)
+
+- `Job`: a job posting, with `id`, `title`, `company`, `companyLogoUrl?`, `location`, `workMode`, `placement`, `salaryRange?`, `status`, `postedAt`, `closesAt?`, `applyUrl`, `description` and `topics`. A `Featured` placement without a `salaryRange` throws.
+- `WorkMode`: `Onsite`, `Remote` or `Hybrid`.
+- `JobStatus`: `Open` or `Closed`.
+- `JobPlacement`: sealed, `Standard` or `Featured(sponsorId)`.
+- `SalaryRange`: `min` and `max` as `Money`. A `min` above `max` throws.
+- `Connection`: a connected member, with `member` and `connectedAt`.
+- `ConnectionState`: sealed, `NotConnected` or `Connected(since)`.
+
+## Talks (`talks`)
+
+- `TalkSubmission`: a talk or panel proposal, with `id`, `title`, `format`, `abstract`, `outline`, `level?`, `topics`, `priorSpeaking`, `isFirstTimeSpeaker`, `materialLinks`, `panelists`, and `status`. `missingFields()` returns the `TalkField`s still needed before submitting; blank strings count as missing.
+- `TalkFormat`: `Talk` or `Panel`.
+- `TalkLevel`: `Beginner`, `Intermediate` or `Advanced`.
+- `TalkField`: `Title`, `Abstract`, `Outline`, `Level`, `Topics` or `Panelists`.
+- `PanelInvite`: an invitation, with `member` and `status`.
+- `PanelInviteStatus`: `Pending`, `Accepted`, `Declined` or `Expired`.
+- `TalkSubmissionStatus`: sealed, `Draft(lastSavedAt)`, `Submitted(at)`, `Accepted` or `Declined`.
+
+## Notifications (`notifications`)
+
+- `Notification`: a message, with `id`, `type`, `title`, `body`, `createdAt`, `isRead` and `target`.
+- `NotificationType`: `TalkAccepted`, `MeetupReminder`, `MentorAssigned`, `RecordingAvailable`, `TrendingTopic`, `WaitlistPromoted` or `General`.
+- `NotificationTarget`: sealed, `Event(id)`, `Session(eventId, sessionId)`, `TalkSubmission(id)`, `Job(id)`, `Member(id)`, `Topic(id)` or `None`.

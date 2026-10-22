@@ -99,13 +99,13 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
 **Serves:** R9
 **Files:** `core/domain/src/community/`, `core/domain/src/talks/`, `core/domain/src/notifications/`, `core/domain/test/community/JobTest.kt`, `core/domain/test/talks/TalkSubmissionTest.kt`, `core/domain/README.md`
 
-- [ ] Add `SalaryRange` (requires min ≤ max), `WorkMode`, `JobPlacement` (sealed: `Standard`, `Featured(sponsorId)`), `JobStatus` and `Job`; `Job.init` requires a salary range when placement is Featured. Add `Connection` and `ConnectionState` (sealed: `NotConnected`, `Connected(since)`) in `community/`.
-- [ ] Add `TalkFormat`, `TalkLevel`, `PanelInvite` and `PanelInviteStatus`, `TalkSubmissionStatus` (sealed), `TalkField` and `TalkSubmission` in `talks/`, with `fun missingFields(): Set<TalkField>` as R9 describes. Blank strings count as missing.
-- [ ] Add `NotificationType`, `NotificationTarget` (sealed, including `None`) and `Notification` in `notifications/`.
-- [ ] Test `JobTest`: Featured without salary throws; Featured with salary and Standard without salary construct; `SalaryRange` with min > max throws.
-- [ ] Test `TalkSubmissionTest`: an empty draft is missing title, abstract, outline, level and topics; a complete Talk is missing nothing; a complete Panel with no panelists is missing exactly `Panelists`.
-- [ ] Check: `./kotlin test -m domain` passes.
-- [ ] Commit: `feat(core/domain): add Job, Connection, TalkSubmission and Notification`
+- [x] Add `SalaryRange` (requires min ≤ max), `WorkMode`, `JobPlacement` (sealed: `Standard`, `Featured(sponsorId)`), `JobStatus` and `Job`; `Job.init` requires a salary range when placement is Featured. Add `Connection` and `ConnectionState` (sealed: `NotConnected`, `Connected(since)`) in `community/`.
+- [x] Add `TalkFormat`, `TalkLevel`, `PanelInvite` and `PanelInviteStatus`, `TalkSubmissionStatus` (sealed), `TalkField` and `TalkSubmission` in `talks/`, with `fun missingFields(): Set<TalkField>` as R9 describes. Blank strings count as missing.
+- [x] Add `NotificationType`, `NotificationTarget` (sealed, including `None`) and `Notification` in `notifications/`.
+- [x] Test `JobTest`: Featured without salary throws; Featured with salary and Standard without salary construct; `SalaryRange` with min > max throws.
+- [x] Test `TalkSubmissionTest`: an empty draft is missing title, abstract, outline, level and topics; a complete Talk is missing nothing; a complete Panel with no panelists is missing exactly `Panelists`.
+- [x] Check: `./kotlin test -m domain` passes.
+- [x] Commit: `feat(core/domain): add Job, Connection, TalkSubmission and Notification`
 
 ### Task 9: Domain rules
 **Serves:** R10

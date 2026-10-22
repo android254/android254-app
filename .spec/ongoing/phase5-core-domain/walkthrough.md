@@ -2,9 +2,10 @@
 
 ## Current state
 
-- Tasks 1–7 done: contract v0.1 (draft); `core/domain` with typed IDs, EAT time, `Money`, `DomainError`/`DomainResult`, people, events and attendance models.
+- Tasks 1–8 done: contract v0.1 (draft); `core/domain` with typed IDs, EAT time, `Money`, `DomainError`/`DomainResult`, and the people, events, attendance, community, talks and notifications models.
 - Task 7 settled `Rsvp.updatedAt`: always non-null; for NOT_RESPONDED the backend sends the event's creation time (contract updated, changelog line added).
-- Next: Task 8 (Job, Connection, TalkSubmission and Notification) or Task 9 (domain rules); both are unblocked.
+- Next: Task 9 (domain rules); then Task 10 (repositories: people, events, attendance).
+- Open (to discuss later): `TalkSubmission.level` is nullable (`TalkLevel?`) so an empty draft can report Level as missing; confirm null is the intended encoding vs a sealed NotPicked/Picked.
 - Open: full `./kotlin build` fails in `:ui:compileIosSimulatorArm64TestDebug` on three pre-existing `core/ui` test names with commas (`BottomSheetTest.kt:11`, `ToastTest.kt:51`, `:59`); `core/domain` builds for all targets.
 - Environment: `xcode-select` points at CommandLineTools, so all-target `./kotlin test` fails unless `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` is set (or `sudo xcode-select --switch` is run).
 - Open for the backend (marked **Open:** in the contract): 403 has no `DomainError` case and maps to `Unknown`; the payload for a member's own QR code is proposed, not modelled; `saveDraft` assumes the app generates the TalkSubmission ID.
@@ -19,6 +20,7 @@
 - Task 5: `./kotlin test -m domain` compiles the new `people/` types on all targets; `core/domain/README.md` has a People section listing them.
 - Task 6: the same run includes `EventModelTest` (reversed times throw for `Event` and `Session`, negative counts throw, equal start and end is valid).
 - Task 7: the same run includes `AttendanceTest` (`"AB12CD"` accepted; `"ab12cd"`, `"AB12C"`, `"AB12CDE"` throw; `stillToArrive` is 38 for 62 of 100 and 0 for 105 of 100).
+- Task 8: the same run includes `JobTest` (Featured without salary throws; Featured with salary and Standard without construct; min > max throws) and `TalkSubmissionTest` (empty draft missing title, abstract, outline, level and topics; complete Talk missing nothing; Panel without panelists missing exactly `Panelists`); `scripts/lint.sh` is clean.
 
 ## Changes by task
 
@@ -64,6 +66,14 @@
 - `Ticket.hall` and `floor` are `String` (the contract sends floor as `"2"`).
 - `Rsvp.updatedAt` is a non-null `Instant` (R8: no state as null). Fix round: the contract's Open item now records the decision that the backend always sends it (the event's creation time for NOT_RESPONDED), with a changelog line.
 - NOTE (reviewer): the task's Files list omitted `docs/api/contract.md`; the common rule to update the contract applied.
+- Tokens: ~135k (implementer 62k, review 18k, fix round 44k, re-review 11k).
+
+### Task 8: Job, Connection, TalkSubmission and Notification
+- Added `community/Job.kt` (`SalaryRange`, `WorkMode`, `JobPlacement`, `JobStatus`, `Job`), `community/Connection.kt`, `talks/TalkSubmission.kt` and `notifications/Notification.kt`; README gains sections for each. Tests: `JobTest`, `TalkSubmissionTest`.
+- `missingFields()` returns TalkFields in declaration order; blank strings count as missing; `Panelists` is required only for a Panel.
+- `TalkSubmission.level` is `TalkLevel?` so an empty draft reports Level missing; contract notes this, with a changelog line. Discussion deferred (see Current state).
+- NOTE (reviewer): null for `level` fits R9 (the no-null rule is explicit only for R8); a sealed NotPicked/Picked is the heavier alternative.
+- Tokens: ~113k (implementer 92k, review 21k).
 
 ## Deviations from spec
 
