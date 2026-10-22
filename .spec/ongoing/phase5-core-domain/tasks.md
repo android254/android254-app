@@ -88,12 +88,12 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
 **Serves:** R8
 **Files:** `core/domain/src/attendance/`, `core/domain/test/attendance/AttendanceTest.kt`, `core/domain/README.md`
 
-- [ ] Add `RsvpStatus` (sealed: `NotResponded`, `Going`, `Waitlisted(position: Int)`, `Cancelled`) and `Rsvp`.
-- [ ] Add `EntryType` and `Ticket`; `init` requires `shortCode` to match `[A-Z0-9]{6}`.
-- [ ] Add `CheckInResult` (sealed: `CheckedIn`, `AlreadyCheckedIn`, `NotOnList`) and `CheckInSummary` with `val stillToArrive: Int` = `(capacity - checkedIn).coerceAtLeast(0)`.
-- [ ] Test `AttendanceTest`: `"AB12CD"` is accepted; `"ab12cd"`, `"AB12C"` and `"AB12CDE"` throw; `stillToArrive` is 38 for 62 of 100 and 0 for 105 of 100.
-- [ ] Check: `./kotlin test -m domain` passes.
-- [ ] Commit: `feat(core/domain): add Rsvp, Ticket and CheckInResult`
+- [x] Add `RsvpStatus` (sealed: `NotResponded`, `Going`, `Waitlisted(position: Int)`, `Cancelled`) and `Rsvp`.
+- [x] Add `EntryType` and `Ticket`; `init` requires `shortCode` to match `[A-Z0-9]{6}`.
+- [x] Add `CheckInResult` (sealed: `CheckedIn`, `AlreadyCheckedIn`, `NotOnList`) and `CheckInSummary` with `val stillToArrive: Int` = `(capacity - checkedIn).coerceAtLeast(0)`.
+- [x] Test `AttendanceTest`: `"AB12CD"` is accepted; `"ab12cd"`, `"AB12C"` and `"AB12CDE"` throw; `stillToArrive` is 38 for 62 of 100 and 0 for 105 of 100.
+- [x] Check: `./kotlin test -m domain` passes.
+- [x] Commit: `feat(core/domain): add Rsvp, Ticket and CheckInResult`
 
 ### Task 8: Job, Connection, TalkSubmission and Notification
 **Serves:** R9

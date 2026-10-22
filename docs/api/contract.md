@@ -11,6 +11,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 ## Changelog
 
 - **v0.1, draft (2026-10-22):** First draft. Auth, conventions, and endpoints for people, topics, meetups, attendance, community, talks and notifications, derived from the domain models. Planned areas listed without payloads.
+- **v0.1, draft (2026-10-22):** `Rsvp.updatedAt` is non-null. For `NOT_RESPONDED` the backend sends the event's creation time (replaces the earlier open question about `null`).
 
 ---
 
@@ -318,7 +319,7 @@ A check-in that is not on the list, or is already checked in, returns `200` with
 
 **Open:** `observeRecentCheckIns` returns `CheckInResult` items. The app expects `CHECKED_IN` items only, and the backend may send others.
 
-**Open:** `Rsvp.updatedAt` is `null` for `NOT_RESPONDED`.
+**Decided:** `Rsvp.updatedAt` is always non-null. For `NOT_RESPONDED` (no RSVP yet), the backend sends the event's creation time. The app models no state as `null`.
 
 ### Models
 

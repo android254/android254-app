@@ -2,13 +2,9 @@
 
 ## Current state
 
-- Task 1 done: `docs/api/contract.md` v0.1 (draft) is written, ready to share with the backend team by 23 Oct.
-- Task 2 done: `core/domain` module with 12 typed IDs, EAT time helpers (on `kotlin.time.Instant`) and a README.
-- Task 3 done: `Money` with hand-built `toDisplayString()` (`"KES 1,500.50"`, `"-KES 1,500"`).
-- Task 4 done: `DomainError` and `DomainResult` with `map`, `onSuccess`, `onFailure` and `getOrNull`.
-- Task 5 done: `Member`, `Chapter` and `Topic` in `people/`; `Member.topics` holds `TopicId`s.
-- Task 6 done: `Event`, `Session`, `Speaker`, `Venue`, `WifiInfo`, `Sponsor` and `LivePoll` in `events/`, with `init` checks on time order and counts.
-- Next: Task 7, Rsvp, Ticket and CheckInResult (Task 9, domain rules, is also unblocked).
+- Tasks 1–7 done: contract v0.1 (draft); `core/domain` with typed IDs, EAT time, `Money`, `DomainError`/`DomainResult`, people, events and attendance models.
+- Task 7 settled `Rsvp.updatedAt`: always non-null; for NOT_RESPONDED the backend sends the event's creation time (contract updated, changelog line added).
+- Next: Task 8 (Job, Connection, TalkSubmission and Notification) or Task 9 (domain rules); both are unblocked.
 - Open: full `./kotlin build` fails in `:ui:compileIosSimulatorArm64TestDebug` on three pre-existing `core/ui` test names with commas (`BottomSheetTest.kt:11`, `ToastTest.kt:51`, `:59`); `core/domain` builds for all targets.
 - Environment: `xcode-select` points at CommandLineTools, so all-target `./kotlin test` fails unless `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` is set (or `sudo xcode-select --switch` is run).
 - Open for the backend (marked **Open:** in the contract): 403 has no `DomainError` case and maps to `Unknown`; the payload for a member's own QR code is proposed, not modelled; `saveDraft` assumes the app generates the TalkSubmission ID.
@@ -22,6 +18,7 @@
 - Task 4: the same run includes `DomainResultTest` (`map` on Success and Failure, `getOrNull`, and each callback running only for its case).
 - Task 5: `./kotlin test -m domain` compiles the new `people/` types on all targets; `core/domain/README.md` has a People section listing them.
 - Task 6: the same run includes `EventModelTest` (reversed times throw for `Event` and `Session`, negative counts throw, equal start and end is valid).
+- Task 7: the same run includes `AttendanceTest` (`"AB12CD"` accepted; `"ab12cd"`, `"AB12C"`, `"AB12CDE"` throw; `stillToArrive` is 38 for 62 of 100 and 0 for 105 of 100).
 
 ## Changes by task
 
@@ -61,6 +58,12 @@
 - `Event` and `Session` `require(endsAt >= startsAt)`; `Event` also requires non-negative `capacity` and `goingCount`. `EventModelTest` covers these.
 - Contract already matched; unchanged. Also fixed the `Chapter.city` KDoc link from the Task 5 note.
 - NOTE (reviewer): `WifiInfo.password` is plain text, as the spec says.
+
+### Task 7: Rsvp, Ticket and CheckInResult
+- Added `attendance/` with `Rsvp.kt` (`RsvpStatus`, `Rsvp`), `Ticket.kt` (`EntryType`, `Ticket`, shortCode checked with `Regex("[A-Z0-9]{6}")`) and `CheckIn.kt` (`CheckInResult`, `CheckInSummary` with a computed `stillToArrive`); README gains an Attendance section.
+- `Ticket.hall` and `floor` are `String` (the contract sends floor as `"2"`).
+- `Rsvp.updatedAt` is a non-null `Instant` (R8: no state as null). Fix round: the contract's Open item now records the decision that the backend always sends it (the event's creation time for NOT_RESPONDED), with a changelog line.
+- NOTE (reviewer): the task's Files list omitted `docs/api/contract.md`; the common rule to update the contract applied.
 
 ## Deviations from spec
 

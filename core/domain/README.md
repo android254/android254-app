@@ -2,7 +2,7 @@
 
 `core/domain` holds the Android254 domain: the models, the typed IDs, the rules and the repository interfaces that the features and the data layer share. It's pure Kotlin, so it compiles for Android, iosArm64 and iosSimulatorArm64.
 
-Packages, all under `ke.kotlinke.android254.core.domain`: `ids`, `time`, `money`, `result`, `people` and `events`. More packages (`attendance`, `community`, `talks`, `notifications`, `rules`, `repository`) are added in later tasks of phase 5.
+Packages, all under `ke.kotlinke.android254.core.domain`: `ids`, `time`, `money`, `result`, `people`, `events` and `attendance`. More packages (`community`, `talks`, `notifications`, `rules`, `repository`) are added in later tasks of phase 5.
 
 ## Dependency rule
 
@@ -67,3 +67,12 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 - `Sponsor`: a supporting company, with `id`, `name`, `logoUrl`, `websiteUrl?` and `description?`.
 - `EventSponsor`: a `Sponsor` with its `role` at an event.
 - `SponsorRole`: `Host` or `Support`.
+
+## Attendance (`attendance`)
+
+- `Rsvp`: a member's RSVP, with `eventId`, `status` and `updatedAt`.
+- `RsvpStatus`: sealed, `NotResponded`, `Going`, `Waitlisted(position)` or `Cancelled`.
+- `Ticket`: an entry ticket, with `id`, `eventId`, `attendeeName`, `entryType`, `hall`, `floor`, `qrPayload` and `shortCode`. A `shortCode` that isn't exactly six uppercase letters or digits throws.
+- `EntryType`: `General`, `Speaker`, `Organiser`, `Sponsor` or `Volunteer`.
+- `CheckInResult`: sealed, `CheckedIn(attendeeName, entryType, at)`, `AlreadyCheckedIn(attendeeName, firstCheckedInAt)` or `NotOnList(scannedCode)`.
+- `CheckInSummary`: `eventId`, `checkedIn` and `capacity`, with `stillToArrive` (capacity minus checked in, never below 0).
