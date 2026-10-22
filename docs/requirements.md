@@ -33,7 +33,7 @@ What the app does today. This file describes current behaviour and is updated as
 ### Colour
 - The light and dark schemes fill every Material 3 role with the Figma Foundations values. Roles Figma doesn't define are derived: `onBackground` = `onSurface`, `surfaceVariant` = `surfaceContainerHighest`, `surfaceTint` = `primary`, `scrim` = black, and dark `inversePrimary` = `#6633E5`.
 - The extended colours are the success and warning families (4 roles each) and `surfaceCard`, which is `surfaceContainerLowest` in light and `surfaceContainerLow` in dark.
-- The Kotlin gradient (`#7F52FF` → `#C757BC` → `#FF7597`, `brand.kotlinGradient`) is a `Brush`, for accents only.
+- The Kotlin gradient (`#7F52FF` → `#C757BC` → `#FF7597`, `brand.kotlinGradient`) is a `Brush`, for accents only. Content on it uses `brand.onGradient` (white, Figma neutral-100, the same in both themes).
 - `brand.kotlinMark` is the K's radial gradient (`#E44857` at 0, `#C711E1` at 0.504, `#7F52FF` at 1). It's centred on the top-right corner, with a radius equal to the filled width. It's the same in both themes and is used only for the K mark.
 
 ### Typography
@@ -41,7 +41,7 @@ What the app does today. This file describes current behaviour and is updated as
 - All 15 Material styles and the mono styles (Meta, Overline, Code) use Figma's size, line height, weight and letter spacing. No style is smaller than 11sp; the smallest is 12sp.
 
 ### Shape, spacing, size and elevation
-- Radius: xs 4, sm 8, md 12, lg 16, xl 24, and full. Semantic shapes: card and sheet = xl, button = pill, toast = 28.
+- Radius: xs 4, sm 8, md 12, lg 16, xl 24, and full. Semantic shapes: card = xl, sheet = xl on the top corners only, button = pill, toast = 28.
 - Spacing: the scale 2, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, and the aliases screenMargin 16, cardPadding 16, stackGap 12, inlineGap 8, sectionGap 32. The values 6, 10 and 14 don't exist.
 - Sizes: the minimum touch target is 48, the icon container is 40, and icons are 16/20/24. There are also component sizes (skeleton row and lines, state icon tile, toast minimum height).
 - Elevation levels 1–3 and Primary Glow are Figma's exact drop shadows in light theme. Dark theme has no shadows.
@@ -54,6 +54,8 @@ What the app does today. This file describes current behaviour and is updated as
 - `rememberReduceMotion()` reports the platform setting: Android's animator duration scale is 0, or iOS's `UIAccessibilityIsReduceMotionEnabled()`. `Android254Theme` provides it as `LocalReduceMotion` (also `Android254Theme.reduceMotion`), and previews can override it.
 - `Android254MotionTokens` defines spatial springs (fast, default and slow; with bounce, for size, offset and scale) and effects springs (fast, default and slow; no bounce, for colour and alpha), seeded from M3 Expressive's values. `spatialSpec` and `effectsSpec` return `snap()` when reduce motion is on.
 - Selection controls animate state changes: colours use effects springs, and check marks, the Switch thumb and icon swaps use spatial springs. Pressed overlays, focus rings and enabled/disabled colours fade through the shared state layer and `Modifier.focusRing`. All of these snap with reduce motion on.
+- Timeline helpers: `TimelineWindow.fractionAt(t)` is 0 before its window, 1 after it, and eased in between. `springEasing(spring, durationMillis)` starts at 0, ends exactly at 1, and overshoots like the spring. `rememberTimelinePlayback(durationMillis, key)` plays once per key; with reduce motion on it jumps to the end and fades in over `DURATION_SHORT_MILLIS`. `Modifier.timelineFadeIn` fades and raises an element during its window.
+- Haptics: a celebration plays one Confirm haptic at the burst's peak (390ms). Toasts play Confirm for Success and Celebrate, Reject for Error, and nothing for Info and Warning when they appear. Haptics also play with reduce motion on.
 - `MotionCatalog` moves a circle on each token, and `StateMotionCatalog` shows press, focus and enabled fading. Every animated component has an interactive preview.
 
 ### Controls
@@ -92,9 +94,18 @@ What the app does today. This file describes current behaviour and is updated as
 - `StateMessage` has a centred icon tile (Event for Empty, Warning for Error, Info for Offline), a title, a body and at most one action, drawn with `Button`. Its typed overload (Empty, Error, Offline) picks Figma's tile colours and button style: Tonal for Empty, Outlined for Error and Offline. A styled base overload takes the colours and style directly.
 - `InlineNote` has an icon (Error uses the Figma `error` glyph), an optional title, body text and an optional action. Its tone defaults to Neutral (`surfaceContainer`), and Info, Success, Warning and Error use their container roles. The icon is centred on the first line (of the title, or of the body when there is no title) and scales with the system font size. The action label starts at the same x as the text.
 - `TextLineIcon` is an icon centred in a box one text line tall, sized `base × fontScale` (default base `iconMd`). `fontScaledSize(base, fontScale)` is the pure helper behind it.
-- `Toast` is an `inverseSurface` pill with a tone badge (Success, Info, Warning, Error, Celebrate), a message and an optional action, through typed and styled overloads. The message stops at `maxLines` (default 2) and ends with an ellipsis. The Celebrate badge is currently plain. `SnackbarHostState.showToast(...)` and `Android254ToastHost` carry the tone. Plain snackbars show as Success.
+- `Toast` is an `inverseSurface` pill with a tone badge (Success, Info, Warning, Error, Celebrate), a message and an optional action, through typed and styled overloads. The message stops at `maxLines` (default 2) and ends with an ellipsis. The Celebrate badge is `kotlinGradient` with a `StarFilled` icon in `onGradient`, and five confetti specks just outside it (Figma BadgeWrap `289:1183`). `SnackbarHostState.showToast(...)` and `Android254ToastHost` carry the tone. Plain snackbars show as Success.
 - `Android254ToastHost` places toasts at the top (default, 8dp below the status bar) or bottom. A toast drops in on a spring, its badge pops in, and swiping up or sideways dismisses it. Default durations are about 4s for Success, Info and Celebrate and 6s for Warning and Error; `showToast` takes `durationMillis` to override them. With reduce motion on, toasts only fade (150ms).
+- For a Celebrate toast, the specks burst out after the badge rests: from 300ms, 40ms apart, ending by 910ms (Figma storyboard `289:25594`). The badge pop doesn't scale the specks. The static toast and reduce motion show the specks at rest.
 - Every action in these components is shown only when both a label and a callback are given, and has at least a 48dp touch target.
+
+### Celebrations and sheets
+- `CelebrationSection(title, body, playback, modifier, icon)` matches Figma's Celebration (`151:652`): `CelebrationMedallion`, then a centred title (heading, `headlineSmall`, onSurface) and body (`bodyMedium`, onSurfaceVariant).
+- The medallion draws a primaryContainer halo, a `kotlinGradient` medallion, the icon in `onGradient` landing with a 25° twist, and 12 confetti pieces in primary, inversePrimary, success, warning and error, at Figma's sizes and resting positions. One 2000ms timeline drives every layer with Figma's keyframe windows. The title fades up 12dp from 700ms and the body from 780ms. With reduce motion on, the resting frame crossfades in over 150ms. The burst is decorative and has no semantics.
+- Celebration sizes and confetti geometry live in `theme/Android254CelebrationTokens`.
+- `BottomSheetContent(title, onClose, closeContentDescription, modifier, primaryAction, secondaryAction, content)` is stateless and matches Figma's BottomSheet (`70:279`): a surfaceContainerLow container with the top-rounded sheet shape and 24dp bottom padding; a 32x4dp drag handle (onSurfaceVariant at 40%); a header with an optional single-line `titleLarge` heading and a close `IconButton`; a padded content slot; and an optional actions row in which an Outlined secondary and a Filled primary share the width. A secondary without a primary isn't shown. It draws no upward Level 3 shadow, because `ModalBottomSheet` gives no place for one that follows the sheet.
+- `Android254BottomSheet` shows `BottomSheetContent` in Material's `ModalBottomSheet`, fully expanded and hugging its content, with the scrim at 32% and no Material drag handle. The close button hides the sheet, then calls `onDismissRequest`. `paneTitle` (defaulting to `title`) is announced when the sheet opens.
+- `CelebrationSheet(title, body, onDismissRequest, closeContentDescription, modifier, icon, primaryAction, key)` shows `CelebrationSection` in `Android254BottomSheet` with no header title. The celebration's title is the pane title, and the burst plays once per `key`. `CelebrationSheetContent` renders the same thing without the modal for previews. Callers decide when an achievement fires and make sure it plays only once.
 
 ### Rules
 - Outside `core/ui/src/theme/`, UI code has no raw hex colours and no ad-hoc dp values.

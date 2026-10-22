@@ -2,15 +2,17 @@
 
 ## Current state
 
-- Tasks 1–7 done on `phase4-celebrations` (ramble code merged in `324d8cd`, plan `171da50`, tasks `37f0aec`…). Build, 213 tests and lint pass on Android.
-- Review 1 (changes requested) addressed by Task 7: the five text previews now use `@Android254ComponentPreviews`. Their 200% renders haven't been checked by eye yet.
-- Delivered: CelebrationSection/Medallion, timeline helpers, Celebrate toast (retimed to `289:25594`), haptics, brand `onGradient`, celebration and sheet tokens in theme/, BottomSheetContent, Android254BottomSheet, CelebrationSheet.
-- Deviation: the bottom sheet draws no upward Level 3 shadow (see below).
-- For the maintainer: iOS build on a Mac with Xcode; haptics and TalkBack pane title on a device; Figma side-by-sides and the interactive previews (incl. whether the celebration burst plays visibly while the sheet slides in; if clipped, start playback once `sheetState` is Expanded).
-- For the designer: Celebration description (13 pieces, 0.6 → 1) vs keyframes (12, 0.3 → 1); medallion and badge fills use the K mark's stops instead of the accent gradient; toast "no confetti" under reduce motion (read as no movement).
-- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
+- Phase closed: all 7 tasks done, Review 2 approved. Build, 213 tests and lint pass on Android.
+- Shipped: CelebrationSection/Medallion, timeline helpers, the Celebrate toast (retimed to `289:25594`), haptics, brand `onGradient`, celebration and sheet tokens in theme/, BottomSheetContent, Android254BottomSheet, CelebrationSheet, and the preset preview annotation on text previews.
+- Deviation: the bottom sheet draws no upward Level 3 shadow.
+- Still open for the maintainer: the iOS build on a Mac with Xcode; haptics and the TalkBack pane title on a device; Figma side-by-sides, the interactive previews and the 200% preview variants; whether the burst is clipped while the sheet slides in (if so, start playback once `sheetState` is Expanded).
+- For the designer: the Celebration description (13 pieces, 0.6 → 1) vs the keyframes (12, 0.3 → 1); the medallion and badge fills use the K mark's stops instead of the accent gradient; the toast's "no confetti" under reduce motion (read as no movement).
+- Deferred (out of scope): when achievements fire and remembering they were shown (feature state); a native iOS sheet (`core/platform`); screenshot tests (no Toolchain command yet).
+- Carried over: none.
 
 ## How to verify
+
+- Whole phase: `./kotlin build -m ui -p android`, `./kotlin test -m ui -p android` and `scripts/lint.sh` pass; `./kotlin build` on a Mac with Xcode compiles iOS. `grep -nE "\.dp\b|Color\." core/ui/src/components/Celebration.kt core/ui/src/components/BottomSheet.kt core/ui/src/components/CelebrationSheet.kt` matches only imports and preview-only code. The interactive previews (`CelebrationSectionPlaygroundPreview`, `ToastHostInteractivePreview` with a Celebrate toast, `CelebrationSheetPlaygroundPreview`) match Figma in light and dark. On a device, one haptic per celebration and per Success, Celebrate or Error toast.
 
 - Task 1: `./kotlin test -m ui -p android` passes; `grep -n "Color.White" core/ui/src/components/Celebration.kt core/ui/src/components/Toast.kt` finds nothing.
 - Task 2: `./kotlin build -m ui -p android` and `./kotlin test -m ui -p android` pass; `grep -nE "\.dp\b|Color\." core/ui/src/components/Celebration.kt` matches only the `dp` import and `PreviewWidth`; `CelebrationSectionFramePreview` should look unchanged (not yet checked by eye).

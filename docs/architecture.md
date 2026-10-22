@@ -118,6 +118,11 @@ scripts/lint.sh                # ktlint + detekt (Java 17+)
 - **The K mark has its own gradient token, `brand.kotlinMark` (radial), separate from the accent `brand.kotlinGradient`.** Why: Figma fills the K with the official Kotlin radial gradient, and reusing the accent brush would recolour the mark, which the brand misuse rules forbid.
 - **Launcher icon layers are vector drawables written from Figma's SVG export. PNGs are used only for the legacy mipmaps and the iOS icon, exported with Figma `download_assets`.** Why: vectors stay sharp at every density and mask, and the SVG gives the exact path and gradient.
 - **The repo holds only the brand images the docs use, under `docs/assets/brand/`. Store screenshots stay in Figma until a release phase.** Why: the README and `docs/brand.md` need images that render on GitHub, while screenshots change with every screen.
+- **Keyframed animations (celebrations) run one constant-speed clock (`rememberTimelinePlayback`), and each layer reads its own `TimelineWindow` only in the draw phase; springs become easing curves with `springEasing`.** Why: it mirrors Figma's keyframe tracks one to one, any frame can be previewed, and a running burst never recomposes. The cost is that these springs don't react to interruption, which one-shot celebrations don't need.
+- **Where a Figma component's description contradicts its keyframes, the code follows the keyframes.** Why: the keyframes are what the prototype plays and what the designer sees.
+- **Accent fills use `brand.kotlinGradient`, even where a Figma fill uses the K mark's stops.** Content on the gradient uses `brand.onGradient`. Why: `docs/brand.md` reserves the K mark's stops for the mark.
+- **Haptics run through `LocalHapticFeedback` from a `LaunchedEffect`, never in draw code, and they still play under reduce motion.** Why: haptics aren't motion, and the platform's own haptics setting already governs them.
+- **Bottom sheets use Material's `ModalBottomSheet` from common code on both platforms.** A native iOS sheet (`.sheet` with detents) belongs to `core/platform` later. Why: one implementation for now, and the content (`BottomSheetContent`) stays stateless and reusable either way.
 - **Test function names contain no commas.** Why: Kotlin/Native rejects commas in backticked names, which breaks the iOS test compile.
 
 ## Open questions
