@@ -23,6 +23,7 @@ Build `core/domain`, the pure-Kotlin module every feature, `core/data` and `core
 - UI formatting beyond `Money`'s display string: dates, relative times and localised (`sw`) copy belong to the UI layer.
 - Badges, mentorship, polls' questions, sponsor impact reports and posters. They get models when their features are planned.
 - Sharing the contract with the backend team and the weekly sync; the phase only writes the doc.
+- Payloads for backend areas without domain models (push, ratings, content, sponsors directory, mentorship and others). The contract lists them as planned areas; each feature phase defines them.
 
 ## Success Criteria
 

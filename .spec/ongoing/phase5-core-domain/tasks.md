@@ -26,8 +26,9 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
 - [ ] Write `docs/api/contract.md`: version line `v0.1, draft`, a changelog, and conventions (base path `/v1`, bearer auth, ISO-8601 UTC instants, money as `{ "amountCents": 150000, "currency": "KES" }`, string IDs, `SCREAMING_SNAKE_CASE` enums, cursor pagination, and an error body `{ "code", "message", "field" }` with a table mapping HTTP status and code to `DomainError`).
 - [ ] Auth: GitHub OAuth through the backend (app opens the backend's authorize URL, receives a code on a redirect, exchanges it for access and refresh tokens), refresh and sign-out endpoints.
 - [ ] One section per repository area from Tasks 10 and 11: each endpoint's method and path, request and response JSON derived from the `core/domain` models (sealed types as a `type` discriminator), and which errors it returns. Mark anything the app assumes but the backend must confirm with **Open:**.
+- [ ] Add a "Planned areas" section: one line per area listed in `spec.md` R13, with rough endpoints (e.g. `POST /v1/devices` for push tokens), the feature it belongs to (from `README.md` → Features), and **Open:** "payloads defined in that feature's first sub-issue". No JSON for these.
 - [ ] Link the doc from `docs/roadmap.md` (Track B) and the README's docs list.
-- [ ] Check: every R11 repository and every R6–R9 model appears in the doc.
+- [ ] Check: every R11 repository and every R6–R9 model appears in the doc, and every planned area in R13 has a line.
 - [ ] Commit: `docs: add draft API contract v0.1`
 
 ### Task 2: Create `core/domain` with typed IDs and EAT time

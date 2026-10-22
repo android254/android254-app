@@ -76,8 +76,9 @@ Package root: `ke.kotlinke.android254.core.domain`. Fields below are the minimum
 - `docs/api/contract.md`, with a version line (`v0.1, draft`) and a changelog section.
 - The auth flow: GitHub OAuth through the backend, token exchange, refresh, and sign-out.
 - Per repository area: endpoints (method, path), request and response JSON shapes derived from the models, pagination, and error responses mapped to `DomainError`.
+- A "Planned areas" section listing each backend need that has no domain model yet (push tokens and notification settings, meetup ratings and speaker feedback, live poll votes, community content, the sponsors directory and booth sharing, sponsored challenges, badges, mentorship, privacy settings, Open to work and the public profile, job role insights, account deletion, sponsor impact reports). Each gets rough endpoints, the feature phase that will define it, and an **Open:** marker; no payloads.
 - Conventions: ISO-8601 UTC instants, money as integer cents with a currency field, IDs as strings, enums as `SCREAMING_SNAKE_CASE`.
-- **Check:** every R11 area and every R6–R9 model has a section; README and roadmap link to the doc.
+- **Check:** every R11 area and every R6–R9 model has a section; every planned area above has a line; README and roadmap link to the doc.
 
 ## Non-Functional Requirements
 

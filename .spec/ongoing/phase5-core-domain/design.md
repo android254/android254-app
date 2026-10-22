@@ -44,3 +44,8 @@
 **Decision:** The draft API contract (#32) is written first, from the models and repository functions in `spec.md`, so it can go to the backend team on 23 Oct. Later tasks that change a model update the contract in the same commit with a changelog line. The whole phase ships as one PR that closes #23 and #24–#32.
 **Why:** The contract has a fixed date, while the code doesn't, and the spec already pins the shapes down.
 **Tradeoff:** The code may drift from v0.1 while it's built; the same-commit rule keeps the doc honest, and the backend sees the changes in its review.
+
+### Contract covers modelled areas in full, the rest as planned areas (2026-10-22)
+**Decision:** R13's contract gives full endpoints, payloads, responses and errors only for areas with domain models (R6–R11). Other backend needs are listed under "Planned areas" with rough endpoints and **Open:**, and each feature phase's first sub-issue defines their payloads.
+**Why:** #32 derives the contract from the domain models and asks features to confirm or extend their sections. The backend team still sees the whole surface for planning, without us inventing shapes for unmodelled features before the 23 Oct deadline.
+**Tradeoff:** The backend can't build the planned areas from this doc yet; each one waits for its feature phase.
