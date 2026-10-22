@@ -1,5 +1,6 @@
 modules:
   - androidApp
+  - core/domain
   - core/ui
   - iosApp
   - shared

@@ -3,13 +3,16 @@
 ## Current state
 
 - Task 1 done: `docs/api/contract.md` v0.1 (draft) is written, ready to share with the backend team by 23 Oct.
-- Next: Task 2, the `core/domain` module with typed IDs and EAT time.
+- Task 2 done: `core/domain` module with 12 typed IDs, EAT time helpers (on `kotlin.time.Instant`) and a README.
+- Next: Task 3, Money in KES.
+- Environment: `xcode-select` points at CommandLineTools, so all-target `./kotlin test` fails unless `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` is set (or `sudo xcode-select --switch` is run).
 - Open for the backend (marked **Open:** in the contract): 403 has no `DomainError` case and maps to `Unknown`; the payload for a member's own QR code is proposed, not modelled; `saveDraft` assumes the app generates the TalkSubmission ID.
 - Later model tasks must update the contract in the same commit if a shape changes.
 
 ## How to verify
 
 - Task 1: open `docs/api/contract.md`; check that it covers auth, conventions and error mapping, a section for each of the 11 repositories in R11, the R6–R9 models, and a line for each planned area in R13. `README.md` and `docs/roadmap.md` (Track B) link to it.
+- Task 2: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin test -m domain` passes (3 `EatTest` cases on all targets); `./kotlin build -m domain -p android` and `scripts/lint.sh` are clean.
 
 ## Changes by task
 
@@ -19,6 +22,15 @@
 - Choices to check: lists use a `{ "items": [...] }` envelope with cursor pagination (`nextCursor`); `Member` sends topics and followed chapters as ID lists.
 - NOTE (reviewer): R6 gives `Member.topics`, but the contract sends `topicIds`; the contract flags it as **Open:**.
 
+### Task 2: Create `core/domain` with typed IDs and EAT time
+- Added `kotlinx-datetime` 0.8.0 and `kotlinx-coroutines-core` 1.11.0 to `libs.versions.toml`; `core/domain/module.yaml` declares only those two, and `project.yaml` includes the module.
+- `ids/Ids.kt`: the 12 `@JvmInline` value classes from R2 (needs `import kotlin.jvm.JvmInline` in common code).
+- `time/Eat.kt` and `EatTest`: use `kotlin.time.Instant`, since `kotlinx.datetime.Instant` is a deprecated alias in 0.8.0 (switched at the maintainer's request).
+- `core/domain/README.md` added with purpose, dependency rule, how to add a model, and IDs and time sections.
+- First review flagged ktlint import ordering in `Eat.kt` and `EatTest.kt`; fixed by the reformat after the `Instant` switch, and the re-review passed.
+- NOTE (reviewer): some ID KDocs link to types (`Member`, `Event`, …) that later tasks add.
+
 ## Deviations from spec
 
 - R13 / R6: the contract's `Member` payload carries `topicIds` instead of full `topics`. This is the wire shape only, flagged **Open:** in the contract; the domain model still follows R6.
+- R4 / Task 2: EAT helpers extend `kotlin.time.Instant`, not `kotlinx.datetime.Instant`, which is deprecated in kotlinx-datetime 0.8.0.

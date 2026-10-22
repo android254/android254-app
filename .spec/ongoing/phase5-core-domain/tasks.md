@@ -35,14 +35,14 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
 **Serves:** R1, R2, R4, R12
 **Files:** `project.yaml`, `libs.versions.toml`, `core/domain/module.yaml`, `core/domain/src/ids/`, `core/domain/src/time/`, `core/domain/README.md`
 
-- [ ] Add `kotlinx-datetime` and `kotlinx-coroutines-core` to `libs.versions.toml` at their latest stable versions (check they resolve with the Toolchain).
-- [ ] Create `core/domain/module.yaml` (`kmp/lib`, android, iosArm64, iosSimulatorArm64) with only those two dependencies, and add `core/domain` to `project.yaml`.
-- [ ] Add the 12 ID value classes from R2 in `ids/Ids.kt`, each `@JvmInline value class XId(val value: String)`.
-- [ ] Add `time/Eat.kt`: `val Eat: TimeZone = TimeZone.of("Africa/Nairobi")`, `Instant.toEatDate(): LocalDate` and `Instant.toEatDateTime(): LocalDateTime`.
-- [ ] Test `EatTest`: 2027-01-22T20:59:59Z → 2027-01-22, 2027-01-22T21:00:00Z → 2027-01-23, and `toEatDateTime` of 06:00Z is 09:00.
-- [ ] Create `core/domain/README.md` (modelled on `core/ui/README.md`'s layout): purpose, the dependency rule (pure Kotlin, no Compose, network or storage), how to add a model (sealed types over nullable states, KDoc, README line), and sections for IDs and time.
-- [ ] Check: `./kotlin build` and `./kotlin test -m domain` pass; `scripts/lint.sh` is clean.
-- [ ] Commit: `feat(core/domain): add module with typed IDs and EAT time`
+- [x] Add `kotlinx-datetime` and `kotlinx-coroutines-core` to `libs.versions.toml` at their latest stable versions (check they resolve with the Toolchain).
+- [x] Create `core/domain/module.yaml` (`kmp/lib`, android, iosArm64, iosSimulatorArm64) with only those two dependencies, and add `core/domain` to `project.yaml`.
+- [x] Add the 12 ID value classes from R2 in `ids/Ids.kt`, each `@JvmInline value class XId(val value: String)`.
+- [x] Add `time/Eat.kt`: `val Eat: TimeZone = TimeZone.of("Africa/Nairobi")`, `Instant.toEatDate(): LocalDate` and `Instant.toEatDateTime(): LocalDateTime`.
+- [x] Test `EatTest`: 2027-01-22T20:59:59Z → 2027-01-22, 2027-01-22T21:00:00Z → 2027-01-23, and `toEatDateTime` of 06:00Z is 09:00.
+- [x] Create `core/domain/README.md` (modelled on `core/ui/README.md`'s layout): purpose, the dependency rule (pure Kotlin, no Compose, network or storage), how to add a model (sealed types over nullable states, KDoc, README line), and sections for IDs and time.
+- [x] Check: `./kotlin build` and `./kotlin test -m domain` pass; `scripts/lint.sh` is clean.
+- [x] Commit: `feat(core/domain): add module with typed IDs and EAT time`
 
 ### Task 3: Money in KES
 **Serves:** R3
