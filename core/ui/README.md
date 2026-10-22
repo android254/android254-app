@@ -31,12 +31,12 @@ Read the tokens like this:
 |---|---|---|
 | Colour roles | `MaterialTheme.colorScheme` | `MaterialTheme.colorScheme.primary` |
 | Status and card colours | `Android254Theme.extendedColors` | `Android254Theme.extendedColors.success`, `.successContainer`, `.warning`, `.warningContainer`, `.surfaceCard`, `.qrPlate` (white behind a QR in both themes) |
-| Brand accent | `Android254Theme.brand` | `Android254Theme.brand.kotlinGradient` (accents only) |
+| Brand accent | `Android254Theme.brand` | `Android254Theme.brand.kotlinGradient` (accents only), `.onGradient` (white content on it, both themes) |
 | K mark gradient | `Android254Theme.brand` | `Android254Theme.brand.kotlinMark` is the K's radial gradient, for `AppLogo` and launcher art only |
 | Type | `MaterialTheme.typography` | `MaterialTheme.typography.bodyLarge` |
 | Mono type | `Android254Theme.monoTypography` | `.meta`, `.overline`, `.code` |
 | Material shapes | `MaterialTheme.shapes` | `.small`, `.medium`, `.large` |
-| Semantic shapes | `Android254Theme.shapes` | `.card` (24dp), `.tile` (16dp), `.iconTile` (10dp), `.mark` (6dp), `.sheet`, `.toast`, `.button`, `.pill` |
+| Semantic shapes | `Android254Theme.shapes` | `.card` (24dp), `.tile` (16dp), `.iconTile` (10dp), `.mark` (6dp), `.sheet` (top corners 24dp), `.toast`, `.button`, `.pill` |
 | Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
 | Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin`, `.logoTile`, `.sponsorMark`, `.sponsorMarkWide`, `.sponsorOverflowWidth` |
 | Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
@@ -130,6 +130,16 @@ Springs drive state changes, such as selection, press and enabled. Read them thr
 ### MotionCatalog
 
 `MotionCatalog()` (`core/ui/src/theme/MotionCatalog.kt`) shows every motion token on its own track: the six springs, `toastSpring()`, and the `DURATION_SHORT_MILLIS` and `DURATION_MEDIUM_MILLIS` tweens. Each track moves a circle from point A to point B and back. Tap a track, or use Play all, to run it. Effects tracks also animate the circle's colour and alpha, so the lack of bounce is visible. The reduce-motion switch starts from the platform setting and shows the snap. The rows sit in a `LazyColumn` keyed by label, and Play all still runs every track, including ones scrolled off screen, because each track's progress and animation are held above the list. Its preview is `@Android254ComponentPreviews`, and it works in interactive mode.
+
+### Timelines
+
+For choreographed sequences such as the celebration, use `ke.kotlinke.android254.core.ui.motion` (`Timeline.kt`) instead of one animation per element. One clock runs from 0 to 1, and each element reads its own window of it. This mirrors Figma's keyframe tracks.
+
+- `TimelineWindow(startMillis, durationMillis, easing)` is one keyframe window, and `fractionAt(timeMillis)` is the eased 0..1 inside it. Compose's `EaseOut` and `EaseInOut` match Figma's CSS curves. `Android254MotionTokens.emphasizedDecelerate` is M3's emphasized decelerate curve.
+- `springEasing(spring: SpringToken, durationMillis)` turns a spring into an easing curve, so it can sit in a window (Figma exports these as `linear(...)`). Only use it with springs that have damping below 1.
+- `rememberTimelinePlayback(durationMillis, key)` plays the timeline once, and changing `key` replays it. It returns a `TimelinePlayback` holding two lambdas, `progress` and `alpha`. Under reduce motion it jumps to the resting frame and fades it in over `DURATION_SHORT_MILLIS`.
+- `Modifier.timelineFadeIn(playback, timelineMillis, window, riseBy)` fades an element in on its window and raises it into place.
+- Read a playback only in the draw phase (`drawWithCache`/`onDrawBehind`, or the lambda form of `graphicsLayer`). A running timeline then redraws without recomposing. To show a fixed frame in a preview, pass `TimelinePlayback(progress = { 0.3f })`.
 
 ## Icons
 
@@ -861,7 +871,7 @@ Tones (`ToastTone`), from Figma's Toast component:
 | `Info` | primary | `Info` |
 | `Warning` | extended warning role | `Warning` |
 | `Error` | error | `Error` |
-| `Celebrate` | transparent, inversePrimary icon | `StarFilled` (a stand-in for Figma's confetti medallion) |
+| `Celebrate` | `brand.kotlinGradient` with confetti, white icon (drawn by `CelebrateToastBadge`) | `StarFilled` |
 
 Overloads and parameters:
 
@@ -884,7 +894,9 @@ Overloads and parameters:
 - **Swipe:** drag the toast up or sideways. Release past 48dp to dismiss it, or it springs back. Dragging down holds at the resting place.
 - **TalkBack:** the toast has a `Dismiss` custom action, so TalkBack users dismiss it without the drag. It's a polite live region, so the message is announced without taking focus.
 - **Reduce motion:** no spring, no drop-in and no pop. The toast only fades in and out over `DURATION_SHORT_MILLIS`, and the drag still follows the finger.
-- **Partly built:** Figma's rule to keep a toast with an action on screen while TalkBack is on. The accessibility timeout only lengthens it, so a toast with an action can still time out under TalkBack. Full "never auto-dismiss" needs a TalkBack-specific signal, which common code doesn't have. Haptics and the Celebrate medallion are also left out.
+- **Partly built:** Figma's rule to keep a toast with an action on screen while TalkBack is on. The accessibility timeout only lengthens it, so a toast with an action can still time out under TalkBack. Full "never auto-dismiss" needs a TalkBack-specific signal, which common code doesn't have.
+- **Haptics:** `ToastTone.haptic()` gives Confirm for Success and Celebrate, Reject for Error, and none for Info and Warning. The host plays it through `LocalHapticFeedback` as the toast appears, including under reduce motion.
+- **Celebrate:** the badge is Figma's BadgeWrap (`289:1183`). It's the Kotlin gradient with a white star, plus five confetti specks drawn outside the 40dp badge. Figma draws the specks only at rest, so their burst is ours. The specks start 300ms in, once the badge rests (Figma's storyboard, `289:25594`), 40ms apart, landing over `DURATION_MEDIUM_MILLIS`, on a 910ms timeline (`rememberCelebrateToastPlayback`). The pop scales the badge but not the specks. Under reduce motion the specks are drawn at rest, and the toast only fades.
 - **Previews:** the static previews show each settled toast. `ToastHostInteractivePreview` in `Toast.kt` is meant for interactive mode: buttons send a toast per tone and one with an action through `Android254ToastHost`, and a reduce-motion switch sets `LocalReduceMotion` so the spring path and the fade-only path can be compared side by side.
 
 ```kotlin
@@ -923,6 +935,40 @@ Scaffold(
 ```
 
 `showToast` takes `message`, `tone` (default `Success`), `actionLabel` and `durationMillis: Long? = null` (default `ToastTone.defaultDuration(hasAction)`, see Durations below). It suspends until the toast is dismissed or its action is pressed. Plain `SnackbarVisuals` have no tone, so they render as `Success`.
+
+### CelebrationSection and CelebrationMedallion
+
+Figma's Celebration (`151:652`) is the body of a bottom sheet for an achievement, such as an RSVP confirmed, a talk accepted, a first connection or onboarding complete. It lives in `components/Celebration.kt` and is still a ramble sketch (`ramble/celebration-animations`).
+
+- `CelebrationSection(title, body, playback, modifier, icon = Android254Icons.Event)`: the medallion, then the title (a heading, `headlineSmall`) and the body (`bodyMedium`, onSurfaceVariant). The title and body fade up 12dp after the burst.
+- `CelebrationMedallion(playback, modifier, icon)`: the 240x136dp burst, drawn in a single `drawWithCache`. It has a primaryContainer halo, a medallion filled with `brand.kotlinGradient`, a white icon that lands with a 25° twist, and 12 confetti pieces in primary, inversePrimary, success, warning and error. It's decorative, so it has no semantics.
+- `rememberCelebrationPlayback(key)` plays the 2s timeline (`CELEBRATION_TIMELINE_MILLIS`) once. Play it once per achievement, never on revisit. Under reduce motion the resting frame fades in over 150ms.
+- **Previews:** `@PreviewLightDark` for frames along the timeline, the reduce-motion fade and the playground. Each achievement at rest uses `@Android254ComponentPreviews`, so long titles are checked at 200%. The playground is interactive, with Replay, a slider to move through the timeline, and a reduce-motion switch.
+- **Haptics:** `rememberCelebrationPlayback` plays a Confirm haptic at the burst's peak (390ms, when the medallion overshoots), including under reduce motion.
+- **Tokens:** the burst, medallion and icon sizes, the text rise, and the confetti pieces (`Pieces` for the burst, `ToastPieces` for the Celebrate toast) live in `theme/Android254CelebrationTokens.kt` (internal). The confetti colours come from `confettiColors()`, which maps each token to the theme. The white icon is `brand.onGradient`.
+- **Sheet:** `CelebrationSheet` puts it in a modal sheet (below).
+
+### CelebrationSheet
+
+A celebration in `Android254BottomSheet` (`components/CelebrationSheet.kt`). The sheet has no header title, because the celebration's title is the heading. The title is also the sheet's pane title, so TalkBack announces it when the sheet opens.
+
+- `CelebrationSheet(title, body, onDismissRequest, closeContentDescription, modifier, icon = Android254Icons.Event, primaryAction = null, key = Unit)`: the modal. The celebration plays once per `key` while the sheet is composed; change `key` to replay it.
+- **Caller's job:** decide when an achievement fires, and compose the sheet once per achievement, so the celebration doesn't replay on revisit.
+- `CelebrationSheetContent(title, body, playback, onClose, closeContentDescription, modifier, icon, primaryAction)`: the stateless body with no modal, for previews. `CelebrationSheet` doesn't go through it, because `Android254BottomSheet` already draws the content's `BottomSheetContent`.
+- **Previews:** `CelebrationSheetContentPreview` (settled frame, with and without "View ticket", at 100% and 200%, in light and dark) and `CelebrationSheetPlaygroundPreview` (interactive: Open sheet replays the burst).
+
+```kotlin
+if (achievement != null) {
+    CelebrationSheet(
+        title = "You’re in!",
+        body = "See you at iHub on Sun, 24 Jan at 9:30 AM.",
+        onDismissRequest = { achievement = null },
+        closeContentDescription = "Close",
+        primaryAction = BottomSheetAction("View ticket") { achievement = null },
+        key = achievement,
+    )
+}
+```
 
 ### AppLogo
 
@@ -996,6 +1042,56 @@ BadgedBox(badge = { CountIndicator(count = unreadCount) }) {
     Icon(painter = painterResource(Android254Icons.Notifications), contentDescription = "Notifications")
 }
 ```
+
+### BottomSheet
+
+The body of a bottom sheet (Figma BottomSheet, `70:279`), in `components/BottomSheet.kt`. It draws the surfaceContainerLow container with top-only 24dp corners, the 32x4dp drag handle (onSurfaceVariant at 40%), a header with an optional title and a close `IconButton`, the content slot, and an optional actions row.
+
+- **Use when** a sheet needs a header, a body and up to two actions. `BottomSheetContent` is stateless, so previews render it without the modal.
+- **Don't use when** the sheet's content is the whole screen. Use a screen. Don't put a Material drag handle on the modal, because the content draws its own.
+- **Title:** pass a `title` for most sheets. A `null` title shows only the close button, for content that brings its own heading (such as a celebration). The title is a heading, single-line, and truncates with an ellipsis.
+- **Actions:** `primaryAction` is a `Button(style = Filled)` and `secondaryAction` an outlined `Button` to its left, both sharing the row equally. A secondary action shows only with a primary (`bottomSheetActionCount`: 0, 1 or 2).
+- **Close:** `onClose` runs from the close `IconButton`, and `closeContentDescription` names it for TalkBack.
+- The sheet hugs its content. Callers with long content should put a scrolling column in the content slot.
+
+```kotlin
+BottomSheetContent(
+    title = "Update topics",
+    onClose = onDismiss,
+    closeContentDescription = "Close",
+    primaryAction = BottomSheetAction("Save topics", onSave),
+    secondaryAction = BottomSheetAction("Not now", onDismiss),
+) {
+    TopicsList(topics)
+}
+```
+
+Theme values for the sheet's handle, handle opacity and scrim are in `theme/Android254BottomSheetTokens.kt`. The sheet's corners are `Android254Theme.shapes.sheet`, the one 24dp top-corner shape that both the modal and the content use. Previews: `BottomSheetContentPreview` covers a title with a primary action, a title with both, no title and no actions, and a long title, in light, dark, and at 200%.
+
+#### Android254BottomSheet (the modal)
+
+`Android254BottomSheet` shows `BottomSheetContent` in Material's `ModalBottomSheet`. Use it for a sheet that opens over a screen. It takes the same title, close, and action parameters, plus:
+
+- **Scrim:** `colorScheme.scrim` at 32% (`SCRIM_ALPHA`). The sheet has no Material drag handle, because the content draws its own.
+- **Elevation:** no Figma Level 3 shadow is drawn. Material's modal has no upward shadow, and a drop shadow on `modifier` lands at the sheet's un-offset bounds (the top of the screen) rather than on the sheet. A shadow inside the content would be clipped by the sheet shape. Drawing it needs a custom overlay that tracks the sheet offset, which isn't built yet.
+- **Hiding:** the ✕ and the primary and secondary actions hide the sheet first, then call `onDismissRequest`. Dragging down or tapping the scrim calls it too. The caller removes the sheet from composition there.
+- **`paneTitle`:** TalkBack announces it when the sheet opens. It defaults to `title`, and `null` skips it.
+- **`sheetState`:** defaults to `rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))`, so the sheet opens fully and skips the partially expanded state.
+
+```kotlin
+if (showSheet) {
+    Android254BottomSheet(
+        onDismissRequest = { showSheet = false },
+        title = "Update topics",
+        closeContentDescription = "Close",
+        primaryAction = BottomSheetAction("Save topics") { showSheet = false },
+    ) {
+        TopicsList(topics)
+    }
+}
+```
+
+The interactive preview is `Android254BottomSheetPlaygroundPreview`: Open sheet shows the sheet, and the ✕, the scrim, and dragging it down all close it.
 
 ## Reuse first
 

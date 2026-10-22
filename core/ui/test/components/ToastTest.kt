@@ -3,10 +3,13 @@ package ke.kotlinke.android254.core.ui.components
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import ke.kotlinke.android254.core.ui.theme.BrandColorsDefault
 import ke.kotlinke.android254.core.ui.theme.LightColorScheme
 import ke.kotlinke.android254.core.ui.theme.LightExtendedColors
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class ToastTest {
     private val scheme = LightColorScheme
@@ -45,11 +48,20 @@ class ToastTest {
     }
 
     @Test
-    fun `celebrate badge is bare with an inversePrimary icon`() {
+    fun `celebrate badge colour is left to its gradient, with the brand's on-gradient icon`() {
         assertEquals(
-            ToastBadgeColors(Color.Transparent, scheme.inversePrimary),
+            ToastBadgeColors(Color.Transparent, BrandColorsDefault.onGradient),
             ToastTone.Celebrate.badgeColors(scheme, extended),
         )
+    }
+
+    @Test
+    fun `success and celebrate confirm, error rejects, info and warning are silent`() {
+        assertEquals(HapticFeedbackType.Confirm, ToastTone.Success.haptic())
+        assertEquals(HapticFeedbackType.Confirm, ToastTone.Celebrate.haptic())
+        assertEquals(HapticFeedbackType.Reject, ToastTone.Error.haptic())
+        assertNull(ToastTone.Info.haptic())
+        assertNull(ToastTone.Warning.haptic())
     }
 
     @Test

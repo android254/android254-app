@@ -32,6 +32,8 @@ data class ExtendedColors(
 data class BrandColors(
     val kotlinGradient: Brush,
     val kotlinMark: Brush,
+    /** Content on `kotlinGradient` (Figma neutral-100). The same in both themes. */
+    val onGradient: Color,
 )
 
 /**
@@ -93,6 +95,7 @@ internal val BrandColorsDefault =
                     ),
             ),
         kotlinMark = KotlinMarkBrush(),
+        onGradient = Color(0xFFFFFFFF),
     )
 
 internal val LocalExtendedColors = staticCompositionLocalOf { LightExtendedColors }

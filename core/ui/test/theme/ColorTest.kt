@@ -138,6 +138,11 @@ class ColorTest {
         assertIs<ShaderBrush>(BrandColorsDefault.kotlinMark)
     }
 
+    @Test
+    fun `brand on-gradient content is white`() {
+        assertEquals(Color(0xFFFFFFFF), BrandColorsDefault.onGradient)
+    }
+
     private fun assertDerived(s: ColorScheme) {
         assertEquals(s.onSurface, s.onBackground)
         assertEquals(s.surfaceContainerHighest, s.surfaceVariant)

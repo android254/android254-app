@@ -31,7 +31,12 @@ object Android254ShapeTokens {
 
     /** Icon tile inside a ShortcutTile (Figma: ShortcutTile / Icon tile, 10dp). */
     val iconTile: Shape = RoundedCornerShape(10.dp)
-    val sheet: Shape = RoundedCornerShape(24.dp)
+
+    /**
+     * Bottom sheet corners (Figma BottomSheet, 24dp). Only the top corners are rounded, since the sheet sits on the
+     * bottom edge. Both the modal and the content use this one shape.
+     */
+    val sheet: Shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
 
     /** Toast pill (Figma: Toast / radius 28). */
     val toast: Shape = RoundedCornerShape(28.dp)
