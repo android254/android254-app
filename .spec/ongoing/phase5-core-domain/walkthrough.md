@@ -2,12 +2,12 @@
 
 ## Current state
 
-- All 13 tasks done: contract v0.1 (draft) and `core/domain` with all models, rules and the 11 repository interfaces; paging-common and `DomainException` added, and every unbounded list read is a `Flow<PagingData<T>>` backed by a cursor-paginated endpoint.
-- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
-- Builds modify `iosApp/.../iosApp.xcscheme` (Xcode noise); keep it out of commits.
+- Tasks 1–13 done: contract v0.1 (draft) and `core/domain` with all models, rules and the 11 repository interfaces, and every unbounded list read is paged.
+- Review 2 (changes requested): models should hold related objects, joined from Room, for display. Plan revised: Task 14 adds `CappedList` and `MemberSummary` and nests related objects in `Member`; Task 15 does the same for `Event` (attendees replace `goingCount`), `Job`, `Connection` and `TalkSubmission`. Contract payloads keep IDs.
+- Next: Task 14, then Task 15.
 - Open: `TalkSubmission.level` is nullable; four chapter/topic writes return `DomainResult<Unit>` where the contract returns `Member`; there's no Conflict `DomainError`.
 - Open: full `./kotlin build` fails on pre-existing `core/ui` test names with commas (`BottomSheetTest.kt:11`, `ToastTest.kt:51`, `:59`).
-- Environment: set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for all-target builds and tests.
+- Environment: set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for all-target builds and tests. Builds modify `iosApp/.../iosApp.xcscheme` (Xcode noise); keep it out of commits.
 - Open for the backend (in the contract): 403 → `Unknown`; own QR payload proposed; `saveDraft` assumes app-generated IDs.
 
 ## How to verify

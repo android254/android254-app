@@ -31,7 +31,8 @@ Package root: `ke.kotlinke.android254.core.domain`. Fields below are the minimum
 ### R6. People and topics (#26)
 - `Chapter`: id, name, city, `kind` (City or Online), memberCount.
 - `Topic`: id, name. `TrendingTopic`: topic, count.
-- `Member`: id, displayName, githubHandle, avatarUrl?, headline?, bio?, homeChapterId, followedChapterIds, topics, links (`ProfileLink`: type GitHub, LinkedIn, X, Website or Other, and url), openToWork, joinedOn (`LocalDate`).
+- `Member`: id, displayName, githubHandle, avatarUrl?, headline?, bio?, homeChapter (`Chapter`), followedChapters (`CappedList<Chapter>`), topics (`CappedList<Topic>`), links (`ProfileLink`: type GitHub, LinkedIn, X, Website or Other, and url), openToWork, joinedOn (`LocalDate`).
+- `MemberSummary`: id, displayName, githubHandle, avatarUrl?. Used wherever a member is shown in a list or row.
 - `Member.initials` isn't added; `core/ui`'s `initialsOf` already does it.
 - **Check:** the models compile with those fields; README lists them.
 
@@ -40,7 +41,7 @@ Package root: `ke.kotlinke.android254.core.domain`. Fields below are the minimum
 - `Sponsor`: id, name, logoUrl, websiteUrl?, description?. `EventSponsor`: sponsor and `role` (Host or Support).
 - `Speaker`: id, name, headline?, company?, avatarUrl?, bio?, memberId?.
 - `Session`: id, eventId, title, description, `format` (Talk, Panel, Workshop, Lightning, Break), startsAt, endsAt, speakers, room?, `poll: LivePoll?` (sponsor: Sponsor?, isOpen).
-- `Event`: id, chapterId, title, description, startsAt, endsAt, doorsOpenAt, venue, capacity, goingCount, sessionCount, `status` (Scheduled or Cancelled), sponsors (`List<EventSponsor>`), coverImageUrl?.
+- `Event`: id, chapterId, title, description, startsAt, endsAt, doorsOpenAt, venue, capacity, attendees (`CappedList<MemberSummary>`, whose `totalCount` is the going count), sessionCount, `status` (Scheduled or Cancelled), sponsors (`List<EventSponsor>`), coverImageUrl?.
 - **Check:** the models compile; `Event` and `Session` reject `endsAt` before `startsAt` (`require`), asserted in a test.
 
 ### R8. Attendance (#28)
@@ -52,9 +53,9 @@ Package root: `ke.kotlinke.android254.core.domain`. Fields below are the minimum
 
 ### R9. Community and other (#29)
 - `SalaryRange(min: Money, max: Money)`, with min ≤ max enforced.
-- `Job`: id, title, company, companyLogoUrl?, location, `workMode` (Onsite, Remote, Hybrid), `placement` (Standard, or Featured with a sponsorId), salaryRange?, `status` (Open or Closed), postedAt, closesAt?, applyUrl, description, topics. A Featured job without a salary range is rejected.
-- `Connection`: member (`Member`), connectedAt. `ConnectionState`: NotConnected or Connected(since).
-- `TalkSubmission`: id, title, `format` (Talk or Panel), abstract, outline, `level` (Beginner, Intermediate, Advanced), topics, priorSpeaking, isFirstTimeSpeaker, materialLinks, panelists (`PanelInvite`: member, `status` Pending, Accepted, Declined or Expired), and `status` sealed: `Draft(lastSavedAt)`, `Submitted(at)`, `Accepted`, `Declined`. `missingFields()` returns the `TalkField`s required before submitting (title, abstract, outline, level, at least one topic; at least one panelist for a Panel).
+- `Job`: id, title, company, companyLogoUrl?, location, `workMode` (Onsite, Remote, Hybrid), `placement` (Standard, or Featured with a `Sponsor`), salaryRange?, `status` (Open or Closed), postedAt, closesAt?, applyUrl, description, topics (`CappedList<Topic>`). A Featured job without a salary range is rejected.
+- `Connection`: member (`MemberSummary`), connectedAt. `ConnectionState`: NotConnected or Connected(since).
+- `TalkSubmission`: id, title, `format` (Talk or Panel), abstract, outline, `level` (Beginner, Intermediate, Advanced), topics (`List<Topic>`, complete because the form edits them), priorSpeaking, isFirstTimeSpeaker, materialLinks, panelists (`PanelInvite`: member (`MemberSummary`), `status` Pending, Accepted, Declined or Expired), and `status` sealed: `Draft(lastSavedAt)`, `Submitted(at)`, `Accepted`, `Declined`. `missingFields()` returns the `TalkField`s required before submitting (title, abstract, outline, level, at least one topic; at least one panelist for a Panel).
 - `Notification`: id, `type` (TalkAccepted, MeetupReminder, MentorAssigned, RecordingAvailable, TrendingTopic, WaitlistPromoted, General), title, body, createdAt, isRead, `target` sealed: `Event(id)`, `Session(eventId, sessionId)`, `TalkSubmission(id)`, `Job(id)`, `Member(id)`, `Topic(id)`, `None`.
 - **Check:** tests assert the Featured-job rule, `SalaryRange` ordering and `missingFields()` for an empty draft, a complete talk and a panel with no panelists.
 
@@ -81,6 +82,12 @@ Package root: `ke.kotlinke.android254.core.domain`. Fields below are the minimum
 - A "Planned areas" section listing each backend need that has no domain model yet (push tokens and notification settings, meetup ratings and speaker feedback, live poll votes, community content, the sponsors directory and booth sharing, sponsored challenges, badges, mentorship, privacy settings, Open to work and the public profile, job role insights, account deletion, sponsor impact reports). Each gets rough endpoints, the feature phase that will define it, and an **Open:** marker; no payloads.
 - Conventions: ISO-8601 UTC instants, money as integer cents with a currency field, IDs as strings, enums as `SCREAMING_SNAKE_CASE`.
 - **Check:** every R11 area and every R6–R9 model has a section; every planned area above has a line; README and roadmap link to the doc.
+### R14. Related objects for display (review 2)
+- Models hold the related objects a screen displays, not their IDs. `core/data` joins them from Room, which is the single source of truth, so this is for display and not accuracy.
+- `CappedList<out T>(items: List<T>, totalCount: Int)` holds the first items of a relation and its full size, plus `remaining` (totalCount − items.size). `init` requires `totalCount >= items.size`. `core/data` chooses the cap per read; for example, the events page needs at least 5 attendees.
+- IDs stay for links from a child back to its parent (`Session.eventId`, `Rsvp.eventId`, `Ticket.eventId`, `CheckInSummary.eventId`), for `Event.chapterId` and `Speaker.memberId`, and in `NotificationTarget`.
+- The contract keeps IDs in payloads. Nesting is a domain concern only.
+- **Check:** a test asserts `CappedList` rejects `totalCount` below `items.size` and computes `remaining`; `seatStatus` reads `attendees.totalCount` and `DomainRulesTest` still passes.
 
 ## Non-Functional Requirements
 
