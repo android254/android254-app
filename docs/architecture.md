@@ -124,8 +124,23 @@ scripts/lint.sh                # ktlint + detekt (Java 17+)
 - **Haptics run through `LocalHapticFeedback` from a `LaunchedEffect`, never in draw code, and they still play under reduce motion.** Why: haptics aren't motion, and the platform's own haptics setting already governs them.
 - **Bottom sheets use Material's `ModalBottomSheet` from common code on both platforms.** A native iOS sheet (`.sheet` with detents) belongs to `core/platform` later. Why: one implementation for now, and the content (`BottomSheetContent`) stays stateless and reusable either way.
 - **Test function names contain no commas.** Why: Kotlin/Native rejects commas in backticked names, which breaks the iOS test compile.
+- **`core/domain` depends only on kotlinx-datetime, kotlinx-coroutines-core and androidx paging-common, with no serialization annotations.** Why: serialization shapes belong to DTOs in `core/network`, so the contract can change without touching the domain.
+- **Each entity has its own typed ID, a `@JvmInline value class` over `String`.** Why: an `EventId` can't be passed as a `MemberId`, at no runtime cost.
+- **`Money` is integer cents, always KES, with one `toDisplayString()`.** Why: no floating-point drift, and every screen formats amounts the same way. A second currency would be a breaking change.
+- **Models store `kotlin.time.Instant`; EAT (`Africa/Nairobi`) is applied by helpers, and rules take `now` as a parameter.** Why: instants are unambiguous for the backend, and pure rules make boundary tests trivial. ViewModels supply `now` from an injected `Clock`.
+- **Repository reads return `Flow`, a read of one item returns `Flow<DomainResult<T>>`, and writes and `refresh()` are `suspend` and return `DomainResult`.** Why: offline-first reads are observed from Room, and `kotlin.Result` carries a `Throwable`, not a `DomainError`.
+- **Unbounded list reads return `Flow<PagingData<T>>` (Paging 3); bounded lists stay `Flow<List<T>>`.** Paged failures are `LoadState.Error(DomainException(error))`. Why: lists come from Room, and `PagingData` in the interfaces spares `core/data` and features an adapter layer.
+- **States with more than "present or absent" are sealed types or enums; a nullable field only means "not provided".** Why: UI code can `when` over every state.
+- **Time-based state (event and session phase, seat status, event day, job closing) is a rule computed from the model and `now`, never a stored field.** Why: a stored phase goes stale offline.
+- **Domain models nest the related objects a screen shows, using `CappedList` for capped relations and `MemberSummary` in lists; contract payloads carry IDs.** `core/data` joins them from Room, and `totalCount` is always read from Room. Links back to a parent stay IDs. Why: Room is the single source of truth, so nesting serves display; nesting in the API would assume the UI reads from the network.
+- **Edit flows read complete lists and write input types (`ProfileUpdate`), never capped display models.** Why: saving a capped model would drop items.
+- **Contract replies that introduce a member the app may not have stored (`Connection`, `PanelInvite`) nest the full `Member`; requests stay ID-only.** Why: those profiles must work offline, often at a venue with poor network.
+- **403 maps to `Forbidden` and 409 to `Conflict`, and writes that change server state send an `Idempotency-Key`.** Why: a retry over a bad venue network must never apply twice.
+- **Every list read fixes its order, and every repository function states guest access, in KDoc and the contract.** Why: cursor pagination and Room paging need one agreed order; changing it later is a contract change.
+- **The contract is versioned, and a model change updates `docs/api/contract.md` in the same commit with a changelog line.** Why: it keeps the doc the backend builds from in step with the code.
+- **`core/domain/README.md` is the model catalogue, updated in the same commit as any public change.** Why: contributors check it before adding a model, as with `core/ui/README.md`.
 
 ## Open questions
 
-- The backend API is undocumented. GitHub OAuth is assumed to go through the backend.
+- The backend API has only our draft contract (`docs/api/contract.md`, v0.1); its **Open:** items need the backend team. GitHub OAuth is assumed to go through the backend.
 - Crash reporting and analytics vendor (decision due around 15 Dec).

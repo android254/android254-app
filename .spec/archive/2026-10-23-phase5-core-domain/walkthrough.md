@@ -2,15 +2,16 @@
 
 ## Current state
 
-- All 20 tasks done: contract v0.1 (draft) and `core/domain` with all models, rules, the 11 paged repository interfaces and nested related objects; full `Member` in connection and panel invite replies; `Forbidden`/`Conflict` errors and `Idempotency-Key` on writes; comma-free `core/ui` tests; online events, nullable capacity, multi-day `isEventDay`, `jobStatus` and the doors-open check; list order and guest access in every repository KDoc and contract endpoint.
-- Next: `/donatello:phase-review` (review 3), then `/donatello:phase-archive`.
-- The contract stays `v0.1, draft` until the PR merges.
-- Out of scope: the attendee list read, upcoming/past filters and a saved jobs list (core remote work); input limits (feature phases).
-- Open: whether the attendee preview must respect privacy settings; how long the backend keeps idempotency keys; `saveDraft` assumes app-generated IDs; own QR payload proposed; offline check-in (Planned areas); `TalkSubmission` has no changed-at field to back "most recently changed first"; guest `JobRepository.refresh()` refreshes public postings only (to confirm).
+- Phase closed (20/20 tasks, review approved in round 3). Shipped: `core/domain` (typed IDs, `Money`, EAT helpers, `DomainError`/`DomainResult`, `CappedList`, every model, the rules, 11 repository interfaces with paged lists, catalogue README) and `docs/api/contract.md` v0.1 draft (auth, every modelled area, planned areas, `Forbidden`/`Conflict`, `Idempotency-Key`).
+- The contract stays `v0.1, draft` until the phase PR merges; then it goes to the backend team.
+- Carried over: none. Dropped: none.
+- Deferred: the attendee list read, upcoming/past event filters and a saved jobs list (core remote work); offline check-in (core remote work; Planned areas); input limits (feature phases); fakes and fixtures (`core/testing`).
+- Open: attendee preview vs privacy settings; idempotency key retention; `saveDraft` assumes app-generated IDs; own QR payload proposed; `TalkSubmission` has no changed-at field for "most recently changed first"; guest `JobRepository.refresh()` refreshes public postings only (to confirm).
 - Environment: set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for all-target builds and tests. Builds modify `iosApp/.../iosApp.xcscheme` (Xcode noise); keep it out of commits. A full `./kotlin build` takes about 35 minutes.
 
 ## How to verify
 
+- Whole phase: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin build` and `./kotlin test -m domain` pass; `scripts/lint.sh` is clean; `core/domain/module.yaml` lists only kotlinx-datetime, kotlinx-coroutines-core and paging-common; every public declaration in `core/domain/src` is in `core/domain/README.md`; `docs/api/contract.md` has a section for each of the 11 repositories and a line for each planned area. The per-task checks follow.
 - Task 1: open `docs/api/contract.md`; check that it covers auth, conventions and error mapping, a section for each of the 11 repositories in R11, the R6–R9 models, and a line for each planned area in R13. `README.md` and `docs/roadmap.md` (Track B) link to it.
 - Task 2: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin test -m domain` passes (3 `EatTest` cases on all targets); `./kotlin build -m domain -p android` and `scripts/lint.sh` are clean.
 - Task 3: the same `./kotlin test -m domain` run includes `MoneyTest` (0, 999, 1,000, 1,500, 1,000,000, 1,500.50, 0.05, a negative, `plus`, ordering).

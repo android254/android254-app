@@ -112,6 +112,49 @@ What the app does today. This file describes current behaviour and is updated as
 - The theme and components are common code. Only font loading, the reduce-motion signal and preview tooling may be platform-specific.
 - `core/ui/README.md` documents every public component, the theme and tokens, and the preview helpers. It is updated in the same commit as any component or token change.
 
+## Domain (`core/domain`)
+
+- `core/domain` is a KMP library (android, iosArm64, iosSimulatorArm64) in `ke.kotlinke.android254.core.domain`. Its only dependencies are kotlinx-datetime, kotlinx-coroutines-core and androidx paging-common; no Compose, Ktor, Room or serialization. Every public type has KDoc.
+- `core/domain/README.md` lists every public declaration, one line each, grouped by package, with the dependency rule and how to add a model.
+
+### Values and results
+- Typed IDs are `@JvmInline value class`es over `String`: `MemberId`, `ChapterId`, `TopicId`, `EventId`, `SessionId`, `SpeakerId`, `VenueId`, `SponsorId`, `TicketId`, `JobId`, `TalkSubmissionId`, `NotificationId`.
+- `Money(cents: Long)` is KES. `Money.ofShillings`, `plus` and ordering are supported. `toDisplayString()` gives `KES 1,500`, `KES 1,500.50`, `KES 0`, comma thousands and a leading minus for negatives.
+- `Eat` is the `Africa/Nairobi` zone. `kotlin.time.Instant.toEatDate()` and `toEatDateTime()` convert to EAT (21:00:00 UTC is the next EAT date).
+- `DomainError` is `Network`, `Unauthorized`, `Forbidden`, `NotFound`, `Conflict(reason?)`, `Validation(field?, reason)` or `Unknown(message?)`. `DomainResult<out T>` is `Success` or `Failure` with `map`, `onSuccess`, `onFailure` and `getOrNull`. `DomainException(error)` carries a `DomainError` where a `Throwable` is needed.
+- `CappedList<out T>(items, totalCount)` holds the first items of a relation and its full size, with `remaining`. A `totalCount` below `items.size` throws.
+
+### Models
+- People: `Member` (with `homeChapter`, capped `followedChapters` and `topics`, `links`, `openToWork`, `joinedOn`), `MemberSummary` for lists and rows, `ProfileUpdate`, `ProfileLink`, `Chapter` (`City` or `Online`; online chapters have no city), `Topic` and `TrendingTopic`.
+- Events: `Event` with `location` (`InPerson(venue)` or `Online(joinUrl)`), `capacity: Int?` (null is no limit), capped `attendees` (whose `totalCount` is the going count), sponsors with a Host or Support role, and `status` Scheduled or Cancelled. `Session` (Talk, Panel, Workshop, Lightning, Break, with speakers and an optional `LivePoll`), `Speaker`, `Venue` with optional `WifiInfo`, `Sponsor`. `Event` and `Session` reject `endsAt` before `startsAt`, and `Event` rejects `doorsOpenAt` after `startsAt`.
+- Attendance: `RsvpStatus` (`NotResponded`, `Going`, `Waitlisted(position)`, `Cancelled`), `Rsvp`, `Ticket` (its `shortCode` must be 6 uppercase letters or digits), `CheckInResult` (`CheckedIn`, `AlreadyCheckedIn`, `NotOnList`) and `CheckInSummary` (`stillToArrive` never below 0).
+- Community: `Job` (Standard or Featured with a `Sponsor`; a Featured job needs a salary range), `SalaryRange` (min ≤ max), `Connection`, `ConnectionState`.
+- Talks: `TalkSubmission` (`level` is null until chosen in a draft; status `Draft`, `Submitted`, `Accepted` or `Declined`) and `PanelInvite`. `missingFields()` lists what's needed to submit: title, abstract, outline, level, a topic, and a panelist for a Panel.
+- Notifications: `Notification` with a type and a sealed `target` (`Event`, `Session`, `TalkSubmission`, `Job`, `Member`, `Topic` or `None`).
+- Models hold the related objects a screen shows. IDs remain only for links back to a parent, `Event.chapterId`, `Speaker.memberId` and `NotificationTarget`. No state is expressed as null.
+
+### Rules
+- `seatStatus(event)`: `Unlimited` with no capacity; otherwise `Full` at 0 seats left, `FewLeft` below 15% of capacity, `Available` at 15% and above. Seats left come from `attendees.totalCount`.
+- `eventPhase(event, now)` and `sessionPhase(session, now)`: `Upcoming` before start, `Live` from start until end, `Ended` from end; a cancelled event is `Cancelled`.
+- `isEventDay(event, now)`: true on every EAT date from the event's start date to its end date.
+- `jobStatus(job, now)`: `Closed` when the job is Closed or `now` is at or after `closesAt`, otherwise `Open`.
+
+### Repositories
+- `AuthRepository`, `MemberRepository`, `ChapterRepository`, `TopicRepository`, `EventRepository`, `RsvpRepository`, `CheckInRepository`, `JobRepository`, `ConnectionRepository`, `TalkSubmissionRepository` and `NotificationRepository`. There are no implementations yet.
+- Reads return `Flow`; a read of one item returns `Flow<DomainResult<T>>`, so a missing item is `NotFound`. Writes and `refresh()` are `suspend` and return `DomainResult`.
+- Events, member search, recent check-ins, jobs, connections, my talk submissions and notifications are paged (`Flow<PagingData<T>>`) and fail through `LoadState.Error(DomainException)`. Chapters, topics, trending topics, an event's sessions and saved job IDs are plain lists.
+- Chapter and topic writes return `DomainResult<Unit>`, and the updated member arrives through `observeMe()`. `updateProfile` takes a `ProfileUpdate`; the topic picker reads the complete `observeMyTopics()`.
+- An online event takes RSVPs but has no ticket or check-in: `observeTicket` emits `NotFound` and `checkIn` fails with `Conflict`. Organiser-only calls fail with `Forbidden`.
+- Each function's KDoc states what it emits or returns, its errors, the order of any list, and guest access. Public reads (events, sessions, chapters, topics, trending, jobs) work for a guest; writes and "my" reads fail with `Unauthorized`, and flows that can't carry an error emit an empty list, 0 or `NotResponded`.
+
+## API contract
+
+- `docs/api/contract.md` is the draft contract for the backend team, with a version line and a changelog. It is linked from `README.md` and `docs/roadmap.md`.
+- It covers the GitHub OAuth flow through the backend (token exchange, refresh, sign-out) and, for every repository area, endpoints, JSON shapes, cursor pagination with a fixed order, whether each endpoint is public, and errors mapped to `DomainError`.
+- Conventions: ISO-8601 UTC instants, money as integer cents with a currency, string IDs, `SCREAMING_SNAKE_CASE` enums, 403 → `Forbidden`, 409 → `Conflict`, and an `Idempotency-Key` UUID on writes that change server state.
+- Payloads carry IDs. `Connection` and `PanelInvite` replies nest the full `Member`; requests are ID-only.
+- A Planned areas section lists backend needs without domain models (push, ratings, polls, content, sponsors, challenges, badges, mentorship, privacy, public profile, role insights, account deletion, impact reports, offline check-in), each with rough endpoints, an owning feature phase and an **Open:** marker.
+
 ## Brand and app icons
 
 - The app mark is the Kotlin-gradient K on a `#2F3037` tile, used as a community mark under JetBrains' Kotlin brand guidelines. `docs/brand.md` holds the guidelines, and `docs/decisions.md` records the decision.
