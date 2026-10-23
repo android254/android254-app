@@ -9,6 +9,7 @@ import ke.kotlinke.android254.core.domain.ids.VenueId
 import ke.kotlinke.android254.core.domain.people.MemberSummary
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 class EventModelTest {
@@ -41,8 +42,23 @@ class EventModelTest {
     }
 
     @Test
+    fun `an event whose doors open after it starts is rejected`() {
+        assertFailsWith<IllegalArgumentException> { event(doorsOpenAt = start + 1.minutes) }
+    }
+
+    @Test
+    fun `an event whose doors open when it starts is valid`() {
+        event(doorsOpenAt = start)
+    }
+
+    @Test
     fun `an event that ends when it starts is valid`() {
         event(startsAt = start, endsAt = start)
+    }
+
+    @Test
+    fun `an online event with no capacity is valid`() {
+        event(location = EventLocation.Online(joinUrl = "https://meet.example.com/android254"), capacity = null)
     }
 
     @Test
@@ -58,7 +74,9 @@ class EventModelTest {
     private fun event(
         startsAt: Instant = start,
         endsAt: Instant = end,
-        capacity: Int = 120,
+        doorsOpenAt: Instant = startsAt,
+        location: EventLocation = EventLocation.InPerson(venue = venue),
+        capacity: Int? = 120,
         goingCount: Int = 85,
     ) = Event(
         id = EventId("evt_2701"),
@@ -67,8 +85,8 @@ class EventModelTest {
         description = "Compose, coroutines and a lightning round.",
         startsAt = startsAt,
         endsAt = endsAt,
-        doorsOpenAt = startsAt,
-        venue = venue,
+        doorsOpenAt = doorsOpenAt,
+        location = location,
         capacity = capacity,
         attendees = CappedList(items = emptyList<MemberSummary>(), totalCount = goingCount),
         sessionCount = 6,

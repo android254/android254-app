@@ -15,7 +15,8 @@ interface CheckInRepository {
      *
      * Returns: `Success` with the outcome. A ticket already checked in, or not on the list, is a `Success` carrying
      * `CheckInResult.AlreadyCheckedIn` or `CheckInResult.NotOnList`, not a failure. `Failure` with `NotFound` (the
-     * event), `Forbidden` (the viewer is not an organiser), `Validation` (malformed code), `Unauthorized` or `Network`.
+     * event), `Forbidden` (the viewer is not an organiser), `Validation` (malformed code), `Conflict` (the event is
+     * `Online`, so it has no door check-in), `Unauthorized` or `Network`.
      *
      * @param eventId the event being checked into.
      * @param qrPayloadOrCode the scanned QR payload, or a short code typed at the door.

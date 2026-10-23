@@ -2,11 +2,11 @@
 
 ## Current state
 
-- Tasks 1–18 done: contract v0.1 (draft) and `core/domain` with all models, rules, the 11 paged repository interfaces and nested related objects; connection and panel invite replies nest the full `Member`; `Forbidden` and `Conflict` errors and `Idempotency-Key` on writes; `core/ui` test names are comma-free, so the full `./kotlin build` passes.
-- Next: Tasks 19–20 (online and multi-day events and `jobStatus`; list order and guest access), then `/donatello:phase-review` (review 3).
+- Tasks 1–19 done: contract v0.1 (draft) and `core/domain` with all models, rules, the 11 paged repository interfaces and nested related objects; full `Member` in connection and panel invite replies; `Forbidden`/`Conflict` errors and `Idempotency-Key` on writes; comma-free `core/ui` tests; online events (`EventLocation`), nullable capacity (`SeatStatus.Unlimited`), multi-day `isEventDay`, `jobStatus` and the doors-open check.
+- Next: Task 20 (list order and guest access in KDoc and contract), then `/donatello:phase-review` (review 3).
 - The contract stays `v0.1, draft` until the PR merges.
-- Out of scope: the attendee list read, upcoming/past filters, a saved jobs list and offline check-in (core remote work); input limits (feature phases).
-- Open: whether the attendee preview must respect privacy settings; how long the backend keeps idempotency keys; `saveDraft` assumes app-generated IDs; own QR payload proposed.
+- Out of scope: the attendee list read, upcoming/past filters and a saved jobs list (core remote work); input limits (feature phases).
+- Open: whether the attendee preview must respect privacy settings; how long the backend keeps idempotency keys; `saveDraft` assumes app-generated IDs; own QR payload proposed; offline check-in (contract Planned areas, feature 4).
 - Environment: set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for all-target builds and tests. Builds modify `iosApp/.../iosApp.xcscheme` (Xcode noise); keep it out of commits. A full `./kotlin build` takes about 35 minutes.
 
 ## How to verify
@@ -29,6 +29,7 @@
 - Task 16: every `Connection` and `PanelInvite` example in `docs/api/contract.md` nests a full `Member`, no request body nests one, and the changelog has the line (docs only, no build).
 - Task 17: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin test -m domain` passes; `scripts/lint.sh` is clean; every public declaration in `src/` (including `Forbidden` and `Conflict`) is in the README.
 - Task 18: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin build` passes; no backtick test name in `core/ui` contains a comma.
+- Task 19: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin test -m domain` passes (new `EventModelTest` doors-open cases; `DomainRulesTest` adds `Unlimited`, day two and the day after a two-day event, and `jobStatus` before, at and after `closesAt`, with null `closesAt` and already Closed); `scripts/lint.sh` is clean; every public declaration in `src/` is in the README.
 
 ## Changes by task
 
@@ -156,6 +157,13 @@
 - Renamed three tests so their names have no commas (Kotlin/Native): `BottomSheetTest.kt:11` (`no primary shows no actions even with a secondary`), `ToastTest.kt:51` (`… gradient and the brand's on-gradient icon`), `ToastTest.kt:59` (`success and celebrate confirm but error rejects and info and warning are silent`). Bodies unchanged.
 - The renames were already in the working tree before the run; the implementer verified them and ran the full build.
 - Tokens: ~64k (implementer 50k, review 14k).
+
+### Task 19: Online events, multi-day event day, job closing and doors-open check
+- Added `events/EventLocation.kt` (`InPerson(venue)`, `Online(joinUrl)`) and `rules/JobClosing.kt` (`jobStatus`, file named to avoid clashing with the `JobStatus` type). `Event.venue` → `location`, `capacity` → `Int?`, and `init` requires `doorsOpenAt <= startsAt`.
+- `seatStatus` returns `SeatStatus.Unlimited` for null capacity; the existing capacity-0 case is still Full. `isEventDay` spans the EAT dates from `startsAt` to `endsAt` inclusive.
+- KDoc on `observeTicket` and `checkIn` covers online events (`NotFound`, `Conflict`). Contract: `location` with an `IN_PERSON`/`ONLINE` discriminator, nullable `capacity`, the same online rules on those endpoints, an offline check-in Planned areas row (**Open:**), and a changelog line dated 2026-10-23. README lists the new declarations.
+- NOTE (reviewer): lint rests on the implementer's run. The reviewer's search for `Event` uses outside `core/domain` failed; a coordinator `git grep` for `.venue` and `Event` imports outside `core/domain` found none.
+- Tokens: ~141k (implementer 112k, review 29k).
 
 ## Deviations from spec
 

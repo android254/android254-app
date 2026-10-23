@@ -22,6 +22,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 - **v0.1, draft (2026-10-22):** Added `GET /v1/events/{eventId}/attendees`, cursor-paginated `MemberSummary`, marked **Open:** (`Event.attendees` needs a source). `Event.goingCount` stays in the payload.
 - **v0.1, draft (2026-10-22):** `Connection` and `PanelInvite` replies (the connections list, connect by code, invite panelist, and panelists in talk submission replies) nest the full `Member`, not `MemberSummary`. `core/data` stores the member so that their profile reads from Room offline. Requests stay ID-only. This supersedes the `MemberSummary` payload shape for `Connection.member` and `PanelInvite.member` in the earlier entry above. The domain models are unchanged (`Connection.member` and `PanelInvite.member` stay `MemberSummary`).
 - **v0.1, draft (2026-10-22):** Errors: `403` maps to `Forbidden` and `409` maps to `Conflict` (both `DomainError` cases are added), replacing the `Unknown` mapping and its **Open:** markers. Undo with nothing to undo is `CONFLICT`, not `NOT_FOUND`. Added the `Idempotency-Key` convention for check-in, undo, RSVP, cancel RSVP, connect by code, submit and invite panelist, and `PUT` talk submissions returns `CONFLICT` for a submitted talk.
+- **v0.1, draft (2026-10-23):** `Event.venue` is replaced by `location`, a sealed `EventLocation` with a `type` discriminator: `IN_PERSON` (with `venue`) or `ONLINE` (with `joinUrl`). `Event.capacity` is nullable: `null` means no limit. An `ONLINE` event has no ticket (`GET /v1/events/{eventId}/ticket` returns `NOT_FOUND`) and no door check-in (`POST /v1/events/{eventId}/check-ins` returns `CONFLICT`). Added the offline check-in planned area.
 
 ---
 
@@ -210,7 +211,7 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
 
 ## Meetups
 
-Covers `EventRepository` (R7, R11). Models: `Event`, `Session`, `Speaker`, `Venue`, `WifiInfo`, `Sponsor`, `EventSponsor`, `LivePoll`.
+Covers `EventRepository` (R7, R11). Models: `Event`, `EventLocation`, `Session`, `Speaker`, `Venue`, `WifiInfo`, `Sponsor`, `EventSponsor`, `LivePoll`.
 
 ### Endpoints
 
@@ -228,7 +229,7 @@ Covers `EventRepository` (R7, R11). Models: `Event`, `Session`, `Speaker`, `Venu
 
 `Session` and `Event` are returned embedded in the parent where the app needs them; the endpoints above return them standalone.
 
-`Event` embeds `venue` and `sponsors`. `Session` embeds `speakers` and `poll`. Both use the models below.
+`Event` embeds `location` and `sponsors`. `Session` embeds `speakers` and `poll`. Both use the models below.
 
 ### Models
 
@@ -243,13 +244,16 @@ Covers `EventRepository` (R7, R11). Models: `Event`, `Session`, `Speaker`, `Venu
   "startsAt": "2027-01-22T15:00:00Z",
   "endsAt": "2027-01-22T18:00:00Z",
   "doorsOpenAt": "2027-01-22T14:00:00Z",
-  "venue": {
-    "id": "ven_01",
-    "name": "Kasha Hub",
-    "address": "Westlands, Nairobi",
-    "directions": "Lifts on the left after security. Bring an ID.",
-    "wifi": { "network": "Android254", "password": "compose2027" },
-    "mapUrl": null
+  "location": {
+    "type": "IN_PERSON",
+    "venue": {
+      "id": "ven_01",
+      "name": "Kasha Hub",
+      "address": "Westlands, Nairobi",
+      "directions": "Lifts on the left after security. Bring an ID.",
+      "wifi": { "network": "Android254", "password": "compose2027" },
+      "mapUrl": null
+    }
   },
   "capacity": 120,
   "goingCount": 85,
@@ -270,6 +274,10 @@ Covers `EventRepository` (R7, R11). Models: `Event`, `Session`, `Speaker`, `Venu
   "coverImageUrl": null
 }
 ```
+
+`Event.location`: a `type` discriminator. `IN_PERSON` carries `venue`; `ONLINE` carries `joinUrl` instead, for example `{ "type": "ONLINE", "joinUrl": "https://meet.example.com/android254" }`.
+
+`Event.capacity` is `null` when the event has no limit. The app shows "Unlimited" and never computes seats left for it.
 
 `Event.status`: `SCHEDULED`, `CANCELLED`. Phase (upcoming, live, ended) is not sent. The app computes it from `startsAt`, `endsAt` and the current time (R10).
 
@@ -326,8 +334,8 @@ Covers `RsvpRepository` and `CheckInRepository` (R8, R11). Models: `Rsvp`, `Rsvp
 | `GET /v1/events/{eventId}/rsvp` | none | `Rsvp` (`status` `NOT_RESPONDED` when the member has not RSVP'd) | `NOT_FOUND` (event), `UNAUTHORIZED` | `RsvpRepository.observeRsvp(eventId)` |
 | `POST /v1/events/{eventId}/rsvp` | none | `Rsvp` (`GOING` or `WAITLISTED`) | `NOT_FOUND`, `CONFLICT` (already RSVP'd), `VALIDATION_FAILED` (event cancelled) **Open:** whether a cancelled event uses `VALIDATION_FAILED` or its own code. | `RsvpRepository.rsvp(eventId)` |
 | `DELETE /v1/events/{eventId}/rsvp` | none | `Rsvp` (`status` `CANCELLED`) | `NOT_FOUND` | `RsvpRepository.cancelRsvp(eventId)` |
-| `GET /v1/events/{eventId}/ticket` | none | `Ticket` | `NOT_FOUND` (no ticket yet), `UNAUTHORIZED` | `RsvpRepository.observeTicket(eventId)` |
-| `POST /v1/events/{eventId}/check-ins` | `{ "type": "QR_PAYLOAD", "value": "..." }` or `{ "type": "SHORT_CODE", "value": "AB12CD" }` | `CheckInResult` | `NOT_FOUND` (event), `FORBIDDEN` (not an organiser), `VALIDATION_FAILED` (malformed code) | `CheckInRepository.checkIn(eventId, qrPayloadOrCode)` |
+| `GET /v1/events/{eventId}/ticket` | none | `Ticket` | `NOT_FOUND` (no ticket yet, or an `ONLINE` event), `UNAUTHORIZED` | `RsvpRepository.observeTicket(eventId)` |
+| `POST /v1/events/{eventId}/check-ins` | `{ "type": "QR_PAYLOAD", "value": "..." }` or `{ "type": "SHORT_CODE", "value": "AB12CD" }` | `CheckInResult` | `NOT_FOUND` (event), `FORBIDDEN` (not an organiser), `VALIDATION_FAILED` (malformed code), `CONFLICT` (an `ONLINE` event has no door check-in) | `CheckInRepository.checkIn(eventId, qrPayloadOrCode)` |
 | `POST /v1/events/{eventId}/check-ins/undo` | none | `CheckInResult` (the check-in that was undone) | `CONFLICT` (nothing to undo), `FORBIDDEN`, `NOT_FOUND` (event) | `CheckInRepository.undoLastCheckIn(eventId)` |
 | `GET /v1/events/{eventId}/check-in-summary` | none | `CheckInSummary` | `NOT_FOUND`, `FORBIDDEN` | `CheckInRepository.observeSummary(eventId)` |
 | `GET /v1/events/{eventId}/check-ins/recent?cursor=&limit=` | none | Paginated `CheckInResult` | `NOT_FOUND`, `FORBIDDEN` | `CheckInRepository.observeRecentCheckIns(eventId)` |
@@ -612,3 +620,4 @@ These needs come from `README.md` → Features. Each has no domain model yet, so
 | Job role insights | `GET /v1/jobs/{id}/insights` | Community (7) | Payloads defined in that feature's first sub-issue. |
 | Account deletion | `DELETE /v1/me` | Profile & settings (8), Web companion (10) | Payloads defined in that feature's first sub-issue. |
 | Sponsor impact reports | `GET /v1/events/{id}/sponsor-report` | Events (5) | Payloads defined in that feature's first sub-issue. |
+| Offline check-in | `GET /v1/events/{id}/guest-list`, `POST /v1/events/{id}/check-ins/sync` | Event day mode (4) | **Open:** payloads defined in that feature's first sub-issue. Whether the guest list carries the ticket QR payloads, and how the app resolves duplicate scans made offline. |

@@ -63,7 +63,8 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 
 ## Events (`events`)
 
-- `Event`: a meetup, with `id`, `chapterId`, `title`, `description`, `startsAt`, `endsAt`, `doorsOpenAt`, `venue`, `capacity`, `attendees` (`CappedList<MemberSummary>`, whose `totalCount` is the going count), `sessionCount`, `status`, `sponsors` (`EventSponsor` list) and `coverImageUrl?`. `endsAt` before `startsAt`, or a negative `capacity`, throws.
+- `Event`: a meetup, with `id`, `chapterId`, `title`, `description`, `startsAt`, `endsAt`, `doorsOpenAt`, `location` (`EventLocation`), `capacity?` (null means no limit), `attendees` (`CappedList<MemberSummary>`, whose `totalCount` is the going count), `sessionCount`, `status`, `sponsors` (`EventSponsor` list) and `coverImageUrl?`. `endsAt` before `startsAt`, `doorsOpenAt` after `startsAt`, or a negative `capacity`, throws.
+- `EventLocation`: sealed, `InPerson(venue)` or `Online(joinUrl)`. An `Online` event has no ticket and no door check-in.
 - `EventStatus`: `Scheduled` or `Cancelled`.
 - `Session`: a schedule item, with `id`, `eventId`, `title`, `description`, `format`, `startsAt`, `endsAt`, `speakers`, `room?` and `poll?` (`LivePoll`). `endsAt` before `startsAt` throws.
 - `SessionFormat`: `Talk`, `Panel`, `Workshop`, `Lightning` or `Break`.
@@ -129,9 +130,10 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 
 ## Rules (`rules`)
 
-- `SeatStatus`: sealed, `Available(seatsLeft)`, `FewLeft(seatsLeft)` or `Full`.
-- `seatStatus(event)`: seats left are capacity minus going, never below 0. `Full` at 0, `FewLeft` when seats left are below 15% of capacity (integer maths, so exactly 15% is `Available`).
+- `SeatStatus`: sealed, `Available(seatsLeft)`, `FewLeft(seatsLeft)`, `Full` or `Unlimited` (an event with no capacity).
+- `seatStatus(event)`: `Unlimited` when there is no capacity. Otherwise seats left are capacity minus going, never below 0. `Full` at 0, `FewLeft` when seats left are below 15% of capacity (integer maths, so exactly 15% is `Available`).
 - `Phase`: `Upcoming`, `Live`, `Ended` or `Cancelled`.
 - `eventPhase(event, now)`: `Cancelled` for a cancelled event; otherwise `Upcoming` before the start, `Live` from the start up to the end, and `Ended` from the end.
 - `sessionPhase(session, now)`: `Upcoming`, `Live` or `Ended` by the same rule as events. A session is never `Cancelled`.
-- `isEventDay(event, now)`: true when `now` falls on the event's start date in EAT.
+- `isEventDay(event, now)`: true when `now` falls on any EAT date from the event's start date to its end date, inclusive.
+- `jobStatus(job, now)`: `Closed` when the job's status is `Closed` or `now` is at or after `closesAt`, otherwise `Open`.

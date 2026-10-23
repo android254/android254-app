@@ -233,18 +233,18 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
 **Serves:** R7, R8, R10, R12, R13
 **Files:** `core/domain/src/events/`, `core/domain/src/rules/`, `core/domain/src/repository/`, `core/domain/test/events/EventModelTest.kt`, `core/domain/test/rules/DomainRulesTest.kt`, `core/domain/README.md`, `docs/api/contract.md`
 
-- [ ] Add sealed `EventLocation` (`InPerson(venue: Venue)`, `Online(joinUrl: String)`) in `events/`. `Event.venue` → `location: EventLocation`; `capacity` → `Int?` (KDoc: null means no limit); `init` requires `capacity` to be null or at least 0, and `doorsOpenAt <= startsAt`.
-- [ ] `SeatStatus` gains `data object Unlimited`, which `seatStatus` returns when capacity is null; other results are unchanged.
-- [ ] `isEventDay` is true when `now.toEatDate()` is within `startsAt.toEatDate()..endsAt.toEatDate()`.
-- [ ] Add `fun jobStatus(job: Job, now: Instant): JobStatus` in `rules/`: Closed if `job.status` is Closed or `closesAt` is not null and `now >= closesAt`, else Open.
-- [ ] KDoc on `RsvpRepository.observeTicket` and `CheckInRepository.checkIn`: an `Online` event has no ticket (`NotFound`) and can't be checked into (`Conflict`). The contract says the same on those endpoints.
-- [ ] Tests:
+- [x] Add sealed `EventLocation` (`InPerson(venue: Venue)`, `Online(joinUrl: String)`) in `events/`. `Event.venue` → `location: EventLocation`; `capacity` → `Int?` (KDoc: null means no limit); `init` requires `capacity` to be null or at least 0, and `doorsOpenAt <= startsAt`.
+- [x] `SeatStatus` gains `data object Unlimited`, which `seatStatus` returns when capacity is null; other results are unchanged.
+- [x] `isEventDay` is true when `now.toEatDate()` is within `startsAt.toEatDate()..endsAt.toEatDate()`.
+- [x] Add `fun jobStatus(job: Job, now: Instant): JobStatus` in `rules/`: Closed if `job.status` is Closed or `closesAt` is not null and `now >= closesAt`, else Open.
+- [x] KDoc on `RsvpRepository.observeTicket` and `CheckInRepository.checkIn`: an `Online` event has no ticket (`NotFound`) and can't be checked into (`Conflict`). The contract says the same on those endpoints.
+- [x] Tests:
   - `EventModelTest`: `doorsOpenAt` after `startsAt` throws; equal constructs.
   - `DomainRulesTest`: existing cases keep their results; add no capacity → `Unlimited`, day two of a two-day event → true, the day after → false, and `jobStatus` before, at and after `closesAt`, with null `closesAt` and when already Closed.
-- [ ] Contract: the event payload carries `location` with a `type` discriminator (`IN_PERSON` with `venue`, `ONLINE` with `joinUrl`) and a nullable `capacity`. Add the offline check-in line to "Planned areas" with **Open:**. Add a changelog line; the version stays `v0.1, draft`.
-- [ ] README lists `EventLocation`, `SeatStatus.Unlimited` and `jobStatus`.
-- [ ] Check: `./kotlin test -m domain` passes, `scripts/lint.sh` is clean, and every public declaration in `src/` is in the README.
-- [ ] Commit: `feat(core/domain): add online events, multi-day event day and job closing rule`
+- [x] Contract: the event payload carries `location` with a `type` discriminator (`IN_PERSON` with `venue`, `ONLINE` with `joinUrl`) and a nullable `capacity`. Add the offline check-in line to "Planned areas" with **Open:**. Add a changelog line; the version stays `v0.1, draft`.
+- [x] README lists `EventLocation`, `SeatStatus.Unlimited` and `jobStatus`.
+- [x] Check: `./kotlin test -m domain` passes, `scripts/lint.sh` is clean, and every public declaration in `src/` is in the README.
+- [x] Commit: `feat(core/domain): add online events, multi-day event day and job closing rule`
 
 ### Task 20: List order and guest access in KDoc and contract
 **Serves:** R11, R13

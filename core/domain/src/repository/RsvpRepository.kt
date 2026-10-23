@@ -43,7 +43,8 @@ interface RsvpRepository {
      * The viewer's ticket for an event. A ticket exists once the viewer is on the list.
      *
      * Emits: the cached ticket first when there is one, then the fresh one. Emits `Failure(NotFound)` when there is no
-     * ticket yet, and `Failure(Unauthorized)` when nobody is signed in.
+     * ticket yet, and `Failure(Unauthorized)` when nobody is signed in. An `Online` event has no ticket, so it always
+     * emits `Failure(NotFound)`.
      *
      * @param eventId the event the ticket is for.
      */

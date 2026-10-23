@@ -1,17 +1,24 @@
 package ke.kotlinke.android254.core.domain.rules
 
 import ke.kotlinke.android254.core.domain.common.CappedList
+import ke.kotlinke.android254.core.domain.community.Job
+import ke.kotlinke.android254.core.domain.community.JobPlacement
+import ke.kotlinke.android254.core.domain.community.JobStatus
+import ke.kotlinke.android254.core.domain.community.WorkMode
 import ke.kotlinke.android254.core.domain.events.Event
+import ke.kotlinke.android254.core.domain.events.EventLocation
 import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.events.SessionFormat
 import ke.kotlinke.android254.core.domain.events.Venue
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.ids.JobId
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.ids.VenueId
 import ke.kotlinke.android254.core.domain.people.MemberSummary
+import ke.kotlinke.android254.core.domain.people.Topic
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -51,6 +58,11 @@ class DomainRulesTest {
     @Test
     fun `an event with no capacity is full`() {
         assertEquals(SeatStatus.Full, seatStatus(event(capacity = 0, goingCount = 0)))
+    }
+
+    @Test
+    fun `an event with no capacity has unlimited seats`() {
+        assertEquals(SeatStatus.Unlimited, seatStatus(event(capacity = null, goingCount = 500)))
     }
 
     @Test
@@ -129,27 +141,93 @@ class DomainRulesTest {
         assertFalse(isEventDay(event(), Instant.parse("2027-01-22T21:00:00Z")))
     }
 
+    @Test
+    fun `the second day of a two-day event is event day`() {
+        assertTrue(isEventDay(twoDayEvent(), Instant.parse("2027-01-23T06:00:00Z")))
+    }
+
+    @Test
+    fun `the last second of the second day of a two-day event is event day`() {
+        assertTrue(isEventDay(twoDayEvent(), Instant.parse("2027-01-23T20:59:59Z")))
+    }
+
+    @Test
+    fun `midnight EAT the day after a two-day event is not event day`() {
+        assertFalse(isEventDay(twoDayEvent(), Instant.parse("2027-01-23T21:00:00Z")))
+    }
+
+    @Test
+    fun `an open job is open before its closing time`() {
+        assertEquals(JobStatus.Open, jobStatus(job(closesAt = end), end - 1.seconds))
+    }
+
+    @Test
+    fun `a job is closed at its closing time`() {
+        assertEquals(JobStatus.Closed, jobStatus(job(closesAt = end), end))
+    }
+
+    @Test
+    fun `a job is closed after its closing time`() {
+        assertEquals(JobStatus.Closed, jobStatus(job(closesAt = end), end + 1.seconds))
+    }
+
+    @Test
+    fun `a job with no closing time is open`() {
+        assertEquals(JobStatus.Open, jobStatus(job(closesAt = null), end + 1.seconds))
+    }
+
+    @Test
+    fun `a job already marked closed is closed before its closing time`() {
+        assertEquals(JobStatus.Closed, jobStatus(job(status = JobStatus.Closed, closesAt = end), start))
+    }
+
+    private fun job(
+        status: JobStatus = JobStatus.Open,
+        closesAt: Instant?,
+    ) = Job(
+        id = JobId("job_12"),
+        title = "Android engineer",
+        company = "Kasha Health",
+        companyLogoUrl = null,
+        location = "Nairobi",
+        workMode = WorkMode.Hybrid,
+        placement = JobPlacement.Standard,
+        salaryRange = null,
+        status = status,
+        postedAt = start,
+        closesAt = closesAt,
+        applyUrl = "https://example.com/apply",
+        description = "Build the Android app.",
+        topics = CappedList(items = emptyList<Topic>(), totalCount = 0),
+    )
+
+    private fun twoDayEvent() = event(endsAt = Instant.parse("2027-01-23T14:00:00Z"))
+
     private fun event(
-        capacity: Int = 100,
+        capacity: Int? = 100,
         goingCount: Int = 0,
         loaded: List<MemberSummary> = emptyList(),
         status: EventStatus = EventStatus.Scheduled,
+        endsAt: Instant = end,
     ) = Event(
         id = EventId("evt_2701"),
         chapterId = ChapterId("chp_nairobi"),
         title = "Android254 January meetup",
         description = "Compose, coroutines and a lightning round.",
         startsAt = start,
-        endsAt = end,
+        endsAt = endsAt,
         doorsOpenAt = start,
-        venue =
-            Venue(
-                id = VenueId("ven_01"),
-                name = "Kasha Hub",
-                address = "Westlands, Nairobi",
-                directions = null,
-                wifi = null,
-                mapUrl = null,
+        location =
+            EventLocation.InPerson(
+                venue =
+                    Venue(
+                        id = VenueId("ven_01"),
+                        name = "Kasha Hub",
+                        address = "Westlands, Nairobi",
+                        directions = null,
+                        wifi = null,
+                        mapUrl = null,
+                    ),
             ),
         capacity = capacity,
         attendees = CappedList(items = loaded, totalCount = goingCount),
