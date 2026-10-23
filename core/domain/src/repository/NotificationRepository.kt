@@ -14,7 +14,9 @@ interface NotificationRepository {
      * The viewer's notifications, newest first, one page at a time.
      *
      * Emits: pages come from the local cache, and more load from the network as the list is read. Failures arrive as
-     * `LoadState.Error` holding a `DomainException`. [refresh] updates the cache.
+     * `LoadState.Error` holding a `DomainException`. [refresh] updates the cache. Newest first.
+     *
+     * Guest: the first load fails with `LoadState.Error` holding `Unauthorized`.
      */
     fun observeNotifications(): Flow<PagingData<Notification>>
 
@@ -23,6 +25,8 @@ interface NotificationRepository {
      *
      * Emits: the cached count first when there is one, then the count after each change. Emits `0` when there are no
      * notifications. Never fails.
+     *
+     * Guest: emits `0`.
      */
     fun observeUnreadCount(): Flow<Int>
 
@@ -32,6 +36,8 @@ interface NotificationRepository {
      * Returns: `Success(Unit)` once the backend has recorded it. `Failure` with `NotFound`, `Unauthorized` or
      * `Network`.
      *
+     * Guest: `Failure(Unauthorized)`.
+     *
      * @param id the notification to mark as read.
      */
     suspend fun markRead(id: NotificationId): DomainResult<Unit>
@@ -40,6 +46,8 @@ interface NotificationRepository {
      * Marks every notification as read.
      *
      * Returns: `Success(Unit)` once the backend has recorded it. `Failure` with `Unauthorized` or `Network`.
+     *
+     * Guest: `Failure(Unauthorized)`.
      */
     suspend fun markAllRead(): DomainResult<Unit>
 
@@ -47,6 +55,8 @@ interface NotificationRepository {
      * Fetches the viewer's notifications from the backend and updates the caches that the observe functions read.
      *
      * Returns: `Success(Unit)` when the caches are up to date. `Failure` with `Unauthorized`, `Network` or `Unknown`.
+     *
+     * Guest: `Failure(Unauthorized)`.
      */
     suspend fun refresh(): DomainResult<Unit>
 }

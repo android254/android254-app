@@ -2,11 +2,11 @@
 
 ## Current state
 
-- Tasks 1–19 done: contract v0.1 (draft) and `core/domain` with all models, rules, the 11 paged repository interfaces and nested related objects; full `Member` in connection and panel invite replies; `Forbidden`/`Conflict` errors and `Idempotency-Key` on writes; comma-free `core/ui` tests; online events (`EventLocation`), nullable capacity (`SeatStatus.Unlimited`), multi-day `isEventDay`, `jobStatus` and the doors-open check.
-- Next: Task 20 (list order and guest access in KDoc and contract), then `/donatello:phase-review` (review 3).
+- All 20 tasks done: contract v0.1 (draft) and `core/domain` with all models, rules, the 11 paged repository interfaces and nested related objects; full `Member` in connection and panel invite replies; `Forbidden`/`Conflict` errors and `Idempotency-Key` on writes; comma-free `core/ui` tests; online events, nullable capacity, multi-day `isEventDay`, `jobStatus` and the doors-open check; list order and guest access in every repository KDoc and contract endpoint.
+- Next: `/donatello:phase-review` (review 3), then `/donatello:phase-archive`.
 - The contract stays `v0.1, draft` until the PR merges.
 - Out of scope: the attendee list read, upcoming/past filters and a saved jobs list (core remote work); input limits (feature phases).
-- Open: whether the attendee preview must respect privacy settings; how long the backend keeps idempotency keys; `saveDraft` assumes app-generated IDs; own QR payload proposed; offline check-in (contract Planned areas, feature 4).
+- Open: whether the attendee preview must respect privacy settings; how long the backend keeps idempotency keys; `saveDraft` assumes app-generated IDs; own QR payload proposed; offline check-in (Planned areas); `TalkSubmission` has no changed-at field to back "most recently changed first"; guest `JobRepository.refresh()` refreshes public postings only (to confirm).
 - Environment: set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for all-target builds and tests. Builds modify `iosApp/.../iosApp.xcscheme` (Xcode noise); keep it out of commits. A full `./kotlin build` takes about 35 minutes.
 
 ## How to verify
@@ -30,6 +30,7 @@
 - Task 17: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin test -m domain` passes; `scripts/lint.sh` is clean; every public declaration in `src/` (including `Forbidden` and `Conflict`) is in the README.
 - Task 18: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin build` passes; no backtick test name in `core/ui` contains a comma.
 - Task 19: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin test -m domain` passes (new `EventModelTest` doors-open cases; `DomainRulesTest` adds `Unlimited`, day two and the day after a two-day event, and `jobStatus` before, at and after `closesAt`, with null `closesAt` and already Closed); `scripts/lint.sh` is clean; every public declaration in `src/` is in the README.
+- Task 20: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin build -m domain` passes and `scripts/lint.sh` is clean; every list read's KDoc names an order; every repository function has a `Guest:` line; every contract endpoint is marked Public or Token.
 
 ## Changes by task
 
@@ -164,6 +165,14 @@
 - KDoc on `observeTicket` and `checkIn` covers online events (`NotFound`, `Conflict`). Contract: `location` with an `IN_PERSON`/`ONLINE` discriminator, nullable `capacity`, the same online rules on those endpoints, an offline check-in Planned areas row (**Open:**), and a changelog line dated 2026-10-23. README lists the new declarations.
 - NOTE (reviewer): lint rests on the implementer's run. The reviewer's search for `Event` uses outside `core/domain` failed; a coordinator `git grep` for `.venue` and `Event` imports outside `core/domain` found none.
 - Tokens: ~141k (implementer 112k, review 29k).
+
+### Task 20: List order and guest access in KDoc and contract
+- KDoc in all 11 repository files: every function (55) has a `Guest:` line and every list read (14) names its order in its Emits paragraph. Flows that can't carry an error say what a guest gets instead: `observeSavedJobIds` and `observeMyTopics` emit an empty list, `observeUnreadCount` emits 0, `observeRsvp` emits `NotResponded`. Paged and `Flow<DomainResult>` reads fail with `Unauthorized`.
+- Contract: each endpoint is marked Public, Token or Public (auth flow); chapters, topics and the chapter events list no longer list `UNAUTHORIZED`; each list endpoint states its order (the open attendees endpoint says it has none yet); the Conventions Auth row and changelog are updated. The version stays `v0.1, draft`.
+- Decision to confirm: guest `JobRepository.refresh()` refreshes public postings only.
+- NOTE (reviewer): `TalkSubmission` has no changed-at field, so the backend must define "most recently changed first". Consider an **Open:** line in the contract for the backend to confirm.
+- NOTE (reviewer): guest `refresh()` matches the spec's "jobs are public" and "saved IDs fail for a guest" rules.
+- Tokens: ~136k (implementer 108k, review 27k).
 
 ## Deviations from spec
 

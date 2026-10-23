@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-10-23):** Every list endpoint states its order: events and sessions by `startsAt`, earliest first; chapters and topics by name; trending topics by `count`, highest first; member search by `displayName`; check-ins, connections and notifications newest first; jobs Featured first, then newest `postedAt` first; submissions most recently changed first; saved jobs and my topics unordered. Each endpoint is marked **Public** or **Token**. Public reads (events, sessions, chapters, topics, trending and jobs) are open to a guest, and the chapter, topic and event list endpoints no longer list `UNAUTHORIZED`. Writes and reads of the viewer's own data fail with `UNAUTHORIZED` for a guest.
 - **v0.1, draft (2026-10-22):** First draft. Auth, conventions, and endpoints for people, topics, meetups, attendance, community, talks and notifications, derived from the domain models. Planned areas listed without payloads.
 - **v0.1, draft (2026-10-22):** `GET /v1/chapters/{chapterId}/events` and `GET /v1/events/{eventId}/check-ins/recent` now use the cursor pagination convention (`cursor`, `limit`, `nextCursor`) instead of returning `{ "items" }` in full.
 - **v0.1, draft (2026-10-22):** `GET /v1/me/talk-submissions` now uses the cursor pagination convention (`cursor`, `limit`, `nextCursor`) instead of returning `{ "items" }` in full.
@@ -31,7 +32,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 | Topic | Rule |
 | --- | --- |
 | Base path | `/v1`, for example `GET /v1/me`. |
-| Auth | `Authorization: Bearer <accessToken>` on every endpoint except the auth flow. |
+| Auth | `Authorization: Bearer <accessToken>` on every **Token** endpoint. The auth flow and **Public** endpoints do not need it. A guest can call **Public** endpoints only; every other endpoint fails with `UNAUTHORIZED` for a guest. |
 | Content type | `application/json; charset=utf-8`. |
 | Instants | ISO-8601 UTC strings with a `Z` suffix, for example `"2027-01-22T18:00:00Z"`. The app converts to EAT for display. |
 | Dates | ISO-8601 calendar dates, `"YYYY-MM-DD"`, for date-only fields such as `joinedOn`. |
@@ -40,7 +41,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 | Enums | `SCREAMING_SNAKE_CASE`, for example `"CITY"`, `"HYBRID"`, `"TALK_ACCEPTED"`. |
 | Sealed types | A JSON object with a `type` discriminator in `SCREAMING_SNAKE_CASE`, plus the fields of that case. Example: `{ "type": "WAITLISTED", "position": 3 }`. |
 | Nulls | `null` means "not provided" (for example `avatarUrl`). Any other state is a sealed type or enum, never `null`. |
-| Lists | Wrapped as `{ "items": [ ... ] }`. |
+| Lists | Wrapped as `{ "items": [ ... ] }`. Each list endpoint states its order in the Response column. |
 | Pagination | Cursor based. Request: `?cursor=<cursor>&limit=<n>`, default `limit` 20, maximum 100. Response: `{ "items": [ ... ], "nextCursor": "<cursor>" }`, where `nextCursor` is `null` on the last page. |
 | Unknown fields | The app ignores fields it does not know. The backend may add fields without a version bump. |
 | Writes | Successful writes return the updated resource, or `204 No Content` when there is nothing to return. |
@@ -109,10 +110,10 @@ The app signs in with GitHub through the backend. The app never holds a GitHub s
 
 | Method and path | Request | Response | Errors | Repository |
 | --- | --- | --- | --- | --- |
-| `GET /v1/auth/github/authorize` | Query: `redirectUri`, `state` | `302` to GitHub (opened in a browser, not called by the app's HTTP client) | `VALIDATION_FAILED` (`redirectUri` not allowed) | `AuthRepository.gitHubSignInUrl()` (builds the URL, no request) |
-| `POST /v1/auth/github/token` | `{ "code": "...", "redirectUri": "..." }` | `AuthTokens` | `VALIDATION_FAILED` (code expired or already used), `UNAUTHORIZED` | `AuthRepository.completeGitHubSignIn(code)` |
-| `POST /v1/auth/refresh` | `{ "refreshToken": "..." }` | `AuthTokens` | `UNAUTHORIZED` (refresh token revoked or expired) | Used by the HTTP layer, not a repository function |
-| `POST /v1/auth/sign-out` | `{ "refreshToken": "..." }` | `204` | `UNAUTHORIZED` (the app clears local tokens either way) | `AuthRepository.signOut()` |
+| `GET /v1/auth/github/authorize` | **Public** (auth flow). Query: `redirectUri`, `state` | `302` to GitHub (opened in a browser, not called by the app's HTTP client) | `VALIDATION_FAILED` (`redirectUri` not allowed) | `AuthRepository.gitHubSignInUrl()` (builds the URL, no request) |
+| `POST /v1/auth/github/token` | **Public** (auth flow). `{ "code": "...", "redirectUri": "..." }` | `AuthTokens` | `VALIDATION_FAILED` (code expired or already used), `UNAUTHORIZED` | `AuthRepository.completeGitHubSignIn(code)` |
+| `POST /v1/auth/refresh` | **Public** (auth flow). `{ "refreshToken": "..." }` | `AuthTokens` | `UNAUTHORIZED` (refresh token revoked or expired) | Used by the HTTP layer, not a repository function |
+| `POST /v1/auth/sign-out` | **Public** (auth flow). `{ "refreshToken": "..." }` | `204` | `UNAUTHORIZED` (the app clears local tokens either way) | `AuthRepository.signOut()` |
 
 `AuthRepository.continueAsGuest()` makes no request. It sets the local `AuthState` to `Guest`.
 
@@ -141,18 +142,18 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
 
 | Method and path | Request | Response | Errors | Repository |
 | --- | --- | --- | --- | --- |
-| `GET /v1/me` | none | `Member` | `UNAUTHORIZED` | `MemberRepository.observeMe()`, `refresh()` |
-| `GET /v1/members/{id}` | none | `Member` | `NOT_FOUND`, `UNAUTHORIZED` | `MemberRepository.observeMember(id)` |
-| `GET /v1/members?q=<query>&cursor=&limit=` | none | Paginated `Member` | `VALIDATION_FAILED` (query too short) | `MemberRepository.searchMembers(query)` (a paged `Flow`) |
-| `PUT /v1/me` | `ProfileUpdate`: `displayName`, `headline`, `bio`, `links`, `openToWork` | `Member` | `VALIDATION_FAILED` (for example a bad link URL, with `field` set to `links`) | `MemberRepository.updateProfile(update)` |
-| `PUT /v1/me/home-chapter` | `{ "chapterId": "chp_nairobi" }` | `Member` | `NOT_FOUND` (chapter), `VALIDATION_FAILED` (chapter cannot be a home chapter) | `ChapterRepository.setHomeChapter(id)` |
-| `PUT /v1/me/chapters/{chapterId}/follow` | none | `Member` | `NOT_FOUND` | `ChapterRepository.followChapter(id)` |
-| `DELETE /v1/me/chapters/{chapterId}/follow` | none | `Member` | `NOT_FOUND` | `ChapterRepository.unfollowChapter(id)` |
-| `GET /v1/chapters` | none | `{ "items": [ Chapter ] }` | `UNAUTHORIZED` | `ChapterRepository.observeChapters()`, `refresh()` |
-| `GET /v1/topics` | none | `{ "items": [ Topic ] }` | `UNAUTHORIZED` | `TopicRepository.observeTopics()` |
-| `GET /v1/chapters/{chapterId}/trending-topics` | none | `{ "items": [ TrendingTopic ] }` | `NOT_FOUND` | `TopicRepository.observeTrending(chapterId)` |
-| `GET /v1/me/topics` | none | `{ "items": [ Topic ] }` | `UNAUTHORIZED` | `TopicRepository.observeMyTopics()` |
-| `PUT /v1/me/topics` | `{ "topicIds": [ "top_compose" ] }` | `Member` | `VALIDATION_FAILED` (unknown topic ID, `field` `topicIds`) | `TopicRepository.setMyTopics(ids)` |
+| `GET /v1/me` | **Token.** none | `Member` | `UNAUTHORIZED` | `MemberRepository.observeMe()`, `refresh()` |
+| `GET /v1/members/{id}` | **Token.** none | `Member` | `NOT_FOUND`, `UNAUTHORIZED` | `MemberRepository.observeMember(id)` |
+| `GET /v1/members?q=<query>&cursor=&limit=` | **Token.** none | Paginated `Member`; ordered by `displayName`, A to Z | `VALIDATION_FAILED` (query too short) | `MemberRepository.searchMembers(query)` (a paged `Flow`) |
+| `PUT /v1/me` | **Token.** `ProfileUpdate`: `displayName`, `headline`, `bio`, `links`, `openToWork` | `Member` | `VALIDATION_FAILED` (for example a bad link URL, with `field` set to `links`) | `MemberRepository.updateProfile(update)` |
+| `PUT /v1/me/home-chapter` | **Token.** `{ "chapterId": "chp_nairobi" }` | `Member` | `NOT_FOUND` (chapter), `VALIDATION_FAILED` (chapter cannot be a home chapter) | `ChapterRepository.setHomeChapter(id)` |
+| `PUT /v1/me/chapters/{chapterId}/follow` | **Token.** none | `Member` | `NOT_FOUND` | `ChapterRepository.followChapter(id)` |
+| `DELETE /v1/me/chapters/{chapterId}/follow` | **Token.** none | `Member` | `NOT_FOUND` | `ChapterRepository.unfollowChapter(id)` |
+| `GET /v1/chapters` | **Public.** none | `{ "items": [ Chapter ] }`; ordered by `name`, A to Z | none | `ChapterRepository.observeChapters()`, `refresh()` |
+| `GET /v1/topics` | **Public.** none | `{ "items": [ Topic ] }`; ordered by `name`, A to Z | none | `TopicRepository.observeTopics()` |
+| `GET /v1/chapters/{chapterId}/trending-topics` | **Public.** none | `{ "items": [ TrendingTopic ] }`; ordered by `count`, highest first | `NOT_FOUND` | `TopicRepository.observeTrending(chapterId)` |
+| `GET /v1/me/topics` | **Token.** none | `{ "items": [ Topic ] }`; unordered | `UNAUTHORIZED` | `TopicRepository.observeMyTopics()` |
+| `PUT /v1/me/topics` | **Token.** `{ "topicIds": [ "top_compose" ] }` | `Member` | `VALIDATION_FAILED` (unknown topic ID, `field` `topicIds`) | `TopicRepository.setMyTopics(ids)` |
 
 `observeHomeChapter()` reads `homeChapterId` from `GET /v1/me`. It has no endpoint of its own.
 
@@ -217,11 +218,11 @@ Covers `EventRepository` (R7, R11). Models: `Event`, `EventLocation`, `Session`,
 
 | Method and path | Request | Response | Errors | Repository |
 | --- | --- | --- | --- | --- |
-| `GET /v1/chapters/{chapterId}/events?cursor=&limit=` | none | Paginated `Event` | `NOT_FOUND` (chapter), `UNAUTHORIZED` | `EventRepository.observeEvents(chapterId)`, `refresh(chapterId)` |
-| `GET /v1/events/{id}` | none | `Event` | `NOT_FOUND` | `EventRepository.observeEvent(id)` |
-| `GET /v1/events/{eventId}/attendees?cursor=&limit=` | none | Paginated `MemberSummary` | `NOT_FOUND` (event), `UNAUTHORIZED` | None yet. **Open:** no repository method reads an event's attendees; the app only stores `goingCount` from the `Event` payload. |
-| `GET /v1/events/{eventId}/sessions` | none | `{ "items": [ Session ] }` | `NOT_FOUND` | `EventRepository.observeSessions(eventId)` |
-| `GET /v1/sessions/{id}` | none | `Session` | `NOT_FOUND` | `EventRepository.observeSession(id)` |
+| `GET /v1/chapters/{chapterId}/events?cursor=&limit=` | **Public.** none | Paginated `Event`; ordered by `startsAt`, earliest first | `NOT_FOUND` (chapter) | `EventRepository.observeEvents(chapterId)`, `refresh(chapterId)` |
+| `GET /v1/events/{id}` | **Public.** none | `Event` | `NOT_FOUND` | `EventRepository.observeEvent(id)` |
+| `GET /v1/events/{eventId}/attendees?cursor=&limit=` | **Token.** none | Paginated `MemberSummary`; order not set yet (open, see below) | `NOT_FOUND` (event), `UNAUTHORIZED` | None yet. **Open:** no repository method reads an event's attendees; the app only stores `goingCount` from the `Event` payload. |
+| `GET /v1/events/{eventId}/sessions` | **Public.** none | `{ "items": [ Session ] }`; ordered by `startsAt`, earliest first | `NOT_FOUND` | `EventRepository.observeSessions(eventId)` |
+| `GET /v1/sessions/{id}` | **Public.** none | `Session` | `NOT_FOUND` | `EventRepository.observeSession(id)` |
 
 **Open:** Whether the app needs `GET /v1/events/{eventId}/attendees` at all. No payload gives the app an event's attendees to store, so the `Event.attendees` preview has no source yet. The endpoint is a proposal for the backend to confirm or drop.
 
@@ -331,14 +332,14 @@ Covers `RsvpRepository` and `CheckInRepository` (R8, R11). Models: `Rsvp`, `Rsvp
 
 | Method and path | Request | Response | Errors | Repository |
 | --- | --- | --- | --- | --- |
-| `GET /v1/events/{eventId}/rsvp` | none | `Rsvp` (`status` `NOT_RESPONDED` when the member has not RSVP'd) | `NOT_FOUND` (event), `UNAUTHORIZED` | `RsvpRepository.observeRsvp(eventId)` |
-| `POST /v1/events/{eventId}/rsvp` | none | `Rsvp` (`GOING` or `WAITLISTED`) | `NOT_FOUND`, `CONFLICT` (already RSVP'd), `VALIDATION_FAILED` (event cancelled) **Open:** whether a cancelled event uses `VALIDATION_FAILED` or its own code. | `RsvpRepository.rsvp(eventId)` |
-| `DELETE /v1/events/{eventId}/rsvp` | none | `Rsvp` (`status` `CANCELLED`) | `NOT_FOUND` | `RsvpRepository.cancelRsvp(eventId)` |
-| `GET /v1/events/{eventId}/ticket` | none | `Ticket` | `NOT_FOUND` (no ticket yet, or an `ONLINE` event), `UNAUTHORIZED` | `RsvpRepository.observeTicket(eventId)` |
-| `POST /v1/events/{eventId}/check-ins` | `{ "type": "QR_PAYLOAD", "value": "..." }` or `{ "type": "SHORT_CODE", "value": "AB12CD" }` | `CheckInResult` | `NOT_FOUND` (event), `FORBIDDEN` (not an organiser), `VALIDATION_FAILED` (malformed code), `CONFLICT` (an `ONLINE` event has no door check-in) | `CheckInRepository.checkIn(eventId, qrPayloadOrCode)` |
-| `POST /v1/events/{eventId}/check-ins/undo` | none | `CheckInResult` (the check-in that was undone) | `CONFLICT` (nothing to undo), `FORBIDDEN`, `NOT_FOUND` (event) | `CheckInRepository.undoLastCheckIn(eventId)` |
-| `GET /v1/events/{eventId}/check-in-summary` | none | `CheckInSummary` | `NOT_FOUND`, `FORBIDDEN` | `CheckInRepository.observeSummary(eventId)` |
-| `GET /v1/events/{eventId}/check-ins/recent?cursor=&limit=` | none | Paginated `CheckInResult` | `NOT_FOUND`, `FORBIDDEN` | `CheckInRepository.observeRecentCheckIns(eventId)` |
+| `GET /v1/events/{eventId}/rsvp` | **Token.** none | `Rsvp` (`status` `NOT_RESPONDED` when the member has not RSVP'd) | `NOT_FOUND` (event), `UNAUTHORIZED` | `RsvpRepository.observeRsvp(eventId)` |
+| `POST /v1/events/{eventId}/rsvp` | **Token.** none | `Rsvp` (`GOING` or `WAITLISTED`) | `NOT_FOUND`, `CONFLICT` (already RSVP'd), `VALIDATION_FAILED` (event cancelled) **Open:** whether a cancelled event uses `VALIDATION_FAILED` or its own code. | `RsvpRepository.rsvp(eventId)` |
+| `DELETE /v1/events/{eventId}/rsvp` | **Token.** none | `Rsvp` (`status` `CANCELLED`) | `NOT_FOUND` | `RsvpRepository.cancelRsvp(eventId)` |
+| `GET /v1/events/{eventId}/ticket` | **Token.** none | `Ticket` | `NOT_FOUND` (no ticket yet, or an `ONLINE` event), `UNAUTHORIZED` | `RsvpRepository.observeTicket(eventId)` |
+| `POST /v1/events/{eventId}/check-ins` | **Token.** `{ "type": "QR_PAYLOAD", "value": "..." }` or `{ "type": "SHORT_CODE", "value": "AB12CD" }` | `CheckInResult` | `NOT_FOUND` (event), `FORBIDDEN` (not an organiser), `VALIDATION_FAILED` (malformed code), `CONFLICT` (an `ONLINE` event has no door check-in) | `CheckInRepository.checkIn(eventId, qrPayloadOrCode)` |
+| `POST /v1/events/{eventId}/check-ins/undo` | **Token.** none | `CheckInResult` (the check-in that was undone) | `CONFLICT` (nothing to undo), `FORBIDDEN`, `NOT_FOUND` (event) | `CheckInRepository.undoLastCheckIn(eventId)` |
+| `GET /v1/events/{eventId}/check-in-summary` | **Token.** none | `CheckInSummary` | `NOT_FOUND`, `FORBIDDEN` | `CheckInRepository.observeSummary(eventId)` |
+| `GET /v1/events/{eventId}/check-ins/recent?cursor=&limit=` | **Token.** none | Paginated `CheckInResult`; ordered by newest first | `NOT_FOUND`, `FORBIDDEN` | `CheckInRepository.observeRecentCheckIns(eventId)` |
 
 A check-in that is not on the list, or is already checked in, returns `200` with the matching `CheckInResult` case. It is not an error.
 
@@ -419,11 +420,11 @@ Replies that return a `Connection` nest the full `Member` (the shape in People a
 
 | Method and path | Request | Response | Errors | Repository |
 | --- | --- | --- | --- | --- |
-| `GET /v1/jobs?q=&workMode=&topic=&featuredOnly=&cursor=&limit=` | Query. `workMode` and `topic` may repeat. | Paginated `Job` | `VALIDATION_FAILED` (`field` `workMode` or `topic`) | `JobRepository.observeJobs(query, filters)`, `refresh()` |
-| `GET /v1/jobs/{id}` | none | `Job` | `NOT_FOUND` | `JobRepository.observeJob(id)` |
-| `GET /v1/me/saved-jobs` | none | `{ "items": [ "job_12" ] }` (job IDs) | `UNAUTHORIZED` | `JobRepository.observeSavedJobIds()` |
-| `PUT /v1/me/saved-jobs/{id}` | none | `204` | `NOT_FOUND` | `JobRepository.setSaved(id, true)` |
-| `DELETE /v1/me/saved-jobs/{id}` | none | `204` | `NOT_FOUND` | `JobRepository.setSaved(id, false)` |
+| `GET /v1/jobs?q=&workMode=&topic=&featuredOnly=&cursor=&limit=` | **Public.** Query. `workMode` and `topic` may repeat. | Paginated `Job`; ordered by Featured first, then newest `postedAt` first | `VALIDATION_FAILED` (`field` `workMode` or `topic`) | `JobRepository.observeJobs(query, filters)`, `refresh()` |
+| `GET /v1/jobs/{id}` | **Public.** none | `Job` | `NOT_FOUND` | `JobRepository.observeJob(id)` |
+| `GET /v1/me/saved-jobs` | **Token.** none | `{ "items": [ "job_12" ] }` (job IDs); unordered | `UNAUTHORIZED` | `JobRepository.observeSavedJobIds()` |
+| `PUT /v1/me/saved-jobs/{id}` | **Token.** none | `204` | `NOT_FOUND` | `JobRepository.setSaved(id, true)` |
+| `DELETE /v1/me/saved-jobs/{id}` | **Token.** none | `204` | `NOT_FOUND` | `JobRepository.setSaved(id, false)` |
 
 `JobFilters` in the query: `workMode` takes `ONSITE`, `REMOTE` or `HYBRID`. `featuredOnly=true` returns only featured jobs.
 
@@ -433,12 +434,12 @@ Replies that return a `Connection` nest the full `Member` (the shape in People a
 
 | Method and path | Request | Response | Errors | Repository |
 | --- | --- | --- | --- | --- |
-| `GET /v1/me/connections?cursor=&limit=` | none | Paginated `Connection` | `UNAUTHORIZED` | `ConnectionRepository.observeConnections()` |
-| `GET /v1/me/connections/{memberId}` | none | `ConnectionState` | `NOT_FOUND` (member) | `ConnectionRepository.observeConnectionState(memberId)` **Open:** a `Flow` of `ConnectionState`, with `NOT_FOUND` handled as an error. |
-| `POST /v1/me/connections` | `{ "qrPayload": "..." }` | `201` with `Connection` | `NOT_FOUND` (not a member code), `VALIDATION_FAILED` (malformed payload or own code), `CONFLICT` (already connected) | `ConnectionRepository.connectByCode(qrPayload)` |
-| `DELETE /v1/me/connections/{memberId}` | none | `204` | `NOT_FOUND` | `ConnectionRepository.removeConnection(memberId)` |
-| `GET /v1/me/connection-code` | none | `{ "qrPayload": "..." }` | `UNAUTHORIZED` | `ConnectionRepository.observeMyCode()` **Open:** no model in `core/domain` yet, so this payload shape is proposed here. |
-| `POST /v1/me/connection-code/reset` | none | `{ "qrPayload": "..." }` (new code; the old one stops working) | `UNAUTHORIZED` | `ConnectionRepository.resetMyCode()` |
+| `GET /v1/me/connections?cursor=&limit=` | **Token.** none | Paginated `Connection`; ordered by newest `connectedAt` first | `UNAUTHORIZED` | `ConnectionRepository.observeConnections()` |
+| `GET /v1/me/connections/{memberId}` | **Token.** none | `ConnectionState` | `NOT_FOUND` (member) | `ConnectionRepository.observeConnectionState(memberId)` **Open:** a `Flow` of `ConnectionState`, with `NOT_FOUND` handled as an error. |
+| `POST /v1/me/connections` | **Token.** `{ "qrPayload": "..." }` | `201` with `Connection` | `NOT_FOUND` (not a member code), `VALIDATION_FAILED` (malformed payload or own code), `CONFLICT` (already connected) | `ConnectionRepository.connectByCode(qrPayload)` |
+| `DELETE /v1/me/connections/{memberId}` | **Token.** none | `204` | `NOT_FOUND` | `ConnectionRepository.removeConnection(memberId)` |
+| `GET /v1/me/connection-code` | **Token.** none | `{ "qrPayload": "..." }` | `UNAUTHORIZED` | `ConnectionRepository.observeMyCode()` **Open:** no model in `core/domain` yet, so this payload shape is proposed here. |
+| `POST /v1/me/connection-code/reset` | **Token.** none | `{ "qrPayload": "..." }` (new code; the old one stops working) | `UNAUTHORIZED` | `ConnectionRepository.resetMyCode()` |
 
 **Open:** `connectByCode` with a sponsor booth code is not part of this endpoint. Sponsor booth sharing is a planned area.
 
@@ -510,12 +511,12 @@ Every `PanelInvite` (in `panelists` of a `TalkSubmission` reply, and in the invi
 
 | Method and path | Request | Response | Errors | Repository |
 | --- | --- | --- | --- | --- |
-| `GET /v1/me/talk-submissions?cursor=&limit=` | none | Paginated `TalkSubmission` | `UNAUTHORIZED` | `TalkSubmissionRepository.observeMySubmissions()` |
-| `GET /v1/me/talk-submissions/{id}` | none | `TalkSubmission` | `NOT_FOUND` | `TalkSubmissionRepository.observeSubmission(id)` |
-| `PUT /v1/me/talk-submissions/{id}` | `TalkSubmission` (status `DRAFT`) | `TalkSubmission` | `VALIDATION_FAILED` (`field` names the bad field), `CONFLICT` (already submitted, so not a draft), `NOT_FOUND` | `TalkSubmissionRepository.saveDraft(submission)` **Open:** who issues the ID for a new draft. The contract assumes the app generates it and the backend stores it. |
-| `POST /v1/me/talk-submissions/{id}/submit` | none | `TalkSubmission` (status `SUBMITTED`) | `VALIDATION_FAILED` (`field` is the first missing field), `NOT_FOUND`, `CONFLICT` (already submitted) | `TalkSubmissionRepository.submit(id)` |
-| `POST /v1/me/talk-submissions/{id}/panelists` | `{ "memberId": "mem_07" }` | `201` with `PanelInvite` | `VALIDATION_FAILED` (not a panel, or member not found), `NOT_FOUND`, `CONFLICT` (already invited) | `TalkSubmissionRepository.invitePanelist(id, memberId)` |
-| `DELETE /v1/me/talk-submissions/{id}/panelists/me` | none | `204` | `NOT_FOUND` | `TalkSubmissionRepository.leavePanel(id)` |
+| `GET /v1/me/talk-submissions?cursor=&limit=` | **Token.** none | Paginated `TalkSubmission`; ordered by most recently changed first | `UNAUTHORIZED` | `TalkSubmissionRepository.observeMySubmissions()` |
+| `GET /v1/me/talk-submissions/{id}` | **Token.** none | `TalkSubmission` | `NOT_FOUND` | `TalkSubmissionRepository.observeSubmission(id)` |
+| `PUT /v1/me/talk-submissions/{id}` | **Token.** `TalkSubmission` (status `DRAFT`) | `TalkSubmission` | `VALIDATION_FAILED` (`field` names the bad field), `CONFLICT` (already submitted, so not a draft), `NOT_FOUND` | `TalkSubmissionRepository.saveDraft(submission)` **Open:** who issues the ID for a new draft. The contract assumes the app generates it and the backend stores it. |
+| `POST /v1/me/talk-submissions/{id}/submit` | **Token.** none | `TalkSubmission` (status `SUBMITTED`) | `VALIDATION_FAILED` (`field` is the first missing field), `NOT_FOUND`, `CONFLICT` (already submitted) | `TalkSubmissionRepository.submit(id)` |
+| `POST /v1/me/talk-submissions/{id}/panelists` | **Token.** `{ "memberId": "mem_07" }` | `201` with `PanelInvite` | `VALIDATION_FAILED` (not a panel, or member not found), `NOT_FOUND`, `CONFLICT` (already invited) | `TalkSubmissionRepository.invitePanelist(id, memberId)` |
+| `DELETE /v1/me/talk-submissions/{id}/panelists/me` | **Token.** none | `204` | `NOT_FOUND` | `TalkSubmissionRepository.leavePanel(id)` |
 
 On `submit`, `field` uses the same JSON names as the model: `title`, `abstract`, `outline`, `level`, `topicIds`, `panelists`. The app checks these before calling, so a `VALIDATION_FAILED` here is a backend check of the same rules.
 
@@ -525,9 +526,9 @@ On `submit`, `field` uses the same JSON names as the model: `title`, `abstract`,
 
 | Method and path | Request | Response | Errors | Repository |
 | --- | --- | --- | --- | --- |
-| `GET /v1/me/notifications?cursor=&limit=` | none | Paginated `Notification` | `UNAUTHORIZED` | `NotificationRepository.observeNotifications()`, `refresh()` |
-| `POST /v1/me/notifications/{id}/read` | none | `204` | `NOT_FOUND` | `NotificationRepository.markRead(id)` |
-| `POST /v1/me/notifications/read-all` | none | `204` | `UNAUTHORIZED` | `NotificationRepository.markAllRead()` |
+| `GET /v1/me/notifications?cursor=&limit=` | **Token.** none | Paginated `Notification`; ordered by newest first | `UNAUTHORIZED` | `NotificationRepository.observeNotifications()`, `refresh()` |
+| `POST /v1/me/notifications/{id}/read` | **Token.** none | `204` | `NOT_FOUND` | `NotificationRepository.markRead(id)` |
+| `POST /v1/me/notifications/read-all` | **Token.** none | `204` | `UNAUTHORIZED` | `NotificationRepository.markAllRead()` |
 
 `observeUnreadCount()` is computed from the cached list. It has no endpoint.
 

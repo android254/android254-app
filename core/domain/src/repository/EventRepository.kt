@@ -12,10 +12,13 @@ import kotlinx.coroutines.flow.Flow
 /** Reads meetups and their sessions. Reads come from the local cache first, then refresh from the backend. */
 interface EventRepository {
     /**
-     * The events of a chapter, in the order the backend sends them, one page at a time.
+     * The events of a chapter, one page at a time.
      *
      * Emits: pages come from the local cache, and more load from the network as the list is read. Failures arrive as
-     * `LoadState.Error` holding a `DomainException`. [refresh] updates the cache.
+     * `LoadState.Error` holding a `DomainException`. [refresh] updates the cache. Ordered by `startsAt`, earliest
+     * first.
+     *
+     * Guest: allowed (public).
      *
      * @param chapterId the chapter whose events to list.
      */
@@ -27,15 +30,19 @@ interface EventRepository {
      * Emits: the cached event first when there is one, then the fresh event. Emits `Failure(NotFound)` when no event
      * has the given [id], and `Failure(Network)` when the backend cannot be reached and nothing is cached.
      *
+     * Guest: allowed (public).
+     *
      * @param id the event to read.
      */
     fun observeEvent(id: EventId): Flow<DomainResult<Event>>
 
     /**
-     * The sessions of an event, in schedule order.
+     * The sessions of an event.
      *
      * Emits: the cached list first when there is one, then the fresh list. Never fails; a failed read keeps the cached
-     * list. Not paged: a schedule is a small, bounded list for one event.
+     * list. Not paged: a schedule is a small, bounded list for one event. Ordered by `startsAt`, earliest first.
+     *
+     * Guest: allowed (public).
      *
      * @param eventId the event whose sessions to list.
      */
@@ -47,6 +54,8 @@ interface EventRepository {
      * Emits: the cached session first when there is one, then the fresh session. Emits `Failure(NotFound)` when no
      * session has the given [id], and `Failure(Network)` when the backend cannot be reached and nothing is cached.
      *
+     * Guest: allowed (public).
+     *
      * @param id the session to read.
      */
     fun observeSession(id: SessionId): Flow<DomainResult<Session>>
@@ -57,6 +66,8 @@ interface EventRepository {
      *
      * Returns: `Success(Unit)` when the caches are up to date. `Failure` with `NotFound` (the chapter), `Unauthorized`,
      * `Network` or `Unknown`.
+     *
+     * Guest: allowed (public).
      *
      * @param chapterId the chapter to refresh.
      */

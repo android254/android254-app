@@ -250,7 +250,7 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
 **Serves:** R11, R13
 **Files:** `core/domain/src/repository/`, `docs/api/contract.md`
 
-- [ ] Add the order to each list read's "Emits:" line:
+- [x] Add the order to each list read's "Emits:" line:
   - events and sessions: `startsAt` ascending
   - chapters and topics: by name
   - trending topics: count descending
@@ -259,7 +259,7 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
   - jobs: Featured first, then `postedAt` newest first
   - my submissions: most recently changed first
   - saved job IDs and my topics: unordered
-- [ ] KDoc on every repository function says whether a `Guest` can call it. Public reads are events, sessions, chapters, topics, trending and jobs; writes and reads of "my" data fail with `Unauthorized` for a guest.
-- [ ] Contract: each list endpoint states the same order, and each endpoint is marked public or token-required. Add a changelog line; the version stays `v0.1, draft`.
-- [ ] Check: `./kotlin build -m domain` passes, `scripts/lint.sh` is clean, and every list read's KDoc names an order.
-- [ ] Commit: `docs(core/domain): state list order and guest access`
+- [x] KDoc on every repository function says whether a `Guest` can call it. Public reads are events, sessions, chapters, topics, trending and jobs; writes and reads of "my" data fail with `Unauthorized` for a guest.
+- [x] Contract: each list endpoint states the same order, and each endpoint is marked public or token-required. Add a changelog line; the version stays `v0.1, draft`.
+- [x] Check: `./kotlin build -m domain` passes, `scripts/lint.sh` is clean, and every list read's KDoc names an order.
+- [x] Commit: `docs(core/domain): state list order and guest access`

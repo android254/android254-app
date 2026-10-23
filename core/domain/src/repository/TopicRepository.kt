@@ -14,6 +14,9 @@ interface TopicRepository {
      *
      * Emits: the cached list first when there is one, then the fresh list. Never fails; topics are read with the
      * chapter list and a failed read keeps the cached list. Not paged: the topic catalogue is small and bounded.
+     * Ordered by `name`, A to Z.
+     *
+     * Guest: allowed (public).
      */
     fun observeTopics(): Flow<List<Topic>>
 
@@ -22,16 +25,20 @@ interface TopicRepository {
      *
      * Emits: the cached list first when there is one, then the fresh list from the backend. Changes made by
      * [setMyTopics] show up here. Emits an empty list when the member has no topics. Never fails; a failed read keeps
-     * the cached list. Not paged: a member lists only a handful of topics, so the list is bounded.
+     * the cached list. Not paged: a member lists only a handful of topics, so the list is bounded. Unordered.
+     *
+     * Guest: emits an empty list; the flow cannot carry `Unauthorized`.
      */
     fun observeMyTopics(): Flow<List<Topic>>
 
     /**
-     * The topics trending in a chapter, most mentioned first.
+     * The topics trending in a chapter.
      *
-     * Emits: the cached list first when there is one, then the fresh list. Emits an empty list when the chapter has
-     * no trending topics. Never fails with a chapter that exists; an unknown [chapterId] leaves the cache empty. Not
-     * paged: the backend returns a fixed top list per chapter.
+     * Emits: the cached list first when there is one, then the fresh list. Emits an empty list when the chapter has no
+     * trending topics. Never fails with a chapter that exists; an unknown [chapterId] leaves the cache empty. Not
+     * paged: the backend returns a fixed top list per chapter. Ordered by `count`, highest first.
+     *
+     * Guest: allowed (public).
      *
      * @param chapterId the chapter to read.
      */
@@ -45,6 +52,8 @@ interface TopicRepository {
      *
      * Returns: `Success(Unit)` once saved. `Failure` with `Validation` (`field` is `topicIds`, for an unknown topic),
      * `Unauthorized` or `Network`.
+     *
+     * Guest: `Failure(Unauthorized)`.
      *
      * @param ids the topics the member follows.
      */

@@ -13,6 +13,8 @@ interface AuthRepository {
      *
      * Emits: the stored state on subscribe, then each change. With no stored session it emits [AuthState.SignedOut].
      * Never fails.
+     *
+     * Guest: allowed. It reads `AuthState.Guest` for a guest.
      */
     val authState: Flow<AuthState>
 
@@ -21,6 +23,8 @@ interface AuthRepository {
      * value the app checks on return.
      *
      * Returns: the URL, built locally with no network call.
+     *
+     * Guest: allowed.
      */
     fun gitHubSignInUrl(): String
 
@@ -30,6 +34,8 @@ interface AuthRepository {
      *
      * Returns: `Success(Unit)` once the tokens are stored. `Failure` with `Network`, `Unauthorized`, `Validation` (the
      * code expired or was already used) or `Unknown`.
+     *
+     * Guest: allowed; a successful sign-in turns the guest into a member.
      */
     suspend fun completeGitHubSignIn(code: String): DomainResult<Unit>
 
@@ -37,6 +43,8 @@ interface AuthRepository {
      * Sets the state to [AuthState.Guest] without any network call.
      *
      * Returns: `Success(Unit)`. Never fails.
+     *
+     * Guest: allowed; the state stays `Guest`.
      */
     suspend fun continueAsGuest(): DomainResult<Unit>
 
@@ -46,6 +54,8 @@ interface AuthRepository {
      *
      * Returns: `Success(Unit)`. `Failure` with `Network` or `Unknown` when the backend could not be reached; the local
      * sign-out still happens. `Unauthorized` means the backend had already revoked the token.
+     *
+     * Guest: allowed; the guest session ends.
      */
     suspend fun signOut(): DomainResult<Unit>
 }

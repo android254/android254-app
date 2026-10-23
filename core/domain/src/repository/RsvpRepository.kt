@@ -14,6 +14,8 @@ interface RsvpRepository {
      * Emits: the cached RSVP first when there is one, then the fresh one. Emits an [Rsvp] with
      * `RsvpStatus.NotResponded` when the viewer has not RSVP'd, so it never emits a missing value. Never fails.
      *
+     * Guest: emits `RsvpStatus.NotResponded`.
+     *
      * @param eventId the event the RSVP is for.
      */
     fun observeRsvp(eventId: EventId): Flow<Rsvp>
@@ -25,6 +27,8 @@ interface RsvpRepository {
      * Returns: `Success` with the new RSVP. `Failure` with `NotFound` (the event), `Conflict` (already RSVP'd),
      * `Validation` (the event is cancelled), `Unauthorized` or `Network`.
      *
+     * Guest: `Failure(Unauthorized)`.
+     *
      * @param eventId the event to RSVP to.
      */
     suspend fun rsvp(eventId: EventId): DomainResult<Rsvp>
@@ -34,6 +38,8 @@ interface RsvpRepository {
      *
      * Returns: `Success` with the RSVP, now `RsvpStatus.Cancelled`. `Failure` with `NotFound`, `Unauthorized` or
      * `Network`.
+     *
+     * Guest: `Failure(Unauthorized)`.
      *
      * @param eventId the event to cancel the RSVP for.
      */
@@ -45,6 +51,8 @@ interface RsvpRepository {
      * Emits: the cached ticket first when there is one, then the fresh one. Emits `Failure(NotFound)` when there is no
      * ticket yet, and `Failure(Unauthorized)` when nobody is signed in. An `Online` event has no ticket, so it always
      * emits `Failure(NotFound)`.
+     *
+     * Guest: `Failure(Unauthorized)`.
      *
      * @param eventId the event the ticket is for.
      */

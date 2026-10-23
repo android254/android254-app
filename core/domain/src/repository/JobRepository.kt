@@ -26,11 +26,13 @@ data class JobFilters(
  */
 interface JobRepository {
     /**
-     * Open and closed job postings that match the search and filters, in the order the backend sends them, one page at
-     * a time.
+     * Open and closed job postings that match the search and filters, one page at a time.
      *
      * Emits: pages come from the local cache, and more load from the network as the list is read. Failures arrive as
-     * `LoadState.Error` holding a `DomainException`. [refresh] updates the cache.
+     * `LoadState.Error` holding a `DomainException`. [refresh] updates the cache. Featured first, then newest
+     * `postedAt` first.
+     *
+     * Guest: allowed (public).
      *
      * @param query free text matched against titles and companies; blank means no text search.
      * @param filters the work modes, topics and featured flag to narrow the list by.
@@ -46,6 +48,8 @@ interface JobRepository {
      * Emits: the cached job first when there is one, then the fresh job. Emits `Failure(NotFound)` when no job has the
      * given [id], and `Failure(Network)` when the backend cannot be reached and nothing is cached.
      *
+     * Guest: allowed (public).
+     *
      * @param id the job to read.
      */
     fun observeJob(id: JobId): Flow<DomainResult<Job>>
@@ -54,7 +58,9 @@ interface JobRepository {
      * The IDs of the jobs the viewer has saved.
      *
      * Emits: the cached IDs first when there is one, then the fresh IDs. Emits an empty list when nothing is saved.
-     * Never fails; a failed read keeps the cached IDs.
+     * Never fails; a failed read keeps the cached IDs. Unordered.
+     *
+     * Guest: emits an empty list; the flow cannot carry `Unauthorized`.
      */
     fun observeSavedJobIds(): Flow<List<JobId>>
 
@@ -63,6 +69,8 @@ interface JobRepository {
      *
      * Returns: `Success(Unit)` once the backend has recorded the change. `Failure` with `NotFound` (the job),
      * `Unauthorized` (nobody signed in) or `Network`.
+     *
+     * Guest: `Failure(Unauthorized)`.
      *
      * @param id the job to save or unsave.
      * @param saved true to save the job, false to unsave it.
@@ -77,6 +85,8 @@ interface JobRepository {
      * functions read.
      *
      * Returns: `Success(Unit)` when the caches are up to date. `Failure` with `Network`, `Unauthorized` or `Unknown`.
+     *
+     * Guest: allowed; it refreshes the public postings.
      */
     suspend fun refresh(): DomainResult<Unit>
 }

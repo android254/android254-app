@@ -18,6 +18,8 @@ interface CheckInRepository {
      * event), `Forbidden` (the viewer is not an organiser), `Validation` (malformed code), `Conflict` (the event is
      * `Online`, so it has no door check-in), `Unauthorized` or `Network`.
      *
+     * Guest: `Failure(Unauthorized)`.
+     *
      * @param eventId the event being checked into.
      * @param qrPayloadOrCode the scanned QR payload, or a short code typed at the door.
      */
@@ -32,6 +34,8 @@ interface CheckInRepository {
      * Returns: `Success` with the check-in that was undone. `Failure` with `Conflict` (nothing to undo), `Forbidden`
      * (the viewer is not an organiser), `NotFound` (the event), `Unauthorized` or `Network`.
      *
+     * Guest: `Failure(Unauthorized)`.
+     *
      * @param eventId the event whose last check-in to undo.
      */
     suspend fun undoLastCheckIn(eventId: EventId): DomainResult<CheckInResult>
@@ -42,6 +46,8 @@ interface CheckInRepository {
      * Emits: the cached summary first when there is one, then the fresh one. Emits `Failure(NotFound)` when the event
      * does not exist, and `Failure(Forbidden)` when the viewer is not an organiser.
      *
+     * Guest: `Failure(Unauthorized)`.
+     *
      * @param eventId the event to count.
      */
     fun observeSummary(eventId: EventId): Flow<DomainResult<CheckInSummary>>
@@ -51,7 +57,9 @@ interface CheckInRepository {
      *
      * Emits: pages come from the local cache, and more load from the network as the list is read. Failures arrive as
      * `LoadState.Error` holding a `DomainException`, with `Forbidden` when the viewer is not an organiser. Organisers
-     * only.
+     * only. Newest first.
+     *
+     * Guest: the first load fails with `LoadState.Error` holding `Unauthorized`.
      *
      * @param eventId the event whose check-ins to list.
      */
