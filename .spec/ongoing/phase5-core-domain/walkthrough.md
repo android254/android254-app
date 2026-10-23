@@ -2,13 +2,12 @@
 
 ## Current state
 
-- Tasks 1–17 done: contract v0.1 (draft) and `core/domain` with all models, rules, the 11 paged repository interfaces and nested related objects; connection and panel invite replies nest the full `Member`; `Forbidden` and `Conflict` errors and `Idempotency-Key` on writes.
-- Next: Tasks 18–20 (comma-free `core/ui` tests; online and multi-day events and `jobStatus`; list order and guest access), then `/donatello:phase-review` (review 3).
+- Tasks 1–18 done: contract v0.1 (draft) and `core/domain` with all models, rules, the 11 paged repository interfaces and nested related objects; connection and panel invite replies nest the full `Member`; `Forbidden` and `Conflict` errors and `Idempotency-Key` on writes; `core/ui` test names are comma-free, so the full `./kotlin build` passes.
+- Next: Tasks 19–20 (online and multi-day events and `jobStatus`; list order and guest access), then `/donatello:phase-review` (review 3).
 - The contract stays `v0.1, draft` until the PR merges.
 - Out of scope: the attendee list read, upcoming/past filters, a saved jobs list and offline check-in (core remote work); input limits (feature phases).
 - Open: whether the attendee preview must respect privacy settings; how long the backend keeps idempotency keys; `saveDraft` assumes app-generated IDs; own QR payload proposed.
-- Known: full `./kotlin build` fails on `core/ui` test names with commas until Task 18.
-- Environment: set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for all-target builds and tests. Builds modify `iosApp/.../iosApp.xcscheme` (Xcode noise); keep it out of commits.
+- Environment: set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for all-target builds and tests. Builds modify `iosApp/.../iosApp.xcscheme` (Xcode noise); keep it out of commits. A full `./kotlin build` takes about 35 minutes.
 
 ## How to verify
 
@@ -29,6 +28,7 @@
 - Task 15: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin test -m domain` passes (128 tests, `DomainRulesTest` and `EventModelTest` with unchanged expected results, plus the `totalCount` seat test); `scripts/lint.sh` is clean; every public declaration in `src/` is in the README.
 - Task 16: every `Connection` and `PanelInvite` example in `docs/api/contract.md` nests a full `Member`, no request body nests one, and the changelog has the line (docs only, no build).
 - Task 17: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin test -m domain` passes; `scripts/lint.sh` is clean; every public declaration in `src/` (including `Forbidden` and `Conflict`) is in the README.
+- Task 18: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./kotlin build` passes; no backtick test name in `core/ui` contains a comma.
 
 ## Changes by task
 
@@ -151,6 +151,11 @@
 - Contract: 403 → `Forbidden` and 409 → `Conflict` in the error table. The 403 → `Unknown` **Open:** is replaced by a **Decided:** line. An Idempotency subsection covers the seven endpoints, with an **Open:** on key retention, plus a changelog line. Version stays `v0.1, draft`. README lists both errors.
 - NOTE (reviewer): no 409 on check-in or cancel RSVP is correct, since the task lists none for them.
 - Tokens: ~113k (implementer 89k, review 24k).
+
+### Task 18: Remove commas from core/ui test names
+- Renamed three tests so their names have no commas (Kotlin/Native): `BottomSheetTest.kt:11` (`no primary shows no actions even with a secondary`), `ToastTest.kt:51` (`… gradient and the brand's on-gradient icon`), `ToastTest.kt:59` (`success and celebrate confirm but error rejects and info and warning are silent`). Bodies unchanged.
+- The renames were already in the working tree before the run; the implementer verified them and ran the full build.
+- Tokens: ~64k (implementer 50k, review 14k).
 
 ## Deviations from spec
 

@@ -8,7 +8,7 @@ class BottomSheetTest {
     private val secondary = BottomSheetAction("Not now") {}
 
     @Test
-    fun `no primary shows no actions, even with a secondary`() {
+    fun `no primary shows no actions even with a secondary`() {
         assertEquals(0, bottomSheetActionCount(primary = null, secondary = null))
         assertEquals(0, bottomSheetActionCount(primary = null, secondary = secondary))
     }

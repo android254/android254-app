@@ -225,9 +225,9 @@ Common to every task: package root `ke.kotlinke.android254.core.domain`, KDoc on
 **Serves:** R1
 **Files:** `BottomSheetTest.kt` and `ToastTest.kt` in `core/ui`'s tests
 
-- [ ] Rename the tests at `BottomSheetTest.kt:11`, `ToastTest.kt:51` and `ToastTest.kt:59` so their names have no commas (Kotlin/Native). Don't change their bodies.
-- [ ] Check: a full `./kotlin build` passes (with `DEVELOPER_DIR` set).
-- [ ] Commit: `test(core/ui): remove commas from test names`
+- [x] Rename the tests at `BottomSheetTest.kt:11`, `ToastTest.kt:51` and `ToastTest.kt:59` so their names have no commas (Kotlin/Native). Don't change their bodies.
+- [x] Check: a full `./kotlin build` passes (with `DEVELOPER_DIR` set).
+- [x] Commit: `test(core/ui): remove commas from test names`
 
 ### Task 19: Online events, multi-day event day, job closing and doors-open check (revises Tasks 6, 9 and 15)
 **Serves:** R7, R8, R10, R12, R13
