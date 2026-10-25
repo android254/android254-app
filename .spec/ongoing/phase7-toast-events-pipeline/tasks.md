@@ -61,10 +61,10 @@ iOS builds need `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 **Files:** `core/ui/README.md` (edit)
 **Pattern:** `core/ui/README.md` (the existing `### Toast` and `### Toast host and motion` sections)
 
-- [ ] Insert the section `### Showing toasts from a screen: ToastProvider, Events and CollectEvents` before `### Toast host and motion`, copied from the ramble branch's `core/ui/README.md`. It has the bullet list, the ViewModel and Route example, `#### Lifecycle`, `#### Screen toasts and app-scoped toasts` and the interactive-preview note.
-- [ ] Confirm the section names every declaration listed in R6 and states: collection runs only while started, an event is delivered once and is lost if the ViewModel is cleared first, and a `showAppScoped` action may capture only ids and app-scoped functions.
-- [ ] Check: `grep -n "rememberToastController\|showAppScoped\|CollectEvents\|onActionError" core/ui/README.md` lists each name, and `grep -c "rememberScreenToastController\|UiEffects" core/ui/README.md` prints 0.
-- [ ] Commit: `docs(core/ui): document toast provider and events`
+- [x] Insert the section `### Showing toasts from a screen: ToastProvider, Events and CollectEvents` before `### Toast host and motion`, copied from the ramble branch's `core/ui/README.md`. It has the bullet list, the ViewModel and Route example, `#### Lifecycle`, `#### Screen toasts and app-scoped toasts` and the interactive-preview note.
+- [x] Confirm the section names every declaration listed in R6 and states: collection runs only while started, an event is delivered once and is lost if the ViewModel is cleared first, and a `showAppScoped` action may capture only ids and app-scoped functions.
+- [x] Check: `grep -n "rememberToastController\|showAppScoped\|CollectEvents\|onActionError" core/ui/README.md` lists each name, and `grep -c "rememberScreenToastController\|UiEffects" core/ui/README.md` prints 0.
+- [x] Commit: `docs(core/ui): document toast provider and events`
 
 ---
 

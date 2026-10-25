@@ -2,7 +2,7 @@
 
 ## Current state
 
-Tasks 1-3 done (Events, toast controller/provider, screen toast controller); tasks 4-6 remain. Next: task 4 (README).
+Tasks 1-4 done (Events, toast controller/provider, screen toast controller, README); tasks 5-6 remain. Next: task 5 (App wiring).
 Known issues: iOS builds need `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` (xcode-select doesn't point at Xcode).
 
 ## How to verify
@@ -10,6 +10,7 @@ Known issues: iOS builds need `export DEVELOPER_DIR=/Applications/Xcode.app/Cont
 - Task 1: `./kotlin test -m ui -p iosSimulatorArm64` passes and both `EventsTest` tests show `Passed`.
 - Task 2: same command; the four `ToastControllerTest` tests show `Passed`.
 - Task 3: `./kotlin test -m ui -p iosSimulatorArm64` and `./kotlin build -m ui -p iosSimulatorArm64` pass; new test "dismissing screen toasts keeps the app-scoped one showing".
+- Task 4: `grep -n "rememberToastController\|showAppScoped\|CollectEvents\|onActionError" core/ui/README.md` lists each name; `grep -c "rememberScreenToastController\|UiEffects" core/ui/README.md` prints 0.
 
 ## Changes by task
 
@@ -31,6 +32,10 @@ Known issues: iOS builds need `export DEVELOPER_DIR=/Applications/Xcode.app/Cont
 - `ToastControllerTest.kt`: added the screen/app-scoped dismissal test.
 - Preview omits the ramble's Column `horizontalAlignment`; layout differs slightly, worth a visual check.
 - `CollectEvents` KDoc link to `rememberToastController` now resolves (compile-checked only).
+
+### Task 4: README
+- `core/ui/README.md`: inserted `### Showing toasts from a screen: ToastProvider, Events and CollectEvents` before `### Toast host and motion`, copied from the ramble branch.
+- NOTE: R6 lists `ScreenToastController.show`/`showAppScoped`, but the README documents them via `rememberToastController()` and never names the `ScreenToastController` class; a one-line mention could be added.
 
 ## Deviations from spec
 
