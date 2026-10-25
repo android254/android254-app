@@ -446,6 +446,8 @@ Android254/
 
 **Current stack**: Kotlin Multiplatform, Compose Multiplatform (runtime, foundation, Material 3, resources, hot reload), AndroidX Lifecycle ViewModel and runtime-compose, and Activity Compose. Targets: Android, `iosArm64`, `iosSimulatorArm64`.
 
+**Docs**: the draft backend API contract (v0.1) is in [docs/api/contract.md](docs/api/contract.md).
+
 ---
 
 ## Getting started

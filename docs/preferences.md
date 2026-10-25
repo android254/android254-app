@@ -13,7 +13,15 @@
 ## Keeping it cheap
 - Pass agents paths and requirement IDs, not file contents.
 - Agents report failures, not full logs.
-- `/clear` between tasks; resume from the walkthrough's "Current state".
+- `/clear` between tasks; resume from the walkthrough's "Current state". Under `--all`, stop for a `/clear` every 3 tasks.
+- **Read narrowly:** the task's section in `tasks.md` and only its requirement IDs in `spec.md`. Open `design.md` or `docs/api/contract.md` only when the task changes a model's shape or the contract.
+- **Quiet builds:** send `./kotlin` and `scripts/lint.sh` output to a scratchpad log and grep it for failures (`error:`, `FAILED`, `e:`). Never read a full build log.
+- **Narrowest command:** run the module-scoped command the task's Check names (e.g. `./kotlin test -m domain`). Run a full `./kotlin build` only when the Check asks for it.
+- **Format once:** `scripts/lint.sh --format`, then `scripts/lint.sh` once at the end, not after each edit.
+- **Known environment:** before running anything, read the walkthrough's "Current state" for setup issues and pre-existing failures. Report those as known; don't investigate them again.
+- **Short reports:** implementer gives `STATUS`, `FILES` and at most 5 `NOTES` lines; reviewer gives `VERDICT`, issues as `file:line: problem → fix`, and at most 3 `NOTE` lines.
+- **Re-reviews:** check only that the listed issues are fixed and that tests and lint pass.
+- **Follow-ups:** put changes through a fix round, not by resuming a finished implementer, so the task isn't reviewed twice.
 
 # Naming
 

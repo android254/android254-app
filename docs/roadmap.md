@@ -120,7 +120,7 @@ This replaces the earlier phase 1 plan (foundation and app shell), whose tasks b
 - **Domain rules**, for example:
   - Seats left becomes a warning below 15% of capacity, and the event goes to waitlist at 0.
   - Whether today is event day.
-- **Draft API contract** in `docs/api/contract.md`, derived from the models. It goes to the backend team at the end of week 1.
+- **Draft API contract** in [`docs/api/contract.md`](api/contract.md), derived from the models. It goes to the backend team at the end of week 1.
 
 ### Track C: app platform (`shared` and tooling)
 1. **Build spike, week 1, 1–2 days, throwaway. This is a gate.** Both of these must pass on `android` and `iosSimulatorArm64`:
@@ -173,6 +173,7 @@ This replaces the earlier phase 1 plan (foundation and app shell), whose tasks b
 - **Fakes in `core/testing` are completed:**
   - They keep realistic state, for example an RSVP moving to the waitlist, and check-in returning all three results.
   - Latency and failures are configurable, so every Loading, Error and Offline state in Figma can be reproduced.
+- **Note:** this track needs WorkManager.
 
 **Done when:**
 - The app runs end to end in fake mode.

@@ -1,0 +1,67 @@
+package ke.kotlinke.android254.core.domain.people
+
+import ke.kotlinke.android254.core.domain.common.CappedList
+import ke.kotlinke.android254.core.domain.ids.MemberId
+import kotlinx.datetime.LocalDate
+
+/**
+ * A person in the community. The signed-in member's own profile is a [Member] too.
+ *
+ * Related objects are joined from the local database for display. Their `totalCount`s come from Room.
+ *
+ * @property id the member's identifier.
+ * @property displayName the name shown on the profile and in lists.
+ * @property githubHandle the member's GitHub username, without the `@`.
+ * @property avatarUrl the URL of the member's avatar, or null when they have none.
+ * @property headline a short line under the name, such as "Android engineer", or null.
+ * @property bio a longer description of the member, or null.
+ * @property homeChapter the chapter the member mainly attends.
+ * @property followedChapters the chapters the member follows, including the home chapter if followed.
+ * @property topics the topics the member lists as interests.
+ * @property links the member's external profile links.
+ * @property openToWork whether the member is looking for work, which shows on their profile.
+ * @property joinedOn the date the member joined, in EAT.
+ */
+data class Member(
+    val id: MemberId,
+    val displayName: String,
+    val githubHandle: String,
+    val avatarUrl: String?,
+    val headline: String?,
+    val bio: String?,
+    val homeChapter: Chapter,
+    val followedChapters: CappedList<Chapter>,
+    val topics: CappedList<Topic>,
+    val links: List<ProfileLink>,
+    val openToWork: Boolean,
+    val joinedOn: LocalDate,
+)
+
+/**
+ * A link on a member's profile to a site outside the app.
+ *
+ * @property type which site the link points to.
+ * @property url the full address of the link, starting with `https://`.
+ */
+data class ProfileLink(
+    val type: ProfileLinkType,
+    val url: String,
+)
+
+/** The kind of site a [ProfileLink] points to. */
+enum class ProfileLinkType {
+    /** A GitHub profile. */
+    GitHub,
+
+    /** A LinkedIn profile. */
+    LinkedIn,
+
+    /** An X (formerly Twitter) profile. */
+    X,
+
+    /** A personal website or blog. */
+    Website,
+
+    /** Any other site. */
+    Other,
+}

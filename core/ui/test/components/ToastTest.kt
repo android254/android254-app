@@ -48,7 +48,7 @@ class ToastTest {
     }
 
     @Test
-    fun `celebrate badge colour is left to its gradient, with the brand's on-gradient icon`() {
+    fun `celebrate badge colour is left to its gradient and the brand's on-gradient icon`() {
         assertEquals(
             ToastBadgeColors(Color.Transparent, BrandColorsDefault.onGradient),
             ToastTone.Celebrate.badgeColors(scheme, extended),
@@ -56,7 +56,7 @@ class ToastTest {
     }
 
     @Test
-    fun `success and celebrate confirm, error rejects, info and warning are silent`() {
+    fun `success and celebrate confirm but error rejects and info and warning are silent`() {
         assertEquals(HapticFeedbackType.Confirm, ToastTone.Success.haptic())
         assertEquals(HapticFeedbackType.Confirm, ToastTone.Celebrate.haptic())
         assertEquals(HapticFeedbackType.Reject, ToastTone.Error.haptic())

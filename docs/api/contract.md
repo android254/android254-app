@@ -1,0 +1,624 @@
+# Android254 API contract
+
+**Version:** v0.1, draft
+**Status:** Draft for the backend team. Derived from the `core/domain` models and repository interfaces (phase 5). Not yet agreed.
+**Source of truth for shapes:** `core/domain/src/` (models) and `core/domain/src/repository/` (operations).
+
+Items marked **Open:** are assumptions the app makes that the backend must confirm or change.
+
+---
+
+## Changelog
+
+- **v0.1, draft (2026-10-23):** Every list endpoint states its order: events and sessions by `startsAt`, earliest first; chapters and topics by name; trending topics by `count`, highest first; member search by `displayName`; check-ins, connections and notifications newest first; jobs Featured first, then newest `postedAt` first; submissions most recently changed first; saved jobs and my topics unordered. Each endpoint is marked **Public** or **Token**. Public reads (events, sessions, chapters, topics, trending and jobs) are open to a guest, and the chapter, topic and event list endpoints no longer list `UNAUTHORIZED`. Writes and reads of the viewer's own data fail with `UNAUTHORIZED` for a guest.
+- **v0.1, draft (2026-10-22):** First draft. Auth, conventions, and endpoints for people, topics, meetups, attendance, community, talks and notifications, derived from the domain models. Planned areas listed without payloads.
+- **v0.1, draft (2026-10-22):** `GET /v1/chapters/{chapterId}/events` and `GET /v1/events/{eventId}/check-ins/recent` now use the cursor pagination convention (`cursor`, `limit`, `nextCursor`) instead of returning `{ "items" }` in full.
+- **v0.1, draft (2026-10-22):** `GET /v1/me/talk-submissions` now uses the cursor pagination convention (`cursor`, `limit`, `nextCursor`) instead of returning `{ "items" }` in full.
+- **v0.1, draft (2026-10-22):** `Rsvp.updatedAt` is non-null. For `NOT_RESPONDED` the backend sends the event's creation time (replaces the earlier open question about `null`).
+- **v0.1, draft (2026-10-22):** Added `GET /v1/me/topics`, which returns the signed-in member's topics in full (`TopicRepository.observeMyTopics()`).
+- **v0.1, draft (2026-10-22):** `PUT /v1/me` takes the `ProfileUpdate` fields (`displayName`, `headline`, `bio`, `links`, `openToWork`); the repository method is now `updateProfile(update)`.
+- **v0.1, draft (2026-10-22):** Payloads keep IDs for related resources, and the app joins them from its local database. The open question about `Member`'s `topicIds` against `topics` is closed.
+- **v0.1, draft (2026-10-22):** `TalkSubmission.level` is nullable. A draft has `null` until the author picks a level, so drafts can be saved incomplete.
+- **v0.1, draft (2026-10-22):** `Connection.member` and `PanelInvite.member` are `MemberSummary` (`id`, `displayName`, `githubHandle`, `avatarUrl`) instead of the full `Member`. The payload examples are updated to match.
+- **v0.1, draft (2026-10-22):** Added `GET /v1/events/{eventId}/attendees`, cursor-paginated `MemberSummary`, marked **Open:** (`Event.attendees` needs a source). `Event.goingCount` stays in the payload.
+- **v0.1, draft (2026-10-22):** `Connection` and `PanelInvite` replies (the connections list, connect by code, invite panelist, and panelists in talk submission replies) nest the full `Member`, not `MemberSummary`. `core/data` stores the member so that their profile reads from Room offline. Requests stay ID-only. This supersedes the `MemberSummary` payload shape for `Connection.member` and `PanelInvite.member` in the earlier entry above. The domain models are unchanged (`Connection.member` and `PanelInvite.member` stay `MemberSummary`).
+- **v0.1, draft (2026-10-22):** Errors: `403` maps to `Forbidden` and `409` maps to `Conflict` (both `DomainError` cases are added), replacing the `Unknown` mapping and its **Open:** markers. Undo with nothing to undo is `CONFLICT`, not `NOT_FOUND`. Added the `Idempotency-Key` convention for check-in, undo, RSVP, cancel RSVP, connect by code, submit and invite panelist, and `PUT` talk submissions returns `CONFLICT` for a submitted talk.
+- **v0.1, draft (2026-10-23):** `Event.venue` is replaced by `location`, a sealed `EventLocation` with a `type` discriminator: `IN_PERSON` (with `venue`) or `ONLINE` (with `joinUrl`). `Event.capacity` is nullable: `null` means no limit. An `ONLINE` event has no ticket (`GET /v1/events/{eventId}/ticket` returns `NOT_FOUND`) and no door check-in (`POST /v1/events/{eventId}/check-ins` returns `CONFLICT`). Added the offline check-in planned area.
+
+---
+
+## Conventions
+
+| Topic | Rule |
+| --- | --- |
+| Base path | `/v1`, for example `GET /v1/me`. |
+| Auth | `Authorization: Bearer <accessToken>` on every **Token** endpoint. The auth flow and **Public** endpoints do not need it. A guest can call **Public** endpoints only; every other endpoint fails with `UNAUTHORIZED` for a guest. |
+| Content type | `application/json; charset=utf-8`. |
+| Instants | ISO-8601 UTC strings with a `Z` suffix, for example `"2027-01-22T18:00:00Z"`. The app converts to EAT for display. |
+| Dates | ISO-8601 calendar dates, `"YYYY-MM-DD"`, for date-only fields such as `joinedOn`. |
+| Money | Integer minor units with a currency field: `{ "amountCents": 150000, "currency": "KES" }` is KES 1,500. `currency` is always `"KES"`. |
+| IDs | Opaque strings. The app never parses them. |
+| Enums | `SCREAMING_SNAKE_CASE`, for example `"CITY"`, `"HYBRID"`, `"TALK_ACCEPTED"`. |
+| Sealed types | A JSON object with a `type` discriminator in `SCREAMING_SNAKE_CASE`, plus the fields of that case. Example: `{ "type": "WAITLISTED", "position": 3 }`. |
+| Nulls | `null` means "not provided" (for example `avatarUrl`). Any other state is a sealed type or enum, never `null`. |
+| Lists | Wrapped as `{ "items": [ ... ] }`. Each list endpoint states its order in the Response column. |
+| Pagination | Cursor based. Request: `?cursor=<cursor>&limit=<n>`, default `limit` 20, maximum 100. Response: `{ "items": [ ... ], "nextCursor": "<cursor>" }`, where `nextCursor` is `null` on the last page. |
+| Unknown fields | The app ignores fields it does not know. The backend may add fields without a version bump. |
+| Writes | Successful writes return the updated resource, or `204 No Content` when there is nothing to return. |
+| Related objects | Payloads reference related resources by ID; the app joins them from its local database. |
+
+### Errors
+
+Every non-2xx response has this body:
+
+```json
+{
+  "code": "VALIDATION_FAILED",
+  "message": "Title is required.",
+  "field": "title"
+}
+```
+
+- `code`: one of the error codes below, `SCREAMING_SNAKE_CASE`.
+- `message`: human-readable, English. The app shows its own localised copy for each `DomainError`, so `message` is for logs and debugging.
+- `field`: the JSON property name (camelCase) of the request field at fault, or `null` when the error is not about one field.
+
+**Error codes:** `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_FAILED`, `CONFLICT`, `INTERNAL`.
+
+### Mapping to `DomainError`
+
+| HTTP status | `code` | `DomainError` |
+| --- | --- | --- |
+| No response, timeout or DNS failure | (none, client side) | `Network` |
+| 401 | `UNAUTHORIZED` | `Unauthorized` |
+| 404 | `NOT_FOUND` | `NotFound` |
+| 400 or 422 | `VALIDATION_FAILED` | `Validation(field, reason = message)` |
+| 403 | `FORBIDDEN` | `Forbidden` |
+| 409 | `CONFLICT` | `Conflict(reason = message)` |
+| 5xx | `INTERNAL` | `Unknown(message)` |
+| Any other status, or a body the app cannot parse | (any) | `Unknown(message)`, with `message` null if the body is unreadable |
+
+A `401` on an authenticated call triggers one `POST /v1/auth/refresh`, then one retry. If the refresh also fails, the app signs out and the call fails with `Unauthorized`.
+
+### Idempotency
+
+Writes that change state on the server send an `Idempotency-Key` header: an app-generated UUID, created once per user action and reused on every retry of that action. The backend returns the first response for a repeated key without applying the write again, so a retry over a bad venue network never checks someone in twice or RSVPs twice.
+
+Endpoints that take the header: `POST /v1/events/{eventId}/check-ins`, `POST /v1/events/{eventId}/check-ins/undo`, `POST /v1/events/{eventId}/rsvp`, `DELETE /v1/events/{eventId}/rsvp`, `POST /v1/me/connections`, `POST /v1/me/talk-submissions/{id}/submit` and `POST /v1/me/talk-submissions/{id}/panelists`.
+
+**Open:** how long the backend keeps an idempotency key, and what it returns for a key reused after that.
+
+---
+
+## Auth
+
+The app signs in with GitHub through the backend. The app never holds a GitHub secret and never calls GitHub's token endpoint.
+
+### Flow
+
+1. The app builds the sign-in URL from its configured backend base URL. The URL points at `GET /v1/auth/github/authorize` with `redirectUri` set to the app's custom-scheme callback (for example `android254://auth/callback`) and a `state` value the app generates.
+2. The app opens that URL in a browser (Custom Tab or `ASWebAuthenticationSession`).
+3. The backend redirects to GitHub, GitHub redirects back to the backend, and the backend redirects to `redirectUri` with `?code=<code>&state=<state>`.
+4. The app checks `state`, then calls `POST /v1/auth/github/token` with the code.
+5. The backend returns tokens. The app stores them and treats the user as signed in.
+
+**Open:** Whether `state` is checked by the app only, or the backend also validates it. The contract assumes the app validates it and the backend checks the GitHub callback.
+
+**Open:** Whether `redirectUri` must be on an allowlist on the backend.
+
+### Endpoints
+
+| Method and path | Request | Response | Errors | Repository |
+| --- | --- | --- | --- | --- |
+| `GET /v1/auth/github/authorize` | **Public** (auth flow). Query: `redirectUri`, `state` | `302` to GitHub (opened in a browser, not called by the app's HTTP client) | `VALIDATION_FAILED` (`redirectUri` not allowed) | `AuthRepository.gitHubSignInUrl()` (builds the URL, no request) |
+| `POST /v1/auth/github/token` | **Public** (auth flow). `{ "code": "...", "redirectUri": "..." }` | `AuthTokens` | `VALIDATION_FAILED` (code expired or already used), `UNAUTHORIZED` | `AuthRepository.completeGitHubSignIn(code)` |
+| `POST /v1/auth/refresh` | **Public** (auth flow). `{ "refreshToken": "..." }` | `AuthTokens` | `UNAUTHORIZED` (refresh token revoked or expired) | Used by the HTTP layer, not a repository function |
+| `POST /v1/auth/sign-out` | **Public** (auth flow). `{ "refreshToken": "..." }` | `204` | `UNAUTHORIZED` (the app clears local tokens either way) | `AuthRepository.signOut()` |
+
+`AuthRepository.continueAsGuest()` makes no request. It sets the local `AuthState` to `Guest`.
+
+`AuthTokens`:
+
+```json
+{
+  "accessToken": "eyJhbGciOi...",
+  "refreshToken": "rt_8f2c...",
+  "expiresAt": "2027-01-22T18:15:00Z",
+  "memberId": "mem_01"
+}
+```
+
+**Open:** Whether `refresh` rotates the refresh token. The contract assumes it does, so the response always includes a new `refreshToken`.
+
+**Open:** Whether `expiresAt` is the access token's expiry (assumed) or a session expiry.
+
+---
+
+## People and topics
+
+Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Models: `Member`, `ProfileLink`, `Chapter`, `Topic`, `TrendingTopic`.
+
+### Endpoints
+
+| Method and path | Request | Response | Errors | Repository |
+| --- | --- | --- | --- | --- |
+| `GET /v1/me` | **Token.** none | `Member` | `UNAUTHORIZED` | `MemberRepository.observeMe()`, `refresh()` |
+| `GET /v1/members/{id}` | **Token.** none | `Member` | `NOT_FOUND`, `UNAUTHORIZED` | `MemberRepository.observeMember(id)` |
+| `GET /v1/members?q=<query>&cursor=&limit=` | **Token.** none | Paginated `Member`; ordered by `displayName`, A to Z | `VALIDATION_FAILED` (query too short) | `MemberRepository.searchMembers(query)` (a paged `Flow`) |
+| `PUT /v1/me` | **Token.** `ProfileUpdate`: `displayName`, `headline`, `bio`, `links`, `openToWork` | `Member` | `VALIDATION_FAILED` (for example a bad link URL, with `field` set to `links`) | `MemberRepository.updateProfile(update)` |
+| `PUT /v1/me/home-chapter` | **Token.** `{ "chapterId": "chp_nairobi" }` | `Member` | `NOT_FOUND` (chapter), `VALIDATION_FAILED` (chapter cannot be a home chapter) | `ChapterRepository.setHomeChapter(id)` |
+| `PUT /v1/me/chapters/{chapterId}/follow` | **Token.** none | `Member` | `NOT_FOUND` | `ChapterRepository.followChapter(id)` |
+| `DELETE /v1/me/chapters/{chapterId}/follow` | **Token.** none | `Member` | `NOT_FOUND` | `ChapterRepository.unfollowChapter(id)` |
+| `GET /v1/chapters` | **Public.** none | `{ "items": [ Chapter ] }`; ordered by `name`, A to Z | none | `ChapterRepository.observeChapters()`, `refresh()` |
+| `GET /v1/topics` | **Public.** none | `{ "items": [ Topic ] }`; ordered by `name`, A to Z | none | `TopicRepository.observeTopics()` |
+| `GET /v1/chapters/{chapterId}/trending-topics` | **Public.** none | `{ "items": [ TrendingTopic ] }`; ordered by `count`, highest first | `NOT_FOUND` | `TopicRepository.observeTrending(chapterId)` |
+| `GET /v1/me/topics` | **Token.** none | `{ "items": [ Topic ] }`; unordered | `UNAUTHORIZED` | `TopicRepository.observeMyTopics()` |
+| `PUT /v1/me/topics` | **Token.** `{ "topicIds": [ "top_compose" ] }` | `Member` | `VALIDATION_FAILED` (unknown topic ID, `field` `topicIds`) | `TopicRepository.setMyTopics(ids)` |
+
+`observeHomeChapter()` reads `homeChapterId` from `GET /v1/me`. It has no endpoint of its own.
+
+**Open:** `Chapter.city` is nullable (Online chapters have no city). Confirm the backend sends `null` for Online chapters.
+
+### Models
+
+`Member`:
+
+```json
+{
+  "id": "mem_01",
+  "displayName": "Zawadi Otieno",
+  "githubHandle": "zawadi",
+  "avatarUrl": null,
+  "headline": "Android engineer",
+  "bio": null,
+  "homeChapterId": "chp_nairobi",
+  "followedChapterIds": ["chp_nairobi", "chp_online"],
+  "topicIds": ["top_compose", "top_kmp"],
+  "links": [
+    { "type": "GITHUB", "url": "https://github.com/zawadi" }
+  ],
+  "openToWork": false,
+  "joinedOn": "2026-03-14"
+}
+```
+
+`ProfileLink.type`: `GITHUB`, `LINKEDIN`, `X`, `WEBSITE`, `OTHER`.
+
+`Chapter`:
+
+```json
+{
+  "id": "chp_nairobi",
+  "name": "Nairobi",
+  "city": "Nairobi",
+  "kind": "CITY",
+  "memberCount": 1240
+}
+```
+
+`Chapter.kind`: `CITY`, `ONLINE`.
+
+`Topic` and `TrendingTopic`:
+
+```json
+{ "id": "top_compose", "name": "Jetpack Compose" }
+```
+
+```json
+{ "topic": { "id": "top_compose", "name": "Jetpack Compose" }, "count": 42 }
+```
+
+---
+
+## Meetups
+
+Covers `EventRepository` (R7, R11). Models: `Event`, `EventLocation`, `Session`, `Speaker`, `Venue`, `WifiInfo`, `Sponsor`, `EventSponsor`, `LivePoll`.
+
+### Endpoints
+
+| Method and path | Request | Response | Errors | Repository |
+| --- | --- | --- | --- | --- |
+| `GET /v1/chapters/{chapterId}/events?cursor=&limit=` | **Public.** none | Paginated `Event`; ordered by `startsAt`, earliest first | `NOT_FOUND` (chapter) | `EventRepository.observeEvents(chapterId)`, `refresh(chapterId)` |
+| `GET /v1/events/{id}` | **Public.** none | `Event` | `NOT_FOUND` | `EventRepository.observeEvent(id)` |
+| `GET /v1/events/{eventId}/attendees?cursor=&limit=` | **Token.** none | Paginated `MemberSummary`; order not set yet (open, see below) | `NOT_FOUND` (event), `UNAUTHORIZED` | None yet. **Open:** no repository method reads an event's attendees; the app only stores `goingCount` from the `Event` payload. |
+| `GET /v1/events/{eventId}/sessions` | **Public.** none | `{ "items": [ Session ] }`; ordered by `startsAt`, earliest first | `NOT_FOUND` | `EventRepository.observeSessions(eventId)` |
+| `GET /v1/sessions/{id}` | **Public.** none | `Session` | `NOT_FOUND` | `EventRepository.observeSession(id)` |
+
+**Open:** Whether the app needs `GET /v1/events/{eventId}/attendees` at all. No payload gives the app an event's attendees to store, so the `Event.attendees` preview has no source yet. The endpoint is a proposal for the backend to confirm or drop.
+
+**Open:** Whether the chapter events list needs a date window (for the calendar), for example `?from=&to=`. The contract returns all events for the chapter until the backend confirms.
+
+`Session` and `Event` are returned embedded in the parent where the app needs them; the endpoints above return them standalone.
+
+`Event` embeds `location` and `sponsors`. `Session` embeds `speakers` and `poll`. Both use the models below.
+
+### Models
+
+`Event`:
+
+```json
+{
+  "id": "evt_2701",
+  "chapterId": "chp_nairobi",
+  "title": "Android254 January meetup",
+  "description": "Compose, coroutines and a lightning round.",
+  "startsAt": "2027-01-22T15:00:00Z",
+  "endsAt": "2027-01-22T18:00:00Z",
+  "doorsOpenAt": "2027-01-22T14:00:00Z",
+  "location": {
+    "type": "IN_PERSON",
+    "venue": {
+      "id": "ven_01",
+      "name": "Kasha Hub",
+      "address": "Westlands, Nairobi",
+      "directions": "Lifts on the left after security. Bring an ID.",
+      "wifi": { "network": "Android254", "password": "compose2027" },
+      "mapUrl": null
+    }
+  },
+  "capacity": 120,
+  "goingCount": 85,
+  "sessionCount": 6,
+  "status": "SCHEDULED",
+  "sponsors": [
+    {
+      "sponsor": {
+        "id": "spn_kasha",
+        "name": "Kasha Health",
+        "logoUrl": "https://cdn.example.com/kasha.png",
+        "websiteUrl": null,
+        "description": null
+      },
+      "role": "HOST"
+    }
+  ],
+  "coverImageUrl": null
+}
+```
+
+`Event.location`: a `type` discriminator. `IN_PERSON` carries `venue`; `ONLINE` carries `joinUrl` instead, for example `{ "type": "ONLINE", "joinUrl": "https://meet.example.com/android254" }`.
+
+`Event.capacity` is `null` when the event has no limit. The app shows "Unlimited" and never computes seats left for it.
+
+`Event.status`: `SCHEDULED`, `CANCELLED`. Phase (upcoming, live, ended) is not sent. The app computes it from `startsAt`, `endsAt` and the current time (R10).
+
+`Event.sponsors[].role`: `HOST`, `SUPPORT`.
+
+`Session`:
+
+```json
+{
+  "id": "ses_01",
+  "eventId": "evt_2701",
+  "title": "Compose state without tears",
+  "description": "Where state lives and why.",
+  "format": "TALK",
+  "startsAt": "2027-01-22T15:20:00Z",
+  "endsAt": "2027-01-22T15:45:00Z",
+  "speakers": [
+    {
+      "id": "spk_01",
+      "name": "Wanjiru Kamau",
+      "headline": "Android lead",
+      "company": "Safaricom",
+      "avatarUrl": null,
+      "bio": null,
+      "memberId": "mem_07"
+    }
+  ],
+  "room": "Hall A",
+  "poll": {
+    "sponsor": { "id": "spn_kasha", "name": "Kasha Health", "logoUrl": "https://cdn.example.com/kasha.png", "websiteUrl": null, "description": null },
+    "isOpen": true
+  }
+}
+```
+
+`Session.format`: `TALK`, `PANEL`, `WORKSHOP`, `LIGHTNING`, `BREAK`.
+
+`poll` is `null` when a session has no poll. The poll's `sponsor` is `null` when the poll is not sponsored.
+
+**Open:** Vote counts for live polls are not in this contract. They belong to the planned area "live poll votes".
+
+`Venue.wifi` is `null` when the venue has no Wi-Fi details to share.
+
+---
+
+## Attendance
+
+Covers `RsvpRepository` and `CheckInRepository` (R8, R11). Models: `Rsvp`, `RsvpStatus`, `Ticket`, `EntryType`, `CheckInResult`, `CheckInSummary`.
+
+### Endpoints
+
+| Method and path | Request | Response | Errors | Repository |
+| --- | --- | --- | --- | --- |
+| `GET /v1/events/{eventId}/rsvp` | **Token.** none | `Rsvp` (`status` `NOT_RESPONDED` when the member has not RSVP'd) | `NOT_FOUND` (event), `UNAUTHORIZED` | `RsvpRepository.observeRsvp(eventId)` |
+| `POST /v1/events/{eventId}/rsvp` | **Token.** none | `Rsvp` (`GOING` or `WAITLISTED`) | `NOT_FOUND`, `CONFLICT` (already RSVP'd), `VALIDATION_FAILED` (event cancelled) **Open:** whether a cancelled event uses `VALIDATION_FAILED` or its own code. | `RsvpRepository.rsvp(eventId)` |
+| `DELETE /v1/events/{eventId}/rsvp` | **Token.** none | `Rsvp` (`status` `CANCELLED`) | `NOT_FOUND` | `RsvpRepository.cancelRsvp(eventId)` |
+| `GET /v1/events/{eventId}/ticket` | **Token.** none | `Ticket` | `NOT_FOUND` (no ticket yet, or an `ONLINE` event), `UNAUTHORIZED` | `RsvpRepository.observeTicket(eventId)` |
+| `POST /v1/events/{eventId}/check-ins` | **Token.** `{ "type": "QR_PAYLOAD", "value": "..." }` or `{ "type": "SHORT_CODE", "value": "AB12CD" }` | `CheckInResult` | `NOT_FOUND` (event), `FORBIDDEN` (not an organiser), `VALIDATION_FAILED` (malformed code), `CONFLICT` (an `ONLINE` event has no door check-in) | `CheckInRepository.checkIn(eventId, qrPayloadOrCode)` |
+| `POST /v1/events/{eventId}/check-ins/undo` | **Token.** none | `CheckInResult` (the check-in that was undone) | `CONFLICT` (nothing to undo), `FORBIDDEN`, `NOT_FOUND` (event) | `CheckInRepository.undoLastCheckIn(eventId)` |
+| `GET /v1/events/{eventId}/check-in-summary` | **Token.** none | `CheckInSummary` | `NOT_FOUND`, `FORBIDDEN` | `CheckInRepository.observeSummary(eventId)` |
+| `GET /v1/events/{eventId}/check-ins/recent?cursor=&limit=` | **Token.** none | Paginated `CheckInResult`; ordered by newest first | `NOT_FOUND`, `FORBIDDEN` | `CheckInRepository.observeRecentCheckIns(eventId)` |
+
+A check-in that is not on the list, or is already checked in, returns `200` with the matching `CheckInResult` case. It is not an error.
+
+**Decided:** `FORBIDDEN` (`403`, not an organiser) maps to `DomainError.Forbidden`. Undo with nothing to undo is `CONFLICT` (`409`), which maps to `DomainError.Conflict`.
+
+**Open:** `observeRecentCheckIns` returns `CheckInResult` items. The app expects `CHECKED_IN` items only, and the backend may send others.
+
+**Decided:** `Rsvp.updatedAt` is always non-null. For `NOT_RESPONDED` (no RSVP yet), the backend sends the event's creation time. The app models no state as `null`.
+
+### Models
+
+`Rsvp`:
+
+```json
+{
+  "eventId": "evt_2701",
+  "status": { "type": "WAITLISTED", "position": 3 },
+  "updatedAt": "2027-01-10T09:12:00Z"
+}
+```
+
+`RsvpStatus` cases: `{ "type": "NOT_RESPONDED" }`, `{ "type": "GOING" }`, `{ "type": "WAITLISTED", "position": 3 }`, `{ "type": "CANCELLED" }`.
+
+`Ticket`:
+
+```json
+{
+  "id": "tkt_9981",
+  "eventId": "evt_2701",
+  "attendeeName": "Zawadi Otieno",
+  "entryType": "GENERAL",
+  "hall": "Hall A",
+  "floor": "2",
+  "qrPayload": "A254:tkt_9981:sig_3f9a",
+  "shortCode": "AB12CD"
+}
+```
+
+`shortCode` is exactly six uppercase letters or digits (`[A-Z0-9]{6}`). The app rejects anything else.
+
+`EntryType`: `GENERAL`, `SPEAKER`, `ORGANISER`, `SPONSOR`, `VOLUNTEER`.
+
+`CheckInResult` cases:
+
+```json
+{ "type": "CHECKED_IN", "attendeeName": "Zawadi Otieno", "entryType": "GENERAL", "at": "2027-01-22T14:30:00Z" }
+```
+
+```json
+{ "type": "ALREADY_CHECKED_IN", "attendeeName": "Zawadi Otieno", "firstCheckedInAt": "2027-01-22T14:30:00Z" }
+```
+
+```json
+{ "type": "NOT_ON_LIST", "scannedCode": "AB12CD" }
+```
+
+`CheckInSummary`:
+
+```json
+{
+  "eventId": "evt_2701",
+  "checkedIn": 62,
+  "capacity": 100
+}
+```
+
+`stillToArrive` is not sent. The app computes it as `capacity - checkedIn`, never below 0.
+
+---
+
+## Community
+
+Covers `JobRepository` and `ConnectionRepository` (R9, R11). Models: `Job`, `JobPlacement`, `SalaryRange`, `Connection`, `ConnectionState`, `JobFilters`.
+
+Replies that return a `Connection` nest the full `Member` (the shape in People and topics → Models), so the app can store the member for offline profile reads. Requests stay ID-only.
+
+### Jobs
+
+| Method and path | Request | Response | Errors | Repository |
+| --- | --- | --- | --- | --- |
+| `GET /v1/jobs?q=&workMode=&topic=&featuredOnly=&cursor=&limit=` | **Public.** Query. `workMode` and `topic` may repeat. | Paginated `Job`; ordered by Featured first, then newest `postedAt` first | `VALIDATION_FAILED` (`field` `workMode` or `topic`) | `JobRepository.observeJobs(query, filters)`, `refresh()` |
+| `GET /v1/jobs/{id}` | **Public.** none | `Job` | `NOT_FOUND` | `JobRepository.observeJob(id)` |
+| `GET /v1/me/saved-jobs` | **Token.** none | `{ "items": [ "job_12" ] }` (job IDs); unordered | `UNAUTHORIZED` | `JobRepository.observeSavedJobIds()` |
+| `PUT /v1/me/saved-jobs/{id}` | **Token.** none | `204` | `NOT_FOUND` | `JobRepository.setSaved(id, true)` |
+| `DELETE /v1/me/saved-jobs/{id}` | **Token.** none | `204` | `NOT_FOUND` | `JobRepository.setSaved(id, false)` |
+
+`JobFilters` in the query: `workMode` takes `ONSITE`, `REMOTE` or `HYBRID`. `featuredOnly=true` returns only featured jobs.
+
+**Open:** `Job.placement` `FEATURED` requires `salaryRange`. The app rejects a featured job without one. Confirm the backend enforces the same rule.
+
+### Connections
+
+| Method and path | Request | Response | Errors | Repository |
+| --- | --- | --- | --- | --- |
+| `GET /v1/me/connections?cursor=&limit=` | **Token.** none | Paginated `Connection`; ordered by newest `connectedAt` first | `UNAUTHORIZED` | `ConnectionRepository.observeConnections()` |
+| `GET /v1/me/connections/{memberId}` | **Token.** none | `ConnectionState` | `NOT_FOUND` (member) | `ConnectionRepository.observeConnectionState(memberId)` **Open:** a `Flow` of `ConnectionState`, with `NOT_FOUND` handled as an error. |
+| `POST /v1/me/connections` | **Token.** `{ "qrPayload": "..." }` | `201` with `Connection` | `NOT_FOUND` (not a member code), `VALIDATION_FAILED` (malformed payload or own code), `CONFLICT` (already connected) | `ConnectionRepository.connectByCode(qrPayload)` |
+| `DELETE /v1/me/connections/{memberId}` | **Token.** none | `204` | `NOT_FOUND` | `ConnectionRepository.removeConnection(memberId)` |
+| `GET /v1/me/connection-code` | **Token.** none | `{ "qrPayload": "..." }` | `UNAUTHORIZED` | `ConnectionRepository.observeMyCode()` **Open:** no model in `core/domain` yet, so this payload shape is proposed here. |
+| `POST /v1/me/connection-code/reset` | **Token.** none | `{ "qrPayload": "..." }` (new code; the old one stops working) | `UNAUTHORIZED` | `ConnectionRepository.resetMyCode()` |
+
+**Open:** `connectByCode` with a sponsor booth code is not part of this endpoint. Sponsor booth sharing is a planned area.
+
+### Models
+
+`Job`:
+
+```json
+{
+  "id": "job_12",
+  "title": "Android engineer",
+  "company": "Kasha Health",
+  "companyLogoUrl": null,
+  "location": "Nairobi",
+  "workMode": "HYBRID",
+  "placement": { "type": "FEATURED", "sponsorId": "spn_kasha" },
+  "salaryRange": {
+    "min": { "amountCents": 15000000, "currency": "KES" },
+    "max": { "amountCents": 25000000, "currency": "KES" }
+  },
+  "status": "OPEN",
+  "postedAt": "2027-01-05T08:00:00Z",
+  "closesAt": null,
+  "applyUrl": "https://kasha.example.com/careers/android",
+  "description": "Build the Kasha patient app in Compose.",
+  "topicIds": ["top_compose"]
+}
+```
+
+`Job.workMode`: `ONSITE`, `REMOTE`, `HYBRID`. `Job.status`: `OPEN`, `CLOSED`.
+
+`JobPlacement` cases: `{ "type": "STANDARD" }`, `{ "type": "FEATURED", "sponsorId": "spn_kasha" }`.
+
+`salaryRange` is `null` when not provided. A featured job always has one. `min` is less than or equal to `max`.
+
+`Connection` and `ConnectionState`:
+
+```json
+{
+  "member": {
+    "id": "mem_07",
+    "displayName": "Wanjiru Kamau",
+    "githubHandle": "wanjiru",
+    "avatarUrl": null,
+    "headline": "Android engineer",
+    "bio": null,
+    "homeChapterId": "chp_nairobi",
+    "followedChapterIds": ["chp_nairobi"],
+    "topicIds": ["top_compose"],
+    "links": [],
+    "openToWork": false,
+    "joinedOn": "2026-05-02"
+  },
+  "connectedAt": "2027-01-22T16:05:00Z"
+}
+```
+
+`ConnectionState` cases: `{ "type": "NOT_CONNECTED" }`, `{ "type": "CONNECTED", "since": "2027-01-22T16:05:00Z" }`.
+
+---
+
+## Talks and notifications
+
+Covers `TalkSubmissionRepository` and `NotificationRepository` (R9, R11). Models: `TalkSubmission`, `TalkSubmissionStatus`, `PanelInvite`, `Notification`, `NotificationTarget`.
+
+Every `PanelInvite` (in `panelists` of a `TalkSubmission` reply, and in the invite panelist reply) nests the full `Member`, as in Community → Connections. Requests stay ID-only.
+
+### Talk submissions
+
+| Method and path | Request | Response | Errors | Repository |
+| --- | --- | --- | --- | --- |
+| `GET /v1/me/talk-submissions?cursor=&limit=` | **Token.** none | Paginated `TalkSubmission`; ordered by most recently changed first | `UNAUTHORIZED` | `TalkSubmissionRepository.observeMySubmissions()` |
+| `GET /v1/me/talk-submissions/{id}` | **Token.** none | `TalkSubmission` | `NOT_FOUND` | `TalkSubmissionRepository.observeSubmission(id)` |
+| `PUT /v1/me/talk-submissions/{id}` | **Token.** `TalkSubmission` (status `DRAFT`) | `TalkSubmission` | `VALIDATION_FAILED` (`field` names the bad field), `CONFLICT` (already submitted, so not a draft), `NOT_FOUND` | `TalkSubmissionRepository.saveDraft(submission)` **Open:** who issues the ID for a new draft. The contract assumes the app generates it and the backend stores it. |
+| `POST /v1/me/talk-submissions/{id}/submit` | **Token.** none | `TalkSubmission` (status `SUBMITTED`) | `VALIDATION_FAILED` (`field` is the first missing field), `NOT_FOUND`, `CONFLICT` (already submitted) | `TalkSubmissionRepository.submit(id)` |
+| `POST /v1/me/talk-submissions/{id}/panelists` | **Token.** `{ "memberId": "mem_07" }` | `201` with `PanelInvite` | `VALIDATION_FAILED` (not a panel, or member not found), `NOT_FOUND`, `CONFLICT` (already invited) | `TalkSubmissionRepository.invitePanelist(id, memberId)` |
+| `DELETE /v1/me/talk-submissions/{id}/panelists/me` | **Token.** none | `204` | `NOT_FOUND` | `TalkSubmissionRepository.leavePanel(id)` |
+
+On `submit`, `field` uses the same JSON names as the model: `title`, `abstract`, `outline`, `level`, `topicIds`, `panelists`. The app checks these before calling, so a `VALIDATION_FAILED` here is a backend check of the same rules.
+
+**Open:** `TalkSubmissionStatus.ACCEPTED` and `DECLINED` are set by the organisers' side. The contract assumes they arrive in `GET` responses and in notifications, not through an app endpoint.
+
+### Notifications
+
+| Method and path | Request | Response | Errors | Repository |
+| --- | --- | --- | --- | --- |
+| `GET /v1/me/notifications?cursor=&limit=` | **Token.** none | Paginated `Notification`; ordered by newest first | `UNAUTHORIZED` | `NotificationRepository.observeNotifications()`, `refresh()` |
+| `POST /v1/me/notifications/{id}/read` | **Token.** none | `204` | `NOT_FOUND` | `NotificationRepository.markRead(id)` |
+| `POST /v1/me/notifications/read-all` | **Token.** none | `204` | `UNAUTHORIZED` | `NotificationRepository.markAllRead()` |
+
+`observeUnreadCount()` is computed from the cached list. It has no endpoint.
+
+### Models
+
+`TalkSubmission`:
+
+```json
+{
+  "id": "tsb_01",
+  "title": "Compose state without tears",
+  "format": "TALK",
+  "abstract": "A practical tour of state hoisting.",
+  "outline": "Problem, three patterns, a demo.",
+  "level": "INTERMEDIATE",
+  "topicIds": ["top_compose"],
+  "priorSpeaking": "Two meetup talks in 2026.",
+  "isFirstTimeSpeaker": false,
+  "materialLinks": ["https://speakerdeck.com/example/compose-state"],
+  "panelists": [],
+  "status": { "type": "DRAFT", "lastSavedAt": "2027-01-10T09:00:00Z" }
+}
+```
+
+`TalkSubmission.format`: `TALK`, `PANEL`. `level`: `BEGINNER`, `INTERMEDIATE`, `ADVANCED`. `level` is `null` until the author picks one.
+
+`TalkSubmissionStatus` cases: `{ "type": "DRAFT", "lastSavedAt": "..." }`, `{ "type": "SUBMITTED", "at": "..." }`, `{ "type": "ACCEPTED" }`, `{ "type": "DECLINED" }`.
+
+`PanelInvite`:
+
+```json
+{
+  "member": {
+    "id": "mem_07",
+    "displayName": "Wanjiru Kamau",
+    "githubHandle": "wanjiru",
+    "avatarUrl": null,
+    "headline": "Android engineer",
+    "bio": null,
+    "homeChapterId": "chp_nairobi",
+    "followedChapterIds": ["chp_nairobi"],
+    "topicIds": ["top_compose"],
+    "links": [],
+    "openToWork": false,
+    "joinedOn": "2026-05-02"
+  },
+  "status": "PENDING"
+}
+```
+
+`PanelInvite.status`: `PENDING`, `ACCEPTED`, `DECLINED`, `EXPIRED`.
+
+`Notification`:
+
+```json
+{
+  "id": "not_01",
+  "type": "TALK_ACCEPTED",
+  "title": "Your talk was accepted",
+  "body": "Compose state without tears is on the 22 January agenda.",
+  "createdAt": "2027-01-10T10:00:00Z",
+  "isRead": false,
+  "target": { "type": "TALK_SUBMISSION", "id": "tsb_01" }
+}
+```
+
+`Notification.type`: `TALK_ACCEPTED`, `MEETUP_REMINDER`, `MENTOR_ASSIGNED`, `RECORDING_AVAILABLE`, `TRENDING_TOPIC`, `WAITLIST_PROMOTED`, `GENERAL`.
+
+`NotificationTarget` cases: `{ "type": "EVENT", "id": "evt_2701" }`, `{ "type": "SESSION", "eventId": "evt_2701", "sessionId": "ses_01" }`, `{ "type": "TALK_SUBMISSION", "id": "tsb_01" }`, `{ "type": "JOB", "id": "job_12" }`, `{ "type": "MEMBER", "id": "mem_07" }`, `{ "type": "TOPIC", "id": "top_compose" }`, `{ "type": "NONE" }`.
+
+---
+
+## Planned areas
+
+These needs come from `README.md` → Features. Each has no domain model yet, so there are no payloads. Each one's payloads are defined in its feature's first sub-issue, and this section gets a version bump when they are.
+
+| Area | Rough endpoints | Feature (README) | Open |
+| --- | --- | --- | --- |
+| Push tokens | `POST /v1/devices`, `DELETE /v1/devices/{id}` | Notifications (3) | Payloads defined in that feature's first sub-issue. |
+| Notification settings | `GET /v1/me/notification-settings`, `PUT /v1/me/notification-settings` | Notifications (3), Profile & settings (8) | Payloads defined in that feature's first sub-issue. |
+| Meetup ratings and speaker feedback | `POST /v1/events/{id}/rating`, `GET /v1/sessions/{id}/feedback` | Events (5), Profile & settings (8) | Payloads defined in that feature's first sub-issue. |
+| Live poll votes | `POST /v1/sessions/{id}/poll/votes`, `GET /v1/sessions/{id}/poll` | Event day mode (4), Events (5) | Payloads defined in that feature's first sub-issue. |
+| Community content | `GET /v1/community/posts`, `POST /v1/community/posts` | Community (7) | Payloads defined in that feature's first sub-issue. |
+| Sponsors directory and booth sharing | `GET /v1/sponsors`, `POST /v1/sponsor-booths/shares` | Community (7) | Payloads defined in that feature's first sub-issue. |
+| Sponsored challenges | `GET /v1/challenges/current`, `POST /v1/challenges/{id}/submissions` | Home (2), Profile & settings (8) | Payloads defined in that feature's first sub-issue. |
+| Badges | `GET /v1/me/badges` | Profile & settings (8) | Payloads defined in that feature's first sub-issue. |
+| Mentorship | `POST /v1/mentorship/requests`, `GET /v1/me/mentorships`, `PUT /v1/me/mentoring-settings` | Profile & settings (8) | Payloads defined in that feature's first sub-issue. |
+| Privacy settings | `GET /v1/me/privacy`, `PUT /v1/me/privacy` | Profile & settings (8) | Payloads defined in that feature's first sub-issue. |
+| Open to work and public profile | `PUT /v1/me/open-to-work`, `GET /v1/public/members/{id}` | Profile & settings (8) | Payloads defined in that feature's first sub-issue. |
+| Job role insights | `GET /v1/jobs/{id}/insights` | Community (7) | Payloads defined in that feature's first sub-issue. |
+| Account deletion | `DELETE /v1/me` | Profile & settings (8), Web companion (10) | Payloads defined in that feature's first sub-issue. |
+| Sponsor impact reports | `GET /v1/events/{id}/sponsor-report` | Events (5) | Payloads defined in that feature's first sub-issue. |
+| Offline check-in | `GET /v1/events/{id}/guest-list`, `POST /v1/events/{id}/check-ins/sync` | Event day mode (4) | **Open:** payloads defined in that feature's first sub-issue. Whether the guest list carries the ticket QR payloads, and how the app resolves duplicate scans made offline. |
