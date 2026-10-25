@@ -14,6 +14,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import ke.kotlinke.android254.core.ui.effects.ToastMessage
+import ke.kotlinke.android254.core.ui.effects.ToastProvider
+import ke.kotlinke.android254.core.ui.effects.rememberToastController
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.di.appModule
 import ke.kotlinke.android254.resources.Res
@@ -30,27 +33,33 @@ import org.koin.dsl.koinConfiguration
 fun App() {
     val appName = koinInject<String>(named("appName"))
     Android254Theme {
-        var showContent by remember { mutableStateOf(false) }
-        Column(
-            modifier =
-                Modifier
-                    .background(MaterialTheme.colorScheme.surface)
-                    .safeContentPadding()
-                    .fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(appName, style = MaterialTheme.typography.headlineMedium)
-            Button(onClick = { showContent = !showContent }) {
-                Text("Click me!")
-            }
-            AnimatedVisibility(showContent) {
-                val greeting = remember { Greeting().greet() }
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Image(painterResource(Res.drawable.compose_multiplatform), null)
-                    Text("Compose: $greeting")
+        ToastProvider {
+            val toasts = rememberToastController()
+            var showContent by remember { mutableStateOf(false) }
+            Column(
+                modifier =
+                    Modifier
+                        .background(MaterialTheme.colorScheme.surface)
+                        .safeContentPadding()
+                        .fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(appName, style = MaterialTheme.typography.headlineMedium)
+                Button(onClick = {
+                    showContent = !showContent
+                    toasts.show(ToastMessage("Toggled"))
+                }) {
+                    Text("Click me!")
+                }
+                AnimatedVisibility(showContent) {
+                    val greeting = remember { Greeting().greet() }
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Image(painterResource(Res.drawable.compose_multiplatform), null)
+                        Text("Compose: $greeting")
+                    }
                 }
             }
         }

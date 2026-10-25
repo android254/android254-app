@@ -73,11 +73,11 @@ iOS builds need `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 **Files:** `shared/src/App.kt` (edit)
 **Pattern:** `shared/src/App.kt`
 
-- [ ] In `App()`, wrap the existing content of `Android254Theme { ... }` in `ToastProvider { ... }`.
-- [ ] Inside it, get `val toasts = rememberToastController()` and make the existing "Click me" `Button` also call `toasts.show(ToastMessage("Toggled"))`.
-- [ ] Keep `AppPreview` working: it renders `App()` inside `KoinApplication`, which still resolves.
-- [ ] Check: `./kotlin build -m shared -p iosSimulatorArm64` passes, and `./kotlin test -m shared -p iosSimulatorArm64` still passes.
-- [ ] Commit: `feat(shared): host toasts at the app root`
+- [x] In `App()`, wrap the existing content of `Android254Theme { ... }` in `ToastProvider { ... }`.
+- [x] Inside it, get `val toasts = rememberToastController()` and make the existing "Click me" `Button` also call `toasts.show(ToastMessage("Toggled"))`.
+- [x] Keep `AppPreview` working: it renders `App()` inside `KoinApplication`, which still resolves.
+- [x] Check: `./kotlin build -m shared -p iosSimulatorArm64` passes, and `./kotlin test -m shared -p iosSimulatorArm64` still passes.
+- [x] Commit: `feat(shared): host toasts at the app root`
 
 ---
 
