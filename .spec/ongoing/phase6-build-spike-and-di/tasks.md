@@ -29,12 +29,12 @@ Run order matters: stop after task 3 if Room failed, or Koin failed even without
 **Files:** `libs.versions.toml` (edit), `spike/module.yaml` (edit), `spike/src/SpikeEntity.kt` (new), `spike/src/SpikeDao.kt` (new), `spike/src/SpikeDatabase.kt` (new), `spike/src@android/` and `spike/src@ios/` database builder files (new), `spike/test@android/` and `spike/test@ios/` tests (new)
 **Pattern:** `shared/src@android/AndroidPlatform.kt` and `shared/src@ios/IOSPlatform.kt` for the per-platform split
 
-- [ ] Add Room runtime, Room compiler (KSP processor) and bundled SQLite driver entries to `libs.versions.toml`; enable `settings.kotlin.ksp.processors` in `spike/module.yaml`.
-- [ ] Add `SpikeEntity(id: Long, name: String)`, `SpikeDao` with `insert` and `getAll(): List<SpikeEntity>`, and `SpikeDatabase`. Build the in-memory database separately on each platform, since generated code isn't reachable from `src/`.
-- [ ] Add a test per platform that inserts one entity and asserts `getAll()` returns a list equal to `listOf(thatEntity)`. If shared test code is possible, keep it in `spike/test/` and only the builder per platform.
-- [ ] If KSP output can't be seen from a source set, note the workaround you used in your report (max 5 lines).
-- [ ] Check: same two commands as task 1 pass.
-- [ ] Commit: `chore: add Room build spike`
+- [x] Add Room runtime, Room compiler (KSP processor) and bundled SQLite driver entries to `libs.versions.toml`; enable `settings.kotlin.ksp.processors` in `spike/module.yaml`.
+- [x] Add `SpikeEntity(id: Long, name: String)`, `SpikeDao` with `insert` and `getAll(): List<SpikeEntity>`, and `SpikeDatabase`. Build the in-memory database separately on each platform, since generated code isn't reachable from `src/`.
+- [x] Add a test per platform that inserts one entity and asserts `getAll()` returns a list equal to `listOf(thatEntity)`. If shared test code is possible, keep it in `spike/test/` and only the builder per platform.
+- [x] If KSP output can't be seen from a source set, note the workaround you used in your report (max 5 lines).
+- [x] Check: same two commands as task 1 pass.
+- [x] Commit: `chore: add Room build spike`
 
 ### Task 3: Record the gate result
 **Serves:** R3
