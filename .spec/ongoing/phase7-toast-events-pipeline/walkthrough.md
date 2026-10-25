@@ -2,7 +2,7 @@
 
 ## Current state
 
-Tasks 1-5 done (Events, toast controller/provider, screen toast controller, README, App wiring); task 6 remains. Next: task 6 (format and lint).
+All tasks 1-6 done. Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
 Known issues: iOS builds need `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` (xcode-select doesn't point at Xcode).
 
 ## How to verify
@@ -12,6 +12,7 @@ Known issues: iOS builds need `export DEVELOPER_DIR=/Applications/Xcode.app/Cont
 - Task 3: `./kotlin test -m ui -p iosSimulatorArm64` and `./kotlin build -m ui -p iosSimulatorArm64` pass; new test "dismissing screen toasts keeps the app-scoped one showing".
 - Task 4: `grep -n "rememberToastController\|showAppScoped\|CollectEvents\|onActionError" core/ui/README.md` lists each name; `grep -c "rememberScreenToastController\|UiEffects" core/ui/README.md` prints 0.
 - Task 5: `./kotlin build -m shared -p iosSimulatorArm64` and `./kotlin test -m shared -p iosSimulatorArm64` pass.
+- Task 6: `scripts/lint.sh` exits 0; `./kotlin test -m ui -p iosSimulatorArm64` passes.
 
 ## Changes by task
 
@@ -42,6 +43,9 @@ Known issues: iOS builds need `export DEVELOPER_DIR=/Applications/Xcode.app/Cont
 - `shared/src/App.kt`: content of `Android254Theme` wrapped in `ToastProvider`; `rememberToastController()` read inside it; "Click me!" button also calls `toasts.show(ToastMessage("Toggled"))`.
 - NOTE: the Button's onClick is hand-formatted; task 6 formatting may reflow it.
 - NOTE: reviewer did not run shared tests or check on a simulator.
+
+### Task 6: Format and lint
+- `scripts/lint.sh --format` made no changes; `scripts/lint.sh` passed with no violations and no baseline. No file edits, so no review dispatched (nothing to review).
 
 ## Deviations from spec
 

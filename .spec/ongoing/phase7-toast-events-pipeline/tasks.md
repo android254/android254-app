@@ -85,7 +85,7 @@ iOS builds need `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 **Serves:** NF2, NF3
 **Files:** `core/ui/src/effects/Events.kt` (edit), `core/ui/src/effects/ToastController.kt` (edit), `core/ui/test/effects/EventsTest.kt` (edit), `core/ui/test/effects/ToastControllerTest.kt` (edit), `shared/src/App.kt` (edit)
 
-- [ ] Run `scripts/lint.sh --format`, then `scripts/lint.sh` once, with output sent to a log file.
-- [ ] Fix any violation in the files above. Don't add a baseline file and don't suppress a rule without a reason in a comment.
-- [ ] Check: `scripts/lint.sh` exits 0, and `./kotlin test -m ui -p iosSimulatorArm64` still passes.
-- [ ] Commit: `chore: format and lint toast pipeline`
+- [x] Run `scripts/lint.sh --format`, then `scripts/lint.sh` once, with output sent to a log file.
+- [x] Fix any violation in the files above. Don't add a baseline file and don't suppress a rule without a reason in a comment.
+- [x] Check: `scripts/lint.sh` exits 0, and `./kotlin test -m ui -p iosSimulatorArm64` still passes.
+- [x] Commit: `chore: format and lint toast pipeline`
