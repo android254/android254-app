@@ -2,11 +2,11 @@
 
 ## Current state
 
-- All 5 tasks done and committed (Koin spike, Room spike, gate result, Koin appModule in shared, spike removed + DI docs). Android tests pass.
-- iOS verified (uncommitted): `./kotlin test -m shared -p iosSimulatorArm64` and `./kotlin build -m shared -p iosSimulatorArm64` pass; `./kotlin run -m iosApp` launches on the simulator and stays alive. App() content confirmed on screen manually.
-- Room iOS test verified: run from spike commit cb5fef5 in a throwaway worktree, `./kotlin test -m spike -p iosSimulatorArm64` passed. docs/architecture.md updated with iOS results (uncommitted).
-- Next: /donatello:phase-review, then /donatello:phase-archive.
-- Known issues: `xcode-select` points at Command Line Tools, so set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for iOS commands. BundledSQLiteDriver cannot load sqliteJni under Robolectric on the host JVM (Android host tests used the framework driver).
+- Phase closed. Koin (compiler plugin 1.2.1, core 4.2.2) and Room 2.8.5 + sqlite-bundled 2.6.2 pass on `android` and `iosSimulatorArm64`; the gate result is in `docs/architecture.md`.
+- `shared` has `appModule` and `initKoin()`, started on Android (`MainActivity`) and iOS (`ViewController.kt`); `App()` reads `appName` with `koinInject`. The iOS app launches and shows the `App()` content.
+- The spike module is removed (Room catalog entries went with it; Koin and Robolectric stay).
+- Deferred: none. Carried over: none.
+- Known issues: `xcode-select` points at Command Line Tools, so set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for iOS commands. `BundledSQLiteDriver` can't load sqliteJni under Robolectric on the host JVM (Android host tests used the framework driver), so the bundled driver is verified on iOS only.
 
 ## How to verify
 

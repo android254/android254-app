@@ -162,6 +162,7 @@ scripts/lint.sh                # ktlint + detekt (Java 17+)
 - **Every list read fixes its order, and every repository function states guest access, in KDoc and the contract.** Why: cursor pagination and Room paging need one agreed order; changing it later is a contract change.
 - **The contract is versioned, and a model change updates `docs/api/contract.md` in the same commit with a changelog line.** Why: it keeps the doc the backend builds from in step with the code.
 - **`core/domain/README.md` is the model catalogue, updated in the same commit as any public change.** Why: contributors check it before adding a model, as with `core/ui/README.md`.
+- **Dependency injection is Koin with the compiler plugin and DSL modules, no annotations; Metro is not used.** The team prefers Koin, and plain-DSL Koin still works if the plugin breaks, whereas Metro's graph is its compiler plugin. Mitigation for runtime-only resolution errors: tests that resolve the `appModule` bindings.
 
 ## Open questions
 

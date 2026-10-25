@@ -147,6 +147,13 @@ What the app does today. This file describes current behaviour and is updated as
 - An online event takes RSVPs but has no ticket or check-in: `observeTicket` emits `NotFound` and `checkIn` fails with `Conflict`. Organiser-only calls fail with `Forbidden`.
 - Each function's KDoc states what it emits or returns, its errors, the order of any list, and guest access. Public reads (events, sessions, chapters, topics, trending, jobs) work for a guest; writes and "my" reads fail with `Unauthorized`, and flows that can't carry an error emit an empty list, 0 or `NotResponded`.
 
+## Dependency injection (`shared`)
+
+- `shared` defines `appModule` (Koin DSL, no annotations) and `initKoin()`, which starts Koin once per process and is safe to call again.
+- Android calls `initKoin()` in `MainActivity` and iOS calls it in `viewController()`, before any UI is composed.
+- `App()` resolves its dependencies with `koinInject`, not from globals. `appName` ("Android254") is provided as a named `String`.
+- `core/domain` and `core/ui` stay free of Koin.
+
 ## API contract
 
 - `docs/api/contract.md` is the draft contract for the backend team, with a version line and a changelog. It is linked from `README.md` and `docs/roadmap.md`.
