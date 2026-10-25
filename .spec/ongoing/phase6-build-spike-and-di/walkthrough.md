@@ -2,9 +2,9 @@
 
 ## Current state
 
-- Tasks 1 (Koin spike) and 2 (Room spike) done and committed; Android tests pass (2 tests).
+- Tasks 1 (Koin spike), 2 (Room spike) and 3 (gate result in docs/architecture.md) done and committed; Android tests pass (2 tests).
 - Gate is Android-only for now; iOS runs are skipped until Xcode is installed.
-- Next: Task 3 (record gate result in docs/architecture.md), then Task 4.
+- Next: Task 4 (Koin modules in shared), then Task 5 (remove spike, DI docs).
 - Known issues: full Xcode is not installed (/Applications/Xcode.app is a placeholder), so `./kotlin test -p iosSimulatorArm64` cannot run. Check Android only; iOS code must still look correct. BundledSQLiteDriver cannot load sqliteJni under Robolectric on the host JVM, so Android host tests use the framework driver.
 
 ## How to verify
@@ -24,6 +24,11 @@
 - `SpikeEntity`, `SpikeDao`, `SpikeDatabase` in `spike/src/`; the `expect object ... : RoomDatabaseConstructor` with `@ConstructedBy` resolves the KSP-generated code from common, so no source-set workaround was needed (no per-platform builder files; each test builds the DB inline).
 - Android test in `spike/test@android` (Robolectric 4.16.1, androidx.test core 1.7.0, ext junit 1.3.0; must use `org.junit.Test`), iOS test in `spike/test@ios` (unverified).
 - Reviewer NOTE: record the no-workaround result and the `@ConstructedBy` approach in Task 3.
+
+### Task 3: Record the gate result
+- `docs/architecture.md`: replaced the Metro/Room spike-gate paragraph with a result table (Koin 4.2.2 + compiler plugin 1.2.1, plugin used; Room 2.8.5 + sqlite-bundled 2.6.2, no KSP workaround), the working module.yaml settings and the Robolectric/framework-driver caveat; iOS recorded as unverified.
+- DI row of the Stack table now Koin; `shared/` row of the Modules table now "Koin modules".
+- Reviewer NOTE: other Metro mentions in the doc, if any, are left for Task 5.
 
 ## Deviations from spec
 

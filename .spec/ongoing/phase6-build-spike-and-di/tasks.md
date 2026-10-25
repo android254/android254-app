@@ -40,11 +40,11 @@ Run order matters: stop after task 3 if Room failed, or Koin failed even without
 **Serves:** R3
 **Files:** `docs/architecture.md` (edit)
 
-- [ ] Replace the "Metro and Room are behind a build-spike gate" paragraph with the result: pass or fail per library and target, the versions used, whether the Koin compiler plugin was used, and the `module.yaml` settings that worked, including any KSP workaround from task 2.
-- [ ] Change the DI row of the Stack table from Metro to Koin (compiler plugin, DSL modules, no annotations), and the `shared/` row of the Modules table from "Metro graph" to "Koin modules".
-- [ ] If Room failed, or Koin failed even without its plugin: write the failure, tick no further tasks, and stop. Report to the main session.
-- [ ] Check: the doc states results that match the test runs.
-- [ ] Commit: `docs: record Koin and Room gate result`
+- [x] Replace the "Metro and Room are behind a build-spike gate" paragraph with the result: pass or fail per library and target, the versions used, whether the Koin compiler plugin was used, and the `module.yaml` settings that worked, including any KSP workaround from task 2.
+- [x] Change the DI row of the Stack table from Metro to Koin (compiler plugin, DSL modules, no annotations), and the `shared/` row of the Modules table from "Metro graph" to "Koin modules".
+- [x] If Room failed, or Koin failed even without its plugin: write the failure, tick no further tasks, and stop. Report to the main session.
+- [x] Check: the doc states results that match the test runs.
+- [x] Commit: `docs: record Koin and Room gate result`
 
 ### Task 4: Koin modules in shared
 **Serves:** R4

@@ -14,7 +14,7 @@ Android254 is a Kotlin Multiplatform app (Android + iOS) for Kenya's Kotlin & An
 |---|---|
 | UI | Compose Multiplatform (Material 3, resources, hot reload) |
 | Build | **Kotlin Toolchain** (`project.yaml`, `module.yaml`), not Gradle. Wrapper `./kotlin`. Versions in `libs.versions.toml`, used as `$libs.<alias>` |
-| DI | **Metro** (compiler plugin via `settings.kotlin.compilerPlugins`, plus `dev.zacsweers.metro:runtime`) |
+| DI | **Koin** (compiler plugin via `settings.kotlin.compilerPlugins`, DSL modules, no annotations) |
 | Navigation | **Navigation 3** (JetBrains multiplatform) |
 | State | **MVI** with multiplatform `ViewModel` (`org.jetbrains.androidx.lifecycle`) |
 | Network | **Ktor** (OkHttp engine on Android, Darwin on iOS) + kotlinx.serialization |
@@ -25,14 +25,28 @@ Android254 is a Kotlin Multiplatform app (Android + iOS) for Kenya's Kotlin & An
 - Android namespace and applicationId: `ke.kotlinke.android254`.
 - iOS: SwiftUI `iosApp.swift` hosts `ComposeUIViewController` from `iosApp/src/ViewController.kt`.
 
-**Metro and Room are behind a build-spike gate** in phase 1, week 1 (see roadmap → Risks). Until it passes, don't build on either.
+**Build-spike gate result (phase 6):**
+
+| Library | Android | iOS (`iosSimulatorArm64`) |
+|---|---|---|
+| Koin 4.2.2 + Koin compiler plugin 1.2.1 | **Pass.** Plugin used; builds and the resolved-value test passes | **Unverified.** Test code compiles; no run (Xcode not installed) |
+| Room 2.8.5 + `androidx.sqlite:sqlite-bundled` 2.6.2 (KSP) | **Pass.** In-memory insert and read-back passes; no KSP workaround needed | **Unverified.** Test code compiles; no run (Xcode not installed) |
+
+- The gate is Android-only for now; iOS verification is outstanding and must run before the iOS targets are relied on.
+- Room's `expect object` database constructor with `@ConstructedBy` resolves the KSP-generated code from `commonMain`; no per-platform source-set workaround was needed.
+- The Android Room test uses Robolectric (Room's Android in-memory builder needs a `Context`) and the framework SQLite driver, because `BundledSQLiteDriver` fails to load `sqliteJni` on the host JVM. The bundled driver is therefore unverified on Android.
+- `module.yaml` settings that worked (from the spike, `spike/module.yaml`):
+  - `settings.kotlin.compilerPlugins`: `io.insert-koin.compiler.plugin` with dependency `$libs.koin.compiler.plugin`.
+  - `settings.kotlin.ksp.processors`: `$libs.room.compiler`.
+  - Dependencies: `$libs.koin.core`, `$libs.room.runtime`, `$libs.sqlite.bundled`.
+  - `test-dependencies@android`: `$libs.robolectric`, `$libs.androidx.test.core`, `$libs.androidx.test.ext.junit`.
 
 ## Modules
 
 | Module | Role |
 |---|---|
 | `androidApp/`, `iosApp/` | Platform entry points only |
-| `shared/` | App assembly: Metro graph, Navigation 3 shell, `App()`, choice of fake or real repository per repository |
+| `shared/` | App assembly: Koin modules, Navigation 3 shell, `App()`, choice of fake or real repository per repository |
 | `feature/<x>/` | One module per feature |
 | `core/domain/` | Models, repository interfaces, `DomainError`, domain rules. Pure Kotlin |
 | `core/ui/` | Theme, tokens, components, preview wrappers and annotations |
