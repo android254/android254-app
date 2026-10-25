@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class ToastControllerTest {
     private val hostState = SnackbarHostState()
@@ -67,5 +68,25 @@ class ToastControllerTest {
 
             assertEquals(listOf("boom"), errors.map { it.message })
             assertEquals("next", shown)
+        }
+
+    @Test
+    fun `dismissing screen toasts keeps the app-scoped one showing`() =
+        runTest {
+            val screen = ScreenToastController(controller)
+            val appScoped = screen.showAppScoped(ToastMessage("Draft saved"))
+            screen.show(ToastMessage("first screen"))
+            screen.show(ToastMessage("second screen"))
+            backgroundScope.launch { controller.collectInto(hostState) }
+            runCurrent()
+            assertEquals("Draft saved", shown)
+
+            screen.dismissScreenToasts()
+            runCurrent()
+            assertEquals("Draft saved", shown)
+
+            appScoped.dismiss()
+            runCurrent()
+            assertNull(shown)
         }
 }

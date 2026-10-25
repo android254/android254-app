@@ -1,25 +1,38 @@
 package ke.kotlinke.android254.core.ui.effects
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import ke.kotlinke.android254.core.ui.components.Android254ToastHost
+import ke.kotlinke.android254.core.ui.components.Button
 import ke.kotlinke.android254.core.ui.components.ToastPlacement
 import ke.kotlinke.android254.core.ui.components.ToastTone
 import ke.kotlinke.android254.core.ui.components.showToast
+import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
+import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
+import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -32,7 +45,10 @@ import kotlinx.coroutines.withContext
 /**
  * A toast to show: what [showToast] takes, plus [onAction], which runs when the action is pressed.
  *
- * Send it through [ToastController.show]. The host shows it in order, after any toasts already queued.
+ * Send it through [rememberToastController]. A toast sent with [ScreenToastController.show] goes away when the screen
+ * does, so its action may use the screen. One sent with [ScreenToastController.showAppScoped] outlives the screen, and
+ * so does its [onAction], which may capture only ids and app-scoped functions, never a ViewModel, a navigator or the
+ * screen's state.
  */
 data class ToastMessage(
     val message: String,
@@ -79,8 +95,8 @@ interface ToastController {
 }
 
 /**
- * The controller of the nearest [ToastProvider]. Outside one, toasts are dropped, so a composable can read it without
- * a provider in place.
+ * The controller of the nearest [ToastProvider]. Outside one, toasts are dropped. This is plumbing: a Route gets its
+ * controller from [rememberToastController], which ties its toasts to the screen.
  */
 val LocalToastController = compositionLocalOf<ToastController> { ToastController.None }
 
@@ -189,6 +205,98 @@ fun ToastProvider(
                     ),
                 placement = placement,
             )
+        }
+    }
+}
+
+/**
+ * The toast controller a Route uses. Its [ScreenToastController.show] toasts belong to the screen and are dismissed
+ * when it leaves composition. Use [ScreenToastController.showAppScoped] for a toast that must outlive the screen.
+ */
+@Composable
+fun rememberToastController(): ScreenToastController {
+    val parent = LocalToastController.current
+    val controller = remember(parent) { ScreenToastController(parent) }
+    DisposableEffect(controller) { onDispose { controller.dismissScreenToasts() } }
+    return controller
+}
+
+/** Sends toasts to the app's one host, on behalf of one screen. Get it from [rememberToastController]. */
+@Stable
+class ScreenToastController internal constructor(
+    private val parent: ToastController,
+) {
+    private val screenToasts = mutableListOf<ToastHandle>()
+
+    /**
+     * Shows a toast that belongs to this screen: it's dismissed, or skipped if still queued, when the screen leaves
+     * composition. Its action may use the screen, such as "Retry". A toast that must stay up after a navigation, such
+     * as "Draft saved", goes through [showAppScoped].
+     */
+    fun show(toast: ToastMessage): ToastHandle = parent.show(toast).also { screenToasts += it }
+
+    /**
+     * Shows a toast that outlives this screen, such as a success toast sent just before navigating, or one with an
+     * "Undo". Its action can run after the screen is gone, so it may capture only ids and app-scoped functions. Never
+     * capture a ViewModel, a navigator or the screen's state.
+     */
+    fun showAppScoped(toast: ToastMessage): ToastHandle = parent.show(toast)
+
+    internal fun dismissScreenToasts() {
+        screenToasts.forEach { it.dismiss() }
+        screenToasts.clear()
+    }
+}
+
+private enum class PreviewScreen { Home, Detail }
+
+private enum class PreviewSaveEvent { Saved }
+
+/**
+ * Two fake screens under one [ToastProvider]. "Save and go back" on Detail sends an event, and Detail's Route turns it
+ * into an app-scoped toast and then a navigation. Detail's events are dropped with it on the pop, like a cleared
+ * ViewModel's, and the toast stays up over Home. Meant for interactive mode.
+ */
+@Android254ScreenPreviews
+@Composable
+private fun ToastProviderInteractivePreview() {
+    ScreenPreviewWrapper {
+        ToastProvider {
+            var screen by remember { mutableStateOf(PreviewScreen.Home) }
+            Column(
+                modifier = Modifier.fillMaxSize().padding(Android254Theme.spacing.screenMargin),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                when (screen) {
+                    PreviewScreen.Home -> {
+                        Text(
+                            text = "Home",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Button(text = "Open detail", onClick = { screen = PreviewScreen.Detail })
+                    }
+
+                    PreviewScreen.Detail -> {
+                        val events = remember { Events<PreviewSaveEvent>() }
+                        val toasts = rememberToastController()
+                        CollectEvents(events) { event ->
+                            when (event) {
+                                PreviewSaveEvent.Saved -> {
+                                    toasts.showAppScoped(ToastMessage("Draft saved", actionLabel = "Undo"))
+                                    screen = PreviewScreen.Home
+                                }
+                            }
+                        }
+                        Text(
+                            text = "Detail",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Button(text = "Save and go back", onClick = { events.send(PreviewSaveEvent.Saved) })
+                    }
+                }
+            }
         }
     }
 }

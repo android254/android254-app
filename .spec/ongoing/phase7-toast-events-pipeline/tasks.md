@@ -47,12 +47,12 @@ iOS builds need `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 **Files:** `core/ui/src/effects/ToastController.kt` (edit), `core/ui/test/effects/ToastControllerTest.kt` (edit)
 **Pattern:** `core/ui/src/components/Toast.kt` (the `ToastHostInteractivePreview` at the bottom)
 
-- [ ] In `ToastController.kt`, add `@Composable fun rememberToastController(): ScreenToastController` and `class ScreenToastController` (internal constructor taking the parent `ToastController`), copied from the ramble branch. `show(toast)` forwards to the parent and remembers the handle; `showAppScoped(toast)` forwards without remembering it; an internal `dismissScreenToasts()` dismisses the remembered handles. `rememberToastController` calls it from `DisposableEffect`'s `onDispose`.
-- [ ] Update the KDoc of `ToastMessage` and `LocalToastController` as in the ramble branch: Routes use `rememberToastController()`, and an app-scoped action may capture only ids and app-scoped functions.
-- [ ] At the bottom of the file, add the private `ToastProviderInteractivePreview` (annotated `@Android254ScreenPreviews`, inside `ScreenPreviewWrapper`) and the two private enums it uses, copied from the ramble branch.
-- [ ] Add a test to `ToastControllerTest`: through a `ScreenToastController` over the `ChannelToastController`, send one `showAppScoped` toast and two `show` toasts, collect, call `dismissScreenToasts()`, and assert the app-scoped toast is still the one showing and that after dismissing it nothing is showing.
-- [ ] Check: `./kotlin test -m ui -p iosSimulatorArm64` passes, and `./kotlin build -m ui -p iosSimulatorArm64` passes.
-- [ ] Commit: `feat(core/ui): add rememberToastController with screen and app-scoped toasts`
+- [x] In `ToastController.kt`, add `@Composable fun rememberToastController(): ScreenToastController` and `class ScreenToastController` (internal constructor taking the parent `ToastController`), copied from the ramble branch. `show(toast)` forwards to the parent and remembers the handle; `showAppScoped(toast)` forwards without remembering it; an internal `dismissScreenToasts()` dismisses the remembered handles. `rememberToastController` calls it from `DisposableEffect`'s `onDispose`.
+- [x] Update the KDoc of `ToastMessage` and `LocalToastController` as in the ramble branch: Routes use `rememberToastController()`, and an app-scoped action may capture only ids and app-scoped functions.
+- [x] At the bottom of the file, add the private `ToastProviderInteractivePreview` (annotated `@Android254ScreenPreviews`, inside `ScreenPreviewWrapper`) and the two private enums it uses, copied from the ramble branch.
+- [x] Add a test to `ToastControllerTest`: through a `ScreenToastController` over the `ChannelToastController`, send one `showAppScoped` toast and two `show` toasts, collect, call `dismissScreenToasts()`, and assert the app-scoped toast is still the one showing and that after dismissing it nothing is showing.
+- [x] Check: `./kotlin test -m ui -p iosSimulatorArm64` passes, and `./kotlin build -m ui -p iosSimulatorArm64` passes.
+- [x] Commit: `feat(core/ui): add rememberToastController with screen and app-scoped toasts`
 
 ---
 
