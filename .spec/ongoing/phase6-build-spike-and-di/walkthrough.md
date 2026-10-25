@@ -3,15 +3,17 @@
 ## Current state
 
 - All 5 tasks done and committed (Koin spike, Room spike, gate result, Koin appModule in shared, spike removed + DI docs). Android tests pass.
-- Outstanding: Xcode run (iOS spike tests were never run and the spike is now deleted; run shared iOS build/tests and launch the iOS app) and update docs/architecture.md with iOS results.
+- iOS verified (uncommitted): `./kotlin test -m shared -p iosSimulatorArm64` and `./kotlin build -m shared -p iosSimulatorArm64` pass; `./kotlin run -m iosApp` launches on the simulator and stays alive. App() content confirmed on screen manually.
+- Room iOS test verified: run from spike commit cb5fef5 in a throwaway worktree, `./kotlin test -m spike -p iosSimulatorArm64` passed. docs/architecture.md updated with iOS results (uncommitted).
 - Next: /donatello:phase-review, then /donatello:phase-archive.
-- Known issues: Xcode is installed but `xcode-select` points at Command Line Tools, so set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for iOS commands. BundledSQLiteDriver cannot load sqliteJni under Robolectric on the host JVM (Android host tests used the framework driver).
+- Known issues: `xcode-select` points at Command Line Tools, so set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for iOS commands. BundledSQLiteDriver cannot load sqliteJni under Robolectric on the host JVM (Android host tests used the framework driver).
 
 ## How to verify
 
 - Tasks 1-2: `./kotlin test -m spike -p android` passes (2 tests).
 - Task 5: `git grep -n spike -- project.yaml` empty; `./kotlin build -m shared -p android` and `./kotlin test -m shared -p android` pass.
 - Task 4: `./kotlin test -m shared -p android`, `./kotlin build -m androidApp -p android` and (with DEVELOPER_DIR) `./kotlin build -m shared -p iosSimulatorArm64` pass.
+- iOS (with DEVELOPER_DIR): `./kotlin test -m shared -p iosSimulatorArm64` passes (includes `AppModuleTest`); `./kotlin run -m iosApp` launches on a simulator. The `App()` content was confirmed on screen manually.
 
 ## Changes by task
 
@@ -45,4 +47,4 @@
 ## Deviations from spec
 
 - R1: the iOS simulator test run was not performed (Xcode missing). The user chose to treat the gate as Android-only for now; iOS verification is outstanding and should be noted in Task 3.
-- R2: Room's Android in-memory builder needs a Context, so Robolectric was added as a test dependency (user-approved). Under Robolectric the BundledSQLiteDriver fails (UnsatisfiedLinkError: sqliteJni), so the Android test uses the framework driver (user-approved); the bundled driver is unverified on Android and iOS runs are unverified. Record in Task 3.
+- R2: Room's Android in-memory builder needs a Context, so Robolectric was added as a test dependency (user-approved). Under Robolectric the BundledSQLiteDriver fails (UnsatisfiedLinkError: sqliteJni), so the Android test uses the framework driver (user-approved); the bundled driver is unverified on Android and the iOS run later passed (see Current state). Record in Task 3.

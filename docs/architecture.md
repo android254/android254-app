@@ -29,10 +29,10 @@ Android254 is a Kotlin Multiplatform app (Android + iOS) for Kenya's Kotlin & An
 
 | Library | Android | iOS (`iosSimulatorArm64`) |
 |---|---|---|
-| Koin 4.2.2 + Koin compiler plugin 1.2.1 | **Pass.** Plugin used; builds and the resolved-value test passes | **Unverified.** Test code compiles; no run (Xcode not installed) |
-| Room 2.8.5 + `androidx.sqlite:sqlite-bundled` 2.6.2 (KSP) | **Pass.** In-memory insert and read-back passes; no KSP workaround needed | **Unverified.** Test code compiles; no run (Xcode not installed) |
+| Koin 4.2.2 + Koin compiler plugin 1.2.1 | **Pass.** Plugin used; builds and the resolved-value test passes | **Pass.** Shared `AppModuleTest` (app name binding resolves after `initKoin`) runs on the simulator (`./kotlin test -m shared -p iosSimulatorArm64`) |
+| Room 2.8.5 + `androidx.sqlite:sqlite-bundled` 2.6.2 (KSP) | **Pass.** In-memory insert and read-back passes; no KSP workaround needed | **Pass.** `SpikeDatabaseIosTest` (insert one entity, `getAll()` equals `listOf(entity)`) passed on `iosSimulatorArm64`, run later from the spike commit `cb5fef5` in a throwaway worktree |
 
-- The gate is Android-only for now; iOS verification is outstanding and must run before the iOS targets are relied on.
+- iOS (`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`, `iosSimulatorArm64`): `./kotlin test -m shared -p iosSimulatorArm64` passes, and `./kotlin build -m shared -p iosSimulatorArm64` passes. `./kotlin run -m iosApp` built and launched the app on an iPhone 18 Pro simulator; the process stayed alive, so `initKoin()` did not crash at launch. The screen showed the `App()` content when checked manually.
 - Room's `expect object` database constructor with `@ConstructedBy` resolves the KSP-generated code from `commonMain`; no per-platform source-set workaround was needed.
 - The Android Room test uses Robolectric (Room's Android in-memory builder needs a `Context`) and the framework SQLite driver, because `BundledSQLiteDriver` fails to load `sqliteJni` on the host JVM. The bundled driver is therefore unverified on Android.
 - `module.yaml` settings that worked (from the spike, deleted in phase 6; its Room entries were removed from the catalog with it):
