@@ -9,11 +9,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import coil3.ImageLoader
 import coil3.compose.setSingletonImageLoaderFactory
 import coil3.network.ktor3.KtorNetworkFetcherFactory
+import ke.kotlinke.android254.di.initKoin
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        initKoin()
         setContent {
             setSingletonImageLoaderFactory { context ->
                 ImageLoader.Builder(context).components { add(KtorNetworkFetcherFactory()) }.build()
@@ -26,5 +28,5 @@ class MainActivity : ComponentActivity() {
 @Preview
 @Composable
 fun AppAndroidPreview() {
-    App()
+    AppPreview()
 }

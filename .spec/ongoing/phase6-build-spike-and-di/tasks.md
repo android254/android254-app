@@ -51,12 +51,12 @@ Run order matters: stop after task 3 if Room failed, or Koin failed even without
 **Files:** `libs.versions.toml` (edit), `shared/module.yaml` (edit), `shared/src/di/AppModule.kt` (new), `shared/src/App.kt` (edit), `androidApp/src/` activity or Application (edit), `iosApp/src/ViewController.kt` (edit), `shared/test/AppModuleTest.kt` (new)
 **Pattern:** `spike/src/SpikeModule.kt`
 
-- [ ] Add koin-compose to `libs.versions.toml`. Add Koin core, koin-compose and the plugin (if task 1 used it) to `shared/module.yaml`, as in the spike.
-- [ ] In `ke.kotlinke.android254.di`, define `appModule` providing `"Android254"` as a named `appName` String, and `initKoin()` that calls `startKoin { modules(appModule) }` once.
-- [ ] Call `initKoin()` from the Android Application or activity first creation and from iOS `ViewController.kt`; locate the existing entry points first and do not add an Application class if the manifest already has one. `App()` reads `appName` with `koinInject`.
-- [ ] Add `AppModuleTest` asserting that after `initKoin()`, `get<String>(named("appName")) == "Android254"`; stop Koin in teardown.
-- [ ] Check: `./kotlin test -m shared -p android` and `./kotlin build -m androidApp -p android` pass; build `iosSimulatorArm64` for `shared` with `DEVELOPER_DIR` set.
-- [ ] Commit: `feat(shared): add Koin appModule`
+- [x] Add koin-compose to `libs.versions.toml`. Add Koin core, koin-compose and the plugin (if task 1 used it) to `shared/module.yaml`, as in the spike.
+- [x] In `ke.kotlinke.android254.di`, define `appModule` providing `"Android254"` as a named `appName` String, and `initKoin()` that calls `startKoin { modules(appModule) }` once.
+- [x] Call `initKoin()` from the Android Application or activity first creation and from iOS `ViewController.kt`; locate the existing entry points first and do not add an Application class if the manifest already has one. `App()` reads `appName` with `koinInject`.
+- [x] Add `AppModuleTest` asserting that after `initKoin()`, `get<String>(named("appName")) == "Android254"`; stop Koin in teardown.
+- [x] Check: `./kotlin test -m shared -p android` and `./kotlin build -m androidApp -p android` pass; build `iosSimulatorArm64` for `shared` with `DEVELOPER_DIR` set.
+- [x] Commit: `feat(shared): add Koin appModule`
 
 ### Task 5: Remove the spike and update docs
 **Serves:** R5, R3

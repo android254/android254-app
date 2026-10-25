@@ -15,15 +15,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.di.appModule
 import ke.kotlinke.android254.resources.Res
 import ke.kotlinke.android254.resources.compose_multiplatform
 import org.jetbrains.compose.reload.DevelopmentEntryPoint
 import org.jetbrains.compose.resources.painterResource
+import org.koin.compose.KoinApplication
+import org.koin.compose.koinInject
+import org.koin.core.qualifier.named
+import org.koin.dsl.koinConfiguration
 
 @Composable
-@Preview
 @DevelopmentEntryPoint
 fun App() {
+    val appName = koinInject<String>(named("appName"))
     Android254Theme {
         var showContent by remember { mutableStateOf(false) }
         Column(
@@ -34,6 +39,7 @@ fun App() {
                     .fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            Text(appName, style = MaterialTheme.typography.headlineMedium)
             Button(onClick = { showContent = !showContent }) {
                 Text("Click me!")
             }
@@ -48,5 +54,13 @@ fun App() {
                 }
             }
         }
+    }
+}
+
+@Preview
+@Composable
+fun AppPreview() {
+    KoinApplication(koinConfiguration { modules(appModule) }) {
+        App()
     }
 }

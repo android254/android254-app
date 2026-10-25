@@ -2,14 +2,14 @@
 
 ## Current state
 
-- Tasks 1 (Koin spike), 2 (Room spike) and 3 (gate result in docs/architecture.md) done and committed; Android tests pass (2 tests).
-- Gate is Android-only for now; iOS runs are skipped until Xcode is installed.
-- Next: Task 4 (Koin modules in shared), then Task 5 (remove spike, DI docs).
-- Known issues: full Xcode is not installed (/Applications/Xcode.app is a placeholder), so `./kotlin test -p iosSimulatorArm64` cannot run. Check Android only; iOS code must still look correct. BundledSQLiteDriver cannot load sqliteJni under Robolectric on the host JVM, so Android host tests use the framework driver.
+- Tasks 1-4 done and committed (Koin spike, Room spike, gate result, Koin appModule in shared); Android tests pass.
+- Next: Task 5 (remove spike, DI docs). After all tasks: user wants an Xcode run (iOS spike tests, shared iOS build/tests, app launch) and docs/architecture.md updated with iOS results.
+- Known issues: Xcode is now installed but `xcode-select` points at Command Line Tools, so set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for iOS commands. BundledSQLiteDriver cannot load sqliteJni under Robolectric on the host JVM, so Android host tests use the framework driver.
 
 ## How to verify
 
 - Tasks 1-2: `./kotlin test -m spike -p android` passes (2 tests).
+- Task 4: `./kotlin test -m shared -p android`, `./kotlin build -m androidApp -p android` and (with DEVELOPER_DIR) `./kotlin build -m shared -p iosSimulatorArm64` pass.
 
 ## Changes by task
 
@@ -29,6 +29,12 @@
 - `docs/architecture.md`: replaced the Metro/Room spike-gate paragraph with a result table (Koin 4.2.2 + compiler plugin 1.2.1, plugin used; Room 2.8.5 + sqlite-bundled 2.6.2, no KSP workaround), the working module.yaml settings and the Robolectric/framework-driver caveat; iOS recorded as unverified.
 - DI row of the Stack table now Koin; `shared/` row of the Modules table now "Koin modules".
 - Reviewer NOTE: other Metro mentions in the doc, if any, are left for Task 5.
+
+### Task 4: Koin modules in shared
+- Added koin-compose to the catalog; `shared/module.yaml` has Koin core, koin-compose and the compiler plugin.
+- `shared/src/di/AppModule.kt`: `appModule` (named `appName` = "Android254") and idempotent `initKoin()` (guards via `KoinPlatformTools.defaultContext().getOrNull()` since GlobalContext isn't in iOS common).
+- `App()` reads `appName` with `koinInject`; `initKoin()` called from `MainActivity.onCreate` and iOS `viewController()`. `AppModuleTest` added.
+- Reviewer NOTE: `App()`'s `@Preview` moved to `AppPreview()` wrapping `KoinApplication`. iOS app launch not verified.
 
 ## Deviations from spec
 
