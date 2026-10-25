@@ -2,13 +2,15 @@
 
 ## Current state
 
-- Tasks 1-4 done and committed (Koin spike, Room spike, gate result, Koin appModule in shared); Android tests pass.
-- Next: Task 5 (remove spike, DI docs). After all tasks: user wants an Xcode run (iOS spike tests, shared iOS build/tests, app launch) and docs/architecture.md updated with iOS results.
-- Known issues: Xcode is now installed but `xcode-select` points at Command Line Tools, so set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for iOS commands. BundledSQLiteDriver cannot load sqliteJni under Robolectric on the host JVM, so Android host tests use the framework driver.
+- All 5 tasks done and committed (Koin spike, Room spike, gate result, Koin appModule in shared, spike removed + DI docs). Android tests pass.
+- Outstanding: Xcode run (iOS spike tests were never run and the spike is now deleted; run shared iOS build/tests and launch the iOS app) and update docs/architecture.md with iOS results.
+- Next: /donatello:phase-review, then /donatello:phase-archive.
+- Known issues: Xcode is installed but `xcode-select` points at Command Line Tools, so set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for iOS commands. BundledSQLiteDriver cannot load sqliteJni under Robolectric on the host JVM (Android host tests used the framework driver).
 
 ## How to verify
 
 - Tasks 1-2: `./kotlin test -m spike -p android` passes (2 tests).
+- Task 5: `git grep -n spike -- project.yaml` empty; `./kotlin build -m shared -p android` and `./kotlin test -m shared -p android` pass.
 - Task 4: `./kotlin test -m shared -p android`, `./kotlin build -m androidApp -p android` and (with DEVELOPER_DIR) `./kotlin build -m shared -p iosSimulatorArm64` pass.
 
 ## Changes by task
@@ -35,6 +37,10 @@
 - `shared/src/di/AppModule.kt`: `appModule` (named `appName` = "Android254") and idempotent `initKoin()` (guards via `KoinPlatformTools.defaultContext().getOrNull()` since GlobalContext isn't in iOS common).
 - `App()` reads `appName` with `koinInject`; `initKoin()` called from `MainActivity.onCreate` and iOS `viewController()`. `AppModuleTest` added.
 - Reviewer NOTE: `App()`'s `@Preview` moved to `AppPreview()` wrapping `KoinApplication`. iOS app launch not verified.
+
+### Task 5: Remove the spike and update docs
+- Deleted `spike/` and its `project.yaml` entry; removed Room/SQLite catalog entries (Koin and Robolectric kept).
+- `docs/architecture.md`: added "Dependency injection" section; gate-result section kept as historical record, noting the spike was deleted.
 
 ## Deviations from spec
 

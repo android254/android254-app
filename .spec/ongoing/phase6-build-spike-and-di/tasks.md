@@ -62,7 +62,7 @@ Run order matters: stop after task 3 if Room failed, or Koin failed even without
 **Serves:** R5, R3
 **Files:** `spike/` (delete), `project.yaml` (edit), `libs.versions.toml` (edit), `docs/architecture.md` (edit)
 
-- [ ] Delete the `spike` directory and its `project.yaml` entry. Drop catalog entries only the spike used (Room, SQLite driver); keep the Koin entries.
-- [ ] In `docs/architecture.md`, add a short DI section: where `appModule` and `initKoin()` live, how each platform starts Koin, and that features get bindings through Koin modules.
-- [ ] Check: `git grep -n spike -- project.yaml` finds nothing; `./kotlin build -m shared -p android` succeeds; `./kotlin test -m shared -p android` passes.
-- [ ] Commit: `chore: remove build spike and document DI setup`
+- [x] Delete the `spike` directory and its `project.yaml` entry. Drop catalog entries only the spike used (Room, SQLite driver); keep the Koin entries.
+- [x] In `docs/architecture.md`, add a short DI section: where `appModule` and `initKoin()` live, how each platform starts Koin, and that features get bindings through Koin modules.
+- [x] Check: `git grep -n spike -- project.yaml` finds nothing; `./kotlin build -m shared -p android` succeeds; `./kotlin test -m shared -p android` passes.
+- [x] Commit: `chore: remove build spike and document DI setup`

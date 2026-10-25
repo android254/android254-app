@@ -35,11 +35,20 @@ Android254 is a Kotlin Multiplatform app (Android + iOS) for Kenya's Kotlin & An
 - The gate is Android-only for now; iOS verification is outstanding and must run before the iOS targets are relied on.
 - Room's `expect object` database constructor with `@ConstructedBy` resolves the KSP-generated code from `commonMain`; no per-platform source-set workaround was needed.
 - The Android Room test uses Robolectric (Room's Android in-memory builder needs a `Context`) and the framework SQLite driver, because `BundledSQLiteDriver` fails to load `sqliteJni` on the host JVM. The bundled driver is therefore unverified on Android.
-- `module.yaml` settings that worked (from the spike, `spike/module.yaml`):
+- `module.yaml` settings that worked (from the spike, deleted in phase 6; its Room entries were removed from the catalog with it):
   - `settings.kotlin.compilerPlugins`: `io.insert-koin.compiler.plugin` with dependency `$libs.koin.compiler.plugin`.
   - `settings.kotlin.ksp.processors`: `$libs.room.compiler`.
   - Dependencies: `$libs.koin.core`, `$libs.room.runtime`, `$libs.sqlite.bundled`.
   - `test-dependencies@android`: `$libs.robolectric`, `$libs.androidx.test.core`, `$libs.androidx.test.ext.junit`.
+
+## Dependency injection
+
+- **`shared/src/di/AppModule.kt`** holds `appModule` (Koin DSL, no annotations) and `initKoin()`. `initKoin()` starts Koin with `appModule` only if Koin isn't running yet, so it's safe to call more than once.
+- **Android** calls `initKoin()` in `MainActivity.onCreate`, before `setContent`.
+- **iOS** calls `initKoin()` in `viewController()` (`iosApp/src/ViewController.kt`), before `ComposeUIViewController`.
+- **`App()`** wraps its content in `KoinApplication` with `appModule` and resolves dependencies with `koinInject`, not globals.
+- **Features** get their bindings through Koin modules that `shared` adds to `appModule`. Features don't start Koin themselves.
+- `core/domain` and `core/ui` stay free of Koin.
 
 ## Modules
 
