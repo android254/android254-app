@@ -33,12 +33,12 @@ iOS builds need `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 **Files:** `core/ui/src/effects/ToastController.kt` (new), `core/ui/test/effects/ToastControllerTest.kt` (new)
 **Pattern:** `core/ui/src/components/Toast.kt`
 
-- [ ] Create `ToastController.kt` with these declarations from the ramble branch's file, and nothing else yet: `data class ToastMessage`, `class ToastHandle` (`dismiss()`), `interface ToastController` (with a `None` object whose `show` returns an already-dismissed handle), `val LocalToastController`, internal `ChannelToastController` (with `collectInto(hostState, onActionError)`), and `@Composable fun ToastProvider(modifier, placement, onActionError, content)`.
-- [ ] `collectInto` skips a dismissed entry, shows the next with `showToast`, runs `onAction` when the result is `ActionPerformed`, rethrows `CancellationException`, and passes any other `Exception` to `onActionError`. `ToastProvider` drains inside `repeatOnLifecycle(STARTED)` on `Dispatchers.Main.immediate`, draws `Android254ToastHost` over `content`, and provides `LocalToastController`.
-- [ ] Add KDoc to every public declaration.
-- [ ] Create `ToastControllerTest.kt` with `SnackbarHostState` and a `ChannelToastController`, collecting in `backgroundScope` and reading `hostState.currentSnackbarData?.visuals?.message`. Four tests: a dismissed queued toast never shows; dismissing a showing toast lets the next show; `currentSnackbarData?.performAction()` runs `onAction`; a throwing `onAction` is reported through `onActionError` and the next toast still shows.
-- [ ] Check: `./kotlin test -m ui -p iosSimulatorArm64` passes with the four tests `Passed`.
-- [ ] Commit: `feat(core/ui): add ToastProvider and ToastController`
+- [x] Create `ToastController.kt` with these declarations from the ramble branch's file, and nothing else yet: `data class ToastMessage`, `class ToastHandle` (`dismiss()`), `interface ToastController` (with a `None` object whose `show` returns an already-dismissed handle), `val LocalToastController`, internal `ChannelToastController` (with `collectInto(hostState, onActionError)`), and `@Composable fun ToastProvider(modifier, placement, onActionError, content)`.
+- [x] `collectInto` skips a dismissed entry, shows the next with `showToast`, runs `onAction` when the result is `ActionPerformed`, rethrows `CancellationException`, and passes any other `Exception` to `onActionError`. `ToastProvider` drains inside `repeatOnLifecycle(STARTED)` on `Dispatchers.Main.immediate`, draws `Android254ToastHost` over `content`, and provides `LocalToastController`.
+- [x] Add KDoc to every public declaration.
+- [x] Create `ToastControllerTest.kt` with `SnackbarHostState` and a `ChannelToastController`, collecting in `backgroundScope` and reading `hostState.currentSnackbarData?.visuals?.message`. Four tests: a dismissed queued toast never shows; dismissing a showing toast lets the next show; `currentSnackbarData?.performAction()` runs `onAction`; a throwing `onAction` is reported through `onActionError` and the next toast still shows.
+- [x] Check: `./kotlin test -m ui -p iosSimulatorArm64` passes with the four tests `Passed`.
+- [x] Commit: `feat(core/ui): add ToastProvider and ToastController`
 
 ---
 
