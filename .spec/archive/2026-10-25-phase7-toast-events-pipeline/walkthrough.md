@@ -2,7 +2,9 @@
 
 ## Current state
 
-All tasks 1-6 done. Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
+Closed. All 6 tasks shipped: `Events`/`CollectEvents`, `ToastProvider`/`ToastController`, `rememberToastController` with screen and app-scoped toasts, README section, `App()` wiring, and lint (review 1 approved).
+Open: the README never names the `ScreenToastController` class that R6 lists; the interactive preview omits the ramble's Column `horizontalAlignment` and needs a visual check; the toast in `App()` wasn't checked on a simulator.
+Carried over: none. Deferred: see overview Out of Scope.
 Known issues: iOS builds need `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` (xcode-select doesn't point at Xcode).
 
 ## How to verify
