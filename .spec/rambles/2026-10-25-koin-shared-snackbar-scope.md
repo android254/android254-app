@@ -38,3 +38,5 @@ Does Koin give the Hilt-style benefit of providing a class from `shared` so feat
 ## Outcome
 
 - branch kept: ramble/koin-shared-snackbar-scope (5 wip commits: e6b70a5..fd92734)
+- skill added: compose-transient-messages
+- promoted: phase7-toast-events-pipeline
