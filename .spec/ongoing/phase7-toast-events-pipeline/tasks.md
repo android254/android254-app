@@ -20,11 +20,11 @@ iOS builds need `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 **Files:** `core/ui/module.yaml` (edit), `core/ui/src/effects/Events.kt` (new), `core/ui/test/effects/EventsTest.kt` (new)
 **Pattern:** `core/ui/src/components/Toast.kt` (KDoc style)
 
-- [ ] In `core/ui/module.yaml`, add `$libs.kotlinx.coroutines.core` and `$libs.androidx.lifecycle.runtime.compose` under `dependencies`, and a `test-dependencies` list with `$libs.kotlinx.coroutines.test`. Copy the exact entries from the ramble branch's `core/ui/module.yaml`.
-- [ ] Create `Events.kt` with `class Events<E>` (`send(event)`, `val flow: Flow<E>` over an unlimited `Channel`) and `@Composable fun <E> CollectEvents(events: Events<E>, onEvent: (E) -> Unit)`. Copy from the ramble branch's `Events.kt`. `CollectEvents` collects only while the lifecycle is `STARTED`, on `Dispatchers.Main.immediate`, and always runs the latest `onEvent`.
-- [ ] Create `EventsTest.kt` with two tests using `runTest`: events come out in the order sent, and an event sent before anyone collects is kept (assert the list from `events.flow.take(n).toList()`).
-- [ ] Check: `./kotlin test -m ui -p iosSimulatorArm64` passes and the log shows both `EventsTest` tests as `Passed`.
-- [ ] Commit: `feat(core/ui): add Events and CollectEvents`
+- [x] In `core/ui/module.yaml`, add `$libs.kotlinx.coroutines.core` and `$libs.androidx.lifecycle.runtime.compose` under `dependencies`, and a `test-dependencies` list with `$libs.kotlinx.coroutines.test`. Copy the exact entries from the ramble branch's `core/ui/module.yaml`.
+- [x] Create `Events.kt` with `class Events<E>` (`send(event)`, `val flow: Flow<E>` over an unlimited `Channel`) and `@Composable fun <E> CollectEvents(events: Events<E>, onEvent: (E) -> Unit)`. Copy from the ramble branch's `Events.kt`. `CollectEvents` collects only while the lifecycle is `STARTED`, on `Dispatchers.Main.immediate`, and always runs the latest `onEvent`.
+- [x] Create `EventsTest.kt` with two tests using `runTest`: events come out in the order sent, and an event sent before anyone collects is kept (assert the list from `events.flow.take(n).toList()`).
+- [x] Check: `./kotlin test -m ui -p iosSimulatorArm64` passes and the log shows both `EventsTest` tests as `Passed`.
+- [x] Commit: `feat(core/ui): add Events and CollectEvents`
 
 ---
 

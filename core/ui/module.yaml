@@ -10,6 +10,11 @@ dependencies:
   - $compose.components.resources
   - $compose.preview
   - $libs.coil.compose
+  - $libs.kotlinx.coroutines.core
+  - $libs.androidx.lifecycle.runtime.compose
+
+test-dependencies:
+  - $libs.kotlinx.coroutines.test
 
 dependencies@android:
   - $compose.uiTooling
