@@ -17,12 +17,12 @@ Run order matters: stop after task 3 if Room failed, or Koin failed even without
 **Files:** `libs.versions.toml` (edit), `project.yaml` (edit), `spike/module.yaml` (new), `spike/src/SpikeModule.kt` (new), `spike/test/SpikeModuleTest.kt` (new)
 **Pattern:** `core/domain/module.yaml` for a plain KMP lib module; `shared/test/PlatformTest.kt` for test layout
 
-- [ ] Look up the current Koin core and Koin compiler plugin coordinates and the Kotlin versions the plugin supports; add them to `libs.versions.toml`.
-- [ ] Create `spike/module.yaml` as a `kmp/lib` for `android`, `iosArm64`, `iosSimulatorArm64`, with Koin core and the plugin in `settings.kotlin.compilerPlugins`. Add `spike` to `project.yaml` modules. If only the plugin fails, build without it and report why (max 5 lines).
-- [ ] In `SpikeModule.kt`, declare `val spikeModule = module { single { "hello" } }` using the DSL, no annotations.
-- [ ] In `SpikeModuleTest.kt`, build `koinApplication { modules(spikeModule) }` and assert `koin.get<String>() == "hello"`.
-- [ ] Check: `./kotlin test -m spike -p android` and, with `DEVELOPER_DIR` set, `./kotlin test -m spike -p iosSimulatorArm64` pass. Log output to the scratchpad and grep for `error:`, `FAILED`, `e:`. Report failures, not logs.
-- [ ] Commit: `chore: add Koin build spike`
+- [x] Look up the current Koin core and Koin compiler plugin coordinates and the Kotlin versions the plugin supports; add them to `libs.versions.toml`.
+- [x] Create `spike/module.yaml` as a `kmp/lib` for `android`, `iosArm64`, `iosSimulatorArm64`, with Koin core and the plugin in `settings.kotlin.compilerPlugins`. Add `spike` to `project.yaml` modules. If only the plugin fails, build without it and report why (max 5 lines).
+- [x] In `SpikeModule.kt`, declare `val spikeModule = module { single { "hello" } }` using the DSL, no annotations.
+- [x] In `SpikeModuleTest.kt`, build `koinApplication { modules(spikeModule) }` and assert `koin.get<String>() == "hello"`.
+- [x] Check: `./kotlin test -m spike -p android` and, with `DEVELOPER_DIR` set, `./kotlin test -m spike -p iosSimulatorArm64` pass. Log output to the scratchpad and grep for `error:`, `FAILED`, `e:`. Report failures, not logs.
+- [x] Commit: `chore: add Koin build spike`
 
 ### Task 2: Room spike
 **Serves:** R2
