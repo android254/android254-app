@@ -2,20 +2,21 @@
 
 ## Current state
 
-Done: Tasks 1–3 (core/navigation deps and keys, Navigator and state, rememberNavigationState with caller-supplied entry decorators).
-Next: Task 4 (Android254NavigationBar, Figma). Tasks 9 and 12 can also run now.
-User request for Task 13 (2026-10-26): docs and a KDoc on `AppKey`/`appKeyRegistration` say `AppKey` holds only placeholder tab roots plus app-level non-feature keys. Every feature owns its keys and `NavKeyRegistration`, root included, and they always live in the feature's `:api`. Every feature is `:api` plus `:impl`, for uniformity, as Task 13 already states. Task 7 (or later) puts `navKeys("app", …)` in `appModule`, not the placeholder module.
+Done: Tasks 1–4 (core/navigation deps and keys, Navigator and state, rememberNavigationState, Android254NavigationBar).
+Next: Task 5 (Android254NavigationRail, Figma). Tasks 9 and 12 can also run now.
+User request for Task 13 (2026-10-26): docs and a KDoc on `AppKey`/`appKeyRegistration` say `AppKey` holds only placeholder tab roots plus app-level non-feature keys. Every feature owns its keys and `NavKeyRegistration`, root included, in the feature's `:api`. Every feature is `:api` plus `:impl`. Task 7 (or later) puts `navKeys("app", …)` in `appModule`, not the placeholder module.
+Open: navigation bar previews aren't visually checked against Figma (light/dark, font scale 1.0/2.0); its `surfaceContainer` background is assumed, not read from Figma.
 Open: the R8 recreation check (rotation and process death) needs an emulator. Ask the user first; Task 7 is its natural point.
-Open: Task 1's iOS test run (`./kotlin test -m shared -p iosSimulatorArm64`) was deferred to Task 8 by the user, because it boots a simulator. The iOS build of `shared` passes.
-Known issues: iOS builds need `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` (xcode-select doesn't point at Xcode).
-Known: Saved state can't be encoded in plain JVM unit tests (`android.os.Bundle` is a stub). On iOS use `PolymorphicSerializer(NavKey::class)`, not a reified `NavKey`.
-Known: the serialization plugin setting overrides kotlinx-serialization 1.11.0 to 1.12.0. This gives a warning only.
+Open: Task 1's iOS test run (`./kotlin test -m shared -p iosSimulatorArm64`) is deferred to Task 8 by the user. The iOS build of `shared` passes.
+Known issues: iOS builds need `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
+Known: saved state can't be encoded in plain JVM unit tests; on iOS use `PolymorphicSerializer(NavKey::class)`. The serialization plugin overrides kotlinx-serialization to 1.12.0 (warning only).
 
 ## How to verify
 
 - Task 1: `./kotlin build -m navigation -p android`, `./kotlin test -m shared -p android`; `./kotlin test -m shared -p iosSimulatorArm64` with `DEVELOPER_DIR` set (deferred to Task 8).
 - Task 2: `./kotlin test -m navigation -p android`.
 - Task 3: `./kotlin build -m navigation -p android` and `./kotlin build -m navigation -p iosSimulatorArm64`.
+- Task 4: `./kotlin build -m ui -p android`; open `NavigationBar.kt` previews in Android Studio and compare with Figma 67:160 in light and dark at font scales 1.0 and 2.0.
 
 ## Changes by task
 
@@ -41,6 +42,15 @@ Known: the serialization plugin setting overrides kotlinx-serialization 1.11.0 t
 - User request: `toDecoratedEntries(entryDecorators: @Composable () -> List<NavEntryDecorator<NavKey>> = { saveable + ViewModel-store }, entryProvider)`. The factory runs once per tab inside an inline `mapValues`, so each tab gets its own decorator slots.
 - Escalation: none. The implementer hit its 40-turn limit while a build ran, and was resumed to finish.
 - Tokens: implementer ~107.6k, reviewer ~18.8k.
+
+### Task 4: Android254NavigationBar
+- Files: `core/ui/src/components/NavigationBar.kt` (added), `core/ui/src/theme/Android254Sizes.kt` (`navigationIndicatorWidth` 64dp, `navigationIndicatorHeight` 32dp), `core/ui/README.md` ("Navigation bar" section).
+- Figma: bar 67:160, item 67:42 (64x32 pill, 24dp icon, Inter SemiBold 12/16, padding 12 top, 4 gap, 16 bottom). Found with `get_metadata`, since `search_design_system` returned nothing.
+- Focus ring uses the shared ring outside the pill. Figma draws it inside the pill. The README records this.
+- Bar background `surfaceContainer` is assumed from M3, not read from Figma. Events and Community have no filled glyph, so `selectedIcon` defaults to `icon`. Preview labels are hardcoded; real strings arrive in Task 6.
+- Previews aren't visually compared with Figma, because no render or emulator was run.
+- Reviewer NOTE: `require` on empty `items` or an out-of-range `selectedIndex` crashes. Task 6 must always pass a valid index.
+- Tokens: implementer ~119.6k, reviewer ~19.3k.
 
 ## Deviations from spec
 

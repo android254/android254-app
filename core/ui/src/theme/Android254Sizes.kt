@@ -152,6 +152,12 @@ object Android254Sizes {
 
     /** The "+N" overflow tile at the end of a SponsorLogoRow (Figma: SponsorLogoRow / Overflow, 64dp wide). */
     val sponsorOverflowWidth = 64.dp
+
+    /** Width of the selected indicator pill behind an item's icon in a navigation bar or rail (Figma: NavigationBarItem / Indicator, 64dp). */
+    val navigationIndicatorWidth = 64.dp
+
+    /** Height of the selected indicator pill in a navigation bar or rail (Figma: NavigationBarItem / Indicator, 32dp). */
+    val navigationIndicatorHeight = 32.dp
 }
 
 internal val LocalSizes = staticCompositionLocalOf { Android254Sizes }

@@ -1136,6 +1136,20 @@ if (showSheet) {
 
 The interactive preview is `Android254BottomSheetPlaygroundPreview`: Open sheet shows the sheet, and the ✕, the scrim, and dragging it down all close it.
 
+### Navigation bar
+
+`Android254NavigationBar` is the bottom tab bar for compact widths (Figma: NavigationBarItem and NavigationBar, node 67:160). Use it for the top-level tabs of the app, with one `NavigationItem` per tab.
+
+- **Use when** the app has two to four top-level destinations and the window is narrow (below 600dp). Wider windows use `Android254NavigationRail` instead.
+- **Don't use when** the choice is a filter or a view switch inside a screen (use `SegmentedButton` or `Chip`), or when there are more than four tabs.
+- **Signature:** `Android254NavigationBar(items: List<NavigationItem>, selectedIndex: Int, onItemClick: (Int) -> Unit, modifier: Modifier = Modifier)`. `NavigationItem(label: String, icon: DrawableResource, selectedIcon: DrawableResource = icon)` takes its icons from `Android254Icons`. Pass the filled glyph as `selectedIcon` when the design has one, such as `HomeFilled`.
+- The bar is stateless: the caller holds `selectedIndex` and decides whether a tap changes it.
+- Each tab is 90dp wide in Figma and its touch target is at least 48dp. The selected tab has a 64x32dp primaryContainer pill behind its icon, with an onSurface label. Unselected tabs use onSurfaceVariant.
+- **Accessibility:** the tabs are a `selectableGroup` of `Role.Tab` with selected semantics. The icon has no content description, because the label names the tab. Labels are single-line and truncate with an ellipsis at 200% font, so screen readers still get the full text.
+- **Focus and motion:** the pill draws the shared focus ring when focused and the shared pressed state layer. Selection fades the pill and label colours on the effects spring, and reduce motion snaps them.
+- **Insets:** the bar pads for the navigation-bar window insets.
+- **Figma:** node 67:160 (Components / 04 — Navigation / NavigationBar). Its NavigationBarItem is node 67:42. Figma draws the focus ring inside the pill, but this component uses the shared focus ring, which sits outside the pill as the rest of core/ui does.
+
 ## Reuse first
 
 - Look here before building UI. Check the components above and the tokens in `theme/`.

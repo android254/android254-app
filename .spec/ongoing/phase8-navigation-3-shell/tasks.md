@@ -64,12 +64,12 @@ Tasks 4–5 don't depend on 1–3 and can run first.
 **Serves:** R6, NF1
 **Files:** `core/ui/src/components/NavigationBar.kt`, `core/ui/src/theme/` (tokens only if Figma needs new ones), `core/ui/README.md`
 
-- [ ] Read `core/ui/README.md` first. In Figma, find the navigation bar component with `search_design_system` / `get_design_context` (load the `figma:figma-design-to-code` skill first). Record the node ID in NOTES. **If Figma's variants or slots don't fit the API below, stop and report BLOCKED with what differs.**
-- [ ] Add `data class NavigationItem(val label: String, val icon: DrawableResource, val selectedIcon: DrawableResource = icon)` and `@Composable fun Android254NavigationBar(items: List<NavigationItem>, selectedIndex: Int, onItemClick: (Int) -> Unit, modifier: Modifier = Modifier)`, matching Figma's sizes, colours, indicator and type with theme tokens only. Items are a `selectableGroup` of `Role.Tab` with `selected` semantics, at least 48dp, with the shared focus ring and state layer, and the indicator colour change goes through `effectsSpec`. Labels are single-line with an ellipsis. It pads for the navigation-bar window insets.
-- [ ] Previews at the bottom of the file with `@Android254ComponentPreviews` in `ComponentPreviewWrapper`, using a `@PreviewParameter` provider over the selected index (0–3) with the Home, Events (`Event`), Community (`Groups`) and Profile (`Person`/`PersonFilled`) icons, plus one interactive preview that switches selection.
-- [ ] Add a "Navigation bar" section to `core/ui/README.md` (use when, signature, accessibility, Figma node).
-- [ ] Check: the previews match Figma in light and dark at font scales 1.0 and 2.0; `./kotlin build -m ui -p android` passes.
-- [ ] Commit: `feat(core/ui): add navigation bar`
+- [x] Read `core/ui/README.md` first. In Figma, find the navigation bar component with `search_design_system` / `get_design_context` (load the `figma:figma-design-to-code` skill first). Record the node ID in NOTES. **If Figma's variants or slots don't fit the API below, stop and report BLOCKED with what differs.**
+- [x] Add `data class NavigationItem(val label: String, val icon: DrawableResource, val selectedIcon: DrawableResource = icon)` and `@Composable fun Android254NavigationBar(items: List<NavigationItem>, selectedIndex: Int, onItemClick: (Int) -> Unit, modifier: Modifier = Modifier)`, matching Figma's sizes, colours, indicator and type with theme tokens only. Items are a `selectableGroup` of `Role.Tab` with `selected` semantics, at least 48dp, with the shared focus ring and state layer, and the indicator colour change goes through `effectsSpec`. Labels are single-line with an ellipsis. It pads for the navigation-bar window insets.
+- [x] Previews at the bottom of the file with `@Android254ComponentPreviews` in `ComponentPreviewWrapper`, using a `@PreviewParameter` provider over the selected index (0–3) with the Home, Events (`Event`), Community (`Groups`) and Profile (`Person`/`PersonFilled`) icons, plus one interactive preview that switches selection.
+- [x] Add a "Navigation bar" section to `core/ui/README.md` (use when, signature, accessibility, Figma node).
+- [x] Check: the previews match Figma in light and dark at font scales 1.0 and 2.0; `./kotlin build -m ui -p android` passes.
+- [x] Commit: `feat(core/ui): add navigation bar`
 
 ### Task 5: Android254NavigationRail
 **Serves:** R6, NF1
