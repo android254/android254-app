@@ -4,6 +4,8 @@ product:
 
 dependencies:
   - //core/ui
+  - //core/navigation
+  - $libs.material3.adaptive.navigation.suite
   - $libs.koin.core
   - $libs.koin.compose
   - $compose.runtime
@@ -16,11 +18,19 @@ dependencies:
   - $libs.androidx.lifecycle.viewmodel.compose
   - $libs.androidx.lifecycle.runtime.compose
 
+test-dependencies:
+  - $libs.kotlinx.serialization.json
+
+test-dependencies@android:
+  - $libs.robolectric
+  - $libs.junit
+
 dependencies@android:
   - $compose.uiTooling
 
 settings:
   kotlin:
+    serialization: json
     compilerPlugins:
       - id: io.insert-koin.compiler.plugin
         dependency: $libs.koin.compiler.plugin
