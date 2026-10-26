@@ -7,4 +7,9 @@ enum class NavigationLayout { Bar, Rail }
 private const val RAIL_MIN_WIDTH_DP = 600
 
 /** The bottom bar below 600dp, and the rail from 600dp up. */
-fun navigationLayoutFor(widthDp: Int): NavigationLayout = if (widthDp < RAIL_MIN_WIDTH_DP) NavigationLayout.Bar else NavigationLayout.Rail
+fun navigationLayoutFor(widthDp: Int): NavigationLayout =
+    if (widthDp < RAIL_MIN_WIDTH_DP) {
+        NavigationLayout.Bar
+    } else {
+        NavigationLayout.Rail
+    }

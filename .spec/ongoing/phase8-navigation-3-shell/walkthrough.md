@@ -2,8 +2,8 @@
 
 ## Current state
 
-Done: Tasks 1–7 and 9–13 (core/navigation deps and keys, Navigator and state, rememberNavigationState, navigation bar and rail, adaptive app shell, deep link parser and Navigator.open).
-Next: Task 8 (lint and full test run, including the deferred iOS test runs).
+Done: all tasks 1–13 (Task 8 lint and full Android/iOS test runs passed).
+Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
 Open: R11 `simctl openurl` check pending (ask the user first).
 Open: R11 `adb` deep link check pending (ask the user first).
 Open: the rail's secondary-link footer is built, but `AppShell` doesn't pass one yet. Wire the links in when their destinations exist. The footer (about 300dp) may crowd short windows such as landscape phones.
@@ -11,12 +11,12 @@ User request for Task 13 (2026-10-26): docs and a KDoc on `AppKey`/`appKeyRegist
 Open: the bar and rail previews aren't visually checked against Figma (light/dark, font scale 1.0/2.0). Their `surfaceContainer` background (and the rail's level-3 elevation) is assumed. The AppShell previews at 360/412/600dp aren't checked either, and on a device check that the shell's width (`LocalWindowInfo.containerSize`) updates on rotation and resize.
 Open: the R8 recreation and back-at-Home-root check is still pending (Task 7 natural point). Ask the user first; run `adb devices` and use a connected device before launching any emulator.
 Open (old): the R8 recreation check (rotation and process death) needs an emulator. Ask the user first; Task 7 is its natural point.
-Open: Task 1's iOS test run (`./kotlin test -m shared -p iosSimulatorArm64`) is deferred to Task 8 by the user. The iOS build of `shared` passes.
-Known issues: lint currently fails in earlier tasks' files (BracesOnIfStatements, MatchingDeclarationName in core/navigation, shared/navigation, core/ui NavigationBar/Rail); fix in Task 8. iOS builds need `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
+Known issues: `./kotlin test` doesn't accept `-m` in this toolchain (run `-p iosSimulatorArm64` unscoped). iOS builds need `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
 Known: saved state can't be encoded in plain JVM unit tests; on iOS use `PolymorphicSerializer(NavKey::class)`. The serialization setting pins `version: 1.12.0` in both `module.yaml` files. Keep it in sync with the catalog, because the Toolchain's default is 1.11.0.
 
 ## How to verify
 
+- Task 8: `scripts/lint.sh` exits 0; `./kotlin test -p android`; `./kotlin test -p iosSimulatorArm64` and `./kotlin build -m shared -p iosSimulatorArm64` with `DEVELOPER_DIR` set.
 - Task 1: `./kotlin build -m navigation -p android`, `./kotlin test -m shared -p android`; `./kotlin test -m shared -p iosSimulatorArm64` with `DEVELOPER_DIR` set (deferred to Task 8).
 - Task 2: `./kotlin test -m navigation -p android`.
 - Task 3: `./kotlin build -m navigation -p android` and `./kotlin build -m navigation -p iosSimulatorArm64`.
@@ -123,6 +123,10 @@ Known: saved state can't be encoded in plain JVM unit tests; on iOS use `Polymor
 - `docs/architecture.md`: added `core/navigation` and `feature/<x>/api` and `/impl` rows to Modules, rewrote Key patterns → Navigation, and added a 2026-10-26 Decisions entry.
 - The entry covers the user's request: `AppKey` holds only placeholder roots and app-level keys, each feature's `:api` owns its keys and `NavKeyRegistration`, and `navKeys("app", …)` sits in `appModule`. The KDoc in `AppKeys.kt` already said this.
 - Helper names were checked with grep against the code.
+
+### Task 8: Lint and full test run
+- Braces added to single-line ifs in core/navigation, core/ui NavigationBar/Rail, shared/navigation; `NavigationRailSecondaryItem` moved to its own file (MatchingDeclarationName); formatting-only change in `iosApp/src/ViewController.kt`. No suppressions or baselines.
+- Reviewer: `-m` isn't accepted on `test`; iOS tests ran unscoped. README needs no change (API unchanged).
 
 ## Deviations from spec
 

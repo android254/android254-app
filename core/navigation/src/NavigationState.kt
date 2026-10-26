@@ -25,7 +25,9 @@ class NavigationState(
     val visibleKeys: List<NavKey>
         get() {
             val home = backStacks.getValue(TopLevelDestination.Home)
-            if (currentTab == TopLevelDestination.Home) return home.toList()
+            if (currentTab == TopLevelDestination.Home) {
+                return home.toList()
+            }
             return home + backStacks.getValue(currentTab)
         }
 

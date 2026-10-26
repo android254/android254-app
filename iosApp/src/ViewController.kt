@@ -5,8 +5,8 @@ import coil3.ImageLoader
 import coil3.compose.setSingletonImageLoaderFactory
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import ke.kotlinke.android254.di.initKoin
-import ke.kotlinke.android254.navigation.handleDeepLink as routeDeepLink
 import platform.UIKit.UIViewController
+import ke.kotlinke.android254.navigation.handleDeepLink as routeDeepLink
 
 fun viewController(): UIViewController {
     initKoin()

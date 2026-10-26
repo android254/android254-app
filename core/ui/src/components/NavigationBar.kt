@@ -153,8 +153,14 @@ internal fun NavigationItemContent(
                 ),
             contentAlignment = Alignment.Center,
         ) {
+            val icon =
+                if (selected) {
+                    item.selectedIcon
+                } else {
+                    item.icon
+                }
             Icon(
-                painter = painterResource(if (selected) item.selectedIcon else item.icon),
+                painter = painterResource(icon),
                 contentDescription = null,
                 modifier = Modifier.size(sizes.iconLg),
                 tint = contentColor,

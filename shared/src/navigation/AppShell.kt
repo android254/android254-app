@@ -94,7 +94,12 @@ fun AppShellContent(
     val navigationSuiteState = rememberNavigationSuiteScaffoldState()
     val reduceMotion = LocalReduceMotion.current
     LaunchedEffect(showsNavigation, reduceMotion) {
-        val target = if (showsNavigation) NavigationSuiteScaffoldValue.Visible else NavigationSuiteScaffoldValue.Hidden
+        val target =
+            if (showsNavigation) {
+                NavigationSuiteScaffoldValue.Visible
+            } else {
+                NavigationSuiteScaffoldValue.Hidden
+            }
         when {
             reduceMotion -> navigationSuiteState.snapTo(target)
             showsNavigation -> navigationSuiteState.show()

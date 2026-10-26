@@ -51,17 +51,7 @@ import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.elevation
 import ke.kotlinke.android254.core.ui.theme.focusRing
 import ke.kotlinke.android254.core.ui.theme.stateLayer
-import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
-
-/**
- * One secondary action in a navigation rail's footer, such as Submit or Settings: its [label] and its [icon]. Unlike a
- * [NavigationItem], it's an action, not a destination, so it never shows as selected.
- */
-data class NavigationRailSecondaryItem(
-    val label: String,
-    val icon: DrawableResource,
-)
 
 /**
  * The navigation rail for medium and expanded widths, down the start edge of the screen. Each [items] entry is one

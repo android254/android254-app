@@ -109,10 +109,10 @@ Tasks 4–5 don't depend on 1–3 and can run first.
 ### Task 8: Lint and full test run
 **Serves:** R1, NF2
 
-- [ ] `scripts/lint.sh --format`, then `scripts/lint.sh` once, fixing any violations without suppressions or baselines.
-- [ ] `./kotlin test -m navigation -p iosSimulatorArm64`, `./kotlin test -m shared -p iosSimulatorArm64` and `./kotlin build -m shared -p iosSimulatorArm64` pass (with `DEVELOPER_DIR` set).
-- [ ] Check: `scripts/lint.sh` exits 0; `./kotlin test -p android` passes.
-- [ ] Commit: `chore: format and lint navigation shell`
+- [x] `scripts/lint.sh --format`, then `scripts/lint.sh` once, fixing any violations without suppressions or baselines.
+- [x] `./kotlin test -m navigation -p iosSimulatorArm64`, `./kotlin test -m shared -p iosSimulatorArm64` and `./kotlin build -m shared -p iosSimulatorArm64` pass (with `DEVELOPER_DIR` set).
+- [x] Check: `scripts/lint.sh` exits 0; `./kotlin test -p android` passes.
+- [x] Commit: `chore: format and lint navigation shell`
 
 ### Task 9: Deep link parser and Navigator.open
 **Serves:** R10, R12

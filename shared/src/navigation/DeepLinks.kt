@@ -16,7 +16,9 @@ private const val MAX_DETAIL_DEPTH = 10
  * Anything else returns `null`.
  */
 fun parseDeepLink(uri: String): DeepLink? {
-    if (!uri.startsWith(SCHEME_PREFIX)) return null
+    if (!uri.startsWith(SCHEME_PREFIX)) {
+        return null
+    }
     val segments = uri.removePrefix(SCHEME_PREFIX).removeSuffix("/").split("/")
     val tab = tabForHost(segments[0]) ?: return null
     val root = appRootKeys.getValue(tab)
@@ -26,7 +28,9 @@ fun parseDeepLink(uri: String): DeepLink? {
         }
 
         3 -> {
-            if (segments[1] != DETAIL_SEGMENT) return null
+            if (segments[1] != DETAIL_SEGMENT) {
+                return null
+            }
             val depth = parseDepth(segments[2]) ?: return null
             val stack =
                 buildList<NavKey> {
@@ -53,6 +57,8 @@ private fun tabForHost(host: String): TopLevelDestination? =
 
 /** Digits only, so signs and whitespace are rejected, then limited to the allowed range. */
 private fun parseDepth(text: String): Int? {
-    if (text.isEmpty() || text.any { it !in '0'..'9' }) return null
+    if (text.isEmpty() || text.any { it !in '0'..'9' }) {
+        return null
+    }
     return text.toIntOrNull()?.takeIf { it in MIN_DETAIL_DEPTH..MAX_DETAIL_DEPTH }
 }
