@@ -10,7 +10,7 @@ Open: the bar and rail previews aren't visually checked against Figma (light/dar
 Open: the R8 recreation check (rotation and process death) needs an emulator. Ask the user first; Task 7 is its natural point.
 Open: Task 1's iOS test run (`./kotlin test -m shared -p iosSimulatorArm64`) is deferred to Task 8 by the user. The iOS build of `shared` passes.
 Known issues: iOS builds need `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
-Known: saved state can't be encoded in plain JVM unit tests; on iOS use `PolymorphicSerializer(NavKey::class)`. The serialization plugin overrides kotlinx-serialization to 1.12.0 (warning only).
+Known: saved state can't be encoded in plain JVM unit tests; on iOS use `PolymorphicSerializer(NavKey::class)`. The serialization setting pins `version: 1.12.0` in both `module.yaml` files. Keep it in sync with the catalog, because the Toolchain's default is 1.11.0.
 
 ## How to verify
 
