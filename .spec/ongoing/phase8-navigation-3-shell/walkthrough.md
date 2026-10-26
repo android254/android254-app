@@ -2,11 +2,11 @@
 
 ## Current state
 
-Done: Tasks 1–5 (core/navigation deps and keys, Navigator and state, rememberNavigationState, Android254NavigationBar and NavigationRail).
-Next: Task 6 (adaptive app shell). Tasks 9 and 12 can also run now.
-Open: Figma's rail has a secondary group (node 384:1541: Submit, Conduct, About, Sponsors, Settings) that isn't built. The options are a footer slot, a later task, or dropping it. This is the user's decision.
+Done: Tasks 1–6 (core/navigation deps and keys, Navigator and state, rememberNavigationState, navigation bar and rail, adaptive app shell).
+Next: the rail footer follow-up below, then Task 7 (needs 12) or Tasks 9 and 12.
+Pending (user, 2026-10-26): add a nullable footer to `Android254NavigationRail` for the secondary links (Submit, Conduct, About, Sponsors, Settings), from Figma's NavigationRailSecondaryItem (node 384:1541, file DsYW3jrxkn1IyYGIQKwstT). It renders nothing when null or empty. This follows up Task 5 and runs after Task 6.
 User request for Task 13 (2026-10-26): docs and a KDoc on `AppKey`/`appKeyRegistration` say `AppKey` holds only placeholder tab roots plus app-level non-feature keys. Every feature owns its keys and `NavKeyRegistration`, root included, in the feature's `:api`. Every feature is `:api` plus `:impl`. Task 7 (or later) puts `navKeys("app", …)` in `appModule`, not the placeholder module.
-Open: the bar and rail previews aren't visually checked against Figma (light/dark, font scale 1.0/2.0). Their `surfaceContainer` background (and the rail's level-3 elevation) is assumed.
+Open: the bar and rail previews aren't visually checked against Figma (light/dark, font scale 1.0/2.0). Their `surfaceContainer` background (and the rail's level-3 elevation) is assumed. The AppShell previews at 360/412/600dp aren't checked either, and on a device check that the shell's width (`LocalWindowInfo.containerSize`) updates on rotation and resize.
 Open: the R8 recreation check (rotation and process death) needs an emulator. Ask the user first; Task 7 is its natural point.
 Open: Task 1's iOS test run (`./kotlin test -m shared -p iosSimulatorArm64`) is deferred to Task 8 by the user. The iOS build of `shared` passes.
 Known issues: iOS builds need `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
@@ -19,6 +19,7 @@ Known: saved state can't be encoded in plain JVM unit tests; on iOS use `Polymor
 - Task 3: `./kotlin build -m navigation -p android` and `./kotlin build -m navigation -p iosSimulatorArm64`.
 - Task 4: `./kotlin build -m ui -p android`; open `NavigationBar.kt` previews in Android Studio and compare with Figma 67:160 in light and dark at font scales 1.0 and 2.0.
 - Task 5: `./kotlin build -m ui -p android`; compare `NavigationRail.kt` previews with Figma 312:1451.
+- Task 6: `./kotlin test -m shared -p android`; `AppShell.kt` previews show the bar at 360/412dp and the rail at 600dp.
 
 ## Changes by task
 
@@ -61,6 +62,14 @@ Known: saved state can't be encoded in plain JVM unit tests; on iOS use `Polymor
 - Not built: Figma's secondary group (node 384:1541). The API has no slot for it, and the README records the gap.
 - Reviewer NOTE: the previews aren't compared with Figma, and the surface and elevation are assumed. The secondary group is an accepted scope gap.
 - Tokens: implementer ~130.4k, reviewer ~20.5k.
+
+### Task 6: Adaptive app shell
+- Files: `shared/src/navigation/AppShell.kt`, `shared/src/navigation/NavigationLayout.kt`, `shared/test/navigation/NavigationLayoutTest.kt` (360 and 599 give Bar, 600 and 840 give Rail), `shared/composeResources/values/strings.xml` (tab labels).
+- `navigationSuiteType`: `ShortNavigationBarCompact` (Bar) and `WideNavigationRailCollapsed` (Rail), both in the resolved 1.12.0-alpha03, checked with javap. The `NavigationSuiteScaffoldLayout` signature was checked against 1.5.0-beta01 sources, because the alpha's sources aren't cached.
+- Width comes from `LocalWindowInfo` with `LocalDensity`, not `currentWindowAdaptiveInfo`. Visibility uses `show()`/`hide()`, or `snapTo` under `LocalReduceMotion`.
+- Previews: 24 (layout x showsNavigation across the screen-preview devices), so the bar also renders at 600dp. `selectedIndex` comes from `TopLevelDestination` order, so it's always valid.
+- Reviewer NOTE: the previews aren't visually checked. Confirm the width updates on rotation or resize on a device.
+- Tokens: implementer ~98.5k, reviewer ~19.2k.
 
 ## Deviations from spec
 

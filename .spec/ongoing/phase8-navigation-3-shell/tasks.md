@@ -86,13 +86,13 @@ Tasks 4–5 don't depend on 1–3 and can run first.
 **Serves:** R6, R7
 **Files:** `shared/src/navigation/AppShell.kt`, `shared/src/navigation/NavigationLayout.kt`, `shared/composeResources/values/strings.xml`, `shared/test/navigation/NavigationLayoutTest.kt`
 
-- [ ] `enum class NavigationLayout { Bar, Rail }` and `fun navigationLayoutFor(widthDp: Int): NavigationLayout` (below 600 → `Bar`, otherwise `Rail`). Test in `NavigationLayoutTest`: 360 and 599 → Bar, 600 and 840 → Rail.
-- [ ] Tab label strings `tab_home`, `tab_events`, `tab_community`, `tab_profile` ("Home", "Events", "Community", "Profile") in `shared/composeResources/values/strings.xml`.
-- [ ] Stateless `@Composable fun AppShellContent(selectedTab: TopLevelDestination, onTabClick: (TopLevelDestination) -> Unit, showsNavigation: Boolean, layout: NavigationLayout, modifier: Modifier = Modifier, content: @Composable () -> Unit)`. It uses `NavigationSuiteScaffoldLayout` with `navigationSuiteType` `ShortNavigationBarCompact` for `Bar` and `WideNavigationRailCollapsed` for `Rail` (or the closest types in the resolved version; note them), and `Android254NavigationBar`/`Android254NavigationRail` as `navigationSuite`. A `rememberNavigationSuiteScaffoldState()` is driven by `showsNavigation` through `show()`/`hide()`, or `snapTo` under `LocalReduceMotion`.
-- [ ] `@Composable fun AppShell(navigator: Navigator, state: NavigationState, content: @Composable () -> Unit)` reads the window width from `currentWindowAdaptiveInfo()` (or `LocalWindowInfo`), and passes `state.currentTab`, `navigator::selectTab` and `state.showsNavigation` to `AppShellContent`.
-- [ ] Previews of `AppShellContent` at the bottom of the file with `@Android254ScreenPreviews` in `ScreenPreviewWrapper`. Use a `@PreviewParameter` over (layout × showsNavigation) and a plain placeholder `Box` as content.
-- [ ] Check: `./kotlin test -m shared -p android` passes; previews show the bar at 360/412dp and the rail at 600dp.
-- [ ] Commit: `feat(shared): add adaptive navigation shell`
+- [x] `enum class NavigationLayout { Bar, Rail }` and `fun navigationLayoutFor(widthDp: Int): NavigationLayout` (below 600 → `Bar`, otherwise `Rail`). Test in `NavigationLayoutTest`: 360 and 599 → Bar, 600 and 840 → Rail.
+- [x] Tab label strings `tab_home`, `tab_events`, `tab_community`, `tab_profile` ("Home", "Events", "Community", "Profile") in `shared/composeResources/values/strings.xml`.
+- [x] Stateless `@Composable fun AppShellContent(selectedTab: TopLevelDestination, onTabClick: (TopLevelDestination) -> Unit, showsNavigation: Boolean, layout: NavigationLayout, modifier: Modifier = Modifier, content: @Composable () -> Unit)`. It uses `NavigationSuiteScaffoldLayout` with `navigationSuiteType` `ShortNavigationBarCompact` for `Bar` and `WideNavigationRailCollapsed` for `Rail` (or the closest types in the resolved version; note them), and `Android254NavigationBar`/`Android254NavigationRail` as `navigationSuite`. A `rememberNavigationSuiteScaffoldState()` is driven by `showsNavigation` through `show()`/`hide()`, or `snapTo` under `LocalReduceMotion`.
+- [x] `@Composable fun AppShell(navigator: Navigator, state: NavigationState, content: @Composable () -> Unit)` reads the window width from `currentWindowAdaptiveInfo()` (or `LocalWindowInfo`), and passes `state.currentTab`, `navigator::selectTab` and `state.showsNavigation` to `AppShellContent`.
+- [x] Previews of `AppShellContent` at the bottom of the file with `@Android254ScreenPreviews` in `ScreenPreviewWrapper`. Use a `@PreviewParameter` over (layout × showsNavigation) and a plain placeholder `Box` as content.
+- [x] Check: `./kotlin test -m shared -p android` passes; previews show the bar at 360/412dp and the rail at 600dp.
+- [x] Commit: `feat(shared): add adaptive navigation shell`
 
 ### Task 7: Placeholder screens and App() wiring
 **Serves:** R3, R8, R9, R13
