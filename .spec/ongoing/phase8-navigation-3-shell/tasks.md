@@ -37,17 +37,17 @@ Tasks 4–5 don't depend on 1–3 and can run first.
 **Files:** `core/navigation/src/NavigationState.kt`, `core/navigation/src/Navigator.kt`, `core/navigation/test/NavigatorTest.kt`
 **Skill:** navigation-3
 
-- [ ] In `core/navigation`, `class NavigationState(currentTab: MutableState<TopLevelDestination>, val backStacks: Map<TopLevelDestination, NavBackStack<NavKey>>)` with `var currentTab`, `val visibleKeys: List<NavKey>` (Home's stack, then the current tab's stack when it isn't Home), and `val showsNavigation: Boolean` (true when the current stack holds only its root, its first key). The start tab is always `Home`.
-- [ ] `interface Navigator` with `push(key: NavKey)` (adds to the current tab's stack), `selectTab(tab)` (switches; if `tab` is already current, removes everything above its root), and `goBack(): Boolean` (pops if the stack is above its root; at another tab's root switches to Home; at Home's root returns `false` and changes nothing). `class AppNavigator(private val state: NavigationState) : Navigator` implements it.
-- [ ] Tests in `NavigatorTest` (declare test-only root and detail keys in the test file; build `NavigationState` directly from `NavBackStack(root)` per tab and `mutableStateOf(Home)`, assert `visibleKeys`, `currentTab` and `showsNavigation`):
+- [x] In `core/navigation`, `class NavigationState(currentTab: MutableState<TopLevelDestination>, val backStacks: Map<TopLevelDestination, NavBackStack<NavKey>>)` with `var currentTab`, `val visibleKeys: List<NavKey>` (Home's stack, then the current tab's stack when it isn't Home), and `val showsNavigation: Boolean` (true when the current stack holds only its root, its first key). The start tab is always `Home`.
+- [x] `interface Navigator` with `push(key: NavKey)` (adds to the current tab's stack), `selectTab(tab)` (switches; if `tab` is already current, removes everything above its root), and `goBack(): Boolean` (pops if the stack is above its root; at another tab's root switches to Home; at Home's root returns `false` and changes nothing). `class AppNavigator(private val state: NavigationState) : Navigator` implements it.
+- [x] Tests in `NavigatorTest` (declare test-only root and detail keys in the test file; build `NavigationState` directly from `NavBackStack(root)` per tab and `mutableStateOf(Home)`, assert `visibleKeys`, `currentTab` and `showsNavigation`):
   - push on Events, switch to Profile, switch back: Events still shows its detail;
   - back from a detail pops it;
   - back at Events' root goes to Home with Home's pushed detail intact;
   - back at Home's root returns `false` and leaves the state unchanged;
   - reselecting Events with two details pops to Events' root and leaves Home's stack alone;
   - `showsNavigation` is false after a push and true after popping back.
-- [ ] Check: `./kotlin test -m navigation -p android`
-- [ ] Commit: `feat(core/navigation): add per-tab navigation state and navigator`
+- [x] Check: `./kotlin test -m navigation -p android`
+- [x] Commit: `feat(core/navigation): add per-tab navigation state and navigator`
 
 ### Task 3: Composable navigation state
 **Serves:** R8, R12

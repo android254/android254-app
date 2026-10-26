@@ -1,0 +1,114 @@
+package ke.kotlinke.android254.core.navigation
+
+import androidx.compose.runtime.mutableStateOf
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+private data object HomeRootKey : NavKey
+
+private data object EventsRootKey : NavKey
+
+private data object CommunityRootKey : NavKey
+
+private data object ProfileRootKey : NavKey
+
+private data class DetailKey(val label: String) : NavKey
+
+class NavigatorTest {
+    private val roots: Map<TopLevelDestination, NavKey> =
+        mapOf(
+            TopLevelDestination.Home to HomeRootKey,
+            TopLevelDestination.Events to EventsRootKey,
+            TopLevelDestination.Community to CommunityRootKey,
+            TopLevelDestination.Profile to ProfileRootKey,
+        )
+    private val state =
+        NavigationState(
+            currentTabState = mutableStateOf(TopLevelDestination.Home),
+            backStacks = roots.mapValues { (_, root) -> NavBackStack(root) },
+        )
+    private val navigator = AppNavigator(state)
+
+    @Test
+    fun `a detail pushed on events is still shown after switching away and back`() {
+        navigator.selectTab(TopLevelDestination.Events)
+        navigator.push(DetailKey("event"))
+
+        navigator.selectTab(TopLevelDestination.Profile)
+        assertEquals(listOf(HomeRootKey, ProfileRootKey), state.visibleKeys)
+
+        navigator.selectTab(TopLevelDestination.Events)
+        assertEquals(
+            listOf(HomeRootKey, EventsRootKey, DetailKey("event")),
+            state.visibleKeys,
+        )
+        assertEquals(TopLevelDestination.Events, state.currentTab)
+    }
+
+    @Test
+    fun `back pops a pushed detail`() {
+        navigator.selectTab(TopLevelDestination.Events)
+        navigator.push(DetailKey("event"))
+
+        assertTrue(navigator.goBack())
+
+        assertEquals(TopLevelDestination.Events, state.currentTab)
+        assertEquals(listOf(HomeRootKey, EventsRootKey), state.visibleKeys)
+    }
+
+    @Test
+    fun `back at the events root goes to home with home's detail intact`() {
+        navigator.push(DetailKey("home"))
+        navigator.selectTab(TopLevelDestination.Events)
+
+        assertTrue(navigator.goBack())
+
+        assertEquals(TopLevelDestination.Home, state.currentTab)
+        assertEquals(listOf(HomeRootKey, DetailKey("home")), state.visibleKeys)
+    }
+
+    @Test
+    fun `back at home's root returns false and changes nothing`() {
+        val before = state.visibleKeys
+
+        assertFalse(navigator.goBack())
+
+        assertEquals(TopLevelDestination.Home, state.currentTab)
+        assertEquals(before, state.visibleKeys)
+    }
+
+    @Test
+    fun `reselecting events pops it to its root and leaves home alone`() {
+        navigator.push(DetailKey("home"))
+        navigator.selectTab(TopLevelDestination.Events)
+        navigator.push(DetailKey("event one"))
+        navigator.push(DetailKey("event two"))
+
+        navigator.selectTab(TopLevelDestination.Events)
+
+        assertEquals(TopLevelDestination.Events, state.currentTab)
+        assertEquals(
+            listOf(HomeRootKey, DetailKey("home"), EventsRootKey),
+            state.visibleKeys,
+        )
+
+        navigator.selectTab(TopLevelDestination.Home)
+        assertEquals(listOf(HomeRootKey, DetailKey("home")), state.visibleKeys)
+    }
+
+    @Test
+    fun `navigation is hidden after a push and shown after popping back`() {
+        navigator.selectTab(TopLevelDestination.Events)
+        assertTrue(state.showsNavigation)
+
+        navigator.push(DetailKey("event"))
+        assertFalse(state.showsNavigation)
+
+        navigator.goBack()
+        assertTrue(state.showsNavigation)
+    }
+}

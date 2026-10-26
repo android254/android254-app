@@ -1,0 +1,54 @@
+package ke.kotlinke.android254.core.navigation
+
+import androidx.navigation3.runtime.NavKey
+
+/** Changes the navigation state in response to user actions. */
+interface Navigator {
+    /** Adds [key] to the current tab's back stack. */
+    fun push(key: NavKey)
+
+    /**
+     * Switches to [tab], keeping its stack as it was left. Selecting the current tab pops its
+     * stack to the root.
+     */
+    fun selectTab(tab: TopLevelDestination)
+
+    /**
+     * Pops the current tab's stack when it is above its root, or switches to Home from another
+     * tab's root. Returns `false` at Home's root, where nothing changes.
+     */
+    fun goBack(): Boolean
+}
+
+/** [Navigator] over a [NavigationState]. */
+class AppNavigator(private val state: NavigationState) : Navigator {
+    override fun push(key: NavKey) {
+        currentStack().add(key)
+    }
+
+    override fun selectTab(tab: TopLevelDestination) {
+        if (tab != state.currentTab) {
+            state.currentTab = tab
+            return
+        }
+        val stack = currentStack()
+        while (stack.size > 1) {
+            stack.removeAt(stack.lastIndex)
+        }
+    }
+
+    override fun goBack(): Boolean {
+        val stack = currentStack()
+        if (stack.size > 1) {
+            stack.removeAt(stack.lastIndex)
+            return true
+        }
+        if (state.currentTab != TopLevelDestination.Home) {
+            state.currentTab = TopLevelDestination.Home
+            return true
+        }
+        return false
+    }
+
+    private fun currentStack() = state.backStacks.getValue(state.currentTab)
+}
