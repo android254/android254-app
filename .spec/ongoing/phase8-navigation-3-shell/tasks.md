@@ -119,12 +119,12 @@ Tasks 4–5 don't depend on 1–3 and can run first.
 **Files:** `core/navigation/src/DeepLink.kt`, `core/navigation/src/Navigator.kt`, `core/navigation/test/NavigatorTest.kt`, `shared/src/navigation/DeepLinks.kt`, `shared/test/navigation/DeepLinkTest.kt`
 **Skill:** navigation-3
 
-- [ ] In `core/navigation`, add `data class DeepLink(val tab: TopLevelDestination, val stack: List<NavKey>)`. In `shared/src/navigation/DeepLinks.kt`, add `fun parseDeepLink(uri: String): DeepLink?` as R10 states. Use plain string parsing in common code; no platform URI classes. Tab hosts are `home`, `events`, `community` and `profile`, and the stack is `[appRootKeys.getValue(tab), PlaceholderDetail(tab, 1), …, PlaceholderDetail(tab, depth)]`.
-- [ ] Add `fun open(link: DeepLink)` to `Navigator` and `AppNavigator`: it sets `currentTab = link.tab` and replaces that tab's `NavBackStack` contents with `link.stack` (clear, then add all). Other stacks are untouched.
-- [ ] `DeepLinkTest` in `shared` (kotlin.test, no commas in names): `android254://events` → Events with `[EventsRoot]`; `android254://profile/detail/3` → Profile with root plus details 1–3; a trailing `/` is accepted; `https://events`, `android254://jobs`, `android254://events/detail/0`, `android254://events/detail/11`, `android254://events/detail/x` and `android254://events/detail/2/extra` → `null`.
-- [ ] `NavigatorTest` in `core/navigation` (test-only keys): with a detail pushed on Home and on Events, `open(DeepLink(Events, listOf(eventsRoot, detail1, detail2)))` makes `visibleKeys` Home's stack followed by `[eventsRoot, detail1, detail2]`, and Home's stack is unchanged. Then three `goBack()` calls give `detail1`, then `eventsRoot`, then Home.
-- [ ] Check: `./kotlin test -m navigation -p android` and `./kotlin test -m shared -p android`
-- [ ] Commit: `feat: parse deep links into tab back stacks`
+- [x] In `core/navigation`, add `data class DeepLink(val tab: TopLevelDestination, val stack: List<NavKey>)`. In `shared/src/navigation/DeepLinks.kt`, add `fun parseDeepLink(uri: String): DeepLink?` as R10 states. Use plain string parsing in common code; no platform URI classes. Tab hosts are `home`, `events`, `community` and `profile`, and the stack is `[appRootKeys.getValue(tab), PlaceholderDetail(tab, 1), …, PlaceholderDetail(tab, depth)]`.
+- [x] Add `fun open(link: DeepLink)` to `Navigator` and `AppNavigator`: it sets `currentTab = link.tab` and replaces that tab's `NavBackStack` contents with `link.stack` (clear, then add all). Other stacks are untouched.
+- [x] `DeepLinkTest` in `shared` (kotlin.test, no commas in names): `android254://events` → Events with `[EventsRoot]`; `android254://profile/detail/3` → Profile with root plus details 1–3; a trailing `/` is accepted; `https://events`, `android254://jobs`, `android254://events/detail/0`, `android254://events/detail/11`, `android254://events/detail/x` and `android254://events/detail/2/extra` → `null`.
+- [x] `NavigatorTest` in `core/navigation` (test-only keys): with a detail pushed on Home and on Events, `open(DeepLink(Events, listOf(eventsRoot, detail1, detail2)))` makes `visibleKeys` Home's stack followed by `[eventsRoot, detail1, detail2]`, and Home's stack is unchanged. Then three `goBack()` calls give `detail1`, then `eventsRoot`, then Home.
+- [x] Check: `./kotlin test -m navigation -p android` and `./kotlin test -m shared -p android`
+- [x] Commit: `feat: parse deep links into tab back stacks`
 
 ### Task 10: Deep link inbox and Android entry
 **Serves:** R11

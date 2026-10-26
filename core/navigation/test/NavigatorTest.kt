@@ -111,4 +111,45 @@ class NavigatorTest {
         navigator.goBack()
         assertTrue(state.showsNavigation)
     }
+
+    @Test
+    fun `open replaces only the target tab's stack and selects it`() {
+        navigator.push(DetailKey("home"))
+        navigator.selectTab(TopLevelDestination.Events)
+        navigator.push(DetailKey("event"))
+        val detail1 = DetailKey("linked 1")
+        val detail2 = DetailKey("linked 2")
+
+        navigator.open(DeepLink(TopLevelDestination.Events, listOf(EventsRootKey, detail1, detail2)))
+
+        assertEquals(TopLevelDestination.Events, state.currentTab)
+        assertEquals(
+            listOf(HomeRootKey, DetailKey("home"), EventsRootKey, detail1, detail2),
+            state.visibleKeys,
+        )
+        assertEquals(
+            listOf(HomeRootKey, DetailKey("home")),
+            state.backStacks.getValue(TopLevelDestination.Home).toList(),
+        )
+    }
+
+    @Test
+    fun `back from a linked detail reaches the detail, then the tab root, then home`() {
+        navigator.selectTab(TopLevelDestination.Events)
+        val detail1 = DetailKey("linked 1")
+        val detail2 = DetailKey("linked 2")
+        navigator.open(DeepLink(TopLevelDestination.Events, listOf(EventsRootKey, detail1, detail2)))
+
+        assertTrue(navigator.goBack())
+        assertEquals(TopLevelDestination.Events, state.currentTab)
+        assertEquals(listOf(HomeRootKey, EventsRootKey, detail1), state.visibleKeys)
+
+        assertTrue(navigator.goBack())
+        assertEquals(TopLevelDestination.Events, state.currentTab)
+        assertEquals(listOf(HomeRootKey, EventsRootKey), state.visibleKeys)
+
+        assertTrue(navigator.goBack())
+        assertEquals(TopLevelDestination.Home, state.currentTab)
+        assertEquals(listOf(HomeRootKey), state.visibleKeys)
+    }
 }

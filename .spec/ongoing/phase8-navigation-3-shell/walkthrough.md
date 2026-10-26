@@ -2,8 +2,8 @@
 
 ## Current state
 
-Done: Tasks 1–6 (core/navigation deps and keys, Navigator and state, rememberNavigationState, navigation bar and rail, adaptive app shell).
-Next: Task 12 (Task 7 needs it) or Task 9.
+Done: Tasks 1–6 and 9 (core/navigation deps and keys, Navigator and state, rememberNavigationState, navigation bar and rail, adaptive app shell, deep link parser and Navigator.open).
+Next: Task 12 (Task 7 needs it); Task 10 needs 7.
 Open: the rail's secondary-link footer is built, but `AppShell` doesn't pass one yet. Wire the links in when their destinations exist. The footer (about 300dp) may crowd short windows such as landscape phones.
 User request for Task 13 (2026-10-26): docs and a KDoc on `AppKey`/`appKeyRegistration` say `AppKey` holds only placeholder tab roots plus app-level non-feature keys. Every feature owns its keys and `NavKeyRegistration`, root included, in the feature's `:api`. Every feature is `:api` plus `:impl`. Task 7 (or later) puts `navKeys("app", …)` in `appModule`, not the placeholder module.
 Open: the bar and rail previews aren't visually checked against Figma (light/dark, font scale 1.0/2.0). Their `surfaceContainer` background (and the rail's level-3 elevation) is assumed. The AppShell previews at 360/412/600dp aren't checked either, and on a device check that the shell's width (`LocalWindowInfo.containerSize`) updates on rotation and resize.
@@ -20,6 +20,7 @@ Known: saved state can't be encoded in plain JVM unit tests; on iOS use `Polymor
 - Task 4: `./kotlin build -m ui -p android`; open `NavigationBar.kt` previews in Android Studio and compare with Figma 67:160 in light and dark at font scales 1.0 and 2.0.
 - Task 5: `./kotlin build -m ui -p android`; compare `NavigationRail.kt` previews with Figma 312:1451.
 - Task 6: `./kotlin test -m shared -p android`; `AppShell.kt` previews show the bar at 360/412dp and the rail at 600dp.
+- Task 9: `./kotlin test -m navigation -p android`; `./kotlin test -m shared -p android` (DeepLinkTest).
 
 ## Changes by task
 
@@ -78,6 +79,12 @@ Known: saved state can't be encoded in plain JVM unit tests; on iOS use `Polymor
 - Previews: with footer, empty footer and none. Not visually compared with Figma.
 - Reviewer NOTE: the footer sits outside any scroll and needs about 300dp, so it may crowd short windows.
 - Tokens: implementer ~133.7k, reviewer ~23.4k.
+
+### Task 9: Deep link parser and Navigator.open
+- Files: `core/navigation/src/DeepLink.kt`, `core/navigation/src/Navigator.kt` (`open`), `core/navigation/test/NavigatorTest.kt`, `shared/src/navigation/DeepLinks.kt`, `shared/test/navigation/DeepLinkTest.kt`.
+- `open` sets `currentTab`, clears that tab's stack and adds `link.stack`; other stacks are untouched. `parseDeepLink` strips one trailing `/`, splits on `/`, and accepts ASCII-digit depth 1..10.
+- Extra tests beyond the task: depth 1 and 10 accepted, uppercase host rejected (R10 matches lowercase).
+- Reviewer NOTE: `AppNavigator` is the only `Navigator`, so the new method breaks nothing. Lint not run; left for Task 8.
 
 ## Deviations from spec
 

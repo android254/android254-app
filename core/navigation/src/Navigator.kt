@@ -18,6 +18,12 @@ interface Navigator {
      * tab's root. Returns `false` at Home's root, where nothing changes.
      */
     fun goBack(): Boolean
+
+    /**
+     * Selects [link]'s tab and replaces that tab's stack with [link]'s stack. Other tabs' stacks
+     * are unchanged.
+     */
+    fun open(link: DeepLink)
 }
 
 /** [Navigator] over a [NavigationState]. */
@@ -48,6 +54,13 @@ class AppNavigator(private val state: NavigationState) : Navigator {
             return true
         }
         return false
+    }
+
+    override fun open(link: DeepLink) {
+        val stack = state.backStacks.getValue(link.tab)
+        state.currentTab = link.tab
+        stack.clear()
+        stack.addAll(link.stack)
     }
 
     private fun currentStack() = state.backStacks.getValue(state.currentTab)
