@@ -54,11 +54,11 @@ Tasks 4–5 don't depend on 1–3 and can run first.
 **Files:** `core/navigation/src/RememberNavigationState.kt`
 **Skill:** navigation-3
 
-- [ ] In `core/navigation`, add `@Composable fun rememberNavigationState(rootKeys: Map<TopLevelDestination, NavKey>, configuration: SavedStateConfiguration): NavigationState`. It saves `currentTab` with `rememberSerializable` (or `rememberSaveable` with the enum) and creates one `rememberNavBackStack(configuration, rootKeys.getValue(tab))` per `TopLevelDestination`, following the multiple-back-stacks recipe.
-- [ ] Add `@Composable fun NavigationState.toDecoratedEntries(entryProvider: (NavKey) -> NavEntry<NavKey>): List<NavEntry<NavKey>>`. It gives each tab's stack its own `rememberSaveableStateHolderNavEntryDecorator()` and `rememberViewModelStoreNavEntryDecorator()`, and returns the entries for `visibleKeys` in order.
-- [ ] No new tests here: the logic is covered by task 2 and the key registration by task 1. Note in NOTES anything that differs from the recipe because of the multiplatform API.
-- [ ] Check: `./kotlin build -m navigation -p android` and `./kotlin build -m navigation -p iosSimulatorArm64` pass.
-- [ ] Commit: `feat(core/navigation): remember navigation state across recreation`
+- [x] In `core/navigation`, add `@Composable fun rememberNavigationState(rootKeys: Map<TopLevelDestination, NavKey>, configuration: SavedStateConfiguration): NavigationState`. It saves `currentTab` with `rememberSerializable` (or `rememberSaveable` with the enum) and creates one `rememberNavBackStack(configuration, rootKeys.getValue(tab))` per `TopLevelDestination`, following the multiple-back-stacks recipe.
+- [x] Add `@Composable fun NavigationState.toDecoratedEntries(entryProvider: (NavKey) -> NavEntry<NavKey>): List<NavEntry<NavKey>>`. It gives each tab's stack its own `rememberSaveableStateHolderNavEntryDecorator()` and `rememberViewModelStoreNavEntryDecorator()`, and returns the entries for `visibleKeys` in order.
+- [x] No new tests here: the logic is covered by task 2 and the key registration by task 1. Note in NOTES anything that differs from the recipe because of the multiplatform API.
+- [x] Check: `./kotlin build -m navigation -p android` and `./kotlin build -m navigation -p iosSimulatorArm64` pass.
+- [x] Commit: `feat(core/navigation): remember navigation state across recreation`
 
 ### Task 4: Android254NavigationBar
 **Serves:** R6, NF1

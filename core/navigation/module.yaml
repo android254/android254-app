@@ -3,6 +3,7 @@ product:
   platforms: [ android, iosArm64, iosSimulatorArm64 ]
 
 dependencies:
+  - $compose.runtime
   - $libs.navigation3.ui: exported
   - $libs.androidx.lifecycle.viewmodel.navigation3: exported
   - $libs.kotlinx.serialization.core: exported
@@ -12,3 +13,5 @@ dependencies:
 settings:
   kotlin:
     serialization: json
+  compose:
+    enabled: true

@@ -7,6 +7,9 @@ import androidx.navigation3.runtime.NavKey
 /**
  * The selected tab and every tab's back stack. Home is the start tab, and a tab's root is the
  * first key of its stack.
+ *
+ * Don't construct this directly. Use [rememberNavigationState], the safe, supported way to get a
+ * state that survives recreation.
  */
 class NavigationState(
     private val currentTabState: MutableState<TopLevelDestination>,
