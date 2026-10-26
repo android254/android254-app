@@ -1150,6 +1150,21 @@ The interactive preview is `Android254BottomSheetPlaygroundPreview`: Open sheet 
 - **Insets:** the bar pads for the navigation-bar window insets.
 - **Figma:** node 67:160 (Components / 04 — Navigation / NavigationBar). Its NavigationBarItem is node 67:42. Figma draws the focus ring inside the pill, but this component uses the shared focus ring, which sits outside the pill as the rest of core/ui does.
 
+### Navigation rail
+
+`Android254NavigationRail` is the side navigation for medium and expanded widths (Figma: NavigationRail, node 312:1451). It holds the same `NavigationItem`s as `Android254NavigationBar`, stacked from the top, and it shares the bar's item composable, so the two stay in step.
+
+- **Use when** the window is 600dp or wider and the app has top-level destinations. Below 600dp use `Android254NavigationBar`.
+- **Don't use when** the destinations are a filter or a view switch inside a screen (use `SegmentedButton` or `Chip`).
+- **Signature:** `Android254NavigationRail(items: List<NavigationItem>, selectedIndex: Int, onItemClick: (Int) -> Unit, modifier: Modifier = Modifier, header: @Composable (ColumnScope.() -> Unit)? = null)`. `header` sits above the items, for example a logo or a create button.
+- The rail is stateless, like the bar: the caller holds `selectedIndex`. It fills the height it is given, so the caller sets the height, usually by filling the window.
+- Figma sizes: the rail is 80dp wide (`Sizes.navigationRailWidth`). Each item is 80x80dp with the same 64x32dp pill, 24dp icon and Label/Medium as the bar, and the items sit 16dp from the top. The surface is `surfaceContainer` with the Elevation level 3 shadow (`Android254Theme.elevation.level3`, offset 4dp upward).
+- **Accessibility:** the same as the bar. The items are a `selectableGroup` of `Role.Tab` with selected semantics, the icon has no content description, and labels are single-line with an ellipsis at 200% font.
+- **Focus and motion:** the same as the bar. Each pill draws the shared focus ring and pressed state layer, and selection fades on the effects spring.
+- **Insets:** the rail pads for the system bars and display cutout on its start side, and for the system bars at the top and bottom. Its background covers that padding.
+- **Not in this component:** Figma's secondary group (NavigationRailSecondaryItem, node 384:1541: Submit, Conduct, About, Sponsors, Settings) is not built. It is a compact 80x56 item that sits at the bottom of the rail, and the API has no slot for it yet.
+- **Figma:** node 312:1451 (Components / 04 — Navigation / NavigationRail). The Figma focus ring is inside the pill, as for the bar, and this component uses the shared focus ring.
+
 ## Reuse first
 
 - Look here before building UI. Check the components above and the tokens in `theme/`.

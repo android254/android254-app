@@ -158,6 +158,9 @@ object Android254Sizes {
 
     /** Height of the selected indicator pill in a navigation bar or rail (Figma: NavigationBarItem / Indicator, 32dp). */
     val navigationIndicatorHeight = 32.dp
+
+    /** Width of a navigation rail's content column, one item wide (Figma: NavigationRail, 80dp). */
+    val navigationRailWidth = 80.dp
 }
 
 internal val LocalSizes = staticCompositionLocalOf { Android254Sizes }

@@ -75,12 +75,12 @@ Tasks 4–5 don't depend on 1–3 and can run first.
 **Serves:** R6, NF1
 **Files:** `core/ui/src/components/NavigationRail.kt`, `core/ui/README.md`
 
-- [ ] Find Figma's navigation rail component as in task 4, and record its node ID. Same rule: stop if it doesn't fit.
-- [ ] Add `@Composable fun Android254NavigationRail(items: List<NavigationItem>, selectedIndex: Int, onItemClick: (Int) -> Unit, modifier: Modifier = Modifier, header: @Composable (ColumnScope.() -> Unit)? = null)`, reusing `NavigationItem` and any item composable shared with the bar (extract it into one internal composable rather than duplicating it). It has the same semantics, touch target, focus and motion rules as the bar, and pads for the system-bar and display-cutout insets on its side.
-- [ ] Previews as in task 4 (selected-index provider, plus interactive), in a tall wrapper so the rail's height shows.
-- [ ] Add a "Navigation rail" section to `core/ui/README.md`.
-- [ ] Check: the previews match Figma; `./kotlin build -m ui -p android` passes.
-- [ ] Commit: `feat(core/ui): add navigation rail`
+- [x] Find Figma's navigation rail component as in task 4, and record its node ID. Same rule: stop if it doesn't fit.
+- [x] Add `@Composable fun Android254NavigationRail(items: List<NavigationItem>, selectedIndex: Int, onItemClick: (Int) -> Unit, modifier: Modifier = Modifier, header: @Composable (ColumnScope.() -> Unit)? = null)`, reusing `NavigationItem` and any item composable shared with the bar (extract it into one internal composable rather than duplicating it). It has the same semantics, touch target, focus and motion rules as the bar, and pads for the system-bar and display-cutout insets on its side.
+- [x] Previews as in task 4 (selected-index provider, plus interactive), in a tall wrapper so the rail's height shows.
+- [x] Add a "Navigation rail" section to `core/ui/README.md`.
+- [x] Check: the previews match Figma; `./kotlin build -m ui -p android` passes.
+- [x] Commit: `feat(core/ui): add navigation rail`
 
 ### Task 6: Adaptive app shell
 **Serves:** R6, R7

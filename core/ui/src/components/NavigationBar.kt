@@ -94,7 +94,7 @@ fun Android254NavigationBar(
  * spring, and the shared focus ring and pressed state layer sit on the pill.
  */
 @Composable
-private fun NavigationItemContent(
+internal fun NavigationItemContent(
     item: NavigationItem,
     selected: Boolean,
     onClick: () -> Unit,
@@ -172,7 +172,7 @@ private fun NavigationItemContent(
     }
 }
 
-private val previewNavigationItems =
+internal val previewNavigationItems =
     listOf(
         NavigationItem(label = "Home", icon = Android254Icons.Home, selectedIcon = Android254Icons.HomeFilled),
         NavigationItem(label = "Events", icon = Android254Icons.Event),
