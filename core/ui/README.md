@@ -1156,13 +1156,14 @@ The interactive preview is `Android254BottomSheetPlaygroundPreview`: Open sheet 
 
 - **Use when** the window is 600dp or wider and the app has top-level destinations. Below 600dp use `Android254NavigationBar`.
 - **Don't use when** the destinations are a filter or a view switch inside a screen (use `SegmentedButton` or `Chip`).
-- **Signature:** `Android254NavigationRail(items: List<NavigationItem>, selectedIndex: Int, onItemClick: (Int) -> Unit, modifier: Modifier = Modifier, header: @Composable (ColumnScope.() -> Unit)? = null)`. `header` sits above the items, for example a logo or a create button.
+- **Signature:** `Android254NavigationRail(items: List<NavigationItem>, selectedIndex: Int, onItemClick: (Int) -> Unit, modifier: Modifier = Modifier, header: @Composable (ColumnScope.() -> Unit)? = null, footer: List<NavigationRailSecondaryItem>? = null, onFooterItemClick: (Int) -> Unit = {})`. `header` sits above the items, for example a logo or a create button.
+- **Footer:** `footer` is a group of secondary actions, such as Submit, Conduct, About, Sponsors and Settings (Figma: NavigationRailSecondaryItem, node 384:1541). It sits at the bottom of the rail, below a 1dp `outlineVariant` divider 48dp wide, with 8dp above and below it. Each entry is a `NavigationRailSecondaryItem(label, icon)`, and tapping one calls `onFooterItemClick` with its index. When `footer` is null or empty, the rail renders no divider and no spacer, so it looks the same as a rail without a footer.
+- **Footer items are actions:** they have the button role, not the tab role, and no selected state. Each is at least 56dp tall, with a 48x28dp icon pill (20dp icon, no fill) and a single-line `labelSmall` label in onSurfaceVariant, which truncates with an ellipsis at 200% font. The whole item is one touch target, with the shared focus ring and pressed state layer on the pill.
 - The rail is stateless, like the bar: the caller holds `selectedIndex`. It fills the height it is given, so the caller sets the height, usually by filling the window.
 - Figma sizes: the rail is 80dp wide (`Sizes.navigationRailWidth`). Each item is 80x80dp with the same 64x32dp pill, 24dp icon and Label/Medium as the bar, and the items sit 16dp from the top. The surface is `surfaceContainer` with the Elevation level 3 shadow (`Android254Theme.elevation.level3`, offset 4dp upward).
 - **Accessibility:** the same as the bar. The items are a `selectableGroup` of `Role.Tab` with selected semantics, the icon has no content description, and labels are single-line with an ellipsis at 200% font.
 - **Focus and motion:** the same as the bar. Each pill draws the shared focus ring and pressed state layer, and selection fades on the effects spring.
 - **Insets:** the rail pads for the system bars and display cutout on its start side, and for the system bars at the top and bottom. Its background covers that padding.
-- **Not in this component:** Figma's secondary group (NavigationRailSecondaryItem, node 384:1541: Submit, Conduct, About, Sponsors, Settings) is not built. It is a compact 80x56 item that sits at the bottom of the rail, and the API has no slot for it yet.
 - **Figma:** node 312:1451 (Components / 04 — Navigation / NavigationRail). The Figma focus ring is inside the pill, as for the bar, and this component uses the shared focus ring.
 
 ## Reuse first

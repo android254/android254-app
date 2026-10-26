@@ -161,6 +161,21 @@ object Android254Sizes {
 
     /** Width of a navigation rail's content column, one item wide (Figma: NavigationRail, 80dp). */
     val navigationRailWidth = 80.dp
+
+    /** Minimum height of a rail footer item, a compact action (Figma: NavigationRailSecondaryItem, 56dp). */
+    val navigationSecondaryItemMinHeight = 56.dp
+
+    /** Width of a rail footer item's icon pill (Figma: NavigationRailSecondaryItem / Indicator, 48dp). */
+    val navigationSecondaryIndicatorWidth = 48.dp
+
+    /** Height of a rail footer item's icon pill (Figma: NavigationRailSecondaryItem / Indicator, 28dp). */
+    val navigationSecondaryIndicatorHeight = 28.dp
+
+    /** Width of the divider above a rail footer (Figma: NavigationRail / Divider, 48dp). */
+    val navigationRailDividerWidth = 48.dp
+
+    /** Thickness of the divider above a rail footer (Figma: NavigationRail / Divider, 1dp). */
+    val navigationRailDividerHeight = 1.dp
 }
 
 internal val LocalSizes = staticCompositionLocalOf { Android254Sizes }

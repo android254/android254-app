@@ -3,8 +3,8 @@
 ## Current state
 
 Done: Tasks 1–6 (core/navigation deps and keys, Navigator and state, rememberNavigationState, navigation bar and rail, adaptive app shell).
-Next: the rail footer follow-up below, then Task 7 (needs 12) or Tasks 9 and 12.
-Pending (user, 2026-10-26): add a nullable footer to `Android254NavigationRail` for the secondary links (Submit, Conduct, About, Sponsors, Settings), from Figma's NavigationRailSecondaryItem (node 384:1541, file DsYW3jrxkn1IyYGIQKwstT). It renders nothing when null or empty. This follows up Task 5 and runs after Task 6.
+Next: Task 12 (Task 7 needs it) or Task 9.
+Open: the rail's secondary-link footer is built, but `AppShell` doesn't pass one yet. Wire the links in when their destinations exist. The footer (about 300dp) may crowd short windows such as landscape phones.
 User request for Task 13 (2026-10-26): docs and a KDoc on `AppKey`/`appKeyRegistration` say `AppKey` holds only placeholder tab roots plus app-level non-feature keys. Every feature owns its keys and `NavKeyRegistration`, root included, in the feature's `:api`. Every feature is `:api` plus `:impl`. Task 7 (or later) puts `navKeys("app", …)` in `appModule`, not the placeholder module.
 Open: the bar and rail previews aren't visually checked against Figma (light/dark, font scale 1.0/2.0). Their `surfaceContainer` background (and the rail's level-3 elevation) is assumed. The AppShell previews at 360/412/600dp aren't checked either, and on a device check that the shell's width (`LocalWindowInfo.containerSize`) updates on rotation and resize.
 Open: the R8 recreation check (rotation and process death) needs an emulator. Ask the user first; Task 7 is its natural point.
@@ -70,6 +70,14 @@ Known: saved state can't be encoded in plain JVM unit tests; on iOS use `Polymor
 - Previews: 24 (layout x showsNavigation across the screen-preview devices), so the bar also renders at 600dp. `selectedIndex` comes from `TopLevelDestination` order, so it's always valid.
 - Reviewer NOTE: the previews aren't visually checked. Confirm the width updates on rotation or resize on a device.
 - Tokens: implementer ~98.5k, reviewer ~19.2k.
+
+### Follow-up to Task 5: rail footer (user request, 2026-10-26)
+- Files: `core/ui/src/components/NavigationRail.kt`, `core/ui/src/theme/Android254Sizes.kt` (secondary item 56dp minimum height, 48x28 indicator, 48x1dp divider), `core/ui/README.md`.
+- API: `footer: List<NavigationRailSecondaryItem>? = null`, `onFooterItemClick: (Int) -> Unit = {}`, and `NavigationRailSecondaryItem(label, icon)`. Null or empty renders no spacer or divider. The main items stay in their own `selectableGroup`.
+- Figma 384:1541: footer items are `Role.Button` with no selected state, a 20dp icon, `labelSmall` in onSurfaceVariant, and the shared focus ring and state layer. Icons Mic, Article, Info, Business and Settings follow Figma's order; the mapping isn't checked per item.
+- Previews: with footer, empty footer and none. Not visually compared with Figma.
+- Reviewer NOTE: the footer sits outside any scroll and needs about 300dp, so it may crowd short windows.
+- Tokens: implementer ~133.7k, reviewer ~23.4k.
 
 ## Deviations from spec
 
