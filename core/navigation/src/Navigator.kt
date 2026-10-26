@@ -27,7 +27,9 @@ interface Navigator {
 }
 
 /** [Navigator] over a [NavigationState]. */
-class AppNavigator(private val state: NavigationState) : Navigator {
+class AppNavigator(
+    private val state: NavigationState,
+) : Navigator {
     override fun push(key: NavKey) {
         currentStack().add(key)
     }

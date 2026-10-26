@@ -2,8 +2,9 @@
 
 ## Current state
 
-Done: Tasks 1–7, 9 and 12 (core/navigation deps and keys, Navigator and state, rememberNavigationState, navigation bar and rail, adaptive app shell, deep link parser and Navigator.open).
-Next: Task 10 (unblocked), then 11, 13, 8.
+Done: Tasks 1–7, 9, 10 and 12 (core/navigation deps and keys, Navigator and state, rememberNavigationState, navigation bar and rail, adaptive app shell, deep link parser and Navigator.open).
+Next: Task 11, then 13, 8.
+Open: R11 `adb` deep link check pending (ask the user first).
 Open: the rail's secondary-link footer is built, but `AppShell` doesn't pass one yet. Wire the links in when their destinations exist. The footer (about 300dp) may crowd short windows such as landscape phones.
 User request for Task 13 (2026-10-26): docs and a KDoc on `AppKey`/`appKeyRegistration` say `AppKey` holds only placeholder tab roots plus app-level non-feature keys. Every feature owns its keys and `NavKeyRegistration`, root included, in the feature's `:api`. Every feature is `:api` plus `:impl`. Task 7 (or later) puts `navKeys("app", …)` in `appModule`, not the placeholder module.
 Open: the bar and rail previews aren't visually checked against Figma (light/dark, font scale 1.0/2.0). Their `surfaceContainer` background (and the rail's level-3 elevation) is assumed. The AppShell previews at 360/412/600dp aren't checked either, and on a device check that the shell's width (`LocalWindowInfo.containerSize`) updates on rotation and resize.
@@ -103,6 +104,13 @@ Known: saved state can't be encoded in plain JVM unit tests; on iOS use `Polymor
 - `Greeting.kt` kept (`PlatformTest` uses it). `App()` no longer injects `appName`.
 - Back at Home's root relies on `NavDisplay`'s own back handling (enabled only with more than one scene entry); verified by reading only.
 - Reviewer NOTE: confirm back at Home's root leaves the app in the device check. Lint failures in earlier tasks' files still deferred to Task 8.
+
+### Task 10: Deep link inbox and Android entry
+- Added `DeepLinkInbox` (`Events<String>`) with top-level `handleDeepLink(uri)` resolving it from Koin; bound as a `single` in `appModule`.
+- `AppNavigation` collects the inbox and calls `parseDeepLink` then `navigator::open`.
+- Manifest: VIEW intent filter for `android254` and `singleTop`; `MainActivity` calls `handleDeepLink` in `onCreate` (only when `savedInstanceState == null`) and `onNewIntent`.
+- Reviewer NOTE: formatting-only changes in `AppShell.kt` and `DeepLinks.kt` from `lint.sh --format`.
+- R11 `adb` check not run (needs the user's OK).
 
 ## Deviations from spec
 

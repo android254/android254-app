@@ -42,7 +42,13 @@ fun AppShell(
     state: NavigationState,
     content: @Composable () -> Unit,
 ) {
-    val widthDp = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp().value.toInt() }
+    val widthDp =
+        with(LocalDensity.current) {
+            LocalWindowInfo.current.containerSize.width
+                .toDp()
+                .value
+                .toInt()
+        }
     AppShellContent(
         selectedTab = state.currentTab,
         onTabClick = navigator::selectTab,
@@ -105,10 +111,13 @@ fun AppShellContent(
         NavigationSuiteScaffoldLayout(
             navigationSuite = {
                 when (layout) {
-                    NavigationLayout.Bar ->
+                    NavigationLayout.Bar -> {
                         Android254NavigationBar(items = items, selectedIndex = selectedIndex, onItemClick = onItemClick)
-                    NavigationLayout.Rail ->
+                    }
+
+                    NavigationLayout.Rail -> {
                         Android254NavigationRail(items = items, selectedIndex = selectedIndex, onItemClick = onItemClick)
+                    }
                 }
             },
             navigationSuiteType = navigationSuiteType,
@@ -119,7 +128,10 @@ fun AppShellContent(
 }
 
 /** Each layout, with its navigation shown and hidden. */
-data class AppShellPreviewState(val layout: NavigationLayout, val showsNavigation: Boolean)
+data class AppShellPreviewState(
+    val layout: NavigationLayout,
+    val showsNavigation: Boolean,
+)
 
 class AppShellPreviewProvider : PreviewParameterProvider<AppShellPreviewState> {
     override val values: Sequence<AppShellPreviewState> =

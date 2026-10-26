@@ -130,12 +130,12 @@ Tasks 4–5 don't depend on 1–3 and can run first.
 **Serves:** R11
 **Files:** `shared/src/navigation/DeepLinkInbox.kt`, `shared/src/navigation/AppNavigation.kt`, `shared/src/di/AppModule.kt`, `shared/test/AppModuleTest.kt`, `androidApp/` (manifest and `MainActivity`)
 
-- [ ] Add `class DeepLinkInbox { val events = Events<String>(); fun send(uri: String) = events.send(uri) }` (reuse `core/ui`'s `Events`; read its README section first). Bind it as a Koin `single` in `appModule`. Add a top-level `fun handleDeepLink(uri: String)` in `shared` that resolves the inbox from Koin and sends to it.
-- [ ] In `AppNavigation()`, `koinInject<DeepLinkInbox>()` and `CollectEvents(inbox.events) { uri -> parseDeepLink(uri)?.let(navigator::open) }`.
-- [ ] Android: add the intent filter from R11 to `MainActivity` in the manifest, and set `android:launchMode="singleTop"`. In `MainActivity`, call `handleDeepLink(it)` with `intent.data?.toString()` in `onCreate` only when `savedInstanceState == null`, and in `onNewIntent`. Do this after `initKoin()`.
-- [ ] Test: extend `AppModuleTest` to assert that `DeepLinkInbox` resolves and that two `get<DeepLinkInbox>()` calls return the same instance.
-- [ ] Check: `./kotlin test -m shared -p android` and `./kotlin build -m androidApp -p android` pass. Ask the user before running the `adb` check in R11.
-- [ ] Commit: `feat: route android254 deep links on Android`
+- [x] Add `class DeepLinkInbox { val events = Events<String>(); fun send(uri: String) = events.send(uri) }` (reuse `core/ui`'s `Events`; read its README section first). Bind it as a Koin `single` in `appModule`. Add a top-level `fun handleDeepLink(uri: String)` in `shared` that resolves the inbox from Koin and sends to it.
+- [x] In `AppNavigation()`, `koinInject<DeepLinkInbox>()` and `CollectEvents(inbox.events) { uri -> parseDeepLink(uri)?.let(navigator::open) }`.
+- [x] Android: add the intent filter from R11 to `MainActivity` in the manifest, and set `android:launchMode="singleTop"`. In `MainActivity`, call `handleDeepLink(it)` with `intent.data?.toString()` in `onCreate` only when `savedInstanceState == null`, and in `onNewIntent`. Do this after `initKoin()`.
+- [x] Test: extend `AppModuleTest` to assert that `DeepLinkInbox` resolves and that two `get<DeepLinkInbox>()` calls return the same instance.
+- [x] Check: `./kotlin test -m shared -p android` and `./kotlin build -m androidApp -p android` pass. Ask the user before running the `adb` check in R11.
+- [x] Commit: `feat: route android254 deep links on Android`
 
 ### Task 11: iOS deep link entry
 **Serves:** R11

@@ -4,6 +4,7 @@ import androidx.navigation3.runtime.NavKey
 import ke.kotlinke.android254.core.navigation.EntryInstaller
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.navigation.navigationSavedStateConfiguration
+import ke.kotlinke.android254.navigation.DeepLinkInbox
 import ke.kotlinke.android254.navigation.PlaceholderDetail
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.json.Json
@@ -13,6 +14,8 @@ import org.koin.mp.KoinPlatformTools
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 
 class AppModuleTest {
     @AfterTest
@@ -31,6 +34,19 @@ class AppModuleTest {
         initKoin()
         val installers = KoinPlatformTools.defaultContext().get().getAll<EntryInstaller>()
         assertEquals(5, installers.size)
+    }
+
+    @Test
+    fun `deep link inbox resolves after initKoin`() {
+        initKoin()
+        assertNotNull(KoinPlatformTools.defaultContext().get().get<DeepLinkInbox>())
+    }
+
+    @Test
+    fun `deep link inbox resolves to the same instance twice`() {
+        initKoin()
+        val koin = KoinPlatformTools.defaultContext().get()
+        assertSame(koin.get<DeepLinkInbox>(), koin.get<DeepLinkInbox>())
     }
 
     @Test

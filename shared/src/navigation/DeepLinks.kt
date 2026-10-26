@@ -21,17 +21,24 @@ fun parseDeepLink(uri: String): DeepLink? {
     val tab = tabForHost(segments[0]) ?: return null
     val root = appRootKeys.getValue(tab)
     return when (segments.size) {
-        1 -> DeepLink(tab, listOf(root))
+        1 -> {
+            DeepLink(tab, listOf(root))
+        }
+
         3 -> {
             if (segments[1] != DETAIL_SEGMENT) return null
             val depth = parseDepth(segments[2]) ?: return null
-            val stack = buildList<NavKey> {
-                add(root)
-                for (level in MIN_DETAIL_DEPTH..depth) add(PlaceholderDetail(tab, level))
-            }
+            val stack =
+                buildList<NavKey> {
+                    add(root)
+                    for (level in MIN_DETAIL_DEPTH..depth) add(PlaceholderDetail(tab, level))
+                }
             DeepLink(tab, stack)
         }
-        else -> null
+
+        else -> {
+            null
+        }
     }
 }
 

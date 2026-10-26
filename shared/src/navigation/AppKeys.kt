@@ -22,7 +22,10 @@ sealed interface AppKey : NavKey
 
 @Serializable data object ProfileRoot : AppKey
 
-@Serializable data class PlaceholderDetail(val tab: TopLevelDestination, val depth: Int) : AppKey
+@Serializable data class PlaceholderDetail(
+    val tab: TopLevelDestination,
+    val depth: Int,
+) : AppKey
 
 /** The first key of each tab's back stack. */
 val appRootKeys: Map<TopLevelDestination, NavKey> =

@@ -16,7 +16,9 @@ private data object CommunityRootKey : NavKey
 
 private data object ProfileRootKey : NavKey
 
-private data class DetailKey(val label: String) : NavKey
+private data class DetailKey(
+    val label: String,
+) : NavKey
 
 class NavigatorTest {
     private val roots: Map<TopLevelDestination, NavKey> =

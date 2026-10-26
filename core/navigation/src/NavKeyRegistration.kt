@@ -7,7 +7,9 @@ import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 
 /** One module's contribution to the saved-state serializers for [NavKey]. */
-class NavKeyRegistration(val register: PolymorphicModuleBuilder<NavKey>.() -> Unit)
+class NavKeyRegistration(
+    val register: PolymorphicModuleBuilder<NavKey>.() -> Unit,
+)
 
 /** Combines every [registration] under one `polymorphic(NavKey::class)` block. */
 fun savedStateConfigurationOf(registrations: List<NavKeyRegistration>): SavedStateConfiguration =
