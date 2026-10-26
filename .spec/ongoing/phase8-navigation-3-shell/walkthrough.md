@@ -2,14 +2,14 @@
 
 ## Current state
 
-Done: Tasks 1–6 and 9 (core/navigation deps and keys, Navigator and state, rememberNavigationState, navigation bar and rail, adaptive app shell, deep link parser and Navigator.open).
-Next: Task 12 (Task 7 needs it); Task 10 needs 7.
+Done: Tasks 1–6, 9 and 12 (core/navigation deps and keys, Navigator and state, rememberNavigationState, navigation bar and rail, adaptive app shell, deep link parser and Navigator.open).
+Next: Task 7 (unblocked); Task 10 needs 7; Task 13 then Task 8.
 Open: the rail's secondary-link footer is built, but `AppShell` doesn't pass one yet. Wire the links in when their destinations exist. The footer (about 300dp) may crowd short windows such as landscape phones.
 User request for Task 13 (2026-10-26): docs and a KDoc on `AppKey`/`appKeyRegistration` say `AppKey` holds only placeholder tab roots plus app-level non-feature keys. Every feature owns its keys and `NavKeyRegistration`, root included, in the feature's `:api`. Every feature is `:api` plus `:impl`. Task 7 (or later) puts `navKeys("app", …)` in `appModule`, not the placeholder module.
 Open: the bar and rail previews aren't visually checked against Figma (light/dark, font scale 1.0/2.0). Their `surfaceContainer` background (and the rail's level-3 elevation) is assumed. The AppShell previews at 360/412/600dp aren't checked either, and on a device check that the shell's width (`LocalWindowInfo.containerSize`) updates on rotation and resize.
 Open: the R8 recreation check (rotation and process death) needs an emulator. Ask the user first; Task 7 is its natural point.
 Open: Task 1's iOS test run (`./kotlin test -m shared -p iosSimulatorArm64`) is deferred to Task 8 by the user. The iOS build of `shared` passes.
-Known issues: iOS builds need `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
+Known issues: lint currently fails in earlier tasks' files (BracesOnIfStatements, MatchingDeclarationName in core/navigation, shared/navigation, core/ui NavigationBar/Rail); fix in Task 8. iOS builds need `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
 Known: saved state can't be encoded in plain JVM unit tests; on iOS use `PolymorphicSerializer(NavKey::class)`. The serialization setting pins `version: 1.12.0` in both `module.yaml` files. Keep it in sync with the catalog, because the Toolchain's default is 1.11.0.
 
 ## How to verify
@@ -21,6 +21,7 @@ Known: saved state can't be encoded in plain JVM unit tests; on iOS use `Polymor
 - Task 5: `./kotlin build -m ui -p android`; compare `NavigationRail.kt` previews with Figma 312:1451.
 - Task 6: `./kotlin test -m shared -p android`; `AppShell.kt` previews show the bar at 360/412dp and the rail at 600dp.
 - Task 9: `./kotlin test -m navigation -p android`; `./kotlin test -m shared -p android` (DeepLinkTest).
+- Task 12: `./kotlin test -m navigation -p android`; `./kotlin build -m navigation -p iosSimulatorArm64`.
 
 ## Changes by task
 
@@ -85,6 +86,14 @@ Known: saved state can't be encoded in plain JVM unit tests; on iOS use `Polymor
 - `open` sets `currentTab`, clears that tab's stack and adds `link.stack`; other stacks are untouched. `parseDeepLink` strips one trailing `/`, splits on `/`, and accepts ASCII-digit depth 1..10.
 - Extra tests beyond the task: depth 1 and 10 accepted, uppercase host rejected (R10 matches lowercase).
 - Reviewer NOTE: `AppNavigator` is the only `Navigator`, so the new method breaks nothing. Lint not run; left for Task 8.
+
+### Task 12: LocalNavigator and Koin navigation seam
+- Files: `core/navigation/src/LocalNavigator.kt`, `core/navigation/src/KoinNavigation.kt`, `core/navigation/test/KoinNavigationTest.kt`, `core/navigation/module.yaml` (test dependency kotlinx-serialization-json).
+- `navigation<K>` qualifies by `K::class.qualifiedName!!`, `navKeys` by `navKeys:<name>`; collectors use `getAll`.
+- Deviation from task text: `NavEntry.key` is private in navigation3 1.2.0, so the entry-provider test asserts on the public `contentKey`.
+- Fix round: renamed a Task 9 test in `NavigatorTest.kt` (comma in the name broke the iOS native test compile).
+- Reviewer NOTE: `qualifiedName!!` would throw at module setup for local or anonymous key classes. Fine for top-level keys.
+- Reviewer NOTE: iOS tests not run for navigation yet (Task 8). Lint failures (BracesOnIfStatements, MatchingDeclarationName) exist in earlier tasks' files; Task 8 handles them.
 
 ## Deviations from spec
 

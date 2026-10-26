@@ -152,12 +152,12 @@ Tasks 4–5 don't depend on 1–3 and can run first.
 **Files:** `core/navigation/src/LocalNavigator.kt`, `core/navigation/src/KoinNavigation.kt`, `core/navigation/test/KoinNavigationTest.kt`
 **Skill:** navigation-3
 
-- [ ] `val LocalNavigator = staticCompositionLocalOf<Navigator> { error("No Navigator provided; wrap the content in AppNavigation") }`.
-- [ ] In `KoinNavigation.kt`: `typealias EntryInstaller = EntryProviderScope<NavKey>.() -> Unit`; `inline fun <reified K : NavKey> Module.navigation(noinline content: @Composable (K) -> Unit)`, which declares a `single<EntryInstaller>` qualified by `named(K::class.qualifiedName!!)` (or the multiplatform-safe class name) that installs `entry<K> { content(it) }`; and `fun Module.navKeys(name: String, registration: NavKeyRegistration)`, a `single` qualified by `named("navKeys:$name")`. Qualifiers keep two modules' declarations from overriding each other.
-- [ ] Collectors for `shared`: `fun Koin.navigationEntryProvider(): (NavKey) -> NavEntry<NavKey>` (an `entryProvider { getAll<EntryInstaller>().forEach { it() } }`) and `fun Koin.navigationSavedStateConfiguration(): SavedStateConfiguration` (`savedStateConfigurationOf(getAll())`). A KDoc on `navigation<K>` says to always use it, never a bare `single<EntryInstaller>`.
-- [ ] `KoinNavigationTest` (kotlin.test, test-only keys, a `koinApplication { modules(...) }` per test, no global Koin): two modules each declaring one `navigation<K>` give two installers, and the entry provider returns an entry for each key; two `navKeys` registrations in different modules give a configuration whose `serializersModule` round-trips a key from each through `Json`.
-- [ ] Check: `./kotlin test -m navigation -p android` and `./kotlin build -m navigation -p iosSimulatorArm64` pass.
-- [ ] Commit: `feat(core/navigation): add LocalNavigator and Koin navigation entries`
+- [x] `val LocalNavigator = staticCompositionLocalOf<Navigator> { error("No Navigator provided; wrap the content in AppNavigation") }`.
+- [x] In `KoinNavigation.kt`: `typealias EntryInstaller = EntryProviderScope<NavKey>.() -> Unit`; `inline fun <reified K : NavKey> Module.navigation(noinline content: @Composable (K) -> Unit)`, which declares a `single<EntryInstaller>` qualified by `named(K::class.qualifiedName!!)` (or the multiplatform-safe class name) that installs `entry<K> { content(it) }`; and `fun Module.navKeys(name: String, registration: NavKeyRegistration)`, a `single` qualified by `named("navKeys:$name")`. Qualifiers keep two modules' declarations from overriding each other.
+- [x] Collectors for `shared`: `fun Koin.navigationEntryProvider(): (NavKey) -> NavEntry<NavKey>` (an `entryProvider { getAll<EntryInstaller>().forEach { it() } }`) and `fun Koin.navigationSavedStateConfiguration(): SavedStateConfiguration` (`savedStateConfigurationOf(getAll())`). A KDoc on `navigation<K>` says to always use it, never a bare `single<EntryInstaller>`.
+- [x] `KoinNavigationTest` (kotlin.test, test-only keys, a `koinApplication { modules(...) }` per test, no global Koin): two modules each declaring one `navigation<K>` give two installers, and the entry provider returns an entry for each key; two `navKeys` registrations in different modules give a configuration whose `serializersModule` round-trips a key from each through `Json`.
+- [x] Check: `./kotlin test -m navigation -p android` and `./kotlin build -m navigation -p iosSimulatorArm64` pass.
+- [x] Commit: `feat(core/navigation): add LocalNavigator and Koin navigation entries`
 
 ### Task 13: Record the feature api/impl split in docs
 **Serves:** R14

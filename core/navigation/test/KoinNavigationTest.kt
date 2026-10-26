@@ -1,0 +1,59 @@
+package ke.kotlinke.android254.core.navigation
+
+import androidx.navigation3.runtime.NavKey
+import kotlinx.serialization.PolymorphicSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import org.koin.dsl.koinApplication
+import org.koin.dsl.module
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+
+@Serializable private data object FirstKey : NavKey
+
+@Serializable private data object SecondKey : NavKey
+
+@Serializable private data class ThirdKey(
+    val label: String,
+) : NavKey
+
+class KoinNavigationTest {
+    @Test
+    fun `declarations from two modules both install an entry for their key`() {
+        val first = module { navigation<FirstKey> {} }
+        val second = module { navigation<SecondKey> {} }
+        val koin = koinApplication { modules(first, second) }.koin
+
+        assertEquals(2, koin.getAll<EntryInstaller>().size)
+        val provider = koin.navigationEntryProvider()
+        assertNotEquals(provider(FirstKey).contentKey, provider(SecondKey).contentKey)
+    }
+
+    @Test
+    fun `key registrations from two modules round trip through the saved state configuration`() {
+        val first =
+            module {
+                navKeys(
+                    "first",
+                    NavKeyRegistration { subclass(FirstKey::class, FirstKey.serializer()) },
+                )
+            }
+        val second =
+            module {
+                navKeys(
+                    "second",
+                    NavKeyRegistration { subclass(ThirdKey::class, ThirdKey.serializer()) },
+                )
+            }
+        val koin = koinApplication { modules(first, second) }.koin
+        val configuration = koin.navigationSavedStateConfiguration()
+        val json = Json { serializersModule = configuration.serializersModule }
+        val serializer = PolymorphicSerializer(NavKey::class)
+
+        listOf<NavKey>(FirstKey, ThirdKey("second")).forEach { key ->
+            val encoded = json.encodeToString(serializer, key)
+            assertEquals(key, json.decodeFromString(serializer, encoded))
+        }
+    }
+}

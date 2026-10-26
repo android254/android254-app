@@ -134,7 +134,7 @@ class NavigatorTest {
     }
 
     @Test
-    fun `back from a linked detail reaches the detail, then the tab root, then home`() {
+    fun `back from a linked detail reaches the detail then the tab root then home`() {
         navigator.selectTab(TopLevelDestination.Events)
         val detail1 = DetailKey("linked 1")
         val detail2 = DetailKey("linked 2")
