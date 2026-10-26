@@ -4,4 +4,8 @@
     <string name="tab_events">Events</string>
     <string name="tab_community">Community</string>
     <string name="tab_profile">Profile</string>
+    <string name="placeholder_root_body">%1$s is coming soon.</string>
+    <string name="placeholder_open_detail">Open detail</string>
+    <string name="placeholder_detail_title">Detail %1$d</string>
+    <string name="placeholder_back">Back</string>
 </resources>

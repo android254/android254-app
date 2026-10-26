@@ -2,12 +2,13 @@
 
 ## Current state
 
-Done: Tasks 1–6, 9 and 12 (core/navigation deps and keys, Navigator and state, rememberNavigationState, navigation bar and rail, adaptive app shell, deep link parser and Navigator.open).
-Next: Task 7 (unblocked); Task 10 needs 7; Task 13 then Task 8.
+Done: Tasks 1–7, 9 and 12 (core/navigation deps and keys, Navigator and state, rememberNavigationState, navigation bar and rail, adaptive app shell, deep link parser and Navigator.open).
+Next: Task 10 (unblocked), then 11, 13, 8.
 Open: the rail's secondary-link footer is built, but `AppShell` doesn't pass one yet. Wire the links in when their destinations exist. The footer (about 300dp) may crowd short windows such as landscape phones.
 User request for Task 13 (2026-10-26): docs and a KDoc on `AppKey`/`appKeyRegistration` say `AppKey` holds only placeholder tab roots plus app-level non-feature keys. Every feature owns its keys and `NavKeyRegistration`, root included, in the feature's `:api`. Every feature is `:api` plus `:impl`. Task 7 (or later) puts `navKeys("app", …)` in `appModule`, not the placeholder module.
 Open: the bar and rail previews aren't visually checked against Figma (light/dark, font scale 1.0/2.0). Their `surfaceContainer` background (and the rail's level-3 elevation) is assumed. The AppShell previews at 360/412/600dp aren't checked either, and on a device check that the shell's width (`LocalWindowInfo.containerSize`) updates on rotation and resize.
-Open: the R8 recreation check (rotation and process death) needs an emulator. Ask the user first; Task 7 is its natural point.
+Open: the R8 recreation and back-at-Home-root check is still pending (Task 7 natural point). Ask the user first; run `adb devices` and use a connected device before launching any emulator.
+Open (old): the R8 recreation check (rotation and process death) needs an emulator. Ask the user first; Task 7 is its natural point.
 Open: Task 1's iOS test run (`./kotlin test -m shared -p iosSimulatorArm64`) is deferred to Task 8 by the user. The iOS build of `shared` passes.
 Known issues: lint currently fails in earlier tasks' files (BracesOnIfStatements, MatchingDeclarationName in core/navigation, shared/navigation, core/ui NavigationBar/Rail); fix in Task 8. iOS builds need `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
 Known: saved state can't be encoded in plain JVM unit tests; on iOS use `PolymorphicSerializer(NavKey::class)`. The serialization setting pins `version: 1.12.0` in both `module.yaml` files. Keep it in sync with the catalog, because the Toolchain's default is 1.11.0.
@@ -21,6 +22,7 @@ Known: saved state can't be encoded in plain JVM unit tests; on iOS use `Polymor
 - Task 5: `./kotlin build -m ui -p android`; compare `NavigationRail.kt` previews with Figma 312:1451.
 - Task 6: `./kotlin test -m shared -p android`; `AppShell.kt` previews show the bar at 360/412dp and the rail at 600dp.
 - Task 9: `./kotlin test -m navigation -p android`; `./kotlin test -m shared -p android` (DeepLinkTest).
+- Task 7: `./kotlin build -m androidApp -p android`; `./kotlin test -m shared -p android`. Device: rotate and kill the process on a pushed detail (R8); back at Home's root leaves the app.
 - Task 12: `./kotlin test -m navigation -p android`; `./kotlin build -m navigation -p iosSimulatorArm64`.
 
 ## Changes by task
@@ -94,6 +96,13 @@ Known: saved state can't be encoded in plain JVM unit tests; on iOS use `Polymor
 - Fix round: renamed a Task 9 test in `NavigatorTest.kt` (comma in the name broke the iOS native test compile).
 - Reviewer NOTE: `qualifiedName!!` would throw at module setup for local or anonymous key classes. Fine for top-level keys.
 - Reviewer NOTE: iOS tests not run for navigation yet (Task 8). Lint failures (BracesOnIfStatements, MatchingDeclarationName) exist in earlier tasks' files; Task 8 handles them.
+
+### Task 7: Placeholder screens and App() wiring
+- Files: `shared/src/navigation/{PlaceholderScreens,PlaceholderNavigation,AppNavigation}.kt`, `shared/src/di/AppModule.kt`, `shared/src/App.kt`, `shared/src/navigation/AppKeys.kt` (KDoc only), `shared/composeResources/values/strings.xml`, `shared/test/AppModuleTest.kt`.
+- `navKeys("app", appKeyRegistration)` is in `appModule` (which includes `placeholderNavigationModule`, holding five `navigation<K>` entries), per the user's Task 13 request. `AppKey` KDoc says it holds only placeholder tab roots and app-level non-feature keys.
+- `Greeting.kt` kept (`PlatformTest` uses it). `App()` no longer injects `appName`.
+- Back at Home's root relies on `NavDisplay`'s own back handling (enabled only with more than one scene entry); verified by reading only.
+- Reviewer NOTE: confirm back at Home's root leaves the app in the device check. Lint failures in earlier tasks' files still deferred to Task 8.
 
 ## Deviations from spec
 

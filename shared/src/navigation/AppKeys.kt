@@ -6,7 +6,11 @@ import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.navigation.savedStateConfigurationOf
 import kotlinx.serialization.Serializable
 
-/** Every navigation key the app shell owns. Each subclass must be registered in [appKeyRegistration]. */
+/**
+ * The navigation keys the app shell owns. AppKey holds only placeholder tab roots plus app-level non-feature keys.
+ * Every feature owns its keys and its [NavKeyRegistration], root included, in the feature's `:api` module. Each
+ * subclass must be registered in [appKeyRegistration].
+ */
 @Serializable
 sealed interface AppKey : NavKey
 
@@ -29,6 +33,11 @@ val appRootKeys: Map<TopLevelDestination, NavKey> =
         TopLevelDestination.Profile to ProfileRoot,
     )
 
+/**
+ * Registers [AppKey]'s subclasses for saved state. It covers only the placeholder tab roots and app-level non-feature
+ * keys. Features register their own keys from their `:api` module, and `appModule` contributes this registration to
+ * Koin under the name "app".
+ */
 val appKeyRegistration =
     NavKeyRegistration {
         subclass(HomeRoot::class, HomeRoot.serializer())
