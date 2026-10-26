@@ -2,8 +2,8 @@
 
 ## Current state
 
-Done: Tasks 1–7 and 9–12 (core/navigation deps and keys, Navigator and state, rememberNavigationState, navigation bar and rail, adaptive app shell, deep link parser and Navigator.open).
-Next: Task 13, then 8.
+Done: Tasks 1–7 and 9–13 (core/navigation deps and keys, Navigator and state, rememberNavigationState, navigation bar and rail, adaptive app shell, deep link parser and Navigator.open).
+Next: Task 8 (lint and full test run, including the deferred iOS test runs).
 Open: R11 `simctl openurl` check pending (ask the user first).
 Open: R11 `adb` deep link check pending (ask the user first).
 Open: the rail's secondary-link footer is built, but `AppShell` doesn't pass one yet. Wire the links in when their destinations exist. The footer (about 300dp) may crowd short windows such as landscape phones.
@@ -118,6 +118,11 @@ Known: saved state can't be encoded in plain JVM unit tests; on iOS use `Polymor
 - `iosApp/src/ViewController.kt`: `handleDeepLink(url)` calls `initKoin()` then shared's `handleDeepLink` (imported as `routeDeepLink` to avoid a name clash).
 - `iosApp.swift`: `.onOpenURL` on the `ComposeView` calls `ViewControllerKt.handleDeepLink(url:)`; the name was confirmed against the generated `KotlinModules.h`.
 - R11 `xcrun simctl openurl` check not run (needs the user's OK to boot a simulator).
+
+### Task 13: Record the feature api/impl split in docs
+- `docs/architecture.md`: added `core/navigation` and `feature/<x>/api` and `/impl` rows to Modules, rewrote Key patterns → Navigation, and added a 2026-10-26 Decisions entry.
+- The entry covers the user's request: `AppKey` holds only placeholder roots and app-level keys, each feature's `:api` owns its keys and `NavKeyRegistration`, and `navKeys("app", …)` sits in `appModule`. The KDoc in `AppKeys.kt` already said this.
+- Helper names were checked with grep against the code.
 
 ## Deviations from spec
 

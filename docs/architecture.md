@@ -56,8 +56,10 @@ Android254 is a Kotlin Multiplatform app (Android + iOS) for Kenya's Kotlin & An
 |---|---|
 | `androidApp/`, `iosApp/` | Platform entry points only |
 | `shared/` | App assembly: Koin modules, Navigation 3 shell, `App()`, choice of fake or real repository per repository |
-| `feature/<x>/` | One module per feature |
+| `feature/<x>/api/` | The feature's navigation keys and their `NavKeyRegistration`. Depends on `core/navigation` and kotlinx.serialization |
+| `feature/<x>/impl/` | The feature's screens, ViewModels and Koin module. Depends on `core/*` and other features' `api`, never another `impl` |
 | `core/domain/` | Models, repository interfaces, `DomainError`, domain rules. Pure Kotlin |
+| `core/navigation/` | Navigation core: `TopLevelDestination`, `NavigationState`, `Navigator`, `DeepLink`, `NavKeyRegistration`, `LocalNavigator` and the Koin seam (`navigation<K>`, `navKeys`). No dependency on `shared`, `core/ui` or a feature |
 | `core/ui/` | Theme, tokens, components, preview wrappers and annotations |
 | `core/testing/` | Fakes and fixture data |
 | `core/network/` | Ktor client, DTOs, API services, `NetworkError` |
@@ -82,7 +84,10 @@ KSP-generated code is per platform and can't be reached from `src/`. Room's `exp
 - **Navigation.**
   - One back stack per root tab: Home · Events · Community · Profile.
   - NavigationBar below 600dp, NavigationRail from 600dp.
-  - Features expose navigation keys and entry composables; `shared` wires navigation across features.
+  - Each feature is two modules. `:feature:<name>:api` holds its `@Serializable` keys and their `NavKeyRegistration`. `:feature:<name>:impl` declares its entries with `navigation<K> { … }` and its saved-state keys with `navKeys(…)`, in its Koin module.
+  - `shared` loads every impl's Koin module and builds `NavDisplay` from `navigationEntryProvider()`. The saved-state configuration comes from `navigationSavedStateConfiguration()`.
+  - Routes navigate through `LocalNavigator`. Content composables take callbacks only.
+  - `AppKey` holds only the placeholder tab roots and app-level non-feature keys. A tab's root key moves to its feature's `api` when that feature arrives.
 - **Contract-first data.**
   - Code targets `docs/api/contract.md` (our draft, shared with the backend team).
   - Fakes are the default until each endpoint lands.
@@ -166,6 +171,10 @@ scripts/lint.sh                # ktlint + detekt (Java 17+)
 - **One `ToastProvider` above the navigation display owns the toast host, and `show` queues into an unlimited channel that it drains.** `rememberToastController()` returns a `ScreenToastController`: `show` toasts are dismissed when the screen leaves composition, and `showAppScoped` toasts outlive it. Why: a toast must survive the navigation that follows it, and senders never suspend or get cancelled with their screen. The risky call has a name you can grep for. Tradeoff: a toast on screen when the app stops isn't re-queued, and a `show` toast on a screen below a pushed one is dismissed.
 - **ViewModels send plain `Events<E>` and the Route collects them with `CollectEvents`, which runs only while `STARTED` on `Dispatchers.Main.immediate`.** Why: a ViewModel outlives the composition, so a callback handed to it goes stale, and the Route can resolve strings. An event is delivered once and is lost if the ViewModel is cleared first.
 - **A toast action may throw, and `ToastProvider(onActionError)` reports it without stopping the queue.** An app-scoped action may capture only ids and app-scoped functions. The root creates the controller with `remember`; nothing is added to Koin and `core/ui` stays Koin-free. The app must wire `onActionError` to crash reporting, since the default does nothing.
+
+- **Feature navigation modules (2026-10-26): every feature is `:feature:<name>:api` plus `:feature:<name>:impl`.** `api` holds the feature's `@Serializable` keys (its root included) and its `NavKeyRegistration`. `impl` holds the screens, ViewModels and a Koin module with `navigation<K> { … }` and `navKeys("<name>", …)`. An impl depends only on `core/*` and other features' `api`, never another `impl`. `shared` loads every impl's Koin module and builds `NavDisplay` from `navigationEntryProvider()`. Routes navigate through `LocalNavigator`, and Content stays callback-only. `navKeys("app", appKeyRegistration)` sits in `appModule`, not in the placeholder module. `AppKey` keeps only the placeholder tab roots and app-level non-feature keys, so a tab's root key moves to its feature's `api` when that feature arrives. Why: a key in `api` lets one feature open another without depending on its `impl`, and keeping `shared` as the only module that sees every impl avoids a cycle.
+  - The seam is `core/navigation`'s own `Module.navigation<K>` and `Module.navKeys`, not Koin's `koin-compose-navigation3`. Koin's is alpha and `@KoinExperimentalAPI`. Our helper keeps the same call shape, so switching later is mostly an import change.
+  - Never declare a bare `single<EntryInstaller>`. Koin keeps one binding per type, so an unqualified installer silently overrides another module's. `navigation<K>` qualifies each entry by its key's class name.
 
 ## Open questions
 
