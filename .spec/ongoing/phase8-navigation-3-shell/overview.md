@@ -1,0 +1,44 @@
+# Phase 8: Navigation 3 shell
+
+## Goal
+
+Give the app its navigation shell: Navigation 3 with one back stack per root tab (Home · Events · Community · Profile), an adaptive bar or rail from `core/ui`, and placeholder tab screens. Feature phases can then add screens into a working shell, instead of each one inventing navigation.
+
+No closed rambles postdate the last archive, so none feed this phase.
+
+## What This Phase Delivers
+
+- Navigation 3 (JetBrains multiplatform) and kotlinx.serialization working under the Kotlin Toolchain, on Android and iOS.
+- `@Serializable` navigation keys whose back stacks survive configuration changes and process death.
+- A navigation state and navigator in `shared`: one back stack per tab, exit through Home, and reselecting a tab pops it to its root.
+- `Android254NavigationBar` and `Android254NavigationRail` in `core/ui`, built from Figma, documented in `core/ui/README.md`.
+- An adaptive shell, using Material's `NavigationSuiteScaffoldLayout` with our own bar and rail: a bar below 600dp, a rail from 600dp, shown only on a tab's root screen.
+- Placeholder root and detail screens for each tab, hosted by `App()` under the existing `ToastProvider`. The demo content goes.
+- Custom-scheme deep links (`android254://…`) on Android and iOS. Each one opens a tab with a back stack leading to the linked screen, and back then walks up to the tab's root and on to Home.
+
+## Out of Scope
+
+- Feature modules and their real screens (feature phases from Nov 23).
+- A seam for features to register their own entries (for example through Koin). It's settled in the first feature phase, once a real feature needs it.
+- The rail's secondary items (Submit, Conduct, About, Sponsors, Settings). Those destinations don't exist yet (Profile + Settings phase).
+- Verified https deep links (Android App Links and iOS Universal Links). They need `assetlinks.json` and `apple-app-site-association` on a domain the backend team owns.
+- Navigation 3 scenes (dialogs, sheets, list-detail) and custom transitions.
+- Real feature links. Feature phases add their patterns to `parseDeepLink`.
+- A native iOS `TabView`. The Compose shell runs on both platforms, and a native one belongs to `core/platform` later.
+- Conditional navigation (onboarding and sign-in), which comes with the Onboarding phase.
+
+## Success Criteria
+
+- `./kotlin test -m shared` passes on Android and on `iosSimulatorArm64`, including the navigation-state and key round-trip tests.
+- On a phone-sized window the bar shows on each tab's root and hides on a pushed detail. At 600dp and wider a rail shows instead.
+- Switching tabs keeps each tab's stack. Back at another tab's root goes to Home, and back on Home's root leaves the app.
+- Rotating, and process death with "Don't keep activities" on, keep the current tab and its stack (manual check, with permission to use an emulator).
+- `android254://events/detail/2` opens Events at Detail 2 from a cold start and while running, on Android (`adb shell am start`) and iOS (`xcrun simctl openurl`). Back goes Detail 1 → Events → Home. These are manual checks, with permission.
+- `scripts/lint.sh` passes, and `core/ui/README.md` documents the bar and rail.
+
+## Related Docs
+
+- `docs/architecture.md`: Key patterns → Navigation; Decisions on toasts (`ToastProvider` above the navigation display).
+- `README.md`: Navigation & information architecture.
+- `docs/roadmap.md`: Phase 1, Track C items 3–4.
+- `docs/preferences.md` and `.claude/rules/android-ui.md`: Route + Content, previews and wrappers.
