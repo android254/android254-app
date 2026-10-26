@@ -10,7 +10,9 @@ No closed rambles postdate the last archive, so none feed this phase.
 
 - Navigation 3 (JetBrains multiplatform) and kotlinx.serialization working under the Kotlin Toolchain, on Android and iOS.
 - `@Serializable` navigation keys whose back stacks survive configuration changes and process death.
-- A navigation state and navigator in `shared`: one back stack per tab, exit through Home, and reselecting a tab pops it to its root.
+- A `core/navigation` module with the navigation state and navigator (one back stack per tab, exit through Home, reselecting a tab pops it to its root) and `LocalNavigator`, so feature modules can navigate without depending on `shared`.
+- A Koin seam for modules to register their own entries and saveable keys (`navigation<K>`, `navKeys`), used by the placeholders as a feature would use it.
+- The feature `api`/`impl` module split recorded in `docs/architecture.md`, ready for the first feature phase.
 - `Android254NavigationBar` and `Android254NavigationRail` in `core/ui`, built from Figma, documented in `core/ui/README.md`.
 - An adaptive shell, using Material's `NavigationSuiteScaffoldLayout` with our own bar and rail: a bar below 600dp, a rail from 600dp, shown only on a tab's root screen.
 - Placeholder root and detail screens for each tab, hosted by `App()` under the existing `ToastProvider`. The demo content goes.
@@ -19,7 +21,7 @@ No closed rambles postdate the last archive, so none feed this phase.
 ## Out of Scope
 
 - Feature modules and their real screens (feature phases from Nov 23).
-- A seam for features to register their own entries (for example through Koin). It's settled in the first feature phase, once a real feature needs it.
+- Koin's experimental `koin-compose-navigation3`. Our own seam in `core/navigation` keeps the same call shape, so switching later is cheap.
 - The rail's secondary items (Submit, Conduct, About, Sponsors, Settings). Those destinations don't exist yet (Profile + Settings phase).
 - Verified https deep links (Android App Links and iOS Universal Links). They need `assetlinks.json` and `apple-app-site-association` on a domain the backend team owns.
 - Navigation 3 scenes (dialogs, sheets, list-detail) and custom transitions.
@@ -29,7 +31,7 @@ No closed rambles postdate the last archive, so none feed this phase.
 
 ## Success Criteria
 
-- `./kotlin test -m shared` passes on Android and on `iosSimulatorArm64`, including the navigation-state and key round-trip tests.
+- `./kotlin test -m navigation` and `./kotlin test -m shared` pass on Android and on `iosSimulatorArm64`, including the navigation-state, Koin seam and key round-trip tests.
 - On a phone-sized window the bar shows on each tab's root and hides on a pushed detail. At 600dp and wider a rail shows instead.
 - Switching tabs keeps each tab's stack. Back at another tab's root goes to Home, and back on Home's root leaves the app.
 - Rotating, and process death with "Don't keep activities" on, keep the current tab and its stack (manual check, with permission to use an emulator).

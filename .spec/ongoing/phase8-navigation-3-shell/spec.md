@@ -3,14 +3,14 @@
 ## Requirements
 
 ### R1. Navigation 3 builds on both platforms
-- `shared` depends on JetBrains multiplatform Navigation 3 (`navigation3-ui`), `lifecycle-viewmodel-navigation3`, material3-adaptive-navigation-suite and kotlinx-serialization-core. The versions are the newest stable ones that match the project's Compose Multiplatform version, pinned in `libs.versions.toml`.
-- The kotlinx.serialization compiler plugin is enabled for `shared` under the Kotlin Toolchain.
-- **Check:** `./kotlin build -m shared -p android` and `./kotlin build -m shared -p iosSimulatorArm64` both pass.
+- `core/navigation` exports JetBrains multiplatform Navigation 3 (`navigation3-ui`), `lifecycle-viewmodel-navigation3` and kotlinx-serialization-core. `shared` depends on `core/navigation` and material3-adaptive-navigation-suite. The versions are the newest stable ones that match the project's Compose Multiplatform version, pinned in `libs.versions.toml`.
+- The kotlinx.serialization compiler plugin is enabled for `core/navigation` and `shared` under the Kotlin Toolchain.
+- **Check:** `./kotlin build -m navigation` and `./kotlin build -m shared` pass with `-p android` and `-p iosSimulatorArm64`.
 
 ### R2. Navigation keys are saveable
-- Every navigation key is a `@Serializable` type implementing `NavKey`, under `ke.kotlinke.android254.navigation`.
-- One `appSavedStateConfiguration` registers every key polymorphically.
-- **Check:** a common test encodes and decodes every key through `appSavedStateConfiguration`, and each one equals its original. It passes with `./kotlin test -m shared` on Android and `iosSimulatorArm64`.
+- Every navigation key is a `@Serializable` type implementing `NavKey`. The shell's keys live in `shared` under `ke.kotlinke.android254.navigation`.
+- Each module that owns keys provides a `NavKeyRegistration`. `appSavedStateConfiguration` registers the shell's keys polymorphically, and at runtime the configuration combines every registration found in Koin (R13).
+- **Check:** a common test round-trips every key through `Json` built from `appSavedStateConfiguration`'s serializers module, and each one equals its original (`./kotlin test -m shared` on Android and `iosSimulatorArm64`). The real saved-state path (`encodeToSavedState`/`decodeFromSavedState`) is round-tripped by a Robolectric test in `test@android/` and a test in `test@ios/`, because a plain JVM unit test has no `Bundle`.
 
 ### R3. One back stack per top-level destination
 - There are four top-level destinations, in this order: Home, Events, Community and Profile. Each has a root key and its own back stack. The app starts on Home.
@@ -61,6 +61,21 @@
 - iOS registers the `android254` URL scheme, and the SwiftUI app passes URLs from `onOpenURL` to Kotlin.
 - Both platforms hand the raw URI to the shared `DeepLinkInbox`. A link sent before the navigation UI is composed (a cold start) is applied once it is, and replaces any restored state for that tab.
 - **Check:** with the user's permission, `adb shell am start -a android.intent.action.VIEW -d "android254://events/detail/2"` and `xcrun simctl openurl booted "android254://events/detail/2"` open Events at Detail 2, both from a cold start and while running. `AppModuleTest` asserts that `DeepLinkInbox` resolves to the same instance twice.
+
+### R12. Navigation core module
+- A `core/navigation` module (package `ke.kotlinke.android254.core.navigation`) holds what features need to navigate: `TopLevelDestination`, `NavigationState`, the `Navigator` interface and its `AppNavigator` implementation, `DeepLink`, `rememberNavigationState`, `toDecoratedEntries`, `NavKeyRegistration` and `LocalNavigator`. It doesn't depend on `shared`, `core/ui` or any feature.
+- `TopLevelDestination` holds no keys. A tab's root is the first key in its stack, and `shared` supplies the root keys.
+- `LocalNavigator` is a `staticCompositionLocalOf<Navigator>` that fails with a clear message when nothing provides it. `AppNavigation` provides it. Routes read it, and Content composables take callbacks only.
+- **Check:** `./kotlin test -m navigation` passes on Android and `iosSimulatorArm64`, and `core/navigation/module.yaml` lists no dependency on `shared`, `core/ui` or a feature.
+
+### R13. Modules register their own entries through Koin
+- `core/navigation` provides `Module.navigation<K> { key -> … }`, which declares one entry for key type `K`, and `Module.navKeys(name, registration)`, which contributes keys to saved state. Each declaration is qualified by its key type or name, so declarations in different modules never override each other.
+- `shared` builds `NavDisplay`'s entry provider and the saved-state configuration from every declaration in Koin. The placeholder screens are registered this way, as a feature's impl module would register them.
+- **Check:** `KoinNavigationTest` shows two modules' declarations both resolving; `AppModuleTest` shows the app modules give one installer per placeholder key and a configuration that round-trips a placeholder key.
+
+### R14. Feature module split is documented
+- `docs/architecture.md` records the decision for feature modules: `:feature:<name>:api` holds keys and their registration, `:feature:<name>:impl` holds screens and `navigation<K>` entries and depends only on `core/*` and other features' `api`, and `shared` puts them together. It also says how a tab's root key moves to its feature.
+- **Check:** the "Decisions" entry exists and names the helpers as they appear in `core/navigation`.
 
 ## Non-Functional Requirements
 
