@@ -2,8 +2,9 @@
 
 ## Current state
 
-Done: Tasks 1–7, 9, 10 and 12 (core/navigation deps and keys, Navigator and state, rememberNavigationState, navigation bar and rail, adaptive app shell, deep link parser and Navigator.open).
-Next: Task 11, then 13, 8.
+Done: Tasks 1–7 and 9–12 (core/navigation deps and keys, Navigator and state, rememberNavigationState, navigation bar and rail, adaptive app shell, deep link parser and Navigator.open).
+Next: Task 13, then 8.
+Open: R11 `simctl openurl` check pending (ask the user first).
 Open: R11 `adb` deep link check pending (ask the user first).
 Open: the rail's secondary-link footer is built, but `AppShell` doesn't pass one yet. Wire the links in when their destinations exist. The footer (about 300dp) may crowd short windows such as landscape phones.
 User request for Task 13 (2026-10-26): docs and a KDoc on `AppKey`/`appKeyRegistration` say `AppKey` holds only placeholder tab roots plus app-level non-feature keys. Every feature owns its keys and `NavKeyRegistration`, root included, in the feature's `:api`. Every feature is `:api` plus `:impl`. Task 7 (or later) puts `navKeys("app", …)` in `appModule`, not the placeholder module.
@@ -111,6 +112,12 @@ Known: saved state can't be encoded in plain JVM unit tests; on iOS use `Polymor
 - Manifest: VIEW intent filter for `android254` and `singleTop`; `MainActivity` calls `handleDeepLink` in `onCreate` (only when `savedInstanceState == null`) and `onNewIntent`.
 - Reviewer NOTE: formatting-only changes in `AppShell.kt` and `DeepLinks.kt` from `lint.sh --format`.
 - R11 `adb` check not run (needs the user's OK).
+
+### Task 11: iOS deep link entry
+- `android254` URL scheme registered via `CFBundleURLTypes` in `iosApp/src/Info.plist`.
+- `iosApp/src/ViewController.kt`: `handleDeepLink(url)` calls `initKoin()` then shared's `handleDeepLink` (imported as `routeDeepLink` to avoid a name clash).
+- `iosApp.swift`: `.onOpenURL` on the `ComposeView` calls `ViewControllerKt.handleDeepLink(url:)`; the name was confirmed against the generated `KotlinModules.h`.
+- R11 `xcrun simctl openurl` check not run (needs the user's OK to boot a simulator).
 
 ## Deviations from spec
 

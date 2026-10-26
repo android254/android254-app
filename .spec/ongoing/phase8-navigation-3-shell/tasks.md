@@ -141,11 +141,11 @@ Tasks 4–5 don't depend on 1–3 and can run first.
 **Serves:** R11
 **Files:** `iosApp/` (`iosApp.swift`, `src/ViewController.kt`, Info.plist or the Toolchain's iOS app settings)
 
-- [ ] Register the `android254` URL scheme for the iOS app (`CFBundleURLTypes`), wherever the Toolchain's `iosApp` module keeps Info.plist entries. Record the exact place in NOTES.
-- [ ] In `iosApp/src/ViewController.kt`, add `fun handleDeepLink(url: String)` that calls `shared`'s `handleDeepLink`. It must be safe before `viewController()` runs: call `initKoin()` first, which is idempotent.
-- [ ] In `iosApp.swift`, add `.onOpenURL { url in ViewControllerKt.handleDeepLink(url: url.absoluteString) }` (adjust the Kotlin export name to what the framework generates) to the view that hosts the Compose controller.
-- [ ] Check: `./kotlin build -m iosApp -p iosSimulatorArm64` passes (with `DEVELOPER_DIR` set). Ask the user before booting a simulator for the `xcrun simctl openurl` check in R11.
-- [ ] Commit: `feat(ios): route android254 deep links on iOS`
+- [x] Register the `android254` URL scheme for the iOS app (`CFBundleURLTypes`), wherever the Toolchain's `iosApp` module keeps Info.plist entries. Record the exact place in NOTES.
+- [x] In `iosApp/src/ViewController.kt`, add `fun handleDeepLink(url: String)` that calls `shared`'s `handleDeepLink`. It must be safe before `viewController()` runs: call `initKoin()` first, which is idempotent.
+- [x] In `iosApp.swift`, add `.onOpenURL { url in ViewControllerKt.handleDeepLink(url: url.absoluteString) }` (adjust the Kotlin export name to what the framework generates) to the view that hosts the Compose controller.
+- [x] Check: `./kotlin build -m iosApp -p iosSimulatorArm64` passes (with `DEVELOPER_DIR` set). Ask the user before booting a simulator for the `xcrun simctl openurl` check in R11.
+- [x] Commit: `feat(ios): route android254 deep links on iOS`
 
 ### Task 12: LocalNavigator and Koin navigation seam
 **Serves:** R12, R13
