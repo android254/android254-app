@@ -36,7 +36,7 @@
 **Files:** `scripts/sentry-release-android.sh`, `androidApp/module.yaml`, `docs/architecture.md`
 
 - [ ] Find out whether `./kotlin package -m androidApp -p android -f aab` (release) runs R8, and where it writes `mapping.txt` (`build -v release` writes it under `build/tasks/_androidApp_buildAndroidRelease/.../outputs/mapping/release/`). Check the Toolchain docs and settings for minification.
-- [ ] If the bundle is minified, make the no-argument flow and `upload` use the bundle build and its mapping. If it isn't minified and the Toolchain has no setting to turn it on, stop and report BLOCKED with what you found, because that needs a design decision.
+- [ ] If the bundle is minified, make the no-argument flow and `upload` use the bundle build and its mapping. If it isn't minified and the Toolchain has no setting to turn it on, stop and report BLOCKED with what you found, because that needs a design decision. The user's likely way forward then is migrating the build to Gradle. That would also bring the Sentry Gradle plugin (automatic UUID and mapping upload, replacing most of this script) and the Sentry KMP plugin's cocoa setup for iOS. So in the report, say which modules and CI steps a migration would touch.
 - [ ] Document the bundle command in the "Crash reporting" section.
 - [ ] Check: after `prepare` and the bundle build, `mapping.txt` exists, and `unzip -l <aab> | grep sentry-debug-meta.properties` lists the asset. Delete the asset afterwards.
 - [ ] Commit: `fix: upload the Play bundle's R8 mapping to Sentry`
