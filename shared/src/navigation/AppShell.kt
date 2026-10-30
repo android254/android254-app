@@ -49,11 +49,12 @@ fun AppShell(
                 .value
                 .toInt()
         }
+    val layout = navigationLayoutFor(widthDp)
     AppShellContent(
         selectedTab = state.currentTab,
         onTabClick = navigator::selectTab,
-        showsNavigation = state.showsNavigation,
-        layout = navigationLayoutFor(widthDp),
+        showsNavigation = state.showsNavigation(multiPane = layout == NavigationLayout.Rail),
+        layout = layout,
         content = content,
     )
 }

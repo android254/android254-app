@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 
 private data object HomeRootKey : NavKey
 
-private data object EventsRootKey : NavKey
+private data object EventsRootKey : ListPaneKey
 
 private data object CommunityRootKey : NavKey
 
@@ -19,6 +19,14 @@ private data object ProfileRootKey : NavKey
 private data class DetailKey(
     val label: String,
 ) : NavKey
+
+private data class ItemKey(
+    val id: Int,
+) : DetailPaneKey
+
+private data class SheetTestKey(
+    val label: String,
+) : SheetKey
 
 class NavigatorTest {
     private val roots: Map<TopLevelDestination, NavKey> =
@@ -105,13 +113,76 @@ class NavigatorTest {
     @Test
     fun `navigation is hidden after a push and shown after popping back`() {
         navigator.selectTab(TopLevelDestination.Events)
-        assertTrue(state.showsNavigation)
+        assertTrue(state.showsNavigation(multiPane = false))
 
         navigator.push(DetailKey("event"))
-        assertFalse(state.showsNavigation)
+        assertFalse(state.showsNavigation(multiPane = false))
 
         navigator.goBack()
-        assertTrue(state.showsNavigation)
+        assertTrue(state.showsNavigation(multiPane = false))
+    }
+
+    @Test
+    fun `pushing a second detail on a list root replaces the first`() {
+        navigator.selectTab(TopLevelDestination.Events)
+        navigator.push(ItemKey(1))
+        navigator.push(ItemKey(2))
+
+        assertEquals(listOf(HomeRootKey, EventsRootKey, ItemKey(2)), state.visibleKeys)
+
+        assertTrue(navigator.goBack())
+        assertEquals(listOf(HomeRootKey, EventsRootKey), state.visibleKeys)
+    }
+
+    @Test
+    fun `pushing a detail over a sheet over a detail replaces both`() {
+        navigator.selectTab(TopLevelDestination.Events)
+        navigator.push(ItemKey(1))
+        navigator.push(SheetTestKey("sheet"))
+
+        navigator.push(ItemKey(2))
+
+        assertEquals(listOf(HomeRootKey, EventsRootKey, ItemKey(2)), state.visibleKeys)
+    }
+
+    @Test
+    fun `pushing a detail leaves another tab's stack unchanged`() {
+        navigator.push(DetailKey("home"))
+        navigator.selectTab(TopLevelDestination.Events)
+        navigator.push(ItemKey(1))
+        navigator.push(ItemKey(2))
+
+        assertEquals(
+            listOf(HomeRootKey, DetailKey("home")),
+            state.backStacks.getValue(TopLevelDestination.Home).toList(),
+        )
+    }
+
+    @Test
+    fun `navigation shows for a plain detail only when the window has no panes`() {
+        navigator.selectTab(TopLevelDestination.Events)
+        navigator.push(DetailKey("event"))
+
+        assertFalse(state.showsNavigation(multiPane = false))
+        assertFalse(state.showsNavigation(multiPane = true))
+    }
+
+    @Test
+    fun `navigation is hidden for a detail pane unless the window is multi-pane`() {
+        navigator.selectTab(TopLevelDestination.Events)
+        navigator.push(ItemKey(1))
+
+        assertFalse(state.showsNavigation(multiPane = false))
+        assertTrue(state.showsNavigation(multiPane = true))
+    }
+
+    @Test
+    fun `navigation is shown for a sheet either way`() {
+        navigator.selectTab(TopLevelDestination.Events)
+        navigator.push(SheetTestKey("sheet"))
+
+        assertTrue(state.showsNavigation(multiPane = false))
+        assertTrue(state.showsNavigation(multiPane = true))
     }
 
     @Test

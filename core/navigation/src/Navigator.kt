@@ -31,7 +31,14 @@ class AppNavigator(
     private val state: NavigationState,
 ) : Navigator {
     override fun push(key: NavKey) {
-        currentStack().add(key)
+        val stack = currentStack()
+        if (key is DetailPaneKey) {
+            // A tab keeps one open detail, so a new detail replaces the detail and sheets above the root.
+            while (stack.size > 1 && stack.last().let { it is DetailPaneKey || it is SheetKey }) {
+                stack.removeAt(stack.lastIndex)
+            }
+        }
+        stack.add(key)
     }
 
     override fun selectTab(tab: TopLevelDestination) {

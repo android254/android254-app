@@ -189,12 +189,12 @@ Tasks 4–5 don't depend on 1–3 and can run first.
 **Serves:** R7, R16
 **Files:** `core/navigation/src/NavigationState.kt`, `core/navigation/src/Navigator.kt`, `core/navigation/test/NavigatorTest.kt`, `shared/src/navigation/AppShell.kt`
 
-- [ ] In `AppNavigator.push`, when the key is a `DetailPaneKey`, first pop every `DetailPaneKey` and `SheetKey` from the top of the current tab's stack, then add it. Other pushes are unchanged.
-- [ ] Replace the `showsNavigation` property with `fun showsNavigation(multiPane: Boolean): Boolean`, as R7 states: true when the stack holds only its root, when every key above the root is a `SheetKey`, or when `multiPane` and every key above the root is a `DetailPaneKey`, `SupportingPaneKey` or `SheetKey`.
-- [ ] In `AppShell`, pass `state.showsNavigation(multiPane = layout == NavigationLayout.Rail)`, so the bar or rail and the panes switch at the same width.
-- [ ] `NavigatorTest` (test-only keys, no commas in names): on a list root, pushing item 1 then item 2 gives `[root, item2]`, and back gives `[root]`; pushing item 2 over a sheet over item 1 gives `[root, item2]`; another tab's stack is unchanged. `showsNavigation` is false for a plain detail, false for a detail with `multiPane = false` and true with `multiPane = true`, and true for a sheet either way. Update the existing `showsNavigation` assertions to the new call.
-- [ ] Check: `./kotlin test -m navigation -p android` and `./kotlin test -m shared -p android` pass.
-- [ ] Commit: `feat(core/navigation): keep one detail per list and show navigation beside panes`
+- [x] In `AppNavigator.push`, when the key is a `DetailPaneKey`, first pop every `DetailPaneKey` and `SheetKey` from the top of the current tab's stack, then add it. Other pushes are unchanged.
+- [x] Replace the `showsNavigation` property with `fun showsNavigation(multiPane: Boolean): Boolean`, as R7 states: true when the stack holds only its root, when every key above the root is a `SheetKey`, or when `multiPane` and every key above the root is a `DetailPaneKey`, `SupportingPaneKey` or `SheetKey`.
+- [x] In `AppShell`, pass `state.showsNavigation(multiPane = layout == NavigationLayout.Rail)`, so the bar or rail and the panes switch at the same width.
+- [x] `NavigatorTest` (test-only keys, no commas in names): on a list root, pushing item 1 then item 2 gives `[root, item2]`, and back gives `[root]`; pushing item 2 over a sheet over item 1 gives `[root, item2]`; another tab's stack is unchanged. `showsNavigation` is false for a plain detail, false for a detail with `multiPane = false` and true with `multiPane = true`, and true for a sheet either way. Update the existing `showsNavigation` assertions to the new call.
+- [x] Check: `./kotlin test -m navigation -p android` and `./kotlin test -m shared -p android` pass.
+- [x] Commit: `feat(core/navigation): keep one detail per list and show navigation beside panes`
 
 ### Task 16: Scene strategies in the shell
 **Serves:** R17

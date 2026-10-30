@@ -31,7 +31,14 @@ class NavigationState(
             return home + backStacks.getValue(currentTab)
         }
 
-    /** True while the current tab's stack holds only its root. */
-    val showsNavigation: Boolean
-        get() = backStacks.getValue(currentTab).size == 1
+    /**
+     * True when the current tab's stack holds only its root, when every key above the root is a
+     * [SheetKey], or when [multiPane] and every key above the root is a [DetailPaneKey],
+     * [SupportingPaneKey] or [SheetKey]. Multi-pane windows show a rail and panes beside each
+     * other, so they keep navigation visible for panes.
+     */
+    fun showsNavigation(multiPane: Boolean): Boolean =
+        backStacks.getValue(currentTab).drop(1).all { key ->
+            key is SheetKey || (multiPane && (key is DetailPaneKey || key is SupportingPaneKey))
+        }
 }

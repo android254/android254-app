@@ -2,8 +2,8 @@
 
 ## Current state
 
-Done: tasks 1–14. Plan revised 2026-10-30 to add scene scaffolding (R15–R17; R7, R9, R10, R11 revised).
-Next: Task 15 (detail clearing and scene-aware navigation visibility), then 16–19, then `/donatello:phase-review`.
+Done: tasks 1–15. Plan revised 2026-10-30 to add scene scaffolding (R15–R17; R7, R9, R10, R11 revised).
+Next: Task 16 (sheet, list-detail and supporting-pane strategies in the shell), then 17–19, then `/donatello:phase-review`.
 iOS deferred (2026-10-30, user): Xcode uninstalled; skip all iOS builds, tests and `simctl` until iOS is a priority again. Pending iOS checks: Task 14 `build -m navigation -p iosSimulatorArm64`, and the iOS parts of 16, 18, 19.
 Open: Review 1 (slide/zoom transitions and predictive back) isn't planned yet.
 Open: manual checks pending, ask the user first: R8 recreation, R11 `adb` links (now `profile/detail/2` and `events/item/3`), R7/R17 panes and sheet. Run `adb devices` first.
@@ -24,6 +24,7 @@ Known: `./kotlin test -m navigation` accepted `-m` in Task 14 (earlier note said
 - Task 7: `./kotlin build -m androidApp -p android`; `./kotlin test -m shared -p android`. Device: rotate and kill the process on a pushed detail (R8); back at Home's root leaves the app.
 - Task 12: `./kotlin test -m navigation -p android`; `./kotlin build -m navigation -p iosSimulatorArm64`.
 - Task 14: `./kotlin test -m navigation -p android`; `./kotlin build -m navigation -p iosSimulatorArm64` deferred (iOS on hold).
+- Task 15: `./kotlin test -m navigation -p android`; `./kotlin test -m shared -p android`.
 
 ## Changes by task
 
@@ -133,6 +134,12 @@ Known: `./kotlin test -m navigation` accepted `-m` in Task 14 (earlier note said
 - Reviewer NOTE: a key implementing two markers silently gets the first match in a fixed order.
 - First attempt blocked: there's no adaptive-navigation3 on the suite's 1.12 line. The user chose 1.3.0. Second attempt blocked on the missing Xcode; the user deferred iOS, and the review was Android-only.
 - Tokens: ~198k (implementer blocked 65k, implementer 115k, review 17k)
+### Task 15: Detail clearing and scene-aware navigation visibility
+- `Navigator.kt`: before pushing a `DetailPaneKey`, `AppNavigator.push` pops `DetailPaneKey` and `SheetKey` from the top of the stack, stopping at the root. Other pushes are unchanged.
+- `NavigationState.kt`: `showsNavigation(multiPane)` replaces the property, using `drop(1).all { … }` over the keys above the root.
+- `AppShell.kt`: works out the layout once and passes `showsNavigation(multiPane = layout == Rail)`.
+- `NavigatorTest`: the test Events root is now a `ListPaneKey`, with test-only item and sheet keys. New tests cover replace, sheet over detail, the other tab's stack and `showsNavigation`.
+- Tokens: ~83k (implementer 69k, review 14k)
 
 ## Deviations from spec
 
