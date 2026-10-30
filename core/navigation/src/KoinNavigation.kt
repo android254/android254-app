@@ -19,9 +19,19 @@ typealias EntryInstaller = androidx.navigation3.runtime.EntryProviderScope<NavKe
  *
  * The declaration is qualified by [K]'s class name, so entries for different keys in different
  * modules never override each other.
+ *
+ * The entry gets the scene metadata of the marker [K] implements (see [ListPaneKey]); a key with no
+ * marker gets none.
  */
 inline fun <reified K : NavKey> Module.navigation(noinline content: @Composable (K) -> Unit) {
-    val installer: EntryInstaller = { entry<K> { content(it) } }
+    val installer: EntryInstaller = {
+        addEntryProvider(
+            K::class,
+            { key: K -> key },
+            { key: K -> sceneMetadataOf(key) },
+            { key: K -> content(key) },
+        )
+    }
     single<EntryInstaller>(named(K::class.qualifiedName!!)) { installer }
 }
 

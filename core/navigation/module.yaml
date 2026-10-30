@@ -6,6 +6,7 @@ dependencies:
   - $compose.runtime
   - $libs.navigation3.ui: exported
   - $libs.androidx.lifecycle.viewmodel.navigation3: exported
+  - $libs.material3.adaptive.navigation3: exported
   - $libs.kotlinx.serialization.core: exported
   - $libs.koin.core
   - $libs.koin.compose

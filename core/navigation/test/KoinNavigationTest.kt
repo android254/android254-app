@@ -18,6 +18,16 @@ import kotlin.test.assertNotEquals
     val label: String,
 ) : NavKey
 
+@Serializable private data object TestListKey : ListPaneKey
+
+@Serializable private data object TestDetailKey : DetailPaneKey
+
+@Serializable private data object TestMainKey : MainPaneKey
+
+@Serializable private data object TestSupportingKey : SupportingPaneKey
+
+@Serializable private data object TestSheetKey : SheetKey
+
 class KoinNavigationTest {
     @Test
     fun `declarations from two modules both install an entry for their key`() {
@@ -55,5 +65,26 @@ class KoinNavigationTest {
             val encoded = json.encodeToString(serializer, key)
             assertEquals(key, json.decodeFromString(serializer, encoded))
         }
+    }
+
+    @Test
+    fun `each marked entry gets its marker's scene metadata and a plain key gets none`() {
+        val declared =
+            module {
+                navigation<TestListKey> {}
+                navigation<TestDetailKey> {}
+                navigation<TestMainKey> {}
+                navigation<TestSupportingKey> {}
+                navigation<TestSheetKey> {}
+                navigation<FirstKey> {}
+            }
+        val provider = koinApplication { modules(declared) }.koin.navigationEntryProvider()
+
+        assertEquals(SceneMetadata.listPane, provider(TestListKey).metadata)
+        assertEquals(SceneMetadata.detailPane, provider(TestDetailKey).metadata)
+        assertEquals(SceneMetadata.mainPane, provider(TestMainKey).metadata)
+        assertEquals(SceneMetadata.supportingPane, provider(TestSupportingKey).metadata)
+        assertEquals(SceneMetadata.sheet, provider(TestSheetKey).metadata)
+        assertEquals(emptyMap(), provider(FirstKey).metadata)
     }
 }

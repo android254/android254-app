@@ -178,12 +178,12 @@ Tasks 4–5 don't depend on 1–3 and can run first.
 **Files:** `libs.versions.toml`, `core/navigation/module.yaml`, `core/navigation/src/SceneKeys.kt`, `core/navigation/src/KoinNavigation.kt`, `core/navigation/test/KoinNavigationTest.kt`
 **Skill:** navigation-3, adaptive
 
-- [ ] In `libs.versions.toml`, add JetBrains multiplatform `adaptive-navigation3` (`org.jetbrains.compose.material3.adaptive`) on the same version line as `material3-adaptive-navigation-suite` (an alpha is fine). Confirm `ListDetailSceneStrategy`, `SupportingPaneSceneStrategy` and their pane metadata functions are in common code in the resolved version, and record the version and package in NOTES. `core/navigation` exports it.
-- [ ] In `core/navigation/src/SceneKeys.kt`, add `ListPaneKey`, `DetailPaneKey`, `MainPaneKey`, `SupportingPaneKey` and `SheetKey`, each an interface extending `NavKey`, with a short KDoc on the scene each one gets.
-- [ ] Make `navigation<K>` attach the metadata for K's marker to `entry<K>` (Material's list, detail, main and supporting pane metadata, and the sheet metadata from task 16's strategy; define its metadata key here). A key with no marker gets none. The marker must stay the only place the role is stated; pick the mechanism that works on every target (for example overloads bounded by each marker) and record it in NOTES.
-- [ ] `KoinNavigationTest`: one test-only key per marker plus a plain key; each entry's metadata equals its marker's metadata, and the plain key's is empty.
-- [ ] Check: `./kotlin test -m navigation -p android` and `./kotlin build -m navigation -p iosSimulatorArm64` pass (with `DEVELOPER_DIR` set). **If `adaptive-navigation3` has no matching version, lacks these strategies in common code, or won't build on iOS, stop and report BLOCKED. Don't write our own strategies; that's decided in the main session.**
-- [ ] Commit: `feat(core/navigation): add scene roles for navigation keys`
+- [x] In `libs.versions.toml`, add JetBrains multiplatform `adaptive-navigation3` (`org.jetbrains.compose.material3.adaptive`) on the same version line as `material3-adaptive-navigation-suite` (an alpha is fine). Confirm `ListDetailSceneStrategy`, `SupportingPaneSceneStrategy` and their pane metadata functions are in common code in the resolved version, and record the version and package in NOTES. `core/navigation` exports it.
+- [x] In `core/navigation/src/SceneKeys.kt`, add `ListPaneKey`, `DetailPaneKey`, `MainPaneKey`, `SupportingPaneKey` and `SheetKey`, each an interface extending `NavKey`, with a short KDoc on the scene each one gets.
+- [x] Make `navigation<K>` attach the metadata for K's marker to `entry<K>` (Material's list, detail, main and supporting pane metadata, and the sheet metadata from task 16's strategy; define its metadata key here). A key with no marker gets none. The marker must stay the only place the role is stated; pick the mechanism that works on every target (for example overloads bounded by each marker) and record it in NOTES.
+- [x] `KoinNavigationTest`: one test-only key per marker plus a plain key; each entry's metadata equals its marker's metadata, and the plain key's is empty.
+- [x] Check: `./kotlin test -m navigation -p android` and `./kotlin build -m navigation -p iosSimulatorArm64` pass (with `DEVELOPER_DIR` set). **If `adaptive-navigation3` has no matching version, lacks these strategies in common code, or won't build on iOS, stop and report BLOCKED. Don't write our own strategies; that's decided in the main session.**
+- [x] Commit: `feat(core/navigation): add scene roles for navigation keys`
 
 ### Task 15: Detail clearing and scene-aware navigation visibility (revises Task 2, Task 6)
 **Serves:** R7, R16

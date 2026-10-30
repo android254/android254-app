@@ -2,14 +2,14 @@
 
 ## Current state
 
-Done: tasks 1–13. Plan revised 2026-10-30 to add scene scaffolding (R15–R17; R7, R9, R10, R11 revised).
-Next: Task 14 (gate: adaptive-navigation3 and scene roles), then 15–19, then `/donatello:phase-review`.
+Done: tasks 1–14. Plan revised 2026-10-30 to add scene scaffolding (R15–R17; R7, R9, R10, R11 revised).
+Next: Task 15 (detail clearing and scene-aware navigation visibility), then 16–19, then `/donatello:phase-review`.
+iOS deferred (2026-10-30, user): Xcode uninstalled; skip all iOS builds, tests and `simctl` until iOS is a priority again. Pending iOS checks: Task 14 `build -m navigation -p iosSimulatorArm64`, and the iOS parts of 16, 18, 19.
 Open: Review 1 (slide/zoom transitions and predictive back) isn't planned yet.
-Open: manual checks pending, ask the user first: R8 recreation, R11 `adb`/`simctl` links (now `profile/detail/2` and `events/item/3`), R7/R17 panes and sheet. Run `adb devices` first.
+Open: manual checks pending, ask the user first: R8 recreation, R11 `adb` links (now `profile/detail/2` and `events/item/3`), R7/R17 panes and sheet. Run `adb devices` first.
 Open: bar, rail and AppShell previews not checked against Figma; the rail's secondary-link footer isn't wired (may crowd short windows).
 User request (2026-10-26): every feature owns its keys and `NavKeyRegistration` in `:api`; `navKeys("app", …)` lives in `appModule`.
-Known issues: `./kotlin test` doesn't accept `-m` (run `-p iosSimulatorArm64` unscoped). iOS builds need `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
-Known: saved state can't be encoded in plain JVM unit tests; on iOS use `PolymorphicSerializer(NavKey::class)`. The serialization setting pins `version: 1.12.0` in both `module.yaml` files; keep it in sync with the catalog.
+Known: `./kotlin test -m navigation` accepted `-m` in Task 14 (earlier note said it didn't). Saved state can't be encoded in plain JVM unit tests. The serialization setting pins `version: 1.12.0` in both `module.yaml` files; keep it in sync with the catalog.
 
 ## How to verify
 
@@ -23,6 +23,7 @@ Known: saved state can't be encoded in plain JVM unit tests; on iOS use `Polymor
 - Task 9: `./kotlin test -m navigation -p android`; `./kotlin test -m shared -p android` (DeepLinkTest).
 - Task 7: `./kotlin build -m androidApp -p android`; `./kotlin test -m shared -p android`. Device: rotate and kill the process on a pushed detail (R8); back at Home's root leaves the app.
 - Task 12: `./kotlin test -m navigation -p android`; `./kotlin build -m navigation -p iosSimulatorArm64`.
+- Task 14: `./kotlin test -m navigation -p android`; `./kotlin build -m navigation -p iosSimulatorArm64` deferred (iOS on hold).
 
 ## Changes by task
 
@@ -124,9 +125,19 @@ Known: saved state can't be encoded in plain JVM unit tests; on iOS use `Polymor
 ### Task 8: Lint and full test run
 - Braces added to single-line ifs in core/navigation, core/ui NavigationBar/Rail, shared/navigation; `NavigationRailSecondaryItem` moved to its own file (MatchingDeclarationName); formatting-only change in `iosApp/src/ViewController.kt`. No suppressions or baselines.
 - Reviewer: `-m` isn't accepted on `test`; iOS tests ran unscoped. README needs no change (API unchanged).
+### Task 14: Scene roles and adaptive-navigation3
+- `libs.versions.toml`, `core/navigation/module.yaml`: adaptive-navigation3 is `org.jetbrains.compose.material3.adaptive:adaptive-navigation3` 1.3.0 (package `androidx.compose.material3.adaptive.navigation3`), exported by `core/navigation`. It brings adaptive 1.3.0 in under the suite, which wanted 1.2.0.
+- `SceneKeys.kt`: `ListPaneKey`, `DetailPaneKey`, `MainPaneKey`, `SupportingPaneKey`, `SheetKey`, plus `SheetMetadataKey` for Task 16. Pane metadata comes from the strategies' companion objects (`listPane`/`detailPane`/`mainPane`/`supportingPane`).
+- `KoinNavigation.kt`: `navigation<K>` registers via `addEntryProvider(K::class, …, metadata = { sceneMetadataOf(it) })`. It checks the key's marker at runtime because bounded overloads clash on JVM signatures. `SceneMetadata` caches one instance per role, since the Material metadata classes have no `equals`.
+- `KoinNavigationTest`: one key per marker plus a plain key.
+- Reviewer NOTE: a key implementing two markers silently gets the first match in a fixed order.
+- First attempt blocked: there's no adaptive-navigation3 on the suite's 1.12 line. The user chose 1.3.0. Second attempt blocked on the missing Xcode; the user deferred iOS, and the review was Android-only.
+- Tokens: ~198k (implementer blocked 65k, implementer 115k, review 17k)
 
 ## Deviations from spec
 
 - material3-adaptive-navigation-suite is the prerelease 1.12.0-alpha03, not a stable version. The Toolchain pins it to the Compose version and overrides 1.9.0 anyway. The user accepted it on 2026-10-26.
 - `toDecoratedEntries` takes an `entryDecorators` factory. The spec has the two default decorators built in. The user asked for this on 2026-10-26.
 - `core/navigation` enables Compose and depends on `$compose.runtime`, which Task 1's module setup didn't include.
+- adaptive-navigation3 is 1.3.0 on the adaptive line, not the suite's 1.12 line (they're versioned separately), and it bumps adaptive 1.2.0 → 1.3.0. The user accepted this on 2026-10-30.
+- The iOS build check for Task 14 wasn't run (iOS deferred by the user on 2026-10-30).
