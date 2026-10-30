@@ -1,10 +1,16 @@
 package ke.kotlinke.android254.navigation
 
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
+import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
+import androidx.compose.material3.adaptive.navigation3.rememberSupportingPaneSceneStrategy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.NavDisplay
 import ke.kotlinke.android254.core.navigation.AppNavigator
+import ke.kotlinke.android254.core.navigation.BottomSheetSceneStrategy
 import ke.kotlinke.android254.core.navigation.LocalNavigator
 import ke.kotlinke.android254.core.navigation.navigationEntryProvider
 import ke.kotlinke.android254.core.navigation.navigationSavedStateConfiguration
@@ -18,7 +24,12 @@ import org.koin.compose.koinInject
  * The app's navigation: the adaptive shell with each tab's stack shown in a [NavDisplay]. Entries and saved-state
  * keys come from every module registered in Koin. Back is handled by [NavDisplay] only while the visible keys are more
  * than one, so back at Home's root leaves the app.
+ *
+ * The scene strategies are tried in order: a bottom sheet for a [ke.kotlinke.android254.core.navigation.SheetKey], then
+ * list-detail, then supporting pane, and a single pane otherwise. Both pane strategies use one directive, which has two
+ * horizontal partitions on the rail's width and one below it.
  */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun AppNavigation() {
     val koin = getKoin()
@@ -28,12 +39,37 @@ fun AppNavigation() {
     val navigator = remember(state) { AppNavigator(state) }
     val inbox = koinInject<DeepLinkInbox>()
     CollectEvents(inbox.events) { uri -> parseDeepLink(uri)?.let(navigator::open) }
+
+    val layout = currentNavigationLayout()
+    val paneDirective = remember(layout) { paneScaffoldDirectiveFor(layout) }
+    val sheetStrategy =
+        remember(navigator) {
+            BottomSheetSceneStrategy<NavKey>(
+                onBack = { navigator.goBack() },
+                container = { onDismissRequest, content -> AppSheet(onDismissRequest, content) },
+            )
+        }
+    val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>(directive = paneDirective)
+    val supportingPaneStrategy = rememberSupportingPaneSceneStrategy<NavKey>(directive = paneDirective)
+    val sceneStrategies =
+        remember(sheetStrategy, listDetailStrategy, supportingPaneStrategy) {
+            listOf(sheetStrategy, listDetailStrategy, supportingPaneStrategy)
+        }
+
     CompositionLocalProvider(LocalNavigator provides navigator) {
         AppShell(navigator = navigator, state = state) {
             NavDisplay(
                 entries = state.toDecoratedEntries(entryProvider = entryProvider),
                 onBack = { navigator.goBack() },
+                sceneStrategies = sceneStrategies,
             )
         }
     }
 }
+
+/** Two horizontal partitions when [layout] is the rail, one otherwise. */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+private fun paneScaffoldDirectiveFor(layout: NavigationLayout): PaneScaffoldDirective =
+    PaneScaffoldDirective.Default.copy(
+        maxHorizontalPartitions = if (layout == NavigationLayout.Rail) 2 else 1,
+    )

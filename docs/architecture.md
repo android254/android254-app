@@ -98,6 +98,7 @@ KSP-generated code is per platform and can't be reached from `src/`. Room's `exp
   - Each feature is two modules. `:feature:<name>:api` holds its `@Serializable` keys and their `NavKeyRegistration`. `:feature:<name>:impl` declares its entries with `navigation<K> { … }` and its saved-state keys with `navKeys(…)`, in its Koin module.
   - `shared` loads every impl's Koin module and builds `NavDisplay` from `navigationEntryProvider()`. The saved-state configuration comes from `navigationSavedStateConfiguration()`.
   - Routes navigate through `LocalNavigator`. Content composables take callbacks only.
+  - **Scene roles.** A feature's key implements one scene marker from `core/navigation`: `ListPaneKey` or `DetailPaneKey` for list-detail, `MainPaneKey` or `SupportingPaneKey` for supporting panes, or `SheetKey` for a bottom sheet. `navigation<K>` attaches that scene's metadata, so the shell picks the scene from the key alone. A tab keeps one open detail, so pushing a `DetailPaneKey` replaces the open detail and any sheet above it.
   - `AppKey` holds only the placeholder tab roots and app-level non-feature keys. A tab's root key moves to its feature's `api` when that feature arrives.
 - **Contract-first data.**
   - Code targets `docs/api/contract.md` (our draft, shared with the backend team).

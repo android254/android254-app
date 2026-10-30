@@ -8,4 +8,5 @@
     <string name="placeholder_open_detail">Open detail</string>
     <string name="placeholder_detail_title">Detail %1$d</string>
     <string name="placeholder_back">Back</string>
+    <string name="sheet_close">Close</string>
 </resources>

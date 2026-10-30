@@ -201,12 +201,12 @@ Tasks 4–5 don't depend on 1–3 and can run first.
 **Files:** `core/navigation/src/BottomSheetSceneStrategy.kt`, `shared/src/navigation/AppNavigation.kt`, `shared/src/navigation/AppSheet.kt`, `docs/architecture.md`
 **Skill:** navigation-3, adaptive
 
-- [ ] In `core/navigation`, add `BottomSheetSceneStrategy` following the Nav3 bottom-sheet recipe. It shows the top entry when it carries task 14's sheet metadata, over the scene beneath it, inside a container passed to its constructor (a composable taking `onDismissRequest` and the entry's content). It calls `onBack` when the sheet is dismissed. It doesn't depend on `core/ui`.
-- [ ] In `shared/src/navigation/AppSheet.kt`, wrap `Android254BottomSheet` as that container. Read its section in `core/ui/README.md` first; don't change `core/ui`.
-- [ ] In `AppNavigation`, give `NavDisplay` the sheet strategy, then Material's list-detail strategy, then the supporting-pane strategy (chained with `then`, or the list parameter the resolved version takes). Build both Material strategies with a pane scaffold directive that has two horizontal partitions when `navigationLayoutFor(widthDp)` is `Rail`, and one otherwise; note in NOTES how the directive is built.
-- [ ] In `docs/architecture.md` "Key patterns → Navigation", add a short paragraph on scene roles: a feature's key implements one marker, `navigation<K>` attaches the scene, and a detail replaces the open detail.
-- [ ] Check: `./kotlin build -m androidApp -p android` and `./kotlin build -m shared -p iosSimulatorArm64` pass (with `DEVELOPER_DIR` set). Placeholders arrive in task 17, so nothing is checked on a device yet.
-- [ ] Commit: `feat: add sheet, list-detail and supporting-pane scenes to the shell`
+- [x] In `core/navigation`, add `BottomSheetSceneStrategy` following the Nav3 bottom-sheet recipe. It shows the top entry when it carries task 14's sheet metadata, over the scene beneath it, inside a container passed to its constructor (a composable taking `onDismissRequest` and the entry's content). It calls `onBack` when the sheet is dismissed. It doesn't depend on `core/ui`.
+- [x] In `shared/src/navigation/AppSheet.kt`, wrap `Android254BottomSheet` as that container. Read its section in `core/ui/README.md` first; don't change `core/ui`.
+- [x] In `AppNavigation`, give `NavDisplay` the sheet strategy, then Material's list-detail strategy, then the supporting-pane strategy (chained with `then`, or the list parameter the resolved version takes). Build both Material strategies with a pane scaffold directive that has two horizontal partitions when `navigationLayoutFor(widthDp)` is `Rail`, and one otherwise; note in NOTES how the directive is built.
+- [x] In `docs/architecture.md` "Key patterns → Navigation", add a short paragraph on scene roles: a feature's key implements one marker, `navigation<K>` attaches the scene, and a detail replaces the open detail.
+- [x] Check: `./kotlin build -m androidApp -p android` and `./kotlin build -m shared -p iosSimulatorArm64` pass (with `DEVELOPER_DIR` set). Placeholders arrive in task 17, so nothing is checked on a device yet.
+- [x] Commit: `feat: add sheet, list-detail and supporting-pane scenes to the shell`
 
 ### Task 17: Placeholder scenes (revises Task 7)
 **Serves:** R9, R17

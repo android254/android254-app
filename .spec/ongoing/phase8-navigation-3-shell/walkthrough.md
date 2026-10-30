@@ -2,8 +2,8 @@
 
 ## Current state
 
-Done: tasks 1–15. Plan revised 2026-10-30 to add scene scaffolding (R15–R17; R7, R9, R10, R11 revised).
-Next: Task 16 (sheet, list-detail and supporting-pane strategies in the shell), then 17–19, then `/donatello:phase-review`.
+Done: tasks 1–16. Plan revised 2026-10-30 to add scene scaffolding (R15–R17; R7, R9, R10, R11 revised).
+Next: Task 17 (placeholder scenes), then 18–19. Task 16 added a `sheet_close` ("Close") string; Task 17's `placeholder_sheet_close` duplicates it, then `/donatello:phase-review`.
 iOS deferred (2026-10-30, user): Xcode uninstalled; skip all iOS builds, tests and `simctl` until iOS is a priority again. Pending iOS checks: Task 14 `build -m navigation -p iosSimulatorArm64`, and the iOS parts of 16, 18, 19.
 Open: Review 1 (slide/zoom transitions and predictive back) isn't planned yet.
 Open: manual checks pending, ask the user first: R8 recreation, R11 `adb` links (now `profile/detail/2` and `events/item/3`), R7/R17 panes and sheet. Run `adb devices` first.
@@ -25,6 +25,7 @@ Known: `./kotlin test -m navigation` accepted `-m` in Task 14 (earlier note said
 - Task 12: `./kotlin test -m navigation -p android`; `./kotlin build -m navigation -p iosSimulatorArm64`.
 - Task 14: `./kotlin test -m navigation -p android`; `./kotlin build -m navigation -p iosSimulatorArm64` deferred (iOS on hold).
 - Task 15: `./kotlin test -m navigation -p android`; `./kotlin test -m shared -p android`.
+- Task 16: `./kotlin build -m androidApp -p android` (iOS build deferred). Device: the sheet should draw over the screen beneath it; panes should split at rail width.
 
 ## Changes by task
 
@@ -140,6 +141,13 @@ Known: `./kotlin test -m navigation` accepted `-m` in Task 14 (earlier note said
 - `AppShell.kt`: works out the layout once and passes `showsNavigation(multiPane = layout == Rail)`.
 - `NavigatorTest`: the test Events root is now a `ListPaneKey`, with test-only item and sheet keys. New tests cover replace, sheet over detail, the other tab's stack and `showsNavigation`.
 - Tokens: ~83k (implementer 69k, review 14k)
+### Task 16: Scene strategies in the shell
+- `core/navigation/src/BottomSheetSceneStrategy.kt`: `BottomSheetScene` is an `OverlayScene` with `overlaidEntries = entries.dropLast(1)`, like Nav3's `DialogScene`. It returns null when there are fewer than 2 entries, because `OverlayScene` needs something beneath it; a sheet with nothing under it falls through and shows as a normal screen.
+- `shared/src/navigation/AppSheet.kt`: wraps `Android254BottomSheet` with `title = null`, plus a new `sheet_close` string. It has no `paneTitle`, so TalkBack doesn't announce the sheet when it opens. `core/ui` is unchanged.
+- `AppNavigation.kt`: `NavDisplay(sceneStrategies = listOf(sheet, listDetail, supportingPane))`, because navigation3 1.2.0 takes a list. The directive is `PaneScaffoldDirective.Default.copy(maxHorizontalPartitions = 2 on Rail, 1 otherwise)`, which carries no hinge bounds (foldable follow-up). `NavigationLayout.kt` gains `currentNavigationLayout()`, which `AppShell` now uses.
+- `docs/architecture.md`: added a scene-roles paragraph under Navigation.
+- Review 1 failed: the sheet was a plain `Scene` and replaced the screen beneath it. A fix round made it an `OverlayScene` (confirmed in common code). Not checked at runtime.
+- Tokens: ~203k (implementer 106k, review 26k, fix round 58k, re-review 13k)
 
 ## Deviations from spec
 

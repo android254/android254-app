@@ -1,5 +1,9 @@
 package ke.kotlinke.android254.navigation
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+
 /** The navigation component the app shell shows at a window width. */
 enum class NavigationLayout { Bar, Rail }
 
@@ -13,3 +17,16 @@ fun navigationLayoutFor(widthDp: Int): NavigationLayout =
     } else {
         NavigationLayout.Rail
     }
+
+/** The layout for the window's current width. [AppShell] and [AppNavigation] both read it, so they always agree. */
+@Composable
+fun currentNavigationLayout(): NavigationLayout {
+    val widthDp =
+        with(LocalDensity.current) {
+            LocalWindowInfo.current.containerSize.width
+                .toDp()
+                .value
+                .toInt()
+        }
+    return navigationLayoutFor(widthDp)
+}

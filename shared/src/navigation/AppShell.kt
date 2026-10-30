@@ -11,8 +11,6 @@ import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import ke.kotlinke.android254.core.navigation.NavigationState
@@ -42,14 +40,7 @@ fun AppShell(
     state: NavigationState,
     content: @Composable () -> Unit,
 ) {
-    val widthDp =
-        with(LocalDensity.current) {
-            LocalWindowInfo.current.containerSize.width
-                .toDp()
-                .value
-                .toInt()
-        }
-    val layout = navigationLayoutFor(widthDp)
+    val layout = currentNavigationLayout()
     AppShellContent(
         selectedTab = state.currentTab,
         onTabClick = navigator::selectTab,
