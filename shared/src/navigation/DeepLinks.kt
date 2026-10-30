@@ -55,7 +55,10 @@ private fun tabForHost(host: String): TopLevelDestination? =
     }
 
 /** The tab's root, then one placeholder detail per level up to the depth. Not for Events. */
-private fun detailLink(tab: TopLevelDestination, text: String): DeepLink? {
+private fun detailLink(
+    tab: TopLevelDestination,
+    text: String,
+): DeepLink? {
     if (tab == TopLevelDestination.Events) {
         return null
     }
@@ -69,7 +72,10 @@ private fun detailLink(tab: TopLevelDestination, text: String): DeepLink? {
 }
 
 /** Events' root with one item beside it, so a link never stacks details. Events only. */
-private fun itemLink(tab: TopLevelDestination, text: String): DeepLink? {
+private fun itemLink(
+    tab: TopLevelDestination,
+    text: String,
+): DeepLink? {
     if (tab != TopLevelDestination.Events) {
         return null
     }
@@ -78,7 +84,11 @@ private fun itemLink(tab: TopLevelDestination, text: String): DeepLink? {
 }
 
 /** Digits only, so signs and whitespace are rejected, then limited to the range. */
-private fun parseInRange(text: String, min: Int, max: Int): Int? {
+private fun parseInRange(
+    text: String,
+    min: Int,
+    max: Int,
+): Int? {
     if (text.isEmpty() || text.any { it !in '0'..'9' }) {
         return null
     }

@@ -36,17 +36,20 @@ sealed interface AppKey : NavKey
 @Serializable data class PlaceholderItem(
     val tab: TopLevelDestination,
     val id: Int,
-) : AppKey, DetailPaneKey
+) : AppKey,
+    DetailPaneKey
 
 /** A supporting pane beside a tab's root. */
 @Serializable data class PlaceholderSupporting(
     val tab: TopLevelDestination,
-) : AppKey, SupportingPaneKey
+) : AppKey,
+    SupportingPaneKey
 
 /** A bottom sheet over a tab's root. */
 @Serializable data class PlaceholderSheet(
     val tab: TopLevelDestination,
-) : AppKey, SheetKey
+) : AppKey,
+    SheetKey
 
 /** The first key of each tab's back stack. */
 val appRootKeys: Map<TopLevelDestination, NavKey> =

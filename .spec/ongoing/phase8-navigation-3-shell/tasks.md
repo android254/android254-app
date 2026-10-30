@@ -232,7 +232,7 @@ Tasks 4–5 don't depend on 1–3 and can run first.
 ### Task 19: Lint and full test run after scenes (revises Task 8)
 **Serves:** R15, R17, NF2
 
-- [ ] `scripts/lint.sh --format`, then `scripts/lint.sh` once, fixing any violations without suppressions or baselines.
-- [ ] `./kotlin test -p iosSimulatorArm64` and `./kotlin build -m shared -p iosSimulatorArm64` pass (with `DEVELOPER_DIR` set).
-- [ ] Check: `scripts/lint.sh` exits 0; `./kotlin test -p android` passes.
-- [ ] Commit: `chore: format and lint navigation scenes`
+- [x] `scripts/lint.sh --format`, then `scripts/lint.sh` once, fixing any violations without suppressions or baselines.
+- [x] `./kotlin test -p iosSimulatorArm64` and `./kotlin build -m shared -p iosSimulatorArm64` pass (with `DEVELOPER_DIR` set).
+- [x] Check: `scripts/lint.sh` exits 0; `./kotlin test -p android` passes.
+- [x] Commit: `chore: format and lint navigation scenes`

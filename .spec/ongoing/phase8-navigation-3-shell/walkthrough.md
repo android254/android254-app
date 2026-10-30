@@ -2,9 +2,9 @@
 
 ## Current state
 
-Done: tasks 1–18. Plan revised 2026-10-30 to add scene scaffolding (R15–R17; R7, R9, R10, R11 revised).
-Next: Task 19 (lint and full test run; its iOS steps are deferred), then `/donatello:phase-review`.
-iOS deferred (2026-10-30, user): Xcode uninstalled; skip all iOS builds, tests and `simctl`. Pending iOS checks: Task 14 `build -m navigation -p iosSimulatorArm64`, Task 17's iOS saved-state test, and the iOS parts of 16, 18, 19.
+Done: tasks 1–19 (all). Lint clean, Android tests pass. Plan revised 2026-10-30 to add scene scaffolding (R15–R17; R7, R9, R10, R11 revised).
+Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
+iOS deferred (2026-10-30, user): Xcode uninstalled; skip all iOS builds, tests and `simctl`. Pending iOS checks: Task 14 `build -m navigation -p iosSimulatorArm64`, Task 17's iOS saved-state test, and the iOS parts of 16, 18 and 19 (`./kotlin test -p iosSimulatorArm64`, `./kotlin build -m shared -p iosSimulatorArm64`).
 Open: Review 1 (slide/zoom transitions and predictive back) isn't planned yet.
 Open: manual checks pending, ask the user first: R8 recreation, R11 `adb` links (`profile/detail/2`, `events/item/3`), R7/R17 panes and sheet. Run `adb devices` first.
 Open: bar, rail and AppShell previews not checked against Figma; rail footer not wired; no scene preview wrapper for sheets; `placeholder_sheet_close` duplicates `sheet_close`.
@@ -28,6 +28,7 @@ Known: saved state can't be encoded in plain JVM unit tests. The serialization s
 - Task 16: `./kotlin build -m androidApp -p android` (iOS build deferred). Device: the sheet should draw over the screen beneath it; panes should split at rail width.
 - Task 17: `./kotlin test -m shared -p android`; `./kotlin build -m androidApp -p android`. Device (ask first, `adb devices` first): at 600dp+ an Events item opens beside the list and the rail stays; Community's supporting pane opens beside it; "Open sheet" on each root draws a sheet over it that dismisses by swipe and "Close".
 - Task 18: `./kotlin test -m shared -p android` (DeepLinkTest). Device (ask first): `adb shell am start -a android.intent.action.VIEW -d android254://events/item/3` opens item 3 on Events; `simctl openurl` deferred.
+- Task 19: `scripts/lint.sh` exits 0; `./kotlin test -p android`; `./kotlin test -p iosSimulatorArm64` and `./kotlin build -m shared -p iosSimulatorArm64` deferred (iOS on hold).
 
 ## Changes by task
 
@@ -162,7 +163,14 @@ Known: saved state can't be encoded in plain JVM unit tests. The serialization s
 ### Task 18: Events item deep links
 - `shared/src/navigation/DeepLinks.kt`: `events/item/<id>` (1–10) gives `[EventsRoot, PlaceholderItem(Events, id)]`; `/detail/<depth>` is rejected for Events and `/item/` for every other tab.
 - `DeepLinkTest`: Events depth cases moved to Home, Community and Profile; added `events/item/3`, items 1 and 10, `profile/detail/2`, and the rejected `events/detail/2`, `profile/item/1`, items 0, 11 and `x`.
-- Tokens: implementer 58k, plus the review
+- Tokens: ~73k (implementer 58k, review 15k)
+
+### Task 19: Lint and full test run after scenes
+- `scripts/lint.sh --format` then `scripts/lint.sh`: exit 0, with no suppressions or baselines. `./kotlin test -p android`: 34 tests pass.
+- ktlint property-naming: `SheetMetadataKey` → `SHEET_METADATA_KEY` (`SceneKeys.kt`, `BottomSheetSceneStrategy.kt`). Detekt BracesOnIfStatements: 8 sites braced; single-line braces clashed with ktlint's if-else wrapping, so those are now multi-line.
+- Formatter re-wrapped signatures and supertype lists in `AppKeys.kt`, `DeepLinks.kt`, `AppNavigation.kt`, `PlaceholderScreens.kt`. One preview hoists `val supporting: () -> Unit = {}` (review NOTE: preview-only).
+- iOS: `./kotlin test -p iosSimulatorArm64` and `./kotlin build -m shared -p iosSimulatorArm64` deferred.
+- Tokens: ~74k (implementer 59k, review 15k)
 
 ## Deviations from spec
 
@@ -170,4 +178,4 @@ Known: saved state can't be encoded in plain JVM unit tests. The serialization s
 - `toDecoratedEntries` takes an `entryDecorators` factory. The spec has the two default decorators built in. The user asked for this on 2026-10-26.
 - `core/navigation` enables Compose and depends on `$compose.runtime`, which Task 1's module setup didn't include.
 - adaptive-navigation3 is 1.3.0 on the adaptive line, not the suite's 1.12 line (they're versioned separately), and it bumps adaptive 1.2.0 → 1.3.0. The user accepted this on 2026-10-30.
-- The iOS build check for Task 14 wasn't run (iOS deferred by the user on 2026-10-30).
+- The iOS checks for Tasks 14, 16, 17, 18 and 19 weren't run (iOS deferred by the user on 2026-10-30).

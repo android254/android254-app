@@ -318,12 +318,18 @@ class PlaceholderDepthPreviewProvider : PreviewParameterProvider<Int> {
 private fun PlaceholderRootContentPreview(
     @PreviewParameter(PlaceholderRootPreviewProvider::class) withSupporting: Boolean,
 ) {
+    val supporting: () -> Unit = {}
     ScreenPreviewWrapper {
         PlaceholderRootContent(
             title = "Community",
             onOpenDetail = {},
             onOpenSheet = {},
-            onOpenSupporting = if (withSupporting) ({}) else null,
+            onOpenSupporting =
+                if (withSupporting) {
+                    supporting
+                } else {
+                    null
+                },
         )
     }
 }

@@ -71,5 +71,10 @@ fun AppNavigation() {
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 private fun paneScaffoldDirectiveFor(layout: NavigationLayout): PaneScaffoldDirective =
     PaneScaffoldDirective.Default.copy(
-        maxHorizontalPartitions = if (layout == NavigationLayout.Rail) 2 else 1,
+        maxHorizontalPartitions =
+            if (layout == NavigationLayout.Rail) {
+                2
+            } else {
+                1
+            },
     )

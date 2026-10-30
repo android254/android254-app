@@ -27,7 +27,7 @@ interface SupportingPaneKey : NavKey
 interface SheetKey : NavKey
 
 /** The metadata key that tells [BottomSheetSceneStrategy] an entry is a sheet. */
-internal const val SheetMetadataKey: String = "ke.kotlinke.android254.core.navigation.sheet"
+internal const val SHEET_METADATA_KEY: String = "ke.kotlinke.android254.core.navigation.sheet"
 
 /**
  * Metadata for each scene role, built once. The Material metadata classes don't implement
@@ -39,7 +39,7 @@ internal object SceneMetadata {
     val detailPane: Map<String, Any> = ListDetailSceneStrategy.detailPane()
     val mainPane: Map<String, Any> = SupportingPaneSceneStrategy.mainPane()
     val supportingPane: Map<String, Any> = SupportingPaneSceneStrategy.supportingPane()
-    val sheet: Map<String, Any> = mapOf(SheetMetadataKey to true)
+    val sheet: Map<String, Any> = mapOf(SHEET_METADATA_KEY to true)
 }
 
 /**

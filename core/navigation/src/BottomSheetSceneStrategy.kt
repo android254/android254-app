@@ -20,9 +20,13 @@ class BottomSheetSceneStrategy<T : Any>(
 ) : SceneStrategy<T> {
     override fun SceneStrategyScope<T>.calculateScene(entries: List<NavEntry<T>>): Scene<T>? {
         val entry = entries.lastOrNull() ?: return null
-        if (entry.metadata[SheetMetadataKey] != true) return null
+        if (entry.metadata[SHEET_METADATA_KEY] != true) {
+            return null
+        }
         // An OverlayScene must have a non-empty overlaidEntries, so a sheet with nothing beneath it falls through.
-        if (entries.size < 2) return null
+        if (entries.size < 2) {
+            return null
+        }
         return BottomSheetScene(
             key = entry.contentKey,
             entry = entry,
@@ -49,8 +53,12 @@ private class BottomSheetScene<T : Any>(
 
     // Equal when the same entry sits over the same entries, so NavDisplay keeps the sheet across recompositions.
     override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (other == null || this::class != other::class) return false
+        if (this === other) {
+            return true
+        }
+        if (other == null || this::class != other::class) {
+            return false
+        }
         other as BottomSheetScene<*>
         return key == other.key &&
             entry == other.entry &&
