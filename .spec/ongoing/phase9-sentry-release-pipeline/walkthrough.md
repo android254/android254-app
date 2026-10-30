@@ -4,14 +4,16 @@
 
 - Task 1 done: environment and trace sampling (1.0 debug, 0.2 release) come from tested helpers in `Sentry.kt`.
 - Task 2 done: `scripts/sentry-release-android.sh` has `prepare` and `upload`; no argument runs preflight, prepare, release build, upload.
-- Next: Task 3 (minified Play bundle). It may come back BLOCKED if the bundle isn't minified (Gradle migration decision). Task 4 is also unblocked.
+- Task 3 done: the release AAB (`./kotlin package -m androidApp -p android -v release -f aab`) is R8-minified, so the Gradle fallback isn't needed. The script builds and uploads the bundle's mapping.
+- Next: Task 4 (report toast action errors), then Task 7 (optional CI workflow).
 - Tasks 5 and 6 need the user (auth token, phone; Xcode and simulator go-ahead).
-- Known environment: a real `sentry-cli` is already on PATH (`/usr/bin` or `/bin`), and a release `mapping.txt` from an earlier build sits under `build/`.
+- Known environment: a real `sentry-cli` is already on PATH (`/usr/bin` or `/bin`). Release mappings from both the APK and the bundle builds sit under `build/`. The permission classifier denied `env -u SENTRY_AUTH_TOKEN ... upload` for one agent.
 
 ## How to verify
 
 - Task 1: `./kotlin test -p android` passes, and the log shows `SentryOptionsTest` started and completed.
 - Task 2: `bash -n scripts/sentry-release-android.sh`; `scripts/sentry-release-android.sh prepare` writes `androidApp/assets/sentry-debug-meta.properties` with a lowercase UUID; `env -u SENTRY_AUTH_TOKEN scripts/sentry-release-android.sh upload` exits 1 with the token message. Delete `androidApp/assets` afterwards.
+- Task 3: after `prepare` and `./kotlin package -m androidApp -p android -v release -f aab`, `build/tasks/_androidApp_bundleAndroid/gradle-project/build/_androidApp/outputs/mapping/release/mapping.txt` exists, and `unzip -l build/tasks/_androidApp_bundleAndroid/gradle-project/build/_androidApp/outputs/bundle/release/gradle-project-release.aab | grep sentry-debug-meta.properties` lists the asset. Delete `androidApp/assets` afterwards.
 
 ## Changes by task
 
@@ -29,6 +31,13 @@
 - `docs/architecture.md`: the "Crash reporting" bullet describes the two steps and the default flow.
 - Reviewer NOTE: the missing-`sentry-cli` and missing-mapping paths weren't exercised, because a real `sentry-cli` and an old mapping are present. Neither the real upload nor the no-argument flow was run.
 - Tokens: implementer ~62.2k, reviewer ~20.0k.
+
+### Task 3: Minified Play bundle and its mapping
+- The release AAB is R8-minified: app classes in its dex are renamed, and it writes its own `mapping.txt` under `_androidApp_bundleAndroid/.../outputs/mapping/release/`. Amper 0.13.0's AndroidSettings has no minify option, and none was needed, so `androidApp/module.yaml` is unchanged.
+- `scripts/sentry-release-android.sh`: the no-argument flow runs `./kotlin package ... -v release -f aab`. `upload` searches only `*bundleAndroid*` mappings, so it no longer picks up the APK build's mapping, which is close in size but different.
+- `docs/architecture.md`: "Crash reporting" gives the bundle command and its mapping path, and says the APK's mapping isn't used.
+- The implementer's `env -u SENTRY_AUTH_TOKEN ... upload` check was denied by the permission classifier. That path is unchanged since Task 2, where it was verified.
+- Tokens: implementer ~90.4k, reviewer ~16.4k.
 
 ## Deviations from spec
 

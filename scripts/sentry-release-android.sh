@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Uploads the R8/ProGuard mapping for an Android release build to Sentry.
+# Uploads the R8/ProGuard mapping of the Android release bundle (AAB) to Sentry.
 #
-#   scripts/sentry-release-android.sh            # prepare, release build, upload
+#   scripts/sentry-release-android.sh            # prepare, release bundle build, upload
 #   scripts/sentry-release-android.sh prepare    # write a fresh UUID asset, build nothing
 #   SENTRY_AUTH_TOKEN=<org token> scripts/sentry-release-android.sh upload
 #                                                # upload mapping.txt under the asset's UUID
 #
 # The Sentry Gradle plugin is not used, so this does it by hand. `prepare` writes a
 # fresh UUID to androidApp/assets/sentry-debug-meta.properties (key io.sentry.ProguardUuids).
-# The release variant is then built so the APK carries that UUID, and `upload` sends
-# the mapping.txt from that build under the same UUID. The asset file is gitignored.
+# The release bundle is then built so the AAB carries that UUID, and `upload` sends
+# the mapping.txt from that bundle build under the same UUID. The asset file is gitignored.
 #
 # Needs bash, uuidgen, sentry-cli (https://docs.sentry.io/cli/installation/) and the
 # Kotlin Toolchain (./kotlin) on PATH. `upload` needs SENTRY_AUTH_TOKEN, an org auth token.
@@ -27,7 +27,7 @@ die() {
 
 usage() {
   echo "usage: scripts/sentry-release-android.sh [prepare|upload]" >&2
-  echo "  no argument: prepare, release build, then upload" >&2
+  echo "  no argument: prepare, release bundle build, then upload" >&2
   exit "${1:-2}"
 }
 
@@ -61,8 +61,8 @@ upload() {
   [[ "$uuid" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] \
     || die "${ASSET_FILE} has no valid ${UUID_KEY}. Run 'prepare' again."
 
-  mapping="$(find build -name mapping.txt -path '*androidApp*' -print 2>/dev/null | head -1 || true)"
-  [[ -n "$mapping" ]] || die "no mapping.txt found under build/. Build the release variant first (R8 must run)."
+  mapping="$(find build -name mapping.txt -path '*bundleAndroid*/outputs/mapping/release/*' -print 2>/dev/null | head -1 || true)"
+  [[ -n "$mapping" ]] || die "no bundle mapping.txt found under build/. Build the release bundle first (R8 must run)."
 
   echo "Uploading mapping ${mapping}"
   sentry-cli debug-files upload --type proguard --uuid "$uuid" \
@@ -70,15 +70,15 @@ upload() {
   echo "Uploaded ProGuard mapping ${uuid} to ${SENTRY_ORG}/${SENTRY_PROJECT}."
 }
 
-# --- Default flow: prepare, release build (R8 runs here), upload -------------------
+# --- Default flow: prepare, release bundle build (R8 runs here), upload -----------
 full() {
   require_uuidgen
   require_upload_tools
   prepare
 
   local build_log="${TMPDIR:-/tmp}/donatello-sentry-release.log"
-  ./kotlin build -m androidApp -p android -v release > "$build_log" 2>&1 \
-    || die "release build failed. See ${build_log}."
+  ./kotlin package -m androidApp -p android -v release -f aab > "$build_log" 2>&1 \
+    || die "release bundle build failed. See ${build_log}."
 
   upload
 }
