@@ -16,6 +16,27 @@ fun sentryRelease(
 ): String = "$SENTRY_APP_ID@$versionName+$versionCode"
 
 /**
+ * The Sentry environment for a build: `development` for debug builds, `production` for release builds.
+ */
+fun sentryEnvironment(isDebug: Boolean): String =
+    if (isDebug) {
+        "development"
+    } else {
+        "production"
+    }
+
+/**
+ * The share of transactions Sentry keeps. Debug builds keep all of them so tracing is visible while
+ * developing; release builds keep 20% to hold event volume and cost down.
+ */
+fun sentryTracesSampleRate(isDebug: Boolean): Double =
+    if (isDebug) {
+        1.0
+    } else {
+        0.2
+    }
+
+/**
  * Starts Sentry for errors and tracing. Call it first thing at app start on every platform.
  *
  * Safe to call more than once: it only initialises the SDK while it is still disabled.
@@ -33,18 +54,11 @@ fun initSentry(
     }
     Sentry.init { options ->
         options.dsn = SENTRY_DSN
-        options.environment =
-            if (isDebug) {
-                "development"
-            } else {
-                "production"
-            }
+        options.environment = sentryEnvironment(isDebug)
         // Set explicitly on every platform. The KMP SDK copies this value onto Android over the
         // release the Android SDK would derive, so leaving it unset would clear it there.
         options.release = release
-        // Samples every transaction so tracing is visible while the app is in development.
-        // Lower this (e.g. 0.1 to 0.2) before release to keep event volume and cost down.
-        options.tracesSampleRate = 1.0
+        options.tracesSampleRate = sentryTracesSampleRate(isDebug)
         // PII stays off until the privacy policy decides otherwise.
         options.sendDefaultPii = false
     }

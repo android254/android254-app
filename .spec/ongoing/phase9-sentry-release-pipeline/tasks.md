@@ -16,10 +16,10 @@
 **Serves:** R1
 **Files:** `shared/src/monitoring/Sentry.kt`, `shared/test/monitoring/SentryOptionsTest.kt`
 
-- [ ] In `Sentry.kt`, add `sentryEnvironment(isDebug: Boolean): String`, which returns `"development"` or `"production"`, and `sentryTracesSampleRate(isDebug: Boolean): Double`, which returns `1.0` or `0.2`. Use both in `initSentry()` in place of the inline values.
-- [ ] Add `SentryOptionsTest` (kotlin.test) asserting: `sentryEnvironment(true) == "development"`, `sentryEnvironment(false) == "production"`, `sentryTracesSampleRate(true) == 1.0`, `sentryTracesSampleRate(false) == 0.2`, and `sentryRelease("0.1.0", 1) == "ke.kotlinke.android254@0.1.0+1"` (match `sentryRelease`'s actual parameter types).
-- [ ] Check: `./kotlin test -p android` passes.
-- [ ] Commit: `feat: sample fewer traces in production`
+- [x] In `Sentry.kt`, add `sentryEnvironment(isDebug: Boolean): String`, which returns `"development"` or `"production"`, and `sentryTracesSampleRate(isDebug: Boolean): Double`, which returns `1.0` or `0.2`. Use both in `initSentry()` in place of the inline values.
+- [x] Add `SentryOptionsTest` (kotlin.test) asserting: `sentryEnvironment(true) == "development"`, `sentryEnvironment(false) == "production"`, `sentryTracesSampleRate(true) == 1.0`, `sentryTracesSampleRate(false) == 0.2`, and `sentryRelease("0.1.0", 1) == "ke.kotlinke.android254@0.1.0+1"` (match `sentryRelease`'s actual parameter types).
+- [x] Check: `./kotlin test -p android` passes.
+- [x] Commit: `feat: sample fewer traces in production`
 
 ### Task 2: Split the mapping script
 **Serves:** R2, NF1
