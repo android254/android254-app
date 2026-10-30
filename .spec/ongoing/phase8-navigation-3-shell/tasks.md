@@ -13,6 +13,12 @@
                                                             └─> 10. Deep link inbox and Android entry (needs 9)
                                                                   └─> 11. iOS deep link entry
                                                                         └─> 8. Lint and full test run (needs 13)
+12 ─> 14. Scene roles and adaptive-navigation3 (gate)
+        └─> 15. Detail clearing and scene-aware navigation visibility
+              └─> 16. Scene strategies in the shell
+                    └─> 17. Placeholder scenes
+                          └─> 18. Events item deep links
+                                └─> 19. Lint and full test run after scenes (needs 8)
 ```
 
 Tasks 4–5 don't depend on 1–3 and can run first.
@@ -166,3 +172,67 @@ Tasks 4–5 don't depend on 1–3 and can run first.
 - [x] In `docs/architecture.md`, add `core/navigation` to "Modules", update "Key patterns → Navigation", and add a "Decisions" entry (dated 2026-10-26) on feature navigation modules: a feature is `:feature:<name>:api` (its `@Serializable` keys and their `NavKeyRegistration`) plus `:feature:<name>:impl` (screens, ViewModels, and a Koin module with `navigation<K> { … }` and `navKeys(…)`); an impl depends only on `core/*` and other features' `api`, never another `impl`; `:shared` loads every impl's Koin module and builds `NavDisplay` from `navigationEntryProvider()`; Routes navigate through `LocalNavigator`, and Content stays callback-only; a tab's root key moves from `shared`'s `AppKeys.kt` to its feature's `api` when that feature arrives. Note why the seam is ours and not Koin's experimental `koin-compose-navigation3`, and that a bare `single<EntryInstaller>` silently overrides another.
 - [x] Check: the entry names R12 and R13's helpers as they exist in the code (`grep` each name in `core/navigation/src`).
 - [x] Commit: `docs: record feature api and impl navigation modules`
+
+### Task 14: Scene roles and adaptive-navigation3 (gate)
+**Serves:** R15
+**Files:** `libs.versions.toml`, `core/navigation/module.yaml`, `core/navigation/src/SceneKeys.kt`, `core/navigation/src/KoinNavigation.kt`, `core/navigation/test/KoinNavigationTest.kt`
+**Skill:** navigation-3, adaptive
+
+- [ ] In `libs.versions.toml`, add JetBrains multiplatform `adaptive-navigation3` (`org.jetbrains.compose.material3.adaptive`) on the same version line as `material3-adaptive-navigation-suite` (an alpha is fine). Confirm `ListDetailSceneStrategy`, `SupportingPaneSceneStrategy` and their pane metadata functions are in common code in the resolved version, and record the version and package in NOTES. `core/navigation` exports it.
+- [ ] In `core/navigation/src/SceneKeys.kt`, add `ListPaneKey`, `DetailPaneKey`, `MainPaneKey`, `SupportingPaneKey` and `SheetKey`, each an interface extending `NavKey`, with a short KDoc on the scene each one gets.
+- [ ] Make `navigation<K>` attach the metadata for K's marker to `entry<K>` (Material's list, detail, main and supporting pane metadata, and the sheet metadata from task 16's strategy; define its metadata key here). A key with no marker gets none. The marker must stay the only place the role is stated; pick the mechanism that works on every target (for example overloads bounded by each marker) and record it in NOTES.
+- [ ] `KoinNavigationTest`: one test-only key per marker plus a plain key; each entry's metadata equals its marker's metadata, and the plain key's is empty.
+- [ ] Check: `./kotlin test -m navigation -p android` and `./kotlin build -m navigation -p iosSimulatorArm64` pass (with `DEVELOPER_DIR` set). **If `adaptive-navigation3` has no matching version, lacks these strategies in common code, or won't build on iOS, stop and report BLOCKED. Don't write our own strategies; that's decided in the main session.**
+- [ ] Commit: `feat(core/navigation): add scene roles for navigation keys`
+
+### Task 15: Detail clearing and scene-aware navigation visibility (revises Task 2, Task 6)
+**Serves:** R7, R16
+**Files:** `core/navigation/src/NavigationState.kt`, `core/navigation/src/Navigator.kt`, `core/navigation/test/NavigatorTest.kt`, `shared/src/navigation/AppShell.kt`
+
+- [ ] In `AppNavigator.push`, when the key is a `DetailPaneKey`, first pop every `DetailPaneKey` and `SheetKey` from the top of the current tab's stack, then add it. Other pushes are unchanged.
+- [ ] Replace the `showsNavigation` property with `fun showsNavigation(multiPane: Boolean): Boolean`, as R7 states: true when the stack holds only its root, when every key above the root is a `SheetKey`, or when `multiPane` and every key above the root is a `DetailPaneKey`, `SupportingPaneKey` or `SheetKey`.
+- [ ] In `AppShell`, pass `state.showsNavigation(multiPane = layout == NavigationLayout.Rail)`, so the bar or rail and the panes switch at the same width.
+- [ ] `NavigatorTest` (test-only keys, no commas in names): on a list root, pushing item 1 then item 2 gives `[root, item2]`, and back gives `[root]`; pushing item 2 over a sheet over item 1 gives `[root, item2]`; another tab's stack is unchanged. `showsNavigation` is false for a plain detail, false for a detail with `multiPane = false` and true with `multiPane = true`, and true for a sheet either way. Update the existing `showsNavigation` assertions to the new call.
+- [ ] Check: `./kotlin test -m navigation -p android` and `./kotlin test -m shared -p android` pass.
+- [ ] Commit: `feat(core/navigation): keep one detail per list and show navigation beside panes`
+
+### Task 16: Scene strategies in the shell
+**Serves:** R17
+**Files:** `core/navigation/src/BottomSheetSceneStrategy.kt`, `shared/src/navigation/AppNavigation.kt`, `shared/src/navigation/AppSheet.kt`, `docs/architecture.md`
+**Skill:** navigation-3, adaptive
+
+- [ ] In `core/navigation`, add `BottomSheetSceneStrategy` following the Nav3 bottom-sheet recipe. It shows the top entry when it carries task 14's sheet metadata, over the scene beneath it, inside a container passed to its constructor (a composable taking `onDismissRequest` and the entry's content). It calls `onBack` when the sheet is dismissed. It doesn't depend on `core/ui`.
+- [ ] In `shared/src/navigation/AppSheet.kt`, wrap `Android254BottomSheet` as that container. Read its section in `core/ui/README.md` first; don't change `core/ui`.
+- [ ] In `AppNavigation`, give `NavDisplay` the sheet strategy, then Material's list-detail strategy, then the supporting-pane strategy (chained with `then`, or the list parameter the resolved version takes). Build both Material strategies with a pane scaffold directive that has two horizontal partitions when `navigationLayoutFor(widthDp)` is `Rail`, and one otherwise; note in NOTES how the directive is built.
+- [ ] In `docs/architecture.md` "Key patterns → Navigation", add a short paragraph on scene roles: a feature's key implements one marker, `navigation<K>` attaches the scene, and a detail replaces the open detail.
+- [ ] Check: `./kotlin build -m androidApp -p android` and `./kotlin build -m shared -p iosSimulatorArm64` pass (with `DEVELOPER_DIR` set). Placeholders arrive in task 17, so nothing is checked on a device yet.
+- [ ] Commit: `feat: add sheet, list-detail and supporting-pane scenes to the shell`
+
+### Task 17: Placeholder scenes (revises Task 7)
+**Serves:** R9, R17
+**Files:** `shared/src/navigation/AppKeys.kt`, `shared/src/navigation/PlaceholderScreens.kt`, `shared/src/navigation/PlaceholderNavigation.kt`, `shared/composeResources/values/strings.xml`, `shared/test/navigation/AppKeysTest.kt`, `shared/test@android/navigation/AppKeysSavedStateTest.kt`, `shared/test@ios/navigation/AppKeysSavedStateTest.kt`, `shared/test/AppModuleTest.kt`
+
+- [ ] Keys in `AppKeys.kt`: `EventsRoot` also implements `ListPaneKey`, and `CommunityRoot` implements `MainPaneKey`. Add `@Serializable data class PlaceholderItem(val tab: TopLevelDestination, val id: Int) : AppKey, DetailPaneKey`, `PlaceholderSupporting(val tab: TopLevelDestination) : AppKey, SupportingPaneKey` and `PlaceholderSheet(val tab: TopLevelDestination) : AppKey, SheetKey`, all registered in `appKeyRegistration`.
+- [ ] Strings: `placeholder_item_title` ("Item %1$d"), `placeholder_open_supporting` ("Open supporting pane"), `placeholder_supporting_title` ("Supporting pane"), `placeholder_open_sheet` ("Open sheet"), `placeholder_sheet_body` ("A sheet over %1$s."), `placeholder_sheet_close` ("Close").
+- [ ] Content, built from `core/ui` components (read `core/ui/README.md` first): `PlaceholderListContent(items, onItemClick, onOpenSheet)` for Events' root (ten rows), `PlaceholderItemContent(id, onBack)`, `PlaceholderSupportingContent(onBack)`, and `PlaceholderSheetContent(tabName)`. Add "Open sheet" to every root, and "Open supporting pane" to Community's root. Events' root drops "Open detail". Each Content gets `@Android254ScreenPreviews` in `ScreenPreviewWrapper`; each Route reads `LocalNavigator`.
+- [ ] Register the new entries in `placeholderNavigationModule` with `navigation<K>`, with Events' root showing the list.
+- [ ] Tests: the three key round-trip tests cover the three new keys. `AppModuleTest` expects eight entry installers.
+- [ ] Check: `./kotlin test -m shared -p android` and `./kotlin build -m androidApp -p android` pass. Ask the user before any device run for R7 and R17's manual checks; run `adb devices` first and use a connected device before launching any emulator.
+- [ ] Commit: `feat(shared): add placeholder list-detail, supporting pane and sheet`
+
+### Task 18: Events item deep links (revises Task 9)
+**Serves:** R10
+**Files:** `shared/src/navigation/DeepLinks.kt`, `shared/test/navigation/DeepLinkTest.kt`
+
+- [ ] In `parseDeepLink`, accept `android254://events/item/<id>` (1–10) as `[EventsRoot, PlaceholderItem(Events, id)]`, keep `/detail/<depth>` for Home, Community and Profile only, and reject `events/detail/…` and `<other tab>/item/…`, as R10 states.
+- [ ] `DeepLinkTest`: `android254://events/item/3` gives Events with `[EventsRoot, PlaceholderItem(Events, 3)]`; `android254://profile/detail/2` gives Profile with root plus details 1–2; `events/detail/2`, `profile/item/1`, `events/item/0`, `events/item/11` and `events/item/x` give `null`. Move existing Events depth cases to another tab.
+- [ ] Check: `./kotlin test -m shared -p android` passes. Ask the user before the `adb` and `simctl` checks in R11.
+- [ ] Commit: `feat: deep link to Events items`
+
+### Task 19: Lint and full test run after scenes (revises Task 8)
+**Serves:** R15, R17, NF2
+
+- [ ] `scripts/lint.sh --format`, then `scripts/lint.sh` once, fixing any violations without suppressions or baselines.
+- [ ] `./kotlin test -p iosSimulatorArm64` and `./kotlin build -m shared -p iosSimulatorArm64` pass (with `DEVELOPER_DIR` set).
+- [ ] Check: `scripts/lint.sh` exits 0; `./kotlin test -p android` passes.
+- [ ] Commit: `chore: format and lint navigation scenes`

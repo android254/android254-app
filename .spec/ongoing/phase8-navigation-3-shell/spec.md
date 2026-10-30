@@ -35,32 +35,38 @@
 - `core/ui/README.md` documents both components in the same commit as each one.
 - **Check:** `@Android254ComponentPreviews` of each component (light, dark, font scale 1.0 and 2.0) against Figma; a common test of `navigationLayoutFor(widthDp)` (599 → Bar, 600 → Rail); `@Android254ScreenPreviews` of the shell at 360, 412 and 600dp.
 
-### R7. Navigation shows only on a tab's root
-- The bar or rail is shown when the current tab's stack holds only its root key, and hidden (animated, through `NavigationSuiteScaffoldState`) on any pushed screen.
-- **Check:** `NavigatorTest` asserts `showsNavigation` after push and pop; on a device, the bar hides when a detail opens.
+### R7. Navigation shows on a tab's root, beside panes and under sheets
+- The bar or rail is shown when every key above the current tab's root is a `SheetKey`, or when the window is 600dp or wider and every key above the root is a `DetailPaneKey`, `SupportingPaneKey` or `SheetKey` (R15). Otherwise, including a single-pane detail on a phone, it's hidden (animated, through `NavigationSuiteScaffoldState`).
+- **Check:** `NavigatorTest` asserts `showsNavigation(multiPane)` after push and pop of a plain, detail, supporting and sheet key, with `multiPane` false and true; on a device, the bar hides when a detail opens on a phone, and the rail stays beside an Events item at 600dp.
 
 ### R8. Navigation state survives recreation
 - The current tab and every tab's stack survive configuration changes and process death on Android. Each entry keeps its own saveable state and `ViewModelStore`.
 - **Check:** R2's round-trip test; on an Android emulator (only with the user's permission), rotate, and then background the app with "Don't keep activities" on. The tab and stacks are kept.
 
 ### R9. Placeholder screens in the app shell
-- Each tab's root shows a placeholder screen with the tab's name and an "Open detail" action that pushes a placeholder detail onto that tab's stack. A detail shows its depth, an "Open detail" action, and a back button.
+- Home, Community and Profile roots show a placeholder screen with the tab's name and an "Open detail" action that pushes a placeholder detail onto that tab's stack. A detail shows its depth, an "Open detail" action, and a back button.
+- Events' root is a placeholder list of ten items (a `ListPaneKey`). Tapping one opens `PlaceholderItem(Events, id)` (a `DetailPaneKey`), which shows the item's number.
+- Community's root (a `MainPaneKey`) also has an "Open supporting pane" action that pushes a placeholder supporting pane (a `SupportingPaneKey`).
+- Every root has an "Open sheet" action that shows a placeholder bottom sheet (a `SheetKey`) with the tab's name.
 - `App()` shows the shell inside `Android254Theme` and `ToastProvider`. The old demo content (button, greeting, image) is removed.
 - Tab labels and placeholder text are string resources in `shared/composeResources`.
 - Placeholders follow Route + Content, and the Content is previewed with `@Android254ScreenPreviews`.
 - **Check:** screen previews of each placeholder; `./kotlin build -m androidApp -p android` passes; the app on a device (with permission) opens on Home with the bar.
 
 ### R10. Deep links open a synthetic back stack
-- `parseDeepLink(uri: String): DeepLink?` accepts `android254://home`, `android254://events`, `android254://community` and `android254://profile`, and `android254://<tab>/detail/<depth>` with a depth from 1 to 10. It returns `DeepLink(tab, stack)`, where the stack is the tab's root key and then `PlaceholderDetail(tab, 1)` through `PlaceholderDetail(tab, depth)`. Matching is exact and lowercase; an optional trailing `/` is allowed. Any other scheme, host or path, or a bad depth, returns `null`.
+- `parseDeepLink(uri: String): DeepLink?` accepts `android254://home`, `android254://events`, `android254://community` and `android254://profile`, which give the tab's root alone.
+- For Home, Community and Profile it accepts `android254://<tab>/detail/<depth>` with a depth from 1 to 10. The stack is the tab's root key and then `PlaceholderDetail(tab, 1)` through `PlaceholderDetail(tab, depth)`.
+- For Events it accepts `android254://events/item/<id>` with an id from 1 to 10. The stack is `[EventsRoot, PlaceholderItem(Events, id)]`, so a link never stacks details (R16).
+- Matching is exact and lowercase; an optional trailing `/` is allowed. Any other scheme, host or path, `events/detail/…`, `<other tab>/item/…`, or a bad depth or id, returns `null`.
 - `Navigator.open(link)` makes `link.tab` the current tab and replaces that tab's stack with `link.stack`. Other tabs' stacks are unchanged, and back then follows R4.
 - A `null` link (an unknown URI) leaves the navigation state unchanged.
-- **Check:** `DeepLinkTest` covers each accepted form and the rejected ones (wrong scheme, unknown tab, depth 0 and 11, non-numeric depth, extra segments). `NavigatorTest` covers `open` replacing only the target tab's stack, and back from a linked Detail 2 reaching Detail 1, then Events' root, then Home.
+- **Check:** `DeepLinkTest` covers each accepted form and the rejected ones (wrong scheme, unknown tab, depth 0 and 11, non-numeric depth, extra segments, `events/detail/2`, `profile/item/1`, item 0 and 11). `NavigatorTest` covers `open` replacing only the target tab's stack, and back from a linked Detail 2 reaching Detail 1, then the tab's root, then Home.
 
 ### R11. Deep links reach the app on both platforms
 - Android registers a `VIEW` intent filter (`DEFAULT`, `BROWSABLE`) for the `android254` scheme on `MainActivity`, which is `singleTop`, so a link while running doesn't start a second activity. The link is handled in `onCreate` only on a fresh start (not after a rotation), and in `onNewIntent`.
 - iOS registers the `android254` URL scheme, and the SwiftUI app passes URLs from `onOpenURL` to Kotlin.
 - Both platforms hand the raw URI to the shared `DeepLinkInbox`. A link sent before the navigation UI is composed (a cold start) is applied once it is, and replaces any restored state for that tab.
-- **Check:** with the user's permission, `adb shell am start -a android.intent.action.VIEW -d "android254://events/detail/2"` and `xcrun simctl openurl booted "android254://events/detail/2"` open Events at Detail 2, both from a cold start and while running. `AppModuleTest` asserts that `DeepLinkInbox` resolves to the same instance twice.
+- **Check:** with the user's permission, `adb shell am start -a android.intent.action.VIEW -d <uri>` and `xcrun simctl openurl booted <uri>` with `android254://profile/detail/2` and `android254://events/item/3` open Profile at Detail 2 and Events at Item 3, both from a cold start and while running. `AppModuleTest` asserts that `DeepLinkInbox` resolves to the same instance twice.
 
 ### R12. Navigation core module
 - A `core/navigation` module (package `ke.kotlinke.android254.core.navigation`) holds what features need to navigate: `TopLevelDestination`, `NavigationState`, the `Navigator` interface and its `AppNavigator` implementation, `DeepLink`, `rememberNavigationState`, `toDecoratedEntries`, `NavKeyRegistration` and `LocalNavigator`. It doesn't depend on `shared`, `core/ui` or any feature.
@@ -76,6 +82,22 @@
 ### R14. Feature module split is documented
 - `docs/architecture.md` records the decision for feature modules: `:feature:<name>:api` holds keys and their registration, `:feature:<name>:impl` holds screens and `navigation<K>` entries and depends only on `core/*` and other features' `api`, and `shared` puts them together. It also says how a tab's root key moves to its feature.
 - **Check:** the "Decisions" entry exists and names the helpers as they appear in `core/navigation`.
+
+### R15. Scene roles live on keys
+- `core/navigation` provides marker interfaces extending `NavKey`: `ListPaneKey`, `DetailPaneKey`, `MainPaneKey`, `SupportingPaneKey` and `SheetKey`. A key's marker is the only place its scene role is stated.
+- `navigation<K>` attaches the scene metadata that matches K's marker to its entry. A key with no marker gets none and shows as a single pane.
+- `core/navigation` exports JetBrains multiplatform `adaptive-navigation3` on the same version line as material3-adaptive-navigation-suite. An alpha is accepted, as it already is for the suite.
+- **Check:** `KoinNavigationTest` asserts each marker's entry metadata and none for a plain key; `./kotlin build -m navigation` passes with `-p android` and `-p iosSimulatorArm64`.
+
+### R16. A list shows one detail at a time
+- Pushing a `DetailPaneKey` first pops every `DetailPaneKey` and `SheetKey` from the top of the current tab's stack, then adds the new key. Tapping another item replaces the open detail instead of stacking it. Other tabs are unchanged.
+- **Check:** `NavigatorTest`: on a list root, pushing item 1 then item 2 gives `[root, item2]`, and back gives `[root]`; a sheet open over item 1 is removed by pushing item 2.
+
+### R17. Scene strategies in the shell
+- `NavDisplay` tries a bottom-sheet strategy, then Material's list-detail strategy, then Material's supporting-pane strategy, and falls back to a single pane.
+- The bottom-sheet strategy lives in `core/navigation`. It shows a `SheetKey` entry over the scene beneath it and takes the sheet container as a parameter, so `core/navigation` doesn't depend on `core/ui`. `shared` passes `Android254BottomSheet`. Dismissing the sheet calls `goBack()`.
+- List-detail and supporting panes sit side by side from 600dp, the same breakpoint as the rail (`navigationLayoutFor`), and show one at a time below it.
+- **Check:** `./kotlin build -m androidApp -p android` and `./kotlin build -m shared -p iosSimulatorArm64` pass; with the user's permission, on a device at 600dp and wider an Events item shows beside the list and is replaced by the next tapped item, and a sheet dismissed by a swipe returns to the screen beneath.
 
 ## Non-Functional Requirements
 

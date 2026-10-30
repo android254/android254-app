@@ -2,17 +2,14 @@
 
 ## Current state
 
-Done: all tasks 1–13 (Task 8 lint and full Android/iOS test runs passed).
-Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
-Open: R11 `simctl openurl` check pending (ask the user first).
-Open: R11 `adb` deep link check pending (ask the user first).
-Open: the rail's secondary-link footer is built, but `AppShell` doesn't pass one yet. Wire the links in when their destinations exist. The footer (about 300dp) may crowd short windows such as landscape phones.
-User request for Task 13 (2026-10-26): docs and a KDoc on `AppKey`/`appKeyRegistration` say `AppKey` holds only placeholder tab roots plus app-level non-feature keys. Every feature owns its keys and `NavKeyRegistration`, root included, in the feature's `:api`. Every feature is `:api` plus `:impl`. Task 7 (or later) puts `navKeys("app", …)` in `appModule`, not the placeholder module.
-Open: the bar and rail previews aren't visually checked against Figma (light/dark, font scale 1.0/2.0). Their `surfaceContainer` background (and the rail's level-3 elevation) is assumed. The AppShell previews at 360/412/600dp aren't checked either, and on a device check that the shell's width (`LocalWindowInfo.containerSize`) updates on rotation and resize.
-Open: the R8 recreation and back-at-Home-root check is still pending (Task 7 natural point). Ask the user first; run `adb devices` and use a connected device before launching any emulator.
-Open (old): the R8 recreation check (rotation and process death) needs an emulator. Ask the user first; Task 7 is its natural point.
-Known issues: `./kotlin test` doesn't accept `-m` in this toolchain (run `-p iosSimulatorArm64` unscoped). iOS builds need `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
-Known: saved state can't be encoded in plain JVM unit tests; on iOS use `PolymorphicSerializer(NavKey::class)`. The serialization setting pins `version: 1.12.0` in both `module.yaml` files. Keep it in sync with the catalog, because the Toolchain's default is 1.11.0.
+Done: tasks 1–13. Plan revised 2026-10-30 to add scene scaffolding (R15–R17; R7, R9, R10, R11 revised).
+Next: Task 14 (gate: adaptive-navigation3 and scene roles), then 15–19, then `/donatello:phase-review`.
+Open: Review 1 (slide/zoom transitions and predictive back) isn't planned yet.
+Open: manual checks pending, ask the user first: R8 recreation, R11 `adb`/`simctl` links (now `profile/detail/2` and `events/item/3`), R7/R17 panes and sheet. Run `adb devices` first.
+Open: bar, rail and AppShell previews not checked against Figma; the rail's secondary-link footer isn't wired (may crowd short windows).
+User request (2026-10-26): every feature owns its keys and `NavKeyRegistration` in `:api`; `navKeys("app", …)` lives in `appModule`.
+Known issues: `./kotlin test` doesn't accept `-m` (run `-p iosSimulatorArm64` unscoped). iOS builds need `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
+Known: saved state can't be encoded in plain JVM unit tests; on iOS use `PolymorphicSerializer(NavKey::class)`. The serialization setting pins `version: 1.12.0` in both `module.yaml` files; keep it in sync with the catalog.
 
 ## How to verify
 
