@@ -74,6 +74,6 @@
 **Serves:** R7, NF1
 **Files:** `.github/workflows/release.yml`
 
-- [ ] Add a `workflow_dispatch` workflow with these steps: checkout; set up the toolchain the same way `ci.yml` does; install `sentry-cli`; `scripts/sentry-release-android.sh prepare`; the bundle build command from Task 3; `scripts/sentry-release-android.sh upload` with `SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}`; and an upload of the AAB as a build artifact. No signing yet.
-- [ ] Check: the YAML parses (`python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1]))" .github/workflows/release.yml`), and the steps run in the R2 order.
-- [ ] Commit: `ci: add release workflow with Sentry mapping upload`
+- [x] Add a `workflow_dispatch` workflow with these steps: checkout; set up the toolchain the same way `ci.yml` does; install `sentry-cli`; `scripts/sentry-release-android.sh prepare`; the bundle build command from Task 3; `scripts/sentry-release-android.sh upload` with `SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}`; and an upload of the AAB as a build artifact. No signing yet.
+- [x] Check: the YAML parses (`python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1]))" .github/workflows/release.yml`), and the steps run in the R2 order.
+- [x] Commit: `ci: add release workflow with Sentry mapping upload`

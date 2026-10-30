@@ -6,8 +6,9 @@
 - Task 2 done: `scripts/sentry-release-android.sh` has `prepare` and `upload`; no argument runs preflight, prepare, release build, upload.
 - Task 3 done: the release AAB (`./kotlin package -m androidApp -p android -v release -f aab`) is R8-minified, so the Gradle fallback isn't needed. The script builds and uploads the bundle's mapping.
 - Task 4 done: toast action errors go to Sentry through `reportError` in `Sentry.kt`, wired in `App.kt`; `core/ui` stays Sentry-free.
-- Next: Task 7 (optional CI workflow).
-- Tasks 5 and 6 need the user (auth token, phone; Xcode and simulator go-ahead).
+- Task 7 done: `.github/workflows/release.yml` (manual trigger) runs prepare, bundle build, upload, and keeps the AAB as an artifact. It hasn't run on CI yet.
+- Next: Tasks 5 and 6, which need the user (auth token and phone; Xcode and the simulator go-ahead). Then the phase is complete.
+- Open: before the first CI run, add the `SENTRY_AUTH_TOKEN` repo secret.
 - Known environment: a real `sentry-cli` is already on PATH (`/usr/bin` or `/bin`). Release mappings from both the APK and the bundle builds sit under `build/`. The permission classifier denied `env -u SENTRY_AUTH_TOKEN ... upload` for one agent.
 
 ## How to verify
@@ -16,6 +17,7 @@
 - Task 2: `bash -n scripts/sentry-release-android.sh`; `scripts/sentry-release-android.sh prepare` writes `androidApp/assets/sentry-debug-meta.properties` with a lowercase UUID; `env -u SENTRY_AUTH_TOKEN scripts/sentry-release-android.sh upload` exits 1 with the token message. Delete `androidApp/assets` afterwards.
 - Task 3: after `prepare` and `./kotlin package -m androidApp -p android -v release -f aab`, `build/tasks/_androidApp_bundleAndroid/gradle-project/build/_androidApp/outputs/mapping/release/mapping.txt` exists, and `unzip -l build/tasks/_androidApp_bundleAndroid/gradle-project/build/_androidApp/outputs/bundle/release/gradle-project-release.aab | grep sentry-debug-meta.properties` lists the asset. Delete `androidApp/assets` afterwards.
 - Task 4: `./kotlin build -m androidApp -p android` and `scripts/lint.sh` pass.
+- Task 7: `ruby -ryaml -e 'YAML.load_file(ARGV[0])' .github/workflows/release.yml` parses (PyYAML isn't installed); the steps run in R2 order. To run it for real, trigger the workflow by hand and check that the AAB artifact uploads.
 
 ## Changes by task
 
@@ -46,6 +48,13 @@
 - `shared/src/App.kt`: content is wrapped in `ToastProvider(onActionError = ::reportError)`. `core/ui` is unchanged.
 - No test added (the task asks for none); the wiring is checked by the build.
 - Tokens: implementer ~50.9k, reviewer ~14.4k.
+
+### Task 7: CI release workflow (optional)
+- `.github/workflows/release.yml`: `workflow_dispatch` only, with `contents: read`. Steps: checkout, the Kotlin cache (as in ci.yml's build-android job, no setup-java), install sentry-cli, `prepare`, `./kotlin package -m androidApp -p android -v release -f aab`, `upload` (the token is set from `secrets.SENTRY_AUTH_TOKEN` on this step only), then upload the AAB artifact (`if-no-files-found: error`).
+- The task's python3 YAML check couldn't run (PyYAML isn't installed), so a Ruby YAML parse was used instead.
+- Reviewer NOTE: the artifact glob matches the local bundle layout; `if-no-files-found: error` will catch any mismatch on the first run.
+- Reviewer NOTE: sentry-cli comes from the unpinned `curl -sL https://sentry.io/get-cli/ | bash`; pin a version later so runs are reproducible.
+- Tokens: implementer ~50.5k, reviewer ~16.3k.
 
 ## Deviations from spec
 
