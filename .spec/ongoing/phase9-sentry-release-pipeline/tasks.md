@@ -25,11 +25,11 @@
 **Serves:** R2, NF1
 **Files:** `scripts/sentry-release-android.sh`, `docs/architecture.md`
 
-- [ ] Add subcommands. `prepare` writes a fresh lowercase UUID to `androidApp/assets/sentry-debug-meta.properties` as `io.sentry.ProguardUuids=<uuid>` and builds nothing. `upload` reads the UUID from that asset, finds the release `mapping.txt` under `build/`, and runs `sentry-cli debug-files upload --type proguard --uuid <uuid> --org org-5n --project android-254 <mapping>`. Running with no argument does `prepare`, then `./kotlin build -m androidApp -p android -v release`, then `upload`.
-- [ ] `upload` exits non-zero with a one-line message when the asset, the mapping file, `sentry-cli` or `SENTRY_AUTH_TOKEN` is missing. The token is never echoed.
-- [ ] Update the usage comment at the top of the script and the "Crash reporting" section of `docs/architecture.md`.
-- [ ] Check: `bash -n scripts/sentry-release-android.sh`; `scripts/sentry-release-android.sh prepare` creates the asset with a UUID; `env -u SENTRY_AUTH_TOKEN scripts/sentry-release-android.sh upload` exits non-zero with the token message. Delete the asset afterwards.
-- [ ] Commit: `feat: split Sentry mapping script into prepare and upload`
+- [x] Add subcommands. `prepare` writes a fresh lowercase UUID to `androidApp/assets/sentry-debug-meta.properties` as `io.sentry.ProguardUuids=<uuid>` and builds nothing. `upload` reads the UUID from that asset, finds the release `mapping.txt` under `build/`, and runs `sentry-cli debug-files upload --type proguard --uuid <uuid> --org org-5n --project android-254 <mapping>`. Running with no argument does `prepare`, then `./kotlin build -m androidApp -p android -v release`, then `upload`.
+- [x] `upload` exits non-zero with a one-line message when the asset, the mapping file, `sentry-cli` or `SENTRY_AUTH_TOKEN` is missing. The token is never echoed.
+- [x] Update the usage comment at the top of the script and the "Crash reporting" section of `docs/architecture.md`.
+- [x] Check: `bash -n scripts/sentry-release-android.sh`; `scripts/sentry-release-android.sh prepare` creates the asset with a UUID; `env -u SENTRY_AUTH_TOKEN scripts/sentry-release-android.sh upload` exits non-zero with the token message. Delete the asset afterwards.
+- [x] Commit: `feat: split Sentry mapping script into prepare and upload`
 
 ### Task 3: Minified Play bundle and its mapping
 **Serves:** R3

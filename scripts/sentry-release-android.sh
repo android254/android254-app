@@ -1,48 +1,92 @@
 #!/usr/bin/env bash
 # Uploads the R8/ProGuard mapping for an Android release build to Sentry.
 #
-#   SENTRY_AUTH_TOKEN=<org token> scripts/sentry-release-android.sh
+#   scripts/sentry-release-android.sh            # prepare, release build, upload
+#   scripts/sentry-release-android.sh prepare    # write a fresh UUID asset, build nothing
+#   SENTRY_AUTH_TOKEN=<org token> scripts/sentry-release-android.sh upload
+#                                                # upload mapping.txt under the asset's UUID
 #
-# The Sentry Gradle plugin is not used, so this does it by hand. A fresh UUID is
-# written to androidApp/assets/sentry-debug-meta.properties (key io.sentry.ProguardUuids),
-# the release variant is built so the APK carries that UUID, and the mapping.txt
-# from that build is uploaded under the same UUID. The asset file is gitignored.
+# The Sentry Gradle plugin is not used, so this does it by hand. `prepare` writes a
+# fresh UUID to androidApp/assets/sentry-debug-meta.properties (key io.sentry.ProguardUuids).
+# The release variant is then built so the APK carries that UUID, and `upload` sends
+# the mapping.txt from that build under the same UUID. The asset file is gitignored.
 #
 # Needs bash, uuidgen, sentry-cli (https://docs.sentry.io/cli/installation/) and the
-# Kotlin Toolchain (./kotlin) on PATH. SENTRY_AUTH_TOKEN must be an org auth token.
+# Kotlin Toolchain (./kotlin) on PATH. `upload` needs SENTRY_AUTH_TOKEN, an org auth token.
 set -euo pipefail
 
 ASSET_FILE="androidApp/assets/sentry-debug-meta.properties"
 SENTRY_ORG="org-5n"
 SENTRY_PROJECT="android-254"
+UUID_KEY="io.sentry.ProguardUuids"
 
 die() {
   echo "sentry-release-android: $*" >&2
   exit 1
 }
 
-# --- Preflight --------------------------------------------------------------
-command -v uuidgen >/dev/null 2>&1 || die "uuidgen not found on PATH."
-command -v sentry-cli >/dev/null 2>&1 || die "sentry-cli not found on PATH. Install it from https://docs.sentry.io/cli/installation/."
-[[ -n "${SENTRY_AUTH_TOKEN:-}" ]] || die "SENTRY_AUTH_TOKEN is not set. Use an org auth token (CI secret, never commit it)."
+usage() {
+  echo "usage: scripts/sentry-release-android.sh [prepare|upload]" >&2
+  echo "  no argument: prepare, release build, then upload" >&2
+  exit "${1:-2}"
+}
 
-# --- 1. Write the ProGuard UUID asset ----------------------------------------
-UUID="$(uuidgen | tr A-Z a-z)"
-mkdir -p "$(dirname "$ASSET_FILE")"
-printf 'io.sentry.ProguardUuids=%s\n' "$UUID" > "$ASSET_FILE"
-echo "Wrote ProGuard UUID ${UUID} to ${ASSET_FILE}"
+# --- Preflight checks -----------------------------------------------------------
+require_uuidgen() {
+  command -v uuidgen >/dev/null 2>&1 || die "uuidgen not found on PATH."
+}
 
-# --- 2. Build the release variant (R8 runs here) -----------------------------
-BUILD_LOG="${TMPDIR:-/tmp}/donatello-sentry-release.log"
-./kotlin build -m androidApp -p android -v release > "$BUILD_LOG" 2>&1 \
-  || die "release build failed. See ${BUILD_LOG}."
+require_upload_tools() {
+  [[ -n "${SENTRY_AUTH_TOKEN:-}" ]] || die "SENTRY_AUTH_TOKEN is not set. Use an org auth token (CI secret, never commit it)."
+  command -v sentry-cli >/dev/null 2>&1 || die "sentry-cli not found on PATH. Install it from https://docs.sentry.io/cli/installation/."
+}
 
-# --- 3. Find the mapping file from that build --------------------------------
-MAPPING="$(find build -name mapping.txt -path '*androidApp*' -print 2>/dev/null | head -1)"
-[[ -n "$MAPPING" ]] || die "no mapping.txt found under build/. R8 may not have run for release."
-echo "Uploading mapping ${MAPPING}"
+# --- prepare: write a fresh UUID asset --------------------------------------------
+prepare() {
+  require_uuidgen
+  local uuid
+  uuid="$(uuidgen | tr A-Z a-z)"
+  mkdir -p "$(dirname "$ASSET_FILE")"
+  printf '%s=%s\n' "$UUID_KEY" "$uuid" > "$ASSET_FILE"
+  echo "Wrote ProGuard UUID ${uuid} to ${ASSET_FILE}"
+}
 
-# --- 4. Upload -----------------------------------------------------------------
-sentry-cli debug-files upload --type proguard --uuid "$UUID" \
-  --org "$SENTRY_ORG" --project "$SENTRY_PROJECT" "$MAPPING"
-echo "Uploaded ProGuard mapping ${UUID} to ${SENTRY_ORG}/${SENTRY_PROJECT}."
+# --- upload: send the mapping under the asset's UUID ------------------------------
+upload() {
+  require_upload_tools
+  [[ -f "$ASSET_FILE" ]] || die "${ASSET_FILE} not found. Run 'scripts/sentry-release-android.sh prepare' first."
+
+  local uuid mapping
+  uuid="$(sed -n "s/^${UUID_KEY}=//p" "$ASSET_FILE" | head -1)"
+  [[ "$uuid" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] \
+    || die "${ASSET_FILE} has no valid ${UUID_KEY}. Run 'prepare' again."
+
+  mapping="$(find build -name mapping.txt -path '*androidApp*' -print 2>/dev/null | head -1 || true)"
+  [[ -n "$mapping" ]] || die "no mapping.txt found under build/. Build the release variant first (R8 must run)."
+
+  echo "Uploading mapping ${mapping}"
+  sentry-cli debug-files upload --type proguard --uuid "$uuid" \
+    --org "$SENTRY_ORG" --project "$SENTRY_PROJECT" "$mapping"
+  echo "Uploaded ProGuard mapping ${uuid} to ${SENTRY_ORG}/${SENTRY_PROJECT}."
+}
+
+# --- Default flow: prepare, release build (R8 runs here), upload -------------------
+full() {
+  require_uuidgen
+  require_upload_tools
+  prepare
+
+  local build_log="${TMPDIR:-/tmp}/donatello-sentry-release.log"
+  ./kotlin build -m androidApp -p android -v release > "$build_log" 2>&1 \
+    || die "release build failed. See ${build_log}."
+
+  upload
+}
+
+case "${1:-}" in
+  "")       full ;;
+  prepare)  prepare ;;
+  upload)   upload ;;
+  -h|--help) usage 0 ;;
+  *)        usage ;;
+esac
