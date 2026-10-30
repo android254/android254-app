@@ -50,6 +50,17 @@ Android254 is a Kotlin Multiplatform app (Android + iOS) for Kenya's Kotlin & An
 - **Features** get their bindings through Koin modules that `shared` adds to `appModule`. Features don't start Koin themselves.
 - `core/domain` and `core/ui` stay free of Koin.
 
+## Crash reporting
+
+- **`shared/src/monitoring/Sentry.kt`** holds `initSentry(isDebug, release)`, which starts the Sentry KMP SDK (`io.sentry:sentry-kotlin-multiplatform`, version in `libs.versions.toml`) with tracing on (`tracesSampleRate = 1.0`, to be lowered before release). It only initialises while the SDK is disabled, so it's safe to call more than once. `sentryRelease(versionName, versionCode)` builds the release string.
+- **Environment:** `isDebug = true` sets `options.environment` to `development`; `false` sets `production`. Each entry point passes it: Android reads `ApplicationInfo.FLAG_DEBUGGABLE`, iOS reads `kotlin.native.Platform.isDebugBinary`.
+- **Release:** `options.release` is `ke.kotlinke.android254@<versionName>+<versionCode>`. The Android app version is set in `androidApp/module.yaml` (`versionName: "0.1.0"`, `versionCode: 1`) and read with `PackageInfoCompat`. iOS reads `CFBundleShortVersionString` and `CFBundleVersion` from `NSBundle.mainBundle`. The release is set explicitly on Android too: the KMP SDK copies `options.release` over the release the Android SDK derives, so an unset value would clear it.
+- **Android** calls `initSentry` first in `MainActivity.onCreate`. No Context is passed: the SDK's own content provider supplies it.
+- **iOS** calls `initSentry` first in `viewController()`, before `initKoin()`. The Sentry Cocoa framework comes in through a `swiftPackage` entry under `dependencies@ios` in `shared/module.yaml`, so the Kotlin Toolchain links it. **Status: not yet compiled for iOS**, because the build needs Xcode at `/Applications/Xcode.app` and the last attempt on this machine failed at `xcodeEnvironment`. The iOS code is checked by inspection only.
+- **Project:** the DSN points at Sentry org `org-5n`, project `android-254`.
+- **R8 mapping upload (Android):** `scripts/sentry-release-android.sh` writes a fresh UUID to `androidApp/assets/sentry-debug-meta.properties` (key `io.sentry.ProguardUuids`, gitignored), builds the release variant, and uploads `mapping.txt` with `sentry-cli debug-files upload --type proguard --uuid <uuid> --org org-5n --project android-254`. Run it on the machine that makes the release build. R8 runs for release (`minifyReleaseWithR8`). The mapping lands in `build/tasks/_androidApp_buildAndroidRelease/gradle-project/build/_androidApp/outputs/mapping/release/mapping.txt`. The upload has not been run yet (no token on this machine).
+- **`SENTRY_AUTH_TOKEN`** must be an org auth token, stored as a CI secret and never committed or printed. The script fails early if the token or `sentry-cli` is missing.
+
 ## Modules
 
 | Module | Role |

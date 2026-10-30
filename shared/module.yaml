@@ -17,6 +17,7 @@ dependencies:
   - $compose.hotReload.runtimeApi
   - $libs.androidx.lifecycle.viewmodel.compose
   - $libs.androidx.lifecycle.runtime.compose
+  - $libs.sentry.kotlin.multiplatform
 
 test-dependencies:
   - $libs.kotlinx.serialization.json
@@ -27,6 +28,14 @@ test-dependencies@android:
 
 dependencies@android:
   - $compose.uiTooling
+
+# Sentry Cocoa: the KMP SDK links against it on iOS. Keep the version in step with the Cocoa
+# compatibility table for sentry-kotlin-multiplatform (0.29.0 pairs with 9.29.2).
+dependencies@ios:
+  - swiftPackage:
+      repository: "https://github.com/getsentry/sentry-cocoa.git"
+      version: "9.29.2"
+      products: ["Sentry"]
 
 settings:
   kotlin:

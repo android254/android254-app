@@ -13,3 +13,5 @@ settings:
   android:
     namespace: ke.kotlinke.android254
     applicationId: ke.kotlinke.android254
+    versionName: "0.1.0"
+    versionCode: 1
