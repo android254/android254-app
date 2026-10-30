@@ -33,6 +33,44 @@ class DeepLinkTest {
     }
 
     @Test
+    fun `a profile detail link to depth two opens details one and two`() {
+        assertEquals(
+            DeepLink(
+                TopLevelDestination.Profile,
+                listOf<NavKey>(
+                    ProfileRoot,
+                    PlaceholderDetail(TopLevelDestination.Profile, 1),
+                    PlaceholderDetail(TopLevelDestination.Profile, 2),
+                ),
+            ),
+            parseDeepLink("android254://profile/detail/2"),
+        )
+    }
+
+    @Test
+    fun `an events item link opens the root and that item`() {
+        assertEquals(
+            DeepLink(
+                TopLevelDestination.Events,
+                listOf<NavKey>(EventsRoot, PlaceholderItem(TopLevelDestination.Events, 3)),
+            ),
+            parseDeepLink("android254://events/item/3"),
+        )
+    }
+
+    @Test
+    fun `an item id of one and ten are accepted`() {
+        assertEquals(
+            listOf<NavKey>(EventsRoot, PlaceholderItem(TopLevelDestination.Events, 1)),
+            parseDeepLink("android254://events/item/1")?.stack,
+        )
+        assertEquals(
+            listOf<NavKey>(EventsRoot, PlaceholderItem(TopLevelDestination.Events, 10)),
+            parseDeepLink("android254://events/item/10")?.stack,
+        )
+    }
+
+    @Test
     fun `a trailing slash is accepted`() {
         assertEquals(
             DeepLink(TopLevelDestination.Home, listOf(HomeRoot)),
@@ -67,17 +105,38 @@ class DeepLinkTest {
 
     @Test
     fun `a depth outside one to ten returns null`() {
-        assertNull(parseDeepLink("android254://events/detail/0"))
-        assertNull(parseDeepLink("android254://events/detail/11"))
+        assertNull(parseDeepLink("android254://home/detail/0"))
+        assertNull(parseDeepLink("android254://home/detail/11"))
     }
 
     @Test
     fun `a non-numeric depth returns null`() {
-        assertNull(parseDeepLink("android254://events/detail/x"))
+        assertNull(parseDeepLink("android254://community/detail/x"))
     }
 
     @Test
     fun `extra path segments return null`() {
-        assertNull(parseDeepLink("android254://events/detail/2/extra"))
+        assertNull(parseDeepLink("android254://profile/detail/2/extra"))
+    }
+
+    @Test
+    fun `events detail links return null`() {
+        assertNull(parseDeepLink("android254://events/detail/2"))
+    }
+
+    @Test
+    fun `item links for other tabs return null`() {
+        assertNull(parseDeepLink("android254://profile/item/1"))
+    }
+
+    @Test
+    fun `an item id of zero or eleven returns null`() {
+        assertNull(parseDeepLink("android254://events/item/0"))
+        assertNull(parseDeepLink("android254://events/item/11"))
+    }
+
+    @Test
+    fun `a non-numeric item id returns null`() {
+        assertNull(parseDeepLink("android254://events/item/x"))
     }
 }

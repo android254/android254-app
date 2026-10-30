@@ -2,8 +2,8 @@
 
 ## Current state
 
-Done: tasks 1–17. Plan revised 2026-10-30 to add scene scaffolding (R15–R17; R7, R9, R10, R11 revised).
-Next: Task 18 (Events item deep links), then 19, then `/donatello:phase-review`.
+Done: tasks 1–18. Plan revised 2026-10-30 to add scene scaffolding (R15–R17; R7, R9, R10, R11 revised).
+Next: Task 19 (lint and full test run; its iOS steps are deferred), then `/donatello:phase-review`.
 iOS deferred (2026-10-30, user): Xcode uninstalled; skip all iOS builds, tests and `simctl`. Pending iOS checks: Task 14 `build -m navigation -p iosSimulatorArm64`, Task 17's iOS saved-state test, and the iOS parts of 16, 18, 19.
 Open: Review 1 (slide/zoom transitions and predictive back) isn't planned yet.
 Open: manual checks pending, ask the user first: R8 recreation, R11 `adb` links (`profile/detail/2`, `events/item/3`), R7/R17 panes and sheet. Run `adb devices` first.
@@ -27,6 +27,7 @@ Known: saved state can't be encoded in plain JVM unit tests. The serialization s
 - Task 15: `./kotlin test -m navigation -p android`; `./kotlin test -m shared -p android`.
 - Task 16: `./kotlin build -m androidApp -p android` (iOS build deferred). Device: the sheet should draw over the screen beneath it; panes should split at rail width.
 - Task 17: `./kotlin test -m shared -p android`; `./kotlin build -m androidApp -p android`. Device (ask first, `adb devices` first): at 600dp+ an Events item opens beside the list and the rail stays; Community's supporting pane opens beside it; "Open sheet" on each root draws a sheet over it that dismisses by swipe and "Close".
+- Task 18: `./kotlin test -m shared -p android` (DeepLinkTest). Device (ask first): `adb shell am start -a android.intent.action.VIEW -d android254://events/item/3` opens item 3 on Events; `simctl openurl` deferred.
 
 ## Changes by task
 
@@ -157,6 +158,11 @@ Known: saved state can't be encoded in plain JVM unit tests. The serialization s
 - Sheet and supporting previews use `ScreenPreviewWrapper`; `core/ui/README` asks for a scene wrapper for bottom sheets that doesn't exist yet, so the sheet preview has no sheet container (follow-up). iOS test not compiled (deferred).
 - NOTE (review): `PlaceholderRootContent` uses material3 `Text` directly; `core/ui` has no text component.
 - Tokens: ~125k (implementer 100k, review 24k)
+
+### Task 18: Events item deep links
+- `shared/src/navigation/DeepLinks.kt`: `events/item/<id>` (1–10) gives `[EventsRoot, PlaceholderItem(Events, id)]`; `/detail/<depth>` is rejected for Events and `/item/` for every other tab.
+- `DeepLinkTest`: Events depth cases moved to Home, Community and Profile; added `events/item/3`, items 1 and 10, `profile/detail/2`, and the rejected `events/detail/2`, `profile/item/1`, items 0, 11 and `x`.
+- Tokens: implementer 58k, plus the review
 
 ## Deviations from spec
 

@@ -224,10 +224,10 @@ Tasks 4–5 don't depend on 1–3 and can run first.
 **Serves:** R10
 **Files:** `shared/src/navigation/DeepLinks.kt`, `shared/test/navigation/DeepLinkTest.kt`
 
-- [ ] In `parseDeepLink`, accept `android254://events/item/<id>` (1–10) as `[EventsRoot, PlaceholderItem(Events, id)]`, keep `/detail/<depth>` for Home, Community and Profile only, and reject `events/detail/…` and `<other tab>/item/…`, as R10 states.
-- [ ] `DeepLinkTest`: `android254://events/item/3` gives Events with `[EventsRoot, PlaceholderItem(Events, 3)]`; `android254://profile/detail/2` gives Profile with root plus details 1–2; `events/detail/2`, `profile/item/1`, `events/item/0`, `events/item/11` and `events/item/x` give `null`. Move existing Events depth cases to another tab.
-- [ ] Check: `./kotlin test -m shared -p android` passes. Ask the user before the `adb` and `simctl` checks in R11.
-- [ ] Commit: `feat: deep link to Events items`
+- [x] In `parseDeepLink`, accept `android254://events/item/<id>` (1–10) as `[EventsRoot, PlaceholderItem(Events, id)]`, keep `/detail/<depth>` for Home, Community and Profile only, and reject `events/detail/…` and `<other tab>/item/…`, as R10 states.
+- [x] `DeepLinkTest`: `android254://events/item/3` gives Events with `[EventsRoot, PlaceholderItem(Events, 3)]`; `android254://profile/detail/2` gives Profile with root plus details 1–2; `events/detail/2`, `profile/item/1`, `events/item/0`, `events/item/11` and `events/item/x` give `null`. Move existing Events depth cases to another tab.
+- [x] Check: `./kotlin test -m shared -p android` passes. Ask the user before the `adb` and `simctl` checks in R11.
+- [x] Commit: `feat: deep link to Events items`
 
 ### Task 19: Lint and full test run after scenes (revises Task 8)
 **Serves:** R15, R17, NF2
