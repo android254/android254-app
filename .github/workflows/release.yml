@@ -32,10 +32,13 @@ jobs:
           curl -sL https://sentry.io/get-cli/ | bash
           sentry-cli --version
 
+      - name: Build release bundle (to produce the R8 mapping)
+        run: ./kotlin package -m androidApp -p android -v release -f aab
+
       - name: Prepare Sentry ProGuard UUID
         run: scripts/sentry-release-android.sh prepare
 
-      - name: Build release bundle
+      - name: Rebuild release bundle (packs the UUID asset)
         run: ./kotlin package -m androidApp -p android -v release -f aab
 
       - name: Upload ProGuard mapping to Sentry

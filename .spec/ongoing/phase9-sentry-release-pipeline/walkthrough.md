@@ -2,14 +2,12 @@
 
 ## Current state
 
-- Task 1 done: environment and trace sampling (1.0 debug, 0.2 release) come from tested helpers in `Sentry.kt`.
-- Task 2 done: `scripts/sentry-release-android.sh` has `prepare` and `upload`; no argument runs preflight, prepare, release build, upload.
-- Task 3 done: the release AAB (`./kotlin package -m androidApp -p android -v release -f aab`) is R8-minified, so the Gradle fallback isn't needed. The script builds and uploads the bundle's mapping.
-- Task 4 done: toast action errors go to Sentry through `reportError` in `Sentry.kt`, wired in `App.kt`; `core/ui` stays Sentry-free.
-- Task 7 done: `.github/workflows/release.yml` (manual trigger) runs prepare, bundle build, upload, and keeps the AAB as an artifact. It hasn't run on CI yet.
-- Next: Tasks 5 and 6, which need the user (auth token and phone; Xcode and the simulator go-ahead). Then the phase is complete.
-- Open: before the first CI run, add the `SENTRY_AUTH_TOKEN` repo secret.
-- Known environment: a real `sentry-cli` is already on PATH (`/usr/bin` or `/bin`). Release mappings from both the APK and the bundle builds sit under `build/`. The permission classifier denied `env -u SENTRY_AUTH_TOKEN ... upload` for one agent.
+- Tasks 1–5 and 7 done. Toast action errors go to Sentry. The release AAB is R8-minified, and its mapping uploads to Sentry. A real release crash on the phone showed deobfuscated frames (ANDROID-254-2, now resolved).
+- The mapping script was redesigned for sentry-cli 3.8.2, which has no `--uuid` option. The flow is now: build the AAB, `prepare` (writes the UUID derived from the mapping), rebuild the AAB, `upload` (`sentry-cli upload-proguard`). The CI workflow runs the same order.
+- Next: Task 6 (iOS), which needs Xcode reinstalled and the user's go-ahead for the simulator. After that the phase is complete.
+- Open: the release build has no signing config. The Task 5 phone check used a locally debug-signed APK. CI needs the `SENTRY_AUTH_TOKEN` repo secret, and the workflow hasn't run yet. `sentry-cli` is unpinned in CI.
+- Open: an Android `Application` class should take over app-wide init (Sentry, PostHog) from `MainActivity`. This isn't planned yet; phase 10 is the natural place.
+- Known environment: `sentry-cli` 3.8.2 is installed at `/opt/homebrew/bin` (the earlier note saying `/usr/bin` was wrong). The user's token is loaded from `~/.sentry_token` through `~/.zshrc`. Use `-d 3099SH4010044054` for the phone.
 
 ## How to verify
 
@@ -18,6 +16,7 @@
 - Task 3: after `prepare` and `./kotlin package -m androidApp -p android -v release -f aab`, `build/tasks/_androidApp_bundleAndroid/gradle-project/build/_androidApp/outputs/mapping/release/mapping.txt` exists, and `unzip -l build/tasks/_androidApp_bundleAndroid/gradle-project/build/_androidApp/outputs/bundle/release/gradle-project-release.aab | grep sentry-debug-meta.properties` lists the asset. Delete `androidApp/assets` afterwards.
 - Task 4: `./kotlin build -m androidApp -p android` and `scripts/lint.sh` pass.
 - Task 7: `ruby -ryaml -e 'YAML.load_file(ARGV[0])' .github/workflows/release.yml` parses (PyYAML isn't installed); the steps run in R2 order. To run it for real, trigger the workflow by hand and check that the AAB artifact uploads.
+- Task 5: `scripts/sentry-release-android.sh` with no argument (or build AAB, `prepare`, rebuild, `upload`) prints sentry-cli's upload result. A release build signed with the debug key and run on the phone with a handled error at startup produces a Sentry issue whose app frames read like `ke.kotlinke.android254.MainActivity.onCreate(MainActivity.kt:35)`.
 
 ## Changes by task
 
@@ -56,6 +55,14 @@
 - Reviewer NOTE: sentry-cli comes from the unpinned `curl -sL https://sentry.io/get-cli/ | bash`; pin a version later so runs are reproducible.
 - Tokens: implementer ~50.5k, reviewer ~16.3k.
 
+### Task 5: Real mapping upload and readable release trace
+- Verified on the phone (Armor X10 Pro). A TEMP handled error in `MainActivity.onCreate` was sent from a release APK signed locally with the debug key, and it produced Sentry issue ANDROID-254-2 with the frame `ke.kotlinke.android254.MainActivity.onCreate(MainActivity.kt:35)`. Upload result: `UPLOADED d7af2697-482b-55b0-a2a7-4f073e75e2a1`. The trigger was removed, the asset deleted and the issue resolved.
+- Fix: sentry-cli 3.8.2 has no `--uuid` on `debug-files upload` or `upload-proguard`. In `scripts/sentry-release-android.sh`, `prepare` now derives the UUID from the mapping (`upload-proguard --no-upload --write-properties`), and `upload` checks that the asset UUID matches the mapping before running `upload-proguard`. The default flow is build AAB, prepare, rebuild AAB, upload.
+- `.github/workflows/release.yml` was reordered to match (fix round, after review found that `prepare` ran before the build). `docs/architecture.md` "Crash reporting" describes the new flow and CI order.
+- The first two attempts were blocked by the environment: `sentry-cli` wasn't installed, then the unsigned release APK wouldn't install. Escalated to Sonnet.
+- Reviewer NOTE: the full flow builds the AAB twice. The two mappings are assumed identical (the asset isn't an R8 input), and `upload` fails loudly if they aren't.
+- Tokens: implementer ~59.6k + ~66.8k (blocked) + ~57.7k (Sonnet) + ~46.7k (Sonnet fix), reviewer ~17.1k + ~12.4k.
+
 ## Deviations from spec
 
-None.
+- R2: the order is now build, `prepare`, rebuild, `upload`, not prepare, build, upload. sentry-cli 3.8.2 can't upload a mapping under a chosen UUID, so the UUID has to be derived from a built mapping (Task 5).

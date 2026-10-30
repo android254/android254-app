@@ -54,11 +54,11 @@
 **Serves:** R5, NF1, NF2
 **Files:** none, unless a fix is needed
 
-- [ ] The user creates an org auth token (org-5n settings → Auth Tokens), exports `SENTRY_AUTH_TOKEN` in their shell, and installs `sentry-cli`. Ask before starting.
-- [ ] Add a TEMP handled error, as in the phase's setup verification, with message `Sentry release test <date>`. Run `prepare`, the release build, `upload`, and with the user's go-ahead `./kotlin run -m androidApp -p android -v release -d <serial>`.
-- [ ] Confirm over MCP that the issue's app frames show real class and method names, then remove the TEMP trigger and resolve the issue.
-- [ ] Check: `sentry-cli` upload output shows success; the MCP issue shows deobfuscated frames.
-- [ ] Commit: only if a fix was needed: `fix: <what was fixed>`
+- [x] The user creates an org auth token (org-5n settings → Auth Tokens), exports `SENTRY_AUTH_TOKEN` in their shell, and installs `sentry-cli`. Ask before starting.
+- [x] Add a TEMP handled error, as in the phase's setup verification, with message `Sentry release test <date>`. Run `prepare`, the release build, `upload`, and with the user's go-ahead `./kotlin run -m androidApp -p android -v release -d <serial>`.
+- [x] Confirm over MCP that the issue's app frames show real class and method names, then remove the TEMP trigger and resolve the issue.
+- [x] Check: `sentry-cli` upload output shows success; the MCP issue shows deobfuscated frames.
+- [x] Commit: only if a fix was needed: `fix: <what was fixed>`
 
 ### Task 6: iOS build and test error
 **Serves:** R6, NF2
