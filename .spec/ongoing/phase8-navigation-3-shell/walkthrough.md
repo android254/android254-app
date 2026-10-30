@@ -2,14 +2,14 @@
 
 ## Current state
 
-Done: tasks 1–16. Plan revised 2026-10-30 to add scene scaffolding (R15–R17; R7, R9, R10, R11 revised).
-Next: Task 17 (placeholder scenes), then 18–19. Task 16 added a `sheet_close` ("Close") string; Task 17's `placeholder_sheet_close` duplicates it, then `/donatello:phase-review`.
-iOS deferred (2026-10-30, user): Xcode uninstalled; skip all iOS builds, tests and `simctl` until iOS is a priority again. Pending iOS checks: Task 14 `build -m navigation -p iosSimulatorArm64`, and the iOS parts of 16, 18, 19.
+Done: tasks 1–17. Plan revised 2026-10-30 to add scene scaffolding (R15–R17; R7, R9, R10, R11 revised).
+Next: Task 18 (Events item deep links), then 19, then `/donatello:phase-review`.
+iOS deferred (2026-10-30, user): Xcode uninstalled; skip all iOS builds, tests and `simctl`. Pending iOS checks: Task 14 `build -m navigation -p iosSimulatorArm64`, Task 17's iOS saved-state test, and the iOS parts of 16, 18, 19.
 Open: Review 1 (slide/zoom transitions and predictive back) isn't planned yet.
-Open: manual checks pending, ask the user first: R8 recreation, R11 `adb` links (now `profile/detail/2` and `events/item/3`), R7/R17 panes and sheet. Run `adb devices` first.
-Open: bar, rail and AppShell previews not checked against Figma; the rail's secondary-link footer isn't wired (may crowd short windows).
+Open: manual checks pending, ask the user first: R8 recreation, R11 `adb` links (`profile/detail/2`, `events/item/3`), R7/R17 panes and sheet. Run `adb devices` first.
+Open: bar, rail and AppShell previews not checked against Figma; rail footer not wired; no scene preview wrapper for sheets; `placeholder_sheet_close` duplicates `sheet_close`.
 User request (2026-10-26): every feature owns its keys and `NavKeyRegistration` in `:api`; `navKeys("app", …)` lives in `appModule`.
-Known: `./kotlin test -m navigation` accepted `-m` in Task 14 (earlier note said it didn't). Saved state can't be encoded in plain JVM unit tests. The serialization setting pins `version: 1.12.0` in both `module.yaml` files; keep it in sync with the catalog.
+Known: saved state can't be encoded in plain JVM unit tests. The serialization setting pins `version: 1.12.0` in both `module.yaml` files; keep it in sync with the catalog.
 
 ## How to verify
 
@@ -26,6 +26,7 @@ Known: `./kotlin test -m navigation` accepted `-m` in Task 14 (earlier note said
 - Task 14: `./kotlin test -m navigation -p android`; `./kotlin build -m navigation -p iosSimulatorArm64` deferred (iOS on hold).
 - Task 15: `./kotlin test -m navigation -p android`; `./kotlin test -m shared -p android`.
 - Task 16: `./kotlin build -m androidApp -p android` (iOS build deferred). Device: the sheet should draw over the screen beneath it; panes should split at rail width.
+- Task 17: `./kotlin test -m shared -p android`; `./kotlin build -m androidApp -p android`. Device (ask first, `adb devices` first): at 600dp+ an Events item opens beside the list and the rail stays; Community's supporting pane opens beside it; "Open sheet" on each root draws a sheet over it that dismisses by swipe and "Close".
 
 ## Changes by task
 
@@ -148,6 +149,14 @@ Known: `./kotlin test -m navigation` accepted `-m` in Task 14 (earlier note said
 - `docs/architecture.md`: added a scene-roles paragraph under Navigation.
 - Review 1 failed: the sheet was a plain `Scene` and replaced the screen beneath it. A fix round made it an `OverlayScene` (confirmed in common code). Not checked at runtime.
 - Tokens: ~203k (implementer 106k, review 26k, fix round 58k, re-review 13k)
+
+### Task 17: Placeholder scenes
+- `AppKeys.kt`: `EventsRoot` is a `ListPaneKey`, `CommunityRoot` a `MainPaneKey`; new `PlaceholderItem` (detail), `PlaceholderSupporting` and `PlaceholderSheet`, all registered. Round-trip tests (common, Android, iOS) cover them; `AppModuleTest` expects eight installers.
+- `PlaceholderScreens.kt`: roots are a column of buttons (not `StateMessage`, which allows one action) with "Open sheet", plus "Open supporting pane" on Community. Events' root is a `LazyColumn` with "Open sheet" first, then ten `ListItem`s. `PlaceholderSheetContent` also takes `onClose`, so `placeholder_sheet_close` has a use (it duplicates `sheet_close`).
+- `PlaceholderNavigation.kt`: new entries registered with `navigation<K>`.
+- Sheet and supporting previews use `ScreenPreviewWrapper`; `core/ui/README` asks for a scene wrapper for bottom sheets that doesn't exist yet, so the sheet preview has no sheet container (follow-up). iOS test not compiled (deferred).
+- NOTE (review): `PlaceholderRootContent` uses material3 `Text` directly; `core/ui` has no text component.
+- Tokens: ~125k (implementer 100k, review 24k)
 
 ## Deviations from spec
 

@@ -1,13 +1,18 @@
 package ke.kotlinke.android254.navigation
 
 import androidx.navigation3.runtime.NavKey
+import ke.kotlinke.android254.core.navigation.DetailPaneKey
+import ke.kotlinke.android254.core.navigation.ListPaneKey
+import ke.kotlinke.android254.core.navigation.MainPaneKey
 import ke.kotlinke.android254.core.navigation.NavKeyRegistration
+import ke.kotlinke.android254.core.navigation.SheetKey
+import ke.kotlinke.android254.core.navigation.SupportingPaneKey
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.navigation.savedStateConfigurationOf
 import kotlinx.serialization.Serializable
 
 /**
- * The navigation keys the app shell owns. AppKey holds only placeholder tab roots plus app-level non-feature keys.
+ * The navigation keys the app shell owns. AppKey holds only placeholder tab roots and app-level non-feature keys.
  * Every feature owns its keys and its [NavKeyRegistration], root included, in the feature's `:api` module. Each
  * subclass must be registered in [appKeyRegistration].
  */
@@ -16,9 +21,9 @@ sealed interface AppKey : NavKey
 
 @Serializable data object HomeRoot : AppKey
 
-@Serializable data object EventsRoot : AppKey
+@Serializable data object EventsRoot : AppKey, ListPaneKey
 
-@Serializable data object CommunityRoot : AppKey
+@Serializable data object CommunityRoot : AppKey, MainPaneKey
 
 @Serializable data object ProfileRoot : AppKey
 
@@ -26,6 +31,22 @@ sealed interface AppKey : NavKey
     val tab: TopLevelDestination,
     val depth: Int,
 ) : AppKey
+
+/** An item in Events' list, shown beside the list when the window is wide enough. */
+@Serializable data class PlaceholderItem(
+    val tab: TopLevelDestination,
+    val id: Int,
+) : AppKey, DetailPaneKey
+
+/** A supporting pane beside a tab's root. */
+@Serializable data class PlaceholderSupporting(
+    val tab: TopLevelDestination,
+) : AppKey, SupportingPaneKey
+
+/** A bottom sheet over a tab's root. */
+@Serializable data class PlaceholderSheet(
+    val tab: TopLevelDestination,
+) : AppKey, SheetKey
 
 /** The first key of each tab's back stack. */
 val appRootKeys: Map<TopLevelDestination, NavKey> =
@@ -48,6 +69,9 @@ val appKeyRegistration =
         subclass(CommunityRoot::class, CommunityRoot.serializer())
         subclass(ProfileRoot::class, ProfileRoot.serializer())
         subclass(PlaceholderDetail::class, PlaceholderDetail.serializer())
+        subclass(PlaceholderItem::class, PlaceholderItem.serializer())
+        subclass(PlaceholderSupporting::class, PlaceholderSupporting.serializer())
+        subclass(PlaceholderSheet::class, PlaceholderSheet.serializer())
     }
 
 val appSavedStateConfiguration = savedStateConfigurationOf(listOf(appKeyRegistration))

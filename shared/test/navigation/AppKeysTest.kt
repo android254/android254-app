@@ -17,6 +17,9 @@ class AppKeysTest {
             CommunityRoot,
             ProfileRoot,
             PlaceholderDetail(TopLevelDestination.Events, 2),
+            PlaceholderItem(TopLevelDestination.Events, 3),
+            PlaceholderSupporting(TopLevelDestination.Community),
+            PlaceholderSheet(TopLevelDestination.Profile),
         )
 
     @Test

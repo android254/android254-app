@@ -212,13 +212,13 @@ Tasks 4–5 don't depend on 1–3 and can run first.
 **Serves:** R9, R17
 **Files:** `shared/src/navigation/AppKeys.kt`, `shared/src/navigation/PlaceholderScreens.kt`, `shared/src/navigation/PlaceholderNavigation.kt`, `shared/composeResources/values/strings.xml`, `shared/test/navigation/AppKeysTest.kt`, `shared/test@android/navigation/AppKeysSavedStateTest.kt`, `shared/test@ios/navigation/AppKeysSavedStateTest.kt`, `shared/test/AppModuleTest.kt`
 
-- [ ] Keys in `AppKeys.kt`: `EventsRoot` also implements `ListPaneKey`, and `CommunityRoot` implements `MainPaneKey`. Add `@Serializable data class PlaceholderItem(val tab: TopLevelDestination, val id: Int) : AppKey, DetailPaneKey`, `PlaceholderSupporting(val tab: TopLevelDestination) : AppKey, SupportingPaneKey` and `PlaceholderSheet(val tab: TopLevelDestination) : AppKey, SheetKey`, all registered in `appKeyRegistration`.
-- [ ] Strings: `placeholder_item_title` ("Item %1$d"), `placeholder_open_supporting` ("Open supporting pane"), `placeholder_supporting_title` ("Supporting pane"), `placeholder_open_sheet` ("Open sheet"), `placeholder_sheet_body` ("A sheet over %1$s."), `placeholder_sheet_close` ("Close").
-- [ ] Content, built from `core/ui` components (read `core/ui/README.md` first): `PlaceholderListContent(items, onItemClick, onOpenSheet)` for Events' root (ten rows), `PlaceholderItemContent(id, onBack)`, `PlaceholderSupportingContent(onBack)`, and `PlaceholderSheetContent(tabName)`. Add "Open sheet" to every root, and "Open supporting pane" to Community's root. Events' root drops "Open detail". Each Content gets `@Android254ScreenPreviews` in `ScreenPreviewWrapper`; each Route reads `LocalNavigator`.
-- [ ] Register the new entries in `placeholderNavigationModule` with `navigation<K>`, with Events' root showing the list.
-- [ ] Tests: the three key round-trip tests cover the three new keys. `AppModuleTest` expects eight entry installers.
-- [ ] Check: `./kotlin test -m shared -p android` and `./kotlin build -m androidApp -p android` pass. Ask the user before any device run for R7 and R17's manual checks; run `adb devices` first and use a connected device before launching any emulator.
-- [ ] Commit: `feat(shared): add placeholder list-detail, supporting pane and sheet`
+- [x] Keys in `AppKeys.kt`: `EventsRoot` also implements `ListPaneKey`, and `CommunityRoot` implements `MainPaneKey`. Add `@Serializable data class PlaceholderItem(val tab: TopLevelDestination, val id: Int) : AppKey, DetailPaneKey`, `PlaceholderSupporting(val tab: TopLevelDestination) : AppKey, SupportingPaneKey` and `PlaceholderSheet(val tab: TopLevelDestination) : AppKey, SheetKey`, all registered in `appKeyRegistration`.
+- [x] Strings: `placeholder_item_title` ("Item %1$d"), `placeholder_open_supporting` ("Open supporting pane"), `placeholder_supporting_title` ("Supporting pane"), `placeholder_open_sheet` ("Open sheet"), `placeholder_sheet_body` ("A sheet over %1$s."), `placeholder_sheet_close` ("Close").
+- [x] Content, built from `core/ui` components (read `core/ui/README.md` first): `PlaceholderListContent(items, onItemClick, onOpenSheet)` for Events' root (ten rows), `PlaceholderItemContent(id, onBack)`, `PlaceholderSupportingContent(onBack)`, and `PlaceholderSheetContent(tabName)`. Add "Open sheet" to every root, and "Open supporting pane" to Community's root. Events' root drops "Open detail". Each Content gets `@Android254ScreenPreviews` in `ScreenPreviewWrapper`; each Route reads `LocalNavigator`.
+- [x] Register the new entries in `placeholderNavigationModule` with `navigation<K>`, with Events' root showing the list.
+- [x] Tests: the three key round-trip tests cover the three new keys. `AppModuleTest` expects eight entry installers.
+- [x] Check: `./kotlin test -m shared -p android` and `./kotlin build -m androidApp -p android` pass. Ask the user before any device run for R7 and R17's manual checks; run `adb devices` first and use a connected device before launching any emulator.
+- [x] Commit: `feat(shared): add placeholder list-detail, supporting pane and sheet`
 
 ### Task 18: Events item deep links (revises Task 9)
 **Serves:** R10
