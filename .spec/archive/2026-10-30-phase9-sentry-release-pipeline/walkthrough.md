@@ -2,14 +2,19 @@
 
 ## Current state
 
-- Tasks 1–5 and 7 done. Toast action errors go to Sentry. The release AAB is R8-minified, and its mapping uploads to Sentry. A real release crash on the phone showed deobfuscated frames (ANDROID-254-2, now resolved).
-- The mapping script was redesigned for sentry-cli 3.8.2, which has no `--uuid` option. The flow is now: build the AAB, `prepare` (writes the UUID derived from the mapping), rebuild the AAB, `upload` (`sentry-cli upload-proguard`). The CI workflow runs the same order.
-- Next: Task 6 (iOS), which needs Xcode reinstalled and the user's go-ahead for the simulator. After that the phase is complete.
-- Open: the release build has no signing config. The Task 5 phone check used a locally debug-signed APK. CI needs the `SENTRY_AUTH_TOKEN` repo secret, and the workflow hasn't run yet. `sentry-cli` is unpinned in CI.
-- Open: an Android `Application` class should take over app-wide init (Sentry, PostHog) from `MainActivity`. This isn't planned yet; phase 10 is the natural place.
-- Known environment: `sentry-cli` 3.8.2 is installed at `/opt/homebrew/bin` (the earlier note saying `/usr/bin` was wrong). The user's token is loaded from `~/.sentry_token` through `~/.zshrc`. Use `-d 3099SH4010044054` for the phone.
+- Closed 2026-10-30 (Android done; iOS carried over). Shipped: Sentry options tests with 0.2 trace sampling in production, the split `prepare`/`upload` mapping script for sentry-cli 3 (build AAB, prepare, rebuild, upload), an R8-minified Play bundle whose mapping uploads, toast action errors sent to Sentry, and a manual-dispatch `release.yml`. A release trace on the phone was deobfuscated (ANDROID-254-2, resolved).
+- Open: the release build has no signing config (Task 5 used a debug-signed APK). `release.yml` hasn't run yet: it needs the `SENTRY_AUTH_TOKEN` repo secret, and `sentry-cli` is unpinned in CI.
+- Open: an Android `Application` class should take over app-wide init (Sentry, PostHog) from `MainActivity`; not planned yet.
+- Known environment: `sentry-cli` 3.8.2 at `/opt/homebrew/bin`; token from `~/.sentry_token` via `~/.zshrc`; phone is `-d 3099SH4010044054`. Xcode is uninstalled.
+- Carried over:
+  - Task 6: iOS build and test error (R6). Needs Xcode reinstalled and `DEVELOPER_DIR` set. Reapply the comma-free rename of the `SentryOptionsTest` release-string test name first.
+- Deferred: other Sentry signals (replay, profiling, logs, feedback), alerts and `sentry-cli releases`/suspect commits, iOS dSYM upload, store submission and signing.
 
 ## How to verify
+
+Phase as a whole (Android): `./kotlin test -p android` passes with `SentryOptionsTest`; `scripts/sentry-release-android.sh` with no argument builds the AAB, prepares, rebuilds and uploads one mapping (`UPLOADED <uuid>`), and the AAB lists `sentry-debug-meta.properties`; a debug-signed release build on the phone with a handled error shows real `MainActivity` frames in Sentry; `git grep -iE 'sntrys_|SENTRY_AUTH_TOKEN='` finds no values. Delete `androidApp/assets` afterwards. iOS (R6) isn't verifiable yet.
+
+Per task:
 
 - Task 1: `./kotlin test -p android` passes, and the log shows `SentryOptionsTest` started and completed.
 - Task 2: `bash -n scripts/sentry-release-android.sh`; `scripts/sentry-release-android.sh prepare` writes `androidApp/assets/sentry-debug-meta.properties` with a lowercase UUID; `env -u SENTRY_AUTH_TOKEN scripts/sentry-release-android.sh upload` exits 1 with the token message. Delete `androidApp/assets` afterwards.
@@ -63,6 +68,12 @@
 - Reviewer NOTE: the full flow builds the AAB twice. The two mappings are assumed identical (the asset isn't an R8 input), and `upload` fails loudly if they aren't.
 - Tokens: implementer ~59.6k + ~66.8k (blocked) + ~57.7k (Sonnet) + ~46.7k (Sonnet fix), reviewer ~17.1k + ~12.4k.
 
+### Task 6: iOS build and test error (unconfirmed)
+- Not done. The run was stopped partway because Xcode is being uninstalled (disk was down to about 1.1 GiB). All its changes were reverted: the TEMP trigger in `ViewController.kt`, the regenerated `project.pbxproj`, and the SwiftPM workspace files.
+- Found before stopping: `SentryOptionsTest`'s backticked name `release string combines app id, version name and version code` was renamed without the commas. The rename suggests Kotlin/Native rejects commas in test names, so the iOS test build may need it. It was reverted along with the rest; reapply it when iOS is picked up.
+- R6 (iOS crash reporting) stays unverified.
+
 ## Deviations from spec
 
 - R2: the order is now build, `prepare`, rebuild, `upload`, not prepare, build, upload. sentry-cli 3.8.2 can't upload a mapping under a chosen UUID, so the UUID has to be derived from a built mapping (Task 5).
+- R6: iOS crash reporting is unverified (Task 6 unconfirmed; Xcode was removed).

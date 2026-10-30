@@ -52,7 +52,7 @@ Android254 is a Kotlin Multiplatform app (Android + iOS) for Kenya's Kotlin & An
 
 ## Crash reporting
 
-- **`shared/src/monitoring/Sentry.kt`** holds `initSentry(isDebug, release)`, which starts the Sentry KMP SDK (`io.sentry:sentry-kotlin-multiplatform`, version in `libs.versions.toml`) with tracing on (`tracesSampleRate = 1.0`, to be lowered before release). It only initialises while the SDK is disabled, so it's safe to call more than once. `sentryRelease(versionName, versionCode)` builds the release string.
+- **`shared/src/monitoring/Sentry.kt`** holds `initSentry(isDebug, release)`, which starts the Sentry KMP SDK (`io.sentry:sentry-kotlin-multiplatform`, version in `libs.versions.toml`) with tracing on: `tracesSampleRate` is 1.0 in development and 0.2 in production (`sentryTracesSampleRate(isDebug)`). It only initialises while the SDK is disabled, so it's safe to call more than once. `sentryRelease(versionName, versionCode)` builds the release string.
 - **Environment:** `isDebug = true` sets `options.environment` to `development`; `false` sets `production`. Each entry point passes it: Android reads `ApplicationInfo.FLAG_DEBUGGABLE`, iOS reads `kotlin.native.Platform.isDebugBinary`.
 - **Release:** `options.release` is `ke.kotlinke.android254@<versionName>+<versionCode>`. The Android app version is set in `androidApp/module.yaml` (`versionName: "0.1.0"`, `versionCode: 1`) and read with `PackageInfoCompat`. iOS reads `CFBundleShortVersionString` and `CFBundleVersion` from `NSBundle.mainBundle`. The release is set explicitly on Android too: the KMP SDK copies `options.release` over the release the Android SDK derives, so an unset value would clear it.
 - **Android** calls `initSentry` first in `MainActivity.onCreate`. No Context is passed: the SDK's own content provider supplies it.
@@ -187,7 +187,11 @@ scripts/lint.sh                # ktlint + detekt (Java 17+)
   - The seam is `core/navigation`'s own `Module.navigation<K>` and `Module.navKeys`, not Koin's `koin-compose-navigation3`. Koin's is alpha and `@KoinExperimentalAPI`. Our helper keeps the same call shape, so switching later is mostly an import change.
   - Never declare a bare `single<EntryInstaller>`. Koin keeps one binding per type, so an unqualified installer silently overrides another module's. `navigation<K>` qualifies each entry by its key's class name.
 
+- **Crash reporting is the Sentry KMP SDK, started from `shared` through `initSentry()`, with Android and iOS reporting to one project (`org-5n/android-254`), told apart by OS.** Why: one shared setup covers both platforms, and one project is named for the app. Tradeoff: iOS links sentry-cocoa through the Toolchain's `swiftPackage`, which is still unverified.
+- **R8 mappings are uploaded by `scripts/sentry-release-android.sh` with `sentry-cli`, not the Sentry Gradle plugin.** Why: the project builds with the Kotlin Toolchain, so the plugin can't run. sentry-cli 3 derives the ProGuard UUID from the mapping, so the order is build, `prepare`, rebuild, `upload`, and `upload` fails if the asset and mapping UUIDs differ.
+- **Sentry sends no default PII (`sendDefaultPii = false`).** Why: kept off until the privacy policy (due for store submission) says otherwise. Sentry still derives a coarse location from the IP unless "Prevent Storing of IP Addresses" is on.
+
 ## Open questions
 
 - The backend API has only our draft contract (`docs/api/contract.md`, v0.1); its **Open:** items need the backend team. GitHub OAuth is assumed to go through the backend.
-- Crash reporting and analytics vendor (decision due around 15 Dec).
+- Analytics vendor (decision due around 15 Dec). Crash reporting is Sentry.

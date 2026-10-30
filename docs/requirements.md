@@ -12,6 +12,7 @@ What the app does today. This file describes current behaviour and is updated as
 ## CI
 - `.github/workflows/ci.yml` runs on pull requests, merge groups, and pushes to `main`, with a read-only token. A newer run on the same ref cancels the older one.
 - Jobs `Tests (Android)`, `Build (Android)` and `Lint` run on every PR. `Lint` uploads its reports when it fails.
+- `.github/workflows/release.yml` runs only on manual dispatch, with a read-only token. It builds the release AAB, runs `prepare`, rebuilds, runs `upload` with `SENTRY_AUTH_TOKEN` from a repository secret set on that step only, then uploads the AAB as an artifact and fails if none is found.
 
 ## Repository rules
 - `main`:
@@ -166,6 +167,18 @@ What the app does today. This file describes current behaviour and is updated as
 - Conventions: ISO-8601 UTC instants, money as integer cents with a currency, string IDs, `SCREAMING_SNAKE_CASE` enums, 403 → `Forbidden`, 409 → `Conflict`, and an `Idempotency-Key` UUID on writes that change server state.
 - Payloads carry IDs. `Connection` and `PanelInvite` replies nest the full `Member`; requests are ID-only.
 - A Planned areas section lists backend needs without domain models (push, ratings, polls, content, sponsors, challenges, badges, mentorship, privacy, public profile, role insights, account deletion, impact reports, offline check-in), each with rough endpoints, an owning feature phase and an **Open:** marker.
+
+## Crash reporting
+
+- Debug builds report environment `development` and release builds `production`. The release string is `ke.kotlinke.android254@<versionName>+<versionCode>`. Traces are sampled at 1.0 in development and 0.2 in production.
+- `scripts/sentry-release-android.sh prepare` writes the UUID derived from the Play bundle's `mapping.txt` to the gitignored asset `androidApp/assets/sentry-debug-meta.properties` (key `io.sentry.ProguardUuids`). It needs no token.
+- `scripts/sentry-release-android.sh upload` checks that the asset's UUID matches the mapping, then uploads the mapping with `sentry-cli upload-proguard`. It fails with a one-line message if the asset, mapping, `sentry-cli` or `SENTRY_AUTH_TOKEN` is missing or the UUIDs differ, and it never prints the token.
+- With no argument, the script checks for `sentry-cli` and the token, builds the release AAB, runs `prepare`, rebuilds the AAB, then runs `upload`.
+- The release AAB is R8-minified and carries the UUID asset. Its mapping is the one uploaded; the release APK's mapping is not used.
+- After an upload, an error from a release build shows deobfuscated class and method names in Sentry.
+- A throwing toast action is reported to Sentry through `ToastProvider(onActionError = ::reportError)` in `App()`.
+- iOS starts Sentry the same way, but its build and reporting are not yet verified.
+- No auth token is committed, logged or written to tracked files.
 
 ## Brand and app icons
 
