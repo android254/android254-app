@@ -5,6 +5,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import ke.kotlinke.android254.core.ui.effects.ToastProvider
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.di.appModule
+import ke.kotlinke.android254.monitoring.reportError
 import ke.kotlinke.android254.navigation.AppNavigation
 import org.jetbrains.compose.reload.DevelopmentEntryPoint
 import org.koin.compose.KoinApplication
@@ -14,7 +15,7 @@ import org.koin.dsl.koinConfiguration
 @DevelopmentEntryPoint
 fun App() {
     Android254Theme {
-        ToastProvider {
+        ToastProvider(onActionError = ::reportError) {
             AppNavigation()
         }
     }

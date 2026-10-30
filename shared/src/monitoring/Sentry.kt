@@ -63,3 +63,10 @@ fun initSentry(
         options.sendDefaultPii = false
     }
 }
+
+/**
+ * Reports an exception to Sentry, such as one a toast action throws.
+ */
+fun reportError(throwable: Throwable) {
+    Sentry.captureException(throwable)
+}

@@ -5,7 +5,8 @@
 - Task 1 done: environment and trace sampling (1.0 debug, 0.2 release) come from tested helpers in `Sentry.kt`.
 - Task 2 done: `scripts/sentry-release-android.sh` has `prepare` and `upload`; no argument runs preflight, prepare, release build, upload.
 - Task 3 done: the release AAB (`./kotlin package -m androidApp -p android -v release -f aab`) is R8-minified, so the Gradle fallback isn't needed. The script builds and uploads the bundle's mapping.
-- Next: Task 4 (report toast action errors), then Task 7 (optional CI workflow).
+- Task 4 done: toast action errors go to Sentry through `reportError` in `Sentry.kt`, wired in `App.kt`; `core/ui` stays Sentry-free.
+- Next: Task 7 (optional CI workflow).
 - Tasks 5 and 6 need the user (auth token, phone; Xcode and simulator go-ahead).
 - Known environment: a real `sentry-cli` is already on PATH (`/usr/bin` or `/bin`). Release mappings from both the APK and the bundle builds sit under `build/`. The permission classifier denied `env -u SENTRY_AUTH_TOKEN ... upload` for one agent.
 
@@ -14,6 +15,7 @@
 - Task 1: `./kotlin test -p android` passes, and the log shows `SentryOptionsTest` started and completed.
 - Task 2: `bash -n scripts/sentry-release-android.sh`; `scripts/sentry-release-android.sh prepare` writes `androidApp/assets/sentry-debug-meta.properties` with a lowercase UUID; `env -u SENTRY_AUTH_TOKEN scripts/sentry-release-android.sh upload` exits 1 with the token message. Delete `androidApp/assets` afterwards.
 - Task 3: after `prepare` and `./kotlin package -m androidApp -p android -v release -f aab`, `build/tasks/_androidApp_bundleAndroid/gradle-project/build/_androidApp/outputs/mapping/release/mapping.txt` exists, and `unzip -l build/tasks/_androidApp_bundleAndroid/gradle-project/build/_androidApp/outputs/bundle/release/gradle-project-release.aab | grep sentry-debug-meta.properties` lists the asset. Delete `androidApp/assets` afterwards.
+- Task 4: `./kotlin build -m androidApp -p android` and `scripts/lint.sh` pass.
 
 ## Changes by task
 
@@ -38,6 +40,12 @@
 - `docs/architecture.md`: "Crash reporting" gives the bundle command and its mapping path, and says the APK's mapping isn't used.
 - The implementer's `env -u SENTRY_AUTH_TOKEN ... upload` check was denied by the permission classifier. That path is unchanged since Task 2, where it was verified.
 - Tokens: implementer ~90.4k, reviewer ~16.4k.
+
+### Task 4: Report toast action errors
+- `shared/src/monitoring/Sentry.kt`: added top-level `reportError(throwable)`, which calls `Sentry.captureException`.
+- `shared/src/App.kt`: content is wrapped in `ToastProvider(onActionError = ::reportError)`. `core/ui` is unchanged.
+- No test added (the task asks for none); the wiring is checked by the build.
+- Tokens: implementer ~50.9k, reviewer ~14.4k.
 
 ## Deviations from spec
 

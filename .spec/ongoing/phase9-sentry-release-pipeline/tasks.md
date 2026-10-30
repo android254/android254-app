@@ -45,10 +45,10 @@
 **Serves:** R4
 **Files:** `shared/src/App.kt`, `shared/src/monitoring/Sentry.kt`
 
-- [ ] Add `reportError(throwable: Throwable)` in `Sentry.kt` that calls `Sentry.captureException(throwable)`.
-- [ ] In `App.kt`, pass `onActionError = ::reportError` to the toast API that takes it (see `core/ui/src/effects/ToastController.kt`). Keep `core/ui` free of Sentry.
-- [ ] Check: `./kotlin build -m androidApp -p android`; `scripts/lint.sh`.
-- [ ] Commit: `feat: report toast action errors to Sentry`
+- [x] Add `reportError(throwable: Throwable)` in `Sentry.kt` that calls `Sentry.captureException(throwable)`.
+- [x] In `App.kt`, pass `onActionError = ::reportError` to the toast API that takes it (see `core/ui/src/effects/ToastController.kt`). Keep `core/ui` free of Sentry.
+- [x] Check: `./kotlin build -m androidApp -p android`; `scripts/lint.sh`.
+- [x] Commit: `feat: report toast action errors to Sentry`
 
 ### Task 5: Real mapping upload and readable release trace
 **Serves:** R5, NF1, NF2
