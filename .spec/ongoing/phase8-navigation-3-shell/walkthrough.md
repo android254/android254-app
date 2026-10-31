@@ -2,11 +2,11 @@
 
 ## Current state
 
-Done: tasks 1–24. Lint clean, Android tests pass. Plan revised 2026-10-30 for Review 1 (transitions, predictive back; tasks 20–23) and 2026-10-31 for Review 2 (filled tab icons; Task 24, plus a user-requested icon crossfade).
+Done: tasks 1–24. Lint clean, Android tests pass. Plan revised 2026-10-30 for Review 1 (transitions, predictive back; tasks 20–23) and 2026-10-31 for Review 2 (filled tab icons; Task 24, plus user-requested icon crossfade and sliding bouncy indicator).
 Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
 iOS deferred (2026-10-30, user): Xcode uninstalled; skip all iOS builds, tests and `simctl`. Pending iOS checks: Task 14 `build -m navigation -p iosSimulatorArm64`, Task 17's iOS saved-state test, and the iOS parts of 16, 18, 19, 20, 23 and 24.
-Open: manual checks pending, ask the user first: R8 recreation, R11 `adb` links (`profile/detail/2`, `events/item/3`), R7/R17 panes and sheet, R18 transitions, R19 predictive back (Android 15), Task 24 icon crossfade. Run `adb devices` first.
-Open: bar, rail and AppShell previews not checked against Figma; rail footer not wired; no scene preview wrapper for sheets; `placeholder_sheet_close` duplicates `sheet_close`; `ic_event_filled.xml` duplicates `ic_calendar_month_filled.xml`.
+Open: manual checks pending, ask the user first: R8 recreation, R11 `adb` links (`profile/detail/2`, `events/item/3`), R7/R17 panes and sheet, R18 transitions, R19 predictive back (Android 15), Task 24 icon crossfade and sliding indicator (incl. RTL). Run `adb devices` first.
+Open: bar, rail and AppShell previews not checked against Figma; rail footer not wired; no scene preview wrapper for sheets; `placeholder_sheet_close` duplicates `sheet_close`.
 User request (2026-10-26): every feature owns its keys and `NavKeyRegistration` in `:api`; `navKeys("app", …)` lives in `appModule`.
 Known: saved state can't be encoded in plain JVM unit tests. The serialization setting pins `version: 1.12.0` in both `module.yaml` files; keep it in sync with the catalog. Figma icon variants may exist only inside example frames (e.g. NavigationBar set 67:160), not as named components.
 
@@ -32,7 +32,7 @@ Known: saved state can't be encoded in plain JVM unit tests. The serialization s
 - Task 21: `./kotlin build -m androidApp -p android`; `./kotlin test -m shared -p android`. Device (ask first, `adb devices` first): switching tabs slides by tab order (Home → Events moves left); push and pop within a tab zoom in and out; with reduce motion on, every change crossfades.
 - Task 22: `./kotlin build -m androidApp -p android`. Device (ask first, `adb devices` first, Android 15): a back swipe on a pushed screen previews the pop zoom and cancels cleanly; at Home's root the system back-to-home preview runs.
 - Task 23: `scripts/lint.sh` exits 0; `./kotlin test -p android`; `./kotlin test -p iosSimulatorArm64` and `./kotlin build -m shared -p iosSimulatorArm64` deferred (iOS on hold).
-- Task 24: `./kotlin build -m ui -p android`; `./kotlin test -p android`; `scripts/lint.sh` exits 0. Previews: bar, rail and `IconCatalog` show the filled icon on the selected tab. Device (ask first): switching tabs crossfades outlined ↔ filled icons; with reduce motion on it snaps. iOS deferred.
+- Task 24: `./kotlin build -m ui -p android`; `./kotlin test -p android`; `scripts/lint.sh` exits 0. Previews: bar, rail and `IconCatalog` show the filled icon on the selected tab. Device (ask first): switching tabs crossfades outlined ↔ filled icons; the selection pill slides with a bounce from the old tab to the new one in bar and rail, also in RTL; resizing or first show snaps; with reduce motion on both snap. iOS deferred.
 
 ## Changes by task
 
@@ -213,6 +213,10 @@ Known: saved state can't be encoded in plain JVM unit tests. The serialization s
 - User request (2026-10-31): `NavigationItemContent` crossfades outlined ↔ filled icons (`Crossfade` on `Android254Theme.motion.effects`, snaps under reduce motion), so the bar and the rail both get it. Added in a fix round.
 - Review NOTE: `ic_event_filled.xml` has the same geometry as `ic_calendar_month_filled.xml`; pointing `EventFilled` at the existing drawable would remove the duplicate (the task named a new file).
 - Tokens: ~385k (implementers 87k + 85k blocked, 126k done, crossfade 62k; review 24k)
+- Follow-up (user, 2026-10-31): `EventFilled` now uses `ic_calendar_month_filled`; `ic_event_filled.xml` deleted.
+- Follow-up (user, 2026-10-31): sliding selection indicator. One pill drawn behind the items in a shared host (`NavigationBar.kt`, rail wraps it in `NavigationRail.kt`), placed at absolute x,y from measured item bounds (RTL-safe), animated by the new `spatialBouncy` token (damping 0.6, stiffness 400; `MotionCatalog` row added). Animates only on a selection change; first show and resizes snap; reduce motion snaps. The per-item pill is removed; README updated.
+- Follow-up review: RTL misplacement, an invisible-until-effect first frame and a bounce on resize were fixed in one fix round. NOTE: no test covers RTL placement or snap-on-resize; a late target change mid-slide would snap (cosmetic).
+- Follow-up tokens: ~233k (implementer 114k, fix 78k; reviews 23k + 18k)
 
 ## Deviations from spec
 
@@ -223,3 +227,4 @@ Known: saved state can't be encoded in plain JVM unit tests. The serialization s
 - The iOS checks for Tasks 14, 16, 17, 18, 19 and 20 weren't run (iOS deferred by the user on 2026-10-30).
 - Task 24 adds a tab icon crossfade (outlined ↔ filled) that isn't in `spec.md`; the user asked for it on 2026-10-31.
 - The iOS checks for Task 24 weren't run (iOS deferred).
+- Task 24 follow-up adds a sliding bouncy selection indicator and a `spatialBouncy` motion token, not in `spec.md`; the user asked for it on 2026-10-31.

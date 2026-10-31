@@ -60,7 +60,7 @@ import org.jetbrains.compose.resources.painterResource
  * given, sits above the items. [footer], if it isn't null or empty, is a group of secondary actions pinned to the bottom
  * of the rail, below a divider. Tapping one calls [onFooterItemClick] with its index. The rail fills the height it is
  * given and pads for the system bars and display cutout on its start side and at the top and bottom. Its items are the
- * same as [Android254NavigationBar]'s.
+ * same as [Android254NavigationBar]'s, and its selection pill slides between them the same way.
  */
 @Composable
 fun Android254NavigationRail(
@@ -93,20 +93,26 @@ fun Android254NavigationRail(
                 .padding(vertical = Android254Theme.spacing.space16),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .selectableGroup(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                header?.invoke(this)
-                items.forEachIndexed { index, item ->
-                    NavigationItemContent(
-                        item = item,
-                        selected = index == selectedIndex,
-                        onClick = { onItemClick(index) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+            NavigationSelectionHost(
+                selectedIndex = selectedIndex,
+                modifier = Modifier.fillMaxWidth(),
+            ) { positions ->
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .selectableGroup(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    header?.invoke(this)
+                    items.forEachIndexed { index, item ->
+                        NavigationItemContent(
+                            item = item,
+                            selected = index == selectedIndex,
+                            onClick = { onItemClick(index) },
+                            onPillPositioned = { positions.setPill(index, it) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
             if (!footer.isNullOrEmpty()) {
