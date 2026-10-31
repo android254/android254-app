@@ -31,9 +31,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
-import ke.kotlinke.android254.core.ui.icons.Android254Icons
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
+import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.theme.Android254Sizes
 import ke.kotlinke.android254.core.ui.theme.Android254Spacing
 import ke.kotlinke.android254.core.ui.theme.Android254StateLayer

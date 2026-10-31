@@ -24,9 +24,9 @@ import ke.kotlinke.android254.core.ui.components.IconButton
 import ke.kotlinke.android254.core.ui.components.ListItem
 import ke.kotlinke.android254.core.ui.components.ListItemIcon
 import ke.kotlinke.android254.core.ui.components.SectionHeader
-import ke.kotlinke.android254.core.ui.icons.Android254Icons
 import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
+import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.resources.Res
 import ke.kotlinke.android254.resources.placeholder_back

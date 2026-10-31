@@ -19,10 +19,10 @@ import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.ui.components.Android254NavigationBar
 import ke.kotlinke.android254.core.ui.components.Android254NavigationRail
 import ke.kotlinke.android254.core.ui.components.NavigationItem
-import ke.kotlinke.android254.core.ui.icons.Android254Icons
 import ke.kotlinke.android254.core.ui.motion.LocalReduceMotion
 import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
+import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.resources.Res
 import ke.kotlinke.android254.resources.tab_community
 import ke.kotlinke.android254.resources.tab_events

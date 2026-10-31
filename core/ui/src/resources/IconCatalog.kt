@@ -1,4 +1,4 @@
-package ke.kotlinke.android254.core.ui.icons
+package ke.kotlinke.android254.core.ui.resources
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

@@ -43,11 +43,11 @@ Before each task, read the walkthrough's "Current state". iOS builds and tests a
 **Serves:** R5, R6
 **Files:** core/ui/src/icons/Android254Icons.kt, IconCatalog.kt, IconCatalogEntry.kt → core/ui/src/resources/ (edit, `git mv`), core/ui/test/icons/Android254IconsTest.kt → core/ui/test/resources/Android254IconsTest.kt (edit, `git mv`), every file importing `ke.kotlinke.android254.core.ui.icons` (edit: 28 in core/ui/src/components, 2 in core/ui/test/components, 2 in shared/src/navigation; list them with `grep -rln "core.ui.icons" core shared`), core/ui/README.md (edit)
 
-- [ ] `git mv` the three files and the test, and change their package to `ke.kotlinke.android254.core.ui.resources`. Drop the `…core.ui.resources.Res` and `ic_*` imports that become same-package. Keep the generated-accessor imports if the compiler still needs them.
-- [ ] Replace `ke.kotlinke.android254.core.ui.icons.` with `ke.kotlinke.android254.core.ui.resources.` in every importing file.
-- [ ] README: rename "Icons" to "Resources" with an "Icons" subsection, and update the package name.
-- [ ] Check: `grep -rn "core.ui.icons" core shared` prints nothing. `./kotlin test -m ui -p android` passes, and `./kotlin build -m shared -p android` passes.
-- [ ] Commit: `refactor(core/ui): move icons into the resources package`
+- [x] `git mv` the three files and the test, and change their package to `ke.kotlinke.android254.core.ui.resources`. Drop the `…core.ui.resources.Res` and `ic_*` imports that become same-package. Keep the generated-accessor imports if the compiler still needs them.
+- [x] Replace `ke.kotlinke.android254.core.ui.icons.` with `ke.kotlinke.android254.core.ui.resources.` in every importing file.
+- [x] README: rename "Icons" to "Resources" with an "Icons" subsection, and update the package name.
+- [x] Check: `grep -rn "core.ui.icons" core shared` prints nothing. `./kotlin test -m ui -p android` passes, and `./kotlin build -m shared -p android` passes.
+- [x] Commit: `refactor(core/ui): move icons into the resources package`
 
 ### Task 4: Strings and images in core/ui
 **Serves:** R5, R6

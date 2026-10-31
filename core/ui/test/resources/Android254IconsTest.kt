@@ -1,4 +1,4 @@
-package ke.kotlinke.android254.core.ui.icons
+package ke.kotlinke.android254.core.ui.resources
 
 import ke.kotlinke.android254.core.ui.components.InlineNoteTone
 import ke.kotlinke.android254.core.ui.components.StateMessageType

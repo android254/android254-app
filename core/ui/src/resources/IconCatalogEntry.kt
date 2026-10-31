@@ -1,4 +1,4 @@
-package ke.kotlinke.android254.core.ui.icons
+package ke.kotlinke.android254.core.ui.resources
 
 import org.jetbrains.compose.resources.DrawableResource
 

@@ -141,9 +141,13 @@ For choreographed sequences such as the celebration, use `ke.kotlinke.android254
 - `Modifier.timelineFadeIn(playback, timelineMillis, window, riseBy)` fades an element in on its window and raises it into place.
 - Read a playback only in the draw phase (`drawWithCache`/`onDrawBehind`, or the lambda form of `graphicsLayer`). A running timeline then redraws without recomposing. To show a fixed frame in a preview, pass `TimelinePlayback(progress = { 0.3f })`.
 
-## Icons
+## Resources
 
-`Android254Icons` (package `ke.kotlinke.android254.core.ui.icons`) is the Figma icon set, drawn from `composeResources/drawable`. Use it instead of Material icons, which lack some of Figma's glyphs (`event`, `error`, the brand marks).
+App resources live in `core/ui/src/resources` (package `ke.kotlinke.android254.core.ui.resources`).
+
+### Icons
+
+`Android254Icons` is the Figma icon set, drawn from `composeResources/drawable`. Use it instead of Material icons, which lack some of Figma's glyphs (`event`, `error`, the brand marks).
 
 - Each accessor is a `DrawableResource`, such as `Android254Icons.Event` or `Android254Icons.BrandGithub`. Draw one with `painterResource`, or pass it to a component's `icon` parameter.
 - `IconCatalog()` shows every icon with its Figma name. Its preview is the check that the set matches Figma.
