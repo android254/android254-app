@@ -247,11 +247,11 @@ Tasks 4–5 don't depend on 1–3 and can run first.
 **Pattern:** `core/navigation/test/NavigatorTest.kt`
 **Skill:** navigation-3
 
-- [ ] In `NavigationMotion.kt`, add `enum class NavigationMotion { SlideLeft, SlideRight, ZoomIn, ZoomOut }` (`SlideLeft`: the new screen enters from the right and the content moves left) and `fun navigationMotionFor(from: TopLevelDestination?, to: TopLevelDestination?, isPop: Boolean): NavigationMotion`: when both tabs are non-null and differ, `SlideLeft` if `to.ordinal > from.ordinal`, else `SlideRight`; otherwise `ZoomOut` when `isPop`, else `ZoomIn`. Add a KDoc on each value.
-- [ ] In `toDecoratedEntries`, record each entry's tab (the stack it came from) in its metadata under a `const val TAB_METADATA_KEY`, keeping the metadata `navigation<K>` attached (pane and sheet roles must still reach the scene strategies). Add `fun Scene<NavKey>.tab(): TopLevelDestination?`, which reads it from `entries.last()`. Record the mechanism in NOTES. **If the tab can't be added without dropping the existing metadata, stop and report BLOCKED.**
-- [ ] `NavigationMotionTest` (kotlin.test, no commas in names), asserting the returned motion: Home to Events gives `SlideLeft`; Profile to Community gives `SlideRight`; Events to Home with `isPop = true` gives `SlideRight`; Events to Events gives `ZoomIn` when pushing and `ZoomOut` when popping; a null tab on either side gives the zoom for `isPop`.
-- [ ] Check: `./kotlin test -m navigation -p android` passes. `./kotlin build -m navigation -p iosSimulatorArm64` is deferred (iOS on hold).
-- [ ] Commit: `feat(core/navigation): pick navigation motion from the tabs on each side`
+- [x] In `NavigationMotion.kt`, add `enum class NavigationMotion { SlideLeft, SlideRight, ZoomIn, ZoomOut }` (`SlideLeft`: the new screen enters from the right and the content moves left) and `fun navigationMotionFor(from: TopLevelDestination?, to: TopLevelDestination?, isPop: Boolean): NavigationMotion`: when both tabs are non-null and differ, `SlideLeft` if `to.ordinal > from.ordinal`, else `SlideRight`; otherwise `ZoomOut` when `isPop`, else `ZoomIn`. Add a KDoc on each value.
+- [x] In `toDecoratedEntries`, record each entry's tab (the stack it came from) in its metadata under a `const val TAB_METADATA_KEY`, keeping the metadata `navigation<K>` attached (pane and sheet roles must still reach the scene strategies). Add `fun Scene<NavKey>.tab(): TopLevelDestination?`, which reads it from `entries.last()`. Record the mechanism in NOTES. **If the tab can't be added without dropping the existing metadata, stop and report BLOCKED.**
+- [x] `NavigationMotionTest` (kotlin.test, no commas in names), asserting the returned motion: Home to Events gives `SlideLeft`; Profile to Community gives `SlideRight`; Events to Home with `isPop = true` gives `SlideRight`; Events to Events gives `ZoomIn` when pushing and `ZoomOut` when popping; a null tab on either side gives the zoom for `isPop`.
+- [x] Check: `./kotlin test -m navigation -p android` passes. `./kotlin build -m navigation -p iosSimulatorArm64` is deferred (iOS on hold).
+- [x] Commit: `feat(core/navigation): pick navigation motion from the tabs on each side`
 
 ### Task 21: Slide and zoom transitions in the shell
 **Serves:** R18

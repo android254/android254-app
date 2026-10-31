@@ -11,7 +11,14 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.Scene
 import androidx.savedstate.serialization.SavedStateConfiguration
+
+/** The metadata key that records the tab an entry's stack belongs to. */
+internal const val TAB_METADATA_KEY: String = "ke.kotlinke.android254.core.navigation.tab"
+
+/** The tab this scene's top entry belongs to, or null when the entry has no tab. */
+fun Scene<NavKey>.tab(): TopLevelDestination? = entries.last().metadata[TAB_METADATA_KEY] as? TopLevelDestination
 
 /**
  * Remembers the selected tab and one back stack per [TopLevelDestination], and survives
@@ -59,8 +66,9 @@ fun NavigationState.toDecoratedEntries(
     entryProvider: (NavKey) -> NavEntry<NavKey>,
 ): List<NavEntry<NavKey>> {
     val decoratedByTab =
-        backStacks.mapValues { (_, stack) ->
-            rememberDecoratedNavEntries(stack.toList(), entryDecorators(), entryProvider)
+        backStacks.mapValues { (tab, stack) ->
+            val tabbedProvider = remember(tab, entryProvider) { entryProvider.withTab(tab) }
+            rememberDecoratedNavEntries(stack.toList(), entryDecorators(), tabbedProvider)
         }
     val visibleTabs =
         if (currentTab == TopLevelDestination.Home) {
@@ -70,3 +78,17 @@ fun NavigationState.toDecoratedEntries(
         }
     return visibleTabs.flatMap { decoratedByTab.getValue(it) }
 }
+
+/**
+ * Wraps [entryProvider] so each entry records [tab] in its metadata. The entry keeps its key,
+ * content key and existing metadata, so the scene roles still reach the scene strategies.
+ */
+private fun ((NavKey) -> NavEntry<NavKey>).withTab(tab: TopLevelDestination): (NavKey) -> NavEntry<NavKey> =
+    { key ->
+        val entry = this(key)
+        NavEntry(
+            key = key,
+            contentKey = entry.contentKey,
+            metadata = entry.metadata + (TAB_METADATA_KEY to tab),
+        ) { entry.Content() }
+    }

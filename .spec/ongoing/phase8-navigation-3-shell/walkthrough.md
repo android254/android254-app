@@ -2,8 +2,8 @@
 
 ## Current state
 
-Done: tasks 1–19. Lint clean, Android tests pass. Plan revised 2026-10-30 for Review 1: transitions and predictive back (R18, R19; tasks 20–23).
-Next: Task 20 (navigation motion rule), then 21–23, then `/donatello:phase-review`.
+Done: tasks 1–20. Lint clean, Android tests pass. Plan revised 2026-10-30 for Review 1: transitions and predictive back (R18, R19; tasks 20–23).
+Next: Task 21 (slide and zoom transitions), then 22–23, then `/donatello:phase-review`.
 iOS deferred (2026-10-30, user): Xcode uninstalled; skip all iOS builds, tests and `simctl`. Pending iOS checks: Task 14 `build -m navigation -p iosSimulatorArm64`, Task 17's iOS saved-state test, and the iOS parts of 16, 18, 19, 20 and 23.
 Open: manual checks pending, ask the user first: R8 recreation, R11 `adb` links (`profile/detail/2`, `events/item/3`), R7/R17 panes and sheet, R18 transitions, R19 predictive back (Android 15). Run `adb devices` first.
 Open: bar, rail and AppShell previews not checked against Figma; rail footer not wired; no scene preview wrapper for sheets; `placeholder_sheet_close` duplicates `sheet_close`.
@@ -28,6 +28,7 @@ Known: saved state can't be encoded in plain JVM unit tests. The serialization s
 - Task 17: `./kotlin test -m shared -p android`; `./kotlin build -m androidApp -p android`. Device (ask first, `adb devices` first): at 600dp+ an Events item opens beside the list and the rail stays; Community's supporting pane opens beside it; "Open sheet" on each root draws a sheet over it that dismisses by swipe and "Close".
 - Task 18: `./kotlin test -m shared -p android` (DeepLinkTest). Device (ask first): `adb shell am start -a android.intent.action.VIEW -d android254://events/item/3` opens item 3 on Events; `simctl openurl` deferred.
 - Task 19: `scripts/lint.sh` exits 0; `./kotlin test -p android`; `./kotlin test -p iosSimulatorArm64` and `./kotlin build -m shared -p iosSimulatorArm64` deferred (iOS on hold).
+- Task 20: `./kotlin test -m navigation -p android` (NavigationMotionTest); `./kotlin build -m navigation -p iosSimulatorArm64` deferred (iOS on hold).
 
 ## Changes by task
 
@@ -171,10 +172,19 @@ Known: saved state can't be encoded in plain JVM unit tests. The serialization s
 - iOS: `./kotlin test -p iosSimulatorArm64` and `./kotlin build -m shared -p iosSimulatorArm64` deferred.
 - Tokens: ~74k (implementer 59k, review 15k)
 
+### Task 20: Navigation motion rule and tab metadata
+- Files: `core/navigation/src/NavigationMotion.kt` (new), `core/navigation/src/RememberNavigationState.kt`, `core/navigation/test/NavigationMotionTest.kt` (new). `./kotlin test -m navigation -p android`: 24 tests pass (7 new); lint exit 0.
+- Tab metadata: `toDecoratedEntries` wraps `entryProvider` in a private `withTab`, remembered per tab, which rebuilds each `NavEntry` with the same key and `contentKey` and `metadata + (TAB_METADATA_KEY to tab)`, keeping pane and sheet metadata. `TAB_METADATA_KEY` is internal like `SHEET_METADATA_KEY`; `Scene<NavKey>.tab()` is public in `RememberNavigationState.kt`.
+- `navigationMotionFor` uses braced if/return blocks (detekt BracesOnIfStatements). The metadata wiring has no unit test (needs composition); Task 21 checks it on a device.
+- Review NOTE: the rebuild copies only `key`, `contentKey` and `metadata`, so any other `NavEntry` field would be dropped.
+- Review NOTE: `Scene<NavKey>.tab()` calls `entries.last()` unguarded; fine while scenes always hold an entry.
+- iOS: `./kotlin build -m navigation -p iosSimulatorArm64` deferred.
+- Tokens: ~87k (implementer 71k, review 17k)
+
 ## Deviations from spec
 
 - material3-adaptive-navigation-suite is the prerelease 1.12.0-alpha03, not a stable version. The Toolchain pins it to the Compose version and overrides 1.9.0 anyway. The user accepted it on 2026-10-26.
 - `toDecoratedEntries` takes an `entryDecorators` factory. The spec has the two default decorators built in. The user asked for this on 2026-10-26.
 - `core/navigation` enables Compose and depends on `$compose.runtime`, which Task 1's module setup didn't include.
 - adaptive-navigation3 is 1.3.0 on the adaptive line, not the suite's 1.12 line (they're versioned separately), and it bumps adaptive 1.2.0 → 1.3.0. The user accepted this on 2026-10-30.
-- The iOS checks for Tasks 14, 16, 17, 18 and 19 weren't run (iOS deferred by the user on 2026-10-30).
+- The iOS checks for Tasks 14, 16, 17, 18, 19 and 20 weren't run (iOS deferred by the user on 2026-10-30).
