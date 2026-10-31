@@ -35,7 +35,7 @@ class Android254IconsTest {
 
     @Test
     fun `catalog lists every icon once`() {
-        assertEquals(76, Android254IconCatalog.size)
+        assertEquals(78, Android254IconCatalog.size)
         assertEquals(Android254IconCatalog.size, Android254IconCatalog.map { it.name }.toSet().size)
     }
 }

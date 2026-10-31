@@ -72,8 +72,16 @@ fun AppShellContent(
                 icon = Android254Icons.Home,
                 selectedIcon = Android254Icons.HomeFilled,
             ),
-            NavigationItem(label = stringResource(Res.string.tab_events), icon = Android254Icons.Event),
-            NavigationItem(label = stringResource(Res.string.tab_community), icon = Android254Icons.Groups),
+            NavigationItem(
+                label = stringResource(Res.string.tab_events),
+                icon = Android254Icons.Event,
+                selectedIcon = Android254Icons.EventFilled,
+            ),
+            NavigationItem(
+                label = stringResource(Res.string.tab_community),
+                icon = Android254Icons.Groups,
+                selectedIcon = Android254Icons.GroupsFilled,
+            ),
             NavigationItem(
                 label = stringResource(Res.string.tab_profile),
                 icon = Android254Icons.Person,

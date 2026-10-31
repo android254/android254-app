@@ -2,13 +2,13 @@
 
 ## Current state
 
-Done: tasks 1–23. Lint clean, Android tests pass. Plan revised 2026-10-30 for Review 1 (transitions, predictive back; tasks 20–23) and 2026-10-31 for Review 2 (filled tab icons; Task 24).
-Next: Task 24 (filled Events and Community icons from Figma), then `/donatello:phase-review`.
-iOS deferred (2026-10-30, user): Xcode uninstalled; skip all iOS builds, tests and `simctl`. Pending iOS checks: Task 14 `build -m navigation -p iosSimulatorArm64`, Task 17's iOS saved-state test, and the iOS parts of 16, 18, 19, 20 and 23.
-Open: manual checks pending, ask the user first: R8 recreation, R11 `adb` links (`profile/detail/2`, `events/item/3`), R7/R17 panes and sheet, R18 transitions, R19 predictive back (Android 15). Run `adb devices` first.
-Open: bar, rail and AppShell previews not checked against Figma; rail footer not wired; no scene preview wrapper for sheets; `placeholder_sheet_close` duplicates `sheet_close`.
+Done: tasks 1–24. Lint clean, Android tests pass. Plan revised 2026-10-30 for Review 1 (transitions, predictive back; tasks 20–23) and 2026-10-31 for Review 2 (filled tab icons; Task 24, plus a user-requested icon crossfade).
+Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
+iOS deferred (2026-10-30, user): Xcode uninstalled; skip all iOS builds, tests and `simctl`. Pending iOS checks: Task 14 `build -m navigation -p iosSimulatorArm64`, Task 17's iOS saved-state test, and the iOS parts of 16, 18, 19, 20, 23 and 24.
+Open: manual checks pending, ask the user first: R8 recreation, R11 `adb` links (`profile/detail/2`, `events/item/3`), R7/R17 panes and sheet, R18 transitions, R19 predictive back (Android 15), Task 24 icon crossfade. Run `adb devices` first.
+Open: bar, rail and AppShell previews not checked against Figma; rail footer not wired; no scene preview wrapper for sheets; `placeholder_sheet_close` duplicates `sheet_close`; `ic_event_filled.xml` duplicates `ic_calendar_month_filled.xml`.
 User request (2026-10-26): every feature owns its keys and `NavKeyRegistration` in `:api`; `navKeys("app", …)` lives in `appModule`.
-Known: saved state can't be encoded in plain JVM unit tests. The serialization setting pins `version: 1.12.0` in both `module.yaml` files; keep it in sync with the catalog.
+Known: saved state can't be encoded in plain JVM unit tests. The serialization setting pins `version: 1.12.0` in both `module.yaml` files; keep it in sync with the catalog. Figma icon variants may exist only inside example frames (e.g. NavigationBar set 67:160), not as named components.
 
 ## How to verify
 
@@ -32,6 +32,7 @@ Known: saved state can't be encoded in plain JVM unit tests. The serialization s
 - Task 21: `./kotlin build -m androidApp -p android`; `./kotlin test -m shared -p android`. Device (ask first, `adb devices` first): switching tabs slides by tab order (Home → Events moves left); push and pop within a tab zoom in and out; with reduce motion on, every change crossfades.
 - Task 22: `./kotlin build -m androidApp -p android`. Device (ask first, `adb devices` first, Android 15): a back swipe on a pushed screen previews the pop zoom and cancels cleanly; at Home's root the system back-to-home preview runs.
 - Task 23: `scripts/lint.sh` exits 0; `./kotlin test -p android`; `./kotlin test -p iosSimulatorArm64` and `./kotlin build -m shared -p iosSimulatorArm64` deferred (iOS on hold).
+- Task 24: `./kotlin build -m ui -p android`; `./kotlin test -p android`; `scripts/lint.sh` exits 0. Previews: bar, rail and `IconCatalog` show the filled icon on the selected tab. Device (ask first): switching tabs crossfades outlined ↔ filled icons; with reduce motion on it snaps. iOS deferred.
 
 ## Changes by task
 
@@ -205,6 +206,14 @@ Known: saved state can't be encoded in plain JVM unit tests. The serialization s
 - Review confirmed the slide behaviour hasn't changed (full-width slides, same specs, reduce-motion crossfade).
 - Tokens: ~78k (implementer 64k, review 14k)
 
+### Task 24: Filled and outlined icons for every tab
+- Files: `core/ui/composeResources/drawable/ic_event_filled.xml`, `ic_groups_filled.xml` (new); `core/ui/src/icons/Android254Icons.kt` (`EventFilled`, `GroupsFilled`); `IconCatalog.kt` (`Icon/event.filled`, `Icon/groups.filled`); `core/ui/src/components/NavigationBar.kt` (preview items, crossfade); `shared/src/navigation/AppShell.kt`; `core/ui/README.md`; `core/ui/test/icons/Android254IconsTest.kt` (count 76 → 78).
+- Figma: filled event = `Icon/calendar_month.filled` (60:41), the icon on the selected item of NavigationBar "Active=Events" (67:73, inside set 67:160); filled groups = `Icon/groups.filled` (2159:4508); outlined `Icon/event` 60:71, `Icon/groups` 60:74. Two earlier attempts only searched by name, missed 60:41 and reported BLOCKED; the user pointed to 67:160.
+- Paths came from use_figma vectorPaths (the Figma asset download failed in the sandbox), translated onto the 24dp grid.
+- User request (2026-10-31): `NavigationItemContent` crossfades outlined ↔ filled icons (`Crossfade` on `Android254Theme.motion.effects`, snaps under reduce motion), so the bar and the rail both get it. Added in a fix round.
+- Review NOTE: `ic_event_filled.xml` has the same geometry as `ic_calendar_month_filled.xml`; pointing `EventFilled` at the existing drawable would remove the duplicate (the task named a new file).
+- Tokens: ~385k (implementers 87k + 85k blocked, 126k done, crossfade 62k; review 24k)
+
 ## Deviations from spec
 
 - material3-adaptive-navigation-suite is the prerelease 1.12.0-alpha03, not a stable version. The Toolchain pins it to the Compose version and overrides 1.9.0 anyway. The user accepted it on 2026-10-26.
@@ -212,3 +221,5 @@ Known: saved state can't be encoded in plain JVM unit tests. The serialization s
 - `core/navigation` enables Compose and depends on `$compose.runtime`, which Task 1's module setup didn't include.
 - adaptive-navigation3 is 1.3.0 on the adaptive line, not the suite's 1.12 line (they're versioned separately), and it bumps adaptive 1.2.0 → 1.3.0. The user accepted this on 2026-10-30.
 - The iOS checks for Tasks 14, 16, 17, 18, 19 and 20 weren't run (iOS deferred by the user on 2026-10-30).
+- Task 24 adds a tab icon crossfade (outlined ↔ filled) that isn't in `spec.md`; the user asked for it on 2026-10-31.
+- The iOS checks for Task 24 weren't run (iOS deferred).

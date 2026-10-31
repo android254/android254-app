@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.ui.components
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -91,7 +92,8 @@ fun Android254NavigationBar(
 
 /**
  * One tab. The indicator pill is 64x32dp, centred in a touch target of at least 48dp. Its colours fade on the effects
- * spring, and the shared focus ring and pressed state layer sit on the pill.
+ * spring, the icon crossfades between [NavigationItem.icon] and [NavigationItem.selectedIcon] on the same spring, and
+ * the shared focus ring and pressed state layer sit on the pill.
  */
 @Composable
 internal fun NavigationItemContent(
@@ -125,6 +127,7 @@ internal fun NavigationItemContent(
         },
         colorSpec,
     )
+    val iconSpec = Android254Theme.motion.effects<Float>()
     val pill = Android254Theme.shapes.pill
 
     Column(
@@ -159,12 +162,19 @@ internal fun NavigationItemContent(
                 } else {
                     item.icon
                 }
-            Icon(
-                painter = painterResource(icon),
-                contentDescription = null,
-                modifier = Modifier.size(sizes.iconLg),
-                tint = contentColor,
-            )
+            // The outlined and filled glyphs crossfade when the selection changes. Reduce motion snaps them.
+            Crossfade(
+                targetState = icon,
+                animationSpec = iconSpec,
+                label = "NavigationItemIcon",
+            ) { current ->
+                Icon(
+                    painter = painterResource(current),
+                    contentDescription = null,
+                    modifier = Modifier.size(sizes.iconLg),
+                    tint = contentColor,
+                )
+            }
         }
         Text(
             text = item.label,
@@ -181,8 +191,8 @@ internal fun NavigationItemContent(
 internal val previewNavigationItems =
     listOf(
         NavigationItem(label = "Home", icon = Android254Icons.Home, selectedIcon = Android254Icons.HomeFilled),
-        NavigationItem(label = "Events", icon = Android254Icons.Event),
-        NavigationItem(label = "Community", icon = Android254Icons.Groups),
+        NavigationItem(label = "Events", icon = Android254Icons.Event, selectedIcon = Android254Icons.EventFilled),
+        NavigationItem(label = "Community", icon = Android254Icons.Groups, selectedIcon = Android254Icons.GroupsFilled),
         NavigationItem(label = "Profile", icon = Android254Icons.Person, selectedIcon = Android254Icons.PersonFilled),
     )
 

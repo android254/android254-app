@@ -290,10 +290,10 @@ Tasks 4–5 don't depend on 1–3 and can run first.
 **Pattern:** `ic_home.xml` / `ic_home_filled.xml` and `Android254Icons.HomeFilled`
 **Skill:** figma:figma-design-to-code
 
-- [ ] Read the Icons section of `core/ui/README.md` first. In Figma file `DsYW3jrxkn1IyYGIQKwstT`, find the filled variants of the `event` and `groups` icons with `search_design_system` (load the Figma skills first). Record their node IDs in NOTES. **If Figma has no filled variant for either, stop and report BLOCKED.**
-- [ ] Export them as Android vector drawables `ic_event_filled.xml` and `ic_groups_filled.xml`, in the same format as `ic_home_filled.xml`. Add `Android254Icons.EventFilled` and `Android254Icons.GroupsFilled`, and list both in `IconCatalog`.
-- [ ] In `AppShell.kt` and in `NavigationBar.kt`'s `previewNavigationItems`, give every tab an outlined `icon` and a filled `selectedIcon`: Home/`HomeFilled`, Events `Event`/`EventFilled`, Community `Groups`/`GroupsFilled`, Profile `Person`/`PersonFilled`. The bar and rail previews then show the filled icon on whichever tab is selected.
-- [ ] In `core/ui/README.md`, note under the navigation bar and rail sections that each tab item passes an outlined `icon` and a filled `selectedIcon`.
-- [ ] No unit test: the icon is a resource choice, checked in the bar, rail and `IconCatalog` previews.
-- [ ] Check: `./kotlin build -m ui -p android` and `./kotlin test -p android` pass; `scripts/lint.sh --format`, then `scripts/lint.sh` exits 0. iOS checks are deferred.
-- [ ] Commit: `feat(core/ui): add filled Events and Community tab icons`
+- [x] Read the Icons section of `core/ui/README.md` first. In Figma file `DsYW3jrxkn1IyYGIQKwstT`, find the filled variants of the `event` and `groups` icons with `search_design_system` (load the Figma skills first). Record their node IDs in NOTES. **If Figma has no filled variant for either, stop and report BLOCKED.**
+- [x] Export them as Android vector drawables `ic_event_filled.xml` and `ic_groups_filled.xml`, in the same format as `ic_home_filled.xml`. Add `Android254Icons.EventFilled` and `Android254Icons.GroupsFilled`, and list both in `IconCatalog`.
+- [x] In `AppShell.kt` and in `NavigationBar.kt`'s `previewNavigationItems`, give every tab an outlined `icon` and a filled `selectedIcon`: Home/`HomeFilled`, Events `Event`/`EventFilled`, Community `Groups`/`GroupsFilled`, Profile `Person`/`PersonFilled`. The bar and rail previews then show the filled icon on whichever tab is selected.
+- [x] In `core/ui/README.md`, note under the navigation bar and rail sections that each tab item passes an outlined `icon` and a filled `selectedIcon`.
+- [x] No unit test: the icon is a resource choice, checked in the bar, rail and `IconCatalog` previews.
+- [x] Check: `./kotlin build -m ui -p android` and `./kotlin test -p android` pass; `scripts/lint.sh --format`, then `scripts/lint.sh` exits 0. iOS checks are deferred.
+- [x] Commit: `feat(core/ui): add filled Events and Community tab icons`
