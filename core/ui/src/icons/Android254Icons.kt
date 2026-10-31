@@ -31,7 +31,6 @@ import ke.kotlinke.android254.core.ui.resources.ic_edit
 import ke.kotlinke.android254.core.ui.resources.ic_emoji_events
 import ke.kotlinke.android254.core.ui.resources.ic_error
 import ke.kotlinke.android254.core.ui.resources.ic_event
-import ke.kotlinke.android254.core.ui.resources.ic_event_filled
 import ke.kotlinke.android254.core.ui.resources.ic_expand_less
 import ke.kotlinke.android254.core.ui.resources.ic_expand_more
 import ke.kotlinke.android254.core.ui.resources.ic_flashlight_on
@@ -116,7 +115,7 @@ object Android254Icons {
     val Edit: DrawableResource get() = Res.drawable.ic_edit
     val Error: DrawableResource get() = Res.drawable.ic_error
     val Event: DrawableResource get() = Res.drawable.ic_event
-    val EventFilled: DrawableResource get() = Res.drawable.ic_event_filled
+    val EventFilled: DrawableResource get() = Res.drawable.ic_calendar_month_filled
     val Groups: DrawableResource get() = Res.drawable.ic_groups
     val GroupsFilled: DrawableResource get() = Res.drawable.ic_groups_filled
     val Home: DrawableResource get() = Res.drawable.ic_home
