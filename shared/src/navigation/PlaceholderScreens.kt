@@ -38,9 +38,6 @@ import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** How many items Events' list shows. */
-private const val PLACEHOLDER_ITEM_COUNT = 10
-
 /**
  * A tab's root screen: its name, and its actions. Only Community's root has a supporting pane. Reads the navigator, so
  * use [PlaceholderRootRoute].
@@ -69,11 +66,17 @@ fun PlaceholderRootRoute(tab: TopLevelDestination) {
 /** Events' root: a list of placeholder items. Tapping one pushes its [PlaceholderItem]. */
 @Composable
 fun PlaceholderListRoute() {
+    val viewModel: PlaceholderListViewModel = viewModel { PlaceholderListViewModel() }
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
+    CollectEffects(viewModel.effects) { effect ->
+        when (effect) {
+            is PlaceholderListEffect.Navigate -> navigator.push(effect.key)
+        }
+    }
     PlaceholderListContent(
-        items = (1..PLACEHOLDER_ITEM_COUNT).toList(),
-        onItemClick = { id -> navigator.push(PlaceholderItem(TopLevelDestination.Events, id)) },
-        onOpenSheet = { navigator.push(PlaceholderSheet(TopLevelDestination.Events)) },
+        items = state.items,
+        onEvent = viewModel::onEvent,
     )
 }
 
@@ -166,12 +169,11 @@ fun PlaceholderRootContent(
     }
 }
 
-/** The stateless list root: an "Open sheet" action, then one row per item. [onItemClick] receives the item's id. */
+/** The stateless list root: an "Open sheet" action, then one row per item. Every action goes to [onEvent]. */
 @Composable
 fun PlaceholderListContent(
     items: List<Int>,
-    onItemClick: (Int) -> Unit,
-    onOpenSheet: () -> Unit,
+    onEvent: (PlaceholderListEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = Android254Theme.spacing
@@ -184,7 +186,7 @@ fun PlaceholderListContent(
             ) {
                 Button(
                     text = stringResource(Android254Strings.PlaceholderOpenSheet),
-                    onClick = onOpenSheet,
+                    onClick = { onEvent(PlaceholderListEvent.OpenSheetClicked) },
                     style = ButtonStyle.Outlined,
                 )
             }
@@ -193,7 +195,7 @@ fun PlaceholderListContent(
             ListItem(
                 headline = stringResource(Android254Strings.PlaceholderItemTitle, id),
                 leading = { ListItemIcon(icon = Android254Icons.Event) },
-                onClick = { onItemClick(id) },
+                onClick = { onEvent(PlaceholderListEvent.ItemClicked(id)) },
             )
         }
     }
@@ -334,8 +336,7 @@ private fun PlaceholderListContentPreview() {
     ScreenPreviewWrapper {
         PlaceholderListContent(
             items = (1..PLACEHOLDER_ITEM_COUNT).toList(),
-            onItemClick = {},
-            onOpenSheet = {},
+            onEvent = {},
         )
     }
 }

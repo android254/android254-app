@@ -81,11 +81,11 @@ Before each task, read the walkthrough's "Current state". iOS builds and tests a
 **Files:** shared/src/navigation/PlaceholderListViewModel.kt (new), shared/src/navigation/PlaceholderScreens.kt (edit), shared/test/navigation/PlaceholderListViewModelTest.kt (new)
 **Pattern:** shared/src/navigation/PlaceholderRootViewModel.kt
 
-- [ ] Add `PlaceholderListViewModel : Android254ViewModel<PlaceholderListUiState, PlaceholderListEvent, PlaceholderListEffect>`. State: `items: List<Int>` = `1..PLACEHOLDER_ITEM_COUNT`. Events: `ItemClicked(id)` and `OpenSheetClicked`. Effect: `Navigate(key)`, giving `PlaceholderItem(TopLevelDestination.Events, id)` and `PlaceholderSheet(TopLevelDestination.Events)`.
-- [ ] Rewrite `PlaceholderListRoute` in the Task 5 shape. `PlaceholderListContent` takes `items` and `onEvent`. Update its preview.
-- [ ] Test: the initial `items` has `PLACEHOLDER_ITEM_COUNT` entries starting at 1, `ItemClicked(3)` produces `Navigate(PlaceholderItem(Events, 3))`, and `OpenSheetClicked` produces the sheet key.
-- [ ] Check: `./kotlin test -m shared -p android` passes, including `PlaceholderListViewModelTest`.
-- [ ] Commit: `feat(shared): drive the Events placeholder list with a ViewModel`
+- [x] Add `PlaceholderListViewModel : Android254ViewModel<PlaceholderListUiState, PlaceholderListEvent, PlaceholderListEffect>`. State: `items: List<Int>` = `1..PLACEHOLDER_ITEM_COUNT`. Events: `ItemClicked(id)` and `OpenSheetClicked`. Effect: `Navigate(key)`, giving `PlaceholderItem(TopLevelDestination.Events, id)` and `PlaceholderSheet(TopLevelDestination.Events)`.
+- [x] Rewrite `PlaceholderListRoute` in the Task 5 shape. `PlaceholderListContent` takes `items` and `onEvent`. Update its preview.
+- [x] Test: the initial `items` has `PLACEHOLDER_ITEM_COUNT` entries starting at 1, `ItemClicked(3)` produces `Navigate(PlaceholderItem(Events, 3))`, and `OpenSheetClicked` produces the sheet key.
+- [x] Check: `./kotlin test -m shared -p android` passes, including `PlaceholderListViewModelTest`.
+- [x] Commit: `feat(shared): drive the Events placeholder list with a ViewModel`
 
 ### Task 7: Architecture docs, lint and device check
 **Serves:** R3, R4, R6, NF1
