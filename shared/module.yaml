@@ -50,7 +50,3 @@ settings:
         dependency: $libs.koin.compiler.plugin
   compose:
     enabled: true
-    resources:
-      packageName: ke.kotlinke.android254.resources
-      # Generate public accessors so other modules (and previews) can use Res.*
-      exposedAccessors: true

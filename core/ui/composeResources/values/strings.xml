@@ -15,4 +15,11 @@
     <string name="placeholder_open_sheet">Open sheet</string>
     <string name="placeholder_sheet_body">A sheet over %1$s.</string>
     <string name="placeholder_sheet_close">Close</string>
+    <string name="search">Search</string>
+    <string name="search_clear">Clear search</string>
+    <string name="search_filters">Filters</string>
+    <string name="job_save">Save job</string>
+    <string name="toast_dismiss">Dismiss</string>
+    <string name="search_filters_applied">%1$d applied</string>
+    <string name="sponsor_overflow">%1$d more sponsors</string>
 </resources>

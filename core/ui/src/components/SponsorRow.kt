@@ -52,9 +52,11 @@ import coil3.request.ImageRequest
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
+import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Sizes
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -488,11 +490,12 @@ internal fun SponsorWideTileBody(
 /** The "+N" tile at the end of a SponsorLogoRow. Its TalkBack label says how many more sponsors there are. */
 @Composable
 private fun SponsorOverflowTile(count: Int) {
+    val overflowLabel = stringResource(Android254Strings.SponsorOverflow, count)
     SponsorPlate(
         Modifier
             .width(Android254Sizes.sponsorOverflowWidth)
             .height(Android254Sizes.logoTile)
-            .clearAndSetSemantics { contentDescription = "$count more sponsors" },
+            .clearAndSetSemantics { contentDescription = overflowLabel },
     ) {
         Text(
             text = "+$count",

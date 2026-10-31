@@ -66,6 +66,7 @@ import ke.kotlinke.android254.core.ui.motion.toastFadeSpec
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
+import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254MotionTokens
 import ke.kotlinke.android254.core.ui.theme.Android254ShapeTokens
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
@@ -77,6 +78,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 
 private const val DRAFT_SAVED_MESSAGE = "Draft saved"
@@ -475,13 +477,15 @@ private fun ToastMotion(
             )
         }
 
+    val dismissLabel = stringResource(Android254Strings.ToastDismiss)
+
     // Announced politely, never taking focus. TalkBack users dismiss with the Dismiss action, since they can't drag.
     val accessibilityModifier =
         Modifier.semantics {
             liveRegion = LiveRegionMode.Polite
             customActions =
                 listOf(
-                    CustomAccessibilityAction(label = "Dismiss") {
+                    CustomAccessibilityAction(label = dismissLabel) {
                         scope.launch { leave { data.dismiss() } }
                         true
                     },

@@ -38,11 +38,13 @@ import ke.kotlinke.android254.core.ui.motion.LocalReduceMotion
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
+import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Sizes
 import ke.kotlinke.android254.core.ui.theme.Android254StateLayer
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.focusRing
 import ke.kotlinke.android254.core.ui.theme.stateLayer
+import org.jetbrains.compose.resources.stringResource
 
 private const val REMOTE_OK_TAG = "Remote OK"
 
@@ -164,7 +166,7 @@ fun JobCard(
                     } else {
                         Android254Icons.Bookmark
                     },
-                contentDescription = "Save job",
+                contentDescription = stringResource(Android254Strings.JobSave),
                 onClick = onToggleSave,
                 modifier = Modifier.align(Alignment.TopEnd),
                 style = IconButtonStyle.Standard,

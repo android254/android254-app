@@ -3,8 +3,7 @@ package ke.kotlinke.android254.navigation
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import ke.kotlinke.android254.core.ui.components.Android254BottomSheet
-import ke.kotlinke.android254.resources.Res
-import ke.kotlinke.android254.resources.sheet_close
+import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -20,7 +19,7 @@ fun AppSheet(
     Android254BottomSheet(
         onDismissRequest = onDismissRequest,
         title = null,
-        closeContentDescription = stringResource(Res.string.sheet_close),
+        closeContentDescription = stringResource(Android254Strings.SheetClose),
     ) {
         content()
     }

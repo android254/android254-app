@@ -27,22 +27,8 @@ import ke.kotlinke.android254.core.ui.components.SectionHeader
 import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
+import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
-import ke.kotlinke.android254.resources.Res
-import ke.kotlinke.android254.resources.placeholder_back
-import ke.kotlinke.android254.resources.placeholder_detail_title
-import ke.kotlinke.android254.resources.placeholder_item_title
-import ke.kotlinke.android254.resources.placeholder_open_detail
-import ke.kotlinke.android254.resources.placeholder_open_sheet
-import ke.kotlinke.android254.resources.placeholder_open_supporting
-import ke.kotlinke.android254.resources.placeholder_root_body
-import ke.kotlinke.android254.resources.placeholder_sheet_body
-import ke.kotlinke.android254.resources.placeholder_sheet_close
-import ke.kotlinke.android254.resources.placeholder_supporting_title
-import ke.kotlinke.android254.resources.tab_community
-import ke.kotlinke.android254.resources.tab_events
-import ke.kotlinke.android254.resources.tab_home
-import ke.kotlinke.android254.resources.tab_profile
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -141,24 +127,24 @@ fun PlaceholderRootContent(
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
-            text = stringResource(Res.string.placeholder_root_body, title),
+            text = stringResource(Android254Strings.PlaceholderRootBody, title),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
         Button(
-            text = stringResource(Res.string.placeholder_open_detail),
+            text = stringResource(Android254Strings.PlaceholderOpenDetail),
             onClick = onOpenDetail,
         )
         if (onOpenSupporting != null) {
             Button(
-                text = stringResource(Res.string.placeholder_open_supporting),
+                text = stringResource(Android254Strings.PlaceholderOpenSupporting),
                 onClick = onOpenSupporting,
                 style = ButtonStyle.Tonal,
             )
         }
         Button(
-            text = stringResource(Res.string.placeholder_open_sheet),
+            text = stringResource(Android254Strings.PlaceholderOpenSheet),
             onClick = onOpenSheet,
             style = ButtonStyle.Outlined,
         )
@@ -182,7 +168,7 @@ fun PlaceholderListContent(
                     .padding(horizontal = spacing.screenMargin, vertical = spacing.stackGap),
             ) {
                 Button(
-                    text = stringResource(Res.string.placeholder_open_sheet),
+                    text = stringResource(Android254Strings.PlaceholderOpenSheet),
                     onClick = onOpenSheet,
                     style = ButtonStyle.Outlined,
                 )
@@ -190,7 +176,7 @@ fun PlaceholderListContent(
         }
         items(items = items, key = { it }) { id ->
             ListItem(
-                headline = stringResource(Res.string.placeholder_item_title, id),
+                headline = stringResource(Android254Strings.PlaceholderItemTitle, id),
                 leading = { ListItemIcon(icon = Android254Icons.Event) },
                 onClick = { onItemClick(id) },
             )
@@ -206,7 +192,7 @@ fun PlaceholderItemContent(
     modifier: Modifier = Modifier,
 ) {
     PlaceholderPaneContent(
-        title = stringResource(Res.string.placeholder_item_title, id),
+        title = stringResource(Android254Strings.PlaceholderItemTitle, id),
         onBack = onBack,
         modifier = modifier,
     )
@@ -219,7 +205,7 @@ fun PlaceholderSupportingContent(
     modifier: Modifier = Modifier,
 ) {
     PlaceholderPaneContent(
-        title = stringResource(Res.string.placeholder_supporting_title),
+        title = stringResource(Android254Strings.PlaceholderSupportingTitle),
         onBack = onBack,
         modifier = modifier,
     )
@@ -240,12 +226,12 @@ fun PlaceholderSheetContent(
         verticalArrangement = Arrangement.spacedBy(spacing.stackGap),
     ) {
         Text(
-            text = stringResource(Res.string.placeholder_sheet_body, tabName),
+            text = stringResource(Android254Strings.PlaceholderSheetBody, tabName),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
         Button(
-            text = stringResource(Res.string.placeholder_sheet_close),
+            text = stringResource(Android254Strings.PlaceholderSheetClose),
             onClick = onClose,
             style = ButtonStyle.Tonal,
         )
@@ -268,7 +254,7 @@ private fun PlaceholderPaneContent(
     ) {
         IconButton(
             icon = Android254Icons.ArrowBack,
-            contentDescription = stringResource(Res.string.placeholder_back),
+            contentDescription = stringResource(Android254Strings.PlaceholderBack),
             onClick = onBack,
         )
         SectionHeader(title = title)
@@ -292,12 +278,12 @@ fun PlaceholderDetailContent(
     ) {
         IconButton(
             icon = Android254Icons.ArrowBack,
-            contentDescription = stringResource(Res.string.placeholder_back),
+            contentDescription = stringResource(Android254Strings.PlaceholderBack),
             onClick = onBack,
         )
-        SectionHeader(title = stringResource(Res.string.placeholder_detail_title, depth))
+        SectionHeader(title = stringResource(Android254Strings.PlaceholderDetailTitle, depth))
         Button(
-            text = stringResource(Res.string.placeholder_open_detail),
+            text = stringResource(Android254Strings.PlaceholderOpenDetail),
             onClick = onOpenDetail,
         )
     }
@@ -382,8 +368,8 @@ private fun PlaceholderSheetContentPreview() {
 
 private fun TopLevelDestination.labelResource(): StringResource =
     when (this) {
-        TopLevelDestination.Home -> Res.string.tab_home
-        TopLevelDestination.Events -> Res.string.tab_events
-        TopLevelDestination.Community -> Res.string.tab_community
-        TopLevelDestination.Profile -> Res.string.tab_profile
+        TopLevelDestination.Home -> Android254Strings.TabHome
+        TopLevelDestination.Events -> Android254Strings.TabEvents
+        TopLevelDestination.Community -> Android254Strings.TabCommunity
+        TopLevelDestination.Profile -> Android254Strings.TabProfile
     }

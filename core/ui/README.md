@@ -157,6 +157,23 @@ App resources live in `core/ui/src/resources` (package `ke.kotlinke.android254.c
 Icon(painter = painterResource(Android254Icons.Search), contentDescription = "Search")
 ```
 
+### Strings
+
+Every string the app shows lives in `core/ui/composeResources/values/strings.xml`, one file for the whole app. The one exception is `app_name` in `androidApp/res/values/strings.xml`, because the Android manifest needs it.
+
+- Read a string only through `Android254Strings`, such as `Android254Strings.TabHome`. Never call `Res.string` outside `core/ui/src/resources/`.
+- To add a string, add a snake_case key to `strings.xml`, then an accessor in PascalCase to `Android254Strings`, such as `placeholder_say_hello` and `PlaceholderSayHello`.
+- Labels wrap rather than truncate, so every text must still fit when the translation is longer. This keeps the app ready for Swahili (`sw`).
+
+```kotlin
+Text(text = stringResource(Android254Strings.PlaceholderRootBody, title))
+```
+
+### Images
+
+`Android254Images` holds the non-icon drawables, such as illustrations and photos, from `composeResources/drawable`. It is empty until the first one is added. Read drawables only through this object, never through `Res.drawable`. Icons stay in `Android254Icons`.
+
+
 ## Components
 
 Every public component lives in `core/ui/src/components`.

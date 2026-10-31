@@ -2,19 +2,20 @@
 
 ## Current state
 
-- Tasks 1 (Events → Effects), 2 (Android254ViewModel) and 3 (icons into resources) are done and committed.
-- Next: Task 4 (strings and images in core/ui), then Task 5.
-- Known: `scripts/lint.sh` fails with 6 `standard:class-signature` hits in `core/ui/src/mvi/Android254ViewModel.kt` and `core/ui/test/mvi/Android254ViewModelTest.kt`, both from Task 2. Task 7's format and lint step fixes them.
+- Tasks 1–4 are done and committed. Every app string now lives in `core/ui` (`Android254Strings`), and `shared/composeResources` is gone.
+- Next: Task 5 (placeholder root ViewModel), then Task 6.
+- Known: `scripts/lint.sh` fails with 6 `standard:class-signature` hits in the Task 2 mvi files. Task 7's format and lint step fixes them.
 - Known: the shell `timeout` command is missing on this macOS, so run the kotlin commands without it.
 - Known: iOS builds and tests are deferred (Xcode uninstalled), so run `-p android` only.
-- Known: until Task 4 deletes `shared/composeResources/values/strings.xml`, the Task 1 grep hits line 4 of that file (the `Events` tab label). That hit is a false positive.
-- Open: `docs/requirements.md:109` still says `Events<E>`/`CollectEvents`. No task covers it, so it needs a follow-up edit. Task 7 covers `docs/architecture.md:195`.
+- Known: Task 4's Res grep prints 2 lines from `core/ui/test/resources/Android254StringsTest.kt`. The task's own test requires them.
+- Open: `docs/requirements.md:109` still says `Events<E>`/`CollectEvents`, and root `README.md:443` still describes `shared/composeResources`. No task covers either.
 
 ## How to verify
 
 - Task 1: `./kotlin test -m ui -p android` and `./kotlin build -m shared -p android` pass. `grep -rn "CollectEvents\|Events<\|EventsTest\|inbox.events" core shared` hits only the tab label XML.
 - Task 2: `./kotlin test -m ui -p android` passes, including `Android254ViewModelTest` (223 tests).
 - Task 3: `grep -rn "core.ui.icons" core shared` prints nothing. `./kotlin test -m ui -p android` and `./kotlin build -m shared -p android` pass.
+- Task 4: `ls shared/composeResources` fails. `grep -rn "Res\.string\.\|Res\.drawable\." --include='*.kt' core shared | grep -v "core/ui/src/resources/"` hits only `Android254StringsTest.kt`. `./kotlin test -m ui -p android` (225 tests) and `./kotlin build -m androidApp -p android` pass.
 
 ## Changes by task
 
@@ -39,6 +40,16 @@
 - README: "Icons" is now "Resources", with an "Icons" subsection and the new package name.
 - The implementer reverted the formatter's changes to Task 2's mvi files to stay in scope. Those files still fail lint (see Current state).
 - Tokens: ~102k (implementer 78k, review 24k)
+
+### Task 4: Strings and images in core/ui
+- New `core/ui/composeResources/values/strings.xml` holds the 15 strings from `shared`, plus `Android254Strings` (PascalCase accessors), `Android254Images` (empty for now) and `Android254StringsTest`. `shared/composeResources` is deleted, along with the `compose.resources` settings in `shared/module.yaml`. `AppShell`, `AppSheet` and `PlaceholderScreens` now use `Android254Strings`.
+- Literals moved into strings.xml: SearchField ("Search", "Clear search", "Filters", "%1$d applied"), JobCard ("Save job"), SponsorRow ("%1$d more sponsors") and Toast ("Dismiss"). `filtersStateDescription` now takes the template and formats it, and `SearchFieldTest` passes the template, with the same expected results.
+- Left literal: preview and sample text, the MotionCatalog showcase labels, `AppKeys.screenName` (analytics names), the "Android254" brand name, and the `Greeting` template.
+- README: "Strings" and "Images" subsections under Resources.
+- Reviewer NOTE: the Check's grep prints the 2 lines in `Android254StringsTest.kt`. Exclude `core/ui/test/resources/` from it, or accept them as known.
+- Reviewer NOTE: the README has an extra blank line before "## Components", which is harmless.
+- Follow-up: root `README.md:443` still describes `shared/composeResources`.
+- Tokens: ~177k (implementer 150k, review 27k)
 
 ## Deviations from spec
 

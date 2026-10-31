@@ -23,11 +23,7 @@ import ke.kotlinke.android254.core.ui.motion.LocalReduceMotion
 import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
-import ke.kotlinke.android254.resources.Res
-import ke.kotlinke.android254.resources.tab_community
-import ke.kotlinke.android254.resources.tab_events
-import ke.kotlinke.android254.resources.tab_home
-import ke.kotlinke.android254.resources.tab_profile
+import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -68,22 +64,22 @@ fun AppShellContent(
     val items =
         listOf(
             NavigationItem(
-                label = stringResource(Res.string.tab_home),
+                label = stringResource(Android254Strings.TabHome),
                 icon = Android254Icons.Home,
                 selectedIcon = Android254Icons.HomeFilled,
             ),
             NavigationItem(
-                label = stringResource(Res.string.tab_events),
+                label = stringResource(Android254Strings.TabEvents),
                 icon = Android254Icons.CalendarMonth,
                 selectedIcon = Android254Icons.CalendarMonthFilled,
             ),
             NavigationItem(
-                label = stringResource(Res.string.tab_community),
+                label = stringResource(Android254Strings.TabCommunity),
                 icon = Android254Icons.Groups,
                 selectedIcon = Android254Icons.GroupsFilled,
             ),
             NavigationItem(
-                label = stringResource(Res.string.tab_profile),
+                label = stringResource(Android254Strings.TabProfile),
                 icon = Android254Icons.Person,
                 selectedIcon = Android254Icons.PersonFilled,
             ),
