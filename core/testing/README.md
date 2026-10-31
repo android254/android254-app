@@ -136,3 +136,15 @@ implementation, change its line there. The other bindings stay as they are.
 - `FakeCheckInRepository.checkIn(eventId, qrPayloadOrCode)`: `CheckedIn` the first time a ticket is scanned, `AlreadyCheckedIn` after that and `NotOnList` for an unknown code. `Forbidden` for a non-organiser, `Unauthorized` for a guest, `NotFound` for an unknown event, `Conflict` for an online event and `Validation` for a malformed code.
 - `FakeCheckInRepository.undoLastCheckIn(eventId)`: returns and removes the last check-in, `Conflict` when there is none.
 - `FakeCheckInRepository.observeSummary(eventId)` and `observeRecentCheckIns(eventId)`: reflect the check-ins, newest first, as paged data.
+- `ke.kotlinke.android254.core.testing.fakes.FakeJobRepository`: the in-memory job repository. Job postings are public; saved jobs need a signed-in viewer.
+- `FakeJobRepository.observeJobs(query, filters)`: postings whose title or company contains the query, ignoring case, narrowed by work mode, topic and featured flag. Featured first, then newest `postedAt`, as paged data.
+- `FakeJobRepository.observeJob(id)`: the job, `NotFound` for an unknown ID.
+- `FakeJobRepository.observeSavedJobIds()`: the saved IDs, or an empty list for a guest.
+- `FakeJobRepository.setSaved(id, saved)`: saves or unsaves a job, `Unauthorized` for a guest and `NotFound` for an unknown job.
+- `FakeJobRepository.refresh()`: `Success`.
+- `ke.kotlinke.android254.core.testing.fakes.FakeConnectionRepository`: the in-memory connection repository, which follows the shared `FakeSession`. Connections and the connection code belong to the signed-in member.
+- `FakeConnectionRepository.observeConnections()`: the connections, newest `connectedAt` first, as paged data. A guest gets a load error holding `Unauthorized`.
+- `FakeConnectionRepository.observeConnectionState(memberId)`: `Connected` or `NotConnected`, `NotFound` for an unknown member and `Unauthorized` for a guest.
+- `FakeConnectionRepository.connectByCode(qrPayload)`: connects to the member whose current code matches. `NotFound` for an unknown code, `Validation` for a malformed or own code, `Conflict` when already connected and `Unauthorized` for a guest.
+- `FakeConnectionRepository.removeConnection(memberId)`: removes the connection, `NotFound` when there is none.
+- `FakeConnectionRepository.observeMyCode()` and `resetMyCode()`: the viewer's code. A reset replaces it, and the old code stops matching anyone.

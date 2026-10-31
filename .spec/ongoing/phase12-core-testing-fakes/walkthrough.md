@@ -2,17 +2,18 @@
 
 ## Current state
 
-- Tasks 1–7 done: the `core/testing` module, `FakeSession`, all fixtures, and the auth, member, chapter, topic, event, RSVP and check-in fakes.
+- Tasks 1–8 done: the `core/testing` module, `FakeSession`, all fixtures, and the auth, member, chapter, topic, event, RSVP, check-in, job and connection fakes.
 - Maintainer ruling (2026-10-31): the interface KDoc is the contract. Where task text is silent or disagrees, follow the KDoc and log the mismatch here.
 - To check: `checkIn` returns `Validation` for a lowercase or malformed code, following the KDoc (Task 7).
-- Next: Task 8 (job and connection fakes), then Task 9.
+- Next: Task 9 (talk submission and notification fakes), then Task 10.
+- Open: `FakeCheckInRepository.kt:120` warns that `flatMapLatest` needs an opt-in. Fix it during the Task 11 lint pass.
 - For Task 9: `TalkSubmission` has no author field, so `observeMySubmissions` emits every seeded submission (Unauthorized for a guest). `leavePanel` drops the panelist whose `member.id` is the viewer. Keep the fixture order for Accepted and Declined entries.
 - iOS checks are deferred (Xcode uninstalled); run `-p android` only.
 - Open: no tests yet for the guest paths of `updateProfile`, `refresh` or the `searchMembers` load error. `FakeChapterRepository.followedIds` is never read.
 
 ## How to verify
 
-- Tasks 1–7: `./kotlin test -m testing -p android` passes.
+- Tasks 1–8: `./kotlin test -m testing -p android` passes.
 
 ## Changes by task
 
@@ -67,6 +68,15 @@
 - Tests beyond the task: QR-payload check-in, malformed code, guest Unauthorized, non-organiser summary Forbidden, and newest-first recent check-ins.
 - Reviewer notes: Conflict for an online event comes before the format check, which the KDoc allows. No tests for an unknown event giving NotFound, or for a guest on the summary and recent-check-ins flows.
 - Tokens: implementer 88,529 · reviewer 21,352.
+
+### Task 8: FakeJobRepository and FakeConnectionRepository
+- Added `src/fakes/FakeJobRepository.kt`, `src/fakes/FakeConnectionRepository.kt`, their tests under `test/fakes/`, and README lines.
+- Jobs: featured first, then newest `postedAt`, per the KDoc. `setSaved` checks Unauthorized, then NotFound. A guest gets an empty saved list.
+- Connections, where the KDoc is silent: a payload that isn't `kke254:member:<handle>` gives `Validation(qrPayload)`, and a well-formed unknown code gives NotFound. `connectByCode` checks in the order Unauthorized, Validation (malformed or own code), NotFound, Conflict (already connected). `resetMyCode` returns `kke254:member:<handle>-<n>`, so the old code stops matching. Connections are newest `connectedAt` first.
+- Tests beyond the task: guest `connectByCode`, and an empty `observeSavedJobIds` for a guest.
+- Implementer note: `FakeCheckInRepository.kt:120` (Task 7) still warns that `flatMapLatest` needs an opt-in. Left alone.
+- Reviewer notes: handles must match `[A-Za-z0-9-]+`, so a fixture handle with `_` or `.` would make its own code malformed. `observeConnectionState` for the viewer's own ID gives NotConnected, which the KDoc doesn't cover.
+- Tokens: implementer 104,012 · reviewer 22,307.
 
 ## Deviations from spec
 
