@@ -2,11 +2,12 @@
 
 ## Current state
 
-- Tasks 1, 2, 3, 8, 4 done (Analytics interface, screen tracker, Koin no-op binding, PostHog key at build time, PostHog on Android). Task 3 landed before Task 2 (Koin compile-time check).
-- Next: Task 6 (verify Android events) needs the user's go-ahead for the phone. Task 5/7 wait for Xcode.
+- Tasks 0, 1, 2, 3, 8, 4, 6 done. Android analytics verified on the user's phone (2026-10-31): `posthog_test` and `$screen` events reached PostHog Activity.
+- Next: Task 5 (PostHog on iOS) and Task 7 (verify iOS events), both blocked until Xcode is installed.
 - PostHog SDK auto screen views are off (user decision), so `$screen` comes only from ScreenTracker. Lifecycle events stay on.
-- Task 0 done: the user added the `POSTHOG_API_KEY` GitHub secret and exported it locally (2026-10-31). The key never goes in the walkthrough.
-- Known issues: Xcode uninstalled, so iOS builds/tests are deferred. `scripts/lint.sh` exits 1 on HEAD before Task 8 (26 findings; the implementer attributes them to analytics signatures from Tasks 1–3, but the list wasn't diffed). None are in Task 8's files.
+- The key lives only in the `POSTHOG_API_KEY` GitHub secret and the user's shell; the git-ignored `androidApp/assets/posthog.properties` was generated locally for Task 6.
+- Open: formatter changes to 4 analytics files (Analytics.kt, NoOpAnalytics.kt, ScreenTracker.kt, RecordingAnalytics.kt) are uncommitted, waiting on the user (commit as a style commit or revert). They clear the 26 pre-existing lint findings.
+- Known issues: Xcode uninstalled, so iOS builds/tests are deferred.
 
 ## How to verify
 
@@ -15,6 +16,8 @@
 - Task 3: `./kotlin test -p android` (AnalyticsModuleTest: no-op default, platform module overrides).
 - Task 8: `./kotlin test -p android` (PostHogKeyTest). `POSTHOG_API_KEY=phc_test scripts/posthog-key.sh && git status --porcelain` shows no `androidApp/assets` entry. `env -u POSTHOG_API_KEY scripts/posthog-key.sh` removes the file.
 - Task 4: `env -u POSTHOG_API_KEY ./kotlin build -m androidApp -p android` passes. `scripts/lint.sh` still shows the 26 pre-existing findings, none in Task 4's files.
+
+- Task 6: with the user's go-ahead, `scripts/posthog-key.sh`, a TEMP `posthog_test` capture, `./kotlin run -m androidApp -p android -d <serial>`, switch tabs; confirm `posthog_test` and `$screen` in PostHog Activity. `./kotlin test -m navigation -p android` covers the crash fix (WithTabTest).
 
 ## Changes by task
 
@@ -62,6 +65,14 @@
 - Fix round (user decision): `captureScreenViews = false`, because the SDK default would add an Activity-level "MainActivity" `$screen` next to ScreenTracker's (R4). Lifecycle events stay on. The architecture.md "Analytics" section says so. Tokens: ~64k (implementer 51k, review 13k).
 - NOTE: the unused `error` variable in `readPostHogProperties`'s catch is minor (reviewer).
 - Tokens: ~110k (implementer 91k, review 20k)
+
+### Task 6: Verify Android events
+- The user confirmed `posthog_test` and `$screen` events in PostHog Activity from the phone (2026-10-31).
+- TEMP capture went in `shared/src@android/analytics/PostHogAnalytics.kt` (inside `initPostHog`'s success path), not `MainActivity.kt` as the task says: androidApp can't see Koin, core/domain or the PostHog SDK. Removed afterwards.
+- Launch crashed first: `IllegalArgumentException: Type of the key HomeRoot is not supported` (Bundle). Cause predates phase 10 (`dffdd76`, `c7c8d8b`): Nav3's saveable decorator used the NavKey object as its key. Fix, approved by the user: `withTab` in `core/navigation/src/RememberNavigationState.kt` passes `contentKey = "${tab.name}:${entry.contentKey}"` (now `internal`); `core/navigation/test/WithTabTest.kt` added. Commit: `fix: give navigation entries storable state keys`.
+- NOTE: no test for two different keys on the same tab; covered by keeping the original contentKey and by KoinNavigationTest (reviewer).
+- Escalated to Sonnet (crash investigation and fix).
+- Tokens: ~159k (device runs 76k, crash debug + fix 69k, review 14k)
 
 ## Deviations from spec
 

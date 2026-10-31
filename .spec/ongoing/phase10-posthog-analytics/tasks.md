@@ -83,11 +83,11 @@
 **Serves:** R2, R4, R6, NF2
 **Files:** `androidApp/src/MainActivity.kt` (temporary only)
 
-- [ ] With the user's go-ahead and `POSTHOG_API_KEY` exported (Task 0), run `scripts/posthog-key.sh`, add a TEMP `analytics.track("posthog_test", mapOf("source" to "setup"))` at startup and run `./kotlin run -m androidApp -p android -d <serial>`. Switch between two tabs on the phone.
-- [ ] The user confirms in PostHog Activity: `posthog_test` and `$screen` events with `environment: development`.
-- [ ] Remove the TEMP call.
-- [ ] Check: the user's confirmation, recorded in the walkthrough.
-- [ ] Commit: none, unless a fix was needed: `fix: <what was fixed>`
+- [x] With the user's go-ahead and `POSTHOG_API_KEY` exported (Task 0), run `scripts/posthog-key.sh`, add a TEMP `analytics.track("posthog_test", mapOf("source" to "setup"))` at startup and run `./kotlin run -m androidApp -p android -d <serial>`. Switch between two tabs on the phone.
+- [x] The user confirms in PostHog Activity: `posthog_test` and `$screen` events with `environment: development`.
+- [x] Remove the TEMP call.
+- [x] Check: the user's confirmation, recorded in the walkthrough.
+- [x] Commit: none, unless a fix was needed: `fix: <what was fixed>`
 
 ### Task 7: Verify iOS events
 **Serves:** R3, R4, NF2
