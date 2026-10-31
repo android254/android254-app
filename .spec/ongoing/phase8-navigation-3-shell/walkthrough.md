@@ -217,6 +217,8 @@ Known: saved state can't be encoded in plain JVM unit tests. The serialization s
 - Follow-up (user, 2026-10-31): sliding selection indicator. One pill drawn behind the items in a shared host (`NavigationBar.kt`, rail wraps it in `NavigationRail.kt`), placed at absolute x,y from measured item bounds (RTL-safe), animated by the new `spatialBouncy` token (damping 0.6, stiffness 400; `MotionCatalog` row added). Animates only on a selection change; first show and resizes snap; reduce motion snaps. The per-item pill is removed; README updated.
 - Follow-up review: RTL misplacement, an invisible-until-effect first frame and a bounce on resize were fixed in one fix round. NOTE: no test covers RTL placement or snap-on-resize; a late target change mid-slide would snap (cosmetic).
 - Follow-up tokens: ~233k (implementer 114k, fix 78k; reviews 23k + 18k)
+- Follow-up (user, 2026-10-31): the Events tab now pairs `CalendarMonth` / `CalendarMonthFilled`, because outlined `event` swapped to the filled calendar glyph changed shape on selection. `EventFilled` and its catalog entry were removed (count 77); `Event` is kept. Supersedes the `EventFilled` lines above and Task 24's `Event`/`EventFilled` wording.
+- Follow-up tokens: ~52k implementer, plus review
 
 ## Deviations from spec
 
@@ -228,3 +230,4 @@ Known: saved state can't be encoded in plain JVM unit tests. The serialization s
 - Task 24 adds a tab icon crossfade (outlined ↔ filled) that isn't in `spec.md`; the user asked for it on 2026-10-31.
 - The iOS checks for Task 24 weren't run (iOS deferred).
 - Task 24 follow-up adds a sliding bouncy selection indicator and a `spatialBouncy` motion token, not in `spec.md`; the user asked for it on 2026-10-31.
+- The Events tab uses the calendar icon pair (`CalendarMonth` / `CalendarMonthFilled`) rather than `Event` / `EventFilled` as Task 24 says; the user asked for it on 2026-10-31.

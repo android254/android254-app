@@ -74,8 +74,8 @@ fun AppShellContent(
             ),
             NavigationItem(
                 label = stringResource(Res.string.tab_events),
-                icon = Android254Icons.Event,
-                selectedIcon = Android254Icons.EventFilled,
+                icon = Android254Icons.CalendarMonth,
+                selectedIcon = Android254Icons.CalendarMonthFilled,
             ),
             NavigationItem(
                 label = stringResource(Res.string.tab_community),

@@ -55,7 +55,6 @@ internal val Android254IconCatalog: List<IconCatalogEntry> =
         IconCatalogEntry("Icon/edit", Android254Icons.Edit),
         IconCatalogEntry("Icon/error", Android254Icons.Error),
         IconCatalogEntry("Icon/event", Android254Icons.Event),
-        IconCatalogEntry("Icon/event.filled", Android254Icons.EventFilled),
         IconCatalogEntry("Icon/groups", Android254Icons.Groups),
         IconCatalogEntry("Icon/groups.filled", Android254Icons.GroupsFilled),
         IconCatalogEntry("Icon/home", Android254Icons.Home),

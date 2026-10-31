@@ -115,7 +115,6 @@ object Android254Icons {
     val Edit: DrawableResource get() = Res.drawable.ic_edit
     val Error: DrawableResource get() = Res.drawable.ic_error
     val Event: DrawableResource get() = Res.drawable.ic_event
-    val EventFilled: DrawableResource get() = Res.drawable.ic_calendar_month_filled
     val Groups: DrawableResource get() = Res.drawable.ic_groups
     val GroupsFilled: DrawableResource get() = Res.drawable.ic_groups_filled
     val Home: DrawableResource get() = Res.drawable.ic_home

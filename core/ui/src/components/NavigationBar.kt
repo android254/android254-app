@@ -305,7 +305,7 @@ internal fun NavigationItemContent(
 internal val previewNavigationItems =
     listOf(
         NavigationItem(label = "Home", icon = Android254Icons.Home, selectedIcon = Android254Icons.HomeFilled),
-        NavigationItem(label = "Events", icon = Android254Icons.Event, selectedIcon = Android254Icons.EventFilled),
+        NavigationItem(label = "Events", icon = Android254Icons.CalendarMonth, selectedIcon = Android254Icons.CalendarMonthFilled),
         NavigationItem(label = "Community", icon = Android254Icons.Groups, selectedIcon = Android254Icons.GroupsFilled),
         NavigationItem(label = "Profile", icon = Android254Icons.Person, selectedIcon = Android254Icons.PersonFilled),
     )
