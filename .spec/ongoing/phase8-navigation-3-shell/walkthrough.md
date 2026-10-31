@@ -2,11 +2,10 @@
 
 ## Current state
 
-Done: tasks 1–19 (all). Lint clean, Android tests pass. Plan revised 2026-10-30 to add scene scaffolding (R15–R17; R7, R9, R10, R11 revised).
-Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
-iOS deferred (2026-10-30, user): Xcode uninstalled; skip all iOS builds, tests and `simctl`. Pending iOS checks: Task 14 `build -m navigation -p iosSimulatorArm64`, Task 17's iOS saved-state test, and the iOS parts of 16, 18 and 19 (`./kotlin test -p iosSimulatorArm64`, `./kotlin build -m shared -p iosSimulatorArm64`).
-Open: Review 1 (slide/zoom transitions and predictive back) isn't planned yet.
-Open: manual checks pending, ask the user first: R8 recreation, R11 `adb` links (`profile/detail/2`, `events/item/3`), R7/R17 panes and sheet. Run `adb devices` first.
+Done: tasks 1–19. Lint clean, Android tests pass. Plan revised 2026-10-30 for Review 1: transitions and predictive back (R18, R19; tasks 20–23).
+Next: Task 20 (navigation motion rule), then 21–23, then `/donatello:phase-review`.
+iOS deferred (2026-10-30, user): Xcode uninstalled; skip all iOS builds, tests and `simctl`. Pending iOS checks: Task 14 `build -m navigation -p iosSimulatorArm64`, Task 17's iOS saved-state test, and the iOS parts of 16, 18, 19, 20 and 23.
+Open: manual checks pending, ask the user first: R8 recreation, R11 `adb` links (`profile/detail/2`, `events/item/3`), R7/R17 panes and sheet, R18 transitions, R19 predictive back (Android 15). Run `adb devices` first.
 Open: bar, rail and AppShell previews not checked against Figma; rail footer not wired; no scene preview wrapper for sheets; `placeholder_sheet_close` duplicates `sheet_close`.
 User request (2026-10-26): every feature owns its keys and `NavKeyRegistration` in `:api`; `navKeys("app", …)` lives in `appModule`.
 Known: saved state can't be encoded in plain JVM unit tests. The serialization setting pins `version: 1.12.0` in both `module.yaml` files; keep it in sync with the catalog.

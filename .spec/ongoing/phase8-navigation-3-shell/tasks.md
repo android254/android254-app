@@ -19,6 +19,10 @@
                     └─> 17. Placeholder scenes
                           └─> 18. Events item deep links
                                 └─> 19. Lint and full test run after scenes (needs 8)
+                                      └─> 20. Navigation motion rule and tab metadata (core/navigation)
+                                            └─> 21. Slide and zoom transitions in the shell
+                                                  └─> 22. Predictive back on Android
+                                                        └─> 23. Lint and full test run after transitions
 ```
 
 Tasks 4–5 don't depend on 1–3 and can run first.
@@ -236,3 +240,45 @@ Tasks 4–5 don't depend on 1–3 and can run first.
 - [x] `./kotlin test -p iosSimulatorArm64` and `./kotlin build -m shared -p iosSimulatorArm64` pass (with `DEVELOPER_DIR` set).
 - [x] Check: `scripts/lint.sh` exits 0; `./kotlin test -p android` passes.
 - [x] Commit: `chore: format and lint navigation scenes`
+
+### Task 20: Navigation motion rule and tab metadata
+**Serves:** R18, NF2
+**Files:** `core/navigation/src/NavigationMotion.kt` (new), `core/navigation/src/RememberNavigationState.kt` (edit), `core/navigation/test/NavigationMotionTest.kt` (new)
+**Pattern:** `core/navigation/test/NavigatorTest.kt`
+**Skill:** navigation-3
+
+- [ ] In `NavigationMotion.kt`, add `enum class NavigationMotion { SlideLeft, SlideRight, ZoomIn, ZoomOut }` (`SlideLeft`: the new screen enters from the right and the content moves left) and `fun navigationMotionFor(from: TopLevelDestination?, to: TopLevelDestination?, isPop: Boolean): NavigationMotion`: when both tabs are non-null and differ, `SlideLeft` if `to.ordinal > from.ordinal`, else `SlideRight`; otherwise `ZoomOut` when `isPop`, else `ZoomIn`. Add a KDoc on each value.
+- [ ] In `toDecoratedEntries`, record each entry's tab (the stack it came from) in its metadata under a `const val TAB_METADATA_KEY`, keeping the metadata `navigation<K>` attached (pane and sheet roles must still reach the scene strategies). Add `fun Scene<NavKey>.tab(): TopLevelDestination?`, which reads it from `entries.last()`. Record the mechanism in NOTES. **If the tab can't be added without dropping the existing metadata, stop and report BLOCKED.**
+- [ ] `NavigationMotionTest` (kotlin.test, no commas in names), asserting the returned motion: Home to Events gives `SlideLeft`; Profile to Community gives `SlideRight`; Events to Home with `isPop = true` gives `SlideRight`; Events to Events gives `ZoomIn` when pushing and `ZoomOut` when popping; a null tab on either side gives the zoom for `isPop`.
+- [ ] Check: `./kotlin test -m navigation -p android` passes. `./kotlin build -m navigation -p iosSimulatorArm64` is deferred (iOS on hold).
+- [ ] Commit: `feat(core/navigation): pick navigation motion from the tabs on each side`
+
+### Task 21: Slide and zoom transitions in the shell
+**Serves:** R18
+**Files:** `shared/src/navigation/NavigationTransitions.kt` (new), `shared/src/navigation/AppNavigation.kt` (edit)
+**Pattern:** `shared/src/navigation/AppShell.kt` (reads reduce motion and the motion tokens)
+**Skill:** navigation-3
+
+- [ ] In `NavigationTransitions.kt`, add `fun navigationTransition(motion: NavigationMotion, reduceMotion: Boolean): ContentTransform`. Slides move both screens by the full width (`slideInHorizontally`/`slideOutHorizontally`). `ZoomIn` enters with `scaleIn` from 0.92 and exits with `scaleOut` to 1.08; `ZoomOut` enters from 1.08 and exits to 0.92; both fade in and out. Movement and scale use `Android254MotionTokens.spatialSpec(MotionSpeed.Default, false)` and fades `effectsSpec(MotionSpeed.Default, false)`. When `reduceMotion` is true, return `fadeIn(tween(DURATION_SHORT_MILLIS)) togetherWith fadeOut(tween(DURATION_SHORT_MILLIS))` for every motion. Keep the scales as private named constants. Read the Motion section of `core/ui/README.md` first; don't change `core/ui`.
+- [ ] In `AppNavigation`, read `Android254Theme.reduceMotion` and pass `NavDisplay` `transitionSpec = { navigationTransition(navigationMotionFor(initialState.tab(), targetState.tab(), isPop = false), reduceMotion) }` and the same `popTransitionSpec` with `isPop = true`.
+- [ ] No unit test: a `ContentTransform` has no comparable result. The rule is tested in Task 20, and the motion is checked on a device.
+- [ ] Check: `./kotlin build -m androidApp -p android` and `./kotlin test -m shared -p android` pass. Ask the user before any device run; run `adb devices` first and use a connected device before launching any emulator.
+- [ ] Commit: `feat(shared): slide between tabs and zoom within a tab`
+
+### Task 22: Predictive back on Android
+**Serves:** R19
+**Files:** `androidApp/src/AndroidManifest.xml` (edit), `shared/src/navigation/AppNavigation.kt` (edit)
+
+- [ ] Add `android:enableOnBackInvokedCallback="true"` to `<application>` in the manifest.
+- [ ] In `AppNavigation`, pass `NavDisplay` `predictivePopTransitionSpec = { _ -> <the pop transition from Task 21> }`, sharing one private function with `popTransitionSpec` rather than repeating it. Add no other back handler: `NavDisplay`'s own handler is the only one, and it stays disabled at Home's root so the system back-to-home preview runs.
+- [ ] No unit test: the gesture is checked on a device.
+- [ ] Check: `./kotlin build -m androidApp -p android` passes. Ask the user before R19's device check; run `adb devices` first.
+- [ ] Commit: `feat: predictive back on Android`
+
+### Task 23: Lint and full test run after transitions (revises Task 19)
+**Serves:** R18, R19, NF2
+
+- [ ] `scripts/lint.sh --format`, then `scripts/lint.sh` once, fixing any violations without suppressions or baselines.
+- [ ] `./kotlin test -p iosSimulatorArm64` and `./kotlin build -m shared -p iosSimulatorArm64` with `DEVELOPER_DIR` set: deferred while iOS is on hold; log them as deferred.
+- [ ] Check: `scripts/lint.sh` exits 0; `./kotlin test -p android` passes.
+- [ ] Commit: `chore: format and lint navigation transitions`

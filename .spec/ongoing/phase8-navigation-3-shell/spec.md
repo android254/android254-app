@@ -99,6 +99,18 @@
 - List-detail and supporting panes sit side by side from 600dp, the same breakpoint as the rail (`navigationLayoutFor`), and show one at a time below it.
 - **Check:** `./kotlin build -m androidApp -p android` and `./kotlin build -m shared -p iosSimulatorArm64` pass; with the user's permission, on a device at 600dp and wider an Events item shows beside the list and is replaced by the next tapped item, and a sheet dismissed by a swipe returns to the screen beneath.
 
+### R18. Screen changes slide between tabs and zoom within a tab
+- When the shown screen's tab changes, the new screen slides in horizontally: from the right when its tab comes after the old one in the order Home, Events, Community, Profile, and from the left when it comes before. This covers selecting a tab, back from a tab's root to Home (R4), and a deep link that opens another tab.
+- Within a tab, a push zooms in: the new screen grows from slightly smaller as it fades in, and the old one grows slightly as it fades out. Back and reselecting the tab (R5) zoom out, the reverse.
+- These apply only when `NavDisplay` changes scene. Panes inside a list-detail or supporting-pane scene and bottom sheets keep their own animations.
+- Movement and scale use the spatial motion tokens and fades the effects tokens (`core/ui` Motion). When the platform asks for reduced motion, every scene change is a crossfade of `DURATION_SHORT_MILLIS` instead.
+- **Check:** `NavigationMotionTest` asserts the motion for each pair of tabs and for push and back within a tab; with the user's permission, on a device, tab switches slide by tab order and inner screens zoom.
+
+### R19. Predictive back on Android
+- The Android app opts into predictive back (`android:enableOnBackInvokedCallback="true"`). The back gesture previews the motion R18 gives that back: zoom out within a tab, and a slide right from a tab's root to Home. Releasing commits the back, and cancelling returns to the screen.
+- At Home's root the navigator doesn't handle back (R4), so the gesture shows the system's back-to-home preview.
+- **Check:** with the user's permission, on an Android 15 device: a partial swipe on a pushed detail previews the zoom out and cancels cleanly; at a tab's root it previews the slide to Home; at Home's root it previews leaving the app.
+
 ## Non-Functional Requirements
 
 - **NF1. Accessibility:** tab labels stay readable at 360dp and 200% font size (single line with an ellipsis, full label in semantics), and TalkBack announces "tab, selected". Check with the font-scale 2.0 previews.
