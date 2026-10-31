@@ -33,7 +33,9 @@ class Android254ViewModelTest {
         }
 }
 
-private data class CounterState(val count: Int = 0)
+private data class CounterState(
+    val count: Int = 0,
+)
 
 private sealed interface CounterEvent {
     data object Increment : CounterEvent
@@ -42,7 +44,9 @@ private sealed interface CounterEvent {
 }
 
 private sealed interface CounterEffect {
-    data class Announced(val count: Int) : CounterEffect
+    data class Announced(
+        val count: Int,
+    ) : CounterEffect
 }
 
 private class CounterViewModel : Android254ViewModel<CounterState, CounterEvent, CounterEffect>(CounterState()) {

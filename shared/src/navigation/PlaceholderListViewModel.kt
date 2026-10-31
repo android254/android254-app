@@ -14,7 +14,9 @@ data class PlaceholderListUiState(
 
 /** What Events' placeholder list sends in. */
 sealed interface PlaceholderListEvent {
-    data class ItemClicked(val id: Int) : PlaceholderListEvent
+    data class ItemClicked(
+        val id: Int,
+    ) : PlaceholderListEvent
 
     data object OpenSheetClicked : PlaceholderListEvent
 }
@@ -22,7 +24,9 @@ sealed interface PlaceholderListEvent {
 /** What Events' placeholder list sends out. The Route decides how each one happens on screen. */
 sealed interface PlaceholderListEffect {
     /** Push [key] onto the back stack. */
-    data class Navigate(val key: NavKey) : PlaceholderListEffect
+    data class Navigate(
+        val key: NavKey,
+    ) : PlaceholderListEffect
 }
 
 /** Drives Events' placeholder list root. */
@@ -32,11 +36,13 @@ class PlaceholderListViewModel :
     ) {
     override fun onEvent(event: PlaceholderListEvent) {
         when (event) {
-            is PlaceholderListEvent.ItemClicked ->
+            is PlaceholderListEvent.ItemClicked -> {
                 sendEffect(PlaceholderListEffect.Navigate(PlaceholderItem(TopLevelDestination.Events, event.id)))
+            }
 
-            PlaceholderListEvent.OpenSheetClicked ->
+            PlaceholderListEvent.OpenSheetClicked -> {
                 sendEffect(PlaceholderListEffect.Navigate(PlaceholderSheet(TopLevelDestination.Events)))
+            }
         }
     }
 }

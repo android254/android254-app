@@ -13,7 +13,9 @@ import kotlinx.coroutines.flow.update
  * handles every effect; the ViewModel never receives callbacks, navigators or toast controllers. Navigation and toasts
  * are effects.
  */
-abstract class Android254ViewModel<S, E, F>(initialState: S) : ViewModel() {
+abstract class Android254ViewModel<S, E, F>(
+    initialState: S,
+) : ViewModel() {
     private val mutableState = MutableStateFlow(initialState)
 
     /** The screen's current state. It starts at the initial state passed to the constructor. */

@@ -46,7 +46,10 @@ fun showClear(query: String): Boolean = query.isNotEmpty()
  * The state description for the Filters button: [template] (the `search_filters_applied` string) with its count filled
  * in, such as "2 applied". Null when no filter is applied.
  */
-fun filtersStateDescription(appliedFilters: Int, template: String): String? =
+fun filtersStateDescription(
+    appliedFilters: Int,
+    template: String,
+): String? =
     if (appliedFilters > 0) {
         template.replace("%1\$d", appliedFilters.toString())
     } else {

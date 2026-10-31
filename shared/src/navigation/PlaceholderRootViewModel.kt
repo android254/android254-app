@@ -24,15 +24,18 @@ sealed interface PlaceholderRootEvent {
 /** What a placeholder tab root sends out. The Route decides how each one happens on screen. */
 sealed interface PlaceholderRootEffect {
     /** Push [key] onto the back stack. */
-    data class Navigate(val key: NavKey) : PlaceholderRootEffect
+    data class Navigate(
+        val key: NavKey,
+    ) : PlaceholderRootEffect
 
     /** Show the hello toast. The Route words it, since it names the tab. */
     data object ShowHello : PlaceholderRootEffect
 }
 
 /** Drives a tab's placeholder root. Each tab gets its own instance through its Route. */
-class PlaceholderRootViewModel(tab: TopLevelDestination) :
-    Android254ViewModel<PlaceholderRootUiState, PlaceholderRootEvent, PlaceholderRootEffect>(
+class PlaceholderRootViewModel(
+    tab: TopLevelDestination,
+) : Android254ViewModel<PlaceholderRootUiState, PlaceholderRootEvent, PlaceholderRootEffect>(
         PlaceholderRootUiState(
             tab = tab,
             showSupporting = tab == TopLevelDestination.Community,
@@ -41,11 +44,13 @@ class PlaceholderRootViewModel(tab: TopLevelDestination) :
     override fun onEvent(event: PlaceholderRootEvent) {
         val tab = state.value.tab
         when (event) {
-            PlaceholderRootEvent.OpenDetailClicked ->
+            PlaceholderRootEvent.OpenDetailClicked -> {
                 sendEffect(PlaceholderRootEffect.Navigate(PlaceholderDetail(tab, 1)))
+            }
 
-            PlaceholderRootEvent.OpenSheetClicked ->
+            PlaceholderRootEvent.OpenSheetClicked -> {
                 sendEffect(PlaceholderRootEffect.Navigate(PlaceholderSheet(tab)))
+            }
 
             PlaceholderRootEvent.OpenSupportingClicked -> {
                 if (state.value.showSupporting) {
@@ -53,7 +58,9 @@ class PlaceholderRootViewModel(tab: TopLevelDestination) :
                 }
             }
 
-            PlaceholderRootEvent.SayHelloClicked -> sendEffect(PlaceholderRootEffect.ShowHello)
+            PlaceholderRootEvent.SayHelloClicked -> {
+                sendEffect(PlaceholderRootEffect.ShowHello)
+            }
         }
     }
 }
