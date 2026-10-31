@@ -428,7 +428,7 @@ This is a Kotlin Multiplatform project built with the [Kotlin Toolchain](https:/
 
 ```
 Android254/
-├── project.yaml            # module list: androidApp, iosApp, shared
+├── project.yaml            # module list: androidApp, core/*, iosApp, shared
 ├── libs.versions.toml      # version catalog
 ├── kotlin / kotlin.bat     # self-bootstrapping toolchain wrappers
 ├── androidApp/             # Android app (namespace & applicationId: ke.kotlinke.android254)
@@ -436,11 +436,15 @@ Android254/
 │   └── res/
 ├── iosApp/                 # iOS app (SwiftUI entry → Compose ViewController)
 │   └── src/
-└── shared/                 # KMP library: Compose UI, business logic
+├── core/
+│   ├── domain/             # models, rules, repository interfaces
+│   ├── navigation/         # navigation keys, Navigator, deep links
+│   └── ui/                 # design system, MVI base, every app string and image
+│       └── composeResources/   # read through Android254Strings, Android254Images, Android254Icons
+└── shared/                 # KMP library: app shell, navigation, DI
     ├── src/                # common code
     ├── src@android/        # Android-only code
     ├── src@ios/            # iOS-only code
-    ├── composeResources/   # shared resources (Res.*, package ke.kotlinke.android254.resources)
     └── test*/              # common and platform tests
 ```
 
