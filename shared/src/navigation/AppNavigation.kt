@@ -8,10 +8,13 @@ import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneSt
 import androidx.compose.material3.adaptive.navigation3.rememberSupportingPaneSceneStrategy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
+import ke.kotlinke.android254.analytics.ScreenTracker
+import ke.kotlinke.android254.core.domain.analytics.Analytics
 import ke.kotlinke.android254.core.navigation.AppNavigator
 import ke.kotlinke.android254.core.navigation.BottomSheetSceneStrategy
 import ke.kotlinke.android254.core.navigation.LocalNavigator
@@ -45,6 +48,11 @@ fun AppNavigation() {
     val navigator = remember(state) { AppNavigator(state) }
     val inbox = koinInject<DeepLinkInbox>()
     CollectEvents(inbox.events) { uri -> parseDeepLink(uri)?.let(navigator::open) }
+
+    val analytics = koinInject<Analytics>()
+    val screenTracker = remember(analytics) { ScreenTracker(analytics) }
+    val topKey = state.visibleKeys.lastOrNull()
+    LaunchedEffect(topKey) { topKey?.let(screenTracker::onVisible) }
 
     val reduceMotion = Android254Theme.reduceMotion
     val layout = currentNavigationLayout()

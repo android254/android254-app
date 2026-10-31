@@ -78,3 +78,23 @@ val appKeyRegistration =
     }
 
 val appSavedStateConfiguration = savedStateConfigurationOf(listOf(appKeyRegistration))
+
+/** The name reported for a key that has no name yet, such as a feature key that its owner hasn't named. */
+const val UNKNOWN_SCREEN_NAME = "Unknown"
+
+/**
+ * The stable analytics name for [key]. The names are written out here rather than taken from the class name, because
+ * R8 obfuscates class names. Each tab's root is named after the tab, and each placeholder key after its tab and kind.
+ */
+fun screenName(key: NavKey): String =
+    when (key) {
+        HomeRoot -> "Home"
+        EventsRoot -> "Events"
+        CommunityRoot -> "Community"
+        ProfileRoot -> "Profile"
+        is PlaceholderDetail -> "${key.tab.name}Detail"
+        is PlaceholderItem -> "${key.tab.name}Item"
+        is PlaceholderSupporting -> "${key.tab.name}Supporting"
+        is PlaceholderSheet -> "${key.tab.name}Sheet"
+        else -> UNKNOWN_SCREEN_NAME
+    }

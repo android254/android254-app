@@ -2,14 +2,15 @@
 
 ## Current state
 
-- Tasks 1 and 3 done (Analytics interface, Koin no-op binding with platform override).
-- Task 2 (screen tracker) is implemented but stashed (`git stash` "phase10 task2 wip"); it needs Task 3's binding to compile (Koin KOIN-D002). Next: pop it, review, commit.
+- Tasks 1, 2, 3 done (Analytics interface, screen tracker in the shell, Koin no-op binding with platform override). Task 3 landed before Task 2 (Koin compile-time check).
+- Next: Task 4 (PostHog on Android) once Task 0's key is recorded here.
 - Open: Task 0 needs the PostHog US project key from the user before Tasks 4 and 5.
 - Known issues: Xcode uninstalled, so iOS builds/tests are deferred.
 
 ## How to verify
 
 - Task 1: `./kotlin test -p android` (RecordingAnalyticsTest passes).
+- Task 2: `./kotlin test -p android` (ScreenTrackerTest: Home, Home, Events, Home → Home, Events, Home).
 - Task 3: `./kotlin test -p android` (AnalyticsModuleTest: no-op default, platform module overrides).
 
 ## Changes by task
@@ -30,6 +31,14 @@
 - NOTE: `initKoin` is a no-op if Koin is already running, so a second call's platform modules are ignored (same as before).
 - NOTE: `./kotlin test -p android` passes, 37 tests.
 - Tokens: ~71k (implementer 57k, review 15k)
+
+### Task 2: Screen tracker in the shell
+- `shared/src/navigation/AppKeys.kt`: `screenName(key)` with explicit names: tab roots "Home", "Events", "Community", "Profile"; placeholders "<Tab>Detail/Item/Supporting/Sheet"; non-AppKey feature keys return "Unknown" (follow-up: feature phases name their keys).
+- `shared/src/analytics/ScreenTracker.kt`: dedups by consecutive name; `AppNavigation.kt` calls it from a `LaunchedEffect` keyed on `visibleKeys.lastOrNull()`, `Analytics` via `koinInject()`. A sheet or detail pane over a root counts as its own screen.
+- `shared/test/analytics/ScreenTrackerTest.kt`: asserts recorded screens.
+- First run blocked on KOIN-D002 (no `Analytics` binding); work was stashed, Task 3 committed, then restored and reviewed.
+- NOTE: the tracker is `remember`ed, so a configuration change may reset dedup and log one repeat `$screen` (unverified, not blocking).
+- Tokens: ~86k (implementer 71k, review 14k)
 
 ## Deviations from spec
 

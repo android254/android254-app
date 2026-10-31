@@ -36,12 +36,12 @@
 **Serves:** R4
 **Files:** `shared/src/analytics/ScreenTracker.kt`, `shared/src/navigation/AppNavigation.kt` (or `AppShell.kt`, wherever the visible key is known), `shared/test/analytics/ScreenTrackerTest.kt`
 
-- [ ] Add `fun screenName(key: NavKey): String`, which returns a stable name per destination (for example the tab or key's route name), not `key::class.simpleName`, which R8 obfuscates. Put the names next to the keys in `AppKeys.kt` if that fits the existing structure.
-- [ ] Add `class ScreenTracker(private val analytics: Analytics)` with `fun onVisible(key: NavKey)`, which calls `analytics.screen(screenName(key))` only when the name differs from the last one tracked.
-- [ ] Call `ScreenTracker.onVisible` from the shell whenever the top visible key changes, using `LaunchedEffect` keyed on that key, and get `Analytics` with `koinInject()`.
-- [ ] Test with `RecordingAnalytics`: feeding Home, Home, Events, Home records the screens `["Home", "Events", "Home"]` (use the real placeholder keys' names).
-- [ ] Check: `./kotlin test -p android`.
-- [ ] Commit: `feat: track screen views from the navigation shell`
+- [x] Add `fun screenName(key: NavKey): String`, which returns a stable name per destination (for example the tab or key's route name), not `key::class.simpleName`, which R8 obfuscates. Put the names next to the keys in `AppKeys.kt` if that fits the existing structure.
+- [x] Add `class ScreenTracker(private val analytics: Analytics)` with `fun onVisible(key: NavKey)`, which calls `analytics.screen(screenName(key))` only when the name differs from the last one tracked.
+- [x] Call `ScreenTracker.onVisible` from the shell whenever the top visible key changes, using `LaunchedEffect` keyed on that key, and get `Analytics` with `koinInject()`.
+- [x] Test with `RecordingAnalytics`: feeding Home, Home, Events, Home records the screens `["Home", "Events", "Home"]` (use the real placeholder keys' names).
+- [x] Check: `./kotlin test -p android`.
+- [x] Commit: `feat: track screen views from the navigation shell`
 
 ### Task 3: Koin binding with a no-op default
 **Serves:** R5
