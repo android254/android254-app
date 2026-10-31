@@ -163,7 +163,7 @@ What the app does today. This file describes current behaviour and is updated as
 - There are four top-level destinations, in this order: Home, Events, Community and Profile. Each has its own back stack, kept when the user switches away. The app starts on Home. The keys shown are Home's stack, then the current tab's stack when it isn't Home.
 - Back pops the current tab's top key. At the root of Events, Community or Profile it switches to Home with Home's stack unchanged. At Home's root the navigator doesn't handle back (`goBack()` returns `false`), so the platform leaves the app. Selecting the current tab pops it to its root.
 - Every navigation key is a `@Serializable` `NavKey`. Each module that owns keys provides a `NavKeyRegistration` through `navKeys(name, registration)`, and entries are declared with `navigation<K> { … }`; both are qualified so modules never override each other. `shared` builds `NavDisplay`'s entry provider and saved-state configuration from every declaration in Koin.
-- The current tab and every tab's stack survive configuration changes and process death on Android. Each entry keeps its own saveable state and `ViewModelStore`.
+- The current tab and every tab's stack survive configuration changes and process death on Android. Each entry keeps its own saveable state and `ViewModelStore`, keyed by the string `<tab>:<contentKey>`, because Android's saved state can't store a `NavKey` object.
 - `core/navigation` holds `TopLevelDestination` (no keys), `NavigationState`, `Navigator` and `AppNavigator`, `DeepLink`, `NavKeyRegistration`, the scene markers and `LocalNavigator`, and doesn't depend on `shared`, `core/ui` or a feature. `LocalNavigator` fails with a clear message when nothing provides it. Routes read it; Content composables take callbacks only.
 - The shell shows the bar below 600dp and the rail from 600dp (`navigationLayoutFor`). The bar or rail shows when every key above the current tab's root is a `SheetKey`, or, from 600dp, a `DetailPaneKey`, `SupportingPaneKey` or `SheetKey`. Otherwise it hides, animated.
 - A key's scene role is stated only by its marker (`ListPaneKey`, `DetailPaneKey`, `MainPaneKey`, `SupportingPaneKey`, `SheetKey`); a key without one shows as a single pane. Pushing a `DetailPaneKey` first pops any `DetailPaneKey` and `SheetKey` on top, so a list shows one detail at a time.
@@ -176,8 +176,8 @@ What the app does today. This file describes current behaviour and is updated as
 
 ## Dependency injection (`shared`)
 
-- `shared` defines `appModule` (Koin DSL, no annotations) and `initKoin()`, which starts Koin once per process and is safe to call again.
-- Android calls `initKoin()` in `MainActivity` and iOS calls it in `viewController()`, before any UI is composed.
+- `shared` defines `appModule` (Koin DSL, no annotations) and `initKoin(platformModules)`, which starts Koin once per process with `appModule` then the platform modules (a later binding overrides an earlier one) and is safe to call again.
+- Android calls `initKoinWithPostHog()` or `initKoin()` in `MainActivity`, and iOS calls `initKoin()` in `viewController()`, before any UI is composed.
 - `App()` resolves its dependencies with `koinInject`, not from globals. `appName` ("Android254") is provided as a named `String`.
 - `core/domain` and `core/ui` stay free of Koin.
 
@@ -201,7 +201,17 @@ What the app does today. This file describes current behaviour and is updated as
 - iOS starts Sentry the same way, but its build and reporting are not yet verified.
 - No auth token is committed, logged or written to tracked files.
 
-## Brand and app icons
+## Analytics
+
+- `core/domain` exposes `Analytics` with `track(event, properties)` and `screen(name, properties)`; properties are a `Map<String, Any>` that defaults to empty. `core/domain` stays free of PostHog and Koin.
+- `appModule` binds `NoOpAnalytics`. Android overrides it with `PostHogAnalytics` only when PostHog was set up; tests can swap in `RecordingAnalytics` (`shared/test`), which records every call in order.
+- On Android, PostHog (posthog-android) is set up once at app start, after Sentry and before Koin, sending to `https://us.i.posthog.com`. Every event carries `environment`: `development` for debug builds and `production` for release.
+- No person profiles are created before sign-in (`IDENTIFIED_ONLY`), and no names, emails or free-text input go into event properties.
+- When the destination visible in the shell changes, `Analytics.screen` is called once with its stable screen name (Home, Events, Community, Profile, …; unnamed feature keys report `Unknown`). The same name twice in a row is tracked once. The SDK's automatic screen views are off; lifecycle events stay on.
+- The key comes from `POSTHOG_API_KEY` at build time. `scripts/posthog-key.sh` writes it to the gitignored `androidApp/assets/posthog.properties`, or deletes the file when the variable is unset. Without the key nothing is set up and nothing is sent. The key is never committed, printed or logged.
+- The release workflow fails if the `POSTHOG_API_KEY` secret is missing.
+- iOS keeps `NoOpAnalytics` until posthog-ios is wired in a later phase.
+
 
 - The app mark is the Kotlin-gradient K on a `#2F3037` tile, used as a community mark under JetBrains' Kotlin brand guidelines. `docs/brand.md` holds the guidelines, and `docs/decisions.md` records the decision.
 - `docs/assets/brand/` holds the README cover, the logo tile, the light and dark lockups, the Play feature graphic and the share image. All are exported from Figma, and each is under 1 MB.

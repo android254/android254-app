@@ -65,7 +65,7 @@ Android254 is a Kotlin Multiplatform app (Android + iOS) for Kenya's Kotlin & An
 
 - **Interface:** `core/domain/.../analytics/Analytics.kt` declares `track(event, properties)` and `screen(name, properties)`. Features depend on it only. Properties must not hold personal data.
 - **Default binding:** `shared/src/analytics/NoOpAnalytics.kt`, bound in `appModule`. It records nothing until a platform module overrides it.
-- **Android:** `shared/src@android/analytics/PostHogAnalytics.kt` holds `initPostHog(context, isDebug): Boolean` and `PostHogAnalytics`. `MainActivity.onCreate` calls `initPostHog` after `initSentry` and before `initKoin`. It binds `PostHogAnalytics` only when it returned `true`; otherwise `NoOpAnalytics` stays bound. **iOS:** not yet wired (Task 5); until then iOS keeps `NoOpAnalytics`.
+- **Android:** `shared/src@android/analytics/PostHogAnalytics.kt` holds `initPostHog(context, isDebug): Boolean`, `PostHogAnalytics` and `initKoinWithPostHog()`. `MainActivity.onCreate` calls `initPostHog` after `initSentry`, then `initKoinWithPostHog()` when it returned `true` or `initKoin()` otherwise, so `NoOpAnalytics` stays bound without a key. The Koin module is built in `shared` because androidApp sees neither Koin nor `core/domain`. **iOS:** not yet wired (carried over from phase 10 to a later iOS phase); until then iOS keeps `NoOpAnalytics`.
 - **Host:** `https://us.i.posthog.com`.
 - **Environment:** every event carries the super property `environment`: `development` for debug builds, `production` for release.
 - **Person profiles:** `IDENTIFIED_ONLY`, so no person profile is created before sign-in.
@@ -209,6 +209,12 @@ scripts/lint.sh                # ktlint + detekt (Java 17+)
 - **Crash reporting is the Sentry KMP SDK, started from `shared` through `initSentry()`, with Android and iOS reporting to one project (`org-5n/android-254`), told apart by OS.** Why: one shared setup covers both platforms, and one project is named for the app. Tradeoff: iOS links sentry-cocoa through the Toolchain's `swiftPackage`, which is still unverified.
 - **R8 mappings are uploaded by `scripts/sentry-release-android.sh` with `sentry-cli`, not the Sentry Gradle plugin.** Why: the project builds with the Kotlin Toolchain, so the plugin can't run. sentry-cli 3 derives the ProGuard UUID from the mapping, so the order is build, `prepare`, rebuild, `upload`, and `upload` fails if the asset and mapping UUIDs differ.
 - **Sentry sends no default PII (`sendDefaultPii = false`).** Why: kept off until the privacy policy (due for store submission) says otherwise. Sentry still derives a coarse location from the IP unless "Prevent Storing of IP Addresses" is on.
+- **Product analytics go to PostHog's US cloud (`https://us.i.posthog.com`) (2026-10-31).** Why: the team chose PostHog and already had a US project. Tradeoff: analytics data sits in the US and Sentry's in the EU, so the privacy policy must name both.
+- **`Analytics` lives in `core/domain`; PostHog implementations live in `shared`'s platform source sets and are bound through Koin, over a `NoOpAnalytics` default.** Why: PostHog has no official KMP SDK, and features must not see an SDK. Tradeoff: two implementations to keep in step.
+- **Analytics are on by default with no consent prompt; person profiles are identified-only and properties carry no personal data.** Why: collection is disclosed in the privacy policy due for store submission. If a store or legal review asks for consent, an opt-out goes behind `Analytics`.
+- **The PostHog key comes from the `POSTHOG_API_KEY` build-time secret, written by `scripts/posthog-key.sh` into a gitignored asset; no key means no analytics.** Why: the repo is open to contributors, and a committed key would send their builds' events to the project. Tradeoff: the key still ships inside release builds and can be extracted.
+- **`$screen` events come only from `ScreenTracker` in the shell, using stable names from `screenName(key)`; the SDK's automatic screen views are off.** Why: R8 obfuscates class names, and the SDK would add an Activity-level `MainActivity` screen beside ours.
+- **The `RecordingAnalytics` fake lives in `shared/test` until a shared testing module exists.** Move it when the first feature phase needs it.
 
 ## Open questions
 

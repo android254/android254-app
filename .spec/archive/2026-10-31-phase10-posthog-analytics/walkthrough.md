@@ -2,13 +2,11 @@
 
 ## Current state
 
-- Tasks 0, 1, 2, 3, 8, 4, 6 done. Android analytics verified on the user's phone (2026-10-31): `posthog_test` and `$screen` events reached PostHog Activity.
-- Next: Task 5 (PostHog on iOS) and Task 7 (verify iOS events), both blocked until Xcode is installed.
-- PostHog SDK auto screen views are off (user decision), so `$screen` comes only from ScreenTracker. Lifecycle events stay on.
-- The key lives only in the `POSTHOG_API_KEY` GitHub secret and the user's shell; the git-ignored `androidApp/assets/posthog.properties` was generated locally for Task 6.
-- Formatter changes to 4 analytics files committed as `style: format analytics files`; they clear the 26 pre-existing lint findings.
-- Business insight (tracking plan, key events) is for a leads meeting; not planned yet.
-- Known issues: Xcode uninstalled, so iOS builds/tests are deferred.
+- Shipped (Android): `Analytics` interface in `core/domain`, `NoOpAnalytics` default in Koin, PostHog on Android (US host, `environment` super property, identified-only profiles), `ScreenTracker` screen views, key from the `POSTHOG_API_KEY` build-time secret via `scripts/posthog-key.sh`. Verified on the user's phone (2026-10-31).
+- Also fixed: a launch crash from phase 9 navigation (NavKey used as a saveable key); entries now use `<tab>:<contentKey>` strings.
+- Carried over: Task 5 (PostHog on iOS), Task 7 (Verify iOS events). Both need Xcode; iOS keeps `NoOpAnalytics` until then.
+- Open: business insight (tracking plan, key events, dashboards) is for a leads meeting, not yet planned. `RecordingAnalytics` should move to a shared testing module when a feature phase needs it.
+- Review: none (archived without `/donatello:phase-review`).
 
 ## How to verify
 
