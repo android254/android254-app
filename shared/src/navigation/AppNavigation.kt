@@ -1,5 +1,7 @@
 package ke.kotlinke.android254.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
@@ -8,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
 import ke.kotlinke.android254.core.navigation.AppNavigator
 import ke.kotlinke.android254.core.navigation.BottomSheetSceneStrategy
@@ -72,16 +75,16 @@ fun AppNavigation() {
                         reduceMotion,
                     )
                 },
-                popTransitionSpec = {
-                    navigationTransition(
-                        navigationMotionFor(initialState.tab(), targetState.tab(), isPop = true),
-                        reduceMotion,
-                    )
-                },
+                popTransitionSpec = { popTransition(reduceMotion) },
+                predictivePopTransitionSpec = { _ -> popTransition(reduceMotion) },
             )
         }
     }
 }
+
+/** The pop transition for the tabs on each side, shared by the pop and the predictive back preview. */
+private fun AnimatedContentTransitionScope<Scene<NavKey>>.popTransition(reduceMotion: Boolean): ContentTransform =
+    navigationTransition(navigationMotionFor(initialState.tab(), targetState.tab(), isPop = true), reduceMotion)
 
 /** Two horizontal partitions when [layout] is the rail, one otherwise. */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)

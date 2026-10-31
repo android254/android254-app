@@ -2,8 +2,8 @@
 
 ## Current state
 
-Done: tasks 1–21. Lint clean, Android tests pass. Plan revised 2026-10-30 for Review 1: transitions and predictive back (R18, R19; tasks 20–23).
-Next: Task 22 (predictive back), then 23, then `/donatello:phase-review`.
+Done: tasks 1–22. Lint clean, Android tests pass. Plan revised 2026-10-30 for Review 1: transitions and predictive back (R18, R19; tasks 20–23).
+Next: Task 23 (lint and full test run; can tidy Task 21's `slide`), then `/donatello:phase-review`.
 iOS deferred (2026-10-30, user): Xcode uninstalled; skip all iOS builds, tests and `simctl`. Pending iOS checks: Task 14 `build -m navigation -p iosSimulatorArm64`, Task 17's iOS saved-state test, and the iOS parts of 16, 18, 19, 20 and 23.
 Open: manual checks pending, ask the user first: R8 recreation, R11 `adb` links (`profile/detail/2`, `events/item/3`), R7/R17 panes and sheet, R18 transitions, R19 predictive back (Android 15). Run `adb devices` first.
 Open: bar, rail and AppShell previews not checked against Figma; rail footer not wired; no scene preview wrapper for sheets; `placeholder_sheet_close` duplicates `sheet_close`.
@@ -30,6 +30,7 @@ Known: saved state can't be encoded in plain JVM unit tests. The serialization s
 - Task 19: `scripts/lint.sh` exits 0; `./kotlin test -p android`; `./kotlin test -p iosSimulatorArm64` and `./kotlin build -m shared -p iosSimulatorArm64` deferred (iOS on hold).
 - Task 20: `./kotlin test -m navigation -p android` (NavigationMotionTest); `./kotlin build -m navigation -p iosSimulatorArm64` deferred (iOS on hold).
 - Task 21: `./kotlin build -m androidApp -p android`; `./kotlin test -m shared -p android`. Device (ask first, `adb devices` first): switching tabs slides by tab order (Home → Events moves left); push and pop within a tab zoom in and out; with reduce motion on, every change crossfades.
+- Task 22: `./kotlin build -m androidApp -p android`. Device (ask first, `adb devices` first, Android 15): a back swipe on a pushed screen previews the pop zoom and cancels cleanly; at Home's root the system back-to-home preview runs.
 
 ## Changes by task
 
@@ -189,6 +190,12 @@ Known: saved state can't be encoded in plain JVM unit tests. The serialization s
 - Review NOTE: `slide` in `NavigationTransitions.kt` repeats the spatial spec four times in an if/else, and some lines run long; can be tidied in Task 23.
 - No unit test (per task). Device check of R18 pending, ask the user first.
 - Tokens: ~95k (implementer 79k, review 16k)
+
+### Task 22: Predictive back on Android
+- Files: `androidApp/src/AndroidManifest.xml` (`android:enableOnBackInvokedCallback="true"`), `shared/src/navigation/AppNavigation.kt`. Android build passes.
+- One private `AnimatedContentTransitionScope<Scene<NavKey>>.popTransition(reduceMotion)` serves both `popTransitionSpec` and `predictivePopTransitionSpec = { _ -> popTransition(reduceMotion) }`. No other back handler (review grep for `BackHandler` in `shared/` and `core/` found none).
+- Lint not run here; Task 23 covers it. Device check of R19 pending, ask the user first.
+- Tokens: ~74k (implementer 60k, review 13k)
 
 ## Deviations from spec
 

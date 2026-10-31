@@ -269,11 +269,11 @@ Tasks 4–5 don't depend on 1–3 and can run first.
 **Serves:** R19
 **Files:** `androidApp/src/AndroidManifest.xml` (edit), `shared/src/navigation/AppNavigation.kt` (edit)
 
-- [ ] Add `android:enableOnBackInvokedCallback="true"` to `<application>` in the manifest.
-- [ ] In `AppNavigation`, pass `NavDisplay` `predictivePopTransitionSpec = { _ -> <the pop transition from Task 21> }`, sharing one private function with `popTransitionSpec` rather than repeating it. Add no other back handler: `NavDisplay`'s own handler is the only one, and it stays disabled at Home's root so the system back-to-home preview runs.
-- [ ] No unit test: the gesture is checked on a device.
-- [ ] Check: `./kotlin build -m androidApp -p android` passes. Ask the user before R19's device check; run `adb devices` first.
-- [ ] Commit: `feat: predictive back on Android`
+- [x] Add `android:enableOnBackInvokedCallback="true"` to `<application>` in the manifest.
+- [x] In `AppNavigation`, pass `NavDisplay` `predictivePopTransitionSpec = { _ -> <the pop transition from Task 21> }`, sharing one private function with `popTransitionSpec` rather than repeating it. Add no other back handler: `NavDisplay`'s own handler is the only one, and it stays disabled at Home's root so the system back-to-home preview runs.
+- [x] No unit test: the gesture is checked on a device.
+- [x] Check: `./kotlin build -m androidApp -p android` passes. Ask the user before R19's device check; run `adb devices` first.
+- [x] Commit: `feat: predictive back on Android`
 
 ### Task 23: Lint and full test run after transitions (revises Task 19)
 **Serves:** R18, R19, NF2
