@@ -83,8 +83,7 @@ fun AppNavigation() {
 }
 
 /** The pop transition for the tabs on each side, shared by the pop and the predictive back preview. */
-private fun AnimatedContentTransitionScope<Scene<NavKey>>.popTransition(reduceMotion: Boolean): ContentTransform =
-    navigationTransition(navigationMotionFor(initialState.tab(), targetState.tab(), isPop = true), reduceMotion)
+private fun AnimatedContentTransitionScope<Scene<NavKey>>.popTransition(reduceMotion: Boolean): ContentTransform = navigationTransition(navigationMotionFor(initialState.tab(), targetState.tab(), isPop = true), reduceMotion)
 
 /** Two horizontal partitions when [layout] is the rail, one otherwise. */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)

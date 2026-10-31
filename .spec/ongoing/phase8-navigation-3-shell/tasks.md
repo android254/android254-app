@@ -278,7 +278,7 @@ Tasks 4–5 don't depend on 1–3 and can run first.
 ### Task 23: Lint and full test run after transitions (revises Task 19)
 **Serves:** R18, R19, NF2
 
-- [ ] `scripts/lint.sh --format`, then `scripts/lint.sh` once, fixing any violations without suppressions or baselines.
-- [ ] `./kotlin test -p iosSimulatorArm64` and `./kotlin build -m shared -p iosSimulatorArm64` with `DEVELOPER_DIR` set: deferred while iOS is on hold; log them as deferred.
-- [ ] Check: `scripts/lint.sh` exits 0; `./kotlin test -p android` passes.
-- [ ] Commit: `chore: format and lint navigation transitions`
+- [x] `scripts/lint.sh --format`, then `scripts/lint.sh` once, fixing any violations without suppressions or baselines.
+- [x] `./kotlin test -p iosSimulatorArm64` and `./kotlin build -m shared -p iosSimulatorArm64` with `DEVELOPER_DIR` set: deferred while iOS is on hold; log them as deferred.
+- [x] Check: `scripts/lint.sh` exits 0; `./kotlin test -p android` passes.
+- [x] Commit: `chore: format and lint navigation transitions`

@@ -11,6 +11,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.ui.unit.IntOffset
 import ke.kotlinke.android254.core.navigation.NavigationMotion
 import ke.kotlinke.android254.core.ui.theme.Android254MotionTokens
 import ke.kotlinke.android254.core.ui.theme.MotionSpeed
@@ -34,8 +35,8 @@ fun navigationTransition(
         return crossfade()
     }
     return when (motion) {
-        NavigationMotion.SlideLeft -> slide(fromRight = true)
-        NavigationMotion.SlideRight -> slide(fromRight = false)
+        NavigationMotion.SlideLeft -> slide(direction = 1)
+        NavigationMotion.SlideRight -> slide(direction = -1)
         NavigationMotion.ZoomIn -> zoom(enterFrom = SMALLER_SCALE, exitTo = LARGER_SCALE)
         NavigationMotion.ZoomOut -> zoom(enterFrom = LARGER_SCALE, exitTo = SMALLER_SCALE)
     }
@@ -45,28 +46,11 @@ private fun crossfade(): ContentTransform =
     fadeIn(animationSpec = tween(Android254MotionTokens.DURATION_SHORT_MILLIS)) togetherWith
         fadeOut(animationSpec = tween(Android254MotionTokens.DURATION_SHORT_MILLIS))
 
-/** The new screen enters from the right when [fromRight], and the old one leaves the other way. */
-private fun slide(fromRight: Boolean): ContentTransform {
-    val enter: EnterTransition =
-        if (fromRight) {
-            slideInHorizontally(animationSpec = Android254MotionTokens.spatialSpec(MotionSpeed.Default, false)) { fullWidth ->
-                fullWidth
-            }
-        } else {
-            slideInHorizontally(animationSpec = Android254MotionTokens.spatialSpec(MotionSpeed.Default, false)) { fullWidth ->
-                -fullWidth
-            }
-        }
-    val exit: ExitTransition =
-        if (fromRight) {
-            slideOutHorizontally(animationSpec = Android254MotionTokens.spatialSpec(MotionSpeed.Default, false)) { fullWidth ->
-                -fullWidth
-            }
-        } else {
-            slideOutHorizontally(animationSpec = Android254MotionTokens.spatialSpec(MotionSpeed.Default, false)) { fullWidth ->
-                fullWidth
-            }
-        }
+/** The new screen enters from the side [direction] points to, and the old one leaves the other way. [direction] is 1 for the right and -1 for the left. */
+private fun slide(direction: Int): ContentTransform {
+    val spec = Android254MotionTokens.spatialSpec<IntOffset>(MotionSpeed.Default, false)
+    val enter: EnterTransition = slideInHorizontally(animationSpec = spec) { fullWidth -> direction * fullWidth }
+    val exit: ExitTransition = slideOutHorizontally(animationSpec = spec) { fullWidth -> -direction * fullWidth }
     return enter togetherWith exit
 }
 

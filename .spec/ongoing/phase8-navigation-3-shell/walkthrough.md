@@ -2,8 +2,8 @@
 
 ## Current state
 
-Done: tasks 1–22. Lint clean, Android tests pass. Plan revised 2026-10-30 for Review 1: transitions and predictive back (R18, R19; tasks 20–23).
-Next: Task 23 (lint and full test run; can tidy Task 21's `slide`), then `/donatello:phase-review`.
+Done: tasks 1–23 (all tasks ticked). Lint clean, Android tests pass. Plan revised 2026-10-30 for Review 1: transitions and predictive back (R18, R19; tasks 20–23).
+Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
 iOS deferred (2026-10-30, user): Xcode uninstalled; skip all iOS builds, tests and `simctl`. Pending iOS checks: Task 14 `build -m navigation -p iosSimulatorArm64`, Task 17's iOS saved-state test, and the iOS parts of 16, 18, 19, 20 and 23.
 Open: manual checks pending, ask the user first: R8 recreation, R11 `adb` links (`profile/detail/2`, `events/item/3`), R7/R17 panes and sheet, R18 transitions, R19 predictive back (Android 15). Run `adb devices` first.
 Open: bar, rail and AppShell previews not checked against Figma; rail footer not wired; no scene preview wrapper for sheets; `placeholder_sheet_close` duplicates `sheet_close`.
@@ -31,6 +31,7 @@ Known: saved state can't be encoded in plain JVM unit tests. The serialization s
 - Task 20: `./kotlin test -m navigation -p android` (NavigationMotionTest); `./kotlin build -m navigation -p iosSimulatorArm64` deferred (iOS on hold).
 - Task 21: `./kotlin build -m androidApp -p android`; `./kotlin test -m shared -p android`. Device (ask first, `adb devices` first): switching tabs slides by tab order (Home → Events moves left); push and pop within a tab zoom in and out; with reduce motion on, every change crossfades.
 - Task 22: `./kotlin build -m androidApp -p android`. Device (ask first, `adb devices` first, Android 15): a back swipe on a pushed screen previews the pop zoom and cancels cleanly; at Home's root the system back-to-home preview runs.
+- Task 23: `scripts/lint.sh` exits 0; `./kotlin test -p android`; `./kotlin test -p iosSimulatorArm64` and `./kotlin build -m shared -p iosSimulatorArm64` deferred (iOS on hold).
 
 ## Changes by task
 
@@ -196,6 +197,13 @@ Known: saved state can't be encoded in plain JVM unit tests. The serialization s
 - One private `AnimatedContentTransitionScope<Scene<NavKey>>.popTransition(reduceMotion)` serves both `popTransitionSpec` and `predictivePopTransitionSpec = { _ -> popTransition(reduceMotion) }`. No other back handler (review grep for `BackHandler` in `shared/` and `core/` found none).
 - Lint not run here; Task 23 covers it. Device check of R19 pending, ask the user first.
 - Tokens: ~74k (implementer 60k, review 13k)
+
+### Task 23: Lint and full test run after transitions
+- Files: `shared/src/navigation/NavigationTransitions.kt` (tidied `slide`: one shared spatial spec and a `direction` Int, 1 = from the right and -1 = from the left, passed in from `navigationTransition`; needs an explicit `<IntOffset>` type argument), `shared/src/navigation/AppNavigation.kt` (formatter only).
+- `scripts/lint.sh` exits 0; `./kotlin test -p android` passes (220 tests in shared, 0 failed). iOS test and build deferred.
+- Review NOTE: the formatter puts `popTransition` in `AppNavigation.kt` on one line of more than 140 characters. Lint accepts it, and the formatter would undo a manual wrap.
+- Review confirmed the slide behaviour hasn't changed (full-width slides, same specs, reduce-motion crossfade).
+- Tokens: ~78k (implementer 64k, review 14k)
 
 ## Deviations from spec
 
