@@ -7,7 +7,13 @@ import ke.kotlinke.android254.core.domain.analytics.Analytics
  * implementation (PostHog on Android and iOS) is supplied.
  */
 object NoOpAnalytics : Analytics {
-    override fun track(event: String, properties: Map<String, Any>) = Unit
+    override fun track(
+        event: String,
+        properties: Map<String, Any>,
+    ) = Unit
 
-    override fun screen(name: String, properties: Map<String, Any>) = Unit
+    override fun screen(
+        name: String,
+        properties: Map<String, Any>,
+    ) = Unit
 }

@@ -16,7 +16,10 @@ interface Analytics {
      * @param event the event name.
      * @param properties extra details about the event. Must not contain personal data.
      */
-    fun track(event: String, properties: Map<String, Any> = emptyMap())
+    fun track(
+        event: String,
+        properties: Map<String, Any> = emptyMap(),
+    )
 
     /**
      * Records that a screen became visible.
@@ -24,5 +27,8 @@ interface Analytics {
      * @param name the screen's stable name, such as `"Home"`.
      * @param properties extra details about the screen view. Must not contain personal data.
      */
-    fun screen(name: String, properties: Map<String, Any> = emptyMap())
+    fun screen(
+        name: String,
+        properties: Map<String, Any> = emptyMap(),
+    )
 }

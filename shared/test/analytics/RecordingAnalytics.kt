@@ -9,10 +9,16 @@ class RecordingAnalytics : Analytics {
     /** One recorded call to [Analytics]. */
     sealed interface Call {
         /** A [Analytics.track] call. */
-        data class Track(val event: String, val properties: Map<String, Any>) : Call
+        data class Track(
+            val event: String,
+            val properties: Map<String, Any>,
+        ) : Call
 
         /** A [Analytics.screen] call. */
-        data class Screen(val name: String, val properties: Map<String, Any>) : Call
+        data class Screen(
+            val name: String,
+            val properties: Map<String, Any>,
+        ) : Call
     }
 
     private val recorded = mutableListOf<Call>()
@@ -20,11 +26,17 @@ class RecordingAnalytics : Analytics {
     /** Every call made so far, oldest first. */
     val calls: List<Call> get() = recorded.toList()
 
-    override fun track(event: String, properties: Map<String, Any>) {
+    override fun track(
+        event: String,
+        properties: Map<String, Any>,
+    ) {
         recorded += Call.Track(event, properties)
     }
 
-    override fun screen(name: String, properties: Map<String, Any>) {
+    override fun screen(
+        name: String,
+        properties: Map<String, Any>,
+    ) {
         recorded += Call.Screen(name, properties)
     }
 }
