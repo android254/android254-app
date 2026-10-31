@@ -111,3 +111,13 @@ implementation, change its line there. The other bindings stay as they are.
 - `FakeMemberRepository.searchMembers(query)`: members whose name or handle contains the query, ignoring case, A to Z, as paged data.
 - `FakeMemberRepository.updateProfile(update)`: saves the editable profile fields of the signed-in member and returns the result.
 - `FakeMemberRepository.refresh()`: `Success` for the signed-in member, `Unauthorized` for a guest.
+- `ke.kotlinke.android254.core.testing.fakes.FakeChapterRepository`: the in-memory chapter repository, which follows the shared `FakeSession`.
+- `FakeChapterRepository.observeChapters()`: every chapter, sorted by name.
+- `FakeChapterRepository.observeHomeChapter()`: the home chapter, `Unauthorized` for a guest and `NotFound` when none is set.
+- `FakeChapterRepository.setHomeChapter(id)`, `followChapter(id)` and `unfollowChapter(id)`: save the change, `NotFound` for an unknown chapter and `Unauthorized` for a guest.
+- `FakeChapterRepository.refresh()`: `Success`.
+- `ke.kotlinke.android254.core.testing.fakes.FakeTopicRepository`: the in-memory topic repository, which follows the shared `FakeSession`.
+- `FakeTopicRepository.observeTopics()`: every topic, sorted by name.
+- `FakeTopicRepository.observeMyTopics()`: the signed-in member's topics, or an empty list for a guest.
+- `FakeTopicRepository.observeTrending(chapterId)`: the trending topics for the Nairobi chapter, highest count first, and an empty list for any other chapter.
+- `FakeTopicRepository.setMyTopics(ids)`: replaces the selection, `NotFound` for an unknown topic and `Unauthorized` for a guest.

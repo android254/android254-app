@@ -76,12 +76,12 @@ Shared rules for every task:
 **Serves:** R3, R4
 **Files:** `core/testing/src/fakes/`, `core/testing/test/fakes/`
 
-- [ ] Add `FakeChapterRepository(session, chapters = Fixtures.chapters, homeChapterId = Fixtures.me.homeChapter.id)`. `observeChapters()` emits chapters in the KDoc's order. `observeHomeChapter()` emits the home chapter, or the KDoc's guest result. `setHomeChapter`, `followChapter` and `unfollowChapter` update state, and return `Failure(NotFound)` for unknown IDs and `Unauthorized` for a guest where the KDoc says so. `refresh()` returns `Success(Unit)`.
-- [ ] Add `FakeTopicRepository(session, topics = Fixtures.topics, myTopicIds = Fixtures.me's topic IDs, trending = Fixtures.trendingTopics)`. `observeTopics()` and `observeTrending(chapterId)` are public (no trending entries for a chapter emits an empty list). `observeMyTopics()` emits the complete selected list, or an empty list for a guest. `setMyTopics(ids)` replaces the selection and returns `NotFound` if any ID is unknown.
-- [ ] Add `FakeChapterRepositoryTest`: `setHomeChapter(mombasa)` makes `observeHomeChapter().first()` Mombasa; an unknown ID gives `Failure(NotFound)`; a guest gets the KDoc's guest result.
-- [ ] Add `FakeTopicRepositoryTest`: after `setMyTopics(listOf(a, b))`, `observeMyTopics().first()` is exactly those topics; for a guest it's an empty list; an unknown ID gives `Failure(NotFound)`.
-- [ ] Check: `./kotlin test -m testing -p android` passes.
-- [ ] Commit: `feat(core/testing): add chapter and topic fakes`
+- [x] Add `FakeChapterRepository(session, chapters = Fixtures.chapters, homeChapterId = Fixtures.me.homeChapter.id)`. `observeChapters()` emits chapters in the KDoc's order. `observeHomeChapter()` emits the home chapter, or the KDoc's guest result. `setHomeChapter`, `followChapter` and `unfollowChapter` update state, and return `Failure(NotFound)` for unknown IDs and `Unauthorized` for a guest where the KDoc says so. `refresh()` returns `Success(Unit)`.
+- [x] Add `FakeTopicRepository(session, topics = Fixtures.topics, myTopicIds = Fixtures.me's topic IDs, trending = Fixtures.trendingTopics)`. `observeTopics()` and `observeTrending(chapterId)` are public (no trending entries for a chapter emits an empty list). `observeMyTopics()` emits the complete selected list, or an empty list for a guest. `setMyTopics(ids)` replaces the selection and returns `NotFound` if any ID is unknown.
+- [x] Add `FakeChapterRepositoryTest`: `setHomeChapter(mombasa)` makes `observeHomeChapter().first()` Mombasa; an unknown ID gives `Failure(NotFound)`; a guest gets the KDoc's guest result.
+- [x] Add `FakeTopicRepositoryTest`: after `setMyTopics(listOf(a, b))`, `observeMyTopics().first()` is exactly those topics; for a guest it's an empty list; an unknown ID gives `Failure(NotFound)`.
+- [x] Check: `./kotlin test -m testing -p android` passes.
+- [x] Commit: `feat(core/testing): add chapter and topic fakes`
 
 ### Task 6: FakeEventRepository and FakeRsvpRepository
 **Serves:** R3, R5
