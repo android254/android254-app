@@ -83,12 +83,13 @@ fun NavigationState.toDecoratedEntries(
  * Wraps [entryProvider] so each entry records [tab] in its metadata. The entry keeps its key,
  * content key and existing metadata, so the scene roles still reach the scene strategies.
  */
-private fun ((NavKey) -> NavEntry<NavKey>).withTab(tab: TopLevelDestination): (NavKey) -> NavEntry<NavKey> =
+internal fun ((NavKey) -> NavEntry<NavKey>).withTab(tab: TopLevelDestination): (NavKey) -> NavEntry<NavKey> =
     { key ->
         val entry = this(key)
         NavEntry(
             key = key,
-            contentKey = entry.contentKey,
+            // A String, because Android's saveable state can only store Bundle-compatible keys.
+            contentKey = "${tab.name}:${entry.contentKey}",
             metadata = entry.metadata + (TAB_METADATA_KEY to tab),
         ) { entry.Content() }
     }
