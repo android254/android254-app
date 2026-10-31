@@ -98,11 +98,11 @@ Shared rules for every task:
 **Serves:** R3, R5
 **Files:** `core/testing/src/fakes/`, `core/testing/test/fakes/`
 
-- [ ] Add `FakeCheckInRepository(session, events = Fixtures.events, tickets = Fixtures.tickets, organiserIds: Set<MemberId> = setOf(Fixtures.me.id))`, holding a per-event list of check-ins.
-- [ ] `checkIn(eventId, qrPayloadOrCode)` matches a ticket by short code or QR payload. It returns `CheckedIn` the first time, `AlreadyCheckedIn` after that, and `NotOnList` for an unknown code. It fails with `Unauthorized` for a guest, `Forbidden` for a viewer not in `organiserIds`, `NotFound` for an unknown event and `Conflict` for an online event. `undoLastCheckIn(eventId)` removes and returns the last check-in, or `Conflict` when there is none. `observeSummary` and `observeRecentCheckIns` (newest first, as `PagingData`) reflect the current check-ins.
-- [ ] Add `FakeCheckInRepositoryTest`: the first check-in of `meTicket.shortCode` is `CheckedIn` and the second is `AlreadyCheckedIn`; `"ZZZZZZ"` is `NotOnList`; `observeSummary(meetup.id).first()` counts one checked in; `undoLastCheckIn` returns that check-in and then `Conflict`; a non-organiser gets `Forbidden`; and `onlineEvent` gets `Conflict`.
-- [ ] Check: `./kotlin test -m testing -p android` passes.
-- [ ] Commit: `feat(core/testing): add check-in fake`
+- [x] Add `FakeCheckInRepository(session, events = Fixtures.events, tickets = Fixtures.tickets, organiserIds: Set<MemberId> = setOf(Fixtures.me.id))`, holding a per-event list of check-ins.
+- [x] `checkIn(eventId, qrPayloadOrCode)` matches a ticket by short code or QR payload. It returns `CheckedIn` the first time, `AlreadyCheckedIn` after that, and `NotOnList` for an unknown code. It fails with `Unauthorized` for a guest, `Forbidden` for a viewer not in `organiserIds`, `NotFound` for an unknown event and `Conflict` for an online event. `undoLastCheckIn(eventId)` removes and returns the last check-in, or `Conflict` when there is none. `observeSummary` and `observeRecentCheckIns` (newest first, as `PagingData`) reflect the current check-ins.
+- [x] Add `FakeCheckInRepositoryTest`: the first check-in of `meTicket.shortCode` is `CheckedIn` and the second is `AlreadyCheckedIn`; `"ZZZZZZ"` is `NotOnList`; `observeSummary(meetup.id).first()` counts one checked in; `undoLastCheckIn` returns that check-in and then `Conflict`; a non-organiser gets `Forbidden`; and `onlineEvent` gets `Conflict`.
+- [x] Check: `./kotlin test -m testing -p android` passes.
+- [x] Commit: `feat(core/testing): add check-in fake`
 
 ### Task 8: FakeJobRepository and FakeConnectionRepository
 **Serves:** R3, R6

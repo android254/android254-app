@@ -2,18 +2,17 @@
 
 ## Current state
 
-- Tasks 1–6 done: the `core/testing` module, `FakeSession`, all fixtures, and the auth, member, chapter, topic, event and RSVP fakes.
+- Tasks 1–7 done: the `core/testing` module, `FakeSession`, all fixtures, and the auth, member, chapter, topic, event, RSVP and check-in fakes.
 - Maintainer ruling (2026-10-31): the interface KDoc is the contract. Where task text is silent or disagrees, follow the KDoc and log the mismatch here.
-- `setMyTopics` now returns `Validation(field = "topicIds")` per the KDoc (follow-up fix to Task 5).
-- Stopped for a `/clear` after Tasks 4–6. Resume with `/donatello:phase-run --all`.
-- Next: Task 7 (check-in fake), then Tasks 8–9.
+- To check: `checkIn` returns `Validation` for a lowercase or malformed code, following the KDoc (Task 7).
+- Next: Task 8 (job and connection fakes), then Task 9.
 - For Task 9: `TalkSubmission` has no author field, so `observeMySubmissions` emits every seeded submission (Unauthorized for a guest). `leavePanel` drops the panelist whose `member.id` is the viewer. Keep the fixture order for Accepted and Declined entries.
 - iOS checks are deferred (Xcode uninstalled); run `-p android` only.
 - Open: no tests yet for the guest paths of `updateProfile`, `refresh` or the `searchMembers` load error. `FakeChapterRepository.followedIds` is never read.
 
 ## How to verify
 
-- Tasks 1–6: `./kotlin test -m testing -p android` passes.
+- Tasks 1–7: `./kotlin test -m testing -p android` passes.
 
 ## Changes by task
 
@@ -59,6 +58,15 @@
 - A guest's `observeTicket` gives `Unauthorized` and a guest's `observeRsvp` emits NotResponded, both per the KDoc. RSVP changes use a fixed `CHANGED_AT` (2027-01-01T00:00:00Z).
 - Reviewer notes: `rsvp` never produces Waitlisted (the model has no capacity to drive it). There's no Conflict test for a Waitlisted viewer. Cached-then-fresh emissions and Network failures aren't modelled.
 - Tokens: implementer 85,074 · reviewer 21,651 · fix round 85,104 · re-review 16,261.
+
+### Task 7: FakeCheckInRepository
+- Added `src/fakes/FakeCheckInRepository.kt`, `test/fakes/FakeCheckInRepositoryTest.kt`, and four README lines in the `fakes` section.
+- KDoc behaviour beyond the task text: a malformed scan (blank, or neither a six-character `[A-Z0-9]` code nor a `kke254:ticket:` QR payload) gives `Validation(field = "qrPayloadOrCode")`. Lowercase codes are therefore `Validation`, not `NotOnList`. `"ZZZZZZ"` is well formed, so it still gives `NotOnList`. Worth a maintainer check.
+- `checkIn` checks in the order Unauthorized, Forbidden, NotFound, Conflict (online event), Validation, then the ticket match. Check-ins are stamped with a fixed instant (2027-01-23T06:15Z). `observeRecentCheckIns` lists newest first.
+- `CheckInSummary.capacity` is `event.capacity ?: 0`, because the summary's field isn't nullable.
+- Tests beyond the task: QR-payload check-in, malformed code, guest Unauthorized, non-organiser summary Forbidden, and newest-first recent check-ins.
+- Reviewer notes: Conflict for an online event comes before the format check, which the KDoc allows. No tests for an unknown event giving NotFound, or for a guest on the summary and recent-check-ins flows.
+- Tokens: implementer 88,529 · reviewer 21,352.
 
 ## Deviations from spec
 

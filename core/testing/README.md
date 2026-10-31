@@ -132,3 +132,7 @@ implementation, change its line there. The other bindings stay as they are.
 - `FakeRsvpRepository.rsvp(eventId)`: sets the RSVP to going and issues a ticket for an in-person event. `Conflict` when the viewer is already going or waitlisted, `Validation` for a cancelled event, `NotFound` for an unknown event and `Unauthorized` for a guest.
 - `FakeRsvpRepository.cancelRsvp(eventId)`: sets the RSVP to cancelled, `NotFound` for an unknown event and `Unauthorized` for a guest.
 - `FakeRsvpRepository.observeTicket(eventId)`: the ticket while the viewer is going to an in-person event, `NotFound` otherwise and `Unauthorized` for a guest. A going RSVP to an in-person event issues the ticket, keeping any ticket already seeded.
+- `ke.kotlinke.android254.core.testing.fakes.FakeCheckInRepository`: the in-memory door check-in repository, which follows the shared `FakeSession`. Only `organiserIds` (default `Fixtures.me`) may check people in.
+- `FakeCheckInRepository.checkIn(eventId, qrPayloadOrCode)`: `CheckedIn` the first time a ticket is scanned, `AlreadyCheckedIn` after that and `NotOnList` for an unknown code. `Forbidden` for a non-organiser, `Unauthorized` for a guest, `NotFound` for an unknown event, `Conflict` for an online event and `Validation` for a malformed code.
+- `FakeCheckInRepository.undoLastCheckIn(eventId)`: returns and removes the last check-in, `Conflict` when there is none.
+- `FakeCheckInRepository.observeSummary(eventId)` and `observeRecentCheckIns(eventId)`: reflect the check-ins, newest first, as paged data.
