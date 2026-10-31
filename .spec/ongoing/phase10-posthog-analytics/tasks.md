@@ -25,12 +25,12 @@
 **Serves:** R1
 **Files:** `core/domain/src/analytics/Analytics.kt`, `shared/test/analytics/RecordingAnalytics.kt`, `shared/test/analytics/RecordingAnalyticsTest.kt`, `core/domain/README.md`
 
-- [ ] Add `interface Analytics` in package `ke.kotlinke.android254.core.domain.analytics`, matching the existing `core/domain` package naming. It has `fun track(event: String, properties: Map<String, Any> = emptyMap())` and `fun screen(name: String, properties: Map<String, Any> = emptyMap())`, with KDoc saying properties must not hold personal data.
-- [ ] Add `class RecordingAnalytics : Analytics` in `shared/test`, recording each call as a `sealed interface Call { data class Track(...); data class Screen(...) }` in a `calls: List<Call>`.
-- [ ] Test: tracking `"a"` then screening `"Home"` leaves `calls == listOf(Call.Track("a", emptyMap()), Call.Screen("Home", emptyMap()))`.
-- [ ] Mention `analytics` in `core/domain/README.md` if it lists packages.
-- [ ] Check: `./kotlin test -p android`.
-- [ ] Commit: `feat(domain): add Analytics interface`
+- [x] Add `interface Analytics` in package `ke.kotlinke.android254.core.domain.analytics`, matching the existing `core/domain` package naming. It has `fun track(event: String, properties: Map<String, Any> = emptyMap())` and `fun screen(name: String, properties: Map<String, Any> = emptyMap())`, with KDoc saying properties must not hold personal data.
+- [x] Add `class RecordingAnalytics : Analytics` in `shared/test`, recording each call as a `sealed interface Call { data class Track(...); data class Screen(...) }` in a `calls: List<Call>`.
+- [x] Test: tracking `"a"` then screening `"Home"` leaves `calls == listOf(Call.Track("a", emptyMap()), Call.Screen("Home", emptyMap()))`.
+- [x] Mention `analytics` in `core/domain/README.md` if it lists packages.
+- [x] Check: `./kotlin test -p android`.
+- [x] Commit: `feat(domain): add Analytics interface`
 
 ### Task 2: Screen tracker in the shell
 **Serves:** R4

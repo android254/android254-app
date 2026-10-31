@@ -5,6 +5,7 @@ product:
 dependencies:
   - //core/ui
   - //core/navigation
+  - //core/domain
   - $libs.material3.adaptive.navigation.suite
   - $libs.koin.core
   - $libs.koin.compose
