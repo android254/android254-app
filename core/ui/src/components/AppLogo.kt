@@ -22,9 +22,9 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import ke.kotlinke.android254.core.ui.icons.Android254Icons
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
+import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import org.jetbrains.compose.resources.painterResource
 

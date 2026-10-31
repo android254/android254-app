@@ -1,0 +1,21 @@
+package ke.kotlinke.android254.navigation
+
+import ke.kotlinke.android254.core.navigation.TopLevelDestination
+import ke.kotlinke.android254.core.navigation.navigation
+import org.koin.dsl.module
+
+/**
+ * The placeholder screens, registered the way a feature's impl module registers its entries. `appModule` includes it
+ * and contributes the keys in [appKeyRegistration] separately.
+ */
+val placeholderNavigationModule =
+    module {
+        navigation<HomeRoot> { PlaceholderRootRoute(TopLevelDestination.Home) }
+        navigation<EventsRoot> { PlaceholderListRoute() }
+        navigation<CommunityRoot> { PlaceholderRootRoute(TopLevelDestination.Community) }
+        navigation<ProfileRoot> { PlaceholderRootRoute(TopLevelDestination.Profile) }
+        navigation<PlaceholderDetail> { PlaceholderDetailRoute(it) }
+        navigation<PlaceholderItem> { PlaceholderItemRoute(it) }
+        navigation<PlaceholderSupporting> { PlaceholderSupportingRoute() }
+        navigation<PlaceholderSheet> { PlaceholderSheetRoute(it) }
+    }

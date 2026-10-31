@@ -2,7 +2,7 @@
 
 `core/domain` holds the Android254 domain: the models, the typed IDs, the rules and the repository interfaces that the features and the data layer share. It's pure Kotlin, so it compiles for Android, iosArm64 and iosSimulatorArm64.
 
-Packages, all under `ke.kotlinke.android254.core.domain`: `ids`, `time`, `money`, `common`, `result`, `people`, `events`, `attendance`, `community`, `talks`, `notifications` and `rules`. The `repository` package holds the repository interfaces, listed below.
+Packages, all under `ke.kotlinke.android254.core.domain`: `ids`, `time`, `money`, `common`, `result`, `people`, `events`, `attendance`, `community`, `talks`, `notifications`, `analytics` and `rules`. The `repository` package holds the repository interfaces, listed below.
 
 ## Dependency rule
 
@@ -127,6 +127,10 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 - `ConnectionRepository`: the viewer's connections and own connection code. `observeConnections()`, `observeConnectionState(memberId)`, `connectByCode(qrPayload)`, `removeConnection(memberId)`, `observeMyCode()` and `resetMyCode()`.
 - `TalkSubmissionRepository`: talk and panel proposals. `observeMySubmissions()`, `observeSubmission(id)`, `saveDraft(submission)`, `submit(id)`, `invitePanelist(id, memberId)` and `leavePanel(id)`.
 - `NotificationRepository`: the viewer's notifications. `observeNotifications()`, `observeUnreadCount()`, `markRead(id)`, `markAllRead()` and `refresh()`.
+
+## Analytics (`analytics`)
+
+- `Analytics`: records named events with `track(event, properties)` and screen views with `screen(name, properties)`. Properties are a `Map<String, Any>` that defaults to empty. Implementations live in the platform layers; properties must never hold personal data.
 
 ## Rules (`rules`)
 

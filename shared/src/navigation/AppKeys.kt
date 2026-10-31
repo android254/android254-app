@@ -1,0 +1,100 @@
+package ke.kotlinke.android254.navigation
+
+import androidx.navigation3.runtime.NavKey
+import ke.kotlinke.android254.core.navigation.DetailPaneKey
+import ke.kotlinke.android254.core.navigation.ListPaneKey
+import ke.kotlinke.android254.core.navigation.MainPaneKey
+import ke.kotlinke.android254.core.navigation.NavKeyRegistration
+import ke.kotlinke.android254.core.navigation.SheetKey
+import ke.kotlinke.android254.core.navigation.SupportingPaneKey
+import ke.kotlinke.android254.core.navigation.TopLevelDestination
+import ke.kotlinke.android254.core.navigation.savedStateConfigurationOf
+import kotlinx.serialization.Serializable
+
+/**
+ * The navigation keys the app shell owns. AppKey holds only placeholder tab roots and app-level non-feature keys.
+ * Every feature owns its keys and its [NavKeyRegistration], root included, in the feature's `:api` module. Each
+ * subclass must be registered in [appKeyRegistration].
+ */
+@Serializable
+sealed interface AppKey : NavKey
+
+@Serializable data object HomeRoot : AppKey
+
+@Serializable data object EventsRoot : AppKey, ListPaneKey
+
+@Serializable data object CommunityRoot : AppKey, MainPaneKey
+
+@Serializable data object ProfileRoot : AppKey
+
+@Serializable data class PlaceholderDetail(
+    val tab: TopLevelDestination,
+    val depth: Int,
+) : AppKey
+
+/** An item in Events' list, shown beside the list when the window is wide enough. */
+@Serializable data class PlaceholderItem(
+    val tab: TopLevelDestination,
+    val id: Int,
+) : AppKey,
+    DetailPaneKey
+
+/** A supporting pane beside a tab's root. */
+@Serializable data class PlaceholderSupporting(
+    val tab: TopLevelDestination,
+) : AppKey,
+    SupportingPaneKey
+
+/** A bottom sheet over a tab's root. */
+@Serializable data class PlaceholderSheet(
+    val tab: TopLevelDestination,
+) : AppKey,
+    SheetKey
+
+/** The first key of each tab's back stack. */
+val appRootKeys: Map<TopLevelDestination, NavKey> =
+    mapOf(
+        TopLevelDestination.Home to HomeRoot,
+        TopLevelDestination.Events to EventsRoot,
+        TopLevelDestination.Community to CommunityRoot,
+        TopLevelDestination.Profile to ProfileRoot,
+    )
+
+/**
+ * Registers [AppKey]'s subclasses for saved state. It covers only the placeholder tab roots and app-level non-feature
+ * keys. Features register their own keys from their `:api` module, and `appModule` contributes this registration to
+ * Koin under the name "app".
+ */
+val appKeyRegistration =
+    NavKeyRegistration {
+        subclass(HomeRoot::class, HomeRoot.serializer())
+        subclass(EventsRoot::class, EventsRoot.serializer())
+        subclass(CommunityRoot::class, CommunityRoot.serializer())
+        subclass(ProfileRoot::class, ProfileRoot.serializer())
+        subclass(PlaceholderDetail::class, PlaceholderDetail.serializer())
+        subclass(PlaceholderItem::class, PlaceholderItem.serializer())
+        subclass(PlaceholderSupporting::class, PlaceholderSupporting.serializer())
+        subclass(PlaceholderSheet::class, PlaceholderSheet.serializer())
+    }
+
+val appSavedStateConfiguration = savedStateConfigurationOf(listOf(appKeyRegistration))
+
+/** The name reported for a key that has no name yet, such as a feature key that its owner hasn't named. */
+const val UNKNOWN_SCREEN_NAME = "Unknown"
+
+/**
+ * The stable analytics name for [key]. The names are written out here rather than taken from the class name, because
+ * R8 obfuscates class names. Each tab's root is named after the tab, and each placeholder key after its tab and kind.
+ */
+fun screenName(key: NavKey): String =
+    when (key) {
+        HomeRoot -> "Home"
+        EventsRoot -> "Events"
+        CommunityRoot -> "Community"
+        ProfileRoot -> "Profile"
+        is PlaceholderDetail -> "${key.tab.name}Detail"
+        is PlaceholderItem -> "${key.tab.name}Item"
+        is PlaceholderSupporting -> "${key.tab.name}Supporting"
+        is PlaceholderSheet -> "${key.tab.name}Sheet"
+        else -> UNKNOWN_SCREEN_NAME
+    }

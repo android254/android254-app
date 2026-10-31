@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_home">Home</string>
+    <string name="tab_events">Events</string>
+    <string name="tab_community">Community</string>
+    <string name="tab_profile">Profile</string>
+    <string name="placeholder_root_body">%1$s is coming soon.</string>
+    <string name="placeholder_open_detail">Open detail</string>
+    <string name="placeholder_detail_title">Detail %1$d</string>
+    <string name="placeholder_back">Back</string>
+    <string name="sheet_close">Close</string>
+    <string name="placeholder_item_title">Item %1$d</string>
+    <string name="placeholder_open_supporting">Open supporting pane</string>
+    <string name="placeholder_supporting_title">Supporting pane</string>
+    <string name="placeholder_open_sheet">Open sheet</string>
+    <string name="placeholder_sheet_body">A sheet over %1$s.</string>
+    <string name="placeholder_sheet_close">Close</string>
+    <string name="placeholder_say_hello">Say hello</string>
+    <string name="placeholder_hello">Hello from %1$s.</string>
+    <string name="search">Search</string>
+    <string name="search_clear">Clear search</string>
+    <string name="search_filters">Filters</string>
+    <string name="job_save">Save job</string>
+    <string name="toast_dismiss">Dismiss</string>
+    <string name="search_filters_applied">%1$d applied</string>
+    <string name="sponsor_overflow">%1$d more sponsors</string>
+</resources>

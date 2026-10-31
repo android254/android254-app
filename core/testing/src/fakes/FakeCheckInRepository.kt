@@ -1,0 +1,203 @@
+package ke.kotlinke.android254.core.testing.fakes
+
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.PagingSource
+import androidx.paging.PagingState
+import ke.kotlinke.android254.core.domain.attendance.CheckInResult
+import ke.kotlinke.android254.core.domain.attendance.CheckInSummary
+import ke.kotlinke.android254.core.domain.attendance.Ticket
+import ke.kotlinke.android254.core.domain.events.Event
+import ke.kotlinke.android254.core.domain.events.EventLocation
+import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.ids.MemberId
+import ke.kotlinke.android254.core.domain.repository.AuthState
+import ke.kotlinke.android254.core.domain.repository.CheckInRepository
+import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.result.DomainException
+import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.testing.fixtures.Fixtures
+import ke.kotlinke.android254.core.testing.session.FakeSession
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.update
+import kotlin.time.Instant
+
+/**
+ * An in-memory [CheckInRepository] for door check-in. Only an organiser can check people in; a guest gets
+ * `Unauthorized` and any other signed-in member gets `Forbidden`.
+ *
+ * A ticket can be checked in once per event. A scan matches a ticket by its QR payload or its short code, and a
+ * code that matches no ticket for the event gives `NotOnList`. Online events have no door check-in.
+ *
+ * @param session the viewer's session, which decides who is signed in.
+ * @param events the events check-ins refer to. Defaults to [Fixtures.events].
+ * @param tickets the tickets that can be checked in. Defaults to [Fixtures.tickets].
+ * @param organiserIds the members allowed to check people in. Defaults to [Fixtures.me].
+ */
+class FakeCheckInRepository(
+    private val session: FakeSession,
+    private val events: List<Event> = Fixtures.events,
+    private val tickets: List<Ticket> = Fixtures.tickets,
+    private val organiserIds: Set<MemberId> = setOf(Fixtures.me.id),
+) : CheckInRepository {
+    private val checkIns = MutableStateFlow<Map<EventId, List<CheckIn>>>(emptyMap())
+
+    override suspend fun checkIn(
+        eventId: EventId,
+        qrPayloadOrCode: String,
+    ): DomainResult<CheckInResult> {
+        val viewerId =
+            viewerId(session.state.value)
+                ?: return DomainResult.Failure(DomainError.Unauthorized)
+        if (viewerId !in organiserIds) {
+            return DomainResult.Failure(DomainError.Forbidden)
+        }
+        val event = findEvent(eventId) ?: return DomainResult.Failure(DomainError.NotFound)
+        if (event.location is EventLocation.Online) {
+            return DomainResult.Failure(DomainError.Conflict(reason = "Online events have no door check-in"))
+        }
+        if (!isWellFormed(qrPayloadOrCode)) {
+            return DomainResult.Failure(
+                DomainError.Validation(field = "qrPayloadOrCode", reason = "The code is not a ticket code"),
+            )
+        }
+        val ticket =
+            tickets.firstOrNull {
+                it.eventId == eventId && (it.shortCode == qrPayloadOrCode || it.qrPayload == qrPayloadOrCode)
+            } ?: return DomainResult.Success(CheckInResult.NotOnList(scannedCode = qrPayloadOrCode))
+
+        val earlier = checkIns.value[eventId].orEmpty().firstOrNull { it.ticket.id == ticket.id }
+        if (earlier != null) {
+            return DomainResult.Success(
+                CheckInResult.AlreadyCheckedIn(attendeeName = ticket.attendeeName, firstCheckedInAt = earlier.at),
+            )
+        }
+        val record = CheckIn(ticket = ticket, at = CHECKED_IN_AT)
+        checkIns.update { all -> all + (eventId to all[eventId].orEmpty() + record) }
+        return DomainResult.Success(
+            CheckInResult.CheckedIn(attendeeName = ticket.attendeeName, entryType = ticket.entryType, at = record.at),
+        )
+    }
+
+    override suspend fun undoLastCheckIn(eventId: EventId): DomainResult<CheckInResult> {
+        val viewerId =
+            viewerId(session.state.value)
+                ?: return DomainResult.Failure(DomainError.Unauthorized)
+        if (viewerId !in organiserIds) {
+            return DomainResult.Failure(DomainError.Forbidden)
+        }
+        if (findEvent(eventId) == null) {
+            return DomainResult.Failure(DomainError.NotFound)
+        }
+        val last =
+            checkIns.value[eventId].orEmpty().lastOrNull()
+                ?: return DomainResult.Failure(DomainError.Conflict(reason = "There is no check-in to undo"))
+        checkIns.update { all -> all + (eventId to all[eventId].orEmpty().dropLast(1)) }
+        return DomainResult.Success(
+            CheckInResult.CheckedIn(
+                attendeeName = last.ticket.attendeeName,
+                entryType = last.ticket.entryType,
+                at = last.at,
+            ),
+        )
+    }
+
+    override fun observeSummary(eventId: EventId): Flow<DomainResult<CheckInSummary>> =
+        combine(session.state, checkIns) { state, all ->
+            val event = findEvent(eventId)
+            val viewerId = viewerId(state)
+            when {
+                viewerId == null -> {
+                    DomainResult.Failure(DomainError.Unauthorized)
+                }
+
+                viewerId !in organiserIds -> {
+                    DomainResult.Failure(DomainError.Forbidden)
+                }
+
+                event == null -> {
+                    DomainResult.Failure(DomainError.NotFound)
+                }
+
+                else -> {
+                    DomainResult.Success(
+                        CheckInSummary(
+                            eventId = eventId,
+                            checkedIn = all[eventId].orEmpty().size,
+                            capacity = event.capacity ?: 0,
+                        ),
+                    )
+                }
+            }
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeRecentCheckIns(eventId: EventId): Flow<PagingData<CheckInResult>> =
+        combine(session.state, checkIns) { state, all -> state to all[eventId].orEmpty() }
+            .flatMapLatest { (state, records) ->
+                val viewerId = viewerId(state)
+                val failure =
+                    when {
+                        viewerId == null -> DomainError.Unauthorized
+                        viewerId !in organiserIds -> DomainError.Forbidden
+                        else -> null
+                    }
+                val results =
+                    records.reversed().map {
+                        CheckInResult.CheckedIn(
+                            attendeeName = it.ticket.attendeeName,
+                            entryType = it.ticket.entryType,
+                            at = it.at,
+                        )
+                    }
+                Pager(
+                    config = PagingConfig(pageSize = PAGE_SIZE),
+                    pagingSourceFactory = { CheckInPagingSource(results, failure) },
+                ).flow
+            }
+
+    private fun viewerId(state: AuthState): MemberId? = (state as? AuthState.SignedIn)?.memberId
+
+    private fun findEvent(eventId: EventId): Event? = events.firstOrNull { it.id == eventId }
+
+    /** A scan is either a QR payload or a six-character code of uppercase letters and digits. */
+    private fun isWellFormed(qrPayloadOrCode: String): Boolean = SHORT_CODE.matches(qrPayloadOrCode) || qrPayloadOrCode.startsWith(QR_PAYLOAD_PREFIX)
+
+    /** One ticket checked in to an event, and when. */
+    private data class CheckIn(
+        val ticket: Ticket,
+        val at: Instant,
+    )
+
+    private companion object {
+        const val PAGE_SIZE = 50
+        const val QR_PAYLOAD_PREFIX = "kke254:ticket:"
+        val SHORT_CODE = Regex("[A-Z0-9]{6}")
+
+        /** The fake's clock: every check-in is stamped with this instant, so results are deterministic. */
+        val CHECKED_IN_AT: Instant = Instant.parse("2027-01-23T06:15:00Z")
+    }
+}
+
+/**
+ * Serves a check-in list in a single page. When [failure] is set, the first load fails with it instead of the
+ * check-ins.
+ */
+private class CheckInPagingSource(
+    private val results: List<CheckInResult>,
+    private val failure: DomainError?,
+) : PagingSource<Int, CheckInResult>() {
+    override fun getRefreshKey(state: PagingState<Int, CheckInResult>): Int? = null
+
+    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, CheckInResult> {
+        if (failure != null) {
+            return LoadResult.Error(DomainException(failure))
+        }
+        return LoadResult.Page(data = results, prevKey = null, nextKey = null)
+    }
+}

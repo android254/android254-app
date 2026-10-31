@@ -129,7 +129,7 @@ Springs drive state changes, such as selection, press and enabled. Read them thr
 
 ### MotionCatalog
 
-`MotionCatalog()` (`core/ui/src/theme/MotionCatalog.kt`) shows every motion token on its own track: the six springs, `toastSpring()`, and the `DURATION_SHORT_MILLIS` and `DURATION_MEDIUM_MILLIS` tweens. Each track moves a circle from point A to point B and back. Tap a track, or use Play all, to run it. Effects tracks also animate the circle's colour and alpha, so the lack of bounce is visible. The reduce-motion switch starts from the platform setting and shows the snap. The rows sit in a `LazyColumn` keyed by label, and Play all still runs every track, including ones scrolled off screen, because each track's progress and animation are held above the list. Its preview is `@Android254ComponentPreviews`, and it works in interactive mode.
+`MotionCatalog()` (`core/ui/src/theme/MotionCatalog.kt`) shows every motion token on its own track: the seven springs (including the bouncy spatial spring that moves the navigation selection pill), `toastSpring()`, and the `DURATION_SHORT_MILLIS` and `DURATION_MEDIUM_MILLIS` tweens. Each track moves a circle from point A to point B and back. Tap a track, or use Play all, to run it. Effects tracks also animate the circle's colour and alpha, so the lack of bounce is visible. The reduce-motion switch starts from the platform setting and shows the snap. The rows sit in a `LazyColumn` keyed by label, and Play all still runs every track, including ones scrolled off screen, because each track's progress and animation are held above the list. Its preview is `@Android254ComponentPreviews`, and it works in interactive mode.
 
 ### Timelines
 
@@ -141,9 +141,13 @@ For choreographed sequences such as the celebration, use `ke.kotlinke.android254
 - `Modifier.timelineFadeIn(playback, timelineMillis, window, riseBy)` fades an element in on its window and raises it into place.
 - Read a playback only in the draw phase (`drawWithCache`/`onDrawBehind`, or the lambda form of `graphicsLayer`). A running timeline then redraws without recomposing. To show a fixed frame in a preview, pass `TimelinePlayback(progress = { 0.3f })`.
 
-## Icons
+## Resources
 
-`Android254Icons` (package `ke.kotlinke.android254.core.ui.icons`) is the Figma icon set, drawn from `composeResources/drawable`. Use it instead of Material icons, which lack some of Figma's glyphs (`event`, `error`, the brand marks).
+App resources live in `core/ui/src/resources` (package `ke.kotlinke.android254.core.ui.resources`).
+
+### Icons
+
+`Android254Icons` is the Figma icon set, drawn from `composeResources/drawable`. Use it instead of Material icons, which lack some of Figma's glyphs (`event`, `error`, the brand marks).
 
 - Each accessor is a `DrawableResource`, such as `Android254Icons.Event` or `Android254Icons.BrandGithub`. Draw one with `painterResource`, or pass it to a component's `icon` parameter.
 - `IconCatalog()` shows every icon with its Figma name. Its preview is the check that the set matches Figma.
@@ -152,6 +156,23 @@ For choreographed sequences such as the celebration, use `ke.kotlinke.android254
 ```kotlin
 Icon(painter = painterResource(Android254Icons.Search), contentDescription = "Search")
 ```
+
+### Strings
+
+Every string the app shows lives in `core/ui/composeResources/values/strings.xml`, one file for the whole app. The one exception is `app_name` in `androidApp/res/values/strings.xml`, because the Android manifest needs it.
+
+- Read a string only through `Android254Strings`, such as `Android254Strings.TabHome`. Never call `Res.string` outside `core/ui/src/resources/`.
+- To add a string, add a snake_case key to `strings.xml`, then an accessor in PascalCase to `Android254Strings`, such as `placeholder_say_hello` and `PlaceholderSayHello`.
+- Labels wrap rather than truncate, so every text must still fit when the translation is longer. This keeps the app ready for Swahili (`sw`).
+
+```kotlin
+Text(text = stringResource(Android254Strings.PlaceholderRootBody, title))
+```
+
+### Images
+
+`Android254Images` holds the non-icon drawables, such as illustrations and photos, from `composeResources/drawable`. It is empty until the first one is added. Read drawables only through this object, never through `Res.drawable`. Icons stay in `Android254Icons`.
+
 
 ## Components
 
@@ -881,6 +902,106 @@ Overloads and parameters:
 - The action shows only when both `actionLabel` and `onAction` are set, with a 48dp touch target.
 - The host's motion and placement are below.
 
+### Showing toasts from a screen: `ToastProvider`, `Effects` and `CollectEffects`
+
+One host serves the whole app, so a toast survives the navigation that follows it. A screen never touches `SnackbarHostState`.
+
+- `ToastProvider { ... }` (package `ke.kotlinke.android254.core.ui.effects`) owns the `SnackbarHostState` and the `Android254ToastHost`, and provides `LocalToastController`. Put it once at the app root, above the navigation display. Outside a provider, such as in a preview, `LocalToastController` drops toasts.
+- `rememberToastController()` is what a Route uses. Its `show(ToastMessage)` and `showAppScoped(ToastMessage)` never suspend. They queue the toast in a channel that the provider drains in its own scope, so the pop that follows doesn't cancel it. `LocalToastController` is the plumbing under it, and a Route doesn't read it. `ToastMessage` takes `message`, `tone`, `actionLabel`, `onAction` and `durationMillis`. It returns a `ToastHandle`, and `handle.dismiss()` skips the toast if it's still queued or takes it off screen if it's showing.
+- `Effects<E>` is a ViewModel's one-off effect channel, with `send(effect)`. `E` is the screen's own effect type, such as `SaveEffect.Saved`. The ViewModel owns it and knows nothing about toasts or navigation. A Route gets only the read-only `EffectFlow<E>` (`val flow: Flow<E>`), which `Effects<E>` implements and `CollectEffects` takes. A ViewModel exposes an `EffectFlow` and sends only through its own `sendEffect`, so a Route can't send an effect. Effects come out in the order sent, and one sent before a Route collects waits for it. A ViewModel's input is an event (`onEvent`), and its output is an effect.
+- `CollectEffects(effects) { effect -> ... }` goes in the `XRoute`. The Route decides what each effect means on screen, so it resolves strings, shows toasts and navigates. The handler always runs the latest lambda.
+- Toast then navigate is two lines in the handler. A toast sent with `showAppScoped` lives in the root host, so the pop that follows doesn't dismiss it.
+
+```kotlin
+// ViewModel
+private val mutableEffects = Effects<SaveEffect>()
+val effects: EffectFlow<SaveEffect> = mutableEffects
+fun onSaved() = mutableEffects.send(SaveEffect.Saved)
+
+// Route
+val toasts = rememberToastController()
+CollectEffects(viewModel.effects) { effect ->
+    when (effect) {
+        SaveEffect.Saved -> {
+            toasts.showAppScoped(ToastMessage(message = "Draft saved"))
+            onBack()
+        }
+    }
+}
+```
+
+An effect is delivered once. If the ViewModel is cleared before the Route collects it, it is lost.
+
+#### Lifecycle
+
+`CollectEffects` and the provider's toast queue run only while the app is started (`repeatOnLifecycle(STARTED)`, on `Dispatchers.Main.immediate`). An effect or toast that arrives in the background waits in its channel and is handled when the user comes back. A toast on screen when the app stops is dismissed.
+
+#### Screen toasts and app-scoped toasts
+
+Pick the lifetime when you send the toast. `rememberToastController()` gives the Route a controller with two methods, and the default is the safe one.
+
+- **`show(toast)`: belongs to the screen.** The toast is dismissed, or skipped if still queued, when the screen leaves composition. Its action may use the screen, such as "Retry" calling `viewModel.load()`. Leaving composition includes another screen being pushed on top, when the one below stops being composed.
+- **`showAppScoped(toast)`: outlives the screen.** Use it for a success toast sent just before navigating, and for a toast with an "Undo". Its `onAction` can run after the screen is gone, so capture only ids and app-scoped functions, as in `onAction = { undoDelete(id) }`. Never capture a ViewModel, a navigator or the screen's state. Search for `showAppScoped` to review these.
+- **A failing action** is passed to `ToastProvider(onActionError = ...)` and doesn't stop later toasts. Wire it to crash reporting.
+
+`ToastProviderInteractivePreview` (`effects/ToastController.kt`) is meant for interactive mode: "Save and go back" on a fake Detail screen sends an effect, its Route shows a toast and navigates to Home, and the toast stays up over Home.
+
+### Screen ViewModels: `Android254ViewModel`
+
+A screen with state or logic has a ViewModel that extends `Android254ViewModel<State, Event, Effect>` (package `ke.kotlinke.android254.core.ui.mvi`). The base class gives it `state: StateFlow<State>`, starting at the initial state, and `effects: EffectFlow<Effect>`, a read-only view. The Route can collect it but can't send to it. Only the ViewModel sends, through `sendEffect(effect)`, which is the only way an effect leaves the ViewModel. The screen sends in events through `onEvent`. Inside the ViewModel, `setState { copy(...) }` changes the state and `sendEffect(effect)` sends an effect out. The ViewModel never receives a navigator, a toast controller or a callback. Navigation and toasts are effects, handled in the Route.
+
+- `XUiState` is an immutable data class, and `XEvent` and `XEffect` are sealed interfaces.
+- The Route creates the ViewModel with `viewModel { }`, collects `state` with `collectAsStateWithLifecycle()`, and handles every effect in `CollectEffects`. It pushes or goes back through `LocalNavigator` and shows toasts through `rememberToastController()`.
+- The Content takes the state fields it needs and `onEvent`. It is stateless, and it is what previews render.
+- A screen with no state or logic skips the ViewModel. Its Route then calls the navigator directly.
+
+```kotlin
+// ViewModel
+data class SaveUiState(val title: String = "", val saving: Boolean = false)
+
+sealed interface SaveEvent {
+    data object SaveClicked : SaveEvent
+}
+
+sealed interface SaveEffect {
+    data object Saved : SaveEffect
+}
+
+class SaveViewModel : Android254ViewModel<SaveUiState, SaveEvent, SaveEffect>(SaveUiState()) {
+    override fun onEvent(event: SaveEvent) {
+        when (event) {
+            SaveEvent.SaveClicked -> {
+                setState { copy(saving = true) }
+                sendEffect(SaveEffect.Saved)
+            }
+        }
+    }
+}
+
+// Route
+@Composable
+fun SaveRoute(viewModel: SaveViewModel = viewModel { SaveViewModel() }) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val navigator = LocalNavigator.current
+    val toasts = rememberToastController()
+    CollectEffects(viewModel.effects) { effect ->
+        when (effect) {
+            SaveEffect.Saved -> {
+                toasts.showAppScoped(ToastMessage(message = "Draft saved"))
+                navigator.goBack()
+            }
+        }
+    }
+    SaveContent(title = state.title, saving = state.saving, onEvent = viewModel::onEvent)
+}
+
+// Content
+@Composable
+fun SaveContent(title: String, saving: Boolean, onEvent: (SaveEvent) -> Unit) {
+    // Stateless layout. Preview this one.
+}
+```
+
 ### Toast host and motion
 
 `Android254ToastHost(hostState, modifier, placement: ToastPlacement = ToastPlacement.Top)` shows the toasts sent by `SnackbarHostState.showToast(message, tone, actionLabel, durationMillis: Long? = null)`.
@@ -1092,6 +1213,40 @@ if (showSheet) {
 ```
 
 The interactive preview is `Android254BottomSheetPlaygroundPreview`: Open sheet shows the sheet, and the ✕, the scrim, and dragging it down all close it.
+
+### Navigation bar
+
+`Android254NavigationBar` is the bottom tab bar for compact widths (Figma: NavigationBarItem and NavigationBar, node 67:160). Use it for the top-level tabs of the app, with one `NavigationItem` per tab.
+
+- **Use when** the app has two to four top-level destinations and the window is narrow (below 600dp). Wider windows use `Android254NavigationRail` instead.
+- **Don't use when** the choice is a filter or a view switch inside a screen (use `SegmentedButton` or `Chip`), or when there are more than four tabs.
+- **Signature:** `Android254NavigationBar(items: List<NavigationItem>, selectedIndex: Int, onItemClick: (Int) -> Unit, modifier: Modifier = Modifier)`. `NavigationItem(label: String, icon: DrawableResource, selectedIcon: DrawableResource = icon)` takes its icons from `Android254Icons`. Pass the filled glyph as `selectedIcon` when the design has one, such as `HomeFilled`. Each tab item passes an outlined `icon` and a filled `selectedIcon` (Home `Home`/`HomeFilled`, Events `CalendarMonth`/`CalendarMonthFilled`, Community `Groups`/`GroupsFilled`, Profile `Person`/`PersonFilled`), so the selected tab shows its filled glyph.
+- The bar is stateless: the caller holds `selectedIndex` and decides whether a tap changes it.
+- **Icon motion:** when a tab's selection changes, its icon crossfades between the outlined `icon` and the filled `selectedIcon` on the effects spring, and reduce motion snaps it.
+- Each tab is 90dp wide in Figma and its touch target is at least 48dp. The selected tab has a 64x32dp primaryContainer pill behind its icon, with an onSurface label. Unselected tabs use onSurfaceVariant.
+- **Accessibility:** the tabs are a `selectableGroup` of `Role.Tab` with selected semantics. The icon has no content description, because the label names the tab. Labels are single-line and truncate with an ellipsis at 200% font, so screen readers still get the full text.
+- **Focus and motion:** the pill draws the shared focus ring when focused and the shared pressed state layer. Selection fades the label colour on the effects spring, and reduce motion snaps it.
+- **Selection indicator:** the 64x32dp primaryContainer pill is drawn once behind the tabs and slides to the selected tab on the bouncy spatial spring (`Android254MotionTokens.spatialBouncy`, damping 0.6, stiffness 400). The first placement doesn't animate, and reduce motion snaps it.
+- **Insets:** the bar pads for the navigation-bar window insets.
+- **Figma:** node 67:160 (Components / 04 — Navigation / NavigationBar). Its NavigationBarItem is node 67:42. Figma draws the focus ring inside the pill, but this component uses the shared focus ring, which sits outside the pill as the rest of core/ui does.
+
+### Navigation rail
+
+`Android254NavigationRail` is the side navigation for medium and expanded widths (Figma: NavigationRail, node 312:1451). It holds the same `NavigationItem`s as `Android254NavigationBar`, stacked from the top, and it shares the bar's item composable, so the two stay in step.
+
+- **Use when** the window is 600dp or wider and the app has top-level destinations. Below 600dp use `Android254NavigationBar`.
+- **Don't use when** the destinations are a filter or a view switch inside a screen (use `SegmentedButton` or `Chip`).
+- **Signature:** `Android254NavigationRail(items: List<NavigationItem>, selectedIndex: Int, onItemClick: (Int) -> Unit, modifier: Modifier = Modifier, header: @Composable (ColumnScope.() -> Unit)? = null, footer: List<NavigationRailSecondaryItem>? = null, onFooterItemClick: (Int) -> Unit = {})`. `header` sits above the items, for example a logo or a create button.
+- **Footer:** `footer` is a group of secondary actions, such as Submit, Conduct, About, Sponsors and Settings (Figma: NavigationRailSecondaryItem, node 384:1541). It sits at the bottom of the rail, below a 1dp `outlineVariant` divider 48dp wide, with 8dp above and below it. Each entry is a `NavigationRailSecondaryItem(label, icon)`, and tapping one calls `onFooterItemClick` with its index. When `footer` is null or empty, the rail renders no divider and no spacer, so it looks the same as a rail without a footer.
+- **Footer items are actions:** they have the button role, not the tab role, and no selected state. Each is at least 56dp tall, with a 48x28dp icon pill (20dp icon, no fill) and a single-line `labelSmall` label in onSurfaceVariant, which truncates with an ellipsis at 200% font. The whole item is one touch target, with the shared focus ring and pressed state layer on the pill.
+- Each `NavigationItem` passes an outlined `icon` and a filled `selectedIcon`, as in the bar, so the selected rail item shows its filled glyph. The icon crossfades between the two on selection change, as in the bar, because both share `NavigationItemContent`.
+- **Selection indicator:** the rail uses the same shared pill as the bar, so it slides between items on the bouncy spatial spring and snaps under reduce motion.
+- The rail is stateless, like the bar: the caller holds `selectedIndex`. It fills the height it is given, so the caller sets the height, usually by filling the window.
+- Figma sizes: the rail is 80dp wide (`Sizes.navigationRailWidth`). Each item is 80x80dp with the same 64x32dp pill, 24dp icon and Label/Medium as the bar, and the items sit 16dp from the top. The surface is `surfaceContainer` with the Elevation level 3 shadow (`Android254Theme.elevation.level3`, offset 4dp upward).
+- **Accessibility:** the same as the bar. The items are a `selectableGroup` of `Role.Tab` with selected semantics, the icon has no content description, and labels are single-line with an ellipsis at 200% font.
+- **Focus and motion:** the same as the bar. Each pill draws the shared focus ring and pressed state layer, and selection fades on the effects spring.
+- **Insets:** the rail pads for the system bars and display cutout on its start side, and for the system bars at the top and bottom. Its background covers that padding.
+- **Figma:** node 312:1451 (Components / 04 — Navigation / NavigationRail). The Figma focus ring is inside the pill, as for the bar, and this component uses the shared focus ring.
 
 ## Reuse first
 

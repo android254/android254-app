@@ -4,6 +4,12 @@ product:
 
 dependencies:
   - //core/ui
+  - //core/navigation
+  - //core/domain
+  - //core/testing
+  - $libs.material3.adaptive.navigation.suite
+  - $libs.koin.core
+  - $libs.koin.compose
   - $compose.runtime
   - $compose.foundation
   - $compose.material3
@@ -13,14 +19,36 @@ dependencies:
   - $compose.hotReload.runtimeApi
   - $libs.androidx.lifecycle.viewmodel.compose
   - $libs.androidx.lifecycle.runtime.compose
+  - $libs.sentry.kotlin.multiplatform
+
+test-dependencies:
+  - $libs.kotlinx.serialization.json
+  - $libs.kotlinx.coroutines.test
+
+test-dependencies@android:
+  - $libs.robolectric
+  - $libs.junit
 
 dependencies@android:
   - $compose.uiTooling
+  - $libs.posthog.android
+
+# Sentry Cocoa: the KMP SDK links against it on iOS. Keep the version in step with the Cocoa
+# compatibility table for sentry-kotlin-multiplatform (0.29.0 pairs with 9.29.2).
+dependencies@ios:
+  - swiftPackage:
+      repository: "https://github.com/getsentry/sentry-cocoa.git"
+      version: "9.29.2"
+      products: ["Sentry"]
 
 settings:
+  kotlin:
+    serialization:
+      enabled: true
+      format: json
+      version: 1.12.0 # keep in sync with kotlinx-serialization in libs.versions.toml
+    compilerPlugins:
+      - id: io.insert-koin.compiler.plugin
+        dependency: $libs.koin.compiler.plugin
   compose:
     enabled: true
-    resources:
-      packageName: ke.kotlinke.android254.resources
-      # Generate public accessors so other modules (and previews) can use Res.*
-      exposedAccessors: true

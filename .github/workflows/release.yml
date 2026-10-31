@@ -1,0 +1,64 @@
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-android:
+    name: Release bundle (Android)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Kotlin Toolchain
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/JetBrains/Kotlin
+            build/ic-cache
+          key: kotlin-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml', 'project.yaml') }}
+          restore-keys: kotlin-${{ runner.os }}-
+
+      - name: Install sentry-cli
+        run: |
+          curl -sL https://sentry.io/get-cli/ | bash
+          sentry-cli --version
+
+      - name: Write PostHog key into the bundle
+        env:
+          POSTHOG_API_KEY: ${{ secrets.POSTHOG_API_KEY }}
+        run: |
+          if [ -z "$POSTHOG_API_KEY" ]; then
+            echo "The POSTHOG_API_KEY secret is missing. Add it under Settings → Secrets and variables → Actions." >&2
+            exit 1
+          fi
+          scripts/posthog-key.sh
+
+      - name: Build release bundle (to produce the R8 mapping)
+        run: ./kotlin package -m androidApp -p android -v release -f aab
+
+      - name: Prepare Sentry ProGuard UUID
+        run: scripts/sentry-release-android.sh prepare
+
+      - name: Rebuild release bundle (packs the UUID asset)
+        run: ./kotlin package -m androidApp -p android -v release -f aab
+
+      - name: Upload ProGuard mapping to Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: scripts/sentry-release-android.sh upload
+
+      - name: Upload release bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-release-aab
+          path: build/tasks/_androidApp_bundleAndroid/**/outputs/bundle/release/*.aab
+          if-no-files-found: error

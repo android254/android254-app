@@ -28,6 +28,16 @@ Thanks for helping build the Android254 / Kotlin Kenya community app. This guide
    /plugin install donatello@donatello
    ```
 
+## Secrets
+
+Maintainers only. Contributors need neither secret: a build without the PostHog key sends no analytics.
+
+- **`POSTHOG_API_KEY`**: the PostHog project API key. Store it in GitHub under Settings → Secrets and variables → Actions. The release workflow's "Write PostHog key into the bundle" step fails if it's missing, then runs `scripts/posthog-key.sh` to write the key into the app bundle. To rotate: in PostHog, go to Project settings → Project API key, rotate it, then update the secret.
+- **`SENTRY_AUTH_TOKEN`**: a Sentry org auth token for uploading R8 mappings. Store it in the same place. The release workflow's "Upload ProGuard mapping to Sentry" step uses it (see [docs/architecture.md](docs/architecture.md), "Crash reporting"). To rotate: create a new org auth token in Sentry, update the secret, then revoke the old token.
+- **Local analytics:** to send events from a local build, run `export POSTHOG_API_KEY=…` and then `scripts/posthog-key.sh`. To stop, run `env -u POSTHOG_API_KEY scripts/posthog-key.sh`, which removes the generated file.
+
+Secrets never go in commits, issues, PRs, chat or logs.
+
 ## How work is organised
 
 - **Sprints and Donatello phases are different things** (see the roadmap):

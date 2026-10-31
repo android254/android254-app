@@ -1,0 +1,158 @@
+# core/testing
+
+`core/testing` holds the test doubles for the domain: `Fixtures`, the sample data, and the in-memory fake repositories that
+seed from it. Tests and previews use it directly, and `shared` binds the fakes at runtime until each real repository
+lands. Nothing here talks to the network or to storage.
+
+## Dependency rule
+
+`core/testing` depends only on `core/domain`, kotlinx-coroutines-core, kotlinx-datetime and paging-common (declared in
+`module.yaml`). Its test libraries (`kotlinx-coroutines-test` and `paging-testing`) sit under `test-dependencies`. No Koin,
+Compose or other test library goes in `dependencies`, so tests, previews and app code can all use it.
+
+## Seeding a fake
+
+Every fake takes its starting data as constructor parameters, defaulting to `Fixtures`. Pass your own lists to test an
+edge case, or pass `FakeSession(AuthState.Guest)` to test guest behaviour.
+
+## Switching to real
+
+`shared/src/di/RepositoryModule.kt` holds `repositoryModule`, with one line per repository. To switch one to the real
+implementation, change its line there. The other bindings stay as they are.
+
+## fixtures
+
+- `ke.kotlinke.android254.core.testing.fixtures.Fixtures`: the sample data object, with the lists and named values below.
+- `Fixtures.chapters`: every chapter, in app order.
+- `Fixtures.nairobi`: the Nairobi chapter, the default home chapter.
+- `Fixtures.mombasa`: the Mombasa chapter.
+- `Fixtures.kisumu`: the Kisumu chapter.
+- `Fixtures.online`: the online chapter, with no city.
+- `Fixtures.topics`: every topic, in app order.
+- `Fixtures.compose`: the Jetpack Compose topic.
+- `Fixtures.kotlinMultiplatform`: the Kotlin Multiplatform topic.
+- `Fixtures.kotlin`: the Kotlin topic.
+- `Fixtures.testing`: the testing topic.
+- `Fixtures.architecture`: the architecture topic.
+- `Fixtures.androidTv`: the Android TV topic.
+- `Fixtures.gradle`: the Gradle topic.
+- `Fixtures.aiOnDevice`: the AI on device topic.
+- `Fixtures.trendingTopics`: topics trending in the Nairobi chapter.
+- `Fixtures.members`: every member, with `me` first.
+- `Fixtures.me`: the signed-in member, the default session.
+- `Fixtures.brian`: a Nairobi member who is looking for work.
+- `Fixtures.faith`: a Mombasa member.
+- `Fixtures.kevin`: a Kisumu member.
+- `Fixtures.zawadi`: an online member.
+- `Fixtures.techHub`: the Westlands Tech Hub venue, with guest Wi-Fi.
+- `Fixtures.mombasaHall`: the Nyali Community Hall venue.
+- `Fixtures.lakesideRoom`: the Kisumu lakeside room venue.
+- `Fixtures.venues`: every venue.
+- `Fixtures.amina`: a speaker who is not a member.
+- `Fixtures.faithSpeaker`: a speaker linked to the member `faith`.
+- `Fixtures.joseph`: a speaker who is not a member, with no company.
+- `Fixtures.speakers`: every speaker.
+- `Fixtures.savannaCloud`: the sponsor that hosts the January meetup.
+- `Fixtures.pwaniLabs`: the sponsor that supports events.
+- `Fixtures.sponsors`: every sponsor.
+- `Fixtures.meetup`: the 23 January 2027 Nairobi meetup, in person, with few seats left.
+- `Fixtures.fullEvent`: the March 2027 Mombasa meetup, which is full.
+- `Fixtures.openEvent`: the Kisumu study night, with no capacity limit.
+- `Fixtures.onlineEvent`: the online Compose testing clinic.
+- `Fixtures.pastEvent`: the November 2026 Nairobi meetup, which has ended.
+- `Fixtures.cancelledEvent`: the February 2027 Nairobi meetup, which was cancelled.
+- `Fixtures.events`: every event.
+- `Fixtures.openingTalk`: the opening talk at the January meetup.
+- `Fixtures.teaBreak`: the tea break at the January meetup.
+- `Fixtures.testingPanel`: the testing panel at the January meetup.
+- `Fixtures.onDeviceTalk`: the closing talk at the January meetup.
+- `Fixtures.meetupSessions`: the January meetup's schedule, in start order.
+- `Fixtures.meTicket`: the signed-in member's ticket for the January meetup.
+- `Fixtures.brianTicket`: Brian's ticket for the January meetup.
+- `Fixtures.tickets`: every ticket.
+- `Fixtures.savannaJob`: a featured hybrid Android lead role at Savanna Cloud, with a salary range.
+- `Fixtures.pwaniJob`: a featured remote Kotlin Multiplatform role at Pwani Labs, with a salary range.
+- `Fixtures.kilimaniJob`: a standard onsite Android role, with no salary given.
+- `Fixtures.dhowJob`: a standard remote backend role written in Kotlin.
+- `Fixtures.mwanzoJob`: a standard hybrid build role in Mombasa, with a salary range.
+- `Fixtures.closedJob`: a Compose role whose closing time has passed.
+- `Fixtures.jobs`: every job, featured listings first.
+- `Fixtures.connections`: the signed-in member's connections, each with a fixture member.
+- `Fixtures.meCode`: the QR payload that identifies the signed-in member.
+- `Fixtures.memberCodes`: the QR payload for each member, keyed by member ID.
+- `Fixtures.draftTalk`: a talk draft with no level and no outline, so it can't be submitted yet.
+- `Fixtures.submittedPanel`: a submitted testing panel with one accepted panelist.
+- `Fixtures.acceptedTalk`: a talk the organisers have accepted.
+- `Fixtures.talkSubmissions`: every talk submission.
+- `Fixtures.meetupReminder`: an unread reminder for the January meetup, targeting the event.
+- `Fixtures.waitlistPromoted`: a read notice that a seat opened at the Mombasa meetup, targeting the event.
+- `Fixtures.talkAcceptedNotice`: an unread notice that a talk was accepted, targeting the submission.
+- `Fixtures.connectionNotice`: a read notice about a new connection, targeting the member.
+- `Fixtures.notifications`: every notification, newest first.
+
+## session
+
+- `ke.kotlinke.android254.core.testing.session.FakeSession`: the viewer's session, shared by the fakes that have guest rules.
+- `FakeSession.state`: the current `AuthState`, as a `StateFlow`.
+- `FakeSession.signedInMemberId`: the signed-in member's ID, or null when signed out or a guest.
+- `FakeSession.set(state)`: replaces the viewer's `AuthState`.
+
+## fakes
+
+- `ke.kotlinke.android254.core.testing.fakes.FakeAuthRepository`: the in-memory auth repository, which moves the shared `FakeSession`.
+- `FakeAuthRepository.authState`: the viewer's `AuthState`, mirrored from `FakeSession`.
+- `FakeAuthRepository.gitHubSignInUrl()`: a fixed GitHub sign-in URL.
+- `FakeAuthRepository.completeGitHubSignIn(code)`: signs in as `Fixtures.me` for a non-blank code, and fails with `Validation` for a blank one.
+- `FakeAuthRepository.continueAsGuest()`: sets the viewer to `Guest`.
+- `FakeAuthRepository.signOut()`: sets the viewer to `SignedOut`.
+- `ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository`: the in-memory member repository, which follows the shared `FakeSession`.
+- `FakeMemberRepository.observeMe()`: the signed-in member, or `Unauthorized` for a guest or signed-out viewer.
+- `FakeMemberRepository.observeMember(id)`: a member by ID, `NotFound` for an unknown ID and `Unauthorized` for a guest.
+- `FakeMemberRepository.searchMembers(query)`: members whose name or handle contains the query, ignoring case, A to Z, as paged data.
+- `FakeMemberRepository.updateProfile(update)`: saves the editable profile fields of the signed-in member and returns the result.
+- `FakeMemberRepository.refresh()`: `Success` for the signed-in member, `Unauthorized` for a guest.
+- `ke.kotlinke.android254.core.testing.fakes.FakeChapterRepository`: the in-memory chapter repository, which follows the shared `FakeSession`.
+- `FakeChapterRepository.observeChapters()`: every chapter, sorted by name.
+- `FakeChapterRepository.observeHomeChapter()`: the home chapter, `Unauthorized` for a guest and `NotFound` when none is set.
+- `FakeChapterRepository.setHomeChapter(id)`, `followChapter(id)` and `unfollowChapter(id)`: save the change, `NotFound` for an unknown chapter and `Unauthorized` for a guest.
+- `FakeChapterRepository.refresh()`: `Success`.
+- `ke.kotlinke.android254.core.testing.fakes.FakeTopicRepository`: the in-memory topic repository, which follows the shared `FakeSession`.
+- `FakeTopicRepository.observeTopics()`: every topic, sorted by name.
+- `FakeTopicRepository.observeMyTopics()`: the signed-in member's topics, or an empty list for a guest.
+- `FakeTopicRepository.observeTrending(chapterId)`: the trending topics for the Nairobi chapter, highest count first, and an empty list for any other chapter.
+- `FakeTopicRepository.setMyTopics(ids)`: replaces the selection, `Validation` (`field` is `topicIds`) for an unknown topic and `Unauthorized` for a guest.
+
+- `ke.kotlinke.android254.core.testing.fakes.FakeEventRepository`: the in-memory event repository. Every read is public.
+- `FakeEventRepository.observeEvents(chapterId)`: the chapter's events in start order, as paged data.
+- `FakeEventRepository.observeEvent(id)` and `observeSession(id)`: the event or session, `NotFound` for an unknown ID.
+- `FakeEventRepository.observeSessions(eventId)`: the event's sessions in start order, empty for none.
+- `FakeEventRepository.refresh(chapterId)`: `Success` for a known chapter, `NotFound` for one the repository does not know (the `chapters` parameter, defaulting to `Fixtures.chapters`).
+- `ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository`: the in-memory RSVP repository, which follows the shared `FakeSession`.
+- `FakeRsvpRepository.observeRsvp(eventId)`: the viewer's RSVP, `NotResponded` for a guest or when there is none.
+- `FakeRsvpRepository.rsvp(eventId)`: sets the RSVP to going and issues a ticket for an in-person event. `Conflict` when the viewer is already going or waitlisted, `Validation` for a cancelled event, `NotFound` for an unknown event and `Unauthorized` for a guest.
+- `FakeRsvpRepository.cancelRsvp(eventId)`: sets the RSVP to cancelled, `NotFound` for an unknown event and `Unauthorized` for a guest.
+- `FakeRsvpRepository.observeTicket(eventId)`: the ticket while the viewer is going to an in-person event, `NotFound` otherwise and `Unauthorized` for a guest. A going RSVP to an in-person event issues the ticket, keeping any ticket already seeded.
+- `ke.kotlinke.android254.core.testing.fakes.FakeCheckInRepository`: the in-memory door check-in repository, which follows the shared `FakeSession`. Only `organiserIds` (default `Fixtures.me`) may check people in.
+- `FakeCheckInRepository.checkIn(eventId, qrPayloadOrCode)`: `CheckedIn` the first time a ticket is scanned, `AlreadyCheckedIn` after that and `NotOnList` for an unknown code. `Forbidden` for a non-organiser, `Unauthorized` for a guest, `NotFound` for an unknown event, `Conflict` for an online event and `Validation` for a malformed code.
+- `FakeCheckInRepository.undoLastCheckIn(eventId)`: returns and removes the last check-in, `Conflict` when there is none.
+- `FakeCheckInRepository.observeSummary(eventId)` and `observeRecentCheckIns(eventId)`: reflect the check-ins, newest first, as paged data.
+- `ke.kotlinke.android254.core.testing.fakes.FakeJobRepository`: the in-memory job repository. Job postings are public; saved jobs need a signed-in viewer.
+- `FakeJobRepository.observeJobs(query, filters)`: postings whose title or company contains the query, ignoring case, narrowed by work mode, topic and featured flag. Featured first, then newest `postedAt`, as paged data.
+- `FakeJobRepository.observeJob(id)`: the job, `NotFound` for an unknown ID.
+- `FakeJobRepository.observeSavedJobIds()`: the saved IDs, or an empty list for a guest.
+- `FakeJobRepository.setSaved(id, saved)`: saves or unsaves a job, `Unauthorized` for a guest and `NotFound` for an unknown job.
+- `FakeJobRepository.refresh()`: `Success`.
+- `ke.kotlinke.android254.core.testing.fakes.FakeConnectionRepository`: the in-memory connection repository, which follows the shared `FakeSession`. Connections and the connection code belong to the signed-in member.
+- `FakeConnectionRepository.observeConnections()`: the connections, newest `connectedAt` first, as paged data. A guest gets a load error holding `Unauthorized`.
+- `FakeConnectionRepository.observeConnectionState(memberId)`: `Connected` or `NotConnected`, `NotFound` for an unknown member and `Unauthorized` for a guest.
+- `FakeConnectionRepository.connectByCode(qrPayload)`: connects to the member whose current code matches. `NotFound` for an unknown code, `Validation` for a malformed or own code, `Conflict` when already connected and `Unauthorized` for a guest.
+- `FakeConnectionRepository.removeConnection(memberId)`: removes the connection, `NotFound` when there is none.
+- `FakeConnectionRepository.observeMyCode()` and `resetMyCode()`: the viewer's code. A reset replaces it, and the old code stops matching anyone.
+- `ke.kotlinke.android254.core.testing.fakes.FakeTalkSubmissionRepository`: the in-memory talk and panel repository, which follows the shared `FakeSession`. Since a submission has no author, the paged list holds every seeded submission, and a guest gets a load error holding `Unauthorized`.
+- `FakeTalkSubmissionRepository.observeSubmission(id)`: the submission, `NotFound` for an unknown ID and `Unauthorized` for a guest.
+- `FakeTalkSubmissionRepository.saveDraft(submission)`: stores the submission as a draft, giving it a new ID when the given one is unknown. `Conflict` once the submission has been submitted.
+- `FakeTalkSubmissionRepository.submit(id)`: `Validation` (`field` is the first missing field) while a field is missing, `Conflict` for a submission that is no longer a draft, and otherwise sets it to submitted.
+- `FakeTalkSubmissionRepository.invitePanelist(id, memberId)` and `leavePanel(id)`: change the panelists. An invite needs a panel and a known member, and `Conflict` for a member already on the panel. Leaving removes the viewer, and `NotFound` when they are not on the panel.
+- `ke.kotlinke.android254.core.testing.fakes.FakeNotificationRepository`: the in-memory notification repository, which follows the shared `FakeSession`. The paged list is newest first, and a guest gets a load error holding `Unauthorized`.
+- `FakeNotificationRepository.observeUnreadCount()`: the unread count, `0` for a guest.
+- `FakeNotificationRepository.markRead(id)`: `NotFound` for an unknown ID. `markAllRead()` marks every notification read. `refresh()` is `Success`. Writes are `Unauthorized` for a guest.

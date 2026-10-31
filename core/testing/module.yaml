@@ -1,0 +1,13 @@
+product:
+  type: kmp/lib
+  platforms: [ android, iosArm64, iosSimulatorArm64 ]
+
+dependencies:
+  - //core/domain
+  - $libs.kotlinx.coroutines.core
+  - $libs.kotlinx.datetime
+  - $libs.androidx.paging.common
+
+test-dependencies:
+  - $libs.kotlinx.coroutines.test
+  - $libs.androidx.paging.testing

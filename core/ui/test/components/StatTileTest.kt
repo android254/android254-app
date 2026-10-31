@@ -1,6 +1,6 @@
 package ke.kotlinke.android254.core.ui.components
 
-import ke.kotlinke.android254.core.ui.icons.Android254Icons
+import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.theme.LightColorScheme
 import ke.kotlinke.android254.core.ui.theme.LightExtendedColors
 import kotlin.test.Test

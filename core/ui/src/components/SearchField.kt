@@ -30,20 +30,28 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import ke.kotlinke.android254.core.ui.icons.Android254Icons
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
+import ke.kotlinke.android254.core.ui.resources.Android254Icons
+import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.focusRing
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Whether the clear button shows. It shows whenever the query isn't empty. */
 fun showClear(query: String): Boolean = query.isNotEmpty()
 
-/** The state description for the Filters button, such as "2 applied". Null when no filter is applied. */
-fun filtersStateDescription(appliedFilters: Int): String? =
+/**
+ * The state description for the Filters button: [template] (the `search_filters_applied` string) with its count filled
+ * in, such as "2 applied". Null when no filter is applied.
+ */
+fun filtersStateDescription(
+    appliedFilters: Int,
+    template: String,
+): String? =
     if (appliedFilters > 0) {
-        "$appliedFilters applied"
+        template.replace("%1\$d", appliedFilters.toString())
     } else {
         null
     }
@@ -98,6 +106,7 @@ internal fun SearchFieldContent(
     val sizes = Android254Theme.sizes
     val spacing = Android254Theme.spacing
     val shape = Android254Theme.shapes.pill
+    val filtersTemplate = stringResource(Android254Strings.SearchFiltersApplied)
 
     Row(
         modifier
@@ -121,7 +130,7 @@ internal fun SearchFieldContent(
         ) {
             Icon(
                 painter = painterResource(Android254Icons.Search),
-                contentDescription = "Search",
+                contentDescription = stringResource(Android254Strings.Search),
                 modifier = Modifier.size(sizes.iconLg),
                 tint = scheme.onSurfaceVariant,
             )
@@ -157,7 +166,7 @@ internal fun SearchFieldContent(
         if (showClear(query)) {
             IconButton(
                 icon = Android254Icons.Close,
-                contentDescription = "Clear search",
+                contentDescription = stringResource(Android254Strings.SearchClear),
                 onClick = { onQueryChange("") },
                 style = IconButtonStyle.Standard,
             )
@@ -165,13 +174,13 @@ internal fun SearchFieldContent(
         if (onFilters != null) {
             IconButton(
                 icon = Android254Icons.Tune,
-                contentDescription = "Filters",
+                contentDescription = stringResource(Android254Strings.SearchFilters),
                 onClick = onFilters,
                 style = IconButtonStyle.Standard,
                 selected = appliedFilters > 0,
                 modifier =
                     Modifier.semantics {
-                        filtersStateDescription(appliedFilters)?.let { stateDescription = it }
+                        filtersStateDescription(appliedFilters, filtersTemplate)?.let { stateDescription = it }
                     },
             )
         }

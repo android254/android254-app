@@ -12,6 +12,7 @@ What the app does today. This file describes current behaviour and is updated as
 ## CI
 - `.github/workflows/ci.yml` runs on pull requests, merge groups, and pushes to `main`, with a read-only token. A newer run on the same ref cancels the older one.
 - Jobs `Tests (Android)`, `Build (Android)` and `Lint` run on every PR. `Lint` uploads its reports when it fails.
+- `.github/workflows/release.yml` runs only on manual dispatch, with a read-only token. It builds the release AAB, runs `prepare`, rebuilds, runs `upload` with `SENTRY_AUTH_TOKEN` from a repository secret set on that step only, then uploads the AAB as an artifact and fails if none is found.
 
 ## Repository rules
 - `main`:
@@ -47,16 +48,26 @@ What the app does today. This file describes current behaviour and is updated as
 - Elevation levels 1–3 and Primary Glow are Figma's exact drop shadows in light theme. Dark theme has no shadows.
 
 ### Icons
-- `Android254Icons` exposes the Figma icon set (76 icons, including the filled variants and the GitHub, Google Play and Kotlin brand glyphs) as `DrawableResource`s from common code. Glyphs are single-colour and tinted where they're used. `core/ui` doesn't use `material-icons`.
+- `Android254Icons` (package `ke.kotlinke.android254.core.ui.resources`) exposes the Figma icon set (77 icons, including the filled variants and the GitHub, Google Play and Kotlin brand glyphs) as `DrawableResource`s from common code. Glyphs are single-colour and tinted where they're used. `core/ui` doesn't use `material-icons`.
 - `IconCatalog` previews every icon with its name.
+
+### Strings and images
+- Every string the app shows lives in `core/ui/composeResources/values/strings.xml`, except `app_name` in `androidApp/res/values/strings.xml`, which the manifest needs.
+- `core/ui/src/resources/` holds `Android254Strings` (one `StringResource` accessor per string), `Android254Images` (non-icon drawables, empty for now) and `Android254Icons`. Code outside that package never reads `Res.string` or `Res.drawable`.
+- `shared` has no compose resources of its own. Preview sample text stays literal.
 
 ### Motion
 - `rememberReduceMotion()` reports the platform setting: Android's animator duration scale is 0, or iOS's `UIAccessibilityIsReduceMotionEnabled()`. `Android254Theme` provides it as `LocalReduceMotion` (also `Android254Theme.reduceMotion`), and previews can override it.
-- `Android254MotionTokens` defines spatial springs (fast, default and slow; with bounce, for size, offset and scale) and effects springs (fast, default and slow; no bounce, for colour and alpha), seeded from M3 Expressive's values. `spatialSpec` and `effectsSpec` return `snap()` when reduce motion is on.
+- `Android254MotionTokens` defines spatial springs (fast, default and slow; with bounce, for size, offset and scale) and effects springs (fast, default and slow; no bounce, for colour and alpha), seeded from M3 Expressive's values, plus `spatialBouncy` (damping 0.6, stiffness 400) for the sliding navigation indicator. `spatialSpec` and `effectsSpec` return `snap()` when reduce motion is on.
 - Selection controls animate state changes: colours use effects springs, and check marks, the Switch thumb and icon swaps use spatial springs. Pressed overlays, focus rings and enabled/disabled colours fade through the shared state layer and `Modifier.focusRing`. All of these snap with reduce motion on.
 - Timeline helpers: `TimelineWindow.fractionAt(t)` is 0 before its window, 1 after it, and eased in between. `springEasing(spring, durationMillis)` starts at 0, ends exactly at 1, and overshoots like the spring. `rememberTimelinePlayback(durationMillis, key)` plays once per key; with reduce motion on it jumps to the end and fades in over `DURATION_SHORT_MILLIS`. `Modifier.timelineFadeIn` fades and raises an element during its window.
 - Haptics: a celebration plays one Confirm haptic at the burst's peak (390ms). Toasts play Confirm for Success and Celebrate, Reject for Error, and nothing for Info and Warning when they appear. Haptics also play with reduce motion on.
 - `MotionCatalog` moves a circle on each token, and `StateMotionCatalog` shows press, focus and enabled fading. Every animated component has an interactive preview.
+
+### Navigation bar and rail
+- `Android254NavigationBar` and `Android254NavigationRail` follow Figma's NavigationBar (`67:160`) and NavigationRail (`312:1451`) with theme tokens only. Each item shows an icon and a single-line label that ends in an ellipsis. Items are a `selectableGroup` with `Role.Tab`, report their selected state, and have at least a 48dp touch target and the shared focus ring.
+- Every item passes an outlined `icon` and a filled `selectedIcon`: Home, Events (`CalendarMonth` / `CalendarMonthFilled`), Community (`Groups` / `GroupsFilled`) and Profile. The icon crossfades between them on the effects spring when the selection changes.
+- One selection pill (64x32dp, primaryContainer) is drawn per bar or rail. It slides from the previously selected item to the new one on `spatialBouncy`, at the same spot in LTR and RTL. It snaps on first show, on a resize with the same selection, and with reduce motion on.
 
 ### Controls
 - `Button`: Filled, Tonal, Outlined, Text and Inverse, as a pill at least 48dp tall with an optional leading icon. Primary Glow is opt-in and, on the typed overload, Filled only.
@@ -97,6 +108,12 @@ What the app does today. This file describes current behaviour and is updated as
 - `Toast` is an `inverseSurface` pill with a tone badge (Success, Info, Warning, Error, Celebrate), a message and an optional action, through typed and styled overloads. The message stops at `maxLines` (default 2) and ends with an ellipsis. The Celebrate badge is `kotlinGradient` with a `StarFilled` icon in `onGradient`, and five confetti specks just outside it (Figma BadgeWrap `289:1183`). `SnackbarHostState.showToast(...)` and `Android254ToastHost` carry the tone. Plain snackbars show as Success.
 - `Android254ToastHost` places toasts at the top (default, 8dp below the status bar) or bottom. A toast drops in on a spring, its badge pops in, and swiping up or sideways dismisses it. Default durations are about 4s for Success, Info and Celebrate and 6s for Warning and Error; `showToast` takes `durationMillis` to override them. With reduce motion on, toasts only fade (150ms).
 - For a Celebrate toast, the specks burst out after the badge rests: from 300ms, 40ms apart, ending by 910ms (Figma storyboard `289:25594`). The badge pop doesn't scale the specks. The static toast and reduce motion show the specks at rest.
+- `ToastProvider` draws one toast host over its content and provides `LocalToastController`. Toasts sent to the controller never suspend the sender and show in the order sent, only while the app is `STARTED`. Outside a provider, toasts are dropped.
+- `ToastController.show` returns a `ToastHandle`. `dismiss()` skips a queued toast or removes one that is showing, and the next toast then shows. A toast's action runs once. If it throws, the error goes to `onActionError` and later toasts still show.
+- `rememberToastController()` returns a `ScreenToastController`. `show` toasts are dismissed when the calling screen leaves composition; `showAppScoped` toasts aren't.
+- `Effects<E>` delivers effects in order, each to one collector, and keeps one sent before anyone collects. Its read-only view `EffectFlow<E>` (`flow`) is what `CollectEffects` takes, and it hands each effect to the latest `onEffect`, only while `STARTED`.
+- `Android254ViewModel<S, E, F>(initialState)` exposes `state: StateFlow<S>`, `effects: EffectFlow<F>` (read-only, so a Route can't send) and `abstract fun onEvent(event: E)`. Subclasses use `setState { }` and `sendEffect()`, which is the only way to send an effect.
+- `App()` is wrapped in `ToastProvider`, and the demo button shows a "Toggled" toast.
 - Every action in these components is shown only when both a label and a callback are given, and has at least a 48dp touch target.
 
 ### Celebrations and sheets
@@ -140,12 +157,50 @@ What the app does today. This file describes current behaviour and is updated as
 - `jobStatus(job, now)`: `Closed` when the job is Closed or `now` is at or after `closesAt`, otherwise `Open`.
 
 ### Repositories
-- `AuthRepository`, `MemberRepository`, `ChapterRepository`, `TopicRepository`, `EventRepository`, `RsvpRepository`, `CheckInRepository`, `JobRepository`, `ConnectionRepository`, `TalkSubmissionRepository` and `NotificationRepository`. There are no implementations yet.
+- `AuthRepository`, `MemberRepository`, `ChapterRepository`, `TopicRepository`, `EventRepository`, `RsvpRepository`, `CheckInRepository`, `JobRepository`, `ConnectionRepository`, `TalkSubmissionRepository` and `NotificationRepository`. There are no real implementations yet; each has an in-memory fake in `core/testing`.
 - Reads return `Flow`; a read of one item returns `Flow<DomainResult<T>>`, so a missing item is `NotFound`. Writes and `refresh()` are `suspend` and return `DomainResult`.
 - Events, member search, recent check-ins, jobs, connections, my talk submissions and notifications are paged (`Flow<PagingData<T>>`) and fail through `LoadState.Error(DomainException)`. Chapters, topics, trending topics, an event's sessions and saved job IDs are plain lists.
 - Chapter and topic writes return `DomainResult<Unit>`, and the updated member arrives through `observeMe()`. `updateProfile` takes a `ProfileUpdate`; the topic picker reads the complete `observeMyTopics()`.
 - An online event takes RSVPs but has no ticket or check-in: `observeTicket` emits `NotFound` and `checkIn` fails with `Conflict`. Organiser-only calls fail with `Forbidden`.
 - Each function's KDoc states what it emits or returns, its errors, the order of any list, and guest access. Public reads (events, sessions, chapters, topics, trending, jobs) work for a guest; writes and "my" reads fail with `Unauthorized`, and flows that can't carry an error emit an empty list, 0 or `NotResponded`.
+
+## Test fakes (`core/testing`)
+
+- `core/testing` is a KMP library (android, iosArm64, iosSimulatorArm64) in `ke.kotlinke.android254.core.testing`. Its `dependencies:` are only `core/domain`, kotlinx-coroutines-core, kotlinx-datetime and paging-common: no Koin, Compose or test library. `core/testing/README.md` lists every public declaration and explains how to seed a fake and switch a repository to real.
+- `Fixtures` exposes valid domain models with fixed instants. People: Nairobi, Mombasa, Kisumu and an online chapter with no city, at least 8 topics, at least 5 members with `Fixtures.me` (home chapter Nairobi) as the default viewer, and trending topics for Nairobi. Events: venues (one with Wi-Fi), speakers, Host and Support sponsors, and the 23 Jan 2027 Nairobi meetup (`FewLeft`), plus full, unlimited, online, past and cancelled events. The meetup has Talk, Panel and Break sessions, and `me` has a ticket for it. Community: Standard jobs, two Featured with salaries and one closed, connections for `me`, a Draft talk with missing fields, a Submitted panel and an Accepted talk, and read and unread notifications targeting an event and a talk. IDs are unique per kind and every reference resolves.
+- `FakeSession(initial = SignedIn(Fixtures.me.id))` exposes `state` and `set(state)`. Every fake with guest rules reads it: for `Guest` or `SignedOut`, writes and "my" reads fail with `Unauthorized`, flows that can't carry an error emit an empty list, 0 or `NotResponded`, and public reads work.
+- Each of the 11 repositories has a `Fake…Repository` that keeps state in memory, takes its initial data as constructor parameters (defaulting to `Fixtures`), and follows its interface's KDoc. Writes change what the observe flows emit next, unknown IDs give `NotFound`, and paged reads emit the KDoc's order. Notable results:
+  - Auth: `completeGitHubSignIn` signs in as `me` for any non-blank code, and returns `Validation` for a blank one.
+  - Topics: `setMyTopics` returns `Validation` for an unknown topic ID.
+  - Check-in: `checkIn` returns `CheckedIn` for the first use of a known ticket code and `AlreadyCheckedIn` after that. An unknown code gives `NotOnList`, and a lowercase or malformed code gives `Validation`. A non-organiser gets `Forbidden` and an online event gets `Conflict`. `undoLastCheckIn` returns `Conflict` when there's nothing to undo.
+  - Connections: `resetMyCode` returns a new code that `observeMyCode` then emits.
+  - Talks: `submit` returns `Validation` while `missingFields()` isn't empty.
+
+## Navigation (`core/navigation`, `shared`)
+
+- There are four top-level destinations, in this order: Home, Events, Community and Profile. Each has its own back stack, kept when the user switches away. The app starts on Home. The keys shown are Home's stack, then the current tab's stack when it isn't Home.
+- Back pops the current tab's top key. At the root of Events, Community or Profile it switches to Home with Home's stack unchanged. At Home's root the navigator doesn't handle back (`goBack()` returns `false`), so the platform leaves the app. Selecting the current tab pops it to its root.
+- Every navigation key is a `@Serializable` `NavKey`. Each module that owns keys provides a `NavKeyRegistration` through `navKeys(name, registration)`, and entries are declared with `navigation<K> { … }`; both are qualified so modules never override each other. `shared` builds `NavDisplay`'s entry provider and saved-state configuration from every declaration in Koin.
+- The current tab and every tab's stack survive configuration changes and process death on Android. Each entry keeps its own saveable state and `ViewModelStore`, keyed by the string `<tab>:<contentKey>`, because Android's saved state can't store a `NavKey` object.
+- `core/navigation` holds `TopLevelDestination` (no keys), `NavigationState`, `Navigator` and `AppNavigator`, `DeepLink`, `NavKeyRegistration`, the scene markers and `LocalNavigator`, and doesn't depend on `shared`, `core/ui` or a feature. `LocalNavigator` fails with a clear message when nothing provides it. Routes read it; Content composables take callbacks only.
+- The shell shows the bar below 600dp and the rail from 600dp (`navigationLayoutFor`). The bar or rail shows when every key above the current tab's root is a `SheetKey`, or, from 600dp, a `DetailPaneKey`, `SupportingPaneKey` or `SheetKey`. Otherwise it hides, animated.
+- A key's scene role is stated only by its marker (`ListPaneKey`, `DetailPaneKey`, `MainPaneKey`, `SupportingPaneKey`, `SheetKey`); a key without one shows as a single pane. Pushing a `DetailPaneKey` first pops any `DetailPaneKey` and `SheetKey` on top, so a list shows one detail at a time.
+- `NavDisplay` tries the bottom-sheet strategy, then list-detail, then supporting pane, then a single pane. Panes sit side by side from 600dp. Dismissing a sheet calls `goBack()`.
+- When the shown screen's tab changes, it slides in horizontally by tab order (from the right for a later tab). This covers tab selection, back to Home and deep links. Within a tab, a push zooms in and back or reselecting zooms out. Panes and sheets keep their own animations. With reduce motion on, every scene change crossfades over `DURATION_SHORT_MILLIS`.
+- Android opts into predictive back. The gesture previews the zoom out or the slide to Home, and at Home's root the system back-to-home preview.
+- Deep links use the `android254://` scheme. `parseDeepLink(uri)` matches exactly and in lowercase (an optional trailing `/` allowed) and returns `null` for anything else. `Navigator.open(link)` makes the link's tab current and replaces only that tab's stack, so back then follows the rules above. A `null` link changes nothing. Feature phases add their own patterns.
+- Android registers a `VIEW` intent filter for the scheme on a `singleTop` `MainActivity`, handled on a fresh `onCreate` and in `onNewIntent`. iOS registers the URL scheme and forwards `onOpenURL`. Both hand raw URIs to one `DeepLinkInbox`. A cold-start link is applied once the UI is composed and replaces restored state for its tab.
+- Tab labels stay readable at 360dp and 200% font size (one line, ellipsis, full label in semantics), and TalkBack announces "tab, selected".
+- A screen with state or logic has a ViewModel that never receives a navigator, toast controller, callback, `ToastMessage` or `StringResource`. Its Route collects `state` and handles every effect in `CollectEffects`, and its Content takes state fields plus `onEvent`. A screen without logic skips the ViewModel.
+- Placeholder tab roots run on `PlaceholderRootViewModel(tab)` (detail, sheet, supporting pane on Community only, and a "Say hello" toast), and the Events list root on `PlaceholderListViewModel`.
+
+## Dependency injection (`shared`)
+
+- `shared` defines `appModule` (Koin DSL, no annotations) and `initKoin(platformModules)`, which starts Koin once per process with `appModule` then the platform modules (a later binding overrides an earlier one) and is safe to call again.
+- Android calls `initKoinWithPostHog()` or `initKoin()` in `MainActivity`, and iOS calls `initKoin()` in `viewController()`, before any UI is composed.
+- `App()` resolves its dependencies with `koinInject`, not from globals. `appName` ("Android254") is provided as a named `String`.
+- `core/domain` and `core/ui` stay free of Koin.
+- `repositoryModule` in `shared/src/di/RepositoryModule.kt` binds one `FakeSession` and each of the 11 repository interfaces to its fake, one line per repository, and `appModule` includes it. The app runs on fakes with no other configuration.
 
 ## API contract
 
@@ -155,7 +210,29 @@ What the app does today. This file describes current behaviour and is updated as
 - Payloads carry IDs. `Connection` and `PanelInvite` replies nest the full `Member`; requests are ID-only.
 - A Planned areas section lists backend needs without domain models (push, ratings, polls, content, sponsors, challenges, badges, mentorship, privacy, public profile, role insights, account deletion, impact reports, offline check-in), each with rough endpoints, an owning feature phase and an **Open:** marker.
 
-## Brand and app icons
+## Crash reporting
+
+- Debug builds report environment `development` and release builds `production`. The release string is `ke.kotlinke.android254@<versionName>+<versionCode>`. Traces are sampled at 1.0 in development and 0.2 in production.
+- `scripts/sentry-release-android.sh prepare` writes the UUID derived from the Play bundle's `mapping.txt` to the gitignored asset `androidApp/assets/sentry-debug-meta.properties` (key `io.sentry.ProguardUuids`). It needs no token.
+- `scripts/sentry-release-android.sh upload` checks that the asset's UUID matches the mapping, then uploads the mapping with `sentry-cli upload-proguard`. It fails with a one-line message if the asset, mapping, `sentry-cli` or `SENTRY_AUTH_TOKEN` is missing or the UUIDs differ, and it never prints the token.
+- With no argument, the script checks for `sentry-cli` and the token, builds the release AAB, runs `prepare`, rebuilds the AAB, then runs `upload`.
+- The release AAB is R8-minified and carries the UUID asset. Its mapping is the one uploaded; the release APK's mapping is not used.
+- After an upload, an error from a release build shows deobfuscated class and method names in Sentry.
+- A throwing toast action is reported to Sentry through `ToastProvider(onActionError = ::reportError)` in `App()`.
+- iOS starts Sentry the same way, but its build and reporting are not yet verified.
+- No auth token is committed, logged or written to tracked files.
+
+## Analytics
+
+- `core/domain` exposes `Analytics` with `track(event, properties)` and `screen(name, properties)`; properties are a `Map<String, Any>` that defaults to empty. `core/domain` stays free of PostHog and Koin.
+- `appModule` binds `NoOpAnalytics`. Android overrides it with `PostHogAnalytics` only when PostHog was set up; tests can swap in `RecordingAnalytics` (`shared/test`), which records every call in order.
+- On Android, PostHog (posthog-android) is set up once at app start, after Sentry and before Koin, sending to `https://us.i.posthog.com`. Every event carries `environment`: `development` for debug builds and `production` for release.
+- No person profiles are created before sign-in (`IDENTIFIED_ONLY`), and no names, emails or free-text input go into event properties.
+- When the destination visible in the shell changes, `Analytics.screen` is called once with its stable screen name (Home, Events, Community, Profile, …; unnamed feature keys report `Unknown`). The same name twice in a row is tracked once. The SDK's automatic screen views are off; lifecycle events stay on.
+- The key comes from `POSTHOG_API_KEY` at build time. `scripts/posthog-key.sh` writes it to the gitignored `androidApp/assets/posthog.properties`, or deletes the file when the variable is unset. Without the key nothing is set up and nothing is sent. The key is never committed, printed or logged.
+- The release workflow fails if the `POSTHOG_API_KEY` secret is missing.
+- iOS keeps `NoOpAnalytics` until posthog-ios is wired in a later phase.
+
 
 - The app mark is the Kotlin-gradient K on a `#2F3037` tile, used as a community mark under JetBrains' Kotlin brand guidelines. `docs/brand.md` holds the guidelines, and `docs/decisions.md` records the decision.
 - `docs/assets/brand/` holds the README cover, the logo tile, the light and dark lockups, the Play feature graphic and the share image. All are exported from Figma, and each is under 1 MB.

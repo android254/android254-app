@@ -19,12 +19,12 @@ class SearchFieldTest {
 
     @Test
     fun `filters state reads the count when filters are applied`() {
-        assertEquals("1 applied", filtersStateDescription(1))
-        assertEquals("3 applied", filtersStateDescription(3))
+        assertEquals("1 applied", filtersStateDescription(1, "%1\$d applied"))
+        assertEquals("3 applied", filtersStateDescription(3, "%1\$d applied"))
     }
 
     @Test
     fun `filters state is null when no filter is applied`() {
-        assertNull(filtersStateDescription(0))
+        assertNull(filtersStateDescription(0, "%1\$d applied"))
     }
 }

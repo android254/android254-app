@@ -132,6 +132,11 @@ private fun motionCatalogRows(reduceMotion: Boolean): List<MotionCatalogRow> {
         MotionCatalogRow("Spatial fast · 0.6 / 800", tokens.spatialSpec(MotionSpeed.Fast, reduceMotion), false),
         MotionCatalogRow("Spatial default · 0.8 / 380", tokens.spatialSpec(MotionSpeed.Default, reduceMotion), false),
         MotionCatalogRow("Spatial slow · 0.8 / 200", tokens.spatialSpec(MotionSpeed.Slow, reduceMotion), false),
+        MotionCatalogRow(
+            "Spatial bouncy · 0.6 / 400",
+            tokens.spatialBouncySpec(reduceMotion),
+            false,
+        ),
         MotionCatalogRow("Effects fast · 1.0 / 3800", tokens.effectsSpec(MotionSpeed.Fast, reduceMotion), true),
         MotionCatalogRow("Effects default · 1.0 / 1600", tokens.effectsSpec(MotionSpeed.Default, reduceMotion), true),
         MotionCatalogRow("Effects slow · 1.0 / 800", tokens.effectsSpec(MotionSpeed.Slow, reduceMotion), true),

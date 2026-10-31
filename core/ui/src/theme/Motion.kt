@@ -78,6 +78,12 @@ object Android254MotionTokens {
     /** Spatial, slow: large moves across the screen. */
     val spatialSlow = SpringToken(dampingRatio = 0.8f, stiffness = 200f)
 
+    /**
+     * Spatial, bouncy: the selection indicator sliding between tabs. Not from Figma. It overshoots a little, which
+     * the other spatial springs don't do at this stiffness.
+     */
+    val spatialBouncy = SpringToken(dampingRatio = 0.6f, stiffness = 400f)
+
     /** Effects, fast: quick colour and alpha changes, such as a press overlay. */
     val effectsFast = SpringToken(dampingRatio = 1.0f, stiffness = 3800f)
 
@@ -114,6 +120,9 @@ object Android254MotionTokens {
             }
         return springOrSnap(token, reduceMotion)
     }
+
+    /** The bouncy spatial spring, or `snap()` when [reduceMotion] is on. */
+    fun <T> spatialBouncySpec(reduceMotion: Boolean): FiniteAnimationSpec<T> = springOrSnap(spatialBouncy, reduceMotion)
 
     /** The spatial spring for [speed], snapping when the platform asks for reduced motion. */
     @Composable
