@@ -6,14 +6,13 @@ import ke.kotlinke.android254.core.domain.rules.Phase
 import ke.kotlinke.android254.core.domain.rules.SeatStatus
 import ke.kotlinke.android254.core.domain.rules.eventPhase
 import ke.kotlinke.android254.core.domain.rules.seatStatus
-import kotlin.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 class EventFixturesTest {
-
     @Test
     fun `each event has the seat status its fixture is meant to show`() {
         assertEquals(SeatStatus.FewLeft(10), seatStatus(Fixtures.meetup))
@@ -39,8 +38,20 @@ class EventFixturesTest {
 
     @Test
     fun `event and session IDs are unique`() {
-        assertEquals(Fixtures.events.size, Fixtures.events.map { it.id }.toSet().size)
-        assertEquals(Fixtures.meetupSessions.size, Fixtures.meetupSessions.map { it.id }.toSet().size)
+        assertEquals(
+            Fixtures.events.size,
+            Fixtures.events
+                .map { it.id }
+                .toSet()
+                .size,
+        )
+        assertEquals(
+            Fixtures.meetupSessions.size,
+            Fixtures.meetupSessions
+                .map { it.id }
+                .toSet()
+                .size,
+        )
     }
 
     @Test

@@ -51,24 +51,44 @@ class FakeNotificationRepository(
 
     override fun observeUnreadCount(): Flow<Int> =
         combine(session.state, list) { state, all ->
-            if (state is AuthState.SignedIn) all.count { !it.isRead } else 0
+            if (state is AuthState.SignedIn) {
+                all.count { !it.isRead }
+            } else {
+                0
+            }
         }
 
     override suspend fun markRead(id: NotificationId): DomainResult<Unit> {
-        if (session.signedInMemberId == null) return DomainResult.Failure(DomainError.Unauthorized)
-        if (list.value.none { it.id == id }) return DomainResult.Failure(DomainError.NotFound)
-        list.update { all -> all.map { if (it.id == id) it.copy(isRead = true) else it } }
+        if (session.signedInMemberId == null) {
+            return DomainResult.Failure(DomainError.Unauthorized)
+        }
+        if (list.value.none { it.id == id }) {
+            return DomainResult.Failure(DomainError.NotFound)
+        }
+        list.update { all ->
+            all.map {
+                if (it.id == id) {
+                    it.copy(isRead = true)
+                } else {
+                    it
+                }
+            }
+        }
         return DomainResult.Success(Unit)
     }
 
     override suspend fun markAllRead(): DomainResult<Unit> {
-        if (session.signedInMemberId == null) return DomainResult.Failure(DomainError.Unauthorized)
+        if (session.signedInMemberId == null) {
+            return DomainResult.Failure(DomainError.Unauthorized)
+        }
         list.update { all -> all.map { it.copy(isRead = true) } }
         return DomainResult.Success(Unit)
     }
 
     override suspend fun refresh(): DomainResult<Unit> {
-        if (session.signedInMemberId == null) return DomainResult.Failure(DomainError.Unauthorized)
+        if (session.signedInMemberId == null) {
+            return DomainResult.Failure(DomainError.Unauthorized)
+        }
         return DomainResult.Success(Unit)
     }
 
@@ -88,7 +108,9 @@ private class NotificationPagingSource(
     override fun getRefreshKey(state: PagingState<Int, Notification>): Int? = null
 
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Notification> {
-        if (!signedIn) return LoadResult.Error(DomainException(DomainError.Unauthorized))
+        if (!signedIn) {
+            return LoadResult.Error(DomainException(DomainError.Unauthorized))
+        }
         return LoadResult.Page(data = matches, prevKey = null, nextKey = null)
     }
 }

@@ -57,9 +57,16 @@ class RepositoryModuleTest {
     }
 
     @Test
-    fun `app starts signed in as the fixture member`() = runTest {
-        initKoin()
-        val member = KoinPlatformTools.defaultContext().get().get<MemberRepository>().observeMe().first()
-        assertEquals(DomainResult.Success(Fixtures.me), member)
-    }
+    fun `app starts signed in as the fixture member`() =
+        runTest {
+            initKoin()
+            val member =
+                KoinPlatformTools
+                    .defaultContext()
+                    .get()
+                    .get<MemberRepository>()
+                    .observeMe()
+                    .first()
+            assertEquals(DomainResult.Success(Fixtures.me), member)
+        }
 }

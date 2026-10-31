@@ -15,7 +15,9 @@ import kotlinx.coroutines.flow.asStateFlow
  *
  * @param initial the state the session starts in. Defaults to signed in as [Fixtures.me].
  */
-class FakeSession(initial: AuthState = AuthState.SignedIn(Fixtures.me.id)) {
+class FakeSession(
+    initial: AuthState = AuthState.SignedIn(Fixtures.me.id),
+) {
     private val mutableState = MutableStateFlow(initial)
 
     /** The viewer's current [AuthState]. Emits the latest value on every [set]. */

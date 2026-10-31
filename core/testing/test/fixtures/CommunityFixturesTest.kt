@@ -4,13 +4,12 @@ import ke.kotlinke.android254.core.domain.community.JobPlacement
 import ke.kotlinke.android254.core.domain.community.JobStatus
 import ke.kotlinke.android254.core.domain.notifications.NotificationTarget
 import ke.kotlinke.android254.core.domain.rules.jobStatus
-import kotlin.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 class CommunityFixturesTest {
-
     @Test
     fun `the closed job is closed once the reference date has passed`() {
         assertEquals(JobStatus.Closed, jobStatus(Fixtures.closedJob, Instant.parse("2027-01-01T00:00:00Z")))
@@ -19,7 +18,12 @@ class CommunityFixturesTest {
     @Test
     fun `exactly two jobs are featured, and the jobs mix work modes`() {
         assertEquals(2, Fixtures.jobs.count { it.placement is JobPlacement.Featured })
-        assertTrue(Fixtures.jobs.map { it.workMode }.toSet().size >= 2)
+        assertTrue(
+            Fixtures.jobs
+                .map { it.workMode }
+                .toSet()
+                .size >= 2,
+        )
     }
 
     @Test
@@ -68,8 +72,26 @@ class CommunityFixturesTest {
 
     @Test
     fun `job, talk and notification IDs are unique`() {
-        assertEquals(Fixtures.jobs.size, Fixtures.jobs.map { it.id }.toSet().size)
-        assertEquals(Fixtures.talkSubmissions.size, Fixtures.talkSubmissions.map { it.id }.toSet().size)
-        assertEquals(Fixtures.notifications.size, Fixtures.notifications.map { it.id }.toSet().size)
+        assertEquals(
+            Fixtures.jobs.size,
+            Fixtures.jobs
+                .map { it.id }
+                .toSet()
+                .size,
+        )
+        assertEquals(
+            Fixtures.talkSubmissions.size,
+            Fixtures.talkSubmissions
+                .map { it.id }
+                .toSet()
+                .size,
+        )
+        assertEquals(
+            Fixtures.notifications.size,
+            Fixtures.notifications
+                .map { it.id }
+                .toSet()
+                .size,
+        )
     }
 }

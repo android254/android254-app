@@ -48,6 +48,7 @@ Android254 is a Kotlin Multiplatform app (Android + iOS) for Kenya's Kotlin & An
 - **iOS** calls `initKoin()` in `viewController()` (`iosApp/src/ViewController.kt`), before `ComposeUIViewController`.
 - **`App()`** wraps its content in `KoinApplication` with `appModule` and resolves dependencies with `koinInject`, not globals.
 - **Features** get their bindings through Koin modules that `shared` adds to `appModule`. Features don't start Koin themselves.
+- **`shared/src/di/RepositoryModule.kt`** holds `repositoryModule`, with one binding per repository, all fakes from `core/testing` for now. To switch one to real, change its line. `FakeSession` is bound once and shared.
 - `core/domain` and `core/ui` stay free of Koin.
 
 ## Crash reporting
@@ -128,6 +129,7 @@ KSP-generated code is per platform and can't be reached from `src/`. Room's `exp
   - Screens use semantic roles and spacing tokens, never raw hex or ad-hoc dp values.
 - **Testing.**
   - kotlin.test with fakes from `core/testing`; Robolectric only for Android-only UI.
+  - Fakes and `Fixtures` come from `core/testing`. Seed a fake through its constructor. Pass `FakeSession(AuthState.Guest)` to test guest behaviour.
   - What each layer tests is in roadmap → Working agreements.
 
 ## Build and test commands

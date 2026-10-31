@@ -36,23 +36,28 @@ import kotlin.time.Instant
 class FakeRsvpRepository(
     private val session: FakeSession,
     private val events: List<Event> = Fixtures.events,
-    rsvps: Map<EventId, Rsvp> = mapOf(
-        Fixtures.meetup.id to Rsvp(
-            eventId = Fixtures.meetup.id,
-            status = RsvpStatus.Going,
-            updatedAt = CHANGED_AT,
+    rsvps: Map<EventId, Rsvp> =
+        mapOf(
+            Fixtures.meetup.id to
+                Rsvp(
+                    eventId = Fixtures.meetup.id,
+                    status = RsvpStatus.Going,
+                    updatedAt = CHANGED_AT,
+                ),
         ),
-    ),
     tickets: Map<EventId, Ticket> = mapOf(Fixtures.meetup.id to Fixtures.meTicket),
 ) : RsvpRepository {
-
     private val rsvpMap = MutableStateFlow(rsvps)
     private val ticketMap = MutableStateFlow(tickets)
 
     override fun observeRsvp(eventId: EventId): Flow<Rsvp> =
         combine(session.state, rsvpMap) { state, all ->
             val rsvp = all[eventId]
-            if (state is AuthState.SignedIn && rsvp != null) rsvp else notResponded(eventId)
+            if (state is AuthState.SignedIn && rsvp != null) {
+                rsvp
+            } else {
+                notResponded(eventId)
+            }
         }
 
     override suspend fun rsvp(eventId: EventId): DomainResult<Rsvp> {
@@ -70,8 +75,12 @@ class FakeRsvpRepository(
     }
 
     override suspend fun cancelRsvp(eventId: EventId): DomainResult<Rsvp> {
-        if (session.signedInMemberId == null) return DomainResult.Failure(DomainError.Unauthorized)
-        if (events.none { it.id == eventId }) return DomainResult.Failure(DomainError.NotFound)
+        if (session.signedInMemberId == null) {
+            return DomainResult.Failure(DomainError.Unauthorized)
+        }
+        if (events.none { it.id == eventId }) {
+            return DomainResult.Failure(DomainError.NotFound)
+        }
         return DomainResult.Success(record(eventId, RsvpStatus.Cancelled))
     }
 
@@ -79,41 +88,62 @@ class FakeRsvpRepository(
         combine(session.state, rsvpMap, ticketMap) { state, all, ticketsById ->
             val event = events.firstOrNull { it.id == eventId }
             when {
-                state !is AuthState.SignedIn -> DomainResult.Failure(DomainError.Unauthorized)
-                event == null || event.location is EventLocation.Online -> DomainResult.Failure(DomainError.NotFound)
-                all[eventId]?.status != RsvpStatus.Going -> DomainResult.Failure(DomainError.NotFound)
-                else -> ticketsById[eventId]
-                    ?.let { DomainResult.Success(it) }
-                    ?: DomainResult.Failure(DomainError.NotFound)
+                state !is AuthState.SignedIn -> {
+                    DomainResult.Failure(DomainError.Unauthorized)
+                }
+
+                event == null || event.location is EventLocation.Online -> {
+                    DomainResult.Failure(DomainError.NotFound)
+                }
+
+                all[eventId]?.status != RsvpStatus.Going -> {
+                    DomainResult.Failure(DomainError.NotFound)
+                }
+
+                else -> {
+                    ticketsById[eventId]
+                        ?.let { DomainResult.Success(it) }
+                        ?: DomainResult.Failure(DomainError.NotFound)
+                }
             }
         }
 
-    private fun record(eventId: EventId, status: RsvpStatus): Rsvp {
+    private fun record(
+        eventId: EventId,
+        status: RsvpStatus,
+    ): Rsvp {
         val updated = Rsvp(eventId = eventId, status = status, updatedAt = CHANGED_AT)
         rsvpMap.update { it + (eventId to updated) }
         return updated
     }
 
     /** Gives the viewer a ticket for an in-person event they are going to, keeping any ticket already seeded. */
-    private fun issueTicket(event: Event, memberId: MemberId) {
-        if (event.location !is EventLocation.InPerson) return
-        if (ticketMap.value.containsKey(event.id)) return
+    private fun issueTicket(
+        event: Event,
+        memberId: MemberId,
+    ) {
+        if (event.location !is EventLocation.InPerson) {
+            return
+        }
+        if (ticketMap.value.containsKey(event.id)) {
+            return
+        }
         val shortCode = shortCodeFor(event.id, memberId)
-        val ticket = Ticket(
-            id = TicketId("ticket-${memberId.value}-${event.id.value}"),
-            eventId = event.id,
-            attendeeName = Fixtures.members.firstOrNull { it.id == memberId }?.displayName ?: memberId.value,
-            entryType = EntryType.General,
-            hall = "Main hall",
-            floor = "Ground floor",
-            qrPayload = "kke254:ticket:${event.id.value}-$shortCode",
-            shortCode = shortCode,
-        )
+        val ticket =
+            Ticket(
+                id = TicketId("ticket-${memberId.value}-${event.id.value}"),
+                eventId = event.id,
+                attendeeName = Fixtures.members.firstOrNull { it.id == memberId }?.displayName ?: memberId.value,
+                entryType = EntryType.General,
+                hall = "Main hall",
+                floor = "Ground floor",
+                qrPayload = "kke254:ticket:${event.id.value}-$shortCode",
+                shortCode = shortCode,
+            )
         ticketMap.update { it + (event.id to ticket) }
     }
 
-    private fun notResponded(eventId: EventId): Rsvp =
-        Rsvp(eventId = eventId, status = RsvpStatus.NotResponded, updatedAt = CHANGED_AT)
+    private fun notResponded(eventId: EventId): Rsvp = Rsvp(eventId = eventId, status = RsvpStatus.NotResponded, updatedAt = CHANGED_AT)
 
     private companion object {
         /** The fake's clock: every RSVP change is stamped with this instant, so results are deterministic. */
@@ -127,7 +157,10 @@ class FakeRsvpRepository(
          * A six-character code derived from the event and member IDs, so the same pair always gets the same code. It
          * uses only uppercase letters and digits, as [Ticket.shortCode] requires.
          */
-        fun shortCodeFor(eventId: EventId, memberId: MemberId): String {
+        fun shortCodeFor(
+            eventId: EventId,
+            memberId: MemberId,
+        ): String {
             var seed = (eventId.value + memberId.value).fold(0L) { hash, char -> (hash * 31 + char.code) % SEED_MODULUS }
             return buildString {
                 repeat(SHORT_CODE_LENGTH) {

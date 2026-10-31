@@ -34,7 +34,6 @@ class FakeJobRepository(
     private val jobs: List<Job> = Fixtures.jobs,
     savedIds: Set<JobId> = emptySet(),
 ) : JobRepository {
-
     private val savedJobIds = MutableStateFlow(savedIds)
 
     override fun observeJobs(
@@ -42,15 +41,16 @@ class FakeJobRepository(
         filters: JobFilters,
     ): Flow<PagingData<Job>> {
         val needle = query.trim()
-        val matches = jobs
-            .filter { needle.isEmpty() || matches(it, needle) }
-            .filter { filters.workModes.isEmpty() || it.workMode in filters.workModes }
-            .filter { filters.topics.isEmpty() || it.topics.items.any { topic -> topic.id in filters.topics } }
-            .filter { !filters.featuredOnly || it.placement is JobPlacement.Featured }
-            .sortedWith(
-                compareBy<Job> { it.placement !is JobPlacement.Featured }
-                    .thenByDescending { it.postedAt },
-            )
+        val matches =
+            jobs
+                .filter { needle.isEmpty() || matches(it, needle) }
+                .filter { filters.workModes.isEmpty() || it.workMode in filters.workModes }
+                .filter { filters.topics.isEmpty() || it.topics.items.any { topic -> topic.id in filters.topics } }
+                .filter { !filters.featuredOnly || it.placement is JobPlacement.Featured }
+                .sortedWith(
+                    compareBy<Job> { it.placement !is JobPlacement.Featured }
+                        .thenByDescending { it.postedAt },
+                )
         return Pager(
             config = PagingConfig(pageSize = PAGE_SIZE),
             pagingSourceFactory = { JobPagingSource(matches) },
@@ -59,30 +59,47 @@ class FakeJobRepository(
 
     override fun observeJob(id: JobId): Flow<DomainResult<Job>> =
         flowOf(
-            jobs.firstOrNull { it.id == id }
+            jobs
+                .firstOrNull { it.id == id }
                 ?.let { DomainResult.Success(it) }
                 ?: DomainResult.Failure(DomainError.NotFound),
         )
 
     override fun observeSavedJobIds(): Flow<List<JobId>> =
         combine(session.state, savedJobIds) { state, ids ->
-            if (state is AuthState.SignedIn) ids.toList() else emptyList()
+            if (state is AuthState.SignedIn) {
+                ids.toList()
+            } else {
+                emptyList()
+            }
         }
 
     override suspend fun setSaved(
         id: JobId,
         saved: Boolean,
     ): DomainResult<Unit> {
-        if (session.signedInMemberId == null) return DomainResult.Failure(DomainError.Unauthorized)
-        if (jobs.none { it.id == id }) return DomainResult.Failure(DomainError.NotFound)
-        savedJobIds.update { ids -> if (saved) ids + id else ids - id }
+        if (session.signedInMemberId == null) {
+            return DomainResult.Failure(DomainError.Unauthorized)
+        }
+        if (jobs.none { it.id == id }) {
+            return DomainResult.Failure(DomainError.NotFound)
+        }
+        savedJobIds.update { ids ->
+            if (saved) {
+                ids + id
+            } else {
+                ids - id
+            }
+        }
         return DomainResult.Success(Unit)
     }
 
     override suspend fun refresh(): DomainResult<Unit> = DomainResult.Success(Unit)
 
-    private fun matches(job: Job, needle: String): Boolean =
-        job.title.contains(needle, ignoreCase = true) || job.company.contains(needle, ignoreCase = true)
+    private fun matches(
+        job: Job,
+        needle: String,
+    ): Boolean = job.title.contains(needle, ignoreCase = true) || job.company.contains(needle, ignoreCase = true)
 
     private companion object {
         const val PAGE_SIZE = 50
@@ -93,9 +110,7 @@ class FakeJobRepository(
 private class JobPagingSource(
     private val matches: List<Job>,
 ) : PagingSource<Int, Job>() {
-
     override fun getRefreshKey(state: PagingState<Int, Job>): Int? = null
 
-    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Job> =
-        LoadResult.Page(data = matches, prevKey = null, nextKey = null)
+    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Job> = LoadResult.Page(data = matches, prevKey = null, nextKey = null)
 }

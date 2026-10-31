@@ -7,12 +7,29 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PeopleFixturesTest {
-
     @Test
     fun `chapter, topic and member IDs are unique`() {
-        assertEquals(Fixtures.chapters.size, Fixtures.chapters.map { it.id }.toSet().size)
-        assertEquals(Fixtures.topics.size, Fixtures.topics.map { it.id }.toSet().size)
-        assertEquals(Fixtures.members.size, Fixtures.members.map { it.id }.toSet().size)
+        assertEquals(
+            Fixtures.chapters.size,
+            Fixtures.chapters
+                .map { it.id }
+                .toSet()
+                .size,
+        )
+        assertEquals(
+            Fixtures.topics.size,
+            Fixtures.topics
+                .map { it.id }
+                .toSet()
+                .size,
+        )
+        assertEquals(
+            Fixtures.members.size,
+            Fixtures.members
+                .map { it.id }
+                .toSet()
+                .size,
+        )
     }
 
     @Test

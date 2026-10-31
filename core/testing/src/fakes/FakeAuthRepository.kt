@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.Flow
 class FakeAuthRepository(
     private val session: FakeSession,
 ) : AuthRepository {
-
     override val authState: Flow<AuthState>
         get() = session.state
 

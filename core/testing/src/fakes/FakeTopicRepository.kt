@@ -29,16 +29,16 @@ import kotlinx.coroutines.flow.map
 class FakeTopicRepository(
     private val session: FakeSession,
     topics: List<Topic> = Fixtures.topics,
-    myTopicIds: List<TopicId> = Fixtures.me.topics.items.map { it.id },
+    myTopicIds: List<TopicId> =
+        Fixtures.me.topics.items
+            .map { it.id },
     private val trending: List<TrendingTopic> = Fixtures.trendingTopics,
     private val trendingChapterId: ChapterId = Fixtures.nairobi.id,
 ) : TopicRepository {
-
     private val topicList = MutableStateFlow(topics)
     private val mySelection = MutableStateFlow(myTopicIds)
 
-    override fun observeTopics(): Flow<List<Topic>> =
-        topicList.map { list -> list.sortedBy { it.name } }
+    override fun observeTopics(): Flow<List<Topic>> = topicList.map { list -> list.sortedBy { it.name } }
 
     override fun observeMyTopics(): Flow<List<Topic>> =
         combine(session.state, mySelection, topicList) { state, ids, all ->
@@ -59,7 +59,9 @@ class FakeTopicRepository(
         )
 
     override suspend fun setMyTopics(ids: List<TopicId>): DomainResult<Unit> {
-        if (session.signedInMemberId == null) return DomainResult.Failure(DomainError.Unauthorized)
+        if (session.signedInMemberId == null) {
+            return DomainResult.Failure(DomainError.Unauthorized)
+        }
         val known = topicList.value.map { it.id }.toSet()
         if (ids.any { it !in known }) {
             return DomainResult.Failure(DomainError.Validation(field = "topicIds", reason = "An unknown topic was selected."))

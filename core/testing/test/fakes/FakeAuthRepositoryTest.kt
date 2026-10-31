@@ -12,35 +12,37 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 class FakeAuthRepositoryTest {
+    @Test
+    fun `signing in with a code makes the viewer Fixtures me`() =
+        runTest {
+            val session = FakeSession(AuthState.SignedOut)
+            val repository = FakeAuthRepository(session)
+
+            val result = repository.completeGitHubSignIn("abc")
+
+            assertEquals(DomainResult.Success(Unit), result)
+            assertEquals(AuthState.SignedIn(Fixtures.me.id), repository.authState.first())
+        }
 
     @Test
-    fun `signing in with a code makes the viewer Fixtures me`() = runTest {
-        val session = FakeSession(AuthState.SignedOut)
-        val repository = FakeAuthRepository(session)
+    fun `a blank sign-in code fails with a validation error`() =
+        runTest {
+            val repository = FakeAuthRepository(FakeSession(AuthState.SignedOut))
 
-        val result = repository.completeGitHubSignIn("abc")
+            val result = repository.completeGitHubSignIn("  ")
 
-        assertEquals(DomainResult.Success(Unit), result)
-        assertEquals(AuthState.SignedIn(Fixtures.me.id), repository.authState.first())
-    }
-
-    @Test
-    fun `a blank sign-in code fails with a validation error`() = runTest {
-        val repository = FakeAuthRepository(FakeSession(AuthState.SignedOut))
-
-        val result = repository.completeGitHubSignIn("  ")
-
-        val failure = assertIs<DomainResult.Failure>(result)
-        assertIs<DomainError.Validation>(failure.error)
-    }
+            val failure = assertIs<DomainResult.Failure>(result)
+            assertIs<DomainError.Validation>(failure.error)
+        }
 
     @Test
-    fun `signing out gives SignedOut`() = runTest {
-        val repository = FakeAuthRepository(FakeSession())
+    fun `signing out gives SignedOut`() =
+        runTest {
+            val repository = FakeAuthRepository(FakeSession())
 
-        val result = repository.signOut()
+            val result = repository.signOut()
 
-        assertEquals(DomainResult.Success(Unit), result)
-        assertEquals(AuthState.SignedOut, repository.authState.first())
-    }
+            assertEquals(DomainResult.Success(Unit), result)
+            assertEquals(AuthState.SignedOut, repository.authState.first())
+        }
 }

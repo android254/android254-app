@@ -27,42 +27,66 @@ class FakeChapterRepository(
     chapters: List<Chapter> = Fixtures.chapters,
     homeChapterId: ChapterId? = Fixtures.me.homeChapter.id,
 ) : ChapterRepository {
-
     private val chapterList = MutableStateFlow(chapters)
     private val homeId = MutableStateFlow(homeChapterId)
-    private val followedIds = MutableStateFlow(Fixtures.me.followedChapters.items.map { it.id }.toSet())
+    private val followedIds =
+        MutableStateFlow(
+            Fixtures.me.followedChapters.items
+                .map { it.id }
+                .toSet(),
+        )
 
-    override fun observeChapters(): Flow<List<Chapter>> =
-        chapterList.map { list -> list.sortedBy { it.name } }
+    override fun observeChapters(): Flow<List<Chapter>> = chapterList.map { list -> list.sortedBy { it.name } }
 
     override fun observeHomeChapter(): Flow<DomainResult<Chapter>> =
         combine(session.state, chapterList, homeId) { state, all, id ->
             when {
-                state !is AuthState.SignedIn -> DomainResult.Failure(DomainError.Unauthorized)
-                id == null -> DomainResult.Failure(DomainError.NotFound)
-                else -> all.firstOrNull { it.id == id }
-                    ?.let { DomainResult.Success(it) }
-                    ?: DomainResult.Failure(DomainError.NotFound)
+                state !is AuthState.SignedIn -> {
+                    DomainResult.Failure(DomainError.Unauthorized)
+                }
+
+                id == null -> {
+                    DomainResult.Failure(DomainError.NotFound)
+                }
+
+                else -> {
+                    all
+                        .firstOrNull { it.id == id }
+                        ?.let { DomainResult.Success(it) }
+                        ?: DomainResult.Failure(DomainError.NotFound)
+                }
             }
         }
 
     override suspend fun setHomeChapter(id: ChapterId): DomainResult<Unit> {
-        if (session.signedInMemberId == null) return DomainResult.Failure(DomainError.Unauthorized)
-        if (chapterList.value.none { it.id == id }) return DomainResult.Failure(DomainError.NotFound)
+        if (session.signedInMemberId == null) {
+            return DomainResult.Failure(DomainError.Unauthorized)
+        }
+        if (chapterList.value.none { it.id == id }) {
+            return DomainResult.Failure(DomainError.NotFound)
+        }
         homeId.value = id
         return DomainResult.Success(Unit)
     }
 
     override suspend fun followChapter(id: ChapterId): DomainResult<Unit> {
-        if (session.signedInMemberId == null) return DomainResult.Failure(DomainError.Unauthorized)
-        if (chapterList.value.none { it.id == id }) return DomainResult.Failure(DomainError.NotFound)
+        if (session.signedInMemberId == null) {
+            return DomainResult.Failure(DomainError.Unauthorized)
+        }
+        if (chapterList.value.none { it.id == id }) {
+            return DomainResult.Failure(DomainError.NotFound)
+        }
         followedIds.update { it + id }
         return DomainResult.Success(Unit)
     }
 
     override suspend fun unfollowChapter(id: ChapterId): DomainResult<Unit> {
-        if (session.signedInMemberId == null) return DomainResult.Failure(DomainError.Unauthorized)
-        if (chapterList.value.none { it.id == id }) return DomainResult.Failure(DomainError.NotFound)
+        if (session.signedInMemberId == null) {
+            return DomainResult.Failure(DomainError.Unauthorized)
+        }
+        if (chapterList.value.none { it.id == id }) {
+            return DomainResult.Failure(DomainError.NotFound)
+        }
         followedIds.update { it - id }
         return DomainResult.Success(Unit)
     }

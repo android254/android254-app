@@ -6,7 +6,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class FakeSessionTest {
-
     @Test
     fun `set guest makes state guest and leaves no signed-in member`() {
         val session = FakeSession()

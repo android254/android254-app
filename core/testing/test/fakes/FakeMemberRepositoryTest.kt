@@ -14,60 +14,66 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class FakeMemberRepositoryTest {
+    @Test
+    fun `observeMe emits the signed-in member`() =
+        runTest {
+            val repository = FakeMemberRepository(FakeSession())
+
+            assertEquals(DomainResult.Success(Fixtures.me), repository.observeMe().first())
+        }
 
     @Test
-    fun `observeMe emits the signed-in member`() = runTest {
-        val repository = FakeMemberRepository(FakeSession())
+    fun `observeMe fails with Unauthorized for a guest`() =
+        runTest {
+            val repository = FakeMemberRepository(FakeSession(AuthState.Guest))
 
-        assertEquals(DomainResult.Success(Fixtures.me), repository.observeMe().first())
-    }
-
-    @Test
-    fun `observeMe fails with Unauthorized for a guest`() = runTest {
-        val repository = FakeMemberRepository(FakeSession(AuthState.Guest))
-
-        assertEquals(DomainResult.Failure(DomainError.Unauthorized), repository.observeMe().first())
-    }
+            assertEquals(DomainResult.Failure(DomainError.Unauthorized), repository.observeMe().first())
+        }
 
     @Test
-    fun `observeMember fails with NotFound for an unknown ID`() = runTest {
-        val repository = FakeMemberRepository(FakeSession())
+    fun `observeMember fails with NotFound for an unknown ID`() =
+        runTest {
+            val repository = FakeMemberRepository(FakeSession())
 
-        assertEquals(
-            DomainResult.Failure(DomainError.NotFound),
-            repository.observeMember(MemberId("member-unknown")).first(),
-        )
-    }
-
-    @Test
-    fun `observeMe reflects the profile after updateProfile`() = runTest {
-        val repository = FakeMemberRepository(FakeSession())
-        val update = ProfileUpdate(
-            displayName = "Njeri M.",
-            headline = "Kotlin engineer",
-            bio = null,
-            links = emptyList(),
-            openToWork = true,
-        )
-
-        repository.updateProfile(update)
-
-        val expected = Fixtures.me.copy(
-            displayName = "Njeri M.",
-            headline = "Kotlin engineer",
-            bio = null,
-            links = emptyList(),
-            openToWork = true,
-        )
-        assertEquals(DomainResult.Success(expected), repository.observeMe().first())
-    }
+            assertEquals(
+                DomainResult.Failure(DomainError.NotFound),
+                repository.observeMember(MemberId("member-unknown")).first(),
+            )
+        }
 
     @Test
-    fun `searchMembers matches a lowercase part of a name`() = runTest {
-        val repository = FakeMemberRepository(FakeSession())
+    fun `observeMe reflects the profile after updateProfile`() =
+        runTest {
+            val repository = FakeMemberRepository(FakeSession())
+            val update =
+                ProfileUpdate(
+                    displayName = "Njeri M.",
+                    headline = "Kotlin engineer",
+                    bio = null,
+                    links = emptyList(),
+                    openToWork = true,
+                )
 
-        val results = repository.searchMembers("achieng").asSnapshot()
+            repository.updateProfile(update)
 
-        assertEquals(listOf(Fixtures.faith), results)
-    }
+            val expected =
+                Fixtures.me.copy(
+                    displayName = "Njeri M.",
+                    headline = "Kotlin engineer",
+                    bio = null,
+                    links = emptyList(),
+                    openToWork = true,
+                )
+            assertEquals(DomainResult.Success(expected), repository.observeMe().first())
+        }
+
+    @Test
+    fun `searchMembers matches a lowercase part of a name`() =
+        runTest {
+            val repository = FakeMemberRepository(FakeSession())
+
+            val results = repository.searchMembers("achieng").asSnapshot()
+
+            assertEquals(listOf(Fixtures.faith), results)
+        }
 }

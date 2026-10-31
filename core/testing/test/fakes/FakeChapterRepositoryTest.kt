@@ -12,99 +12,109 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class FakeChapterRepositoryTest {
+    @Test
+    fun `observeChapters emits the chapters sorted by name`() =
+        runTest {
+            val repository = FakeChapterRepository(FakeSession())
+
+            assertEquals(
+                listOf(Fixtures.kisumu, Fixtures.mombasa, Fixtures.nairobi, Fixtures.online),
+                repository.observeChapters().first(),
+            )
+        }
 
     @Test
-    fun `observeChapters emits the chapters sorted by name`() = runTest {
-        val repository = FakeChapterRepository(FakeSession())
+    fun `observeHomeChapter emits the signed-in member's home chapter`() =
+        runTest {
+            val repository = FakeChapterRepository(FakeSession())
 
-        assertEquals(
-            listOf(Fixtures.kisumu, Fixtures.mombasa, Fixtures.nairobi, Fixtures.online),
-            repository.observeChapters().first(),
-        )
-    }
+            assertEquals(DomainResult.Success(Fixtures.nairobi), repository.observeHomeChapter().first())
+        }
 
     @Test
-    fun `observeHomeChapter emits the signed-in member's home chapter`() = runTest {
-        val repository = FakeChapterRepository(FakeSession())
+    fun `observeHomeChapter fails with Unauthorized for a guest`() =
+        runTest {
+            val repository = FakeChapterRepository(FakeSession(AuthState.Guest))
 
-        assertEquals(DomainResult.Success(Fixtures.nairobi), repository.observeHomeChapter().first())
-    }
-
-    @Test
-    fun `observeHomeChapter fails with Unauthorized for a guest`() = runTest {
-        val repository = FakeChapterRepository(FakeSession(AuthState.Guest))
-
-        assertEquals(DomainResult.Failure(DomainError.Unauthorized), repository.observeHomeChapter().first())
-    }
+            assertEquals(DomainResult.Failure(DomainError.Unauthorized), repository.observeHomeChapter().first())
+        }
 
     @Test
-    fun `observeHomeChapter fails with NotFound when no home chapter is set`() = runTest {
-        val repository = FakeChapterRepository(FakeSession(), homeChapterId = null)
+    fun `observeHomeChapter fails with NotFound when no home chapter is set`() =
+        runTest {
+            val repository = FakeChapterRepository(FakeSession(), homeChapterId = null)
 
-        assertEquals(DomainResult.Failure(DomainError.NotFound), repository.observeHomeChapter().first())
-    }
-
-    @Test
-    fun `setHomeChapter makes the observed home chapter the new one`() = runTest {
-        val repository = FakeChapterRepository(FakeSession())
-
-        val result = repository.setHomeChapter(Fixtures.mombasa.id)
-
-        assertEquals(DomainResult.Success(Unit), result)
-        assertEquals(DomainResult.Success(Fixtures.mombasa), repository.observeHomeChapter().first())
-    }
+            assertEquals(DomainResult.Failure(DomainError.NotFound), repository.observeHomeChapter().first())
+        }
 
     @Test
-    fun `setHomeChapter fails with NotFound for an unknown chapter`() = runTest {
-        val repository = FakeChapterRepository(FakeSession())
+    fun `setHomeChapter makes the observed home chapter the new one`() =
+        runTest {
+            val repository = FakeChapterRepository(FakeSession())
 
-        val result = repository.setHomeChapter(ChapterId("chapter-unknown"))
+            val result = repository.setHomeChapter(Fixtures.mombasa.id)
 
-        assertEquals(DomainResult.Failure(DomainError.NotFound), result)
-        assertEquals(DomainResult.Success(Fixtures.nairobi), repository.observeHomeChapter().first())
-    }
-
-    @Test
-    fun `setHomeChapter fails with Unauthorized for a guest`() = runTest {
-        val repository = FakeChapterRepository(FakeSession(AuthState.Guest))
-
-        val result = repository.setHomeChapter(Fixtures.mombasa.id)
-
-        assertEquals(DomainResult.Failure(DomainError.Unauthorized), result)
-    }
+            assertEquals(DomainResult.Success(Unit), result)
+            assertEquals(DomainResult.Success(Fixtures.mombasa), repository.observeHomeChapter().first())
+        }
 
     @Test
-    fun `followChapter fails with NotFound for an unknown chapter`() = runTest {
-        val repository = FakeChapterRepository(FakeSession())
+    fun `setHomeChapter fails with NotFound for an unknown chapter`() =
+        runTest {
+            val repository = FakeChapterRepository(FakeSession())
 
-        assertEquals(
-            DomainResult.Failure(DomainError.NotFound),
-            repository.followChapter(ChapterId("chapter-unknown")),
-        )
-    }
+            val result = repository.setHomeChapter(ChapterId("chapter-unknown"))
 
-    @Test
-    fun `followChapter and unfollowChapter succeed for a signed-in viewer`() = runTest {
-        val repository = FakeChapterRepository(FakeSession())
-
-        assertEquals(DomainResult.Success(Unit), repository.followChapter(Fixtures.kisumu.id))
-        assertEquals(DomainResult.Success(Unit), repository.unfollowChapter(Fixtures.kisumu.id))
-    }
+            assertEquals(DomainResult.Failure(DomainError.NotFound), result)
+            assertEquals(DomainResult.Success(Fixtures.nairobi), repository.observeHomeChapter().first())
+        }
 
     @Test
-    fun `followChapter fails with Unauthorized for a guest`() = runTest {
-        val repository = FakeChapterRepository(FakeSession(AuthState.Guest))
+    fun `setHomeChapter fails with Unauthorized for a guest`() =
+        runTest {
+            val repository = FakeChapterRepository(FakeSession(AuthState.Guest))
 
-        assertEquals(
-            DomainResult.Failure(DomainError.Unauthorized),
-            repository.followChapter(Fixtures.kisumu.id),
-        )
-    }
+            val result = repository.setHomeChapter(Fixtures.mombasa.id)
+
+            assertEquals(DomainResult.Failure(DomainError.Unauthorized), result)
+        }
 
     @Test
-    fun `refresh succeeds`() = runTest {
-        val repository = FakeChapterRepository(FakeSession(AuthState.Guest))
+    fun `followChapter fails with NotFound for an unknown chapter`() =
+        runTest {
+            val repository = FakeChapterRepository(FakeSession())
 
-        assertEquals(DomainResult.Success(Unit), repository.refresh())
-    }
+            assertEquals(
+                DomainResult.Failure(DomainError.NotFound),
+                repository.followChapter(ChapterId("chapter-unknown")),
+            )
+        }
+
+    @Test
+    fun `followChapter and unfollowChapter succeed for a signed-in viewer`() =
+        runTest {
+            val repository = FakeChapterRepository(FakeSession())
+
+            assertEquals(DomainResult.Success(Unit), repository.followChapter(Fixtures.kisumu.id))
+            assertEquals(DomainResult.Success(Unit), repository.unfollowChapter(Fixtures.kisumu.id))
+        }
+
+    @Test
+    fun `followChapter fails with Unauthorized for a guest`() =
+        runTest {
+            val repository = FakeChapterRepository(FakeSession(AuthState.Guest))
+
+            assertEquals(
+                DomainResult.Failure(DomainError.Unauthorized),
+                repository.followChapter(Fixtures.kisumu.id),
+            )
+        }
+
+    @Test
+    fun `refresh succeeds`() =
+        runTest {
+            val repository = FakeChapterRepository(FakeSession(AuthState.Guest))
+
+            assertEquals(DomainResult.Success(Unit), repository.refresh())
+        }
 }

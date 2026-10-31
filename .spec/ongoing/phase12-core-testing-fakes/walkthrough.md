@@ -2,18 +2,19 @@
 
 ## Current state
 
-- Tasks 1–10 done: the `core/testing` module, `FakeSession`, all fixtures, all 11 fakes, and `repositoryModule` in `shared` binding them by default.
-- Maintainer ruling (2026-10-31): the interface KDoc is the contract. Where task text is silent or disagrees, follow the KDoc and log the mismatch here.
-- Next: Task 11 (docs and lint).
+- All 11 tasks done: the `core/testing` module, `FakeSession`, the fixtures (split into People/Event/Community objects behind the `Fixtures` facade), the 11 fakes, `repositoryModule` in `shared`, and the docs.
+- `scripts/lint.sh` passes. The `testing` and `shared` tests pass on Android.
+- Maintainer rulings (2026-10-31): the interface KDoc is the contract. Ifs always get braces (`BracesOnIfStatements` stays). Fixes for `LargeClass` split the class rather than suppress the rule.
+- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
 - To check: `checkIn` returns `Validation` for a lowercase or malformed code, following the KDoc (Task 7).
-- Lint (Task 11): `scripts/lint.sh` fails on `BracesOnIfStatements` and wrapping across the fakes. `--format` writes one-line ifs that lint then rejects, so pick a house style first. Implementers must not run `--format` before Task 11: in Task 9 it reformatted 23 earlier files, which were reverted. Also fix the `flatMapLatest` opt-in warning at `FakeCheckInRepository.kt:120`.
-- iOS checks are deferred (Xcode uninstalled); run `-p android` only.
+- iOS checks are deferred (Xcode uninstalled). Run them before release.
 - Open: no tests yet for the guest paths of `updateProfile`, `refresh` or the `searchMembers` load error. `FakeChapterRepository.followedIds` is never read.
 
 ## How to verify
 
 - Tasks 1–9: `./kotlin test -m testing -p android` passes.
 - Task 10: `./kotlin test -m shared -p android` and `./kotlin build -m androidApp -p android` pass.
+- Task 11: `scripts/lint.sh` passes; `./kotlin test -m testing -p android` and `./kotlin test -m shared -p android` pass. Read `docs/architecture.md` → Dependency injection and Key patterns → Testing.
 
 ## Changes by task
 
@@ -92,6 +93,13 @@
 - `FakeSession` is bound once. Each of the 11 repositories is bound on one line. `FakeEventRepository()` takes no session; the other 10 take `get()`.
 - The test resolves all 11 interfaces with `assertIs` and checks that `observeMe().first()` is `Success(Fixtures.me)`. `shared` tests: 53 run, 0 failed.
 - Tokens: implementer 68,723 · reviewer 15,862.
+
+### Task 11: Docs and lint
+- `docs/architecture.md`: added a `repositoryModule` bullet under Dependency injection and a bullet on fakes, `Fixtures` and `FakeSession` under Key patterns → Testing. `core/testing/README.md` already listed every public declaration and had "Switching to real", so it is unchanged.
+- Lint: ran `--format` once (whitespace and wrapping across `core/testing/src`, its tests and `RepositoryModuleTest.kt`). Added braces to every if, per the maintainer's ruling. Added `@OptIn(ExperimentalCoroutinesApi::class)` to `FakeCheckInRepository.observeRecentCheckIns`. Moved repeated string literals into private constants.
+- detekt `LargeClass` on `Fixtures` (659 lines of code, limit 600): the first run was blocked here. Per the maintainer's ruling, the data moved into internal `PeopleFixtures`, `EventFixtures` and `CommunityFixtures`, and `Fixtures` delegates to them. All 66 public names are unchanged. No suppressions were added and the lint config was not changed.
+- Reviewer: no behaviour change. The fixture data matches HEAD. The test files were only re-indented.
+- Tokens: implementer 98,945 (blocked run) + 99,564 (split) · reviewer 23,625.
 
 ## Deviations from spec
 

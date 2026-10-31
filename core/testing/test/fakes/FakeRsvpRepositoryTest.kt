@@ -13,93 +13,101 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class FakeRsvpRepositoryTest {
+    @Test
+    fun `rsvp makes the observed RSVP going`() =
+        runTest {
+            val repository = FakeRsvpRepository(FakeSession())
+
+            repository.rsvp(Fixtures.openEvent.id)
+
+            assertEquals(RsvpStatus.Going, repository.observeRsvp(Fixtures.openEvent.id).first().status)
+        }
 
     @Test
-    fun `rsvp makes the observed RSVP going`() = runTest {
-        val repository = FakeRsvpRepository(FakeSession())
+    fun `cancelRsvp makes the observed RSVP cancelled`() =
+        runTest {
+            val repository = FakeRsvpRepository(FakeSession())
 
-        repository.rsvp(Fixtures.openEvent.id)
+            repository.cancelRsvp(Fixtures.meetup.id)
 
-        assertEquals(RsvpStatus.Going, repository.observeRsvp(Fixtures.openEvent.id).first().status)
-    }
-
-    @Test
-    fun `cancelRsvp makes the observed RSVP cancelled`() = runTest {
-        val repository = FakeRsvpRepository(FakeSession())
-
-        repository.cancelRsvp(Fixtures.meetup.id)
-
-        assertEquals(RsvpStatus.Cancelled, repository.observeRsvp(Fixtures.meetup.id).first().status)
-    }
+            assertEquals(RsvpStatus.Cancelled, repository.observeRsvp(Fixtures.meetup.id).first().status)
+        }
 
     @Test
-    fun `rsvp fails with Unauthorized for a guest`() = runTest {
-        val repository = FakeRsvpRepository(FakeSession(AuthState.Guest))
+    fun `rsvp fails with Unauthorized for a guest`() =
+        runTest {
+            val repository = FakeRsvpRepository(FakeSession(AuthState.Guest))
 
-        assertEquals(
-            DomainResult.Failure(DomainError.Unauthorized),
-            repository.rsvp(Fixtures.openEvent.id),
-        )
-    }
-
-    @Test
-    fun `rsvp fails with Conflict when the viewer is already going`() = runTest {
-        val repository = FakeRsvpRepository(FakeSession())
-
-        assertEquals(
-            DomainResult.Failure(DomainError.Conflict(reason = "The viewer has already RSVP'd")),
-            repository.rsvp(Fixtures.meetup.id),
-        )
-    }
+            assertEquals(
+                DomainResult.Failure(DomainError.Unauthorized),
+                repository.rsvp(Fixtures.openEvent.id),
+            )
+        }
 
     @Test
-    fun `rsvp fails with Validation for a cancelled event`() = runTest {
-        val repository = FakeRsvpRepository(FakeSession())
+    fun `rsvp fails with Conflict when the viewer is already going`() =
+        runTest {
+            val repository = FakeRsvpRepository(FakeSession())
 
-        assertEquals(
-            DomainResult.Failure(DomainError.Validation(field = null, reason = "The event is cancelled")),
-            repository.rsvp(Fixtures.cancelledEvent.id),
-        )
-    }
-
-    @Test
-    fun `rsvp succeeds again after the viewer cancelled`() = runTest {
-        val repository = FakeRsvpRepository(FakeSession())
-        repository.cancelRsvp(Fixtures.meetup.id)
-
-        repository.rsvp(Fixtures.meetup.id)
-
-        assertEquals(RsvpStatus.Going, repository.observeRsvp(Fixtures.meetup.id).first().status)
-    }
+            assertEquals(
+                DomainResult.Failure(DomainError.Conflict(reason = "The viewer has already RSVP'd")),
+                repository.rsvp(Fixtures.meetup.id),
+            )
+        }
 
     @Test
-    fun `observeTicket issues a ticket once the viewer RSVPs to an in-person event`() = runTest {
-        val repository = FakeRsvpRepository(FakeSession())
+    fun `rsvp fails with Validation for a cancelled event`() =
+        runTest {
+            val repository = FakeRsvpRepository(FakeSession())
 
-        repository.rsvp(Fixtures.openEvent.id)
-
-        val ticket = (repository.observeTicket(Fixtures.openEvent.id).first() as DomainResult.Success).value
-        assertEquals(Fixtures.openEvent.id, ticket.eventId)
-        assertEquals(Fixtures.me.displayName, ticket.attendeeName)
-        assertTrue(Regex("[A-Z0-9]{6}").matches(ticket.shortCode))
-    }
-
-    @Test
-    fun `observeTicket emits the ticket for an in-person event the viewer is going to`() = runTest {
-        val repository = FakeRsvpRepository(FakeSession())
-
-        assertEquals(DomainResult.Success(Fixtures.meTicket), repository.observeTicket(Fixtures.meetup.id).first())
-    }
+            assertEquals(
+                DomainResult.Failure(DomainError.Validation(field = null, reason = "The event is cancelled")),
+                repository.rsvp(Fixtures.cancelledEvent.id),
+            )
+        }
 
     @Test
-    fun `observeTicket fails with NotFound for an online event after an RSVP`() = runTest {
-        val repository = FakeRsvpRepository(FakeSession())
+    fun `rsvp succeeds again after the viewer cancelled`() =
+        runTest {
+            val repository = FakeRsvpRepository(FakeSession())
+            repository.cancelRsvp(Fixtures.meetup.id)
 
-        repository.rsvp(Fixtures.onlineEvent.id)
+            repository.rsvp(Fixtures.meetup.id)
 
-        assertEquals(
-            DomainResult.Failure(DomainError.NotFound),
-            repository.observeTicket(Fixtures.onlineEvent.id).first(),
-        )
-    }
+            assertEquals(RsvpStatus.Going, repository.observeRsvp(Fixtures.meetup.id).first().status)
+        }
+
+    @Test
+    fun `observeTicket issues a ticket once the viewer RSVPs to an in-person event`() =
+        runTest {
+            val repository = FakeRsvpRepository(FakeSession())
+
+            repository.rsvp(Fixtures.openEvent.id)
+
+            val ticket = (repository.observeTicket(Fixtures.openEvent.id).first() as DomainResult.Success).value
+            assertEquals(Fixtures.openEvent.id, ticket.eventId)
+            assertEquals(Fixtures.me.displayName, ticket.attendeeName)
+            assertTrue(Regex("[A-Z0-9]{6}").matches(ticket.shortCode))
+        }
+
+    @Test
+    fun `observeTicket emits the ticket for an in-person event the viewer is going to`() =
+        runTest {
+            val repository = FakeRsvpRepository(FakeSession())
+
+            assertEquals(DomainResult.Success(Fixtures.meTicket), repository.observeTicket(Fixtures.meetup.id).first())
+        }
+
+    @Test
+    fun `observeTicket fails with NotFound for an online event after an RSVP`() =
+        runTest {
+            val repository = FakeRsvpRepository(FakeSession())
+
+            repository.rsvp(Fixtures.onlineEvent.id)
+
+            assertEquals(
+                DomainResult.Failure(DomainError.NotFound),
+                repository.observeTicket(Fixtures.onlineEvent.id).first(),
+            )
+        }
 }

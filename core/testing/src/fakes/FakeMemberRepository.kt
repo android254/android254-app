@@ -31,7 +31,6 @@ class FakeMemberRepository(
     private val session: FakeSession,
     members: List<Member> = Fixtures.members,
 ) : MemberRepository {
-
     private val memberList = MutableStateFlow(members)
 
     override fun observeMe(): Flow<DomainResult<Member>> =
@@ -56,9 +55,10 @@ class FakeMemberRepository(
             config = PagingConfig(pageSize = PAGE_SIZE),
             pagingSourceFactory = {
                 MemberSearchPagingSource(
-                    matches = memberList.value
-                        .filter { needle.isEmpty() || matches(it, needle) }
-                        .sortedBy { it.displayName.lowercase() },
+                    matches =
+                        memberList.value
+                            .filter { needle.isEmpty() || matches(it, needle) }
+                            .sortedBy { it.displayName.lowercase() },
                     session = session,
                 )
             },
@@ -67,16 +67,26 @@ class FakeMemberRepository(
 
     override suspend fun updateProfile(update: ProfileUpdate): DomainResult<Member> {
         val memberId = session.signedInMemberId ?: return DomainResult.Failure(DomainError.Unauthorized)
-        val current = memberList.value.firstOrNull { it.id == memberId }
-            ?: return DomainResult.Failure(DomainError.NotFound)
-        val updated = current.copy(
-            displayName = update.displayName,
-            headline = update.headline,
-            bio = update.bio,
-            links = update.links,
-            openToWork = update.openToWork,
-        )
-        memberList.update { list -> list.map { if (it.id == memberId) updated else it } }
+        val current =
+            memberList.value.firstOrNull { it.id == memberId }
+                ?: return DomainResult.Failure(DomainError.NotFound)
+        val updated =
+            current.copy(
+                displayName = update.displayName,
+                headline = update.headline,
+                bio = update.bio,
+                links = update.links,
+                openToWork = update.openToWork,
+            )
+        memberList.update { list ->
+            list.map {
+                if (it.id == memberId) {
+                    updated
+                } else {
+                    it
+                }
+            }
+        }
         return DomainResult.Success(updated)
     }
 
@@ -87,12 +97,18 @@ class FakeMemberRepository(
             DomainResult.Success(Unit)
         }
 
-    private fun findMember(all: List<Member>, id: MemberId): DomainResult<Member> {
+    private fun findMember(
+        all: List<Member>,
+        id: MemberId,
+    ): DomainResult<Member> {
         val member = all.firstOrNull { it.id == id } ?: return DomainResult.Failure(DomainError.NotFound)
         return DomainResult.Success(member)
     }
 
-    private fun matches(member: Member, needle: String): Boolean =
+    private fun matches(
+        member: Member,
+        needle: String,
+    ): Boolean =
         member.displayName.contains(needle, ignoreCase = true) ||
             member.githubHandle.contains(needle, ignoreCase = true)
 
@@ -109,7 +125,6 @@ private class MemberSearchPagingSource(
     private val matches: List<Member>,
     private val session: FakeSession,
 ) : PagingSource<Int, Member>() {
-
     override fun getRefreshKey(state: PagingState<Int, Member>): Int? = null
 
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Member> {

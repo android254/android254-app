@@ -141,9 +141,9 @@ Shared rules for every task:
 **Serves:** R1, R8, NF2
 **Files:** `docs/architecture.md`, `core/testing/README.md`
 
-- [ ] In `docs/architecture.md` → Dependency injection, add a bullet: `shared/src/di/RepositoryModule.kt` holds `repositoryModule`, with one binding per repository, all fakes from `core/testing` for now. To switch one to real, change its line. `FakeSession` is bound once and shared.
-- [ ] In Key patterns → Testing, add: fakes and `Fixtures` come from `core/testing`; seed a fake through its constructor; pass `FakeSession(AuthState.Guest)` to test guest behaviour.
-- [ ] Check that `core/testing/README.md` lists every public declaration in `core/testing/src/` (compare against `grep -rhE "^(class|object|val|fun) " core/testing/src`), and add a short "Switching to real" section pointing at `RepositoryModule.kt`.
-- [ ] Run `scripts/lint.sh --format`, then `scripts/lint.sh`. Both pass.
-- [ ] Check: `./kotlin test -m testing -p android` and `./kotlin test -m shared -p android` pass; read both doc sections.
-- [ ] Commit: `docs: describe core/testing and the fake repository bindings`
+- [x] In `docs/architecture.md` → Dependency injection, add a bullet: `shared/src/di/RepositoryModule.kt` holds `repositoryModule`, with one binding per repository, all fakes from `core/testing` for now. To switch one to real, change its line. `FakeSession` is bound once and shared.
+- [x] In Key patterns → Testing, add: fakes and `Fixtures` come from `core/testing`; seed a fake through its constructor; pass `FakeSession(AuthState.Guest)` to test guest behaviour.
+- [x] Check that `core/testing/README.md` lists every public declaration in `core/testing/src/` (compare against `grep -rhE "^(class|object|val|fun) " core/testing/src`), and add a short "Switching to real" section pointing at `RepositoryModule.kt`.
+- [x] Run `scripts/lint.sh --format`, then `scripts/lint.sh`. Both pass.
+- [x] Check: `./kotlin test -m testing -p android` and `./kotlin test -m shared -p android` pass; read both doc sections.
+- [x] Commit: `docs: describe core/testing and the fake repository bindings`

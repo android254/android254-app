@@ -13,74 +13,81 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class FakeTopicRepositoryTest {
+    @Test
+    fun `observeTopics emits the catalogue sorted by name`() =
+        runTest {
+            val repository = FakeTopicRepository(FakeSession())
+
+            assertEquals(
+                Fixtures.topics.sortedBy { it.name },
+                repository.observeTopics().first(),
+            )
+        }
 
     @Test
-    fun `observeTopics emits the catalogue sorted by name`() = runTest {
-        val repository = FakeTopicRepository(FakeSession())
+    fun `observeMyTopics emits the topics set by setMyTopics`() =
+        runTest {
+            val repository = FakeTopicRepository(FakeSession())
 
-        assertEquals(
-            Fixtures.topics.sortedBy { it.name },
-            repository.observeTopics().first(),
-        )
-    }
+            val result = repository.setMyTopics(listOf(Fixtures.compose.id, Fixtures.kotlin.id))
 
-    @Test
-    fun `observeMyTopics emits the topics set by setMyTopics`() = runTest {
-        val repository = FakeTopicRepository(FakeSession())
-
-        val result = repository.setMyTopics(listOf(Fixtures.compose.id, Fixtures.kotlin.id))
-
-        assertEquals(DomainResult.Success(Unit), result)
-        assertEquals(listOf(Fixtures.compose, Fixtures.kotlin), repository.observeMyTopics().first())
-    }
+            assertEquals(DomainResult.Success(Unit), result)
+            assertEquals(listOf(Fixtures.compose, Fixtures.kotlin), repository.observeMyTopics().first())
+        }
 
     @Test
-    fun `observeMyTopics emits the signed-in member's starting topics`() = runTest {
-        val repository = FakeTopicRepository(FakeSession())
+    fun `observeMyTopics emits the signed-in member's starting topics`() =
+        runTest {
+            val repository = FakeTopicRepository(FakeSession())
 
-        assertEquals(Fixtures.me.topics.items, repository.observeMyTopics().first())
-    }
-
-    @Test
-    fun `observeMyTopics emits an empty list for a guest`() = runTest {
-        val repository = FakeTopicRepository(FakeSession(AuthState.Guest))
-
-        assertEquals(emptyList(), repository.observeMyTopics().first())
-    }
+            assertEquals(Fixtures.me.topics.items, repository.observeMyTopics().first())
+        }
 
     @Test
-    fun `setMyTopics fails with Validation on topicIds for an unknown topic and keeps the selection`() = runTest {
-        val repository = FakeTopicRepository(FakeSession())
+    fun `observeMyTopics emits an empty list for a guest`() =
+        runTest {
+            val repository = FakeTopicRepository(FakeSession(AuthState.Guest))
 
-        val result = repository.setMyTopics(listOf(Fixtures.kotlin.id, TopicId("topic-unknown")))
-
-        assertEquals(
-            DomainResult.Failure(DomainError.Validation(field = "topicIds", reason = "An unknown topic was selected.")),
-            result,
-        )
-        assertEquals(Fixtures.me.topics.items, repository.observeMyTopics().first())
-    }
+            assertEquals(emptyList(), repository.observeMyTopics().first())
+        }
 
     @Test
-    fun `setMyTopics fails with Unauthorized for a guest`() = runTest {
-        val repository = FakeTopicRepository(FakeSession(AuthState.Guest))
+    fun `setMyTopics fails with Validation on topicIds for an unknown topic and keeps the selection`() =
+        runTest {
+            val repository = FakeTopicRepository(FakeSession())
 
-        val result = repository.setMyTopics(listOf(Fixtures.kotlin.id))
+            val result = repository.setMyTopics(listOf(Fixtures.kotlin.id, TopicId("topic-unknown")))
 
-        assertEquals(DomainResult.Failure(DomainError.Unauthorized), result)
-    }
-
-    @Test
-    fun `observeTrending emits the trending topics for a chapter, highest count first`() = runTest {
-        val repository = FakeTopicRepository(FakeSession())
-
-        assertEquals(Fixtures.trendingTopics, repository.observeTrending(Fixtures.nairobi.id).first())
-    }
+            assertEquals(
+                DomainResult.Failure(DomainError.Validation(field = "topicIds", reason = "An unknown topic was selected.")),
+                result,
+            )
+            assertEquals(Fixtures.me.topics.items, repository.observeMyTopics().first())
+        }
 
     @Test
-    fun `observeTrending emits an empty list for a chapter with no trending topics`() = runTest {
-        val repository = FakeTopicRepository(FakeSession())
+    fun `setMyTopics fails with Unauthorized for a guest`() =
+        runTest {
+            val repository = FakeTopicRepository(FakeSession(AuthState.Guest))
 
-        assertEquals(emptyList(), repository.observeTrending(ChapterId("chapter-kisumu")).first())
-    }
+            val result = repository.setMyTopics(listOf(Fixtures.kotlin.id))
+
+            assertEquals(DomainResult.Failure(DomainError.Unauthorized), result)
+        }
+
+    @Test
+    fun `observeTrending emits the trending topics for a chapter, highest count first`() =
+        runTest {
+            val repository = FakeTopicRepository(FakeSession())
+
+            assertEquals(Fixtures.trendingTopics, repository.observeTrending(Fixtures.nairobi.id).first())
+        }
+
+    @Test
+    fun `observeTrending emits an empty list for a chapter with no trending topics`() =
+        runTest {
+            val repository = FakeTopicRepository(FakeSession())
+
+            assertEquals(emptyList(), repository.observeTrending(ChapterId("chapter-kisumu")).first())
+        }
 }

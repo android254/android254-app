@@ -74,7 +74,9 @@ class FakeTalkSubmissionRepository(
         )
 
     override suspend fun saveDraft(submission: TalkSubmission): DomainResult<TalkSubmission> {
-        if (session.signedInMemberId == null) return DomainResult.Failure(DomainError.Unauthorized)
+        if (session.signedInMemberId == null) {
+            return DomainResult.Failure(DomainError.Unauthorized)
+        }
         val existing = find(submission.id)
         if (existing != null && existing.status !is TalkSubmissionStatus.Draft) {
             return DomainResult.Failure(DomainError.Conflict(reason = "This talk has already been submitted"))
@@ -85,13 +87,25 @@ class FakeTalkSubmissionRepository(
                 status = TalkSubmissionStatus.Draft(lastSavedAt = SAVED_AT),
             )
         store.update { list ->
-            if (existing == null) list + saved else list.map { if (it.id == saved.id) saved else it }
+            if (existing == null) {
+                list + saved
+            } else {
+                list.map {
+                    if (it.id == saved.id) {
+                        saved
+                    } else {
+                        it
+                    }
+                }
+            }
         }
         return DomainResult.Success(saved)
     }
 
     override suspend fun submit(id: TalkSubmissionId): DomainResult<TalkSubmission> {
-        if (session.signedInMemberId == null) return DomainResult.Failure(DomainError.Unauthorized)
+        if (session.signedInMemberId == null) {
+            return DomainResult.Failure(DomainError.Unauthorized)
+        }
         val talk = find(id) ?: return DomainResult.Failure(DomainError.NotFound)
         if (talk.status !is TalkSubmissionStatus.Draft) {
             return DomainResult.Failure(DomainError.Conflict(reason = "This talk has already been submitted"))
@@ -110,7 +124,9 @@ class FakeTalkSubmissionRepository(
         id: TalkSubmissionId,
         memberId: MemberId,
     ): DomainResult<PanelInvite> {
-        if (session.signedInMemberId == null) return DomainResult.Failure(DomainError.Unauthorized)
+        if (session.signedInMemberId == null) {
+            return DomainResult.Failure(DomainError.Unauthorized)
+        }
         val talk = find(id) ?: return DomainResult.Failure(DomainError.NotFound)
         if (talk.format != TalkFormat.Panel) {
             return DomainResult.Failure(
@@ -131,7 +147,9 @@ class FakeTalkSubmissionRepository(
     override suspend fun leavePanel(id: TalkSubmissionId): DomainResult<Unit> {
         val viewerId = session.signedInMemberId ?: return DomainResult.Failure(DomainError.Unauthorized)
         val talk = find(id) ?: return DomainResult.Failure(DomainError.NotFound)
-        if (talk.panelists.none { it.member.id == viewerId }) return DomainResult.Failure(DomainError.NotFound)
+        if (talk.panelists.none { it.member.id == viewerId }) {
+            return DomainResult.Failure(DomainError.NotFound)
+        }
         replace(talk.copy(panelists = talk.panelists.filterNot { it.member.id == viewerId }))
         return DomainResult.Success(Unit)
     }
@@ -139,7 +157,15 @@ class FakeTalkSubmissionRepository(
     private fun find(id: TalkSubmissionId): TalkSubmission? = store.value.firstOrNull { it.id == id }
 
     private fun replace(talk: TalkSubmission) {
-        store.update { list -> list.map { if (it.id == talk.id) talk else it } }
+        store.update { list ->
+            list.map {
+                if (it.id == talk.id) {
+                    talk
+                } else {
+                    it
+                }
+            }
+        }
     }
 
     /** A talk ID that no submission uses yet, for a draft the app saved without one. */
@@ -175,7 +201,9 @@ private class SubmissionPagingSource(
     override fun getRefreshKey(state: PagingState<Int, TalkSubmission>): Int? = null
 
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, TalkSubmission> {
-        if (!signedIn) return LoadResult.Error(DomainException(DomainError.Unauthorized))
+        if (!signedIn) {
+            return LoadResult.Error(DomainException(DomainError.Unauthorized))
+        }
         return LoadResult.Page(data = matches, prevKey = null, nextKey = null)
     }
 }

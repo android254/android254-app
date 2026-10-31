@@ -14,47 +14,51 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class FakeEventRepositoryTest {
+    @Test
+    fun `observeEvents lists the chapter's events and no event from another chapter`() =
+        runTest {
+            val repository = FakeEventRepository()
+
+            val results = repository.observeEvents(Fixtures.nairobi.id).asSnapshot()
+
+            assertContains(results, Fixtures.meetup)
+            assertTrue(results.all { it.chapterId == Fixtures.nairobi.id })
+        }
 
     @Test
-    fun `observeEvents lists the chapter's events and no event from another chapter`() = runTest {
-        val repository = FakeEventRepository()
+    fun `observeEvent fails with NotFound for an unknown event`() =
+        runTest {
+            val repository = FakeEventRepository()
 
-        val results = repository.observeEvents(Fixtures.nairobi.id).asSnapshot()
+            val result = repository.observeEvent(EventId("event-unknown")).first()
 
-        assertContains(results, Fixtures.meetup)
-        assertTrue(results.all { it.chapterId == Fixtures.nairobi.id })
-    }
-
-    @Test
-    fun `observeEvent fails with NotFound for an unknown event`() = runTest {
-        val repository = FakeEventRepository()
-
-        val result = repository.observeEvent(EventId("event-unknown")).first()
-
-        assertEquals(DomainResult.Failure(DomainError.NotFound), result)
-    }
+            assertEquals(DomainResult.Failure(DomainError.NotFound), result)
+        }
 
     @Test
-    fun `observeSessions lists the event's sessions in start order`() = runTest {
-        val repository = FakeEventRepository()
+    fun `observeSessions lists the event's sessions in start order`() =
+        runTest {
+            val repository = FakeEventRepository()
 
-        assertEquals(Fixtures.meetupSessions, repository.observeSessions(Fixtures.meetup.id).first())
-    }
-
-    @Test
-    fun `refresh succeeds`() = runTest {
-        val repository = FakeEventRepository()
-
-        assertEquals(DomainResult.Success(Unit), repository.refresh(Fixtures.nairobi.id))
-    }
+            assertEquals(Fixtures.meetupSessions, repository.observeSessions(Fixtures.meetup.id).first())
+        }
 
     @Test
-    fun `refresh fails with NotFound for a chapter the repository does not know`() = runTest {
-        val repository = FakeEventRepository()
+    fun `refresh succeeds`() =
+        runTest {
+            val repository = FakeEventRepository()
 
-        assertEquals(
-            DomainResult.Failure(DomainError.NotFound),
-            repository.refresh(ChapterId("chapter-unknown")),
-        )
-    }
+            assertEquals(DomainResult.Success(Unit), repository.refresh(Fixtures.nairobi.id))
+        }
+
+    @Test
+    fun `refresh fails with NotFound for a chapter the repository does not know`() =
+        runTest {
+            val repository = FakeEventRepository()
+
+            assertEquals(
+                DomainResult.Failure(DomainError.NotFound),
+                repository.refresh(ChapterId("chapter-unknown")),
+            )
+        }
 }

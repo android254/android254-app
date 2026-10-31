@@ -43,7 +43,6 @@ class FakeConnectionRepository(
     connections: List<Connection> = Fixtures.connections,
     memberCodes: Map<MemberId, String> = Fixtures.memberCodes,
 ) : ConnectionRepository {
-
     private val connectionList = MutableStateFlow(connections)
     private val codes = MutableStateFlow(memberCodes)
     private var resetCount = 0
@@ -66,8 +65,14 @@ class FakeConnectionRepository(
     override fun observeConnectionState(memberId: MemberId): Flow<DomainResult<ConnectionState>> =
         combine(session.state, connectionList) { state, all ->
             when {
-                state !is AuthState.SignedIn -> DomainResult.Failure(DomainError.Unauthorized)
-                members.none { it.id == memberId } -> DomainResult.Failure(DomainError.NotFound)
+                state !is AuthState.SignedIn -> {
+                    DomainResult.Failure(DomainError.Unauthorized)
+                }
+
+                members.none { it.id == memberId } -> {
+                    DomainResult.Failure(DomainError.NotFound)
+                }
+
                 else -> {
                     val connection = all.firstOrNull { it.member.id == memberId }
                     DomainResult.Success(
@@ -85,8 +90,11 @@ class FakeConnectionRepository(
                 DomainError.Validation(field = "qrPayload", reason = "The code is not a connection code"),
             )
         }
-        val ownerId = codes.value.entries.firstOrNull { it.value == qrPayload }?.key
-            ?: return DomainResult.Failure(DomainError.NotFound)
+        val ownerId =
+            codes.value.entries
+                .firstOrNull { it.value == qrPayload }
+                ?.key
+                ?: return DomainResult.Failure(DomainError.NotFound)
         if (ownerId == viewerId) {
             return DomainResult.Failure(
                 DomainError.Validation(field = "qrPayload", reason = "You cannot connect with your own code"),
@@ -102,7 +110,9 @@ class FakeConnectionRepository(
     }
 
     override suspend fun removeConnection(memberId: MemberId): DomainResult<Unit> {
-        if (session.signedInMemberId == null) return DomainResult.Failure(DomainError.Unauthorized)
+        if (session.signedInMemberId == null) {
+            return DomainResult.Failure(DomainError.Unauthorized)
+        }
         if (connectionList.value.none { it.member.id == memberId }) {
             return DomainResult.Failure(DomainError.NotFound)
         }
@@ -123,16 +133,16 @@ class FakeConnectionRepository(
 
     override suspend fun resetMyCode(): DomainResult<String> {
         val viewerId = session.signedInMemberId ?: return DomainResult.Failure(DomainError.Unauthorized)
-        val handle = members.firstOrNull { it.id == viewerId }?.githubHandle
-            ?: return DomainResult.Failure(DomainError.NotFound)
+        val handle =
+            members.firstOrNull { it.id == viewerId }?.githubHandle
+                ?: return DomainResult.Failure(DomainError.NotFound)
         resetCount += 1
         val code = "kke254:member:$handle-$resetCount"
         codes.update { it + (viewerId to code) }
         return DomainResult.Success(code)
     }
 
-    private fun Member.summary(): MemberSummary =
-        MemberSummary(id = id, displayName = displayName, githubHandle = githubHandle, avatarUrl = avatarUrl)
+    private fun Member.summary(): MemberSummary = MemberSummary(id = id, displayName = displayName, githubHandle = githubHandle, avatarUrl = avatarUrl)
 
     private companion object {
         const val PAGE_SIZE = 50
@@ -149,11 +159,12 @@ private class ConnectionPagingSource(
     private val matches: List<Connection>,
     private val signedIn: Boolean,
 ) : PagingSource<Int, Connection>() {
-
     override fun getRefreshKey(state: PagingState<Int, Connection>): Int? = null
 
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Connection> {
-        if (!signedIn) return LoadResult.Error(DomainException(DomainError.Unauthorized))
+        if (!signedIn) {
+            return LoadResult.Error(DomainException(DomainError.Unauthorized))
+        }
         return LoadResult.Page(data = matches, prevKey = null, nextKey = null)
     }
 }

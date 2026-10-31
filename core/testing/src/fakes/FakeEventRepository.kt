@@ -30,11 +30,11 @@ class FakeEventRepository(
     private val sessions: List<Session> = Fixtures.meetupSessions,
     private val chapters: List<Chapter> = Fixtures.chapters,
 ) : EventRepository {
-
     override fun observeEvents(chapterId: ChapterId): Flow<PagingData<Event>> {
-        val chapterEvents = events
-            .filter { it.chapterId == chapterId }
-            .sortedBy { it.startsAt }
+        val chapterEvents =
+            events
+                .filter { it.chapterId == chapterId }
+                .sortedBy { it.startsAt }
         return Pager(
             config = PagingConfig(pageSize = PAGE_SIZE),
             pagingSourceFactory = { EventPagingSource(chapterEvents) },
@@ -43,7 +43,8 @@ class FakeEventRepository(
 
     override fun observeEvent(id: EventId): Flow<DomainResult<Event>> =
         flowOf(
-            events.firstOrNull { it.id == id }
+            events
+                .firstOrNull { it.id == id }
                 ?.let { DomainResult.Success(it) }
                 ?: DomainResult.Failure(DomainError.NotFound),
         )
@@ -57,7 +58,8 @@ class FakeEventRepository(
 
     override fun observeSession(id: SessionId): Flow<DomainResult<Session>> =
         flowOf(
-            sessions.firstOrNull { it.id == id }
+            sessions
+                .firstOrNull { it.id == id }
                 ?.let { DomainResult.Success(it) }
                 ?: DomainResult.Failure(DomainError.NotFound),
         )
@@ -78,9 +80,7 @@ class FakeEventRepository(
 private class EventPagingSource(
     private val chapterEvents: List<Event>,
 ) : PagingSource<Int, Event>() {
-
     override fun getRefreshKey(state: PagingState<Int, Event>): Int? = null
 
-    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Event> =
-        LoadResult.Page(data = chapterEvents, prevKey = null, nextKey = null)
+    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Event> = LoadResult.Page(data = chapterEvents, prevKey = null, nextKey = null)
 }
