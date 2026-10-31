@@ -2,9 +2,9 @@
 
 ## Current state
 
-- Tasks 1–6 are done and committed. Every app string now lives in `core/ui` (`Android254Strings`). Placeholder tab roots run on `PlaceholderRootViewModel` (with a "Say hello" toast), and the Events list runs on `PlaceholderListViewModel`.
-- Next: Task 7 (architecture docs, lint and format, then the user's on-phone check). It's the last task.
-- Known: `scripts/lint.sh` fails with 6 `standard:class-signature` hits in the Task 2 mvi files. Task 7's format and lint step fixes them.
+- Tasks 1–7 are done and committed. `docs/architecture.md` now describes the MVI screen convention and the Resources rule; `scripts/lint.sh` exits 0 and `./kotlin test -p android` passes (51 shared tests).
+- Pending: the user's on-phone check (each placeholder button navigates as before, "Say hello" shows a toast). Task 7's Check box stays unticked until then.
+- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
 - Known: the shell `timeout` command is missing on this macOS, so run the kotlin commands without it.
 - Known: iOS builds and tests are deferred (Xcode uninstalled), so run `-p android` only.
 - Known: Task 4's Res grep prints 2 lines from `core/ui/test/resources/Android254StringsTest.kt`. The task's own test requires them.
@@ -18,6 +18,7 @@
 - Task 4: `ls shared/composeResources` fails. `grep -rn "Res\.string\.\|Res\.drawable\." --include='*.kt' core shared | grep -v "core/ui/src/resources/"` hits only `Android254StringsTest.kt`. `./kotlin test -m ui -p android` (225 tests) and `./kotlin build -m androidApp -p android` pass.
 - Task 5: `./kotlin test -m shared -p android` passes (48 tests), including `PlaceholderRootViewModelTest`. `grep -n "Navigator\|ToastController\|ToastMessage\|StringResource" shared/src/navigation/PlaceholderRootViewModel.kt` prints nothing.
 - Task 6: `./kotlin test -m shared -p android` passes (51 tests), including the 3 in `PlaceholderListViewModelTest`.
+- Task 7: `scripts/lint.sh` exits 0, and `./kotlin test -p android` passes. On a phone: each placeholder button navigates as before, and "Say hello" shows a toast (pending the user).
 
 ## Changes by task
 
@@ -65,6 +66,13 @@
 - `PlaceholderListRoute` follows the Task 5 shape. `PlaceholderListContent` takes `items` and `onEvent`, and its preview is updated.
 - `PLACEHOLDER_ITEM_COUNT` moved out of `PlaceholderScreens.kt` (where it was private) and into `PlaceholderListViewModel.kt` as an `internal const`, so the test can use it.
 - Tokens: ~88k (implementer 70k, review 18k)
+
+### Task 7: Architecture docs, lint and device check
+- `docs/architecture.md`: the MVI bullet now spells out the R3 convention (`Android254ViewModel`, `onEvent` in, `Effects` out, navigation and toasts only in the Route's `CollectEffects`, Content taking fields plus `onEvent`, `viewModel { }` until Koin is needed, no ViewModel for logic-free screens) with a `PlaceholderRootViewModel` example. New Resources bullet.
+- The formatter rewrapped 5 files (`SearchField.kt`, `Android254ViewModel.kt`, `Android254ViewModelTest.kt`, `PlaceholderListViewModel.kt`, `PlaceholderRootViewModel.kt`), clearing the 6 known `class-signature` hits. Committed separately as `style:`.
+- `core/ui/README.md` needed no change; Tasks 2–4 already covered it.
+- Reviewer NOTE: lint rerun exited 0; the formatter-only changes have no behavior changes.
+- Tokens: ~84k (implementer 67k, review 17k)
 
 ## Deviations from spec
 

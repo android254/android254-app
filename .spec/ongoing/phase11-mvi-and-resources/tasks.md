@@ -91,7 +91,7 @@ Before each task, read the walkthrough's "Current state". iOS builds and tests a
 **Serves:** R3, R4, R6, NF1
 **Files:** docs/architecture.md (edit)
 
-- [ ] In `docs/architecture.md` → Key patterns, expand the MVI bullet into the R3 convention. Cover `Android254ViewModel`, `onEvent` in and `Effects` out, navigation and toasts handled only in the Route's `CollectEffects`, Content taking fields plus `onEvent`, ViewModels created with `viewModel { }` until they need Koin, and screens without logic skipping the ViewModel. Add a short example pointing at `PlaceholderRootViewModel`. Add a Resources bullet: strings and drawables only through `Android254Strings`, `Android254Images` and `Android254Icons` in `core/ui`.
-- [ ] Run `scripts/lint.sh --format`, then `scripts/lint.sh` once, and fix what remains.
+- [x] In `docs/architecture.md` → Key patterns, expand the MVI bullet into the R3 convention. Cover `Android254ViewModel`, `onEvent` in and `Effects` out, navigation and toasts handled only in the Route's `CollectEffects`, Content taking fields plus `onEvent`, ViewModels created with `viewModel { }` until they need Koin, and screens without logic skipping the ViewModel. Add a short example pointing at `PlaceholderRootViewModel`. Add a Resources bullet: strings and drawables only through `Android254Strings`, `Android254Images` and `Android254Icons` in `core/ui`.
+- [x] Run `scripts/lint.sh --format`, then `scripts/lint.sh` once, and fix what remains.
 - [ ] Check: `scripts/lint.sh` exits 0, and `./kotlin test -p android` passes. Then ask the user to confirm on their phone that each placeholder button navigates as before and "Say hello" shows a toast. Don't run the app or adb yourself.
-- [ ] Commit: `docs: describe the MVI screen convention` (and `style: format MVI and resources files` if the formatter changed anything)
+- [x] Commit: `docs: describe the MVI screen convention` (and `style: format MVI and resources files` if the formatter changed anything)
