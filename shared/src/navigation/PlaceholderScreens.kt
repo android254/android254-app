@@ -11,11 +11,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import ke.kotlinke.android254.core.navigation.LocalNavigator
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.ui.components.Button
@@ -24,6 +27,9 @@ import ke.kotlinke.android254.core.ui.components.IconButton
 import ke.kotlinke.android254.core.ui.components.ListItem
 import ke.kotlinke.android254.core.ui.components.ListItemIcon
 import ke.kotlinke.android254.core.ui.components.SectionHeader
+import ke.kotlinke.android254.core.ui.effects.CollectEffects
+import ke.kotlinke.android254.core.ui.effects.ToastMessage
+import ke.kotlinke.android254.core.ui.effects.rememberToastController
 import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
@@ -41,17 +47,22 @@ private const val PLACEHOLDER_ITEM_COUNT = 10
  */
 @Composable
 fun PlaceholderRootRoute(tab: TopLevelDestination) {
+    val viewModel: PlaceholderRootViewModel = viewModel { PlaceholderRootViewModel(tab) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
+    val toasts = rememberToastController()
+    val title = stringResource(tab.labelResource())
+    val helloMessage = stringResource(Android254Strings.PlaceholderHello, title)
+    CollectEffects(viewModel.effects) { effect ->
+        when (effect) {
+            is PlaceholderRootEffect.Navigate -> navigator.push(effect.key)
+            PlaceholderRootEffect.ShowHello -> toasts.show(ToastMessage(message = helloMessage))
+        }
+    }
     PlaceholderRootContent(
-        title = stringResource(tab.labelResource()),
-        onOpenDetail = { navigator.push(PlaceholderDetail(tab, 1)) },
-        onOpenSheet = { navigator.push(PlaceholderSheet(tab)) },
-        onOpenSupporting =
-            if (tab == TopLevelDestination.Community) {
-                { navigator.push(PlaceholderSupporting(tab)) }
-            } else {
-                null
-            },
+        title = title,
+        showSupporting = state.showSupporting,
+        onEvent = viewModel::onEvent,
     )
 }
 
@@ -102,16 +113,15 @@ fun PlaceholderSheetRoute(key: PlaceholderSheet) {
 }
 
 /**
- * The stateless root screen. [title] is the tab's name. [onOpenDetail] and [onOpenSheet] are always shown, and
- * [onOpenSupporting] only when it's set.
+ * The stateless root screen. [title] is the tab's name. The supporting pane action shows only when [showSupporting] is
+ * true. Every action goes to [onEvent].
  */
 @Composable
 fun PlaceholderRootContent(
     title: String,
-    onOpenDetail: () -> Unit,
-    onOpenSheet: () -> Unit,
+    showSupporting: Boolean,
+    onEvent: (PlaceholderRootEvent) -> Unit,
     modifier: Modifier = Modifier,
-    onOpenSupporting: (() -> Unit)? = null,
 ) {
     val spacing = Android254Theme.spacing
     Column(
@@ -134,19 +144,24 @@ fun PlaceholderRootContent(
         )
         Button(
             text = stringResource(Android254Strings.PlaceholderOpenDetail),
-            onClick = onOpenDetail,
+            onClick = { onEvent(PlaceholderRootEvent.OpenDetailClicked) },
         )
-        if (onOpenSupporting != null) {
+        if (showSupporting) {
             Button(
                 text = stringResource(Android254Strings.PlaceholderOpenSupporting),
-                onClick = onOpenSupporting,
+                onClick = { onEvent(PlaceholderRootEvent.OpenSupportingClicked) },
                 style = ButtonStyle.Tonal,
             )
         }
         Button(
             text = stringResource(Android254Strings.PlaceholderOpenSheet),
-            onClick = onOpenSheet,
+            onClick = { onEvent(PlaceholderRootEvent.OpenSheetClicked) },
             style = ButtonStyle.Outlined,
+        )
+        Button(
+            text = stringResource(Android254Strings.PlaceholderSayHello),
+            onClick = { onEvent(PlaceholderRootEvent.SayHelloClicked) },
+            style = ButtonStyle.Text,
         )
     }
 }
@@ -304,18 +319,11 @@ class PlaceholderDepthPreviewProvider : PreviewParameterProvider<Int> {
 private fun PlaceholderRootContentPreview(
     @PreviewParameter(PlaceholderRootPreviewProvider::class) withSupporting: Boolean,
 ) {
-    val supporting: () -> Unit = {}
     ScreenPreviewWrapper {
         PlaceholderRootContent(
             title = "Community",
-            onOpenDetail = {},
-            onOpenSheet = {},
-            onOpenSupporting =
-                if (withSupporting) {
-                    supporting
-                } else {
-                    null
-                },
+            showSupporting = withSupporting,
+            onEvent = {},
         )
     }
 }

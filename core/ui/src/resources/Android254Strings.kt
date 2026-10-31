@@ -23,6 +23,8 @@ object Android254Strings {
     val PlaceholderOpenSheet: StringResource get() = Res.string.placeholder_open_sheet
     val PlaceholderSheetBody: StringResource get() = Res.string.placeholder_sheet_body
     val PlaceholderSheetClose: StringResource get() = Res.string.placeholder_sheet_close
+    val PlaceholderSayHello: StringResource get() = Res.string.placeholder_say_hello
+    val PlaceholderHello: StringResource get() = Res.string.placeholder_hello
     val Search: StringResource get() = Res.string.search
     val SearchClear: StringResource get() = Res.string.search_clear
     val SearchFilters: StringResource get() = Res.string.search_filters

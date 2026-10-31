@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Tasks 1–4 are done and committed. Every app string now lives in `core/ui` (`Android254Strings`), and `shared/composeResources` is gone.
-- Next: Task 5 (placeholder root ViewModel), then Task 6.
+- Tasks 1–5 are done and committed. Every app string now lives in `core/ui` (`Android254Strings`). Placeholder tab roots now run on `PlaceholderRootViewModel`, which has a "Say hello" toast.
+- Next: Task 6 (placeholder list ViewModel), then Task 7 (docs, lint and the device check).
 - Known: `scripts/lint.sh` fails with 6 `standard:class-signature` hits in the Task 2 mvi files. Task 7's format and lint step fixes them.
 - Known: the shell `timeout` command is missing on this macOS, so run the kotlin commands without it.
 - Known: iOS builds and tests are deferred (Xcode uninstalled), so run `-p android` only.
@@ -16,6 +16,7 @@
 - Task 2: `./kotlin test -m ui -p android` passes, including `Android254ViewModelTest` (223 tests).
 - Task 3: `grep -rn "core.ui.icons" core shared` prints nothing. `./kotlin test -m ui -p android` and `./kotlin build -m shared -p android` pass.
 - Task 4: `ls shared/composeResources` fails. `grep -rn "Res\.string\.\|Res\.drawable\." --include='*.kt' core shared | grep -v "core/ui/src/resources/"` hits only `Android254StringsTest.kt`. `./kotlin test -m ui -p android` (225 tests) and `./kotlin build -m androidApp -p android` pass.
+- Task 5: `./kotlin test -m shared -p android` passes (48 tests), including `PlaceholderRootViewModelTest`. `grep -n "Navigator\|ToastController\|ToastMessage\|StringResource" shared/src/navigation/PlaceholderRootViewModel.kt` prints nothing.
 
 ## Changes by task
 
@@ -50,6 +51,13 @@
 - Reviewer NOTE: the README has an extra blank line before "## Components", which is harmless.
 - Follow-up: root `README.md:443` still describes `shared/composeResources`.
 - Tokens: ~177k (implementer 150k, review 27k)
+
+### Task 5: Placeholder root ViewModel
+- New `PlaceholderRootViewModel` with `PlaceholderRootUiState(tab, showSupporting)`, four events, and the `Navigate`/`ShowHello` effects. Supporting is ignored unless the tab is Community.
+- `PlaceholderRootRoute` uses `viewModel { }`, `collectAsStateWithLifecycle` and `CollectEffects`. It maps `Navigate` to `navigator.push` and `ShowHello` to a toast whose text the Route resolves with `stringResource(PlaceholderHello, title)`. `PlaceholderRootContent` takes `title`, `showSupporting` and `onEvent`, and has a "Say hello" text button.
+- New strings `placeholder_say_hello` and `placeholder_hello` with accessors. `shared/module.yaml` adds `kotlinx.coroutines.test` to its test dependencies.
+- Reviewer NOTE: `UiState.tab` is used only inside the ViewModel, which matches the task text.
+- Tokens: ~95k+ (implementer 95k; the review total wasn't reported before the commit)
 
 ## Deviations from spec
 
