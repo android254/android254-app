@@ -250,11 +250,11 @@ class ScreenToastController internal constructor(
 
 private enum class PreviewScreen { Home, Detail }
 
-private enum class PreviewSaveEvent { Saved }
+private enum class PreviewSaveEffect { Saved }
 
 /**
- * Two fake screens under one [ToastProvider]. "Save and go back" on Detail sends an event, and Detail's Route turns it
- * into an app-scoped toast and then a navigation. Detail's events are dropped with it on the pop, like a cleared
+ * Two fake screens under one [ToastProvider]. "Save and go back" on Detail sends an effect, and Detail's Route turns it
+ * into an app-scoped toast and then a navigation. Detail's effects are dropped with it on the pop, like a cleared
  * ViewModel's, and the toast stays up over Home. Meant for interactive mode.
  */
 @Android254ScreenPreviews
@@ -278,11 +278,11 @@ private fun ToastProviderInteractivePreview() {
                     }
 
                     PreviewScreen.Detail -> {
-                        val events = remember { Events<PreviewSaveEvent>() }
+                        val effects = remember { Effects<PreviewSaveEffect>() }
                         val toasts = rememberToastController()
-                        CollectEvents(events) { event ->
-                            when (event) {
-                                PreviewSaveEvent.Saved -> {
+                        CollectEffects(effects) { effect ->
+                            when (effect) {
+                                PreviewSaveEffect.Saved -> {
                                     toasts.showAppScoped(ToastMessage("Draft saved", actionLabel = "Undo"))
                                     screen = PreviewScreen.Home
                                 }
@@ -293,7 +293,7 @@ private fun ToastProviderInteractivePreview() {
                             style = MaterialTheme.typography.headlineMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
-                        Button(text = "Save and go back", onClick = { events.send(PreviewSaveEvent.Saved) })
+                        Button(text = "Save and go back", onClick = { effects.send(PreviewSaveEffect.Saved) })
                     }
                 }
             }

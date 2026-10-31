@@ -20,12 +20,12 @@ Before each task, read the walkthrough's "Current state". iOS builds and tests a
 **Files:** core/ui/src/effects/Events.kt → core/ui/src/effects/Effects.kt (edit, `git mv`), core/ui/test/effects/EventsTest.kt → core/ui/test/effects/EffectsTest.kt (edit, `git mv`), core/ui/src/effects/ToastController.kt (edit), shared/src/navigation/DeepLinkInbox.kt (edit), shared/src/navigation/AppNavigation.kt (edit), core/ui/README.md (edit)
 **Pattern:** core/ui/src/effects/Events.kt
 
-- [ ] Rename class `Events<E>` to `Effects<E>` and `CollectEvents(events, onEvent)` to `CollectEffects(effects, onEffect)`. Keep the bodies as they are, and rewrite the KDoc to say "effect" where it means this output. In `ToastController.kt`, update KDoc and the interactive preview's fake ViewModel to use `Effects` and `CollectEffects`.
-- [ ] Rename the test class to `EffectsTest`. Its existing assertions stay the same.
-- [ ] Update `DeepLinkInbox` (`val effects = Effects<String>()`) and its use in `AppNavigation` (`CollectEffects(inbox.effects) { … }`).
-- [ ] README: retitle the section "Showing toasts from a screen: `ToastProvider`, `Effects` and `CollectEffects`" and replace every `Events`/`CollectEvents`/"event" that means this output. Say that ViewModel input is called an event (`onEvent`) and output an effect.
-- [ ] Check: `./kotlin test -m ui -p android` passes, `./kotlin build -m shared -p android` passes, and `grep -rn "CollectEvents\|Events<\|EventsTest\|inbox.events" core shared` prints nothing.
-- [ ] Commit: `refactor(core/ui): rename Events to Effects`
+- [x] Rename class `Events<E>` to `Effects<E>` and `CollectEvents(events, onEvent)` to `CollectEffects(effects, onEffect)`. Keep the bodies as they are, and rewrite the KDoc to say "effect" where it means this output. In `ToastController.kt`, update KDoc and the interactive preview's fake ViewModel to use `Effects` and `CollectEffects`.
+- [x] Rename the test class to `EffectsTest`. Its existing assertions stay the same.
+- [x] Update `DeepLinkInbox` (`val effects = Effects<String>()`) and its use in `AppNavigation` (`CollectEffects(inbox.effects) { … }`).
+- [x] README: retitle the section "Showing toasts from a screen: `ToastProvider`, `Effects` and `CollectEffects`" and replace every `Events`/`CollectEvents`/"event" that means this output. Say that ViewModel input is called an event (`onEvent`) and output an effect.
+- [x] Check: `./kotlin test -m ui -p android` passes, `./kotlin build -m shared -p android` passes, and `grep -rn "CollectEvents\|Events<\|EventsTest\|inbox.events" core shared` prints nothing.
+- [x] Commit: `refactor(core/ui): rename Events to Effects`
 
 ### Task 2: Android254ViewModel
 **Serves:** R2, R6

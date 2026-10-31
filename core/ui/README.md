@@ -881,26 +881,26 @@ Overloads and parameters:
 - The action shows only when both `actionLabel` and `onAction` are set, with a 48dp touch target.
 - The host's motion and placement are below.
 
-### Showing toasts from a screen: `ToastProvider`, `Events` and `CollectEvents`
+### Showing toasts from a screen: `ToastProvider`, `Effects` and `CollectEffects`
 
 One host serves the whole app, so a toast survives the navigation that follows it. A screen never touches `SnackbarHostState`.
 
 - `ToastProvider { ... }` (package `ke.kotlinke.android254.core.ui.effects`) owns the `SnackbarHostState` and the `Android254ToastHost`, and provides `LocalToastController`. Put it once at the app root, above the navigation display. Outside a provider, such as in a preview, `LocalToastController` drops toasts.
 - `rememberToastController()` is what a Route uses. Its `show(ToastMessage)` and `showAppScoped(ToastMessage)` never suspend. They queue the toast in a channel that the provider drains in its own scope, so the pop that follows doesn't cancel it. `LocalToastController` is the plumbing under it, and a Route doesn't read it. `ToastMessage` takes `message`, `tone`, `actionLabel`, `onAction` and `durationMillis`. It returns a `ToastHandle`, and `handle.dismiss()` skips the toast if it's still queued or takes it off screen if it's showing.
-- `Events<E>` is a ViewModel's one-off event channel, with `send(event)`. `E` is the screen's own event type, such as `SaveEvent.Saved`. The ViewModel owns it and knows nothing about toasts or navigation. Events come out in the order sent, and one sent before a Route collects waits for it.
-- `CollectEvents(events) { event -> ... }` goes in the `XRoute`. The Route decides what each event means on screen, so it resolves strings, shows toasts and navigates. The handler always runs the latest lambda.
+- `Effects<E>` is a ViewModel's one-off effect channel, with `send(effect)`. `E` is the screen's own effect type, such as `SaveEffect.Saved`. The ViewModel owns it and knows nothing about toasts or navigation. Effects come out in the order sent, and one sent before a Route collects waits for it. A ViewModel's input is an event (`onEvent`), and its output is an effect.
+- `CollectEffects(effects) { effect -> ... }` goes in the `XRoute`. The Route decides what each effect means on screen, so it resolves strings, shows toasts and navigates. The handler always runs the latest lambda.
 - Toast then navigate is two lines in the handler. A toast sent with `showAppScoped` lives in the root host, so the pop that follows doesn't dismiss it.
 
 ```kotlin
 // ViewModel
-val events = Events<SaveEvent>()
-fun onSaved() = events.send(SaveEvent.Saved)
+val effects = Effects<SaveEffect>()
+fun onSaved() = effects.send(SaveEffect.Saved)
 
 // Route
 val toasts = rememberToastController()
-CollectEvents(viewModel.events) { event ->
-    when (event) {
-        SaveEvent.Saved -> {
+CollectEffects(viewModel.effects) { effect ->
+    when (effect) {
+        SaveEffect.Saved -> {
             toasts.showAppScoped(ToastMessage(message = "Draft saved"))
             onBack()
         }
@@ -908,11 +908,11 @@ CollectEvents(viewModel.events) { event ->
 }
 ```
 
-An event is delivered once. If the ViewModel is cleared before the Route collects it, it is lost.
+An effect is delivered once. If the ViewModel is cleared before the Route collects it, it is lost.
 
 #### Lifecycle
 
-`CollectEvents` and the provider's toast queue run only while the app is started (`repeatOnLifecycle(STARTED)`, on `Dispatchers.Main.immediate`). An event or toast that arrives in the background waits in its channel and is handled when the user comes back. A toast on screen when the app stops is dismissed.
+`CollectEffects` and the provider's toast queue run only while the app is started (`repeatOnLifecycle(STARTED)`, on `Dispatchers.Main.immediate`). An effect or toast that arrives in the background waits in its channel and is handled when the user comes back. A toast on screen when the app stops is dismissed.
 
 #### Screen toasts and app-scoped toasts
 
@@ -922,7 +922,7 @@ Pick the lifetime when you send the toast. `rememberToastController()` gives the
 - **`showAppScoped(toast)`: outlives the screen.** Use it for a success toast sent just before navigating, and for a toast with an "Undo". Its `onAction` can run after the screen is gone, so capture only ids and app-scoped functions, as in `onAction = { undoDelete(id) }`. Never capture a ViewModel, a navigator or the screen's state. Search for `showAppScoped` to review these.
 - **A failing action** is passed to `ToastProvider(onActionError = ...)` and doesn't stop later toasts. Wire it to crash reporting.
 
-`ToastProviderInteractivePreview` (`effects/ToastController.kt`) is meant for interactive mode: "Save and go back" on a fake Detail screen sends an event, its Route shows a toast and navigates to Home, and the toast stays up over Home.
+`ToastProviderInteractivePreview` (`effects/ToastController.kt`) is meant for interactive mode: "Save and go back" on a fake Detail screen sends an effect, its Route shows a toast and navigates to Home, and the toast stays up over Home.
 
 ### Toast host and motion
 

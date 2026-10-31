@@ -24,7 +24,7 @@ import ke.kotlinke.android254.core.navigation.navigationSavedStateConfiguration
 import ke.kotlinke.android254.core.navigation.rememberNavigationState
 import ke.kotlinke.android254.core.navigation.tab
 import ke.kotlinke.android254.core.navigation.toDecoratedEntries
-import ke.kotlinke.android254.core.ui.effects.CollectEvents
+import ke.kotlinke.android254.core.ui.effects.CollectEffects
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import org.koin.compose.getKoin
 import org.koin.compose.koinInject
@@ -47,7 +47,7 @@ fun AppNavigation() {
     val state = rememberNavigationState(appRootKeys, configuration)
     val navigator = remember(state) { AppNavigator(state) }
     val inbox = koinInject<DeepLinkInbox>()
-    CollectEvents(inbox.events) { uri -> parseDeepLink(uri)?.let(navigator::open) }
+    CollectEffects(inbox.effects) { uri -> parseDeepLink(uri)?.let(navigator::open) }
 
     val analytics = koinInject<Analytics>()
     val screenTracker = remember(analytics) { ScreenTracker(analytics) }
