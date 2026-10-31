@@ -87,12 +87,12 @@ Shared rules for every task:
 **Serves:** R3, R5
 **Files:** `core/testing/src/fakes/`, `core/testing/test/fakes/`
 
-- [ ] Add `FakeEventRepository(events = Fixtures.events, sessions = Fixtures.meetupSessions)`. `observeEvents(chapterId)` emits that chapter's events as `PagingData`, in the KDoc's order. `observeEvent(id)` and `observeSession(id)` emit `Failure(NotFound)` for unknown IDs. `observeSessions(eventId)` emits the event's sessions in start order (empty for none). `refresh(chapterId)` returns `Success(Unit)`. All of it is public.
-- [ ] Add `FakeRsvpRepository(session, events = Fixtures.events, rsvps: Map<EventId, Rsvp> = me going to the meetup, tickets = mapOf(meetup.id to meTicket))`. `observeRsvp(eventId)` emits the viewer's `Rsvp`, or a `NotResponded` one for a guest or an event with none. `rsvp` sets `Going` and `cancelRsvp` sets `Cancelled`, both returning the new `Rsvp`, `Unauthorized` for a guest and `NotFound` for an unknown event. `observeTicket(eventId)` emits the ticket while the viewer is going to an in-person event, and `Failure(NotFound)` for an online event or no RSVP.
-- [ ] Add `FakeEventRepositoryTest`: `observeEvents(nairobi).asSnapshot()` contains `meetup` and no event from another chapter; an unknown event ID gives `NotFound`; `observeSessions(meetup.id).first()` equals `meetupSessions`.
-- [ ] Add `FakeRsvpRepositoryTest`: `rsvp(openEvent.id)` makes `observeRsvp(openEvent.id).first().status` `Going`; `cancelRsvp` makes it `Cancelled`; a guest's `rsvp` returns `Failure(Unauthorized)`; `observeTicket(meetup.id).first()` is `Success(meTicket)`; and `observeTicket(onlineEvent.id).first()` is `Failure(NotFound)` after an RSVP.
-- [ ] Check: `./kotlin test -m testing -p android` passes.
-- [ ] Commit: `feat(core/testing): add event and RSVP fakes`
+- [x] Add `FakeEventRepository(events = Fixtures.events, sessions = Fixtures.meetupSessions)`. `observeEvents(chapterId)` emits that chapter's events as `PagingData`, in the KDoc's order. `observeEvent(id)` and `observeSession(id)` emit `Failure(NotFound)` for unknown IDs. `observeSessions(eventId)` emits the event's sessions in start order (empty for none). `refresh(chapterId)` returns `Success(Unit)`. All of it is public.
+- [x] Add `FakeRsvpRepository(session, events = Fixtures.events, rsvps: Map<EventId, Rsvp> = me going to the meetup, tickets = mapOf(meetup.id to meTicket))`. `observeRsvp(eventId)` emits the viewer's `Rsvp`, or a `NotResponded` one for a guest or an event with none. `rsvp` sets `Going` and `cancelRsvp` sets `Cancelled`, both returning the new `Rsvp`, `Unauthorized` for a guest and `NotFound` for an unknown event. `observeTicket(eventId)` emits the ticket while the viewer is going to an in-person event, and `Failure(NotFound)` for an online event or no RSVP.
+- [x] Add `FakeEventRepositoryTest`: `observeEvents(nairobi).asSnapshot()` contains `meetup` and no event from another chapter; an unknown event ID gives `NotFound`; `observeSessions(meetup.id).first()` equals `meetupSessions`.
+- [x] Add `FakeRsvpRepositoryTest`: `rsvp(openEvent.id)` makes `observeRsvp(openEvent.id).first().status` `Going`; `cancelRsvp` makes it `Cancelled`; a guest's `rsvp` returns `Failure(Unauthorized)`; `observeTicket(meetup.id).first()` is `Success(meTicket)`; and `observeTicket(onlineEvent.id).first()` is `Failure(NotFound)` after an RSVP.
+- [x] Check: `./kotlin test -m testing -p android` passes.
+- [x] Commit: `feat(core/testing): add event and RSVP fakes`
 
 ### Task 7: FakeCheckInRepository
 **Serves:** R3, R5

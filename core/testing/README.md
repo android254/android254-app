@@ -121,3 +121,14 @@ implementation, change its line there. The other bindings stay as they are.
 - `FakeTopicRepository.observeMyTopics()`: the signed-in member's topics, or an empty list for a guest.
 - `FakeTopicRepository.observeTrending(chapterId)`: the trending topics for the Nairobi chapter, highest count first, and an empty list for any other chapter.
 - `FakeTopicRepository.setMyTopics(ids)`: replaces the selection, `NotFound` for an unknown topic and `Unauthorized` for a guest.
+
+- `ke.kotlinke.android254.core.testing.fakes.FakeEventRepository`: the in-memory event repository. Every read is public.
+- `FakeEventRepository.observeEvents(chapterId)`: the chapter's events in start order, as paged data.
+- `FakeEventRepository.observeEvent(id)` and `observeSession(id)`: the event or session, `NotFound` for an unknown ID.
+- `FakeEventRepository.observeSessions(eventId)`: the event's sessions in start order, empty for none.
+- `FakeEventRepository.refresh(chapterId)`: `Success` for a known chapter, `NotFound` for one the repository does not know (the `chapters` parameter, defaulting to `Fixtures.chapters`).
+- `ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository`: the in-memory RSVP repository, which follows the shared `FakeSession`.
+- `FakeRsvpRepository.observeRsvp(eventId)`: the viewer's RSVP, `NotResponded` for a guest or when there is none.
+- `FakeRsvpRepository.rsvp(eventId)`: sets the RSVP to going and issues a ticket for an in-person event. `Conflict` when the viewer is already going or waitlisted, `Validation` for a cancelled event, `NotFound` for an unknown event and `Unauthorized` for a guest.
+- `FakeRsvpRepository.cancelRsvp(eventId)`: sets the RSVP to cancelled, `NotFound` for an unknown event and `Unauthorized` for a guest.
+- `FakeRsvpRepository.observeTicket(eventId)`: the ticket while the viewer is going to an in-person event, `NotFound` otherwise and `Unauthorized` for a guest. A going RSVP to an in-person event issues the ticket, keeping any ticket already seeded.

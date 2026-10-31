@@ -2,16 +2,17 @@
 
 ## Current state
 
-- Tasks 1–5 done: the `core/testing` module, `FakeSession`, all fixtures, and the auth, member, chapter and topic fakes.
-- Next: Task 6 (event and RSVP fakes), then Tasks 7–9.
+- Tasks 1–6 done: the `core/testing` module, `FakeSession`, all fixtures, and the auth, member, chapter, topic, event and RSVP fakes.
+- Maintainer ruling (2026-10-31): the interface KDoc is the contract. Where task text is silent or disagrees, follow the KDoc and log the mismatch here.
+- In progress: a follow-up fix making `setMyTopics` return `Validation(field = "topicIds")` per the KDoc (Task 5 used `NotFound`).
+- Next: Task 7 (check-in fake), then Tasks 8–9.
 - For Task 9: `TalkSubmission` has no author field, so `observeMySubmissions` emits every seeded submission (Unauthorized for a guest). `leavePanel` drops the panelist whose `member.id` is the viewer. Keep the fixture order for Accepted and Declined entries.
 - iOS checks are deferred (Xcode uninstalled); run `-p android` only.
-- Open (needs a decision): R4 and Task 5 say `setMyTopics` returns `NotFound` for an unknown ID, but the `TopicRepository` KDoc says `Validation(field = "topicIds")`. The fake follows the task text. The reviewer recommends amending the spec and the fake to match the KDoc.
 - Open: no tests yet for the guest paths of `updateProfile`, `refresh` or the `searchMembers` load error. `FakeChapterRepository.followedIds` is never read.
 
 ## How to verify
 
-- Tasks 1–5: `./kotlin test -m testing -p android` passes (51 tests after Task 5).
+- Tasks 1–6: `./kotlin test -m testing -p android` passes.
 
 ## Changes by task
 
@@ -50,6 +51,13 @@
 - Task text vs. KDoc: `setMyTopics` returns `NotFound` for an unknown ID (task and R4), but the KDoc says `Validation(field = "topicIds")`. Reviewer note: the KDoc is the contract, so the spec should be amended and the fake changed. That's one line in `setMyTopics` plus its test.
 - Reviewer note: follow and unfollow update a private `followedIds` set that nothing reads. `ChapterRepository` has no followed-chapters flow (that state surfaces through `observeMe()`), so R4 isn't broken. Remove the set, or link it to the member fake later.
 - Tokens: implementer 84,805 · reviewer 23,452.
+
+### Task 6: FakeEventRepository and FakeRsvpRepository
+- Added `src/fakes/FakeEventRepository.kt`, `src/fakes/FakeRsvpRepository.kt`, their tests under `test/fakes/`, and README lines.
+- KDoc behaviour beyond the task text, added in a fix round after the first review: `FakeEventRepository` takes `chapters = Fixtures.chapters`, and `refresh` returns `NotFound` for an unknown chapter. `rsvp` checks in the order Unauthorized, NotFound, Validation (cancelled event), Conflict (already Going or Waitlisted). A going RSVP to an in-person event issues a ticket (`ticket-<member>-<event>`, a deterministic 6-character short code); seeded tickets are kept.
+- A guest's `observeTicket` gives `Unauthorized` and a guest's `observeRsvp` emits NotResponded, both per the KDoc. RSVP changes use a fixed `CHANGED_AT` (2027-01-01T00:00:00Z).
+- Reviewer notes: `rsvp` never produces Waitlisted (the model has no capacity to drive it). There's no Conflict test for a Waitlisted viewer. Cached-then-fresh emissions and Network failures aren't modelled.
+- Tokens: implementer 85,074 · reviewer 21,651 · fix round 85,104 · re-review (pending).
 
 ## Deviations from spec
 
