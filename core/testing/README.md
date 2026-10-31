@@ -70,6 +70,25 @@ implementation, change its line there. The other bindings stay as they are.
 - `Fixtures.meTicket`: the signed-in member's ticket for the January meetup.
 - `Fixtures.brianTicket`: Brian's ticket for the January meetup.
 - `Fixtures.tickets`: every ticket.
+- `Fixtures.savannaJob`: a featured hybrid Android lead role at Savanna Cloud, with a salary range.
+- `Fixtures.pwaniJob`: a featured remote Kotlin Multiplatform role at Pwani Labs, with a salary range.
+- `Fixtures.kilimaniJob`: a standard onsite Android role, with no salary given.
+- `Fixtures.dhowJob`: a standard remote backend role written in Kotlin.
+- `Fixtures.mwanzoJob`: a standard hybrid build role in Mombasa, with a salary range.
+- `Fixtures.closedJob`: a Compose role whose closing time has passed.
+- `Fixtures.jobs`: every job, featured listings first.
+- `Fixtures.connections`: the signed-in member's connections, each with a fixture member.
+- `Fixtures.meCode`: the QR payload that identifies the signed-in member.
+- `Fixtures.memberCodes`: the QR payload for each member, keyed by member ID.
+- `Fixtures.draftTalk`: a talk draft with no level and no outline, so it can't be submitted yet.
+- `Fixtures.submittedPanel`: a submitted testing panel with one accepted panelist.
+- `Fixtures.acceptedTalk`: a talk the organisers have accepted.
+- `Fixtures.talkSubmissions`: every talk submission.
+- `Fixtures.meetupReminder`: an unread reminder for the January meetup, targeting the event.
+- `Fixtures.waitlistPromoted`: a read notice that a seat opened at the Mombasa meetup, targeting the event.
+- `Fixtures.talkAcceptedNotice`: an unread notice that a talk was accepted, targeting the submission.
+- `Fixtures.connectionNotice`: a read notice about a new connection, targeting the member.
+- `Fixtures.notifications`: every notification, newest first.
 
 ## session
 

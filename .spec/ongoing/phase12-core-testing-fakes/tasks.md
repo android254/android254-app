@@ -53,12 +53,12 @@ Shared rules for every task:
 **Serves:** R2
 **Files:** `core/testing/src/fixtures/`, `core/testing/test/fixtures/`
 
-- [ ] Add jobs in `Fixtures.jobs`: at least 2 Standard, exactly 2 Featured (each with a `Sponsor` from the fixtures and a `SalaryRange`), and one `closedJob` whose `closesAt` is before `2027-01-01`. Use a mix of work modes and topics.
-- [ ] Add `connections` for `me` (at least 2, each nesting another fixture member), and `memberCodes: Map<MemberId, String>` giving each member a QR payload, with `meCode`.
-- [ ] Add talk submissions in `Fixtures.talkSubmissions`: `draftTalk` by `me` with `level = null` (so `missingFields()` isn't empty), `submittedPanel` (Panel with one panelist) and `acceptedTalk`.
-- [ ] Add `notifications`: at least 4 items, at least 2 unread, with one targeting `meetup` (`NotificationTarget.Event`) and one targeting a talk submission. Order them newest first.
-- [ ] Add `test/fixtures/CommunityFixturesTest.kt`. Assert `jobStatus(closedJob, Instant.parse("2027-01-01T00:00:00Z")) == Closed`, that `jobs.count { it is featured } == 2`, that `draftTalk.missingFields()` isn't empty, that `submittedPanel.missingFields()` is empty, that every notification target ID refers to a fixture, and that the job, talk and notification IDs are unique.
-- [ ] Check: `./kotlin test -m testing -p android` passes.
+- [x] Add jobs in `Fixtures.jobs`: at least 2 Standard, exactly 2 Featured (each with a `Sponsor` from the fixtures and a `SalaryRange`), and one `closedJob` whose `closesAt` is before `2027-01-01`. Use a mix of work modes and topics.
+- [x] Add `connections` for `me` (at least 2, each nesting another fixture member), and `memberCodes: Map<MemberId, String>` giving each member a QR payload, with `meCode`.
+- [x] Add talk submissions in `Fixtures.talkSubmissions`: `draftTalk` by `me` with `level = null` (so `missingFields()` isn't empty), `submittedPanel` (Panel with one panelist) and `acceptedTalk`.
+- [x] Add `notifications`: at least 4 items, at least 2 unread, with one targeting `meetup` (`NotificationTarget.Event`) and one targeting a talk submission. Order them newest first.
+- [x] Add `test/fixtures/CommunityFixturesTest.kt`. Assert `jobStatus(closedJob, Instant.parse("2027-01-01T00:00:00Z")) == Closed`, that `jobs.count { it is featured } == 2`, that `draftTalk.missingFields()` isn't empty, that `submittedPanel.missingFields()` is empty, that every notification target ID refers to a fixture, and that the job, talk and notification IDs are unique.
+- [x] Check: `./kotlin test -m testing -p android` passes.
 - [ ] Commit: `feat(core/testing): add job, connection, talk and notification fixtures`
 
 ### Task 4: FakeAuthRepository and FakeMemberRepository
