@@ -15,6 +15,7 @@ import org.koin.mp.KoinPlatformTools
 val appModule =
     module {
         includes(placeholderNavigationModule)
+        includes(repositoryModule)
         single(named("appName")) { "Android254" }
         single { DeepLinkInbox() }
         // No-op until a platform module overrides it with the real implementation.

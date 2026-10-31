@@ -2,9 +2,9 @@
 
 ## Current state
 
-- Tasks 1–9 done: the `core/testing` module, `FakeSession`, all fixtures, and all 11 fakes.
+- Tasks 1–10 done: the `core/testing` module, `FakeSession`, all fixtures, all 11 fakes, and `repositoryModule` in `shared` binding them by default.
 - Maintainer ruling (2026-10-31): the interface KDoc is the contract. Where task text is silent or disagrees, follow the KDoc and log the mismatch here.
-- Stopped for a `/clear` after Tasks 7–9. Resume with `/donatello:phase-run --all`. Next: Task 10 (`repositoryModule` in `shared`), then Task 11.
+- Next: Task 11 (docs and lint).
 - To check: `checkIn` returns `Validation` for a lowercase or malformed code, following the KDoc (Task 7).
 - Lint (Task 11): `scripts/lint.sh` fails on `BracesOnIfStatements` and wrapping across the fakes. `--format` writes one-line ifs that lint then rejects, so pick a house style first. Implementers must not run `--format` before Task 11: in Task 9 it reformatted 23 earlier files, which were reverted. Also fix the `flatMapLatest` opt-in warning at `FakeCheckInRepository.kt:120`.
 - iOS checks are deferred (Xcode uninstalled); run `-p android` only.
@@ -13,6 +13,7 @@
 ## How to verify
 
 - Tasks 1–9: `./kotlin test -m testing -p android` passes.
+- Task 10: `./kotlin test -m shared -p android` and `./kotlin build -m androidApp -p android` pass.
 
 ## Changes by task
 
@@ -85,6 +86,12 @@
 - The implementer ran `scripts/lint.sh --format`, which reformatted 23 files from Tasks 1–8. Those were reverted with the maintainer's approval before review, so this commit holds only Task 9's files.
 - Reviewer notes: no tests for `observeMySubmissions`, `observeNotifications`, `invitePanelist` or `leavePanel` (not in the task's list). A second pass confirmed the tests cover every case the task lists.
 - Tokens: implementer 107,165 · reviewer 23,697 (including the test-file pass).
+
+### Task 10: repositoryModule in shared
+- Added `shared/src/di/RepositoryModule.kt` and `shared/test/di/RepositoryModuleTest.kt`. Changed `shared/module.yaml` (`//core/testing` in main `dependencies:`) and `shared/src/di/AppModule.kt` (includes `repositoryModule` after `placeholderNavigationModule`).
+- `FakeSession` is bound once. Each of the 11 repositories is bound on one line. `FakeEventRepository()` takes no session; the other 10 take `get()`.
+- The test resolves all 11 interfaces with `assertIs` and checks that `observeMe().first()` is `Success(Fixtures.me)`. `shared` tests: 53 run, 0 failed.
+- Tokens: implementer 68,723 · reviewer 15,862.
 
 ## Deviations from spec
 

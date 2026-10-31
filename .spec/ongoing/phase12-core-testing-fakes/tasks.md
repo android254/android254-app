@@ -130,12 +130,12 @@ Shared rules for every task:
 **Serves:** R7
 **Files:** `shared/module.yaml`, `shared/src/di/RepositoryModule.kt`, `shared/src/di/AppModule.kt`, `shared/test/di/`
 
-- [ ] Add `//core/testing` to `shared/module.yaml` → `dependencies:` (main, not test-only; see design.md).
-- [ ] Add `shared/src/di/RepositoryModule.kt` with `val repositoryModule = module { … }`: `single { FakeSession() }`, then one line per repository, e.g. `single<EventRepository> { FakeEventRepository() }` and `single<MemberRepository> { FakeMemberRepository(get()) }`, for all 11. Put a one-line comment above the block: "Fakes until each real repository lands; switching one is a one-line change here."
-- [ ] Add `includes(repositoryModule)` to `appModule` in `AppModule.kt`.
-- [ ] Add `shared/test/di/RepositoryModuleTest.kt`: start Koin with `appModule` (stop it in `@AfterTest`, following the existing `AppModuleTest`), resolve each of the 11 interfaces, and assert each one `is` its `Fake…` class. Also assert that `get<MemberRepository>().observeMe().first()` is `Success(Fixtures.me)`.
-- [ ] Check: `./kotlin test -m shared -p android` passes, and `./kotlin build -m androidApp -p android` passes. Don't run the app on a device or emulator.
-- [ ] Commit: `feat(shared): bind fake repositories by default`
+- [x] Add `//core/testing` to `shared/module.yaml` → `dependencies:` (main, not test-only; see design.md).
+- [x] Add `shared/src/di/RepositoryModule.kt` with `val repositoryModule = module { … }`: `single { FakeSession() }`, then one line per repository, e.g. `single<EventRepository> { FakeEventRepository() }` and `single<MemberRepository> { FakeMemberRepository(get()) }`, for all 11. Put a one-line comment above the block: "Fakes until each real repository lands; switching one is a one-line change here."
+- [x] Add `includes(repositoryModule)` to `appModule` in `AppModule.kt`.
+- [x] Add `shared/test/di/RepositoryModuleTest.kt`: start Koin with `appModule` (stop it in `@AfterTest`, following the existing `AppModuleTest`), resolve each of the 11 interfaces, and assert each one `is` its `Fake…` class. Also assert that `get<MemberRepository>().observeMe().first()` is `Success(Fixtures.me)`.
+- [x] Check: `./kotlin test -m shared -p android` passes, and `./kotlin build -m androidApp -p android` passes. Don't run the app on a device or emulator.
+- [x] Commit: `feat(shared): bind fake repositories by default`
 
 ### Task 11: Docs and lint
 **Serves:** R1, R8, NF2
