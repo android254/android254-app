@@ -32,6 +32,8 @@ fun initPostHog(
     val config =
         PostHogAndroidConfig(projectToken = key, host = POSTHOG_HOST).apply {
             personProfiles = PersonProfiles.IDENTIFIED_ONLY
+            // `$screen` comes only from ScreenTracker; the SDK's Activity-level screen views would duplicate it.
+            captureScreenViews = false
         }
     PostHogAndroid.setup(context, config)
     val environment =

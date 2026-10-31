@@ -69,6 +69,7 @@ Android254 is a Kotlin Multiplatform app (Android + iOS) for Kenya's Kotlin & An
 - **Host:** `https://us.i.posthog.com`.
 - **Environment:** every event carries the super property `environment`: `development` for debug builds, `production` for release.
 - **Person profiles:** `IDENTIFIED_ONLY`, so no person profile is created before sign-in.
+- **Screens:** `$screen` events come only from `ScreenTracker`, which calls `Analytics.screen`. The SDK's automatic Activity screen views are off (`captureScreenViews = false`), so there are no duplicate `MainActivity` screens. Lifecycle events stay on.
 - **Key:** read from `posthog.properties` in the app's assets, which `scripts/posthog-key.sh` writes from `POSTHOG_API_KEY` at build time. The file is gitignored. With no key, `initPostHog` returns `false` and nothing is sent. The release workflow requires the `POSTHOG_API_KEY` secret. The key is never logged.
 
 ## Modules

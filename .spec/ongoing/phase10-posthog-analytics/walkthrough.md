@@ -4,7 +4,7 @@
 
 - Tasks 1, 2, 3, 8, 4 done (Analytics interface, screen tracker, Koin no-op binding, PostHog key at build time, PostHog on Android). Task 3 landed before Task 2 (Koin compile-time check).
 - Next: Task 6 (verify Android events) needs the user's go-ahead for the phone. Task 5/7 wait for Xcode.
-- Open before Task 6: PostHog's default `captureScreenViews` is on and may emit an Activity-level `$screen` next to ScreenTracker's (R4). Decide whether to turn it off.
+- PostHog SDK auto screen views are off (user decision), so `$screen` comes only from ScreenTracker. Lifecycle events stay on.
 - Task 0 done: the user added the `POSTHOG_API_KEY` GitHub secret and exported it locally (2026-10-31). The key never goes in the walkthrough.
 - Known issues: Xcode uninstalled, so iOS builds/tests are deferred. `scripts/lint.sh` exits 1 on HEAD before Task 8 (26 findings; the implementer attributes them to analytics signatures from Tasks 1–3, but the list wasn't diffed). None are in Task 8's files.
 
@@ -59,7 +59,7 @@
 - `shared/src@android/analytics/PostHogAnalytics.kt`: `initPostHog(context, isDebug)` reads the `posthog.properties` asset through `posthogApiKey`. It sets the US host, `IDENTIFIED_ONLY` profiles and the `environment` super property, and returns `false` when there's no key. The file also holds `PostHogAnalytics` and `initKoinWithPostHog()`. Uses `projectToken` (3.75 deprecates `apiKey`).
 - `androidApp/src/MainActivity.kt`: `initPostHog` after `initSentry`, then `initKoinWithPostHog()` when it returned true, else `initKoin()`.
 - `docs/architecture.md`: new "Analytics" section.
-- NOTE: SDK defaults (captureScreenViews, lifecycle events) are left on. They may add an Activity-level `$screen` next to ScreenTracker's (R4). Not confirmed at runtime; settle before or during Task 6 (reviewer).
+- Fix round (user decision): `captureScreenViews = false`, because the SDK default would add an Activity-level "MainActivity" `$screen` next to ScreenTracker's (R4). Lifecycle events stay on. The architecture.md "Analytics" section says so. Tokens: ~64k (implementer 51k, review 13k).
 - NOTE: the unused `error` variable in `readPostHogProperties`'s catch is minor (reviewer).
 - Tokens: ~110k (implementer 91k, review 20k)
 
