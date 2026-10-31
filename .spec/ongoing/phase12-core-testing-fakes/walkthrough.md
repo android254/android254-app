@@ -8,7 +8,8 @@
 - Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
 - To check: `checkIn` returns `Validation` for a lowercase or malformed code, following the KDoc (Task 7).
 - iOS checks are deferred (Xcode uninstalled). Run them before release.
-- Open: no tests yet for the guest paths of `updateProfile`, `refresh` or the `searchMembers` load error. `FakeChapterRepository.followedIds` is never read.
+- Open: `FakeChapterRepository.followedIds` is never read.
+- Decided to keep: `checkIn`'s `Validation` result for a malformed code. iOS stays deferred.
 
 ## How to verify
 
@@ -100,6 +101,10 @@
 - detekt `LargeClass` on `Fixtures` (659 lines of code, limit 600): the first run was blocked here. Per the maintainer's ruling, the data moved into internal `PeopleFixtures`, `EventFixtures` and `CommunityFixtures`, and `Fixtures` delegates to them. All 66 public names are unchanged. No suppressions were added and the lint config was not changed.
 - Reviewer: no behaviour change. The fixture data matches HEAD. The test files were only re-indented.
 - Tokens: implementer 98,945 (blocked run) + 99,564 (split) · reviewer 23,625.
+
+### Follow-up: guest-path tests for FakeMemberRepository
+- `core/testing/test/fakes/FakeMemberRepositoryTest.kt`: a guest's `updateProfile` and `refresh` return `Failure(Unauthorized)`. A guest's `searchMembers(...).asSnapshot()` throws a `DomainException` carrying `Unauthorized` on the first load. All three follow the KDoc, and the fake is unchanged.
+- Tokens: implementer 64,311 · reviewer 14,951.
 
 ## Deviations from spec
 

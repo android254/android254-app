@@ -5,6 +5,7 @@ import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.people.ProfileUpdate
 import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.result.DomainException
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class FakeMemberRepositoryTest {
     @Test
@@ -75,5 +77,42 @@ class FakeMemberRepositoryTest {
             val results = repository.searchMembers("achieng").asSnapshot()
 
             assertEquals(listOf(Fixtures.faith), results)
+        }
+
+    @Test
+    fun `updateProfile fails with Unauthorized for a guest`() =
+        runTest {
+            val repository = FakeMemberRepository(FakeSession(AuthState.Guest))
+            val update =
+                ProfileUpdate(
+                    displayName = "Njeri M.",
+                    headline = "Kotlin engineer",
+                    bio = null,
+                    links = emptyList(),
+                    openToWork = true,
+                )
+
+            assertEquals(DomainResult.Failure(DomainError.Unauthorized), repository.updateProfile(update))
+        }
+
+    @Test
+    fun `refresh fails with Unauthorized for a guest`() =
+        runTest {
+            val repository = FakeMemberRepository(FakeSession(AuthState.Guest))
+
+            assertEquals(DomainResult.Failure(DomainError.Unauthorized), repository.refresh())
+        }
+
+    @Test
+    fun `searchMembers first load fails with Unauthorized for a guest`() =
+        runTest {
+            val repository = FakeMemberRepository(FakeSession(AuthState.Guest))
+
+            val error =
+                assertFailsWith<DomainException> {
+                    repository.searchMembers("achieng").asSnapshot()
+                }
+
+            assertEquals(DomainError.Unauthorized, error.error)
         }
 }
