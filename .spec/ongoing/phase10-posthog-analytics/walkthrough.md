@@ -3,8 +3,8 @@
 ## Current state
 
 - Tasks 1, 2, 3 done (Analytics interface, screen tracker in the shell, Koin no-op binding with platform override). Task 3 landed before Task 2 (Koin compile-time check).
-- Next: Task 4 (PostHog on Android) once Task 0's key is recorded here.
-- Open: Task 0 needs the PostHog US project key from the user before Tasks 4 and 5.
+- Next: Task 8 (PostHog key at build time), then Task 4 (PostHog on Android).
+- Open: Task 0, where the user adds the `POSTHOG_API_KEY` GitHub secret and exports it locally, is needed before Task 6. The key never goes in the walkthrough.
 - Known issues: Xcode uninstalled, so iOS builds/tests are deferred.
 
 ## How to verify

@@ -19,3 +19,8 @@
 **Decision:** the recording fake `RecordingAnalytics` lives in `shared/test` until a shared testing module exists.
 **Why:** no test-fixtures module exists yet, and the preferences call for hand-written fakes.
 **Tradeoff:** feature modules can't reuse it until it moves. Move it when the first feature phase needs it.
+
+### Key from a build-time secret, not the repo (2026-10-31)
+**Decision:** the PostHog key comes from `POSTHOG_API_KEY` (a GitHub Actions secret in CI, exported locally). `scripts/posthog-key.sh` writes it to a gitignored `androidApp/assets/posthog.properties` (and an iOS bundle file), and without it the app keeps `NoOpAnalytics`. Debug and release builds both send when the key is present, told apart by `environment`. Serves R2, R3, R6.
+**Why:** the repo is open to contributors, and a committed key (the way Sentry's DSN is committed) would send their builds' events to the project. The user chose this over committing the key and over release-only collection (2026-10-31).
+**Tradeoff:** the key still ships inside release builds and can be extracted; this only keeps it out of git and out of contributors' builds. It adds a build step locally and in CI, and testing events locally needs the key exported.

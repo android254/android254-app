@@ -1,25 +1,26 @@
 # Phase 10: Tasks
 
 ```
-0. PostHog project key from the user
+0. PostHog key as a build secret (the user)
 1. Analytics interface and recording fake
-   ├─> 2. Screen tracker in the shell
    └─> 3. Koin binding with a no-op default
-         ├─> 4. PostHog on Android            (needs 0)
-         │     └─> 6. Verify Android events     (needs the user's phone)
-         └─> 5. PostHog on iOS                (needs 0 and Xcode)
-               └─> 7. Verify iOS events         (needs the user's go-ahead for the simulator)
+         ├─> 2. Screen tracker in the shell
+         ├─> 4. PostHog on Android            (needs 8)
+         │     └─> 6. Verify Android events     (needs 0 and the user's phone)
+         └─> 5. PostHog on iOS                (needs 8 and Xcode)
+               └─> 7. Verify iOS events         (needs 0 and the user's go-ahead for the simulator)
+8. PostHog key at build time
 ```
 
 ---
 
-### Task 0: PostHog project key
-**Serves:** R2, R3
+### Task 0: PostHog key as a build secret
+**Serves:** R6
 **Files:** none
 
-- [ ] Ask the user for the PostHog US project API key (`phc_…`; it's public, like a DSN) and record it in this phase's walkthrough for Tasks 4 and 5. Don't start Task 4 or 5 without it.
-- [ ] Check: the walkthrough has the key and the host `https://us.i.posthog.com`.
-- [ ] Commit: none (it goes in with Task 4's walkthrough update).
+- [ ] The user adds the PostHog US project API key (`phc_…`) as the GitHub Actions secret `POSTHOG_API_KEY`, and exports `POSTHOG_API_KEY` in their local shell for test runs. The key never goes in chat, the walkthrough, or git. Don't start Task 6 or 7 without it.
+- [ ] Check: the user confirms both. The walkthrough records that it's done, not the key.
+- [ ] Commit: none.
 
 ### Task 1: Analytics interface and recording fake
 **Serves:** R1
@@ -54,31 +55,35 @@
 - [x] Commit: `feat: bind Analytics in Koin`
 
 ### Task 4: PostHog on Android
-**Serves:** R2, NF1
-**Files:** `libs.versions.toml`, `shared/module.yaml`, `shared/src@android/analytics/PostHogAnalytics.kt`, `androidApp/src/MainActivity.kt`, `docs/architecture.md`
+**Serves:** R2, R6, NF1
+**Files:** `libs.versions.toml` (edit), `shared/module.yaml` (edit), `shared/src@android/analytics/PostHogAnalytics.kt` (new), `androidApp/src/MainActivity.kt` (edit), `docs/architecture.md` (edit)
+**Pattern:** `shared/src/monitoring/Sentry.kt`
 
 - [ ] Add the current `com.posthog:posthog-android` version to the catalog, and add it under `dependencies@android` in `shared/module.yaml`. Check the version on Maven Central and the setup on posthog.com/docs/libraries/android.
-- [ ] Add `initPostHog(context, isDebug)`, which calls `PostHogAndroid.setup` with the Task 0 key, host `https://us.i.posthog.com`, `personProfiles = IDENTIFIED_ONLY`, and registers the super property `environment` (`development` or `production`). Add `class PostHogAnalytics : Analytics`, which forwards to `PostHog.capture` and `PostHog.screen`.
-- [ ] In `MainActivity.onCreate`, call `initPostHog(applicationContext, isDebug)` after `initSentry` and before `initKoin`, and pass `module { single<Analytics> { PostHogAnalytics() } }` to `initKoin`.
-- [ ] Add an "Analytics" section to `docs/architecture.md`: the interface, platform implementations, host, environment property, and no person profiles before sign-in.
-- [ ] Check: `./kotlin build -m androidApp -p android`; `scripts/lint.sh`.
+- [ ] Add `initPostHog(context, isDebug): Boolean`. It reads `posthog.properties` from `context.assets` (null if the asset is missing) and passes the text to `posthogApiKey` (Task 8). With no key, it returns `false` without setting up PostHog. Otherwise it calls `PostHogAndroid.setup` with the key, host `https://us.i.posthog.com` and `personProfiles = IDENTIFIED_ONLY`, registers the super property `environment` (`development` or `production`), and returns `true`. Never log the key.
+- [ ] Add `class PostHogAnalytics : Analytics`, which forwards to `PostHog.capture` and `PostHog.screen`.
+- [ ] In `MainActivity.onCreate`, call `initPostHog(applicationContext, isDebug)` after `initSentry` and before `initKoin`. Pass `module { single<Analytics> { PostHogAnalytics() } }` to `initKoin` only when it returned `true`; otherwise call `initKoin()` so `NoOpAnalytics` stays bound.
+- [ ] Add an "Analytics" section to `docs/architecture.md`: the interface, platform implementations, host, environment property, no person profiles before sign-in, and the key from `POSTHOG_API_KEY` through `scripts/posthog-key.sh` (no key → no-op; the release workflow requires the secret).
+- [ ] Check: with `POSTHOG_API_KEY` unset, `./kotlin build -m androidApp -p android`; `scripts/lint.sh`.
 - [ ] Commit: `feat: send analytics to PostHog on Android`
 
 ### Task 5: PostHog on iOS
-**Serves:** R3, NF1
-**Files:** `shared/module.yaml`, `shared/src@ios/analytics/PostHogAnalytics.kt`, `iosApp/src/ViewController.kt`, `docs/architecture.md`
+**Serves:** R3, R6, NF1
+**Files:** `shared/module.yaml` (edit), `shared/src@ios/analytics/PostHogAnalytics.kt` (new), `iosApp/src/ViewController.kt` (edit), `scripts/posthog-key.sh` (edit), `.gitignore` (edit), `docs/architecture.md` (edit)
+**Pattern:** `shared/src@android/analytics/PostHogAnalytics.kt`
 
 - [ ] Add posthog-ios under `dependencies@ios` as a `swiftPackage` (current version from github.com/PostHog/posthog-ios), the same way sentry-cocoa is declared.
-- [ ] Add the iOS `initPostHog(isDebug)` and `PostHogAnalytics` with the same config as Android (key, host, identified-only profiles, `environment` super property). Wire it in `viewController()` the way Task 4 does on Android.
+- [ ] Extend `scripts/posthog-key.sh` to also write the key into a gitignored file bundled into the iOS app, in the same `posthog.apiKey=<key>` format. Find how the Kotlin Toolchain bundles iOS resources; don't write the key into the committed `iosApp/src/Info.plist`. If there's no way to bundle the file, stop and report BLOCKED.
+- [ ] Add the iOS `initPostHog(isDebug): Boolean` and `PostHogAnalytics` with the same behaviour as Android: read the bundled file through `posthogApiKey`; no key → `false`, nothing set up; otherwise key, host, identified-only profiles, `environment` super property. Wire it in `viewController()` the way Task 4 does on Android.
 - [ ] Update the "Analytics" section's iOS line.
 - [ ] Check: `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`; `./kotlin build -m shared -p iosSimulatorArm64`. If Xcode is still missing, stop and report BLOCKED.
 - [ ] Commit: `feat(ios): send analytics to PostHog on iOS`
 
 ### Task 6: Verify Android events
-**Serves:** R2, R4, NF2
+**Serves:** R2, R4, R6, NF2
 **Files:** `androidApp/src/MainActivity.kt` (temporary only)
 
-- [ ] With the user's go-ahead, add a TEMP `analytics.track("posthog_test", mapOf("source" to "setup"))` at startup and run `./kotlin run -m androidApp -p android -d <serial>`. Switch between two tabs on the phone.
+- [ ] With the user's go-ahead and `POSTHOG_API_KEY` exported (Task 0), run `scripts/posthog-key.sh`, add a TEMP `analytics.track("posthog_test", mapOf("source" to "setup"))` at startup and run `./kotlin run -m androidApp -p android -d <serial>`. Switch between two tabs on the phone.
 - [ ] The user confirms in PostHog Activity: `posthog_test` and `$screen` events with `environment: development`.
 - [ ] Remove the TEMP call.
 - [ ] Check: the user's confirmation, recorded in the walkthrough.
@@ -92,3 +97,16 @@
 - [ ] The user confirms in PostHog Activity, then remove the TEMP call.
 - [ ] Check: the user's confirmation, recorded in the walkthrough.
 - [ ] Commit: none, unless a fix was needed: `fix: <what was fixed>`
+
+### Task 8: PostHog key at build time
+**Serves:** R6
+**Files:** `scripts/posthog-key.sh` (new), `.gitignore` (edit), `shared/src/analytics/PostHogKey.kt` (new), `shared/test/analytics/PostHogKeyTest.kt` (new), `.github/workflows/release.yml` (edit)
+**Pattern:** `scripts/sentry-release-android.sh`
+
+- [ ] Add `scripts/posthog-key.sh`: when `POSTHOG_API_KEY` is set and non-empty, it writes `androidApp/assets/posthog.properties` containing `posthog.apiKey=<key>` (creating `androidApp/assets/` if needed); when it's unset or empty, it deletes that file. It never prints the key. Make it executable.
+- [ ] Add `androidApp/assets/posthog.properties` to `.gitignore`, next to the Sentry asset entry.
+- [ ] Add `fun posthogApiKey(properties: String?): String?` in package `ke.kotlinke.android254.analytics`. It returns the trimmed value of the `posthog.apiKey` line, or `null` when the input is null or the line is missing or blank.
+- [ ] Test in `PostHogKeyTest`: `"posthog.apiKey=phc_abc"` → `"phc_abc"`; a value with surrounding spaces → trimmed; `null`, `""`, `"other=x"` and `"posthog.apiKey="` → `null`.
+- [ ] In `.github/workflows/release.yml`, before "Build release bundle (to produce the R8 mapping)", add a step with `POSTHOG_API_KEY: ${{ secrets.POSTHOG_API_KEY }}` that fails if it's empty and otherwise runs `scripts/posthog-key.sh`.
+- [ ] Check: `./kotlin test -p android`. Then `POSTHOG_API_KEY=phc_test scripts/posthog-key.sh && git status --porcelain` prints nothing, and `env -u POSTHOG_API_KEY scripts/posthog-key.sh` removes the file.
+- [ ] Commit: `chore: supply the PostHog key at build time`

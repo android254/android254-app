@@ -9,6 +9,7 @@ Give the app a product analytics layer before the feature phases start logging e
 - An `Analytics` interface in `core/domain`, and a recording fake for tests.
 - A PostHog implementation on Android (posthog-android) and on iOS (posthog-ios via `swiftPackage`), bound in Koin.
 - Every event tagged with an `environment` property, `development` or `production`.
+- The PostHog key supplied at build time from `POSTHOG_API_KEY`, never committed; builds without it send nothing.
 - Automatic screen views from the Navigation 3 shell whenever the visible destination changes.
 - A test event and screen views from both platforms confirmed in the PostHog US project.
 
