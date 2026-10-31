@@ -18,9 +18,9 @@
 **Serves:** R6
 **Files:** none
 
-- [ ] The user adds the PostHog US project API key (`phc_…`) as the GitHub Actions secret `POSTHOG_API_KEY`, and exports `POSTHOG_API_KEY` in their local shell for test runs. The key never goes in chat, the walkthrough, or git. Don't start Task 6 or 7 without it.
-- [ ] Check: the user confirms both. The walkthrough records that it's done, not the key.
-- [ ] Commit: none.
+- [x] The user adds the PostHog US project API key (`phc_…`) as the GitHub Actions secret `POSTHOG_API_KEY`, and exports `POSTHOG_API_KEY` in their local shell for test runs. The key never goes in chat, the walkthrough, or git. Don't start Task 6 or 7 without it.
+- [x] Check: the user confirms both. The walkthrough records that it's done, not the key.
+- [x] Commit: none.
 
 ### Task 1: Analytics interface and recording fake
 **Serves:** R1
@@ -100,7 +100,7 @@
 
 ### Task 8: PostHog key at build time
 **Serves:** R6
-**Files:** `scripts/posthog-key.sh` (new), `.gitignore` (edit), `shared/src/analytics/PostHogKey.kt` (new), `shared/test/analytics/PostHogKeyTest.kt` (new), `.github/workflows/release.yml` (edit)
+**Files:** `scripts/posthog-key.sh` (new), `.gitignore` (edit), `shared/src/analytics/PostHogKey.kt` (new), `shared/test/analytics/PostHogKeyTest.kt` (new), `.github/workflows/release.yml` (edit), `CONTRIBUTING.md` (edit)
 **Pattern:** `scripts/sentry-release-android.sh`
 
 - [ ] Add `scripts/posthog-key.sh`: when `POSTHOG_API_KEY` is set and non-empty, it writes `androidApp/assets/posthog.properties` containing `posthog.apiKey=<key>` (creating `androidApp/assets/` if needed); when it's unset or empty, it deletes that file. It never prints the key. Make it executable.
@@ -108,5 +108,6 @@
 - [ ] Add `fun posthogApiKey(properties: String?): String?` in package `ke.kotlinke.android254.analytics`. It returns the trimmed value of the `posthog.apiKey` line, or `null` when the input is null or the line is missing or blank.
 - [ ] Test in `PostHogKeyTest`: `"posthog.apiKey=phc_abc"` → `"phc_abc"`; a value with surrounding spaces → trimmed; `null`, `""`, `"other=x"` and `"posthog.apiKey="` → `null`.
 - [ ] In `.github/workflows/release.yml`, before "Build release bundle (to produce the R8 mapping)", add a step with `POSTHOG_API_KEY: ${{ secrets.POSTHOG_API_KEY }}` that fails if it's empty and otherwise runs `scripts/posthog-key.sh`.
+- [ ] Add a "Secrets" section to `CONTRIBUTING.md`, after "Setup", for maintainers. For each secret (`POSTHOG_API_KEY`, and `SENTRY_AUTH_TOKEN` as described in `docs/architecture.md` "Crash reporting"), say what it is, where it lives (GitHub repo Settings → Secrets and variables → Actions), which workflow step uses it, and how to rotate it (PostHog: Project settings → Project API key → rotate, then update the secret; Sentry: create a new org auth token, update the secret, revoke the old one). Add the local steps: `export POSTHOG_API_KEY=…` then `scripts/posthog-key.sh` to send events from a local build, and run it again with the key unset to stop. Say that contributors need neither secret (builds without the key send no analytics), and that secrets never go in commits, issues, PRs, chat or logs.
 - [ ] Check: `./kotlin test -p android`. Then `POSTHOG_API_KEY=phc_test scripts/posthog-key.sh && git status --porcelain` prints nothing, and `env -u POSTHOG_API_KEY scripts/posthog-key.sh` removes the file.
 - [ ] Commit: `chore: supply the PostHog key at build time`

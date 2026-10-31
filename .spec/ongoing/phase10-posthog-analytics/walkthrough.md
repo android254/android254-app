@@ -4,7 +4,7 @@
 
 - Tasks 1, 2, 3 done (Analytics interface, screen tracker in the shell, Koin no-op binding with platform override). Task 3 landed before Task 2 (Koin compile-time check).
 - Next: Task 8 (PostHog key at build time), then Task 4 (PostHog on Android).
-- Open: Task 0, where the user adds the `POSTHOG_API_KEY` GitHub secret and exports it locally, is needed before Task 6. The key never goes in the walkthrough.
+- Task 0 done: the user added the `POSTHOG_API_KEY` GitHub secret and exported it locally (2026-10-31). The key never goes in the walkthrough.
 - Known issues: Xcode uninstalled, so iOS builds/tests are deferred.
 
 ## How to verify
@@ -14,6 +14,9 @@
 - Task 3: `./kotlin test -p android` (AnalyticsModuleTest: no-op default, platform module overrides).
 
 ## Changes by task
+
+### Task 0: PostHog key as a build secret
+- The user confirmed the GitHub Actions secret `POSTHOG_API_KEY` is set and the key is exported locally (2026-10-31). No files changed.
 
 ### Task 1: Analytics interface and recording fake
 - `core/domain/src/analytics/Analytics.kt`: `interface Analytics` with `track` and `screen`, empty-map defaults, KDoc forbidding personal data in properties.
