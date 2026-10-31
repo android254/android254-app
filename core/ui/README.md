@@ -924,6 +924,62 @@ Pick the lifetime when you send the toast. `rememberToastController()` gives the
 
 `ToastProviderInteractivePreview` (`effects/ToastController.kt`) is meant for interactive mode: "Save and go back" on a fake Detail screen sends an effect, its Route shows a toast and navigates to Home, and the toast stays up over Home.
 
+### Screen ViewModels: `Android254ViewModel`
+
+A screen with state or logic has a ViewModel that extends `Android254ViewModel<State, Event, Effect>` (package `ke.kotlinke.android254.core.ui.mvi`). The base class gives it `state: StateFlow<State>`, starting at the initial state, and `effects: Effects<Effect>`. The screen sends in events through `onEvent`. Inside the ViewModel, `setState { copy(...) }` changes the state and `sendEffect(effect)` sends an effect out. The ViewModel never receives a navigator, a toast controller or a callback. Navigation and toasts are effects, handled in the Route.
+
+- `XUiState` is an immutable data class, and `XEvent` and `XEffect` are sealed interfaces.
+- The Route creates the ViewModel with `viewModel { }`, collects `state` with `collectAsStateWithLifecycle()`, and handles every effect in `CollectEffects`. It pushes or goes back through `LocalNavigator` and shows toasts through `rememberToastController()`.
+- The Content takes the state fields it needs and `onEvent`. It is stateless, and it is what previews render.
+- A screen with no state or logic skips the ViewModel. Its Route then calls the navigator directly.
+
+```kotlin
+// ViewModel
+data class SaveUiState(val title: String = "", val saving: Boolean = false)
+
+sealed interface SaveEvent {
+    data object SaveClicked : SaveEvent
+}
+
+sealed interface SaveEffect {
+    data object Saved : SaveEffect
+}
+
+class SaveViewModel : Android254ViewModel<SaveUiState, SaveEvent, SaveEffect>(SaveUiState()) {
+    override fun onEvent(event: SaveEvent) {
+        when (event) {
+            SaveEvent.SaveClicked -> {
+                setState { copy(saving = true) }
+                sendEffect(SaveEffect.Saved)
+            }
+        }
+    }
+}
+
+// Route
+@Composable
+fun SaveRoute(viewModel: SaveViewModel = viewModel { SaveViewModel() }) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val navigator = LocalNavigator.current
+    val toasts = rememberToastController()
+    CollectEffects(viewModel.effects) { effect ->
+        when (effect) {
+            SaveEffect.Saved -> {
+                toasts.showAppScoped(ToastMessage(message = "Draft saved"))
+                navigator.goBack()
+            }
+        }
+    }
+    SaveContent(title = state.title, saving = state.saving, onEvent = viewModel::onEvent)
+}
+
+// Content
+@Composable
+fun SaveContent(title: String, saving: Boolean, onEvent: (SaveEvent) -> Unit) {
+    // Stateless layout. Preview this one.
+}
+```
+
 ### Toast host and motion
 
 `Android254ToastHost(hostState, modifier, placement: ToastPlacement = ToastPlacement.Top)` shows the toasts sent by `SnackbarHostState.showToast(message, tone, actionLabel, durationMillis: Long? = null)`.

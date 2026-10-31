@@ -32,12 +32,12 @@ Before each task, read the walkthrough's "Current state". iOS builds and tests a
 **Files:** core/ui/module.yaml (edit), core/ui/src/mvi/Android254ViewModel.kt (new), core/ui/test/mvi/Android254ViewModelTest.kt (new), core/ui/README.md (edit)
 **Pattern:** core/ui/test/effects/EffectsTest.kt (for the test)
 
-- [ ] Add `$libs.androidx.lifecycle.viewmodel.compose` to `core/ui/module.yaml` dependencies.
-- [ ] Add `abstract class Android254ViewModel<S, E, F>(initialState: S) : ViewModel()` in package `ke.kotlinke.android254.core.ui.mvi`, with `val state: StateFlow<S>` (backed by a private `MutableStateFlow(initialState)`), `val effects: Effects<F>`, `abstract fun onEvent(event: E)`, `protected fun setState(reduce: S.() -> S)` (uses `update`) and `protected fun sendEffect(effect: F)`. Add KDoc saying a subclass never receives callbacks, navigators or toast controllers.
-- [ ] Test with a small `CounterViewModel` defined in the test file (events `Increment` and `Announce`, effect `Announced(count)`). Assert that `state.value` starts at the initial state, that `Increment` twice gives `count == 2`, and that `Announce` after one `Increment` puts `Announced(1)` on `effects.flow` (read with `first()` inside `runTest`). Assert on results only.
-- [ ] README: add a "Screen ViewModels: `Android254ViewModel`" subsection next to the effects section, with a ViewModel, Route and Content example in the R3 shape (`collectAsStateWithLifecycle`, `CollectEffects` for navigation and a toast, Content taking fields and `onEvent`).
-- [ ] Check: `./kotlin test -m ui -p android` passes, including `Android254ViewModelTest`.
-- [ ] Commit: `feat(core/ui): add Android254ViewModel`
+- [x] Add `$libs.androidx.lifecycle.viewmodel.compose` to `core/ui/module.yaml` dependencies.
+- [x] Add `abstract class Android254ViewModel<S, E, F>(initialState: S) : ViewModel()` in package `ke.kotlinke.android254.core.ui.mvi`, with `val state: StateFlow<S>` (backed by a private `MutableStateFlow(initialState)`), `val effects: Effects<F>`, `abstract fun onEvent(event: E)`, `protected fun setState(reduce: S.() -> S)` (uses `update`) and `protected fun sendEffect(effect: F)`. Add KDoc saying a subclass never receives callbacks, navigators or toast controllers.
+- [x] Test with a small `CounterViewModel` defined in the test file (events `Increment` and `Announce`, effect `Announced(count)`). Assert that `state.value` starts at the initial state, that `Increment` twice gives `count == 2`, and that `Announce` after one `Increment` puts `Announced(1)` on `effects.flow` (read with `first()` inside `runTest`). Assert on results only.
+- [x] README: add a "Screen ViewModels: `Android254ViewModel`" subsection next to the effects section, with a ViewModel, Route and Content example in the R3 shape (`collectAsStateWithLifecycle`, `CollectEffects` for navigation and a toast, Content taking fields and `onEvent`).
+- [x] Check: `./kotlin test -m ui -p android` passes, including `Android254ViewModelTest`.
+- [x] Commit: `feat(core/ui): add Android254ViewModel`
 
 ### Task 3: Move icons into the resources package
 **Serves:** R5, R6

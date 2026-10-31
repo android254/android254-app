@@ -12,6 +12,7 @@ dependencies:
   - $libs.coil.compose
   - $libs.kotlinx.coroutines.core
   - $libs.androidx.lifecycle.runtime.compose
+  - $libs.androidx.lifecycle.viewmodel.compose
 
 test-dependencies:
   - $libs.kotlinx.coroutines.test
