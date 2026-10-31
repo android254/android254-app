@@ -2,15 +2,15 @@
 
 ## Current state
 
-- Tasks 1–3 done: the `core/testing` module, `FakeSession`, and all fixtures (people, events, jobs, connections, talks, notifications).
-- Next: Task 4 (auth and member fakes), and then the remaining fakes in Tasks 5–9.
+- Tasks 1–4 done: the `core/testing` module, `FakeSession`, all fixtures, and `FakeAuthRepository` and `FakeMemberRepository`.
+- Next: Task 5 (chapter and topic fakes), then Tasks 6–9.
 - For Task 9: `TalkSubmission` has no author field, so `observeMySubmissions` emits every seeded submission (Unauthorized for a guest). `leavePanel` drops the panelist whose `member.id` is the viewer. Keep the fixture order for Accepted and Declined entries.
 - iOS checks are deferred (Xcode uninstalled); run `-p android` only.
-- Nothing open.
+- Open: there are no tests yet for the guest paths of `updateProfile`, `refresh` or the `searchMembers` load error.
 
 ## How to verify
 
-- Tasks 1–3: `./kotlin test -m testing -p android` passes.
+- Tasks 1–4: `./kotlin test -m testing -p android` passes (32 tests after Task 4).
 
 ## Changes by task
 
@@ -34,6 +34,13 @@
 - Task text vs. domain: `TalkSubmission` has no author field, so "draftTalk by me" lives only in the KDoc. The reviewer confirmed this doesn't block Task 9 (see Current state). Panelists are invitees, not authors.
 - Lint wasn't run. The implementer fixed two lines over 120 characters by hand.
 - Tokens: implementer 98,711 · reviewer 19,273.
+
+### Task 4: FakeAuthRepository and FakeMemberRepository
+- Added `src/fakes/FakeAuthRepository.kt`, `src/fakes/FakeMemberRepository.kt`, their tests under `test/fakes/`, and README lines in the `fakes` section.
+- `searchMembers` matches `displayName` or `githubHandle` ignoring case, following the KDoc's "name or GitHub handle" (the task text says name only). Results are sorted A to Z by `displayName`. A guest's first load gives `LoadState.Error` with `Unauthorized`.
+- The KDoc's "too short query fails with Validation" isn't implemented, because the domain sets no minimum length. The reviewer accepted this.
+- Reviewer note: no tests yet for the guest paths of `updateProfile`, `refresh` or the `searchMembers` load error. R3 is still met through `observeMe`.
+- Tokens: implementer 85,295 · reviewer 20,079.
 
 ## Deviations from spec
 

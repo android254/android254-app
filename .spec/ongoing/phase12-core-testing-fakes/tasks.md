@@ -59,18 +59,18 @@ Shared rules for every task:
 - [x] Add `notifications`: at least 4 items, at least 2 unread, with one targeting `meetup` (`NotificationTarget.Event`) and one targeting a talk submission. Order them newest first.
 - [x] Add `test/fixtures/CommunityFixturesTest.kt`. Assert `jobStatus(closedJob, Instant.parse("2027-01-01T00:00:00Z")) == Closed`, that `jobs.count { it is featured } == 2`, that `draftTalk.missingFields()` isn't empty, that `submittedPanel.missingFields()` is empty, that every notification target ID refers to a fixture, and that the job, talk and notification IDs are unique.
 - [x] Check: `./kotlin test -m testing -p android` passes.
-- [ ] Commit: `feat(core/testing): add job, connection, talk and notification fixtures`
+- [x] Commit: `feat(core/testing): add job, connection, talk and notification fixtures`
 
 ### Task 4: FakeAuthRepository and FakeMemberRepository
 **Serves:** R3, R4
 **Files:** `core/testing/src/fakes/`, `core/testing/test/fakes/`
 
-- [ ] Add `FakeAuthRepository(session: FakeSession)`. `authState` is `session.state`, and `gitHubSignInUrl()` returns a fixed `https://` URL. `completeGitHubSignIn(code)` sets `SignedIn(Fixtures.me.id)` and returns `Success(Unit)` for a non-blank code, and returns `Failure(Validation)` for a blank one. `continueAsGuest()` sets `Guest` and `signOut()` sets `SignedOut`, both returning `Success(Unit)`.
-- [ ] Add `FakeMemberRepository(session, members = Fixtures.members)`. Hold members in a `MutableStateFlow<List<Member>>`. `observeMe()` emits the signed-in member, or `Failure(Unauthorized)` for a guest or signed-out viewer. `observeMember(id)` emits `Failure(NotFound)` for an unknown ID. `searchMembers(query)` emits members whose name contains `query` ignoring case (all members for a blank query), as `PagingData`. `updateProfile(update)` applies the `ProfileUpdate` to the signed-in member and returns it. `refresh()` returns `Success(Unit)`. Follow the KDoc for guest results.
-- [ ] Add `FakeAuthRepositoryTest`: sign-in with `"abc"` makes `authState.first()` equal `SignedIn(me.id)`, a blank code returns a `Validation` failure, and `signOut()` gives `SignedOut`.
-- [ ] Add `FakeMemberRepositoryTest`: `observeMe().first()` is `Success(me)`; as a guest it's `Failure(Unauthorized)`; an unknown ID gives `Failure(NotFound)`; after `updateProfile`, `observeMe().first()` holds the new values; `searchMembers` with a lowercase part of a name gives `asSnapshot()` containing that member only.
-- [ ] Check: `./kotlin test -m testing -p android` passes.
-- [ ] Commit: `feat(core/testing): add auth and member fakes`
+- [x] Add `FakeAuthRepository(session: FakeSession)`. `authState` is `session.state`, and `gitHubSignInUrl()` returns a fixed `https://` URL. `completeGitHubSignIn(code)` sets `SignedIn(Fixtures.me.id)` and returns `Success(Unit)` for a non-blank code, and returns `Failure(Validation)` for a blank one. `continueAsGuest()` sets `Guest` and `signOut()` sets `SignedOut`, both returning `Success(Unit)`.
+- [x] Add `FakeMemberRepository(session, members = Fixtures.members)`. Hold members in a `MutableStateFlow<List<Member>>`. `observeMe()` emits the signed-in member, or `Failure(Unauthorized)` for a guest or signed-out viewer. `observeMember(id)` emits `Failure(NotFound)` for an unknown ID. `searchMembers(query)` emits members whose name contains `query` ignoring case (all members for a blank query), as `PagingData`. `updateProfile(update)` applies the `ProfileUpdate` to the signed-in member and returns it. `refresh()` returns `Success(Unit)`. Follow the KDoc for guest results.
+- [x] Add `FakeAuthRepositoryTest`: sign-in with `"abc"` makes `authState.first()` equal `SignedIn(me.id)`, a blank code returns a `Validation` failure, and `signOut()` gives `SignedOut`.
+- [x] Add `FakeMemberRepositoryTest`: `observeMe().first()` is `Success(me)`; as a guest it's `Failure(Unauthorized)`; an unknown ID gives `Failure(NotFound)`; after `updateProfile`, `observeMe().first()` holds the new values; `searchMembers` with a lowercase part of a name gives `asSnapshot()` containing that member only.
+- [x] Check: `./kotlin test -m testing -p android` passes.
+- [x] Commit: `feat(core/testing): add auth and member fakes`
 
 ### Task 5: FakeChapterRepository and FakeTopicRepository
 **Serves:** R3, R4

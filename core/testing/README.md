@@ -99,4 +99,15 @@ implementation, change its line there. The other bindings stay as they are.
 
 ## fakes
 
-No fakes yet.
+- `ke.kotlinke.android254.core.testing.fakes.FakeAuthRepository`: the in-memory auth repository, which moves the shared `FakeSession`.
+- `FakeAuthRepository.authState`: the viewer's `AuthState`, mirrored from `FakeSession`.
+- `FakeAuthRepository.gitHubSignInUrl()`: a fixed GitHub sign-in URL.
+- `FakeAuthRepository.completeGitHubSignIn(code)`: signs in as `Fixtures.me` for a non-blank code, and fails with `Validation` for a blank one.
+- `FakeAuthRepository.continueAsGuest()`: sets the viewer to `Guest`.
+- `FakeAuthRepository.signOut()`: sets the viewer to `SignedOut`.
+- `ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository`: the in-memory member repository, which follows the shared `FakeSession`.
+- `FakeMemberRepository.observeMe()`: the signed-in member, or `Unauthorized` for a guest or signed-out viewer.
+- `FakeMemberRepository.observeMember(id)`: a member by ID, `NotFound` for an unknown ID and `Unauthorized` for a guest.
+- `FakeMemberRepository.searchMembers(query)`: members whose name or handle contains the query, ignoring case, A to Z, as paged data.
+- `FakeMemberRepository.updateProfile(update)`: saves the editable profile fields of the signed-in member and returns the result.
+- `FakeMemberRepository.refresh()`: `Success` for the signed-in member, `Unauthorized` for a guest.
