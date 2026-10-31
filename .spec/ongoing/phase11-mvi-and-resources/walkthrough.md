@@ -3,7 +3,7 @@
 ## Current state
 
 - Tasks 1–7 are done and committed. `docs/architecture.md` now describes the MVI screen convention and the Resources rule; `scripts/lint.sh` exits 0 and `./kotlin test -p android` passes (51 shared tests).
-- Pending: the user's on-phone check (each placeholder button navigates as before, "Say hello" shows a toast). Task 7's Check box stays unticked until then.
+- The user confirmed on their phone that each placeholder button navigates as before and "Say hello" shows a toast.
 - Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
 - Known: the shell `timeout` command is missing on this macOS, so run the kotlin commands without it.
 - Known: iOS builds and tests are deferred (Xcode uninstalled), so run `-p android` only.
@@ -18,7 +18,7 @@
 - Task 4: `ls shared/composeResources` fails. `grep -rn "Res\.string\.\|Res\.drawable\." --include='*.kt' core shared | grep -v "core/ui/src/resources/"` hits only `Android254StringsTest.kt`. `./kotlin test -m ui -p android` (225 tests) and `./kotlin build -m androidApp -p android` pass.
 - Task 5: `./kotlin test -m shared -p android` passes (48 tests), including `PlaceholderRootViewModelTest`. `grep -n "Navigator\|ToastController\|ToastMessage\|StringResource" shared/src/navigation/PlaceholderRootViewModel.kt` prints nothing.
 - Task 6: `./kotlin test -m shared -p android` passes (51 tests), including the 3 in `PlaceholderListViewModelTest`.
-- Task 7: `scripts/lint.sh` exits 0, and `./kotlin test -p android` passes. On a phone: each placeholder button navigates as before, and "Say hello" shows a toast (pending the user).
+- Task 7: `scripts/lint.sh` exits 0, and `./kotlin test -p android` passes. On a phone: each placeholder button navigates as before, and "Say hello" shows a toast (confirmed by the user).
 
 ## Changes by task
 
