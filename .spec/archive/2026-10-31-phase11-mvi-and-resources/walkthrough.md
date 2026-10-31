@@ -2,16 +2,17 @@
 
 ## Current state
 
-- Tasks 1–7 are done and committed. `docs/architecture.md` now describes the MVI screen convention and the Resources rule; `scripts/lint.sh` exits 0 and `./kotlin test -p android` passes (51 shared tests).
-- The user confirmed on their phone that each placeholder button navigates as before and "Say hello" shows a toast.
-- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
-- Known: the shell `timeout` command is missing on this macOS, so run the kotlin commands without it.
-- Known: iOS builds and tests are deferred (Xcode uninstalled), so run `-p android` only.
-- Known: Task 4's Res grep prints 2 lines from `core/ui/test/resources/Android254StringsTest.kt`. The task's own test requires them.
-- Open: `docs/requirements.md:109` still says `Events<E>`/`CollectEvents`, and root `README.md:443` still describes `shared/composeResources`. No task covers either.
+- Shipped: `Effects`/`CollectEffects` (renamed from `Events`/`CollectEvents`), the `Android254ViewModel<S, E, F>` base in `core/ui/src/mvi/`, and the placeholder root and list screens on ViewModels with tests. The user confirmed the device check.
+- Shipped: one resources home, `core/ui/src/resources/`, with `Android254Strings`, `Android254Images` (empty) and `Android254Icons`. `shared/composeResources/` is gone.
+- Docs: `docs/architecture.md` → Key patterns describes the MVI and Resources conventions, and `core/ui/README.md` covers all three.
+- Deferred: iOS builds and tests (Xcode uninstalled), Kiswahili `values-sw/` (#139), `core/testing` and the fake/real switch (#39), Koin-provided ViewModels until one needs injection.
+- Open: root `README.md:443` still describes `shared/composeResources`.
+- Known: the shell `timeout` command is missing on this macOS. The Res grep hits 2 lines in `Android254StringsTest.kt`, by design.
+- Carried over: none.
 
 ## How to verify
 
+- Phase: `scripts/lint.sh` exits 0, `./kotlin test -p android` passes, `grep -rn "CollectEvents\|Events<" --include='*.kt' core shared` prints nothing, `ls shared/composeResources` fails, and on a device every placeholder button navigates and "Say hello" shows a toast.
 - Task 1: `./kotlin test -m ui -p android` and `./kotlin build -m shared -p android` pass. `grep -rn "CollectEvents\|Events<\|EventsTest\|inbox.events" core shared` hits only the tab label XML.
 - Task 2: `./kotlin test -m ui -p android` passes, including `Android254ViewModelTest` (223 tests).
 - Task 3: `grep -rn "core.ui.icons" core shared` prints nothing. `./kotlin test -m ui -p android` and `./kotlin build -m shared -p android` pass.

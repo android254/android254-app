@@ -48,8 +48,13 @@ What the app does today. This file describes current behaviour and is updated as
 - Elevation levels 1–3 and Primary Glow are Figma's exact drop shadows in light theme. Dark theme has no shadows.
 
 ### Icons
-- `Android254Icons` exposes the Figma icon set (77 icons, including the filled variants and the GitHub, Google Play and Kotlin brand glyphs) as `DrawableResource`s from common code. Glyphs are single-colour and tinted where they're used. `core/ui` doesn't use `material-icons`.
+- `Android254Icons` (package `ke.kotlinke.android254.core.ui.resources`) exposes the Figma icon set (77 icons, including the filled variants and the GitHub, Google Play and Kotlin brand glyphs) as `DrawableResource`s from common code. Glyphs are single-colour and tinted where they're used. `core/ui` doesn't use `material-icons`.
 - `IconCatalog` previews every icon with its name.
+
+### Strings and images
+- Every string the app shows lives in `core/ui/composeResources/values/strings.xml`, except `app_name` in `androidApp/res/values/strings.xml`, which the manifest needs.
+- `core/ui/src/resources/` holds `Android254Strings` (one `StringResource` accessor per string), `Android254Images` (non-icon drawables, empty for now) and `Android254Icons`. Code outside that package never reads `Res.string` or `Res.drawable`.
+- `shared` has no compose resources of its own. Preview sample text stays literal.
 
 ### Motion
 - `rememberReduceMotion()` reports the platform setting: Android's animator duration scale is 0, or iOS's `UIAccessibilityIsReduceMotionEnabled()`. `Android254Theme` provides it as `LocalReduceMotion` (also `Android254Theme.reduceMotion`), and previews can override it.
@@ -106,7 +111,8 @@ What the app does today. This file describes current behaviour and is updated as
 - `ToastProvider` draws one toast host over its content and provides `LocalToastController`. Toasts sent to the controller never suspend the sender and show in the order sent, only while the app is `STARTED`. Outside a provider, toasts are dropped.
 - `ToastController.show` returns a `ToastHandle`. `dismiss()` skips a queued toast or removes one that is showing, and the next toast then shows. A toast's action runs once. If it throws, the error goes to `onActionError` and later toasts still show.
 - `rememberToastController()` returns a `ScreenToastController`. `show` toasts are dismissed when the calling screen leaves composition; `showAppScoped` toasts aren't.
-- `Events<E>` delivers events in order, each to one collector, and keeps one sent before anyone collects. `CollectEvents` hands each event to the latest `onEvent`, only while `STARTED`.
+- `Effects<E>` delivers effects in order, each to one collector, and keeps one sent before anyone collects. `CollectEffects` hands each effect to the latest `onEffect`, only while `STARTED`.
+- `Android254ViewModel<S, E, F>(initialState)` exposes `state: StateFlow<S>`, `effects: Effects<F>` and `abstract fun onEvent(event: E)`. Subclasses use `setState { }` and `sendEffect()`.
 - `App()` is wrapped in `ToastProvider`, and the demo button shows a "Toggled" toast.
 - Every action in these components is shown only when both a label and a callback are given, and has at least a 48dp touch target.
 
@@ -173,6 +179,8 @@ What the app does today. This file describes current behaviour and is updated as
 - Deep links use the `android254://` scheme. `parseDeepLink(uri)` matches exactly and in lowercase (an optional trailing `/` allowed) and returns `null` for anything else. `Navigator.open(link)` makes the link's tab current and replaces only that tab's stack, so back then follows the rules above. A `null` link changes nothing. Feature phases add their own patterns.
 - Android registers a `VIEW` intent filter for the scheme on a `singleTop` `MainActivity`, handled on a fresh `onCreate` and in `onNewIntent`. iOS registers the URL scheme and forwards `onOpenURL`. Both hand raw URIs to one `DeepLinkInbox`. A cold-start link is applied once the UI is composed and replaces restored state for its tab.
 - Tab labels stay readable at 360dp and 200% font size (one line, ellipsis, full label in semantics), and TalkBack announces "tab, selected".
+- A screen with state or logic has a ViewModel that never receives a navigator, toast controller, callback, `ToastMessage` or `StringResource`. Its Route collects `state` and handles every effect in `CollectEffects`, and its Content takes state fields plus `onEvent`. A screen without logic skips the ViewModel.
+- Placeholder tab roots run on `PlaceholderRootViewModel(tab)` (detail, sheet, supporting pane on Community only, and a "Say hello" toast), and the Events list root on `PlaceholderListViewModel`.
 
 ## Dependency injection (`shared`)
 
