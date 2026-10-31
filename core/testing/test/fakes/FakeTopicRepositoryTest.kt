@@ -49,12 +49,15 @@ class FakeTopicRepositoryTest {
     }
 
     @Test
-    fun `setMyTopics fails with NotFound for an unknown topic and keeps the selection`() = runTest {
+    fun `setMyTopics fails with Validation on topicIds for an unknown topic and keeps the selection`() = runTest {
         val repository = FakeTopicRepository(FakeSession())
 
         val result = repository.setMyTopics(listOf(Fixtures.kotlin.id, TopicId("topic-unknown")))
 
-        assertEquals(DomainResult.Failure(DomainError.NotFound), result)
+        assertEquals(
+            DomainResult.Failure(DomainError.Validation(field = "topicIds", reason = "An unknown topic was selected.")),
+            result,
+        )
         assertEquals(Fixtures.me.topics.items, repository.observeMyTopics().first())
     }
 

@@ -120,7 +120,7 @@ implementation, change its line there. The other bindings stay as they are.
 - `FakeTopicRepository.observeTopics()`: every topic, sorted by name.
 - `FakeTopicRepository.observeMyTopics()`: the signed-in member's topics, or an empty list for a guest.
 - `FakeTopicRepository.observeTrending(chapterId)`: the trending topics for the Nairobi chapter, highest count first, and an empty list for any other chapter.
-- `FakeTopicRepository.setMyTopics(ids)`: replaces the selection, `NotFound` for an unknown topic and `Unauthorized` for a guest.
+- `FakeTopicRepository.setMyTopics(ids)`: replaces the selection, `Validation` (`field` is `topicIds`) for an unknown topic and `Unauthorized` for a guest.
 
 - `ke.kotlinke.android254.core.testing.fakes.FakeEventRepository`: the in-memory event repository. Every read is public.
 - `FakeEventRepository.observeEvents(chapterId)`: the chapter's events in start order, as paged data.

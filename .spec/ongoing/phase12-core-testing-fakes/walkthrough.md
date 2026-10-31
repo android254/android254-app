@@ -4,7 +4,8 @@
 
 - Tasks 1–6 done: the `core/testing` module, `FakeSession`, all fixtures, and the auth, member, chapter, topic, event and RSVP fakes.
 - Maintainer ruling (2026-10-31): the interface KDoc is the contract. Where task text is silent or disagrees, follow the KDoc and log the mismatch here.
-- In progress: a follow-up fix making `setMyTopics` return `Validation(field = "topicIds")` per the KDoc (Task 5 used `NotFound`).
+- `setMyTopics` now returns `Validation(field = "topicIds")` per the KDoc (follow-up fix to Task 5).
+- Stopped for a `/clear` after Tasks 4–6. Resume with `/donatello:phase-run --all`.
 - Next: Task 7 (check-in fake), then Tasks 8–9.
 - For Task 9: `TalkSubmission` has no author field, so `observeMySubmissions` emits every seeded submission (Unauthorized for a guest). `leavePanel` drops the panelist whose `member.id` is the viewer. Keep the fixture order for Accepted and Declined entries.
 - iOS checks are deferred (Xcode uninstalled); run `-p android` only.
@@ -48,7 +49,7 @@
 - Added `src/fakes/FakeChapterRepository.kt`, `src/fakes/FakeTopicRepository.kt`, their tests under `test/fakes/`, and README lines.
 - `TrendingTopic` has no chapter field, so `FakeTopicRepository` takes an extra `trendingChapterId` (default Nairobi). Other chapters emit an empty list.
 - `homeChapterId` is nullable (null gives `NotFound` from `observeHomeChapter`, as the KDoc says). Guest checks run before unknown-ID checks.
-- Task text vs. KDoc: `setMyTopics` returns `NotFound` for an unknown ID (task and R4), but the KDoc says `Validation(field = "topicIds")`. Reviewer note: the KDoc is the contract, so the spec should be amended and the fake changed. That's one line in `setMyTopics` plus its test.
+- Task text vs. KDoc: the task and R4 said `NotFound` for an unknown topic in `setMyTopics`, but the KDoc says `Validation(field = "topicIds")`. A follow-up fix (after the maintainer's ruling) changed the fake, its test and the README to `Validation`. Tokens for that fix: implementer 51,838 · reviewer 12,895. Reviewer note: the test also pins the reason string, which is stricter than the KDoc.
 - Reviewer note: follow and unfollow update a private `followedIds` set that nothing reads. `ChapterRepository` has no followed-chapters flow (that state surfaces through `observeMe()`), so R4 isn't broken. Remove the set, or link it to the member fake later.
 - Tokens: implementer 84,805 · reviewer 23,452.
 
@@ -57,8 +58,8 @@
 - KDoc behaviour beyond the task text, added in a fix round after the first review: `FakeEventRepository` takes `chapters = Fixtures.chapters`, and `refresh` returns `NotFound` for an unknown chapter. `rsvp` checks in the order Unauthorized, NotFound, Validation (cancelled event), Conflict (already Going or Waitlisted). A going RSVP to an in-person event issues a ticket (`ticket-<member>-<event>`, a deterministic 6-character short code); seeded tickets are kept.
 - A guest's `observeTicket` gives `Unauthorized` and a guest's `observeRsvp` emits NotResponded, both per the KDoc. RSVP changes use a fixed `CHANGED_AT` (2027-01-01T00:00:00Z).
 - Reviewer notes: `rsvp` never produces Waitlisted (the model has no capacity to drive it). There's no Conflict test for a Waitlisted viewer. Cached-then-fresh emissions and Network failures aren't modelled.
-- Tokens: implementer 85,074 · reviewer 21,651 · fix round 85,104 · re-review (pending).
+- Tokens: implementer 85,074 · reviewer 21,651 · fix round 85,104 · re-review 16,261.
 
 ## Deviations from spec
 
-None.
+- R4 / Task 5: `FakeTopicRepository.setMyTopics` returns `Failure(Validation(field = "topicIds"))` for an unknown topic ID, not `NotFound`, following the `TopicRepository` KDoc per the maintainer's ruling that the KDoc is the contract.

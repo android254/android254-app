@@ -61,7 +61,9 @@ class FakeTopicRepository(
     override suspend fun setMyTopics(ids: List<TopicId>): DomainResult<Unit> {
         if (session.signedInMemberId == null) return DomainResult.Failure(DomainError.Unauthorized)
         val known = topicList.value.map { it.id }.toSet()
-        if (ids.any { it !in known }) return DomainResult.Failure(DomainError.NotFound)
+        if (ids.any { it !in known }) {
+            return DomainResult.Failure(DomainError.Validation(field = "topicIds", reason = "An unknown topic was selected."))
+        }
         mySelection.value = ids
         return DomainResult.Success(Unit)
     }
