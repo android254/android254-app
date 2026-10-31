@@ -47,11 +47,11 @@
 **Serves:** R5
 **Files:** `shared/src/di/AppModule.kt`, `shared/src/analytics/NoOpAnalytics.kt`, `shared/test/di/AnalyticsModuleTest.kt`
 
-- [ ] Add `object NoOpAnalytics : Analytics` and bind `single<Analytics> { NoOpAnalytics }` in `appModule`, so the app runs before a platform implementation is supplied.
-- [ ] Let platforms override it: `initKoin(platformModules: List<Module> = emptyList())` adds the given modules after `appModule`, so a later `single<Analytics>` wins (check that Koin override behaviour is allowed, or use `allowOverride`).
-- [ ] Test: starting Koin with `appModule` plus a module binding `RecordingAnalytics` resolves `RecordingAnalytics`; with `appModule` alone, it resolves `NoOpAnalytics`. Stop Koin after each test.
-- [ ] Check: `./kotlin test -p android`.
-- [ ] Commit: `feat: bind Analytics in Koin`
+- [x] Add `object NoOpAnalytics : Analytics` and bind `single<Analytics> { NoOpAnalytics }` in `appModule`, so the app runs before a platform implementation is supplied.
+- [x] Let platforms override it: `initKoin(platformModules: List<Module> = emptyList())` adds the given modules after `appModule`, so a later `single<Analytics>` wins (check that Koin override behaviour is allowed, or use `allowOverride`).
+- [x] Test: starting Koin with `appModule` plus a module binding `RecordingAnalytics` resolves `RecordingAnalytics`; with `appModule` alone, it resolves `NoOpAnalytics`. Stop Koin after each test.
+- [x] Check: `./kotlin test -p android`.
+- [x] Commit: `feat: bind Analytics in Koin`
 
 ### Task 4: PostHog on Android
 **Serves:** R2, NF1
