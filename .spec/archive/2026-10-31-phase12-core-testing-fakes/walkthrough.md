@@ -2,20 +2,20 @@
 
 ## Current state
 
-- All 11 tasks done: the `core/testing` module, `FakeSession`, the fixtures (split into People/Event/Community objects behind the `Fixtures` facade), the 11 fakes, `repositoryModule` in `shared`, and the docs.
-- `scripts/lint.sh` passes. The `testing` and `shared` tests pass on Android.
-- Maintainer rulings (2026-10-31): the interface KDoc is the contract. Ifs always get braces (`BracesOnIfStatements` stays). Fixes for `LargeClass` split the class rather than suppress the rule.
-- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
-- To check: `checkIn` returns `Validation` for a lowercase or malformed code, following the KDoc (Task 7).
-- iOS checks are deferred (Xcode uninstalled). Run them before release.
-- Open: `FakeChapterRepository.followedIds` is never read.
-- Decided to keep: `checkIn`'s `Validation` result for a malformed code. iOS stays deferred.
+- Shipped: the `core/testing` module with `FakeSession`, the fixtures (`Fixtures` facade over People/Event/Community objects) and in-memory fakes for all 11 repositories, each tested. `shared`'s `repositoryModule` binds the fakes by default, one line per repository. Docs are updated.
+- Rulings: the interface KDoc is the contract for the fakes. Ifs always get braces. Lint failures are fixed in the code, never suppressed (`Fixtures` was split to pass `LargeClass`).
+- Kept by decision: `checkIn` returns `Validation` for a lowercase or malformed code (KDoc). `setMyTopics` returns `Validation` for an unknown topic.
+- Deferred: iOS builds and tests (Xcode uninstalled). Run `-p ios` before release.
+- Open: `FakeChapterRepository.followedIds` is never read. The fakes have no latency, failure injection or multi-page loading; those come with the Phase 2 data-layer work.
+- Carried over: none.
 
 ## How to verify
 
-- Tasks 1–9: `./kotlin test -m testing -p android` passes.
-- Task 10: `./kotlin test -m shared -p android` and `./kotlin build -m androidApp -p android` pass.
-- Task 11: `scripts/lint.sh` passes; `./kotlin test -m testing -p android` and `./kotlin test -m shared -p android` pass. Read `docs/architecture.md` → Dependency injection and Key patterns → Testing.
+- `./kotlin test -m testing -p android`: fixtures and all 11 fakes, including the guest paths.
+- `./kotlin test -m shared -p android`: `RepositoryModuleTest` resolves all 11 repositories from `appModule` as fakes.
+- `./kotlin build -m androidApp -p android` and `scripts/lint.sh` pass.
+- `core/testing/module.yaml` has no Koin, Compose or test library in `dependencies:`.
+- Read `docs/architecture.md` → Dependency injection and Key patterns → Testing, and `core/testing/README.md`.
 
 ## Changes by task
 

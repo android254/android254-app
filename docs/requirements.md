@@ -157,12 +157,24 @@ What the app does today. This file describes current behaviour and is updated as
 - `jobStatus(job, now)`: `Closed` when the job is Closed or `now` is at or after `closesAt`, otherwise `Open`.
 
 ### Repositories
-- `AuthRepository`, `MemberRepository`, `ChapterRepository`, `TopicRepository`, `EventRepository`, `RsvpRepository`, `CheckInRepository`, `JobRepository`, `ConnectionRepository`, `TalkSubmissionRepository` and `NotificationRepository`. There are no implementations yet.
+- `AuthRepository`, `MemberRepository`, `ChapterRepository`, `TopicRepository`, `EventRepository`, `RsvpRepository`, `CheckInRepository`, `JobRepository`, `ConnectionRepository`, `TalkSubmissionRepository` and `NotificationRepository`. There are no real implementations yet; each has an in-memory fake in `core/testing`.
 - Reads return `Flow`; a read of one item returns `Flow<DomainResult<T>>`, so a missing item is `NotFound`. Writes and `refresh()` are `suspend` and return `DomainResult`.
 - Events, member search, recent check-ins, jobs, connections, my talk submissions and notifications are paged (`Flow<PagingData<T>>`) and fail through `LoadState.Error(DomainException)`. Chapters, topics, trending topics, an event's sessions and saved job IDs are plain lists.
 - Chapter and topic writes return `DomainResult<Unit>`, and the updated member arrives through `observeMe()`. `updateProfile` takes a `ProfileUpdate`; the topic picker reads the complete `observeMyTopics()`.
 - An online event takes RSVPs but has no ticket or check-in: `observeTicket` emits `NotFound` and `checkIn` fails with `Conflict`. Organiser-only calls fail with `Forbidden`.
 - Each function's KDoc states what it emits or returns, its errors, the order of any list, and guest access. Public reads (events, sessions, chapters, topics, trending, jobs) work for a guest; writes and "my" reads fail with `Unauthorized`, and flows that can't carry an error emit an empty list, 0 or `NotResponded`.
+
+## Test fakes (`core/testing`)
+
+- `core/testing` is a KMP library (android, iosArm64, iosSimulatorArm64) in `ke.kotlinke.android254.core.testing`. Its `dependencies:` are only `core/domain`, kotlinx-coroutines-core, kotlinx-datetime and paging-common: no Koin, Compose or test library. `core/testing/README.md` lists every public declaration and explains how to seed a fake and switch a repository to real.
+- `Fixtures` exposes valid domain models with fixed instants. People: Nairobi, Mombasa, Kisumu and an online chapter with no city, at least 8 topics, at least 5 members with `Fixtures.me` (home chapter Nairobi) as the default viewer, and trending topics for Nairobi. Events: venues (one with Wi-Fi), speakers, Host and Support sponsors, and the 23 Jan 2027 Nairobi meetup (`FewLeft`), plus full, unlimited, online, past and cancelled events. The meetup has Talk, Panel and Break sessions, and `me` has a ticket for it. Community: Standard jobs, two Featured with salaries and one closed, connections for `me`, a Draft talk with missing fields, a Submitted panel and an Accepted talk, and read and unread notifications targeting an event and a talk. IDs are unique per kind and every reference resolves.
+- `FakeSession(initial = SignedIn(Fixtures.me.id))` exposes `state` and `set(state)`. Every fake with guest rules reads it: for `Guest` or `SignedOut`, writes and "my" reads fail with `Unauthorized`, flows that can't carry an error emit an empty list, 0 or `NotResponded`, and public reads work.
+- Each of the 11 repositories has a `Fake…Repository` that keeps state in memory, takes its initial data as constructor parameters (defaulting to `Fixtures`), and follows its interface's KDoc. Writes change what the observe flows emit next, unknown IDs give `NotFound`, and paged reads emit the KDoc's order. Notable results:
+  - Auth: `completeGitHubSignIn` signs in as `me` for any non-blank code, and returns `Validation` for a blank one.
+  - Topics: `setMyTopics` returns `Validation` for an unknown topic ID.
+  - Check-in: `checkIn` returns `CheckedIn` for the first use of a known ticket code and `AlreadyCheckedIn` after that. An unknown code gives `NotOnList`, and a lowercase or malformed code gives `Validation`. A non-organiser gets `Forbidden` and an online event gets `Conflict`. `undoLastCheckIn` returns `Conflict` when there's nothing to undo.
+  - Connections: `resetMyCode` returns a new code that `observeMyCode` then emits.
+  - Talks: `submit` returns `Validation` while `missingFields()` isn't empty.
 
 ## Navigation (`core/navigation`, `shared`)
 
@@ -188,6 +200,7 @@ What the app does today. This file describes current behaviour and is updated as
 - Android calls `initKoinWithPostHog()` or `initKoin()` in `MainActivity`, and iOS calls `initKoin()` in `viewController()`, before any UI is composed.
 - `App()` resolves its dependencies with `koinInject`, not from globals. `appName` ("Android254") is provided as a named `String`.
 - `core/domain` and `core/ui` stay free of Koin.
+- `repositoryModule` in `shared/src/di/RepositoryModule.kt` binds one `FakeSession` and each of the 11 repository interfaces to its fake, one line per repository, and `appModule` includes it. The app runs on fakes with no other configuration.
 
 ## API contract
 
