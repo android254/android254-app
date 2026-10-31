@@ -908,14 +908,15 @@ One host serves the whole app, so a toast survives the navigation that follows i
 
 - `ToastProvider { ... }` (package `ke.kotlinke.android254.core.ui.effects`) owns the `SnackbarHostState` and the `Android254ToastHost`, and provides `LocalToastController`. Put it once at the app root, above the navigation display. Outside a provider, such as in a preview, `LocalToastController` drops toasts.
 - `rememberToastController()` is what a Route uses. Its `show(ToastMessage)` and `showAppScoped(ToastMessage)` never suspend. They queue the toast in a channel that the provider drains in its own scope, so the pop that follows doesn't cancel it. `LocalToastController` is the plumbing under it, and a Route doesn't read it. `ToastMessage` takes `message`, `tone`, `actionLabel`, `onAction` and `durationMillis`. It returns a `ToastHandle`, and `handle.dismiss()` skips the toast if it's still queued or takes it off screen if it's showing.
-- `Effects<E>` is a ViewModel's one-off effect channel, with `send(effect)`. `E` is the screen's own effect type, such as `SaveEffect.Saved`. The ViewModel owns it and knows nothing about toasts or navigation. Effects come out in the order sent, and one sent before a Route collects waits for it. A ViewModel's input is an event (`onEvent`), and its output is an effect.
+- `Effects<E>` is a ViewModel's one-off effect channel, with `send(effect)`. `E` is the screen's own effect type, such as `SaveEffect.Saved`. The ViewModel owns it and knows nothing about toasts or navigation. A Route gets only the read-only `EffectFlow<E>` (`val flow: Flow<E>`), which `Effects<E>` implements and `CollectEffects` takes. A ViewModel exposes an `EffectFlow` and sends only through its own `sendEffect`, so a Route can't send an effect. Effects come out in the order sent, and one sent before a Route collects waits for it. A ViewModel's input is an event (`onEvent`), and its output is an effect.
 - `CollectEffects(effects) { effect -> ... }` goes in the `XRoute`. The Route decides what each effect means on screen, so it resolves strings, shows toasts and navigates. The handler always runs the latest lambda.
 - Toast then navigate is two lines in the handler. A toast sent with `showAppScoped` lives in the root host, so the pop that follows doesn't dismiss it.
 
 ```kotlin
 // ViewModel
-val effects = Effects<SaveEffect>()
-fun onSaved() = effects.send(SaveEffect.Saved)
+private val mutableEffects = Effects<SaveEffect>()
+val effects: EffectFlow<SaveEffect> = mutableEffects
+fun onSaved() = mutableEffects.send(SaveEffect.Saved)
 
 // Route
 val toasts = rememberToastController()
@@ -947,7 +948,7 @@ Pick the lifetime when you send the toast. `rememberToastController()` gives the
 
 ### Screen ViewModels: `Android254ViewModel`
 
-A screen with state or logic has a ViewModel that extends `Android254ViewModel<State, Event, Effect>` (package `ke.kotlinke.android254.core.ui.mvi`). The base class gives it `state: StateFlow<State>`, starting at the initial state, and `effects: Effects<Effect>`. The screen sends in events through `onEvent`. Inside the ViewModel, `setState { copy(...) }` changes the state and `sendEffect(effect)` sends an effect out. The ViewModel never receives a navigator, a toast controller or a callback. Navigation and toasts are effects, handled in the Route.
+A screen with state or logic has a ViewModel that extends `Android254ViewModel<State, Event, Effect>` (package `ke.kotlinke.android254.core.ui.mvi`). The base class gives it `state: StateFlow<State>`, starting at the initial state, and `effects: EffectFlow<Effect>`, a read-only view. The Route can collect it but can't send to it. Only the ViewModel sends, through `sendEffect(effect)`, which is the only way an effect leaves the ViewModel. The screen sends in events through `onEvent`. Inside the ViewModel, `setState { copy(...) }` changes the state and `sendEffect(effect)` sends an effect out. The ViewModel never receives a navigator, a toast controller or a callback. Navigation and toasts are effects, handled in the Route.
 
 - `XUiState` is an immutable data class, and `XEvent` and `XEffect` are sealed interfaces.
 - The Route creates the ViewModel with `viewModel { }`, collects `state` with `collectAsStateWithLifecycle()`, and handles every effect in `CollectEffects`. It pushes or goes back through `LocalNavigator` and shows toasts through `rememberToastController()`.

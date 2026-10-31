@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.core.ui.mvi
 
 import androidx.lifecycle.ViewModel
+import ke.kotlinke.android254.core.ui.effects.EffectFlow
 import ke.kotlinke.android254.core.ui.effects.Effects
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,8 +22,10 @@ abstract class Android254ViewModel<S, E, F>(
     /** The screen's current state. It starts at the initial state passed to the constructor. */
     val state: StateFlow<S> = mutableState.asStateFlow()
 
-    /** One-off effects for the Route to handle, in the order sent. */
-    val effects: Effects<F> = Effects()
+    private val mutableEffects = Effects<F>()
+
+    /** One-off effects for the Route to collect, in the order sent. Read-only: only [sendEffect] sends. */
+    val effects: EffectFlow<F> = mutableEffects
 
     /** Handles an event from the screen. */
     abstract fun onEvent(event: E)
@@ -32,8 +35,8 @@ abstract class Android254ViewModel<S, E, F>(
         mutableState.update { it.reduce() }
     }
 
-    /** Sends [effect] for the Route to handle. */
+    /** Sends [effect] for the Route to handle. It is the only way to send an effect out of the ViewModel. */
     protected fun sendEffect(effect: F) {
-        effects.send(effect)
+        mutableEffects.send(effect)
     }
 }

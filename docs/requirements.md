@@ -111,8 +111,8 @@ What the app does today. This file describes current behaviour and is updated as
 - `ToastProvider` draws one toast host over its content and provides `LocalToastController`. Toasts sent to the controller never suspend the sender and show in the order sent, only while the app is `STARTED`. Outside a provider, toasts are dropped.
 - `ToastController.show` returns a `ToastHandle`. `dismiss()` skips a queued toast or removes one that is showing, and the next toast then shows. A toast's action runs once. If it throws, the error goes to `onActionError` and later toasts still show.
 - `rememberToastController()` returns a `ScreenToastController`. `show` toasts are dismissed when the calling screen leaves composition; `showAppScoped` toasts aren't.
-- `Effects<E>` delivers effects in order, each to one collector, and keeps one sent before anyone collects. `CollectEffects` hands each effect to the latest `onEffect`, only while `STARTED`.
-- `Android254ViewModel<S, E, F>(initialState)` exposes `state: StateFlow<S>`, `effects: Effects<F>` and `abstract fun onEvent(event: E)`. Subclasses use `setState { }` and `sendEffect()`.
+- `Effects<E>` delivers effects in order, each to one collector, and keeps one sent before anyone collects. Its read-only view `EffectFlow<E>` (`flow`) is what `CollectEffects` takes, and it hands each effect to the latest `onEffect`, only while `STARTED`.
+- `Android254ViewModel<S, E, F>(initialState)` exposes `state: StateFlow<S>`, `effects: EffectFlow<F>` (read-only, so a Route can't send) and `abstract fun onEvent(event: E)`. Subclasses use `setState { }` and `sendEffect()`, which is the only way to send an effect.
 - `App()` is wrapped in `ToastProvider`, and the demo button shows a "Toggled" toast.
 - Every action in these components is shown only when both a label and a callback are given, and has at least a 48dp touch target.
 

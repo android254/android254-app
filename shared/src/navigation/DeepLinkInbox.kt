@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.navigation
 
+import ke.kotlinke.android254.core.ui.effects.EffectFlow
 import ke.kotlinke.android254.core.ui.effects.Effects
 import org.koin.mp.KoinPlatformTools
 
@@ -8,9 +9,12 @@ import org.koin.mp.KoinPlatformTools
  * URI into a navigation request. A URI sent before the navigation UI is composed waits in [effects] until it is.
  */
 class DeepLinkInbox {
-    val effects = Effects<String>()
+    private val mutableEffects = Effects<String>()
 
-    fun send(uri: String) = effects.send(uri)
+    /** The URIs sent so far that no collector has taken yet. Read-only: only [send] adds to it. */
+    val effects: EffectFlow<String> = mutableEffects
+
+    fun send(uri: String) = mutableEffects.send(uri)
 }
 
 /** Passes a raw deep link URI from the platform to the [DeepLinkInbox] in Koin. Call after `initKoin()`. */

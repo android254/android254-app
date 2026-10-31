@@ -14,15 +14,24 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.withContext
 
 /**
+ * The read-only side of [Effects], which is what a Route collects. A ViewModel exposes an [EffectFlow] and sends only
+ * through its own `sendEffect`, so a Route can read effects but never send one.
+ */
+interface EffectFlow<E> {
+    /** The stream of effects, in the order sent. Each effect is delivered to one collector only. */
+    val flow: Flow<E>
+}
+
+/**
  * The one-off effects of one ViewModel, such as "saved" or "sign-in failed". An effect is output the screen acts on
  * once: a toast, a navigation. The ViewModel owns it, so it outlives the screen. Effects come out in the order sent, and
  * one sent while no Route is collecting waits for the next collector. Each effect goes to one collector, once.
  */
-class Effects<E> {
+class Effects<E> : EffectFlow<E> {
     private val channel = Channel<E>(Channel.UNLIMITED)
 
     /** The stream of effects, in the order sent. Each effect is delivered to one collector only. */
-    val flow: Flow<E> = channel.receiveAsFlow()
+    override val flow: Flow<E> = channel.receiveAsFlow()
 
     /** Queues [effect] without blocking, so it is kept until a collector takes it. */
     fun send(effect: E) {
@@ -40,7 +49,7 @@ class Effects<E> {
  */
 @Composable
 fun <E> CollectEffects(
-    effects: Effects<E>,
+    effects: EffectFlow<E>,
     onEffect: (E) -> Unit,
 ) {
     val currentOnEffect by rememberUpdatedState(onEffect)
