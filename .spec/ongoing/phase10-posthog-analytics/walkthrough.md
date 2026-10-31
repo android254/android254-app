@@ -6,7 +6,8 @@
 - Next: Task 5 (PostHog on iOS) and Task 7 (verify iOS events), both blocked until Xcode is installed.
 - PostHog SDK auto screen views are off (user decision), so `$screen` comes only from ScreenTracker. Lifecycle events stay on.
 - The key lives only in the `POSTHOG_API_KEY` GitHub secret and the user's shell; the git-ignored `androidApp/assets/posthog.properties` was generated locally for Task 6.
-- Open: formatter changes to 4 analytics files (Analytics.kt, NoOpAnalytics.kt, ScreenTracker.kt, RecordingAnalytics.kt) are uncommitted, waiting on the user (commit as a style commit or revert). They clear the 26 pre-existing lint findings.
+- Formatter changes to 4 analytics files committed as `style: format analytics files`; they clear the 26 pre-existing lint findings.
+- Business insight (tracking plan, key events) is for a leads meeting; not planned yet.
 - Known issues: Xcode uninstalled, so iOS builds/tests are deferred.
 
 ## How to verify
