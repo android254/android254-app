@@ -148,3 +148,11 @@ implementation, change its line there. The other bindings stay as they are.
 - `FakeConnectionRepository.connectByCode(qrPayload)`: connects to the member whose current code matches. `NotFound` for an unknown code, `Validation` for a malformed or own code, `Conflict` when already connected and `Unauthorized` for a guest.
 - `FakeConnectionRepository.removeConnection(memberId)`: removes the connection, `NotFound` when there is none.
 - `FakeConnectionRepository.observeMyCode()` and `resetMyCode()`: the viewer's code. A reset replaces it, and the old code stops matching anyone.
+- `ke.kotlinke.android254.core.testing.fakes.FakeTalkSubmissionRepository`: the in-memory talk and panel repository, which follows the shared `FakeSession`. Since a submission has no author, the paged list holds every seeded submission, and a guest gets a load error holding `Unauthorized`.
+- `FakeTalkSubmissionRepository.observeSubmission(id)`: the submission, `NotFound` for an unknown ID and `Unauthorized` for a guest.
+- `FakeTalkSubmissionRepository.saveDraft(submission)`: stores the submission as a draft, giving it a new ID when the given one is unknown. `Conflict` once the submission has been submitted.
+- `FakeTalkSubmissionRepository.submit(id)`: `Validation` (`field` is the first missing field) while a field is missing, `Conflict` for a submission that is no longer a draft, and otherwise sets it to submitted.
+- `FakeTalkSubmissionRepository.invitePanelist(id, memberId)` and `leavePanel(id)`: change the panelists. An invite needs a panel and a known member, and `Conflict` for a member already on the panel. Leaving removes the viewer, and `NotFound` when they are not on the panel.
+- `ke.kotlinke.android254.core.testing.fakes.FakeNotificationRepository`: the in-memory notification repository, which follows the shared `FakeSession`. The paged list is newest first, and a guest gets a load error holding `Unauthorized`.
+- `FakeNotificationRepository.observeUnreadCount()`: the unread count, `0` for a guest.
+- `FakeNotificationRepository.markRead(id)`: `NotFound` for an unknown ID. `markAllRead()` marks every notification read. `refresh()` is `Success`. Writes are `Unauthorized` for a guest.

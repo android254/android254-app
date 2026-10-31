@@ -2,18 +2,17 @@
 
 ## Current state
 
-- Tasks 1–8 done: the `core/testing` module, `FakeSession`, all fixtures, and the auth, member, chapter, topic, event, RSVP, check-in, job and connection fakes.
+- Tasks 1–9 done: the `core/testing` module, `FakeSession`, all fixtures, and all 11 fakes.
 - Maintainer ruling (2026-10-31): the interface KDoc is the contract. Where task text is silent or disagrees, follow the KDoc and log the mismatch here.
+- Stopped for a `/clear` after Tasks 7–9. Resume with `/donatello:phase-run --all`. Next: Task 10 (`repositoryModule` in `shared`), then Task 11.
 - To check: `checkIn` returns `Validation` for a lowercase or malformed code, following the KDoc (Task 7).
-- Next: Task 9 (talk submission and notification fakes), then Task 10.
-- Open: `FakeCheckInRepository.kt:120` warns that `flatMapLatest` needs an opt-in. Fix it during the Task 11 lint pass.
-- For Task 9: `TalkSubmission` has no author field, so `observeMySubmissions` emits every seeded submission (Unauthorized for a guest). `leavePanel` drops the panelist whose `member.id` is the viewer. Keep the fixture order for Accepted and Declined entries.
+- Lint (Task 11): `scripts/lint.sh` fails on `BracesOnIfStatements` and wrapping across the fakes. `--format` writes one-line ifs that lint then rejects, so pick a house style first. Implementers must not run `--format` before Task 11: in Task 9 it reformatted 23 earlier files, which were reverted. Also fix the `flatMapLatest` opt-in warning at `FakeCheckInRepository.kt:120`.
 - iOS checks are deferred (Xcode uninstalled); run `-p android` only.
 - Open: no tests yet for the guest paths of `updateProfile`, `refresh` or the `searchMembers` load error. `FakeChapterRepository.followedIds` is never read.
 
 ## How to verify
 
-- Tasks 1–8: `./kotlin test -m testing -p android` passes.
+- Tasks 1–9: `./kotlin test -m testing -p android` passes.
 
 ## Changes by task
 
@@ -77,6 +76,15 @@
 - Implementer note: `FakeCheckInRepository.kt:120` (Task 7) still warns that `flatMapLatest` needs an opt-in. Left alone.
 - Reviewer notes: handles must match `[A-Za-z0-9-]+`, so a fixture handle with `_` or `.` would make its own code malformed. `observeConnectionState` for the viewer's own ID gives NotConnected, which the KDoc doesn't cover.
 - Tokens: implementer 104,012 · reviewer 22,307.
+
+### Task 9: FakeTalkSubmissionRepository and FakeNotificationRepository
+- Added `src/fakes/FakeTalkSubmissionRepository.kt`, `src/fakes/FakeNotificationRepository.kt`, their tests under `test/fakes/`, and README lines.
+- Task text vs. domain: the KDoc orders `observeMySubmissions` "most recently changed first", but `TalkSubmission` has no author or change time, so the fake emits every seeded submission in fixture order. A guest's first load fails with Unauthorized.
+- `saveDraft` gives an unknown ID a new `talk-draft-<n>` ID and returns Conflict for a submitted talk, per the KDoc. `submit` returns `Validation` with `field` set to the first missing `TalkField`, lower-cased (for example `"title"`). Inviting a panelist to a non-panel talk gives `Validation` with a null field. `invitePanelist` returns Conflict for a member already on the panel or invited.
+- Notifications are newest first. A guest's unread count is 0, and a guest's writes and `refresh` return Unauthorized.
+- The implementer ran `scripts/lint.sh --format`, which reformatted 23 files from Tasks 1–8. Those were reverted with the maintainer's approval before review, so this commit holds only Task 9's files.
+- Reviewer notes: no tests for `observeMySubmissions`, `observeNotifications`, `invitePanelist` or `leavePanel` (not in the task's list). A second pass confirmed the tests cover every case the task lists.
+- Tokens: implementer 107,165 · reviewer 23,697 (including the test-file pass).
 
 ## Deviations from spec
 

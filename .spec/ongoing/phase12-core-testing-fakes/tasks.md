@@ -119,12 +119,12 @@ Shared rules for every task:
 **Serves:** R3, R6
 **Files:** `core/testing/src/fakes/`, `core/testing/test/fakes/`
 
-- [ ] Add `FakeTalkSubmissionRepository(session, submissions = Fixtures.talkSubmissions, members = Fixtures.members)`. `observeMySubmissions()` emits the viewer's submissions as `PagingData` in the KDoc's order. `observeSubmission(id)` emits `NotFound` for an unknown ID. `saveDraft(submission)` stores it as a Draft, assigning a new unique `TalkSubmissionId` when the ID isn't known, and returns it. `submit(id)` returns `Failure(Validation)` while `missingFields()` isn't empty, and otherwise sets `Submitted` and returns it. `invitePanelist` and `leavePanel` change the panelists. A guest gets `Unauthorized`.
-- [ ] Add `FakeNotificationRepository(session, notifications = Fixtures.notifications)`. `observeNotifications()` emits newest first as `PagingData`. `observeUnreadCount()` counts unread items (0 for a guest). `markRead(id)` returns `NotFound` for an unknown ID, and `markAllRead()` marks everything read. `refresh()` returns `Success(Unit)`, or `Unauthorized` for a guest.
-- [ ] Add `FakeTalkSubmissionRepositoryTest`: `submit(draftTalk.id)` returns `Validation`; after `saveDraft` fills the missing fields, `submit` returns a `Submitted` talk; a new draft gets an ID not already used; a guest gets `Unauthorized`.
-- [ ] Add `FakeNotificationRepositoryTest`: `observeUnreadCount().first()` equals the fixture's unread count; `markRead` on one unread item lowers it by 1; `markAllRead()` makes it 0; for a guest it's 0.
-- [ ] Check: `./kotlin test -m testing -p android` passes.
-- [ ] Commit: `feat(core/testing): add talk submission and notification fakes`
+- [x] Add `FakeTalkSubmissionRepository(session, submissions = Fixtures.talkSubmissions, members = Fixtures.members)`. `observeMySubmissions()` emits the viewer's submissions as `PagingData` in the KDoc's order. `observeSubmission(id)` emits `NotFound` for an unknown ID. `saveDraft(submission)` stores it as a Draft, assigning a new unique `TalkSubmissionId` when the ID isn't known, and returns it. `submit(id)` returns `Failure(Validation)` while `missingFields()` isn't empty, and otherwise sets `Submitted` and returns it. `invitePanelist` and `leavePanel` change the panelists. A guest gets `Unauthorized`.
+- [x] Add `FakeNotificationRepository(session, notifications = Fixtures.notifications)`. `observeNotifications()` emits newest first as `PagingData`. `observeUnreadCount()` counts unread items (0 for a guest). `markRead(id)` returns `NotFound` for an unknown ID, and `markAllRead()` marks everything read. `refresh()` returns `Success(Unit)`, or `Unauthorized` for a guest.
+- [x] Add `FakeTalkSubmissionRepositoryTest`: `submit(draftTalk.id)` returns `Validation`; after `saveDraft` fills the missing fields, `submit` returns a `Submitted` talk; a new draft gets an ID not already used; a guest gets `Unauthorized`.
+- [x] Add `FakeNotificationRepositoryTest`: `observeUnreadCount().first()` equals the fixture's unread count; `markRead` on one unread item lowers it by 1; `markAllRead()` makes it 0; for a guest it's 0.
+- [x] Check: `./kotlin test -m testing -p android` passes.
+- [x] Commit: `feat(core/testing): add talk submission and notification fakes`
 
 ### Task 10: repositoryModule in shared
 **Serves:** R7
