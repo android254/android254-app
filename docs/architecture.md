@@ -61,6 +61,16 @@ Android254 is a Kotlin Multiplatform app (Android + iOS) for Kenya's Kotlin & An
 - **R8 mapping upload (Android):** `scripts/sentry-release-android.sh` has two steps and a default flow. `sentry-cli upload-proguard` cannot take a chosen UUID: it derives one from the mapping's contents. So `prepare` runs `sentry-cli upload-proguard --no-upload --write-properties androidApp/assets/sentry-debug-meta.properties <mapping>` (key `io.sentry.ProguardUuids`, gitignored, no token needed). `upload` checks the asset's UUID equals the one derived from the mapping, then runs `sentry-cli upload-proguard --org org-5n --project android-254 <mapping>`. The mapping comes from the Play bundle (`build/tasks/_androidApp_bundleAndroid/gradle-project/build/_androidApp/outputs/mapping/release/mapping.txt`). With no argument the script builds the bundle (`./kotlin package -m androidApp -p android -v release -f aab`), runs `prepare`, rebuilds so the AAB carries the asset, then `upload`. The asset is not part of R8's input, so the mapping, and its UUID, stay the same across the two builds. R8 runs for the bundle (`minifyReleaseWithR8`). The release APK build writes a separate `mapping.txt`, which `upload` does not use. CI (`.github/workflows/release.yml`) runs the same steps separately and in this order: build bundle, `prepare`, rebuild bundle, `upload` (the token is set on that step only), then the AAB artifact upload. Verified on 2026-10-30: upload succeeded and a release APK trace on a phone showed real class and method names.
 - **`SENTRY_AUTH_TOKEN`** must be an org auth token, stored as a CI secret and never committed or printed. The script fails early if the token or `sentry-cli` is missing.
 
+## Analytics
+
+- **Interface:** `core/domain/.../analytics/Analytics.kt` declares `track(event, properties)` and `screen(name, properties)`. Features depend on it only. Properties must not hold personal data.
+- **Default binding:** `shared/src/analytics/NoOpAnalytics.kt`, bound in `appModule`. It records nothing until a platform module overrides it.
+- **Android:** `shared/src@android/analytics/PostHogAnalytics.kt` holds `initPostHog(context, isDebug): Boolean` and `PostHogAnalytics`. `MainActivity.onCreate` calls `initPostHog` after `initSentry` and before `initKoin`. It binds `PostHogAnalytics` only when it returned `true`; otherwise `NoOpAnalytics` stays bound. **iOS:** not yet wired (Task 5); until then iOS keeps `NoOpAnalytics`.
+- **Host:** `https://us.i.posthog.com`.
+- **Environment:** every event carries the super property `environment`: `development` for debug builds, `production` for release.
+- **Person profiles:** `IDENTIFIED_ONLY`, so no person profile is created before sign-in.
+- **Key:** read from `posthog.properties` in the app's assets, which `scripts/posthog-key.sh` writes from `POSTHOG_API_KEY` at build time. The file is gitignored. With no key, `initPostHog` returns `false` and nothing is sent. The release workflow requires the `POSTHOG_API_KEY` secret. The key is never logged.
+
 ## Modules
 
 | Module | Role |

@@ -13,6 +13,8 @@ import androidx.core.content.pm.PackageInfoCompat
 import coil3.ImageLoader
 import coil3.compose.setSingletonImageLoaderFactory
 import coil3.network.ktor3.KtorNetworkFetcherFactory
+import ke.kotlinke.android254.analytics.initKoinWithPostHog
+import ke.kotlinke.android254.analytics.initPostHog
 import ke.kotlinke.android254.di.initKoin
 import ke.kotlinke.android254.monitoring.initSentry
 import ke.kotlinke.android254.monitoring.sentryRelease
@@ -30,9 +32,14 @@ class MainActivity : ComponentActivity() {
                     versionCode = PackageInfoCompat.getLongVersionCode(packageInfo).toString(),
                 ),
         )
+        val posthogStarted = initPostHog(applicationContext, isDebug)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        initKoin()
+        if (posthogStarted) {
+            initKoinWithPostHog()
+        } else {
+            initKoin()
+        }
         if (savedInstanceState == null) {
             intent.data?.toString()?.let(::handleDeepLink)
         }

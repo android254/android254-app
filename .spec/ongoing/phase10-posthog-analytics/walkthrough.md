@@ -2,8 +2,9 @@
 
 ## Current state
 
-- Tasks 1, 2, 3, 8 done (Analytics interface, screen tracker in the shell, Koin no-op binding with platform override, PostHog key at build time). Task 3 landed before Task 2 (Koin compile-time check).
-- Next: Task 4 (PostHog on Android). Its Check runs `scripts/lint.sh`, which already fails (see known issues).
+- Tasks 1, 2, 3, 8, 4 done (Analytics interface, screen tracker, Koin no-op binding, PostHog key at build time, PostHog on Android). Task 3 landed before Task 2 (Koin compile-time check).
+- Next: Task 6 (verify Android events) needs the user's go-ahead for the phone. Task 5/7 wait for Xcode.
+- Open before Task 6: PostHog's default `captureScreenViews` is on and may emit an Activity-level `$screen` next to ScreenTracker's (R4). Decide whether to turn it off.
 - Task 0 done: the user added the `POSTHOG_API_KEY` GitHub secret and exported it locally (2026-10-31). The key never goes in the walkthrough.
 - Known issues: Xcode uninstalled, so iOS builds/tests are deferred. `scripts/lint.sh` exits 1 on HEAD before Task 8 (26 findings; the implementer attributes them to analytics signatures from Tasks 1–3, but the list wasn't diffed). None are in Task 8's files.
 
@@ -13,6 +14,7 @@
 - Task 2: `./kotlin test -p android` (ScreenTrackerTest: Home, Home, Events, Home → Home, Events, Home).
 - Task 3: `./kotlin test -p android` (AnalyticsModuleTest: no-op default, platform module overrides).
 - Task 8: `./kotlin test -p android` (PostHogKeyTest). `POSTHOG_API_KEY=phc_test scripts/posthog-key.sh && git status --porcelain` shows no `androidApp/assets` entry. `env -u POSTHOG_API_KEY scripts/posthog-key.sh` removes the file.
+- Task 4: `env -u POSTHOG_API_KEY ./kotlin build -m androidApp -p android` passes. `scripts/lint.sh` still shows the 26 pre-existing findings, none in Task 4's files.
 
 ## Changes by task
 
@@ -52,6 +54,15 @@
 - NOTE: `scripts/lint.sh` exits 1 both before and after this change, so the findings pre-date Task 8 (reviewer, with the change stashed).
 - Tokens: ~87k (implementer 69k, review 19k)
 
+### Task 4: PostHog on Android
+- `libs.versions.toml` + `shared/module.yaml`: `posthog-android` 3.75.0 (released 2026-10-30) under `dependencies@android`.
+- `shared/src@android/analytics/PostHogAnalytics.kt`: `initPostHog(context, isDebug)` reads the `posthog.properties` asset through `posthogApiKey`. It sets the US host, `IDENTIFIED_ONLY` profiles and the `environment` super property, and returns `false` when there's no key. The file also holds `PostHogAnalytics` and `initKoinWithPostHog()`. Uses `projectToken` (3.75 deprecates `apiKey`).
+- `androidApp/src/MainActivity.kt`: `initPostHog` after `initSentry`, then `initKoinWithPostHog()` when it returned true, else `initKoin()`.
+- `docs/architecture.md`: new "Analytics" section.
+- NOTE: SDK defaults (captureScreenViews, lifecycle events) are left on. They may add an Activity-level `$screen` next to ScreenTracker's (R4). Not confirmed at runtime; settle before or during Task 6 (reviewer).
+- NOTE: the unused `error` variable in `readPostHogProperties`'s catch is minor (reviewer).
+- Tokens: ~110k (implementer 91k, review 20k)
+
 ## Deviations from spec
 
-None
+- Task 4: the PostHog Koin module is built in `shared` (`initKoinWithPostHog()`), not in `MainActivity`, because androidApp has no Koin or core/domain dependency. The wiring is the same: the PostHog binding only when a key is present, `NoOpAnalytics` otherwise.

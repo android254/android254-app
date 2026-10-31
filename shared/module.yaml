@@ -29,6 +29,7 @@ test-dependencies@android:
 
 dependencies@android:
   - $compose.uiTooling
+  - $libs.posthog.android
 
 # Sentry Cocoa: the KMP SDK links against it on iOS. Keep the version in step with the Cocoa
 # compatibility table for sentry-kotlin-multiplatform (0.29.0 pairs with 9.29.2).

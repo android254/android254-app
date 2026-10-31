@@ -59,13 +59,13 @@
 **Files:** `libs.versions.toml` (edit), `shared/module.yaml` (edit), `shared/src@android/analytics/PostHogAnalytics.kt` (new), `androidApp/src/MainActivity.kt` (edit), `docs/architecture.md` (edit)
 **Pattern:** `shared/src/monitoring/Sentry.kt`
 
-- [ ] Add the current `com.posthog:posthog-android` version to the catalog, and add it under `dependencies@android` in `shared/module.yaml`. Check the version on Maven Central and the setup on posthog.com/docs/libraries/android.
-- [ ] Add `initPostHog(context, isDebug): Boolean`. It reads `posthog.properties` from `context.assets` (null if the asset is missing) and passes the text to `posthogApiKey` (Task 8). With no key, it returns `false` without setting up PostHog. Otherwise it calls `PostHogAndroid.setup` with the key, host `https://us.i.posthog.com` and `personProfiles = IDENTIFIED_ONLY`, registers the super property `environment` (`development` or `production`), and returns `true`. Never log the key.
-- [ ] Add `class PostHogAnalytics : Analytics`, which forwards to `PostHog.capture` and `PostHog.screen`.
-- [ ] In `MainActivity.onCreate`, call `initPostHog(applicationContext, isDebug)` after `initSentry` and before `initKoin`. Pass `module { single<Analytics> { PostHogAnalytics() } }` to `initKoin` only when it returned `true`; otherwise call `initKoin()` so `NoOpAnalytics` stays bound.
-- [ ] Add an "Analytics" section to `docs/architecture.md`: the interface, platform implementations, host, environment property, no person profiles before sign-in, and the key from `POSTHOG_API_KEY` through `scripts/posthog-key.sh` (no key → no-op; the release workflow requires the secret).
-- [ ] Check: with `POSTHOG_API_KEY` unset, `./kotlin build -m androidApp -p android`; `scripts/lint.sh`.
-- [ ] Commit: `feat: send analytics to PostHog on Android`
+- [x] Add the current `com.posthog:posthog-android` version to the catalog, and add it under `dependencies@android` in `shared/module.yaml`. Check the version on Maven Central and the setup on posthog.com/docs/libraries/android.
+- [x] Add `initPostHog(context, isDebug): Boolean`. It reads `posthog.properties` from `context.assets` (null if the asset is missing) and passes the text to `posthogApiKey` (Task 8). With no key, it returns `false` without setting up PostHog. Otherwise it calls `PostHogAndroid.setup` with the key, host `https://us.i.posthog.com` and `personProfiles = IDENTIFIED_ONLY`, registers the super property `environment` (`development` or `production`), and returns `true`. Never log the key.
+- [x] Add `class PostHogAnalytics : Analytics`, which forwards to `PostHog.capture` and `PostHog.screen`.
+- [x] In `MainActivity.onCreate`, call `initPostHog(applicationContext, isDebug)` after `initSentry` and before `initKoin`. Pass `module { single<Analytics> { PostHogAnalytics() } }` to `initKoin` only when it returned `true`; otherwise call `initKoin()` so `NoOpAnalytics` stays bound.
+- [x] Add an "Analytics" section to `docs/architecture.md`: the interface, platform implementations, host, environment property, no person profiles before sign-in, and the key from `POSTHOG_API_KEY` through `scripts/posthog-key.sh` (no key → no-op; the release workflow requires the secret).
+- [x] Check: with `POSTHOG_API_KEY` unset, `./kotlin build -m androidApp -p android`; `scripts/lint.sh`.
+- [x] Commit: `feat: send analytics to PostHog on Android`
 
 ### Task 5: PostHog on iOS
 **Serves:** R3, R6, NF1
