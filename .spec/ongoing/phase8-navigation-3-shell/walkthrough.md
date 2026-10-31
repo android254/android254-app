@@ -2,8 +2,8 @@
 
 ## Current state
 
-Done: tasks 1–20. Lint clean, Android tests pass. Plan revised 2026-10-30 for Review 1: transitions and predictive back (R18, R19; tasks 20–23).
-Next: Task 21 (slide and zoom transitions), then 22–23, then `/donatello:phase-review`.
+Done: tasks 1–21. Lint clean, Android tests pass. Plan revised 2026-10-30 for Review 1: transitions and predictive back (R18, R19; tasks 20–23).
+Next: Task 22 (predictive back), then 23, then `/donatello:phase-review`.
 iOS deferred (2026-10-30, user): Xcode uninstalled; skip all iOS builds, tests and `simctl`. Pending iOS checks: Task 14 `build -m navigation -p iosSimulatorArm64`, Task 17's iOS saved-state test, and the iOS parts of 16, 18, 19, 20 and 23.
 Open: manual checks pending, ask the user first: R8 recreation, R11 `adb` links (`profile/detail/2`, `events/item/3`), R7/R17 panes and sheet, R18 transitions, R19 predictive back (Android 15). Run `adb devices` first.
 Open: bar, rail and AppShell previews not checked against Figma; rail footer not wired; no scene preview wrapper for sheets; `placeholder_sheet_close` duplicates `sheet_close`.
@@ -29,6 +29,7 @@ Known: saved state can't be encoded in plain JVM unit tests. The serialization s
 - Task 18: `./kotlin test -m shared -p android` (DeepLinkTest). Device (ask first): `adb shell am start -a android.intent.action.VIEW -d android254://events/item/3` opens item 3 on Events; `simctl openurl` deferred.
 - Task 19: `scripts/lint.sh` exits 0; `./kotlin test -p android`; `./kotlin test -p iosSimulatorArm64` and `./kotlin build -m shared -p iosSimulatorArm64` deferred (iOS on hold).
 - Task 20: `./kotlin test -m navigation -p android` (NavigationMotionTest); `./kotlin build -m navigation -p iosSimulatorArm64` deferred (iOS on hold).
+- Task 21: `./kotlin build -m androidApp -p android`; `./kotlin test -m shared -p android`. Device (ask first, `adb devices` first): switching tabs slides by tab order (Home → Events moves left); push and pop within a tab zoom in and out; with reduce motion on, every change crossfades.
 
 ## Changes by task
 
@@ -180,6 +181,14 @@ Known: saved state can't be encoded in plain JVM unit tests. The serialization s
 - Review NOTE: `Scene<NavKey>.tab()` calls `entries.last()` unguarded; fine while scenes always hold an entry.
 - iOS: `./kotlin build -m navigation -p iosSimulatorArm64` deferred.
 - Tokens: ~87k (implementer 71k, review 17k)
+
+### Task 21: Slide and zoom transitions in the shell
+- Files: `shared/src/navigation/NavigationTransitions.kt` (new), `shared/src/navigation/AppNavigation.kt`. Android build, `./kotlin test -m shared -p android` and lint pass.
+- `navigationTransition(motion, reduceMotion)`: full-width slides; zooms fade plus scale with private `SMALLER_SCALE` 0.92 and `LARGER_SCALE` 1.08; movement and scale on `spatialSpec(Default, false)`, fades on `effectsSpec(Default, false)`; reduce motion gives the `DURATION_SHORT_MILLIS` crossfade.
+- `AppNavigation` reads `Android254Theme.reduceMotion` once and passes `transitionSpec` and `popTransitionSpec` using `Scene.tab()`. `predictivePopTransitionSpec` is left to Task 22. No `core/ui` change.
+- Review NOTE: `slide` in `NavigationTransitions.kt` repeats the spatial spec four times in an if/else, and some lines run long; can be tidied in Task 23.
+- No unit test (per task). Device check of R18 pending, ask the user first.
+- Tokens: ~95k (implementer 79k, review 16k)
 
 ## Deviations from spec
 

@@ -259,11 +259,11 @@ Tasks 4–5 don't depend on 1–3 and can run first.
 **Pattern:** `shared/src/navigation/AppShell.kt` (reads reduce motion and the motion tokens)
 **Skill:** navigation-3
 
-- [ ] In `NavigationTransitions.kt`, add `fun navigationTransition(motion: NavigationMotion, reduceMotion: Boolean): ContentTransform`. Slides move both screens by the full width (`slideInHorizontally`/`slideOutHorizontally`). `ZoomIn` enters with `scaleIn` from 0.92 and exits with `scaleOut` to 1.08; `ZoomOut` enters from 1.08 and exits to 0.92; both fade in and out. Movement and scale use `Android254MotionTokens.spatialSpec(MotionSpeed.Default, false)` and fades `effectsSpec(MotionSpeed.Default, false)`. When `reduceMotion` is true, return `fadeIn(tween(DURATION_SHORT_MILLIS)) togetherWith fadeOut(tween(DURATION_SHORT_MILLIS))` for every motion. Keep the scales as private named constants. Read the Motion section of `core/ui/README.md` first; don't change `core/ui`.
-- [ ] In `AppNavigation`, read `Android254Theme.reduceMotion` and pass `NavDisplay` `transitionSpec = { navigationTransition(navigationMotionFor(initialState.tab(), targetState.tab(), isPop = false), reduceMotion) }` and the same `popTransitionSpec` with `isPop = true`.
-- [ ] No unit test: a `ContentTransform` has no comparable result. The rule is tested in Task 20, and the motion is checked on a device.
-- [ ] Check: `./kotlin build -m androidApp -p android` and `./kotlin test -m shared -p android` pass. Ask the user before any device run; run `adb devices` first and use a connected device before launching any emulator.
-- [ ] Commit: `feat(shared): slide between tabs and zoom within a tab`
+- [x] In `NavigationTransitions.kt`, add `fun navigationTransition(motion: NavigationMotion, reduceMotion: Boolean): ContentTransform`. Slides move both screens by the full width (`slideInHorizontally`/`slideOutHorizontally`). `ZoomIn` enters with `scaleIn` from 0.92 and exits with `scaleOut` to 1.08; `ZoomOut` enters from 1.08 and exits to 0.92; both fade in and out. Movement and scale use `Android254MotionTokens.spatialSpec(MotionSpeed.Default, false)` and fades `effectsSpec(MotionSpeed.Default, false)`. When `reduceMotion` is true, return `fadeIn(tween(DURATION_SHORT_MILLIS)) togetherWith fadeOut(tween(DURATION_SHORT_MILLIS))` for every motion. Keep the scales as private named constants. Read the Motion section of `core/ui/README.md` first; don't change `core/ui`.
+- [x] In `AppNavigation`, read `Android254Theme.reduceMotion` and pass `NavDisplay` `transitionSpec = { navigationTransition(navigationMotionFor(initialState.tab(), targetState.tab(), isPop = false), reduceMotion) }` and the same `popTransitionSpec` with `isPop = true`.
+- [x] No unit test: a `ContentTransform` has no comparable result. The rule is tested in Task 20, and the motion is checked on a device.
+- [x] Check: `./kotlin build -m androidApp -p android` and `./kotlin test -m shared -p android` pass. Ask the user before any device run; run `adb devices` first and use a connected device before launching any emulator.
+- [x] Commit: `feat(shared): slide between tabs and zoom within a tab`
 
 ### Task 22: Predictive back on Android
 **Serves:** R19

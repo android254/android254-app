@@ -13,10 +13,13 @@ import ke.kotlinke.android254.core.navigation.AppNavigator
 import ke.kotlinke.android254.core.navigation.BottomSheetSceneStrategy
 import ke.kotlinke.android254.core.navigation.LocalNavigator
 import ke.kotlinke.android254.core.navigation.navigationEntryProvider
+import ke.kotlinke.android254.core.navigation.navigationMotionFor
 import ke.kotlinke.android254.core.navigation.navigationSavedStateConfiguration
 import ke.kotlinke.android254.core.navigation.rememberNavigationState
+import ke.kotlinke.android254.core.navigation.tab
 import ke.kotlinke.android254.core.navigation.toDecoratedEntries
 import ke.kotlinke.android254.core.ui.effects.CollectEvents
+import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import org.koin.compose.getKoin
 import org.koin.compose.koinInject
 
@@ -40,6 +43,7 @@ fun AppNavigation() {
     val inbox = koinInject<DeepLinkInbox>()
     CollectEvents(inbox.events) { uri -> parseDeepLink(uri)?.let(navigator::open) }
 
+    val reduceMotion = Android254Theme.reduceMotion
     val layout = currentNavigationLayout()
     val paneDirective = remember(layout) { paneScaffoldDirectiveFor(layout) }
     val sheetStrategy =
@@ -62,6 +66,18 @@ fun AppNavigation() {
                 entries = state.toDecoratedEntries(entryProvider = entryProvider),
                 onBack = { navigator.goBack() },
                 sceneStrategies = sceneStrategies,
+                transitionSpec = {
+                    navigationTransition(
+                        navigationMotionFor(initialState.tab(), targetState.tab(), isPop = false),
+                        reduceMotion,
+                    )
+                },
+                popTransitionSpec = {
+                    navigationTransition(
+                        navigationMotionFor(initialState.tab(), targetState.tab(), isPop = true),
+                        reduceMotion,
+                    )
+                },
             )
         }
     }
