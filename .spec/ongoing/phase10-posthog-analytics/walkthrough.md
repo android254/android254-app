@@ -2,16 +2,17 @@
 
 ## Current state
 
-- Tasks 1, 2, 3 done (Analytics interface, screen tracker in the shell, Koin no-op binding with platform override). Task 3 landed before Task 2 (Koin compile-time check).
-- Next: Task 8 (PostHog key at build time), then Task 4 (PostHog on Android).
+- Tasks 1, 2, 3, 8 done (Analytics interface, screen tracker in the shell, Koin no-op binding with platform override, PostHog key at build time). Task 3 landed before Task 2 (Koin compile-time check).
+- Next: Task 4 (PostHog on Android). Its Check runs `scripts/lint.sh`, which already fails (see known issues).
 - Task 0 done: the user added the `POSTHOG_API_KEY` GitHub secret and exported it locally (2026-10-31). The key never goes in the walkthrough.
-- Known issues: Xcode uninstalled, so iOS builds/tests are deferred.
+- Known issues: Xcode uninstalled, so iOS builds/tests are deferred. `scripts/lint.sh` exits 1 on HEAD before Task 8 (26 findings; the implementer attributes them to analytics signatures from Tasks 1–3, but the list wasn't diffed). None are in Task 8's files.
 
 ## How to verify
 
 - Task 1: `./kotlin test -p android` (RecordingAnalyticsTest passes).
 - Task 2: `./kotlin test -p android` (ScreenTrackerTest: Home, Home, Events, Home → Home, Events, Home).
 - Task 3: `./kotlin test -p android` (AnalyticsModuleTest: no-op default, platform module overrides).
+- Task 8: `./kotlin test -p android` (PostHogKeyTest). `POSTHOG_API_KEY=phc_test scripts/posthog-key.sh && git status --porcelain` shows no `androidApp/assets` entry. `env -u POSTHOG_API_KEY scripts/posthog-key.sh` removes the file.
 
 ## Changes by task
 
@@ -42,6 +43,14 @@
 - First run blocked on KOIN-D002 (no `Analytics` binding); work was stashed, Task 3 committed, then restored and reviewed.
 - NOTE: the tracker is `remember`ed, so a configuration change may reset dedup and log one repeat `$screen` (unverified, not blocking).
 - Tokens: ~86k (implementer 71k, review 14k)
+
+### Task 8: PostHog key at build time
+- `scripts/posthog-key.sh` (executable): writes `androidApp/assets/posthog.properties` when `POSTHOG_API_KEY` is set, deletes it when unset. It never prints the key, treats a whitespace-only value as unset, and rejects keys containing CR or LF without echoing them.
+- `.gitignore`: ignores the generated asset. `shared/src/analytics/PostHogKey.kt`: `posthogApiKey(properties)`. `shared/test/analytics/PostHogKeyTest.kt`: covers all the listed cases.
+- `.github/workflows/release.yml`: a "Write PostHog key into the bundle" step before the first bundle build, which fails when the secret is empty.
+- `CONTRIBUTING.md`: "Secrets" section for `POSTHOG_API_KEY` and `SENTRY_AUTH_TOKEN` (where each lives, which step uses it, how to rotate it), the local steps, and the rule that contributors need neither.
+- NOTE: `scripts/lint.sh` exits 1 both before and after this change, so the findings pre-date Task 8 (reviewer, with the change stashed).
+- Tokens: ~87k (implementer 69k, review 19k)
 
 ## Deviations from spec
 

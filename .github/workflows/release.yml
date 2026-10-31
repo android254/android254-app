@@ -32,6 +32,16 @@ jobs:
           curl -sL https://sentry.io/get-cli/ | bash
           sentry-cli --version
 
+      - name: Write PostHog key into the bundle
+        env:
+          POSTHOG_API_KEY: ${{ secrets.POSTHOG_API_KEY }}
+        run: |
+          if [ -z "$POSTHOG_API_KEY" ]; then
+            echo "The POSTHOG_API_KEY secret is missing. Add it under Settings → Secrets and variables → Actions." >&2
+            exit 1
+          fi
+          scripts/posthog-key.sh
+
       - name: Build release bundle (to produce the R8 mapping)
         run: ./kotlin package -m androidApp -p android -v release -f aab
 
