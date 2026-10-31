@@ -2,8 +2,8 @@
 
 ## Current state
 
-Done: tasks 1–23 (all tasks ticked). Lint clean, Android tests pass. Plan revised 2026-10-30 for Review 1: transitions and predictive back (R18, R19; tasks 20–23).
-Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
+Done: tasks 1–23. Lint clean, Android tests pass. Plan revised 2026-10-30 for Review 1 (transitions, predictive back; tasks 20–23) and 2026-10-31 for Review 2 (filled tab icons; Task 24).
+Next: Task 24 (filled Events and Community icons from Figma), then `/donatello:phase-review`.
 iOS deferred (2026-10-30, user): Xcode uninstalled; skip all iOS builds, tests and `simctl`. Pending iOS checks: Task 14 `build -m navigation -p iosSimulatorArm64`, Task 17's iOS saved-state test, and the iOS parts of 16, 18, 19, 20 and 23.
 Open: manual checks pending, ask the user first: R8 recreation, R11 `adb` links (`profile/detail/2`, `events/item/3`), R7/R17 panes and sheet, R18 transitions, R19 predictive back (Android 15). Run `adb devices` first.
 Open: bar, rail and AppShell previews not checked against Figma; rail footer not wired; no scene preview wrapper for sheets; `placeholder_sheet_close` duplicates `sheet_close`.

@@ -23,6 +23,7 @@
                                             └─> 21. Slide and zoom transitions in the shell
                                                   └─> 22. Predictive back on Android
                                                         └─> 23. Lint and full test run after transitions
+                                                              └─> 24. Filled and outlined icons for every tab
 ```
 
 Tasks 4–5 don't depend on 1–3 and can run first.
@@ -282,3 +283,17 @@ Tasks 4–5 don't depend on 1–3 and can run first.
 - [x] `./kotlin test -p iosSimulatorArm64` and `./kotlin build -m shared -p iosSimulatorArm64` with `DEVELOPER_DIR` set: deferred while iOS is on hold; log them as deferred.
 - [x] Check: `scripts/lint.sh` exits 0; `./kotlin test -p android` passes.
 - [x] Commit: `chore: format and lint navigation transitions`
+
+### Task 24: Filled and outlined icons for every tab (revises Tasks 4 and 6)
+**Serves:** R6
+**Files:** `core/ui/composeResources/drawable/ic_event_filled.xml` (new), `core/ui/composeResources/drawable/ic_groups_filled.xml` (new), `core/ui/src/icons/Android254Icons.kt`, `core/ui/src/icons/IconCatalog.kt`, `core/ui/src/components/NavigationBar.kt` (preview items), `shared/src/navigation/AppShell.kt`, `core/ui/README.md`
+**Pattern:** `ic_home.xml` / `ic_home_filled.xml` and `Android254Icons.HomeFilled`
+**Skill:** figma:figma-design-to-code
+
+- [ ] Read the Icons section of `core/ui/README.md` first. In Figma file `DsYW3jrxkn1IyYGIQKwstT`, find the filled variants of the `event` and `groups` icons with `search_design_system` (load the Figma skills first). Record their node IDs in NOTES. **If Figma has no filled variant for either, stop and report BLOCKED.**
+- [ ] Export them as Android vector drawables `ic_event_filled.xml` and `ic_groups_filled.xml`, in the same format as `ic_home_filled.xml`. Add `Android254Icons.EventFilled` and `Android254Icons.GroupsFilled`, and list both in `IconCatalog`.
+- [ ] In `AppShell.kt` and in `NavigationBar.kt`'s `previewNavigationItems`, give every tab an outlined `icon` and a filled `selectedIcon`: Home/`HomeFilled`, Events `Event`/`EventFilled`, Community `Groups`/`GroupsFilled`, Profile `Person`/`PersonFilled`. The bar and rail previews then show the filled icon on whichever tab is selected.
+- [ ] In `core/ui/README.md`, note under the navigation bar and rail sections that each tab item passes an outlined `icon` and a filled `selectedIcon`.
+- [ ] No unit test: the icon is a resource choice, checked in the bar, rail and `IconCatalog` previews.
+- [ ] Check: `./kotlin build -m ui -p android` and `./kotlin test -p android` pass; `scripts/lint.sh --format`, then `scripts/lint.sh` exits 0. iOS checks are deferred.
+- [ ] Commit: `feat(core/ui): add filled Events and Community tab icons`
