@@ -48,16 +48,21 @@ What the app does today. This file describes current behaviour and is updated as
 - Elevation levels 1–3 and Primary Glow are Figma's exact drop shadows in light theme. Dark theme has no shadows.
 
 ### Icons
-- `Android254Icons` exposes the Figma icon set (76 icons, including the filled variants and the GitHub, Google Play and Kotlin brand glyphs) as `DrawableResource`s from common code. Glyphs are single-colour and tinted where they're used. `core/ui` doesn't use `material-icons`.
+- `Android254Icons` exposes the Figma icon set (77 icons, including the filled variants and the GitHub, Google Play and Kotlin brand glyphs) as `DrawableResource`s from common code. Glyphs are single-colour and tinted where they're used. `core/ui` doesn't use `material-icons`.
 - `IconCatalog` previews every icon with its name.
 
 ### Motion
 - `rememberReduceMotion()` reports the platform setting: Android's animator duration scale is 0, or iOS's `UIAccessibilityIsReduceMotionEnabled()`. `Android254Theme` provides it as `LocalReduceMotion` (also `Android254Theme.reduceMotion`), and previews can override it.
-- `Android254MotionTokens` defines spatial springs (fast, default and slow; with bounce, for size, offset and scale) and effects springs (fast, default and slow; no bounce, for colour and alpha), seeded from M3 Expressive's values. `spatialSpec` and `effectsSpec` return `snap()` when reduce motion is on.
+- `Android254MotionTokens` defines spatial springs (fast, default and slow; with bounce, for size, offset and scale) and effects springs (fast, default and slow; no bounce, for colour and alpha), seeded from M3 Expressive's values, plus `spatialBouncy` (damping 0.6, stiffness 400) for the sliding navigation indicator. `spatialSpec` and `effectsSpec` return `snap()` when reduce motion is on.
 - Selection controls animate state changes: colours use effects springs, and check marks, the Switch thumb and icon swaps use spatial springs. Pressed overlays, focus rings and enabled/disabled colours fade through the shared state layer and `Modifier.focusRing`. All of these snap with reduce motion on.
 - Timeline helpers: `TimelineWindow.fractionAt(t)` is 0 before its window, 1 after it, and eased in between. `springEasing(spring, durationMillis)` starts at 0, ends exactly at 1, and overshoots like the spring. `rememberTimelinePlayback(durationMillis, key)` plays once per key; with reduce motion on it jumps to the end and fades in over `DURATION_SHORT_MILLIS`. `Modifier.timelineFadeIn` fades and raises an element during its window.
 - Haptics: a celebration plays one Confirm haptic at the burst's peak (390ms). Toasts play Confirm for Success and Celebrate, Reject for Error, and nothing for Info and Warning when they appear. Haptics also play with reduce motion on.
 - `MotionCatalog` moves a circle on each token, and `StateMotionCatalog` shows press, focus and enabled fading. Every animated component has an interactive preview.
+
+### Navigation bar and rail
+- `Android254NavigationBar` and `Android254NavigationRail` follow Figma's NavigationBar (`67:160`) and NavigationRail (`312:1451`) with theme tokens only. Each item shows an icon and a single-line label that ends in an ellipsis. Items are a `selectableGroup` with `Role.Tab`, report their selected state, and have at least a 48dp touch target and the shared focus ring.
+- Every item passes an outlined `icon` and a filled `selectedIcon`: Home, Events (`CalendarMonth` / `CalendarMonthFilled`), Community (`Groups` / `GroupsFilled`) and Profile. The icon crossfades between them on the effects spring when the selection changes.
+- One selection pill (64x32dp, primaryContainer) is drawn per bar or rail. It slides from the previously selected item to the new one on `spatialBouncy`, at the same spot in LTR and RTL. It snaps on first show, on a resize with the same selection, and with reduce motion on.
 
 ### Controls
 - `Button`: Filled, Tonal, Outlined, Text and Inverse, as a pill at least 48dp tall with an optional leading icon. Primary Glow is opt-in and, on the typed overload, Filled only.
@@ -152,6 +157,22 @@ What the app does today. This file describes current behaviour and is updated as
 - Chapter and topic writes return `DomainResult<Unit>`, and the updated member arrives through `observeMe()`. `updateProfile` takes a `ProfileUpdate`; the topic picker reads the complete `observeMyTopics()`.
 - An online event takes RSVPs but has no ticket or check-in: `observeTicket` emits `NotFound` and `checkIn` fails with `Conflict`. Organiser-only calls fail with `Forbidden`.
 - Each function's KDoc states what it emits or returns, its errors, the order of any list, and guest access. Public reads (events, sessions, chapters, topics, trending, jobs) work for a guest; writes and "my" reads fail with `Unauthorized`, and flows that can't carry an error emit an empty list, 0 or `NotResponded`.
+
+## Navigation (`core/navigation`, `shared`)
+
+- There are four top-level destinations, in this order: Home, Events, Community and Profile. Each has its own back stack, kept when the user switches away. The app starts on Home. The keys shown are Home's stack, then the current tab's stack when it isn't Home.
+- Back pops the current tab's top key. At the root of Events, Community or Profile it switches to Home with Home's stack unchanged. At Home's root the navigator doesn't handle back (`goBack()` returns `false`), so the platform leaves the app. Selecting the current tab pops it to its root.
+- Every navigation key is a `@Serializable` `NavKey`. Each module that owns keys provides a `NavKeyRegistration` through `navKeys(name, registration)`, and entries are declared with `navigation<K> { … }`; both are qualified so modules never override each other. `shared` builds `NavDisplay`'s entry provider and saved-state configuration from every declaration in Koin.
+- The current tab and every tab's stack survive configuration changes and process death on Android. Each entry keeps its own saveable state and `ViewModelStore`.
+- `core/navigation` holds `TopLevelDestination` (no keys), `NavigationState`, `Navigator` and `AppNavigator`, `DeepLink`, `NavKeyRegistration`, the scene markers and `LocalNavigator`, and doesn't depend on `shared`, `core/ui` or a feature. `LocalNavigator` fails with a clear message when nothing provides it. Routes read it; Content composables take callbacks only.
+- The shell shows the bar below 600dp and the rail from 600dp (`navigationLayoutFor`). The bar or rail shows when every key above the current tab's root is a `SheetKey`, or, from 600dp, a `DetailPaneKey`, `SupportingPaneKey` or `SheetKey`. Otherwise it hides, animated.
+- A key's scene role is stated only by its marker (`ListPaneKey`, `DetailPaneKey`, `MainPaneKey`, `SupportingPaneKey`, `SheetKey`); a key without one shows as a single pane. Pushing a `DetailPaneKey` first pops any `DetailPaneKey` and `SheetKey` on top, so a list shows one detail at a time.
+- `NavDisplay` tries the bottom-sheet strategy, then list-detail, then supporting pane, then a single pane. Panes sit side by side from 600dp. Dismissing a sheet calls `goBack()`.
+- When the shown screen's tab changes, it slides in horizontally by tab order (from the right for a later tab). This covers tab selection, back to Home and deep links. Within a tab, a push zooms in and back or reselecting zooms out. Panes and sheets keep their own animations. With reduce motion on, every scene change crossfades over `DURATION_SHORT_MILLIS`.
+- Android opts into predictive back. The gesture previews the zoom out or the slide to Home, and at Home's root the system back-to-home preview.
+- Deep links use the `android254://` scheme. `parseDeepLink(uri)` matches exactly and in lowercase (an optional trailing `/` allowed) and returns `null` for anything else. `Navigator.open(link)` makes the link's tab current and replaces only that tab's stack, so back then follows the rules above. A `null` link changes nothing. Feature phases add their own patterns.
+- Android registers a `VIEW` intent filter for the scheme on a `singleTop` `MainActivity`, handled on a fresh `onCreate` and in `onNewIntent`. iOS registers the URL scheme and forwards `onOpenURL`. Both hand raw URIs to one `DeepLinkInbox`. A cold-start link is applied once the UI is composed and replaces restored state for its tab.
+- Tab labels stay readable at 360dp and 200% font size (one line, ellipsis, full label in semantics), and TalkBack announces "tab, selected".
 
 ## Dependency injection (`shared`)
 

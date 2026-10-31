@@ -2,15 +2,16 @@
 
 ## Current state
 
-Done: tasks 1–24. Lint clean, Android tests pass. Plan revised 2026-10-30 for Review 1 (transitions, predictive back; tasks 20–23) and 2026-10-31 for Review 2 (filled tab icons; Task 24, plus user-requested icon crossfade and sliding bouncy indicator).
-Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
-iOS deferred (2026-10-30, user): Xcode uninstalled; skip all iOS builds, tests and `simctl`. Pending iOS checks: Task 14 `build -m navigation -p iosSimulatorArm64`, Task 17's iOS saved-state test, and the iOS parts of 16, 18, 19, 20, 23 and 24.
-Open: manual checks pending, ask the user first: R8 recreation, R11 `adb` links (`profile/detail/2`, `events/item/3`), R7/R17 panes and sheet, R18 transitions, R19 predictive back (Android 15), Task 24 icon crossfade and sliding indicator (incl. RTL). Run `adb devices` first.
-Open: bar, rail and AppShell previews not checked against Figma; rail footer not wired; no scene preview wrapper for sheets; `placeholder_sheet_close` duplicates `sheet_close`.
-User request (2026-10-26): every feature owns its keys and `NavKeyRegistration` in `:api`; `navKeys("app", …)` lives in `appModule`.
-Known: saved state can't be encoded in plain JVM unit tests. The serialization setting pins `version: 1.12.0` in both `module.yaml` files; keep it in sync with the catalog. Figma icon variants may exist only inside example frames (e.g. NavigationBar set 67:160), not as named components.
+Closed 2026-10-31, approved in Review 3. Shipped: a Navigation 3 shell with one back stack per tab (Home, Events, Community, Profile) and back exiting through Home; `core/navigation` with the Koin entry seam and the feature api/impl split; saveable keys; `android254://` deep links with synthetic stacks; scene scaffolding (bottom sheets, list-detail, supporting pane); slide/zoom transitions and Android predictive back; our own bar and rail with outlined/filled tab icons, an icon crossfade and a sliding bouncy indicator. Placeholder screens stand in for the features.
+Deferred: every iOS check (Xcode uninstalled), namely the iOS builds/tests of Tasks 14 and 16–24, Task 17's iOS saved-state test and `simctl` links. Verified https links, dialog scenes, the rail's secondary items, a native iOS `TabView` and real feature links stay out of scope.
+Manual checks never run (ask before using a device): R8 recreation, R11 `adb` links, R7/R17 panes and sheet, R18 transitions, R19 predictive back, the crossfade and sliding indicator (incl. RTL).
+Open: bar, rail and AppShell previews not compared with Figma; rail footer not wired; no scene preview wrapper for sheets; `placeholder_sheet_close` duplicates `sheet_close`; no test covers the indicator's RTL placement or snap on resize.
+Carried over: none.
+Known issues: saved state can't be encoded in plain JVM unit tests. The serialization setting pins `version: 1.12.0` in both `module.yaml` files; keep it in sync with the catalog. Figma icon variants may exist only inside example frames (e.g. NavigationBar set 67:160), not as named components.
 
 ## How to verify
+
+Whole phase: `scripts/lint.sh` exits 0; `./kotlin test -p android` (NavigatorTest, DeepLinkTest, NavigationMotionTest, KoinNavigationTest, AppModuleTest, key round trips); `./kotlin build -m androidApp -p android`; bar, rail, AppShell and placeholder previews in Studio. iOS: `./kotlin test -p iosSimulatorArm64` and `./kotlin build -m shared -p iosSimulatorArm64` once Xcode is back. Device checks (with permission) are listed per task below.
 
 - Task 8: `scripts/lint.sh` exits 0; `./kotlin test -p android`; `./kotlin test -p iosSimulatorArm64` and `./kotlin build -m shared -p iosSimulatorArm64` with `DEVELOPER_DIR` set.
 - Task 1: `./kotlin build -m navigation -p android`, `./kotlin test -m shared -p android`; `./kotlin test -m shared -p iosSimulatorArm64` with `DEVELOPER_DIR` set (deferred to Task 8).
