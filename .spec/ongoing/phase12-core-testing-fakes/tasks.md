@@ -42,12 +42,12 @@ Shared rules for every task:
 **Serves:** R2
 **Files:** `core/testing/src/fixtures/Fixtures.kt` (or `EventFixtures.kt` in the same package, exposed through `Fixtures`), `core/testing/test/fixtures/`
 
-- [ ] Add venues (one with `WifiInfo`, e.g. a Nairobi tech hub), at least 3 speakers (at least one linked to a fixture member through `memberId`), and sponsors with Host and Support roles.
-- [ ] Add events, each a named `val` and all in `Fixtures.events`: `meetup` (Nairobi, in person, starting `2027-01-23T06:00:00Z`, with capacity and going count set so `seatStatus(meetup) == SeatStatus.FewLeft`), `fullEvent` (`Full`), `openEvent` (no capacity, `Unlimited`), `onlineEvent` (`EventLocation.Online`), `pastEvent` (ended before 2027-01-01) and `cancelledEvent` (status Cancelled).
-- [ ] Add `meetupSessions`: at least 4 sessions for `meetup` in start order, including Talk, Panel and Break. Add `meTicket: Ticket` for `meetup` with a valid 6-character `shortCode`, and `tickets` with at least one other member's ticket for the meetup.
-- [ ] Add `test/fixtures/EventFixturesTest.kt`. Assert each event's `seatStatus` as above, that `onlineEvent.location` is `Online`, that `eventPhase(cancelledEvent, any) == Cancelled`, that `eventPhase(pastEvent, Instant.parse("2027-01-01T00:00:00Z")) == Ended`, that session and event IDs are unique, that every session's `eventId` is `meetup.id`, and that every event's `chapterId` is in `Fixtures.chapters`.
-- [ ] Check: `./kotlin test -m testing -p android` passes.
-- [ ] Commit: `feat(core/testing): add event, session, venue and ticket fixtures`
+- [x] Add venues (one with `WifiInfo`, e.g. a Nairobi tech hub), at least 3 speakers (at least one linked to a fixture member through `memberId`), and sponsors with Host and Support roles.
+- [x] Add events, each a named `val` and all in `Fixtures.events`: `meetup` (Nairobi, in person, starting `2027-01-23T06:00:00Z`, with capacity and going count set so `seatStatus(meetup) == SeatStatus.FewLeft`), `fullEvent` (`Full`), `openEvent` (no capacity, `Unlimited`), `onlineEvent` (`EventLocation.Online`), `pastEvent` (ended before 2027-01-01) and `cancelledEvent` (status Cancelled).
+- [x] Add `meetupSessions`: at least 4 sessions for `meetup` in start order, including Talk, Panel and Break. Add `meTicket: Ticket` for `meetup` with a valid 6-character `shortCode`, and `tickets` with at least one other member's ticket for the meetup.
+- [x] Add `test/fixtures/EventFixturesTest.kt`. Assert each event's `seatStatus` as above, that `onlineEvent.location` is `Online`, that `eventPhase(cancelledEvent, any) == Cancelled`, that `eventPhase(pastEvent, Instant.parse("2027-01-01T00:00:00Z")) == Ended`, that session and event IDs are unique, that every session's `eventId` is `meetup.id`, and that every event's `chapterId` is in `Fixtures.chapters`.
+- [x] Check: `./kotlin test -m testing -p android` passes.
+- [x] Commit: `feat(core/testing): add event, session, venue and ticket fixtures`
 
 ### Task 3: Community, talk and notification fixtures
 **Serves:** R2

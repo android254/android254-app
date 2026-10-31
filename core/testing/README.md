@@ -44,6 +44,32 @@ implementation, change its line there. The other bindings stay as they are.
 - `Fixtures.faith`: a Mombasa member.
 - `Fixtures.kevin`: a Kisumu member.
 - `Fixtures.zawadi`: an online member.
+- `Fixtures.techHub`: the Westlands Tech Hub venue, with guest Wi-Fi.
+- `Fixtures.mombasaHall`: the Nyali Community Hall venue.
+- `Fixtures.lakesideRoom`: the Kisumu lakeside room venue.
+- `Fixtures.venues`: every venue.
+- `Fixtures.amina`: a speaker who is not a member.
+- `Fixtures.faithSpeaker`: a speaker linked to the member `faith`.
+- `Fixtures.joseph`: a speaker who is not a member, with no company.
+- `Fixtures.speakers`: every speaker.
+- `Fixtures.savannaCloud`: the sponsor that hosts the January meetup.
+- `Fixtures.pwaniLabs`: the sponsor that supports events.
+- `Fixtures.sponsors`: every sponsor.
+- `Fixtures.meetup`: the 23 January 2027 Nairobi meetup, in person, with few seats left.
+- `Fixtures.fullEvent`: the March 2027 Mombasa meetup, which is full.
+- `Fixtures.openEvent`: the Kisumu study night, with no capacity limit.
+- `Fixtures.onlineEvent`: the online Compose testing clinic.
+- `Fixtures.pastEvent`: the November 2026 Nairobi meetup, which has ended.
+- `Fixtures.cancelledEvent`: the February 2027 Nairobi meetup, which was cancelled.
+- `Fixtures.events`: every event.
+- `Fixtures.openingTalk`: the opening talk at the January meetup.
+- `Fixtures.teaBreak`: the tea break at the January meetup.
+- `Fixtures.testingPanel`: the testing panel at the January meetup.
+- `Fixtures.onDeviceTalk`: the closing talk at the January meetup.
+- `Fixtures.meetupSessions`: the January meetup's schedule, in start order.
+- `Fixtures.meTicket`: the signed-in member's ticket for the January meetup.
+- `Fixtures.brianTicket`: Brian's ticket for the January meetup.
+- `Fixtures.tickets`: every ticket.
 
 ## session
 
