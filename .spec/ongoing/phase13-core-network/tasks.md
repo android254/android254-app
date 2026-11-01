@@ -199,8 +199,8 @@ Shared rules for every task:
 **Serves:** R13, R14, NF1
 **Files:** `docs/architecture.md` (edit), `core/network/README.md` (edit)
 
-- [ ] Coverage: list every endpoint row in `docs/api/contract.md` and confirm each appears in a `*ContractTest`. Add any that are missing to the area's test, or report them.
-- [ ] `docs/architecture.md`: add a "Network (`core/network`)" section covering `createHttpClient`, `NetworkConfig`, `TokenStore` (in memory until `core/local`), bearer auth and refresh, `NetworkResult` and `NetworkError`, the `Idempotency-Key` convention, and contract tests with raw-string fixtures. Add `core/network` wherever the doc lists modules.
-- [ ] Check the README lists every public declaration, one line each.
-- [ ] Check: `./kotlin build -m network -p android`, `./kotlin test -m network -p android` and `scripts/lint.sh` all pass (run `scripts/lint.sh --format` first).
-- [ ] Commit: `docs(core/network): document the network module`
+- [x] Coverage: list every endpoint row in `docs/api/contract.md` and confirm each appears in a `*ContractTest`. Add any that are missing to the area's test, or report them.
+- [x] `docs/architecture.md`: add a "Network (`core/network`)" section covering `createHttpClient`, `NetworkConfig`, `TokenStore` (in memory until `core/local`), bearer auth and refresh, `NetworkResult` and `NetworkError`, the `Idempotency-Key` convention, and contract tests with raw-string fixtures. Add `core/network` wherever the doc lists modules.
+- [x] Check the README lists every public declaration, one line each.
+- [x] Check: `./kotlin build -m network -p android`, `./kotlin test -m network -p android` and `scripts/lint.sh` all pass (run `scripts/lint.sh --format` first).
+- [x] Commit: `docs(core/network): document the network module`

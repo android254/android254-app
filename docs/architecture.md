@@ -73,6 +73,16 @@ Android254 is a Kotlin Multiplatform app (Android + iOS) for Kenya's Kotlin & An
 - **Screens:** `$screen` events come only from `ScreenTracker`, which calls `Analytics.screen`. The SDK's automatic Activity screen views are off (`captureScreenViews = false`), so there are no duplicate `MainActivity` screens. Lifecycle events stay on.
 - **Key:** read from `posthog.properties` in the app's assets, which `scripts/posthog-key.sh` writes from `POSTHOG_API_KEY` at build time. The file is gitignored. With no key, `initPostHog` returns `false` and nothing is sent. The release workflow requires the `POSTHOG_API_KEY` secret. The key is never logged.
 
+## Network (`core/network`)
+
+- **Client.** `createHttpClient(config, tokenStore, engine)` builds the Ktor client. `NetworkConfig(baseUrl)` is the backend origin without `/v1`; every path is under `/v1/`. The engine defaults to OkHttp on Android and Darwin on iOS, and tests pass a `MockEngine`.
+- **Tokens.** `TokenStore` holds the signed-in `AuthTokensDto` (`tokens`, `save`, `clear`). Until `core/local` lands, `InMemoryTokenStore` keeps tokens in memory only. The client reads the store on every request. A bearer header is sent on every request except the auth flow, which is `auth/*` and carries no header.
+- **Refresh.** On a 401 the client calls `auth/refresh` once, with the stored refresh token, then retries. Two concurrent 401s share one refresh. If the refresh fails, the store is cleared and the caller gets `Unauthorized`.
+- **Results.** Services return `NetworkResult<T>`: `Success(value)` (`Unit` for 204) or `Failure(NetworkError)`. `NetworkError` has one case per contract error row (`Unauthorized`, `Forbidden`, `NotFound`, `Validation`, `Conflict`, `Server`, `Unknown`, `Unreachable`). Status codes 401, 403 and 404 map by status even when the body is empty or unreadable. `core/data` maps these to `DomainError`; the client never throws an HTTP error to its callers.
+- **Idempotency.** Writes that the contract marks with `Idempotency-Key` (check-in and undo, RSVP and cancel, connect by code, submit and invite panelist) take a key from the caller. The caller creates it once per user action and reuses it on retries, and the client sets the header.
+- **Contract tests.** Each area has a `*ContractTest` in `test/` that feeds raw JSON strings through `MockEngine` (fixtures in `test/fixtures/`) and asserts on the decoded results, so the DTOs are checked against the wire shape in `docs/api/contract.md`. Every endpoint row in the contract has at least one test.
+- **Public surface.** Only the DTOs, the `*Api` interfaces, `NetworkConfig`, `createHttpClient`, `TokenStore` and the result types are public. `NetworkJson` and the `Ktor*Api` implementations are internal, and no public factory builds them yet. How `core/data` gets them is open (see the Phase 13 walkthrough). The module's public API is listed in `core/network/README.md`.
+
 ## Modules
 
 | Module | Role |

@@ -9,8 +9,9 @@ import kotlinx.serialization.json.Json
  *
  * Instants are `kotlin.time.Instant` and dates are `kotlinx.datetime.LocalDate`, both ISO-8601 by their own serializers.
  */
-internal val NetworkJson: Json = Json {
-    ignoreUnknownKeys = true
-    classDiscriminator = "type"
-    explicitNulls = false
-}
+internal val NetworkJson: Json =
+    Json {
+        ignoreUnknownKeys = true
+        classDiscriminator = "type"
+        explicitNulls = false
+    }

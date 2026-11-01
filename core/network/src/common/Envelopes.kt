@@ -29,7 +29,10 @@ internal data class ApiErrorDto(
 )
 
 /** Adds the `cursor` and `limit` query parameters, each only when it isn't null. */
-internal fun HttpRequestBuilder.page(cursor: String?, limit: Int?) {
+internal fun HttpRequestBuilder.page(
+    cursor: String?,
+    limit: Int?,
+) {
     cursor?.let { parameter("cursor", it) }
     limit?.let { parameter("limit", it) }
 }
