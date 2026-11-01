@@ -49,14 +49,14 @@ Shared rules for every task:
 **Files:** `core/network/src/result/NetworkError.kt` (new), `core/network/src/result/NetworkResult.kt` (new), `core/network/src/result/SafeRequest.kt` (new), `core/network/src/common/Envelopes.kt` (new), `core/network/test/result/NetworkErrorMappingTest.kt` (new), `core/network/README.md` (edit)
 **Pattern:** `core/domain/src/result/DomainError.kt` (sealed shape and KDoc style only)
 
-- [ ] `sealed interface NetworkError`: `Unreachable`, `Unauthorized`, `Forbidden`, `NotFound` (data objects), `Validation(field: String?, message: String?)`, `Conflict(message: String?)`, `Server(status: Int, message: String?)` and `Unknown(status: Int?, message: String?)`. KDoc on each case names its contract row (`docs/api/contract.md` → Mapping to `DomainError`).
-- [ ] `sealed interface NetworkResult<out T>` with `Success(value: T)` and `Failure(error: NetworkError)`.
-- [ ] `internal suspend fun <T> safeRequest(block: suspend () -> HttpResponse, decode: suspend (HttpResponse) -> T): NetworkResult<T>` (or an equivalent signature). A 2xx response decodes; a non-2xx response reads the `ApiErrorDto(code, message, field)` body and maps it by status as R3 lists; an `IOException`, timeout or unresolved host gives `Unreachable`; a body that fails to parse gives `Unknown` (with `message = null` for an unreadable error body). `CancellationException` is rethrown. Add an overload for `204` that returns `Success(Unit)`.
-- [ ] In `Envelopes.kt`: `@Serializable data class ItemsDto<T>(val items: List<T>)` and `PageDto<T>(val items: List<T>, val nextCursor: String?)`, plus `internal fun HttpRequestBuilder.page(cursor: String?, limit: Int?)` that adds each query parameter only when it isn't null, and `internal fun HttpRequestBuilder.idempotencyKey(key: String)` that sets the `Idempotency-Key` header.
-- [ ] Test (`NetworkErrorMappingTest`, building a plain `HttpClient(MockEngine)` inline): one test per R3 row (401, 403, 404, 400, 422, 409, 500, 418, an unparseable 500 body, an unparseable 200 body, and a `MockEngine` handler that throws `IOException`), each asserting the returned `NetworkError`, including `field` and `message`. Also test that `page(null, 20)` sends only `limit=20`.
-- [ ] Add the public declarations to the README.
-- [ ] Check: `./kotlin test -m network -p android` passes.
-- [ ] Commit: `feat(core/network): add NetworkError, NetworkResult and error mapping`
+- [x] `sealed interface NetworkError`: `Unreachable`, `Unauthorized`, `Forbidden`, `NotFound` (data objects), `Validation(field: String?, message: String?)`, `Conflict(message: String?)`, `Server(status: Int, message: String?)` and `Unknown(status: Int?, message: String?)`. KDoc on each case names its contract row (`docs/api/contract.md` → Mapping to `DomainError`).
+- [x] `sealed interface NetworkResult<out T>` with `Success(value: T)` and `Failure(error: NetworkError)`.
+- [x] `internal suspend fun <T> safeRequest(block: suspend () -> HttpResponse, decode: suspend (HttpResponse) -> T): NetworkResult<T>` (or an equivalent signature). A 2xx response decodes; a non-2xx response reads the `ApiErrorDto(code, message, field)` body and maps it by status as R3 lists; an `IOException`, timeout or unresolved host gives `Unreachable`; a body that fails to parse gives `Unknown` (with `message = null` for an unreadable error body). `CancellationException` is rethrown. Add an overload for `204` that returns `Success(Unit)`.
+- [x] In `Envelopes.kt`: `@Serializable data class ItemsDto<T>(val items: List<T>)` and `PageDto<T>(val items: List<T>, val nextCursor: String?)`, plus `internal fun HttpRequestBuilder.page(cursor: String?, limit: Int?)` that adds each query parameter only when it isn't null, and `internal fun HttpRequestBuilder.idempotencyKey(key: String)` that sets the `Idempotency-Key` header.
+- [x] Test (`NetworkErrorMappingTest`, building a plain `HttpClient(MockEngine)` inline): one test per R3 row (401, 403, 404, 400, 422, 409, 500, 418, an unparseable 500 body, an unparseable 200 body, and a `MockEngine` handler that throws `IOException`), each asserting the returned `NetworkError`, including `field` and `message`. Also test that `page(null, 20)` sends only `limit=20`.
+- [x] Add the public declarations to the README.
+- [x] Check: `./kotlin test -m network -p android` passes.
+- [x] Commit: `feat(core/network): add NetworkError, NetworkResult and error mapping`
 
 ### Task 3: Client factory, TokenStore and bearer header
 **Serves:** R4

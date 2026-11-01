@@ -9,4 +9,17 @@ It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-dateti
 
 ## Public API
 
-- None yet. `NetworkJson` is internal.
+- `NetworkError` (sealed): the failure cases of a network call, one per contract error row.
+- `NetworkError.Unreachable`: no response, timeout or DNS failure.
+- `NetworkError.Unauthorized`: 401.
+- `NetworkError.Forbidden`: 403.
+- `NetworkError.NotFound`: 404.
+- `NetworkError.Validation(field, message)`: 400 or 422, with the field and message from the error body.
+- `NetworkError.Conflict(message)`: 409.
+- `NetworkError.Server(status, message)`: 5xx.
+- `NetworkError.Unknown(status, message)`: any other status, or an unparseable body.
+- `NetworkResult<T>` (sealed): the outcome of a service call, `Success` or `Failure`.
+- `NetworkResult.Success(value)`: the call succeeded with a decoded value (`Unit` for 204).
+- `NetworkResult.Failure(error)`: the call failed with a `NetworkError`.
+- `ItemsDto<T>`: list reply envelope, `{ "items": [...] }`.
+- `PageDto<T>`: paged reply envelope, `{ "items": [...], "nextCursor": ... }`.
