@@ -2,12 +2,11 @@
 
 ## Current state
 
-- Tasks 1–17 are done and committed; the maintainer review (round 1) approved 1–15 with 5 comments, and 16–18 come from it.
-- Tasks 16–17: ticket `hall`/`floor` are nullable (contract and `TicketDto`); the contract now says `PUT /v1/me` clears omitted fields and that check-in `capacity` can be `null`.
-- Next: Task 18 (Koin `networkModule`). Then phase review and archive.
+- Tasks 1–18 are done and committed. The maintainer review (round 1) approved 1–15 with 5 comments; 16–18 address them.
+- Next: `/donatello:phase-review` for the maintainer's review of 16–18, then `/donatello:phase-archive`.
 - Open (for `core/data`): check `TicketDto.shortCode` against `[A-Z0-9]{6}` in the mapping. `core/domain`'s `Ticket` may need nullable `hall`/`floor` to match Task 16.
-- Open (for `shared`): bind `NetworkConfig` and `TokenStore` and add `networkModule` to `initKoin` once a real repository needs it.
-- Decided (user): no `@SerialName` on DTO fields (camelCase keys), only on sealed `type` values and enums. R3 amended: 401/403/404 map by status even with an empty or unreadable body. Check-in takes a sealed `CheckInCodeDto`, so the caller picks QR or short code.
+- Open (for `shared`): bind `NetworkConfig` and `TokenStore` and add `networkModule` to `initKoin` once a real repository needs it. Convert `shared` and `core/navigation` Koin modules to the constructor-reference DSL (docs/preferences.md → Dependency injection).
+- Decided (user): no `@SerialName` on DTO fields (camelCase keys), only on sealed `type` values and enums. R3 amended: 401/403/404 map by status even with an empty or unreadable body. Check-in takes a sealed `CheckInCodeDto`, so the caller picks QR or short code. Koin bindings use `singleOf(::Ctor) { bind<X>() }`.
 - Decided (review, 2026-11-01): Koin `networkModule` in `core/network` (`koin-core` only); `PUT /v1/me` clears omitted optional fields; check-in `capacity` and ticket `hall`/`floor` are nullable.
 - Known issues: iOS checks deferred (Xcode uninstalled); run `-p android` only. Use `kotlin.time.Instant` (built-in serializer, no annotation), not the deprecated `kotlinx.datetime.Instant` / `InstantIso8601Serializer`. `IOException` comes from `kotlinx.io`, a transitive Ktor dependency that module.yaml doesn't declare. The repo builds with `./kotlin` (there's no `./gradlew`). The shell has no `timeout` command. Implementers must run `scripts/lint.sh` before reporting done, since Task 12's first review failed on import order.
 
@@ -30,6 +29,7 @@
 - Task 15: `./kotlin build -m network -p android`, `./kotlin test -m network -p android` (104 tests) and `scripts/lint.sh` (ktlint 0, detekt 0) all pass; every public declaration in `core/network/src` appears in `core/network/README.md`; `docs/architecture.md` has a "Network (`core/network`)" section.
 - Task 16: `./kotlin test -m network -p android` (105 tests) and `scripts/lint.sh` pass; `RsvpApiContractTest` decodes a ticket with `hall: null` and `floor: null`.
 - Task 17: docs only. `docs/api/contract.md` says `PUT /v1/me` clears an omitted `headline`/`bio`, and that the check-in summary's `capacity` can be `null`; `CheckInSummaryDto.capacity` is `Int?` and `NetworkJson` (`explicitNulls = false`) leaves null profile fields out.
+- Task 18: `./kotlin build -m network -p android`, `./kotlin test -m network -p android` (107 tests; `NetworkModuleTest` resolves all 11 APIs and one shared `HttpClient`) and `scripts/lint.sh` pass.
 
 ## Changes by task
 
@@ -158,6 +158,15 @@
 - Reviewer confirmed no code change is needed: `CheckInSummaryDto.capacity` is `Int?`, `ProfileUpdateDto` leaves nulls out, and `CheckInApiContractTest` already decodes a null capacity.
 - Reviewer NOTE: the `CheckInSummary` JSON example still shows only `capacity: 100`, which is fine.
 - Tokens: implementer 57,124 · reviewer 16,277 · total ~73,401.
+
+### Task 18: Koin network module
+- `core/network/module.yaml`: `$libs.koin.core` only. New `di/NetworkModule.kt` (`networkModule`) and `test/di/NetworkModuleTest.kt` (`koinApplication`, 2 tests).
+- Fix round (user request): bindings use the constructor-reference DSL `singleOf(::KtorXApi) { bind<XApi>() }` instead of the task text's `single<XApi> { KtorXApi(get()) }`. That also covers `KtorAuthApi`, which takes `NetworkConfig` too. `HttpClient` stays `single { createHttpClient(get(), get()) }` with a comment, since `singleOf(::createHttpClient)` made Koin look up the defaulted `engine` param.
+- `docs/preferences.md`: new "Dependency injection" section recording the constructor-reference style (user decision).
+- README: `networkModule` line; the "no Koin" sentence now says `koin-core` is only for `networkModule`. `docs/architecture.md`: the "no public factory yet" note is replaced with `networkModule` and the bindings the app must supply, and the "Public surface" line is updated.
+- Reviewer NOTE: Koin 4.2.2's constructor DSL is inline (a `get()` per param) with no reflection, so it works on iOS without the compiler plugin. The implementer's reflection worry doesn't hold.
+- Implementer NOTE: the `HttpClient` single has no `onClose`; add `onClose { it?.close() }` if the app ever restarts Koin.
+- Tokens: implementer 76,342 · reviewer 16,091 · fix-round implementer 64,714 · re-review 14,604 · total ~171,751.
 
 ## Deviations from spec
 

@@ -234,9 +234,9 @@ Shared rules for every task:
 **Files:** `core/network/module.yaml` (edit), `core/network/src/di/NetworkModule.kt` (new), `core/network/test/di/NetworkModuleTest.kt` (new), `core/network/README.md` (edit), `docs/architecture.md` (edit)
 **Pattern:** `shared/src/di/RepositoryModule.kt`
 
-- [ ] `module.yaml`: add `$libs.koin.core` only (no `koin-compose`, no compiler plugin).
-- [ ] `NetworkModule.kt`: `val networkModule: Module = module { … }` with `single<HttpClient> { createHttpClient(get(), get()) }` and one `single<XApi> { KtorXApi(get()) }` for each of the 11 API interfaces. Don't bind `NetworkConfig` or `TokenStore`. Add KDoc saying the app must supply both.
-- [ ] `NetworkModuleTest`: use `koinApplication { modules(testModule, networkModule) }` (not the global `startKoin`), where `testModule` supplies `NetworkConfig("https://example.test")` and `InMemoryTokenStore()`. Assert that each of the 11 interfaces resolves, and that `get<HttpClient>()` returns the same instance twice. Close the application after the test.
-- [ ] Add `networkModule` to `core/network/README.md`, one line. In `docs/architecture.md` → "Network (`core/network`)", replace the "no public factory yet" note with `networkModule` and what the app must bind.
-- [ ] Check: `./kotlin build -m network -p android`, `./kotlin test -m network -p android` and `scripts/lint.sh` all pass (run `scripts/lint.sh --format` first).
-- [ ] Commit: `feat(core/network): add the Koin network module`
+- [x] `module.yaml`: add `$libs.koin.core` only (no `koin-compose`, no compiler plugin).
+- [x] `NetworkModule.kt`: `val networkModule: Module = module { … }` with `single<HttpClient> { createHttpClient(get(), get()) }` and one `single<XApi> { KtorXApi(get()) }` for each of the 11 API interfaces. Don't bind `NetworkConfig` or `TokenStore`. Add KDoc saying the app must supply both.
+- [x] `NetworkModuleTest`: use `koinApplication { modules(testModule, networkModule) }` (not the global `startKoin`), where `testModule` supplies `NetworkConfig("https://example.test")` and `InMemoryTokenStore()`. Assert that each of the 11 interfaces resolves, and that `get<HttpClient>()` returns the same instance twice. Close the application after the test.
+- [x] Add `networkModule` to `core/network/README.md`, one line. In `docs/architecture.md` → "Network (`core/network`)", replace the "no public factory yet" note with `networkModule` and what the app must bind.
+- [x] Check: `./kotlin build -m network -p android`, `./kotlin test -m network -p android` and `scripts/lint.sh` all pass (run `scripts/lint.sh --format` first).
+- [x] Commit: `feat(core/network): add the Koin network module`

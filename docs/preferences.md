@@ -29,6 +29,12 @@
 - **Screens:** Route + Content pattern. `ProfileRoute` connects to the ViewModel, collects state, and handles navigation and effects; `ProfileContent` is stateless, takes state and callbacks, and is what previews render.
 - **Components:** `[Title][Type]`, e.g. `ProfileHeader`, `CelebrationSection`.
 
+# Dependency injection
+
+- Koin declarations use the constructor-reference style: `singleOf(::KtorXApi) { bind<XApi>() }`, `factoryOf(::Ctor)`, `viewModelOf(::Ctor)`, not explicit `get()` params.
+- Fall back to a lambda only when a reference can't resolve (e.g. a defaulted parameter Koin would look up), with a one-line comment saying why.
+- Existing modules in `shared` and `core/navigation` will be converted later.
+
 # Testing
 
 - **Test results, not behavior.** Assert on what comes out (returned values, emitted state, what's on screen), not on how it was produced. A refactor that keeps results the same must not break tests.

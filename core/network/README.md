@@ -5,7 +5,7 @@ conventions, and maps every outcome to a `NetworkResult`, so the data layer abov
 It's a Kotlin Multiplatform library for android, iosArm64 and iosSimulatorArm64: OkHttp on Android, Darwin on iOS.
 
 It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-datetime only. It has no dependency on other
-`core/...` modules and no Koin, so the data layer wires it up.
+`core/...` modules. Its only Koin use is `networkModule` (`koin-core`), so the app wires it up.
 
 ## Public API
 
@@ -25,6 +25,7 @@ It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-dateti
 - `PageDto<T>`: paged reply envelope, `{ "items": [...], "nextCursor": ... }`.
 - `NetworkConfig(baseUrl)`: the backend origin, without `/v1`.
 - `createHttpClient(config, tokenStore, engine)`: builds the Ktor client; every path is under `/v1/`, with a bearer header from the token store.
+- `networkModule`: Koin `Module` binding one `HttpClient` and each of the 11 `*Api` interfaces. The app must bind `NetworkConfig` and `TokenStore`.
 - `AuthTokensDto(accessToken, refreshToken, expiresAt, memberId)`: the token pair the backend issues.
 - `RefreshRequestDto(refreshToken)`: the body of `POST auth/refresh`.
 - `GitHubTokenRequestDto(code, redirectUri)`: the body of `POST auth/github/token`.
