@@ -2,8 +2,9 @@
 
 ## Current state
 
-- Tasks 1–8 are done and committed (module + JSON; error mapping and envelopes; client factory, TokenStore, bearer header; token refresh; auth API; members API; chapters and topics APIs; events and sessions API).
-- Next: Task 9 (RSVP and ticket API). Tasks 9–14 depend only on Task 4.
+- Tasks 1–9 are done and committed (module + JSON; error mapping and envelopes; client factory, TokenStore, bearer header; token refresh; auth API; members API; chapters and topics APIs; events and sessions API; RSVP and ticket API).
+- Next: Task 10 (check-in API). Tasks 10–14 depend only on Task 4.
+- Open (for the repository/domain mapping): `TicketDto.shortCode` isn't checked against the contract's `[A-Z0-9]{6}`. `hall`/`floor` are non-null because the contract doesn't mark them nullable.
 - Open: the `Ktor<Area>Api` classes are `internal` with no public factory, so a consumer outside the module can't build them yet. This needs deciding before `core/data` wires them up.
 - Open: with `explicitNulls = false`, a null `headline` or `bio` in `ProfileUpdateDto` is left out of the PUT body. The contract doesn't say whether an absent field means "clear" or "unchanged", so a user may not be able to clear their bio. This is a backend/contract question.
 - Decided (user): no `@SerialName` on DTO fields, since contract keys are camelCase. `@SerialName` is only for sealed `type` values and enums that need it.
@@ -20,6 +21,7 @@
 - Task 6: `./kotlin test -m network -p android` passes (`MembersApiContractTest`: get me, get member, search with `q`/`cursor`/`limit` and the last page, update me).
 - Task 7: `./kotlin test -m network -p android` passes (`ChaptersApiContractTest`: get chapters, set home, follow, unfollow; `TopicsApiContractTest`: get topics, trending, get my topics, set my topics).
 - Task 8: `./kotlin test -m network -p android` passes (`EventsApiContractTest`, 7 cases: chapter events with cursor/limit, `ONLINE` event with `capacity: null`, `IN_PERSON` event, attendees paging, sessions with and without a poll, session with `poll: null`).
+- Task 9: `./kotlin test -m network -p android` passes (`RsvpApiContractTest`: get RSVP decoding all four status cases, RSVP and cancel with `Idempotency-Key`, get ticket, `NOT_FOUND` ticket → `NotFound`).
 
 ## Changes by task
 
@@ -83,6 +85,13 @@
 - Implementer NOTE: no test decodes a poll without a sponsor (`poll.sponsor: null`). A string-replace test on the fixture was dropped because it was fragile.
 - Reviewer NOTE: `getAttendees` needs a bearer token, but no test asserts the `Authorization` header (same as earlier tasks).
 - Tokens: implementer 90,146 · reviewer 28,231 · total 118,377.
+
+### Task 9: RSVP and ticket API
+- New `src/attendance/{RsvpDtos,RsvpApi}.kt` (`RsvpDto`, sealed `RsvpStatusDto` with data-object cases and `@SerialName` on the sealed cases only, `TicketDto`, the `EntryType` enum, the `RsvpApi` interface, internal `KtorRsvpApi`), `test/fixtures/AttendanceFixtures.kt`, `test/attendance/RsvpApiContractTest.kt`. The README was also updated.
+- The RSVP path is in a private `rsvpPath()` helper to satisfy the `StringLiteralDuplication` lint rule.
+- Implementer NOTE: `shortCode` isn't validated against `[A-Z0-9]{6}` (left for the domain mapping). `hall`/`floor` are non-null strings.
+- Reviewer NOTE: the ticket path is built inline while the RSVP calls use `rsvpPath()`. This is cosmetic.
+- Tokens: implementer 79,092 · reviewer 21,493 · total 100,585.
 
 ## Deviations from spec
 

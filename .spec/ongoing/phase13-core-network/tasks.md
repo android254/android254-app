@@ -133,12 +133,12 @@ Shared rules for every task:
 **Serves:** R10, R6, R13
 **Files:** `core/network/src/attendance/RsvpDtos.kt` (new), `core/network/src/attendance/RsvpApi.kt` (new), `core/network/test/fixtures/AttendanceFixtures.kt` (new), `core/network/test/attendance/RsvpApiContractTest.kt` (new), `core/network/README.md` (edit)
 
-- [ ] Read `docs/api/contract.md` → "Attendance", the RSVP and ticket rows and their models only.
-- [ ] DTOs for `Rsvp` (with its sealed status cases) and `Ticket`.
-- [ ] `RsvpApi`: `getRsvp(eventId)`, `rsvp(eventId, idempotencyKey)`, `cancelRsvp(eventId, idempotencyKey)` and `getTicket(eventId)`.
-- [ ] Contract test per endpoint. Decode every RSVP status case the contract shows. Assert the `Idempotency-Key` header on RSVP and cancel. Assert that a `NOT_FOUND` ticket reply gives `NotFound`.
-- [ ] Check: `./kotlin test -m network -p android` passes.
-- [ ] Commit: `feat(core/network): add the RSVP and ticket API`
+- [x] Read `docs/api/contract.md` → "Attendance", the RSVP and ticket rows and their models only.
+- [x] DTOs for `Rsvp` (with its sealed status cases) and `Ticket`.
+- [x] `RsvpApi`: `getRsvp(eventId)`, `rsvp(eventId, idempotencyKey)`, `cancelRsvp(eventId, idempotencyKey)` and `getTicket(eventId)`.
+- [x] Contract test per endpoint. Decode every RSVP status case the contract shows. Assert the `Idempotency-Key` header on RSVP and cancel. Assert that a `NOT_FOUND` ticket reply gives `NotFound`.
+- [x] Check: `./kotlin test -m network -p android` passes.
+- [x] Commit: `feat(core/network): add the RSVP and ticket API`
 
 ### Task 10: Check-in API
 **Serves:** R10, R6, R13

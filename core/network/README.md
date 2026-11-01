@@ -79,3 +79,12 @@ It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-dateti
 - `EventsApi.getAttendees(eventId, cursor, limit)`: `GET events/{eventId}/attendees`, giving `PageDto<MemberSummaryDto>`.
 - `EventsApi.getSessions(eventId)`: `GET events/{eventId}/sessions`, giving `ItemsDto<SessionDto>`.
 - `EventsApi.getSession(id)`: `GET sessions/{id}`, giving `SessionDto`.
+- `RsvpDto(eventId, status, updatedAt)`: a member's RSVP, from the contract's `Rsvp` model.
+- `RsvpStatusDto` (sealed): `NotResponded`, `Going`, `Waitlisted(position)`, `Cancelled`, by the `type` discriminator.
+- `TicketDto(...)`: a member's ticket to an event.
+- `EntryType` (enum): `GENERAL`, `SPEAKER`, `ORGANISER`, `SPONSOR`, `VOLUNTEER`.
+- `RsvpApi` (interface): the RSVP and ticket endpoints, all with a bearer token.
+- `RsvpApi.getRsvp(eventId)`: `GET events/{eventId}/rsvp`, giving `RsvpDto`.
+- `RsvpApi.rsvp(eventId, idempotencyKey)`: `POST events/{eventId}/rsvp`, giving `RsvpDto`.
+- `RsvpApi.cancelRsvp(eventId, idempotencyKey)`: `DELETE events/{eventId}/rsvp`, giving `RsvpDto`.
+- `RsvpApi.getTicket(eventId)`: `GET events/{eventId}/ticket`, giving `TicketDto`.
