@@ -45,3 +45,19 @@ It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-dateti
 - `MembersApi.getMember(id)`: `GET members/{id}`, giving `MemberDto`.
 - `MembersApi.searchMembers(query, cursor, limit)`: `GET members`, giving `PageDto<MemberDto>`.
 - `MembersApi.updateMe(body)`: `PUT me`, giving `MemberDto`.
+- `ChapterDto(id, name, city, kind, memberCount)`: a chapter, from the contract's `Chapter` model.
+- `ChapterKind` (enum): `CITY`, `ONLINE`.
+- `TopicDto(id, name)`: a topic.
+- `TrendingTopicDto(topic, count)`: a topic with its count in a chapter.
+- `SetHomeChapterRequestDto(chapterId)`: the body of `PUT me/home-chapter`.
+- `SetMyTopicsRequestDto(topicIds)`: the body of `PUT me/topics`.
+- `ChaptersApi` (interface): the chapter endpoints.
+- `ChaptersApi.getChapters()`: `GET chapters`, giving `ItemsDto<ChapterDto>`.
+- `ChaptersApi.setHomeChapter(chapterId)`: `PUT me/home-chapter`, giving `MemberDto`.
+- `ChaptersApi.followChapter(chapterId)`: `PUT me/chapters/{chapterId}/follow`, giving `MemberDto`.
+- `ChaptersApi.unfollowChapter(chapterId)`: `DELETE me/chapters/{chapterId}/follow`, giving `MemberDto`.
+- `TopicsApi` (interface): the topic endpoints.
+- `TopicsApi.getTopics()`: `GET topics`, giving `ItemsDto<TopicDto>`.
+- `TopicsApi.getTrendingTopics(chapterId)`: `GET chapters/{chapterId}/trending-topics`, giving `ItemsDto<TrendingTopicDto>`.
+- `TopicsApi.getMyTopics()`: `GET me/topics`, giving `ItemsDto<TopicDto>`.
+- `TopicsApi.setMyTopics(topicIds)`: `PUT me/topics`, giving `MemberDto`.

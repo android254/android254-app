@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Tasks 1–6 are done and committed (module + JSON; error mapping and envelopes; client factory, TokenStore, bearer header; token refresh; auth API; members API).
-- Next: Task 7 (chapters and topics API). Tasks 7–14 depend only on Task 4.
+- Tasks 1–7 are done and committed (module + JSON; error mapping and envelopes; client factory, TokenStore, bearer header; token refresh; auth API; members API; chapters and topics APIs).
+- Next: Task 8 (events and sessions API). Tasks 8–14 depend only on Task 4.
 - Open: the `Ktor<Area>Api` classes are `internal` with no public factory, so a consumer outside the module can't build them yet. This needs deciding before `core/data` wires them up.
 - Open: with `explicitNulls = false`, a null `headline` or `bio` in `ProfileUpdateDto` is left out of the PUT body. The contract doesn't say whether an absent field means "clear" or "unchanged", so a user may not be able to clear their bio. This is a backend/contract question.
 - Decided (user): no `@SerialName` on DTO fields, since contract keys are camelCase. `@SerialName` is only for sealed `type` values and enums that need it.
@@ -18,6 +18,7 @@
 - Task 4: `./kotlin test -m network -p android` passes (`TokenRefreshTest`, 3 cases: refresh then retry succeeds, two concurrent 401s share one refresh, failed refresh clears the store and gives `Unauthorized`).
 - Task 5: `./kotlin test -m network -p android` passes (`AuthApiContractTest`, 4 cases: encoded authorize URL, token exchange, sign-out 204, `VALIDATION_FAILED` → `Validation`).
 - Task 6: `./kotlin test -m network -p android` passes (`MembersApiContractTest`: get me, get member, search with `q`/`cursor`/`limit` and the last page, update me).
+- Task 7: `./kotlin test -m network -p android` passes (`ChaptersApiContractTest`: get chapters, set home, follow, unfollow; `TopicsApiContractTest`: get topics, trending, get my topics, set my topics).
 
 ## Changes by task
 
@@ -65,6 +66,15 @@
 - Reviewer NOTE: `MemberSummaryDto`'s KDoc says it's used in connections and panel invites. Since the 2026-10-22 change log entry those nest the full `Member`, and only attendees still use it. The KDoc should say "event attendees".
 - Reviewer NOTE: a null `bio` is omitted from the PUT body, and the test asserts that (see Current state, Open).
 - Tokens: implementer 85,171 · reviewer 26,362 · total 111,533.
+
+### Task 7: Chapters and topics API
+- New `src/people/{ChapterTopicDtos,ChaptersApi,TopicsApi}.kt` (`ChapterDto` with nullable `city` and a `ChapterKind` enum `CITY`/`ONLINE`, `TopicDto`, `TrendingTopicDto(topic, count)`, `SetHomeChapterRequestDto`, `SetMyTopicsRequestDto`, both interfaces, internal `KtorChaptersApi`/`KtorTopicsApi`), `test/people/{ChaptersApiContractTest,TopicsApiContractTest}.kt`. `test/fixtures/PeopleFixtures.kt` and the README were also updated.
+- Set home, follow, unfollow and set my topics return `MemberDto`, as the contract's responses say. The list endpoints return `ItemsDto`.
+- 45/45 tests pass (8 new).
+- Implementer NOTE: `getChapters` and `getTopics` are public endpoints, but the client still sends the bearer header when a token is stored. No test checks that a public call sends no token.
+- Implementer NOTE: no fixture has `city: null` for an online chapter (the contract leaves this open), so no test decodes a null city.
+- Reviewer NOTE: the tests don't assert the `Authorization` header. The Members tests don't either, since the client sets it.
+- Tokens: implementer 81,668 · reviewer 26,619 · total 108,287.
 
 ## Deviations from spec
 

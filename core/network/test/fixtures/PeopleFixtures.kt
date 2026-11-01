@@ -27,3 +27,38 @@ internal const val MEMBERS_PAGE_JSON = """
   "nextCursor": "cur_2"
 }
 """
+
+/** `Chapter` from the contract's People and topics → Models. */
+internal const val CHAPTER_JSON = """
+{
+  "id": "chp_nairobi",
+  "name": "Nairobi",
+  "city": "Nairobi",
+  "kind": "CITY",
+  "memberCount": 1240
+}
+"""
+
+/** A `{ "items": [ Chapter ] }` reply from `GET /v1/chapters`. */
+internal const val CHAPTERS_JSON = """
+{
+  "items": [ $CHAPTER_JSON ]
+}
+"""
+
+/** `Topic` from the contract's People and topics → Models. */
+internal const val TOPIC_JSON = """{ "id": "top_compose", "name": "Jetpack Compose" }"""
+
+/** A `{ "items": [ Topic ] }` reply from `GET /v1/topics` or `GET /v1/me/topics`. */
+internal const val TOPICS_JSON = """
+{
+  "items": [ $TOPIC_JSON ]
+}
+"""
+
+/** A `{ "items": [ TrendingTopic ] }` reply from `GET /v1/chapters/{chapterId}/trending-topics`. */
+internal const val TRENDING_TOPICS_JSON = """
+{
+  "items": [ { "topic": $TOPIC_JSON, "count": 42 } ]
+}
+"""

@@ -111,12 +111,12 @@ Shared rules for every task:
 **Serves:** R8, R13
 **Files:** `core/network/src/people/ChapterTopicDtos.kt` (new), `core/network/src/people/ChaptersApi.kt` (new), `core/network/src/people/TopicsApi.kt` (new), `core/network/test/fixtures/PeopleFixtures.kt` (edit), `core/network/test/people/ChaptersApiContractTest.kt` (new), `core/network/test/people/TopicsApiContractTest.kt` (new), `core/network/README.md` (edit)
 
-- [ ] Read `docs/api/contract.md` → "People and topics" only.
-- [ ] DTOs for `Chapter`, `Topic`, trending topics and the request bodies (home chapter, my topics).
-- [ ] `ChaptersApi`: `getChapters()`, `setHomeChapter(chapterId)`, `followChapter(chapterId)` and `unfollowChapter(chapterId)`. `TopicsApi`: `getTopics()`, `getTrendingTopics(chapterId)`, `getMyTopics()` and `setMyTopics(topicIds)`.
-- [ ] Contract test per endpoint, as the shared rules describe.
-- [ ] Check: `./kotlin test -m network -p android` passes.
-- [ ] Commit: `feat(core/network): add the chapters and topics APIs`
+- [x] Read `docs/api/contract.md` → "People and topics" only.
+- [x] DTOs for `Chapter`, `Topic`, trending topics and the request bodies (home chapter, my topics).
+- [x] `ChaptersApi`: `getChapters()`, `setHomeChapter(chapterId)`, `followChapter(chapterId)` and `unfollowChapter(chapterId)`. `TopicsApi`: `getTopics()`, `getTrendingTopics(chapterId)`, `getMyTopics()` and `setMyTopics(topicIds)`.
+- [x] Contract test per endpoint, as the shared rules describe.
+- [x] Check: `./kotlin test -m network -p android` passes.
+- [x] Commit: `feat(core/network): add the chapters and topics APIs`
 
 ### Task 8: Events and sessions API
 **Serves:** R9, R6, R13
