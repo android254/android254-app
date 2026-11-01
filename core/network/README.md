@@ -133,3 +133,10 @@ It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-dateti
 - `TalkSubmissionsApi.submit(id, idempotencyKey)`: `POST me/talk-submissions/{id}/submit`, giving `TalkSubmissionDto`.
 - `TalkSubmissionsApi.invitePanelist(id, memberId, idempotencyKey)`: `POST me/talk-submissions/{id}/panelists`, giving `PanelInviteDto`.
 - `TalkSubmissionsApi.leavePanel(id)`: `DELETE me/talk-submissions/{id}/panelists/me`, giving `Unit`.
+- `NotificationDto(id, type, title, body, createdAt, isRead, target)`: a notification, from the contract's `Notification` model.
+- `NotificationType` (enum): `TALK_ACCEPTED`, `MEETUP_REMINDER`, `MENTOR_ASSIGNED`, `RECORDING_AVAILABLE`, `TRENDING_TOPIC`, `WAITLIST_PROMOTED`, `GENERAL`.
+- `NotificationTargetDto` (sealed): `Event(id)`, `Session(eventId, sessionId)`, `TalkSubmission(id)`, `Job(id)`, `Member(id)`, `Topic(id)`, `None`, by the `type` discriminator.
+- `NotificationsApi` (interface): the notification endpoints, all with a bearer token.
+- `NotificationsApi.getNotifications(cursor, limit)`: `GET me/notifications`, giving `PageDto<NotificationDto>`.
+- `NotificationsApi.markRead(id)`: `POST me/notifications/{id}/read`, giving `Unit`.
+- `NotificationsApi.markAllRead()`: `POST me/notifications/read-all`, giving `Unit`.

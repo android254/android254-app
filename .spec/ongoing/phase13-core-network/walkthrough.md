@@ -2,14 +2,14 @@
 
 ## Current state
 
-- Tasks 1–13 are done and committed (module + JSON; error mapping and envelopes; client, TokenStore, bearer header; token refresh; auth, members, chapters/topics, events/sessions, RSVP/ticket, check-in, jobs, connections and talk submissions APIs).
-- Next: Task 14 (notifications API), then 15 (docs + full check). Reuse `MoneyDto` (in `community/JobDtos.kt`) if money appears again.
+- Tasks 1–14 are done and committed (module + JSON; error mapping and envelopes; client, TokenStore, bearer header; token refresh; auth, members, chapters/topics, events/sessions, RSVP/ticket, check-in, jobs, connections, talk submissions and notifications APIs).
+- Next: Task 15 (docs + full check; run `scripts/lint.sh --format` first, and fix the detekt UnusedImports at `test/result/NetworkErrorMappingTest.kt:8`). Reuse `MoneyDto` (in `community/JobDtos.kt`) if money appears again.
 - Open (for the repository/domain mapping): `TicketDto.shortCode` isn't checked against `[A-Z0-9]{6}`. `hall`/`floor` are non-null because the contract doesn't mark them nullable.
 - Open: the `Ktor<Area>Api` classes are `internal` with no public factory, so nothing outside the module can build them yet. Decide this before `core/data` wires them up.
 - Open: with `explicitNulls = false`, a null `headline`/`bio` in `ProfileUpdateDto` is left out of the PUT body. The contract doesn't say whether absent means "clear" or "unchanged" (backend/contract question).
 - Open: the check-in summary's `capacity` is nullable (user decision), but the contract shows it non-null. Ask the backend to confirm.
 - Decided (user): no `@SerialName` on DTO fields (camelCase keys), only on sealed `type` values and enums. R3 amended: 401/403/404 map by status even with an empty or unreadable body. Check-in takes a sealed `CheckInCodeDto`, so the caller picks QR or short code.
-- Known issues: iOS checks deferred (Xcode uninstalled); run `-p android` only. Use `kotlin.time.Instant` (built-in serializer, no annotation), not the deprecated `kotlinx.datetime.Instant` / `InstantIso8601Serializer`. `IOException` comes from `kotlinx.io`, a transitive Ktor dependency that module.yaml doesn't declare. `scripts/lint.sh` flags pre-existing formatting in `NetworkJson.kt`, `Envelopes.kt`, `SafeRequest.kt`, `NetworkJsonTest.kt` and `NetworkErrorMappingTest.kt`. Leave it for Task 15's `--format`, and don't reformat files outside a task's scope. The repo builds with `./kotlin` (there's no `./gradlew`). The shell has no `timeout` command. Implementers must run `scripts/lint.sh` before reporting done, since Task 12's first review failed on import order.
+- Known issues: iOS checks deferred (Xcode uninstalled); run `-p android` only. Use `kotlin.time.Instant` (built-in serializer, no annotation), not the deprecated `kotlinx.datetime.Instant` / `InstantIso8601Serializer`. `IOException` comes from `kotlinx.io`, a transitive Ktor dependency that module.yaml doesn't declare. `scripts/lint.sh` flags pre-existing formatting in `NetworkJson.kt`, `Envelopes.kt`, `SafeRequest.kt`, `NetworkJsonTest.kt` and `NetworkErrorMappingTest.kt` (plus a detekt UnusedImports at `NetworkErrorMappingTest.kt:8`). Leave it for Task 15's `--format`, and don't reformat files outside a task's scope. The repo builds with `./kotlin` (there's no `./gradlew`). The shell has no `timeout` command. Implementers must run `scripts/lint.sh` before reporting done, since Task 12's first review failed on import order.
 
 ## How to verify
 
@@ -26,6 +26,7 @@
 - Task 11: `./kotlin test -m network -p android` passes (`JobsApiContractTest`, 9 cases: search with only the non-null/non-empty filters sent and repeated `workMode`/`topic` params, get job, saved jobs, save and unsave 204).
 - Task 12: `./kotlin test -m network -p android` passes (`ConnectionsApiContractTest`: connections paging, get connection, connect with `Idempotency-Key` (201), remove, get my code, reset my code). `scripts/lint.sh` flags none of the task's files.
 - Task 13: `./kotlin test -m network -p android` passes (`TalkSubmissionsApiContractTest`, 11 cases: every endpoint, draft with `level: null`, `Idempotency-Key` on submit and invite, `CONFLICT` on save → `Conflict`, ACCEPTED/DECLINED statuses, request bodies).
+- Task 14: `./kotlin test -m network -p android` passes (`NotificationsApiContractTest`, 6 cases: paging params and null cursor/limit omitted, all 7 types and 7 target cases decoded, `markRead` 204 → `Success(Unit)` and 404 → `NotFound`, `markAllRead` 204 → `Success(Unit)` and 401 → `Unauthorized`).
 
 ## Changes by task
 
@@ -126,6 +127,13 @@
 - Enums `TalkFormat`/`TalkLevel`/`PanelInviteStatus` have no `Dto` suffix; sealed `TalkSubmissionStatusDto` has one. `priorSpeaking` and text fields are non-null.
 - Reviewer NOTE: couldn't fully confirm lint flags only the known files; Task 15 covers it.
 - Tokens: implementer 102,700 · reviewer 29,453 · total ~132,153.
+
+### Task 14: Notifications API
+- New: `core/network/src/notifications/NotificationDtos.kt`, `notifications/NotificationsApi.kt`, `test/notifications/NotificationsApiContractTest.kt`; `NOTIFICATIONS_PAGE_JSON` added to `test/fixtures/TalkFixtures.kt` (as the task lists); README updated.
+- Sealed `NotificationTargetDto`: `Event`, `Session`, `TalkSubmission`, `Job`, `Member`, `Topic`, `None` (data object). Enum `NotificationType` has no `Dto` suffix, like `TalkFormat`. `createdAt` is `kotlin.time.Instant`.
+- Reviewer NOTE: the `read-all` Unauthorized test builds its error JSON inline instead of using a shared fixture (not blocking).
+- Reviewer NOTE: didn't check the target discriminator against the client's `classDiscriminator = "type"`; the fixture decode test passes.
+- Tokens: implementer 93,974 · reviewer 20,278 · total ~114,252.
 
 ## Deviations from spec
 

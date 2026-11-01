@@ -188,12 +188,12 @@ Shared rules for every task:
 **Serves:** R12, R6, R13
 **Files:** `core/network/src/notifications/NotificationDtos.kt` (new), `core/network/src/notifications/NotificationsApi.kt` (new), `core/network/test/fixtures/TalkFixtures.kt` (edit), `core/network/test/notifications/NotificationsApiContractTest.kt` (new), `core/network/README.md` (edit)
 
-- [ ] Read `docs/api/contract.md` → "Talks and notifications", the "Notifications" subsection and its models only.
-- [ ] DTOs for `Notification` and its sealed target (every case the contract lists).
-- [ ] `NotificationsApi`: `getNotifications(cursor, limit)`, `markRead(id)` and `markAllRead()`.
-- [ ] Contract test per endpoint. Decode every target case. Assert that the `204` writes give `Success(Unit)`.
-- [ ] Check: `./kotlin test -m network -p android` passes.
-- [ ] Commit: `feat(core/network): add the notifications API`
+- [x] Read `docs/api/contract.md` → "Talks and notifications", the "Notifications" subsection and its models only.
+- [x] DTOs for `Notification` and its sealed target (every case the contract lists).
+- [x] `NotificationsApi`: `getNotifications(cursor, limit)`, `markRead(id)` and `markAllRead()`.
+- [x] Contract test per endpoint. Decode every target case. Assert that the `204` writes give `Success(Unit)`.
+- [x] Check: `./kotlin test -m network -p android` passes.
+- [x] Commit: `feat(core/network): add the notifications API`
 
 ### Task 15: Docs and full check
 **Serves:** R13, R14, NF1
