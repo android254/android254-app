@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-11-01):** `Ticket.hall` and `Ticket.floor` are nullable. They are `null` when the venue has no hall or floor.
 - **v0.1, draft (2026-10-23):** Every list endpoint states its order: events and sessions by `startsAt`, earliest first; chapters and topics by name; trending topics by `count`, highest first; member search by `displayName`; check-ins, connections and notifications newest first; jobs Featured first, then newest `postedAt` first; submissions most recently changed first; saved jobs and my topics unordered. Each endpoint is marked **Public** or **Token**. Public reads (events, sessions, chapters, topics, trending and jobs) are open to a guest, and the chapter, topic and event list endpoints no longer list `UNAUTHORIZED`. Writes and reads of the viewer's own data fail with `UNAUTHORIZED` for a guest.
 - **v0.1, draft (2026-10-22):** First draft. Auth, conventions, and endpoints for people, topics, meetups, attendance, community, talks and notifications, derived from the domain models. Planned areas listed without payloads.
 - **v0.1, draft (2026-10-22):** `GET /v1/chapters/{chapterId}/events` and `GET /v1/events/{eventId}/check-ins/recent` now use the cursor pagination convention (`cursor`, `limit`, `nextCursor`) instead of returning `{ "items" }` in full.
@@ -377,6 +378,8 @@ A check-in that is not on the list, or is already checked in, returns `200` with
   "shortCode": "AB12CD"
 }
 ```
+
+`hall` and `floor` are `null` when the venue has no hall or floor.
 
 `shortCode` is exactly six uppercase letters or digits (`[A-Z0-9]{6}`). The app rejects anything else.
 

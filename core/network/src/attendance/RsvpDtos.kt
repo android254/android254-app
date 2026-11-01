@@ -60,8 +60,8 @@ sealed interface RsvpStatusDto {
  * @property eventId the event the ticket is for.
  * @property attendeeName the name printed on the ticket.
  * @property entryType the kind of entry the ticket gives.
- * @property hall the hall the attendee is sent to.
- * @property floor the floor the hall is on.
+ * @property hall the hall the attendee is sent to, or null when the venue has no hall.
+ * @property floor the floor the hall is on, or null when the venue has no floor.
  * @property qrPayload the payload encoded in the ticket's QR code.
  * @property shortCode the six-character code a door can type instead of scanning the QR code.
  */
@@ -71,8 +71,8 @@ data class TicketDto(
     val eventId: String,
     val attendeeName: String,
     val entryType: EntryType,
-    val hall: String,
-    val floor: String,
+    val hall: String?,
+    val floor: String?,
     val qrPayload: String,
     val shortCode: String,
 )

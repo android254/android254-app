@@ -8,6 +8,7 @@ import ke.kotlinke.android254.core.network.fixtures.RSVP_GOING_JSON
 import ke.kotlinke.android254.core.network.fixtures.RSVP_NOT_RESPONDED_JSON
 import ke.kotlinke.android254.core.network.fixtures.RSVP_WAITLISTED_JSON
 import ke.kotlinke.android254.core.network.fixtures.TICKET_JSON
+import ke.kotlinke.android254.core.network.fixtures.TICKET_NO_HALL_OR_FLOOR_JSON
 import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import ke.kotlinke.android254.core.network.support.mockClient
@@ -146,6 +147,21 @@ class RsvpApiContractTest {
             val request = sent.single()
             assertEquals("GET", request.method.value)
             assertEquals("/v1/events/evt_2701/ticket", request.url.encodedPath)
+        }
+
+    @Test
+    fun `GET ticket decodes a ticket with a null hall and floor`() =
+        runTest {
+            val api =
+                KtorRsvpApi(
+                    mockClient { respondJson(TICKET_NO_HALL_OR_FLOOR_JSON) },
+                )
+
+            val result = api.getTicket("evt_2702")
+
+            val ticket = (result as NetworkResult.Success).value
+            assertEquals(null, ticket.hall)
+            assertEquals(null, ticket.floor)
         }
 
     @Test

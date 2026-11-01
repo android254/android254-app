@@ -50,6 +50,20 @@ internal const val TICKET_JSON = """
 }
 """
 
+/** `Ticket` for a venue with no hall or floor, so `hall` and `floor` are `null`. */
+internal const val TICKET_NO_HALL_OR_FLOOR_JSON = """
+{
+  "id": "tkt_9982",
+  "eventId": "evt_2702",
+  "attendeeName": "Zawadi Otieno",
+  "entryType": "GENERAL",
+  "hall": null,
+  "floor": null,
+  "qrPayload": "A254:tkt_9982:sig_7c21",
+  "shortCode": "ZX34QW"
+}
+"""
+
 /** The error body for a `404` with `NOT_FOUND`. */
 internal const val NOT_FOUND_JSON = """{"code":"NOT_FOUND","message":"No ticket for this event."}"""
 

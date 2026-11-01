@@ -213,11 +213,11 @@ Shared rules for every task:
 **Files:** `docs/api/contract.md` (edit), `core/network/src/attendance/RsvpDtos.kt` (edit), `core/network/test/fixtures/AttendanceFixtures.kt` (edit), `core/network/test/attendance/RsvpApiContractTest.kt` (edit)
 **Pattern:** `core/network/src/events/EventDtos.kt` (nullable `room`)
 
-- [ ] `docs/api/contract.md` → "Attendance", the ticket model (around lines 370–380): mark `hall` and `floor` nullable, with one sentence saying they're `null` when the venue has no hall or floor. Add a Changelog line dated 2026-11-01.
-- [ ] `TicketDto`: make `hall` and `floor` `String?` and update their KDoc.
-- [ ] Add a fixture for a ticket with `"hall": null` and `"floor": null`, and a test that decodes it and asserts both are `null`. Keep the existing ticket test as it is.
-- [ ] Check: `./kotlin test -m network -p android` and `scripts/lint.sh` pass.
-- [ ] Commit: `fix(core/network): make ticket hall and floor nullable`
+- [x] `docs/api/contract.md` → "Attendance", the ticket model (around lines 370–380): mark `hall` and `floor` nullable, with one sentence saying they're `null` when the venue has no hall or floor. Add a Changelog line dated 2026-11-01.
+- [x] `TicketDto`: make `hall` and `floor` `String?` and update their KDoc.
+- [x] Add a fixture for a ticket with `"hall": null` and `"floor": null`, and a test that decodes it and asserts both are `null`. Keep the existing ticket test as it is.
+- [x] Check: `./kotlin test -m network -p android` and `scripts/lint.sh` pass.
+- [x] Commit: `fix(core/network): make ticket hall and floor nullable`
 
 ### Task 17: Contract wording for profile update and check-in capacity
 **Serves:** R16

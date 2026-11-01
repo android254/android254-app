@@ -2,8 +2,9 @@
 
 ## Current state
 
-- Tasks 1–15 are done and committed; the maintainer review (round 1) approved them with 5 comments.
-- Next: Tasks 16–18 from the review: nullable ticket `hall`/`floor` (revises Task 9), contract wording for profile update and check-in `capacity`, then the Koin `networkModule`. Then archive.
+- Tasks 1–16 are done and committed; the maintainer review (round 1) approved 1–15 with 5 comments, and 16–18 come from it.
+- Task 16: ticket `hall`/`floor` are nullable in the contract and `TicketDto`.
+- Next: Task 17 (contract wording for profile update and check-in `capacity`), then Task 18 (Koin `networkModule`). Then archive.
 - Open (for `core/data`): check `TicketDto.shortCode` against `[A-Z0-9]{6}` in the mapping. `core/domain`'s `Ticket` may need nullable `hall`/`floor` to match Task 16.
 - Open (for `shared`): bind `NetworkConfig` and `TokenStore` and add `networkModule` to `initKoin` once a real repository needs it.
 - Decided (user): no `@SerialName` on DTO fields (camelCase keys), only on sealed `type` values and enums. R3 amended: 401/403/404 map by status even with an empty or unreadable body. Check-in takes a sealed `CheckInCodeDto`, so the caller picks QR or short code.
@@ -27,6 +28,7 @@
 - Task 13: `./kotlin test -m network -p android` passes (`TalkSubmissionsApiContractTest`, 11 cases: every endpoint, draft with `level: null`, `Idempotency-Key` on submit and invite, `CONFLICT` on save → `Conflict`, ACCEPTED/DECLINED statuses, request bodies).
 - Task 14: `./kotlin test -m network -p android` passes (`NotificationsApiContractTest`, 6 cases: paging params and null cursor/limit omitted, all 7 types and 7 target cases decoded, `markRead` 204 → `Success(Unit)` and 404 → `NotFound`, `markAllRead` 204 → `Success(Unit)` and 401 → `Unauthorized`).
 - Task 15: `./kotlin build -m network -p android`, `./kotlin test -m network -p android` (104 tests) and `scripts/lint.sh` (ktlint 0, detekt 0) all pass; every public declaration in `core/network/src` appears in `core/network/README.md`; `docs/architecture.md` has a "Network (`core/network`)" section.
+- Task 16: `./kotlin test -m network -p android` (105 tests) and `scripts/lint.sh` pass; `RsvpApiContractTest` decodes a ticket with `hall: null` and `floor: null`.
 
 ## Changes by task
 
@@ -142,6 +144,13 @@
 - Coverage: all 49 endpoint rows in `docs/api/contract.md` hit a `*ContractTest`, matched by path (not by method).
 - Reviewer NOTE: README checked by name presence, not one line each. The architecture section's "every endpoint has a contract test" claim wasn't re-verified by the reviewer.
 - Tokens: implementer 87,743 · reviewer 22,301 · total ~110,044.
+
+### Task 16: Nullable ticket hall and floor (revises Task 9)
+- `docs/api/contract.md`: one sentence under the ticket model saying `hall` and `floor` are `null` when the venue has no hall or floor (the example JSON keeps values); Changelog line dated 2026-11-01.
+- `TicketDto.hall` and `floor` are `String?`, with updated KDoc.
+- New fixture `TICKET_NO_HALL_OR_FLOOR_JSON` and test "GET ticket decodes a ticket with a null hall and floor"; the existing ticket test is unchanged.
+- Reviewer NOTE: a grep for `.hall`/`.floor` uses outside `core/network` didn't run (glob error); nothing outside the module depends on `core/network` yet.
+- Tokens: implementer 67,656 · reviewer 15,189 · total ~82,845.
 
 ## Deviations from spec
 
