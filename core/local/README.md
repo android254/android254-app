@@ -76,6 +76,11 @@ network models by field, not by import.
 - `EncryptedSecureStorage(dataStore, cipher)` (Android): a `SecureStorage` that keeps each value as ciphertext in a DataStore under its key.
 - `KeychainSecureStorage(service)` (iOS): a `SecureStorage` with one Keychain generic-password item per key, accessible after first unlock on this device only. Unverified: not built on iOS.
 
+### di
+
+- `localModule`: Koin bindings for the storage layer: `Android254Database` (via the platform module), each DAO (`VenueDao`, `EventDao`, `SessionDao`, `MyAttendanceDao`) and `AppPreferences`. Load it with `localPlatformModule`.
+- `localPlatformModule`: the platform bindings `localModule` includes. Android binds the database, the preferences and secure DataStores, `AesGcmCipher("android254.secure")` and `EncryptedSecureStorage` as `SecureStorage`; it needs a `Context` binding. iOS binds the database, the preferences DataStore and `KeychainSecureStorage` as `SecureStorage`. Unverified on iOS.
+
 ## How to add an entity
 
 1. Add the entity class under `core/local/src/<package>/` as a `@Entity(tableName = "...")` data class with the `Entity`

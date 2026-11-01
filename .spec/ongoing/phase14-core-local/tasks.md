@@ -130,11 +130,11 @@ Shared rules for every task:
 **Serves:** R8
 **Files:** `core/local/src/di/LocalModule.kt` (new), `core/local/src@android/di/LocalPlatformModule.android.kt` (new), `core/local/src@ios/di/LocalPlatformModule.ios.kt` (new), `core/local/test@android/di/LocalModuleTest.kt` (new)
 
-- [ ] `expect val localPlatformModule: Module`. Android binds the database (`buildAndroid254Database(android254DatabaseBuilder(androidContext()))`), the app preferences DataStore, the secure DataStore (named qualifiers), `AesGcmCipher("android254.secure")` and `EncryptedSecureStorage` as `SecureStorage`. iOS binds the same from the iOS builders and `KeychainSecureStorage` as `SecureStorage`. Use lambdas only where a reference can't resolve (builder calls, qualifiers, the `keyAlias` string), each with a one-line comment saying why.
-- [ ] `val localModule: Module` includes `localPlatformModule` and binds each DAO from the database (`single { get<Android254Database>().eventDao() }` etc., commented as accessor calls) and `singleOf(::AppPreferences)` with the preferences qualifier.
-- [ ] Test `LocalModuleTest` (Robolectric, `androidContext(ApplicationProvider.getApplicationContext())`): start Koin with `localModule`, resolve each DAO, `AppPreferences` and `SecureStorage`, and assert `AppPreferences.theme.first()` is `System`. Stop Koin in `@AfterTest`.
-- [ ] Check: `./kotlin test -m core/local -p android` passes.
-- [ ] Commit: `feat(core/local): add Koin localModule`
+- [x] `expect val localPlatformModule: Module`. Android binds the database (`buildAndroid254Database(android254DatabaseBuilder(androidContext()))`), the app preferences DataStore, the secure DataStore (named qualifiers), `AesGcmCipher("android254.secure")` and `EncryptedSecureStorage` as `SecureStorage`. iOS binds the same from the iOS builders and `KeychainSecureStorage` as `SecureStorage`. Use lambdas only where a reference can't resolve (builder calls, qualifiers, the `keyAlias` string), each with a one-line comment saying why.
+- [x] `val localModule: Module` includes `localPlatformModule` and binds each DAO from the database (`single { get<Android254Database>().eventDao() }` etc., commented as accessor calls) and `singleOf(::AppPreferences)` with the preferences qualifier.
+- [x] Test `LocalModuleTest` (Robolectric, `androidContext(ApplicationProvider.getApplicationContext())`): start Koin with `localModule`, resolve each DAO, `AppPreferences` and `SecureStorage`, and assert `AppPreferences.theme.first()` is `System`. Stop Koin in `@AfterTest`.
+- [x] Check: `./kotlin test -m core/local -p android` passes.
+- [x] Commit: `feat(core/local): add Koin localModule`
 
 ### Task 11: README pass and docs
 **Serves:** R9, NF2

@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Tasks 1–5 done: `core/local` module, `InstantConverter`, `Android254Database` (bundled driver), builders, `RobolectricTests`/`inMemoryDatabase()` harness, venues, event graph + `EventDao` (upsert, observe, paging, delete), sessions + speakers, my RSVPs + tickets, `AppPreferences` on DataStore, `SecureStorage` on Android and iOS (Keychain, uncompiled).
-- Next: Task 10 (Koin localModule).
+- Tasks 1–5 done: `core/local` module, `InstantConverter`, `Android254Database` (bundled driver), builders, `RobolectricTests`/`inMemoryDatabase()` harness, venues, event graph + `EventDao` (upsert, observe, paging, delete), sessions + speakers, my RSVPs + tickets, `AppPreferences` on DataStore, `SecureStorage` on Android and iOS (Keychain, uncompiled), Koin `localModule`.
+- Next: Task 11 (README pass, docs, lint). Known: `scripts/lint.sh` fails on existing findings in Task 1–8 files; Task 11 fixes them.
 - Open: optional tests for ticket replace-on-upsert (Task 6) and unknown theme name → `System` (Task 7).
 - Known environment: the build tool resolves modules by short name, so run `./kotlin test -m local -p android` (the tasks' `-m core/local` fails with "Unable to resolve module by name").
 - Known environment: `core/local/module.yaml` sets `settings.junit: junit-4`; without it `kotlin.test` maps to JUnit 5 and the Robolectric runner finds no tests.
@@ -11,7 +11,7 @@
 
 ## How to verify
 
-- `./kotlin test -m local -p android` passes: InstantConverterTest (Task 1), VenueDaoTest (Task 2), EventDaoTest (Task 3), EventDaoPagingTest (Task 4), SessionDaoTest (Task 5), MyAttendanceDaoTest (Task 6), AppPreferencesTest (Task 7), AesGcmCipherTest and EncryptedSecureStorageTest (Task 8).
+- `./kotlin test -m local -p android` passes: InstantConverterTest (Task 1), VenueDaoTest (Task 2), EventDaoTest (Task 3), EventDaoPagingTest (Task 4), SessionDaoTest (Task 5), MyAttendanceDaoTest (Task 6), AppPreferencesTest (Task 7), AesGcmCipherTest and EncryptedSecureStorageTest (Task 8), LocalModuleTest (Task 10).
 - `./kotlin build -m local -p android` passes (Task 9). iOS sources (builders, preferences path, `KeychainSecureStorage`) need an iOS compile once Xcode is back.
 
 ## Changes by task
@@ -83,6 +83,14 @@
 - Android build passes; iOS compile deferred (NF1, Xcode uninstalled).
 - NOTE (review): read against the pattern file; differences are account = key, the accessibility attribute and `remove`.
 - Tokens: ~81k (implementer 64.5k, review 16.8k)
+
+### Task 10: Koin localModule
+- `localModule` (DAO accessor singles, `AppPreferences` with the preferences qualifier) includes `expect val localPlatformModule` (common expect file added, not in the task's file list). Android binds the database, both qualified DataStores, `AesGcmCipher("android254.secure")` and `EncryptedSecureStorage`; iOS binds the database, preferences DataStore and `KeychainSecureStorage` (unverified). README has a `di` section; qualifiers are internal.
+- `AppPreferences` is a lambda, not `singleOf`, because its DataStore needs a qualifier.
+- koin-android isn't a dependency, so the platform module resolves `Context` from Koin; `LocalModuleTest` uses `startKoin` with a `Context` module rather than `androidContext()`. 41 tests in the module.
+- `scripts/lint.sh` fails only on files from Tasks 1–8 (ktlint; detekt `BracesOnIfStatements` in `KeychainSecureStorage`, `StringLiteralDuplication` in the secure tests). Formatter changes to those files were reverted; Task 11 covers them.
+- NOTE (review): the app must bind `Context` (`androidContext()` or `single<Context>`) before loading `localModule`; README and KDoc say so.
+- Tokens: ~111k (implementer 93.1k, review 18.1k)
 
 ## Deviations from spec
 
