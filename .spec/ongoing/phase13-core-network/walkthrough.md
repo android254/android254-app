@@ -2,9 +2,9 @@
 
 ## Current state
 
-- Tasks 1–16 are done and committed; the maintainer review (round 1) approved 1–15 with 5 comments, and 16–18 come from it.
-- Task 16: ticket `hall`/`floor` are nullable in the contract and `TicketDto`.
-- Next: Task 17 (contract wording for profile update and check-in `capacity`), then Task 18 (Koin `networkModule`). Then archive.
+- Tasks 1–17 are done and committed; the maintainer review (round 1) approved 1–15 with 5 comments, and 16–18 come from it.
+- Tasks 16–17: ticket `hall`/`floor` are nullable (contract and `TicketDto`); the contract now says `PUT /v1/me` clears omitted fields and that check-in `capacity` can be `null`.
+- Next: Task 18 (Koin `networkModule`). Then phase review and archive.
 - Open (for `core/data`): check `TicketDto.shortCode` against `[A-Z0-9]{6}` in the mapping. `core/domain`'s `Ticket` may need nullable `hall`/`floor` to match Task 16.
 - Open (for `shared`): bind `NetworkConfig` and `TokenStore` and add `networkModule` to `initKoin` once a real repository needs it.
 - Decided (user): no `@SerialName` on DTO fields (camelCase keys), only on sealed `type` values and enums. R3 amended: 401/403/404 map by status even with an empty or unreadable body. Check-in takes a sealed `CheckInCodeDto`, so the caller picks QR or short code.
@@ -29,6 +29,7 @@
 - Task 14: `./kotlin test -m network -p android` passes (`NotificationsApiContractTest`, 6 cases: paging params and null cursor/limit omitted, all 7 types and 7 target cases decoded, `markRead` 204 → `Success(Unit)` and 404 → `NotFound`, `markAllRead` 204 → `Success(Unit)` and 401 → `Unauthorized`).
 - Task 15: `./kotlin build -m network -p android`, `./kotlin test -m network -p android` (104 tests) and `scripts/lint.sh` (ktlint 0, detekt 0) all pass; every public declaration in `core/network/src` appears in `core/network/README.md`; `docs/architecture.md` has a "Network (`core/network`)" section.
 - Task 16: `./kotlin test -m network -p android` (105 tests) and `scripts/lint.sh` pass; `RsvpApiContractTest` decodes a ticket with `hall: null` and `floor: null`.
+- Task 17: docs only. `docs/api/contract.md` says `PUT /v1/me` clears an omitted `headline`/`bio`, and that the check-in summary's `capacity` can be `null`; `CheckInSummaryDto.capacity` is `Int?` and `NetworkJson` (`explicitNulls = false`) leaves null profile fields out.
 
 ## Changes by task
 
@@ -151,6 +152,12 @@
 - New fixture `TICKET_NO_HALL_OR_FLOOR_JSON` and test "GET ticket decodes a ticket with a null hall and floor"; the existing ticket test is unchanged.
 - Reviewer NOTE: a grep for `.hall`/`.floor` uses outside `core/network` didn't run (glob error); nothing outside the module depends on `core/network` yet.
 - Tokens: implementer 67,656 · reviewer 15,189 · total ~82,845.
+
+### Task 17: Contract wording for profile update and check-in capacity
+- `docs/api/contract.md`: a sentence under the people and topics table (`PUT /v1/me` replaces the profile; an omitted or `null` `headline`/`bio` clears it); `CheckInSummary.capacity` is nullable (`null` = no limit), and `stillToArrive` isn't computed when it's `null`; one Changelog line dated 2026-11-01.
+- Reviewer confirmed no code change is needed: `CheckInSummaryDto.capacity` is `Int?`, `ProfileUpdateDto` leaves nulls out, and `CheckInApiContractTest` already decodes a null capacity.
+- Reviewer NOTE: the `CheckInSummary` JSON example still shows only `capacity: 100`, which is fine.
+- Tokens: implementer 57,124 · reviewer 16,277 · total ~73,401.
 
 ## Deviations from spec
 

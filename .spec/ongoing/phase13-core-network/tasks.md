@@ -223,11 +223,11 @@ Shared rules for every task:
 **Serves:** R16
 **Files:** `docs/api/contract.md` (edit)
 
-- [ ] "People and topics" → `PUT /v1/me`: add one sentence saying the PUT replaces the profile, and an omitted or `null` optional field (`headline`, `bio`) clears it.
-- [ ] "Attendance" → check-in summary model (around lines 400–410): mark `capacity` nullable (`null` = unlimited, as for `Event.capacity`), and change the `stillToArrive` note to say the app doesn't compute it when `capacity` is `null`.
-- [ ] Add one Changelog line dated 2026-11-01 covering both changes.
-- [ ] Check: read both sections. No code changes: `CheckInSummaryDto.capacity` is already `Int?`, and `ProfileUpdateDto` already leaves null fields out.
-- [ ] Commit: `docs(api): clear omitted profile fields and allow a null check-in capacity`
+- [x] "People and topics" → `PUT /v1/me`: add one sentence saying the PUT replaces the profile, and an omitted or `null` optional field (`headline`, `bio`) clears it.
+- [x] "Attendance" → check-in summary model (around lines 400–410): mark `capacity` nullable (`null` = unlimited, as for `Event.capacity`), and change the `stillToArrive` note to say the app doesn't compute it when `capacity` is `null`.
+- [x] Add one Changelog line dated 2026-11-01 covering both changes.
+- [x] Check: read both sections. No code changes: `CheckInSummaryDto.capacity` is already `Int?`, and `ProfileUpdateDto` already leaves null fields out.
+- [x] Commit: `docs(api): clear omitted profile fields and allow a null check-in capacity`
 
 ### Task 18: Koin network module
 **Serves:** R15, R1, R14
