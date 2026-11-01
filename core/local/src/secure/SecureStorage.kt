@@ -19,7 +19,10 @@ interface SecureStorage {
      * @param key the name to store the value under.
      * @param value the plaintext value to encrypt and store.
      */
-    suspend fun put(key: String, value: String)
+    suspend fun put(
+        key: String,
+        value: String,
+    )
 
     /**
      * Removes the value stored under [key]. Does nothing when there is none.

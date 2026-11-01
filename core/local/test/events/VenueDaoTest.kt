@@ -31,30 +31,33 @@ class VenueDaoTest : RobolectricTests() {
     }
 
     @Test
-    fun upsertedVenueReadsBackEqual() = runTest {
-        dao.upsert(venue)
+    fun upsertedVenueReadsBackEqual() =
+        runTest {
+            dao.upsert(venue)
 
-        assertEquals(venue, dao.observe(venue.id).first())
-    }
-
-    @Test
-    fun unknownIdEmitsNull() = runTest {
-        assertNull(dao.observe("missing").first())
-    }
+            assertEquals(venue, dao.observe(venue.id).first())
+        }
 
     @Test
-    fun secondUpsertWithSameIdReplacesFields() = runTest {
-        dao.upsert(venue)
-        val updated =
-            venue.copy(
-                name = "Kasha Hub Annex",
-                directions = null,
-                wifiNetwork = null,
-                wifiPassword = null,
-            )
+    fun unknownIdEmitsNull() =
+        runTest {
+            assertNull(dao.observe("missing").first())
+        }
 
-        dao.upsert(updated)
+    @Test
+    fun secondUpsertWithSameIdReplacesFields() =
+        runTest {
+            dao.upsert(venue)
+            val updated =
+                venue.copy(
+                    name = "Kasha Hub Annex",
+                    directions = null,
+                    wifiNetwork = null,
+                    wifiPassword = null,
+                )
 
-        assertEquals(updated, dao.observe(venue.id).first())
-    }
+            dao.upsert(updated)
+
+            assertEquals(updated, dao.observe(venue.id).first())
+        }
 }

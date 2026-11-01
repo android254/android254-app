@@ -140,8 +140,8 @@ Shared rules for every task:
 **Serves:** R9, NF2
 **Files:** `core/local/README.md` (edit), `docs/architecture.md` (edit)
 
-- [ ] Make sure `core/local/README.md` lists every public declaration in `core/local/src*`, one line each, grouped by package (`database`, `events`, `attendance`, `preferences`, `secure`, `di`). Fill in "How to add an entity": add the entity, add it to `@Database`, add the DAO accessor and its Koin binding, and add a DAO test on `inMemoryDatabase()`.
-- [ ] In `docs/architecture.md`, add `core/local`'s key decisions to the decisions list: bundled driver in production with the framework driver in Android tests; the `RobolectricTests` harness; `SecureStorage` (Keystore AES/GCM on DataStore, Keychain on iOS) as what `core/data` adapts to `TokenStore`.
-- [ ] Run `scripts/lint.sh --format`, then `scripts/lint.sh`. Fix any findings.
-- [ ] Check: `./kotlin test -m core/local -p android` and `scripts/lint.sh` pass.
-- [ ] Commit: `docs(core/local): document module and decisions`
+- [x] Make sure `core/local/README.md` lists every public declaration in `core/local/src*`, one line each, grouped by package (`database`, `events`, `attendance`, `preferences`, `secure`, `di`). Fill in "How to add an entity": add the entity, add it to `@Database`, add the DAO accessor and its Koin binding, and add a DAO test on `inMemoryDatabase()`.
+- [x] In `docs/architecture.md`, add `core/local`'s key decisions to the decisions list: bundled driver in production with the framework driver in Android tests; the `RobolectricTests` harness; `SecureStorage` (Keystore AES/GCM on DataStore, Keychain on iOS) as what `core/data` adapts to `TokenStore`.
+- [x] Run `scripts/lint.sh --format`, then `scripts/lint.sh`. Fix any findings.
+- [x] Check: `./kotlin test -m core/local -p android` and `scripts/lint.sh` pass.
+- [x] Commit: `docs(core/local): document module and decisions`

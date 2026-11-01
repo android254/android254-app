@@ -13,7 +13,9 @@ import kotlinx.coroutines.flow.map
  *
  * @param dataStore the DataStore from [createPreferencesDataStore].
  */
-class AppPreferences(private val dataStore: DataStore<Preferences>) {
+class AppPreferences(
+    private val dataStore: DataStore<Preferences>,
+) {
     /** Emits the theme choice and re-emits on change. Defaults to [ThemePreference.System]; an unknown name reads as that default. */
     val theme: Flow<ThemePreference> =
         dataStore.data.map { preferences ->

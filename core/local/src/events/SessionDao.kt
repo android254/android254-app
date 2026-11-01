@@ -15,7 +15,10 @@ abstract class SessionDao {
      * then [sessions] are written with their speakers, positioned by list index.
      */
     @Transaction
-    open suspend fun upsertSessions(eventId: String, sessions: List<Pair<SessionEntity, List<SpeakerEntity>>>) {
+    open suspend fun upsertSessions(
+        eventId: String,
+        sessions: List<Pair<SessionEntity, List<SpeakerEntity>>>,
+    ) {
         deleteSessionsOf(eventId)
         upsertSessionRows(sessions.map { it.first })
         upsertSpeakerRows(sessions.flatMap { it.second }.distinctBy { it.id })

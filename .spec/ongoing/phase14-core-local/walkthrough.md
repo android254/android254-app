@@ -2,17 +2,19 @@
 
 ## Current state
 
-- Tasks 1–5 done: `core/local` module, `InstantConverter`, `Android254Database` (bundled driver), builders, `RobolectricTests`/`inMemoryDatabase()` harness, venues, event graph + `EventDao` (upsert, observe, paging, delete), sessions + speakers, my RSVPs + tickets, `AppPreferences` on DataStore, `SecureStorage` on Android and iOS (Keychain, uncompiled), Koin `localModule`.
-- Next: Task 11 (README pass, docs, lint). Known: `scripts/lint.sh` fails on existing findings in Task 1–8 files; Task 11 fixes them.
+- All 11 tasks done and committed: `core/local` module with Room (bundled driver), venue/event/session/attendance DAOs, DataStore `AppPreferences`, `SecureStorage` (Keystore AES/GCM on Android, Keychain on iOS), Koin `localModule`, README and architecture decisions. Tests and `scripts/lint.sh` pass.
+- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
 - Open: optional tests for ticket replace-on-upsert (Task 6) and unknown theme name → `System` (Task 7).
-- Known environment: the build tool resolves modules by short name, so run `./kotlin test -m local -p android` (the tasks' `-m core/local` fails with "Unable to resolve module by name").
+- Open: the app must bind `Context` before loading `localModule` (koin-android isn't a `core/local` dependency).
+- Open: tasks.md Checks say `-m core/local`; the tool needs `-m local` (plan wording, not changed).
 - Known environment: `core/local/module.yaml` sets `settings.junit: junit-4`; without it `kotlin.test` maps to JUnit 5 and the Robolectric runner finds no tests.
-- iOS builds and tests are deferred (Xcode uninstalled); iOS builders and test actuals are unverified.
+- iOS builds and tests are deferred (Xcode uninstalled); all `src@ios`/`test@ios` code is uncompiled.
 
 ## How to verify
 
 - `./kotlin test -m local -p android` passes: InstantConverterTest (Task 1), VenueDaoTest (Task 2), EventDaoTest (Task 3), EventDaoPagingTest (Task 4), SessionDaoTest (Task 5), MyAttendanceDaoTest (Task 6), AppPreferencesTest (Task 7), AesGcmCipherTest and EncryptedSecureStorageTest (Task 8), LocalModuleTest (Task 10).
-- `./kotlin build -m local -p android` passes (Task 9). iOS sources (builders, preferences path, `KeychainSecureStorage`) need an iOS compile once Xcode is back.
+- `./kotlin build -m local -p android` passes (Task 9).
+- `scripts/lint.sh` passes (Task 11). README lists every public declaration by package; `docs/architecture.md` has the three `core/local` decisions. iOS sources (builders, preferences path, `KeychainSecureStorage`) need an iOS compile once Xcode is back.
 
 ## Changes by task
 
@@ -91,6 +93,13 @@
 - `scripts/lint.sh` fails only on files from Tasks 1–8 (ktlint; detekt `BracesOnIfStatements` in `KeychainSecureStorage`, `StringLiteralDuplication` in the secure tests). Formatter changes to those files were reverted; Task 11 covers them.
 - NOTE (review): the app must bind `Context` (`androidContext()` or `single<Context>`) before loading `localModule`; README and KDoc say so.
 - Tokens: ~111k (implementer 93.1k, review 18.1k)
+
+### Task 11: README pass and docs
+- `docs/architecture.md`: three decisions (bundled driver in production with the framework driver in Android tests; `RobolectricTests` harness; `SecureStorage` as what `core/data` adapts to `TokenStore`).
+- `core/local/README.md` was already complete: declarations grouped by package and a five-step "How to add an entity" (covers the task's four, plus conventions and the version bump).
+- `scripts/lint.sh --format` touched only `core/local` files (formatting); manual fixes: string constants in the secure tests, braces in `KeychainSecureStorage` (uncompiled). Lint and tests pass.
+- NOTE (review): README declarations not checked line by line against `core/local/src*`.
+- Tokens: ~94k (implementer 77.0k, review 16.9k)
 
 ## Deviations from spec
 

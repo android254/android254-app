@@ -64,74 +64,79 @@ class SessionDaoTest : RobolectricTests() {
     }
 
     @Test
-    fun sessionsReadBackOrderedByStartThenIdWithSpeakersInGivenOrder() = runTest {
-        eventDao.upsertEvent(EventGraph(event, venue = null, sponsors = emptyList(), attendees = emptyList()))
-        val later = session("b", startsAt = 1_774_003_000_000L)
-        val earlierTieA = session("a", startsAt = 1_774_001_000_000L)
-        val earlierTieB = session("c", startsAt = 1_774_001_000_000L)
+    fun sessionsReadBackOrderedByStartThenIdWithSpeakersInGivenOrder() =
+        runTest {
+            eventDao.upsertEvent(EventGraph(event, venue = null, sponsors = emptyList(), attendees = emptyList()))
+            val later = session("b", startsAt = 1_774_003_000_000L)
+            val earlierTieA = session("a", startsAt = 1_774_001_000_000L)
+            val earlierTieB = session("c", startsAt = 1_774_001_000_000L)
 
-        dao.upsertSessions(
-            event.id,
-            listOf(
-                later to listOf(linus),
-                earlierTieB to listOf(grace, ada),
-                earlierTieA to emptyList(),
-            ),
-        )
+            dao.upsertSessions(
+                event.id,
+                listOf(
+                    later to listOf(linus),
+                    earlierTieB to listOf(grace, ada),
+                    earlierTieA to emptyList(),
+                ),
+            )
 
-        val sessions = dao.observeSessions(event.id).first()
+            val sessions = dao.observeSessions(event.id).first()
 
-        assertEquals(listOf("a", "c", "b"), sessions.map { it.session.id })
-        assertEquals(listOf(grace.id, ada.id), sessions[1].speakers.map { it.id })
-        assertEquals(emptyList(), sessions[0].speakers)
-        assertEquals(listOf(linus), sessions[2].speakers)
-    }
-
-    @Test
-    fun pollSponsorResolvesWhenSet() = runTest {
-        eventDao.upsertEvent(EventGraph(event, venue = null, sponsors = listOf(sponsor to "Host"), attendees = emptyList()))
-        dao.upsertSessions(
-            event.id,
-            listOf(session("poll", startsAt = 1_774_001_000_000L, pollOpen = true, pollSponsorId = sponsor.id) to emptyList()),
-        )
-
-        val read = dao.observeSession("poll").first()
-
-        assertEquals(sponsor, read?.pollSponsor)
-        assertEquals(true, read?.session?.pollOpen)
-    }
+            assertEquals(listOf("a", "c", "b"), sessions.map { it.session.id })
+            assertEquals(listOf(grace.id, ada.id), sessions[1].speakers.map { it.id })
+            assertEquals(emptyList(), sessions[0].speakers)
+            assertEquals(listOf(linus), sessions[2].speakers)
+        }
 
     @Test
-    fun secondUpsertLeavesOnlyTheNewSessions() = runTest {
-        eventDao.upsertEvent(EventGraph(event, venue = null, sponsors = emptyList(), attendees = emptyList()))
-        dao.upsertSessions(
-            event.id,
-            listOf(
-                session("a", startsAt = 1_774_001_000_000L) to listOf(ada),
-                session("b", startsAt = 1_774_002_000_000L) to listOf(grace),
-            ),
-        )
+    fun pollSponsorResolvesWhenSet() =
+        runTest {
+            eventDao.upsertEvent(EventGraph(event, venue = null, sponsors = listOf(sponsor to "Host"), attendees = emptyList()))
+            dao.upsertSessions(
+                event.id,
+                listOf(session("poll", startsAt = 1_774_001_000_000L, pollOpen = true, pollSponsorId = sponsor.id) to emptyList()),
+            )
 
-        dao.upsertSessions(event.id, listOf(session("c", startsAt = 1_774_003_000_000L) to listOf(linus)))
+            val read = dao.observeSession("poll").first()
 
-        val sessions = dao.observeSessions(event.id).first()
-
-        assertEquals(listOf("c"), sessions.map { it.session.id })
-        assertEquals(listOf(linus), sessions.single().speakers)
-    }
+            assertEquals(sponsor, read?.pollSponsor)
+            assertEquals(true, read?.session?.pollOpen)
+        }
 
     @Test
-    fun deletingEventEmptiesItsSessions() = runTest {
-        eventDao.upsertEvent(EventGraph(event, venue = null, sponsors = emptyList(), attendees = emptyList()))
-        dao.upsertSessions(event.id, listOf(session("a", startsAt = 1_774_001_000_000L) to listOf(ada)))
+    fun secondUpsertLeavesOnlyTheNewSessions() =
+        runTest {
+            eventDao.upsertEvent(EventGraph(event, venue = null, sponsors = emptyList(), attendees = emptyList()))
+            dao.upsertSessions(
+                event.id,
+                listOf(
+                    session("a", startsAt = 1_774_001_000_000L) to listOf(ada),
+                    session("b", startsAt = 1_774_002_000_000L) to listOf(grace),
+                ),
+            )
 
-        eventDao.deleteEvent(event.id)
+            dao.upsertSessions(event.id, listOf(session("c", startsAt = 1_774_003_000_000L) to listOf(linus)))
 
-        assertEquals(emptyList(), dao.observeSessions(event.id).first())
-    }
+            val sessions = dao.observeSessions(event.id).first()
+
+            assertEquals(listOf("c"), sessions.map { it.session.id })
+            assertEquals(listOf(linus), sessions.single().speakers)
+        }
 
     @Test
-    fun unknownSessionEmitsNull() = runTest {
-        assertNull(dao.observeSession("missing").first())
-    }
+    fun deletingEventEmptiesItsSessions() =
+        runTest {
+            eventDao.upsertEvent(EventGraph(event, venue = null, sponsors = emptyList(), attendees = emptyList()))
+            dao.upsertSessions(event.id, listOf(session("a", startsAt = 1_774_001_000_000L) to listOf(ada)))
+
+            eventDao.deleteEvent(event.id)
+
+            assertEquals(emptyList(), dao.observeSessions(event.id).first())
+        }
+
+    @Test
+    fun unknownSessionEmitsNull() =
+        runTest {
+            assertNull(dao.observeSession("missing").first())
+        }
 }

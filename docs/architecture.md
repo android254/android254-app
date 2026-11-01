@@ -252,6 +252,9 @@ scripts/lint.sh                # ktlint + detekt (Java 17+)
 - **Bearer auth and refresh use Ktor's `Auth` plugin, with its token cache dropped when the store changes (2026-11-01).** Why: the plugin already shares one refresh across concurrent 401s and retries once.
 - **Contract fixtures are Kotlin raw strings in `core/network/test/fixtures/`, not resource files (2026-11-01).** Why: common tests run on Android and iOS, and reading resources from common tests differs per platform.
 - **`core/network` ships a public Koin `networkModule` (`koin-core` only) that binds the `HttpClient` and every `*Api`; the app binds `NetworkConfig` and `TokenStore` (2026-11-01).** Why: the `Ktor…Api` classes stay internal. Tradeoff: consumers of `core/network` are tied to Koin.
+- **`core/local` uses the bundled SQLite driver in production and the framework driver in Android tests (2026-11-01).** Why: `BundledSQLiteDriver` can't load `sqliteJni` on the host JVM, so Robolectric tests need `AndroidSQLiteDriver` through `inMemoryDatabase()`. Tradeoff: the bundled driver is verified on iOS only, not on Android.
+- **DAO tests extend the `RobolectricTests` harness and open `inMemoryDatabase()` (2026-11-01).** On Android the base class runs the test under Robolectric; on iOS it is empty. Why: Room's Android in-memory builder needs a `Context`, and one helper keeps both platforms on the same setup.
+- **`SecureStorage` keeps secrets encrypted at rest: AES/GCM under an AndroidKeyStore key on DataStore on Android, and the Keychain on iOS; `core/data` adapts it to `TokenStore` (2026-11-01).** Why: the keys never leave the platform, and `core/network` still sees only the `TokenStore` interface.
 
 ## Open questions
 

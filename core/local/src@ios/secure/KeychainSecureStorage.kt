@@ -58,14 +58,19 @@ class KeychainSecureStorage(
         return memScoped {
             val result = alloc<CFTypeRefVar>()
             val status = SecItemCopyMatching(searchQuery, result.ptr)
-            if (status != errSecSuccess) return@memScoped null
+            if (status != errSecSuccess) {
+                return@memScoped null
+            }
 
             val data = result.value as? NSData ?: return@memScoped null
             NSString.create(data, NSUTF8StringEncoding) as String?
         }
     }
 
-    override suspend fun put(key: String, value: String) {
+    override suspend fun put(
+        key: String,
+        value: String,
+    ) {
         val data =
             (value as NSString).dataUsingEncoding(NSUTF8StringEncoding)
                 ?: error("Failed to encode value for Keychain storage")

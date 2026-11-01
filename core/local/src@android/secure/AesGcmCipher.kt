@@ -2,6 +2,8 @@ package ke.kotlinke.android254.core.local.secure
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -9,8 +11,6 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 private const val ANDROID_KEY_STORE = "AndroidKeyStore"
 private const val TRANSFORMATION = "AES/GCM/NoPadding"
@@ -44,7 +44,9 @@ private fun androidKeystoreSecretKey(keyAlias: String): SecretKey {
  * @param secretKeyProvider returns the key to use. It is called at most once per instance.
  */
 @OptIn(ExperimentalEncodingApi::class)
-class AesGcmCipher internal constructor(secretKeyProvider: () -> SecretKey) {
+class AesGcmCipher internal constructor(
+    secretKeyProvider: () -> SecretKey,
+) {
     /**
      * Creates a cipher backed by the AndroidKeyStore key named [keyAlias], creating the key if it does not exist.
      *

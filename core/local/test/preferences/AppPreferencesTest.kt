@@ -1,12 +1,12 @@
 package ke.kotlinke.android254.core.local.preferences
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import okio.FileSystem
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest
-import okio.FileSystem
 
 class AppPreferencesTest {
     private val path = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "app-preferences-${Counter.next()}.preferences_pb"
@@ -18,43 +18,49 @@ class AppPreferencesTest {
     }
 
     @Test
-    fun defaultsWhenNothingStored() = runTest {
-        assertDefaults()
-    }
+    fun defaultsWhenNothingStored() =
+        runTest {
+            assertDefaults()
+        }
 
     @Test
-    fun themeReadsBackAfterSet() = runTest {
-        preferences.setTheme(ThemePreference.Dark)
-        assertEquals(ThemePreference.Dark, preferences.theme.first())
-    }
+    fun themeReadsBackAfterSet() =
+        runTest {
+            preferences.setTheme(ThemePreference.Dark)
+            assertEquals(ThemePreference.Dark, preferences.theme.first())
+        }
 
     @Test
-    fun homeChapterIdReadsBackAfterSet() = runTest {
-        preferences.setHomeChapterId("nairobi")
-        assertEquals("nairobi", preferences.homeChapterId.first())
-    }
+    fun homeChapterIdReadsBackAfterSet() =
+        runTest {
+            preferences.setHomeChapterId("nairobi")
+            assertEquals("nairobi", preferences.homeChapterId.first())
+        }
 
     @Test
-    fun onboardingDoneReadsBackAfterSet() = runTest {
-        preferences.setOnboardingDone(true)
-        assertEquals(true, preferences.onboardingDone.first())
-    }
+    fun onboardingDoneReadsBackAfterSet() =
+        runTest {
+            preferences.setOnboardingDone(true)
+            assertEquals(true, preferences.onboardingDone.first())
+        }
 
     @Test
-    fun settingHomeChapterIdToNullRemovesIt() = runTest {
-        preferences.setHomeChapterId("nairobi")
-        preferences.setHomeChapterId(null)
-        assertNull(preferences.homeChapterId.first())
-    }
+    fun settingHomeChapterIdToNullRemovesIt() =
+        runTest {
+            preferences.setHomeChapterId("nairobi")
+            preferences.setHomeChapterId(null)
+            assertNull(preferences.homeChapterId.first())
+        }
 
     @Test
-    fun clearRestoresDefaults() = runTest {
-        preferences.setTheme(ThemePreference.Light)
-        preferences.setHomeChapterId("nairobi")
-        preferences.setOnboardingDone(true)
-        preferences.clear()
-        assertDefaults()
-    }
+    fun clearRestoresDefaults() =
+        runTest {
+            preferences.setTheme(ThemePreference.Light)
+            preferences.setHomeChapterId("nairobi")
+            preferences.setOnboardingDone(true)
+            preferences.clear()
+            assertDefaults()
+        }
 
     private suspend fun assertDefaults() {
         assertEquals(ThemePreference.System, preferences.theme.first())
@@ -64,6 +70,7 @@ class AppPreferencesTest {
 
     private object Counter {
         private var value = 0L
+
         fun next(): String = "${kotlin.random.Random.nextLong().toULong()}-${value++}"
     }
 }

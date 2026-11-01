@@ -11,4 +11,7 @@ import okio.Path.Companion.toPath
  * @param name the preferences file name, such as `android254.preferences_pb`.
  * @return the absolute path to the preferences file.
  */
-fun preferencesPath(context: Context, name: String): Path = "${context.filesDir.absolutePath}/$name".toPath()
+fun preferencesPath(
+    context: Context,
+    name: String,
+): Path = "${context.filesDir.absolutePath}/$name".toPath()

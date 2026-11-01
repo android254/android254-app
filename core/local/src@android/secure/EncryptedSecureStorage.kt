@@ -22,7 +22,10 @@ class EncryptedSecureStorage(
         return cipher.decrypt(encrypted)
     }
 
-    override suspend fun put(key: String, value: String) {
+    override suspend fun put(
+        key: String,
+        value: String,
+    ) {
         val encrypted = cipher.encrypt(value)
         dataStore.edit { preferences -> preferences[stringPreferencesKey(key)] = encrypted }
     }

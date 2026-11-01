@@ -41,43 +41,48 @@ class MyAttendanceDaoTest : RobolectricTests() {
     }
 
     @Test
-    fun upsertedRsvpReadsBackEqual() = runTest {
-        dao.upsertRsvp(rsvp)
+    fun upsertedRsvpReadsBackEqual() =
+        runTest {
+            dao.upsertRsvp(rsvp)
 
-        assertEquals(rsvp, dao.observeRsvp(rsvp.eventId).first())
-    }
-
-    @Test
-    fun upsertedTicketReadsBackEqual() = runTest {
-        dao.upsertTicket(ticket)
-
-        assertEquals(ticket, dao.observeTicket(ticket.eventId).first())
-    }
+            assertEquals(rsvp, dao.observeRsvp(rsvp.eventId).first())
+        }
 
     @Test
-    fun absentEventEmitsNullForRsvpAndTicket() = runTest {
-        assertNull(dao.observeRsvp("unknown").first())
-        assertNull(dao.observeTicket("unknown").first())
-    }
+    fun upsertedTicketReadsBackEqual() =
+        runTest {
+            dao.upsertTicket(ticket)
+
+            assertEquals(ticket, dao.observeTicket(ticket.eventId).first())
+        }
 
     @Test
-    fun secondRsvpReplacesStatusAndWaitlistPosition() = runTest {
-        dao.upsertRsvp(rsvp)
-
-        val waitlisted = rsvp.copy(status = "Waitlisted", waitlistPosition = 3)
-        dao.upsertRsvp(waitlisted)
-
-        assertEquals(waitlisted, dao.observeRsvp(rsvp.eventId).first())
-    }
+    fun absentEventEmitsNullForRsvpAndTicket() =
+        runTest {
+            assertNull(dao.observeRsvp("unknown").first())
+            assertNull(dao.observeTicket("unknown").first())
+        }
 
     @Test
-    fun clearMineEmptiesRsvpAndTicket() = runTest {
-        dao.upsertRsvp(rsvp)
-        dao.upsertTicket(ticket)
+    fun secondRsvpReplacesStatusAndWaitlistPosition() =
+        runTest {
+            dao.upsertRsvp(rsvp)
 
-        dao.clearMine()
+            val waitlisted = rsvp.copy(status = "Waitlisted", waitlistPosition = 3)
+            dao.upsertRsvp(waitlisted)
 
-        assertNull(dao.observeRsvp(rsvp.eventId).first())
-        assertNull(dao.observeTicket(ticket.eventId).first())
-    }
+            assertEquals(waitlisted, dao.observeRsvp(rsvp.eventId).first())
+        }
+
+    @Test
+    fun clearMineEmptiesRsvpAndTicket() =
+        runTest {
+            dao.upsertRsvp(rsvp)
+            dao.upsertTicket(ticket)
+
+            dao.clearMine()
+
+            assertNull(dao.observeRsvp(rsvp.eventId).first())
+            assertNull(dao.observeTicket(ticket.eventId).first())
+        }
 }

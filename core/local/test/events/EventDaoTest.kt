@@ -65,52 +65,56 @@ class EventDaoTest : RobolectricTests() {
     }
 
     @Test
-    fun upsertedGraphReadsBackWithVenueSponsorsAndAttendees() = runTest {
-        dao.upsertEvent(inPersonGraph)
+    fun upsertedGraphReadsBackWithVenueSponsorsAndAttendees() =
+        runTest {
+            dao.upsertEvent(inPersonGraph)
 
-        val details = dao.observeEvent(inPerson.id).first()
+            val details = dao.observeEvent(inPerson.id).first()
 
-        assertEquals(inPerson, details?.event)
-        assertEquals(venue, details?.venue)
-        assertEquals(
-            listOf(SponsoredBy(hostSponsor, "Host"), SponsoredBy(supportSponsor, "Support")),
-            details?.sponsors,
-        )
-        assertEquals(listOf(alice, bob, carol), details?.attendees)
-    }
-
-    @Test
-    fun onlineEventWithoutVenueReadsBackWithNullVenue() = runTest {
-        val online =
-            inPerson.copy(
-                id = "event-online",
-                venueId = null,
-                joinUrl = "https://meet.example.com/kotlin-night",
+            assertEquals(inPerson, details?.event)
+            assertEquals(venue, details?.venue)
+            assertEquals(
+                listOf(SponsoredBy(hostSponsor, "Host"), SponsoredBy(supportSponsor, "Support")),
+                details?.sponsors,
             )
-
-        dao.upsertEvent(EventGraph(online, venue = null, sponsors = emptyList(), attendees = emptyList()))
-
-        val details = dao.observeEvent(online.id).first()
-
-        assertEquals(online, details?.event)
-        assertNull(details?.venue)
-        assertEquals(emptyList(), details?.sponsors)
-        assertEquals(emptyList(), details?.attendees)
-    }
+            assertEquals(listOf(alice, bob, carol), details?.attendees)
+        }
 
     @Test
-    fun reupsertWithFewerSponsorsLeavesOnlyTheNewOnes() = runTest {
-        dao.upsertEvent(inPersonGraph)
+    fun onlineEventWithoutVenueReadsBackWithNullVenue() =
+        runTest {
+            val online =
+                inPerson.copy(
+                    id = "event-online",
+                    venueId = null,
+                    joinUrl = "https://meet.example.com/kotlin-night",
+                )
 
-        dao.upsertEvent(inPersonGraph.copy(sponsors = listOf(supportSponsor to "Support")))
+            dao.upsertEvent(EventGraph(online, venue = null, sponsors = emptyList(), attendees = emptyList()))
 
-        val details = dao.observeEvent(inPerson.id).first()
+            val details = dao.observeEvent(online.id).first()
 
-        assertEquals(listOf(SponsoredBy(supportSponsor, "Support")), details?.sponsors)
-    }
+            assertEquals(online, details?.event)
+            assertNull(details?.venue)
+            assertEquals(emptyList(), details?.sponsors)
+            assertEquals(emptyList(), details?.attendees)
+        }
 
     @Test
-    fun unknownIdEmitsNull() = runTest {
-        assertNull(dao.observeEvent("missing").first())
-    }
+    fun reupsertWithFewerSponsorsLeavesOnlyTheNewOnes() =
+        runTest {
+            dao.upsertEvent(inPersonGraph)
+
+            dao.upsertEvent(inPersonGraph.copy(sponsors = listOf(supportSponsor to "Support")))
+
+            val details = dao.observeEvent(inPerson.id).first()
+
+            assertEquals(listOf(SponsoredBy(supportSponsor, "Support")), details?.sponsors)
+        }
+
+    @Test
+    fun unknownIdEmitsNull() =
+        runTest {
+            assertNull(dao.observeEvent("missing").first())
+        }
 }

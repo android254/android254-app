@@ -24,26 +24,31 @@ class EventDaoPagingTest : RobolectricTests() {
     private val sponsor = SponsorEntity("acme", "Acme", "https://img.example.com/acme.png", null, null)
     private val member = MemberSummaryEntity("m1", "Bob", "bob", null)
 
-    private fun event(id: String, chapterId: String = "nairobi", startsAt: Instant = this.startsAt) =
-        EventEntity(
-            id = id,
-            chapterId = chapterId,
-            title = "Event $id",
-            description = "",
-            startsAt = startsAt,
-            endsAt = startsAt,
-            doorsOpenAt = startsAt,
-            venueId = null,
-            joinUrl = "https://meet.example.com/$id",
-            capacity = null,
-            attendeeCount = 0,
-            sessionCount = 0,
-            status = "Scheduled",
-            coverImageUrl = null,
-        )
+    private fun event(
+        id: String,
+        chapterId: String = "nairobi",
+        startsAt: Instant = this.startsAt,
+    ) = EventEntity(
+        id = id,
+        chapterId = chapterId,
+        title = "Event $id",
+        description = "",
+        startsAt = startsAt,
+        endsAt = startsAt,
+        doorsOpenAt = startsAt,
+        venueId = null,
+        joinUrl = "https://meet.example.com/$id",
+        capacity = null,
+        attendeeCount = 0,
+        sessionCount = 0,
+        status = "Scheduled",
+        coverImageUrl = null,
+    )
 
-    private fun graph(event: EventEntity, sponsors: List<Pair<SponsorEntity, String>> = emptyList()) =
-        EventGraph(event, venue = null, sponsors = sponsors, attendees = listOf(member))
+    private fun graph(
+        event: EventEntity,
+        sponsors: List<Pair<SponsorEntity, String>> = emptyList(),
+    ) = EventGraph(event, venue = null, sponsors = sponsors, attendees = listOf(member))
 
     private suspend fun pagedIds(chapterId: String): List<String> =
         Pager(PagingConfig(pageSize = 2, enablePlaceholders = false)) { dao.pagingSource(chapterId) }
@@ -57,49 +62,53 @@ class EventDaoPagingTest : RobolectricTests() {
     }
 
     @Test
-    fun pagesOnlyTheRequestedChapterInStartTimeThenIdOrder() = runTest {
-        dao.upsertEvent(graph(event("b-same-start")))
-        dao.upsertEvent(graph(event("a-same-start")))
-        dao.upsertEvent(graph(event("late", startsAt = later)))
-        dao.upsertEvent(graph(event("other-chapter", chapterId = "mombasa")))
+    fun pagesOnlyTheRequestedChapterInStartTimeThenIdOrder() =
+        runTest {
+            dao.upsertEvent(graph(event("b-same-start")))
+            dao.upsertEvent(graph(event("a-same-start")))
+            dao.upsertEvent(graph(event("late", startsAt = later)))
+            dao.upsertEvent(graph(event("other-chapter", chapterId = "mombasa")))
 
-        assertEquals(listOf("a-same-start", "b-same-start", "late"), pagedIds("nairobi"))
-    }
-
-    @Test
-    fun deleteEventEmitsNullAndLeavesOtherEventsLinked() = runTest {
-        dao.upsertEvent(graph(event("doomed"), sponsors = listOf(sponsor to "Host")))
-        dao.upsertEvent(graph(event("kept"), sponsors = listOf(sponsor to "Support")))
-
-        dao.deleteEvent("doomed")
-
-        assertNull(dao.observeEvent("doomed").first())
-        assertEquals(
-            listOf(SponsoredBy(sponsor, "Support")),
-            dao.observeEvent("kept").first()?.sponsors,
-        )
-    }
+            assertEquals(listOf("a-same-start", "b-same-start", "late"), pagedIds("nairobi"))
+        }
 
     @Test
-    fun sponsorOfDeletedEventCanBeLinkedToAnotherEvent() = runTest {
-        dao.upsertEvent(graph(event("doomed"), sponsors = listOf(sponsor to "Host")))
-        dao.deleteEvent("doomed")
+    fun deleteEventEmitsNullAndLeavesOtherEventsLinked() =
+        runTest {
+            dao.upsertEvent(graph(event("doomed"), sponsors = listOf(sponsor to "Host")))
+            dao.upsertEvent(graph(event("kept"), sponsors = listOf(sponsor to "Support")))
 
-        dao.upsertEvent(graph(event("fresh"), sponsors = listOf(sponsor to "Host")))
+            dao.deleteEvent("doomed")
 
-        assertEquals(
-            listOf(SponsoredBy(sponsor, "Host")),
-            dao.observeEvent("fresh").first()?.sponsors,
-        )
-    }
+            assertNull(dao.observeEvent("doomed").first())
+            assertEquals(
+                listOf(SponsoredBy(sponsor, "Support")),
+                dao.observeEvent("kept").first()?.sponsors,
+            )
+        }
 
     @Test
-    fun clearEventsEmptiesThePagedList() = runTest {
-        dao.upsertEvent(graph(event("one"), sponsors = listOf(sponsor to "Host")))
-        dao.upsertEvent(graph(event("two")))
+    fun sponsorOfDeletedEventCanBeLinkedToAnotherEvent() =
+        runTest {
+            dao.upsertEvent(graph(event("doomed"), sponsors = listOf(sponsor to "Host")))
+            dao.deleteEvent("doomed")
 
-        dao.clearEvents()
+            dao.upsertEvent(graph(event("fresh"), sponsors = listOf(sponsor to "Host")))
 
-        assertEquals(emptyList(), pagedIds("nairobi"))
-    }
+            assertEquals(
+                listOf(SponsoredBy(sponsor, "Host")),
+                dao.observeEvent("fresh").first()?.sponsors,
+            )
+        }
+
+    @Test
+    fun clearEventsEmptiesThePagedList() =
+        runTest {
+            dao.upsertEvent(graph(event("one"), sponsors = listOf(sponsor to "Host")))
+            dao.upsertEvent(graph(event("two")))
+
+            dao.clearEvents()
+
+            assertEquals(emptyList(), pagedIds("nairobi"))
+        }
 }
