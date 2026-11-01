@@ -15,7 +15,7 @@ network models by field, not by import.
 - `InstantConverter`: Room type converter that stores `kotlin.time.Instant` as epoch milliseconds.
 - `InstantConverter.fromInstant(value)`: `Instant?` to `Long?` (epoch millis).
 - `InstantConverter.toInstant(value)`: `Long?` to `Instant?`.
-- `Android254Database`: the app's Room database (version 1), with `venueDao()` and `eventDao()`.
+- `Android254Database`: the app's Room database (version 1), with `venueDao()`, `eventDao()` and `sessionDao()`.
 - `Android254DatabaseConstructor`: expect object Room's KSP processor implements per platform for `Android254Database`.
 - `buildAndroid254Database(builder)`: finishes a platform builder with the bundled SQLite driver and IO dispatching.
 - `android254DatabaseBuilder(context)` (Android): builder for `android254.db` at the app's database path.
@@ -41,6 +41,14 @@ network models by field, not by import.
 - `EventDao.pagingSource(chapterId)`: pages a chapter's events with their details, ordered by `startsAt` then `id`.
 - `EventDao.deleteEvent(id)`: deletes an event; its sponsor and attendee links are removed with it.
 - `EventDao.clearEvents()`: deletes every event and, with them, their links.
+- `SessionEntity`: cached session (table `sessions`), cascading from `events` and indexed by `eventId`; poll flattened into `pollOpen` and `pollSponsorId`.
+- `SpeakerEntity`: cached speaker (table `speakers`).
+- `SessionSpeakerCrossRef`: link between a session and a speaker, with `position` (table `session_speakers`).
+- `SessionWithSpeakers`: a session read with its `speakers` in display order and its `pollSponsor`, or null.
+- `SessionSpeakerWithSpeaker`: a speaker link read with its speaker.
+- `SessionDao.upsertSessions(eventId, sessions)`: replaces an event's sessions and their speaker links in one transaction.
+- `SessionDao.observeSessions(eventId)`: emits an event's sessions with speakers, ordered by `startsAt` then `id`.
+- `SessionDao.observeSession(id)`: emits the cached session with its speakers, or `null` when there is none.
 
 ## How to add an entity
 

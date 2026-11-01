@@ -2,15 +2,15 @@
 
 ## Current state
 
-- Tasks 1–4 done: `core/local` module, `InstantConverter`, `Android254Database` (bundled driver), builders, `RobolectricTests`/`inMemoryDatabase()` harness, venues, event graph + `EventDao` (upsert, observe, paging, delete).
-- Next: Task 5 (sessions and speakers).
+- Tasks 1–5 done: `core/local` module, `InstantConverter`, `Android254Database` (bundled driver), builders, `RobolectricTests`/`inMemoryDatabase()` harness, venues, event graph + `EventDao` (upsert, observe, paging, delete), sessions + speakers.
+- Next: Task 6 (my RSVPs and tickets).
 - Known environment: the build tool resolves modules by short name, so run `./kotlin test -m local -p android` (the tasks' `-m core/local` fails with "Unable to resolve module by name").
 - Known environment: `core/local/module.yaml` sets `settings.junit: junit-4`; without it `kotlin.test` maps to JUnit 5 and the Robolectric runner finds no tests.
 - iOS builds and tests are deferred (Xcode uninstalled); iOS builders and test actuals are unverified.
 
 ## How to verify
 
-- `./kotlin test -m local -p android` passes: InstantConverterTest (Task 1), VenueDaoTest (Task 2), EventDaoTest (Task 3), EventDaoPagingTest (Task 4).
+- `./kotlin test -m local -p android` passes: InstantConverterTest (Task 1), VenueDaoTest (Task 2), EventDaoTest (Task 3), EventDaoPagingTest (Task 4), SessionDaoTest (Task 5).
 
 ## Changes by task
 
@@ -46,6 +46,14 @@
 - Cross-ref removal after delete is checked through results (other event keeps its sponsor; sponsor relinkable), since the DAO has no query over `event_sponsors`.
 - NOTE (review): acceptable; both cross-ref tables declare a CASCADE foreign key to `events`.
 - Tokens: ~87k (implementer 70.1k, review 16.8k)
+
+### Task 5: Sessions and speakers
+- `SessionEntity` (poll flattened, FK to `events` cascade, index on `eventId`), `SpeakerEntity`, `SessionSpeakerCrossRef` (FK to `sessions` cascade); registered with `sessionDao()` (database still version 1). README updated.
+- `SessionWithSpeakers`: speakers sorted by `position` via a `speakerLinks` relation (Room's junction relation doesn't expose `position`); `pollSponsor` is a plain `@Relation` on `pollSponsorId`, no FK to sponsors.
+- `SessionDao` is an abstract class (`upsertSessions` has a body) with protected helpers; `observeSessions`, `observeSession`.
+- `SessionDaoTest` covers order, speaker order, poll sponsor, replace, cascade on `deleteEvent`, unknown ID. 19 tests in the module.
+- NOTE (review): the speaker-order assertion (adjusted during the run) checks the given, non-alphabetical order, so a wrong sort would fail it.
+- Tokens: ~95k (implementer 73.9k, review 21.4k)
 
 ## Deviations from spec
 

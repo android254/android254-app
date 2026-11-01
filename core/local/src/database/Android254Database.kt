@@ -10,6 +10,10 @@ import ke.kotlinke.android254.core.local.events.EventDao
 import ke.kotlinke.android254.core.local.events.EventEntity
 import ke.kotlinke.android254.core.local.events.EventSponsorCrossRef
 import ke.kotlinke.android254.core.local.events.MemberSummaryEntity
+import ke.kotlinke.android254.core.local.events.SessionDao
+import ke.kotlinke.android254.core.local.events.SessionEntity
+import ke.kotlinke.android254.core.local.events.SessionSpeakerCrossRef
+import ke.kotlinke.android254.core.local.events.SpeakerEntity
 import ke.kotlinke.android254.core.local.events.SponsorEntity
 import ke.kotlinke.android254.core.local.events.VenueDao
 import ke.kotlinke.android254.core.local.events.VenueEntity
@@ -27,6 +31,9 @@ import ke.kotlinke.android254.core.local.events.VenueEntity
         EventSponsorCrossRef::class,
         MemberSummaryEntity::class,
         EventAttendeeCrossRef::class,
+        SessionEntity::class,
+        SpeakerEntity::class,
+        SessionSpeakerCrossRef::class,
     ],
     version = 1,
     exportSchema = false,
@@ -39,6 +46,9 @@ abstract class Android254Database : RoomDatabase() {
 
     /** The DAO for events with their venue, sponsors and attendees. */
     abstract fun eventDao(): EventDao
+
+    /** The DAO for sessions with their speakers and poll sponsors. */
+    abstract fun sessionDao(): SessionDao
 }
 
 /**

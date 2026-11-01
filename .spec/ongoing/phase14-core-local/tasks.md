@@ -76,12 +76,12 @@ Shared rules for every task:
 **Serves:** R4
 **Files:** `core/local/src/events/SessionEntity.kt`, `SpeakerEntity.kt`, `SessionSpeakerCrossRef.kt`, `SessionWithSpeakers.kt`, `SessionDao.kt` (all new, in `core/local/src/events/`), `core/local/src/database/Android254Database.kt` (edit), `core/local/test/events/SessionDaoTest.kt` (new)
 
-- [ ] `SessionEntity` (`sessions`) mirrors `core/domain/src/events/Session.kt` with `format: String`, `poll` flattened to `pollOpen: Boolean?` and `pollSponsorId: String?`, and no `speakers`; a foreign key to `events` on `eventId`, `onDelete = CASCADE`, and an index on `eventId`. `SpeakerEntity` (`speakers`) mirrors `Speaker.kt`. `SessionSpeakerCrossRef` (`session_speakers`: `sessionId`, `speakerId`, `position`; foreign key to `sessions`, cascade).
-- [ ] `SessionWithSpeakers`: `@Embedded session`, speakers sorted by `position`, and `pollSponsor: SponsorEntity?` related on `pollSponsorId`.
-- [ ] `SessionDao`: `@Transaction suspend fun upsertSessions(eventId: String, sessions: List<Pair<SessionEntity, List<SpeakerEntity>>>)` deletes the event's existing sessions, then inserts the given sessions, speakers and links (`position` = index); `@Transaction fun observeSessions(eventId): Flow<List<SessionWithSpeakers>>` ordered `startsAt ASC, id ASC`; `@Transaction fun observeSession(id): Flow<SessionWithSpeakers?>`. Register the entities and `sessionDao()` in `Android254Database`.
-- [ ] Test `SessionDaoTest` (upsert the parent event first through `EventDao`): sessions come back in `startsAt`/`id` order with speakers in the given order; a poll sponsor resolves; a second `upsertSessions` with one session leaves only that one; `deleteEvent` empties `observeSessions`; an unknown session emits `null`.
-- [ ] Check: `./kotlin test -m core/local -p android` passes.
-- [ ] Commit: `feat(core/local): add sessions, speakers and session DAO`
+- [x] `SessionEntity` (`sessions`) mirrors `core/domain/src/events/Session.kt` with `format: String`, `poll` flattened to `pollOpen: Boolean?` and `pollSponsorId: String?`, and no `speakers`; a foreign key to `events` on `eventId`, `onDelete = CASCADE`, and an index on `eventId`. `SpeakerEntity` (`speakers`) mirrors `Speaker.kt`. `SessionSpeakerCrossRef` (`session_speakers`: `sessionId`, `speakerId`, `position`; foreign key to `sessions`, cascade).
+- [x] `SessionWithSpeakers`: `@Embedded session`, speakers sorted by `position`, and `pollSponsor: SponsorEntity?` related on `pollSponsorId`.
+- [x] `SessionDao`: `@Transaction suspend fun upsertSessions(eventId: String, sessions: List<Pair<SessionEntity, List<SpeakerEntity>>>)` deletes the event's existing sessions, then inserts the given sessions, speakers and links (`position` = index); `@Transaction fun observeSessions(eventId): Flow<List<SessionWithSpeakers>>` ordered `startsAt ASC, id ASC`; `@Transaction fun observeSession(id): Flow<SessionWithSpeakers?>`. Register the entities and `sessionDao()` in `Android254Database`.
+- [x] Test `SessionDaoTest` (upsert the parent event first through `EventDao`): sessions come back in `startsAt`/`id` order with speakers in the given order; a poll sponsor resolves; a second `upsertSessions` with one session leaves only that one; `deleteEvent` empties `observeSessions`; an unknown session emits `null`.
+- [x] Check: `./kotlin test -m core/local -p android` passes.
+- [x] Commit: `feat(core/local): add sessions, speakers and session DAO`
 
 ### Task 6: My RSVPs and tickets
 **Serves:** R5
