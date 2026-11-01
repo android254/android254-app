@@ -15,7 +15,7 @@ network models by field, not by import.
 - `InstantConverter`: Room type converter that stores `kotlin.time.Instant` as epoch milliseconds.
 - `InstantConverter.fromInstant(value)`: `Instant?` to `Long?` (epoch millis).
 - `InstantConverter.toInstant(value)`: `Long?` to `Instant?`.
-- `Android254Database`: the app's Room database (version 1), with `venueDao()`.
+- `Android254Database`: the app's Room database (version 1), with `venueDao()` and `eventDao()`.
 - `Android254DatabaseConstructor`: expect object Room's KSP processor implements per platform for `Android254Database`.
 - `buildAndroid254Database(builder)`: finishes a platform builder with the bundled SQLite driver and IO dispatching.
 - `android254DatabaseBuilder(context)` (Android): builder for `android254.db` at the app's database path.
@@ -26,6 +26,18 @@ network models by field, not by import.
 - `VenueEntity`: cached venue (table `venues`); Wi-Fi details are flattened into `wifiNetwork` and `wifiPassword`.
 - `VenueDao.upsert(venue)`: inserts or replaces a venue by ID.
 - `VenueDao.observe(id)`: emits the cached venue for an ID, or `null` when there is none.
+- `EventEntity`: cached event (table `events`), with its venue referenced by `venueId` and indexed by `chapterId`.
+- `SponsorEntity`: cached sponsor (table `sponsors`).
+- `MemberSummaryEntity`: cached attendee preview (table `member_summaries`).
+- `EventSponsorCrossRef`: link between an event and a sponsor, with the sponsor's `role` and `position` (table `event_sponsors`).
+- `EventAttendeeCrossRef`: link between an event and an attendee preview, with `position` (table `event_attendees`).
+- `EventGraph`: everything one event write needs: the event, its optional venue, sponsors with roles, and attendee previews.
+- `EventWithDetails`: an event read with its venue, `sponsors` and `attendees`, each in display order.
+- `SponsoredBy`: a sponsor with the role it plays at an event.
+- `EventSponsorWithSponsor`: a sponsor link read with its sponsor.
+- `EventAttendeeWithMember`: an attendee link read with its member preview.
+- `EventDao.upsertEvent(graph)`: writes an event's venue, sponsors and attendees together, replacing its links.
+- `EventDao.observeEvent(id)`: emits the cached event with its details for an ID, or `null` when there is none.
 
 ## How to add an entity
 

@@ -2,15 +2,15 @@
 
 ## Current state
 
-- Tasks 1–2 done: `core/local` module, `InstantConverter`, `Android254Database` (bundled driver), builders, `RobolectricTests`/`inMemoryDatabase()` harness, venues.
-- Next: Task 3 (event graph entities, upsert and observe).
+- Tasks 1–3 done: `core/local` module, `InstantConverter`, `Android254Database` (bundled driver), builders, `RobolectricTests`/`inMemoryDatabase()` harness, venues, event graph + `EventDao`.
+- Next: Task 4 (event paging and delete).
 - Known environment: the build tool resolves modules by short name, so run `./kotlin test -m local -p android` (the tasks' `-m core/local` fails with "Unable to resolve module by name").
 - Known environment: `core/local/module.yaml` sets `settings.junit: junit-4`; without it `kotlin.test` maps to JUnit 5 and the Robolectric runner finds no tests.
 - iOS builds and tests are deferred (Xcode uninstalled); iOS builders and test actuals are unverified.
 
 ## How to verify
 
-- `./kotlin test -m local -p android` passes: InstantConverterTest (Task 1), VenueDaoTest (Task 2).
+- `./kotlin test -m local -p android` passes: InstantConverterTest (Task 1), VenueDaoTest (Task 2), EventDaoTest (Task 3).
 
 ## Changes by task
 
@@ -30,6 +30,15 @@
 - Escalated to Sonnet (Haiku implementer blocked on the JUnit 5 mapping).
 - NOTE (review): iOS files `DatabaseBuilder.ios.kt`, `InMemoryDatabase.ios.kt`, `RobolectricTests.ios.kt` are unverified.
 - Tokens: ~161k (implementer 91.9k, Sonnet escalation 46.6k, review 22.2k)
+
+### Task 3: Event graph entities with upsert and observe
+- `EventEntity`, `SponsorEntity`, `MemberSummaryEntity`, `EventSponsorCrossRef`, `EventAttendeeCrossRef` (FK to `events`, cascade), registered in `Android254Database` (still version 1) with `eventDao()`.
+- `EventWithDetails` exposes `sponsors: List<SponsoredBy>` and `attendees` sorted by `position` over the relation lists `sponsorLinks`/`attendeeLinks` (helper relation types `EventSponsorWithSponsor`, `EventAttendeeWithMember`). `EventGraph` is the write input.
+- `EventDao` is an abstract class, so `@Transaction upsertEvent(graph)` is a concrete method over protected abstract row helpers; `observeEvent(id)`.
+- `EventDaoTest` (4 cases) passes; 10 tests in the module.
+- Fix round: README was missing the new declarations (shared rule); added.
+- NOTE (review): task Check says `-m core/local`, which doesn't resolve; the working form is `-m local`.
+- Tokens: ~164k (implementer 72.9k, review 23.4k, fix round 53.8k, re-review 13.8k)
 
 ## Deviations from spec
 
