@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Tasks 1–12 are done and committed (module + JSON; error mapping and envelopes; client, TokenStore, bearer header; token refresh; auth, members, chapters/topics, events/sessions, RSVP/ticket, check-in, jobs and connections APIs).
-- Next: Task 13 (talk submissions API), then 14 (notifications) and 15 (docs + full check). Reuse `MoneyDto` (in `community/JobDtos.kt`) if money appears again.
+- Tasks 1–13 are done and committed (module + JSON; error mapping and envelopes; client, TokenStore, bearer header; token refresh; auth, members, chapters/topics, events/sessions, RSVP/ticket, check-in, jobs, connections and talk submissions APIs).
+- Next: Task 14 (notifications API), then 15 (docs + full check). Reuse `MoneyDto` (in `community/JobDtos.kt`) if money appears again.
 - Open (for the repository/domain mapping): `TicketDto.shortCode` isn't checked against `[A-Z0-9]{6}`. `hall`/`floor` are non-null because the contract doesn't mark them nullable.
 - Open: the `Ktor<Area>Api` classes are `internal` with no public factory, so nothing outside the module can build them yet. Decide this before `core/data` wires them up.
 - Open: with `explicitNulls = false`, a null `headline`/`bio` in `ProfileUpdateDto` is left out of the PUT body. The contract doesn't say whether absent means "clear" or "unchanged" (backend/contract question).
@@ -25,6 +25,7 @@
 - Task 10: `./kotlin test -m network -p android` passes (`CheckInApiContractTest`: check-in with QR and short-code bodies and `Idempotency-Key`, every result case decoded on check-in and undo, undo with `Idempotency-Key`, summary including `capacity: null`, recent check-ins paging, `CONFLICT` → `Conflict` with its message).
 - Task 11: `./kotlin test -m network -p android` passes (`JobsApiContractTest`, 9 cases: search with only the non-null/non-empty filters sent and repeated `workMode`/`topic` params, get job, saved jobs, save and unsave 204).
 - Task 12: `./kotlin test -m network -p android` passes (`ConnectionsApiContractTest`: connections paging, get connection, connect with `Idempotency-Key` (201), remove, get my code, reset my code). `scripts/lint.sh` flags none of the task's files.
+- Task 13: `./kotlin test -m network -p android` passes (`TalkSubmissionsApiContractTest`, 11 cases: every endpoint, draft with `level: null`, `Idempotency-Key` on submit and invite, `CONFLICT` on save → `Conflict`, ACCEPTED/DECLINED statuses, request bodies).
 
 ## Changes by task
 
@@ -117,6 +118,14 @@
 - `Idempotency-Key` is sent on connect only. The contract's header list leaves out the code reset.
 - Fix round: the first review found a ktlint import-ordering issue in the test, fixed by hand (no `--format`). The re-review passed.
 - Tokens: implementer 91,956 + fix 52,229 · reviewer 23,987 + re-review 13,671 · total 181,843.
+
+### Task 13: Talk submissions API
+- New: `core/network/src/talks/TalkDtos.kt`, `talks/TalkSubmissionsApi.kt`, `test/fixtures/TalkFixtures.kt`, `test/talks/TalkSubmissionsApiContractTest.kt`; README updated.
+- Save reuses `TalkSubmissionDto` as its body, per the contract; the task text asked for a separate save request DTO (code follows the contract). The only request DTO is `InvitePanelistRequestDto`.
+- `saveSubmission` sends no `Idempotency-Key` (not an idempotent write in the contract); submit and invite do.
+- Enums `TalkFormat`/`TalkLevel`/`PanelInviteStatus` have no `Dto` suffix; sealed `TalkSubmissionStatusDto` has one. `priorSpeaking` and text fields are non-null.
+- Reviewer NOTE: couldn't fully confirm lint flags only the known files; Task 15 covers it.
+- Tokens: implementer 102,700 · reviewer 29,453 · total ~132,153.
 
 ## Deviations from spec
 

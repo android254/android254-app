@@ -119,3 +119,17 @@ It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-dateti
 - `ConnectionsApi.removeConnection(memberId)`: `DELETE me/connections/{memberId}`, giving `Unit`.
 - `ConnectionsApi.getMyCode()`: `GET me/connection-code`, giving `ConnectionCodeDto`.
 - `ConnectionsApi.resetMyCode()`: `POST me/connection-code/reset`, giving `ConnectionCodeDto`.
+- `TalkSubmissionDto(...)`: a talk or panel submission, from the contract's `TalkSubmission` model.
+- `TalkFormat` (enum): `TALK`, `PANEL`.
+- `TalkLevel` (enum): `BEGINNER`, `INTERMEDIATE`, `ADVANCED`.
+- `TalkSubmissionStatusDto` (sealed): `Draft(lastSavedAt)`, `Submitted(at)`, `Accepted`, `Declined`, by the `type` discriminator.
+- `PanelInviteDto(member, status)`: a panel invite, nesting the full `MemberDto`.
+- `PanelInviteStatus` (enum): `PENDING`, `ACCEPTED`, `DECLINED`, `EXPIRED`.
+- `InvitePanelistRequestDto(memberId)`: the body of `POST me/talk-submissions/{id}/panelists`.
+- `TalkSubmissionsApi` (interface): the talk submission endpoints, all with a bearer token.
+- `TalkSubmissionsApi.getMySubmissions(cursor, limit)`: `GET me/talk-submissions`, giving `PageDto<TalkSubmissionDto>`.
+- `TalkSubmissionsApi.getSubmission(id)`: `GET me/talk-submissions/{id}`, giving `TalkSubmissionDto`.
+- `TalkSubmissionsApi.saveSubmission(id, body)`: `PUT me/talk-submissions/{id}`, giving `TalkSubmissionDto`.
+- `TalkSubmissionsApi.submit(id, idempotencyKey)`: `POST me/talk-submissions/{id}/submit`, giving `TalkSubmissionDto`.
+- `TalkSubmissionsApi.invitePanelist(id, memberId, idempotencyKey)`: `POST me/talk-submissions/{id}/panelists`, giving `PanelInviteDto`.
+- `TalkSubmissionsApi.leavePanel(id)`: `DELETE me/talk-submissions/{id}/panelists/me`, giving `Unit`.

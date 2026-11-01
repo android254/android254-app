@@ -177,12 +177,12 @@ Shared rules for every task:
 **Serves:** R12, R6, R13
 **Files:** `core/network/src/talks/TalkDtos.kt` (new), `core/network/src/talks/TalkSubmissionsApi.kt` (new), `core/network/test/fixtures/TalkFixtures.kt` (new), `core/network/test/talks/TalkSubmissionsApiContractTest.kt` (new), `core/network/README.md` (edit)
 
-- [ ] Read `docs/api/contract.md` → "Talks and notifications", the "Talk submissions" subsection and its models only. Panelists nest the full `Member` (reuse `MemberDto`).
-- [ ] DTOs for `TalkSubmission` (nullable `level`, sealed status), `PanelInvite`, and the save and invite request bodies.
-- [ ] `TalkSubmissionsApi`: `getMySubmissions(cursor, limit)`, `getSubmission(id)`, `saveSubmission(id, body)`, `submit(id, idempotencyKey)`, `invitePanelist(id, memberId, idempotencyKey)` and `leavePanel(id)`.
-- [ ] Contract test per endpoint. Decode a draft with `level: null`. Assert the `Idempotency-Key` header on submit and invite. Assert that a `CONFLICT` reply on save gives `Conflict`.
-- [ ] Check: `./kotlin test -m network -p android` passes.
-- [ ] Commit: `feat(core/network): add the talk submissions API`
+- [x] Read `docs/api/contract.md` → "Talks and notifications", the "Talk submissions" subsection and its models only. Panelists nest the full `Member` (reuse `MemberDto`).
+- [x] DTOs for `TalkSubmission` (nullable `level`, sealed status), `PanelInvite`, and the save and invite request bodies.
+- [x] `TalkSubmissionsApi`: `getMySubmissions(cursor, limit)`, `getSubmission(id)`, `saveSubmission(id, body)`, `submit(id, idempotencyKey)`, `invitePanelist(id, memberId, idempotencyKey)` and `leavePanel(id)`.
+- [x] Contract test per endpoint. Decode a draft with `level: null`. Assert the `Idempotency-Key` header on submit and invite. Assert that a `CONFLICT` reply on save gives `Conflict`.
+- [x] Check: `./kotlin test -m network -p android` passes.
+- [x] Commit: `feat(core/network): add the talk submissions API`
 
 ### Task 14: Notifications API
 **Serves:** R12, R6, R13
