@@ -31,13 +31,13 @@ Shared rules for every task:
 **Files:** `libs.versions.toml` (edit), `project.yaml` (edit), `core/local/module.yaml` (new), `core/local/src/database/InstantConverter.kt` (new), `core/local/test/database/InstantConverterTest.kt` (new), `core/local/README.md` (new)
 **Pattern:** `core/network/module.yaml`, `core/network/README.md`; Room setup in `docs/architecture.md` (build-spike notes)
 
-- [ ] Add to `libs.versions.toml`: `room = "2.8.5"`, `androidx-sqlite = "2.6.2"`, and the latest stable `androidx.datastore` version from Google Maven; libraries `room-runtime`, `room-paging`, `room-compiler`, `sqlite-bundled`, `sqlite-framework`, `datastore-preferences-core`, and `okio` (match the version DataStore pulls in, if not already in the catalog).
-- [ ] Create `core/local/module.yaml`: `kmp/lib` for `android, iosArm64, iosSimulatorArm64`; dependencies `$libs.room.runtime`, `$libs.room.paging`, `$libs.sqlite.bundled`, `$libs.datastore.preferences.core`, `$libs.okio`, `$libs.kotlinx.coroutines.core`, `$libs.kotlinx.datetime`, `$libs.androidx.paging.common`, `$libs.koin.core`; `settings.kotlin.ksp.processors: [$libs.room.compiler]`; test-dependencies `$libs.kotlinx.coroutines.test`, `$libs.androidx.paging.testing`; `test-dependencies@android`: `$libs.robolectric`, `$libs.junit`, `$libs.androidx.test.core`, `$libs.sqlite.framework`. Add `core/local` to `project.yaml`.
-- [ ] Add `InstantConverter` with `@TypeConverter fun fromInstant(value: Instant?): Long?` (epoch millis) and `toInstant(value: Long?): Instant?`, using `kotlin.time.Instant`.
-- [ ] Test `InstantConverterTest`: an instant round-trips equal at millisecond precision; `null` round-trips to `null`.
-- [ ] Create `core/local/README.md` with the dependency rule (no `//core/...`), a "How to add an entity" stub, and a declarations list containing `InstantConverter`.
-- [ ] Check: `./kotlin test -m core/local -p android` passes.
-- [ ] Commit: `feat(core/local): add module and Instant converter`
+- [x] Add to `libs.versions.toml`: `room = "2.8.5"`, `androidx-sqlite = "2.6.2"`, and the latest stable `androidx.datastore` version from Google Maven; libraries `room-runtime`, `room-paging`, `room-compiler`, `sqlite-bundled`, `sqlite-framework`, `datastore-preferences-core`, and `okio` (match the version DataStore pulls in, if not already in the catalog).
+- [x] Create `core/local/module.yaml`: `kmp/lib` for `android, iosArm64, iosSimulatorArm64`; dependencies `$libs.room.runtime`, `$libs.room.paging`, `$libs.sqlite.bundled`, `$libs.datastore.preferences.core`, `$libs.okio`, `$libs.kotlinx.coroutines.core`, `$libs.kotlinx.datetime`, `$libs.androidx.paging.common`, `$libs.koin.core`; `settings.kotlin.ksp.processors: [$libs.room.compiler]`; test-dependencies `$libs.kotlinx.coroutines.test`, `$libs.androidx.paging.testing`; `test-dependencies@android`: `$libs.robolectric`, `$libs.junit`, `$libs.androidx.test.core`, `$libs.sqlite.framework`. Add `core/local` to `project.yaml`.
+- [x] Add `InstantConverter` with `@TypeConverter fun fromInstant(value: Instant?): Long?` (epoch millis) and `toInstant(value: Long?): Instant?`, using `kotlin.time.Instant`.
+- [x] Test `InstantConverterTest`: an instant round-trips equal at millisecond precision; `null` round-trips to `null`.
+- [x] Create `core/local/README.md` with the dependency rule (no `//core/...`), a "How to add an entity" stub, and a declarations list containing `InstantConverter`.
+- [x] Check: `./kotlin test -m core/local -p android` passes.
+- [x] Commit: `feat(core/local): add module and Instant converter`
 
 ### Task 2: Database, builders, test harness and venues
 **Serves:** R2, R3
