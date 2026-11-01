@@ -121,10 +121,10 @@ Shared rules for every task:
 **Files:** `core/local/src@ios/secure/KeychainSecureStorage.kt` (new), `core/local/README.md` (edit)
 **Pattern:** `../intellisoft_patient_registration/shared/src@ios/datasource/local/KeychainTokenStorage.kt`
 
-- [ ] `KeychainSecureStorage(service: String = "ke.kotlinke.android254.secure") : SecureStorage`. Each key is one `kSecClassGenericPassword` item (account = key). `put` deletes then adds (`SecItemDelete`, then `SecItemAdd`, and `check` the status is `errSecSuccess`); `get` uses `SecItemCopyMatching` with `kSecReturnData` and `kSecMatchLimitOne`, returning `null` when the status isn't success; `remove` uses `SecItemDelete`. Set `kSecAttrAccessible` to `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`.
-- [ ] KDoc states the code hasn't been built or run on iOS (Xcode uninstalled).
-- [ ] Check: `./kotlin build -m core/local -p android` still passes; iOS compile is deferred (report it as unverified).
-- [ ] Commit: `feat(core/local): add Keychain secure storage on iOS`
+- [x] `KeychainSecureStorage(service: String = "ke.kotlinke.android254.secure") : SecureStorage`. Each key is one `kSecClassGenericPassword` item (account = key). `put` deletes then adds (`SecItemDelete`, then `SecItemAdd`, and `check` the status is `errSecSuccess`); `get` uses `SecItemCopyMatching` with `kSecReturnData` and `kSecMatchLimitOne`, returning `null` when the status isn't success; `remove` uses `SecItemDelete`. Set `kSecAttrAccessible` to `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`.
+- [x] KDoc states the code hasn't been built or run on iOS (Xcode uninstalled).
+- [x] Check: `./kotlin build -m core/local -p android` still passes; iOS compile is deferred (report it as unverified).
+- [x] Commit: `feat(core/local): add Keychain secure storage on iOS`
 
 ### Task 10: Koin localModule
 **Serves:** R8

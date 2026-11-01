@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Tasks 1–5 done: `core/local` module, `InstantConverter`, `Android254Database` (bundled driver), builders, `RobolectricTests`/`inMemoryDatabase()` harness, venues, event graph + `EventDao` (upsert, observe, paging, delete), sessions + speakers, my RSVPs + tickets, `AppPreferences` on DataStore, `SecureStorage` on Android.
-- Next: Task 9 (Keychain SecureStorage on iOS; compile deferred).
+- Tasks 1–5 done: `core/local` module, `InstantConverter`, `Android254Database` (bundled driver), builders, `RobolectricTests`/`inMemoryDatabase()` harness, venues, event graph + `EventDao` (upsert, observe, paging, delete), sessions + speakers, my RSVPs + tickets, `AppPreferences` on DataStore, `SecureStorage` on Android and iOS (Keychain, uncompiled).
+- Next: Task 10 (Koin localModule).
 - Open: optional tests for ticket replace-on-upsert (Task 6) and unknown theme name → `System` (Task 7).
 - Known environment: the build tool resolves modules by short name, so run `./kotlin test -m local -p android` (the tasks' `-m core/local` fails with "Unable to resolve module by name").
 - Known environment: `core/local/module.yaml` sets `settings.junit: junit-4`; without it `kotlin.test` maps to JUnit 5 and the Robolectric runner finds no tests.
@@ -12,6 +12,7 @@
 ## How to verify
 
 - `./kotlin test -m local -p android` passes: InstantConverterTest (Task 1), VenueDaoTest (Task 2), EventDaoTest (Task 3), EventDaoPagingTest (Task 4), SessionDaoTest (Task 5), MyAttendanceDaoTest (Task 6), AppPreferencesTest (Task 7), AesGcmCipherTest and EncryptedSecureStorageTest (Task 8).
+- `./kotlin build -m local -p android` passes (Task 9). iOS sources (builders, preferences path, `KeychainSecureStorage`) need an iOS compile once Xcode is back.
 
 ## Changes by task
 
@@ -75,6 +76,13 @@
 - `AesGcmCipherTest` (4) and `EncryptedSecureStorageTest` (5, temp-file DataStore) as plain JVM host tests with an in-memory key. 39 tests in the module.
 - Fix round: the review noted `java.util.Base64` needs API 26+ and the project sets no minSdk, so the cipher now uses stdlib `kotlin.io.encoding.Base64` (with `@OptIn(ExperimentalEncodingApi::class)`); output format unchanged.
 - Tokens: ~161k (implementer 77.1k, review 18.8k, fix round 50.5k, re-review 14.2k)
+
+### Task 9: SecureStorage on iOS
+- `KeychainSecureStorage` (`src@ios`): one `kSecClassGenericPassword` item per key (account = key), `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`; `put` deletes then adds and checks `errSecSuccess`; `get` returns `null` on non-success; `remove` via `SecItemDelete`. Follows the intellisoft `KeychainTokenStorage` pattern. README line added.
+- KDoc states the code is unverified on iOS. No test (Keychain can't run on the host JVM; none asked for).
+- Android build passes; iOS compile deferred (NF1, Xcode uninstalled).
+- NOTE (review): read against the pattern file; differences are account = key, the accessibility attribute and `remove`.
+- Tokens: ~81k (implementer 64.5k, review 16.8k)
 
 ## Deviations from spec
 

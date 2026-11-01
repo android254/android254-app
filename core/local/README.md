@@ -74,6 +74,7 @@ network models by field, not by import.
 - `SecureStorage`: suspend `get(key)`, `put(key, value)` and `remove(key)` for small secrets; values are encrypted at rest per platform.
 - `AesGcmCipher(keyAlias)` (Android): AES-256/GCM over an AndroidKeyStore key; `encrypt(plain)` returns Base64 of a random IV plus the ciphertext, and `decrypt(value)` reverses it.
 - `EncryptedSecureStorage(dataStore, cipher)` (Android): a `SecureStorage` that keeps each value as ciphertext in a DataStore under its key.
+- `KeychainSecureStorage(service)` (iOS): a `SecureStorage` with one Keychain generic-password item per key, accessible after first unlock on this device only. Unverified: not built on iOS.
 
 ## How to add an entity
 
