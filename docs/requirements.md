@@ -226,6 +226,20 @@ What the app does today. This file describes current behaviour and is updated as
 - `networkModule` binds one `HttpClient` and every `*Api`; the app must bind `NetworkConfig` and `TokenStore`. It isn't in `initKoin` yet.
 - iOS builds and tests are not yet verified.
 
+## Local storage (`core/local`)
+
+- `core/local` is a KMP library (android, iosArm64, iosSimulatorArm64) on Room (with paging and the bundled SQLite driver), DataStore preferences, okio and `koin-core`, with no `//core/...` module.
+- `Android254Database` opens `android254.db` with `BundledSQLiteDriver` and `Dispatchers.IO`: from `Context.getDatabasePath` on Android, and in the documents directory on iOS. `Instant` columns read back equal to the millisecond.
+- `EventDao` writes an event with its venue, sponsors (with role) and attendee previews in one transaction, emits one as `EventWithDetails?` (`null` for an unknown ID), pages a chapter's events by `startsAt` then `id`, and deletes one or all. Deleting an event also deletes its cross-refs, its sessions and their speaker links.
+- `SessionDao` replaces an event's sessions and speaker links in one transaction and emits them by `startsAt` then `id`, with speakers in order and the poll sponsor when set.
+- Sponsor, attendee and speaker lists read back in the order they were written.
+- `MyAttendanceDao` upserts and emits my RSVP and my ticket per event (`null` when absent). A ticket with a new ID for an event that already has one replaces it. `clearMine()` deletes both, for sign-out.
+- `AppPreferences` stores theme (`System`, `Light` or `Dark`; defaults to `System`, and an unknown stored value reads as `System`), home chapter (defaults to `null`) and onboarding done (defaults to `false`), with a setter for each and `clear()`, in `android254.preferences_pb`.
+- `SecureStorage` (`get`, `put`, `remove` on string keys): on Android, AES-256/GCM ciphertext in `android254.secure.preferences_pb` under the Keystore key `android254.secure`, encrypting the same value differently each time and never storing plaintext; on iOS, one Keychain generic-password item per key (service `ke.kotlinke.android254.secure`).
+- `localModule` binds the database, each DAO, `AppPreferences` and `SecureStorage`. The app must bind an Android `Context` before loading it. It isn't in `initKoin` yet.
+- `core/local/README.md` lists every public declaration by package and explains how to add an entity.
+- iOS builds and tests are not yet verified.
+
 ## Crash reporting
 
 - Debug builds report environment `development` and release builds `production`. The release string is `ke.kotlinke.android254@<versionName>+<versionCode>`. Traces are sampled at 1.0 in development and 0.2 in production.

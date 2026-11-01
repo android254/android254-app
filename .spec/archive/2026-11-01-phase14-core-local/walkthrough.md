@@ -2,17 +2,16 @@
 
 ## Current state
 
-- All 11 tasks done and committed: `core/local` module with Room (bundled driver), venue/event/session/attendance DAOs, DataStore `AppPreferences`, `SecureStorage` (Keystore AES/GCM on Android, Keychain on iOS), Koin `localModule`, README and architecture decisions. Tests and `scripts/lint.sh` pass.
-- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
-- Open: optional tests for ticket replace-on-upsert (Task 6) and unknown theme name → `System` (Task 7).
+- Phase closed (approved in review round 2). Shipped: `core/local` with Room (bundled driver, version 1, no schema export), venue/event/session/attendance DAOs with an events `PagingSource`, DataStore `AppPreferences`, `SecureStorage` (Keystore AES/GCM on Android, Keychain on iOS), Koin `localModule` on `singleOf` references, README and architecture decisions.
+- Review fixes (`85818ca`): regression tests for ticket replace-on-upsert and unknown theme → `System`; typed DataStore wrappers (`AppPreferencesDataStore`, `SecureDataStore`) replace Koin qualifiers.
+- Deferred: iOS builds and tests (Xcode uninstalled), so all `src@ios`/`test@ios` code is uncompiled; the bundled driver on an Android device; notification settings (with the Notifications feature); mapping, `RemoteMediator` and the `SecureStorage` → `TokenStore` adapter (`core/data`); adding `localModule` to `initKoin`; schema export and migrations (before the first release).
 - Open: the app must bind `Context` before loading `localModule` (koin-android isn't a `core/local` dependency).
-- Open: tasks.md Checks say `-m core/local`; the tool needs `-m local` (plan wording, not changed).
-- Known environment: `core/local/module.yaml` sets `settings.junit: junit-4`; without it `kotlin.test` maps to JUnit 5 and the Robolectric runner finds no tests.
-- iOS builds and tests are deferred (Xcode uninstalled); all `src@ios`/`test@ios` code is uncompiled.
+- Known environment: module-scoped commands use `-m local`, not `-m core/local`. `core/local/module.yaml` sets `settings.junit: junit-4`; without it `kotlin.test` maps to JUnit 5 and the Robolectric runner finds no tests.
+- Carried over: none.
 
 ## How to verify
 
-- `./kotlin test -m local -p android` passes: InstantConverterTest (Task 1), VenueDaoTest (Task 2), EventDaoTest (Task 3), EventDaoPagingTest (Task 4), SessionDaoTest (Task 5), MyAttendanceDaoTest (Task 6), AppPreferencesTest (Task 7), AesGcmCipherTest and EncryptedSecureStorageTest (Task 8), LocalModuleTest (Task 10).
+- `./kotlin test -m local -p android` passes: InstantConverterTest (Task 1), VenueDaoTest (Task 2), EventDaoTest (Task 3), EventDaoPagingTest (Task 4), SessionDaoTest (Task 5), MyAttendanceDaoTest (Task 6, plus the reissued-ticket regression test), AppPreferencesTest (Task 7, plus the unknown-theme regression test), AesGcmCipherTest and EncryptedSecureStorageTest (Task 8), LocalModuleTest (Task 10).
 - `./kotlin build -m local -p android` passes (Task 9).
 - `scripts/lint.sh` passes (Task 11). README lists every public declaration by package; `docs/architecture.md` has the three `core/local` decisions. iOS sources (builders, preferences path, `KeychainSecureStorage`) need an iOS compile once Xcode is back.
 
@@ -103,4 +102,6 @@
 
 ## Deviations from spec
 
-None
+- R5: `upsertTicket` uses `@Insert(onConflict = REPLACE)`, not `@Upsert`, so a reissued ticket (new ID, same event) replaces the old one (Task 6, guarded by a regression test since review round 1).
+- R8: the two DataStores are typed wrappers (`AppPreferencesDataStore`, `SecureDataStore`) instead of qualified `DataStore<Preferences>` bindings, so `AppPreferences` and `EncryptedSecureStorage` bind with `singleOf`. The only lambda left is `AesGcmCipher("android254.secure")`, which takes a string alias (review round 1 fix).
+- Build: `core/local/module.yaml` adds `settings.junit: junit-4` (Task 2).
