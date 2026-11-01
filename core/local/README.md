@@ -69,6 +69,12 @@ network models by field, not by import.
 - `AppPreferences.setTheme(theme)`, `setHomeChapterId(id)` (`null` removes it), `setOnboardingDone(done)`: store a setting.
 - `AppPreferences.clear()`: removes every setting, so each reads as its default.
 
+### secure
+
+- `SecureStorage`: suspend `get(key)`, `put(key, value)` and `remove(key)` for small secrets; values are encrypted at rest per platform.
+- `AesGcmCipher(keyAlias)` (Android): AES-256/GCM over an AndroidKeyStore key; `encrypt(plain)` returns Base64 of a random IV plus the ciphertext, and `decrypt(value)` reverses it.
+- `EncryptedSecureStorage(dataStore, cipher)` (Android): a `SecureStorage` that keeps each value as ciphertext in a DataStore under its key.
+
 ## How to add an entity
 
 1. Add the entity class under `core/local/src/<package>/` as a `@Entity(tableName = "...")` data class with the `Entity`

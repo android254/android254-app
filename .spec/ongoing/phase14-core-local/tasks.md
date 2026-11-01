@@ -109,12 +109,12 @@ Shared rules for every task:
 **Files:** `core/local/src/secure/SecureStorage.kt` (new), `core/local/src@android/secure/AesGcmCipher.kt` (new), `core/local/src@android/secure/EncryptedSecureStorage.kt` (new), `core/local/test@android/secure/AesGcmCipherTest.kt` (new), `core/local/test@android/secure/EncryptedSecureStorageTest.kt` (new)
 **Pattern:** `../intellisoft_patient_registration/shared/src@android/datasource/local/AesGcmEncryptor.kt` and `EncryptedTokenStorage.kt`, and their tests in `test@android/datasource/local/`
 
-- [ ] `interface SecureStorage { suspend fun get(key: String): String?; suspend fun put(key: String, value: String); suspend fun remove(key: String) }`, with KDoc saying values are encrypted at rest per platform.
-- [ ] `AesGcmCipher internal constructor(secretKeyProvider: () -> SecretKey)`, with a public `constructor(keyAlias: String)` that gets or creates an AES-256 GCM key in `AndroidKeyStore`. The key is resolved once (`by lazy`). `encrypt(plain): String` returns Base64 of a random 12-byte IV followed by the ciphertext (128-bit tag); `decrypt` reverses it. Both run on `Dispatchers.Default`.
-- [ ] `EncryptedSecureStorage(dataStore: DataStore<Preferences>, cipher: AesGcmCipher) : SecureStorage` stores `cipher.encrypt(value)` under `stringPreferencesKey(key)`. Production uses the file `android254.secure.preferences_pb` and the key alias `android254.secure`.
-- [ ] Tests (plain JVM host tests, in-memory key from `KeyGenerator.getInstance("AES").init(256)`): `AesGcmCipherTest`: round-trip; the same input encrypts differently twice; the ciphertext doesn't contain the plaintext; the key provider is called once across several calls. `EncryptedSecureStorageTest` (temp-file DataStore): put then get returns the value; get on an absent key returns `null`; remove then get returns `null`; the raw DataStore string isn't empty and doesn't contain the plaintext; two keys are independent.
-- [ ] Check: `./kotlin test -m core/local -p android` passes.
-- [ ] Commit: `feat(core/local): add Keystore-backed secure storage on Android`
+- [x] `interface SecureStorage { suspend fun get(key: String): String?; suspend fun put(key: String, value: String); suspend fun remove(key: String) }`, with KDoc saying values are encrypted at rest per platform.
+- [x] `AesGcmCipher internal constructor(secretKeyProvider: () -> SecretKey)`, with a public `constructor(keyAlias: String)` that gets or creates an AES-256 GCM key in `AndroidKeyStore`. The key is resolved once (`by lazy`). `encrypt(plain): String` returns Base64 of a random 12-byte IV followed by the ciphertext (128-bit tag); `decrypt` reverses it. Both run on `Dispatchers.Default`.
+- [x] `EncryptedSecureStorage(dataStore: DataStore<Preferences>, cipher: AesGcmCipher) : SecureStorage` stores `cipher.encrypt(value)` under `stringPreferencesKey(key)`. Production uses the file `android254.secure.preferences_pb` and the key alias `android254.secure`.
+- [x] Tests (plain JVM host tests, in-memory key from `KeyGenerator.getInstance("AES").init(256)`): `AesGcmCipherTest`: round-trip; the same input encrypts differently twice; the ciphertext doesn't contain the plaintext; the key provider is called once across several calls. `EncryptedSecureStorageTest` (temp-file DataStore): put then get returns the value; get on an absent key returns `null`; remove then get returns `null`; the raw DataStore string isn't empty and doesn't contain the plaintext; two keys are independent.
+- [x] Check: `./kotlin test -m core/local -p android` passes.
+- [x] Commit: `feat(core/local): add Keystore-backed secure storage on Android`
 
 ### Task 9: SecureStorage on iOS
 **Serves:** R7, NF1

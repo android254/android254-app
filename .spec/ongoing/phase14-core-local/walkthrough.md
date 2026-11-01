@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Tasks 1–5 done: `core/local` module, `InstantConverter`, `Android254Database` (bundled driver), builders, `RobolectricTests`/`inMemoryDatabase()` harness, venues, event graph + `EventDao` (upsert, observe, paging, delete), sessions + speakers, my RSVPs + tickets, `AppPreferences` on DataStore.
-- Next: Task 8 (SecureStorage on Android).
+- Tasks 1–5 done: `core/local` module, `InstantConverter`, `Android254Database` (bundled driver), builders, `RobolectricTests`/`inMemoryDatabase()` harness, venues, event graph + `EventDao` (upsert, observe, paging, delete), sessions + speakers, my RSVPs + tickets, `AppPreferences` on DataStore, `SecureStorage` on Android.
+- Next: Task 9 (Keychain SecureStorage on iOS; compile deferred).
 - Open: optional tests for ticket replace-on-upsert (Task 6) and unknown theme name → `System` (Task 7).
 - Known environment: the build tool resolves modules by short name, so run `./kotlin test -m local -p android` (the tasks' `-m core/local` fails with "Unable to resolve module by name").
 - Known environment: `core/local/module.yaml` sets `settings.junit: junit-4`; without it `kotlin.test` maps to JUnit 5 and the Robolectric runner finds no tests.
@@ -11,7 +11,7 @@
 
 ## How to verify
 
-- `./kotlin test -m local -p android` passes: InstantConverterTest (Task 1), VenueDaoTest (Task 2), EventDaoTest (Task 3), EventDaoPagingTest (Task 4), SessionDaoTest (Task 5), MyAttendanceDaoTest (Task 6), AppPreferencesTest (Task 7).
+- `./kotlin test -m local -p android` passes: InstantConverterTest (Task 1), VenueDaoTest (Task 2), EventDaoTest (Task 3), EventDaoPagingTest (Task 4), SessionDaoTest (Task 5), MyAttendanceDaoTest (Task 6), AppPreferencesTest (Task 7), AesGcmCipherTest and EncryptedSecureStorageTest (Task 8).
 
 ## Changes by task
 
@@ -69,6 +69,12 @@
 - The "unknown stored theme reads as System" rule has no test (not asked for).
 - Escalated to Sonnet: the Haiku implementer wrote 4 files in ~51 min, then stopped without tests, README or Check; Sonnet kept those files and finished.
 - Tokens: ~137k (implementer 64.5k, Sonnet escalation 54.8k, review 17.4k)
+
+### Task 8: SecureStorage on Android
+- `SecureStorage` interface (common); `AesGcmCipher` (Keystore AES-256 GCM key resolved lazily, random 12-byte IV + ciphertext, Base64) and `EncryptedSecureStorage` on DataStore in `src@android`. Production file name and key alias are in KDoc; wiring is Task 10. README has a new "secure" section.
+- `AesGcmCipherTest` (4) and `EncryptedSecureStorageTest` (5, temp-file DataStore) as plain JVM host tests with an in-memory key. 39 tests in the module.
+- Fix round: the review noted `java.util.Base64` needs API 26+ and the project sets no minSdk, so the cipher now uses stdlib `kotlin.io.encoding.Base64` (with `@OptIn(ExperimentalEncodingApi::class)`); output format unchanged.
+- Tokens: ~161k (implementer 77.1k, review 18.8k, fix round 50.5k, re-review 14.2k)
 
 ## Deviations from spec
 
