@@ -100,12 +100,12 @@ Shared rules for every task:
 **Serves:** R8, R6, R13
 **Files:** `core/network/src/people/PeopleDtos.kt` (new), `core/network/src/people/MembersApi.kt` (new), `core/network/test/fixtures/PeopleFixtures.kt` (new), `core/network/test/people/MembersApiContractTest.kt` (new), `core/network/README.md` (edit)
 
-- [ ] Read `docs/api/contract.md` → "People and topics" only.
-- [ ] DTOs for `Member`, `MemberSummary`, the profile update body and any nested types, from the section's Models.
-- [ ] `MembersApi`: `getMe()`, `getMember(id)`, `searchMembers(query, cursor, limit): NetworkResult<PageDto<MemberDto>>` and `updateMe(body: ProfileUpdateDto)`, each returning `MemberDto` where the contract says `Member`. `MemberSummaryDto` is used later by attendees (Task 8).
-- [ ] Contract test per endpoint, as the shared rules describe. The search test asserts `q`, `cursor` and `limit` in the query and the decoded `nextCursor`.
-- [ ] Check: `./kotlin test -m network -p android` passes.
-- [ ] Commit: `feat(core/network): add the members API`
+- [x] Read `docs/api/contract.md` → "People and topics" only.
+- [x] DTOs for `Member`, `MemberSummary`, the profile update body and any nested types, from the section's Models.
+- [x] `MembersApi`: `getMe()`, `getMember(id)`, `searchMembers(query, cursor, limit): NetworkResult<PageDto<MemberDto>>` and `updateMe(body: ProfileUpdateDto)`, each returning `MemberDto` where the contract says `Member`. `MemberSummaryDto` is used later by attendees (Task 8).
+- [x] Contract test per endpoint, as the shared rules describe. The search test asserts `q`, `cursor` and `limit` in the query and the decoded `nextCursor`.
+- [x] Check: `./kotlin test -m network -p android` passes.
+- [x] Commit: `feat(core/network): add the members API`
 
 ### Task 7: Chapters and topics API
 **Serves:** R8, R13

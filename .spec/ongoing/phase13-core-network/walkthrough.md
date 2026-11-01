@@ -2,9 +2,10 @@
 
 ## Current state
 
-- Tasks 1–5 are done and committed (module + JSON; error mapping and envelopes; client factory, TokenStore, bearer header; token refresh; auth API).
-- Next: Task 6 (members API). Tasks 6–14 depend only on Task 4.
+- Tasks 1–6 are done and committed (module + JSON; error mapping and envelopes; client factory, TokenStore, bearer header; token refresh; auth API; members API).
+- Next: Task 7 (chapters and topics API). Tasks 7–14 depend only on Task 4.
 - Open: the `Ktor<Area>Api` classes are `internal` with no public factory, so a consumer outside the module can't build them yet. This needs deciding before `core/data` wires them up.
+- Open: with `explicitNulls = false`, a null `headline` or `bio` in `ProfileUpdateDto` is left out of the PUT body. The contract doesn't say whether an absent field means "clear" or "unchanged", so a user may not be able to clear their bio. This is a backend/contract question.
 - Decided (user): no `@SerialName` on DTO fields, since contract keys are camelCase. `@SerialName` is only for sealed `type` values and enums that need it.
 - R3 amended (user): 401/403/404 map by status even with an empty or unreadable body, so a failed refresh with an empty 401 is `Unauthorized`.
 - Known issues: iOS checks deferred (Xcode uninstalled); run `-p android` only. Use `kotlin.time.Instant` (built-in serializer, no annotation), not the deprecated `kotlinx.datetime.Instant` / `InstantIso8601Serializer`. `IOException` comes from `kotlinx.io`, a transitive Ktor dependency that module.yaml doesn't declare. `scripts/lint.sh` flags pre-existing formatting in `NetworkJson.kt`, `Envelopes.kt`, `SafeRequest.kt`, `NetworkJsonTest.kt` and `NetworkErrorMappingTest.kt`. Leave it for Task 15's `--format`, and don't reformat files outside a task's scope.
@@ -16,6 +17,7 @@
 - Task 3: `./kotlin test -m network -p android` passes (`HttpClientTest`, 4 cases: bearer header, token saved after build, no tokens, auth path without header).
 - Task 4: `./kotlin test -m network -p android` passes (`TokenRefreshTest`, 3 cases: refresh then retry succeeds, two concurrent 401s share one refresh, failed refresh clears the store and gives `Unauthorized`).
 - Task 5: `./kotlin test -m network -p android` passes (`AuthApiContractTest`, 4 cases: encoded authorize URL, token exchange, sign-out 204, `VALIDATION_FAILED` → `Validation`).
+- Task 6: `./kotlin test -m network -p android` passes (`MembersApiContractTest`: get me, get member, search with `q`/`cursor`/`limit` and the last page, update me).
 
 ## Changes by task
 
@@ -55,6 +57,14 @@
 - Reviewer NOTE: the no-`Authorization` assertion on the exchange runs with an empty token store. The path rule from Task 3 (no bearer on `/v1/auth/`) covers the case where tokens are stored, but this test doesn't exercise it.
 - Reviewer NOTE: nothing constructs `KtorAuthApi` outside tests (see Current state, Open).
 - Tokens: implementer 85,045 · reviewer 18,641 · total 103,686.
+
+### Task 6: Members API
+- New `src/people/{PeopleDtos,MembersApi}.kt` (`MemberDto`, `MemberSummaryDto`, `ProfileUpdateDto`, the `ProfileLinkType` enum and links, the `MembersApi` interface, internal `KtorMembersApi`), `test/fixtures/PeopleFixtures.kt`, `test/people/MembersApiContractTest.kt`; README gained 10 lines.
+- `MemberSummaryDto` has no Models entry in the contract, so its fields (`id`, `displayName`, `githubHandle`, `avatarUrl`) come from the contract change log. The nullability of `headline`, `bio`, `homeChapterId` and `avatarUrl` comes from the examples.
+- 37/37 tests pass.
+- Reviewer NOTE: `MemberSummaryDto`'s KDoc says it's used in connections and panel invites. Since the 2026-10-22 change log entry those nest the full `Member`, and only attendees still use it. The KDoc should say "event attendees".
+- Reviewer NOTE: a null `bio` is omitted from the PUT body, and the test asserts that (see Current state, Open).
+- Tokens: implementer 85,171 · reviewer 26,362 · total 111,533.
 
 ## Deviations from spec
 

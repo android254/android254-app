@@ -35,3 +35,13 @@ It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-dateti
 - `AuthApi.signOut(refreshToken)`: `POST auth/sign-out`, giving `Unit`.
 - `TokenStore`: the signed-in tokens (`tokens`, `save`, `clear`).
 - `InMemoryTokenStore(initial)`: a `TokenStore` that keeps tokens in memory only.
+- `MemberDto(...)`: a member's profile, from the contract's `Member` model.
+- `MemberSummaryDto(id, displayName, githubHandle, avatarUrl)`: a short member reference.
+- `ProfileLinkDto(type, url)`: one link on a profile.
+- `ProfileLinkType` (enum): `GITHUB`, `LINKEDIN`, `X`, `WEBSITE`, `OTHER`.
+- `ProfileUpdateDto(displayName, headline, bio, links, openToWork)`: the body of `PUT me`.
+- `MembersApi` (interface): the member endpoints, all with a bearer token.
+- `MembersApi.getMe()`: `GET me`, giving `MemberDto`.
+- `MembersApi.getMember(id)`: `GET members/{id}`, giving `MemberDto`.
+- `MembersApi.searchMembers(query, cursor, limit)`: `GET members`, giving `PageDto<MemberDto>`.
+- `MembersApi.updateMe(body)`: `PUT me`, giving `MemberDto`.
