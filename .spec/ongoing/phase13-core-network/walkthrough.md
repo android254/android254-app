@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Tasks 1–7 are done and committed (module + JSON; error mapping and envelopes; client factory, TokenStore, bearer header; token refresh; auth API; members API; chapters and topics APIs).
-- Next: Task 8 (events and sessions API). Tasks 8–14 depend only on Task 4.
+- Tasks 1–8 are done and committed (module + JSON; error mapping and envelopes; client factory, TokenStore, bearer header; token refresh; auth API; members API; chapters and topics APIs; events and sessions API).
+- Next: Task 9 (RSVP and ticket API). Tasks 9–14 depend only on Task 4.
 - Open: the `Ktor<Area>Api` classes are `internal` with no public factory, so a consumer outside the module can't build them yet. This needs deciding before `core/data` wires them up.
 - Open: with `explicitNulls = false`, a null `headline` or `bio` in `ProfileUpdateDto` is left out of the PUT body. The contract doesn't say whether an absent field means "clear" or "unchanged", so a user may not be able to clear their bio. This is a backend/contract question.
 - Decided (user): no `@SerialName` on DTO fields, since contract keys are camelCase. `@SerialName` is only for sealed `type` values and enums that need it.
@@ -19,6 +19,7 @@
 - Task 5: `./kotlin test -m network -p android` passes (`AuthApiContractTest`, 4 cases: encoded authorize URL, token exchange, sign-out 204, `VALIDATION_FAILED` → `Validation`).
 - Task 6: `./kotlin test -m network -p android` passes (`MembersApiContractTest`: get me, get member, search with `q`/`cursor`/`limit` and the last page, update me).
 - Task 7: `./kotlin test -m network -p android` passes (`ChaptersApiContractTest`: get chapters, set home, follow, unfollow; `TopicsApiContractTest`: get topics, trending, get my topics, set my topics).
+- Task 8: `./kotlin test -m network -p android` passes (`EventsApiContractTest`, 7 cases: chapter events with cursor/limit, `ONLINE` event with `capacity: null`, `IN_PERSON` event, attendees paging, sessions with and without a poll, session with `poll: null`).
 
 ## Changes by task
 
@@ -75,6 +76,13 @@
 - Implementer NOTE: no fixture has `city: null` for an online chapter (the contract leaves this open), so no test decodes a null city.
 - Reviewer NOTE: the tests don't assert the `Authorization` header. The Members tests don't either, since the client sets it.
 - Tokens: implementer 81,668 · reviewer 26,619 · total 108,287.
+
+### Task 8: Events and sessions API
+- New `src/events/{EventDtos,EventsApi}.kt` (`EventDto`, sealed `EventLocationDto` with `@SerialName("IN_PERSON")`/`@SerialName("ONLINE")`, venue, sponsors, session, speakers, poll, the enums `EventStatus`/`SponsorRole`/`SessionFormat` with plain SCREAMING_SNAKE names, the `EventsApi` interface, internal `KtorEventsApi`), `test/fixtures/EventFixtures.kt`, `test/events/EventsApiContractTest.kt`. The README was also updated.
+- Attendees reuse `MemberSummaryDto`.
+- Implementer NOTE: no test decodes a poll without a sponsor (`poll.sponsor: null`). A string-replace test on the fixture was dropped because it was fragile.
+- Reviewer NOTE: `getAttendees` needs a bearer token, but no test asserts the `Authorization` header (same as earlier tasks).
+- Tokens: implementer 90,146 · reviewer 28,231 · total 118,377.
 
 ## Deviations from spec
 

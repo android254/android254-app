@@ -122,12 +122,12 @@ Shared rules for every task:
 **Serves:** R9, R6, R13
 **Files:** `core/network/src/events/EventDtos.kt` (new), `core/network/src/events/EventsApi.kt` (new), `core/network/test/fixtures/EventFixtures.kt` (new), `core/network/test/events/EventsApiContractTest.kt` (new), `core/network/README.md` (edit)
 
-- [ ] Read `docs/api/contract.md` → "Meetups" only.
-- [ ] DTOs for `Event` (sealed `EventLocationDto`: `@SerialName("IN_PERSON") InPerson(venue)` and `@SerialName("ONLINE") Online(joinUrl)`; nullable `capacity`), `Venue` (nullable `wifi`), sponsors, `Session`, speakers and poll (nullable, with a nullable sponsor), with enums as the contract lists.
-- [ ] `EventsApi`: `getChapterEvents(chapterId, cursor, limit)`, `getEvent(id)`, `getAttendees(eventId, cursor, limit)`, `getSessions(eventId)` and `getSession(id)`.
-- [ ] Contract test per endpoint. Also assert that an `IN_PERSON` and an `ONLINE` event both decode, that `capacity: null` decodes to `null`, and that a session with `poll: null` decodes.
-- [ ] Check: `./kotlin test -m network -p android` passes.
-- [ ] Commit: `feat(core/network): add the events and sessions API`
+- [x] Read `docs/api/contract.md` → "Meetups" only.
+- [x] DTOs for `Event` (sealed `EventLocationDto`: `@SerialName("IN_PERSON") InPerson(venue)` and `@SerialName("ONLINE") Online(joinUrl)`; nullable `capacity`), `Venue` (nullable `wifi`), sponsors, `Session`, speakers and poll (nullable, with a nullable sponsor), with enums as the contract lists.
+- [x] `EventsApi`: `getChapterEvents(chapterId, cursor, limit)`, `getEvent(id)`, `getAttendees(eventId, cursor, limit)`, `getSessions(eventId)` and `getSession(id)`.
+- [x] Contract test per endpoint. Also assert that an `IN_PERSON` and an `ONLINE` event both decode, that `capacity: null` decodes to `null`, and that a session with `poll: null` decodes.
+- [x] Check: `./kotlin test -m network -p android` passes.
+- [x] Commit: `feat(core/network): add the events and sessions API`
 
 ### Task 9: RSVP and ticket API
 **Serves:** R10, R6, R13

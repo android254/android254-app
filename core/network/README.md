@@ -61,3 +61,21 @@ It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-dateti
 - `TopicsApi.getTrendingTopics(chapterId)`: `GET chapters/{chapterId}/trending-topics`, giving `ItemsDto<TrendingTopicDto>`.
 - `TopicsApi.getMyTopics()`: `GET me/topics`, giving `ItemsDto<TopicDto>`.
 - `TopicsApi.setMyTopics(topicIds)`: `PUT me/topics`, giving `MemberDto`.
+- `EventDto(...)`: an event, from the contract's `Event` model.
+- `EventLocationDto` (sealed): `InPerson(venue)` for `IN_PERSON`, `Online(joinUrl)` for `ONLINE`.
+- `EventStatus` (enum): `SCHEDULED`, `CANCELLED`.
+- `VenueDto(...)`: a venue, with optional Wi-Fi details.
+- `WifiInfoDto(network, password)`: a venue's Wi-Fi details.
+- `SponsorDto(...)`: a sponsor.
+- `EventSponsorDto(sponsor, role)`: a sponsor's part in an event.
+- `SponsorRole` (enum): `HOST`, `SUPPORT`.
+- `SessionDto(...)`: a session within an event.
+- `SessionFormat` (enum): `TALK`, `PANEL`, `WORKSHOP`, `LIGHTNING`, `BREAK`.
+- `SpeakerDto(...)`: a speaker on a session.
+- `LivePollDto(sponsor, isOpen)`: a session's live poll.
+- `EventsApi` (interface): the event and session endpoints.
+- `EventsApi.getChapterEvents(chapterId, cursor, limit)`: `GET chapters/{chapterId}/events`, giving `PageDto<EventDto>`.
+- `EventsApi.getEvent(id)`: `GET events/{id}`, giving `EventDto`.
+- `EventsApi.getAttendees(eventId, cursor, limit)`: `GET events/{eventId}/attendees`, giving `PageDto<MemberSummaryDto>`.
+- `EventsApi.getSessions(eventId)`: `GET events/{eventId}/sessions`, giving `ItemsDto<SessionDto>`.
+- `EventsApi.getSession(id)`: `GET sessions/{id}`, giving `SessionDto`.
