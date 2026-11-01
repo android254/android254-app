@@ -2,17 +2,18 @@
 
 ## Current state
 
-- Tasks 1–3 are done and committed (module + JSON; error mapping and envelopes; client factory, TokenStore, bearer header).
-- Next: Task 4 (token refresh). `refreshTokens` currently returns `null` in `HttpClientFactory.kt`.
+- Tasks 1–4 are done and committed (module + JSON; error mapping and envelopes; client factory, TokenStore, bearer header; token refresh).
+- Next: Task 5 (auth API). Tasks 5–14 depend only on Task 4 and can go in any order.
 - Decided (user): no `@SerialName` on DTO fields, since contract keys are camelCase. `@SerialName` is only for sealed `type` values and enums that need it.
 - R3 amended (user): 401/403/404 map by status even with an empty or unreadable body, so a failed refresh with an empty 401 is `Unauthorized`.
-- Known issues: iOS checks deferred (Xcode uninstalled); run `-p android` only. Use `kotlin.time.Instant` (built-in serializer, no annotation), not the deprecated `kotlinx.datetime.Instant` / `InstantIso8601Serializer`. `IOException` comes from `kotlinx.io`, a transitive Ktor dependency that module.yaml doesn't declare. `scripts/lint.sh` flags pre-existing formatting in `NetworkJsonTest.kt` and `NetworkErrorMappingTest.kt`. Leave it for Task 15's `--format`, and don't reformat files outside a task's scope.
+- Known issues: iOS checks deferred (Xcode uninstalled); run `-p android` only. Use `kotlin.time.Instant` (built-in serializer, no annotation), not the deprecated `kotlinx.datetime.Instant` / `InstantIso8601Serializer`. `IOException` comes from `kotlinx.io`, a transitive Ktor dependency that module.yaml doesn't declare. `scripts/lint.sh` flags pre-existing formatting in `NetworkJson.kt`, `Envelopes.kt`, `SafeRequest.kt`, `NetworkJsonTest.kt` and `NetworkErrorMappingTest.kt`. Leave it for Task 15's `--format`, and don't reformat files outside a task's scope.
 
 ## How to verify
 
 - Task 1: `./kotlin test -m network -p android` passes; `core/network/module.yaml` has no `//` or `koin` line.
 - Task 2: `./kotlin test -m network -p android` passes (`NetworkErrorMappingTest`, one test per R3 row plus `page(null, 20)`).
 - Task 3: `./kotlin test -m network -p android` passes (`HttpClientTest`, 4 cases: bearer header, token saved after build, no tokens, auth path without header).
+- Task 4: `./kotlin test -m network -p android` passes (`TokenRefreshTest`, 3 cases: refresh then retry succeeds, two concurrent 401s share one refresh, failed refresh clears the store and gives `Unauthorized`).
 
 ## Changes by task
 
@@ -37,6 +38,13 @@
 - Reviewer NOTE: `seen` in `tokenSyncPlugin` is an unsynchronized `var`. The worst case is a harmless double clear. Task 4's refresh saves go through the same sync.
 - Reviewer NOTE: the iOS Darwin actual isn't compiled (iOS deferred).
 - Tokens: implementer 94,317 · reviewer 20,030 · total 114,347.
+
+### Task 4: Token refresh
+- New `src/auth/RefreshRequestDto.kt`, `test/TokenRefreshTest.kt`. `HttpClientFactory.kt`'s `refreshTokens` now calls `refreshAccessTokens(tokenStore)`: it POSTs `auth/refresh` with `markAsRefreshTokenRequest()`, saves the rotated tokens on 2xx, and on a non-2xx reply or exception clears the store and returns `null` (it rethrows `CancellationException`). README lists `RefreshRequestDto`, although the task's file list left out the README.
+- Ktor's `BearerAuthProvider` already makes concurrent 401s share one refresh, so there's no extra mutex. The test checks this.
+- 28/28 tests pass.
+- Reviewer NOTE: when no refresh token is stored, `refreshAccessTokens` returns `null` without clearing the store. This can't happen in practice.
+- Tokens: implementer 93,615 · reviewer 18,003 · total 111,618.
 
 ## Deviations from spec
 

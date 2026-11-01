@@ -75,15 +75,15 @@ Shared rules for every task:
 **Serves:** R5
 **Files:** `core/network/src/HttpClientFactory.kt` (edit), `core/network/src/auth/RefreshRequestDto.kt` (new), `core/network/test/TokenRefreshTest.kt` (new)
 
-- [ ] `@Serializable data class RefreshRequestDto(val refreshToken: String)`.
-- [ ] In the bearer provider's `refreshTokens`: `POST auth/refresh` with the stored refresh token, marked with `markAsRefreshTokenRequest()`. On a 2xx response, save the new `AuthTokensDto` (with the rotated refresh token) and return its bearer tokens. On any failure (non-2xx or exception), call `tokenStore.clear()` and return `null`.
-- [ ] Make sure a call whose refresh failed comes back through `safeRequest` as `Failure(NetworkError.Unauthorized)`.
-- [ ] Test (`TokenRefreshTest`, with `mockClient` and a handler that counts calls per path):
+- [x] `@Serializable data class RefreshRequestDto(val refreshToken: String)`.
+- [x] In the bearer provider's `refreshTokens`: `POST auth/refresh` with the stored refresh token, marked with `markAsRefreshTokenRequest()`. On a 2xx response, save the new `AuthTokensDto` (with the rotated refresh token) and return its bearer tokens. On any failure (non-2xx or exception), call `tokenStore.clear()` and return `null`.
+- [x] Make sure a call whose refresh failed comes back through `safeRequest` as `Failure(NetworkError.Unauthorized)`.
+- [x] Test (`TokenRefreshTest`, with `mockClient` and a handler that counts calls per path):
   - `GET me` returns 401 once, refresh returns new tokens, and the retry returns 200 → the result is `Success`, the store holds the new access and refresh tokens, and the retry carried the new access token.
   - Two concurrent `GET me` calls (`async`) both get 401 → `auth/refresh` is called exactly once and both calls succeed.
   - The refresh returns 401 → the store's `tokens.value` is `null`, the result is `Failure(Unauthorized)`, and `GET me` was called once.
-- [ ] Check: `./kotlin test -m network -p android` passes.
-- [ ] Commit: `feat(core/network): refresh the access token once on a 401`
+- [x] Check: `./kotlin test -m network -p android` passes.
+- [x] Commit: `feat(core/network): refresh the access token once on a 401`
 
 ### Task 5: Auth API
 **Serves:** R7, R13

@@ -1,21 +1,28 @@
 package ke.kotlinke.android254.core.network
 
 import io.ktor.client.HttpClient
+import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.plugins.auth.Auth
 import io.ktor.client.plugins.auth.authProviders
 import io.ktor.client.plugins.auth.providers.BearerAuthProvider
 import io.ktor.client.plugins.auth.providers.BearerTokens
+import io.ktor.client.plugins.auth.providers.RefreshTokensParams
 import io.ktor.client.plugins.auth.providers.bearer
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.encodedPath
+import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import ke.kotlinke.android254.core.network.auth.AuthTokensDto
+import ke.kotlinke.android254.core.network.auth.RefreshRequestDto
 import ke.kotlinke.android254.core.network.auth.TokenStore
+import kotlinx.coroutines.CancellationException
 
 /** The engine for the current platform: OkHttp on Android, Darwin on iOS. */
 internal expect fun platformEngine(): HttpClientEngine
@@ -56,7 +63,7 @@ fun createHttpClient(
                 loadTokens {
                     tokenStore.tokens.value?.toBearerTokens()
                 }
-                refreshTokens { null }
+                refreshTokens { refreshAccessTokens(tokenStore) }
             }
         }
     }
@@ -79,5 +86,33 @@ private fun tokenSyncPlugin(tokenStore: TokenStore) =
             }
         }
     }
+
+/**
+ * Exchanges the stored refresh token at `auth/refresh`. On a 2xx reply the new pair, with its rotated refresh token,
+ * is saved and returned. Any other reply, or any exception, clears the store and returns `null`, so the failed call
+ * comes back as `Unauthorized` with no second refresh.
+ */
+private suspend fun RefreshTokensParams.refreshAccessTokens(tokenStore: TokenStore): BearerTokens? {
+    val refreshToken = tokenStore.tokens.value?.refreshToken ?: return null
+    return try {
+        val response =
+            client.post("auth/refresh") {
+                markAsRefreshTokenRequest()
+                setBody(RefreshRequestDto(refreshToken))
+            }
+        if (!response.status.isSuccess()) {
+            tokenStore.clear()
+            return null
+        }
+        val fresh = response.body<AuthTokensDto>()
+        tokenStore.save(fresh)
+        fresh.toBearerTokens()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        tokenStore.clear()
+        null
+    }
+}
 
 private fun AuthTokensDto.toBearerTokens(): BearerTokens = BearerTokens(accessToken, refreshToken)

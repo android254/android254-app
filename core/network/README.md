@@ -26,5 +26,6 @@ It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-dateti
 - `NetworkConfig(baseUrl)`: the backend origin, without `/v1`.
 - `createHttpClient(config, tokenStore, engine)`: builds the Ktor client; every path is under `/v1/`, with a bearer header from the token store.
 - `AuthTokensDto(accessToken, refreshToken, expiresAt, memberId)`: the token pair the backend issues.
+- `RefreshRequestDto(refreshToken)`: the body of `POST auth/refresh`.
 - `TokenStore`: the signed-in tokens (`tokens`, `save`, `clear`).
 - `InMemoryTokenStore(initial)`: a `TokenStore` that keeps tokens in memory only.
