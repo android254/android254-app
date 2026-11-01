@@ -26,6 +26,9 @@ Shared rules for every task:
                      ├─> 13. Talk submissions API
                      └─> 14. Notifications API
                            └─> 15. Docs (needs 5–14)
+                                 ├─> 16. Nullable ticket hall/floor (revises 9)
+                                 ├─> 17. Contract: profile update, check-in capacity
+                                 └─> 18. Koin networkModule
 ```
 
 ---
@@ -204,3 +207,36 @@ Shared rules for every task:
 - [x] Check the README lists every public declaration, one line each.
 - [x] Check: `./kotlin build -m network -p android`, `./kotlin test -m network -p android` and `scripts/lint.sh` all pass (run `scripts/lint.sh --format` first).
 - [x] Commit: `docs(core/network): document the network module`
+
+### Task 16: Nullable ticket hall and floor (revises Task 9)
+**Serves:** R16, R10, R13
+**Files:** `docs/api/contract.md` (edit), `core/network/src/attendance/RsvpDtos.kt` (edit), `core/network/test/fixtures/AttendanceFixtures.kt` (edit), `core/network/test/attendance/RsvpApiContractTest.kt` (edit)
+**Pattern:** `core/network/src/events/EventDtos.kt` (nullable `room`)
+
+- [ ] `docs/api/contract.md` → "Attendance", the ticket model (around lines 370–380): mark `hall` and `floor` nullable, with one sentence saying they're `null` when the venue has no hall or floor. Add a Changelog line dated 2026-11-01.
+- [ ] `TicketDto`: make `hall` and `floor` `String?` and update their KDoc.
+- [ ] Add a fixture for a ticket with `"hall": null` and `"floor": null`, and a test that decodes it and asserts both are `null`. Keep the existing ticket test as it is.
+- [ ] Check: `./kotlin test -m network -p android` and `scripts/lint.sh` pass.
+- [ ] Commit: `fix(core/network): make ticket hall and floor nullable`
+
+### Task 17: Contract wording for profile update and check-in capacity
+**Serves:** R16
+**Files:** `docs/api/contract.md` (edit)
+
+- [ ] "People and topics" → `PUT /v1/me`: add one sentence saying the PUT replaces the profile, and an omitted or `null` optional field (`headline`, `bio`) clears it.
+- [ ] "Attendance" → check-in summary model (around lines 400–410): mark `capacity` nullable (`null` = unlimited, as for `Event.capacity`), and change the `stillToArrive` note to say the app doesn't compute it when `capacity` is `null`.
+- [ ] Add one Changelog line dated 2026-11-01 covering both changes.
+- [ ] Check: read both sections. No code changes: `CheckInSummaryDto.capacity` is already `Int?`, and `ProfileUpdateDto` already leaves null fields out.
+- [ ] Commit: `docs(api): clear omitted profile fields and allow a null check-in capacity`
+
+### Task 18: Koin network module
+**Serves:** R15, R1, R14
+**Files:** `core/network/module.yaml` (edit), `core/network/src/di/NetworkModule.kt` (new), `core/network/test/di/NetworkModuleTest.kt` (new), `core/network/README.md` (edit), `docs/architecture.md` (edit)
+**Pattern:** `shared/src/di/RepositoryModule.kt`
+
+- [ ] `module.yaml`: add `$libs.koin.core` only (no `koin-compose`, no compiler plugin).
+- [ ] `NetworkModule.kt`: `val networkModule: Module = module { … }` with `single<HttpClient> { createHttpClient(get(), get()) }` and one `single<XApi> { KtorXApi(get()) }` for each of the 11 API interfaces. Don't bind `NetworkConfig` or `TokenStore`. Add KDoc saying the app must supply both.
+- [ ] `NetworkModuleTest`: use `koinApplication { modules(testModule, networkModule) }` (not the global `startKoin`), where `testModule` supplies `NetworkConfig("https://example.test")` and `InMemoryTokenStore()`. Assert that each of the 11 interfaces resolves, and that `get<HttpClient>()` returns the same instance twice. Close the application after the test.
+- [ ] Add `networkModule` to `core/network/README.md`, one line. In `docs/architecture.md` → "Network (`core/network`)", replace the "no public factory yet" note with `networkModule` and what the app must bind.
+- [ ] Check: `./kotlin build -m network -p android`, `./kotlin test -m network -p android` and `scripts/lint.sh` all pass (run `scripts/lint.sh --format` first).
+- [ ] Commit: `feat(core/network): add the Koin network module`

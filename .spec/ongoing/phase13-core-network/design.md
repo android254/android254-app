@@ -29,3 +29,8 @@
 **Decision:** `core/network` has no Koin module, and `shared` doesn't bind the client yet.
 **Why:** nothing uses the services until `core/data` builds real repositories. The base URL and `TokenStore` source are decided then.
 **Tradeoff:** the client isn't exercised in the running app this phase. The contract tests cover it.
+
+### Koin module in core/network, contract fixes from review (2026-11-01)
+**Decision:** `core/network` ships a public `networkModule` (`koin-core` only) that binds the `HttpClient` and every API service, and expects the app to supply `NetworkConfig` and `TokenStore`. This supersedes "No DI wiring in this phase". The contract also takes three fixes: `PUT /v1/me` clears omitted optional fields, the check-in summary's `capacity` is nullable, and the ticket's `hall`/`floor` are nullable (R1, R15, R16).
+**Why:** the `Ktor…Api` classes are `internal`, so no other module can create them. A module next to the classes keeps them internal. There's no backend yet, so the contract is ours to correct, and keeping it in step keeps the contract tests honest.
+**Tradeoff:** `core/network` now depends on Koin, so its consumers are tied to Koin. Binding `NetworkConfig` and `TokenStore` is left to the app, so `networkModule` alone doesn't start. `core/domain`'s `Ticket` may need nullable `hall`/`floor` to match. Task 1 still cites R1 but needs no change, because Task 18 adds the dependency.

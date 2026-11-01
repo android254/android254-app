@@ -4,9 +4,9 @@
 
 ### R1. Module
 - `core/network` is a KMP library (android, iosArm64, iosSimulatorArm64) in package `ke.kotlinke.android254.core.network`, listed in `project.yaml`.
-- It depends on Ktor and kotlinx (serialization, coroutines, datetime) only. No `//core/...` module and no Koin.
+- It depends on Ktor, kotlinx (serialization, coroutines, datetime) and `koin-core` only. No `//core/...` module. Koin is used only by the DI module (R15); no other Koin artifact (no `koin-compose`, no compiler plugin).
 - Android uses the OkHttp engine and iOS uses the Darwin engine.
-- **Check:** `core/network/module.yaml` has no `//` dependency and no `koin`. `./kotlin build -m network -p android` passes.
+- **Check:** `core/network/module.yaml` has no `//` dependency, and its only Koin entry is `$libs.koin.core`. `./kotlin build -m network -p android` passes.
 
 ### R2. JSON conventions
 - One shared `Json` instance decodes the contract's conventions:
@@ -83,6 +83,18 @@
 ### R14. Docs
 - `core/network/README.md` lists the public API, one line per declaration. `docs/architecture.md` describes the module (client, auth, errors, contract tests) and lists it in the module table.
 - **Check:** read both files.
+
+### R15. DI module
+- A public `val networkModule: Module` (Koin DSL) binds a single `HttpClient` built with `createHttpClient(get<NetworkConfig>(), get<TokenStore>())` (platform engine), and binds each of the 11 API interfaces (`AuthApi`, `MembersApi`, `ChaptersApi`, `TopicsApi`, `EventsApi`, `RsvpApi`, `CheckInApi`, `JobsApi`, `ConnectionsApi`, `TalkSubmissionsApi`, `NotificationsApi`) as a single to its `Ktor…Api` implementation.
+- `networkModule` doesn't bind `NetworkConfig` or `TokenStore`. The app supplies them, and `shared` decides the base URL, the `TokenStore` source and the fake/real switch later.
+- **Check:** `NetworkModuleTest` starts an isolated Koin application with `networkModule` plus a test module that supplies `NetworkConfig` and `InMemoryTokenStore`, and asserts that every API interface resolves and that `HttpClient` resolves to the same instance twice.
+
+### R16. Contract fixes from review
+- `docs/api/contract.md` states that `PUT /v1/me` replaces the profile: an omitted or `null` optional field (`headline`, `bio`) clears it.
+- The check-in summary's `capacity` is nullable in the contract (`null` = unlimited, as for `Event.capacity`), and `stillToArrive` isn't computed when it's `null`.
+- The ticket's `hall` and `floor` are nullable in the contract and in `TicketDto`.
+- Each fix adds a dated line to the contract's Changelog.
+- **Check:** `RsvpApiContractTest` decodes a ticket with `hall` and `floor` both `null`. Read the contract's profile update, check-in summary and ticket sections.
 
 ## Non-Functional Requirements
 

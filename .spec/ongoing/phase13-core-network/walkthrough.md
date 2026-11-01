@@ -2,13 +2,12 @@
 
 ## Current state
 
-- All 15 tasks are done and committed (module + JSON; error mapping and envelopes; client, TokenStore, bearer header; token refresh; auth, members, chapters/topics, events/sessions, RSVP/ticket, check-in, jobs, connections, talk submissions and notifications APIs; docs and full check).
-- Next: `/donatello:phase-review` (maintainer review), then `/donatello:phase-archive`. Lint is clean across `core/network`; the open items below go to `core/data` or the backend.
-- Open (for the repository/domain mapping): `TicketDto.shortCode` isn't checked against `[A-Z0-9]{6}`. `hall`/`floor` are non-null because the contract doesn't mark them nullable.
-- Open: the `Ktor<Area>Api` classes are `internal` with no public factory, so nothing outside the module can build them yet. Decide this before `core/data` wires them up.
-- Open: with `explicitNulls = false`, a null `headline`/`bio` in `ProfileUpdateDto` is left out of the PUT body. The contract doesn't say whether absent means "clear" or "unchanged" (backend/contract question).
-- Open: the check-in summary's `capacity` is nullable (user decision), but the contract shows it non-null. Ask the backend to confirm.
+- Tasks 1–15 are done and committed; the maintainer review (round 1) approved them with 5 comments.
+- Next: Tasks 16–18 from the review: nullable ticket `hall`/`floor` (revises Task 9), contract wording for profile update and check-in `capacity`, then the Koin `networkModule`. Then archive.
+- Open (for `core/data`): check `TicketDto.shortCode` against `[A-Z0-9]{6}` in the mapping. `core/domain`'s `Ticket` may need nullable `hall`/`floor` to match Task 16.
+- Open (for `shared`): bind `NetworkConfig` and `TokenStore` and add `networkModule` to `initKoin` once a real repository needs it.
 - Decided (user): no `@SerialName` on DTO fields (camelCase keys), only on sealed `type` values and enums. R3 amended: 401/403/404 map by status even with an empty or unreadable body. Check-in takes a sealed `CheckInCodeDto`, so the caller picks QR or short code.
+- Decided (review, 2026-11-01): Koin `networkModule` in `core/network` (`koin-core` only); `PUT /v1/me` clears omitted optional fields; check-in `capacity` and ticket `hall`/`floor` are nullable.
 - Known issues: iOS checks deferred (Xcode uninstalled); run `-p android` only. Use `kotlin.time.Instant` (built-in serializer, no annotation), not the deprecated `kotlinx.datetime.Instant` / `InstantIso8601Serializer`. `IOException` comes from `kotlinx.io`, a transitive Ktor dependency that module.yaml doesn't declare. The repo builds with `./kotlin` (there's no `./gradlew`). The shell has no `timeout` command. Implementers must run `scripts/lint.sh` before reporting done, since Task 12's first review failed on import order.
 
 ## How to verify
