@@ -155,12 +155,12 @@ Shared rules for every task:
 **Serves:** R11, R6, R13
 **Files:** `core/network/src/community/JobDtos.kt` (new), `core/network/src/community/JobsApi.kt` (new), `core/network/test/fixtures/CommunityFixtures.kt` (new), `core/network/test/community/JobsApiContractTest.kt` (new), `core/network/README.md` (edit)
 
-- [ ] Read `docs/api/contract.md` → "Community", the "Jobs" subsection and its models only.
-- [ ] DTOs for `Job` and its enums (work mode and the rest, as the contract lists).
-- [ ] `JobsApi`: `searchJobs(query, workMode, topic, featuredOnly, cursor, limit)`, sending each filter only when it isn't null; `getJob(id)`; `getSavedJobs()`; `saveJob(id)` and `unsaveJob(id)`.
-- [ ] Contract test per endpoint. The search test asserts that only the non-null filters appear in the query.
-- [ ] Check: `./kotlin test -m network -p android` passes.
-- [ ] Commit: `feat(core/network): add the jobs API`
+- [x] Read `docs/api/contract.md` → "Community", the "Jobs" subsection and its models only.
+- [x] DTOs for `Job` and its enums (work mode and the rest, as the contract lists).
+- [x] `JobsApi`: `searchJobs(query, workMode, topic, featuredOnly, cursor, limit)`, sending each filter only when it isn't null; `getJob(id)`; `getSavedJobs()`; `saveJob(id)` and `unsaveJob(id)`.
+- [x] Contract test per endpoint. The search test asserts that only the non-null filters appear in the query.
+- [x] Check: `./kotlin test -m network -p android` passes.
+- [x] Commit: `feat(core/network): add the jobs API`
 
 ### Task 12: Connections API
 **Serves:** R11, R6, R13

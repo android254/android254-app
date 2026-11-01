@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Tasks 1–10 are done and committed (module + JSON; error mapping and envelopes; client, TokenStore, bearer header; token refresh; auth, members, chapters/topics, events/sessions, RSVP/ticket and check-in APIs).
-- Next: Task 11 (jobs API). Tasks 11–14 depend only on Task 4.
+- Tasks 1–11 are done and committed (module + JSON; error mapping and envelopes; client, TokenStore, bearer header; token refresh; auth, members, chapters/topics, events/sessions, RSVP/ticket, check-in and jobs APIs).
+- Next: Task 12 (connections API). Tasks 12–14 depend only on Task 4. Reuse `MoneyDto` (in `community/JobDtos.kt`) if money appears again.
 - Open (for the repository/domain mapping): `TicketDto.shortCode` isn't checked against `[A-Z0-9]{6}`. `hall`/`floor` are non-null because the contract doesn't mark them nullable.
 - Open: the `Ktor<Area>Api` classes are `internal` with no public factory, so nothing outside the module can build them yet. Decide this before `core/data` wires them up.
 - Open: with `explicitNulls = false`, a null `headline`/`bio` in `ProfileUpdateDto` is left out of the PUT body. The contract doesn't say whether absent means "clear" or "unchanged" (backend/contract question).
@@ -23,6 +23,7 @@
 - Task 8: `./kotlin test -m network -p android` passes (`EventsApiContractTest`, 7 cases: chapter events with cursor/limit, `ONLINE` event with `capacity: null`, `IN_PERSON` event, attendees paging, sessions with and without a poll, session with `poll: null`).
 - Task 9: `./kotlin test -m network -p android` passes (`RsvpApiContractTest`: get RSVP decoding all four status cases, RSVP and cancel with `Idempotency-Key`, get ticket, `NOT_FOUND` ticket → `NotFound`).
 - Task 10: `./kotlin test -m network -p android` passes (`CheckInApiContractTest`: check-in with QR and short-code bodies and `Idempotency-Key`, every result case decoded on check-in and undo, undo with `Idempotency-Key`, summary including `capacity: null`, recent check-ins paging, `CONFLICT` → `Conflict` with its message).
+- Task 11: `./kotlin test -m network -p android` passes (`JobsApiContractTest`, 9 cases: search with only the non-null/non-empty filters sent and repeated `workMode`/`topic` params, get job, saved jobs, save and unsave 204).
 
 ## Changes by task
 
@@ -100,6 +101,15 @@
 - The first implementer stopped at this decision with the rest of the task done. A second implementer finished it.
 - Reviewer NOTE: the two "decodes every result case" tests (check-in and undo) repeat the same cases list, which could be shared. Two undo tests reuse the key `key-undo-1`. Both are harmless.
 - Tokens: implementer 91,915 + 87,147 · reviewer 24,132 · total 203,194.
+
+### Task 11: Jobs API
+- New `src/community/{JobDtos,JobsApi}.kt` (`JobDto` with nullable `companyLogoUrl`/`salaryRange`/`closesAt`, sealed `JobPlacementDto` with `Standard` and `Featured(sponsorId)`, `SalaryRangeDto(min, max)`, `MoneyDto(amountCents: Long, currency)`, the `WorkMode` enum, the `JobsApi` interface, internal `KtorJobsApi`), `test/fixtures/CommunityFixtures.kt`, `test/community/JobsApiContractTest.kt`. The README was also updated.
+- Task text vs contract: the task read as single nullable `workMode`/`topic` filters, but the contract says both may repeat. The code follows the contract (coordinator decision): `searchJobs` takes `List` filters, sends each value as a repeated param, and leaves out the param when the list is empty.
+- `saveJob`/`unsaveJob` return `NetworkResult<Unit>` (204). The enum is `WorkMode` with no `Dto` suffix, matching the existing enums.
+- The first implementer stopped to ask about the filters and read `core/domain` to do so, which the shared rules forbid. It wrote no code. A second implementer did the task.
+- Reviewer NOTE: the contract defines Money only as a convention, so `MoneyDto` lives in `JobDtos.kt`. Later tasks should reuse it.
+- Reviewer NOTE: the `JobsApi` KDoc wording "[searchJobs], [getJob] are public" is awkward. Non-blocking.
+- Tokens: implementer 75,381 + 89,722 · reviewer not reported · total 165,103+.
 
 ## Deviations from spec
 

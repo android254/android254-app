@@ -96,3 +96,15 @@ It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-dateti
 - `CheckInApi.undoLastCheckIn(eventId, idempotencyKey)`: `POST events/{eventId}/check-ins/undo`, giving `CheckInResultDto`.
 - `CheckInApi.getSummary(eventId)`: `GET events/{eventId}/check-in-summary`, giving `CheckInSummaryDto`.
 - `CheckInApi.getRecentCheckIns(eventId, cursor, limit)`: `GET events/{eventId}/check-ins/recent`, giving `PageDto<CheckInResultDto>`.
+- `JobDto(...)`: a job listing, from the contract's `Job` model.
+- `WorkMode` (enum): `ONSITE`, `REMOTE`, `HYBRID`.
+- `JobStatus` (enum): `OPEN`, `CLOSED`.
+- `JobPlacementDto` (sealed): `Standard` for `STANDARD`, `Featured(sponsorId)` for `FEATURED`, by the `type` discriminator.
+- `SalaryRangeDto(min, max)`: a job's salary band.
+- `MoneyDto(amountCents, currency)`: an amount in minor units.
+- `JobsApi` (interface): the job endpoints. Search and get are public; saved jobs need a bearer token.
+- `JobsApi.searchJobs(query, workMode, topic, featuredOnly, cursor, limit)`: `GET jobs`, giving `PageDto<JobDto>`.
+- `JobsApi.getJob(id)`: `GET jobs/{id}`, giving `JobDto`.
+- `JobsApi.getSavedJobs()`: `GET me/saved-jobs`, giving `ItemsDto<String>` of job IDs.
+- `JobsApi.saveJob(id)`: `PUT me/saved-jobs/{id}`, giving `Unit`.
+- `JobsApi.unsaveJob(id)`: `DELETE me/saved-jobs/{id}`, giving `Unit`.
