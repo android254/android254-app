@@ -2,15 +2,16 @@
 
 ## Current state
 
-- Tasks 1–5 done: `core/local` module, `InstantConverter`, `Android254Database` (bundled driver), builders, `RobolectricTests`/`inMemoryDatabase()` harness, venues, event graph + `EventDao` (upsert, observe, paging, delete), sessions + speakers.
-- Next: Task 6 (my RSVPs and tickets).
+- Tasks 1–5 done: `core/local` module, `InstantConverter`, `Android254Database` (bundled driver), builders, `RobolectricTests`/`inMemoryDatabase()` harness, venues, event graph + `EventDao` (upsert, observe, paging, delete), sessions + speakers, my RSVPs + tickets.
+- Next: Task 7 (AppPreferences on DataStore).
+- Open: optional test for ticket replace-on-upsert (Task 6 review note).
 - Known environment: the build tool resolves modules by short name, so run `./kotlin test -m local -p android` (the tasks' `-m core/local` fails with "Unable to resolve module by name").
 - Known environment: `core/local/module.yaml` sets `settings.junit: junit-4`; without it `kotlin.test` maps to JUnit 5 and the Robolectric runner finds no tests.
 - iOS builds and tests are deferred (Xcode uninstalled); iOS builders and test actuals are unverified.
 
 ## How to verify
 
-- `./kotlin test -m local -p android` passes: InstantConverterTest (Task 1), VenueDaoTest (Task 2), EventDaoTest (Task 3), EventDaoPagingTest (Task 4), SessionDaoTest (Task 5).
+- `./kotlin test -m local -p android` passes: InstantConverterTest (Task 1), VenueDaoTest (Task 2), EventDaoTest (Task 3), EventDaoPagingTest (Task 4), SessionDaoTest (Task 5), MyAttendanceDaoTest (Task 6).
 
 ## Changes by task
 
@@ -54,6 +55,13 @@
 - `SessionDaoTest` covers order, speaker order, poll sponsor, replace, cascade on `deleteEvent`, unknown ID. 19 tests in the module.
 - NOTE (review): the speaker-order assertion (adjusted during the run) checks the given, non-alphabetical order, so a wrong sort would fail it.
 - Tokens: ~95k (implementer 73.9k, review 21.4k)
+
+### Task 6: My RSVPs and tickets
+- `MyRsvpEntity`, `MyTicketEntity` (unique index on `eventId`, nullable `hall`/`floor` per the task though domain `Ticket` has them non-null), no FK to `events`; `MyAttendanceDao` registered in `Android254Database`. README updated.
+- `upsertTicket` uses `@Insert(onConflict = REPLACE)` instead of `@Upsert`, so a new ticket ID for an event that already has one replaces it instead of violating the unique `eventId` index.
+- `clearMine()` is a `@Transaction` method over two protected deletes. `MyAttendanceDaoTest` passes; 24 tests in the module.
+- NOTE (review): ticket replace-on-upsert (new ID, same event) has no test; the Check only asks for RSVP replace. Optional follow-up.
+- Tokens: ~92k (implementer 73.5k, review 18.9k)
 
 ## Deviations from spec
 

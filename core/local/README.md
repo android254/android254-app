@@ -15,7 +15,7 @@ network models by field, not by import.
 - `InstantConverter`: Room type converter that stores `kotlin.time.Instant` as epoch milliseconds.
 - `InstantConverter.fromInstant(value)`: `Instant?` to `Long?` (epoch millis).
 - `InstantConverter.toInstant(value)`: `Long?` to `Instant?`.
-- `Android254Database`: the app's Room database (version 1), with `venueDao()`, `eventDao()` and `sessionDao()`.
+- `Android254Database`: the app's Room database (version 1), with `venueDao()`, `eventDao()`, `sessionDao()` and `myAttendanceDao()`.
 - `Android254DatabaseConstructor`: expect object Room's KSP processor implements per platform for `Android254Database`.
 - `buildAndroid254Database(builder)`: finishes a platform builder with the bundled SQLite driver and IO dispatching.
 - `android254DatabaseBuilder(context)` (Android): builder for `android254.db` at the app's database path.
@@ -49,6 +49,16 @@ network models by field, not by import.
 - `SessionDao.upsertSessions(eventId, sessions)`: replaces an event's sessions and their speaker links in one transaction.
 - `SessionDao.observeSessions(eventId)`: emits an event's sessions with speakers, ordered by `startsAt` then `id`.
 - `SessionDao.observeSession(id)`: emits the cached session with its speakers, or `null` when there is none.
+
+### attendance
+
+- `MyRsvpEntity`: the signed-in member's RSVP to an event (table `my_rsvps`), keyed by `eventId`; no foreign key to `events`.
+- `MyTicketEntity`: the signed-in member's entry ticket (table `my_tickets`), with a unique index on `eventId`; no foreign key to `events`.
+- `MyAttendanceDao.upsertRsvp(rsvp)`: inserts or replaces the RSVP for an event.
+- `MyAttendanceDao.observeRsvp(eventId)`: emits the RSVP for an event, or `null` when there is none.
+- `MyAttendanceDao.upsertTicket(ticket)`: stores the ticket, replacing one with the same ID or for the same event.
+- `MyAttendanceDao.observeTicket(eventId)`: emits the ticket for an event, or `null` when there is none.
+- `MyAttendanceDao.clearMine()`: deletes every RSVP and ticket, for sign-out.
 
 ## How to add an entity
 

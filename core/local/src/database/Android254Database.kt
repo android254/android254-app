@@ -5,6 +5,9 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
 import androidx.room.TypeConverters
+import ke.kotlinke.android254.core.local.attendance.MyAttendanceDao
+import ke.kotlinke.android254.core.local.attendance.MyRsvpEntity
+import ke.kotlinke.android254.core.local.attendance.MyTicketEntity
 import ke.kotlinke.android254.core.local.events.EventAttendeeCrossRef
 import ke.kotlinke.android254.core.local.events.EventDao
 import ke.kotlinke.android254.core.local.events.EventEntity
@@ -34,6 +37,8 @@ import ke.kotlinke.android254.core.local.events.VenueEntity
         SessionEntity::class,
         SpeakerEntity::class,
         SessionSpeakerCrossRef::class,
+        MyRsvpEntity::class,
+        MyTicketEntity::class,
     ],
     version = 1,
     exportSchema = false,
@@ -49,6 +54,9 @@ abstract class Android254Database : RoomDatabase() {
 
     /** The DAO for sessions with their speakers and poll sponsors. */
     abstract fun sessionDao(): SessionDao
+
+    /** The DAO for the signed-in member's RSVPs and tickets. */
+    abstract fun myAttendanceDao(): MyAttendanceDao
 }
 
 /**

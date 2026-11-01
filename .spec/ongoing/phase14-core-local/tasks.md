@@ -87,11 +87,11 @@ Shared rules for every task:
 **Serves:** R5
 **Files:** `core/local/src/attendance/MyRsvpEntity.kt`, `MyTicketEntity.kt`, `MyAttendanceDao.kt` (all new, in `core/local/src/attendance/`), `core/local/src/database/Android254Database.kt` (edit), `core/local/test/attendance/MyAttendanceDaoTest.kt` (new)
 
-- [ ] `MyRsvpEntity` (`my_rsvps`: primary key `eventId`, `status: String`, `waitlistPosition: Int?`, `updatedAt: Instant`). `MyTicketEntity` (`my_tickets`) mirrors `core/domain/src/attendance/Ticket.kt` with `entryType: String` and nullable `hall`/`floor`, and a unique index on `eventId`. No foreign key to `events`: my RSVP and ticket can arrive before the event is cached.
-- [ ] `MyAttendanceDao`: `upsertRsvp`, `observeRsvp(eventId): Flow<MyRsvpEntity?>`, `upsertTicket`, `observeTicket(eventId): Flow<MyTicketEntity?>`, and `@Transaction suspend fun clearMine()` deleting all rows of both tables. Register in `Android254Database`.
-- [ ] Test `MyAttendanceDaoTest`: an RSVP and a ticket read back equal; an absent event emits `null` for both; a second `upsertRsvp` replaces the status and waitlist position; `clearMine()` leaves both `null`.
-- [ ] Check: `./kotlin test -m core/local -p android` passes.
-- [ ] Commit: `feat(core/local): store my RSVPs and tickets`
+- [x] `MyRsvpEntity` (`my_rsvps`: primary key `eventId`, `status: String`, `waitlistPosition: Int?`, `updatedAt: Instant`). `MyTicketEntity` (`my_tickets`) mirrors `core/domain/src/attendance/Ticket.kt` with `entryType: String` and nullable `hall`/`floor`, and a unique index on `eventId`. No foreign key to `events`: my RSVP and ticket can arrive before the event is cached.
+- [x] `MyAttendanceDao`: `upsertRsvp`, `observeRsvp(eventId): Flow<MyRsvpEntity?>`, `upsertTicket`, `observeTicket(eventId): Flow<MyTicketEntity?>`, and `@Transaction suspend fun clearMine()` deleting all rows of both tables. Register in `Android254Database`.
+- [x] Test `MyAttendanceDaoTest`: an RSVP and a ticket read back equal; an absent event emits `null` for both; a second `upsertRsvp` replaces the status and waitlist position; `clearMine()` leaves both `null`.
+- [x] Check: `./kotlin test -m core/local -p android` passes.
+- [x] Commit: `feat(core/local): store my RSVPs and tickets`
 
 ### Task 7: AppPreferences on DataStore
 **Serves:** R6
