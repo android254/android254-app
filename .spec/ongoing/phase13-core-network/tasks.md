@@ -144,12 +144,12 @@ Shared rules for every task:
 **Serves:** R10, R6, R13
 **Files:** `core/network/src/attendance/CheckInDtos.kt` (new), `core/network/src/attendance/CheckInApi.kt` (new), `core/network/test/fixtures/AttendanceFixtures.kt` (edit), `core/network/test/attendance/CheckInApiContractTest.kt` (new), `core/network/README.md` (edit)
 
-- [ ] Read `docs/api/contract.md` → "Attendance", the check-in rows and their models only.
-- [ ] DTOs for the check-in request, the sealed check-in result (every case the contract lists), the summary and a recent check-in.
-- [ ] `CheckInApi`: `checkIn(eventId, ticketCode, idempotencyKey)`, `undoLastCheckIn(eventId, idempotencyKey)`, `getSummary(eventId)` and `getRecentCheckIns(eventId, cursor, limit)`.
-- [ ] Contract test per endpoint. Decode every check-in result case. Assert the `Idempotency-Key` header on check-in and undo. Assert that a `CONFLICT` reply gives `Conflict` with its message.
-- [ ] Check: `./kotlin test -m network -p android` passes.
-- [ ] Commit: `feat(core/network): add the check-in API`
+- [x] Read `docs/api/contract.md` → "Attendance", the check-in rows and their models only.
+- [x] DTOs for the check-in request, the sealed check-in result (every case the contract lists), the summary and a recent check-in.
+- [x] `CheckInApi`: `checkIn(eventId, ticketCode, idempotencyKey)`, `undoLastCheckIn(eventId, idempotencyKey)`, `getSummary(eventId)` and `getRecentCheckIns(eventId, cursor, limit)`.
+- [x] Contract test per endpoint. Decode every check-in result case. Assert the `Idempotency-Key` header on check-in and undo. Assert that a `CONFLICT` reply gives `Conflict` with its message.
+- [x] Check: `./kotlin test -m network -p android` passes.
+- [x] Commit: `feat(core/network): add the check-in API`
 
 ### Task 11: Jobs API
 **Serves:** R11, R6, R13

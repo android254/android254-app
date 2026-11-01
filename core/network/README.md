@@ -88,3 +88,11 @@ It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-dateti
 - `RsvpApi.rsvp(eventId, idempotencyKey)`: `POST events/{eventId}/rsvp`, giving `RsvpDto`.
 - `RsvpApi.cancelRsvp(eventId, idempotencyKey)`: `DELETE events/{eventId}/rsvp`, giving `RsvpDto`.
 - `RsvpApi.getTicket(eventId)`: `GET events/{eventId}/ticket`, giving `TicketDto`.
+- `CheckInResultDto` (sealed): `CheckedIn(attendeeName, entryType, at)`, `AlreadyCheckedIn(attendeeName, firstCheckedInAt)`, `NotOnList(scannedCode)`, by the `type` discriminator.
+- `CheckInCodeDto` (sealed): `QrPayload(value)` and `ShortCode(value)`, the code a door scans or types, by the `type` discriminator.
+- `CheckInSummaryDto(eventId, checkedIn, capacity)`: a check-in summary; `capacity` is null when the event has no limit.
+- `CheckInApi` (interface): the check-in endpoints, all with a bearer token.
+- `CheckInApi.checkIn(eventId, code, idempotencyKey)`: `POST events/{eventId}/check-ins`, sending the code as the body, giving `CheckInResultDto`.
+- `CheckInApi.undoLastCheckIn(eventId, idempotencyKey)`: `POST events/{eventId}/check-ins/undo`, giving `CheckInResultDto`.
+- `CheckInApi.getSummary(eventId)`: `GET events/{eventId}/check-in-summary`, giving `CheckInSummaryDto`.
+- `CheckInApi.getRecentCheckIns(eventId, cursor, limit)`: `GET events/{eventId}/check-ins/recent`, giving `PageDto<CheckInResultDto>`.

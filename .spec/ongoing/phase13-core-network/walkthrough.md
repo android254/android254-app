@@ -2,13 +2,13 @@
 
 ## Current state
 
-- Tasks 1–9 are done and committed (module + JSON; error mapping and envelopes; client factory, TokenStore, bearer header; token refresh; auth API; members API; chapters and topics APIs; events and sessions API; RSVP and ticket API).
-- Next: Task 10 (check-in API). Tasks 10–14 depend only on Task 4.
-- Open (for the repository/domain mapping): `TicketDto.shortCode` isn't checked against the contract's `[A-Z0-9]{6}`. `hall`/`floor` are non-null because the contract doesn't mark them nullable.
-- Open: the `Ktor<Area>Api` classes are `internal` with no public factory, so a consumer outside the module can't build them yet. This needs deciding before `core/data` wires them up.
-- Open: with `explicitNulls = false`, a null `headline` or `bio` in `ProfileUpdateDto` is left out of the PUT body. The contract doesn't say whether an absent field means "clear" or "unchanged", so a user may not be able to clear their bio. This is a backend/contract question.
-- Decided (user): no `@SerialName` on DTO fields, since contract keys are camelCase. `@SerialName` is only for sealed `type` values and enums that need it.
-- R3 amended (user): 401/403/404 map by status even with an empty or unreadable body, so a failed refresh with an empty 401 is `Unauthorized`.
+- Tasks 1–10 are done and committed (module + JSON; error mapping and envelopes; client, TokenStore, bearer header; token refresh; auth, members, chapters/topics, events/sessions, RSVP/ticket and check-in APIs).
+- Next: Task 11 (jobs API). Tasks 11–14 depend only on Task 4.
+- Open (for the repository/domain mapping): `TicketDto.shortCode` isn't checked against `[A-Z0-9]{6}`. `hall`/`floor` are non-null because the contract doesn't mark them nullable.
+- Open: the `Ktor<Area>Api` classes are `internal` with no public factory, so nothing outside the module can build them yet. Decide this before `core/data` wires them up.
+- Open: with `explicitNulls = false`, a null `headline`/`bio` in `ProfileUpdateDto` is left out of the PUT body. The contract doesn't say whether absent means "clear" or "unchanged" (backend/contract question).
+- Open: the check-in summary's `capacity` is nullable (user decision), but the contract shows it non-null. Ask the backend to confirm.
+- Decided (user): no `@SerialName` on DTO fields (camelCase keys), only on sealed `type` values and enums. R3 amended: 401/403/404 map by status even with an empty or unreadable body. Check-in takes a sealed `CheckInCodeDto`, so the caller picks QR or short code.
 - Known issues: iOS checks deferred (Xcode uninstalled); run `-p android` only. Use `kotlin.time.Instant` (built-in serializer, no annotation), not the deprecated `kotlinx.datetime.Instant` / `InstantIso8601Serializer`. `IOException` comes from `kotlinx.io`, a transitive Ktor dependency that module.yaml doesn't declare. `scripts/lint.sh` flags pre-existing formatting in `NetworkJson.kt`, `Envelopes.kt`, `SafeRequest.kt`, `NetworkJsonTest.kt` and `NetworkErrorMappingTest.kt`. Leave it for Task 15's `--format`, and don't reformat files outside a task's scope.
 
 ## How to verify
@@ -22,6 +22,7 @@
 - Task 7: `./kotlin test -m network -p android` passes (`ChaptersApiContractTest`: get chapters, set home, follow, unfollow; `TopicsApiContractTest`: get topics, trending, get my topics, set my topics).
 - Task 8: `./kotlin test -m network -p android` passes (`EventsApiContractTest`, 7 cases: chapter events with cursor/limit, `ONLINE` event with `capacity: null`, `IN_PERSON` event, attendees paging, sessions with and without a poll, session with `poll: null`).
 - Task 9: `./kotlin test -m network -p android` passes (`RsvpApiContractTest`: get RSVP decoding all four status cases, RSVP and cancel with `Idempotency-Key`, get ticket, `NOT_FOUND` ticket → `NotFound`).
+- Task 10: `./kotlin test -m network -p android` passes (`CheckInApiContractTest`: check-in with QR and short-code bodies and `Idempotency-Key`, every result case decoded on check-in and undo, undo with `Idempotency-Key`, summary including `capacity: null`, recent check-ins paging, `CONFLICT` → `Conflict` with its message).
 
 ## Changes by task
 
@@ -93,6 +94,13 @@
 - Reviewer NOTE: the ticket path is built inline while the RSVP calls use `rsvpPath()`. This is cosmetic.
 - Tokens: implementer 79,092 · reviewer 21,493 · total 100,585.
 
+### Task 10: Check-in API
+- New `src/attendance/{CheckInDtos,CheckInApi}.kt` (sealed `CheckInCodeDto` with `QrPayload`/`ShortCode`, sealed `CheckInResultDto` with all three contract cases, `CheckInSummaryDto`, recent check-in DTO, the `CheckInApi` interface, internal `KtorCheckInApi`), `test/attendance/CheckInApiContractTest.kt`. `test/fixtures/AttendanceFixtures.kt` and the README were also updated.
+- Task text vs contract: the task gave `checkIn` a single `ticketCode` string, but the contract body is `{ "type": "QR_PAYLOAD"|"SHORT_CODE", "value" }`. User decided the caller passes the type: `checkIn(eventId, code: CheckInCodeDto, idempotencyKey)`.
+- The first implementer stopped at this decision with the rest of the task done. A second implementer finished it.
+- Reviewer NOTE: the two "decodes every result case" tests (check-in and undo) repeat the same cases list, which could be shared. Two undo tests reuse the key `key-undo-1`. Both are harmless.
+- Tokens: implementer 91,915 + 87,147 · reviewer 24,132 · total 203,194.
+
 ## Deviations from spec
 
-None.
+- Task 10: `CheckInSummaryDto.capacity` is `Int?`, though the contract's summary model shows it non-null (user decision). `Event.capacity` is null for unlimited events, so a summary for one could fail to decode. This is a contract question for the backend.
