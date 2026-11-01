@@ -73,6 +73,16 @@ Android254 is a Kotlin Multiplatform app (Android + iOS) for Kenya's Kotlin & An
 - **Screens:** `$screen` events come only from `ScreenTracker`, which calls `Analytics.screen`. The SDK's automatic Activity screen views are off (`captureScreenViews = false`), so there are no duplicate `MainActivity` screens. Lifecycle events stay on.
 - **Key:** read from `posthog.properties` in the app's assets, which `scripts/posthog-key.sh` writes from `POSTHOG_API_KEY` at build time. The file is gitignored. With no key, `initPostHog` returns `false` and nothing is sent. The release workflow requires the `POSTHOG_API_KEY` secret. The key is never logged.
 
+## Network (`core/network`)
+
+- **Client.** `createHttpClient(config, tokenStore, engine)` builds the Ktor client. `NetworkConfig(baseUrl)` is the backend origin without `/v1`; every path is under `/v1/`. The engine defaults to OkHttp on Android and Darwin on iOS, and tests pass a `MockEngine`.
+- **Tokens.** `TokenStore` holds the signed-in `AuthTokensDto` (`tokens`, `save`, `clear`). Until `core/local` lands, `InMemoryTokenStore` keeps tokens in memory only. The client reads the store on every request. A bearer header is sent on every request except the auth flow, which is `auth/*` and carries no header.
+- **Refresh.** On a 401 the client calls `auth/refresh` once, with the stored refresh token, then retries. Two concurrent 401s share one refresh. If the refresh fails, the store is cleared and the caller gets `Unauthorized`.
+- **Results.** Services return `NetworkResult<T>`: `Success(value)` (`Unit` for 204) or `Failure(NetworkError)`. `NetworkError` has one case per contract error row (`Unauthorized`, `Forbidden`, `NotFound`, `Validation`, `Conflict`, `Server`, `Unknown`, `Unreachable`). Status codes 401, 403 and 404 map by status even when the body is empty or unreadable. `core/data` maps these to `DomainError`; the client never throws an HTTP error to its callers.
+- **Idempotency.** Writes that the contract marks with `Idempotency-Key` (check-in and undo, RSVP and cancel, connect by code, submit and invite panelist) take a key from the caller. The caller creates it once per user action and reuses it on retries, and the client sets the header.
+- **Contract tests.** Each area has a `*ContractTest` in `test/` that feeds raw JSON strings through `MockEngine` (fixtures in `test/fixtures/`) and asserts on the decoded results, so the DTOs are checked against the wire shape in `docs/api/contract.md`. Every endpoint row in the contract has at least one test.
+- **Public surface.** Only the DTOs, the `*Api` interfaces, `NetworkConfig`, `createHttpClient`, `networkModule`, `TokenStore` and the result types are public. `NetworkJson` and the `Ktor*Api` implementations are internal, and `networkModule` (Koin, `koin-core` only) is the one public factory. It binds one `HttpClient` and each `*Api` interface, and the app must bind `NetworkConfig` and `TokenStore` itself. The module's public API is listed in `core/network/README.md`.
+
 ## Modules
 
 | Module | Role |
@@ -235,6 +245,13 @@ scripts/lint.sh                # ktlint + detekt (Java 17+)
 - **`shared` depends on `core/testing` in main code; features use it only in `test-dependencies:` or to build fixtures for previews (2026-10-31).** Why: the app binds fakes at runtime. Tradeoff: fixture data ships in builds until hardening.
 - **Fixtures are hand-written in the README's voice with fixed instants, never the system clock (2026-10-31).** Why: deterministic tests and previews. Feature phases align the fixtures their screens show with Figma.
 - **Paged fakes emit `PagingData.from(list)`, and tests read them with `asSnapshot()` from `androidx.paging:paging-testing` (2026-10-31).** Why: real paging behaviour belongs to `core/data`; fakes only need the right items in the right order.
+- **`core/network` has its own `@Serializable` DTOs (suffix `Dto`) that mirror the contract's JSON, and it never imports `core/domain`; `core/data` owns all mapping (2026-11-01).** Why: contract drift shows up in the network module's tests, not in the domain. Tradeoff: models are written twice.
+- **DTO fields carry no `@SerialName` (camelCase keys); only sealed `type` values and enums do (2026-11-01).** Why: the contract's keys are camelCase, so field names already match.
+- **Each API area is a public interface (`EventsApi`) with an internal `Ktor…Api`, and every call returns `NetworkResult<T>` through one `safeRequest` that maps statuses and exceptions to `NetworkError` (2026-11-01).** Why: error mapping is written and tested once, and `core/data` can fake a service by hand.
+- **The client reads tokens from a `TokenStore` interface, and a failed refresh clears it; `InMemoryTokenStore` stands in until `core/local` (2026-11-01).** Why: `core/network` can't see `core/local`, and clearing the store is the sign-out signal `core/data` can watch.
+- **Bearer auth and refresh use Ktor's `Auth` plugin, with its token cache dropped when the store changes (2026-11-01).** Why: the plugin already shares one refresh across concurrent 401s and retries once.
+- **Contract fixtures are Kotlin raw strings in `core/network/test/fixtures/`, not resource files (2026-11-01).** Why: common tests run on Android and iOS, and reading resources from common tests differs per platform.
+- **`core/network` ships a public Koin `networkModule` (`koin-core` only) that binds the `HttpClient` and every `*Api`; the app binds `NetworkConfig` and `TokenStore` (2026-11-01).** Why: the `Ktor…Api` classes stay internal. Tradeoff: consumers of `core/network` are tied to Koin.
 
 ## Open questions
 

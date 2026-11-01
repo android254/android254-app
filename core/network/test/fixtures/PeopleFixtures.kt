@@ -1,0 +1,64 @@
+package ke.kotlinke.android254.core.network.fixtures
+
+/** `Member` from the contract's People and topics → Models. */
+internal const val MEMBER_JSON = """
+{
+  "id": "mem_01",
+  "displayName": "Zawadi Otieno",
+  "githubHandle": "zawadi",
+  "avatarUrl": null,
+  "headline": "Android engineer",
+  "bio": null,
+  "homeChapterId": "chp_nairobi",
+  "followedChapterIds": ["chp_nairobi", "chp_online"],
+  "topicIds": ["top_compose", "top_kmp"],
+  "links": [
+    { "type": "GITHUB", "url": "https://github.com/zawadi" }
+  ],
+  "openToWork": false,
+  "joinedOn": "2026-03-14"
+}
+"""
+
+/** A paged `Member` reply from `GET /v1/members`, with a next cursor. */
+internal const val MEMBERS_PAGE_JSON = """
+{
+  "items": [ $MEMBER_JSON ],
+  "nextCursor": "cur_2"
+}
+"""
+
+/** `Chapter` from the contract's People and topics → Models. */
+internal const val CHAPTER_JSON = """
+{
+  "id": "chp_nairobi",
+  "name": "Nairobi",
+  "city": "Nairobi",
+  "kind": "CITY",
+  "memberCount": 1240
+}
+"""
+
+/** A `{ "items": [ Chapter ] }` reply from `GET /v1/chapters`. */
+internal const val CHAPTERS_JSON = """
+{
+  "items": [ $CHAPTER_JSON ]
+}
+"""
+
+/** `Topic` from the contract's People and topics → Models. */
+internal const val TOPIC_JSON = """{ "id": "top_compose", "name": "Jetpack Compose" }"""
+
+/** A `{ "items": [ Topic ] }` reply from `GET /v1/topics` or `GET /v1/me/topics`. */
+internal const val TOPICS_JSON = """
+{
+  "items": [ $TOPIC_JSON ]
+}
+"""
+
+/** A `{ "items": [ TrendingTopic ] }` reply from `GET /v1/chapters/{chapterId}/trending-topics`. */
+internal const val TRENDING_TOPICS_JSON = """
+{
+  "items": [ { "topic": $TOPIC_JSON, "count": 42 } ]
+}
+"""

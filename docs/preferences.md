@@ -13,7 +13,7 @@
 ## Keeping it cheap
 - Pass agents paths and requirement IDs, not file contents.
 - Agents report failures, not full logs.
-- `/clear` between tasks; resume from the walkthrough's "Current state". Under `--all`, stop for a `/clear` every 3 tasks.
+- `/clear` between tasks; resume from the walkthrough's "Current state". Under `--all`, don't stop for a `/clear` every 3 tasks; keep going and let auto-compaction manage context. Keep the walkthrough's "Current state" current after each task so a compacted session can resume from it.
 - **Read narrowly:** the task's section in `tasks.md` and only its requirement IDs in `spec.md`. Open `design.md` or `docs/api/contract.md` only when the task changes a model's shape or the contract.
 - **Quiet builds:** send `./kotlin` and `scripts/lint.sh` output to a scratchpad log and grep it for failures (`error:`, `FAILED`, `e:`). Never read a full build log.
 - **Narrowest command:** run the module-scoped command the task's Check names (e.g. `./kotlin test -m domain`). Run a full `./kotlin build` only when the Check asks for it.
@@ -28,6 +28,12 @@
 - Mostly case by case; follow what the surrounding code does.
 - **Screens:** Route + Content pattern. `ProfileRoute` connects to the ViewModel, collects state, and handles navigation and effects; `ProfileContent` is stateless, takes state and callbacks, and is what previews render.
 - **Components:** `[Title][Type]`, e.g. `ProfileHeader`, `CelebrationSection`.
+
+# Dependency injection
+
+- Koin declarations use the constructor-reference style: `singleOf(::KtorXApi) { bind<XApi>() }`, `factoryOf(::Ctor)`, `viewModelOf(::Ctor)`, not explicit `get()` params.
+- Fall back to a lambda only when a reference can't resolve (e.g. a defaulted parameter Koin would look up), with a one-line comment saying why.
+- Existing modules in `shared` and `core/navigation` will be converted later.
 
 # Testing
 

@@ -1,0 +1,90 @@
+package ke.kotlinke.android254.core.network.fixtures
+
+/** A featured `Job` with a salary range, from the contract's Community → Models. */
+internal const val JOB_JSON = """
+{
+  "id": "job_12",
+  "title": "Android engineer",
+  "company": "Kasha Health",
+  "companyLogoUrl": null,
+  "location": "Nairobi",
+  "workMode": "HYBRID",
+  "placement": { "type": "FEATURED", "sponsorId": "spn_kasha" },
+  "salaryRange": {
+    "min": { "amountCents": 15000000, "currency": "KES" },
+    "max": { "amountCents": 25000000, "currency": "KES" }
+  },
+  "status": "OPEN",
+  "postedAt": "2027-01-05T08:00:00Z",
+  "closesAt": null,
+  "applyUrl": "https://kasha.example.com/careers/android",
+  "description": "Build the Kasha patient app in Compose.",
+  "topicIds": ["top_compose"]
+}
+"""
+
+/** A standard `Job` with no salary range, no logo and a closing time. */
+internal const val JOB_STANDARD_JSON = """
+{
+  "id": "job_13",
+  "title": "Data analyst",
+  "company": "Tembo Labs",
+  "companyLogoUrl": null,
+  "location": "Remote",
+  "workMode": "REMOTE",
+  "placement": { "type": "STANDARD" },
+  "salaryRange": null,
+  "status": "CLOSED",
+  "postedAt": "2027-01-02T09:30:00Z",
+  "closesAt": "2027-01-30T17:00:00Z",
+  "applyUrl": "https://tembo.example.com/careers/analyst",
+  "description": "Model product usage.",
+  "topicIds": []
+}
+"""
+
+/** A paged `Job` reply from `GET /v1/jobs`, with a next cursor. */
+internal const val JOBS_PAGE_JSON = """
+{
+  "items": [ $JOB_JSON ],
+  "nextCursor": "cur_2"
+}
+"""
+
+/** The `GET /v1/me/saved-jobs` reply: job IDs only. */
+internal const val SAVED_JOBS_JSON = """
+{
+  "items": [ "job_12" ]
+}
+"""
+
+/** A `Connection` from the contract's Community → Models, with the full `Member`. */
+internal const val CONNECTION_JSON = """
+{
+  "member": $MEMBER_JSON,
+  "connectedAt": "2027-01-22T16:05:00Z"
+}
+"""
+
+/** A paged `Connection` reply from `GET /v1/me/connections`, with a next cursor. */
+internal const val CONNECTIONS_PAGE_JSON = """
+{
+  "items": [ $CONNECTION_JSON ],
+  "nextCursor": "cur_2"
+}
+"""
+
+/** A `ConnectionState` of `CONNECTED`. */
+internal const val CONNECTION_STATE_CONNECTED_JSON = """
+{ "type": "CONNECTED", "since": "2027-01-22T16:05:00Z" }
+"""
+
+/** A `ConnectionState` of `NOT_CONNECTED`. */
+internal const val CONNECTION_STATE_NOT_CONNECTED_JSON = """
+{ "type": "NOT_CONNECTED" }
+"""
+
+/** The `{ "qrPayload": ... }` reply of the connection code endpoints. */
+internal const val CONNECTION_CODE_JSON = """
+{ "qrPayload": "A254:mem_01:code_7c1e" }
+"""

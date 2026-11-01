@@ -1,0 +1,64 @@
+package ke.kotlinke.android254.core.network.community
+
+import ke.kotlinke.android254.core.network.people.MemberDto
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlin.time.Instant
+
+/**
+ * A connection to another member, from `docs/api/contract.md` → Community → Models. Returned by
+ * `GET /v1/me/connections` (inside the page) and `POST /v1/me/connections`.
+ *
+ * @property member the connected member's full profile.
+ * @property connectedAt when the connection was made.
+ */
+@Serializable
+data class ConnectionDto(
+    val member: MemberDto,
+    val connectedAt: Instant,
+)
+
+/**
+ * Whether the signed-in member is connected to another member, from `docs/api/contract.md` → Community → Models. The
+ * `type` discriminator picks the case: `NOT_CONNECTED` or `CONNECTED` (with a [Connected.since]).
+ */
+@Serializable
+sealed interface ConnectionStateDto {
+    /** No connection with the member. */
+    @Serializable
+    @SerialName("NOT_CONNECTED")
+    data object NotConnected : ConnectionStateDto
+
+    /**
+     * A connection with the member.
+     *
+     * @property since when the connection was made.
+     */
+    @Serializable
+    @SerialName("CONNECTED")
+    data class Connected(
+        val since: Instant,
+    ) : ConnectionStateDto
+}
+
+/**
+ * The body of `POST /v1/me/connections`: the QR payload the other member's code shows.
+ *
+ * @property qrPayload the payload read from the other member's connection code.
+ */
+@Serializable
+data class ConnectRequestDto(
+    val qrPayload: String,
+)
+
+/**
+ * The signed-in member's connection code, from `docs/api/contract.md` → Community → Connections. Returned by
+ * `GET /v1/me/connection-code` and `POST /v1/me/connection-code/reset`. The shape is proposed in the contract and has no
+ * `core/domain` model yet.
+ *
+ * @property qrPayload the payload the code encodes. A reset gives a new one, and the old one stops working.
+ */
+@Serializable
+data class ConnectionCodeDto(
+    val qrPayload: String,
+)
