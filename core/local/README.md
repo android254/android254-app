@@ -10,9 +10,22 @@ network models by field, not by import.
 
 ## Public API
 
+### database
+
 - `InstantConverter`: Room type converter that stores `kotlin.time.Instant` as epoch milliseconds.
 - `InstantConverter.fromInstant(value)`: `Instant?` to `Long?` (epoch millis).
 - `InstantConverter.toInstant(value)`: `Long?` to `Instant?`.
+- `Android254Database`: the app's Room database (version 1), with `venueDao()`.
+- `Android254DatabaseConstructor`: expect object Room's KSP processor implements per platform for `Android254Database`.
+- `buildAndroid254Database(builder)`: finishes a platform builder with the bundled SQLite driver and IO dispatching.
+- `android254DatabaseBuilder(context)` (Android): builder for `android254.db` at the app's database path.
+- `android254DatabaseBuilder()` (iOS): builder for `android254.db` in the documents directory. Unverified: not built on iOS.
+
+### events
+
+- `VenueEntity`: cached venue (table `venues`); Wi-Fi details are flattened into `wifiNetwork` and `wifiPassword`.
+- `VenueDao.upsert(venue)`: inserts or replaces a venue by ID.
+- `VenueDao.observe(id)`: emits the cached venue for an ID, or `null` when there is none.
 
 ## How to add an entity
 

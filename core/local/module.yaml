@@ -24,6 +24,7 @@ test-dependencies@android:
   - $libs.sqlite.framework
 
 settings:
+  junit: junit-4
   kotlin:
     ksp:
       processors: [ $libs.room.compiler ]

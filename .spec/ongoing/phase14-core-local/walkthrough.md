@@ -2,14 +2,15 @@
 
 ## Current state
 
-- Task 1 done: `core/local` module, catalog entries (Room 2.8.5, sqlite 2.6.2, DataStore 1.3.0, okio 3.17.0), `InstantConverter` and its test.
-- Next: Task 2 (database, builders, test harness, venues).
+- Tasks 1–2 done: `core/local` module, `InstantConverter`, `Android254Database` (bundled driver), builders, `RobolectricTests`/`inMemoryDatabase()` harness, venues.
+- Next: Task 3 (event graph entities, upsert and observe).
 - Known environment: the build tool resolves modules by short name, so run `./kotlin test -m local -p android` (the tasks' `-m core/local` fails with "Unable to resolve module by name").
-- iOS builds and tests are deferred (Xcode uninstalled).
+- Known environment: `core/local/module.yaml` sets `settings.junit: junit-4`; without it `kotlin.test` maps to JUnit 5 and the Robolectric runner finds no tests.
+- iOS builds and tests are deferred (Xcode uninstalled); iOS builders and test actuals are unverified.
 
 ## How to verify
 
-- Task 1: `./kotlin test -m local -p android` passes (InstantConverterTest).
+- `./kotlin test -m local -p android` passes: InstantConverterTest (Task 1), VenueDaoTest (Task 2).
 
 ## Changes by task
 
@@ -20,6 +21,15 @@
 - Task text says `-m core/local`; the tool needs `-m local`. Test and build both pass with it.
 - iOS not built (deferred).
 - Tokens: ~93k (implementer 74.9k, review 18.1k)
+
+### Task 2: Database, builders, test harness and venues
+- `Android254Database`, `DatabaseFactory` (`BundledSQLiteDriver`, `Dispatchers.IO`), Android and iOS `android254DatabaseBuilder`; `VenueEntity` (wifi flattened) and `VenueDao`.
+- Test harness: `RobolectricTests` and `inMemoryDatabase()` expect/actuals; `VenueDaoTest` covers read-back, unknown ID and replace. README lists the new declarations.
+- Added `settings.junit: junit-4` to `core/local/module.yaml` (not in the task text): `kotlin.test` resolved to JUnit 5, so `RobolectricTestRunner` found "No runnable methods". This keeps the spec's design (common `kotlin.test` DAO tests).
+- Room `Android254DatabaseConstructor` actuals come from KSP; confirmed by the DAO tests running.
+- Escalated to Sonnet (Haiku implementer blocked on the JUnit 5 mapping).
+- NOTE (review): iOS files `DatabaseBuilder.ios.kt`, `InMemoryDatabase.ios.kt`, `RobolectricTests.ios.kt` are unverified.
+- Tokens: ~161k (implementer 91.9k, Sonnet escalation 46.6k, review 22.2k)
 
 ## Deviations from spec
 
