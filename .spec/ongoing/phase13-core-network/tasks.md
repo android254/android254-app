@@ -2,7 +2,7 @@
 
 Shared rules for every task:
 - Module `core/network`, package `ke.kotlinke.android254.core.network`. Source goes in `core/network/src/` (platform code in `src@android/` and `src@ios/`), and tests go in `core/network/test/`.
-- No `//core/...` dependency and no Koin (R1). DTOs are `@Serializable` data classes with the `Dto` suffix, and their fields match the contract's JSON names exactly. Don't look at `core/domain`. The contract section named in the task is the only source for shapes.
+- No `//core/...` dependency; Koin (`koin-core`) only in `di/NetworkModule.kt` (R1, R15). DTOs are `@Serializable` data classes with the `Dto` suffix, and their fields match the contract's JSON names exactly. Don't look at `core/domain`. The contract section named in the task is the only source for shapes.
 - Each area follows the same layout: `src/<area>/<Area>Dtos.kt`, `src/<area>/<Area>Api.kt` (an interface with KDoc naming each endpoint, plus `internal class Ktor<Area>Api(client: HttpClient)`), `test/fixtures/<Area>Fixtures.kt` (raw JSON `const val`s copied from the contract's examples) and `test/<area>/<Area>ApiContractTest.kt`.
 - Every service function is `suspend` and returns `NetworkResult<T>` through `safeRequest { }` (Task 2). A `204` returns `NetworkResult<Unit>`.
 - Contract tests use `kotlin.test` + `runTest` and the `mockClient { request -> … }` helper (Task 3). For each endpoint, assert what was sent (method, path, query, `Idempotency-Key` where required, and the JSON body, compared as a parsed `JsonElement`) and what was decoded (the DTO equals an expected value). Asserting the request is fine here because the request *is* the result for an external service. No mocking library.
