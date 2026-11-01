@@ -108,3 +108,14 @@ It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-dateti
 - `JobsApi.getSavedJobs()`: `GET me/saved-jobs`, giving `ItemsDto<String>` of job IDs.
 - `JobsApi.saveJob(id)`: `PUT me/saved-jobs/{id}`, giving `Unit`.
 - `JobsApi.unsaveJob(id)`: `DELETE me/saved-jobs/{id}`, giving `Unit`.
+- `ConnectionDto(member, connectedAt)`: a connection to another member, from the contract's `Connection` model.
+- `ConnectionStateDto` (sealed): `NotConnected` for `NOT_CONNECTED`, `Connected(since)` for `CONNECTED`, by the `type` discriminator.
+- `ConnectRequestDto(qrPayload)`: the body of `POST me/connections`.
+- `ConnectionCodeDto(qrPayload)`: a member's connection code.
+- `ConnectionsApi` (interface): the connection and connection-code endpoints, all with a bearer token.
+- `ConnectionsApi.getConnections(cursor, limit)`: `GET me/connections`, giving `PageDto<ConnectionDto>`.
+- `ConnectionsApi.getConnection(memberId)`: `GET me/connections/{memberId}`, giving `ConnectionStateDto`.
+- `ConnectionsApi.connect(code, idempotencyKey)`: `POST me/connections`, giving `ConnectionDto`.
+- `ConnectionsApi.removeConnection(memberId)`: `DELETE me/connections/{memberId}`, giving `Unit`.
+- `ConnectionsApi.getMyCode()`: `GET me/connection-code`, giving `ConnectionCodeDto`.
+- `ConnectionsApi.resetMyCode()`: `POST me/connection-code/reset`, giving `ConnectionCodeDto`.

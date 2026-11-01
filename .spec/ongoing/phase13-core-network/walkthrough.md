@@ -2,14 +2,14 @@
 
 ## Current state
 
-- Tasks 1–11 are done and committed (module + JSON; error mapping and envelopes; client, TokenStore, bearer header; token refresh; auth, members, chapters/topics, events/sessions, RSVP/ticket, check-in and jobs APIs).
-- Next: Task 12 (connections API). Tasks 12–14 depend only on Task 4. Reuse `MoneyDto` (in `community/JobDtos.kt`) if money appears again.
+- Tasks 1–12 are done and committed (module + JSON; error mapping and envelopes; client, TokenStore, bearer header; token refresh; auth, members, chapters/topics, events/sessions, RSVP/ticket, check-in, jobs and connections APIs).
+- Next: Task 13 (talk submissions API), then 14 (notifications) and 15 (docs + full check). Reuse `MoneyDto` (in `community/JobDtos.kt`) if money appears again.
 - Open (for the repository/domain mapping): `TicketDto.shortCode` isn't checked against `[A-Z0-9]{6}`. `hall`/`floor` are non-null because the contract doesn't mark them nullable.
 - Open: the `Ktor<Area>Api` classes are `internal` with no public factory, so nothing outside the module can build them yet. Decide this before `core/data` wires them up.
 - Open: with `explicitNulls = false`, a null `headline`/`bio` in `ProfileUpdateDto` is left out of the PUT body. The contract doesn't say whether absent means "clear" or "unchanged" (backend/contract question).
 - Open: the check-in summary's `capacity` is nullable (user decision), but the contract shows it non-null. Ask the backend to confirm.
 - Decided (user): no `@SerialName` on DTO fields (camelCase keys), only on sealed `type` values and enums. R3 amended: 401/403/404 map by status even with an empty or unreadable body. Check-in takes a sealed `CheckInCodeDto`, so the caller picks QR or short code.
-- Known issues: iOS checks deferred (Xcode uninstalled); run `-p android` only. Use `kotlin.time.Instant` (built-in serializer, no annotation), not the deprecated `kotlinx.datetime.Instant` / `InstantIso8601Serializer`. `IOException` comes from `kotlinx.io`, a transitive Ktor dependency that module.yaml doesn't declare. `scripts/lint.sh` flags pre-existing formatting in `NetworkJson.kt`, `Envelopes.kt`, `SafeRequest.kt`, `NetworkJsonTest.kt` and `NetworkErrorMappingTest.kt`. Leave it for Task 15's `--format`, and don't reformat files outside a task's scope.
+- Known issues: iOS checks deferred (Xcode uninstalled); run `-p android` only. Use `kotlin.time.Instant` (built-in serializer, no annotation), not the deprecated `kotlinx.datetime.Instant` / `InstantIso8601Serializer`. `IOException` comes from `kotlinx.io`, a transitive Ktor dependency that module.yaml doesn't declare. `scripts/lint.sh` flags pre-existing formatting in `NetworkJson.kt`, `Envelopes.kt`, `SafeRequest.kt`, `NetworkJsonTest.kt` and `NetworkErrorMappingTest.kt`. Leave it for Task 15's `--format`, and don't reformat files outside a task's scope. The repo builds with `./kotlin` (there's no `./gradlew`). The shell has no `timeout` command. Implementers must run `scripts/lint.sh` before reporting done, since Task 12's first review failed on import order.
 
 ## How to verify
 
@@ -24,6 +24,7 @@
 - Task 9: `./kotlin test -m network -p android` passes (`RsvpApiContractTest`: get RSVP decoding all four status cases, RSVP and cancel with `Idempotency-Key`, get ticket, `NOT_FOUND` ticket → `NotFound`).
 - Task 10: `./kotlin test -m network -p android` passes (`CheckInApiContractTest`: check-in with QR and short-code bodies and `Idempotency-Key`, every result case decoded on check-in and undo, undo with `Idempotency-Key`, summary including `capacity: null`, recent check-ins paging, `CONFLICT` → `Conflict` with its message).
 - Task 11: `./kotlin test -m network -p android` passes (`JobsApiContractTest`, 9 cases: search with only the non-null/non-empty filters sent and repeated `workMode`/`topic` params, get job, saved jobs, save and unsave 204).
+- Task 12: `./kotlin test -m network -p android` passes (`ConnectionsApiContractTest`: connections paging, get connection, connect with `Idempotency-Key` (201), remove, get my code, reset my code). `scripts/lint.sh` flags none of the task's files.
 
 ## Changes by task
 
@@ -109,7 +110,13 @@
 - The first implementer stopped to ask about the filters and read `core/domain` to do so, which the shared rules forbid. It wrote no code. A second implementer did the task.
 - Reviewer NOTE: the contract defines Money only as a convention, so `MoneyDto` lives in `JobDtos.kt`. Later tasks should reuse it.
 - Reviewer NOTE: the `JobsApi` KDoc wording "[searchJobs], [getJob] are public" is awkward. Non-blocking.
-- Tokens: implementer 75,381 + 89,722 · reviewer not reported · total 165,103+.
+- Tokens: implementer 75,381 + 89,722 · reviewer 22,101 · total 187,204.
+
+### Task 12: Connections API
+- New `src/community/{ConnectionDtos,ConnectionsApi}.kt` (`ConnectionDto` nesting the full `MemberDto`, sealed `ConnectionStateDto` with `NotConnected` and `Connected(since)` on `type`, `ConnectionCodeDto(qrPayload)`, `ConnectRequestDto(qrPayload)`, the `ConnectionsApi` interface, internal `KtorConnectionsApi`), `test/community/ConnectionsApiContractTest.kt`. `test/fixtures/CommunityFixtures.kt` and the README were also updated.
+- `Idempotency-Key` is sent on connect only. The contract's header list leaves out the code reset.
+- Fix round: the first review found a ktlint import-ordering issue in the test, fixed by hand (no `--format`). The re-review passed.
+- Tokens: implementer 91,956 + fix 52,229 · reviewer 23,987 + re-review 13,671 · total 181,843.
 
 ## Deviations from spec
 

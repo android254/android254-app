@@ -166,12 +166,12 @@ Shared rules for every task:
 **Serves:** R11, R6, R13
 **Files:** `core/network/src/community/ConnectionDtos.kt` (new), `core/network/src/community/ConnectionsApi.kt` (new), `core/network/test/fixtures/CommunityFixtures.kt` (edit), `core/network/test/community/ConnectionsApiContractTest.kt` (new), `core/network/README.md` (edit)
 
-- [ ] Read `docs/api/contract.md` → "Community", the "Connections" subsection and its models only. Replies nest the full `Member` (reuse `MemberDto` from Task 6).
-- [ ] DTOs for `Connection`, the connect-by-code request and the connection code.
-- [ ] `ConnectionsApi`: `getConnections(cursor, limit)`, `getConnection(memberId)`, `connect(code, idempotencyKey)`, `removeConnection(memberId)`, `getMyCode()` and `resetMyCode()`.
-- [ ] Contract test per endpoint. Assert the `Idempotency-Key` header on connect.
-- [ ] Check: `./kotlin test -m network -p android` passes.
-- [ ] Commit: `feat(core/network): add the connections API`
+- [x] Read `docs/api/contract.md` → "Community", the "Connections" subsection and its models only. Replies nest the full `Member` (reuse `MemberDto` from Task 6).
+- [x] DTOs for `Connection`, the connect-by-code request and the connection code.
+- [x] `ConnectionsApi`: `getConnections(cursor, limit)`, `getConnection(memberId)`, `connect(code, idempotencyKey)`, `removeConnection(memberId)`, `getMyCode()` and `resetMyCode()`.
+- [x] Contract test per endpoint. Assert the `Idempotency-Key` header on connect.
+- [x] Check: `./kotlin test -m network -p android` passes.
+- [x] Commit: `feat(core/network): add the connections API`
 
 ### Task 13: Talk submissions API
 **Serves:** R12, R6, R13

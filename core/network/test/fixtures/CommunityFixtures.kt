@@ -57,3 +57,34 @@ internal const val SAVED_JOBS_JSON = """
   "items": [ "job_12" ]
 }
 """
+
+/** A `Connection` from the contract's Community → Models, with the full `Member`. */
+internal const val CONNECTION_JSON = """
+{
+  "member": $MEMBER_JSON,
+  "connectedAt": "2027-01-22T16:05:00Z"
+}
+"""
+
+/** A paged `Connection` reply from `GET /v1/me/connections`, with a next cursor. */
+internal const val CONNECTIONS_PAGE_JSON = """
+{
+  "items": [ $CONNECTION_JSON ],
+  "nextCursor": "cur_2"
+}
+"""
+
+/** A `ConnectionState` of `CONNECTED`. */
+internal const val CONNECTION_STATE_CONNECTED_JSON = """
+{ "type": "CONNECTED", "since": "2027-01-22T16:05:00Z" }
+"""
+
+/** A `ConnectionState` of `NOT_CONNECTED`. */
+internal const val CONNECTION_STATE_NOT_CONNECTED_JSON = """
+{ "type": "NOT_CONNECTED" }
+"""
+
+/** The `{ "qrPayload": ... }` reply of the connection code endpoints. */
+internal const val CONNECTION_CODE_JSON = """
+{ "qrPayload": "A254:mem_01:code_7c1e" }
+"""
