@@ -65,7 +65,8 @@ network models by field, not by import.
 - `ThemePreference`: the colour theme choice (`System`, `Light`, `Dark`); `System` follows the device.
 - `createPreferencesDataStore(path)`: creates the `DataStore<Preferences>` that backs `AppPreferences`, stored at an okio path.
 - `preferencesPath(context, name)` (Android) and `preferencesPath(name)` (iOS): resolve a preferences file under `filesDir` or the documents directory. The app file is `android254.preferences_pb`.
-- `AppPreferences`: small on-device settings over a DataStore. `theme` (default `System`, an unknown stored name reads as `System`), `homeChapterId` (default `null`), `onboardingDone` (default `false`).
+- `AppPreferencesDataStore`: wrapper around the preferences DataStore, bound in Koin by type so `AppPreferences` gets this one and not the secure DataStore. Built by the platform module; the app does not construct it.
+- `AppPreferences(store)`: small on-device settings over an `AppPreferencesDataStore`. `theme` (default `System`, an unknown stored name reads as `System`), `homeChapterId` (default `null`), `onboardingDone` (default `false`).
 - `AppPreferences.setTheme(theme)`, `setHomeChapterId(id)` (`null` removes it), `setOnboardingDone(done)`: store a setting.
 - `AppPreferences.clear()`: removes every setting, so each reads as its default.
 
@@ -73,13 +74,14 @@ network models by field, not by import.
 
 - `SecureStorage`: suspend `get(key)`, `put(key, value)` and `remove(key)` for small secrets; values are encrypted at rest per platform.
 - `AesGcmCipher(keyAlias)` (Android): AES-256/GCM over an AndroidKeyStore key; `encrypt(plain)` returns Base64 of a random IV plus the ciphertext, and `decrypt(value)` reverses it.
-- `EncryptedSecureStorage(dataStore, cipher)` (Android): a `SecureStorage` that keeps each value as ciphertext in a DataStore under its key.
-- `KeychainSecureStorage(service)` (iOS): a `SecureStorage` with one Keychain generic-password item per key, accessible after first unlock on this device only. Unverified: not built on iOS.
+- `SecureDataStore` (Android): wrapper around the secure DataStore, bound in Koin by type. Built by the platform module; the app does not construct it.
+- `EncryptedSecureStorage(store, cipher)` (Android): a `SecureStorage` that keeps each value as ciphertext in a `SecureDataStore` under its key.
+- `KeychainSecureStorage()` (iOS): a `SecureStorage` with one Keychain generic-password item per key, accessible after first unlock on this device only. The service name is fixed. Unverified: not built on iOS.
 
 ### di
 
-- `localModule`: Koin bindings for the storage layer: `Android254Database` (via the platform module), each DAO (`VenueDao`, `EventDao`, `SessionDao`, `MyAttendanceDao`) and `AppPreferences`. Load it with `localPlatformModule`.
-- `localPlatformModule`: the platform bindings `localModule` includes. Android binds the database, the preferences and secure DataStores, `AesGcmCipher("android254.secure")` and `EncryptedSecureStorage` as `SecureStorage`; it needs a `Context` binding. iOS binds the database, the preferences DataStore and `KeychainSecureStorage` as `SecureStorage`. Unverified on iOS.
+- `localModule`: Koin bindings for the storage layer: `Android254Database` (via the platform module), each DAO (`VenueDao`, `EventDao`, `SessionDao`, `MyAttendanceDao`) and `AppPreferences`. DAOs bind from function references on `Android254Database`; `AppPreferences` binds by constructor reference. Load it with `localPlatformModule`.
+- `localPlatformModule`: the platform bindings `localModule` includes. Android binds the database, `AppPreferencesDataStore`, `SecureDataStore`, `AesGcmCipher("android254.secure")` and `EncryptedSecureStorage` as `SecureStorage`; it needs a `Context` binding, which the app must bind before loading the module. iOS binds the database, `AppPreferencesDataStore` and `KeychainSecureStorage` as `SecureStorage`. Unverified on iOS.
 
 ## How to add an entity
 

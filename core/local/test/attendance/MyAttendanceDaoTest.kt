@@ -57,6 +57,17 @@ class MyAttendanceDaoTest : RobolectricTests() {
         }
 
     @Test
+    fun reissuedTicketReplacesOldTicketForSameEvent() =
+        runTest {
+            dao.upsertTicket(ticket)
+
+            val reissued = ticket.copy(id = "ticket-2", shortCode = "EF34GH")
+            dao.upsertTicket(reissued)
+
+            assertEquals(reissued, dao.observeTicket(ticket.eventId).first())
+        }
+
+    @Test
     fun absentEventEmitsNullForRsvpAndTicket() =
         runTest {
             assertNull(dao.observeRsvp("unknown").first())

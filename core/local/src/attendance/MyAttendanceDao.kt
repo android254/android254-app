@@ -22,6 +22,10 @@ abstract class MyAttendanceDao {
     /**
      * Stores the ticket, replacing any existing ticket with the same ID or for the same event, since a member holds
      * one ticket per event.
+     *
+     * Must stay `REPLACE`, not `@Upsert`: `my_tickets` has a unique index on `eventId`, so a reissued ticket (new ID,
+     * same event) would fail an upsert keyed on the primary key. Guarded by
+     * `MyAttendanceDaoTest.reissuedTicketReplacesOldTicketForSameEvent`.
      */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun upsertTicket(ticket: MyTicketEntity)

@@ -25,7 +25,7 @@ class EncryptedSecureStorageTest {
     private val path = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "secure-storage-${Random.nextLong().toULong()}.preferences_pb"
     private val dataStore: DataStore<Preferences> = createPreferencesDataStore(path)
     private val inMemoryKey = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
-    private val storage = EncryptedSecureStorage(dataStore, AesGcmCipher { inMemoryKey })
+    private val storage = EncryptedSecureStorage(SecureDataStore(dataStore), AesGcmCipher { inMemoryKey })
 
     @AfterTest
     fun tearDown() {

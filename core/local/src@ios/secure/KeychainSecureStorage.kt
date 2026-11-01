@@ -29,22 +29,23 @@ import platform.Security.kSecValueData
 
 /**
  * A [SecureStorage] backed by the iOS Keychain. Each key is one generic-password item, with the key as its account
- * and [service] as its service. Items use `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, so they are readable
+ * and [SERVICE] as its service. Items use `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, so they are readable
  * after the first unlock and never leave the device in a backup.
  *
  * Unverified: this code has not been built or run on iOS, since Xcode is uninstalled on this machine. It follows the
  * standard SecItemAdd, SecItemCopyMatching and SecItemDelete pattern from the sibling registration app.
- *
- * @param service the Keychain service name that groups this app's items.
  */
 @OptIn(ExperimentalForeignApi::class)
-class KeychainSecureStorage(
-    private val service: String = "ke.kotlinke.android254.secure",
-) : SecureStorage {
+class KeychainSecureStorage : SecureStorage {
+    private companion object {
+        /** The Keychain service name that groups this app's items. */
+        const val SERVICE = "ke.kotlinke.android254.secure"
+    }
+
     private fun query(key: String): NSMutableDictionary =
         NSMutableDictionary().apply {
             setObject(kSecClassGenericPassword, forKey = kSecClass)
-            setObject(service, forKey = kSecAttrService)
+            setObject(SERVICE, forKey = kSecAttrService)
             setObject(key, forKey = kSecAttrAccount)
         }
 

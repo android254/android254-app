@@ -10,13 +10,15 @@ import kotlinx.coroutines.flow.first
  * A [SecureStorage] that encrypts each value with [cipher] and keeps the ciphertext in [dataStore], under the same key.
  * Production uses the DataStore file `android254.secure.preferences_pb` and the key alias `android254.secure`.
  *
- * @param dataStore the DataStore the ciphertext is written to.
+ * @param store the DataStore wrapper the ciphertext is written to.
  * @param cipher encrypts values before they are stored and decrypts them on read.
  */
 class EncryptedSecureStorage(
-    private val dataStore: DataStore<Preferences>,
+    store: SecureDataStore,
     private val cipher: AesGcmCipher,
 ) : SecureStorage {
+    private val dataStore: DataStore<Preferences> = store.dataStore
+
     override suspend fun get(key: String): String? {
         val encrypted = dataStore.data.first()[stringPreferencesKey(key)] ?: return null
         return cipher.decrypt(encrypted)

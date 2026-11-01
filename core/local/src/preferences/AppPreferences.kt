@@ -11,15 +11,19 @@ import kotlinx.coroutines.flow.map
 /**
  * The app's small on-device settings, read and written through a DataStore.
  *
- * @param dataStore the DataStore from [createPreferencesDataStore].
+ * @param store the DataStore wrapper the platform module binds, built from [createPreferencesDataStore].
  */
 class AppPreferences(
-    private val dataStore: DataStore<Preferences>,
+    store: AppPreferencesDataStore,
 ) {
+    private val dataStore: DataStore<Preferences> = store.dataStore
+
     /** Emits the theme choice and re-emits on change. Defaults to [ThemePreference.System]; an unknown name reads as that default. */
     val theme: Flow<ThemePreference> =
         dataStore.data.map { preferences ->
             val name = preferences[THEME_KEY]
+            // Lookup by name, not valueOf: a renamed or removed value, or a downgrade, must read as the default
+            // rather than crash on startup. Guarded by AppPreferencesTest.unknownStoredThemeReadsAsSystem.
             ThemePreference.entries.firstOrNull { it.name == name } ?: ThemePreference.System
         }
 
@@ -55,9 +59,9 @@ class AppPreferences(
         dataStore.edit { preferences -> preferences.clear() }
     }
 
-    private companion object {
-        val THEME_KEY = stringPreferencesKey("theme")
-        val HOME_CHAPTER_ID_KEY = stringPreferencesKey("home_chapter_id")
-        val ONBOARDING_DONE_KEY = booleanPreferencesKey("onboarding_done")
+    internal companion object {
+        internal val THEME_KEY = stringPreferencesKey("theme")
+        private val HOME_CHAPTER_ID_KEY = stringPreferencesKey("home_chapter_id")
+        private val ONBOARDING_DONE_KEY = booleanPreferencesKey("onboarding_done")
     }
 }

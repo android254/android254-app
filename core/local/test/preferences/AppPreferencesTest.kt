@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.local.preferences
 
+import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import okio.FileSystem
@@ -10,12 +11,21 @@ import kotlin.test.assertNull
 
 class AppPreferencesTest {
     private val path = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "app-preferences-${Counter.next()}.preferences_pb"
-    private val preferences = AppPreferences(createPreferencesDataStore(path))
+    private val dataStore = createPreferencesDataStore(path)
+    private val preferences = AppPreferences(AppPreferencesDataStore(dataStore))
 
     @AfterTest
     fun tearDown() {
         FileSystem.SYSTEM.delete(path, mustExist = false)
     }
+
+    @Test
+    fun unknownStoredThemeReadsAsSystem() =
+        runTest {
+            // Written straight to the key, as an old or future build would have left it.
+            dataStore.edit { it[AppPreferences.THEME_KEY] = "NoLongerAValue" }
+            assertEquals(ThemePreference.System, preferences.theme.first())
+        }
 
     @Test
     fun defaultsWhenNothingStored() =
