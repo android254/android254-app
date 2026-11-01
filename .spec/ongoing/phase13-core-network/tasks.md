@@ -62,14 +62,14 @@ Shared rules for every task:
 **Serves:** R4
 **Files:** `core/network/src/NetworkConfig.kt` (new), `core/network/src/HttpClientFactory.kt` (new), `core/network/src@android/PlatformEngine.android.kt` (new), `core/network/src@ios/PlatformEngine.ios.kt` (new), `core/network/src/auth/TokenStore.kt` (new), `core/network/src/auth/AuthTokensDto.kt` (new), `core/network/test/support/MockClient.kt` (new), `core/network/test/HttpClientTest.kt` (new), `core/network/README.md` (edit)
 
-- [ ] `data class NetworkConfig(val baseUrl: String)`: the backend origin, without `/v1`.
-- [ ] `@Serializable data class AuthTokensDto(accessToken, refreshToken, expiresAt: Instant, memberId)`, from the contract's `AuthTokens` example. `interface TokenStore { val tokens: StateFlow<AuthTokensDto?>; suspend fun save(tokens: AuthTokensDto); suspend fun clear() }`, and `class InMemoryTokenStore(initial: AuthTokensDto? = null) : TokenStore`.
-- [ ] `internal expect fun platformEngine(): HttpClientEngine`: OkHttp on Android and Darwin on iOS.
-- [ ] `fun createHttpClient(config: NetworkConfig, tokenStore: TokenStore, engine: HttpClientEngine = platformEngine()): HttpClient`, with `ContentNegotiation` using `NetworkJson`, a default request with base URL `<baseUrl>/v1/` and JSON content type, and the `Auth` bearer provider: `loadTokens` reads `tokenStore.tokens.value`, and `sendWithoutRequest` is true unless the path starts with `/v1/auth/`. A token saved after the client was built must be used on the next call, so drop the provider's cached token when the store changes (or don't cache). Leave `refreshTokens` returning `null` for now; Task 4 fills it in.
-- [ ] `test/support/MockClient.kt`: `fun mockClient(tokenStore: TokenStore = InMemoryTokenStore(), handler: MockRequestHandler): HttpClient`, which calls `createHttpClient(NetworkConfig("https://api.test"), tokenStore, MockEngine(handler))`, plus a `respondJson(body: String, status: HttpStatusCode = OK)` helper.
-- [ ] Test (`HttpClientTest`): with tokens, a `GET me` request carries `Bearer <accessToken>`; tokens saved after the client was built are sent on the next call; with no tokens there's no `Authorization` header; a `POST auth/github/token` request never carries one, even with tokens; the request URL is `https://api.test/v1/me`.
-- [ ] Check: `./kotlin test -m network -p android` passes.
-- [ ] Commit: `feat(core/network): add the HTTP client, TokenStore and bearer header`
+- [x] `data class NetworkConfig(val baseUrl: String)`: the backend origin, without `/v1`.
+- [x] `@Serializable data class AuthTokensDto(accessToken, refreshToken, expiresAt: Instant, memberId)`, from the contract's `AuthTokens` example. `interface TokenStore { val tokens: StateFlow<AuthTokensDto?>; suspend fun save(tokens: AuthTokensDto); suspend fun clear() }`, and `class InMemoryTokenStore(initial: AuthTokensDto? = null) : TokenStore`.
+- [x] `internal expect fun platformEngine(): HttpClientEngine`: OkHttp on Android and Darwin on iOS.
+- [x] `fun createHttpClient(config: NetworkConfig, tokenStore: TokenStore, engine: HttpClientEngine = platformEngine()): HttpClient`, with `ContentNegotiation` using `NetworkJson`, a default request with base URL `<baseUrl>/v1/` and JSON content type, and the `Auth` bearer provider: `loadTokens` reads `tokenStore.tokens.value`, and `sendWithoutRequest` is true unless the path starts with `/v1/auth/`. A token saved after the client was built must be used on the next call, so drop the provider's cached token when the store changes (or don't cache). Leave `refreshTokens` returning `null` for now; Task 4 fills it in.
+- [x] `test/support/MockClient.kt`: `fun mockClient(tokenStore: TokenStore = InMemoryTokenStore(), handler: MockRequestHandler): HttpClient`, which calls `createHttpClient(NetworkConfig("https://api.test"), tokenStore, MockEngine(handler))`, plus a `respondJson(body: String, status: HttpStatusCode = OK)` helper.
+- [x] Test (`HttpClientTest`): with tokens, a `GET me` request carries `Bearer <accessToken>`; tokens saved after the client was built are sent on the next call; with no tokens there's no `Authorization` header; a `POST auth/github/token` request never carries one, even with tokens; the request URL is `https://api.test/v1/me`.
+- [x] Check: `./kotlin test -m network -p android` passes.
+- [x] Commit: `feat(core/network): add the HTTP client, TokenStore and bearer header`
 
 ### Task 4: Token refresh
 **Serves:** R5

@@ -2,15 +2,17 @@
 
 ## Current state
 
-- Tasks 1–2 are done and committed (module + JSON; NetworkError, NetworkResult, safeRequest, envelopes).
-- Next: Task 3 (client factory, TokenStore, bearer header).
+- Tasks 1–3 are done and committed (module + JSON; error mapping and envelopes; client factory, TokenStore, bearer header).
+- Next: Task 4 (token refresh). `refreshTokens` currently returns `null` in `HttpClientFactory.kt`.
 - Open for Task 4: an unparseable error body maps to `Unknown(status, null)` even for 401, as R3 literally says. So a failed refresh with an empty-body 401 isn't `Unauthorized` on its own. Task 4 must map a failed refresh to `Failure(Unauthorized)` explicitly, or use JSON error bodies in its tests.
-- Known issues: iOS checks deferred (Xcode uninstalled); run `-p android` only. Use `kotlin.time.Instant` (built-in serializer, no annotation), not the deprecated `kotlinx.datetime.Instant` / `InstantIso8601Serializer`. `IOException` comes from `kotlinx.io`, a transitive Ktor dependency that module.yaml doesn't declare.
+- Open question to the user: should DTOs in Tasks 5–14 put `@SerialName` on every field? The contract keys are camelCase, so it isn't required. The plan is unchanged until the user answers.
+- Known issues: iOS checks deferred (Xcode uninstalled); run `-p android` only. Use `kotlin.time.Instant` (built-in serializer, no annotation), not the deprecated `kotlinx.datetime.Instant` / `InstantIso8601Serializer`. `IOException` comes from `kotlinx.io`, a transitive Ktor dependency that module.yaml doesn't declare. `scripts/lint.sh` flags pre-existing formatting in `NetworkJsonTest.kt` and `NetworkErrorMappingTest.kt`. Leave it for Task 15's `--format`, and don't reformat files outside a task's scope.
 
 ## How to verify
 
 - Task 1: `./kotlin test -m network -p android` passes; `core/network/module.yaml` has no `//` or `koin` line.
 - Task 2: `./kotlin test -m network -p android` passes (`NetworkErrorMappingTest`, one test per R3 row plus `page(null, 20)`).
+- Task 3: `./kotlin test -m network -p android` passes (`HttpClientTest`, 4 cases: bearer header, token saved after build, no tokens, auth path without header).
 
 ## Changes by task
 
@@ -27,6 +29,13 @@
 - Reviewer NOTE: an unparseable error body gives `Unknown(status, null)` for every status (`SafeRequest.kt:62-68`). That matches R3's wording, but it affects R5 (see Current state).
 - Reviewer NOTE: only the mock `IOException` case is tested. Real OkHttp timeouts and `UnknownHostException` → `Unreachable` aren't checked. The `kotlinx.io` imports are out of alphabetical order.
 - Tokens: implementer 91,009 · reviewer 22,041 · total 113,050.
+
+### Task 3: Client factory, TokenStore and bearer header
+- New `src/NetworkConfig.kt`, `src/HttpClientFactory.kt` (also holds `internal expect fun platformEngine()`, since the task listed no separate expect file), `src/auth/{TokenStore,AuthTokensDto}.kt`, `src@android`/`src@ios` `PlatformEngine` actuals, `test/support/MockClient.kt`, `test/HttpClientTest.kt`; README updated.
+- Ktor caches the bearer token, so a `tokenSyncPlugin` installed before `Auth` calls `BearerAuthProvider.clearToken()` whenever the store's tokens change.
+- Reviewer NOTE: `seen` in `tokenSyncPlugin` is an unsynchronized `var`. The worst case is a harmless double clear. Task 4's refresh saves go through the same sync.
+- Reviewer NOTE: the iOS Darwin actual isn't compiled (iOS deferred).
+- Tokens: implementer 94,317 · reviewer 20,030 · total 114,347.
 
 ## Deviations from spec
 

@@ -23,3 +23,8 @@ It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-dateti
 - `NetworkResult.Failure(error)`: the call failed with a `NetworkError`.
 - `ItemsDto<T>`: list reply envelope, `{ "items": [...] }`.
 - `PageDto<T>`: paged reply envelope, `{ "items": [...], "nextCursor": ... }`.
+- `NetworkConfig(baseUrl)`: the backend origin, without `/v1`.
+- `createHttpClient(config, tokenStore, engine)`: builds the Ktor client; every path is under `/v1/`, with a bearer header from the token store.
+- `AuthTokensDto(accessToken, refreshToken, expiresAt, memberId)`: the token pair the backend issues.
+- `TokenStore`: the signed-in tokens (`tokens`, `save`, `clear`).
+- `InMemoryTokenStore(initial)`: a `TokenStore` that keeps tokens in memory only.
