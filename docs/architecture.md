@@ -245,6 +245,13 @@ scripts/lint.sh                # ktlint + detekt (Java 17+)
 - **`shared` depends on `core/testing` in main code; features use it only in `test-dependencies:` or to build fixtures for previews (2026-10-31).** Why: the app binds fakes at runtime. Tradeoff: fixture data ships in builds until hardening.
 - **Fixtures are hand-written in the README's voice with fixed instants, never the system clock (2026-10-31).** Why: deterministic tests and previews. Feature phases align the fixtures their screens show with Figma.
 - **Paged fakes emit `PagingData.from(list)`, and tests read them with `asSnapshot()` from `androidx.paging:paging-testing` (2026-10-31).** Why: real paging behaviour belongs to `core/data`; fakes only need the right items in the right order.
+- **`core/network` has its own `@Serializable` DTOs (suffix `Dto`) that mirror the contract's JSON, and it never imports `core/domain`; `core/data` owns all mapping (2026-11-01).** Why: contract drift shows up in the network module's tests, not in the domain. Tradeoff: models are written twice.
+- **DTO fields carry no `@SerialName` (camelCase keys); only sealed `type` values and enums do (2026-11-01).** Why: the contract's keys are camelCase, so field names already match.
+- **Each API area is a public interface (`EventsApi`) with an internal `Ktor…Api`, and every call returns `NetworkResult<T>` through one `safeRequest` that maps statuses and exceptions to `NetworkError` (2026-11-01).** Why: error mapping is written and tested once, and `core/data` can fake a service by hand.
+- **The client reads tokens from a `TokenStore` interface, and a failed refresh clears it; `InMemoryTokenStore` stands in until `core/local` (2026-11-01).** Why: `core/network` can't see `core/local`, and clearing the store is the sign-out signal `core/data` can watch.
+- **Bearer auth and refresh use Ktor's `Auth` plugin, with its token cache dropped when the store changes (2026-11-01).** Why: the plugin already shares one refresh across concurrent 401s and retries once.
+- **Contract fixtures are Kotlin raw strings in `core/network/test/fixtures/`, not resource files (2026-11-01).** Why: common tests run on Android and iOS, and reading resources from common tests differs per platform.
+- **`core/network` ships a public Koin `networkModule` (`koin-core` only) that binds the `HttpClient` and every `*Api`; the app binds `NetworkConfig` and `TokenStore` (2026-11-01).** Why: the `Ktor…Api` classes stay internal. Tradeoff: consumers of `core/network` are tied to Koin.
 
 ## Open questions
 

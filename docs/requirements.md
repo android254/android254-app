@@ -208,7 +208,23 @@ What the app does today. This file describes current behaviour and is updated as
 - It covers the GitHub OAuth flow through the backend (token exchange, refresh, sign-out) and, for every repository area, endpoints, JSON shapes, cursor pagination with a fixed order, whether each endpoint is public, and errors mapped to `DomainError`.
 - Conventions: ISO-8601 UTC instants, money as integer cents with a currency, string IDs, `SCREAMING_SNAKE_CASE` enums, 403 → `Forbidden`, 409 → `Conflict`, and an `Idempotency-Key` UUID on writes that change server state.
 - Payloads carry IDs. `Connection` and `PanelInvite` replies nest the full `Member`; requests are ID-only.
+- `PUT /v1/me` replaces the profile: an omitted or `null` `headline` or `bio` clears it.
+- The check-in summary's `capacity` is nullable (`null` = unlimited, as for `Event.capacity`), and `stillToArrive` isn't computed then.
+- A ticket's `hall` and `floor` are nullable, for venues without them.
 - A Planned areas section lists backend needs without domain models (push, ratings, polls, content, sponsors, challenges, badges, mentorship, privacy, public profile, role insights, account deletion, impact reports, offline check-in), each with rough endpoints, an owning feature phase and an **Open:** marker.
+
+## Network (`core/network`)
+
+- `core/network` is a KMP library (android, iosArm64, iosSimulatorArm64) that depends on Ktor, kotlinx and `koin-core` only, with no `//core/...` module. Android uses OkHttp and iOS uses Darwin.
+- `createHttpClient(config, tokenStore, engine)` sends JSON to `<NetworkConfig.baseUrl>/v1/`. One shared JSON setup ignores unknown fields, uses a `type` discriminator for sealed types, reads ISO-8601 instants and `YYYY-MM-DD` dates, and decodes a missing or `null` optional field as `null`.
+- Every request except `/v1/auth/...` carries `Authorization: Bearer <accessToken>` when `TokenStore` holds tokens, including tokens saved after the client was built.
+- A 401 triggers one `POST /v1/auth/refresh`, saves the rotated tokens and retries once. Concurrent 401s share one refresh. A failed refresh clears the store, and the call returns `Failure(Unauthorized)`.
+- Every service call returns `NetworkResult<T>` and never throws, except on cancellation. Errors map as the contract's table says: no response → `Unreachable`; 401/403/404 → `Unauthorized`/`Forbidden`/`NotFound` (even with an unreadable body); 400/422 → `Validation(field, message)`; 409 → `Conflict(message)`; 5xx → `Server`; anything else or an unparseable body → `Unknown`. A 204 gives `Success(Unit)`.
+- Paged calls send `cursor` and `limit` only when they aren't null and decode `{ items, nextCursor }`. The seven writes the contract lists send a caller-supplied `Idempotency-Key`.
+- There are 11 services (`AuthApi`, `MembersApi`, `ChaptersApi`, `TopicsApi`, `EventsApi`, `RsvpApi`, `CheckInApi`, `JobsApi`, `ConnectionsApi`, `TalkSubmissionsApi`, `NotificationsApi`) covering every endpoint in the contract, plus `gitHubAuthorizeUrl(redirectUri, state)`, which builds the sign-in URL without making a request.
+- Every endpoint and every error-table row has a `MockEngine` contract test against fixtures copied from the contract.
+- `networkModule` binds one `HttpClient` and every `*Api`; the app must bind `NetworkConfig` and `TokenStore`. It isn't in `initKoin` yet.
+- iOS builds and tests are not yet verified.
 
 ## Crash reporting
 

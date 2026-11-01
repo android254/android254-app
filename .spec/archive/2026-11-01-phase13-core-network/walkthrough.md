@@ -2,16 +2,18 @@
 
 ## Current state
 
-- Tasks 1–18 are done and committed. The maintainer review (round 1) approved 1–15 with 5 comments; 16–18 address them.
-- Next: `/donatello:phase-review` for the maintainer's review of 16–18, then `/donatello:phase-archive`.
-- Open (for `core/data`): check `TicketDto.shortCode` against `[A-Z0-9]{6}` in the mapping. `core/domain`'s `Ticket` may need nullable `hall`/`floor` to match Task 16.
-- Open (for `shared`): bind `NetworkConfig` and `TokenStore` and add `networkModule` to `initKoin` once a real repository needs it. Convert `shared` and `core/navigation` Koin modules to the constructor-reference DSL (docs/preferences.md → Dependency injection).
-- Decided (user): no `@SerialName` on DTO fields (camelCase keys), only on sealed `type` values and enums. R3 amended: 401/403/404 map by status even with an empty or unreadable body. Check-in takes a sealed `CheckInCodeDto`, so the caller picks QR or short code. Koin bindings use `singleOf(::Ctor) { bind<X>() }`.
-- Decided (review, 2026-11-01): Koin `networkModule` in `core/network` (`koin-core` only); `PUT /v1/me` clears omitted optional fields; check-in `capacity` and ticket `hall`/`floor` are nullable.
-- Known issues: iOS checks deferred (Xcode uninstalled); run `-p android` only. Use `kotlin.time.Instant` (built-in serializer, no annotation), not the deprecated `kotlinx.datetime.Instant` / `InstantIso8601Serializer`. `IOException` comes from `kotlinx.io`, a transitive Ktor dependency that module.yaml doesn't declare. The repo builds with `./kotlin` (there's no `./gradlew`). The shell has no `timeout` command. Implementers must run `scripts/lint.sh` before reporting done, since Task 12's first review failed on import order.
+- Shipped: `core/network` (Ktor; OkHttp on Android, Darwin on iOS) with a `NetworkJson` for the contract's conventions, `TokenStore` + `InMemoryTokenStore`, bearer auth with one shared refresh on a 401, `NetworkResult`/`NetworkError` per the contract's error table, 11 API services covering all 48 endpoints plus the sign-in URL builder, `Idempotency-Key` on the seven listed writes, and a Koin `networkModule` (`koin-core` only). 107 Android tests; lint clean.
+- Contract fixes (2026-11-01): `PUT /v1/me` clears omitted `headline`/`bio`; check-in summary `capacity` and ticket `hall`/`floor` are nullable.
+- Review: approved (round 1, tasks 1–15); tasks 16–18 address its five comments.
+- Deferred: iOS builds and tests (Xcode uninstalled). Secure token storage → `core/local`. DTO → domain and `NetworkError` → `DomainError` mapping, connectivity → `core/data`.
+- Open for `core/data`: validate `TicketDto.shortCode` against `[A-Z0-9]{6}` in the mapping; `core/domain`'s `Ticket` may need nullable `hall`/`floor`.
+- Open for `shared`: bind `NetworkConfig` and `TokenStore` and add `networkModule` to `initKoin` with the first real repository; convert `shared` and `core/navigation` Koin modules to the constructor-reference DSL.
+- Gotchas: use `kotlin.time.Instant`, not `kotlinx.datetime.Instant`; `IOException` comes from transitive `kotlinx.io`; build with `./kotlin` (no `./gradlew`); no `timeout` in the shell.
+- Carried over: none.
 
 ## How to verify
 
+- Whole phase: `./kotlin build -m network -p android`, `./kotlin test -m network -p android` (107 tests, every contract endpoint and error row) and `scripts/lint.sh` pass; `core/network/module.yaml` has no `//core/...` dependency and only `koin-core` from Koin.
 - Task 1: `./kotlin test -m network -p android` passes; `core/network/module.yaml` has no `//` or `koin` line.
 - Task 2: `./kotlin test -m network -p android` passes (`NetworkErrorMappingTest`, one test per R3 row plus `page(null, 20)`).
 - Task 3: `./kotlin test -m network -p android` passes (`HttpClientTest`, 4 cases: bearer header, token saved after build, no tokens, auth path without header).
