@@ -12,17 +12,20 @@ sealed interface NetworkError {
     data object Unreachable : NetworkError
 
     /**
-     * The request was rejected as unauthenticated (401, code `UNAUTHORIZED`). Contract row: 401.
+     * The request was rejected as unauthenticated (401, code `UNAUTHORIZED`). Contract row: 401. Maps by status even
+     * when the error body is empty or unreadable.
      */
     data object Unauthorized : NetworkError
 
     /**
-     * The caller is signed in but not allowed to do this (403, code `FORBIDDEN`). Contract row: 403.
+     * The caller is signed in but not allowed to do this (403, code `FORBIDDEN`). Contract row: 403. Maps by status
+     * even when the error body is empty or unreadable.
      */
     data object Forbidden : NetworkError
 
     /**
-     * The requested item doesn't exist (404, code `NOT_FOUND`). Contract row: 404.
+     * The requested item doesn't exist (404, code `NOT_FOUND`). Contract row: 404. Maps by status even when the error
+     * body is empty or unreadable.
      */
     data object NotFound : NetworkError
 

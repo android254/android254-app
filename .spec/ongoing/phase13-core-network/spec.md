@@ -27,6 +27,7 @@
   - 409 → `Conflict(message)`
   - 5xx → `Server(status, message)`
   - any other status, or a body that can't be parsed → `Unknown(status, message)`, with `message` null when the body is unreadable
+  - exception: 401, 403 and 404 carry no fields, so they map by status even when the error body is empty or unreadable (a 401 with an HTML body is still `Unauthorized`)
 - `field` and `message` come from the error body (`code`, `message`, `field`).
 - **Check:** `NetworkErrorMappingTest` has one test per row above and asserts the returned `NetworkError`.
 

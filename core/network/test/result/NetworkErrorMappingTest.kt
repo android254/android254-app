@@ -42,6 +42,27 @@ class NetworkErrorMappingTest {
     }
 
     @Test
+    fun `a 401 with an empty body maps to Unauthorized`() = runTest {
+        val result = outcome(HttpStatusCode.Unauthorized, "")
+
+        assertEquals(NetworkResult.Failure(NetworkError.Unauthorized), result)
+    }
+
+    @Test
+    fun `a 403 with an HTML body maps to Forbidden`() = runTest {
+        val result = outcome(HttpStatusCode.Forbidden, "<html>Forbidden</html>")
+
+        assertEquals(NetworkResult.Failure(NetworkError.Forbidden), result)
+    }
+
+    @Test
+    fun `a 404 with an empty body maps to NotFound`() = runTest {
+        val result = outcome(HttpStatusCode.NotFound, "")
+
+        assertEquals(NetworkResult.Failure(NetworkError.NotFound), result)
+    }
+
+    @Test
     fun `400 maps to Validation with the field and message`() = runTest {
         val result = outcome(HttpStatusCode.BadRequest, validationBody)
 

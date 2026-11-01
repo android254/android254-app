@@ -4,8 +4,8 @@
 
 - Tasks 1–3 are done and committed (module + JSON; error mapping and envelopes; client factory, TokenStore, bearer header).
 - Next: Task 4 (token refresh). `refreshTokens` currently returns `null` in `HttpClientFactory.kt`.
-- Open for Task 4: an unparseable error body maps to `Unknown(status, null)` even for 401, as R3 literally says. So a failed refresh with an empty-body 401 isn't `Unauthorized` on its own. Task 4 must map a failed refresh to `Failure(Unauthorized)` explicitly, or use JSON error bodies in its tests.
-- Open question to the user: should DTOs in Tasks 5–14 put `@SerialName` on every field? The contract keys are camelCase, so it isn't required. The plan is unchanged until the user answers.
+- Decided (user): no `@SerialName` on DTO fields, since contract keys are camelCase. `@SerialName` is only for sealed `type` values and enums that need it.
+- R3 amended (user): 401/403/404 map by status even with an empty or unreadable body, so a failed refresh with an empty 401 is `Unauthorized`.
 - Known issues: iOS checks deferred (Xcode uninstalled); run `-p android` only. Use `kotlin.time.Instant` (built-in serializer, no annotation), not the deprecated `kotlinx.datetime.Instant` / `InstantIso8601Serializer`. `IOException` comes from `kotlinx.io`, a transitive Ktor dependency that module.yaml doesn't declare. `scripts/lint.sh` flags pre-existing formatting in `NetworkJsonTest.kt` and `NetworkErrorMappingTest.kt`. Leave it for Task 15's `--format`, and don't reformat files outside a task's scope.
 
 ## How to verify
@@ -29,6 +29,7 @@
 - Reviewer NOTE: an unparseable error body gives `Unknown(status, null)` for every status (`SafeRequest.kt:62-68`). That matches R3's wording, but it affects R5 (see Current state).
 - Reviewer NOTE: only the mock `IOException` case is tested. Real OkHttp timeouts and `UnknownHostException` → `Unreachable` aren't checked. The `kotlinx.io` imports are out of alphabetical order.
 - Tokens: implementer 91,009 · reviewer 22,041 · total 113,050.
+- Follow-up (user request, after Task 3): R3 gained a bullet so 401/403/404 map by status even when the error body is empty or unreadable. `toNetworkError` checks those statuses before parsing, the KDoc is updated, and there are 3 new tests (empty 401, HTML 403, empty 404). 25/25 tests pass. Tokens: implementer 53,739 · reviewer 14,946 · total 68,685.
 
 ### Task 3: Client factory, TokenStore and bearer header
 - New `src/NetworkConfig.kt`, `src/HttpClientFactory.kt` (also holds `internal expect fun platformEngine()`, since the task listed no separate expect file), `src/auth/{TokenStore,AuthTokensDto}.kt`, `src@android`/`src@ios` `PlatformEngine` actuals, `test/support/MockClient.kt`, `test/HttpClientTest.kt`; README updated.

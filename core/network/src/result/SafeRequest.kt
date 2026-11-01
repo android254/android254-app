@@ -50,11 +50,18 @@ internal suspend fun safeRequest(block: suspend () -> HttpResponse): NetworkResu
     safeRequest(block) { }
 
 /**
- * Maps a non-2xx reply to a [NetworkError]. An error body that doesn't parse as [ApiErrorDto] gives
- * [NetworkError.Unknown] with a null message.
+ * Maps a non-2xx reply to a [NetworkError]. A 401, 403 or 404 maps by status alone, so an empty or unreadable body
+ * still gives [NetworkError.Unauthorized], [NetworkError.Forbidden] or [NetworkError.NotFound]. Every other status
+ * needs the error body: one that doesn't parse as [ApiErrorDto] gives [NetworkError.Unknown] with a null message.
  */
 private suspend fun HttpResponse.toNetworkError(): NetworkError {
     val code = status.value
+    when (code) {
+        401 -> return NetworkError.Unauthorized
+        403 -> return NetworkError.Forbidden
+        404 -> return NetworkError.NotFound
+    }
+
     val body = try {
         NetworkJson.decodeFromString<ApiErrorDto>(bodyAsText())
     } catch (e: CancellationException) {
@@ -64,9 +71,6 @@ private suspend fun HttpResponse.toNetworkError(): NetworkError {
     }
 
     return when (code) {
-        401 -> NetworkError.Unauthorized
-        403 -> NetworkError.Forbidden
-        404 -> NetworkError.NotFound
         400, 422 -> NetworkError.Validation(field = body.field, message = body.message)
         409 -> NetworkError.Conflict(message = body.message)
         in 500..599 -> NetworkError.Server(status = code, message = body.message)
