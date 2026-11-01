@@ -89,12 +89,12 @@ Shared rules for every task:
 **Serves:** R7, R13
 **Files:** `core/network/src/auth/AuthDtos.kt` (new), `core/network/src/auth/AuthApi.kt` (new), `core/network/test/fixtures/AuthFixtures.kt` (new), `core/network/test/auth/AuthApiContractTest.kt` (new), `core/network/README.md` (edit)
 
-- [ ] Read `docs/api/contract.md` → "Auth" only.
-- [ ] DTOs: `GitHubTokenRequestDto(code, redirectUri)` and `SignOutRequestDto(refreshToken)`.
-- [ ] `AuthApi`: `gitHubAuthorizeUrl(redirectUri: String, state: String): String` (no request; returns `<baseUrl>/v1/auth/github/authorize?redirectUri=…&state=…`, URL-encoded), `exchangeGitHubCode(code, redirectUri): NetworkResult<AuthTokensDto>` and `signOut(refreshToken): NetworkResult<Unit>`. `KtorAuthApi(client, config)`.
-- [ ] Contract tests: the authorize URL equals the expected encoded string for a redirect URI with `://`; the token exchange sends the expected body and decodes the `AuthTokens` fixture; sign-out sends its body and a `204` gives `Success(Unit)`; a `VALIDATION_FAILED` reply on the exchange gives `Validation`.
-- [ ] Check: `./kotlin test -m network -p android` passes.
-- [ ] Commit: `feat(core/network): add the auth API`
+- [x] Read `docs/api/contract.md` → "Auth" only.
+- [x] DTOs: `GitHubTokenRequestDto(code, redirectUri)` and `SignOutRequestDto(refreshToken)`.
+- [x] `AuthApi`: `gitHubAuthorizeUrl(redirectUri: String, state: String): String` (no request; returns `<baseUrl>/v1/auth/github/authorize?redirectUri=…&state=…`, URL-encoded), `exchangeGitHubCode(code, redirectUri): NetworkResult<AuthTokensDto>` and `signOut(refreshToken): NetworkResult<Unit>`. `KtorAuthApi(client, config)`.
+- [x] Contract tests: the authorize URL equals the expected encoded string for a redirect URI with `://`; the token exchange sends the expected body and decodes the `AuthTokens` fixture; sign-out sends its body and a `204` gives `Success(Unit)`; a `VALIDATION_FAILED` reply on the exchange gives `Validation`.
+- [x] Check: `./kotlin test -m network -p android` passes.
+- [x] Commit: `feat(core/network): add the auth API`
 
 ### Task 6: Members API
 **Serves:** R8, R6, R13

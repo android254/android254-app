@@ -2,8 +2,9 @@
 
 ## Current state
 
-- Tasks 1–4 are done and committed (module + JSON; error mapping and envelopes; client factory, TokenStore, bearer header; token refresh).
-- Next: Task 5 (auth API). Tasks 5–14 depend only on Task 4 and can go in any order.
+- Tasks 1–5 are done and committed (module + JSON; error mapping and envelopes; client factory, TokenStore, bearer header; token refresh; auth API).
+- Next: Task 6 (members API). Tasks 6–14 depend only on Task 4.
+- Open: the `Ktor<Area>Api` classes are `internal` with no public factory, so a consumer outside the module can't build them yet. This needs deciding before `core/data` wires them up.
 - Decided (user): no `@SerialName` on DTO fields, since contract keys are camelCase. `@SerialName` is only for sealed `type` values and enums that need it.
 - R3 amended (user): 401/403/404 map by status even with an empty or unreadable body, so a failed refresh with an empty 401 is `Unauthorized`.
 - Known issues: iOS checks deferred (Xcode uninstalled); run `-p android` only. Use `kotlin.time.Instant` (built-in serializer, no annotation), not the deprecated `kotlinx.datetime.Instant` / `InstantIso8601Serializer`. `IOException` comes from `kotlinx.io`, a transitive Ktor dependency that module.yaml doesn't declare. `scripts/lint.sh` flags pre-existing formatting in `NetworkJson.kt`, `Envelopes.kt`, `SafeRequest.kt`, `NetworkJsonTest.kt` and `NetworkErrorMappingTest.kt`. Leave it for Task 15's `--format`, and don't reformat files outside a task's scope.
@@ -14,6 +15,7 @@
 - Task 2: `./kotlin test -m network -p android` passes (`NetworkErrorMappingTest`, one test per R3 row plus `page(null, 20)`).
 - Task 3: `./kotlin test -m network -p android` passes (`HttpClientTest`, 4 cases: bearer header, token saved after build, no tokens, auth path without header).
 - Task 4: `./kotlin test -m network -p android` passes (`TokenRefreshTest`, 3 cases: refresh then retry succeeds, two concurrent 401s share one refresh, failed refresh clears the store and gives `Unauthorized`).
+- Task 5: `./kotlin test -m network -p android` passes (`AuthApiContractTest`, 4 cases: encoded authorize URL, token exchange, sign-out 204, `VALIDATION_FAILED` → `Validation`).
 
 ## Changes by task
 
@@ -45,6 +47,14 @@
 - 28/28 tests pass.
 - Reviewer NOTE: when no refresh token is stored, `refreshAccessTokens` returns `null` without clearing the store. This can't happen in practice.
 - Tokens: implementer 93,615 · reviewer 18,003 · total 111,618.
+
+### Task 5: Auth API
+- New `src/auth/{AuthApi,AuthDtos}.kt` (public `AuthApi` interface, `internal class KtorAuthApi(client, config)`, `GitHubTokenRequestDto`, `SignOutRequestDto`), `test/fixtures/AuthFixtures.kt` (`AUTH_TOKENS_JSON`, copied from the contract with its `"..."` placeholders kept), `test/auth/AuthApiContractTest.kt`; README updated.
+- `gitHubAuthorizeUrl` builds the URL with `URLBuilder` and sends no request. The test pins the encoded form `android254%3A%2F%2Fauth%2Fcallback`.
+- 32/32 tests pass.
+- Reviewer NOTE: the no-`Authorization` assertion on the exchange runs with an empty token store. The path rule from Task 3 (no bearer on `/v1/auth/`) covers the case where tokens are stored, but this test doesn't exercise it.
+- Reviewer NOTE: nothing constructs `KtorAuthApi` outside tests (see Current state, Open).
+- Tokens: implementer 85,045 · reviewer 18,641 · total 103,686.
 
 ## Deviations from spec
 

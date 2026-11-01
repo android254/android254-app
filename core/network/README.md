@@ -27,5 +27,11 @@ It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-dateti
 - `createHttpClient(config, tokenStore, engine)`: builds the Ktor client; every path is under `/v1/`, with a bearer header from the token store.
 - `AuthTokensDto(accessToken, refreshToken, expiresAt, memberId)`: the token pair the backend issues.
 - `RefreshRequestDto(refreshToken)`: the body of `POST auth/refresh`.
+- `GitHubTokenRequestDto(code, redirectUri)`: the body of `POST auth/github/token`.
+- `SignOutRequestDto(refreshToken)`: the body of `POST auth/sign-out`.
+- `AuthApi` (interface): the auth-flow endpoints, with no bearer token.
+- `AuthApi.gitHubAuthorizeUrl(redirectUri, state)`: builds the GitHub sign-in URL, with no request.
+- `AuthApi.exchangeGitHubCode(code, redirectUri)`: `POST auth/github/token`, giving `AuthTokensDto`.
+- `AuthApi.signOut(refreshToken)`: `POST auth/sign-out`, giving `Unit`.
 - `TokenStore`: the signed-in tokens (`tokens`, `save`, `clear`).
 - `InMemoryTokenStore(initial)`: a `TokenStore` that keeps tokens in memory only.
