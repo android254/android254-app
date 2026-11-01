@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.local.events
 
+import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
@@ -44,6 +45,22 @@ abstract class EventDao {
     @Transaction
     @Query("SELECT * FROM events WHERE id = :id")
     abstract fun observeEvent(id: String): Flow<EventWithDetails?>
+
+    /**
+     * Pages the events of [chapterId] with their details, ordered by start time then ID so events that start together
+     * keep a stable order.
+     */
+    @Transaction
+    @Query("SELECT * FROM events WHERE chapterId = :chapterId ORDER BY startsAt ASC, id ASC")
+    abstract fun pagingSource(chapterId: String): PagingSource<Int, EventWithDetails>
+
+    /** Deletes the event with [id]. Its sponsor and attendee links are removed with it. */
+    @Query("DELETE FROM events WHERE id = :id")
+    abstract suspend fun deleteEvent(id: String)
+
+    /** Deletes every event. Their sponsor and attendee links are removed with them. */
+    @Query("DELETE FROM events")
+    abstract suspend fun clearEvents()
 
     /** Inserts or replaces the venue row. Used by [upsertEvent]. */
     @Upsert

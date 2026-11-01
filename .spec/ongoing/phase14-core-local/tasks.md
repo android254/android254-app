@@ -66,11 +66,11 @@ Shared rules for every task:
 **Serves:** R3
 **Files:** `core/local/src/events/EventDao.kt` (edit), `core/local/test/events/EventDaoPagingTest.kt` (new)
 
-- [ ] Add `@Transaction @Query fun pagingSource(chapterId: String): PagingSource<Int, EventWithDetails>`, filtered by `chapterId` and ordered `startsAt ASC, id ASC`.
-- [ ] Add `@Query suspend fun deleteEvent(id: String)` and `@Query suspend fun clearEvents()`.
-- [ ] Test `EventDaoPagingTest` (use `androidx.paging.testing`'s `TestPager` or `asSnapshot`): only the requested chapter's events come back, in `startsAt` then `id` order (include two events with the same `startsAt`); after `deleteEvent`, `observeEvent` emits `null` and the cross-ref rows are gone (re-upserting the same sponsor into another event still works); after `clearEvents`, the paged list is empty.
-- [ ] Check: `./kotlin test -m core/local -p android` passes.
-- [ ] Commit: `feat(core/local): page events by chapter and support delete`
+- [x] Add `@Transaction @Query fun pagingSource(chapterId: String): PagingSource<Int, EventWithDetails>`, filtered by `chapterId` and ordered `startsAt ASC, id ASC`.
+- [x] Add `@Query suspend fun deleteEvent(id: String)` and `@Query suspend fun clearEvents()`.
+- [x] Test `EventDaoPagingTest` (use `androidx.paging.testing`'s `TestPager` or `asSnapshot`): only the requested chapter's events come back, in `startsAt` then `id` order (include two events with the same `startsAt`); after `deleteEvent`, `observeEvent` emits `null` and the cross-ref rows are gone (re-upserting the same sponsor into another event still works); after `clearEvents`, the paged list is empty.
+- [x] Check: `./kotlin test -m core/local -p android` passes.
+- [x] Commit: `feat(core/local): page events by chapter and support delete`
 
 ### Task 5: Sessions and speakers
 **Serves:** R4

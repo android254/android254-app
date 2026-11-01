@@ -2,15 +2,15 @@
 
 ## Current state
 
-- Tasks 1–3 done: `core/local` module, `InstantConverter`, `Android254Database` (bundled driver), builders, `RobolectricTests`/`inMemoryDatabase()` harness, venues, event graph + `EventDao`.
-- Next: Task 4 (event paging and delete).
+- Tasks 1–4 done: `core/local` module, `InstantConverter`, `Android254Database` (bundled driver), builders, `RobolectricTests`/`inMemoryDatabase()` harness, venues, event graph + `EventDao` (upsert, observe, paging, delete).
+- Next: Task 5 (sessions and speakers).
 - Known environment: the build tool resolves modules by short name, so run `./kotlin test -m local -p android` (the tasks' `-m core/local` fails with "Unable to resolve module by name").
 - Known environment: `core/local/module.yaml` sets `settings.junit: junit-4`; without it `kotlin.test` maps to JUnit 5 and the Robolectric runner finds no tests.
 - iOS builds and tests are deferred (Xcode uninstalled); iOS builders and test actuals are unverified.
 
 ## How to verify
 
-- `./kotlin test -m local -p android` passes: InstantConverterTest (Task 1), VenueDaoTest (Task 2), EventDaoTest (Task 3).
+- `./kotlin test -m local -p android` passes: InstantConverterTest (Task 1), VenueDaoTest (Task 2), EventDaoTest (Task 3), EventDaoPagingTest (Task 4).
 
 ## Changes by task
 
@@ -39,6 +39,13 @@
 - Fix round: README was missing the new declarations (shared rule); added.
 - NOTE (review): task Check says `-m core/local`, which doesn't resolve; the working form is `-m local`.
 - Tokens: ~164k (implementer 72.9k, review 23.4k, fix round 53.8k, re-review 13.8k)
+
+### Task 4: Event paging and delete
+- `EventDao`: `pagingSource(chapterId)` (`@Transaction @Query`, `startsAt ASC, id ASC`), `deleteEvent(id)`, `clearEvents()`; README updated.
+- `EventDaoPagingTest` (`Pager(...).flow.asSnapshot()`): chapter filter, order with a same-`startsAt` tie, delete, sponsor relink after delete, clear empties the list. 14 tests in the module.
+- Cross-ref removal after delete is checked through results (other event keeps its sponsor; sponsor relinkable), since the DAO has no query over `event_sponsors`.
+- NOTE (review): acceptable; both cross-ref tables declare a CASCADE foreign key to `events`.
+- Tokens: ~87k (implementer 70.1k, review 16.8k)
 
 ## Deviations from spec
 

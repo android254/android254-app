@@ -38,6 +38,9 @@ network models by field, not by import.
 - `EventAttendeeWithMember`: an attendee link read with its member preview.
 - `EventDao.upsertEvent(graph)`: writes an event's venue, sponsors and attendees together, replacing its links.
 - `EventDao.observeEvent(id)`: emits the cached event with its details for an ID, or `null` when there is none.
+- `EventDao.pagingSource(chapterId)`: pages a chapter's events with their details, ordered by `startsAt` then `id`.
+- `EventDao.deleteEvent(id)`: deletes an event; its sponsor and attendee links are removed with it.
+- `EventDao.clearEvents()`: deletes every event and, with them, their links.
 
 ## How to add an entity
 
