@@ -35,14 +35,14 @@ Shared rules for every task:
 **Files:** `project.yaml` (edit), `libs.versions.toml` (edit), `core/network/module.yaml` (new), `core/network/src/NetworkJson.kt` (new), `core/network/test/NetworkJsonTest.kt` (new), `core/network/README.md` (new)
 **Pattern:** `core/navigation/module.yaml` (serialization settings), `core/testing/README.md` (README layout)
 
-- [ ] Add `core/network` to `project.yaml`'s modules, in alphabetical order.
-- [ ] In `libs.versions.toml`, add `ktor-client-core`, `ktor-client-content-negotiation`, `ktor-serialization-kotlinx-json`, `ktor-client-auth` and `ktor-client-mock` (all `io.ktor`, `version.ref = "ktor"`), next to the existing `ktor-client-okhttp`.
-- [ ] Create `core/network/module.yaml`: `kmp/lib` for android, iosArm64 and iosSimulatorArm64. Dependencies: ktor core, content negotiation, kotlinx json and auth, plus `kotlinx-coroutines-core`, `kotlinx-datetime` and `kotlinx-serialization-json`. `dependencies@android`: `ktor-client-okhttp`. `dependencies@ios`: `ktor-client-darwin`. Test dependencies: `ktor-client-mock` and `kotlinx-coroutines-test`. Turn serialization on as `core/navigation/module.yaml` does.
-- [ ] Add `internal val NetworkJson: Json` with `ignoreUnknownKeys = true`, `classDiscriminator = "type"` and `explicitNulls = false` (a missing optional field decodes to `null`). Instants are `kotlin.time.Instant` and dates are `kotlinx.datetime.LocalDate`, each with the ISO serializer the libraries provide.
-- [ ] Test (`NetworkJsonTest`, with a test-only `@Serializable` sample class): a payload with an unknown extra field decodes; a sealed `{ "type": "WAITLISTED", "position": 3 }` decodes to the right subclass; `"2027-01-22T18:00:00Z"` decodes to the expected `Instant`; `"2027-01-23"` decodes to the expected `LocalDate`; a missing nullable field decodes to `null`.
-- [ ] Create `core/network/README.md`: one paragraph on what the module is, then a "Public API" list (empty for now; `NetworkJson` is internal).
-- [ ] Check: `./kotlin test -m network -p android` passes, and `core/network/module.yaml` has no `//` or `koin` line.
-- [ ] Commit: `feat(core/network): add the module and contract JSON setup`
+- [x] Add `core/network` to `project.yaml`'s modules, in alphabetical order.
+- [x] In `libs.versions.toml`, add `ktor-client-core`, `ktor-client-content-negotiation`, `ktor-serialization-kotlinx-json`, `ktor-client-auth` and `ktor-client-mock` (all `io.ktor`, `version.ref = "ktor"`), next to the existing `ktor-client-okhttp`.
+- [x] Create `core/network/module.yaml`: `kmp/lib` for android, iosArm64 and iosSimulatorArm64. Dependencies: ktor core, content negotiation, kotlinx json and auth, plus `kotlinx-coroutines-core`, `kotlinx-datetime` and `kotlinx-serialization-json`. `dependencies@android`: `ktor-client-okhttp`. `dependencies@ios`: `ktor-client-darwin`. Test dependencies: `ktor-client-mock` and `kotlinx-coroutines-test`. Turn serialization on as `core/navigation/module.yaml` does.
+- [x] Add `internal val NetworkJson: Json` with `ignoreUnknownKeys = true`, `classDiscriminator = "type"` and `explicitNulls = false` (a missing optional field decodes to `null`). Instants are `kotlin.time.Instant` and dates are `kotlinx.datetime.LocalDate`, each with the ISO serializer the libraries provide.
+- [x] Test (`NetworkJsonTest`, with a test-only `@Serializable` sample class): a payload with an unknown extra field decodes; a sealed `{ "type": "WAITLISTED", "position": 3 }` decodes to the right subclass; `"2027-01-22T18:00:00Z"` decodes to the expected `Instant`; `"2027-01-23"` decodes to the expected `LocalDate`; a missing nullable field decodes to `null`.
+- [x] Create `core/network/README.md`: one paragraph on what the module is, then a "Public API" list (empty for now; `NetworkJson` is internal).
+- [x] Check: `./kotlin test -m network -p android` passes, and `core/network/module.yaml` has no `//` or `koin` line.
+- [x] Commit: `feat(core/network): add the module and contract JSON setup`
 
 ### Task 2: NetworkError, NetworkResult, safeRequest and envelopes
 **Serves:** R3, R6
