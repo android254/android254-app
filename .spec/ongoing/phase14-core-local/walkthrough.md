@@ -2,16 +2,16 @@
 
 ## Current state
 
-- Tasks 1–5 done: `core/local` module, `InstantConverter`, `Android254Database` (bundled driver), builders, `RobolectricTests`/`inMemoryDatabase()` harness, venues, event graph + `EventDao` (upsert, observe, paging, delete), sessions + speakers, my RSVPs + tickets.
-- Next: Task 7 (AppPreferences on DataStore).
-- Open: optional test for ticket replace-on-upsert (Task 6 review note).
+- Tasks 1–5 done: `core/local` module, `InstantConverter`, `Android254Database` (bundled driver), builders, `RobolectricTests`/`inMemoryDatabase()` harness, venues, event graph + `EventDao` (upsert, observe, paging, delete), sessions + speakers, my RSVPs + tickets, `AppPreferences` on DataStore.
+- Next: Task 8 (SecureStorage on Android).
+- Open: optional tests for ticket replace-on-upsert (Task 6) and unknown theme name → `System` (Task 7).
 - Known environment: the build tool resolves modules by short name, so run `./kotlin test -m local -p android` (the tasks' `-m core/local` fails with "Unable to resolve module by name").
 - Known environment: `core/local/module.yaml` sets `settings.junit: junit-4`; without it `kotlin.test` maps to JUnit 5 and the Robolectric runner finds no tests.
 - iOS builds and tests are deferred (Xcode uninstalled); iOS builders and test actuals are unverified.
 
 ## How to verify
 
-- `./kotlin test -m local -p android` passes: InstantConverterTest (Task 1), VenueDaoTest (Task 2), EventDaoTest (Task 3), EventDaoPagingTest (Task 4), SessionDaoTest (Task 5), MyAttendanceDaoTest (Task 6).
+- `./kotlin test -m local -p android` passes: InstantConverterTest (Task 1), VenueDaoTest (Task 2), EventDaoTest (Task 3), EventDaoPagingTest (Task 4), SessionDaoTest (Task 5), MyAttendanceDaoTest (Task 6), AppPreferencesTest (Task 7).
 
 ## Changes by task
 
@@ -62,6 +62,13 @@
 - `clearMine()` is a `@Transaction` method over two protected deletes. `MyAttendanceDaoTest` passes; 24 tests in the module.
 - NOTE (review): ticket replace-on-upsert (new ID, same event) has no test; the Check only asks for RSVP replace. Optional follow-up.
 - Tokens: ~92k (implementer 73.5k, review 18.9k)
+
+### Task 7: AppPreferences on DataStore
+- `ThemePreference`, `createPreferencesDataStore(path)`, `AppPreferences` (theme by name with unknown → `System`, home chapter, onboarding, `clear()`); `preferencesPath` on Android (`filesDir`) and iOS (`NSDocumentDirectory`, unverified). README has a new "preferences" section.
+- `AppPreferencesTest`: a random temp file per test under `FileSystem.SYSTEM_TEMPORARY_DIRECTORY`, deleted in `@AfterTest`; defaults, setters, `null` home chapter, `clear()`. 30 tests in the module.
+- The "unknown stored theme reads as System" rule has no test (not asked for).
+- Escalated to Sonnet: the Haiku implementer wrote 4 files in ~51 min, then stopped without tests, README or Check; Sonnet kept those files and finished.
+- Tokens: ~137k (implementer 64.5k, Sonnet escalation 54.8k, review 17.4k)
 
 ## Deviations from spec
 

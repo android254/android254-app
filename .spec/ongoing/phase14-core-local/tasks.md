@@ -97,12 +97,12 @@ Shared rules for every task:
 **Serves:** R6
 **Files:** `core/local/src/preferences/ThemePreference.kt`, `AppPreferences.kt`, `PreferencesDataStore.kt` (all new, in `core/local/src/preferences/`), `core/local/src@android/preferences/PreferencesPath.android.kt` (new), `core/local/src@ios/preferences/PreferencesPath.ios.kt` (new), `core/local/test/preferences/AppPreferencesTest.kt` (new)
 
-- [ ] `enum class ThemePreference { System, Light, Dark }`.
-- [ ] `fun createPreferencesDataStore(path: okio.Path): DataStore<Preferences>` using `PreferenceDataStoreFactory.createWithPath`. Platform helpers return the file path for a name: Android `preferencesPath(context, name)` under `context.filesDir`; iOS `preferencesPath(name)` under `NSDocumentDirectory`. The app file is `android254.preferences_pb`.
-- [ ] `class AppPreferences(dataStore: DataStore<Preferences>)` with `theme: Flow<ThemePreference>` (stored by name, default `System`, an unknown name reads as `System`), `homeChapterId: Flow<String?>`, `onboardingDone: Flow<Boolean>` (default `false`), `suspend fun setTheme`, `setHomeChapterId(id: String?)` (`null` removes it), `setOnboardingDone`, and `clear()`.
-- [ ] Test `AppPreferencesTest` on a DataStore at a fresh `FileSystem.SYSTEM_TEMPORARY_DIRECTORY` path per test (delete it in `@AfterTest`): defaults; each setter reads back; `setHomeChapterId(null)` reads `null`; after `clear()` all three are defaults. (No Robolectric needed.)
-- [ ] Check: `./kotlin test -m core/local -p android` passes.
-- [ ] Commit: `feat(core/local): add DataStore app preferences`
+- [x] `enum class ThemePreference { System, Light, Dark }`.
+- [x] `fun createPreferencesDataStore(path: okio.Path): DataStore<Preferences>` using `PreferenceDataStoreFactory.createWithPath`. Platform helpers return the file path for a name: Android `preferencesPath(context, name)` under `context.filesDir`; iOS `preferencesPath(name)` under `NSDocumentDirectory`. The app file is `android254.preferences_pb`.
+- [x] `class AppPreferences(dataStore: DataStore<Preferences>)` with `theme: Flow<ThemePreference>` (stored by name, default `System`, an unknown name reads as `System`), `homeChapterId: Flow<String?>`, `onboardingDone: Flow<Boolean>` (default `false`), `suspend fun setTheme`, `setHomeChapterId(id: String?)` (`null` removes it), `setOnboardingDone`, and `clear()`.
+- [x] Test `AppPreferencesTest` on a DataStore at a fresh `FileSystem.SYSTEM_TEMPORARY_DIRECTORY` path per test (delete it in `@AfterTest`): defaults; each setter reads back; `setHomeChapterId(null)` reads `null`; after `clear()` all three are defaults. (No Robolectric needed.)
+- [x] Check: `./kotlin test -m core/local -p android` passes.
+- [x] Commit: `feat(core/local): add DataStore app preferences`
 
 ### Task 8: SecureStorage on Android
 **Serves:** R7

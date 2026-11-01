@@ -60,6 +60,15 @@ network models by field, not by import.
 - `MyAttendanceDao.observeTicket(eventId)`: emits the ticket for an event, or `null` when there is none.
 - `MyAttendanceDao.clearMine()`: deletes every RSVP and ticket, for sign-out.
 
+### preferences
+
+- `ThemePreference`: the colour theme choice (`System`, `Light`, `Dark`); `System` follows the device.
+- `createPreferencesDataStore(path)`: creates the `DataStore<Preferences>` that backs `AppPreferences`, stored at an okio path.
+- `preferencesPath(context, name)` (Android) and `preferencesPath(name)` (iOS): resolve a preferences file under `filesDir` or the documents directory. The app file is `android254.preferences_pb`.
+- `AppPreferences`: small on-device settings over a DataStore. `theme` (default `System`, an unknown stored name reads as `System`), `homeChapterId` (default `null`), `onboardingDone` (default `false`).
+- `AppPreferences.setTheme(theme)`, `setHomeChapterId(id)` (`null` removes it), `setOnboardingDone(done)`: store a setting.
+- `AppPreferences.clear()`: removes every setting, so each reads as its default.
+
 ## How to add an entity
 
 1. Add the entity class under `core/local/src/<package>/` as a `@Entity(tableName = "...")` data class with the `Entity`
