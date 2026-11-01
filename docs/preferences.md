@@ -33,6 +33,7 @@
 
 - Koin declarations use the constructor-reference style: `singleOf(::KtorXApi) { bind<XApi>() }`, `factoryOf(::Ctor)`, `viewModelOf(::Ctor)`, not explicit `get()` params.
 - Fall back to a lambda only when a reference can't resolve (e.g. a defaulted parameter Koin would look up), with a one-line comment saying why.
+- Prefer the `[scope]Of` form even where a lambda is the easy path: bind accessors with a function reference (`singleOf(Android254Database::eventDao)`, not `single { get<Android254Database>().eventDao() }`), and reshape the code before settling for a lambda. `core/local`'s `localModule` (phase 14) still uses lambdas and is the example to avoid.
 - Existing modules in `shared` and `core/navigation` will be converted later.
 
 # Testing

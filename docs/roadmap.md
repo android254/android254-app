@@ -166,6 +166,14 @@ This replaces the earlier phase 1 plan (foundation and app shell), whose tasks b
 - **`core/data`:**
   - Repositories, all mappers and error mapping, plus a connectivity monitor.
   - Tests cover the cache-then-refresh order of emissions and error mapping.
+  - Paged event sync (`RemoteMediator`) first needs these `core/local` changes:
+    - a remote-keys table holding each chapter's next cursor
+    - a list membership table, `chapter_event_list(chapterId, eventId, position)`, that the paging source joins through. `REFRESH` clears only that chapter's membership and cursor, never event rows, because deleting an event cascades to its sessions and would wipe the offline schedule.
+    - a batch `upsertEvents(graphs)` in one transaction, so a page invalidates the paging source once
+    - a chapter-scoped clear in place of the global `clearEvents()`, plus an optional sweep for events no list refers to
+    - optionally, `upsertSessions` deletes only the sessions missing from the payload, so session rows stay stable once local session data (bookmarks, ratings) exists
+
+    The schema is still at version 1, so none of this needs a migration.
 - **`core/platform`:**
   - QR scanning (CameraX with ML Kit on Android, AVFoundation on iOS) and QR generation.
   - Push token registration (FCM and APNs plumbing only).

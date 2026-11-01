@@ -1,0 +1,69 @@
+package ke.kotlinke.android254.core.local.database
+
+import androidx.room.ConstructedBy
+import androidx.room.Database
+import androidx.room.RoomDatabase
+import androidx.room.RoomDatabaseConstructor
+import androidx.room.TypeConverters
+import ke.kotlinke.android254.core.local.attendance.MyAttendanceDao
+import ke.kotlinke.android254.core.local.attendance.MyRsvpEntity
+import ke.kotlinke.android254.core.local.attendance.MyTicketEntity
+import ke.kotlinke.android254.core.local.events.EventAttendeeCrossRef
+import ke.kotlinke.android254.core.local.events.EventDao
+import ke.kotlinke.android254.core.local.events.EventEntity
+import ke.kotlinke.android254.core.local.events.EventSponsorCrossRef
+import ke.kotlinke.android254.core.local.events.MemberSummaryEntity
+import ke.kotlinke.android254.core.local.events.SessionDao
+import ke.kotlinke.android254.core.local.events.SessionEntity
+import ke.kotlinke.android254.core.local.events.SessionSpeakerCrossRef
+import ke.kotlinke.android254.core.local.events.SpeakerEntity
+import ke.kotlinke.android254.core.local.events.SponsorEntity
+import ke.kotlinke.android254.core.local.events.VenueDao
+import ke.kotlinke.android254.core.local.events.VenueEntity
+
+/**
+ * The app's on-device Room database.
+ *
+ * Built through [buildAndroid254Database] so every platform uses the bundled SQLite driver.
+ */
+@Database(
+    entities = [
+        VenueEntity::class,
+        EventEntity::class,
+        SponsorEntity::class,
+        EventSponsorCrossRef::class,
+        MemberSummaryEntity::class,
+        EventAttendeeCrossRef::class,
+        SessionEntity::class,
+        SpeakerEntity::class,
+        SessionSpeakerCrossRef::class,
+        MyRsvpEntity::class,
+        MyTicketEntity::class,
+    ],
+    version = 1,
+    exportSchema = false,
+)
+@TypeConverters(InstantConverter::class)
+@ConstructedBy(Android254DatabaseConstructor::class)
+abstract class Android254Database : RoomDatabase() {
+    /** The DAO for cached venues. */
+    abstract fun venueDao(): VenueDao
+
+    /** The DAO for events with their venue, sponsors and attendees. */
+    abstract fun eventDao(): EventDao
+
+    /** The DAO for sessions with their speakers and poll sponsors. */
+    abstract fun sessionDao(): SessionDao
+
+    /** The DAO for the signed-in member's RSVPs and tickets. */
+    abstract fun myAttendanceDao(): MyAttendanceDao
+}
+
+/**
+ * Room's per-platform constructor for [Android254Database].
+ *
+ * Room's KSP processor generates the platform `actual` implementations, so only this declaration is written by hand.
+ */
+expect object Android254DatabaseConstructor : RoomDatabaseConstructor<Android254Database> {
+    override fun initialize(): Android254Database
+}
