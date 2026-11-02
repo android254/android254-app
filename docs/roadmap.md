@@ -77,6 +77,7 @@ shared         app assembly only: Metro graph, Navigation 3 shell, App(), fake/r
 read     Room entity ──(core/data: Entity → Domain)──▶ Flow<Domain> to features
 refresh  DTO ──(core/data: DTO → Entity)──▶ Room ──▶ the read Flow emits again
 write    Domain ──(core/data: Domain → DTO)──▶ network, then DTO → Entity into Room
+outbox   Domain ──▶ Room (pending) + queued write ──(worker, when online)──▶ network ──▶ Room (confirmed)
 errors   NetworkError ──(core/data)──▶ DomainError ──(ViewModel)──▶ UiState error ──▶ StateMessage / InlineNote
 ```
 
@@ -181,7 +182,18 @@ This replaces the earlier phase 1 plan (foundation and app shell), whose tasks b
 - **Fakes in `core/testing` are completed:**
   - They keep realistic state, for example an RSVP moving to the waitlist, and check-in returning all three results.
   - Latency and failures are configurable, so every Loading, Error and Offline state in Figma can be reproduced.
-- **Note:** this track needs WorkManager.
+- **Sync and outbox (its own `core/data` phase, after the offline core):**
+  - **WorkManager:** built on the KMP WorkManager abstraction in `../intellisoft_patient_registration` (`shared/src/data/sync/`, `shared/src@android/work/`), wired with Koin.
+  - **Sync, following Now in Android:** `Syncable` / `Synchronizer`, adapted to KMP. The contract pages by cursor and has no change-list endpoints, so each chapter's list syncs as a snapshot: fetch it, diff it against `chapterEventIds`, and remove what's gone with `deleteEventsByIds`, all inside `DatabaseTransactionRunner.inTransaction` (droidcon's `Synchronizer.inTransaction`). `lastSyncedAt` records each chapter's sync. Sync runs on app start and periodically, when the network is available. Now in Android's `ChangeListVersions` is added only if the contract gains change-list endpoints.
+  - **Outbox for writes that don't need fresh server data:**
+    - Covered: Call for Speakers (save draft, submit, invite panelist) and connect by code.
+    - Not covered: RSVP and cancel RSVP stay online-only, because the server decides going or waitlisted from live seat counts. Check-in also stays online-only, since offline check-in is a Planned area.
+    - A queued write is stored in Room with its `Idempotency-Key`, which is created once per user action and reused on every retry. A worker sends the queue in order when the device is online.
+    - A transient failure (`Network` or a 5xx) is retried. A permanent one (`Validation`, `Conflict`, `Forbidden`, `NotFound`) stops retrying and is shown to the user.
+    - Room shows the write right away, marked as pending until the server confirms it.
+    - **Open:** how a pending or failed write looks in each feature, and what the Quick connect "member found" screen shows before the queued connect returns the member.
+    - **Open:** how long the backend keeps an idempotency key (contract → Idempotency), which caps how long a write can sit in the queue.
+  - Call for Speakers (Track 3, from Nov 23) needs the outbox, so this phase has to land before that feature switches to its real repository.
 
 **Done when:**
 - The app runs end to end in fake mode.
