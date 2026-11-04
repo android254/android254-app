@@ -198,7 +198,7 @@ What the app does today. This file describes current behaviour and is updated as
 ## Dependency injection (`shared`)
 
 - `shared` defines `appModule` (Koin DSL, no annotations) and `initKoin(platformModules)`, which starts Koin once per process with `appModule` then the platform modules (a later binding overrides an earlier one) and is safe to call again.
-- Android calls `initKoinWithPostHog(applicationContext)` or `initKoinWithContext(applicationContext)` in `MainActivity`, and iOS calls `initKoin()` in `viewController()`, before any UI is composed.
+- Android calls `initKoinWithPostHog(applicationContext)` or `initKoinWithContext(applicationContext)` in `Android254Application`, and iOS calls `initKoin()` in `viewController()`, before any UI is composed.
 - `appModule` includes `networkModule`, `localModule` and `dataModule`, and binds `NetworkConfig`. `BackendConfig.BASE_URL` is a placeholder, so it must be replaced before any repository switches to real.
 - `App()` resolves its dependencies with `koinInject`, not from globals. `appName` ("Android254") is provided as a named `String`.
 - `core/domain` and `core/ui` stay free of Koin.
@@ -240,7 +240,7 @@ What the app does today. This file describes current behaviour and is updated as
 - `MyAttendanceDao` upserts and emits my RSVP and my ticket per event (`null` when absent). A ticket with a new ID for an event that already has one replaces it. `deleteTicket(eventId)` removes one event's ticket, and `clearMine()` deletes both, for sign-out.
 - `AppPreferences` stores theme (`System`, `Light` or `Dark`; defaults to `System`, and an unknown stored value reads as `System`), home chapter (defaults to `null`) and onboarding done (defaults to `false`), with a setter for each and `clear()`, in `android254.preferences_pb`.
 - `SecureStorage` (`get`, `put`, `remove` on string keys): on Android, AES-256/GCM ciphertext in `android254.secure.preferences_pb` under the Keystore key `android254.secure`, encrypting the same value differently each time and never storing plaintext; on iOS, one Keychain generic-password item per key (service `ke.kotlinke.android254.secure`).
-- `localModule` binds the database, each DAO, `AppPreferences` and `SecureStorage`. The app must bind an Android `Context` before loading it, and `MainActivity` does. `App()` builds its own `KoinApplication(appModule)` with no `Context`, which must be fixed before any repository switches to real.
+- `localModule` binds the database, each DAO, `AppPreferences` and `SecureStorage`. The app must bind an Android `Context` before loading it, and `Android254Application` does. `App()` relies on Koin already running; only its preview starts a `KoinApplication`.
 - `core/local/README.md` lists every public declaration by package and explains how to add an entity.
 - iOS builds and tests are not yet verified.
 
@@ -258,10 +258,21 @@ What the app does today. This file describes current behaviour and is updated as
 - `OfflineFirstRsvpRepository`: `observeRsvp` emits the cached RSVP (or `NotResponded`) then the fresh one, and never fails. `rsvp` and `cancelRsvp` store the returned RSVP. After `rsvp` the ticket is fetched and stored when the RSVP is Going, and `cancelRsvp` deletes the cached ticket. `observeTicket` emits the cached ticket then the fresh one; a 404 deletes the cache and emits `Failure(NotFound)`.
 - `NetworkCheckInRepository`: `checkIn` and `undoLastCheckIn` return `CheckedIn`, `AlreadyCheckedIn` or `NotOnList`. A six-character `[A-Z0-9]` input is sent as `SHORT_CODE` and anything else as `QR_PAYLOAD`, so the check-in UI must uppercase typed codes. `observeSummary` emits the last in-memory summary, then the fresh one, and a successful check-in or undo refetches it. `observeRecentCheckIns` pages from the network, newest first, and a successful check-in or undo invalidates it.
 - `write(WriteStrategy.Persistent, …)` pushes first and stores nothing. It retries only `Unreachable` and `Server`, 3 attempts by default, waiting 1 s then 2 s, doubling, capped at 10 s, and never swallows cancellation. It returns `Synced` or `NeedsAttention`, never `Pending`. `rsvp`, `cancelRsvp`, `checkIn` and `undoLastCheckIn` use it, with one `Idempotency-Key` per call, reused on every attempt.
-- `write(WriteStrategy.OfflineFirst, …)` runs `localWrite`, then pushes with the same retry rules. `resendWrite` does the same without `localWrite`. They return `Synced`, `Pending` (attempts ran out, row left unsynced) or `NeedsAttention`. No repository calls them yet, and nothing re-sends in the background until the sync and outbox phase.
+- `write(WriteStrategy.OfflineFirst, …)` runs `localWrite`, then pushes with the same retry rules. `resendWrite` does the same without `localWrite`. They return `Synced`, `Pending` (attempts ran out, row left unsynced) or `NeedsAttention`. No repository calls them yet. Background re-sends go through `ResendRunner` (see Sync and background work).
 - `dataModule` binds `SecureTokenStore` as `TokenStore`, `ConnectivityMonitor` and each real repository by concrete class.
 - A ticket and an event's venue loaded once online still emit from new repository instances on the same database when every request fails as unreachable.
 - iOS builds and tests are not yet verified.
+
+## Sync and background work
+
+- A repository's sync takes a full snapshot of a chapter's event list. Every page is fetched before anything is written, then the list is stored in server order, with a `null` cursor and a new `lastSyncedAt`, in one transaction. A failed fetch leaves the local data as it was, and the sync reports failure.
+- An event the server no longer lists is deleted with its sessions, unless another chapter's list holds it. In that case it only leaves this chapter's list. A successful empty remote list changes nothing.
+- Sessions are fetched and stored only for events whose `endsAt` is after now. A failed session fetch makes the sync report failure, keeps the chapter's list, and doesn't stop the other events.
+- The chapters synced are the home chapter plus every chapter with a stored remote key, without duplicates. With none, sync does nothing and reports success. One chapter's failure doesn't stop the others, and the sync reports failure.
+- Only one sync runs at a time. A sync runs on app start and every 6 hours, and only while a network is available. A failed sync is retried by WorkManager.
+- An unsynced write is re-sent while a network is available, at WorkManager's minimum periodic interval. A transient failure leaves the row unsynced for the next run. A permanent failure stops retrying and reaches the feature's `onNeedsAttention`.
+- Background work runs only when `BackendConfig.BACKGROUND_WORK_ENABLED` is true. It is Android only, and iOS has no background work.
+- The Android app's minimum API level is 26 (Android 8.0), set by `minSdk` in `androidApp/module.yaml`.
 
 ## Crash reporting
 

@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Done: Tasks 1 to 10. `OfflineFirstEventRepository.syncWith` syncs the home chapter and every cached chapter as snapshots, plus sessions for upcoming events. `Resendable` and `ResendRunner` are in `core/data`. `SyncManager` is in `core/domain`, with a no-op bound in `appModule`. Workers, `SyncLock` and `AppWorkerFactory` are in `shared`, and the Koin compiler plugin now runs in the core modules too, each with its own `moduleId`. Scheduling is wired behind `BACKGROUND_WORK_ENABLED`, which is false.
-- Next: Task 11 (docs). Remaining: 12, 13, 14.
+- Done: Tasks 1 to 11. `OfflineFirstEventRepository.syncWith` syncs the home chapter and every cached chapter as snapshots, plus sessions for upcoming events. `Resendable` and `ResendRunner` are in `core/data`. `SyncManager` is in `core/domain`, with a no-op bound in `appModule`. Workers, `SyncLock` and `AppWorkerFactory` are in `shared`, and the Koin compiler plugin now runs in the core modules too, each with its own `moduleId`. Scheduling is wired behind `BACKGROUND_WORK_ENABLED`, which is false.
+- Next: Task 12 (test double and KDoc cleanup). Remaining: 13, 14.
 - Plan revised 2026-11-04: Task 9 now states the explicit `Syncable` list, and Tasks 12 to 14 and R14 cover the cleanups and badges.
 - Task 13 is unproven: if JaCoCo can't attach through `--jvm-args`, stop and discuss.
 - Known environment: iOS builds and tests stay deferred because Xcode is uninstalled. No emulator, `./kotlin run` or `adb`.
@@ -20,6 +20,7 @@
 - Task 8: `./kotlin test -m testing -p android`, `./kotlin test -m shared -p android`, then `scripts/lint.sh`.
 - Task 9: `./kotlin test -m shared -p android`, then `scripts/lint.sh`. Because of the build change, also `-m local`, `-m data` and `-m network`.
 - Task 10: `./kotlin test -m shared -p android`, `./kotlin build -m androidApp -p android`, then `scripts/lint.sh`. Because of the build change, also `-m local`, `-m data` and `-m network`.
+- Task 11: `./kotlin test -p android`, `scripts/lint.sh`, and `grep -rn "MainActivity" docs/architecture.md docs/requirements.md` shows no claim that it starts Sentry, PostHog or Koin.
 
 ## Changes by task
 
@@ -110,7 +111,16 @@
 - NOTE: `Sync.initialize` has no test, because it has no seam and the task didn't ask for one.
 - NOTE: with the switch off, `Sync.initialize` still starts WorkManager and launches an empty scheduling coroutine. This matches the task text.
 - Escalated to Sonnet for the build regression
-- Tokens: Haiku ~108k, Sonnet ~65k, review to be added
+- Tokens: ~206k (implementer: Haiku ~108k, Sonnet ~65k; review ~33k)
+
+### Task 11: Update the docs
+- `core/data/README.md`: `Resendable`, `ResendRunner` and a "Sync and outbox" section. The repeated `observe*` sentences and the stale "not implemented yet" line are gone. `core/domain/README.md` already listed the sync types.
+- `docs/architecture.md`: `Android254Application` replaces `MainActivity` in the Koin, Sentry and PostHog sections, plus a background work section. The Koin section also says each plugin module needs its own `moduleId`, added beyond the task text.
+- `docs/requirements.md`: a "Sync and background work" section covering R4 to R7, the schedule and API 26. `docs/roadmap.md` updated.
+- Fix round: the review found stale pre-existing claims that `App()` builds its own `KoinApplication` and a "before `setContent`" phrase, and gaps against R5 to R7. All fixed.
+- NOTE: R4 says the chapter list "holds exactly those events", but R5 says a successful empty remote list changes nothing. The docs and code follow R5; `snapshotSync` returns early with no writes. `spec.md` isn't reconciled.
+- NOTE: `docs/requirements.md` says chapters come from "every chapter with a stored remote key". The code uses `eventDao.cachedChapterIds()`, and the reviewer didn't open that query, so the wording is unverified.
+- Tokens: implementer ~106k, fix round ~64k, review ~33k, re-review to be added
 
 ## Deviations from spec
 

@@ -149,14 +149,14 @@ Tasks 1, 3, 4, 7, 8, 12 and 13 have no dependency on each other and can go in an
 **Serves:** R13
 **Files:** `core/data/README.md`, `core/domain/README.md`, `docs/architecture.md`, `docs/requirements.md`, `docs/roadmap.md`, `README.md` or `CONTRIBUTING.md` (only if they state a minimum Android version)
 
-- [ ] `core/data/README.md`: list `Resendable` and `ResendRunner`, and add a "Sync and outbox" section saying a repository joins sync by being added to `SyncWorker`'s explicit list in `workModule` when it goes real, and a feature joins the outbox by binding a `Resendable` in `dataModule`. Confirm the `OfflineFirstEventRepository` constructor entry is current.
-- [ ] `core/data/README.md`, line 15: keep one copy each of the repeated `observeEvent`, `observeSessions` and `observeSession` sentences, and delete "`observeEvents` and `refresh` are not implemented yet."
-- [ ] `core/domain/README.md`: confirm it lists `Syncable`, `Synchronizer` and `SyncManager`.
-- [ ] `docs/architecture.md`: change the Android lines in the Koin, Sentry and PostHog sections from `MainActivity` to `Android254Application`, and add a short background work section covering workers, schedule, the switch, Android only, and where the design departs from Now in Android.
-- [ ] `docs/requirements.md`: replace "nothing re-sends in the background until the sync and outbox phase" with what now exists, and add the sync rules from R4 to R7, the schedule and the API 26 minimum.
-- [ ] `docs/roadmap.md` → Sync and outbox: describe `Synchronizer` as holding `inTransaction` with `snapshotSync`, note Android only and that background work is off until `EventRepository` is real, and note that flipping the switch needs a real `BackendConfig.BASE_URL`.
-- [ ] Check: `./kotlin test -p android`, `scripts/lint.sh`, and `grep -rn "MainActivity" docs/architecture.md docs/requirements.md` shows no claim that it starts Sentry, PostHog or Koin.
-- [ ] Commit: `docs: describe background sync and the outbox`
+- [x] `core/data/README.md`: list `Resendable` and `ResendRunner`, and add a "Sync and outbox" section saying a repository joins sync by being added to `SyncWorker`'s explicit list in `workModule` when it goes real, and a feature joins the outbox by binding a `Resendable` in `dataModule`. Confirm the `OfflineFirstEventRepository` constructor entry is current.
+- [x] `core/data/README.md`, line 15: keep one copy each of the repeated `observeEvent`, `observeSessions` and `observeSession` sentences, and delete "`observeEvents` and `refresh` are not implemented yet."
+- [x] `core/domain/README.md`: confirm it lists `Syncable`, `Synchronizer` and `SyncManager`.
+- [x] `docs/architecture.md`: change the Android lines in the Koin, Sentry and PostHog sections from `MainActivity` to `Android254Application`, and add a short background work section covering workers, schedule, the switch, Android only, and where the design departs from Now in Android.
+- [x] `docs/requirements.md`: replace "nothing re-sends in the background until the sync and outbox phase" with what now exists, and add the sync rules from R4 to R7, the schedule and the API 26 minimum.
+- [x] `docs/roadmap.md` → Sync and outbox: describe `Synchronizer` as holding `inTransaction` with `snapshotSync`, note Android only and that background work is off until `EventRepository` is real, and note that flipping the switch needs a real `BackendConfig.BASE_URL`.
+- [x] Check: `./kotlin test -p android`, `scripts/lint.sh`, and `grep -rn "MainActivity" docs/architecture.md docs/requirements.md` shows no claim that it starts Sentry, PostHog or Koin.
+- [x] Commit: `docs: describe background sync and the outbox`
 
 ### Task 12: Fix the chapter ID KDoc and share the test transaction runner (revises Task 3)
 **Serves:** R3, R7
