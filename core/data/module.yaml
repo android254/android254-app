@@ -15,6 +15,7 @@ dependencies:
 
 test-dependencies:
   - $libs.kotlinx.coroutines.test
+  - $libs.okio
   - $libs.androidx.paging.testing
   - $libs.ktor.client.mock
   - $libs.sqlite.bundled

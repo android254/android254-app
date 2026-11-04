@@ -2,11 +2,12 @@
 
 ## Current state
 
-- Done: Tasks 1 to 4. Task 4 added `Syncable`, `Synchronizer`, `suspendRunCatching` and `snapshotSync` in `core/data/src/sync/SyncUtilities.kt`.
-- Next: Task 5 (sync a chapter from the event repository).
+- Done: Tasks 1 to 5. Task 5 syncs the home chapter as a snapshot from `OfflineFirstEventRepository`.
+- Next: Task 6 (sessions and every cached chapter).
+- Task 9 must not follow its text on `getAll()`: `SyncWorker` gets `listOf<Syncable>(get<EventRepository>())` in `workModule` (see Deviations). `ResendRunner` stays on `getAll()`.
 - Known environment: iOS builds and tests stay deferred because Xcode is uninstalled. No emulator, `./kotlin run` or `adb`.
 - Open: `cachedChapterIds` KDoc says "in no particular order", but the query sorts by `chapterId` and the test relies on that (see Task 3).
-- Open: `core/data` has three `DirectTransactionRunner`s (see Task 4).
+- Open: `core/data` has three `DirectTransactionRunner`s (see Task 4). `core/data/README.md` has older duplicated sentences to clean up in Task 11 (see Task 5).
 - Requested by the user, for the end of this phase: add test coverage and build status badges to the README. It isn't in `tasks.md`.
 
 ## How to verify
@@ -15,6 +16,7 @@
 - Task 2: `./kotlin build -m androidApp -p android`, the merged manifest names `Android254Application`, and `grep -n "initSentry\|initPostHog\|initKoin" androidApp/src/MainActivity.kt` prints nothing.
 - Task 3: `./kotlin test -m local -p android`, then `scripts/lint.sh`.
 - Task 4: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
+- Task 5: `./kotlin test -m data -p android`, `./kotlin test -m shared -p android`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -52,6 +54,17 @@
 - NOTE: `EventRemoteMediatorTest` and `OfflineFirstEventRepositoryTest` still define private `DirectTransactionRunner`s. A later task could reuse the shared one.
 - Tokens: ~93k (implementer ~74k, review ~19k)
 
+### Task 5: Sync a chapter from the event repository
+- `core/data/src/events/OfflineFirstEventRepository.kt`: takes `appPreferences`, and adds `syncWith`, `syncChapter` and `fetchAllChapterEvents`. `syncWith` covers `homeChapterId` only until Task 6.
+- `core/data/test/events/EventRepositorySyncTest.kt` (new): 5 tests. `OfflineFirstEventRepositoryTest` and `AirplaneModeIntegrationTest` now pass a real `AppPreferences`.
+- `core/local/src/preferences/PreferencesDataStore.kt`: public `createAppPreferences(path: Path)`, so other modules' tests can build `AppPreferences`. The `AppPreferencesDataStore` constructor stays `internal`, and its KDoc says app code still resolves it through Koin. User decision, after the first implementer run was blocked on this.
+- `core/data/module.yaml`: `$libs.okio` as a test-only dependency, for the factory's `Path` type.
+- `core/domain/src/sync/Syncable.kt` and `Synchronizer.kt`: moved from `core/data`. `EventRepository` extends `Syncable`, `FakeEventRepository.syncWith` returns true, and `DataModule.kt` is unchanged. `snapshotSync` and `suspendRunCatching` stay in `core/data`.
+- READMEs updated in `core/domain`, `core/data`, `core/local` and `core/testing`.
+- Modules pass: `domain` 77, `data` 121, `local` 71, `testing` 102, `shared` 57.
+- NOTE: `core/data/README.md` repeats the `observeEvent`, `observeSessions` and `observeSession` sentences in the `OfflineFirstEventRepository` entry, and still says `observeEvents` and `refresh` aren't implemented. Both predate this task.
+- Tokens: ~302k (implementer ~273k across a blocked run, the main run and the list change; review ~29k)
+
 ## Deviations from spec
 
-None.
+- Task 5, user decision: `OfflineFirstEventRepository` doesn't use `bind<Syncable>()`. `Syncable` and `Synchronizer` are in `core/domain`, not `core/data`, and `EventRepository` extends `Syncable`. Task 9 passes `listOf<Syncable>(get<EventRepository>())` from `workModule` instead of `getAll()`, so R10's "every bound `Syncable`" means every repository in that list. Reason: `BACKGROUND_WORK_ENABLED` is one global switch and repositories go real one at a time, so a bind would sync repositories whose screens still read a fake. The fake-to-real swap in `repositoryModule` must happen with the switch, or sync no-ops and reports success.

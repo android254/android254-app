@@ -76,12 +76,12 @@ Tasks 1, 3, 4, 7 and 8 have no dependency on each other and can go in any order.
 **Serves:** R4, R5
 **Files:** `core/data/src/events/OfflineFirstEventRepository.kt`, `core/data/src/di/DataModule.kt`, `core/data/test/events/EventRepositorySyncTest.kt` (new), `core/data/test/support/FakeEventsApi.kt`, and any test that constructs the repository
 
-- [ ] Make `OfflineFirstEventRepository` implement `Syncable`, and add an `appPreferences: AppPreferences` constructor parameter. In `dataModule`, change its binding to `singleOf(::OfflineFirstEventRepository) { bind<Syncable>() }`, and confirm the concrete class still resolves.
-- [ ] Add `private suspend fun Synchronizer.syncChapter(chapterId: String): Boolean` using `snapshotSync`. `snapshotFetcher` walks `getChapterEvents` from `cursor = null` until `nextCursor` is `null`, and throws `DomainException(error.toDomainError())` on a failure. `localIdReader` is `eventDao.chapterEventIds(chapterId)`. `modelUpdater` calls `upsertEvents` with `toGraph()`, then `replaceChapterList(chapterId, distinctIds, null, Clock.System.now())`. `modelDeleter` subtracts `eventDao.listedEventIds(ids)` and calls `deleteEventsByIds` if any remain.
-- [ ] For this task, make `syncWith` sync `homeChapterId` only, returning true when there's none. Task 6 replaces that.
-- [ ] Extend `FakeEventsApi` if needed, so pages can be scripted per cursor. Tests with `runTest` and the in-memory database: two pages store all events in server order with no stored cursor and a `lastSyncedAt`; a failed second page leaves earlier rows and list unchanged and returns false; an event gone from the list is deleted along with its sessions; a gone event that another chapter lists stays and leaves only this list; an empty remote list keeps everything and returns true.
-- [ ] Check: `./kotlin test -m data -p android`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): sync a chapter's events as a snapshot`
+- [x] Make `OfflineFirstEventRepository` implement `Syncable`, and add an `appPreferences: AppPreferences` constructor parameter. In `dataModule`, change its binding to `singleOf(::OfflineFirstEventRepository) { bind<Syncable>() }`, and confirm the concrete class still resolves.
+- [x] Add `private suspend fun Synchronizer.syncChapter(chapterId: String): Boolean` using `snapshotSync`. `snapshotFetcher` walks `getChapterEvents` from `cursor = null` until `nextCursor` is `null`, and throws `DomainException(error.toDomainError())` on a failure. `localIdReader` is `eventDao.chapterEventIds(chapterId)`. `modelUpdater` calls `upsertEvents` with `toGraph()`, then `replaceChapterList(chapterId, distinctIds, null, Clock.System.now())`. `modelDeleter` subtracts `eventDao.listedEventIds(ids)` and calls `deleteEventsByIds` if any remain.
+- [x] For this task, make `syncWith` sync `homeChapterId` only, returning true when there's none. Task 6 replaces that.
+- [x] Extend `FakeEventsApi` if needed, so pages can be scripted per cursor. Tests with `runTest` and the in-memory database: two pages store all events in server order with no stored cursor and a `lastSyncedAt`; a failed second page leaves earlier rows and list unchanged and returns false; an event gone from the list is deleted along with its sessions; a gone event that another chapter lists stays and leaves only this list; an empty remote list keeps everything and returns true.
+- [x] Check: `./kotlin test -m data -p android`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): sync a chapter's events as a snapshot`
 
 ### Task 6: Refresh sessions and cover every cached chapter
 **Serves:** R6, R7

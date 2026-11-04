@@ -1,6 +1,6 @@
 package ke.kotlinke.android254.core.data.support
 
-import ke.kotlinke.android254.core.data.sync.Synchronizer
+import ke.kotlinke.android254.core.domain.sync.Synchronizer
 import ke.kotlinke.android254.core.local.database.DatabaseTransactionRunner
 
 /** A [Synchronizer] for tests that delegates [inTransaction] to [transactionRunner]. */

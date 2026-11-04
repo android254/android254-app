@@ -2,7 +2,7 @@
 
 `core/domain` holds the Android254 domain: the models, the typed IDs, the rules and the repository interfaces that the features and the data layer share. It's pure Kotlin, so it compiles for Android, iosArm64 and iosSimulatorArm64.
 
-Packages, all under `ke.kotlinke.android254.core.domain`: `ids`, `time`, `money`, `common`, `result`, `people`, `events`, `attendance`, `community`, `talks`, `notifications`, `connectivity`, `analytics` and `rules`. The `repository` package holds the repository interfaces, listed below.
+Packages, all under `ke.kotlinke.android254.core.domain`: `ids`, `time`, `money`, `common`, `result`, `people`, `events`, `attendance`, `community`, `talks`, `notifications`, `connectivity`, `sync`, `analytics` and `rules`. The `repository` package holds the repository interfaces, listed below.
 
 ## Dependency rule
 
@@ -123,7 +123,7 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 - `ChapterRepository`: chapters and the viewer's home and followed chapters. `observeChapters()`, `observeHomeChapter()`, `setHomeChapter(id)`, `followChapter(id)`, `unfollowChapter(id)` and `refresh()`.
 - `TopicRepository`: topics and trending topics. `observeTopics()`, `observeMyTopics()`, `observeTrending(chapterId)` and `setMyTopics(ids)`.
 - Paged reads (`observeEvents`, `observeRecentCheckIns`, `searchMembers`, and the community, talks and notifications lists) return `Flow<PagingData<T>>`. Their failures arrive as `LoadState.Error` holding a `DomainException`. Other list reads return `Flow<List<T>>`, and their KDoc says why they aren't paged.
-- `EventRepository`: events and sessions. `observeEvents(chapterId)`, `observeEvent(id)`, `observeSessions(eventId)`, `observeSession(id)` and `refresh(chapterId)`.
+- `EventRepository : Syncable`: events and sessions. `observeEvents(chapterId)`, `observeEvent(id)`, `observeSessions(eventId)`, `observeSession(id)`, `refresh(chapterId)` and `syncWith(synchronizer)` (inherited from `Syncable`).
 - `RsvpRepository`: the viewer's RSVP and ticket. `observeRsvp(eventId)`, `rsvp(eventId)`, `cancelRsvp(eventId)` and `observeTicket(eventId)`.
 - `CheckInRepository`: door check-in for organisers. `checkIn(eventId, qrPayloadOrCode)`, `undoLastCheckIn(eventId)`, `observeSummary(eventId)` and `observeRecentCheckIns(eventId)` (paged).
 - `JobRepository`: job postings and saved jobs. `observeJobs(query, filters)`, `observeJob(id)`, `observeSavedJobIds()`, `setSaved(id, saved)` and `refresh()`.
@@ -131,6 +131,11 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 - `ConnectionRepository`: the viewer's connections and own connection code. `observeConnections()`, `observeConnectionState(memberId)`, `connectByCode(qrPayload)`, `removeConnection(memberId)`, `observeMyCode()` and `resetMyCode()`.
 - `TalkSubmissionRepository`: talk and panel proposals. `observeMySubmissions()`, `observeSubmission(id)`, `saveDraft(submission)`, `submit(id)`, `invitePanelist(id, memberId)` and `leavePanel(id)`.
 - `NotificationRepository`: the viewer's notifications. `observeNotifications()`, `observeUnreadCount()`, `markRead(id)`, `markAllRead()` and `refresh()`.
+
+## Sync (`sync`)
+
+- `Syncable`: a model that brings its local copy up to date. `syncWith(synchronizer)` returns true on success and must not throw.
+- `Synchronizer`: runs syncs. `inTransaction(block)` runs its block as one unit of local writes. `Syncable.sync()` runs a `Syncable` through it. Syncs don't run concurrently.
 
 ## Analytics (`analytics`)
 

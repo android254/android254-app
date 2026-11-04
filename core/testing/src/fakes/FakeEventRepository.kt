@@ -14,6 +14,7 @@ import ke.kotlinke.android254.core.domain.people.Chapter
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.sync.Synchronizer
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -70,6 +71,8 @@ class FakeEventRepository(
         } else {
             DomainResult.Failure(DomainError.NotFound)
         }
+
+    override suspend fun syncWith(synchronizer: Synchronizer): Boolean = true
 
     private companion object {
         const val PAGE_SIZE = 50

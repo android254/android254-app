@@ -18,6 +18,7 @@ import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.local.database.Android254Database
 import ke.kotlinke.android254.core.local.database.DatabaseTransactionRunner
+import ke.kotlinke.android254.core.local.preferences.createAppPreferences
 import ke.kotlinke.android254.core.network.common.ItemsDto
 import ke.kotlinke.android254.core.network.common.PageDto
 import ke.kotlinke.android254.core.network.events.EventDto
@@ -38,6 +39,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import okio.FileSystem
+import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -52,11 +55,14 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
     private val eventDao = database.eventDao()
     private val sessionDao = database.sessionDao()
     private val api = FakeEventsApi()
-    private val repository = OfflineFirstEventRepository(api, eventDao, sessionDao, DirectTransactionRunner)
+    private val preferencesPath = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "offline-first-events-${Random.nextLong()}.preferences_pb"
+    private val repository =
+        OfflineFirstEventRepository(api, eventDao, sessionDao, DirectTransactionRunner, createAppPreferences(preferencesPath))
 
     @AfterTest
     fun tearDown() {
         database.close()
+        FileSystem.SYSTEM.delete(preferencesPath, mustExist = false)
     }
 
     @Test
