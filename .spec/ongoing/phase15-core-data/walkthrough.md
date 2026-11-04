@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Done: Tasks 1 to 9 and 18 (`core/network` token handling, `core/data` module and error mapping, `SecureTokenStore`, connectivity monitor, paged-sync schema, app network permissions, stable sessions and `deleteTicket`, event mappers, event repository single reads).
-- Next: Task 12 (RSVP and ticket repository). Task 13 follows, then Task 17, which Tasks 10 and 11 need.
+- Done: Tasks 1 to 9, 12 and 18 (`core/network` token handling, `core/data` module and error mapping, `SecureTokenStore`, connectivity monitor, paged-sync schema, app network permissions, stable sessions and `deleteTicket`, event mappers, event repository single reads, RSVP and ticket repository).
+- Next: Task 13 (check-in repository), then Task 17, which Tasks 10 and 11 need.
 - Decided (2026-11-04): session reads fetch and store an uncached parent event before storing sessions. `refresh` in Task 11 must also store events before their sessions, because of the foreign key and poll sponsors.
 - Decided: Task 10's mediator drops IDs found by `chapterEventIds` before appending; `appendToChapterList` stays strict. Task 17 runs before Task 10.
 - Known environment: the disk filled up on 2026-11-04 and Robolectric tests failed with "No space left on device". `~/.konan` and `~/Library/Developer/CoreSimulator` were cleared, leaving 17 GB free; Kotlin/Native downloads again when iOS builds return. If that error comes back, free disk space rather than investigating the tests.
@@ -22,6 +22,7 @@
 - Task 7: `./kotlin test -m local -p android`, then `scripts/lint.sh`.
 - Task 8: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 - Task 9: `./kotlin test -m data -p android`, `./kotlin test -m local -p android`, then `scripts/lint.sh`.
+- Task 12: `./kotlin test -m data -p android`, `./kotlin test -m domain -p android`, `./kotlin test -m testing -p android`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -107,9 +108,19 @@
 - Reviewer note: `observeSessions` sends one extra emission after the fetch, which `distinctUntilChanged` removes when the list is unchanged.
 - iOS tests deferred.
 - Tokens: ~254k (implementer 112k, blocked-decision pass 119k, review 23k)
+### Task 12: RSVP and ticket repository
+- `core/data/src/attendance/AttendanceMappers.kt`, `OfflineFirstRsvpRepository.kt`: mappers for every `RsvpStatus` and tickets, and the cache-first repository. `rsvp` and `cancelRsvp` create one idempotency key per call.
+- `core/domain/src/attendance/Ticket.kt`: `hall` and `floor` are now `String?` (see Deviations). Other callers pass strings and still compile, and no UI reads these fields.
+- `my_rsvps` and `my_tickets` have no foreign key to `events`, so RSVPs and tickets store for uncached events.
+- `core/data/test/support/FakeRsvpApi.kt`, `core/data/test/attendance/`: mapper and repository tests. `data` passes on Android (57 tests).
+- Reviewer note: `observeTicket` reads `hadCache` with `observeTicket(...).first()`, after the fetch may have started. The reviewer flagged a possible hidden `Network` failure but didn't confirm it, and the tests pass.
+- iOS tests deferred.
+- Tokens: ~145k (implementer 120k, review 25k)
 
 ## Deviations from spec
 
 - R6, attendee previews (Task 8): `EventDto` has no attendee list, and `docs/api/contract.md` marks `Event.attendees` as open. `toGraph()` writes no previews, so domain attendees are `CappedList(emptyList(), goingCount)`. `toDomain()` already maps cached previews, so they work once the backend gives a source.
 - R6, poll sponsor (Task 8): `upsertSessions` writes no sponsor rows, so a poll sponsor resolves only if its row is already cached through `upsertEvent`.
 - R6, cold session reads (Task 9): decided by the maintainer on 2026-11-04, because of the `sessions` foreign key. When the parent event isn't cached, `observeSessions` and `observeSession` make one extra `getEvent` call and store the event first. If that call fails, nothing is stored: `observeSessions` emits `emptyList()` and `observeSession` emits the mapped failure. So a session fetch that succeeds can still end in `Failure` or an empty list on a cold read.
+- R8, nullable ticket fields (Task 12): `Ticket.hall` and `Ticket.floor` changed to `String?` in `core/domain`, outside the task's Files list. `docs/api/contract.md` and `docs/requirements.md` say they're nullable, and the task's no-`hall`/`floor` test needs it.
+- R8, unfetched RSVP (Task 12): a `NotResponded` with no stored row has `updatedAt` at epoch 0, because the device has no better time. The server's reply overwrites it, and the KDoc doesn't constrain it.

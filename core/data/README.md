@@ -14,6 +14,8 @@ domain models together.
 
 - `OfflineFirstEventRepository(eventsApi, eventDao, sessionDao) : EventRepository`: `observeEvent` emits the cached event, then the fresh one; a 404 deletes the cached event and emits `Failure(NotFound)`. `observeSessions` emits the cached sessions once there are some, then the fetched ones; it fetches the event first when it isn't cached, and a failed fetch emits `emptyList()`. `observeSession` emits the cached session, then the fresh one; a 404 deletes that session and emits `Failure(NotFound)`. `observeEvents` and `refresh` are not implemented yet.
 
+- `OfflineFirstRsvpRepository(rsvpApi, attendanceDao) : RsvpRepository`: `observeRsvp` emits the cached RSVP, or `NotResponded` while none is cached, then the fetched one, and never fails. `rsvp` and `cancelRsvp` send a fresh `Idempotency-Key` per call and store the returned RSVP. A Going `rsvp` also fetches and stores the ticket, and `cancelRsvp` deletes the cached ticket. `observeTicket` emits the cached ticket, then the fresh one; a 404 deletes the cache and emits `Failure(NotFound)`, and a 401 emits `Failure(Unauthorized)`.
+
 - `PlatformConnectivityMonitor : ConnectivityMonitor`: the device's online state. Android (`PlatformConnectivityMonitor(context: Context)`) reads `ConnectivityManager` and reports online when the default network has internet capability. iOS (no-arg) watches `NWPathMonitor` (`nw_path_monitor_*`) and reports online when the path is satisfied. The iOS actual is unverified, since Xcode is uninstalled.
 
 Internal helpers aren't listed.

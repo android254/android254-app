@@ -10,8 +10,8 @@ import ke.kotlinke.android254.core.domain.ids.TicketId
  * @property eventId the event the ticket is for.
  * @property attendeeName the name printed on the ticket.
  * @property entryType the kind of entry the ticket grants.
- * @property hall the hall the attendee should go to.
- * @property floor the floor the hall is on.
+ * @property hall the hall the attendee should go to, or null when the venue has no hall.
+ * @property floor the floor the hall is on, or null when the venue has no floor.
  * @property qrPayload the content of the ticket's QR code.
  * @property shortCode the six-character code organisers can type when a scan fails.
  * @throws IllegalArgumentException when [shortCode] is not exactly six uppercase letters or digits.
@@ -21,8 +21,8 @@ data class Ticket(
     val eventId: EventId,
     val attendeeName: String,
     val entryType: EntryType,
-    val hall: String,
-    val floor: String,
+    val hall: String?,
+    val floor: String?,
     val qrPayload: String,
     val shortCode: String,
 ) {

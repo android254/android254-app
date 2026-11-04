@@ -1,0 +1,221 @@
+package ke.kotlinke.android254.core.data.attendance
+
+import ke.kotlinke.android254.core.data.support.FakeRsvpApi
+import ke.kotlinke.android254.core.data.support.RobolectricTests
+import ke.kotlinke.android254.core.data.support.inMemoryDatabase
+import ke.kotlinke.android254.core.domain.attendance.Rsvp
+import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
+import ke.kotlinke.android254.core.domain.attendance.Ticket
+import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.local.database.Android254Database
+import ke.kotlinke.android254.core.network.attendance.RsvpDto
+import ke.kotlinke.android254.core.network.attendance.RsvpStatusDto
+import ke.kotlinke.android254.core.network.attendance.TicketDto
+import ke.kotlinke.android254.core.network.result.NetworkError
+import ke.kotlinke.android254.core.network.result.NetworkResult
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
+import ke.kotlinke.android254.core.network.attendance.EntryType as EntryTypeDto
+
+class OfflineFirstRsvpRepositoryTest : RobolectricTests() {
+    private val database: Android254Database = inMemoryDatabase()
+    private val attendanceDao = database.myAttendanceDao()
+    private val api = FakeRsvpApi()
+    private val repository = OfflineFirstRsvpRepository(api, attendanceDao)
+    private val eventId = EventId("evt_2701")
+    private val updatedAt = Instant.parse("2027-01-10T09:12:00Z")
+
+    @AfterTest
+    fun tearDown() {
+        database.close()
+    }
+
+    @Test
+    fun observeRsvpEmitsNotRespondedThenTheFetchedStatus() =
+        runTest {
+            val gate = CompletableDeferred<Unit>()
+            api.getRsvpReplies.enqueue(NetworkResult.Success(rsvpDto(RsvpStatusDto.Going)), gate)
+
+            val seen = collect(repository.observeRsvp(eventId))
+            settle()
+            assertEquals(listOf("NotResponded"), rsvpLabels(seen))
+
+            gate.complete(Unit)
+            settle()
+            assertEquals(listOf("NotResponded", "Going"), rsvpLabels(seen))
+        }
+
+    @Test
+    fun observeRsvpEmitsTheWaitlistedStatusAfterRsvpReturnsIt() =
+        runTest {
+            api.getRsvpReplies.enqueue(NetworkResult.Success(rsvpDto(RsvpStatusDto.NotResponded)))
+            val seen = collect(repository.observeRsvp(eventId))
+            settle()
+            api.rsvpReplies.enqueue(NetworkResult.Success(rsvpDto(RsvpStatusDto.Waitlisted(position = 3))))
+
+            val result = repository.rsvp(eventId)
+            settle()
+
+            assertEquals(DomainResult.Success(Rsvp(eventId, RsvpStatus.Waitlisted(3), updatedAt)), result)
+            assertEquals(listOf("NotResponded", "Waitlisted(3)"), rsvpLabels(seen))
+        }
+
+    @Test
+    fun rsvpReturnsConflictWhenAlreadyRsvpd() =
+        runTest {
+            api.rsvpReplies.enqueue(NetworkResult.Failure(NetworkError.Conflict(message = "Already RSVP'd")))
+
+            val result = repository.rsvp(eventId)
+
+            assertEquals(DomainResult.Failure(DomainError.Conflict("Already RSVP'd")), result)
+        }
+
+    @Test
+    fun rsvpAndCancelSendAFreshIdempotencyKeyPerCall() =
+        runTest {
+            api.rsvpReplies.enqueue(NetworkResult.Success(rsvpDto(RsvpStatusDto.NotResponded)))
+            api.rsvpReplies.enqueue(NetworkResult.Success(rsvpDto(RsvpStatusDto.NotResponded)))
+            api.cancelRsvpReplies.enqueue(NetworkResult.Success(rsvpDto(RsvpStatusDto.Cancelled)))
+
+            repository.rsvp(eventId)
+            repository.rsvp(eventId)
+            repository.cancelRsvp(eventId)
+
+            assertEquals(3, api.idempotencyKeys.toSet().size)
+        }
+
+    @Test
+    fun rsvpGoingFetchesAndStoresTheTicket() =
+        runTest {
+            api.rsvpReplies.enqueue(NetworkResult.Success(rsvpDto(RsvpStatusDto.Going)))
+            api.ticketReplies.enqueue(NetworkResult.Success(ticketDto()))
+            api.ticketReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            repository.rsvp(eventId)
+            val seen = collect(repository.observeTicket(eventId))
+            settle()
+
+            assertEquals(listOf("Success(Hall A)"), ticketLabels(seen))
+        }
+
+    @Test
+    fun rsvpGoingReturnsSuccessEvenWhenTheTicketFetchFails() =
+        runTest {
+            api.rsvpReplies.enqueue(NetworkResult.Success(rsvpDto(RsvpStatusDto.Going)))
+            api.ticketReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            val result = repository.rsvp(eventId)
+
+            assertEquals(DomainResult.Success(Rsvp(eventId, RsvpStatus.Going, updatedAt)), result)
+        }
+
+    @Test
+    fun cancelRsvpReturnsCancelledAndTheTicketThenNotFound() =
+        runTest {
+            attendanceDao.upsertTicket(ticketDto().toEntity())
+            api.cancelRsvpReplies.enqueue(NetworkResult.Success(rsvpDto(RsvpStatusDto.Cancelled)))
+            api.ticketReplies.enqueue(NetworkResult.Failure(NetworkError.NotFound))
+
+            val result = repository.cancelRsvp(eventId)
+            val seen = collect(repository.observeTicket(eventId))
+            settle()
+
+            assertEquals(DomainResult.Success(Rsvp(eventId, RsvpStatus.Cancelled, updatedAt)), result)
+            assertEquals(listOf("Failure(NotFound)"), ticketLabels(seen))
+        }
+
+    @Test
+    fun observeTicketEmitsTheCachedTicketThenTheFreshOne() =
+        runTest {
+            attendanceDao.upsertTicket(ticketDto(hall = "Hall A").toEntity())
+            val gate = CompletableDeferred<Unit>()
+            api.ticketReplies.enqueue(NetworkResult.Success(ticketDto(hall = "Main hall")), gate)
+
+            val seen = collect(repository.observeTicket(eventId))
+            settle()
+            assertEquals(listOf("Success(Hall A)"), ticketLabels(seen))
+
+            gate.complete(Unit)
+            settle()
+            assertEquals(listOf("Success(Hall A)", "Success(Main hall)"), ticketLabels(seen))
+        }
+
+    @Test
+    fun guestGetsUnauthorizedForTheTicketAndNotRespondedForTheRsvp() =
+        runTest {
+            api.getRsvpReplies.enqueue(NetworkResult.Failure(NetworkError.Unauthorized))
+            api.ticketReplies.enqueue(NetworkResult.Failure(NetworkError.Unauthorized))
+
+            val rsvps = collect(repository.observeRsvp(eventId))
+            val tickets = collect(repository.observeTicket(eventId))
+            settle()
+
+            assertEquals(listOf("NotResponded"), rsvpLabels(rsvps))
+            assertEquals(listOf("Failure(Unauthorized)"), ticketLabels(tickets))
+        }
+
+    @Test
+    fun observeTicketWithoutCacheEmitsNetworkWhenUnreachable() =
+        runTest {
+            api.ticketReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            val seen = collect(repository.observeTicket(eventId))
+            settle()
+
+            assertEquals(listOf("Failure(Network)"), ticketLabels(seen))
+        }
+
+    private fun rsvpDto(status: RsvpStatusDto) = RsvpDto(eventId = eventId.value, status = status, updatedAt = updatedAt)
+
+    private fun ticketDto(hall: String? = "Hall A") =
+        TicketDto(
+            id = "tkt_9981",
+            eventId = eventId.value,
+            attendeeName = "Zawadi Otieno",
+            entryType = EntryTypeDto.GENERAL,
+            hall = hall,
+            floor = "2",
+            qrPayload = "A254:tkt_9981:sig_3f9a",
+            shortCode = "AB12CD",
+        )
+
+    private fun <T> TestScope.collect(flow: Flow<T>): MutableList<T> {
+        val seen = mutableListOf<T>()
+        backgroundScope.launch { flow.collect { seen += it } }
+        return seen
+    }
+
+    /** Lets Room and the repository finish the work they queued, in real time, before the test looks at the list. */
+    private suspend fun settle() = withContext(Dispatchers.Default) { delay(200.milliseconds) }
+
+    private fun rsvpLabels(results: List<Rsvp>): List<String> =
+        results.map {
+            when (val status = it.status) {
+                RsvpStatus.NotResponded -> "NotResponded"
+                RsvpStatus.Going -> "Going"
+                is RsvpStatus.Waitlisted -> "Waitlisted(${status.position})"
+                RsvpStatus.Cancelled -> "Cancelled"
+            }
+        }
+
+    private fun ticketLabels(results: List<DomainResult<Ticket>>): List<String> =
+        results.map {
+            when (it) {
+                is DomainResult.Success -> "Success(${it.value.hall})"
+                is DomainResult.Failure -> "Failure(${it.error})"
+            }
+        }
+}
