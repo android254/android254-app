@@ -213,6 +213,66 @@ class NetworkCheckInRepositoryTest {
             assertEquals(DomainError.Forbidden, failure.error)
         }
 
+    @Test
+    fun checkInRetriesAnUnreachableAttemptWithTheSameKeyAndReturnsTheResult() =
+        runTest {
+            api.checkInReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+            api.checkInReplies.enqueue(NetworkResult.Success(CheckInResultDto.CheckedIn("Zawadi Otieno", EntryTypeDto.GENERAL, at)))
+            api.summaryReplies.enqueue(NetworkResult.Success(summaryDto(checkedIn = 1, capacity = 100)))
+
+            val result = repository.checkIn(eventId, "AB12CD")
+
+            assertEquals(DomainResult.Success(CheckInResult.CheckedIn("Zawadi Otieno", EntryType.General, at)), result)
+            assertEquals(2, api.idempotencyKeys.size)
+            assertEquals(1, api.idempotencyKeys.toSet().size)
+        }
+
+    @Test
+    fun checkInReturnsNetworkAfterThreeUnreachableAttemptsWithoutRefetchingTheSummary() =
+        runTest {
+            repeat(3) { api.checkInReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+
+            val result = repository.checkIn(eventId, "AB12CD")
+
+            assertEquals(DomainResult.Failure(DomainError.Network), result)
+            assertEquals(3, api.idempotencyKeys.size)
+        }
+
+    @Test
+    fun checkInForbiddenIsNotRetried() =
+        runTest {
+            api.checkInReplies.enqueue(NetworkResult.Failure(NetworkError.Forbidden))
+
+            assertEquals(DomainResult.Failure(DomainError.Forbidden), repository.checkIn(eventId, "AB12CD"))
+            assertEquals(1, api.idempotencyKeys.size)
+        }
+
+    @Test
+    fun undoLastCheckInRetriesAServerErrorAndReturnsTheResult() =
+        runTest {
+            api.undoReplies.enqueue(NetworkResult.Failure(NetworkError.Server(status = 503, message = null)))
+            api.undoReplies.enqueue(NetworkResult.Success(CheckInResultDto.CheckedIn("Zawadi Otieno", EntryTypeDto.GENERAL, at)))
+            api.summaryReplies.enqueue(NetworkResult.Success(summaryDto(checkedIn = 0, capacity = 100)))
+
+            val result = repository.undoLastCheckIn(eventId)
+
+            assertEquals(DomainResult.Success(CheckInResult.CheckedIn("Zawadi Otieno", EntryType.General, at)), result)
+            assertEquals(2, api.idempotencyKeys.size)
+            assertEquals(1, api.idempotencyKeys.toSet().size)
+        }
+
+    @Test
+    fun undoLastCheckInConflictIsNotRetried() =
+        runTest {
+            api.undoReplies.enqueue(NetworkResult.Failure(NetworkError.Conflict("There is no check-in to undo")))
+
+            assertEquals(
+                DomainResult.Failure(DomainError.Conflict(reason = "There is no check-in to undo")),
+                repository.undoLastCheckIn(eventId),
+            )
+            assertEquals(1, api.idempotencyKeys.size)
+        }
+
     private fun summaryDto(
         checkedIn: Int,
         capacity: Int?,

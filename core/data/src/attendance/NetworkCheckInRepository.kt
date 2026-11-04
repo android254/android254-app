@@ -6,15 +6,17 @@ import androidx.paging.PagingData
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import ke.kotlinke.android254.core.data.error.toDomainError
-import ke.kotlinke.android254.core.data.error.toDomainResult
+import ke.kotlinke.android254.core.data.write.WriteStrategy
+import ke.kotlinke.android254.core.data.write.toDomainResult
+import ke.kotlinke.android254.core.data.write.write
 import ke.kotlinke.android254.core.domain.attendance.CheckInResult
 import ke.kotlinke.android254.core.domain.attendance.CheckInSummary
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.result.DomainException
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.result.map
 import ke.kotlinke.android254.core.network.attendance.CheckInApi
-import ke.kotlinke.android254.core.network.attendance.CheckInResultDto
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,28 +39,42 @@ class NetworkCheckInRepository(
     private val summaries = MutableStateFlow<Map<EventId, CheckInSummary>>(emptyMap())
     private val recentSources = MutableStateFlow<Map<EventId, PagingSource<String, CheckInResult>>>(emptyMap())
 
+    /** Sends the check-in under the Persistent rules, with one idempotency key for every attempt. */
     @OptIn(ExperimentalUuidApi::class)
     override suspend fun checkIn(
         eventId: EventId,
         qrPayloadOrCode: String,
     ): DomainResult<CheckInResult> {
-        val result =
-            checkInApi.checkIn(
-                eventId = eventId.value,
-                code = qrPayloadOrCode.toCheckInCodeDto(),
-                idempotencyKey = Uuid.random().toString(),
-            )
-        return afterWrite(eventId, result)
+        val idempotencyKey = Uuid.random().toString()
+        return write(
+            strategy = WriteStrategy.Persistent,
+            remotePush = {
+                checkInApi.checkIn(
+                    eventId = eventId.value,
+                    code = qrPayloadOrCode.toCheckInCodeDto(),
+                    idempotencyKey = idempotencyKey,
+                )
+            },
+            onSynced = { refreshAfterWrite(eventId) },
+            onNeedsAttention = {},
+        ).toDomainResult().map { it.toDomain() }
     }
 
+    /** Sends the undo under the Persistent rules, with one idempotency key for every attempt. */
     @OptIn(ExperimentalUuidApi::class)
     override suspend fun undoLastCheckIn(eventId: EventId): DomainResult<CheckInResult> {
-        val result =
-            checkInApi.undoLastCheckIn(
-                eventId = eventId.value,
-                idempotencyKey = Uuid.random().toString(),
-            )
-        return afterWrite(eventId, result)
+        val idempotencyKey = Uuid.random().toString()
+        return write(
+            strategy = WriteStrategy.Persistent,
+            remotePush = {
+                checkInApi.undoLastCheckIn(
+                    eventId = eventId.value,
+                    idempotencyKey = idempotencyKey,
+                )
+            },
+            onSynced = { refreshAfterWrite(eventId) },
+            onNeedsAttention = {},
+        ).toDomainResult().map { it.toDomain() }
     }
 
     /**
@@ -102,16 +118,10 @@ class NetworkCheckInRepository(
             },
         ).flow
 
-    /** On success, refetches the summary and invalidates the recent list. Returns the outcome for the caller. */
-    private suspend fun afterWrite(
-        eventId: EventId,
-        result: NetworkResult<CheckInResultDto>,
-    ): DomainResult<CheckInResult> {
-        if (result is NetworkResult.Success) {
-            refreshSummary(eventId)
-            recentSources.value[eventId]?.invalidate()
-        }
-        return result.toDomainResult { it.toDomain() }
+    /** Runs once a write is confirmed: refetches the summary and invalidates the recent list. */
+    private suspend fun refreshAfterWrite(eventId: EventId) {
+        refreshSummary(eventId)
+        recentSources.value[eventId]?.invalidate()
     }
 
     /** Fetches the summary and stores it. A failed fetch leaves the cache as it is. */

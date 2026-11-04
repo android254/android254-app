@@ -260,11 +260,11 @@ Tasks 19 to 22 came from Review 1.
 **Serves:** R12
 **Files:** `core/data/src/attendance/NetworkCheckInRepository.kt`, `core/data/test/attendance/NetworkCheckInRepositoryTest.kt`, `core/data/test/support/FakeCheckInApi.kt`
 
-- [ ] In `checkIn` and `undoLastCheckIn`, create the key once at the start of the call and send with `write(WriteStrategy.Persistent, ...)`, passing that key on every attempt. Move the summary refetch and paging invalidation into `onSynced` and return with `toDomainResult`, mapping the value as today.
-- [ ] Have `FakeCheckInApi` record the idempotency keys it receives, if it doesn't already.
-- [ ] Tests with `runTest`: `checkIn` with `Unreachable` then `CheckedIn` returns `CheckedIn` and the API received the same key twice; three `Unreachable` return `Failure(Network)`; 403 returns `Failure(Forbidden)` after one attempt; `undoLastCheckIn` with `Server(503)` then success returns success; `undoLastCheckIn` 409 returns `Failure(Conflict)` after one attempt. Update existing tests only where the extra attempts need more queued replies.
-- [ ] Check: `./kotlin test -m data -p android`, then `scripts/lint.sh`
-- [ ] Commit: `fix(core/data): retry check-in writes with one idempotency key`
+- [x] In `checkIn` and `undoLastCheckIn`, create the key once at the start of the call and send with `write(WriteStrategy.Persistent, ...)`, passing that key on every attempt. Move the summary refetch and paging invalidation into `onSynced` and return with `toDomainResult`, mapping the value as today.
+- [x] Have `FakeCheckInApi` record the idempotency keys it receives, if it doesn't already.
+- [x] Tests with `runTest`: `checkIn` with `Unreachable` then `CheckedIn` returns `CheckedIn` and the API received the same key twice; three `Unreachable` return `Failure(Network)`; 403 returns `Failure(Forbidden)` after one attempt; `undoLastCheckIn` with `Server(503)` then success returns success; `undoLastCheckIn` 409 returns `Failure(Conflict)` after one attempt. Update existing tests only where the extra attempts need more queued replies.
+- [x] Check: `./kotlin test -m data -p android`, then `scripts/lint.sh`
+- [x] Commit: `fix(core/data): retry check-in writes with one idempotency key`
 
 ### Task 22: `write` with the OfflineFirst strategy
 **Serves:** R13

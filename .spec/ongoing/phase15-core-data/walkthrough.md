@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Done: Tasks 1 to 20. Android tests pass in every module, and the airplane-mode test proves a ticket and venue survive a restart offline. RSVP writes retry through `write` with the Persistent strategy, using one idempotency key per call.
-- Next: Tasks 21 and 22 from Review 1 (check-in retries, `write` with OfflineFirst), then `/donatello:phase-review`. iOS is deferred (Xcode uninstalled).
+- Done: Tasks 1 to 21. Android tests pass in every module, and the airplane-mode test proves a ticket and venue survive a restart offline. RSVP and check-in writes retry through `write` with the Persistent strategy, using one idempotency key per call.
+- Next: Task 22 from Review 1 (`write` with OfflineFirst), then `/donatello:phase-review`. iOS is deferred (Xcode uninstalled).
 - Open before any repository switches to real: replace the placeholder `BackendConfig.BASE_URL`, and bind `Context` in the `KoinApplication(appModule)` that `App()` builds, which has none (see Task 15).
 - Open: confirm the QR payload format with the backend, and make the check-in UI uppercase typed short codes (see Deviations, Task 13).
 - Decided (2026-11-04): session reads fetch and store an uncached parent event before storing sessions. `refresh` does the same through `storeFirstPage`.
@@ -33,6 +33,7 @@
 - Task 16: `./kotlin test -m data -p android`, `./kotlin test -p android`, then `scripts/lint.sh`.
 - Task 19: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 - Task 20: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
+- Task 21: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -202,6 +203,13 @@
 - `scripts/lint.sh` was run by the implementer only (pass). The reviewer ran the tests but not lint.
 - iOS tests deferred.
 - Tokens: ~95k (implementer 76k, review 19k)
+### Task 21: Retry check-in writes (revises Task 13)
+- `core/data/src/attendance/NetworkCheckInRepository.kt`: `checkIn` and `undoLastCheckIn` create one idempotency key per call and send through `write(WriteStrategy.Persistent, ...)`. The summary refetch and recent-list invalidation moved into `onSynced` through a private `refreshAfterWrite`, replacing the `afterWrite` helper.
+- `core/data/test/attendance/NetworkCheckInRepositoryTest.kt`: five new tests, and 103 Android tests pass. Existing tests needed no changes.
+- `FakeCheckInApi` already recorded `idempotencyKeys`, so it is unchanged.
+- Reviewer note: `onNeedsAttention` is an empty lambda in both calls. That is fine, because the failure comes back through `toDomainResult()`.
+- iOS tests deferred.
+- Tokens: ~98k (implementer 79k, review 19k)
 
 ## Deviations from spec
 
