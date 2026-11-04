@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Done: Tasks 1 to 22. Android tests pass in every module, and the airplane-mode test proves a ticket and venue survive a restart offline. RSVP and check-in writes retry with the Persistent strategy. The OfflineFirst strategy and `resendWrite` exist, but no repository uses them yet.
-- Next: Task 23 from Review 2 (remove the UUID opt-in markers) via `/donatello:phase-run`, then `/donatello:phase-review` and `/donatello:phase-archive`. iOS is deferred (Xcode uninstalled).
+- Done: all 23 tasks. Android tests pass in every module, and the airplane-mode test proves a ticket and venue survive a restart offline. RSVP and check-in writes retry with the Persistent strategy. The OfflineFirst strategy and `resendWrite` exist, but no repository uses them yet.
+- Next: `/donatello:phase-review`, then `/donatello:phase-archive`. iOS is deferred (Xcode uninstalled).
 - Open before any repository switches to real: replace the placeholder `BackendConfig.BASE_URL`, and bind `Context` in the `KoinApplication(appModule)` that `App()` builds, which has none (see Task 15).
 - Open: confirm the QR payload format with the backend, and make the check-in UI uppercase typed short codes (see Deviations, Task 13).
 - Decided (2026-11-04): session reads fetch and store an uncached parent event before storing sessions. `refresh` does the same through `storeFirstPage`.
@@ -35,6 +35,7 @@
 - Task 20: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 - Task 21: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 - Task 22: `./kotlin test -m data -p android`, `./kotlin test -p android`, then `scripts/lint.sh`.
+- Task 23: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -218,6 +219,13 @@
 - The implementer reported `./kotlin test -p android` exiting 1 from iOS compile errors, with 108 tests. The review didn't reproduce it: the command exited 0 and ran all eight modules with 0 failed (domain 77, navigation 27, ui 225, testing 102, network 113, local 66, shared 57, data 108). The navigation and ui counts are inferred from the log, since those two weren't run by name; 108 was the data module's line, not a project total.
 - iOS tests deferred.
 - Tokens: ~106k (implementer 82k, review 24k)
+
+### Task 23: Drop the UUID opt-in markers (revises Tasks 12 and 13)
+- `core/data/src/attendance/OfflineFirstRsvpRepository.kt` and `core/data/src/attendance/NetworkCheckInRepository.kt`: removed two `@OptIn(ExperimentalUuidApi::class)` annotations and the `ExperimentalUuidApi` import from each. `Uuid` imports and `Uuid.random()` calls stay, and `ExperimentalUuidApi` no longer appears under `core/data`.
+- `./kotlin test -m data -p android` compiled and passed without the markers, so the project's Kotlin no longer requires the opt-in.
+- The implementer's `scripts/lint.sh` passed. The reviewer didn't rerun lint.
+- iOS tests deferred.
+- Tokens: ~75k (implementer 59k, review 16k)
 
 ## Deviations from spec
 

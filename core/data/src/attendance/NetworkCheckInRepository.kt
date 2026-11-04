@@ -26,7 +26,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 /**
@@ -40,7 +39,6 @@ class NetworkCheckInRepository(
     private val recentSources = MutableStateFlow<Map<EventId, PagingSource<String, CheckInResult>>>(emptyMap())
 
     /** Sends the check-in under the Persistent rules, with one idempotency key for every attempt. */
-    @OptIn(ExperimentalUuidApi::class)
     override suspend fun checkIn(
         eventId: EventId,
         qrPayloadOrCode: String,
@@ -61,7 +59,6 @@ class NetworkCheckInRepository(
     }
 
     /** Sends the undo under the Persistent rules, with one idempotency key for every attempt. */
-    @OptIn(ExperimentalUuidApi::class)
     override suspend fun undoLastCheckIn(eventId: EventId): DomainResult<CheckInResult> {
         val idempotencyKey = Uuid.random().toString()
         return write(

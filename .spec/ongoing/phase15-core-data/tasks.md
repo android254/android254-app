@@ -284,9 +284,9 @@ Task 23 came from Review 2.
 **Serves:** R12
 **Files:** `core/data/src/attendance/OfflineFirstRsvpRepository.kt`, `core/data/src/attendance/NetworkCheckInRepository.kt`
 
-- [ ] In `OfflineFirstRsvpRepository.kt`, remove the two `@OptIn(ExperimentalUuidApi::class)` annotations and the `kotlin.uuid.ExperimentalUuidApi` import. Keep `import kotlin.uuid.Uuid` and the `Uuid.random()` calls.
-- [ ] Do the same in `NetworkCheckInRepository.kt`, which also has two annotations and one import.
-- [ ] Confirm `ExperimentalUuidApi` no longer appears under `core/data`. Behaviour doesn't change, so add no tests; the existing tests must still pass.
-- [ ] If the compile fails because `Uuid` still requires opt-in, the project is on Kotlin older than 2.4. Stop and report it. Don't restore the markers, add a compiler-wide opt-in or change the Kotlin version.
-- [ ] Check: `./kotlin test -m data -p android`, then `scripts/lint.sh`
-- [ ] Commit: `refactor(core/data): remove the UUID opt-in markers`
+- [x] In `OfflineFirstRsvpRepository.kt`, remove the two `@OptIn(ExperimentalUuidApi::class)` annotations and the `kotlin.uuid.ExperimentalUuidApi` import. Keep `import kotlin.uuid.Uuid` and the `Uuid.random()` calls.
+- [x] Do the same in `NetworkCheckInRepository.kt`, which also has two annotations and one import.
+- [x] Confirm `ExperimentalUuidApi` no longer appears under `core/data`. Behaviour doesn't change, so add no tests; the existing tests must still pass.
+- [x] If the compile fails because `Uuid` still requires opt-in, the project is on Kotlin older than 2.4. Stop and report it. Don't restore the markers, add a compiler-wide opt-in or change the Kotlin version.
+- [x] Check: `./kotlin test -m data -p android`, then `scripts/lint.sh`
+- [x] Commit: `refactor(core/data): remove the UUID opt-in markers`

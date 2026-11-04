@@ -25,7 +25,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.time.Instant
-import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 /**
@@ -57,7 +56,6 @@ class OfflineFirstRsvpRepository(
         }.distinctUntilChanged()
 
     /** Sends the RSVP under the Persistent rules, with one idempotency key for every attempt. */
-    @OptIn(ExperimentalUuidApi::class)
     override suspend fun rsvp(eventId: EventId): DomainResult<Rsvp> {
         val idempotencyKey = Uuid.random().toString()
         return write(
@@ -74,7 +72,6 @@ class OfflineFirstRsvpRepository(
     }
 
     /** Sends the cancellation under the Persistent rules, with one idempotency key for every attempt. */
-    @OptIn(ExperimentalUuidApi::class)
     override suspend fun cancelRsvp(eventId: EventId): DomainResult<Rsvp> {
         val idempotencyKey = Uuid.random().toString()
         return write(
