@@ -136,6 +136,7 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 
 - `Syncable`: a model that brings its local copy up to date. `syncWith(synchronizer)` returns true on success and must not throw.
 - `Synchronizer`: runs syncs. `inTransaction(block)` runs its block as one unit of local writes. `Syncable.sync()` runs a `Syncable` through it. Syncs don't run concurrently.
+- `SyncManager`: lets features read whether a sync is running and ask for one. `isSyncing: Flow<Boolean>` emits the current state on collect, then each change, without repeats. `requestSync()` starts a sync without waiting for it, and a platform with no background work ignores it.
 
 ## Analytics (`analytics`)
 

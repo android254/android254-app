@@ -111,12 +111,12 @@ Tasks 1, 3, 4, 7, 8, 12 and 13 have no dependency on each other and can go in an
 **Serves:** R9
 **Files:** `core/domain/src/sync/SyncManager.kt` (new), `core/testing/src/fakes/FakeSyncManager.kt` (new), `core/testing/test/fakes/FakeSyncManagerTest.kt` (new), `shared/src/sync/NoOpSyncManager.kt` (new), `shared/src/di/AppModule.kt`, `core/domain/README.md` and `core/testing/README.md` (if they list these)
 
-- [ ] Add `interface SyncManager { val isSyncing: Flow<Boolean>; fun requestSync() }`, with KDoc in the style of `ConnectivityMonitor`.
-- [ ] Add `FakeSyncManager`, where a test can set `isSyncing` and read `syncRequests: Int`.
-- [ ] Add `NoOpSyncManager`, emitting `false` and ignoring `requestSync`, and bind it in `appModule` the way `NoOpAnalytics` is bound, with a comment that a platform module overrides it.
-- [ ] Tests: `FakeSyncManager` emits what the test sets and counts requests. Extend a `shared` DI test so `SyncManager` resolves from `appModule` and emits false.
-- [ ] Check: `./kotlin test -m testing -p android`, `./kotlin test -m shared -p android`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/domain): add SyncManager`
+- [x] Add `interface SyncManager { val isSyncing: Flow<Boolean>; fun requestSync() }`, with KDoc in the style of `ConnectivityMonitor`.
+- [x] Add `FakeSyncManager`, where a test can set `isSyncing` and read `syncRequests: Int`.
+- [x] Add `NoOpSyncManager`, emitting `false` and ignoring `requestSync`, and bind it in `appModule` the way `NoOpAnalytics` is bound, with a comment that a platform module overrides it.
+- [x] Tests: `FakeSyncManager` emits what the test sets and counts requests. Extend a `shared` DI test so `SyncManager` resolves from `appModule` and emits false.
+- [x] Check: `./kotlin test -m testing -p android`, `./kotlin test -m shared -p android`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/domain): add SyncManager`
 
 ### Task 9: Add the workers and their factory
 **Serves:** R10

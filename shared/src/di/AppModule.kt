@@ -3,6 +3,7 @@ package ke.kotlinke.android254.di
 import ke.kotlinke.android254.analytics.NoOpAnalytics
 import ke.kotlinke.android254.core.data.di.dataModule
 import ke.kotlinke.android254.core.domain.analytics.Analytics
+import ke.kotlinke.android254.core.domain.sync.SyncManager
 import ke.kotlinke.android254.core.local.di.localModule
 import ke.kotlinke.android254.core.navigation.navKeys
 import ke.kotlinke.android254.core.network.NetworkConfig
@@ -10,8 +11,11 @@ import ke.kotlinke.android254.core.network.di.networkModule
 import ke.kotlinke.android254.navigation.DeepLinkInbox
 import ke.kotlinke.android254.navigation.appKeyRegistration
 import ke.kotlinke.android254.navigation.placeholderNavigationModule
+import ke.kotlinke.android254.sync.NoOpSyncManager
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
+import org.koin.core.module.dsl.bind
+import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatformTools
@@ -27,6 +31,8 @@ val appModule =
         single { DeepLinkInbox() }
         // No-op until a platform module overrides it with the real implementation.
         single<Analytics> { NoOpAnalytics }
+        // No-op until a platform module overrides it with the background sync.
+        singleOf(::NoOpSyncManager) { bind<SyncManager>() }
         navKeys("app", appKeyRegistration)
     }
 

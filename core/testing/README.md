@@ -103,6 +103,7 @@ implementation, change its line there. The other bindings stay as they are.
 
 ## fakes
 
+- `ke.kotlinke.android254.core.testing.fakes.FakeSyncManager(initialSyncing = false)`: an in-memory `SyncManager`. `isSyncing` emits the current state on collect, then each change, and `set(syncing)` changes it. `syncRequests` counts the `requestSync()` calls.
 - `ke.kotlinke.android254.core.testing.fakes.FakeAuthRepository`: the in-memory auth repository, which moves the shared `FakeSession`.
 - `FakeAuthRepository.authState`: the viewer's `AuthState`, mirrored from `FakeSession`.
 - `FakeAuthRepository.gitHubSignInUrl()`: a fixed GitHub sign-in URL.

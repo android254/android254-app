@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Done: Tasks 1 to 7. `OfflineFirstEventRepository.syncWith` syncs the home chapter and every cached chapter as snapshots, plus sessions for upcoming events. `Resendable` and `ResendRunner` are in `core/data`.
-- Next: Task 8 (SyncManager). Remaining: 9, 10, 11, 12, 13, 14.
+- Done: Tasks 1 to 8. `OfflineFirstEventRepository.syncWith` syncs the home chapter and every cached chapter as snapshots, plus sessions for upcoming events. `Resendable` and `ResendRunner` are in `core/data`. `SyncManager` is in `core/domain`, with a no-op bound in `appModule`.
+- Next: Task 9 (workers, lock and factory). Remaining: 10, 11, 12, 13, 14.
 - Plan revised 2026-11-04: Task 9 now states the explicit `Syncable` list, and Tasks 12 to 14 and R14 cover the cleanups and badges.
 - Task 13 is unproven: if JaCoCo can't attach through `--jvm-args`, stop and discuss.
 - Known environment: iOS builds and tests stay deferred because Xcode is uninstalled. No emulator, `./kotlin run` or `adb`.
@@ -17,6 +17,7 @@
 - Task 5: `./kotlin test -m data -p android`, `./kotlin test -m shared -p android`, then `scripts/lint.sh`.
 - Task 6: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 - Task 7: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
+- Task 8: `./kotlin test -m testing -p android`, `./kotlin test -m shared -p android`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -79,6 +80,14 @@
 - `core/data/test/sync/ResendRunnerTest.kt` and `ResendableContractTest.kt` (new). `core/data/test@android/di/DataModuleTest.kt` resolves `ResendRunner`.
 - NOTE: the validation test asserts the `onNeedsAttention` result and that the row stays unsynced, but not that retrying stops. The reviewer accepted this.
 - Tokens: ~100k (implementer ~79k, review ~20k)
+
+### Task 8: Add SyncManager for features
+- `core/domain/src/sync/SyncManager.kt` (new): `isSyncing` and `requestSync`.
+- `core/testing/src/fakes/FakeSyncManager.kt` and `core/testing/test/fakes/FakeSyncManagerTest.kt` (new). `set(syncing)` mirrors `FakeConnectivityMonitor`.
+- `shared/src/sync/NoOpSyncManager.kt` (new), bound in `shared/src/di/AppModule.kt`. It's a class rather than an object like `NoOpAnalytics`, so it can use `singleOf(::NoOpSyncManager) { bind<SyncManager>() }`. Its KDoc says why.
+- `shared/test/AppModuleTest.kt`: `SyncManager` resolves from `initKoin()` and `isSyncing` emits false. READMEs updated in `core/domain` and `core/testing`.
+- NOTE: R9's Android half (`WorkManagerSyncManagerTest`, `AppWorkerFactoryWiringTest`) belongs to later tasks.
+- Tokens: implementer ~77k, review to be added
 
 ## Deviations from spec
 
