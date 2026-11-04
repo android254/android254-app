@@ -31,11 +31,14 @@ Rules for every task:
            ├─> 20. RSVP retries (revises 12)
            ├─> 21. Check-in retries (revises 13)
            └─> 22. write: OfflineFirst strategy
+20 + 21 ─> 23. Drop UUID opt-in markers (revises 12, 13)
 ```
 
 Tasks 1 and 6 have no dependencies on each other and can go in either order.
 
 Tasks 19 to 22 came from Review 1.
+
+Task 23 came from Review 2.
 
 ---
 
@@ -276,3 +279,14 @@ Tasks 19 to 22 came from Review 1.
 - [x] Add OfflineFirst to the README's "Write strategies" section. In `docs/roadmap.md` → Sync and outbox, replace the queued-write bullets to say pending state is a `synced` flag on each feature's entity, the worker re-sends through `resendWrite`, and a write is shown as pending until confirmed. Keep the Covered and Not covered lists and the Open items, and add that writes which depend on order, such as save then submit, need handling per feature.
 - [x] Check: `./kotlin test -m data -p android`, `./kotlin test -p android`, then `scripts/lint.sh`
 - [x] Commit: `feat(core/data): add an offline-first write strategy`
+
+### Task 23: Drop the UUID opt-in markers (revises Tasks 12 and 13)
+**Serves:** R12
+**Files:** `core/data/src/attendance/OfflineFirstRsvpRepository.kt`, `core/data/src/attendance/NetworkCheckInRepository.kt`
+
+- [ ] In `OfflineFirstRsvpRepository.kt`, remove the two `@OptIn(ExperimentalUuidApi::class)` annotations and the `kotlin.uuid.ExperimentalUuidApi` import. Keep `import kotlin.uuid.Uuid` and the `Uuid.random()` calls.
+- [ ] Do the same in `NetworkCheckInRepository.kt`, which also has two annotations and one import.
+- [ ] Confirm `ExperimentalUuidApi` no longer appears under `core/data`. Behaviour doesn't change, so add no tests; the existing tests must still pass.
+- [ ] If the compile fails because `Uuid` still requires opt-in, the project is on Kotlin older than 2.4. Stop and report it. Don't restore the markers, add a compiler-wide opt-in or change the Kotlin version.
+- [ ] Check: `./kotlin test -m data -p android`, then `scripts/lint.sh`
+- [ ] Commit: `refactor(core/data): remove the UUID opt-in markers`

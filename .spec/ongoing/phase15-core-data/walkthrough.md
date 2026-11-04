@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Done: all 22 tasks. Android tests pass in every module, and the airplane-mode test proves a ticket and venue survive a restart offline. RSVP and check-in writes retry with the Persistent strategy. The OfflineFirst strategy and `resendWrite` exist, but no repository uses them yet.
-- Next: `/donatello:phase-review`, then `/donatello:phase-archive`. iOS is deferred (Xcode uninstalled).
+- Done: Tasks 1 to 22. Android tests pass in every module, and the airplane-mode test proves a ticket and venue survive a restart offline. RSVP and check-in writes retry with the Persistent strategy. The OfflineFirst strategy and `resendWrite` exist, but no repository uses them yet.
+- Next: Task 23 from Review 2 (remove the UUID opt-in markers) via `/donatello:phase-run`, then `/donatello:phase-review` and `/donatello:phase-archive`. iOS is deferred (Xcode uninstalled).
 - Open before any repository switches to real: replace the placeholder `BackendConfig.BASE_URL`, and bind `Context` in the `KoinApplication(appModule)` that `App()` builds, which has none (see Task 15).
 - Open: confirm the QR payload format with the backend, and make the check-in UI uppercase typed short codes (see Deviations, Task 13).
 - Decided (2026-11-04): session reads fetch and store an uncached parent event before storing sessions. `refresh` does the same through `storeFirstPage`.
