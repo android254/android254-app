@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Done: Tasks 1 and 2 (`core/network` token handling), Task 3 (`core/data` module and error mapping).
-- Next: Task 4 (`SecureTokenStore`).
+- Done: Tasks 1 and 2 (`core/network` token handling), Task 3 (`core/data` module and error mapping), Task 4 (`SecureTokenStore`).
+- Next: Task 5 (connectivity monitor).
 - Known environment: Xcode is uninstalled, so `./kotlin test` exits 1 from the iOS native compile. Judge results on Android and log iOS as deferred. `./kotlin test -m data -p android` runs Android only and avoids that failure.
 - Open: `core/data/test@ios/support/InMemoryDatabase.ios.kt` copies `core/local`'s `Dispatchers.IO` line, which the native compile flags in `core/local`. It may need the same fix when Xcode is back.
 - Pre-existing: test names with commas in several test files (e.g. `core/network/test/HttpClientTest.kt:109`) trigger "name contains illegal characters" in the native compile. Android tests still run.
@@ -12,7 +12,7 @@
 ## How to verify
 
 - Tasks 1 and 2: `./kotlin test -m network` (Android), then `scripts/lint.sh`.
-- Task 3: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
+- Tasks 3 and 4: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -43,6 +43,13 @@
 - Reviewer notes: `NetworkError.Unknown(418, null)` maps to `Unknown("HTTP 418")` and `Unknown(null, "msg")` keeps `"msg"`, consistent with R3 and tested. The README's "Test support" section doesn't say the iOS actuals are unverified; their KDoc does.
 - iOS tests deferred.
 - Tokens: ~113k (implementer 91k, review 22k)
+
+### Task 4: `SecureTokenStore`
+- `core/data/src/auth/SecureTokenStore.kt`: `awaitLoaded`, `save` and `clear` share one `Mutex` and a `loaded` flag, so a load never overwrites an earlier save or clear. A value that fails to decode is removed. The catch covers `SerializationException` and `IllegalArgumentException`, since a bad `Instant` can throw the latter.
+- `core/data/test/auth/SecureTokenStoreTest.kt`: 7 tests with an in-memory `SecureStorage` fake defined in the test file. They cover save and reload, clear and reload, a corrupt value, `null` before load, and a save or clear before load staying in place.
+- `core/data/README.md`: lists `SecureTokenStore`.
+- iOS tests deferred.
+- Tokens: ~94k (implementer 75k, review 19k)
 
 ## Deviations from spec
 

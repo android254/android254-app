@@ -10,7 +10,9 @@ domain models together.
 
 ## Public API
 
-Empty for now. Internal helpers aren't listed.
+- `SecureTokenStore(secureStorage: SecureStorage) : TokenStore`: keeps the signed-in tokens as JSON under the `auth.tokens` key in `SecureStorage`. `awaitLoaded()` reads the key once; a value that doesn't decode reads as signed out and is removed. `save` and `clear` write through and mark the store loaded.
+
+Internal helpers aren't listed.
 
 ## Tests
 

@@ -70,12 +70,12 @@ Tasks 1 and 6 have no dependencies on each other and can go in either order.
 **Serves:** R2
 **Files:** `core/data/src/auth/SecureTokenStore.kt`, `core/data/test/auth/SecureTokenStoreTest.kt`, `core/data/README.md`
 
-- [ ] Add public `SecureTokenStore(secureStorage: SecureStorage) : TokenStore`. `tokens` starts `null`. `awaitLoaded()` reads key `auth.tokens` once (guarded by a `Mutex` and a loaded flag), decodes `AuthTokensDto` with a local `Json { ignoreUnknownKeys = true }`, and sets `tokens`. A value that fails to decode is removed and reads as `null`.
-- [ ] `save(tokens)` writes the JSON and sets `tokens`; `clear()` removes the key and sets `null`. Both mark the store loaded, so a later `awaitLoaded()` doesn't overwrite them.
-- [ ] Tests with a hand-written in-memory `SecureStorage` fake: save then a new `SecureTokenStore` on the same storage gives the same tokens after `awaitLoaded()`; clear then a new store gives `null`; a corrupt stored string gives `null` and the key is gone; `save` before `awaitLoaded()` is not overwritten by the load.
-- [ ] Add `SecureTokenStore` to `core/data/README.md`.
-- [ ] Check: `./kotlin test -m data`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): store auth tokens in secure storage`
+- [x] Add public `SecureTokenStore(secureStorage: SecureStorage) : TokenStore`. `tokens` starts `null`. `awaitLoaded()` reads key `auth.tokens` once (guarded by a `Mutex` and a loaded flag), decodes `AuthTokensDto` with a local `Json { ignoreUnknownKeys = true }`, and sets `tokens`. A value that fails to decode is removed and reads as `null`.
+- [x] `save(tokens)` writes the JSON and sets `tokens`; `clear()` removes the key and sets `null`. Both mark the store loaded, so a later `awaitLoaded()` doesn't overwrite them.
+- [x] Tests with a hand-written in-memory `SecureStorage` fake: save then a new `SecureTokenStore` on the same storage gives the same tokens after `awaitLoaded()`; clear then a new store gives `null`; a corrupt stored string gives `null` and the key is gone; `save` before `awaitLoaded()` is not overwritten by the load.
+- [x] Add `SecureTokenStore` to `core/data/README.md`.
+- [x] Check: `./kotlin test -m data`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): store auth tokens in secure storage`
 
 ### Task 5: Connectivity monitor
 **Serves:** R4
