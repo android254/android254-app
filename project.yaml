@@ -1,5 +1,6 @@
 modules:
   - androidApp
+  - core/data
   - core/domain
   - core/local
   - core/navigation

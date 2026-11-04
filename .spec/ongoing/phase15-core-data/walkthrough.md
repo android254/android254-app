@@ -2,15 +2,17 @@
 
 ## Current state
 
-- Done: Tasks 1 and 2 (`core/network` token handling).
-- Next: Task 3 (`core/data` module and error mapping).
-- Known environment: Xcode is uninstalled, so `./kotlin test` exits 1 from the iOS native compile. Judge results on Android and log iOS as deferred.
+- Done: Tasks 1 and 2 (`core/network` token handling), Task 3 (`core/data` module and error mapping).
+- Next: Task 4 (`SecureTokenStore`).
+- Known environment: Xcode is uninstalled, so `./kotlin test` exits 1 from the iOS native compile. Judge results on Android and log iOS as deferred. `./kotlin test -m data -p android` runs Android only and avoids that failure.
+- Open: `core/data/test@ios/support/InMemoryDatabase.ios.kt` copies `core/local`'s `Dispatchers.IO` line, which the native compile flags in `core/local`. It may need the same fix when Xcode is back.
 - Pre-existing: test names with commas in several test files (e.g. `core/network/test/HttpClientTest.kt:109`) trigger "name contains illegal characters" in the native compile. Android tests still run.
 - Open: check `core/network/test/HttpClientTest.kt:138` when Xcode is back. The native compile flags a `runCurrent()` call there with no comma in it, cause unconfirmed.
 
 ## How to verify
 
 - Tasks 1 and 2: `./kotlin test -m network` (Android), then `scripts/lint.sh`.
+- Task 3: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -31,6 +33,16 @@
 - The implementer ran `scripts/lint.sh` (pass); the reviewer didn't rerun it.
 - iOS tests deferred.
 - Tokens: ~98k (implementer 77k, review 21k)
+
+### Task 3: `core/data` module and error mapping
+- `core/data/module.yaml`, `project.yaml`: adds the `kmp/lib` module. `project.yaml` lists `core/data` after `androidApp`.
+- `core/data/module.yaml` also has `$libs.sqlite.bundled` as a test dependency, which isn't in the task's list. The iOS `inMemoryDatabase` actual needs it.
+- `core/data/src/error/ErrorMapping.kt`, `core/data/test/error/ErrorMappingTest.kt`: `toDomainError` and `toDomainResult` with the R3 mapping. The test file has 17 tests.
+- `core/data/test*/support/`: `inMemoryDatabase` and `RobolectricTests` for common, Android and iOS, copied from `core/local`.
+- `core/data/README.md`: purpose, dependency rule, test command and an empty Public API section.
+- Reviewer notes: `NetworkError.Unknown(418, null)` maps to `Unknown("HTTP 418")` and `Unknown(null, "msg")` keeps `"msg"`, consistent with R3 and tested. The README's "Test support" section doesn't say the iOS actuals are unverified; their KDoc does.
+- iOS tests deferred.
+- Tokens: ~113k (implementer 91k, review 22k)
 
 ## Deviations from spec
 

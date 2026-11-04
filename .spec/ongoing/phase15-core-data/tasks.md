@@ -58,13 +58,13 @@ Tasks 1 and 6 have no dependencies on each other and can go in either order.
 **Serves:** R3, NF1, NF2
 **Files:** `core/data/module.yaml`, `project.yaml`, `core/data/src/error/ErrorMapping.kt`, `core/data/test/error/ErrorMappingTest.kt`, `core/data/test/support/`, `core/data/test@android/support/`, `core/data/test@ios/support/`, `core/data/README.md`
 
-- [ ] Create `core/data/module.yaml` as a `kmp/lib` for `android, iosArm64, iosSimulatorArm64`, modelled on `core/local/module.yaml`: dependencies `//core/domain`, `//core/network`, `//core/local`, `$libs.koin.core`, `$libs.kotlinx.coroutines.core`, `$libs.kotlinx.datetime`, `$libs.kotlinx.serialization.json`, `$libs.androidx.paging.common`, `$libs.room.runtime`; test dependencies `$libs.kotlinx.coroutines.test`, `$libs.androidx.paging.testing`, `$libs.ktor.client.mock`; Android test dependencies as in `core/local` (Robolectric, JUnit, androidx test core, sqlite framework); `settings.junit: junit-4`; serialization enabled as in `core/network/module.yaml`. Add `core/data` to `project.yaml`. Package `ke.kotlinke.android254.core.data`.
-- [ ] Copy the test support pattern from `core/local`: `expect fun inMemoryDatabase(): Android254Database` and the `RobolectricTests` base, with Android and iOS actuals, under `core/data/test*/support/`.
-- [ ] Add `internal fun NetworkError.toDomainError(): DomainError` and `internal inline fun <T, R> NetworkResult<T>.toDomainResult(transform: (T) -> R): DomainResult<R>` with the mapping in spec R3.
-- [ ] `ErrorMappingTest`: one test per `NetworkError` case asserting the exact `DomainError`, including `Server(503, null)` → `Unknown("HTTP 503")`, `Unknown(null, null)` → `Unknown(null)` and `Validation("title", null)` → `Validation("title", "")`; plus `toDomainResult` on a `Success` and a `Failure`.
-- [ ] Write `core/data/README.md`: purpose, dependency rule (roadmap → Module layout), test commands (`-m data`), and a Public API section (empty for now; internal helpers aren't listed).
-- [ ] Check: `./kotlin test -m data`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): add the data module and map network errors to domain errors`
+- [x] Create `core/data/module.yaml` as a `kmp/lib` for `android, iosArm64, iosSimulatorArm64`, modelled on `core/local/module.yaml`: dependencies `//core/domain`, `//core/network`, `//core/local`, `$libs.koin.core`, `$libs.kotlinx.coroutines.core`, `$libs.kotlinx.datetime`, `$libs.kotlinx.serialization.json`, `$libs.androidx.paging.common`, `$libs.room.runtime`; test dependencies `$libs.kotlinx.coroutines.test`, `$libs.androidx.paging.testing`, `$libs.ktor.client.mock`; Android test dependencies as in `core/local` (Robolectric, JUnit, androidx test core, sqlite framework); `settings.junit: junit-4`; serialization enabled as in `core/network/module.yaml`. Add `core/data` to `project.yaml`. Package `ke.kotlinke.android254.core.data`.
+- [x] Copy the test support pattern from `core/local`: `expect fun inMemoryDatabase(): Android254Database` and the `RobolectricTests` base, with Android and iOS actuals, under `core/data/test*/support/`.
+- [x] Add `internal fun NetworkError.toDomainError(): DomainError` and `internal inline fun <T, R> NetworkResult<T>.toDomainResult(transform: (T) -> R): DomainResult<R>` with the mapping in spec R3.
+- [x] `ErrorMappingTest`: one test per `NetworkError` case asserting the exact `DomainError`, including `Server(503, null)` → `Unknown("HTTP 503")`, `Unknown(null, null)` → `Unknown(null)` and `Validation("title", null)` → `Validation("title", "")`; plus `toDomainResult` on a `Success` and a `Failure`.
+- [x] Write `core/data/README.md`: purpose, dependency rule (roadmap → Module layout), test commands (`-m data`), and a Public API section (empty for now; internal helpers aren't listed).
+- [x] Check: `./kotlin test -m data`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): add the data module and map network errors to domain errors`
 
 ### Task 4: `SecureTokenStore`
 **Serves:** R2

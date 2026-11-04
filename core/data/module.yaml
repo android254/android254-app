@@ -1,0 +1,34 @@
+product:
+  type: kmp/lib
+  platforms: [ android, iosArm64, iosSimulatorArm64 ]
+
+dependencies:
+  - //core/domain
+  - //core/network
+  - //core/local
+  - $libs.koin.core
+  - $libs.kotlinx.coroutines.core
+  - $libs.kotlinx.datetime
+  - $libs.kotlinx.serialization.json
+  - $libs.androidx.paging.common
+  - $libs.room.runtime
+
+test-dependencies:
+  - $libs.kotlinx.coroutines.test
+  - $libs.androidx.paging.testing
+  - $libs.ktor.client.mock
+  - $libs.sqlite.bundled
+
+test-dependencies@android:
+  - $libs.robolectric
+  - $libs.junit
+  - $libs.androidx.test.core
+  - $libs.sqlite.framework
+
+settings:
+  junit: junit-4
+  kotlin:
+    serialization:
+      enabled: true
+      format: json
+      version: 1.12.0 # keep in sync with kotlinx-serialization in libs.versions.toml
