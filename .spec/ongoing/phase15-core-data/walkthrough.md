@@ -2,9 +2,10 @@
 
 ## Current state
 
-- Done: Tasks 1 to 6 and 18 (`core/network` token handling, `core/data` module and error mapping, `SecureTokenStore`, connectivity monitor, paged-sync schema, app network permissions).
-- Next: Task 7 (stable sessions and `deleteTicket`).
+- Done: Tasks 1 to 7 and 18 (`core/network` token handling, `core/data` module and error mapping, `SecureTokenStore`, connectivity monitor, paged-sync schema, app network permissions, stable sessions and `deleteTicket`).
+- Next: Task 8 (event mappers).
 - Decided: Task 10's mediator drops IDs found by `chapterEventIds` before appending; `appendToChapterList` stays strict. Task 17 runs before Task 10.
+- Known environment: the disk filled up on 2026-11-04 and Robolectric tests failed with "No space left on device". `~/.konan` and `~/Library/Developer/CoreSimulator` were cleared, leaving 17 GB free; Kotlin/Native downloads again when iOS builds return. If that error comes back, free disk space rather than investigating the tests.
 - Known environment: Xcode is uninstalled, so `./kotlin test` exits 1 from the iOS native compile. Judge results on Android and log iOS as deferred. `./kotlin test -m data -p android` runs Android only and avoids that failure.
 - Open: `core/data/test@ios/support/InMemoryDatabase.ios.kt` copies `core/local`'s `Dispatchers.IO` line, which the native compile flags in `core/local`. It may need the same fix when Xcode is back.
 - Pre-existing: test names with commas in several test files (e.g. `core/network/test/HttpClientTest.kt:109`) trigger "name contains illegal characters" in the native compile. Android tests still run.
@@ -17,6 +18,7 @@
 - Task 5: `./kotlin test -m domain -p android`, `./kotlin test -m data -p android`, `./kotlin test -m testing -p android`, then `scripts/lint.sh`.
 - Task 6: `./kotlin test -m local -p android`, then `scripts/lint.sh`.
 - Task 18: `./kotlin build -m androidApp -p android`, confirm `INTERNET` and `ACCESS_NETWORK_STATE` are in the merged debug manifest under `build/tasks/_androidApp_buildAndroidDebug/`, then `scripts/lint.sh`.
+- Task 7: `./kotlin test -m local -p android`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -79,6 +81,13 @@
 ### Task 18: Declare network permissions in the app manifest
 - `androidApp/src/AndroidManifest.xml`: declares `INTERNET` and `ACCESS_NETWORK_STATE` above `<application>`, so the app no longer depends on library manifests for them. Both appear in the merged debug manifest.
 - Tokens: ~76k (implementer 62k, review 15k)
+### Task 7: Stable sessions and `deleteTicket`
+- `core/local/src/events/SessionDao.kt`: `upsertSessions` updates payload sessions in place, deletes only the event's sessions missing from the payload and replaces speaker links for payload sessions, still in one transaction. New protected queries `deleteSessionsOfExcept` and `deleteSpeakerLinksOf` run only for a non-empty payload; an empty payload takes the unconditional delete, because Room expands an empty `NOT IN` list to match nothing.
+- `core/local/src/attendance/MyAttendanceDao.kt`: `deleteTicket(eventId)` removes only that event's ticket and leaves RSVPs alone.
+- Four new `SessionDaoTest` cases and one `MyAttendanceDaoTest` case; all five are in the passing test report (54 tests, 0 failures). `core/local/README.md` updated.
+- The first review found no code problems but couldn't run the tests because the disk was full. The re-review ran them after space was freed.
+- iOS tests deferred.
+- Tokens: ~114k (implementer 79k, review 22k, re-review 12k)
 
 ## Deviations from spec
 

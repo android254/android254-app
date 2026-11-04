@@ -68,6 +68,21 @@ class MyAttendanceDaoTest : RobolectricTests() {
         }
 
     @Test
+    fun deleteTicketRemovesOnlyThatEventsTicket() =
+        runTest {
+            val otherTicket = ticket.copy(id = "ticket-9", eventId = "event-2", shortCode = "ZZ99YY")
+            dao.upsertTicket(ticket)
+            dao.upsertTicket(otherTicket)
+            dao.upsertRsvp(rsvp)
+
+            dao.deleteTicket(ticket.eventId)
+
+            assertNull(dao.observeTicket(ticket.eventId).first())
+            assertEquals(otherTicket, dao.observeTicket(otherTicket.eventId).first())
+            assertEquals(rsvp, dao.observeRsvp(rsvp.eventId).first())
+        }
+
+    @Test
     fun absentEventEmitsNullForRsvpAndTicket() =
         runTest {
             assertNull(dao.observeRsvp("unknown").first())

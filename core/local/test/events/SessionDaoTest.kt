@@ -124,6 +124,76 @@ class SessionDaoTest : RobolectricTests() {
         }
 
     @Test
+    fun sessionInBothUpsertsKeepsItsIdAndReadsBackNewTitle() =
+        runTest {
+            eventDao.upsertEvent(EventGraph(event, venue = null, sponsors = emptyList(), attendees = emptyList()))
+            val original = session("a", startsAt = 1_774_001_000_000L)
+            dao.upsertSessions(event.id, listOf(original to listOf(ada)))
+
+            dao.upsertSessions(
+                event.id,
+                listOf(original.copy(title = "Renamed talk") to listOf(grace)),
+            )
+
+            val read = dao.observeSessions(event.id).first().single()
+            assertEquals("a", read.session.id)
+            assertEquals("Renamed talk", read.session.title)
+            assertEquals(listOf(grace), read.speakers)
+        }
+
+    @Test
+    fun sessionDroppedFromSecondPayloadIsGone() =
+        runTest {
+            eventDao.upsertEvent(EventGraph(event, venue = null, sponsors = emptyList(), attendees = emptyList()))
+            dao.upsertSessions(
+                event.id,
+                listOf(
+                    session("a", startsAt = 1_774_001_000_000L) to listOf(ada),
+                    session("b", startsAt = 1_774_002_000_000L) to listOf(grace),
+                ),
+            )
+
+            dao.upsertSessions(event.id, listOf(session("a", startsAt = 1_774_001_000_000L) to listOf(ada)))
+
+            assertEquals(listOf("a"), dao.observeSessions(event.id).first().map { it.session.id })
+            assertNull(dao.observeSession("b").first())
+        }
+
+    @Test
+    fun emptyPayloadRemovesAllOfTheEventsSessions() =
+        runTest {
+            eventDao.upsertEvent(EventGraph(event, venue = null, sponsors = emptyList(), attendees = emptyList()))
+            dao.upsertSessions(
+                event.id,
+                listOf(
+                    session("a", startsAt = 1_774_001_000_000L) to listOf(ada),
+                    session("b", startsAt = 1_774_002_000_000L) to listOf(grace),
+                ),
+            )
+
+            dao.upsertSessions(event.id, emptyList())
+
+            assertEquals(emptyList(), dao.observeSessions(event.id).first())
+        }
+
+    @Test
+    fun otherEventsSessionsAreUntouched() =
+        runTest {
+            val otherEvent = event.copy(id = "event-2")
+            eventDao.upsertEvent(EventGraph(event, venue = null, sponsors = emptyList(), attendees = emptyList()))
+            eventDao.upsertEvent(EventGraph(otherEvent, venue = null, sponsors = emptyList(), attendees = emptyList()))
+            val otherSession = session("other", startsAt = 1_774_001_000_000L).copy(eventId = otherEvent.id)
+            dao.upsertSessions(otherEvent.id, listOf(otherSession to listOf(linus)))
+            dao.upsertSessions(event.id, listOf(session("a", startsAt = 1_774_001_000_000L) to listOf(ada)))
+
+            dao.upsertSessions(event.id, emptyList())
+
+            val other = dao.observeSessions(otherEvent.id).first().single()
+            assertEquals("other", other.session.id)
+            assertEquals(listOf(linus), other.speakers)
+        }
+
+    @Test
     fun deletingEventEmptiesItsSessions() =
         runTest {
             eventDao.upsertEvent(EventGraph(event, venue = null, sponsors = emptyList(), attendees = emptyList()))

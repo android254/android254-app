@@ -52,7 +52,7 @@ network models by field, not by import.
 - `SessionSpeakerCrossRef`: link between a session and a speaker, with `position` (table `session_speakers`).
 - `SessionWithSpeakers`: a session read with its `speakers` in display order and its `pollSponsor`, or null.
 - `SessionSpeakerWithSpeaker`: a speaker link read with its speaker.
-- `SessionDao.upsertSessions(eventId, sessions)`: replaces an event's sessions and their speaker links in one transaction.
+- `SessionDao.upsertSessions(eventId, sessions)`: in one transaction, updates the sessions in the payload in place (same IDs), deletes only the event's sessions missing from it, and replaces the speaker links of the sessions in the payload. An empty payload deletes all of the event's sessions.
 - `SessionDao.observeSessions(eventId)`: emits an event's sessions with speakers, ordered by `startsAt` then `id`.
 - `SessionDao.observeSession(id)`: emits the cached session with its speakers, or `null` when there is none.
 
@@ -64,6 +64,7 @@ network models by field, not by import.
 - `MyAttendanceDao.observeRsvp(eventId)`: emits the RSVP for an event, or `null` when there is none.
 - `MyAttendanceDao.upsertTicket(ticket)`: stores the ticket, replacing one with the same ID or for the same event.
 - `MyAttendanceDao.observeTicket(eventId)`: emits the ticket for an event, or `null` when there is none.
+- `MyAttendanceDao.deleteTicket(eventId)`: deletes the ticket for one event; other tickets and RSVPs stay.
 - `MyAttendanceDao.clearMine()`: deletes every RSVP and ticket, for sign-out.
 
 ### preferences

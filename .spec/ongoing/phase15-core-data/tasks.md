@@ -115,12 +115,12 @@ Task 18 has no dependencies and runs next, before Task 7.
 **Serves:** R5
 **Files:** `core/local/src/events/SessionDao.kt`, `core/local/src/attendance/MyAttendanceDao.kt`, `core/local/test/events/SessionDaoTest.kt`, `core/local/test/attendance/MyAttendanceDaoTest.kt`, `core/local/README.md`
 
-- [ ] Change `SessionDao.upsertSessions(eventId, sessions)` to delete only that event's sessions whose IDs aren't in the payload (`NOT IN (:ids)`; all of them when the payload is empty), upsert the rest, and replace speaker links for the sessions in the payload. Still one transaction.
-- [ ] Add `MyAttendanceDao.deleteTicket(eventId)`.
-- [ ] Tests: a session present in two upserts with a changed title reads back with the new title and same ID; a session dropped from the second payload is gone; an empty payload removes all of the event's sessions; another event's sessions are untouched; `deleteTicket` removes only that event's ticket.
-- [ ] Update `core/local/README.md`.
-- [ ] Check: `./kotlin test -m local`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/local): keep session rows stable across upserts and delete one ticket`
+- [x] Change `SessionDao.upsertSessions(eventId, sessions)` to delete only that event's sessions whose IDs aren't in the payload (`NOT IN (:ids)`; all of them when the payload is empty), upsert the rest, and replace speaker links for the sessions in the payload. Still one transaction.
+- [x] Add `MyAttendanceDao.deleteTicket(eventId)`.
+- [x] Tests: a session present in two upserts with a changed title reads back with the new title and same ID; a session dropped from the second payload is gone; an empty payload removes all of the event's sessions; another event's sessions are untouched; `deleteTicket` removes only that event's ticket.
+- [x] Update `core/local/README.md`.
+- [x] Check: `./kotlin test -m local`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/local): keep session rows stable across upserts and delete one ticket`
 
 ### Task 8: Event mappers
 **Serves:** R6
