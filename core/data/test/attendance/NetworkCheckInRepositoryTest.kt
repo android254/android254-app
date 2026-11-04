@@ -2,6 +2,7 @@ package ke.kotlinke.android254.core.data.attendance
 
 import androidx.paging.testing.asSnapshot
 import ke.kotlinke.android254.core.data.support.FakeCheckInApi
+import ke.kotlinke.android254.core.data.support.awaitUntil
 import ke.kotlinke.android254.core.domain.attendance.CheckInResult
 import ke.kotlinke.android254.core.domain.attendance.CheckInSummary
 import ke.kotlinke.android254.core.domain.attendance.EntryType
@@ -15,20 +16,16 @@ import ke.kotlinke.android254.core.network.attendance.CheckInSummaryDto
 import ke.kotlinke.android254.core.network.common.PageDto
 import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import ke.kotlinke.android254.core.network.attendance.EntryType as EntryTypeDto
 
@@ -153,11 +150,11 @@ class NetworkCheckInRepositoryTest {
             api.summaryReplies.enqueue(NetworkResult.Success(summaryDto(checkedIn = 1, capacity = 100)))
 
             val seen = collect(repository.observeSummary(eventId))
-            settle()
+            awaitUntil { summaryCounts(seen) == listOf(0 to 100) }
             assertEquals(listOf(0 to 100), summaryCounts(seen))
 
             repository.checkIn(eventId, "AB12CD")
-            settle()
+            awaitUntil { summaryCounts(seen) == listOf(0 to 100, 1 to 100) }
             assertEquals(listOf(0 to 100, 1 to 100), summaryCounts(seen))
         }
 
@@ -167,7 +164,7 @@ class NetworkCheckInRepositoryTest {
             api.summaryReplies.enqueue(NetworkResult.Success(summaryDto(checkedIn = 5, capacity = null)))
 
             val seen = collect(repository.observeSummary(eventId))
-            settle()
+            awaitUntil { seen.isNotEmpty() }
 
             val summary = assertIs<DomainResult.Success<CheckInSummary>>(seen.single()).value
             assertNull(summary.capacity)
@@ -180,7 +177,7 @@ class NetworkCheckInRepositoryTest {
             api.summaryReplies.enqueue(NetworkResult.Failure(NetworkError.Forbidden))
 
             val seen = collect(repository.observeSummary(eventId))
-            settle()
+            awaitUntil { seen.isNotEmpty() }
 
             assertEquals(listOf<DomainResult<CheckInSummary>>(DomainResult.Failure(DomainError.Forbidden)), seen)
         }
@@ -231,9 +228,6 @@ class NetworkCheckInRepositoryTest {
         backgroundScope.launch { flow.collect { seen += it } }
         return seen
     }
-
-    /** Lets the repository finish the work it queued, in real time, before the test looks at the list. */
-    private suspend fun settle() = withContext(Dispatchers.Default) { delay(200.milliseconds) }
 
     private fun summaryCounts(results: List<DomainResult<CheckInSummary>>): List<Pair<Int, Int?>> =
         results.map {

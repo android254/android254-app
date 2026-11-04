@@ -18,6 +18,9 @@ domain models together.
 
 - `NetworkCheckInRepository(checkInApi) : CheckInRepository`: network-only, with summaries kept in memory. `checkIn` and `undoLastCheckIn` send a fresh `Idempotency-Key` per call; a `checkIn` sends a six-character uppercase code as a `SHORT_CODE` and anything else as a `QR_PAYLOAD`. On success they refetch the event's summary and invalidate the open recent check-ins list. `observeSummary` emits the cached summary, then each later update, and emits a mapped failure only when nothing is cached. `observeRecentCheckIns` pages through `getRecentCheckIns` by cursor, newest first, and a failed page load becomes `LoadResult.Error(DomainException)`.
 
+- `dataModule: Module`: binds `SecureTokenStore` as `TokenStore`, `OfflineFirstEventRepository`, `OfflineFirstRsvpRepository` and `NetworkCheckInRepository` by their concrete classes, and includes `dataPlatformModule`. It needs `networkModule` and `localModule` in the graph. The app must bind a `NetworkConfig` (the backend origin) and, on Android, a `Context`. `shared` keeps each repository on its fake and switches one line at a time to these bindings.
+- `dataPlatformModule` (expect/actual): binds `PlatformConnectivityMonitor` as `ConnectivityMonitor`. Android takes the `Context`; iOS is unverified (see below).
+
 - `PlatformConnectivityMonitor : ConnectivityMonitor`: the device's online state. Android (`PlatformConnectivityMonitor(context: Context)`) reads `ConnectivityManager` and reports online when the default network has internet capability. iOS (no-arg) watches `NWPathMonitor` (`nw_path_monitor_*`) and reports online when the path is satisfied. The iOS actual is unverified, since Xcode is uninstalled.
 
 Internal helpers aren't listed.
@@ -25,5 +28,5 @@ Internal helpers aren't listed.
 ## Tests
 
 - `./kotlin test -m data`: unit and Robolectric tests for the module.
-- `./kotlin test -m data -p android` covers `PlatformConnectivityMonitorTest` (Robolectric).
+- `./kotlin test -m data -p android` covers `PlatformConnectivityMonitorTest` and `DataModuleTest` (Robolectric).
 - Test support: `inMemoryDatabase()` and `RobolectricTests` under `test/support/`, with Android and iOS actuals.

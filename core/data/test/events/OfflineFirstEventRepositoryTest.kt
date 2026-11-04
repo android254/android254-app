@@ -6,7 +6,9 @@ import androidx.paging.PagingDataPresenter
 import androidx.paging.testing.asSnapshot
 import ke.kotlinke.android254.core.data.support.FakeEventsApi
 import ke.kotlinke.android254.core.data.support.RobolectricTests
+import ke.kotlinke.android254.core.data.support.awaitUntil
 import ke.kotlinke.android254.core.data.support.inMemoryDatabase
+import ke.kotlinke.android254.core.data.support.quietPeriod
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.ids.ChapterId
@@ -30,21 +32,18 @@ import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import ke.kotlinke.android254.core.network.events.SponsorRole as SponsorRoleDto
 
@@ -68,11 +67,11 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
             api.event.enqueue(NetworkResult.Success(eventDto("evt_1", title = "Fresh")), gate)
 
             val seen = collect(repository.observeEvent(EventId("evt_1")))
-            settle()
+            awaitUntil { eventLabels(seen) == listOf("Success(Cached)") }
             assertEquals(listOf("Success(Cached)"), eventLabels(seen))
 
             gate.complete(Unit)
-            settle()
+            awaitUntil { eventLabels(seen) == listOf("Success(Cached)", "Success(Fresh)") }
             assertEquals(listOf("Success(Cached)", "Success(Fresh)"), eventLabels(seen))
         }
 
@@ -83,7 +82,8 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
             api.event.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
 
             val seen = collect(repository.observeEvent(EventId("evt_1")))
-            settle()
+            awaitUntil { eventLabels(seen) == listOf("Success(Cached)") }
+            quietPeriod()
             assertEquals(listOf("Success(Cached)"), eventLabels(seen))
         }
 
@@ -93,7 +93,7 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
             api.event.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
 
             val seen = collect(repository.observeEvent(EventId("evt_1")))
-            settle()
+            awaitUntil { eventLabels(seen) == listOf("Failure(Network)") }
             assertEquals(listOf("Failure(Network)"), eventLabels(seen))
         }
 
@@ -104,7 +104,7 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
             api.event.enqueue(NetworkResult.Failure(NetworkError.NotFound))
 
             val seen = collect(repository.observeEvent(EventId("evt_1")))
-            settle()
+            awaitUntil { eventLabels(seen) == listOf("Success(Cached)", "Failure(NotFound)") }
             assertEquals(listOf("Success(Cached)", "Failure(NotFound)"), eventLabels(seen))
             assertNull(eventDao.observeEvent("evt_1").first())
         }
@@ -118,7 +118,7 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
             )
 
             val seen = collect(repository.observeSessions(EventId("evt_1")))
-            settle()
+            awaitUntil { seen.map { list -> list.map { it.id.value } } == listOf(listOf("ses_1")) }
 
             assertEquals(listOf(listOf("ses_1")), seen.map { list -> list.map { it.id.value } })
             assertEquals(0, api.event.remaining)
@@ -137,7 +137,7 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
             api.sessions.enqueue(NetworkResult.Success(ItemsDto(listOf(sessionDto("ses_1")))))
 
             val seen = collect(repository.observeSessions(EventId("evt_1")))
-            settle()
+            awaitUntil { seen.map { list -> list.map { it.id.value } } == listOf(listOf("ses_1")) }
 
             assertEquals(listOf(listOf("ses_1")), seen.map { list -> list.map { it.id.value } })
             assertEquals(1, api.event.remaining)
@@ -150,7 +150,7 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
             api.sessions.enqueue(NetworkResult.Success(ItemsDto(listOf(sessionDto("ses_1")))))
 
             val seen = collect(repository.observeSessions(EventId("evt_1")))
-            settle()
+            awaitUntil { seen.map { list -> list.map { it.id.value } } == listOf(emptyList<String>()) }
 
             assertEquals(listOf(emptyList<String>()), seen.map { list -> list.map { it.id.value } })
             assertNull(eventDao.observeEvent("evt_1").first())
@@ -165,7 +165,7 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
             api.sessions.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
 
             val seen = collect(repository.observeSessions(EventId("evt_1")))
-            settle()
+            awaitUntil { seen.map { list -> list.map { it.id.value } } == listOf(emptyList<String>()) }
 
             assertEquals(listOf(emptyList<String>()), seen.map { list -> list.map { it.id.value } })
         }
@@ -182,12 +182,12 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
             )
 
             val seen = collect(repository.observeSessions(EventId("evt_1")))
-            settle()
+            awaitUntil { seen.map { list -> list.map { it.id.value } } == listOf(listOf("ses_1")) }
             assertEquals(listOf(listOf("ses_1")), seen.map { list -> list.map { it.id.value } })
             assertEquals(listOf("Cached"), seen.single().map { it.title })
 
             gate.complete(Unit)
-            settle()
+            awaitUntil { seen.map { list -> list.map { it.id.value } } == listOf(listOf("ses_1"), listOf("ses_1", "ses_2")) }
             assertEquals(
                 listOf(listOf("ses_1"), listOf("ses_1", "ses_2")),
                 seen.map { list -> list.map { it.id.value } },
@@ -203,7 +203,8 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
             api.sessions.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
 
             val seen = collect(repository.observeSessions(EventId("evt_1")))
-            settle()
+            awaitUntil { seen.map { list -> list.map { it.id.value } } == listOf(listOf("ses_1")) }
+            quietPeriod()
 
             assertEquals(listOf(listOf("ses_1")), seen.map { list -> list.map { it.id.value } })
         }
@@ -215,7 +216,7 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
             api.event.enqueue(NetworkResult.Success(eventDto("evt_1")))
 
             val seen = collect(repository.observeSession(SessionId("ses_1")))
-            settle()
+            awaitUntil { sessionLabels(seen) == listOf("Success(Fresh)") }
 
             assertEquals(listOf("Success(Fresh)"), sessionLabels(seen))
             assertEquals(0, api.event.remaining)
@@ -232,11 +233,11 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
             api.session.enqueue(NetworkResult.Success(sessionDto("ses_1", title = "Fresh")), gate)
 
             val seen = collect(repository.observeSession(SessionId("ses_1")))
-            settle()
+            awaitUntil { sessionLabels(seen) == listOf("Success(Cached)") }
             assertEquals(listOf("Success(Cached)"), sessionLabels(seen))
 
             gate.complete(Unit)
-            settle()
+            awaitUntil { sessionLabels(seen) == listOf("Success(Cached)", "Success(Fresh)") }
             assertEquals(listOf("Success(Cached)", "Success(Fresh)"), sessionLabels(seen))
         }
 
@@ -251,7 +252,7 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
             api.session.enqueue(NetworkResult.Failure(NetworkError.NotFound))
 
             val seen = collect(repository.observeSession(SessionId("ses_1")))
-            settle()
+            awaitUntil { sessionLabels(seen) == listOf("Success(Cached)", "Failure(NotFound)") }
 
             assertEquals(listOf("Success(Cached)", "Failure(NotFound)"), sessionLabels(seen))
             assertNull(sessionDao.observeSession("ses_1").first())
@@ -266,7 +267,8 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
             api.session.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
 
             val seen = collect(repository.observeSession(SessionId("ses_1")))
-            settle()
+            awaitUntil { sessionLabels(seen) == listOf("Success(Cached)") }
+            quietPeriod()
 
             assertEquals(listOf("Success(Cached)"), sessionLabels(seen))
         }
@@ -277,7 +279,7 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
             api.session.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
 
             val seen = collect(repository.observeSession(SessionId("ses_1")))
-            settle()
+            awaitUntil { sessionLabels(seen) == listOf("Failure(Network)") }
 
             assertEquals(listOf("Failure(Network)"), sessionLabels(seen))
         }
@@ -289,7 +291,7 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
             api.event.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
 
             val seen = collect(repository.observeSession(SessionId("ses_1")))
-            settle()
+            awaitUntil { sessionLabels(seen) == listOf("Failure(Network)") }
 
             assertEquals(listOf("Failure(Network)"), sessionLabels(seen))
             assertNull(sessionDao.observeSession("ses_1").first())
@@ -320,8 +322,13 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
                 launch(Dispatchers.Default) {
                     repository.observeEvents(ChapterId("chp_nairobi")).collectLatest { presenter.collectFrom(it) }
                 }
-            settle()
-            collecting.cancel()
+            try {
+                awaitUntil {
+                    presenter.loadStateFlow.value?.refresh is LoadState.Error && presenter.snapshot().items.isNotEmpty()
+                }
+            } finally {
+                collecting.cancel()
+            }
 
             assertIs<LoadState.Error>(presenter.loadStateFlow.value?.refresh)
             assertEquals(listOf("evt_2", "evt_1"), presenter.snapshot().items.map { it.id.value })
@@ -442,12 +449,9 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
         return seen
     }
 
-    /** Lets Room and the repository finish the work they queued, in real time, before the test looks at the list. */
     private class CollectingPresenter : PagingDataPresenter<Event>(Dispatchers.Unconfined) {
         override suspend fun presentPagingDataEvent(event: PagingDataEvent<Event>) = Unit
     }
-
-    private suspend fun settle() = withContext(Dispatchers.Default) { delay(200.milliseconds) }
 
     private fun eventLabels(results: List<DomainResult<Event>>): List<String> =
         results.map {

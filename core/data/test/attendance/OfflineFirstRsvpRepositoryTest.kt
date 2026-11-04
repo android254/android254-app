@@ -2,6 +2,7 @@ package ke.kotlinke.android254.core.data.attendance
 
 import ke.kotlinke.android254.core.data.support.FakeRsvpApi
 import ke.kotlinke.android254.core.data.support.RobolectricTests
+import ke.kotlinke.android254.core.data.support.awaitUntil
 import ke.kotlinke.android254.core.data.support.inMemoryDatabase
 import ke.kotlinke.android254.core.domain.attendance.Rsvp
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
@@ -16,17 +17,13 @@ import ke.kotlinke.android254.core.network.attendance.TicketDto
 import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import ke.kotlinke.android254.core.network.attendance.EntryType as EntryTypeDto
 
@@ -50,11 +47,11 @@ class OfflineFirstRsvpRepositoryTest : RobolectricTests() {
             api.getRsvpReplies.enqueue(NetworkResult.Success(rsvpDto(RsvpStatusDto.Going)), gate)
 
             val seen = collect(repository.observeRsvp(eventId))
-            settle()
+            awaitUntil { rsvpLabels(seen) == listOf("NotResponded") }
             assertEquals(listOf("NotResponded"), rsvpLabels(seen))
 
             gate.complete(Unit)
-            settle()
+            awaitUntil { rsvpLabels(seen) == listOf("NotResponded", "Going") }
             assertEquals(listOf("NotResponded", "Going"), rsvpLabels(seen))
         }
 
@@ -63,11 +60,11 @@ class OfflineFirstRsvpRepositoryTest : RobolectricTests() {
         runTest {
             api.getRsvpReplies.enqueue(NetworkResult.Success(rsvpDto(RsvpStatusDto.NotResponded)))
             val seen = collect(repository.observeRsvp(eventId))
-            settle()
+            awaitUntil { rsvpLabels(seen) == listOf("NotResponded") }
             api.rsvpReplies.enqueue(NetworkResult.Success(rsvpDto(RsvpStatusDto.Waitlisted(position = 3))))
 
             val result = repository.rsvp(eventId)
-            settle()
+            awaitUntil { rsvpLabels(seen) == listOf("NotResponded", "Waitlisted(3)") }
 
             assertEquals(DomainResult.Success(Rsvp(eventId, RsvpStatus.Waitlisted(3), updatedAt)), result)
             assertEquals(listOf("NotResponded", "Waitlisted(3)"), rsvpLabels(seen))
@@ -106,7 +103,7 @@ class OfflineFirstRsvpRepositoryTest : RobolectricTests() {
 
             repository.rsvp(eventId)
             val seen = collect(repository.observeTicket(eventId))
-            settle()
+            awaitUntil { ticketLabels(seen) == listOf("Success(Hall A)") }
 
             assertEquals(listOf("Success(Hall A)"), ticketLabels(seen))
         }
@@ -131,7 +128,7 @@ class OfflineFirstRsvpRepositoryTest : RobolectricTests() {
 
             val result = repository.cancelRsvp(eventId)
             val seen = collect(repository.observeTicket(eventId))
-            settle()
+            awaitUntil { ticketLabels(seen) == listOf("Failure(NotFound)") }
 
             assertEquals(DomainResult.Success(Rsvp(eventId, RsvpStatus.Cancelled, updatedAt)), result)
             assertEquals(listOf("Failure(NotFound)"), ticketLabels(seen))
@@ -145,11 +142,11 @@ class OfflineFirstRsvpRepositoryTest : RobolectricTests() {
             api.ticketReplies.enqueue(NetworkResult.Success(ticketDto(hall = "Main hall")), gate)
 
             val seen = collect(repository.observeTicket(eventId))
-            settle()
+            awaitUntil { ticketLabels(seen) == listOf("Success(Hall A)") }
             assertEquals(listOf("Success(Hall A)"), ticketLabels(seen))
 
             gate.complete(Unit)
-            settle()
+            awaitUntil { ticketLabels(seen) == listOf("Success(Hall A)", "Success(Main hall)") }
             assertEquals(listOf("Success(Hall A)", "Success(Main hall)"), ticketLabels(seen))
         }
 
@@ -161,7 +158,9 @@ class OfflineFirstRsvpRepositoryTest : RobolectricTests() {
 
             val rsvps = collect(repository.observeRsvp(eventId))
             val tickets = collect(repository.observeTicket(eventId))
-            settle()
+            awaitUntil {
+                rsvpLabels(rsvps) == listOf("NotResponded") && ticketLabels(tickets) == listOf("Failure(Unauthorized)")
+            }
 
             assertEquals(listOf("NotResponded"), rsvpLabels(rsvps))
             assertEquals(listOf("Failure(Unauthorized)"), ticketLabels(tickets))
@@ -173,7 +172,7 @@ class OfflineFirstRsvpRepositoryTest : RobolectricTests() {
             api.ticketReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
 
             val seen = collect(repository.observeTicket(eventId))
-            settle()
+            awaitUntil { ticketLabels(seen) == listOf("Failure(Network)") }
 
             assertEquals(listOf("Failure(Network)"), ticketLabels(seen))
         }
@@ -197,9 +196,6 @@ class OfflineFirstRsvpRepositoryTest : RobolectricTests() {
         backgroundScope.launch { flow.collect { seen += it } }
         return seen
     }
-
-    /** Lets Room and the repository finish the work they queued, in real time, before the test looks at the list. */
-    private suspend fun settle() = withContext(Dispatchers.Default) { delay(200.milliseconds) }
 
     private fun rsvpLabels(results: List<Rsvp>): List<String> =
         results.map {

@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Done: Tasks 1 to 13, 17 and 18 (`core/network` token handling, `core/data` module and error mapping, `SecureTokenStore`, connectivity monitor, paged-sync schema, app network permissions, stable sessions and `deleteTicket`, event mappers, event repository single reads, RSVP and ticket repository, check-in repository, sync-ready event DAO and transaction runner, `EventRemoteMediator`, `observeEvents` and `refresh`).
-- Next: Task 14 (`dataModule`), then Tasks 15 and 16.
+- Done: Tasks 1 to 14, 17 and 18 (`core/network` token handling, `core/data` module and error mapping, `SecureTokenStore`, connectivity monitor, paged-sync schema, app network permissions, stable sessions and `deleteTicket`, event mappers, event repository single reads, RSVP and ticket repository, check-in repository, sync-ready event DAO and transaction runner, `EventRemoteMediator`, `observeEvents` and `refresh`, `dataModule`).
+- Next: Task 15 (wire the data layer into `shared`), then Task 16.
 - Open: confirm the QR payload format with the backend, and make the check-in UI uppercase typed short codes (see Deviations, Task 13).
 - Decided (2026-11-04): session reads fetch and store an uncached parent event before storing sessions. `refresh` does the same through `storeFirstPage`.
 - Decided: Task 10's mediator drops IDs found by `chapterEventIds` before appending; `appendToChapterList` stays strict. Task 17 runs before Task 10.
@@ -28,6 +28,7 @@
 - Task 17: `./kotlin test -m local -p android`, then `scripts/lint.sh`.
 - Task 10: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 - Task 11: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
+- Task 14: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -156,6 +157,16 @@
 - Reviewer note: no test covers a chapter 404 on `refresh`, which the task didn't ask for. The mapping lives in `toDomainError`.
 - iOS tests deferred.
 - Tokens: ~276k (implementer 112k, review 27k, fix round 64k, Sonnet 58k, re-review 15k)
+### Task 14: `dataModule`
+- `core/data/src/di/DataModule.kt`: `dataModule` binds `SecureTokenStore` as `TokenStore` and the three repositories by concrete class with `singleOf`, with no lambdas. The `expect` for `dataPlatformModule` is in this file, as the task's Files list says, not in its own file as `localModule` does it.
+- `core/data/src@android/di/DataPlatformModule.android.kt`: binds `PlatformConnectivityMonitor` from the app's `Context`. The iOS actual isn't compiled (deferred).
+- `core/data/test@android/di/DataModuleTest.kt`: resolves `TokenStore`, `ConnectivityMonitor` and all three repositories. `core/data/README.md` documents what the app must bind.
+- Fix round, outside the task's Files list: one run failed `guestGetsUnauthorizedForTheTicketAndNotRespondedForTheRsvp` (expected `[NotResponded]`, was `[]`). It didn't reproduce in three runs. The reviewer traced it to a timing weakness in the test, not a race in the repository: a cold Room open can take longer than the fixed 200 ms `settle()`.
+- `core/data/test/support/Awaiting.kt`: shared `awaitUntil` (real time, fails after 5 s) and `quietPeriod()`. It replaces every `settle()` in `OfflineFirstRsvpRepositoryTest`, `OfflineFirstEventRepositoryTest` and `NetworkCheckInRepositoryTest`, including the Task 11 presenter test. Assertions are unchanged from HEAD. `data` passes on Android (84 tests).
+- Reviewer note: some single-emission tests no longer wait 200 ms before asserting, so they wouldn't catch an extra emission after the first match. Three tests still prove quiet with `quietPeriod()`.
+- Implementer note: the presenter test reads `snapshot()` from the test thread. Its thread safety wasn't confirmed, so look there first if that test flakes.
+- iOS deferred.
+- Tokens: ~246k (implementer 84k, review 24k, fix round 113k, re-review 25k)
 
 ## Deviations from spec
 

@@ -191,11 +191,11 @@ Task 18 has no dependencies and runs next, before Task 7.
 **Serves:** R10
 **Files:** `core/data/src/di/DataModule.kt`, `core/data/src@android/di/`, `core/data/src@ios/di/`, `core/data/test@android/di/DataModuleTest.kt`, `core/data/README.md`
 
-- [ ] Add public `val dataModule: Module` with `singleOf(::SecureTokenStore) { bind<TokenStore>() }`, `singleOf(::OfflineFirstEventRepository)`, `singleOf(::OfflineFirstRsvpRepository)`, `singleOf(::NetworkCheckInRepository)` (concrete types only, no domain interface binding), and the connectivity monitor from an `expect val dataPlatformModule` that `dataModule` includes (`singleOf(::PlatformConnectivityMonitor) { bind<ConnectivityMonitor>() }`; the Android one needs a `Context` from the graph). Follow the `[scope]Of` rules in the preferences; any lambda gets a one-line comment.
-- [ ] Robolectric `DataModuleTest`: start Koin with `localModule`, `networkModule`, `dataModule`, a `Context` and a `NetworkConfig`, and assert `get<TokenStore>()` is a `SecureTokenStore`, `get<ConnectivityMonitor>()` resolves, and each of the three repository classes resolves. Stop Koin after each test.
-- [ ] Add `dataModule` and what the app must bind (`Context` on Android, `NetworkConfig`) to the README.
-- [ ] Check: `./kotlin test -m data`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): add the data Koin module`
+- [x] Add public `val dataModule: Module` with `singleOf(::SecureTokenStore) { bind<TokenStore>() }`, `singleOf(::OfflineFirstEventRepository)`, `singleOf(::OfflineFirstRsvpRepository)`, `singleOf(::NetworkCheckInRepository)` (concrete types only, no domain interface binding), and the connectivity monitor from an `expect val dataPlatformModule` that `dataModule` includes (`singleOf(::PlatformConnectivityMonitor) { bind<ConnectivityMonitor>() }`; the Android one needs a `Context` from the graph). Follow the `[scope]Of` rules in the preferences; any lambda gets a one-line comment.
+- [x] Robolectric `DataModuleTest`: start Koin with `localModule`, `networkModule`, `dataModule`, a `Context` and a `NetworkConfig`, and assert `get<TokenStore>()` is a `SecureTokenStore`, `get<ConnectivityMonitor>()` resolves, and each of the three repository classes resolves. Stop Koin after each test.
+- [x] Add `dataModule` and what the app must bind (`Context` on Android, `NetworkConfig`) to the README.
+- [x] Check: `./kotlin test -m data`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): add the data Koin module`
 
 ### Task 15: Wire the data layer into `shared`
 **Serves:** R10
