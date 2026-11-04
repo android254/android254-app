@@ -6,6 +6,7 @@ import com.posthog.PostHog
 import com.posthog.android.PostHogAndroid
 import com.posthog.android.PostHogAndroidConfig
 import ke.kotlinke.android254.core.domain.analytics.Analytics
+import ke.kotlinke.android254.di.androidContextModule
 import ke.kotlinke.android254.di.initKoin
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -58,10 +59,10 @@ private fun readPostHogProperties(context: Context): String? =
     }
 
 /**
- * Starts Koin with the PostHog [Analytics] binding. Call it only when [initPostHog] returned true.
+ * Starts Koin with the PostHog [Analytics] binding and the Android [context]. Call it only when [initPostHog] returned true.
  */
-fun initKoinWithPostHog() {
-    initKoin(listOf(postHogModule()))
+fun initKoinWithPostHog(context: Context) {
+    initKoin(listOf(postHogModule(), androidContextModule(context)))
 }
 
 private fun postHogModule(): Module =

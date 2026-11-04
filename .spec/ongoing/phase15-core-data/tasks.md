@@ -201,13 +201,13 @@ Task 18 has no dependencies and runs next, before Task 7.
 **Serves:** R10
 **Files:** `shared/module.yaml`, `shared/src/di/AppModule.kt`, `shared/src/di/RepositoryModule.kt`, `shared/src@android/` (platform module), `androidApp/src/MainActivity.kt` if the `Context` binding is passed from there, `shared/test/`, `docs/architecture.md` → Dependency injection
 
-- [ ] Add `//core/data`, `//core/network` and `//core/local` to `shared/module.yaml`. `appModule` includes `networkModule`, `localModule` and `dataModule`, and binds `NetworkConfig(baseUrl = BackendConfig.BASE_URL)` from a new `shared/src/di/BackendConfig.kt` constant (use the host in `docs/api/contract.md` if it names one, otherwise a placeholder; log which in the walkthrough).
-- [ ] Bind the Android `Context` through the platform modules passed to `initKoin` (application context from `MainActivity`), without adding koin-android to `core/*`.
-- [ ] `repositoryModule`: keep every repository on its fake, and add `ConnectivityMonitor` bound to the real one from `dataModule` (no extra line if `dataModule` already binds it). Update the file comment to show the switch, e.g. `singleOf(::OfflineFirstEventRepository) { bind<EventRepository>() }`.
-- [ ] Test in `shared/test` (Android, Robolectric if a `Context` is needed): start Koin with `appModule` plus an override module that replaces one line with the real `EventRepository`, and assert `get<EventRepository>()` is an `OfflineFirstEventRepository`; repeat for `RsvpRepository` and `CheckInRepository`. A second test asserts the default `appModule` still gives the fakes.
-- [ ] Update `docs/architecture.md` → Dependency injection with the new modules and the switch line.
-- [ ] Check: `./kotlin test -m shared`, `./kotlin build -m androidApp -p android`, then `scripts/lint.sh`
-- [ ] Commit: `feat(shared): load the data layer and keep repositories on fakes`
+- [x] Add `//core/data`, `//core/network` and `//core/local` to `shared/module.yaml`. `appModule` includes `networkModule`, `localModule` and `dataModule`, and binds `NetworkConfig(baseUrl = BackendConfig.BASE_URL)` from a new `shared/src/di/BackendConfig.kt` constant (use the host in `docs/api/contract.md` if it names one, otherwise a placeholder; log which in the walkthrough).
+- [x] Bind the Android `Context` through the platform modules passed to `initKoin` (application context from `MainActivity`), without adding koin-android to `core/*`.
+- [x] `repositoryModule`: keep every repository on its fake, and add `ConnectivityMonitor` bound to the real one from `dataModule` (no extra line if `dataModule` already binds it). Update the file comment to show the switch, e.g. `singleOf(::OfflineFirstEventRepository) { bind<EventRepository>() }`.
+- [x] Test in `shared/test` (Android, Robolectric if a `Context` is needed): start Koin with `appModule` plus an override module that replaces one line with the real `EventRepository`, and assert `get<EventRepository>()` is an `OfflineFirstEventRepository`; repeat for `RsvpRepository` and `CheckInRepository`. A second test asserts the default `appModule` still gives the fakes.
+- [x] Update `docs/architecture.md` → Dependency injection with the new modules and the switch line.
+- [x] Check: `./kotlin test -m shared`, `./kotlin build -m androidApp -p android`, then `scripts/lint.sh`
+- [x] Commit: `feat(shared): load the data layer and keep repositories on fakes`
 
 ### Task 16: Airplane-mode integration test
 **Serves:** R11

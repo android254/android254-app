@@ -44,11 +44,13 @@ Android254 is a Kotlin Multiplatform app (Android + iOS) for Kenya's Kotlin & An
 ## Dependency injection
 
 - **`shared/src/di/AppModule.kt`** holds `appModule` (Koin DSL, no annotations) and `initKoin()`. `initKoin()` starts Koin with `appModule` only if Koin isn't running yet, so it's safe to call more than once.
-- **Android** calls `initKoin()` in `MainActivity.onCreate`, before `setContent`.
+- **Android** calls `initKoinWithContext(applicationContext)` in `MainActivity.onCreate`, before `setContent`. `androidContextModule` (`shared/src@android/di/AndroidContextModule.kt`) binds the application `Context` that `core/data` and `core/local` need, so `core/*` never depends on koin-android.
 - **iOS** calls `initKoin()` in `viewController()` (`iosApp/src/ViewController.kt`), before `ComposeUIViewController`.
 - **`App()`** wraps its content in `KoinApplication` with `appModule` and resolves dependencies with `koinInject`, not globals.
 - **Features** get their bindings through Koin modules that `shared` adds to `appModule`. Features don't start Koin themselves.
-- **`shared/src/di/RepositoryModule.kt`** holds `repositoryModule`, with one binding per repository, all fakes from `core/testing` for now. To switch one to real, change its line. `FakeSession` is bound once and shared.
+- **`appModule` includes `networkModule`, `localModule` and `dataModule`**, and binds `NetworkConfig(baseUrl = BackendConfig.BASE_URL)` from `shared/src/di/BackendConfig.kt`. `BackendConfig.BASE_URL` is a placeholder (`https://api.example.com`), because `docs/api/contract.md` names no host.
+- **`dataModule` binds each real repository by its concrete class**, so no interface is bound twice.
+- **`shared/src/di/RepositoryModule.kt`** holds `repositoryModule`, with one binding per repository, all fakes from `core/testing` for now. To switch one to real, replace its line with the class `dataModule` already binds, e.g. `single<EventRepository> { get<OfflineFirstEventRepository>() }`. A second `singleOf` on the class would build a second instance. `FakeSession` is bound once and shared.
 - `core/domain` and `core/ui` stay free of Koin.
 
 ## Crash reporting
@@ -66,7 +68,7 @@ Android254 is a Kotlin Multiplatform app (Android + iOS) for Kenya's Kotlin & An
 
 - **Interface:** `core/domain/.../analytics/Analytics.kt` declares `track(event, properties)` and `screen(name, properties)`. Features depend on it only. Properties must not hold personal data.
 - **Default binding:** `shared/src/analytics/NoOpAnalytics.kt`, bound in `appModule`. It records nothing until a platform module overrides it.
-- **Android:** `shared/src@android/analytics/PostHogAnalytics.kt` holds `initPostHog(context, isDebug): Boolean`, `PostHogAnalytics` and `initKoinWithPostHog()`. `MainActivity.onCreate` calls `initPostHog` after `initSentry`, then `initKoinWithPostHog()` when it returned `true` or `initKoin()` otherwise, so `NoOpAnalytics` stays bound without a key. The Koin module is built in `shared` because androidApp sees neither Koin nor `core/domain`. **iOS:** not yet wired (carried over from phase 10 to a later iOS phase); until then iOS keeps `NoOpAnalytics`.
+- **Android:** `shared/src@android/analytics/PostHogAnalytics.kt` holds `initPostHog(context, isDebug): Boolean`, `PostHogAnalytics` and `initKoinWithPostHog(context)`. `MainActivity.onCreate` calls `initPostHog` after `initSentry`, then `initKoinWithPostHog(applicationContext)` when it returned `true` or `initKoinWithContext(applicationContext)` otherwise; both bind the context through `androidContextModule`, so `NoOpAnalytics` stays bound without a key. The Koin module is built in `shared` because androidApp sees neither Koin nor `core/domain`. **iOS:** not yet wired (carried over from phase 10 to a later iOS phase); until then iOS keeps `NoOpAnalytics`.
 - **Host:** `https://us.i.posthog.com`.
 - **Environment:** every event carries the super property `environment`: `development` for debug builds, `production` for release.
 - **Person profiles:** `IDENTIFIED_ONLY`, so no person profile is created before sign-in.

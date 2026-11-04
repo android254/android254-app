@@ -2,16 +2,16 @@
 
 ## Current state
 
-- Done: Tasks 1 to 14, 17 and 18 (`core/network` token handling, `core/data` module and error mapping, `SecureTokenStore`, connectivity monitor, paged-sync schema, app network permissions, stable sessions and `deleteTicket`, event mappers, event repository single reads, RSVP and ticket repository, check-in repository, sync-ready event DAO and transaction runner, `EventRemoteMediator`, `observeEvents` and `refresh`, `dataModule`).
-- Next: Task 15 (wire the data layer into `shared`), then Task 16.
+- Done: Tasks 1 to 15, 17 and 18 (`core/network` token handling, `core/data` module and error mapping, `SecureTokenStore`, connectivity monitor, paged-sync schema, app network permissions, stable sessions and `deleteTicket`, event mappers, event repository single reads, RSVP and ticket repository, check-in repository, sync-ready event DAO and transaction runner, `EventRemoteMediator`, `observeEvents` and `refresh`, `dataModule`, `shared` wiring).
+- Next: Task 16 (airplane-mode integration test), the last task.
+- Open before any repository switches to real: replace the placeholder `BackendConfig.BASE_URL`, and bind `Context` in the `KoinApplication(appModule)` that `App()` builds, which has none (see Task 15).
 - Open: confirm the QR payload format with the backend, and make the check-in UI uppercase typed short codes (see Deviations, Task 13).
 - Decided (2026-11-04): session reads fetch and store an uncached parent event before storing sessions. `refresh` does the same through `storeFirstPage`.
 - Decided: Task 10's mediator drops IDs found by `chapterEventIds` before appending; `appendToChapterList` stays strict. Task 17 runs before Task 10.
 - Known environment: the disk filled up on 2026-11-04 and Robolectric tests failed with "No space left on device". `~/.konan` and `~/Library/Developer/CoreSimulator` were cleared, leaving 17 GB free; Kotlin/Native downloads again when iOS builds return. If that error comes back, free disk space rather than investigating the tests.
 - Known environment: Xcode is uninstalled, so `./kotlin test` exits 1 from the iOS native compile. Judge results on Android and log iOS as deferred. `./kotlin test -m data -p android` runs Android only and avoids that failure.
-- Open: `core/data/test@ios/support/InMemoryDatabase.ios.kt` copies `core/local`'s `Dispatchers.IO` line, which the native compile flags in `core/local`. It may need the same fix when Xcode is back.
+- Open when Xcode is back: `core/data/test@ios/support/InMemoryDatabase.ios.kt` copies `core/local`'s `Dispatchers.IO` line, which the native compile flags, and `core/network/test/HttpClientTest.kt:138` is flagged with cause unconfirmed.
 - Pre-existing: test names with commas in several test files (e.g. `core/network/test/HttpClientTest.kt:109`) trigger "name contains illegal characters" in the native compile. Android tests still run.
-- Open: check `core/network/test/HttpClientTest.kt:138` when Xcode is back. The native compile flags a `runCurrent()` call there with no comma in it, cause unconfirmed.
 
 ## How to verify
 
@@ -29,6 +29,7 @@
 - Task 10: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 - Task 11: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 - Task 14: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
+- Task 15: `./kotlin test -m shared -p android`, `./kotlin build -m androidApp -p android`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -167,6 +168,16 @@
 - Implementer note: the presenter test reads `snapshot()` from the test thread. Its thread safety wasn't confirmed, so look there first if that test flakes.
 - iOS deferred.
 - Tokens: ~246k (implementer 84k, review 24k, fix round 113k, re-review 25k)
+### Task 15: Wire the data layer into `shared`
+- `shared/module.yaml`, `shared/src/di/AppModule.kt`: `appModule` includes `networkModule`, `localModule` and `dataModule`, and binds `NetworkConfig`. Repositories stay on their fakes.
+- `shared/src/di/BackendConfig.kt`: `BASE_URL` is the placeholder `https://api.example.com`, because `docs/api/contract.md` names no host. Nothing reaches it while repositories are on fakes.
+- `shared/src@android/di/AndroidContextModule.kt`, `androidApp/src/MainActivity.kt`: `androidApp` can't see Koin's `Module` type, so `MainActivity` calls `initKoinWithContext(applicationContext)` or `initKoinWithPostHog(applicationContext)`. `shared/src@android/analytics/PostHogAnalytics.kt` is outside the Files list, but that startup path needs the `Context` too.
+- `shared/src/di/RepositoryModule.kt`: the switch line is `single<EventRepository> { get<OfflineFirstEventRepository>() }`, not the task's `singleOf(...) { bind<EventRepository>() }`, which would build a second instance because `dataModule` already binds the class. Koin has no `[scope]Of` form for aliasing an existing definition, so the lambda carries a one-line comment.
+- `shared/test@android/di/DataWiringTest.kt`: four tests cover the real repositories through an override and the default fakes. `shared` passes on Android (57 tests) and `androidApp` builds. `docs/architecture.md` is updated.
+- Reviewer note: no `shared` test resolves `TokenStore` as `SecureTokenStore`, or `ConnectivityMonitor`, through the full `appModule`.
+- Reviewer note: `App()` builds its own `KoinApplication(appModule)` with no `Context`. That's harmless while real bindings are unresolved, but it would fail once something resolves a `Context`-dependent binding through it. Check it when a repository switches to real.
+- iOS deferred. By reading, `appModule` has everything `dataModule` needs there.
+- Tokens: ~144k (implementer 115k, review 29k)
 
 ## Deviations from spec
 

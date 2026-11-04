@@ -7,6 +7,9 @@ dependencies:
   - //core/navigation
   - //core/domain
   - //core/testing
+  - //core/network
+  - //core/local
+  - //core/data
   - $libs.material3.adaptive.navigation.suite
   - $libs.koin.core
   - $libs.koin.compose

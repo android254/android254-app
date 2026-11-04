@@ -25,7 +25,9 @@ import ke.kotlinke.android254.core.testing.fakes.FakeTopicRepository
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import org.koin.dsl.module
 
-// Fakes until each real repository lands; switching one is a one-line change here.
+// Fakes until each real repository lands. To switch one, replace its line with the class dataModule already binds, e.g.
+// single<EventRepository> { get<OfflineFirstEventRepository>() }
+// Lambda: a second singleOf on the class would build a second instance, so this forwards to dataModule's binding.
 val repositoryModule =
     module {
         single { FakeSession() }
