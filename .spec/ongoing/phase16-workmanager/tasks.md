@@ -87,11 +87,11 @@ Tasks 1, 3, 4, 7 and 8 have no dependency on each other and can go in any order.
 **Serves:** R6, R7
 **Files:** `core/data/src/events/OfflineFirstEventRepository.kt`, `core/data/test/events/EventRepositorySyncTest.kt`
 
-- [ ] After a chapter's snapshot, for each event whose `endsAt` is after `Clock.System.now()`, call `getSessions` and on success `sessionDao.upsertSessions(event.id, items.map { it.toEntities() })`. A failed fetch makes `syncChapter` return false but doesn't stop the other events or change the list. Keep the fetched events available for this, for example by capturing them in `snapshotFetcher`.
-- [ ] Implement `syncWith`: read `appPreferences.homeChapterId.first()`, add `eventDao.cachedChapterIds()`, remove duplicates, run `syncChapter` for each with no early exit, and return true only if all returned true. An empty set returns true.
-- [ ] Tests: an upcoming event's sessions are stored; an ended event's sessions aren't requested; a failed session fetch returns false, keeps the list and still stores the next event's sessions; home plus a cached chapter both sync; a home chapter that's also cached syncs once; no home and no cached chapter returns true and makes no request; one chapter failing still syncs the other and returns false. Use dates far from today, since the code reads `Clock.System`.
-- [ ] Check: `./kotlin test -m data -p android`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): sync sessions and every cached chapter`
+- [x] After a chapter's snapshot, for each event whose `endsAt` is after `Clock.System.now()`, call `getSessions` and on success `sessionDao.upsertSessions(event.id, items.map { it.toEntities() })`. A failed fetch makes `syncChapter` return false but doesn't stop the other events or change the list. Keep the fetched events available for this, for example by capturing them in `snapshotFetcher`.
+- [x] Implement `syncWith`: read `appPreferences.homeChapterId.first()`, add `eventDao.cachedChapterIds()`, remove duplicates, run `syncChapter` for each with no early exit, and return true only if all returned true. An empty set returns true.
+- [x] Tests: an upcoming event's sessions are stored; an ended event's sessions aren't requested; a failed session fetch returns false, keeps the list and still stores the next event's sessions; home plus a cached chapter both sync; a home chapter that's also cached syncs once; no home and no cached chapter returns true and makes no request; one chapter failing still syncs the other and returns false. Use dates far from today, since the code reads `Clock.System`.
+- [x] Check: `./kotlin test -m data -p android`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): sync sessions and every cached chapter`
 
 ### Task 7: Add the Resendable contract
 **Serves:** R8

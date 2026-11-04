@@ -7,6 +7,7 @@ import androidx.paging.PagingData
 import androidx.paging.map
 import ke.kotlinke.android254.core.data.error.toDomainError
 import ke.kotlinke.android254.core.data.sync.snapshotSync
+import ke.kotlinke.android254.core.data.sync.suspendRunCatching
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.ids.ChapterId
@@ -183,36 +184,64 @@ class OfflineFirstEventRepository(
     }
 
     /**
-     * Syncs the home chapter's event list. Returns true when no home chapter is set, since there is nothing to sync.
-     * Other chapters are not synced yet.
+     * Syncs the home chapter and every cached chapter, each once. Returns true only when all of them synced. Every
+     * chapter is synced even when an earlier one fails. Returns true when there is nothing to sync.
      */
     override suspend fun syncWith(synchronizer: Synchronizer): Boolean {
-        val homeChapterId = appPreferences.homeChapterId.first() ?: return true
-        return synchronizer.syncChapter(homeChapterId)
+        val chapterIds =
+            buildSet {
+                appPreferences.homeChapterId.first()?.let { add(it) }
+                addAll(eventDao.cachedChapterIds())
+            }
+        return chapterIds.map { synchronizer.syncChapter(it) }.all { it }
     }
 
     /**
-     * Makes [chapterId]'s local event list match the server as a snapshot. Every page is fetched first, so a failed page
-     * writes nothing. The events and the list are then stored in one transaction, and events that no list holds any more
-     * are deleted.
+     * Makes [chapterId]'s local event list match the server as a snapshot, then syncs the sessions of its events that
+     * haven't ended. Every page is fetched first, so a failed page writes nothing. The events and the list are stored in
+     * one transaction, and events that no list holds any more are deleted. A failed session fetch returns false, but
+     * the list stays synced and the other events' sessions are still fetched.
      */
-    private suspend fun Synchronizer.syncChapter(chapterId: String): Boolean =
-        snapshotSync(
-            snapshotFetcher = { fetchAllChapterEvents(chapterId) },
-            localIdReader = { eventDao.chapterEventIds(chapterId) },
-            idSelector = { it.id },
-            modelUpdater = { events ->
-                eventDao.upsertEvents(events.map { it.toGraph() })
-                eventDao.replaceChapterList(chapterId, events.map { it.id }.distinct(), null, Clock.System.now())
-            },
-            modelDeleter = { staleIds ->
-                val stillListed = eventDao.listedEventIds(staleIds).toSet()
-                val orphaned = staleIds.filterNot { it in stillListed }
-                if (orphaned.isNotEmpty()) {
-                    eventDao.deleteEventsByIds(orphaned)
-                }
-            },
-        )
+    private suspend fun Synchronizer.syncChapter(chapterId: String): Boolean {
+        var fetchedEvents: List<EventDto> = emptyList()
+        val listSynced =
+            snapshotSync(
+                snapshotFetcher = { fetchAllChapterEvents(chapterId).also { fetchedEvents = it } },
+                localIdReader = { eventDao.chapterEventIds(chapterId) },
+                idSelector = { it.id },
+                modelUpdater = { events ->
+                    eventDao.upsertEvents(events.map { it.toGraph() })
+                    eventDao.replaceChapterList(chapterId, events.map { it.id }.distinct(), null, Clock.System.now())
+                },
+                modelDeleter = { staleIds ->
+                    val stillListed = eventDao.listedEventIds(staleIds).toSet()
+                    val orphaned = staleIds.filterNot { it in stillListed }
+                    if (orphaned.isNotEmpty()) {
+                        eventDao.deleteEventsByIds(orphaned)
+                    }
+                },
+            )
+        if (!listSynced) {
+            return false
+        }
+        return suspendRunCatching { syncUpcomingSessions(fetchedEvents) }.getOrDefault(false)
+    }
+
+    /**
+     * Fetches and stores the sessions of each event in [events] that ends after now. Ended events are skipped. Every
+     * event is tried even after a failure. Returns false when any fetch failed.
+     */
+    private suspend fun syncUpcomingSessions(events: List<EventDto>): Boolean {
+        val now = Clock.System.now()
+        var allFetched = true
+        for (event in events.filter { it.endsAt > now }) {
+            when (val result = eventsApi.getSessions(event.id)) {
+                is NetworkResult.Success -> sessionDao.upsertSessions(event.id, result.value.items.map { it.toEntities() })
+                is NetworkResult.Failure -> allFetched = false
+            }
+        }
+        return allFetched
+    }
 
     /** Walks [chapterId]'s event list from the first page to the last. Throws [DomainException] when a page fails. */
     private suspend fun fetchAllChapterEvents(chapterId: String): List<EventDto> {

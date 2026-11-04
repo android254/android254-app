@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Done: Tasks 1 to 5. Task 5 syncs the home chapter as a snapshot from `OfflineFirstEventRepository`.
-- Next: Task 6 (sessions and every cached chapter).
+- Done: Tasks 1 to 6. `OfflineFirstEventRepository.syncWith` syncs the home chapter and every cached chapter as snapshots, plus sessions for upcoming events.
+- Next: Task 7 (Resendable and ResendRunner). The user stopped the run after Task 6 to clear the session.
 - Task 9 must not follow its text on `getAll()`: `SyncWorker` gets `listOf<Syncable>(get<EventRepository>())` in `workModule` (see Deviations). `ResendRunner` stays on `getAll()`.
 - Known environment: iOS builds and tests stay deferred because Xcode is uninstalled. No emulator, `./kotlin run` or `adb`.
 - Open: `cachedChapterIds` KDoc says "in no particular order", but the query sorts by `chapterId` and the test relies on that (see Task 3).
@@ -17,6 +17,7 @@
 - Task 3: `./kotlin test -m local -p android`, then `scripts/lint.sh`.
 - Task 4: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 - Task 5: `./kotlin test -m data -p android`, `./kotlin test -m shared -p android`, then `scripts/lint.sh`.
+- Task 6: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -64,6 +65,14 @@
 - Modules pass: `domain` 77, `data` 121, `local` 71, `testing` 102, `shared` 57.
 - NOTE: `core/data/README.md` repeats the `observeEvent`, `observeSessions` and `observeSession` sentences in the `OfflineFirstEventRepository` entry, and still says `observeEvents` and `refresh` aren't implemented. Both predate this task.
 - Tokens: ~302k (implementer ~273k across a blocked run, the main run and the list change; review ~29k)
+
+### Task 6: Refresh sessions and cover every cached chapter
+- `core/data/src/events/OfflineFirstEventRepository.kt`: `syncWith` runs `syncChapter` for the home chapter plus `cachedChapterIds()` as a set, with no early exit, and returns true only if all succeed. `syncChapter` keeps the fetched events in a captured `var`, then fetches sessions for events with `endsAt` after now.
+- The sessions step runs inside `suspendRunCatching`, so a thrown error returns false, after the list is stored.
+- `core/data/test/events/EventRepositorySyncTest.kt`: 7 new tests. Existing sync tests now queue session replies, and the helper's event dates moved to 2099 so they stay upcoming. Cached chapters in the tests use an empty event list, because the chapter list has a foreign key to events.
+- The module passes 128 tests.
+- NOTE: the reviewer ran the tests but not `scripts/lint.sh`. The implementer's lint run passed on this code.
+- Tokens: ~115k (implementer ~94k, review ~21k)
 
 ## Deviations from spec
 
