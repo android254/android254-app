@@ -36,12 +36,12 @@ Tasks 1 and 6 have no dependencies on each other and can go in either order.
 **Serves:** R1
 **Files:** `core/network/src/HttpClientFactory.kt`, `core/network/test/TokenRefreshTest.kt`, `core/network/README.md`
 
-- [ ] In `refreshAccessTokens`, clear the store and return `null` only when `auth/refresh` answers 400 or 401.
-- [ ] On a 5xx or an exception from the refresh call (timeout, no connection), keep the tokens and make the original call fail as `Failure(Server)` (5xx) or `Failure(Unreachable)` (exception), not `Unauthorized`. Rethrowing from the refresh so `safeRequest` maps it is one way; keep `CancellationException` rethrown as today. Update the KDoc above the function.
-- [ ] Tests in `TokenRefreshTest` with `MockEngine`: (a) refresh throws an `IOException`: result is `Failure(Unreachable)`, `tokens.value` unchanged; (b) refresh 503: `Failure(Server)`, tokens unchanged; (c) refresh 401 and (d) refresh 400: `Failure(Unauthorized)`, `tokens.value == null`; (e) after (a), a second call whose refresh succeeds returns `Success` and stores the rotated tokens. Existing tests still pass.
-- [ ] Update the refresh line in `core/network/README.md` if it describes clearing on any failure.
-- [ ] Check: `./kotlin test -m network`, then `scripts/lint.sh`
-- [ ] Commit: `fix(core/network): keep tokens when a refresh fails on the network or a 5xx`
+- [x] In `refreshAccessTokens`, clear the store and return `null` only when `auth/refresh` answers 400 or 401.
+- [x] On a 5xx or an exception from the refresh call (timeout, no connection), keep the tokens and make the original call fail as `Failure(Server)` (5xx) or `Failure(Unreachable)` (exception), not `Unauthorized`. Rethrowing from the refresh so `safeRequest` maps it is one way; keep `CancellationException` rethrown as today. Update the KDoc above the function.
+- [x] Tests in `TokenRefreshTest` with `MockEngine`: (a) refresh throws an `IOException`: result is `Failure(Unreachable)`, `tokens.value` unchanged; (b) refresh 503: `Failure(Server)`, tokens unchanged; (c) refresh 401 and (d) refresh 400: `Failure(Unauthorized)`, `tokens.value == null`; (e) after (a), a second call whose refresh succeeds returns `Success` and stores the rotated tokens. Existing tests still pass.
+- [x] Update the refresh line in `core/network/README.md` if it describes clearing on any failure.
+- [x] Check: `./kotlin test -m network`, then `scripts/lint.sh`
+- [x] Commit: `fix(core/network): keep tokens when a refresh fails on the network or a 5xx`
 
 ### Task 2: `TokenStore.awaitLoaded` hook
 **Serves:** R2

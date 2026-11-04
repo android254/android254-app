@@ -14,6 +14,7 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.encodedPath
@@ -22,6 +23,7 @@ import io.ktor.serialization.kotlinx.json.json
 import ke.kotlinke.android254.core.network.auth.AuthTokensDto
 import ke.kotlinke.android254.core.network.auth.RefreshRequestDto
 import ke.kotlinke.android254.core.network.auth.TokenStore
+import ke.kotlinke.android254.core.network.result.NetworkError
 import kotlinx.coroutines.CancellationException
 
 /** The engine for the current platform: OkHttp on Android, Darwin on iOS. */
@@ -88,31 +90,75 @@ private fun tokenSyncPlugin(tokenStore: TokenStore) =
     }
 
 /**
- * Exchanges the stored refresh token at `auth/refresh`. On a 2xx reply the new pair, with its rotated refresh token,
- * is saved and returned. Any other reply, or any exception, clears the store and returns `null`, so the failed call
- * comes back as `Unauthorized` with no second refresh.
+ * Thrown from a refresh that failed for a transient reason. The tokens stay in the store, and [safeRequest] turns this
+ * into the [error] for the original call.
+ */
+internal class TokenRefreshFailure(
+    val error: NetworkError,
+) : Exception()
+
+/**
+ * Exchanges the stored refresh token at `auth/refresh`. A 2xx reply saves the new pair, with its rotated refresh
+ * token, and returns it. A 400 or 401 means the refresh token is no longer valid: the store is cleared and `null` is
+ * returned, so the failed call comes back as `Unauthorized` with no second refresh. Any other reply, and any
+ * exception (timeout, no connection), keeps the tokens and throws [TokenRefreshFailure], so the original call fails
+ * with the matching [NetworkError] and a later call can refresh again.
  */
 private suspend fun RefreshTokensParams.refreshAccessTokens(tokenStore: TokenStore): BearerTokens? {
     val refreshToken = tokenStore.tokens.value?.refreshToken ?: return null
-    return try {
-        val response =
+    val response =
+        try {
             client.post("auth/refresh") {
                 markAsRefreshTokenRequest()
                 setBody(RefreshRequestDto(refreshToken))
             }
-        if (!response.status.isSuccess()) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw TokenRefreshFailure(NetworkError.Unreachable)
+        }
+
+    val status = response.status.value
+    return when {
+        response.status.isSuccess() -> {
+            saveRotatedTokens(response, tokenStore)
+        }
+
+        status == 400 || status == 401 -> {
+            tokenStore.clear()
+            null
+        }
+
+        else -> {
+            throw TokenRefreshFailure(refreshError(status))
+        }
+    }
+}
+
+/** Saves the pair from a 2xx refresh reply. A reply whose body doesn't decode clears the store and gives `null`. */
+private suspend fun saveRotatedTokens(
+    response: HttpResponse,
+    tokenStore: TokenStore,
+): BearerTokens? {
+    val fresh =
+        try {
+            response.body<AuthTokensDto>()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
             tokenStore.clear()
             return null
         }
-        val fresh = response.body<AuthTokensDto>()
-        tokenStore.save(fresh)
-        fresh.toBearerTokens()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        tokenStore.clear()
-        null
-    }
+    tokenStore.save(fresh)
+    return fresh.toBearerTokens()
 }
+
+/** The error for a refresh that failed with [status] and kept the tokens: a 5xx is a server error, anything else unknown. */
+private fun refreshError(status: Int): NetworkError =
+    if (status in 500..599) {
+        NetworkError.Server(status, null)
+    } else {
+        NetworkError.Unknown(status, null)
+    }
 
 private fun AuthTokensDto.toBearerTokens(): BearerTokens = BearerTokens(accessToken, refreshToken)

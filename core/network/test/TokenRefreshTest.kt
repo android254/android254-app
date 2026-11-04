@@ -13,6 +13,7 @@ import ke.kotlinke.android254.core.network.support.respondJson
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -155,5 +156,119 @@ class TokenRefreshTest {
             assertNull(store.tokens.value)
             assertEquals(1, calls[me])
             assertEquals(1, calls[refresh])
+        }
+
+    @Test
+    fun `a refresh that cannot reach the server fails as unreachable and keeps the tokens`() =
+        runTest {
+            val store = InMemoryTokenStore(expired)
+            val client =
+                mockClient(store) { request ->
+                    when (request.url.encodedPath) {
+                        refresh -> throw IOException("no route to host")
+                        me -> respondJson("{}", HttpStatusCode.Unauthorized)
+                        else -> error("unexpected path ${request.url.encodedPath}")
+                    }
+                }
+
+            val result = safeRequest { client.get("me") }
+
+            assertEquals(NetworkResult.Failure(NetworkError.Unreachable), result)
+            assertEquals(expired, store.tokens.value)
+        }
+
+    @Test
+    fun `a 503 from the refresh fails as server error and keeps the tokens`() =
+        runTest {
+            val store = InMemoryTokenStore(expired)
+            val client =
+                mockClient(store) { request ->
+                    when (request.url.encodedPath) {
+                        refresh -> respondJson("{}", HttpStatusCode.ServiceUnavailable)
+                        me -> respondJson("{}", HttpStatusCode.Unauthorized)
+                        else -> error("unexpected path ${request.url.encodedPath}")
+                    }
+                }
+
+            val result = safeRequest { client.get("me") }
+
+            assertEquals(NetworkResult.Failure(NetworkError.Server(503, null)), result)
+            assertEquals(expired, store.tokens.value)
+        }
+
+    @Test
+    fun `a 401 from the refresh fails as unauthorized and clears the tokens`() =
+        runTest {
+            val store = InMemoryTokenStore(expired)
+            val client =
+                mockClient(store) { request ->
+                    when (request.url.encodedPath) {
+                        refresh -> respondJson("{}", HttpStatusCode.Unauthorized)
+                        me -> respondJson("{}", HttpStatusCode.Unauthorized)
+                        else -> error("unexpected path ${request.url.encodedPath}")
+                    }
+                }
+
+            val result = safeRequest { client.get("me") }
+
+            assertEquals(NetworkResult.Failure(NetworkError.Unauthorized), result)
+            assertNull(store.tokens.value)
+        }
+
+    @Test
+    fun `a 400 from the refresh fails as unauthorized and clears the tokens`() =
+        runTest {
+            val store = InMemoryTokenStore(expired)
+            val client =
+                mockClient(store) { request ->
+                    when (request.url.encodedPath) {
+                        refresh -> respondJson("{}", HttpStatusCode.BadRequest)
+                        me -> respondJson("{}", HttpStatusCode.Unauthorized)
+                        else -> error("unexpected path ${request.url.encodedPath}")
+                    }
+                }
+
+            val result = safeRequest { client.get("me") }
+
+            assertEquals(NetworkResult.Failure(NetworkError.Unauthorized), result)
+            assertNull(store.tokens.value)
+        }
+
+    @Test
+    fun `after a transient refresh failure a later refresh succeeds and stores the rotated tokens`() =
+        runTest {
+            var refreshReachable = false
+            val store = InMemoryTokenStore(expired)
+            val client =
+                mockClient(store) { request ->
+                    when (request.url.encodedPath) {
+                        refresh -> {
+                            if (!refreshReachable) {
+                                throw IOException("no route to host")
+                            }
+                            respondJson(refreshedBody)
+                        }
+
+                        me -> {
+                            if (request.headers[HttpHeaders.Authorization] == "Bearer access-2") {
+                                respondJson("{}")
+                            } else {
+                                respondJson("{}", HttpStatusCode.Unauthorized)
+                            }
+                        }
+
+                        else -> {
+                            error("unexpected path ${request.url.encodedPath}")
+                        }
+                    }
+                }
+
+            val first = safeRequest { client.get("me") }
+            refreshReachable = true
+            val second = safeRequest { client.get("me") }
+
+            assertEquals(NetworkResult.Failure(NetworkError.Unreachable), first)
+            assertEquals(NetworkResult.Success(Unit), second)
+            assertEquals(rotated, store.tokens.value)
         }
 }
