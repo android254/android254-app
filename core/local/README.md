@@ -37,10 +37,16 @@ network models by field, not by import.
 - `EventSponsorWithSponsor`: a sponsor link read with its sponsor.
 - `EventAttendeeWithMember`: an attendee link read with its member preview.
 - `EventDao.upsertEvent(graph)`: writes an event's venue, sponsors and attendees together, replacing its links.
+- `EventDao.upsertEvents(graphs)`: writes many events in one transaction, so a paging source is invalidated once.
 - `EventDao.observeEvent(id)`: emits the cached event with its details for an ID, or `null` when there is none.
-- `EventDao.pagingSource(chapterId)`: pages a chapter's events with their details, ordered by `startsAt` then `id`.
-- `EventDao.deleteEvent(id)`: deletes an event; its sponsor and attendee links are removed with it.
-- `EventDao.clearEvents()`: deletes every event and, with them, their links.
+- `EventDao.pagingSource(chapterId)`: pages a chapter's events with their details, in the chapter list's `position` order (not by start time).
+- `EventDao.deleteEvent(id)`: deletes an event; its sponsor, attendee and chapter list links are removed with it.
+- `ChapterEventListEntity`: an event's place in a chapter's event list (table `chapter_event_list`), keyed by `(chapterId, eventId)` with a `position`; cascades from `events`.
+- `EventRemoteKeyEntity`: a chapter's paging state (table `event_remote_keys`): a nullable `nextCursor` and a nullable `lastSyncedAt`.
+- `EventDao.replaceChapterList(chapterId, eventIds, nextCursor, syncedAt)`: in one transaction, replaces the chapter's list with `eventIds` at positions `0..n-1` and stores the remote key with `lastSyncedAt = syncedAt`.
+- `EventDao.appendToChapterList(chapterId, eventIds, nextCursor)`: in one transaction, appends `eventIds` after the chapter's last position and updates the cursor, keeping `lastSyncedAt`.
+- `EventDao.remoteKey(chapterId)`: returns the chapter's remote key, or `null` when it has none.
+- `EventDao.clearChapterList(chapterId)`: removes only that chapter's list memberships and remote key. Events and sessions stay cached.
 - `SessionEntity`: cached session (table `sessions`), cascading from `events` and indexed by `eventId`; poll flattened into `pollOpen` and `pollSponsorId`.
 - `SpeakerEntity`: cached speaker (table `speakers`).
 - `SessionSpeakerCrossRef`: link between a session and a speaker, with `position` (table `session_speakers`).

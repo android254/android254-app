@@ -8,9 +8,11 @@ import androidx.room.TypeConverters
 import ke.kotlinke.android254.core.local.attendance.MyAttendanceDao
 import ke.kotlinke.android254.core.local.attendance.MyRsvpEntity
 import ke.kotlinke.android254.core.local.attendance.MyTicketEntity
+import ke.kotlinke.android254.core.local.events.ChapterEventListEntity
 import ke.kotlinke.android254.core.local.events.EventAttendeeCrossRef
 import ke.kotlinke.android254.core.local.events.EventDao
 import ke.kotlinke.android254.core.local.events.EventEntity
+import ke.kotlinke.android254.core.local.events.EventRemoteKeyEntity
 import ke.kotlinke.android254.core.local.events.EventSponsorCrossRef
 import ke.kotlinke.android254.core.local.events.MemberSummaryEntity
 import ke.kotlinke.android254.core.local.events.SessionDao
@@ -39,6 +41,8 @@ import ke.kotlinke.android254.core.local.events.VenueEntity
         SessionSpeakerCrossRef::class,
         MyRsvpEntity::class,
         MyTicketEntity::class,
+        ChapterEventListEntity::class,
+        EventRemoteKeyEntity::class,
     ],
     version = 1,
     exportSchema = false,

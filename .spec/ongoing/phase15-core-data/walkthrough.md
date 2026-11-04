@@ -2,8 +2,9 @@
 
 ## Current state
 
-- Done: Tasks 1 and 2 (`core/network` token handling), Task 3 (`core/data` module and error mapping), Task 4 (`SecureTokenStore`), Task 5 (connectivity monitor).
-- Next: Task 6 (paged-sync schema in `core/local`).
+- Done: Tasks 1 to 6 (`core/network` token handling, `core/data` module and error mapping, `SecureTokenStore`, connectivity monitor, paged-sync schema).
+- Next: Task 7 (stable sessions and `deleteTicket`).
+- Open, decide when Task 10 starts: `appendToChapterList` fails on an event already in the chapter's list, which rolls back the whole APPEND. The mediator could drop IDs found by `chapterEventIds` (Task 17), or the DAO insert could use `OnConflictStrategy.IGNORE`.
 - Open, needs a plan decision: `androidApp/src/AndroidManifest.xml` has no `<uses-permission>` entries and no task adds `ACCESS_NETWORK_STATE`. `registerDefaultNetworkCallback` throws `SecurityException` without it, and Robolectric doesn't enforce it. `INTERNET` also appears to be missing.
 - Known environment: Xcode is uninstalled, so `./kotlin test` exits 1 from the iOS native compile. Judge results on Android and log iOS as deferred. `./kotlin test -m data -p android` runs Android only and avoids that failure.
 - Open: `core/data/test@ios/support/InMemoryDatabase.ios.kt` copies `core/local`'s `Dispatchers.IO` line, which the native compile flags in `core/local`. It may need the same fix when Xcode is back.
@@ -15,6 +16,7 @@
 - Tasks 1 and 2: `./kotlin test -m network` (Android), then `scripts/lint.sh`.
 - Tasks 3 and 4: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 - Task 5: `./kotlin test -m domain -p android`, `./kotlin test -m data -p android`, `./kotlin test -m testing -p android`, then `scripts/lint.sh`.
+- Task 6: `./kotlin test -m local -p android`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -63,6 +65,17 @@
 - Reviewer note: no manifest declares `ACCESS_NETWORK_STATE` and no task adds it. See Current state.
 - iOS actual uncompiled; iOS tests deferred.
 - Tokens: ~218k (implementer 124k, review 21k, fix round 60k, re-review 13k)
+
+### Task 6: Paged-sync schema in `core/local`
+- `core/local/src/events/EventRemoteKeyEntity.kt`, `ChapterEventListEntity.kt`: the two new tables, registered in `Android254Database` with the schema still at version 1.
+- `core/local/src/events/EventDao.kt`: `upsertEvent` delegates to a shared `writeGraph`, and `upsertEvents` loops over it in one `@Transaction`. `pagingSource` joins `chapter_event_list` and orders by `position`. `clearEvents()` is removed.
+- `clearChapterList` and `replaceChapterList` remove the chapter's memberships and remote key; events and sessions stay. `appendToChapterList` keeps the existing `lastSyncedAt`, and creates the key with a `null` `lastSyncedAt` if none exists.
+- Foreign keys are enforced, so callers must upsert events before `replaceChapterList` or `appendToChapterList`.
+- `core/local/test/events/EventDaoPagingTest.kt`: the `clearEvents` test is replaced by `clearChapterListEmptiesThePageButKeepsEventAndSessions`.
+- Fix round: the first pass also dropped `deleteEventEmitsNullAndLeavesOtherEventsLinked` and `sponsorOfDeletedEventCanBeLinkedToAnotherEvent`, which the task didn't ask for. Nothing else covered them, so both are restored. The re-review confirmed neither differs from HEAD.
+- Reviewer note: a duplicate event ID in `appendToChapterList` fails on the primary key. See Current state.
+- iOS tests deferred.
+- Tokens: ~187k (implementer 86k, review 25k, fix round 63k, re-review 14k)
 
 ## Deviations from spec
 

@@ -93,13 +93,13 @@ Tasks 1 and 6 have no dependencies on each other and can go in either order.
 **Serves:** R5
 **Files:** `core/local/src/events/` (new `EventRemoteKeyEntity.kt`, `ChapterEventListEntity.kt`; `EventDao.kt`; `Android254Database.kt` entities list), `core/local/test/events/EventDaoTest.kt`, `core/local/test/events/EventDaoPagingTest.kt`, `core/local/README.md`
 
-- [ ] Add `EventRemoteKeyEntity(chapterId: String /* PK */, nextCursor: String?, lastSyncedAt: Instant?)` (table `event_remote_keys`) and `ChapterEventListEntity(chapterId, eventId, position: Int)` (table `chapter_event_list`, primary key `(chapterId, eventId)`, foreign key to `events.id` with `onDelete = CASCADE`, index on `eventId`). Register both in `Android254Database`, version still 1.
-- [ ] In `EventDao`: `upsertEvents(graphs: List<EventGraph>)` in one `@Transaction` (reusing the per-event body); `replaceChapterList(chapterId, eventIds, nextCursor, syncedAt: Instant)` that deletes the chapter's membership and key, then inserts membership at positions `0..n-1` and the key with `lastSyncedAt = syncedAt`; `appendToChapterList(chapterId, eventIds, nextCursor)` that inserts after the current max position and updates the key; `remoteKey(chapterId): EventRemoteKeyEntity?`; `clearChapterList(chapterId)`. Remove `clearEvents()`.
-- [ ] Change `pagingSource(chapterId)` to join `chapter_event_list` and order by `position`.
-- [ ] Tests (in-memory DB): `pagingSource` follows `position`, not `startsAt`; an append continues positions; `clearChapterList` empties the chapter's page but `observeEvent` and `SessionDao.observeSessions` for its event still return data; another chapter's list is untouched; deleting an event removes its membership row; `remoteKey` reads back the stored cursor and `lastSyncedAt` (and `null` for an unknown chapter). Update tests that used `clearEvents()`.
-- [ ] Update `core/local/README.md` (new entities and DAO functions, `clearEvents` removed).
-- [ ] Check: `./kotlin test -m local`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/local): add chapter event lists and remote keys for paged sync`
+- [x] Add `EventRemoteKeyEntity(chapterId: String /* PK */, nextCursor: String?, lastSyncedAt: Instant?)` (table `event_remote_keys`) and `ChapterEventListEntity(chapterId, eventId, position: Int)` (table `chapter_event_list`, primary key `(chapterId, eventId)`, foreign key to `events.id` with `onDelete = CASCADE`, index on `eventId`). Register both in `Android254Database`, version still 1.
+- [x] In `EventDao`: `upsertEvents(graphs: List<EventGraph>)` in one `@Transaction` (reusing the per-event body); `replaceChapterList(chapterId, eventIds, nextCursor, syncedAt: Instant)` that deletes the chapter's membership and key, then inserts membership at positions `0..n-1` and the key with `lastSyncedAt = syncedAt`; `appendToChapterList(chapterId, eventIds, nextCursor)` that inserts after the current max position and updates the key; `remoteKey(chapterId): EventRemoteKeyEntity?`; `clearChapterList(chapterId)`. Remove `clearEvents()`.
+- [x] Change `pagingSource(chapterId)` to join `chapter_event_list` and order by `position`.
+- [x] Tests (in-memory DB): `pagingSource` follows `position`, not `startsAt`; an append continues positions; `clearChapterList` empties the chapter's page but `observeEvent` and `SessionDao.observeSessions` for its event still return data; another chapter's list is untouched; deleting an event removes its membership row; `remoteKey` reads back the stored cursor and `lastSyncedAt` (and `null` for an unknown chapter). Update tests that used `clearEvents()`.
+- [x] Update `core/local/README.md` (new entities and DAO functions, `clearEvents` removed).
+- [x] Check: `./kotlin test -m local`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/local): add chapter event lists and remote keys for paged sync`
 
 ### Task 7: Stable sessions and `deleteTicket`
 **Serves:** R5
