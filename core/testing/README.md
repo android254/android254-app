@@ -97,6 +97,10 @@ implementation, change its line there. The other bindings stay as they are.
 - `FakeSession.signedInMemberId`: the signed-in member's ID, or null when signed out or a guest.
 - `FakeSession.set(state)`: replaces the viewer's `AuthState`.
 
+## connectivity
+
+- `ke.kotlinke.android254.core.testing.connectivity.FakeConnectivityMonitor(initial = true)`: an in-memory `ConnectivityMonitor`. `isOnline` emits the current state on collect, then each change, and `set(online)` changes it. Setting the same value twice emits once.
+
 ## fakes
 
 - `ke.kotlinke.android254.core.testing.fakes.FakeAuthRepository`: the in-memory auth repository, which moves the shared `FakeSession`.

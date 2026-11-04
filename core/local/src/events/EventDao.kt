@@ -7,12 +7,14 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
+import kotlin.time.Instant
 
 /**
- * Reads and writes events with their venue, sponsors and attendee previews.
+ * Reads and writes events with their venue, sponsors and attendee previews, and the per-chapter event lists that page
+ * them.
  *
- * Write through [upsertEvent] so an event's venue, sponsors and attendees change together. The row-level functions
- * below it are its building blocks.
+ * Write through [upsertEvent] or [upsertEvents] so an event's venue, sponsors and attendees change together. The
+ * row-level functions below them are their building blocks.
  */
 @Dao
 abstract class EventDao {
@@ -22,6 +24,115 @@ abstract class EventDao {
      */
     @Transaction
     open suspend fun upsertEvent(graph: EventGraph) {
+        writeGraph(graph)
+    }
+
+    /** Writes every graph in [graphs] in one transaction, so a paging source is invalidated once. */
+    @Transaction
+    open suspend fun upsertEvents(graphs: List<EventGraph>) {
+        graphs.forEach { writeGraph(it) }
+    }
+
+    /** Emits the event with [id] and its details, and re-emits on change, or `null` while no such event is cached. */
+    @Transaction
+    @Query("SELECT * FROM events WHERE id = :id")
+    abstract fun observeEvent(id: String): Flow<EventWithDetails?>
+
+    /**
+     * Pages the events of [chapterId] with their details, in the order of the chapter's event list (its `position`).
+     * Events are not sorted by their start time here.
+     */
+    @Transaction
+    @Query(
+        "SELECT events.* FROM events " +
+            "INNER JOIN chapter_event_list ON chapter_event_list.eventId = events.id " +
+            "WHERE chapter_event_list.chapterId = :chapterId " +
+            "ORDER BY chapter_event_list.position ASC",
+    )
+    abstract fun pagingSource(chapterId: String): PagingSource<Int, EventWithDetails>
+
+    /** Deletes the event with [id]. Its sponsor, attendee and chapter list links are removed with it. */
+    @Query("DELETE FROM events WHERE id = :id")
+    abstract suspend fun deleteEvent(id: String)
+
+    /**
+     * Deletes the events in [ids]. Their sponsor, attendee, chapter list and session rows are removed with them. IDs
+     * that are not cached are ignored, and other events stay.
+     */
+    @Query("DELETE FROM events WHERE id IN (:ids)")
+    abstract suspend fun deleteEventsByIds(ids: List<String>)
+
+    /**
+     * Returns the event IDs in [chapterId]'s event list, in `position` order. Returns an empty list when the chapter's
+     * list is empty or was never synced.
+     */
+    @Query("SELECT eventId FROM chapter_event_list WHERE chapterId = :chapterId ORDER BY position ASC")
+    abstract suspend fun chapterEventIds(chapterId: String): List<String>
+
+    /**
+     * Replaces [chapterId]'s event list in one transaction: its previous membership and remote key are removed, then
+     * [eventIds] are placed at positions `0..n-1` and the key is stored with [nextCursor] and [syncedAt].
+     */
+    @Transaction
+    open suspend fun replaceChapterList(
+        chapterId: String,
+        eventIds: List<String>,
+        nextCursor: String?,
+        syncedAt: Instant,
+    ) {
+        clearChapterList(chapterId)
+        insertChapterEvents(
+            eventIds.mapIndexed { index, eventId ->
+                ChapterEventListEntity(chapterId = chapterId, eventId = eventId, position = index)
+            },
+        )
+        upsertRemoteKey(EventRemoteKeyEntity(chapterId = chapterId, nextCursor = nextCursor, lastSyncedAt = syncedAt))
+    }
+
+    /**
+     * Appends [eventIds] to the end of [chapterId]'s event list in one transaction, continuing after the current last
+     * position, and stores [nextCursor] as the chapter's cursor. The key's `lastSyncedAt` is kept.
+     */
+    @Transaction
+    open suspend fun appendToChapterList(
+        chapterId: String,
+        eventIds: List<String>,
+        nextCursor: String?,
+    ) {
+        val start = (maxChapterPosition(chapterId) ?: -1) + 1
+        insertChapterEvents(
+            eventIds.mapIndexed { index, eventId ->
+                ChapterEventListEntity(chapterId = chapterId, eventId = eventId, position = start + index)
+            },
+        )
+        upsertRemoteKey(
+            EventRemoteKeyEntity(
+                chapterId = chapterId,
+                nextCursor = nextCursor,
+                lastSyncedAt = remoteKey(chapterId)?.lastSyncedAt,
+            ),
+        )
+    }
+
+    /** Returns the remote key of [chapterId], or `null` when the chapter's list has never been synced. */
+    @Query("SELECT * FROM event_remote_keys WHERE chapterId = :chapterId")
+    abstract suspend fun remoteKey(chapterId: String): EventRemoteKeyEntity?
+
+    /**
+     * Removes [chapterId]'s event list membership and its remote key in one transaction. The events themselves and
+     * their sessions stay cached.
+     */
+    @Transaction
+    open suspend fun clearChapterList(chapterId: String) {
+        deleteChapterEvents(chapterId)
+        deleteRemoteKey(chapterId)
+    }
+
+    /**
+     * Writes [graph] without a transaction of its own: the venue (if any), the event, its sponsors and attendees, then
+     * replaces the event's previous sponsor and attendee links. Used by [upsertEvent] and [upsertEvents].
+     */
+    protected suspend fun writeGraph(graph: EventGraph) {
         val eventId = graph.event.id
         graph.venue?.let { upsertVenueRow(it) }
         upsertEventRow(graph.event)
@@ -41,56 +152,55 @@ abstract class EventDao {
         )
     }
 
-    /** Emits the event with [id] and its details, and re-emits on change, or `null` while no such event is cached. */
-    @Transaction
-    @Query("SELECT * FROM events WHERE id = :id")
-    abstract fun observeEvent(id: String): Flow<EventWithDetails?>
-
-    /**
-     * Pages the events of [chapterId] with their details, ordered by start time then ID so events that start together
-     * keep a stable order.
-     */
-    @Transaction
-    @Query("SELECT * FROM events WHERE chapterId = :chapterId ORDER BY startsAt ASC, id ASC")
-    abstract fun pagingSource(chapterId: String): PagingSource<Int, EventWithDetails>
-
-    /** Deletes the event with [id]. Its sponsor and attendee links are removed with it. */
-    @Query("DELETE FROM events WHERE id = :id")
-    abstract suspend fun deleteEvent(id: String)
-
-    /** Deletes every event. Their sponsor and attendee links are removed with them. */
-    @Query("DELETE FROM events")
-    abstract suspend fun clearEvents()
-
-    /** Inserts or replaces the venue row. Used by [upsertEvent]. */
+    /** Inserts or replaces the venue row. Used by [writeGraph]. */
     @Upsert
     protected abstract suspend fun upsertVenueRow(venue: VenueEntity)
 
-    /** Inserts or replaces the event row. Used by [upsertEvent]. */
+    /** Inserts or replaces the event row. Used by [writeGraph]. */
     @Upsert
     protected abstract suspend fun upsertEventRow(event: EventEntity)
 
-    /** Inserts or replaces sponsor rows. Used by [upsertEvent]. */
+    /** Inserts or replaces sponsor rows. Used by [writeGraph]. */
     @Upsert
     protected abstract suspend fun upsertSponsorRows(sponsors: List<SponsorEntity>)
 
-    /** Inserts or replaces member preview rows. Used by [upsertEvent]. */
+    /** Inserts or replaces member preview rows. Used by [writeGraph]. */
     @Upsert
     protected abstract suspend fun upsertMemberRows(members: List<MemberSummaryEntity>)
 
-    /** Removes the sponsor links of [eventId]. Used by [upsertEvent]. */
+    /** Removes the sponsor links of [eventId]. Used by [writeGraph]. */
     @Query("DELETE FROM event_sponsors WHERE eventId = :eventId")
     protected abstract suspend fun deleteSponsorLinks(eventId: String)
 
-    /** Removes the attendee links of [eventId]. Used by [upsertEvent]. */
+    /** Removes the attendee links of [eventId]. Used by [writeGraph]. */
     @Query("DELETE FROM event_attendees WHERE eventId = :eventId")
     protected abstract suspend fun deleteAttendeeLinks(eventId: String)
 
-    /** Inserts sponsor links. Used by [upsertEvent]. */
+    /** Inserts sponsor links. Used by [writeGraph]. */
     @Insert
     protected abstract suspend fun insertSponsorLinks(links: List<EventSponsorCrossRef>)
 
-    /** Inserts attendee links. Used by [upsertEvent]. */
+    /** Inserts attendee links. Used by [writeGraph]. */
     @Insert
     protected abstract suspend fun insertAttendeeLinks(links: List<EventAttendeeCrossRef>)
+
+    /** Inserts chapter list memberships. Used by [replaceChapterList] and [appendToChapterList]. */
+    @Insert
+    protected abstract suspend fun insertChapterEvents(events: List<ChapterEventListEntity>)
+
+    /** Returns the highest position in [chapterId]'s list, or `null` when the list is empty. */
+    @Query("SELECT MAX(position) FROM chapter_event_list WHERE chapterId = :chapterId")
+    protected abstract suspend fun maxChapterPosition(chapterId: String): Int?
+
+    /** Inserts or replaces the remote key. Used by [replaceChapterList] and [appendToChapterList]. */
+    @Upsert
+    protected abstract suspend fun upsertRemoteKey(key: EventRemoteKeyEntity)
+
+    /** Removes the memberships of [chapterId]. Used by [clearChapterList] and [replaceChapterList]. */
+    @Query("DELETE FROM chapter_event_list WHERE chapterId = :chapterId")
+    protected abstract suspend fun deleteChapterEvents(chapterId: String)
+
+    /** Removes the remote key of [chapterId]. Used by [clearChapterList] and [replaceChapterList]. */
+    @Query("DELETE FROM event_remote_keys WHERE chapterId = :chapterId")
+    protected abstract suspend fun deleteRemoteKey(chapterId: String)
 }

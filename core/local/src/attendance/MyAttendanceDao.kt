@@ -34,6 +34,10 @@ abstract class MyAttendanceDao {
     @Query("SELECT * FROM my_tickets WHERE eventId = :eventId")
     abstract fun observeTicket(eventId: String): Flow<MyTicketEntity?>
 
+    /** Deletes the ticket for [eventId], leaving other events' tickets and every RSVP in place. */
+    @Query("DELETE FROM my_tickets WHERE eventId = :eventId")
+    abstract suspend fun deleteTicket(eventId: String)
+
     /** Deletes every RSVP and ticket, for sign-out. */
     @Transaction
     open suspend fun clearMine() {

@@ -11,15 +11,23 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 abstract class SessionDao {
     /**
-     * Replaces the sessions of [eventId] in one transaction. Its previous sessions and their speaker links are removed,
-     * then [sessions] are written with their speakers, positioned by list index.
+     * Writes [sessions] for [eventId] in one transaction. Sessions already cached keep their rows and are updated in
+     * place; sessions of [eventId] missing from [sessions] are deleted. The speaker links of the sessions in [sessions]
+     * are replaced, positioned by list index. An empty [sessions] deletes all of the event's sessions.
      */
     @Transaction
     open suspend fun upsertSessions(
         eventId: String,
         sessions: List<Pair<SessionEntity, List<SpeakerEntity>>>,
     ) {
-        deleteSessionsOf(eventId)
+        val ids = sessions.map { it.first.id }
+        // An empty IN list would match nothing, so an empty payload needs the unconditional delete.
+        if (ids.isEmpty()) {
+            deleteSessionsOf(eventId)
+        } else {
+            deleteSessionsOfExcept(eventId, ids)
+            deleteSpeakerLinksOf(ids)
+        }
         upsertSessionRows(sessions.map { it.first })
         upsertSpeakerRows(sessions.flatMap { it.second }.distinctBy { it.id })
         insertSpeakerLinks(
@@ -30,6 +38,30 @@ abstract class SessionDao {
             },
         )
     }
+
+    /**
+     * Writes one session with its [speakers] in one transaction. A cached session keeps its row and is updated in place,
+     * and its speaker links are replaced, positioned by list index. The event's other sessions are left alone. The
+     * session's event must already be cached.
+     */
+    @Transaction
+    open suspend fun upsertSession(
+        session: SessionEntity,
+        speakers: List<SpeakerEntity>,
+    ) {
+        deleteSpeakerLinksOf(listOf(session.id))
+        upsertSessionRows(listOf(session))
+        upsertSpeakerRows(speakers.distinctBy { it.id })
+        insertSpeakerLinks(
+            speakers.mapIndexed { index, speaker ->
+                SessionSpeakerCrossRef(sessionId = session.id, speakerId = speaker.id, position = index)
+            },
+        )
+    }
+
+    /** Deletes the session with [id]. Its speaker links are removed with it. Other sessions are left alone. */
+    @Query("DELETE FROM sessions WHERE id = :id")
+    abstract suspend fun deleteSession(id: String)
 
     /**
      * Emits the sessions of [eventId] with their speakers, ordered by start time then ID so sessions that start
@@ -47,6 +79,20 @@ abstract class SessionDao {
     /** Deletes the sessions of [eventId]. Their speaker links are removed with them. Used by [upsertSessions]. */
     @Query("DELETE FROM sessions WHERE eventId = :eventId")
     protected abstract suspend fun deleteSessionsOf(eventId: String)
+
+    /**
+     * Deletes the sessions of [eventId] whose IDs aren't in [ids]. Their speaker links are removed with them. Used by
+     * [upsertSessions]; [ids] must not be empty.
+     */
+    @Query("DELETE FROM sessions WHERE eventId = :eventId AND id NOT IN (:ids)")
+    protected abstract suspend fun deleteSessionsOfExcept(
+        eventId: String,
+        ids: List<String>,
+    )
+
+    /** Deletes the speaker links of the sessions in [sessionIds]. Used by [upsertSessions]; [sessionIds] must not be empty. */
+    @Query("DELETE FROM session_speakers WHERE sessionId IN (:sessionIds)")
+    protected abstract suspend fun deleteSpeakerLinksOf(sessionIds: List<String>)
 
     /** Inserts or replaces session rows. Used by [upsertSessions]. */
     @Upsert

@@ -15,7 +15,7 @@ import coil3.compose.setSingletonImageLoaderFactory
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import ke.kotlinke.android254.analytics.initKoinWithPostHog
 import ke.kotlinke.android254.analytics.initPostHog
-import ke.kotlinke.android254.di.initKoin
+import ke.kotlinke.android254.di.initKoinWithContext
 import ke.kotlinke.android254.monitoring.initSentry
 import ke.kotlinke.android254.monitoring.sentryRelease
 import ke.kotlinke.android254.navigation.handleDeepLink
@@ -36,9 +36,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (posthogStarted) {
-            initKoinWithPostHog()
+            initKoinWithPostHog(applicationContext)
         } else {
-            initKoin()
+            initKoinWithContext(applicationContext)
         }
         if (savedInstanceState == null) {
             intent.data?.toString()?.let(::handleDeepLink)

@@ -1,0 +1,215 @@
+package ke.kotlinke.android254.core.data.events
+
+import ke.kotlinke.android254.core.domain.common.CappedList
+import ke.kotlinke.android254.core.domain.events.Event
+import ke.kotlinke.android254.core.domain.events.EventLocation
+import ke.kotlinke.android254.core.domain.events.EventSponsor
+import ke.kotlinke.android254.core.domain.events.EventStatus
+import ke.kotlinke.android254.core.domain.events.LivePoll
+import ke.kotlinke.android254.core.domain.events.Session
+import ke.kotlinke.android254.core.domain.events.SessionFormat
+import ke.kotlinke.android254.core.domain.events.Speaker
+import ke.kotlinke.android254.core.domain.events.Sponsor
+import ke.kotlinke.android254.core.domain.events.SponsorRole
+import ke.kotlinke.android254.core.domain.events.Venue
+import ke.kotlinke.android254.core.domain.events.WifiInfo
+import ke.kotlinke.android254.core.domain.ids.ChapterId
+import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.ids.MemberId
+import ke.kotlinke.android254.core.domain.ids.SessionId
+import ke.kotlinke.android254.core.domain.ids.SpeakerId
+import ke.kotlinke.android254.core.domain.ids.SponsorId
+import ke.kotlinke.android254.core.domain.ids.VenueId
+import ke.kotlinke.android254.core.domain.people.MemberSummary
+import ke.kotlinke.android254.core.local.events.EventEntity
+import ke.kotlinke.android254.core.local.events.EventGraph
+import ke.kotlinke.android254.core.local.events.EventWithDetails
+import ke.kotlinke.android254.core.local.events.MemberSummaryEntity
+import ke.kotlinke.android254.core.local.events.SessionEntity
+import ke.kotlinke.android254.core.local.events.SessionWithSpeakers
+import ke.kotlinke.android254.core.local.events.SpeakerEntity
+import ke.kotlinke.android254.core.local.events.SponsorEntity
+import ke.kotlinke.android254.core.local.events.VenueEntity
+import ke.kotlinke.android254.core.network.events.EventDto
+import ke.kotlinke.android254.core.network.events.EventLocationDto
+import ke.kotlinke.android254.core.network.events.EventSponsorDto
+import ke.kotlinke.android254.core.network.events.SessionDto
+import ke.kotlinke.android254.core.network.events.SpeakerDto
+import ke.kotlinke.android254.core.network.events.SponsorDto
+import ke.kotlinke.android254.core.network.events.VenueDto
+import ke.kotlinke.android254.core.network.events.EventStatus as EventStatusDto
+import ke.kotlinke.android254.core.network.events.SessionFormat as SessionFormatDto
+import ke.kotlinke.android254.core.network.events.SponsorRole as SponsorRoleDto
+
+// DTO → entity. Entities store the domain enum names (`Scheduled`, `Talk`, `Host`), which the read mappers parse back.
+
+/**
+ * Maps an event payload to the rows written by `EventDao.upsertEvent`. The venue is cached only for an in-person
+ * event. The payload has no attendee previews, so none are written and the event's going count is saved as its
+ * attendee total.
+ */
+internal fun EventDto.toGraph(): EventGraph {
+    val venue = (location as? EventLocationDto.InPerson)?.venue
+    val joinUrl = (location as? EventLocationDto.Online)?.joinUrl
+    return EventGraph(
+        event =
+            EventEntity(
+                id = id,
+                chapterId = chapterId,
+                title = title,
+                description = description,
+                startsAt = startsAt,
+                endsAt = endsAt,
+                doorsOpenAt = doorsOpenAt,
+                venueId = venue?.id,
+                joinUrl = joinUrl,
+                capacity = capacity,
+                attendeeCount = goingCount,
+                sessionCount = sessionCount,
+                status = status.toDomain().name,
+                coverImageUrl = coverImageUrl,
+            ),
+        venue = venue?.toEntity(),
+        sponsors = sponsors.map { it.toEntityPair() },
+        attendees = emptyList(),
+    )
+}
+
+/**
+ * Maps a session payload to its row and its speaker rows, in the shape `SessionDao.upsertSessions` takes. The poll's
+ * sponsor is referenced by ID only; its row must already be cached.
+ */
+internal fun SessionDto.toEntities(): Pair<SessionEntity, List<SpeakerEntity>> =
+    SessionEntity(
+        id = id,
+        eventId = eventId,
+        title = title,
+        description = description,
+        format = format.toDomain().name,
+        startsAt = startsAt,
+        endsAt = endsAt,
+        room = room,
+        pollOpen = poll?.isOpen,
+        pollSponsorId = poll?.sponsor?.id,
+    ) to speakers.map { it.toEntity() }
+
+// Entity → domain.
+
+/**
+ * Maps a cached event to the domain [Event]. Attendees are the cached previews with the saved going count as their
+ * total. An event with a venue is in person; otherwise it is online and must have a join link.
+ */
+internal fun EventWithDetails.toDomain(): Event =
+    Event(
+        id = EventId(event.id),
+        chapterId = ChapterId(event.chapterId),
+        title = event.title,
+        description = event.description,
+        startsAt = event.startsAt,
+        endsAt = event.endsAt,
+        doorsOpenAt = event.doorsOpenAt,
+        location = location(),
+        capacity = event.capacity,
+        attendees =
+            CappedList(
+                items = attendees.map { it.toDomain() },
+                totalCount = event.attendeeCount,
+            ),
+        sessionCount = event.sessionCount,
+        status = EventStatus.valueOf(event.status),
+        sponsors = sponsors.map { EventSponsor(sponsor = it.sponsor.toDomain(), role = SponsorRole.valueOf(it.role)) },
+        coverImageUrl = event.coverImageUrl,
+    )
+
+/** Maps a cached session with its speakers and poll sponsor to the domain [Session]. */
+internal fun SessionWithSpeakers.toDomain(): Session =
+    Session(
+        id = SessionId(session.id),
+        eventId = EventId(session.eventId),
+        title = session.title,
+        description = session.description,
+        format = SessionFormat.valueOf(session.format),
+        startsAt = session.startsAt,
+        endsAt = session.endsAt,
+        speakers = speakers.map { it.toDomain() },
+        room = session.room,
+        poll = session.pollOpen?.let { LivePoll(sponsor = pollSponsor?.toDomain(), isOpen = it) },
+    )
+
+private fun EventWithDetails.location(): EventLocation {
+    val venue = venue
+    val joinUrl = event.joinUrl
+    return when {
+        venue != null -> EventLocation.InPerson(venue.toDomain())
+        joinUrl != null -> EventLocation.Online(joinUrl)
+        else -> error("Event ${event.id} has neither a venue nor a join link")
+    }
+}
+
+// Helpers.
+
+private fun EventSponsorDto.toEntityPair(): Pair<SponsorEntity, String> = sponsor.toEntity() to role.toDomain().name
+
+private fun SponsorDto.toEntity(): SponsorEntity = SponsorEntity(id, name, logoUrl, websiteUrl, description)
+
+private fun SponsorEntity.toDomain(): Sponsor = Sponsor(SponsorId(id), name, logoUrl, websiteUrl, description)
+
+private fun VenueDto.toEntity(): VenueEntity =
+    VenueEntity(
+        id = id,
+        name = name,
+        address = address,
+        directions = directions,
+        wifiNetwork = wifi?.network,
+        wifiPassword = wifi?.password,
+        mapUrl = mapUrl,
+    )
+
+private fun VenueEntity.toDomain(): Venue {
+    val network = wifiNetwork
+    val password = wifiPassword
+    return Venue(
+        id = VenueId(id),
+        name = name,
+        address = address,
+        directions = directions,
+        wifi = network?.let { name -> password?.let { WifiInfo(name, it) } },
+        mapUrl = mapUrl,
+    )
+}
+
+private fun SpeakerDto.toEntity(): SpeakerEntity = SpeakerEntity(id, name, headline, company, avatarUrl, bio, memberId)
+
+private fun SpeakerEntity.toDomain(): Speaker =
+    Speaker(
+        id = SpeakerId(id),
+        name = name,
+        headline = headline,
+        company = company,
+        avatarUrl = avatarUrl,
+        bio = bio,
+        memberId = memberId?.let(::MemberId),
+    )
+
+private fun MemberSummaryEntity.toDomain(): MemberSummary = MemberSummary(MemberId(id), displayName, githubHandle, avatarUrl)
+
+private fun EventStatusDto.toDomain(): EventStatus =
+    when (this) {
+        EventStatusDto.SCHEDULED -> EventStatus.Scheduled
+        EventStatusDto.CANCELLED -> EventStatus.Cancelled
+    }
+
+private fun SponsorRoleDto.toDomain(): SponsorRole =
+    when (this) {
+        SponsorRoleDto.HOST -> SponsorRole.Host
+        SponsorRoleDto.SUPPORT -> SponsorRole.Support
+    }
+
+private fun SessionFormatDto.toDomain(): SessionFormat =
+    when (this) {
+        SessionFormatDto.TALK -> SessionFormat.Talk
+        SessionFormatDto.PANEL -> SessionFormat.Panel
+        SessionFormatDto.WORKSHOP -> SessionFormat.Workshop
+        SessionFormatDto.LIGHTNING -> SessionFormat.Lightning
+        SessionFormatDto.BREAK -> SessionFormat.Break
+    }

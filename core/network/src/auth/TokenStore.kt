@@ -13,6 +13,12 @@ interface TokenStore {
     /** The current tokens, or `null` when signed out. */
     val tokens: StateFlow<AuthTokensDto?>
 
+    /**
+     * Suspends until stored tokens are in [tokens]. The client calls this before it reads [tokens] for a request, so a
+     * store that loads from disk can finish before the first call. The default returns at once.
+     */
+    suspend fun awaitLoaded() {}
+
     /** Replaces the stored tokens. */
     suspend fun save(tokens: AuthTokensDto)
 

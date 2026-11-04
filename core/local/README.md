@@ -37,18 +37,33 @@ network models by field, not by import.
 - `EventSponsorWithSponsor`: a sponsor link read with its sponsor.
 - `EventAttendeeWithMember`: an attendee link read with its member preview.
 - `EventDao.upsertEvent(graph)`: writes an event's venue, sponsors and attendees together, replacing its links.
+- `EventDao.upsertEvents(graphs)`: writes many events in one transaction, so a paging source is invalidated once.
 - `EventDao.observeEvent(id)`: emits the cached event with its details for an ID, or `null` when there is none.
-- `EventDao.pagingSource(chapterId)`: pages a chapter's events with their details, ordered by `startsAt` then `id`.
-- `EventDao.deleteEvent(id)`: deletes an event; its sponsor and attendee links are removed with it.
-- `EventDao.clearEvents()`: deletes every event and, with them, their links.
+- `EventDao.pagingSource(chapterId)`: pages a chapter's events with their details, in the chapter list's `position` order (not by start time).
+- `EventDao.deleteEvent(id)`: deletes an event; its sponsor, attendee and chapter list links are removed with it.
+- `EventDao.deleteEventsByIds(ids)`: deletes the named events in one statement; their sponsor, attendee, chapter list and session rows go with them. Unknown IDs are ignored.
+- `EventDao.chapterEventIds(chapterId)`: returns a chapter's event IDs in list `position` order, or an empty list when the chapter has none.
+- `ChapterEventListEntity`: an event's place in a chapter's event list (table `chapter_event_list`), keyed by `(chapterId, eventId)` with a `position`; cascades from `events`.
+- `EventRemoteKeyEntity`: a chapter's paging state (table `event_remote_keys`): a nullable `nextCursor` and a nullable `lastSyncedAt`.
+- `EventDao.replaceChapterList(chapterId, eventIds, nextCursor, syncedAt)`: in one transaction, replaces the chapter's list with `eventIds` at positions `0..n-1` and stores the remote key with `lastSyncedAt = syncedAt`.
+- `EventDao.appendToChapterList(chapterId, eventIds, nextCursor)`: in one transaction, appends `eventIds` after the chapter's last position and updates the cursor, keeping `lastSyncedAt`.
+- `EventDao.remoteKey(chapterId)`: returns the chapter's remote key, or `null` when it has none.
+- `EventDao.clearChapterList(chapterId)`: removes only that chapter's list memberships and remote key. Events and sessions stay cached.
 - `SessionEntity`: cached session (table `sessions`), cascading from `events` and indexed by `eventId`; poll flattened into `pollOpen` and `pollSponsorId`.
 - `SpeakerEntity`: cached speaker (table `speakers`).
 - `SessionSpeakerCrossRef`: link between a session and a speaker, with `position` (table `session_speakers`).
 - `SessionWithSpeakers`: a session read with its `speakers` in display order and its `pollSponsor`, or null.
 - `SessionSpeakerWithSpeaker`: a speaker link read with its speaker.
-- `SessionDao.upsertSessions(eventId, sessions)`: replaces an event's sessions and their speaker links in one transaction.
+- `SessionDao.upsertSessions(eventId, sessions)`: in one transaction, updates the sessions in the payload in place (same IDs), deletes only the event's sessions missing from it, and replaces the speaker links of the sessions in the payload. An empty payload deletes all of the event's sessions.
+- `SessionDao.upsertSession(session, speakers)`: in one transaction, writes one session in place and replaces its speaker links, leaving the event's other sessions alone. The event must be cached.
+- `SessionDao.deleteSession(id)`: deletes that one session and its speaker links.
 - `SessionDao.observeSessions(eventId)`: emits an event's sessions with speakers, ordered by `startsAt` then `id`.
 - `SessionDao.observeSession(id)`: emits the cached session with its speakers, or `null` when there is none.
+
+### database (transactions)
+
+- `DatabaseTransactionRunner`: public interface with `suspend fun <R> inTransaction(block: suspend () -> R): R`. Runs `block` in one immediate write transaction: it commits when the block returns and rolls back every write when it throws, rethrowing the exception.
+- `RoomTransactionRunner(database)` (internal): the implementation, running on Room's writer connection. Bound in `localModule` as `DatabaseTransactionRunner`.
 
 ### attendance
 
@@ -58,6 +73,7 @@ network models by field, not by import.
 - `MyAttendanceDao.observeRsvp(eventId)`: emits the RSVP for an event, or `null` when there is none.
 - `MyAttendanceDao.upsertTicket(ticket)`: stores the ticket, replacing one with the same ID or for the same event.
 - `MyAttendanceDao.observeTicket(eventId)`: emits the ticket for an event, or `null` when there is none.
+- `MyAttendanceDao.deleteTicket(eventId)`: deletes the ticket for one event; other tickets and RSVPs stay.
 - `MyAttendanceDao.clearMine()`: deletes every RSVP and ticket, for sign-out.
 
 ### preferences

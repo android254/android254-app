@@ -5,6 +5,7 @@ import ke.kotlinke.android254.core.domain.ids.TicketId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 
 class AttendanceTest {
     @Test
@@ -37,6 +38,11 @@ class AttendanceTest {
         assertEquals(0, summary(checkedIn = 105, capacity = 100).stillToArrive)
     }
 
+    @Test
+    fun `still to arrive is null when the event has no capacity limit`() {
+        assertNull(summary(checkedIn = 62, capacity = null).stillToArrive)
+    }
+
     private fun ticket(shortCode: String) =
         Ticket(
             id = TicketId("tkt_9981"),
@@ -51,7 +57,7 @@ class AttendanceTest {
 
     private fun summary(
         checkedIn: Int,
-        capacity: Int,
+        capacity: Int?,
     ) = CheckInSummary(
         eventId = EventId("evt_2701"),
         checkedIn = checkedIn,

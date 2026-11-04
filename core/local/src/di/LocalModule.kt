@@ -1,8 +1,11 @@
 package ke.kotlinke.android254.core.local.di
 
 import ke.kotlinke.android254.core.local.database.Android254Database
+import ke.kotlinke.android254.core.local.database.DatabaseTransactionRunner
+import ke.kotlinke.android254.core.local.database.RoomTransactionRunner
 import ke.kotlinke.android254.core.local.preferences.AppPreferences
 import org.koin.core.module.Module
+import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
@@ -22,4 +25,5 @@ val localModule: Module =
         singleOf(Android254Database::sessionDao)
         singleOf(Android254Database::myAttendanceDao)
         singleOf(::AppPreferences)
+        singleOf(::RoomTransactionRunner) { bind<DatabaseTransactionRunner>() }
     }

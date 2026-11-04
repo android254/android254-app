@@ -129,7 +129,7 @@ class FakeCheckInRepository(
                         CheckInSummary(
                             eventId = eventId,
                             checkedIn = all[eventId].orEmpty().size,
-                            capacity = event.capacity ?: 0,
+                            capacity = event.capacity,
                         ),
                     )
                 }

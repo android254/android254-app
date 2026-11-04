@@ -3,6 +3,7 @@ package ke.kotlinke.android254.core.network.result
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import ke.kotlinke.android254.core.network.NetworkJson
+import ke.kotlinke.android254.core.network.TokenRefreshFailure
 import ke.kotlinke.android254.core.network.common.ApiErrorDto
 import kotlinx.coroutines.CancellationException
 import kotlinx.io.IOException
@@ -21,6 +22,8 @@ internal suspend fun <T> safeRequest(
             block()
         } catch (e: CancellationException) {
             throw e
+        } catch (e: TokenRefreshFailure) {
+            return NetworkResult.Failure(e.error)
         } catch (e: IOException) {
             return NetworkResult.Failure(NetworkError.Unreachable)
         } catch (e: Exception) {
