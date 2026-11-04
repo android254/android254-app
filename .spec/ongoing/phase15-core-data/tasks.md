@@ -136,13 +136,13 @@ Task 18 has no dependencies and runs next, before Task 7.
 **Serves:** R6
 **Files:** `core/data/src/events/OfflineFirstEventRepository.kt`, `core/data/test/support/FakeEventsApi.kt`, `core/data/test/events/OfflineFirstEventRepositoryTest.kt`, `core/data/README.md`
 
-- [ ] Add public `OfflineFirstEventRepository(eventsApi: EventsApi, eventDao: EventDao, sessionDao: SessionDao) : EventRepository`. `observeEvents` and `refresh` may `TODO()` until Task 11.
-- [ ] `observeEvent(id)`: a `channelFlow` that forwards the DAO's mapped non-null rows as `Success`, and on start fetches `getEvent(id)`. Success → `upsertEvent`. `NotFound` → `deleteEvent(id)` and send `Failure(NotFound)`. Other failure → send the mapped failure only if nothing was cached. Use `distinctUntilChanged()`. `observeSession(id)` works the same with `getSession` and `SessionDao`.
-- [ ] `observeSessions(eventId)`: emits the cached list (only if non-empty or after the fetch), fetches `getSessions(eventId)` and stores it with `upsertSessions`; never emits a failure; after a failed fetch with no cache it emits `emptyList()`.
-- [ ] Hand-written `FakeEventsApi` in test support: per-function queues of `NetworkResult`s, plus a way to hold a call on a `CompletableDeferred` so tests can see the cached emission before the fresh one.
-- [ ] Tests asserting emitted sequences: cached then fresh (`[Success(cached), Success(fresh)]`); unreachable with cache → `[Success(cached)]` only; unreachable with no cache → `[Failure(Network)]`; 404 with cache → `[Success(cached), Failure(NotFound)]` and the row is gone; sessions cached then fresh; sessions fetch failure keeps the cached list. Add the class to `core/data/README.md`.
-- [ ] Check: `./kotlin test -m data`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): read events and sessions cache-first`
+- [x] Add public `OfflineFirstEventRepository(eventsApi: EventsApi, eventDao: EventDao, sessionDao: SessionDao) : EventRepository`. `observeEvents` and `refresh` may `TODO()` until Task 11.
+- [x] `observeEvent(id)`: a `channelFlow` that forwards the DAO's mapped non-null rows as `Success`, and on start fetches `getEvent(id)`. Success → `upsertEvent`. `NotFound` → `deleteEvent(id)` and send `Failure(NotFound)`. Other failure → send the mapped failure only if nothing was cached. Use `distinctUntilChanged()`. `observeSession(id)` works the same with `getSession` and `SessionDao`.
+- [x] `observeSessions(eventId)`: emits the cached list (only if non-empty or after the fetch), fetches `getSessions(eventId)` and stores it with `upsertSessions`; never emits a failure; after a failed fetch with no cache it emits `emptyList()`.
+- [x] Hand-written `FakeEventsApi` in test support: per-function queues of `NetworkResult`s, plus a way to hold a call on a `CompletableDeferred` so tests can see the cached emission before the fresh one.
+- [x] Tests asserting emitted sequences: cached then fresh (`[Success(cached), Success(fresh)]`); unreachable with cache → `[Success(cached)]` only; unreachable with no cache → `[Failure(Network)]`; 404 with cache → `[Success(cached), Failure(NotFound)]` and the row is gone; sessions cached then fresh; sessions fetch failure keeps the cached list. Add the class to `core/data/README.md`.
+- [x] Check: `./kotlin test -m data`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): read events and sessions cache-first`
 
 ### Task 10: `EventRemoteMediator`
 **Serves:** R7

@@ -205,6 +205,83 @@ class SessionDaoTest : RobolectricTests() {
         }
 
     @Test
+    fun upsertSessionLeavesTheEventsOtherSessionsAlone() =
+        runTest {
+            eventDao.upsertEvent(EventGraph(event, venue = null, sponsors = emptyList(), attendees = emptyList()))
+            dao.upsertSessions(
+                event.id,
+                listOf(
+                    session("a", startsAt = 1_774_001_000_000L) to listOf(ada),
+                    session("b", startsAt = 1_774_002_000_000L) to listOf(grace),
+                ),
+            )
+
+            dao.upsertSession(session("c", startsAt = 1_774_003_000_000L), listOf(linus))
+
+            val sessions = dao.observeSessions(event.id).first()
+            assertEquals(listOf("a", "b", "c"), sessions.map { it.session.id })
+            assertEquals(listOf(ada), sessions[0].speakers)
+            assertEquals(listOf(grace), sessions[1].speakers)
+            assertEquals(listOf(linus), sessions[2].speakers)
+        }
+
+    @Test
+    fun upsertSessionUpdatesACachedSessionAndReplacesItsSpeakersInOrder() =
+        runTest {
+            eventDao.upsertEvent(EventGraph(event, venue = null, sponsors = emptyList(), attendees = emptyList()))
+            val original = session("a", startsAt = 1_774_001_000_000L)
+            dao.upsertSessions(event.id, listOf(original to listOf(ada), session("b", startsAt = 1_774_002_000_000L) to listOf(linus)))
+
+            dao.upsertSession(original.copy(title = "Renamed talk"), listOf(grace, ada))
+
+            val read = dao.observeSession("a").first()!!
+            assertEquals("Renamed talk", read.session.title)
+            assertEquals(listOf(grace, ada), read.speakers)
+            assertEquals(listOf("a", "b"), dao.observeSessions(event.id).first().map { it.session.id })
+        }
+
+    @Test
+    fun upsertSessionResolvesItsPollSponsor() =
+        runTest {
+            eventDao.upsertEvent(EventGraph(event, venue = null, sponsors = listOf(sponsor to "Host"), attendees = emptyList()))
+
+            dao.upsertSession(session("poll", startsAt = 1_774_001_000_000L, pollOpen = true, pollSponsorId = sponsor.id), emptyList())
+
+            assertEquals(sponsor, dao.observeSession("poll").first()?.pollSponsor)
+        }
+
+    @Test
+    fun deleteSessionRemovesOnlyThatSessionAndItsSpeakerLinks() =
+        runTest {
+            eventDao.upsertEvent(EventGraph(event, venue = null, sponsors = emptyList(), attendees = emptyList()))
+            dao.upsertSessions(
+                event.id,
+                listOf(
+                    session("a", startsAt = 1_774_001_000_000L) to listOf(ada),
+                    session("b", startsAt = 1_774_002_000_000L) to listOf(grace),
+                ),
+            )
+
+            dao.deleteSession("a")
+
+            assertNull(dao.observeSession("a").first())
+            val remaining = dao.observeSessions(event.id).first().single()
+            assertEquals("b", remaining.session.id)
+            assertEquals(listOf(grace), remaining.speakers)
+        }
+
+    @Test
+    fun deleteUnknownSessionLeavesTheOthersCached() =
+        runTest {
+            eventDao.upsertEvent(EventGraph(event, venue = null, sponsors = emptyList(), attendees = emptyList()))
+            dao.upsertSession(session("a", startsAt = 1_774_001_000_000L), listOf(ada))
+
+            dao.deleteSession("missing")
+
+            assertEquals(listOf("a"), dao.observeSessions(event.id).first().map { it.session.id })
+        }
+
+    @Test
     fun unknownSessionEmitsNull() =
         runTest {
             assertNull(dao.observeSession("missing").first())

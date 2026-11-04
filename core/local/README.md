@@ -53,6 +53,8 @@ network models by field, not by import.
 - `SessionWithSpeakers`: a session read with its `speakers` in display order and its `pollSponsor`, or null.
 - `SessionSpeakerWithSpeaker`: a speaker link read with its speaker.
 - `SessionDao.upsertSessions(eventId, sessions)`: in one transaction, updates the sessions in the payload in place (same IDs), deletes only the event's sessions missing from it, and replaces the speaker links of the sessions in the payload. An empty payload deletes all of the event's sessions.
+- `SessionDao.upsertSession(session, speakers)`: in one transaction, writes one session in place and replaces its speaker links, leaving the event's other sessions alone. The event must be cached.
+- `SessionDao.deleteSession(id)`: deletes that one session and its speaker links.
 - `SessionDao.observeSessions(eventId)`: emits an event's sessions with speakers, ordered by `startsAt` then `id`.
 - `SessionDao.observeSession(id)`: emits the cached session with its speakers, or `null` when there is none.
 

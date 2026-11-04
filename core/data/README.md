@@ -12,6 +12,8 @@ domain models together.
 
 - `SecureTokenStore(secureStorage: SecureStorage) : TokenStore`: keeps the signed-in tokens as JSON under the `auth.tokens` key in `SecureStorage`. `awaitLoaded()` reads the key once; a value that doesn't decode reads as signed out and is removed. `save` and `clear` write through and mark the store loaded.
 
+- `OfflineFirstEventRepository(eventsApi, eventDao, sessionDao) : EventRepository`: `observeEvent` emits the cached event, then the fresh one; a 404 deletes the cached event and emits `Failure(NotFound)`. `observeSessions` emits the cached sessions once there are some, then the fetched ones; it fetches the event first when it isn't cached, and a failed fetch emits `emptyList()`. `observeSession` emits the cached session, then the fresh one; a 404 deletes that session and emits `Failure(NotFound)`. `observeEvents` and `refresh` are not implemented yet.
+
 - `PlatformConnectivityMonitor : ConnectivityMonitor`: the device's online state. Android (`PlatformConnectivityMonitor(context: Context)`) reads `ConnectivityManager` and reports online when the default network has internet capability. iOS (no-arg) watches `NWPathMonitor` (`nw_path_monitor_*`) and reports online when the path is satisfied. The iOS actual is unverified, since Xcode is uninstalled.
 
 Internal helpers aren't listed.

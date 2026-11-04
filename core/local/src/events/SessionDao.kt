@@ -40,6 +40,30 @@ abstract class SessionDao {
     }
 
     /**
+     * Writes one session with its [speakers] in one transaction. A cached session keeps its row and is updated in place,
+     * and its speaker links are replaced, positioned by list index. The event's other sessions are left alone. The
+     * session's event must already be cached.
+     */
+    @Transaction
+    open suspend fun upsertSession(
+        session: SessionEntity,
+        speakers: List<SpeakerEntity>,
+    ) {
+        deleteSpeakerLinksOf(listOf(session.id))
+        upsertSessionRows(listOf(session))
+        upsertSpeakerRows(speakers.distinctBy { it.id })
+        insertSpeakerLinks(
+            speakers.mapIndexed { index, speaker ->
+                SessionSpeakerCrossRef(sessionId = session.id, speakerId = speaker.id, position = index)
+            },
+        )
+    }
+
+    /** Deletes the session with [id]. Its speaker links are removed with it. Other sessions are left alone. */
+    @Query("DELETE FROM sessions WHERE id = :id")
+    abstract suspend fun deleteSession(id: String)
+
+    /**
      * Emits the sessions of [eventId] with their speakers, ordered by start time then ID so sessions that start
      * together keep a stable order.
      */

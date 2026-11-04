@@ -2,9 +2,9 @@
 
 ## Current state
 
-- Done: Tasks 1 to 8 and 18 (`core/network` token handling, `core/data` module and error mapping, `SecureTokenStore`, connectivity monitor, paged-sync schema, app network permissions, stable sessions and `deleteTicket`, event mappers).
-- Next: Task 9 (event repository, single reads).
-- Open for Tasks 9 and 11: upsert the event before its sessions, because `upsertSessions` doesn't write sponsor rows and a poll sponsor otherwise reads back `null`.
+- Done: Tasks 1 to 9 and 18 (`core/network` token handling, `core/data` module and error mapping, `SecureTokenStore`, connectivity monitor, paged-sync schema, app network permissions, stable sessions and `deleteTicket`, event mappers, event repository single reads).
+- Next: Task 12 (RSVP and ticket repository). Task 13 follows, then Task 17, which Tasks 10 and 11 need.
+- Decided (2026-11-04): session reads fetch and store an uncached parent event before storing sessions. `refresh` in Task 11 must also store events before their sessions, because of the foreign key and poll sponsors.
 - Decided: Task 10's mediator drops IDs found by `chapterEventIds` before appending; `appendToChapterList` stays strict. Task 17 runs before Task 10.
 - Known environment: the disk filled up on 2026-11-04 and Robolectric tests failed with "No space left on device". `~/.konan` and `~/Library/Developer/CoreSimulator` were cleared, leaving 17 GB free; Kotlin/Native downloads again when iOS builds return. If that error comes back, free disk space rather than investigating the tests.
 - Known environment: Xcode is uninstalled, so `./kotlin test` exits 1 from the iOS native compile. Judge results on Android and log iOS as deferred. `./kotlin test -m data -p android` runs Android only and avoids that failure.
@@ -21,6 +21,7 @@
 - Task 18: `./kotlin build -m androidApp -p android`, confirm `INTERNET` and `ACCESS_NETWORK_STATE` are in the merged debug manifest under `build/tasks/_androidApp_buildAndroidDebug/`, then `scripts/lint.sh`.
 - Task 7: `./kotlin test -m local -p android`, then `scripts/lint.sh`.
 - Task 8: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
+- Task 9: `./kotlin test -m data -p android`, `./kotlin test -m local -p android`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -96,8 +97,19 @@
 - Reviewer note: `observeSession(id)` alone, with no event cached, gives `LivePoll(sponsor = null)`. The mapper tolerates it, so it isn't blocking.
 - iOS tests deferred.
 - Tokens: ~133k (implementer 108k, review 25k)
+### Task 9: Event repository, single reads
+- `core/data/src/events/OfflineFirstEventRepository.kt`: `observeEvent`, `observeSessions` and `observeSession` read cache-first and fetch on start. `observeEvents` and `refresh` are `TODO` until Task 11.
+- The first pass stopped as blocked: `sessions` has a foreign key to `events`, `upsertSessions` deletes an event's other sessions, and `SessionDao` had no single-session delete. The maintainer chose "fetch event first" (see Deviations).
+- `core/local/src/events/SessionDao.kt`: new `upsertSession` and `deleteSession`, with five `SessionDaoTest` cases. Both are outside the task's Files list, by that decision.
+- `observeSession` takes the parent event from the fetched session's `eventId`.
+- `core/data/test/support/FakeEventsApi.kt`: per-function reply queues, plus `Replies.remaining`. `OfflineFirstEventRepositoryTest` has 14 tests, and `data` and `local` pass on Android (44 and 59 tests).
+- Reviewer note: `observeEvent` and `observeSession` read `hadCache` separately from the forwarding collector. A cache write between the two reads is unlikely, so it isn't blocking.
+- Reviewer note: `observeSessions` sends one extra emission after the fetch, which `distinctUntilChanged` removes when the list is unchanged.
+- iOS tests deferred.
+- Tokens: ~254k (implementer 112k, blocked-decision pass 119k, review 23k)
 
 ## Deviations from spec
 
 - R6, attendee previews (Task 8): `EventDto` has no attendee list, and `docs/api/contract.md` marks `Event.attendees` as open. `toGraph()` writes no previews, so domain attendees are `CappedList(emptyList(), goingCount)`. `toDomain()` already maps cached previews, so they work once the backend gives a source.
 - R6, poll sponsor (Task 8): `upsertSessions` writes no sponsor rows, so a poll sponsor resolves only if its row is already cached through `upsertEvent`.
+- R6, cold session reads (Task 9): decided by the maintainer on 2026-11-04, because of the `sessions` foreign key. When the parent event isn't cached, `observeSessions` and `observeSession` make one extra `getEvent` call and store the event first. If that call fails, nothing is stored: `observeSessions` emits `emptyList()` and `observeSession` emits the mapped failure. So a session fetch that succeeds can still end in `Failure` or an empty list on a cold read.
