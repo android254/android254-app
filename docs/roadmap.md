@@ -203,6 +203,8 @@ This replaces the earlier phase 1 plan (foundation and app shell), whose tasks b
 - The ticket and venue survive airplane mode in an integration test.
 - Switching any one repository from fake to real is a single DI change.
 
+**Note:** increase tests in the known coverage holes: `AesGcmCipher` (`core/local`), `SafeRequest` (`core/network`), `AppNavigation` and `AppShell` (`shared`), and `RememberNavigationState` and `BottomSheetSceneStrategy` (`core/navigation`).
+
 ## Features (Nov 23 – Jan 3)
 
 Each feature is a Donatello phase and a `feature/<x>` module. Each developer owns one track.
