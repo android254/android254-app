@@ -7,10 +7,15 @@ import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.sync.Syncable
 import kotlinx.coroutines.flow.Flow
 
-/** Reads meetups and their sessions. Reads come from the local cache first, then refresh from the backend. */
-interface EventRepository {
+/**
+ * Reads meetups and their sessions. Reads come from the local cache first, then refresh from the backend.
+ *
+ * Also a [Syncable], which brings the local event list up to date with the server.
+ */
+interface EventRepository : Syncable {
     /**
      * The events of a chapter, one page at a time.
      *

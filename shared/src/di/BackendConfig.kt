@@ -6,4 +6,10 @@ package ke.kotlinke.android254.di
  */
 object BackendConfig {
     const val BASE_URL = "https://api.example.com"
+
+    /**
+     * Whether background sync and resend are scheduled. Off while repositories still read fakes, so no work runs against
+     * fake data. The change that moves `EventRepository` to its real class flips this to `true`.
+     */
+    const val BACKGROUND_WORK_ENABLED = false
 }

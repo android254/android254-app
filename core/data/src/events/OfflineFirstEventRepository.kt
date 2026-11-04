@@ -6,6 +6,8 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
 import ke.kotlinke.android254.core.data.error.toDomainError
+import ke.kotlinke.android254.core.data.sync.snapshotSync
+import ke.kotlinke.android254.core.data.sync.suspendRunCatching
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.ids.ChapterId
@@ -13,11 +15,16 @@ import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.result.DomainException
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.sync.Syncable
+import ke.kotlinke.android254.core.domain.sync.Synchronizer
 import ke.kotlinke.android254.core.local.database.DatabaseTransactionRunner
 import ke.kotlinke.android254.core.local.events.EventDao
 import ke.kotlinke.android254.core.local.events.EventWithDetails
 import ke.kotlinke.android254.core.local.events.SessionDao
+import ke.kotlinke.android254.core.local.preferences.AppPreferences
+import ke.kotlinke.android254.core.network.events.EventDto
 import ke.kotlinke.android254.core.network.events.EventsApi
 import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
@@ -37,13 +44,14 @@ private const val EVENT_PAGE_SIZE = 20
 
 /**
  * The offline-first [EventRepository]: reads come from the local cache first, then from [EventsApi], and fresh replies are
- * written to the cache that the observe functions read.
+ * written to the cache that the observe functions read. It is also a [Syncable], which syncs the home chapter's event list.
  */
 class OfflineFirstEventRepository(
     private val eventsApi: EventsApi,
     private val eventDao: EventDao,
     private val sessionDao: SessionDao,
     private val transactionRunner: DatabaseTransactionRunner,
+    private val appPreferences: AppPreferences,
 ) : EventRepository {
     @OptIn(ExperimentalPagingApi::class)
     override fun observeEvents(chapterId: ChapterId): Flow<PagingData<Event>> =
@@ -173,6 +181,82 @@ class OfflineFirstEventRepository(
             }
         }
         return firstError?.let { DomainResult.Failure(it.toDomainError()) } ?: DomainResult.Success(Unit)
+    }
+
+    /**
+     * Syncs the home chapter and every cached chapter, each once. Returns true only when all of them synced. Every
+     * chapter is synced even when an earlier one fails. Returns true when there is nothing to sync.
+     */
+    override suspend fun syncWith(synchronizer: Synchronizer): Boolean {
+        val chapterIds =
+            buildSet {
+                appPreferences.homeChapterId.first()?.let { add(it) }
+                addAll(eventDao.cachedChapterIds())
+            }
+        return chapterIds.map { synchronizer.syncChapter(it) }.all { it }
+    }
+
+    /**
+     * Makes [chapterId]'s local event list match the server as a snapshot, then syncs the sessions of its events that
+     * haven't ended. Every page is fetched first, so a failed page writes nothing. The events and the list are stored in
+     * one transaction, and events that no list holds any more are deleted. A failed session fetch returns false, but
+     * the list stays synced and the other events' sessions are still fetched.
+     */
+    private suspend fun Synchronizer.syncChapter(chapterId: String): Boolean {
+        var fetchedEvents: List<EventDto> = emptyList()
+        val listSynced =
+            snapshotSync(
+                snapshotFetcher = { fetchAllChapterEvents(chapterId).also { fetchedEvents = it } },
+                localIdReader = { eventDao.chapterEventIds(chapterId) },
+                idSelector = { it.id },
+                modelUpdater = { events ->
+                    eventDao.upsertEvents(events.map { it.toGraph() })
+                    eventDao.replaceChapterList(chapterId, events.map { it.id }.distinct(), null, Clock.System.now())
+                },
+                modelDeleter = { staleIds ->
+                    val stillListed = eventDao.listedEventIds(staleIds).toSet()
+                    val orphaned = staleIds.filterNot { it in stillListed }
+                    if (orphaned.isNotEmpty()) {
+                        eventDao.deleteEventsByIds(orphaned)
+                    }
+                },
+            )
+        if (!listSynced) {
+            return false
+        }
+        return suspendRunCatching { syncUpcomingSessions(fetchedEvents) }.getOrDefault(false)
+    }
+
+    /**
+     * Fetches and stores the sessions of each event in [events] that ends after now. Ended events are skipped. Every
+     * event is tried even after a failure. Returns false when any fetch failed.
+     */
+    private suspend fun syncUpcomingSessions(events: List<EventDto>): Boolean {
+        val now = Clock.System.now()
+        var allFetched = true
+        for (event in events.filter { it.endsAt > now }) {
+            when (val result = eventsApi.getSessions(event.id)) {
+                is NetworkResult.Success -> sessionDao.upsertSessions(event.id, result.value.items.map { it.toEntities() })
+                is NetworkResult.Failure -> allFetched = false
+            }
+        }
+        return allFetched
+    }
+
+    /** Walks [chapterId]'s event list from the first page to the last. Throws [DomainException] when a page fails. */
+    private suspend fun fetchAllChapterEvents(chapterId: String): List<EventDto> {
+        val events = mutableListOf<EventDto>()
+        var cursor: String? = null
+        do {
+            val page =
+                when (val result = eventsApi.getChapterEvents(chapterId, cursor = cursor, limit = EVENT_PAGE_SIZE)) {
+                    is NetworkResult.Success -> result.value
+                    is NetworkResult.Failure -> throw DomainException(result.error.toDomainError())
+                }
+            events += page.items
+            cursor = page.nextCursor
+        } while (cursor != null)
+        return events
     }
 
     /**

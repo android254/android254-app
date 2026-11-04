@@ -30,6 +30,7 @@ import ke.kotlinke.android254.core.local.database.DatabaseTransactionRunner
 import ke.kotlinke.android254.core.local.di.localModule
 import ke.kotlinke.android254.core.local.events.EventDao
 import ke.kotlinke.android254.core.local.events.SessionDao
+import ke.kotlinke.android254.core.local.preferences.AppPreferences
 import ke.kotlinke.android254.core.network.NetworkConfig
 import ke.kotlinke.android254.core.network.attendance.RsvpApi
 import ke.kotlinke.android254.core.network.auth.AuthTokensDto
@@ -146,6 +147,7 @@ class AirplaneModeIntegrationTest : RobolectricTests() {
                     eventDao = koin.get<EventDao>(),
                     sessionDao = koin.get<SessionDao>(),
                     transactionRunner = koin.get<DatabaseTransactionRunner>(),
+                    appPreferences = koin.get<AppPreferences>(),
                 )
             val offlineTickets = collect(restartedRsvps.observeTicket(EVENT_ID))
             val offlineEvents = collect(restartedEvents.observeEvent(EVENT_ID))

@@ -131,4 +131,48 @@ class EventDaoDeleteTest : RobolectricTests() {
 
             assertEquals(emptyList(), dao.chapterEventIds("mombasa"))
         }
+
+    @Test
+    fun cachedChapterIdsIsEmptyOnANewDatabase() =
+        runTest {
+            assertEquals(emptyList(), dao.cachedChapterIds())
+        }
+
+    @Test
+    fun cachedChapterIdsReturnsEachChapterOnceAfterTwoReplaces() =
+        runTest {
+            dao.upsertEvents(listOf(graph("a"), graph("b", chapterId = "mombasa")))
+            dao.replaceChapterList("nairobi", listOf("a"), nextCursor = null, syncedAt = startsAt)
+            dao.replaceChapterList("nairobi", listOf("a"), nextCursor = null, syncedAt = startsAt)
+            dao.replaceChapterList("mombasa", listOf("b"), nextCursor = null, syncedAt = startsAt)
+
+            assertEquals(listOf("mombasa", "nairobi"), dao.cachedChapterIds())
+        }
+
+    @Test
+    fun listedEventIdsReturnsAnEventHeldByAnotherChapter() =
+        runTest {
+            dao.upsertEvent(graph("a", chapterId = "mombasa"))
+            dao.replaceChapterList("mombasa", listOf("a"), nextCursor = null, syncedAt = startsAt)
+
+            assertEquals(listOf("a"), dao.listedEventIds(listOf("a")))
+        }
+
+    @Test
+    fun listedEventIdsLeavesOutAnEventInNoList() =
+        runTest {
+            dao.upsertEvents(listOf(graph("a"), graph("loose")))
+            dao.replaceChapterList("nairobi", listOf("a"), nextCursor = null, syncedAt = startsAt)
+
+            assertEquals(listOf("a"), dao.listedEventIds(listOf("a", "loose")))
+        }
+
+    @Test
+    fun listedEventIdsIsEmptyForEmptyIds() =
+        runTest {
+            dao.upsertEvent(graph("a"))
+            dao.replaceChapterList("nairobi", listOf("a"), nextCursor = null, syncedAt = startsAt)
+
+            assertEquals(emptyList(), dao.listedEventIds(emptyList()))
+        }
 }

@@ -4,6 +4,7 @@ import androidx.paging.LoadState
 import androidx.paging.PagingDataEvent
 import androidx.paging.PagingDataPresenter
 import androidx.paging.testing.asSnapshot
+import ke.kotlinke.android254.core.data.support.DirectTransactionRunner
 import ke.kotlinke.android254.core.data.support.FakeEventsApi
 import ke.kotlinke.android254.core.data.support.RobolectricTests
 import ke.kotlinke.android254.core.data.support.awaitUntil
@@ -17,7 +18,7 @@ import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.local.database.Android254Database
-import ke.kotlinke.android254.core.local.database.DatabaseTransactionRunner
+import ke.kotlinke.android254.core.local.preferences.createAppPreferences
 import ke.kotlinke.android254.core.network.common.ItemsDto
 import ke.kotlinke.android254.core.network.common.PageDto
 import ke.kotlinke.android254.core.network.events.EventDto
@@ -38,6 +39,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import okio.FileSystem
+import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -52,11 +55,14 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
     private val eventDao = database.eventDao()
     private val sessionDao = database.sessionDao()
     private val api = FakeEventsApi()
-    private val repository = OfflineFirstEventRepository(api, eventDao, sessionDao, DirectTransactionRunner)
+    private val preferencesPath = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "offline-first-events-${Random.nextLong()}.preferences_pb"
+    private val repository =
+        OfflineFirstEventRepository(api, eventDao, sessionDao, DirectTransactionRunner, createAppPreferences(preferencesPath))
 
     @AfterTest
     fun tearDown() {
         database.close()
+        FileSystem.SYSTEM.delete(preferencesPath, mustExist = false)
     }
 
     @Test
@@ -437,10 +443,6 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
         )
 
     private val acmeSponsor = EventSponsorDto(sponsor = acme, role = SponsorRoleDto.HOST)
-
-    private object DirectTransactionRunner : DatabaseTransactionRunner {
-        override suspend fun <R> inTransaction(block: suspend () -> R): R = block()
-    }
 
     /** Collects [flow] on the test scope into the returned list, which stays open until the test ends. */
     private fun <T> TestScope.collect(flow: Flow<T>): MutableList<T> {

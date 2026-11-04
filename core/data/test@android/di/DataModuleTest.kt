@@ -8,6 +8,7 @@ import ke.kotlinke.android254.core.data.auth.SecureTokenStore
 import ke.kotlinke.android254.core.data.connectivity.PlatformConnectivityMonitor
 import ke.kotlinke.android254.core.data.events.OfflineFirstEventRepository
 import ke.kotlinke.android254.core.data.support.RobolectricTests
+import ke.kotlinke.android254.core.data.sync.ResendRunner
 import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
 import ke.kotlinke.android254.core.local.di.localModule
 import ke.kotlinke.android254.core.network.NetworkConfig
@@ -51,6 +52,13 @@ class DataModuleTest : RobolectricTests() {
         val koin = startDataKoin()
 
         assertIs<PlatformConnectivityMonitor>(koin.get<ConnectivityMonitor>())
+    }
+
+    @Test
+    fun resolvesResendRunner() {
+        val koin = startDataKoin()
+
+        assertIs<ResendRunner>(koin.get<ResendRunner>())
     }
 
     @Test

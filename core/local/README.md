@@ -43,6 +43,8 @@ network models by field, not by import.
 - `EventDao.deleteEvent(id)`: deletes an event; its sponsor, attendee and chapter list links are removed with it.
 - `EventDao.deleteEventsByIds(ids)`: deletes the named events in one statement; their sponsor, attendee, chapter list and session rows go with them. Unknown IDs are ignored.
 - `EventDao.chapterEventIds(chapterId)`: returns a chapter's event IDs in list `position` order, or an empty list when the chapter has none.
+- `EventDao.cachedChapterIds()`: returns the IDs of every chapter with a remote key, each once, or an empty list when none.
+- `EventDao.listedEventIds(ids)`: returns the distinct IDs from `ids` that any chapter's event list holds, or an empty list for empty `ids`.
 - `ChapterEventListEntity`: an event's place in a chapter's event list (table `chapter_event_list`), keyed by `(chapterId, eventId)` with a `position`; cascades from `events`.
 - `EventRemoteKeyEntity`: a chapter's paging state (table `event_remote_keys`): a nullable `nextCursor` and a nullable `lastSyncedAt`.
 - `EventDao.replaceChapterList(chapterId, eventIds, nextCursor, syncedAt)`: in one transaction, replaces the chapter's list with `eventIds` at positions `0..n-1` and stores the remote key with `lastSyncedAt = syncedAt`.
@@ -82,6 +84,7 @@ network models by field, not by import.
 - `createPreferencesDataStore(path)`: creates the `DataStore<Preferences>` that backs `AppPreferences`, stored at an okio path.
 - `preferencesPath(context, name)` (Android) and `preferencesPath(name)` (iOS): resolve a preferences file under `filesDir` or the documents directory. The app file is `android254.preferences_pb`.
 - `AppPreferencesDataStore`: wrapper around the preferences DataStore, bound in Koin by type so `AppPreferences` gets this one and not the secure DataStore. Built by the platform module; the app does not construct it.
+- `createAppPreferences(path)`: creates a real `AppPreferences` stored at an okio path, for tests in other modules. App code still resolves `AppPreferences` through Koin.
 - `AppPreferences(store)`: small on-device settings over an `AppPreferencesDataStore`. `theme` (default `System`, an unknown stored name reads as `System`), `homeChapterId` (default `null`), `onboardingDone` (default `false`).
 - `AppPreferences.setTheme(theme)`, `setHomeChapterId(id)` (`null` removes it), `setOnboardingDone(done)`: store a setting.
 - `AppPreferences.clear()`: removes every setting, so each reads as its default.

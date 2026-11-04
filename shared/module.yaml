@@ -31,10 +31,12 @@ test-dependencies:
 test-dependencies@android:
   - $libs.robolectric
   - $libs.junit
+  - $libs.kmpworker.testing
 
 dependencies@android:
   - $compose.uiTooling
   - $libs.posthog.android
+  - $libs.kmpworkmanager
 
 # Sentry Cocoa: the KMP SDK links against it on iOS. Keep the version in step with the Cocoa
 # compatibility table for sentry-kotlin-multiplatform (0.29.0 pairs with 9.29.2).
@@ -53,5 +55,7 @@ settings:
     compilerPlugins:
       - id: io.insert-koin.compiler.plugin
         dependency: $libs.koin.compiler.plugin
+        options:
+          moduleId: ":shared"
   compose:
     enabled: true

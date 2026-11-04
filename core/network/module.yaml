@@ -28,3 +28,8 @@ settings:
       enabled: true
       format: json
       version: 1.12.0 # keep in sync with kotlinx-serialization in libs.versions.toml
+    compilerPlugins:
+      - id: io.insert-koin.compiler.plugin
+        dependency: $libs.koin.compiler.plugin
+        options:
+          moduleId: ":core:network"

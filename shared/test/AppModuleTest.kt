@@ -1,11 +1,14 @@
 package ke.kotlinke.android254.di
 
 import androidx.navigation3.runtime.NavKey
+import ke.kotlinke.android254.core.domain.sync.SyncManager
 import ke.kotlinke.android254.core.navigation.EntryInstaller
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.navigation.navigationSavedStateConfiguration
 import ke.kotlinke.android254.navigation.DeepLinkInbox
 import ke.kotlinke.android254.navigation.PlaceholderDetail
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.json.Json
 import org.koin.core.context.stopKoin
@@ -35,6 +38,14 @@ class AppModuleTest {
         val installers = KoinPlatformTools.defaultContext().get().getAll<EntryInstaller>()
         assertEquals(8, installers.size)
     }
+
+    @Test
+    fun `sync manager resolves from app module and emits not syncing`() =
+        runTest {
+            initKoin()
+            val manager = KoinPlatformTools.defaultContext().get().get<SyncManager>()
+            assertEquals(false, manager.isSyncing.first())
+        }
 
     @Test
     fun `deep link inbox resolves after initKoin`() {
