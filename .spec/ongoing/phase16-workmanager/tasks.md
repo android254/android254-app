@@ -31,12 +31,12 @@ Tasks 1, 3, 4, 7 and 8 have no dependency on each other and can go in any order.
 **Serves:** R2
 **Files:** `libs.versions.toml`, `shared/module.yaml`, `androidApp/module.yaml`, `androidApp/src/AndroidManifest.xml`
 
-- [ ] In `libs.versions.toml`, add version `kmpworkmanager = "3.5.0"` and libraries `kmpworkmanager` (`dev.brewkits:kmpworkmanager`) and `kmpworker-testing` (`dev.brewkits:kmpworker-testing`).
-- [ ] In `shared/module.yaml`, add `$libs.kmpworkmanager` under `dependencies@android`, and add `$libs.kmpworker-testing` under `test-dependencies@android`. Don't add either to common `dependencies`.
-- [ ] In `androidApp/module.yaml`, set `settings.android.minSdk: 26` with a one-line comment that the library needs it. If the build then fails on a min SDK check in `shared` or another module, set it there the same way and log which modules needed it.
-- [ ] In `androidApp/src/AndroidManifest.xml`, declare `xmlns:tools` and add `<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />`.
-- [ ] Check: `./kotlin build -m androidApp -p android`, then run `find build -name AndroidManifest.xml -path '*androidApp*'` and confirm the newest merged manifest has `android:minSdkVersion="26"` and no `SCHEDULE_EXACT_ALARM`. Record any dependency conflict in the walkthrough.
-- [ ] Commit: `build: add kmpworkmanager and raise the Android minimum to API 26`
+- [x] In `libs.versions.toml`, add version `kmpworkmanager = "3.5.0"` and libraries `kmpworkmanager` (`dev.brewkits:kmpworkmanager`) and `kmpworker-testing` (`dev.brewkits:kmpworker-testing`).
+- [x] In `shared/module.yaml`, add `$libs.kmpworkmanager` under `dependencies@android`, and add `$libs.kmpworker-testing` under `test-dependencies@android`. Don't add either to common `dependencies`.
+- [x] In `androidApp/module.yaml`, set `settings.android.minSdk: 26` with a one-line comment that the library needs it. If the build then fails on a min SDK check in `shared` or another module, set it there the same way and log which modules needed it.
+- [x] In `androidApp/src/AndroidManifest.xml`, declare `xmlns:tools` and add `<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />`.
+- [x] Check: `./kotlin build -m androidApp -p android`, then run `find build -name AndroidManifest.xml -path '*androidApp*'` and confirm the newest merged manifest has `android:minSdkVersion="26"` and no `SCHEDULE_EXACT_ALARM`. Record any dependency conflict in the walkthrough.
+- [x] Commit: `build: add kmpworkmanager and raise the Android minimum to API 26`
 
 ### Task 2: Move app-wide startup into an Application class
 **Serves:** R1

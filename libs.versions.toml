@@ -22,6 +22,7 @@ room = "2.8.5"
 androidx-sqlite = "2.6.2"
 datastore = "1.3.0"
 okio = "3.17.0"
+kmpworkmanager = "3.5.0"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity-compose" }
@@ -63,3 +64,5 @@ sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "and
 sqlite-framework = { module = "androidx.sqlite:sqlite-framework", version.ref = "androidx-sqlite" }
 datastore-preferences-core = { module = "androidx.datastore:datastore-preferences-core", version.ref = "datastore" }
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
+kmpworkmanager = { module = "dev.brewkits:kmpworkmanager", version.ref = "kmpworkmanager" }
+kmpworker-testing = { module = "dev.brewkits:kmpworker-testing", version.ref = "kmpworkmanager" }

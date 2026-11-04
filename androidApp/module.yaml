@@ -15,3 +15,5 @@ settings:
     applicationId: ke.kotlinke.android254
     versionName: "0.1.0"
     versionCode: 1
+    # The background work library (kmpworkmanager) needs API 26.
+    minSdk: 26
