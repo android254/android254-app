@@ -157,7 +157,7 @@ What the app does today. This file describes current behaviour and is updated as
 - `jobStatus(job, now)`: `Closed` when the job is Closed or `now` is at or after `closesAt`, otherwise `Open`.
 
 ### Repositories
-- `AuthRepository`, `MemberRepository`, `ChapterRepository`, `TopicRepository`, `EventRepository`, `RsvpRepository`, `CheckInRepository`, `JobRepository`, `ConnectionRepository`, `TalkSubmissionRepository` and `NotificationRepository`. There are no real implementations yet; each has an in-memory fake in `core/testing`.
+- `AuthRepository`, `MemberRepository`, `ChapterRepository`, `TopicRepository`, `EventRepository`, `RsvpRepository`, `CheckInRepository`, `JobRepository`, `ConnectionRepository`, `TalkSubmissionRepository` and `NotificationRepository`. Each has an in-memory fake in `core/testing`. `EventRepository`, `RsvpRepository` and `CheckInRepository` also have real implementations in `core/data`, which the app doesn't bind yet.
 - Reads return `Flow`; a read of one item returns `Flow<DomainResult<T>>`, so a missing item is `NotFound`. Writes and `refresh()` are `suspend` and return `DomainResult`.
 - Events, member search, recent check-ins, jobs, connections, my talk submissions and notifications are paged (`Flow<PagingData<T>>`) and fail through `LoadState.Error(DomainException)`. Chapters, topics, trending topics, an event's sessions and saved job IDs are plain lists.
 - Chapter and topic writes return `DomainResult<Unit>`, and the updated member arrives through `observeMe()`. `updateProfile` takes a `ProfileUpdate`; the topic picker reads the complete `observeMyTopics()`.
@@ -175,6 +175,7 @@ What the app does today. This file describes current behaviour and is updated as
   - Check-in: `checkIn` returns `CheckedIn` for the first use of a known ticket code and `AlreadyCheckedIn` after that. An unknown code gives `NotOnList`, and a lowercase or malformed code gives `Validation`. A non-organiser gets `Forbidden` and an online event gets `Conflict`. `undoLastCheckIn` returns `Conflict` when there's nothing to undo.
   - Connections: `resetMyCode` returns a new code that `observeMyCode` then emits.
   - Talks: `submit` returns `Validation` while `missingFields()` isn't empty.
+- `FakeConnectivityMonitor(initial = true)` has `set(online)` and emits the initial value, then each change, without repeats.
 
 ## Navigation (`core/navigation`, `shared`)
 
@@ -197,10 +198,11 @@ What the app does today. This file describes current behaviour and is updated as
 ## Dependency injection (`shared`)
 
 - `shared` defines `appModule` (Koin DSL, no annotations) and `initKoin(platformModules)`, which starts Koin once per process with `appModule` then the platform modules (a later binding overrides an earlier one) and is safe to call again.
-- Android calls `initKoinWithPostHog()` or `initKoin()` in `MainActivity`, and iOS calls `initKoin()` in `viewController()`, before any UI is composed.
+- Android calls `initKoinWithPostHog(applicationContext)` or `initKoinWithContext(applicationContext)` in `MainActivity`, and iOS calls `initKoin()` in `viewController()`, before any UI is composed.
+- `appModule` includes `networkModule`, `localModule` and `dataModule`, and binds `NetworkConfig`. `BackendConfig.BASE_URL` is a placeholder, so it must be replaced before any repository switches to real.
 - `App()` resolves its dependencies with `koinInject`, not from globals. `appName` ("Android254") is provided as a named `String`.
 - `core/domain` and `core/ui` stay free of Koin.
-- `repositoryModule` in `shared/src/di/RepositoryModule.kt` binds one `FakeSession` and each of the 11 repository interfaces to its fake, one line per repository, and `appModule` includes it. The app runs on fakes with no other configuration.
+- `repositoryModule` in `shared/src/di/RepositoryModule.kt` binds one `FakeSession`, each of the 11 repository interfaces to its fake, one line per repository, and `ConnectivityMonitor` to the real one, and `appModule` includes it. The app runs on fakes with no other configuration. Changing one line switches `EventRepository`, `RsvpRepository` or `CheckInRepository` to real.
 
 ## API contract
 
@@ -217,27 +219,48 @@ What the app does today. This file describes current behaviour and is updated as
 
 - `core/network` is a KMP library (android, iosArm64, iosSimulatorArm64) that depends on Ktor, kotlinx and `koin-core` only, with no `//core/...` module. Android uses OkHttp and iOS uses Darwin.
 - `createHttpClient(config, tokenStore, engine)` sends JSON to `<NetworkConfig.baseUrl>/v1/`. One shared JSON setup ignores unknown fields, uses a `type` discriminator for sealed types, reads ISO-8601 instants and `YYYY-MM-DD` dates, and decodes a missing or `null` optional field as `null`.
-- Every request except `/v1/auth/...` carries `Authorization: Bearer <accessToken>` when `TokenStore` holds tokens, including tokens saved after the client was built.
-- A 401 triggers one `POST /v1/auth/refresh`, saves the rotated tokens and retries once. Concurrent 401s share one refresh. A failed refresh clears the store, and the call returns `Failure(Unauthorized)`.
+- Every request except `/v1/auth/...` waits for `TokenStore.awaitLoaded()`, then carries `Authorization: Bearer <accessToken>` when the store holds tokens, including tokens saved after the client was built.
+- A 401 triggers one `POST /v1/auth/refresh`, saves the rotated tokens and retries once. Concurrent 401s share one refresh. A 400 or 401 from the refresh clears the store, and the call returns `Failure(Unauthorized)`. A timeout, lost connection or 5xx keeps the tokens, and the call returns `Failure(Unreachable)` or `Failure(Server)`.
 - Every service call returns `NetworkResult<T>` and never throws, except on cancellation. Errors map as the contract's table says: no response → `Unreachable`; 401/403/404 → `Unauthorized`/`Forbidden`/`NotFound` (even with an unreadable body); 400/422 → `Validation(field, message)`; 409 → `Conflict(message)`; 5xx → `Server`; anything else or an unparseable body → `Unknown`. A 204 gives `Success(Unit)`.
 - Paged calls send `cursor` and `limit` only when they aren't null and decode `{ items, nextCursor }`. The seven writes the contract lists send a caller-supplied `Idempotency-Key`.
 - There are 11 services (`AuthApi`, `MembersApi`, `ChaptersApi`, `TopicsApi`, `EventsApi`, `RsvpApi`, `CheckInApi`, `JobsApi`, `ConnectionsApi`, `TalkSubmissionsApi`, `NotificationsApi`) covering every endpoint in the contract, plus `gitHubAuthorizeUrl(redirectUri, state)`, which builds the sign-in URL without making a request.
 - Every endpoint and every error-table row has a `MockEngine` contract test against fixtures copied from the contract.
-- `networkModule` binds one `HttpClient` and every `*Api`; the app must bind `NetworkConfig` and `TokenStore`. It isn't in `initKoin` yet.
+- `networkModule` binds one `HttpClient` and every `*Api`; the app binds `NetworkConfig`, and `dataModule` binds `TokenStore`.
 - iOS builds and tests are not yet verified.
 
 ## Local storage (`core/local`)
 
 - `core/local` is a KMP library (android, iosArm64, iosSimulatorArm64) on Room (with paging and the bundled SQLite driver), DataStore preferences, okio and `koin-core`, with no `//core/...` module.
 - `Android254Database` opens `android254.db` with `BundledSQLiteDriver` and `Dispatchers.IO`: from `Context.getDatabasePath` on Android, and in the documents directory on iOS. `Instant` columns read back equal to the millisecond.
-- `EventDao` writes an event with its venue, sponsors (with role) and attendee previews in one transaction, emits one as `EventWithDetails?` (`null` for an unknown ID), pages a chapter's events by `startsAt` then `id`, and deletes one or all. Deleting an event also deletes its cross-refs, its sessions and their speaker links.
-- `SessionDao` replaces an event's sessions and speaker links in one transaction and emits them by `startsAt` then `id`, with speakers in order and the poll sponsor when set.
+- `EventDao` writes one event or many in one transaction, each with its venue, sponsors (with role) and attendee previews, emits one as `EventWithDetails?` (`null` for an unknown ID), and deletes by ID. Deleting an event also deletes its cross-refs, chapter membership, sessions and their speaker links.
+- `chapter_event_list` holds a chapter's events in server order and `event_remote_keys` its `nextCursor` and `lastSyncedAt`. `pagingSource(chapterId)` pages members by `position`. Replacing, appending to and clearing a chapter's list touch only that chapter, and clearing leaves event and session rows in place. `chapterEventIds` returns IDs in `position` order.
+- `SessionDao.upsertSessions` updates sessions in the payload, deletes only the event's sessions missing from it, replaces their speaker links in one transaction, and emits them by `startsAt` then `id`, with speakers in order and the poll sponsor when set. It writes no sponsor rows, so a poll sponsor resolves only if it's already cached.
+- `DatabaseTransactionRunner.inTransaction(block)` runs `block` in one write transaction; if it throws, none of its writes remain.
 - Sponsor, attendee and speaker lists read back in the order they were written.
-- `MyAttendanceDao` upserts and emits my RSVP and my ticket per event (`null` when absent). A ticket with a new ID for an event that already has one replaces it. `clearMine()` deletes both, for sign-out.
+- `MyAttendanceDao` upserts and emits my RSVP and my ticket per event (`null` when absent). A ticket with a new ID for an event that already has one replaces it. `deleteTicket(eventId)` removes one event's ticket, and `clearMine()` deletes both, for sign-out.
 - `AppPreferences` stores theme (`System`, `Light` or `Dark`; defaults to `System`, and an unknown stored value reads as `System`), home chapter (defaults to `null`) and onboarding done (defaults to `false`), with a setter for each and `clear()`, in `android254.preferences_pb`.
 - `SecureStorage` (`get`, `put`, `remove` on string keys): on Android, AES-256/GCM ciphertext in `android254.secure.preferences_pb` under the Keystore key `android254.secure`, encrypting the same value differently each time and never storing plaintext; on iOS, one Keychain generic-password item per key (service `ke.kotlinke.android254.secure`).
-- `localModule` binds the database, each DAO, `AppPreferences` and `SecureStorage`. The app must bind an Android `Context` before loading it. It isn't in `initKoin` yet.
+- `localModule` binds the database, each DAO, `AppPreferences` and `SecureStorage`. The app must bind an Android `Context` before loading it, and `MainActivity` does. `App()` builds its own `KoinApplication(appModule)` with no `Context`, which must be fixed before any repository switches to real.
 - `core/local/README.md` lists every public declaration by package and explains how to add an entity.
+- iOS builds and tests are not yet verified.
+
+## Data (`core/data`)
+
+- `core/data` is a KMP library (android, iosArm64, iosSimulatorArm64) that depends on `core/domain`, `core/network`, `core/local`, Koin core, coroutines, datetime, serialization and paging, with no feature or `core/ui` dependency. `core/data/README.md` lists every public declaration.
+- `SecureTokenStore` writes tokens to `SecureStorage` as JSON under one key and loads them once on `awaitLoaded()`. `clear` removes the key. A stored value that isn't valid JSON reads as signed out and is removed.
+- `NetworkError.toDomainError()`: `Unreachable` → `Network`; `Unauthorized`, `Forbidden`, `NotFound` and `Conflict` → the same case; `Validation(field, message)` → `Validation(field, message ?: "")`; `Server` and `Unknown` → `Unknown(message ?: "HTTP <status>")`, or `Unknown(null)` when both are null.
+- `ConnectivityMonitor.isOnline` emits the current state on collect, then each change, without repeats. Android is online when the active network has internet capability, iOS when `NWPathMonitor` reports a satisfied path.
+- `OfflineFirstEventRepository` emits the cached value first when there is one, then the fresh one after a fetch started on collect. A failed fetch with a cache emits nothing more. With no cache, `observeEvent` and `observeSession` emit the mapped failure, and `observeSessions` emits an empty list. A 404 for a cached event or session deletes it and emits `Failure(NotFound)`.
+- A session read whose parent event isn't cached makes one extra `getEvent` call and stores the event first. If that call fails, nothing is stored, even though the session fetch succeeded.
+- `refresh(chapterId)` replaces the chapter's first page and each of those events' sessions, and returns the first failure mapped.
+- `observeEvents(chapterId)` pages through a `RemoteMediator`. Refresh replaces only that chapter's membership and cursor, and append adds after the last position. A `null` cursor ends pagination. An event already in the list keeps its earlier position, its row is still updated and the new cursor stored. A failed load returns `MediatorResult.Error(DomainException)`, and cached pages stay.
+- Attendee previews aren't written, because `EventDto` has no attendee list, so an event's domain `attendees` are `CappedList(emptyList(), goingCount)` until the backend provides a source.
+- `OfflineFirstRsvpRepository`: `observeRsvp` emits the cached RSVP (or `NotResponded`) then the fresh one, and never fails. `rsvp` and `cancelRsvp` store the returned RSVP. After `rsvp` the ticket is fetched and stored when the RSVP is Going, and `cancelRsvp` deletes the cached ticket. `observeTicket` emits the cached ticket then the fresh one; a 404 deletes the cache and emits `Failure(NotFound)`.
+- `NetworkCheckInRepository`: `checkIn` and `undoLastCheckIn` return `CheckedIn`, `AlreadyCheckedIn` or `NotOnList`. A six-character `[A-Z0-9]` input is sent as `SHORT_CODE` and anything else as `QR_PAYLOAD`, so the check-in UI must uppercase typed codes. `observeSummary` emits the last in-memory summary, then the fresh one, and a successful check-in or undo refetches it. `observeRecentCheckIns` pages from the network, newest first, and a successful check-in or undo invalidates it.
+- `write(WriteStrategy.Persistent, …)` pushes first and stores nothing. It retries only `Unreachable` and `Server`, 3 attempts by default, waiting 1 s then 2 s, doubling, capped at 10 s, and never swallows cancellation. It returns `Synced` or `NeedsAttention`, never `Pending`. `rsvp`, `cancelRsvp`, `checkIn` and `undoLastCheckIn` use it, with one `Idempotency-Key` per call, reused on every attempt.
+- `write(WriteStrategy.OfflineFirst, …)` runs `localWrite`, then pushes with the same retry rules. `resendWrite` does the same without `localWrite`. They return `Synced`, `Pending` (attempts ran out, row left unsynced) or `NeedsAttention`. No repository calls them yet, and nothing re-sends in the background until the sync and outbox phase.
+- `dataModule` binds `SecureTokenStore` as `TokenStore`, `ConnectivityMonitor` and each real repository by concrete class.
+- A ticket and an event's venue loaded once online still emit from new repository instances on the same database when every request fails as unreachable.
 - iOS builds and tests are not yet verified.
 
 ## Crash reporting

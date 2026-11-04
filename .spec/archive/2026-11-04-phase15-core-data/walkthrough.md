@@ -2,19 +2,18 @@
 
 ## Current state
 
-- Done: all 23 tasks. Android tests pass in every module, and the airplane-mode test proves a ticket and venue survive a restart offline. RSVP and check-in writes retry with the Persistent strategy. The OfflineFirst strategy and `resendWrite` exist, but no repository uses them yet.
-- Next: `/donatello:phase-review`, then `/donatello:phase-archive`. iOS is deferred (Xcode uninstalled).
-- Open before any repository switches to real: replace the placeholder `BackendConfig.BASE_URL`, and bind `Context` in the `KoinApplication(appModule)` that `App()` builds, which has none (see Task 15).
-- Open: confirm the QR payload format with the backend, and make the check-in UI uppercase typed short codes (see Deviations, Task 13).
-- Decided (2026-11-04): session reads fetch and store an uncached parent event before storing sessions. `refresh` does the same through `storeFirstPage`.
-- Decided: Task 10's mediator drops IDs found by `chapterEventIds` before appending; `appendToChapterList` stays strict. Task 17 runs before Task 10.
-- Known environment: the disk filled up on 2026-11-04 and Robolectric tests failed with "No space left on device". `~/.konan` and `~/Library/Developer/CoreSimulator` were cleared, leaving 17 GB free; Kotlin/Native downloads again when iOS builds return. If that error comes back, free disk space rather than investigating the tests.
-- Known environment: Xcode is uninstalled, so plain `./kotlin test` exits 1 from the iOS native compile. Judge results on Android and log iOS as deferred. `./kotlin test -p android` ran every module and exited 0 in Task 22's review; one implementer run reported exit 1 from that command, and the review did not reproduce it.
-- Open when Xcode is back: `core/data/test@ios/support/InMemoryDatabase.ios.kt` copies `core/local`'s `Dispatchers.IO` line, which the native compile flags, and `core/network/test/HttpClientTest.kt:138` is flagged with cause unconfirmed.
-- Pre-existing: test names with commas in several test files (e.g. `core/network/test/HttpClientTest.kt:109`) trigger "name contains illegal characters" in the native compile. Android tests still run.
+- Shipped: `core/data` with real event, RSVP/ticket and check-in repositories, the Persistent and OfflineFirst write strategies, token fixes, secure token storage, the connectivity monitor and the paged-sync `core/local` schema. The airplane-mode test proves a ticket and venue survive a restart offline.
+- The app still runs on fakes. OfflineFirst and `resendWrite` have no repository caller yet.
+- Deferred: iOS builds and tests (Xcode uninstalled). Carried over: none.
+- Open before any repository switches to real: replace `BackendConfig.BASE_URL`, and bind `Context` in the `KoinApplication` that `App()` builds.
+- Open: confirm the QR payload format with the backend, and uppercase typed short codes in the check-in UI.
+- Not confirmed on the final commit: `./kotlin test -p android` last ran in Task 22 (Task 23 ran `data` only), and the airplane-mode test has no recorded CI run.
+- Known environment: Xcode is uninstalled, so plain `./kotlin test` exits 1 from the iOS native compile. Judge on Android. "No space left on device" in Robolectric means free disk space.
+- Open when Xcode is back: `core/data/test@ios/support/InMemoryDatabase.ios.kt` copies `core/local`'s `Dispatchers.IO` line, which the native compile flags; `core/network/test/HttpClientTest.kt:138` is flagged with cause unconfirmed; test names with commas trigger "name contains illegal characters".
 
 ## How to verify
 
+- Whole phase: `./kotlin test -p android`, then `scripts/lint.sh`, and `./kotlin build -m androidApp -p android`. The per-task checks below narrow a failure.
 - Tasks 1 and 2: `./kotlin test -m network` (Android), then `scripts/lint.sh`.
 - Tasks 3 and 4: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 - Task 5: `./kotlin test -m domain -p android`, `./kotlin test -m data -p android`, `./kotlin test -m testing -p android`, then `scripts/lint.sh`.
