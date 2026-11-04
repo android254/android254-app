@@ -2,10 +2,9 @@
 
 ## Current state
 
-- Done: Tasks 1 to 6 (`core/network` token handling, `core/data` module and error mapping, `SecureTokenStore`, connectivity monitor, paged-sync schema).
-- Next: Task 18 (declare network permissions), then Task 7.
+- Done: Tasks 1 to 6 and 18 (`core/network` token handling, `core/data` module and error mapping, `SecureTokenStore`, connectivity monitor, paged-sync schema, app network permissions).
+- Next: Task 7 (stable sessions and `deleteTicket`).
 - Decided: Task 10's mediator drops IDs found by `chapterEventIds` before appending; `appendToChapterList` stays strict. Task 17 runs before Task 10.
-- Corrected: `androidApp/src/AndroidManifest.xml` declares no permissions, but the merged debug manifest from the 2026-10-31 build has `INTERNET` and `ACCESS_NETWORK_STATE` from library manifests, so neither is missing at runtime. Task 18 declares both in the app so it doesn't depend on those libraries.
 - Known environment: Xcode is uninstalled, so `./kotlin test` exits 1 from the iOS native compile. Judge results on Android and log iOS as deferred. `./kotlin test -m data -p android` runs Android only and avoids that failure.
 - Open: `core/data/test@ios/support/InMemoryDatabase.ios.kt` copies `core/local`'s `Dispatchers.IO` line, which the native compile flags in `core/local`. It may need the same fix when Xcode is back.
 - Pre-existing: test names with commas in several test files (e.g. `core/network/test/HttpClientTest.kt:109`) trigger "name contains illegal characters" in the native compile. Android tests still run.
@@ -17,6 +16,7 @@
 - Tasks 3 and 4: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 - Task 5: `./kotlin test -m domain -p android`, `./kotlin test -m data -p android`, `./kotlin test -m testing -p android`, then `scripts/lint.sh`.
 - Task 6: `./kotlin test -m local -p android`, then `scripts/lint.sh`.
+- Task 18: `./kotlin build -m androidApp -p android`, confirm `INTERNET` and `ACCESS_NETWORK_STATE` are in the merged debug manifest under `build/tasks/_androidApp_buildAndroidDebug/`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -76,6 +76,9 @@
 - Reviewer note: a duplicate event ID in `appendToChapterList` fails on the primary key. See Current state.
 - iOS tests deferred.
 - Tokens: ~187k (implementer 86k, review 25k, fix round 63k, re-review 14k)
+### Task 18: Declare network permissions in the app manifest
+- `androidApp/src/AndroidManifest.xml`: declares `INTERNET` and `ACCESS_NETWORK_STATE` above `<application>`, so the app no longer depends on library manifests for them. Both appear in the merged debug manifest.
+- Tokens: ~76k (implementer 62k, review 15k)
 
 ## Deviations from spec
 

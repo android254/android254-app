@@ -107,9 +107,9 @@ Task 18 has no dependencies and runs next, before Task 7.
 **Serves:** R4
 **Files:** `androidApp/src/AndroidManifest.xml`
 
-- [ ] Add `<uses-permission android:name="android.permission.INTERNET" />` and `<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />` to `androidApp/src/AndroidManifest.xml`, above `<application>`. Today both reach the app only through library manifests, so the app shouldn't depend on those libraries keeping them.
-- [ ] Check: `./kotlin build -m androidApp -p android`, confirm both permissions are in the merged debug manifest under `build/tasks/_androidApp_buildAndroidDebug/`, then `scripts/lint.sh`
-- [ ] Commit: `fix(androidApp): declare the network permissions the app needs`
+- [x] Add `<uses-permission android:name="android.permission.INTERNET" />` and `<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />` to `androidApp/src/AndroidManifest.xml`, above `<application>`. Today both reach the app only through library manifests, so the app shouldn't depend on those libraries keeping them.
+- [x] Check: `./kotlin build -m androidApp -p android`, confirm both permissions are in the merged debug manifest under `build/tasks/_androidApp_buildAndroidDebug/`, then `scripts/lint.sh`
+- [x] Commit: `fix(androidApp): declare the network permissions the app needs`
 
 ### Task 7: Stable sessions and `deleteTicket`
 **Serves:** R5
