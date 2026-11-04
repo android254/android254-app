@@ -13,6 +13,8 @@ What the app does today. This file describes current behaviour and is updated as
 - `.github/workflows/ci.yml` runs on pull requests, merge groups, and pushes to `main`, with a read-only token. A newer run on the same ref cancels the older one.
 - Jobs `Tests (Android)`, `Build (Android)` and `Lint` run on every PR. `Lint` uploads its reports when it fails.
 - `.github/workflows/release.yml` runs only on manual dispatch, with a read-only token. It builds the release AAB, runs `prepare`, rebuilds, runs `upload` with `SENTRY_AUTH_TOKEN` from a repository secret set on that step only, then uploads the AAB as an artifact and fails if none is found.
+- `.github/workflows/coverage.yml` runs on pushes to `main` and publishes a coverage badge to a separate `badges` branch, with no outside service or added secret. A failed test run leaves the old badge.
+- `scripts/coverage.sh` runs the Android tests under JaCoCo and prints line coverage as a whole percentage. Generated code, `core/ui`, `androidApp` and `iosApp` are left out. `core/testing` counts until the app uses real data.
 
 ## Repository rules
 - `main`:
@@ -273,6 +275,12 @@ What the app does today. This file describes current behaviour and is updated as
 - An unsynced write is re-sent while a network is available, at WorkManager's minimum periodic interval. A transient failure leaves the row unsynced for the next run. A permanent failure stops retrying and reaches the feature's `onNeedsAttention`.
 - Background work runs only when `BackendConfig.BACKGROUND_WORK_ENABLED` is true. It is Android only, and iOS has no background work.
 - The Android app's minimum API level is 26 (Android 8.0), set by `minSdk` in `androidApp/module.yaml`.
+- `Android254Application` starts Sentry, then PostHog, then Koin, then background work, once per process and before any activity. `Application.onCreate` doesn't build the HTTP client or repositories.
+- The merged manifest has no `SCHEDULE_EXACT_ALARM`.
+- `SyncWorker` tracks `sync_started` and `sync_finished` with a `success` property. Neither holds personal data.
+- `SyncManager` in `core/domain` has `isSyncing` and `requestSync()`, and every platform has a binding. Without background work, `isSyncing` emits false and `requestSync` does nothing. On Android, `isSyncing` is true while either sync task runs.
+- A feature joins the outbox by binding one `Resendable`. `ResendRunner` runs each of them even after one throws, and no `Resendable` is bound yet.
+- With the switch off, the library is still initialized, so a task scheduled by an earlier build has a factory.
 
 ## Crash reporting
 

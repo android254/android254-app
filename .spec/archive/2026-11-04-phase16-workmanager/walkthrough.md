@@ -2,14 +2,21 @@
 
 ## Current state
 
-- Done: all 14 tasks. Coverage is 82% of tracked lines, without `core/ui`. `OfflineFirstEventRepository.syncWith` syncs the home chapter and every cached chapter as snapshots, plus sessions for upcoming events. `Resendable` and `ResendRunner` are in `core/data`. `SyncManager` is in `core/domain`, with a no-op bound in `appModule`. Workers, `SyncLock` and `AppWorkerFactory` are in `shared`, and the Koin compiler plugin now runs in the core modules too, each with its own `moduleId`. Scheduling is wired behind `BACKGROUND_WORK_ENABLED`, which is false.
-- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
-- Open after merge: the coverage workflow goes green on Linux, the `badges` branch appears, and both README badges render.
-- Plan revised 2026-11-04: Task 9 now states the explicit `Syncable` list, and Tasks 12 to 14 and R14 cover the cleanups and badges.
-- `core/testing` leaves the coverage figure when the app switches to real data.
-- Known environment: iOS builds and tests stay deferred because Xcode is uninstalled. No emulator, `./kotlin run` or `adb`.
+- Shipped: `Android254Application` startup, API 26 minimum, `kmpworkmanager`, snapshot sync of the home and cached chapters with sessions for upcoming events, `Resendable` and `ResendRunner`, `SyncManager`, workers, scheduling, `scripts/coverage.sh`, and CI and coverage badges.
+- Off by default: `BACKGROUND_WORK_ENABLED` is false. Flipping it must happen with `EventRepository`'s move to its real class, and needs a real `BackendConfig.BASE_URL`.
+- Android only. iOS builds and tests stayed deferred because Xcode is uninstalled, so no common code added here was compiled for iOS.
+- Coverage: 82% of tracked lines, Android tests only, without `core/ui`, `androidApp` and `iosApp`. `core/testing` leaves the figure when the app switches to real data.
+- Known coverage holes are noted in `docs/roadmap.md` under Phase 2.
+- Open: PR #165 is unmerged. After merge, the coverage workflow must go green on Linux, the `badges` branch must appear and both README badges must render.
+- Open: the scheduling work hasn't run on a device, and `Sync.initialize` has no test.
+- Open: R4 and R5 disagree on an empty remote list. The code follows R5, which `docs/requirements.md` states.
+- Carried over: none. No task was dropped.
 
 ## How to verify
+
+- Whole phase: `./kotlin test -p android`, `./kotlin build -m androidApp -p android`, `scripts/lint.sh`, then `scripts/coverage.sh` prints `coverage: 82` or close to it.
+- On a device, with the maintainer's permission: the app starts normally with the switch off, and nothing is scheduled.
+- After merge: the coverage workflow goes green and both README badges render.
 
 - Task 1: `./kotlin build -m androidApp -p android`, then check the newest merged manifest from `find build -name AndroidManifest.xml -path '*androidApp*'` has `android:minSdkVersion="26"` and no `SCHEDULE_EXACT_ALARM`.
 - Task 2: `./kotlin build -m androidApp -p android`, the merged manifest names `Android254Application`, and `grep -n "initSentry\|initPostHog\|initKoin" androidApp/src/MainActivity.kt` prints nothing.

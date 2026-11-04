@@ -281,6 +281,20 @@ scripts/lint.sh                # ktlint + detekt (Java 17+)
 - **Reusable writes share one `write` call, overloaded on `WriteStrategy` and returning `WriteResult` (2026-11-04).** Why: call sites stay interchangeable and the intent stays visible. Tradeoff: `Pending` can't occur under Persistent, but its branch still has to exist.
 - **Persistent writes retry `Unreachable` and 5xx inside the call, with one `Idempotency-Key` per call, and store nothing (2026-11-04).** Why: RSVP and check-in need a live answer, and a re-tap with a new key could show a false `AlreadyCheckedIn` at the door. Tradeoff: a failing write takes about 3 s longer to report, and a 429 isn't retried.
 - **OfflineFirst keeps a `synced` flag and `Idempotency-Key` on each feature's own row, with no shared outbox table (2026-11-04).** Why: no new table or handler plumbing, and simple one-row writes stay simple. Tradeoff: no order across writes, so save-then-submit needs handling per feature.
+- **Background work uses `dev.brewkits:kmpworkmanager`, and the Android minimum is API 26 (2026-11-04).** Why: it reuses the intellisoft abstraction and leaves a route to iOS `BGTask`. Tradeoff: Android 7 phones can't install the app.
+- **The manifest removes the library's `SCHEDULE_EXACT_ALARM` (2026-11-04).** Why: nothing needs an exact alarm, and Play restricts that permission.
+- **`Android254Application` owns app-wide startup (2026-11-04).** Why: a worker can start the process with no activity, and its crashes must reach Sentry.
+- **`AppWorkerFactory` resolves a worker's dependencies when it runs (2026-11-04).** Why: building them in `onCreate` would create the HTTP client on the main thread on every cold start. Tradeoff: a broken binding shows at run time, so a Robolectric test builds each worker.
+- **Sync follows Now in Android by default, and each departure needs a recorded reason (2026-11-04).** Why: reviewers can compare against a known pattern, and one source stops the design drifting.
+- **`snapshotSync` replaces `changeListSync` (2026-11-04).** Why: the contract has no change lists. Tradeoff: each sync re-reads the whole list.
+- **A snapshot fetches every page before writing, and deletes an event only if no other chapter lists it (2026-11-04).** Why: a partial list would look like deletions, and deleting cascades to sessions. Tradeoff: a chapter whose events were all removed keeps them until a sync returns at least one event.
+- **A sync that finds one already running returns `Success` without syncing (2026-11-04).** Why: the running sync is doing the same work. Tradeoff: a sync starting just as another ends is skipped.
+- **Sync runs on start and every 6 hours, and retries on failure; re-send runs every 15 minutes and doesn't retry (2026-11-04).** Why: event lists change rarely and sync costs mobile data, while a stuck write is something the user is waiting on.
+- **`SyncManager` lives in `core/domain`, with `NoOpSyncManager` bound by default (2026-11-04).** Why: features may not depend on `core/data`. Tradeoff: on iOS `isSyncing` is always false until iOS background work exists.
+- **One switch, `BACKGROUND_WORK_ENABLED`, keeps background work off in fake mode (2026-11-04).** Why: sync would call a placeholder host and fill a database nothing reads. Tradeoff: the workers don't run in production until it flips.
+- **`Syncable` lives in `core/domain`, and `SyncWorker` takes an explicit list (2026-11-04).** Why: the switch is global, but repositories go real one at a time. Tradeoff: each repository is added by hand, and the swap to real must happen with the switch.
+- **Coverage uses a pinned JaCoCo agent and a self-hosted badge (2026-11-04).** Why: the toolchain has no coverage option, Kover needs Gradle, and the repo is private. Tradeoff: no per-PR report, and each push to `main` runs the tests twice.
+- **Each module using the Koin compiler plugin sets a unique `moduleId` (2026-11-04).** Why: the plugin verifies modules across core modules, and Amper doesn't set the ID, so the app build otherwise fails on a duplicate hints class.
 
 ## Open questions
 
