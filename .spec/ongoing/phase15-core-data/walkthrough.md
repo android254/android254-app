@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Done: Tasks 1 to 18. Android tests pass in every module, and the airplane-mode test proves a ticket and venue survive a restart offline.
-- Next: Tasks 19 to 22 from Review 1 (`write` with Persistent, RSVP and check-in retries, `write` with OfflineFirst), then `/donatello:phase-review`. iOS is deferred (Xcode uninstalled).
+- Done: Tasks 1 to 19. Android tests pass in every module, and the airplane-mode test proves a ticket and venue survive a restart offline. `write` with the Persistent strategy exists but no repository uses it yet.
+- Next: Tasks 20 to 22 from Review 1 (RSVP and check-in retries, `write` with OfflineFirst), then `/donatello:phase-review`. iOS is deferred (Xcode uninstalled).
 - Open before any repository switches to real: replace the placeholder `BackendConfig.BASE_URL`, and bind `Context` in the `KoinApplication(appModule)` that `App()` builds, which has none (see Task 15).
 - Open: confirm the QR payload format with the backend, and make the check-in UI uppercase typed short codes (see Deviations, Task 13).
 - Decided (2026-11-04): session reads fetch and store an uncached parent event before storing sessions. `refresh` does the same through `storeFirstPage`.
@@ -31,6 +31,7 @@
 - Task 14: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 - Task 15: `./kotlin test -m shared -p android`, `./kotlin build -m androidApp -p android`, then `scripts/lint.sh`.
 - Task 16: `./kotlin test -m data -p android`, `./kotlin test -p android`, then `scripts/lint.sh`.
+- Task 19: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -186,6 +187,13 @@
 - Reviewer note: the offline event is compared through `event.location`, not the whole `Event`, which matches the "same Venue" requirement.
 - iOS deferred.
 - Tokens: ~137k (implementer 113k, review 24k)
+### Task 19: `write` with the Persistent strategy
+- `core/data/src/write/WriteStrategy.kt`: `WriteStrategy`, `RetryPolicy`, `WriteResult`, `NetworkError.isRetriable` and `toDomainResult`.
+- `core/data/src/write/PersistentWrite.kt`: `pushWithRetry` and `write(WriteStrategy.Persistent, ...)`. `strategy` only selects the overload, so `write` carries `@Suppress("UNUSED_PARAMETER")`; the reviewer accepted this.
+- `core/data/test/write/PersistentWriteTest.kt`: nine tests on virtual time, all passing (94 Android tests pass). The six-attempt test asserts 25 s (1, 2, 4, 8, 10), which shows the 10 s cap holds.
+- `core/data/README.md`: "Write strategies" section, Persistent only. OfflineFirst waits for Task 22.
+- iOS tests deferred.
+- Tokens: ~115k (implementer 95k, review 21k)
 
 ## Deviations from spec
 

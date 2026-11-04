@@ -25,6 +25,12 @@ domain models together.
 
 Internal helpers aren't listed.
 
+## Write strategies
+
+`core/data/src/write/` holds the ways a repository sends a write. Each call picks one.
+
+- **Persistent** (`WriteStrategy.Persistent`): pushes first and stores nothing before the server confirms. Use it for writes the user must not see as done until the server accepts them, such as RSVPs and check-ins. A retriable failure (`Unreachable` or `Server`) is retried up to `RetryPolicy`'s three attempts, waiting 1 s then 2 s. Any other failure, including a 429, stops at once and returns `NeedsAttention`. The result is `Synced` or `NeedsAttention`, never `Pending`. If the app stops mid-retry the write is lost, so these writes stay online-only.
+
 ## Tests
 
 - `./kotlin test -m data`: unit and Robolectric tests for the module.
