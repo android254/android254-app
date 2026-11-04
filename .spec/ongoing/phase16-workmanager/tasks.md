@@ -162,10 +162,10 @@ Tasks 1, 3, 4, 7, 8, 12 and 13 have no dependency on each other and can go in an
 **Serves:** R3, R7
 **Files:** `core/local/src/events/EventDao.kt`, `core/data/test/events/EventRemoteMediatorTest.kt`, `core/data/test/events/OfflineFirstEventRepositoryTest.kt`
 
-- [ ] In the `cachedChapterIds` KDoc, replace "in no particular order" with "ordered by chapter ID". Keep the query's `ORDER BY`, because `EventDaoDeleteTest` relies on it.
-- [ ] Delete the private `DirectTransactionRunner` from both test files and import the public one from `ke.kotlinke.android254.core.data.support`. Don't change any test's assertions.
-- [ ] Check: `./kotlin test -m local -p android`, `./kotlin test -m data -p android`, then `scripts/lint.sh`
-- [ ] Commit: `refactor(core/data): share the test transaction runner`
+- [x] In the `cachedChapterIds` KDoc, replace "in no particular order" with "ordered by chapter ID". Keep the query's `ORDER BY`, because `EventDaoDeleteTest` relies on it.
+- [x] Delete the private `DirectTransactionRunner` from both test files and import the public one from `ke.kotlinke.android254.core.data.support`. Don't change any test's assertions.
+- [x] Check: `./kotlin test -m local -p android`, `./kotlin test -m data -p android`, then `scripts/lint.sh`
+- [x] Commit: `refactor(core/data): share the test transaction runner`
 
 ### Task 13: Measure test coverage with JaCoCo
 **Serves:** R14

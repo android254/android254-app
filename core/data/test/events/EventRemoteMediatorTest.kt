@@ -6,6 +6,7 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import androidx.paging.RemoteMediator
+import ke.kotlinke.android254.core.data.support.DirectTransactionRunner
 import ke.kotlinke.android254.core.data.support.FakeEventsApi
 import ke.kotlinke.android254.core.data.support.RobolectricTests
 import ke.kotlinke.android254.core.data.support.inMemoryDatabase
@@ -13,7 +14,6 @@ import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainException
 import ke.kotlinke.android254.core.local.database.Android254Database
-import ke.kotlinke.android254.core.local.database.DatabaseTransactionRunner
 import ke.kotlinke.android254.core.local.events.EventWithDetails
 import ke.kotlinke.android254.core.network.common.PageDto
 import ke.kotlinke.android254.core.network.events.EventDto
@@ -217,9 +217,4 @@ class EventRemoteMediatorTest : RobolectricTests() {
         room = "Hall A",
         poll = null,
     )
-
-    /** Runs each block directly. The real runner is internal to `core/local`, and these tests check results, not rollback. */
-    private object DirectTransactionRunner : DatabaseTransactionRunner {
-        override suspend fun <R> inTransaction(block: suspend () -> R): R = block()
-    }
 }

@@ -70,7 +70,7 @@ abstract class EventDao {
     abstract suspend fun chapterEventIds(chapterId: String): List<String>
 
     /**
-     * Returns the IDs of every chapter that has a remote key, in no particular order. Each chapter appears once. A
+     * Returns the IDs of every chapter that has a remote key, ordered by chapter ID. Each chapter appears once. A
      * chapter whose list was never synced is not included.
      */
     @Query("SELECT chapterId FROM event_remote_keys ORDER BY chapterId ASC")

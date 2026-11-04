@@ -4,6 +4,7 @@ import androidx.paging.LoadState
 import androidx.paging.PagingDataEvent
 import androidx.paging.PagingDataPresenter
 import androidx.paging.testing.asSnapshot
+import ke.kotlinke.android254.core.data.support.DirectTransactionRunner
 import ke.kotlinke.android254.core.data.support.FakeEventsApi
 import ke.kotlinke.android254.core.data.support.RobolectricTests
 import ke.kotlinke.android254.core.data.support.awaitUntil
@@ -17,7 +18,6 @@ import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.local.database.Android254Database
-import ke.kotlinke.android254.core.local.database.DatabaseTransactionRunner
 import ke.kotlinke.android254.core.local.preferences.createAppPreferences
 import ke.kotlinke.android254.core.network.common.ItemsDto
 import ke.kotlinke.android254.core.network.common.PageDto
@@ -443,10 +443,6 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
         )
 
     private val acmeSponsor = EventSponsorDto(sponsor = acme, role = SponsorRoleDto.HOST)
-
-    private object DirectTransactionRunner : DatabaseTransactionRunner {
-        override suspend fun <R> inTransaction(block: suspend () -> R): R = block()
-    }
 
     /** Collects [flow] on the test scope into the returned list, which stays open until the test ends. */
     private fun <T> TestScope.collect(flow: Flow<T>): MutableList<T> {

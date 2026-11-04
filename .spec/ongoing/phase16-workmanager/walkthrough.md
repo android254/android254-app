@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Done: Tasks 1 to 11. `OfflineFirstEventRepository.syncWith` syncs the home chapter and every cached chapter as snapshots, plus sessions for upcoming events. `Resendable` and `ResendRunner` are in `core/data`. `SyncManager` is in `core/domain`, with a no-op bound in `appModule`. Workers, `SyncLock` and `AppWorkerFactory` are in `shared`, and the Koin compiler plugin now runs in the core modules too, each with its own `moduleId`. Scheduling is wired behind `BACKGROUND_WORK_ENABLED`, which is false.
-- Next: Task 12 (test double and KDoc cleanup). Remaining: 13, 14.
+- Done: Tasks 1 to 12. `OfflineFirstEventRepository.syncWith` syncs the home chapter and every cached chapter as snapshots, plus sessions for upcoming events. `Resendable` and `ResendRunner` are in `core/data`. `SyncManager` is in `core/domain`, with a no-op bound in `appModule`. Workers, `SyncLock` and `AppWorkerFactory` are in `shared`, and the Koin compiler plugin now runs in the core modules too, each with its own `moduleId`. Scheduling is wired behind `BACKGROUND_WORK_ENABLED`, which is false.
+- Next: Task 13 (coverage script). Remaining: 14.
 - Plan revised 2026-11-04: Task 9 now states the explicit `Syncable` list, and Tasks 12 to 14 and R14 cover the cleanups and badges.
 - Task 13 is unproven: if JaCoCo can't attach through `--jvm-args`, stop and discuss.
 - Known environment: iOS builds and tests stay deferred because Xcode is uninstalled. No emulator, `./kotlin run` or `adb`.
@@ -21,6 +21,7 @@
 - Task 9: `./kotlin test -m shared -p android`, then `scripts/lint.sh`. Because of the build change, also `-m local`, `-m data` and `-m network`.
 - Task 10: `./kotlin test -m shared -p android`, `./kotlin build -m androidApp -p android`, then `scripts/lint.sh`. Because of the build change, also `-m local`, `-m data` and `-m network`.
 - Task 11: `./kotlin test -p android`, `scripts/lint.sh`, and `grep -rn "MainActivity" docs/architecture.md docs/requirements.md` shows no claim that it starts Sentry, PostHog or Koin.
+- Task 12: `./kotlin test -m local -p android`, `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -119,8 +120,14 @@
 - `docs/requirements.md`: a "Sync and background work" section covering R4 to R7, the schedule and API 26. `docs/roadmap.md` updated.
 - Fix round: the review found stale pre-existing claims that `App()` builds its own `KoinApplication` and a "before `setContent`" phrase, and gaps against R5 to R7. All fixed.
 - NOTE: R4 says the chapter list "holds exactly those events", but R5 says a successful empty remote list changes nothing. The docs and code follow R5; `snapshotSync` returns early with no writes. `spec.md` isn't reconciled.
-- NOTE: `docs/requirements.md` says chapters come from "every chapter with a stored remote key". The code uses `eventDao.cachedChapterIds()`, and the reviewer didn't open that query, so the wording is unverified.
-- Tokens: implementer ~106k, fix round ~64k, review ~33k, re-review to be added
+- NOTE: `docs/requirements.md` says chapters come from "every chapter with a stored remote key". Confirmed in Task 12's review: `cachedChapterIds` reads `event_remote_keys`.
+- Tokens: ~226k (implementer ~106k, fix round ~64k, review ~33k, re-review ~23k)
+
+### Task 12: Fix the chapter ID KDoc and share the test transaction runner (revises Task 3)
+- `core/local/src/events/EventDao.kt`: the `cachedChapterIds` KDoc says "ordered by chapter ID". The query and its `ORDER BY` are unchanged.
+- `core/data/test/events/EventRemoteMediatorTest.kt` and `OfflineFirstEventRepositoryTest.kt`: the private `DirectTransactionRunner` is gone and the shared one is imported. No assertions changed.
+- Fix round: the first edit landed on `listedEventIds`, whose query has no `ORDER BY`. It's reverted there and moved to `cachedChapterIds`.
+- Tokens: implementer ~63k, fix round ~51k, review ~17k, re-review to be added
 
 ## Deviations from spec
 
