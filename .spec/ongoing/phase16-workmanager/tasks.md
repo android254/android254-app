@@ -171,12 +171,12 @@ Tasks 1, 3, 4, 7, 8, 12 and 13 have no dependency on each other and can go in an
 **Serves:** R14
 **Files:** `scripts/coverage.sh` (new)
 
-- [ ] Add `scripts/coverage.sh`. It downloads a pinned JaCoCo release from Maven Central into `build/coverage-tools` (skipping the download if present), and runs `./kotlin test -p android` with `--jvm-args` attaching `jacocoagent.jar`, using an absolute `destfile` under `build/coverage` with `append=true`.
-- [ ] Have it run `jacococli.jar report` on the compiled main classes of the first-party modules, writing XML and HTML to `build/reports/coverage`. Exclude generated code: Room `_Impl` classes, `ComposableSingletons` and generated resources.
-- [ ] Have it read the total `LINE` counter from the XML and print one final line, `coverage: <whole percent>`. It must exit non-zero if the tests fail or no coverage data was written.
-- [ ] First prove the agent reaches the test JVM, with `-m domain` and a non-empty exec file. If it doesn't, or the class files can't be found, stop and report BLOCKED. Don't switch tools: that's a design decision.
-- [ ] Check: `scripts/coverage.sh` prints `coverage: <n>`, the HTML report opens with the expected modules, and `git status` shows no module or version catalog changes. Record the figure in the walkthrough.
-- [ ] Commit: `build: add a JaCoCo coverage script`
+- [x] Add `scripts/coverage.sh`. It downloads a pinned JaCoCo release from Maven Central into `build/coverage-tools` (skipping the download if present), and runs `./kotlin test -p android` with `--jvm-args` attaching `jacocoagent.jar`, using an absolute `destfile` under `build/coverage` with `append=true`.
+- [x] Have it run `jacococli.jar report` on the compiled main classes of the first-party modules, writing XML and HTML to `build/reports/coverage`. Exclude generated code: Room `_Impl` classes, `ComposableSingletons` and generated resources.
+- [x] Have it read the total `LINE` counter from the XML and print one final line, `coverage: <whole percent>`. It must exit non-zero if the tests fail or no coverage data was written.
+- [x] First prove the agent reaches the test JVM, with `-m domain` and a non-empty exec file. If it doesn't, or the class files can't be found, stop and report BLOCKED. Don't switch tools: that's a design decision.
+- [x] Check: `scripts/coverage.sh` prints `coverage: <n>`, the HTML report opens with the expected modules, and `git status` shows no module or version catalog changes. Record the figure in the walkthrough.
+- [x] Commit: `build: add a JaCoCo coverage script`
 
 ### Task 14: Publish the badges
 **Serves:** R14

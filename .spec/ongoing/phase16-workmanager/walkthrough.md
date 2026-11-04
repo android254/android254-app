@@ -2,10 +2,10 @@
 
 ## Current state
 
-- Done: Tasks 1 to 12. `OfflineFirstEventRepository.syncWith` syncs the home chapter and every cached chapter as snapshots, plus sessions for upcoming events. `Resendable` and `ResendRunner` are in `core/data`. `SyncManager` is in `core/domain`, with a no-op bound in `appModule`. Workers, `SyncLock` and `AppWorkerFactory` are in `shared`, and the Koin compiler plugin now runs in the core modules too, each with its own `moduleId`. Scheduling is wired behind `BACKGROUND_WORK_ENABLED`, which is false.
-- Next: Task 13 (coverage script). Remaining: 14.
+- Done: Tasks 1 to 13. Coverage is 82% of tracked lines, without `core/ui`. `OfflineFirstEventRepository.syncWith` syncs the home chapter and every cached chapter as snapshots, plus sessions for upcoming events. `Resendable` and `ResendRunner` are in `core/data`. `SyncManager` is in `core/domain`, with a no-op bound in `appModule`. Workers, `SyncLock` and `AppWorkerFactory` are in `shared`, and the Koin compiler plugin now runs in the core modules too, each with its own `moduleId`. Scheduling is wired behind `BACKGROUND_WORK_ENABLED`, which is false.
+- Next: Task 14 (coverage workflow and README badges), the last task.
 - Plan revised 2026-11-04: Task 9 now states the explicit `Syncable` list, and Tasks 12 to 14 and R14 cover the cleanups and badges.
-- Task 13 is unproven: if JaCoCo can't attach through `--jvm-args`, stop and discuss.
+- `core/testing` leaves the coverage figure when the app switches to real data.
 - Known environment: iOS builds and tests stay deferred because Xcode is uninstalled. No emulator, `./kotlin run` or `adb`.
 
 ## How to verify
@@ -22,6 +22,7 @@
 - Task 10: `./kotlin test -m shared -p android`, `./kotlin build -m androidApp -p android`, then `scripts/lint.sh`. Because of the build change, also `-m local`, `-m data` and `-m network`.
 - Task 11: `./kotlin test -p android`, `scripts/lint.sh`, and `grep -rn "MainActivity" docs/architecture.md docs/requirements.md` shows no claim that it starts Sentry, PostHog or Koin.
 - Task 12: `./kotlin test -m local -p android`, `./kotlin test -m data -p android`, then `scripts/lint.sh`.
+- Task 13: `scripts/coverage.sh` prints `coverage: <n>` matching the last `LINE` counter in `build/reports/coverage/coverage.xml`, the HTML report has no `core/ui` package, and `git status` shows no module or version catalog changes. Last figure: 82.
 
 ## Changes by task
 
@@ -127,10 +128,22 @@
 - `core/local/src/events/EventDao.kt`: the `cachedChapterIds` KDoc says "ordered by chapter ID". The query and its `ORDER BY` are unchanged.
 - `core/data/test/events/EventRemoteMediatorTest.kt` and `OfflineFirstEventRepositoryTest.kt`: the private `DirectTransactionRunner` is gone and the shared one is imported. No assertions changed.
 - Fix round: the first edit landed on `listedEventIds`, whose query has no `ORDER BY`. It's reverted there and moved to `cachedChapterIds`.
-- Tokens: implementer ~63k, fix round ~51k, review ~17k, re-review to be added
+- Tokens: ~144k (implementer ~63k, fix round ~51k, review ~17k, re-review ~13k)
+
+### Task 13: Measure test coverage with JaCoCo
+- `scripts/coverage.sh` (new): JaCoCo 0.8.15, because 0.8.12 can't read this toolchain's Java 25 class files. The agent attaches through `--jvm-args`, proven on `-m domain`. It prints `coverage: 82` (3582 of 4329 lines).
+- Stages only modules listed in `project.yaml`, so stale artifacts like phase 6's `spike` can't enter the report, and fails if a listed module has no classes. `androidApp` and `iosApp` are skipped. Room `_Impl`, `ComposableSingletons`, `Res`, `BuildConfig` and Koin hints are excluded.
+- User decision: `core/ui` is left out of the figure. It was 5,802 of 10,140 lines at about 21% covered, and the figure was 47% with it in.
+- User decision: `core/testing` stays in while the app runs on its fakes, and gets excluded once the app switches to real data. Expect about 3 points off then.
+- Defects the first two reviews passed, found while reading the report: the figure read the `CLASS` counter, because the XML is one line and the `sed` was greedy, so 65 was class coverage. And the agent skipped Robolectric-loaded classes, which showed `core/data/events` at 0%. Fixed with `inclnolocationclasses=true,excludes=jdk.internal.*`; whether the `excludes` part is needed wasn't tested.
+- Reviewer: the extraction and failure paths were checked by reading and a sample XML. No live failing-test run, and the script hasn't run on Linux yet.
+- The last change, skipping `core/ui`, had no reviewer pass. The coordinator recomputed the figure from the report and confirmed no `core/ui` package remains.
+- Uncovered in what's tracked: `navigation` (`PlaceholderScreens`, `AppShell`, `AppNavigation`), `core/navigation`'s `BottomSheetSceneStrategy`, and `PostHogAnalytics`, all at 0%.
+- Escalation not needed. Tokens: implementer ~78k, fix rounds ~53k, ~58k and ~63k, `core/ui` change to be added, reviews ~23k, ~16k and ~20k
 
 ## Deviations from spec
 
 - Task 5, user decision: `OfflineFirstEventRepository` doesn't use `bind<Syncable>()`. `Syncable` and `Synchronizer` are in `core/domain`, not `core/data`, and `EventRepository` extends `Syncable`. Task 9 passes `listOf<Syncable>(get<EventRepository>())` from `workModule` instead of `getAll()`, so R10's "every bound `Syncable`" means every repository in that list. Reason: `BACKGROUND_WORK_ENABLED` is one global switch and repositories go real one at a time, so a bind would sync repositories whose screens still read a fake. The fake-to-real swap in `repositoryModule` must happen with the switch, or sync no-ops and reports success.
 - Task 9: the Koin compiler plugin now runs in `core/network`, `core/local` and `core/data` as well as `shared`, and `dataModule` includes `dataPlatformModule` and `networkModule`. Neither was in the plan; both were needed to keep compile-time verification of `workModule`.
 - Task 10: `core/network`, `core/local`, `core/data` and `shared` `module.yaml` set the Koin plugin option `moduleId`. Not in the plan; needed so `androidApp` assembles with the plugin in several modules.
+- Task 13, user decision: the coverage figure leaves out `core/ui`, so it covers first-party modules except the UI library, and `androidApp` too. `core/testing` stays in until the app uses real data.
