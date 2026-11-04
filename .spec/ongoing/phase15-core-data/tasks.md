@@ -126,11 +126,11 @@ Task 18 has no dependencies and runs next, before Task 7.
 **Serves:** R6
 **Files:** `core/data/src/events/EventMappers.kt`, `core/data/test/events/EventMappersTest.kt`
 
-- [ ] Read `core/network/src/events/EventDtos.kt`, `core/local/src/events/*` and `core/domain/src/events/` first. Add internal mappers: `EventDto.toGraph(): EventGraph` (venue with Wi-Fi, sponsors with role, attendee previews), `EventWithDetails.toDomain(): Event` (location `InPerson(venue)` or `Online(joinUrl)`, capped attendees with the DTO's total count, status), `SessionDto.toEntities(): Pair<SessionEntity, List<SpeakerEntity>>` and `SessionWithSpeakers.toDomain(): Session` (kind, speakers in order, optional `LivePoll` with sponsor).
-- [ ] If an entity is missing a field the domain needs (e.g. attendee total count), stop and report it rather than inventing a column.
-- [ ] Tests on the in-memory DB: for an in-person event with Wi-Fi, Host and Support sponsors and attendees, `dto.toGraph()` written with `upsertEvent` and read back with `observeEvent(id).first()!!.toDomain()` equals the expected `Event`; same for an online event and a cancelled event; a Panel session with two speakers and a poll, written with `upsertSessions` and read back, equals the expected `Session`.
-- [ ] Check: `./kotlin test -m data`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): map events and sessions between DTOs, entities and domain models`
+- [x] Read `core/network/src/events/EventDtos.kt`, `core/local/src/events/*` and `core/domain/src/events/` first. Add internal mappers: `EventDto.toGraph(): EventGraph` (venue with Wi-Fi, sponsors with role, attendee previews), `EventWithDetails.toDomain(): Event` (location `InPerson(venue)` or `Online(joinUrl)`, capped attendees with the DTO's total count, status), `SessionDto.toEntities(): Pair<SessionEntity, List<SpeakerEntity>>` and `SessionWithSpeakers.toDomain(): Session` (kind, speakers in order, optional `LivePoll` with sponsor).
+- [x] If an entity is missing a field the domain needs (e.g. attendee total count), stop and report it rather than inventing a column.
+- [x] Tests on the in-memory DB: for an in-person event with Wi-Fi, Host and Support sponsors and attendees, `dto.toGraph()` written with `upsertEvent` and read back with `observeEvent(id).first()!!.toDomain()` equals the expected `Event`; same for an online event and a cancelled event; a Panel session with two speakers and a poll, written with `upsertSessions` and read back, equals the expected `Session`.
+- [x] Check: `./kotlin test -m data`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): map events and sessions between DTOs, entities and domain models`
 
 ### Task 9: Event repository, single reads
 **Serves:** R6

@@ -1,0 +1,283 @@
+package ke.kotlinke.android254.core.data.events
+
+import ke.kotlinke.android254.core.data.support.RobolectricTests
+import ke.kotlinke.android254.core.data.support.inMemoryDatabase
+import ke.kotlinke.android254.core.domain.common.CappedList
+import ke.kotlinke.android254.core.domain.events.Event
+import ke.kotlinke.android254.core.domain.events.EventLocation
+import ke.kotlinke.android254.core.domain.events.EventSponsor
+import ke.kotlinke.android254.core.domain.events.EventStatus
+import ke.kotlinke.android254.core.domain.events.LivePoll
+import ke.kotlinke.android254.core.domain.events.Session
+import ke.kotlinke.android254.core.domain.events.SessionFormat
+import ke.kotlinke.android254.core.domain.events.Speaker
+import ke.kotlinke.android254.core.domain.events.Sponsor
+import ke.kotlinke.android254.core.domain.events.SponsorRole
+import ke.kotlinke.android254.core.domain.events.Venue
+import ke.kotlinke.android254.core.domain.events.WifiInfo
+import ke.kotlinke.android254.core.domain.ids.ChapterId
+import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.ids.MemberId
+import ke.kotlinke.android254.core.domain.ids.SessionId
+import ke.kotlinke.android254.core.domain.ids.SpeakerId
+import ke.kotlinke.android254.core.domain.ids.SponsorId
+import ke.kotlinke.android254.core.domain.ids.VenueId
+import ke.kotlinke.android254.core.domain.people.MemberSummary
+import ke.kotlinke.android254.core.local.database.Android254Database
+import ke.kotlinke.android254.core.network.events.EventDto
+import ke.kotlinke.android254.core.network.events.EventLocationDto
+import ke.kotlinke.android254.core.network.events.EventSponsorDto
+import ke.kotlinke.android254.core.network.events.LivePollDto
+import ke.kotlinke.android254.core.network.events.SessionDto
+import ke.kotlinke.android254.core.network.events.SpeakerDto
+import ke.kotlinke.android254.core.network.events.SponsorDto
+import ke.kotlinke.android254.core.network.events.VenueDto
+import ke.kotlinke.android254.core.network.events.WifiInfoDto
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Instant
+import ke.kotlinke.android254.core.network.events.EventStatus as EventStatusDto
+import ke.kotlinke.android254.core.network.events.SessionFormat as SessionFormatDto
+import ke.kotlinke.android254.core.network.events.SponsorRole as SponsorRoleDto
+
+class EventMappersTest : RobolectricTests() {
+    private val database: Android254Database = inMemoryDatabase()
+    private val eventDao = database.eventDao()
+    private val sessionDao = database.sessionDao()
+
+    private val startsAt = Instant.parse("2027-01-22T17:00:00Z")
+    private val endsAt = Instant.parse("2027-01-22T19:30:00Z")
+    private val doorsOpenAt = Instant.parse("2027-01-22T16:30:00Z")
+
+    private val kasha =
+        SponsorDto(
+            id = "spn_kasha",
+            name = "Kasha",
+            logoUrl = "https://img.example.com/kasha.png",
+            websiteUrl = "https://kasha.example.com",
+            description = "Hosts the hub",
+        )
+    private val acme =
+        SponsorDto(
+            id = "spn_acme",
+            name = "Acme",
+            logoUrl = "https://img.example.com/acme.png",
+            websiteUrl = null,
+            description = null,
+        )
+
+    private val kashaHub =
+        VenueDto(
+            id = "ven_01",
+            name = "Kasha Hub",
+            address = "Westlands, Nairobi",
+            directions = "Third floor, past the lifts",
+            wifi = WifiInfoDto(network = "KashaGuest", password = "hello-kasha"),
+            mapUrl = "https://maps.example.com/kasha",
+        )
+
+    @AfterTest
+    fun tearDown() {
+        database.close()
+    }
+
+    @Test
+    fun inPersonEventWithWifiAndSponsorsReadsBackAsTheDomainEvent() =
+        runTest {
+            val dto =
+                eventDto(
+                    id = "evt_2701",
+                    location = EventLocationDto.InPerson(kashaHub),
+                    goingCount = 42,
+                    sponsors =
+                        listOf(
+                            EventSponsorDto(sponsor = kasha, role = SponsorRoleDto.HOST),
+                            EventSponsorDto(sponsor = acme, role = SponsorRoleDto.SUPPORT),
+                        ),
+                )
+
+            eventDao.upsertEvent(dto.toGraph())
+
+            val expected =
+                event(
+                    id = "evt_2701",
+                    location =
+                        EventLocation.InPerson(
+                            Venue(
+                                id = VenueId("ven_01"),
+                                name = "Kasha Hub",
+                                address = "Westlands, Nairobi",
+                                directions = "Third floor, past the lifts",
+                                wifi = WifiInfo(network = "KashaGuest", password = "hello-kasha"),
+                                mapUrl = "https://maps.example.com/kasha",
+                            ),
+                        ),
+                    attendees = CappedList(items = emptyList(), totalCount = 42),
+                    sponsors =
+                        listOf(
+                            EventSponsor(sponsor = sponsorOf(kasha), role = SponsorRole.Host),
+                            EventSponsor(sponsor = sponsorOf(acme), role = SponsorRole.Support),
+                        ),
+                )
+            assertEquals(expected, eventDao.observeEvent("evt_2701").first()!!.toDomain())
+        }
+
+    @Test
+    fun onlineCancelledEventReadsBackWithItsJoinLink() =
+        runTest {
+            val dto =
+                eventDto(
+                    id = "evt_2702",
+                    location = EventLocationDto.Online(joinUrl = "https://meet.example.com/evt-2702"),
+                    status = EventStatusDto.CANCELLED,
+                    goingCount = 0,
+                )
+
+            eventDao.upsertEvent(dto.toGraph())
+
+            val expected =
+                event(
+                    id = "evt_2702",
+                    location = EventLocation.Online(joinUrl = "https://meet.example.com/evt-2702"),
+                    status = EventStatus.Cancelled,
+                    attendees = CappedList(items = emptyList(), totalCount = 0),
+                    sponsors = emptyList(),
+                )
+            assertEquals(expected, eventDao.observeEvent("evt_2702").first()!!.toDomain())
+        }
+
+    @Test
+    fun panelSessionWithTwoSpeakersAndPollReadsBackAsTheDomainSession() =
+        runTest {
+            // The poll's sponsor row is cached through the event's sponsors, so it must be upserted first.
+            eventDao.upsertEvent(
+                eventDto(
+                    id = "evt_2701",
+                    location = EventLocationDto.InPerson(kashaHub),
+                    sponsors = listOf(EventSponsorDto(sponsor = acme, role = SponsorRoleDto.SUPPORT)),
+                ).toGraph(),
+            )
+            val dto =
+                SessionDto(
+                    id = "ses_07",
+                    eventId = "evt_2701",
+                    title = "Shipping Kotlin to phones",
+                    description = "A panel on production Kotlin",
+                    format = SessionFormatDto.PANEL,
+                    startsAt = startsAt,
+                    endsAt = endsAt,
+                    speakers =
+                        listOf(
+                            SpeakerDto(
+                                id = "spk_ada",
+                                name = "Ada Lovelace",
+                                headline = "Android lead",
+                                company = "Acme",
+                                avatarUrl = null,
+                                bio = "Builds Android apps.",
+                                memberId = "mem_ada",
+                            ),
+                            SpeakerDto(
+                                id = "spk_grace",
+                                name = "Grace Hopper",
+                                headline = null,
+                                company = null,
+                                avatarUrl = null,
+                                bio = null,
+                                memberId = null,
+                            ),
+                        ),
+                    room = "Hall A",
+                    poll = LivePollDto(sponsor = acme, isOpen = true),
+                )
+
+            val (session, speakers) = dto.toEntities()
+            sessionDao.upsertSessions("evt_2701", listOf(session to speakers))
+
+            val expected =
+                Session(
+                    id = SessionId("ses_07"),
+                    eventId = EventId("evt_2701"),
+                    title = "Shipping Kotlin to phones",
+                    description = "A panel on production Kotlin",
+                    format = SessionFormat.Panel,
+                    startsAt = startsAt,
+                    endsAt = endsAt,
+                    speakers =
+                        listOf(
+                            Speaker(
+                                id = SpeakerId("spk_ada"),
+                                name = "Ada Lovelace",
+                                headline = "Android lead",
+                                company = "Acme",
+                                avatarUrl = null,
+                                bio = "Builds Android apps.",
+                                memberId = MemberId("mem_ada"),
+                            ),
+                            Speaker(
+                                id = SpeakerId("spk_grace"),
+                                name = "Grace Hopper",
+                                headline = null,
+                                company = null,
+                                avatarUrl = null,
+                                bio = null,
+                                memberId = null,
+                            ),
+                        ),
+                    room = "Hall A",
+                    poll = LivePoll(sponsor = sponsorOf(acme), isOpen = true),
+                )
+            assertEquals(expected, sessionDao.observeSession("ses_07").first()!!.toDomain())
+        }
+
+    private fun sponsorOf(dto: SponsorDto) = Sponsor(SponsorId(dto.id), dto.name, dto.logoUrl, dto.websiteUrl, dto.description)
+
+    private fun eventDto(
+        id: String,
+        location: EventLocationDto,
+        status: EventStatusDto = EventStatusDto.SCHEDULED,
+        goingCount: Int = 0,
+        sponsors: List<EventSponsorDto> = emptyList(),
+    ) = EventDto(
+        id = id,
+        chapterId = "chp_nairobi",
+        title = "Kotlin Night",
+        description = "Talks and pizza",
+        startsAt = startsAt,
+        endsAt = endsAt,
+        doorsOpenAt = doorsOpenAt,
+        location = location,
+        capacity = 80,
+        goingCount = goingCount,
+        sessionCount = 3,
+        status = status,
+        sponsors = sponsors,
+        coverImageUrl = null,
+    )
+
+    private fun event(
+        id: String,
+        location: EventLocation,
+        attendees: CappedList<MemberSummary>,
+        sponsors: List<EventSponsor>,
+        status: EventStatus = EventStatus.Scheduled,
+    ) = Event(
+        id = EventId(id),
+        chapterId = ChapterId("chp_nairobi"),
+        title = "Kotlin Night",
+        description = "Talks and pizza",
+        startsAt = startsAt,
+        endsAt = endsAt,
+        doorsOpenAt = doorsOpenAt,
+        location = location,
+        capacity = 80,
+        attendees = attendees,
+        sessionCount = 3,
+        status = status,
+        sponsors = sponsors,
+        coverImageUrl = null,
+    )
+}

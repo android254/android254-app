@@ -2,8 +2,9 @@
 
 ## Current state
 
-- Done: Tasks 1 to 7 and 18 (`core/network` token handling, `core/data` module and error mapping, `SecureTokenStore`, connectivity monitor, paged-sync schema, app network permissions, stable sessions and `deleteTicket`).
-- Next: Task 8 (event mappers).
+- Done: Tasks 1 to 8 and 18 (`core/network` token handling, `core/data` module and error mapping, `SecureTokenStore`, connectivity monitor, paged-sync schema, app network permissions, stable sessions and `deleteTicket`, event mappers).
+- Next: Task 9 (event repository, single reads).
+- Open for Tasks 9 and 11: upsert the event before its sessions, because `upsertSessions` doesn't write sponsor rows and a poll sponsor otherwise reads back `null`.
 - Decided: Task 10's mediator drops IDs found by `chapterEventIds` before appending; `appendToChapterList` stays strict. Task 17 runs before Task 10.
 - Known environment: the disk filled up on 2026-11-04 and Robolectric tests failed with "No space left on device". `~/.konan` and `~/Library/Developer/CoreSimulator` were cleared, leaving 17 GB free; Kotlin/Native downloads again when iOS builds return. If that error comes back, free disk space rather than investigating the tests.
 - Known environment: Xcode is uninstalled, so `./kotlin test` exits 1 from the iOS native compile. Judge results on Android and log iOS as deferred. `./kotlin test -m data -p android` runs Android only and avoids that failure.
@@ -19,6 +20,7 @@
 - Task 6: `./kotlin test -m local -p android`, then `scripts/lint.sh`.
 - Task 18: `./kotlin build -m androidApp -p android`, confirm `INTERNET` and `ACCESS_NETWORK_STATE` are in the merged debug manifest under `build/tasks/_androidApp_buildAndroidDebug/`, then `scripts/lint.sh`.
 - Task 7: `./kotlin test -m local -p android`, then `scripts/lint.sh`.
+- Task 8: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -88,7 +90,14 @@
 - The first review found no code problems but couldn't run the tests because the disk was full. The re-review ran them after space was freed.
 - iOS tests deferred.
 - Tokens: ~114k (implementer 79k, review 22k, re-review 12k)
+### Task 8: Event mappers
+- `core/data/src/events/EventMappers.kt`: `EventDto.toGraph()`, `EventWithDetails.toDomain()`, `SessionDto.toEntities()` and `SessionWithSpeakers.toDomain()`. Stored enum values are the domain names (`Scheduled`, `Talk`, `Host`), and DTO enums are aliased as `*Dto` to avoid name clashes.
+- `core/data/test/events/EventMappersTest.kt`: three tests on the in-memory DB. The in-person case expects empty attendees, because no attendee source exists yet (see Deviations), and the Panel test upserts the event first so its poll sponsor resolves.
+- Reviewer note: `observeSession(id)` alone, with no event cached, gives `LivePoll(sponsor = null)`. The mapper tolerates it, so it isn't blocking.
+- iOS tests deferred.
+- Tokens: ~133k (implementer 108k, review 25k)
 
 ## Deviations from spec
 
-None
+- R6, attendee previews (Task 8): `EventDto` has no attendee list, and `docs/api/contract.md` marks `Event.attendees` as open. `toGraph()` writes no previews, so domain attendees are `CappedList(emptyList(), goingCount)`. `toDomain()` already maps cached previews, so they work once the backend gives a source.
+- R6, poll sponsor (Task 8): `upsertSessions` writes no sponsor rows, so a poll sponsor resolves only if its row is already cached through `upsertEvent`.
