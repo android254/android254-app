@@ -83,7 +83,7 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 - `Ticket`: an entry ticket, with `id`, `eventId`, `attendeeName`, `entryType`, `hall`, `floor`, `qrPayload` and `shortCode`. A `shortCode` that isn't exactly six uppercase letters or digits throws.
 - `EntryType`: `General`, `Speaker`, `Organiser`, `Sponsor` or `Volunteer`.
 - `CheckInResult`: sealed, `CheckedIn(attendeeName, entryType, at)`, `AlreadyCheckedIn(attendeeName, firstCheckedInAt)` or `NotOnList(scannedCode)`.
-- `CheckInSummary`: `eventId`, `checkedIn` and `capacity`, with `stillToArrive` (capacity minus checked in, never below 0).
+- `CheckInSummary`: `eventId`, `checkedIn` and `capacity` (nullable: `null` means no limit), with `stillToArrive` (capacity minus checked in, never below 0; `null` when `capacity` is `null`).
 
 ## Community (`community`)
 

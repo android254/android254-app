@@ -2,8 +2,9 @@
 
 ## Current state
 
-- Done: Tasks 1 to 9, 12 and 18 (`core/network` token handling, `core/data` module and error mapping, `SecureTokenStore`, connectivity monitor, paged-sync schema, app network permissions, stable sessions and `deleteTicket`, event mappers, event repository single reads, RSVP and ticket repository).
-- Next: Task 13 (check-in repository), then Task 17, which Tasks 10 and 11 need.
+- Done: Tasks 1 to 9, 12, 13 and 18 (`core/network` token handling, `core/data` module and error mapping, `SecureTokenStore`, connectivity monitor, paged-sync schema, app network permissions, stable sessions and `deleteTicket`, event mappers, event repository single reads, RSVP and ticket repository, check-in repository).
+- Next: Task 17 (sync-ready event DAO and transaction runner), then Tasks 10 and 11.
+- Open: confirm the QR payload format with the backend, and make the check-in UI uppercase typed short codes (see Deviations, Task 13).
 - Decided (2026-11-04): session reads fetch and store an uncached parent event before storing sessions. `refresh` in Task 11 must also store events before their sessions, because of the foreign key and poll sponsors.
 - Decided: Task 10's mediator drops IDs found by `chapterEventIds` before appending; `appendToChapterList` stays strict. Task 17 runs before Task 10.
 - Known environment: the disk filled up on 2026-11-04 and Robolectric tests failed with "No space left on device". `~/.konan` and `~/Library/Developer/CoreSimulator` were cleared, leaving 17 GB free; Kotlin/Native downloads again when iOS builds return. If that error comes back, free disk space rather than investigating the tests.
@@ -23,6 +24,7 @@
 - Task 8: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 - Task 9: `./kotlin test -m data -p android`, `./kotlin test -m local -p android`, then `scripts/lint.sh`.
 - Task 12: `./kotlin test -m data -p android`, `./kotlin test -m domain -p android`, `./kotlin test -m testing -p android`, then `scripts/lint.sh`.
+- Task 13: `./kotlin test -m data -p android`, `./kotlin test -m domain -p android`, `./kotlin test -m testing -p android`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -116,6 +118,15 @@
 - Reviewer note: `observeTicket` reads `hadCache` with `observeTicket(...).first()`, after the fetch may have started. The reviewer flagged a possible hidden `Network` failure but didn't confirm it, and the tests pass.
 - iOS tests deferred.
 - Tokens: ~145k (implementer 120k, review 25k)
+### Task 13: Check-in repository
+- `core/data/src/attendance/CheckInMappers.kt`, `NetworkCheckInRepository.kt`: mappers and the network repository, with a new key per write, an in-memory summary cache, and paged recent check-ins.
+- The first pass stopped as blocked: the contract allows `capacity: null` but the domain type didn't. The maintainer chose nullable (see Deviations).
+- `core/domain/src/attendance/CheckIn.kt`: `capacity` and `stillToArrive` are `Int?`. `AttendanceTest` gained a null-capacity case, `FakeCheckInRepository` now passes `event.capacity` through instead of `?: 0`, and `core/domain/README.md` is updated. No feature or shared code reads these fields yet.
+- `core/data/src/attendance/AttendanceMappers.kt`: `EntryTypeDto.toDomain()` is now `internal` and reused by the check-in mappers.
+- `checkIn` sends a code matching `[A-Z0-9]{6}` as `SHORT_CODE` and anything else as `QR_PAYLOAD` (see Deviations).
+- `core/data/test/support/FakeCheckInApi.kt`, `NetworkCheckInRepositoryTest.kt`: 15 tests. `domain`, `testing` and `data` pass on Android (77, 102 and 70 tests).
+- iOS tests deferred.
+- Tokens: ~241k (implementer 132k, blocked-decision pass 83k, review 26k)
 
 ## Deviations from spec
 
@@ -124,3 +135,6 @@
 - R6, cold session reads (Task 9): decided by the maintainer on 2026-11-04, because of the `sessions` foreign key. When the parent event isn't cached, `observeSessions` and `observeSession` make one extra `getEvent` call and store the event first. If that call fails, nothing is stored: `observeSessions` emits `emptyList()` and `observeSession` emits the mapped failure. So a session fetch that succeeds can still end in `Failure` or an empty list on a cold read.
 - R8, nullable ticket fields (Task 12): `Ticket.hall` and `Ticket.floor` changed to `String?` in `core/domain`, outside the task's Files list. `docs/api/contract.md` and `docs/requirements.md` say they're nullable, and the task's no-`hall`/`floor` test needs it.
 - R8, unfetched RSVP (Task 12): a `NotResponded` with no stored row has `updatedAt` at epoch 0, because the device has no better time. The server's reply overwrites it, and the KDoc doesn't constrain it.
+- R9, recent check-ins KDoc (Task 13): the `observeRecentCheckIns` KDoc says pages come from the local cache, but `design.md` and the task page them from the network. The code follows the task, and the KDoc is unchanged.
+- R9, nullable capacity (Task 13): decided by the maintainer on 2026-11-04. `CheckInSummary.capacity` and `stillToArrive` are `Int?` in `core/domain`, outside the task's Files list, to match `docs/api/contract.md`. A summary with no limit has no `stillToArrive`.
+- R9, code type (Task 13): the task doesn't say how to split `qrPayloadOrCode`, so the repository matches `[A-Z0-9]{6}`, the contract's `shortCode` shape. A six-character A-Z0-9 QR payload would be sent as `SHORT_CODE`, and the contract gives no QR format to rule that out. A short code typed in lowercase goes out as `QR_PAYLOAD` and would probably be rejected, so the UI must uppercase typed input, or the repository must.

@@ -68,7 +68,7 @@ private fun MyRsvpEntity.toStatus(): RsvpStatus =
         else -> error("Unknown RSVP status $status")
     }
 
-private fun EntryTypeDto.toDomain(): EntryType =
+internal fun EntryTypeDto.toDomain(): EntryType =
     when (this) {
         EntryTypeDto.GENERAL -> EntryType.General
         EntryTypeDto.SPEAKER -> EntryType.Speaker

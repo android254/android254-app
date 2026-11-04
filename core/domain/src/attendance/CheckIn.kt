@@ -44,13 +44,16 @@ sealed interface CheckInResult {
  *
  * @property eventId the event being counted.
  * @property checkedIn the number of attendees checked in.
- * @property capacity the number of seats at the venue.
+ * @property capacity the number of seats at the venue, or null when the event has no limit.
  */
 data class CheckInSummary(
     val eventId: EventId,
     val checkedIn: Int,
-    val capacity: Int,
+    val capacity: Int?,
 ) {
-    /** How many seats are still expected to be filled. Never below 0. */
-    val stillToArrive: Int = (capacity - checkedIn).coerceAtLeast(0)
+    /**
+     * How many seats are still expected to be filled, never below 0. Null when [capacity] is null, because an event
+     * with no limit has no seats left to count.
+     */
+    val stillToArrive: Int? = capacity?.let { (it - checkedIn).coerceAtLeast(0) }
 }

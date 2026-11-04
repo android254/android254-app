@@ -179,13 +179,13 @@ Task 18 has no dependencies and runs next, before Task 7.
 **Serves:** R9
 **Files:** `core/data/src/attendance/NetworkCheckInRepository.kt`, `core/data/src/attendance/CheckInMappers.kt`, `core/data/test/support/FakeCheckInApi.kt`, `core/data/test/attendance/NetworkCheckInRepositoryTest.kt`, `core/data/README.md`
 
-- [ ] Read `core/network/src/attendance/CheckInDtos.kt` and the domain `CheckInResult`, `CheckInSummary`. Add internal mappers to `CheckInResult` (`CheckedIn`, `AlreadyCheckedIn`, `NotOnList`) and `CheckInSummary`.
-- [ ] Add public `NetworkCheckInRepository(checkInApi: CheckInApi) : CheckInRepository`. `checkIn` and `undoLastCheckIn` use a new `Uuid.random()` key per call; on success they refetch the summary into the in-memory cache and invalidate the current recent-check-ins `PagingSource`.
-- [ ] `observeSummary(eventId)`: emits the cached summary for the event when there is one (`MutableStateFlow<Map<EventId, CheckInSummary>>`), fetches on start, and emits each later cache update; with no cache a failure is emitted mapped (`NotFound`, `Forbidden`, `Unauthorized`, `Network`).
-- [ ] `observeRecentCheckIns(eventId)`: `Pager` over an internal `PagingSource<String, CheckInResult>` keyed by cursor that calls `getRecentCheckIns`; a failure returns `LoadResult.Error(DomainException(mapped))`.
-- [ ] Tests asserting results: each of the three `CheckInResult`s; 403 → `Failure(Forbidden)`; 409 → `Failure(Conflict)`; `undoLastCheckIn` 409 → `Failure(Conflict)`; a collector of `observeSummary` sees the summary before and after a successful `checkIn` (counts change); `asSnapshot()` returns recent check-ins newest first across two pages; a 403 page load surfaces `Forbidden`. Add the class to the README, and log the "pages from the network" KDoc deviation in the walkthrough.
-- [ ] Check: `./kotlin test -m data`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): add the check-in repository`
+- [x] Read `core/network/src/attendance/CheckInDtos.kt` and the domain `CheckInResult`, `CheckInSummary`. Add internal mappers to `CheckInResult` (`CheckedIn`, `AlreadyCheckedIn`, `NotOnList`) and `CheckInSummary`.
+- [x] Add public `NetworkCheckInRepository(checkInApi: CheckInApi) : CheckInRepository`. `checkIn` and `undoLastCheckIn` use a new `Uuid.random()` key per call; on success they refetch the summary into the in-memory cache and invalidate the current recent-check-ins `PagingSource`.
+- [x] `observeSummary(eventId)`: emits the cached summary for the event when there is one (`MutableStateFlow<Map<EventId, CheckInSummary>>`), fetches on start, and emits each later cache update; with no cache a failure is emitted mapped (`NotFound`, `Forbidden`, `Unauthorized`, `Network`).
+- [x] `observeRecentCheckIns(eventId)`: `Pager` over an internal `PagingSource<String, CheckInResult>` keyed by cursor that calls `getRecentCheckIns`; a failure returns `LoadResult.Error(DomainException(mapped))`.
+- [x] Tests asserting results: each of the three `CheckInResult`s; 403 → `Failure(Forbidden)`; 409 → `Failure(Conflict)`; `undoLastCheckIn` 409 → `Failure(Conflict)`; a collector of `observeSummary` sees the summary before and after a successful `checkIn` (counts change); `asSnapshot()` returns recent check-ins newest first across two pages; a 403 page load surfaces `Forbidden`. Add the class to the README, and log the "pages from the network" KDoc deviation in the walkthrough.
+- [x] Check: `./kotlin test -m data`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): add the check-in repository`
 
 ### Task 14: `dataModule`
 **Serves:** R10

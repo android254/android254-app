@@ -16,6 +16,8 @@ domain models together.
 
 - `OfflineFirstRsvpRepository(rsvpApi, attendanceDao) : RsvpRepository`: `observeRsvp` emits the cached RSVP, or `NotResponded` while none is cached, then the fetched one, and never fails. `rsvp` and `cancelRsvp` send a fresh `Idempotency-Key` per call and store the returned RSVP. A Going `rsvp` also fetches and stores the ticket, and `cancelRsvp` deletes the cached ticket. `observeTicket` emits the cached ticket, then the fresh one; a 404 deletes the cache and emits `Failure(NotFound)`, and a 401 emits `Failure(Unauthorized)`.
 
+- `NetworkCheckInRepository(checkInApi) : CheckInRepository`: network-only, with summaries kept in memory. `checkIn` and `undoLastCheckIn` send a fresh `Idempotency-Key` per call; a `checkIn` sends a six-character uppercase code as a `SHORT_CODE` and anything else as a `QR_PAYLOAD`. On success they refetch the event's summary and invalidate the open recent check-ins list. `observeSummary` emits the cached summary, then each later update, and emits a mapped failure only when nothing is cached. `observeRecentCheckIns` pages through `getRecentCheckIns` by cursor, newest first, and a failed page load becomes `LoadResult.Error(DomainException)`.
+
 - `PlatformConnectivityMonitor : ConnectivityMonitor`: the device's online state. Android (`PlatformConnectivityMonitor(context: Context)`) reads `ConnectivityManager` and reports online when the default network has internet capability. iOS (no-arg) watches `NWPathMonitor` (`nw_path_monitor_*`) and reports online when the path is satisfied. The iOS actual is unverified, since Xcode is uninstalled.
 
 Internal helpers aren't listed.
