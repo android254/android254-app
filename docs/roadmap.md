@@ -188,9 +188,10 @@ This replaces the earlier phase 1 plan (foundation and app shell), whose tasks b
   - **Outbox for writes that don't need fresh server data:**
     - Covered: Call for Speakers (save draft, submit, invite panelist) and connect by code.
     - Not covered: RSVP and cancel RSVP stay online-only, because the server decides going or waitlisted from live seat counts. Check-in also stays online-only, since offline check-in is a Planned area.
-    - A queued write is stored in Room with its `Idempotency-Key`, which is created once per user action and reused on every retry. A worker sends the queue in order when the device is online.
+    - A queued write is stored in Room with its `Idempotency-Key`, which is created once per user action and reused on every retry. The pending state is a `synced` flag on each feature's own entity, so no queue table is needed. The worker re-sends each unsynced row through `resendWrite` when the device is online.
     - A transient failure (`Network` or a 5xx) is retried. A permanent one (`Validation`, `Conflict`, `Forbidden`, `NotFound`) stops retrying and is shown to the user.
-    - Room shows the write right away, marked as pending until the server confirms it.
+    - Room shows the write right away, and the write is shown as pending until the server confirms it.
+    - Writes that depend on order, such as save then submit, need handling per feature.
     - **Open:** how a pending or failed write looks in each feature, and what the Quick connect "member found" screen shows before the queued connect returns the member.
     - **Open:** how long the backend keeps an idempotency key (contract → Idempotency), which caps how long a write can sit in the queue.
   - Call for Speakers (Track 3, from Nov 23) needs the outbox, so this phase has to land before that feature switches to its real repository.

@@ -2,14 +2,14 @@
 
 ## Current state
 
-- Done: Tasks 1 to 21. Android tests pass in every module, and the airplane-mode test proves a ticket and venue survive a restart offline. RSVP and check-in writes retry through `write` with the Persistent strategy, using one idempotency key per call.
-- Next: Task 22 from Review 1 (`write` with OfflineFirst), then `/donatello:phase-review`. iOS is deferred (Xcode uninstalled).
+- Done: all 22 tasks. Android tests pass in every module, and the airplane-mode test proves a ticket and venue survive a restart offline. RSVP and check-in writes retry with the Persistent strategy. The OfflineFirst strategy and `resendWrite` exist, but no repository uses them yet.
+- Next: `/donatello:phase-review`, then `/donatello:phase-archive`. iOS is deferred (Xcode uninstalled).
 - Open before any repository switches to real: replace the placeholder `BackendConfig.BASE_URL`, and bind `Context` in the `KoinApplication(appModule)` that `App()` builds, which has none (see Task 15).
 - Open: confirm the QR payload format with the backend, and make the check-in UI uppercase typed short codes (see Deviations, Task 13).
 - Decided (2026-11-04): session reads fetch and store an uncached parent event before storing sessions. `refresh` does the same through `storeFirstPage`.
 - Decided: Task 10's mediator drops IDs found by `chapterEventIds` before appending; `appendToChapterList` stays strict. Task 17 runs before Task 10.
 - Known environment: the disk filled up on 2026-11-04 and Robolectric tests failed with "No space left on device". `~/.konan` and `~/Library/Developer/CoreSimulator` were cleared, leaving 17 GB free; Kotlin/Native downloads again when iOS builds return. If that error comes back, free disk space rather than investigating the tests.
-- Known environment: Xcode is uninstalled, so `./kotlin test` exits 1 from the iOS native compile. Judge results on Android and log iOS as deferred. `./kotlin test -m data -p android` runs Android only and avoids that failure.
+- Known environment: Xcode is uninstalled, so plain `./kotlin test` exits 1 from the iOS native compile. Judge results on Android and log iOS as deferred. `./kotlin test -p android` ran every module and exited 0 in Task 22's review; one implementer run reported exit 1 from that command, and the review did not reproduce it.
 - Open when Xcode is back: `core/data/test@ios/support/InMemoryDatabase.ios.kt` copies `core/local`'s `Dispatchers.IO` line, which the native compile flags, and `core/network/test/HttpClientTest.kt:138` is flagged with cause unconfirmed.
 - Pre-existing: test names with commas in several test files (e.g. `core/network/test/HttpClientTest.kt:109`) trigger "name contains illegal characters" in the native compile. Android tests still run.
 
@@ -34,6 +34,7 @@
 - Task 19: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 - Task 20: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 - Task 21: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
+- Task 22: `./kotlin test -m data -p android`, `./kotlin test -p android`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -210,6 +211,13 @@
 - Reviewer note: `onNeedsAttention` is an empty lambda in both calls. That is fine, because the failure comes back through `toDomainResult()`.
 - iOS tests deferred.
 - Tokens: ~98k (implementer 79k, review 19k)
+### Task 22: `write` with the OfflineFirst strategy
+- `core/data/src/write/OfflineFirstWrite.kt`: `resendWrite` and the `write(WriteStrategy.OfflineFirst, ...)` overload. `strategy` only selects the overload, so `write` carries `@Suppress("UNUSED_PARAMETER")`, as in Task 19.
+- `core/data/test/write/OfflineFirstWriteTest.kt`: five tests. The row update happens in `onSynced`, so "doesn't write the row again" is asserted as `localWrite` running once.
+- `core/data/README.md`: OfflineFirst added to "Write strategies". `docs/roadmap.md`: Sync and outbox now describes the `synced` flag, `resendWrite` and per-feature ordering, keeping Covered, Not covered and Open.
+- The implementer reported `./kotlin test -p android` exiting 1 from iOS compile errors, with 108 tests. The review didn't reproduce it: the command exited 0 and ran all eight modules with 0 failed (domain 77, navigation 27, ui 225, testing 102, network 113, local 66, shared 57, data 108). The navigation and ui counts are inferred from the log, since those two weren't run by name; 108 was the data module's line, not a project total.
+- iOS tests deferred.
+- Tokens: ~106k (implementer 82k, review 24k)
 
 ## Deviations from spec
 

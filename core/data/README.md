@@ -30,6 +30,7 @@ Internal helpers aren't listed.
 `core/data/src/write/` holds the ways a repository sends a write. Each call picks one.
 
 - **Persistent** (`WriteStrategy.Persistent`): pushes first and stores nothing before the server confirms. Use it for writes the user must not see as done until the server accepts them, such as RSVPs and check-ins. A retriable failure (`Unreachable` or `Server`) is retried up to `RetryPolicy`'s three attempts, waiting 1 s then 2 s. Any other failure, including a 429, stops at once and returns `NeedsAttention`. The result is `Synced` or `NeedsAttention`, never `Pending`. If the app stops mid-retry the write is lost, so these writes stay online-only.
+- **OfflineFirst** (`WriteStrategy.OfflineFirst`): stores the row with `localWrite` first, then pushes it through `resendWrite` with the same retry rules. A retriable failure still failing when the retries run out returns `Pending` and leaves the row unsynced, so the caller's `synced` flag stays `false` for a later re-send. A permanent failure returns `NeedsAttention` and keeps the row. A throwing `localWrite` pushes nothing and propagates. `resendWrite` re-sends a row that's already stored, without `localWrite`. Callers keep their `Idempotency-Key` on their own row and send that same key on each re-send. Nothing in this module calls it from a repository yet, and nothing re-sends in the background.
 
 ## Tests
 
