@@ -18,6 +18,7 @@ import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -175,6 +176,58 @@ class OfflineFirstRsvpRepositoryTest : RobolectricTests() {
             awaitUntil { ticketLabels(seen) == listOf("Failure(Network)") }
 
             assertEquals(listOf("Failure(Network)"), ticketLabels(seen))
+        }
+
+    @Test
+    fun rsvpRetriesAnUnreachableAttemptWithTheSameKeyAndStoresTheReply() =
+        runTest {
+            api.rsvpReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+            api.rsvpReplies.enqueue(NetworkResult.Success(rsvpDto(RsvpStatusDto.Waitlisted(position = 3))))
+
+            val result = repository.rsvp(eventId)
+
+            assertEquals(DomainResult.Success(Rsvp(eventId, RsvpStatus.Waitlisted(3), updatedAt)), result)
+            assertEquals(Rsvp(eventId, RsvpStatus.Waitlisted(3), updatedAt), attendanceDao.observeRsvp(eventId.value).first()?.toDomain())
+            assertEquals(2, api.idempotencyKeys.size)
+            assertEquals(1, api.idempotencyKeys.toSet().size)
+        }
+
+    @Test
+    fun rsvpReturnsNetworkAfterThreeUnreachableAttemptsAndStoresNothing() =
+        runTest {
+            repeat(3) { api.rsvpReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+
+            val result = repository.rsvp(eventId)
+
+            assertEquals(DomainResult.Failure(DomainError.Network), result)
+            assertEquals(null, attendanceDao.observeRsvp(eventId.value).first())
+            assertEquals(3, api.idempotencyKeys.size)
+        }
+
+    @Test
+    fun rsvpConflictIsNotRetried() =
+        runTest {
+            api.rsvpReplies.enqueue(NetworkResult.Failure(NetworkError.Conflict(message = "Already RSVP'd")))
+
+            val result = repository.rsvp(eventId)
+
+            assertEquals(DomainResult.Failure(DomainError.Conflict("Already RSVP'd")), result)
+            assertEquals(1, api.idempotencyKeys.size)
+        }
+
+    @Test
+    fun cancelRsvpRetriesAServerErrorThenDeletesTheTicket() =
+        runTest {
+            attendanceDao.upsertTicket(ticketDto().toEntity())
+            api.cancelRsvpReplies.enqueue(NetworkResult.Failure(NetworkError.Server(status = 503, message = null)))
+            api.cancelRsvpReplies.enqueue(NetworkResult.Success(rsvpDto(RsvpStatusDto.Cancelled)))
+
+            val result = repository.cancelRsvp(eventId)
+
+            assertEquals(DomainResult.Success(Rsvp(eventId, RsvpStatus.Cancelled, updatedAt)), result)
+            assertEquals(null, attendanceDao.observeTicket(eventId.value).first())
+            assertEquals(2, api.idempotencyKeys.size)
+            assertEquals(1, api.idempotencyKeys.toSet().size)
         }
 
     private fun rsvpDto(status: RsvpStatusDto) = RsvpDto(eventId = eventId.value, status = status, updatedAt = updatedAt)

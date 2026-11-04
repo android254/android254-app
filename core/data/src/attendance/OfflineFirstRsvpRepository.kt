@@ -1,6 +1,9 @@
 package ke.kotlinke.android254.core.data.attendance
 
 import ke.kotlinke.android254.core.data.error.toDomainError
+import ke.kotlinke.android254.core.data.write.WriteStrategy
+import ke.kotlinke.android254.core.data.write.toDomainResult
+import ke.kotlinke.android254.core.data.write.write
 import ke.kotlinke.android254.core.domain.attendance.Rsvp
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.attendance.Ticket
@@ -8,6 +11,7 @@ import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.result.map
 import ke.kotlinke.android254.core.local.attendance.MyAttendanceDao
 import ke.kotlinke.android254.core.network.attendance.RsvpApi
 import ke.kotlinke.android254.core.network.attendance.RsvpStatusDto
@@ -52,37 +56,37 @@ class OfflineFirstRsvpRepository(
             }
         }.distinctUntilChanged()
 
+    /** Sends the RSVP under the Persistent rules, with one idempotency key for every attempt. */
     @OptIn(ExperimentalUuidApi::class)
-    override suspend fun rsvp(eventId: EventId): DomainResult<Rsvp> =
-        when (val result = rsvpApi.rsvp(eventId.value, Uuid.random().toString())) {
-            is NetworkResult.Success -> {
-                val entity = result.value.toEntity()
-                attendanceDao.upsertRsvp(entity)
-                if (result.value.status == RsvpStatusDto.Going) {
+    override suspend fun rsvp(eventId: EventId): DomainResult<Rsvp> {
+        val idempotencyKey = Uuid.random().toString()
+        return write(
+            strategy = WriteStrategy.Persistent,
+            remotePush = { rsvpApi.rsvp(eventId.value, idempotencyKey) },
+            onSynced = { dto ->
+                attendanceDao.upsertRsvp(dto.toEntity())
+                if (dto.status == RsvpStatusDto.Going) {
                     storeTicket(eventId.value)
                 }
-                DomainResult.Success(entity.toDomain())
-            }
+            },
+            onNeedsAttention = {},
+        ).toDomainResult().map { it.toEntity().toDomain() }
+    }
 
-            is NetworkResult.Failure -> {
-                DomainResult.Failure(result.error.toDomainError())
-            }
-        }
-
+    /** Sends the cancellation under the Persistent rules, with one idempotency key for every attempt. */
     @OptIn(ExperimentalUuidApi::class)
-    override suspend fun cancelRsvp(eventId: EventId): DomainResult<Rsvp> =
-        when (val result = rsvpApi.cancelRsvp(eventId.value, Uuid.random().toString())) {
-            is NetworkResult.Success -> {
-                val entity = result.value.toEntity()
-                attendanceDao.upsertRsvp(entity)
+    override suspend fun cancelRsvp(eventId: EventId): DomainResult<Rsvp> {
+        val idempotencyKey = Uuid.random().toString()
+        return write(
+            strategy = WriteStrategy.Persistent,
+            remotePush = { rsvpApi.cancelRsvp(eventId.value, idempotencyKey) },
+            onSynced = { dto ->
+                attendanceDao.upsertRsvp(dto.toEntity())
                 attendanceDao.deleteTicket(eventId.value)
-                DomainResult.Success(entity.toDomain())
-            }
-
-            is NetworkResult.Failure -> {
-                DomainResult.Failure(result.error.toDomainError())
-            }
-        }
+            },
+            onNeedsAttention = {},
+        ).toDomainResult().map { it.toEntity().toDomain() }
+    }
 
     /**
      * Emits the cached ticket, then the fetched one. A 404 deletes the cached ticket and emits `NotFound`; a 401 emits

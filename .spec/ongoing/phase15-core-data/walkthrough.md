@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Done: Tasks 1 to 19. Android tests pass in every module, and the airplane-mode test proves a ticket and venue survive a restart offline. `write` with the Persistent strategy exists but no repository uses it yet.
-- Next: Tasks 20 to 22 from Review 1 (RSVP and check-in retries, `write` with OfflineFirst), then `/donatello:phase-review`. iOS is deferred (Xcode uninstalled).
+- Done: Tasks 1 to 20. Android tests pass in every module, and the airplane-mode test proves a ticket and venue survive a restart offline. RSVP writes retry through `write` with the Persistent strategy, using one idempotency key per call.
+- Next: Tasks 21 and 22 from Review 1 (check-in retries, `write` with OfflineFirst), then `/donatello:phase-review`. iOS is deferred (Xcode uninstalled).
 - Open before any repository switches to real: replace the placeholder `BackendConfig.BASE_URL`, and bind `Context` in the `KoinApplication(appModule)` that `App()` builds, which has none (see Task 15).
 - Open: confirm the QR payload format with the backend, and make the check-in UI uppercase typed short codes (see Deviations, Task 13).
 - Decided (2026-11-04): session reads fetch and store an uncached parent event before storing sessions. `refresh` does the same through `storeFirstPage`.
@@ -32,6 +32,7 @@
 - Task 15: `./kotlin test -m shared -p android`, `./kotlin build -m androidApp -p android`, then `scripts/lint.sh`.
 - Task 16: `./kotlin test -m data -p android`, `./kotlin test -p android`, then `scripts/lint.sh`.
 - Task 19: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
+- Task 20: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -194,6 +195,13 @@
 - `core/data/README.md`: "Write strategies" section, Persistent only. OfflineFirst waits for Task 22.
 - iOS tests deferred.
 - Tokens: ~115k (implementer 95k, review 21k)
+### Task 20: Retry RSVP writes (revises Task 12)
+- `core/data/src/attendance/OfflineFirstRsvpRepository.kt`: `rsvp` and `cancelRsvp` create one idempotency key per call and send through `write(WriteStrategy.Persistent, ...)`. The store and ticket steps moved into `onSynced`, and the returned values are unchanged.
+- `core/data/test/attendance/OfflineFirstRsvpRepositoryTest.kt`: four new tests, and 98 Android tests pass. Existing tests needed no changes.
+- `FakeRsvpApi` already recorded `idempotencyKeys`, so it is unchanged. The existing `rsvpAndCancelSendAFreshIdempotencyKeyPerCall` covers "two separate calls use different keys", so no new test was added for that case.
+- `scripts/lint.sh` was run by the implementer only (pass). The reviewer ran the tests but not lint.
+- iOS tests deferred.
+- Tokens: ~95k (implementer 76k, review 19k)
 
 ## Deviations from spec
 

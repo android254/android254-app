@@ -250,11 +250,11 @@ Tasks 19 to 22 came from Review 1.
 **Serves:** R12
 **Files:** `core/data/src/attendance/OfflineFirstRsvpRepository.kt`, `core/data/test/attendance/OfflineFirstRsvpRepositoryTest.kt`, `core/data/test/support/FakeRsvpApi.kt`
 
-- [ ] In `rsvp` and `cancelRsvp`, create the key once at the start of the call and send with `write(WriteStrategy.Persistent, ...)`, passing that key on every attempt. Move the store and ticket steps into `onSynced` and return with `toDomainResult`, mapping the value as today. Behaviour after the result stays as it is.
-- [ ] Have `FakeRsvpApi` record the idempotency keys it receives, if it doesn't already. The key the backend receives is the result here, so asserting on it is allowed.
-- [ ] Tests with `runTest`: `rsvp` with `Unreachable` then `Success` returns the RSVP, stores it, and the API received the same key twice; three `Unreachable` return `Failure(Network)` and store nothing; 409 returns `Failure(Conflict)` after one attempt; `cancelRsvp` with `Server(503)` then `Success` returns `Cancelled` and deletes the ticket; two separate `rsvp` calls use different keys. Update existing tests only where the extra attempts need more queued replies.
-- [ ] Check: `./kotlin test -m data -p android`, then `scripts/lint.sh`
-- [ ] Commit: `fix(core/data): retry RSVP writes with one idempotency key`
+- [x] In `rsvp` and `cancelRsvp`, create the key once at the start of the call and send with `write(WriteStrategy.Persistent, ...)`, passing that key on every attempt. Move the store and ticket steps into `onSynced` and return with `toDomainResult`, mapping the value as today. Behaviour after the result stays as it is.
+- [x] Have `FakeRsvpApi` record the idempotency keys it receives, if it doesn't already. The key the backend receives is the result here, so asserting on it is allowed.
+- [x] Tests with `runTest`: `rsvp` with `Unreachable` then `Success` returns the RSVP, stores it, and the API received the same key twice; three `Unreachable` return `Failure(Network)` and store nothing; 409 returns `Failure(Conflict)` after one attempt; `cancelRsvp` with `Server(503)` then `Success` returns `Cancelled` and deletes the ticket; two separate `rsvp` calls use different keys. Update existing tests only where the extra attempts need more queued replies.
+- [x] Check: `./kotlin test -m data -p android`, then `scripts/lint.sh`
+- [x] Commit: `fix(core/data): retry RSVP writes with one idempotency key`
 
 ### Task 21: Retry check-in writes (revises Task 13)
 **Serves:** R12
