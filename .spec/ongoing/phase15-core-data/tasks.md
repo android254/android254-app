@@ -223,9 +223,9 @@ Task 18 has no dependencies and runs next, before Task 7.
 **Serves:** R5
 **Files:** `core/local/src/events/EventDao.kt`, `core/local/src/database/DatabaseTransactionRunner.kt`, `core/local/src/di/LocalModule.kt`, `core/local/test/events/EventDaoTest.kt`, `core/local/test/database/DatabaseTransactionRunnerTest.kt`, `core/local/test@android/di/LocalModuleTest.kt`, `core/local/README.md`
 
-- [ ] Add `EventDao.deleteEventsByIds(ids: List<String>)` (`DELETE FROM events WHERE id IN (:ids)`) and `EventDao.chapterEventIds(chapterId): List<String>` (the chapter's membership event IDs ordered by `position`).
-- [ ] Add public `interface DatabaseTransactionRunner { suspend fun <R> inTransaction(block: suspend () -> R): R }` and internal `RoomTransactionRunner(database: Android254Database)` that runs the block with `database.useWriterConnection { it.immediateTransaction { block() } }`. Bind it in `localModule` with `singleOf(::RoomTransactionRunner) { bind<DatabaseTransactionRunner>() }`.
-- [ ] Tests (in-memory DB): `deleteEventsByIds` removes the named events, their membership rows and their sessions, leaves other events, and ignores unknown IDs; `chapterEventIds` returns IDs in `position` order and an empty list for an unknown chapter; an `inTransaction` block that upserts an event then throws leaves no event row, and one that returns keeps its writes and returns the block's value. Extend `LocalModuleTest` to resolve `DatabaseTransactionRunner`.
-- [ ] Add the new functions and `DatabaseTransactionRunner` to `core/local/README.md`.
-- [ ] Check: `./kotlin test -m local`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/local): add sync-ready event deletes, ID reads and a transaction runner`
+- [x] Add `EventDao.deleteEventsByIds(ids: List<String>)` (`DELETE FROM events WHERE id IN (:ids)`) and `EventDao.chapterEventIds(chapterId): List<String>` (the chapter's membership event IDs ordered by `position`).
+- [x] Add public `interface DatabaseTransactionRunner { suspend fun <R> inTransaction(block: suspend () -> R): R }` and internal `RoomTransactionRunner(database: Android254Database)` that runs the block with `database.useWriterConnection { it.immediateTransaction { block() } }`. Bind it in `localModule` with `singleOf(::RoomTransactionRunner) { bind<DatabaseTransactionRunner>() }`.
+- [x] Tests (in-memory DB): `deleteEventsByIds` removes the named events, their membership rows and their sessions, leaves other events, and ignores unknown IDs; `chapterEventIds` returns IDs in `position` order and an empty list for an unknown chapter; an `inTransaction` block that upserts an event then throws leaves no event row, and one that returns keeps its writes and returns the block's value. Extend `LocalModuleTest` to resolve `DatabaseTransactionRunner`.
+- [x] Add the new functions and `DatabaseTransactionRunner` to `core/local/README.md`.
+- [x] Check: `./kotlin test -m local`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/local): add sync-ready event deletes, ID reads and a transaction runner`

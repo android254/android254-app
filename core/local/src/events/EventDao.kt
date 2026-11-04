@@ -56,6 +56,20 @@ abstract class EventDao {
     abstract suspend fun deleteEvent(id: String)
 
     /**
+     * Deletes the events in [ids]. Their sponsor, attendee, chapter list and session rows are removed with them. IDs
+     * that are not cached are ignored, and other events stay.
+     */
+    @Query("DELETE FROM events WHERE id IN (:ids)")
+    abstract suspend fun deleteEventsByIds(ids: List<String>)
+
+    /**
+     * Returns the event IDs in [chapterId]'s event list, in `position` order. Returns an empty list when the chapter's
+     * list is empty or was never synced.
+     */
+    @Query("SELECT eventId FROM chapter_event_list WHERE chapterId = :chapterId ORDER BY position ASC")
+    abstract suspend fun chapterEventIds(chapterId: String): List<String>
+
+    /**
      * Replaces [chapterId]'s event list in one transaction: its previous membership and remote key are removed, then
      * [eventIds] are placed at positions `0..n-1` and the key is stored with [nextCursor] and [syncedAt].
      */

@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Done: Tasks 1 to 9, 12, 13 and 18 (`core/network` token handling, `core/data` module and error mapping, `SecureTokenStore`, connectivity monitor, paged-sync schema, app network permissions, stable sessions and `deleteTicket`, event mappers, event repository single reads, RSVP and ticket repository, check-in repository).
-- Next: Task 17 (sync-ready event DAO and transaction runner), then Tasks 10 and 11.
+- Done: Tasks 1 to 9, 12, 13, 17 and 18 (`core/network` token handling, `core/data` module and error mapping, `SecureTokenStore`, connectivity monitor, paged-sync schema, app network permissions, stable sessions and `deleteTicket`, event mappers, event repository single reads, RSVP and ticket repository, check-in repository, sync-ready event DAO and transaction runner).
+- Next: Task 10 (`EventRemoteMediator`), then Task 11.
 - Open: confirm the QR payload format with the backend, and make the check-in UI uppercase typed short codes (see Deviations, Task 13).
 - Decided (2026-11-04): session reads fetch and store an uncached parent event before storing sessions. `refresh` in Task 11 must also store events before their sessions, because of the foreign key and poll sponsors.
 - Decided: Task 10's mediator drops IDs found by `chapterEventIds` before appending; `appendToChapterList` stays strict. Task 17 runs before Task 10.
@@ -25,6 +25,7 @@
 - Task 9: `./kotlin test -m data -p android`, `./kotlin test -m local -p android`, then `scripts/lint.sh`.
 - Task 12: `./kotlin test -m data -p android`, `./kotlin test -m domain -p android`, `./kotlin test -m testing -p android`, then `scripts/lint.sh`.
 - Task 13: `./kotlin test -m data -p android`, `./kotlin test -m domain -p android`, `./kotlin test -m testing -p android`, then `scripts/lint.sh`.
+- Task 17: `./kotlin test -m local -p android`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -127,6 +128,14 @@
 - `core/data/test/support/FakeCheckInApi.kt`, `NetworkCheckInRepositoryTest.kt`: 15 tests. `domain`, `testing` and `data` pass on Android (77, 102 and 70 tests).
 - iOS tests deferred.
 - Tokens: ~241k (implementer 132k, blocked-decision pass 83k, review 26k)
+### Task 17: Sync-ready event DAO and transaction runner
+- `core/local/src/events/EventDao.kt`: `deleteEventsByIds` and `chapterEventIds`.
+- `core/local/src/database/DatabaseTransactionRunner.kt`: public interface and internal `RoomTransactionRunner`, bound in `localModule` with `singleOf`.
+- `core/local/test/events/EventDaoDeleteTest.kt`, `core/local/test/database/DatabaseTransactionRunnerTest.kt`: delete, ID-order and transaction cases. `LocalModuleTest` resolves the runner, and `local` passes on Android (66 tests).
+- The delete and ID-read tests are in the new `EventDaoDeleteTest.kt`, not `EventDaoTest.kt` as the Files list says. The reviewer found this doesn't matter.
+- Sponsor and attendee link removal on delete relies on the existing cascade and isn't asserted directly, because nothing reads those links alone.
+- iOS tests deferred.
+- Tokens: ~115k (implementer 94k, review 21k)
 
 ## Deviations from spec
 

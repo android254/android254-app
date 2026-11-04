@@ -41,6 +41,8 @@ network models by field, not by import.
 - `EventDao.observeEvent(id)`: emits the cached event with its details for an ID, or `null` when there is none.
 - `EventDao.pagingSource(chapterId)`: pages a chapter's events with their details, in the chapter list's `position` order (not by start time).
 - `EventDao.deleteEvent(id)`: deletes an event; its sponsor, attendee and chapter list links are removed with it.
+- `EventDao.deleteEventsByIds(ids)`: deletes the named events in one statement; their sponsor, attendee, chapter list and session rows go with them. Unknown IDs are ignored.
+- `EventDao.chapterEventIds(chapterId)`: returns a chapter's event IDs in list `position` order, or an empty list when the chapter has none.
 - `ChapterEventListEntity`: an event's place in a chapter's event list (table `chapter_event_list`), keyed by `(chapterId, eventId)` with a `position`; cascades from `events`.
 - `EventRemoteKeyEntity`: a chapter's paging state (table `event_remote_keys`): a nullable `nextCursor` and a nullable `lastSyncedAt`.
 - `EventDao.replaceChapterList(chapterId, eventIds, nextCursor, syncedAt)`: in one transaction, replaces the chapter's list with `eventIds` at positions `0..n-1` and stores the remote key with `lastSyncedAt = syncedAt`.
@@ -57,6 +59,11 @@ network models by field, not by import.
 - `SessionDao.deleteSession(id)`: deletes that one session and its speaker links.
 - `SessionDao.observeSessions(eventId)`: emits an event's sessions with speakers, ordered by `startsAt` then `id`.
 - `SessionDao.observeSession(id)`: emits the cached session with its speakers, or `null` when there is none.
+
+### database (transactions)
+
+- `DatabaseTransactionRunner`: public interface with `suspend fun <R> inTransaction(block: suspend () -> R): R`. Runs `block` in one immediate write transaction: it commits when the block returns and rolls back every write when it throws, rethrowing the exception.
+- `RoomTransactionRunner(database)` (internal): the implementation, running on Room's writer connection. Bound in `localModule` as `DatabaseTransactionRunner`.
 
 ### attendance
 

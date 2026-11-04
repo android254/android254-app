@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import ke.kotlinke.android254.core.local.attendance.MyAttendanceDao
 import ke.kotlinke.android254.core.local.database.Android254Database
+import ke.kotlinke.android254.core.local.database.DatabaseTransactionRunner
 import ke.kotlinke.android254.core.local.events.EventDao
 import ke.kotlinke.android254.core.local.events.SessionDao
 import ke.kotlinke.android254.core.local.events.VenueDao
@@ -45,6 +46,7 @@ class LocalModuleTest : RobolectricTests() {
         assertNotNull(koin.get<EventDao>())
         assertNotNull(koin.get<SessionDao>())
         assertNotNull(koin.get<MyAttendanceDao>())
+        assertNotNull(koin.get<DatabaseTransactionRunner>())
     }
 
     @Test
