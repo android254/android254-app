@@ -2,8 +2,9 @@
 
 ## Current state
 
-- Done: Tasks 1 and 2 (`core/network` token handling), Task 3 (`core/data` module and error mapping), Task 4 (`SecureTokenStore`).
-- Next: Task 5 (connectivity monitor).
+- Done: Tasks 1 and 2 (`core/network` token handling), Task 3 (`core/data` module and error mapping), Task 4 (`SecureTokenStore`), Task 5 (connectivity monitor).
+- Next: Task 6 (paged-sync schema in `core/local`).
+- Open, needs a plan decision: `androidApp/src/AndroidManifest.xml` has no `<uses-permission>` entries and no task adds `ACCESS_NETWORK_STATE`. `registerDefaultNetworkCallback` throws `SecurityException` without it, and Robolectric doesn't enforce it. `INTERNET` also appears to be missing.
 - Known environment: Xcode is uninstalled, so `./kotlin test` exits 1 from the iOS native compile. Judge results on Android and log iOS as deferred. `./kotlin test -m data -p android` runs Android only and avoids that failure.
 - Open: `core/data/test@ios/support/InMemoryDatabase.ios.kt` copies `core/local`'s `Dispatchers.IO` line, which the native compile flags in `core/local`. It may need the same fix when Xcode is back.
 - Pre-existing: test names with commas in several test files (e.g. `core/network/test/HttpClientTest.kt:109`) trigger "name contains illegal characters" in the native compile. Android tests still run.
@@ -13,6 +14,7 @@
 
 - Tasks 1 and 2: `./kotlin test -m network` (Android), then `scripts/lint.sh`.
 - Tasks 3 and 4: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
+- Task 5: `./kotlin test -m domain -p android`, `./kotlin test -m data -p android`, `./kotlin test -m testing -p android`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -50,6 +52,17 @@
 - `core/data/README.md`: lists `SecureTokenStore`.
 - iOS tests deferred.
 - Tokens: ~94k (implementer 75k, review 19k)
+
+### Task 5: Connectivity monitor
+- `core/domain/src/connectivity/ConnectivityMonitor.kt`: the interface, listed in `core/domain/README.md`.
+- `core/data/src/connectivity/PlatformConnectivityMonitor.kt` and the `src@android` and `src@ios` actuals: common code is `expect class PlatformConnectivityMonitor : ConnectivityMonitor` with no constructor. The Android actual takes a `Context` and the iOS actual takes none.
+- `core/data/test@android/connectivity/PlatformConnectivityMonitorTest.kt`: pinned to `@Config(sdk = [36])`, because without a manifest Robolectric ran an SDK lacking `registerDefaultNetworkCallback`. The shadow resolves the active network only with default-network-active set and a network ID equal to the `NetworkInfo` type, so the test sets both.
+- `core/testing/src/connectivity/FakeConnectivityMonitor.kt` and its test, listed in `core/testing/README.md`.
+- Fix round: the first pass added an `expect class PlatformContext` wrapper. The reviewer found it unnecessary, so the fix deleted the three files and `core/data` no longer references it. The plain form compiled first try.
+- The re-review confirmed the files are gone and tests and lint pass, but didn't open the new signatures. The Android side is proven by the passing test. The common and iOS declarations rest on the implementer's report.
+- Reviewer note: no manifest declares `ACCESS_NETWORK_STATE` and no task adds it. See Current state.
+- iOS actual uncompiled; iOS tests deferred.
+- Tokens: ~218k (implementer 124k, review 21k, fix round 60k, re-review 13k)
 
 ## Deviations from spec
 

@@ -12,9 +12,12 @@ domain models together.
 
 - `SecureTokenStore(secureStorage: SecureStorage) : TokenStore`: keeps the signed-in tokens as JSON under the `auth.tokens` key in `SecureStorage`. `awaitLoaded()` reads the key once; a value that doesn't decode reads as signed out and is removed. `save` and `clear` write through and mark the store loaded.
 
+- `PlatformConnectivityMonitor : ConnectivityMonitor`: the device's online state. Android (`PlatformConnectivityMonitor(context: Context)`) reads `ConnectivityManager` and reports online when the default network has internet capability. iOS (no-arg) watches `NWPathMonitor` (`nw_path_monitor_*`) and reports online when the path is satisfied. The iOS actual is unverified, since Xcode is uninstalled.
+
 Internal helpers aren't listed.
 
 ## Tests
 
 - `./kotlin test -m data`: unit and Robolectric tests for the module.
+- `./kotlin test -m data -p android` covers `PlatformConnectivityMonitorTest` (Robolectric).
 - Test support: `inMemoryDatabase()` and `RobolectricTests` under `test/support/`, with Android and iOS actuals.

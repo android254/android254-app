@@ -2,7 +2,7 @@
 
 `core/domain` holds the Android254 domain: the models, the typed IDs, the rules and the repository interfaces that the features and the data layer share. It's pure Kotlin, so it compiles for Android, iosArm64 and iosSimulatorArm64.
 
-Packages, all under `ke.kotlinke.android254.core.domain`: `ids`, `time`, `money`, `common`, `result`, `people`, `events`, `attendance`, `community`, `talks`, `notifications`, `analytics` and `rules`. The `repository` package holds the repository interfaces, listed below.
+Packages, all under `ke.kotlinke.android254.core.domain`: `ids`, `time`, `money`, `common`, `result`, `people`, `events`, `attendance`, `community`, `talks`, `notifications`, `connectivity`, `analytics` and `rules`. The `repository` package holds the repository interfaces, listed below.
 
 ## Dependency rule
 
@@ -110,6 +110,10 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 - `Notification`: a message, with `id`, `type`, `title`, `body`, `createdAt`, `isRead` and `target`.
 - `NotificationType`: `TalkAccepted`, `MeetupReminder`, `MentorAssigned`, `RecordingAvailable`, `TrendingTopic`, `WaitlistPromoted` or `General`.
 - `NotificationTarget`: sealed, `Event(id)`, `Session(eventId, sessionId)`, `TalkSubmission(id)`, `Job(id)`, `Member(id)`, `Topic(id)` or `None`.
+
+## Connectivity (`connectivity`)
+
+- `ConnectivityMonitor`: whether the device is online. `isOnline: Flow<Boolean>` emits the current state on collect, then each change, without repeats.
 
 ## Repositories (`repository`)
 

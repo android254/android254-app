@@ -81,13 +81,13 @@ Tasks 1 and 6 have no dependencies on each other and can go in either order.
 **Serves:** R4
 **Files:** `core/domain/src/connectivity/ConnectivityMonitor.kt`, `core/domain/README.md`, `core/data/src/connectivity/`, `core/data/src@android/connectivity/`, `core/data/src@ios/connectivity/`, `core/data/test@android/connectivity/`, `core/testing/src/connectivity/FakeConnectivityMonitor.kt`, `core/testing/test/`, `core/testing/README.md`, `core/data/README.md`
 
-- [ ] Add `interface ConnectivityMonitor { val isOnline: Flow<Boolean> }` to `core/domain` with KDoc: emits the current state on collect, then each change, without repeats. List it in `core/domain/README.md`.
-- [ ] In `core/data`, add `expect class PlatformConnectivityMonitor : ConnectivityMonitor`. Android actual takes a `Context` and uses a `callbackFlow` over `ConnectivityManager.registerDefaultNetworkCallback`, emitting whether the network has `NET_CAPABILITY_INTERNET`, starting with the current state, `distinctUntilChanged()`. iOS actual uses `NWPathMonitor` (`nw_path_monitor_create`, satisfied path = online), uncompiled.
-- [ ] Android Robolectric test: with no active network (`ShadowConnectivityManager`), the first emission is `false`; with a connected network that has internet capability, it is `true`.
-- [ ] Add `FakeConnectivityMonitor(initial: Boolean = true)` to `core/testing` with `set(online: Boolean)`, backed by a `MutableStateFlow`. Test: emits `initial`, then each new value, and setting the same value twice emits once. List it in `core/testing/README.md`.
-- [ ] List `PlatformConnectivityMonitor` in `core/data/README.md`. Log the iOS actual as deferred.
-- [ ] Check: `./kotlin test -m domain`, `./kotlin test -m data`, `./kotlin test -m testing`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): add a connectivity monitor with a fake`
+- [x] Add `interface ConnectivityMonitor { val isOnline: Flow<Boolean> }` to `core/domain` with KDoc: emits the current state on collect, then each change, without repeats. List it in `core/domain/README.md`.
+- [x] In `core/data`, add `expect class PlatformConnectivityMonitor : ConnectivityMonitor`. Android actual takes a `Context` and uses a `callbackFlow` over `ConnectivityManager.registerDefaultNetworkCallback`, emitting whether the network has `NET_CAPABILITY_INTERNET`, starting with the current state, `distinctUntilChanged()`. iOS actual uses `NWPathMonitor` (`nw_path_monitor_create`, satisfied path = online), uncompiled.
+- [x] Android Robolectric test: with no active network (`ShadowConnectivityManager`), the first emission is `false`; with a connected network that has internet capability, it is `true`.
+- [x] Add `FakeConnectivityMonitor(initial: Boolean = true)` to `core/testing` with `set(online: Boolean)`, backed by a `MutableStateFlow`. Test: emits `initial`, then each new value, and setting the same value twice emits once. List it in `core/testing/README.md`.
+- [x] List `PlatformConnectivityMonitor` in `core/data/README.md`. Log the iOS actual as deferred.
+- [x] Check: `./kotlin test -m domain`, `./kotlin test -m data`, `./kotlin test -m testing`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): add a connectivity monitor with a fake`
 
 ### Task 6: Paged-sync schema in `core/local`
 **Serves:** R5
