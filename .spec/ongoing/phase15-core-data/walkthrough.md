@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Done: Tasks 1 to 9, 12, 13, 17 and 18 (`core/network` token handling, `core/data` module and error mapping, `SecureTokenStore`, connectivity monitor, paged-sync schema, app network permissions, stable sessions and `deleteTicket`, event mappers, event repository single reads, RSVP and ticket repository, check-in repository, sync-ready event DAO and transaction runner).
-- Next: Task 10 (`EventRemoteMediator`), then Task 11.
+- Done: Tasks 1 to 10, 12, 13, 17 and 18 (`core/network` token handling, `core/data` module and error mapping, `SecureTokenStore`, connectivity monitor, paged-sync schema, app network permissions, stable sessions and `deleteTicket`, event mappers, event repository single reads, RSVP and ticket repository, check-in repository, sync-ready event DAO and transaction runner, `EventRemoteMediator`).
+- Next: Task 11 (`observeEvents` and `refresh`), which should reuse `storeFirstPage`.
 - Open: confirm the QR payload format with the backend, and make the check-in UI uppercase typed short codes (see Deviations, Task 13).
 - Decided (2026-11-04): session reads fetch and store an uncached parent event before storing sessions. `refresh` in Task 11 must also store events before their sessions, because of the foreign key and poll sponsors.
 - Decided: Task 10's mediator drops IDs found by `chapterEventIds` before appending; `appendToChapterList` stays strict. Task 17 runs before Task 10.
@@ -26,6 +26,7 @@
 - Task 12: `./kotlin test -m data -p android`, `./kotlin test -m domain -p android`, `./kotlin test -m testing -p android`, then `scripts/lint.sh`.
 - Task 13: `./kotlin test -m data -p android`, `./kotlin test -m domain -p android`, `./kotlin test -m testing -p android`, then `scripts/lint.sh`.
 - Task 17: `./kotlin test -m local -p android`, then `scripts/lint.sh`.
+- Task 10: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -136,6 +137,15 @@
 - Sponsor and attendee link removal on delete relies on the existing cascade and isn't asserted directly, because nothing reads those links alone.
 - iOS tests deferred.
 - Tokens: ~115k (implementer 94k, review 21k)
+### Task 10: `EventRemoteMediator`
+- `core/data/src/events/EventRemoteMediator.kt`: takes `ChapterId` and passes `.value` to the DAO, matching `observeEvents`. The REFRESH write is the internal `storeFirstPage`, which upserts events then calls `replaceChapterList` in one transaction, ready for Task 11's `refresh`.
+- APPEND also applies `.distinct()` to the fresh IDs, which the task doesn't ask for, so a page repeating an ID within itself can't hit the primary key. The reviewer accepted it.
+- `core/data/test/events/EventRemoteMediatorTest.kt`: all seven listed cases appear by name in the report (77 tests, 0 failures). They use a private `DirectTransactionRunner` because `RoomTransactionRunner` is internal to `core/local`, so rollback isn't covered here. The reviewer accepted that: rollback is tested in `core/local`.
+- The implementer saw both files change during its run, from the formatter and an edit it couldn't identify. The reviewer read both in full and found nothing outside the task.
+- Reviewer note: `storeFirstPage` has no direct test beyond the mediator's REFRESH.
+- Reviewer note: no test calls APPEND with no remote key at all, only with a `null` cursor after a refresh. The code returns end in both cases.
+- iOS tests deferred.
+- Tokens: ~128k (implementer 101k, review 27k)
 
 ## Deviations from spec
 
