@@ -25,6 +25,7 @@ The repository KDoc in `core/domain/src/repository/` is the contract. Where a re
 - `ConnectivityMonitor` in `core/domain` exposes `isOnline: Flow<Boolean>`: the current state on collect, then each change, without repeats.
 - Android: true when the active network has internet capability. iOS: true when `NWPathMonitor` reports a satisfied path.
 - `FakeConnectivityMonitor(initial = true)` in `core/testing` has `set(online)`.
+- `androidApp/src/AndroidManifest.xml` declares `INTERNET` and `ACCESS_NETWORK_STATE` itself.
 - **Check:** `./kotlin test -m data` (Android Robolectric test: no active network emits `false`, a connected network emits `true`) and `./kotlin test -m testing` (fake emits the initial value then each `set`, without repeats). iOS logged as deferred.
 
 ### R5. Local schema for paged sync
@@ -51,6 +52,7 @@ The repository KDoc in `core/domain/src/repository/` is the contract. Where a re
 ### R7. Paged chapter events
 - `observeEvents(chapterId)` pages from `EventDao.pagingSource(chapterId)` with a `RemoteMediator`.
 - Refresh loads the first page from `getChapterEvents(chapterId, cursor = null)` and replaces only that chapter's membership and cursor. Append loads the stored cursor and adds membership after the last position; a `null` cursor ends pagination. Prepend ends at once.
+- An event already in the chapter's list (it moved between pages on the server) doesn't fail the append. The mediator drops IDs found by `chapterEventIds` before adding membership, so the event keeps its earlier position. Its row is still updated and the new cursor is still stored. `appendToChapterList` stays strict.
 - A failed load returns `MediatorResult.Error(DomainException(mapped error))`, and cached pages stay.
 - **Check:** `./kotlin test -m data`; `EventRemoteMediatorTest` calls `load` for REFRESH and APPEND and asserts the stored membership order, cursor and `endOfPaginationReached`, and that a failure leaves the rows unchanged.
 

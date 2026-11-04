@@ -30,6 +30,8 @@ Rules for every task:
 
 Tasks 1 and 6 have no dependencies on each other and can go in either order.
 
+Task 18 has no dependencies and runs next, before Task 7.
+
 ---
 
 ### Task 1: Refresh keeps tokens on transient failures
@@ -101,6 +103,14 @@ Tasks 1 and 6 have no dependencies on each other and can go in either order.
 - [x] Check: `./kotlin test -m local`, then `scripts/lint.sh`
 - [x] Commit: `feat(core/local): add chapter event lists and remote keys for paged sync`
 
+### Task 18: Declare network permissions in the app manifest
+**Serves:** R4
+**Files:** `androidApp/src/AndroidManifest.xml`
+
+- [ ] Add `<uses-permission android:name="android.permission.INTERNET" />` and `<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />` to `androidApp/src/AndroidManifest.xml`, above `<application>`. Today both reach the app only through library manifests, so the app shouldn't depend on those libraries keeping them.
+- [ ] Check: `./kotlin build -m androidApp -p android`, confirm both permissions are in the merged debug manifest under `build/tasks/_androidApp_buildAndroidDebug/`, then `scripts/lint.sh`
+- [ ] Commit: `fix(androidApp): declare the network permissions the app needs`
+
 ### Task 7: Stable sessions and `deleteTicket`
 **Serves:** R5
 **Files:** `core/local/src/events/SessionDao.kt`, `core/local/src/attendance/MyAttendanceDao.kt`, `core/local/test/events/SessionDaoTest.kt`, `core/local/test/attendance/MyAttendanceDaoTest.kt`, `core/local/README.md`
@@ -139,8 +149,8 @@ Tasks 1 and 6 have no dependencies on each other and can go in either order.
 **Files:** `core/data/src/events/EventRemoteMediator.kt`, `core/data/test/events/EventRemoteMediatorTest.kt`
 
 - [ ] Add internal `EventRemoteMediator(chapterId, eventsApi, eventDao, transactionRunner: DatabaseTransactionRunner, clock: Clock = Clock.System) : RemoteMediator<Int, EventWithDetails>` (`@OptIn(ExperimentalPagingApi::class)`), `initialize()` returning `LAUNCH_INITIAL_REFRESH`.
-- [ ] `load`: REFRESH → `getChapterEvents(chapterId, cursor = null, limit = state.config.pageSize)`, then `upsertEvents` and `replaceChapterList` with the page's IDs and `nextCursor`. APPEND → read `remoteKey(chapterId)`; a missing key or `null` cursor returns `Success(endOfPaginationReached = true)`; otherwise fetch with that cursor, `upsertEvents`, `appendToChapterList`. PREPEND → `Success(endOfPaginationReached = true)`. `endOfPaginationReached` is `nextCursor == null`. A failure returns `MediatorResult.Error(DomainException(error.toDomainError()))` and writes nothing. Write events and membership inside one `transactionRunner.inTransaction { … }`, so the page invalidates once; REFRESH passes `clock.now()` as `syncedAt`.
-- [ ] Tests (in-memory DB, `FakeEventsApi`, `PagingState` built with an empty page list): REFRESH stores the page in server order and the cursor; APPEND adds the next page after it; APPEND with a `null` cursor reports end without a call; REFRESH failure with existing rows returns `Error` holding `Network` and leaves the rows and cursor unchanged; a second REFRESH replaces membership but the dropped event's sessions are still readable.
+- [ ] `load`: REFRESH → `getChapterEvents(chapterId, cursor = null, limit = state.config.pageSize)`, then `upsertEvents` and `replaceChapterList` with the page's IDs and `nextCursor`. APPEND → read `remoteKey(chapterId)`; a missing key or `null` cursor returns `Success(endOfPaginationReached = true)`; otherwise fetch with that cursor, `upsertEvents`, drop any IDs already in `chapterEventIds(chapterId)`, then `appendToChapterList` with the rest and the new cursor. PREPEND → `Success(endOfPaginationReached = true)`. `endOfPaginationReached` is `nextCursor == null`. A failure returns `MediatorResult.Error(DomainException(error.toDomainError()))` and writes nothing. Write events and membership inside one `transactionRunner.inTransaction { … }`, so the page invalidates once; REFRESH passes `clock.now()` as `syncedAt`.
+- [ ] Tests (in-memory DB, `FakeEventsApi`, `PagingState` built with an empty page list): REFRESH stores the page in server order and the cursor; APPEND adds the next page after it; APPEND with a `null` cursor reports end without a call; an APPEND page that repeats an ID already listed keeps that event at its earlier position, updates its row, adds the new IDs after the last position and stores the new cursor; a page of only repeats still stores the new cursor; REFRESH failure with existing rows returns `Error` holding `Network` and leaves the rows and cursor unchanged; a second REFRESH replaces membership but the dropped event's sessions are still readable.
 - [ ] Check: `./kotlin test -m data`, then `scripts/lint.sh`
 - [ ] Commit: `feat(core/data): page chapter events through a remote mediator`
 

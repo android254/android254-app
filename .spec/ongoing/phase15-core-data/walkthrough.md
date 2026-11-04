@@ -3,9 +3,9 @@
 ## Current state
 
 - Done: Tasks 1 to 6 (`core/network` token handling, `core/data` module and error mapping, `SecureTokenStore`, connectivity monitor, paged-sync schema).
-- Next: Task 7 (stable sessions and `deleteTicket`).
-- Open, decide when Task 10 starts: `appendToChapterList` fails on an event already in the chapter's list, which rolls back the whole APPEND. The mediator could drop IDs found by `chapterEventIds` (Task 17), or the DAO insert could use `OnConflictStrategy.IGNORE`.
-- Open, needs a plan decision: `androidApp/src/AndroidManifest.xml` has no `<uses-permission>` entries and no task adds `ACCESS_NETWORK_STATE`. `registerDefaultNetworkCallback` throws `SecurityException` without it, and Robolectric doesn't enforce it. `INTERNET` also appears to be missing.
+- Next: Task 18 (declare network permissions), then Task 7.
+- Decided: Task 10's mediator drops IDs found by `chapterEventIds` before appending; `appendToChapterList` stays strict. Task 17 runs before Task 10.
+- Corrected: `androidApp/src/AndroidManifest.xml` declares no permissions, but the merged debug manifest from the 2026-10-31 build has `INTERNET` and `ACCESS_NETWORK_STATE` from library manifests, so neither is missing at runtime. Task 18 declares both in the app so it doesn't depend on those libraries.
 - Known environment: Xcode is uninstalled, so `./kotlin test` exits 1 from the iOS native compile. Judge results on Android and log iOS as deferred. `./kotlin test -m data -p android` runs Android only and avoids that failure.
 - Open: `core/data/test@ios/support/InMemoryDatabase.ios.kt` copies `core/local`'s `Dispatchers.IO` line, which the native compile flags in `core/local`. It may need the same fix when Xcode is back.
 - Pre-existing: test names with commas in several test files (e.g. `core/network/test/HttpClientTest.kt:109`) trigger "name contains illegal characters" in the native compile. Android tests still run.
