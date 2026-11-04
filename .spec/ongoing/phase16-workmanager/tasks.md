@@ -42,12 +42,12 @@ Tasks 1, 3, 4, 7 and 8 have no dependency on each other and can go in any order.
 **Serves:** R1
 **Files:** `androidApp/src/Android254Application.kt` (new), `androidApp/src/MainActivity.kt`, `androidApp/src/AndroidManifest.xml`
 
-- [ ] Add `class Android254Application : Application()`. In `onCreate`, after `super.onCreate()`, do what `MainActivity.onCreate` does today, in this order: compute `isDebug` and `packageInfo`, call `initSentry(isDebug, sentryRelease(...))`, call `initPostHog(applicationContext, isDebug)`, then `initKoinWithPostHog(applicationContext)` if it returned true and `initKoinWithContext(applicationContext)` if not.
-- [ ] Add `android:name=".Android254Application"` to `<application>` in the manifest.
-- [ ] Remove those calls and their now-unused imports from `MainActivity.onCreate`. Keep `enableEdgeToEdge()`, `super.onCreate`, the deep link handling, the image loader and `App()`.
-- [ ] No new test: `androidApp` has no test setup and this is glue, as in intellisoft. Record that in the walkthrough.
-- [ ] Check: `./kotlin build -m androidApp -p android`, the merged manifest names `Android254Application`, and `grep -n "initSentry\|initPostHog\|initKoin" androidApp/src/MainActivity.kt` prints nothing.
-- [ ] Commit: `refactor(androidApp): start Sentry, PostHog and Koin in an Application class`
+- [x] Add `class Android254Application : Application()`. In `onCreate`, after `super.onCreate()`, do what `MainActivity.onCreate` does today, in this order: compute `isDebug` and `packageInfo`, call `initSentry(isDebug, sentryRelease(...))`, call `initPostHog(applicationContext, isDebug)`, then `initKoinWithPostHog(applicationContext)` if it returned true and `initKoinWithContext(applicationContext)` if not.
+- [x] Add `android:name=".Android254Application"` to `<application>` in the manifest.
+- [x] Remove those calls and their now-unused imports from `MainActivity.onCreate`. Keep `enableEdgeToEdge()`, `super.onCreate`, the deep link handling, the image loader and `App()`.
+- [x] No new test: `androidApp` has no test setup and this is glue, as in intellisoft. Record that in the walkthrough.
+- [x] Check: `./kotlin build -m androidApp -p android`, the merged manifest names `Android254Application`, and `grep -n "initSentry\|initPostHog\|initKoin" androidApp/src/MainActivity.kt` prints nothing.
+- [x] Commit: `refactor(androidApp): start Sentry, PostHog and Koin in an Application class`
 
 ### Task 3: Add the EventDao queries that sync needs
 **Serves:** R5, R7
