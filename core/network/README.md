@@ -34,7 +34,7 @@ It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-dateti
 - `AuthApi.gitHubAuthorizeUrl(redirectUri, state)`: builds the GitHub sign-in URL, with no request.
 - `AuthApi.exchangeGitHubCode(code, redirectUri)`: `POST auth/github/token`, giving `AuthTokensDto`.
 - `AuthApi.signOut(refreshToken)`: `POST auth/sign-out`, giving `Unit`.
-- `TokenStore`: the signed-in tokens (`tokens`, `save`, `clear`).
+- `TokenStore`: the signed-in tokens (`tokens`, `save`, `clear`). `awaitLoaded()` suspends until a persistent store has loaded its tokens; the client calls it before each request reads them, and the default returns at once.
 - `InMemoryTokenStore(initial)`: a `TokenStore` that keeps tokens in memory only.
 - `MemberDto(...)`: a member's profile, from the contract's `Member` model.
 - `MemberSummaryDto(id, displayName, githubHandle, avatarUrl)`: a short member reference.

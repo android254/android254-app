@@ -7,13 +7,44 @@ import io.ktor.client.request.setBody
 import io.ktor.http.HttpHeaders
 import ke.kotlinke.android254.core.network.auth.AuthTokensDto
 import ke.kotlinke.android254.core.network.auth.InMemoryTokenStore
+import ke.kotlinke.android254.core.network.auth.TokenStore
 import ke.kotlinke.android254.core.network.support.mockClient
 import ke.kotlinke.android254.core.network.support.respondJson
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
+
+/** A store that holds no tokens until [gate] completes, then loads [loaded], as a persistent store does. */
+private class GatedTokenStore(
+    private val loaded: AuthTokensDto,
+    private val gate: CompletableDeferred<Unit>,
+) : TokenStore {
+    private val state = MutableStateFlow<AuthTokensDto?>(null)
+
+    override val tokens: StateFlow<AuthTokensDto?> = state.asStateFlow()
+
+    override suspend fun awaitLoaded() {
+        gate.await()
+        state.value = loaded
+    }
+
+    override suspend fun save(tokens: AuthTokensDto) {
+        state.value = tokens
+    }
+
+    override suspend fun clear() {
+        state.value = null
+    }
+}
 
 class HttpClientTest {
     private val tokens =
@@ -90,5 +121,26 @@ class HttpClientTest {
 
             assertNull(sent.single().headers[HttpHeaders.Authorization])
             assertEquals("https://api.test/v1/auth/github/token", sent.single().url.toString())
+        }
+
+    @Test
+    fun `a request waits for the store to load and then carries the stored bearer token`() =
+        runTest {
+            val sent = mutableListOf<HttpRequestData>()
+            val gate = CompletableDeferred<Unit>()
+            val client =
+                mockClient(GatedTokenStore(tokens, gate)) { request ->
+                    sent += request
+                    respondJson("{}")
+                }
+
+            val pending = async { client.get("me") }
+            runCurrent()
+            assertTrue(sent.isEmpty())
+
+            gate.complete(Unit)
+            pending.await()
+
+            assertEquals("Bearer access-1", sent.single().headers[HttpHeaders.Authorization])
         }
 }

@@ -47,12 +47,12 @@ Tasks 1 and 6 have no dependencies on each other and can go in either order.
 **Serves:** R2
 **Files:** `core/network/src/auth/TokenStore.kt`, `core/network/src/HttpClientFactory.kt`, `core/network/test/HttpClientTest.kt`, `core/network/README.md`
 
-- [ ] Add `suspend fun awaitLoaded() {}` to `TokenStore` with KDoc: suspends until stored tokens are in `tokens`; the default returns at once. `InMemoryTokenStore` keeps the default.
-- [ ] Call `tokenStore.awaitLoaded()` before the client first reads `tokens.value` for a request (the `tokenSyncPlugin` `onRequest` hook and the bearer `loadTokens`), so a request can't read tokens before they load.
-- [ ] Test in `HttpClientTest`: a test `TokenStore` whose `awaitLoaded()` waits on a `CompletableDeferred` and then sets tokens. Start a request, complete the deferred, and assert the request reached `MockEngine` with `Authorization: Bearer <stored access token>`. Also assert a request with a default store still sends no header when empty.
-- [ ] Add `awaitLoaded` to `core/network/README.md`.
-- [ ] Check: `./kotlin test -m network`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/network): let a token store finish loading before requests read it`
+- [x] Add `suspend fun awaitLoaded() {}` to `TokenStore` with KDoc: suspends until stored tokens are in `tokens`; the default returns at once. `InMemoryTokenStore` keeps the default.
+- [x] Call `tokenStore.awaitLoaded()` before the client first reads `tokens.value` for a request (the `tokenSyncPlugin` `onRequest` hook and the bearer `loadTokens`), so a request can't read tokens before they load.
+- [x] Test in `HttpClientTest`: a test `TokenStore` whose `awaitLoaded()` waits on a `CompletableDeferred` and then sets tokens. Start a request, complete the deferred, and assert the request reached `MockEngine` with `Authorization: Bearer <stored access token>`. Also assert a request with a default store still sends no header when empty.
+- [x] Add `awaitLoaded` to `core/network/README.md`.
+- [x] Check: `./kotlin test -m network`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/network): let a token store finish loading before requests read it`
 
 ### Task 3: `core/data` module and error mapping
 **Serves:** R3, NF1, NF2

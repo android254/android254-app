@@ -63,6 +63,7 @@ fun createHttpClient(
                     !request.url.encodedPath.startsWith(AUTH_PATH_PREFIX)
                 }
                 loadTokens {
+                    tokenStore.awaitLoaded()
                     tokenStore.tokens.value?.toBearerTokens()
                 }
                 refreshTokens { refreshAccessTokens(tokenStore) }
@@ -79,6 +80,7 @@ private fun tokenSyncPlugin(tokenStore: TokenStore) =
         val owner = client
         var seen: AuthTokensDto? = tokenStore.tokens.value
         onRequest { _, _ ->
+            tokenStore.awaitLoaded()
             val current = tokenStore.tokens.value
             if (current != seen) {
                 seen = current
