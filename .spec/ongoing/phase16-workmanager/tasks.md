@@ -21,9 +21,12 @@ Rules for every task:
    6 + 7 + 8 + 1 ─> 9. Workers, lock and factory
                        └─ + 2 ─> 10. Sync.initialize, scheduling, WorkManagerSyncManager, the switch
                                        └─> 11. Docs
+12. Test double and KDoc cleanup (revises Task 3)
+13. Coverage script
+   └─> 14. Coverage workflow and README badges
 ```
 
-Tasks 1, 3, 4, 7 and 8 have no dependency on each other and can go in any order.
+Tasks 1, 3, 4, 7, 8, 12 and 13 have no dependency on each other and can go in any order.
 
 ---
 
@@ -123,7 +126,7 @@ Tasks 1, 3, 4, 7 and 8 have no dependency on each other and can go in any order.
 - [ ] Add `SyncWorker(syncables: List<Syncable>, transactionRunner: DatabaseTransactionRunner, syncLock: SyncLock, analytics: Analytics) : AndroidWorker, Synchronizer`. `inTransaction` delegates to `transactionRunner`. `doWork` runs under `syncLock`. It tracks `sync_started`, runs `coroutineScope { syncables.map { async { it.sync() } }.awaitAll().all { it } }`, tracks `sync_finished` with `success`, and returns `WorkerResult.Success()` or `WorkerResult.Retry`. Read `WorkerResult` in the library sources for `Retry`'s exact shape. When the lock is held, it returns `WorkerResult.Success()`.
 - [ ] Add `ResendWorker(resendRunner: ResendRunner) : AndroidWorker`, which calls `resendAll()` and returns `WorkerResult.Success()`.
 - [ ] Add `class AppWorkerFactory(private val workers: Map<String, () -> AndroidWorker>) : AndroidWorkerFactory`. `createWorker` invokes the builder, or calls `error("Unknown worker: $name")`. Add constants for the two worker names.
-- [ ] Add `val workModule` with `singleOf(::SyncLock)` and `single { AppWorkerFactory(mapOf(SYNC_WORKER to { SyncWorker(getAll(), get(), get(), get()) }, RESEND_WORKER to { ResendWorker(get()) })) }`, with a comment that the lambdas defer resolving until a worker runs. Add `workModule` to the module lists in `initKoinWithContext` and `initKoinWithPostHog`.
+- [ ] Add `val workModule` with `singleOf(::SyncLock)` and `single { AppWorkerFactory(mapOf(SYNC_WORKER to { SyncWorker(listOf<Syncable>(get<EventRepository>()), get(), get(), get()) }, RESEND_WORKER to { ResendWorker(get()) })) }`, with a comment that the lambdas defer resolving until a worker runs, and a second comment that the list is explicit because repositories go real one at a time. Don't use `getAll()` or `bind<Syncable>()` for syncables. Add `workModule` to the module lists in `initKoinWithContext` and `initKoinWithPostHog`.
 - [ ] Tests in `BackgroundWorkersTest`, with small fake `Syncable`s and `Resendable`s: all syncables run and success returns `Success`; one failure returns `Retry`; with `SyncLock` already held, no syncable runs and it returns `Success`, and the lock is free again after a normal run; `sync_started` and `sync_finished` are tracked with the right `success`; `ResendWorker` returns `Success` even when a resendable throws; the factory throws for an unknown name.
 - [ ] Test in `AppWorkerFactoryWiringTest`, Robolectric, following `DataWiringTest`: start Koin with `appModule`, `androidContextModule` and `workModule`, resolve `AppWorkerFactory`, and assert each worker name builds a worker of the expected type.
 - [ ] Check: `./kotlin test -m shared -p android`, then `scripts/lint.sh`
@@ -144,11 +147,44 @@ Tasks 1, 3, 4, 7 and 8 have no dependency on each other and can go in any order.
 
 ### Task 11: Update the docs
 **Serves:** R13
-**Files:** `core/data/README.md`, `docs/architecture.md`, `docs/requirements.md`, `docs/roadmap.md`, `README.md` or `CONTRIBUTING.md` (only if they state a minimum Android version)
+**Files:** `core/data/README.md`, `core/domain/README.md`, `docs/architecture.md`, `docs/requirements.md`, `docs/roadmap.md`, `README.md` or `CONTRIBUTING.md` (only if they state a minimum Android version)
 
-- [ ] `core/data/README.md`: list `Syncable`, `Synchronizer`, `Resendable` and `ResendRunner`, and add a "Sync and outbox" section saying a repository joins sync by binding `Syncable`, and a feature joins the outbox by binding a `Resendable` in `dataModule`. Update the `OfflineFirstEventRepository` constructor entry.
+- [ ] `core/data/README.md`: list `Resendable` and `ResendRunner`, and add a "Sync and outbox" section saying a repository joins sync by being added to `SyncWorker`'s explicit list in `workModule` when it goes real, and a feature joins the outbox by binding a `Resendable` in `dataModule`. Confirm the `OfflineFirstEventRepository` constructor entry is current.
+- [ ] `core/data/README.md`, line 15: keep one copy each of the repeated `observeEvent`, `observeSessions` and `observeSession` sentences, and delete "`observeEvents` and `refresh` are not implemented yet."
+- [ ] `core/domain/README.md`: confirm it lists `Syncable`, `Synchronizer` and `SyncManager`.
 - [ ] `docs/architecture.md`: change the Android lines in the Koin, Sentry and PostHog sections from `MainActivity` to `Android254Application`, and add a short background work section covering workers, schedule, the switch, Android only, and where the design departs from Now in Android.
 - [ ] `docs/requirements.md`: replace "nothing re-sends in the background until the sync and outbox phase" with what now exists, and add the sync rules from R4 to R7, the schedule and the API 26 minimum.
 - [ ] `docs/roadmap.md` → Sync and outbox: describe `Synchronizer` as holding `inTransaction` with `snapshotSync`, note Android only and that background work is off until `EventRepository` is real, and note that flipping the switch needs a real `BackendConfig.BASE_URL`.
 - [ ] Check: `./kotlin test -p android`, `scripts/lint.sh`, and `grep -rn "MainActivity" docs/architecture.md docs/requirements.md` shows no claim that it starts Sentry, PostHog or Koin.
 - [ ] Commit: `docs: describe background sync and the outbox`
+
+### Task 12: Fix the chapter ID KDoc and share the test transaction runner (revises Task 3)
+**Serves:** R3, R7
+**Files:** `core/local/src/events/EventDao.kt`, `core/data/test/events/EventRemoteMediatorTest.kt`, `core/data/test/events/OfflineFirstEventRepositoryTest.kt`
+
+- [ ] In the `cachedChapterIds` KDoc, replace "in no particular order" with "ordered by chapter ID". Keep the query's `ORDER BY`, because `EventDaoDeleteTest` relies on it.
+- [ ] Delete the private `DirectTransactionRunner` from both test files and import the public one from `ke.kotlinke.android254.core.data.support`. Don't change any test's assertions.
+- [ ] Check: `./kotlin test -m local -p android`, `./kotlin test -m data -p android`, then `scripts/lint.sh`
+- [ ] Commit: `refactor(core/data): share the test transaction runner`
+
+### Task 13: Measure test coverage with JaCoCo
+**Serves:** R14
+**Files:** `scripts/coverage.sh` (new)
+
+- [ ] Add `scripts/coverage.sh`. It downloads a pinned JaCoCo release from Maven Central into `build/coverage-tools` (skipping the download if present), and runs `./kotlin test -p android` with `--jvm-args` attaching `jacocoagent.jar`, using an absolute `destfile` under `build/coverage` with `append=true`.
+- [ ] Have it run `jacococli.jar report` on the compiled main classes of the first-party modules, writing XML and HTML to `build/reports/coverage`. Exclude generated code: Room `_Impl` classes, `ComposableSingletons` and generated resources.
+- [ ] Have it read the total `LINE` counter from the XML and print one final line, `coverage: <whole percent>`. It must exit non-zero if the tests fail or no coverage data was written.
+- [ ] First prove the agent reaches the test JVM, with `-m domain` and a non-empty exec file. If it doesn't, or the class files can't be found, stop and report BLOCKED. Don't switch tools: that's a design decision.
+- [ ] Check: `scripts/coverage.sh` prints `coverage: <n>`, the HTML report opens with the expected modules, and `git status` shows no module or version catalog changes. Record the figure in the walkthrough.
+- [ ] Commit: `build: add a JaCoCo coverage script`
+
+### Task 14: Publish the badges
+**Serves:** R14
+**Files:** `scripts/coverage-badge.sh` (new), `.github/workflows/coverage.yml` (new), `README.md`, `CONTRIBUTING.md`
+
+- [ ] Add `scripts/coverage-badge.sh <percent> <output.svg>`, using shell only. It writes a flat `coverage | <n>%` SVG: red below 50, yellow below 80, green otherwise.
+- [ ] Add `.github/workflows/coverage.yml`, on `push` to `main` only, with `permissions: contents: write` and the same setup as `ci.yml`'s `tests` job. It runs `scripts/coverage.sh`, runs `scripts/coverage-badge.sh` on its figure, and force-pushes one orphan commit holding `coverage.svg` to `badges`. Add no secret. If the tests fail, the job fails and the old badge stays.
+- [ ] In `README.md`, between the title and the cover image, add a linked `CI` badge from `https://github.com/android254/android254-app/actions/workflows/ci.yml/badge.svg?branch=main`, and a coverage badge with the relative path `../badges/coverage.svg?raw=true`.
+- [ ] `CONTRIBUTING.md`: say how to run `scripts/coverage.sh` and that the figure covers Android tests only.
+- [ ] Check: `scripts/coverage-badge.sh 62 <scratchpad>/a.svg`, then 49 and 80, each file holds its figure and the right colour; `ruby -ryaml -e 'YAML.load_file(".github/workflows/coverage.yml")'` passes; `scripts/lint.sh`. Add the post-merge check to "How to verify": the workflow goes green and both badges render on GitHub.
+- [ ] Commit: `ci: publish build and coverage badges`

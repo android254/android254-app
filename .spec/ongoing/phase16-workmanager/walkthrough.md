@@ -3,12 +3,10 @@
 ## Current state
 
 - Done: Tasks 1 to 6. `OfflineFirstEventRepository.syncWith` syncs the home chapter and every cached chapter as snapshots, plus sessions for upcoming events.
-- Next: Task 7 (Resendable and ResendRunner). The user stopped the run after Task 6 to clear the session.
-- Task 9 must not follow its text on `getAll()`: `SyncWorker` gets `listOf<Syncable>(get<EventRepository>())` in `workModule` (see Deviations). `ResendRunner` stays on `getAll()`.
+- Next: Task 7 (Resendable and ResendRunner). Remaining: 8, 9, 10, 11, 12, 13, 14.
+- Plan revised 2026-11-04: Task 9 now states the explicit `Syncable` list, and Tasks 12 to 14 and R14 cover the cleanups and badges.
+- Task 13 is unproven: if JaCoCo can't attach through `--jvm-args`, stop and discuss.
 - Known environment: iOS builds and tests stay deferred because Xcode is uninstalled. No emulator, `./kotlin run` or `adb`.
-- Open: `cachedChapterIds` KDoc says "in no particular order", but the query sorts by `chapterId` and the test relies on that (see Task 3).
-- Open: `core/data` has three `DirectTransactionRunner`s (see Task 4). `core/data/README.md` has older duplicated sentences to clean up in Task 11 (see Task 5).
-- Requested by the user, for the end of this phase: add test coverage and build status badges to the README. It isn't in `tasks.md`.
 
 ## How to verify
 

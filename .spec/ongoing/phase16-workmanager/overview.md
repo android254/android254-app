@@ -14,6 +14,7 @@ Keep event data fresh while the app is closed, and give offline-first writes a b
 - **Outbox:** a `Resendable` contract and a worker that runs every registered feature. No feature registers yet, so Call for Speakers only adds one binding.
 - **Workers and scheduling:** `Sync.initialize` from the Application class, a sync on app start, a periodic sync and a periodic re-send, each needing a network. Only one sync runs at a time, a failed sync retries with backoff, and sync start and finish go to analytics.
 - **A single switch:** background work stays off until `EventRepository` moves to its real class, because the app still runs on fakes against a placeholder host.
+- **README badges:** build status and test coverage, with coverage measured by JaCoCo on each push to `main` and no outside service.
 
 ## Out of Scope
 
@@ -37,7 +38,8 @@ Keep event data fresh while the app is closed, and give offline-first writes a b
 - The merged Android manifest shows `minSdkVersion` 26, names `Android254Application`, and has no `SCHEDULE_EXACT_ALARM`.
 - `MainActivity` calls none of `initSentry`, `initPostHog` or `initKoin*`.
 - With the switch off, nothing is scheduled. A test shows what is scheduled when it's on.
-- `core/data/README.md` lists every new public declaration.
+- `core/data/README.md` and `core/domain/README.md` list every new public declaration.
+- `scripts/coverage.sh` prints a line coverage percentage, and the README shows both badges.
 
 ## Related Docs
 

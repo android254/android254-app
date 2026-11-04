@@ -69,3 +69,13 @@
 **Decision:** `BackendConfig.BACKGROUND_WORK_ENABLED` starts `false`. While it's false, the library is initialized but nothing is scheduled, and `requestSync` does nothing. The change that moves `EventRepository` to its real class also flips it.
 **Why:** The app runs on fakes against `https://api.example.com`. Sync would call a placeholder host and fill a database nothing reads.
 **Tradeoff:** The workers don't run in production until that switch flips, so the real end-to-end run happens later.
+
+### `Syncable` lives in `core/domain`, and `SyncWorker` gets an explicit list (2026-11-04)
+**Decision:** `Syncable` and `Synchronizer` sit in `core/domain`, and `EventRepository` extends `Syncable`. `workModule` passes `SyncWorker` `listOf<Syncable>(get<EventRepository>())` instead of `getAll()`. This changes R10 and departs from Now in Android's bound set. `ResendRunner` stays on `getAll()`. Maintainer's choice during Task 5.
+**Why:** `BACKGROUND_WORK_ENABLED` is one global switch, but repositories go real one at a time. A bind would sync repositories whose screens still read a fake.
+**Tradeoff:** Each new repository must be added to the list by hand. The fake-to-real swap in `repositoryModule` must happen with the switch, or sync does nothing and reports success.
+
+### Coverage comes from JaCoCo with a self-hosted badge (2026-11-04)
+**Decision:** `scripts/coverage.sh` attaches a pinned JaCoCo agent through `./kotlin test --jvm-args`. A workflow on pushes to `main` writes the badge SVG to a `badges` branch, replacing that branch's single commit each time. Maintainer's choice over Codecov. Serves R14.
+**Why:** The toolchain has no coverage option and Kover needs Gradle. The repo is private, so a self-hosted badge keeps coverage data in-house and needs no account or secret.
+**Tradeoff:** We own the two scripts, and there's no per-PR coverage report. The figure covers Android tests only, and each push to `main` runs the tests a second time.

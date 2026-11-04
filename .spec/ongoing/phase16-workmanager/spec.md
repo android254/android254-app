@@ -57,7 +57,7 @@
 - **Check:** `FakeSyncManagerTest`, `WorkManagerSyncManagerTest` and `AppWorkerFactoryWiringTest`.
 
 ### R10. Workers run with no activity, one sync at a time
-- `SyncWorker` runs every bound `Syncable` in parallel. It returns `Success` when all succeed and `Retry` otherwise.
+- `SyncWorker` runs every `Syncable` in `workModule`'s explicit list in parallel. It returns `Success` when all succeed and `Retry` otherwise.
 - If a sync is already running, a second `SyncWorker` runs nothing and returns `Success`.
 - `SyncWorker` tracks `sync_started` and `sync_finished` with a `success` property, and neither holds personal data.
 - `ResendWorker` runs `ResendRunner.resendAll()` and always returns `Success`.
@@ -76,6 +76,12 @@
 ### R13. Docs match
 - `core/data/README.md`, `docs/architecture.md`, `docs/requirements.md` and `docs/roadmap.md` describe the startup move, the minimum API, the sync, the outbox contract, `SyncManager`, the switch and the Android-only limit.
 - **Check:** read those sections, and grep them for stale claims that `MainActivity` starts Sentry, PostHog or Koin.
+
+### R14. The README shows build status and test coverage
+- The README shows a build status badge from the `CI` workflow on `main`.
+- `scripts/coverage.sh` runs the Android tests under JaCoCo and prints the line coverage as a whole percentage. Generated code is excluded. No module gains a dependency.
+- On each push to `main`, a workflow publishes a coverage badge to a separate `badges` branch, using no outside service and no added secret. The README shows that badge.
+- **Check:** `scripts/coverage.sh` prints a percentage, and `scripts/coverage-badge.sh 62 <path>` writes an SVG showing `62%`. After merge, both badges render on GitHub.
 
 ## Non-Functional Requirements
 
