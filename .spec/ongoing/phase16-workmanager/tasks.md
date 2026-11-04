@@ -63,14 +63,14 @@ Tasks 1, 3, 4, 7 and 8 have no dependency on each other and can go in any order.
 **Serves:** R3
 **Files:** `core/data/src/sync/SyncUtilities.kt` (new), `core/data/test/sync/SnapshotSyncTest.kt` (new), `core/data/test/sync/SuspendRunCatchingTest.kt` (new), `core/data/test/support/TestSynchronizer.kt` (new)
 
-- [ ] Add `interface Syncable { suspend fun syncWith(synchronizer: Synchronizer): Boolean }`, with KDoc saying a failed sync returns false and must not throw.
-- [ ] Add `interface Synchronizer` with `suspend fun <T> inTransaction(block: suspend () -> T): T` and `suspend fun Syncable.sync(): Boolean = this@sync.syncWith(this@Synchronizer)`. Its KDoc says syncs must not run concurrently and that the `Synchronizer` ensures this, as in Now in Android.
-- [ ] Add `internal suspend fun <T> suspendRunCatching(block: suspend () -> T): Result<T>`, which rethrows `CancellationException` and turns any other `Exception` into a failure. Check first whether `core/data` already has an equivalent, and if so reuse it.
-- [ ] Add `internal suspend fun <T> Synchronizer.snapshotSync(snapshotFetcher: suspend () -> List<T>, localIdReader: suspend () -> List<String>, idSelector: (T) -> String, modelUpdater: suspend (List<T>) -> Unit, modelDeleter: suspend (List<String>) -> Unit): Boolean`. Inside `suspendRunCatching`: fetch; return success if the list is empty; then in `inTransaction` read the old IDs, run `modelUpdater`, and run `modelDeleter` with old minus new when that isn't empty. Return `isSuccess`.
-- [ ] Add `TestSynchronizer(transactionRunner)` in test support, delegating `inTransaction`.
-- [ ] Tests with `runTest` and in-memory lists: new and changed items update; a missing ID is passed to the deleter; a fetcher that throws returns false and writes nothing; an updater that throws returns false; an empty list returns true and calls neither; `suspendRunCatching` rethrows cancellation.
-- [ ] Check: `./kotlin test -m data -p android`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): add the sync contract`
+- [x] Add `interface Syncable { suspend fun syncWith(synchronizer: Synchronizer): Boolean }`, with KDoc saying a failed sync returns false and must not throw.
+- [x] Add `interface Synchronizer` with `suspend fun <T> inTransaction(block: suspend () -> T): T` and `suspend fun Syncable.sync(): Boolean = this@sync.syncWith(this@Synchronizer)`. Its KDoc says syncs must not run concurrently and that the `Synchronizer` ensures this, as in Now in Android.
+- [x] Add `internal suspend fun <T> suspendRunCatching(block: suspend () -> T): Result<T>`, which rethrows `CancellationException` and turns any other `Exception` into a failure. Check first whether `core/data` already has an equivalent, and if so reuse it.
+- [x] Add `internal suspend fun <T> Synchronizer.snapshotSync(snapshotFetcher: suspend () -> List<T>, localIdReader: suspend () -> List<String>, idSelector: (T) -> String, modelUpdater: suspend (List<T>) -> Unit, modelDeleter: suspend (List<String>) -> Unit): Boolean`. Inside `suspendRunCatching`: fetch; return success if the list is empty; then in `inTransaction` read the old IDs, run `modelUpdater`, and run `modelDeleter` with old minus new when that isn't empty. Return `isSuccess`.
+- [x] Add `TestSynchronizer(transactionRunner)` in test support, delegating `inTransaction`.
+- [x] Tests with `runTest` and in-memory lists: new and changed items update; a missing ID is passed to the deleter; a fetcher that throws returns false and writes nothing; an updater that throws returns false; an empty list returns true and calls neither; `suspendRunCatching` rethrows cancellation.
+- [x] Check: `./kotlin test -m data -p android`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): add the sync contract`
 
 ### Task 5: Sync a chapter from the event repository
 **Serves:** R4, R5

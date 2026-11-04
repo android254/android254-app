@@ -2,16 +2,19 @@
 
 ## Current state
 
-- Done: Task 1 (kmpworkmanager 3.5.0, Android minimum API 26, exact-alarm permission removed), Task 2 (`Android254Application` owns Sentry, PostHog and Koin startup) and Task 3 (`cachedChapterIds` and `listedEventIds` on `EventDao`).
-- Next: Task 4 (sync contract). The user stopped the run after Task 3.
+- Done: Tasks 1 to 4. Task 4 added `Syncable`, `Synchronizer`, `suspendRunCatching` and `snapshotSync` in `core/data/src/sync/SyncUtilities.kt`.
+- Next: Task 5 (sync a chapter from the event repository).
 - Known environment: iOS builds and tests stay deferred because Xcode is uninstalled. No emulator, `./kotlin run` or `adb`.
 - Open: `cachedChapterIds` KDoc says "in no particular order", but the query sorts by `chapterId` and the test relies on that (see Task 3).
+- Open: `core/data` has three `DirectTransactionRunner`s (see Task 4).
+- Requested by the user, for the end of this phase: add test coverage and build status badges to the README. It isn't in `tasks.md`.
 
 ## How to verify
 
 - Task 1: `./kotlin build -m androidApp -p android`, then check the newest merged manifest from `find build -name AndroidManifest.xml -path '*androidApp*'` has `android:minSdkVersion="26"` and no `SCHEDULE_EXACT_ALARM`.
 - Task 2: `./kotlin build -m androidApp -p android`, the merged manifest names `Android254Application`, and `grep -n "initSentry\|initPostHog\|initKoin" androidApp/src/MainActivity.kt` prints nothing.
 - Task 3: `./kotlin test -m local -p android`, then `scripts/lint.sh`.
+- Task 4: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -39,6 +42,15 @@
 - `cachedChapterIds` sorts by `chapterId` to give deterministic output, which the task didn't ask for.
 - NOTE: the `cachedChapterIds` KDoc says "in no particular order", but the query orders by `chapterId` and the test relies on that. It's harmless, but the KDoc could say "ordered by chapter ID".
 - Tokens: ~88k (implementer ~71k, review ~17k)
+
+### Task 4: Add the sync contract
+- `core/data/src/sync/SyncUtilities.kt` (new): `Syncable`, `Synchronizer`, `suspendRunCatching` and `snapshotSync`. `core/data` had no equivalent of `suspendRunCatching` (`core/network`'s `safeRequest` is network-specific), so it was added here.
+- `core/data/test/support/TestSynchronizer.kt` (new): `TestSynchronizer` and a public `DirectTransactionRunner`.
+- `core/data/test/sync/SnapshotSyncTest.kt` and `SuspendRunCatchingTest.kt` (new). The module passes 116 tests.
+- `Synchronizer` has no production implementation yet. `SyncWorker` adds it in Task 9.
+- The "updater throws" test doesn't check rollback, because `DirectTransactionRunner` doesn't roll back. Rollback is a `DatabaseTransactionRunner` property and isn't covered here.
+- NOTE: `EventRemoteMediatorTest` and `OfflineFirstEventRepositoryTest` still define private `DirectTransactionRunner`s. A later task could reuse the shared one.
+- Tokens: ~93k (implementer ~74k, review ~19k)
 
 ## Deviations from spec
 
