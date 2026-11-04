@@ -16,5 +16,5 @@ fun androidContextModule(context: Context): Module =
 
 /** Starts Koin with the Android [Context] bound. androidApp passes only the context, since it doesn't see Koin. */
 fun initKoinWithContext(context: Context) {
-    initKoin(listOf(androidContextModule(context)))
+    initKoin(listOf(androidContextModule(context), workModule))
 }

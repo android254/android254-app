@@ -26,5 +26,8 @@ test-dependencies@android:
 settings:
   junit: junit-4
   kotlin:
+    compilerPlugins:
+      - id: io.insert-koin.compiler.plugin
+        dependency: $libs.koin.compiler.plugin
     ksp:
       processors: [ $libs.room.compiler ]

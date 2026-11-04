@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Done: Tasks 1 to 8. `OfflineFirstEventRepository.syncWith` syncs the home chapter and every cached chapter as snapshots, plus sessions for upcoming events. `Resendable` and `ResendRunner` are in `core/data`. `SyncManager` is in `core/domain`, with a no-op bound in `appModule`.
-- Next: Task 9 (workers, lock and factory). Remaining: 10, 11, 12, 13, 14.
+- Done: Tasks 1 to 9. `OfflineFirstEventRepository.syncWith` syncs the home chapter and every cached chapter as snapshots, plus sessions for upcoming events. `Resendable` and `ResendRunner` are in `core/data`. `SyncManager` is in `core/domain`, with a no-op bound in `appModule`. Workers, `SyncLock` and `AppWorkerFactory` are in `shared`, and the Koin compiler plugin now runs in the core modules too.
+- Next: Task 10 (scheduling and the switch). Remaining: 11, 12, 13, 14.
 - Plan revised 2026-11-04: Task 9 now states the explicit `Syncable` list, and Tasks 12 to 14 and R14 cover the cleanups and badges.
 - Task 13 is unproven: if JaCoCo can't attach through `--jvm-args`, stop and discuss.
 - Known environment: iOS builds and tests stay deferred because Xcode is uninstalled. No emulator, `./kotlin run` or `adb`.
@@ -18,6 +18,7 @@
 - Task 6: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 - Task 7: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 - Task 8: `./kotlin test -m testing -p android`, `./kotlin test -m shared -p android`, then `scripts/lint.sh`.
+- Task 9: `./kotlin test -m shared -p android`, then `scripts/lint.sh`. Because of the build change, also `-m local`, `-m data` and `-m network`.
 
 ## Changes by task
 
@@ -87,8 +88,18 @@
 - `shared/src/sync/NoOpSyncManager.kt` (new), bound in `shared/src/di/AppModule.kt`. It's a class rather than an object like `NoOpAnalytics`, so it can use `singleOf(::NoOpSyncManager) { bind<SyncManager>() }`. Its KDoc says why.
 - `shared/test/AppModuleTest.kt`: `SyncManager` resolves from `initKoin()` and `isSyncing` emits false. READMEs updated in `core/domain` and `core/testing`.
 - NOTE: R9's Android half (`WorkManagerSyncManagerTest`, `AppWorkerFactoryWiringTest`) belongs to later tasks.
-- Tokens: implementer ~77k, review to be added
+- Tokens: ~97k (implementer ~77k, review ~19k)
+
+### Task 9: Add the workers and their factory
+- `shared/src@android/work/SyncWorker.kt`, `ResendWorker.kt` and `AppWorkerFactory.kt` (new), and `shared/src@android/di/WorkModule.kt` (new), with `includes(localModule, dataModule, repositoryModule)`. The syncable list is the explicit `listOf<Syncable>(get<EventRepository>())`, which is still the fake.
+- `shared/src@android/di/AndroidContextModule.kt` and `shared/src@android/analytics/PostHogAnalytics.kt` changed.
+- `shared/test@android/work/BackgroundWorkersTest.kt` and `AppWorkerFactoryWiringTest.kt` (new).
+- Blocked on Koin KOIN-D003 "Missing definition". The Koin compiler plugin ran only in `shared`, so `core/network`, `core/local` and `core/data` left no definition metadata. The user chose to keep compile-time verification. The fix adds the plugin to those three `module.yaml` files, and `dataModule` now does `includes(dataPlatformModule, networkModule)`, because the plugin then checks it alone. Task 7's `ResendRunner` binding is unchanged and `RoomTransactionRunner` stays internal.
+- Reviewer: no include cycle. `appModule` stays first and the platform modules after it, so the `Analytics` and `SyncManager` no-ops stay overridable. Read from the code and green tests; Koin's flattening wasn't inspected.
+- Escalated to Sonnet
+- Tokens: Haiku ~160k, Sonnet ~78k, review to be added
 
 ## Deviations from spec
 
 - Task 5, user decision: `OfflineFirstEventRepository` doesn't use `bind<Syncable>()`. `Syncable` and `Synchronizer` are in `core/domain`, not `core/data`, and `EventRepository` extends `Syncable`. Task 9 passes `listOf<Syncable>(get<EventRepository>())` from `workModule` instead of `getAll()`, so R10's "every bound `Syncable`" means every repository in that list. Reason: `BACKGROUND_WORK_ENABLED` is one global switch and repositories go real one at a time, so a bind would sync repositories whose screens still read a fake. The fake-to-real swap in `repositoryModule` must happen with the switch, or sync no-ops and reports success.
+- Task 9: the Koin compiler plugin now runs in `core/network`, `core/local` and `core/data` as well as `shared`, and `dataModule` includes `dataPlatformModule` and `networkModule`. Neither was in the plan; both were needed to keep compile-time verification of `workModule`.
