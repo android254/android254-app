@@ -26,11 +26,16 @@ Rules for every task:
           4, 5, 11, 12, 13 ─> 14. dataModule
                                 └─> 15. shared wiring
                                 └─> 16. Airplane-mode integration test
+18. Network permissions in the app manifest
+3 ─────> 19. write: Persistent strategy
+           ├─> 20. RSVP retries (revises 12)
+           ├─> 21. Check-in retries (revises 13)
+           └─> 22. write: OfflineFirst strategy
 ```
 
 Tasks 1 and 6 have no dependencies on each other and can go in either order.
 
-Task 18 has no dependencies and runs next, before Task 7.
+Tasks 19 to 22 came from Review 1.
 
 ---
 
@@ -229,3 +234,45 @@ Task 18 has no dependencies and runs next, before Task 7.
 - [x] Add the new functions and `DatabaseTransactionRunner` to `core/local/README.md`.
 - [x] Check: `./kotlin test -m local`, then `scripts/lint.sh`
 - [x] Commit: `feat(core/local): add sync-ready event deletes, ID reads and a transaction runner`
+
+### Task 19: `write` with the Persistent strategy
+**Serves:** R12
+**Files:** `core/data/src/write/WriteStrategy.kt`, `core/data/src/write/PersistentWrite.kt`, `core/data/test/write/PersistentWriteTest.kt`, `core/data/README.md`
+
+- [ ] In `WriteStrategy.kt` add `internal sealed interface WriteStrategy` with `data object Persistent` and `data object OfflineFirst`; `internal data class RetryPolicy(maxAttempts: Int = 3, initialDelay: Duration = 1.seconds, factor: Double = 2.0, maxDelay: Duration = 10.seconds)`; `internal sealed interface WriteResult<out T>` with `Synced(value: T)`, `Pending` and `NeedsAttention(error: DomainError)`; `internal val NetworkError.isRetriable: Boolean`, true only for `Unreachable` and `Server`; and `internal fun <T> WriteResult<T>.toDomainResult(): DomainResult<T>` (`Synced` → `Success`, `NeedsAttention` → `Failure`, `Pending` → `Failure(Network)`).
+- [ ] In `PersistentWrite.kt` add `internal suspend fun <T> pushWithRetry(policy: RetryPolicy, push: suspend () -> NetworkResult<T>): NetworkResult<T>`, which calls `push`, and on a retriable failure with attempts left waits with `delay` and calls again, without catching `CancellationException`. Add `internal suspend fun <T> write(strategy: WriteStrategy.Persistent, remotePush: suspend () -> NetworkResult<T>, onSynced: suspend (T) -> Unit, onNeedsAttention: suspend (DomainError) -> Unit, policy: RetryPolicy = RetryPolicy()): WriteResult<T>`. `Success` runs `onSynced` and returns `Synced`; any failure runs `onNeedsAttention` with the mapped error and returns `NeedsAttention`.
+- [ ] Tests with `runTest` (virtual time, never a real wait): success first time makes one attempt and returns `Synced`; `Unreachable` then success returns `Synced` after 1 s of virtual time; `Server(503)` twice then success returns `Synced`; three `Unreachable` return `NeedsAttention(Network)` after 3 attempts and 3 s; `Conflict`, `Validation`, `Forbidden`, `NotFound`, `Unauthorized` and `Unknown(429, null)` each make one attempt and return `NeedsAttention` with the mapped error; with `maxAttempts = 6` the wait never passes `maxDelay`; cancelling during the wait stops further attempts; `toDomainResult` maps each `WriteResult` case.
+- [ ] Add a "Write strategies" section to `core/data/README.md` saying when to use Persistent.
+- [ ] Check: `./kotlin test -m data -p android`, then `scripts/lint.sh`
+- [ ] Commit: `feat(core/data): add a persistent write strategy with exponential backoff`
+
+### Task 20: Retry RSVP writes (revises Task 12)
+**Serves:** R12
+**Files:** `core/data/src/attendance/OfflineFirstRsvpRepository.kt`, `core/data/test/attendance/OfflineFirstRsvpRepositoryTest.kt`, `core/data/test/support/FakeRsvpApi.kt`
+
+- [ ] In `rsvp` and `cancelRsvp`, create the key once at the start of the call and send with `write(WriteStrategy.Persistent, ...)`, passing that key on every attempt. Move the store and ticket steps into `onSynced` and return with `toDomainResult`, mapping the value as today. Behaviour after the result stays as it is.
+- [ ] Have `FakeRsvpApi` record the idempotency keys it receives, if it doesn't already. The key the backend receives is the result here, so asserting on it is allowed.
+- [ ] Tests with `runTest`: `rsvp` with `Unreachable` then `Success` returns the RSVP, stores it, and the API received the same key twice; three `Unreachable` return `Failure(Network)` and store nothing; 409 returns `Failure(Conflict)` after one attempt; `cancelRsvp` with `Server(503)` then `Success` returns `Cancelled` and deletes the ticket; two separate `rsvp` calls use different keys. Update existing tests only where the extra attempts need more queued replies.
+- [ ] Check: `./kotlin test -m data -p android`, then `scripts/lint.sh`
+- [ ] Commit: `fix(core/data): retry RSVP writes with one idempotency key`
+
+### Task 21: Retry check-in writes (revises Task 13)
+**Serves:** R12
+**Files:** `core/data/src/attendance/NetworkCheckInRepository.kt`, `core/data/test/attendance/NetworkCheckInRepositoryTest.kt`, `core/data/test/support/FakeCheckInApi.kt`
+
+- [ ] In `checkIn` and `undoLastCheckIn`, create the key once at the start of the call and send with `write(WriteStrategy.Persistent, ...)`, passing that key on every attempt. Move the summary refetch and paging invalidation into `onSynced` and return with `toDomainResult`, mapping the value as today.
+- [ ] Have `FakeCheckInApi` record the idempotency keys it receives, if it doesn't already.
+- [ ] Tests with `runTest`: `checkIn` with `Unreachable` then `CheckedIn` returns `CheckedIn` and the API received the same key twice; three `Unreachable` return `Failure(Network)`; 403 returns `Failure(Forbidden)` after one attempt; `undoLastCheckIn` with `Server(503)` then success returns success; `undoLastCheckIn` 409 returns `Failure(Conflict)` after one attempt. Update existing tests only where the extra attempts need more queued replies.
+- [ ] Check: `./kotlin test -m data -p android`, then `scripts/lint.sh`
+- [ ] Commit: `fix(core/data): retry check-in writes with one idempotency key`
+
+### Task 22: `write` with the OfflineFirst strategy
+**Serves:** R13
+**Files:** `core/data/src/write/OfflineFirstWrite.kt`, `core/data/test/write/OfflineFirstWriteTest.kt`, `core/data/README.md`, `docs/roadmap.md`
+
+- [ ] Add `internal suspend fun <T> resendWrite(remotePush: suspend () -> NetworkResult<T>, onSynced: suspend (T) -> Unit, onNeedsAttention: suspend (DomainError) -> Unit, policy: RetryPolicy = RetryPolicy()): WriteResult<T>`. It sends through `pushWithRetry`. `Success` runs `onSynced` and returns `Synced`; a retriable failure returns `Pending` and runs neither callback; any other failure runs `onNeedsAttention` with the mapped error and returns `NeedsAttention`.
+- [ ] Add the overload `internal suspend fun <T> write(strategy: WriteStrategy.OfflineFirst, localWrite: suspend () -> Unit, remotePush: ..., onSynced: ..., onNeedsAttention: ..., policy: RetryPolicy = RetryPolicy()): WriteResult<T>`. It runs `localWrite`, then `resendWrite`. If `localWrite` throws, nothing is pushed and the exception propagates. KDoc: callers keep a `synced` flag and their `Idempotency-Key` on their own row.
+- [ ] Tests with `runTest`, using a small in-memory row with a `synced` flag and a stored key: online gives `Synced` and `synced = true`; unreachable on every attempt gives `Pending`, and the row is stored with `synced = false`; a later `resendWrite` on that row gives `Synced`, sends the same key and doesn't write the row again; `Validation` gives `NeedsAttention` with the mapped error and the row is kept; a throwing `localWrite` makes no push.
+- [ ] Add OfflineFirst to the README's "Write strategies" section. In `docs/roadmap.md` → Sync and outbox, replace the queued-write bullets to say pending state is a `synced` flag on each feature's entity, the worker re-sends through `resendWrite`, and a write is shown as pending until confirmed. Keep the Covered and Not covered lists and the Open items, and add that writes which depend on order, such as save then submit, need handling per feature.
+- [ ] Check: `./kotlin test -m data -p android`, `./kotlin test -p android`, then `scripts/lint.sh`
+- [ ] Commit: `feat(core/data): add an offline-first write strategy`

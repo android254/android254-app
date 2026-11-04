@@ -80,6 +80,22 @@ The repository KDoc in `core/domain/src/repository/` is the contract. Where a re
 - With the real Ktor APIs on a `MockEngine`, a real in-memory database and the real repositories, the ticket and the event's venue are loaded once online. After the engine starts failing every request as unreachable, new repository instances on the same database still emit the same ticket and venue, with no failure.
 - **Check:** `./kotlin test -m data -p android`; `AirplaneModeIntegrationTest` passes, and so does `./kotlin test -p android` as CI runs it.
 
+### R12. `write` with the Persistent strategy
+- `write(WriteStrategy.Persistent, remotePush, onSynced, onNeedsAttention, policy)` in `core/data` pushes first and stores nothing beforehand. It retries only on `NetworkError.Unreachable` and `NetworkError.Server`. Every other failure, including a 429 (`Unknown`), stops at once.
+- `RetryPolicy` defaults to 3 attempts, waiting 1 s then 2 s, doubling, capped at 10 s. Cancellation is never swallowed.
+- It returns `WriteResult`: `Synced(value)` after `onSynced`, or `NeedsAttention(error)` after `onNeedsAttention`, on any failure including retries running out. It never returns `Pending`, because nothing is stored to retry later.
+- `rsvp`, `cancelRsvp`, `checkIn` and `undoLastCheckIn` send through this overload. Each call creates one `Idempotency-Key` and reuses it on every attempt.
+- If the app dies mid-retry the attempt is gone. RSVP and check-in stay online-only.
+- **Check:** `./kotlin test -m data -p android`; tests assert returned results and the keys the API received.
+
+### R13. `write` with the OfflineFirst strategy
+- `write(WriteStrategy.OfflineFirst, localWrite, remotePush, onSynced, onNeedsAttention, policy)` in `core/data` runs `localWrite`, then pushes with the same retry rules as R12.
+- It returns `Synced(value)` after `onSynced`; `Pending` when attempts ran out on a retriable failure, with the row left unsynced; or `NeedsAttention(error)` after `onNeedsAttention` on a permanent failure.
+- `resendWrite(remotePush, onSynced, onNeedsAttention, policy)` does the same without `localWrite`, for re-sending a row that's already stored.
+- Pending state is a `synced` flag on each feature's own entity, so this phase adds no table. A caller stores its `Idempotency-Key` on the row, so a re-send reuses it.
+- Nothing in this phase calls this overload from a repository, and nothing re-sends in the background. The sync and outbox phase adds the worker.
+- **Check:** `./kotlin test -m data -p android`; tests use a small in-memory row with a `synced` flag and assert the result and the row's state.
+
 ## Non-Functional Requirements
 
 - **NF1. Dependency rules:** `core/data` depends only on `core/domain`, `core/network`, `core/local`, Koin core, coroutines, datetime, serialization and paging. No feature or `core/ui` dependency. Checked by reading `core/data/module.yaml`.

@@ -49,3 +49,18 @@
 **Decision:** The `core/local` event schema is shaped for the Now in Android / droidcon sync strategy without building the sync itself (R5). The remote-key row per chapter also holds `lastSyncedAt`. `EventDao` gains `deleteEventsByIds(ids)` (NiA's `deleteTopics(ids)`) and `chapterEventIds(chapterId)` (droidcon's local ID fetcher for a snapshot diff). `core/local` exposes a `DatabaseTransactionRunner` (droidcon's `Synchronizer.inTransaction`) that runs a block in one Room write transaction. Chapter lists and the `RemoteMediator` stay.
 **Why:** The later WorkManager phase will add `Syncable` / `Synchronizer` on these functions, so the schema shouldn't need reshaping then. Our draft contract pages by cursor and has no change-list endpoint, so NiA's `ChangeListVersions` has nothing to store yet.
 **Tradeoff:** `lastSyncedAt` and `deleteEventsByIds` have no caller in this phase other than tests. A NiA change-list version column gets added (schema still at version 1) if the contract gains `changelists` endpoints.
+
+### One `write` call, overloaded on strategy (2026-11-04)
+**Decision:** Reusable writes share one name and one return type: `write(WriteStrategy.Persistent, ...)` and `write(WriteStrategy.OfflineFirst, ...)`, both returning `WriteResult` (R12, R13). Maintainer's choice in Review 1, replacing the separate `persistentWrite` and `offlineFirstWrite` names.
+**Why:** Call sites stay interchangeable and the intent stays visible. Kotlin can't overload identical parameter lists, so the strategy type is what makes it a real overload.
+**Tradeoff:** `Pending` is in the return type but can't occur under Persistent, so `toDomainResult` needs a branch that never runs there.
+
+### Persistent writes retry in process (2026-11-04)
+**Decision:** `rsvp`, `cancelRsvp`, `checkIn` and `undoLastCheckIn` retry `Unreachable` and 5xx failures up to 3 attempts inside the call, with one `Idempotency-Key` per call (R12). Nothing is stored.
+**Why:** RSVP and check-in need a live server answer, so they can't queue. Until now, a lost reply followed by a re-tap sent a new key, which the contract says not to do, and could show a false `AlreadyCheckedIn` at the door.
+**Tradeoff:** A failing write takes about 3 s longer to report. A 429 isn't retried, because `core/network` has no case for it.
+
+### OfflineFirst uses a synced flag, not a shared outbox (2026-11-04)
+**Decision:** OfflineFirst and `resendWrite` follow intellisoft's model: each feature keeps a `synced` flag and its `Idempotency-Key` on its own row (R13). No outbox table. Built now and tested without a repository caller; the worker stays in the sync and outbox phase. Chosen by the maintainer in Review 1, over a shared outbox table.
+**Why:** No new table or handler plumbing, one proven pattern, and simple one-row writes like drafts stay simple.
+**Tradeoff:** No order across writes, so save-then-submit and invite-panelist need handling per feature. This changes the roadmap's queue, updated in Task 22. The overload has no production caller until Call for Speakers.

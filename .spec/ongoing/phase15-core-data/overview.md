@@ -12,6 +12,7 @@ Stand up `core/data` and make the event-day data work for real: events, sessions
 - **Connectivity monitor (#59):** an online/offline `Flow` on Android and iOS, plus a fake in `core/testing`.
 - **`core/local` paged-sync changes:** a remote-keys table, a chapter membership table that the events paging source joins through, a batch upsert, a chapter-scoped clear, and stable session rows. Planned with the user on 2026-11-01.
 - **Repositories (#56):** real `EventRepository` (with a `RemoteMediator` for paged events), `RsvpRepository` (RSVP and ticket) and `CheckInRepository`, with their mappers.
+- **Write strategies (Review 1):** one `write` call overloaded on strategy. Persistent retries with exponential backoff and is used by RSVP and check-in. OfflineFirst saves locally and pushes when it can, using a `synced` flag on each feature's row, ready for drafts.
 - **DI:** `shared` loads the network, local and data modules. The app still runs on fakes, and switching any one of these repositories to real is a one-line change in `repositoryModule`.
 - **Integration test (#64):** the ticket and venue still emit from the cache after the network is cut.
 
