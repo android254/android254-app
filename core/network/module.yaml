@@ -31,3 +31,5 @@ settings:
     compilerPlugins:
       - id: io.insert-koin.compiler.plugin
         dependency: $libs.koin.compiler.plugin
+        options:
+          moduleId: ":core:network"

@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Done: Tasks 1 to 9. `OfflineFirstEventRepository.syncWith` syncs the home chapter and every cached chapter as snapshots, plus sessions for upcoming events. `Resendable` and `ResendRunner` are in `core/data`. `SyncManager` is in `core/domain`, with a no-op bound in `appModule`. Workers, `SyncLock` and `AppWorkerFactory` are in `shared`, and the Koin compiler plugin now runs in the core modules too.
-- Next: Task 10 (scheduling and the switch). Remaining: 11, 12, 13, 14.
+- Done: Tasks 1 to 10. `OfflineFirstEventRepository.syncWith` syncs the home chapter and every cached chapter as snapshots, plus sessions for upcoming events. `Resendable` and `ResendRunner` are in `core/data`. `SyncManager` is in `core/domain`, with a no-op bound in `appModule`. Workers, `SyncLock` and `AppWorkerFactory` are in `shared`, and the Koin compiler plugin now runs in the core modules too, each with its own `moduleId`. Scheduling is wired behind `BACKGROUND_WORK_ENABLED`, which is false.
+- Next: Task 11 (docs). Remaining: 12, 13, 14.
 - Plan revised 2026-11-04: Task 9 now states the explicit `Syncable` list, and Tasks 12 to 14 and R14 cover the cleanups and badges.
 - Task 13 is unproven: if JaCoCo can't attach through `--jvm-args`, stop and discuss.
 - Known environment: iOS builds and tests stay deferred because Xcode is uninstalled. No emulator, `./kotlin run` or `adb`.
@@ -19,6 +19,7 @@
 - Task 7: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 - Task 8: `./kotlin test -m testing -p android`, `./kotlin test -m shared -p android`, then `scripts/lint.sh`.
 - Task 9: `./kotlin test -m shared -p android`, then `scripts/lint.sh`. Because of the build change, also `-m local`, `-m data` and `-m network`.
+- Task 10: `./kotlin test -m shared -p android`, `./kotlin build -m androidApp -p android`, then `scripts/lint.sh`. Because of the build change, also `-m local`, `-m data` and `-m network`.
 
 ## Changes by task
 
@@ -97,9 +98,22 @@
 - Blocked on Koin KOIN-D003 "Missing definition". The Koin compiler plugin ran only in `shared`, so `core/network`, `core/local` and `core/data` left no definition metadata. The user chose to keep compile-time verification. The fix adds the plugin to those three `module.yaml` files, and `dataModule` now does `includes(dataPlatformModule, networkModule)`, because the plugin then checks it alone. Task 7's `ResendRunner` binding is unchanged and `RoomTransactionRunner` stays internal.
 - Reviewer: no include cycle. `appModule` stays first and the platform modules after it, so the `Analytics` and `SyncManager` no-ops stay overridable. Read from the code and green tests; Koin's flattening wasn't inspected.
 - Escalated to Sonnet
-- Tokens: Haiku ~160k, Sonnet ~78k, review to be added
+- Tokens: ~265k (implementer: Haiku ~160k, Sonnet ~78k; review ~27k)
+
+### Task 10: Schedule the work behind one switch
+- `shared/src/di/BackendConfig.kt`: `BACKGROUND_WORK_ENABLED = false`, pinned by a test.
+- `shared/src@android/work/Sync.kt` (new): `Sync.initialize` is the last call in `Android254Application.onCreate` and reads `AppWorkerFactory` from `GlobalContext`, because it runs outside the graph.
+- `shared/src@android/work/WorkManagerSyncManager.kt` (new), bound in `workModule`, which overrides `NoOpSyncManager` because it loads after `appModule`. `isSyncing` applies `distinctUntilChanged()` before `conflate()`, since the `SyncManager` KDoc says repeated states aren't emitted.
+- `shared/test@android/work/BackgroundSchedulingTest.kt` and `WorkManagerSyncManagerTest.kt` (new). `FakeBackgroundTaskScheduler` doesn't report task states or dedupe by ID, so the sync-manager test wraps it and the "scheduling twice" test asserts on distinct IDs and KEEP.
+- Regression fixed here: Task 9's plugin change broke `./kotlin build -m androidApp -p android` with a duplicate `org.koin.plugin.hints.Koin_dsl_hints_relay_*` class. Task 9's review didn't build the app. The class name hashes the plugin's `moduleId`, which Amper doesn't set, so all four modules emitted the same class. `core/network`, `core/local`, `core/data` and `shared` `module.yaml` now each set a unique `moduleId`. Cause read from the plugin 1.2.1 jar. A new module using the plugin needs its own `moduleId`.
+- The app build reports KOIN-W003, "Graph not verifiable at compile time: appModule loaded with a dynamically-computed module set". Not checked whether it predates this change.
+- NOTE: `Sync.initialize` has no test, because it has no seam and the task didn't ask for one.
+- NOTE: with the switch off, `Sync.initialize` still starts WorkManager and launches an empty scheduling coroutine. This matches the task text.
+- Escalated to Sonnet for the build regression
+- Tokens: Haiku ~108k, Sonnet ~65k, review to be added
 
 ## Deviations from spec
 
 - Task 5, user decision: `OfflineFirstEventRepository` doesn't use `bind<Syncable>()`. `Syncable` and `Synchronizer` are in `core/domain`, not `core/data`, and `EventRepository` extends `Syncable`. Task 9 passes `listOf<Syncable>(get<EventRepository>())` from `workModule` instead of `getAll()`, so R10's "every bound `Syncable`" means every repository in that list. Reason: `BACKGROUND_WORK_ENABLED` is one global switch and repositories go real one at a time, so a bind would sync repositories whose screens still read a fake. The fake-to-real swap in `repositoryModule` must happen with the switch, or sync no-ops and reports success.
 - Task 9: the Koin compiler plugin now runs in `core/network`, `core/local` and `core/data` as well as `shared`, and `dataModule` includes `dataPlatformModule` and `networkModule`. Neither was in the plan; both were needed to keep compile-time verification of `workModule`.
+- Task 10: `core/network`, `core/local`, `core/data` and `shared` `module.yaml` set the Koin plugin option `moduleId`. Not in the plan; needed so `androidApp` assembles with the plugin in several modules.

@@ -9,6 +9,7 @@ import ke.kotlinke.android254.analytics.initPostHog
 import ke.kotlinke.android254.di.initKoinWithContext
 import ke.kotlinke.android254.monitoring.initSentry
 import ke.kotlinke.android254.monitoring.sentryRelease
+import ke.kotlinke.android254.work.Sync
 
 class Android254Application : Application() {
     override fun onCreate() {
@@ -29,5 +30,6 @@ class Android254Application : Application() {
         } else {
             initKoinWithContext(applicationContext)
         }
+        Sync.initialize(applicationContext)
     }
 }
