@@ -1,6 +1,10 @@
 package ke.kotlinke.android254.core.data.events
 
+import androidx.paging.ExperimentalPagingApi
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
 import androidx.paging.PagingData
+import androidx.paging.map
 import ke.kotlinke.android254.core.data.error.toDomainError
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.Session
@@ -10,7 +14,9 @@ import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.local.database.DatabaseTransactionRunner
 import ke.kotlinke.android254.core.local.events.EventDao
+import ke.kotlinke.android254.core.local.events.EventWithDetails
 import ke.kotlinke.android254.core.local.events.SessionDao
 import ke.kotlinke.android254.core.network.events.EventsApi
 import ke.kotlinke.android254.core.network.result.NetworkError
@@ -24,6 +30,10 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
+
+/** Events per page. Shared by the paging config and by [OfflineFirstEventRepository.refresh], so both store the same first page. */
+private const val EVENT_PAGE_SIZE = 20
 
 /**
  * The offline-first [EventRepository]: reads come from the local cache first, then from [EventsApi], and fresh replies are
@@ -33,8 +43,21 @@ class OfflineFirstEventRepository(
     private val eventsApi: EventsApi,
     private val eventDao: EventDao,
     private val sessionDao: SessionDao,
+    private val transactionRunner: DatabaseTransactionRunner,
 ) : EventRepository {
-    override fun observeEvents(chapterId: ChapterId): Flow<PagingData<Event>> = TODO("Task 11")
+    @OptIn(ExperimentalPagingApi::class)
+    override fun observeEvents(chapterId: ChapterId): Flow<PagingData<Event>> =
+        Pager(
+            config = PagingConfig(pageSize = EVENT_PAGE_SIZE),
+            remoteMediator =
+                EventRemoteMediator(
+                    chapterId = chapterId,
+                    eventsApi = eventsApi,
+                    eventDao = eventDao,
+                    transactionRunner = transactionRunner,
+                ),
+            pagingSourceFactory = { eventDao.pagingSource(chapterId.value) },
+        ).flow.map { pages -> pages.map(EventWithDetails::toDomain) }
 
     override fun observeEvent(id: EventId): Flow<DomainResult<Event>> =
         channelFlow {
@@ -130,7 +153,27 @@ class OfflineFirstEventRepository(
             }
         }.distinctUntilChanged()
 
-    override suspend fun refresh(chapterId: ChapterId): DomainResult<Unit> = TODO("Task 11")
+    /**
+     * Fetches the first page of [chapterId]'s events and stores it the way the paged list's REFRESH does, then fetches and
+     * stores each event's sessions. Returns the first failure, mapped. A page that was fetched stays cached either way.
+     */
+    override suspend fun refresh(chapterId: ChapterId): DomainResult<Unit> {
+        val page =
+            when (val result = eventsApi.getChapterEvents(chapterId.value, cursor = null, limit = EVENT_PAGE_SIZE)) {
+                is NetworkResult.Failure -> return DomainResult.Failure(result.error.toDomainError())
+                is NetworkResult.Success -> result.value
+            }
+        storeFirstPage(transactionRunner, eventDao, chapterId.value, page, Clock.System.now())
+
+        var firstError: NetworkError? = null
+        for (event in page.items) {
+            when (val result = eventsApi.getSessions(event.id)) {
+                is NetworkResult.Success -> sessionDao.upsertSessions(event.id, result.value.items.map { it.toEntities() })
+                is NetworkResult.Failure -> firstError = firstError ?: result.error
+            }
+        }
+        return firstError?.let { DomainResult.Failure(it.toDomainError()) } ?: DomainResult.Success(Unit)
+    }
 
     /**
      * Fetches [eventId]'s sessions and stores them after the event. The event is fetched first when it isn't cached.

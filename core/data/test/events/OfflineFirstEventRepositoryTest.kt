@@ -1,15 +1,23 @@
 package ke.kotlinke.android254.core.data.events
 
+import androidx.paging.LoadState
+import androidx.paging.PagingDataEvent
+import androidx.paging.PagingDataPresenter
+import androidx.paging.testing.asSnapshot
 import ke.kotlinke.android254.core.data.support.FakeEventsApi
 import ke.kotlinke.android254.core.data.support.RobolectricTests
 import ke.kotlinke.android254.core.data.support.inMemoryDatabase
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.Session
+import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.SessionId
+import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.local.database.Android254Database
+import ke.kotlinke.android254.core.local.database.DatabaseTransactionRunner
 import ke.kotlinke.android254.core.network.common.ItemsDto
+import ke.kotlinke.android254.core.network.common.PageDto
 import ke.kotlinke.android254.core.network.events.EventDto
 import ke.kotlinke.android254.core.network.events.EventLocationDto
 import ke.kotlinke.android254.core.network.events.EventSponsorDto
@@ -24,6 +32,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -32,6 +41,7 @@ import kotlinx.coroutines.withContext
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.milliseconds
@@ -43,7 +53,7 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
     private val eventDao = database.eventDao()
     private val sessionDao = database.sessionDao()
     private val api = FakeEventsApi()
-    private val repository = OfflineFirstEventRepository(api, eventDao, sessionDao)
+    private val repository = OfflineFirstEventRepository(api, eventDao, sessionDao, DirectTransactionRunner)
 
     @AfterTest
     fun tearDown() {
@@ -286,6 +296,80 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
             assertNull(eventDao.observeEvent("evt_1").first())
         }
 
+    @Test
+    fun observeEventsReturnsTheChapterEventsInServerOrder() =
+        runTest {
+            api.chapterEvents.enqueue(
+                NetworkResult.Success(PageDto(items = listOf(eventDto("evt_2", "Second"), eventDto("evt_1", "First")), nextCursor = null)),
+            )
+
+            val events = repository.observeEvents(ChapterId("chp_nairobi")).asSnapshot()
+
+            assertEquals(listOf("evt_2", "evt_1"), events.map { it.id.value })
+            assertEquals(listOf("Second", "First"), events.map { it.title })
+        }
+
+    @Test
+    fun observeEventsWhenUnreachableStillReturnsTheCachedEvents() =
+        runTest {
+            cacheChapterList(listOf(eventDto("evt_2", "Second"), eventDto("evt_1", "First")))
+            api.chapterEvents.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            val presenter = CollectingPresenter()
+            val collecting =
+                launch(Dispatchers.Default) {
+                    repository.observeEvents(ChapterId("chp_nairobi")).collectLatest { presenter.collectFrom(it) }
+                }
+            settle()
+            collecting.cancel()
+
+            assertIs<LoadState.Error>(presenter.loadStateFlow.value?.refresh)
+            assertEquals(listOf("evt_2", "evt_1"), presenter.snapshot().items.map { it.id.value })
+        }
+
+    @Test
+    fun refreshStoresThePageAndEachEventsSessions() =
+        runTest {
+            api.chapterEvents.enqueue(
+                NetworkResult.Success(PageDto(items = listOf(eventDto("evt_1"), eventDto("evt_2")), nextCursor = null)),
+            )
+            api.sessions.enqueue(NetworkResult.Success(ItemsDto(listOf(sessionDto("ses_1", eventId = "evt_1")))))
+            api.sessions.enqueue(NetworkResult.Success(ItemsDto(listOf(sessionDto("ses_2", eventId = "evt_2")))))
+
+            val result = repository.refresh(ChapterId("chp_nairobi"))
+
+            assertIs<DomainResult.Success<Unit>>(result)
+            assertNotNull(eventDao.observeEvent("evt_1").first())
+            assertNotNull(eventDao.observeEvent("evt_2").first())
+            assertEquals(listOf("ses_1"), sessionDao.observeSessions("evt_1").first().map { it.session.id })
+            assertEquals(listOf("ses_2"), sessionDao.observeSessions("evt_2").first().map { it.session.id })
+        }
+
+    @Test
+    fun refreshWhenUnreachableReturnsNetworkAndLeavesTheCache() =
+        runTest {
+            cacheChapterList(listOf(eventDto("evt_1", "Cached")))
+            api.chapterEvents.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            val result = repository.refresh(ChapterId("chp_nairobi"))
+
+            assertEquals(DomainError.Network, assertIs<DomainResult.Failure>(result).error)
+            assertEquals(
+                "Cached",
+                eventDao
+                    .observeEvent("evt_1")
+                    .first()
+                    ?.event
+                    ?.title,
+            )
+        }
+
+    /** Stores [events] as the cached list of the chapter the tests use. */
+    private suspend fun cacheChapterList(events: List<EventDto>) {
+        eventDao.upsertEvents(events.map { it.toGraph() })
+        eventDao.replaceChapterList("chp_nairobi", events.map { it.id }, nextCursor = null, syncedAt = Instant.parse("2027-01-01T00:00:00Z"))
+    }
+
     private fun eventDto(
         id: String,
         title: String = "Kotlin Night",
@@ -347,6 +431,10 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
 
     private val acmeSponsor = EventSponsorDto(sponsor = acme, role = SponsorRoleDto.HOST)
 
+    private object DirectTransactionRunner : DatabaseTransactionRunner {
+        override suspend fun <R> inTransaction(block: suspend () -> R): R = block()
+    }
+
     /** Collects [flow] on the test scope into the returned list, which stays open until the test ends. */
     private fun <T> TestScope.collect(flow: Flow<T>): MutableList<T> {
         val seen = mutableListOf<T>()
@@ -355,6 +443,10 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
     }
 
     /** Lets Room and the repository finish the work they queued, in real time, before the test looks at the list. */
+    private class CollectingPresenter : PagingDataPresenter<Event>(Dispatchers.Unconfined) {
+        override suspend fun presentPagingDataEvent(event: PagingDataEvent<Event>) = Unit
+    }
+
     private suspend fun settle() = withContext(Dispatchers.Default) { delay(200.milliseconds) }
 
     private fun eventLabels(results: List<DomainResult<Event>>): List<String> =

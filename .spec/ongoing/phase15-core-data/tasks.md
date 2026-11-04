@@ -158,11 +158,11 @@ Task 18 has no dependencies and runs next, before Task 7.
 **Serves:** R6, R7
 **Files:** `core/data/src/events/OfflineFirstEventRepository.kt`, `core/data/test/events/OfflineFirstEventRepositoryTest.kt`
 
-- [ ] `observeEvents(chapterId)`: `Pager(PagingConfig(pageSize = 20), remoteMediator = EventRemoteMediator(...), pagingSourceFactory = { eventDao.pagingSource(chapterId) }).flow.map { it.map(EventWithDetails::toDomain) }`.
-- [ ] `refresh(chapterId)`: fetch the first page; on success store it as the mediator's REFRESH does (share the code), then fetch and store sessions for each event in it. Return `Success(Unit)`, or the first failure mapped (a chapter 404 is `NotFound`).
-- [ ] Tests: `observeEvents(...).asSnapshot()` returns the API's events in server order, mapped to domain; with the API unreachable and rows already cached, `asSnapshot()` still returns the cached events; `refresh` stores the page and each event's sessions (`observeSessions` emits them); `refresh` on an unreachable API returns `Failure(Network)` and leaves the cache.
-- [ ] Check: `./kotlin test -m data`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): page and refresh a chapter's events`
+- [x] `observeEvents(chapterId)`: `Pager(PagingConfig(pageSize = 20), remoteMediator = EventRemoteMediator(...), pagingSourceFactory = { eventDao.pagingSource(chapterId) }).flow.map { it.map(EventWithDetails::toDomain) }`.
+- [x] `refresh(chapterId)`: fetch the first page; on success store it as the mediator's REFRESH does (share the code), then fetch and store sessions for each event in it. Return `Success(Unit)`, or the first failure mapped (a chapter 404 is `NotFound`).
+- [x] Tests: `observeEvents(...).asSnapshot()` returns the API's events in server order, mapped to domain; with the API unreachable and rows already cached, `asSnapshot()` still returns the cached events; `refresh` stores the page and each event's sessions (`observeSessions` emits them); `refresh` on an unreachable API returns `Failure(Network)` and leaves the cache.
+- [x] Check: `./kotlin test -m data`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): page and refresh a chapter's events`
 
 ### Task 12: RSVP and ticket repository
 **Serves:** R8

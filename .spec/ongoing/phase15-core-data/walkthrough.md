@@ -2,10 +2,10 @@
 
 ## Current state
 
-- Done: Tasks 1 to 10, 12, 13, 17 and 18 (`core/network` token handling, `core/data` module and error mapping, `SecureTokenStore`, connectivity monitor, paged-sync schema, app network permissions, stable sessions and `deleteTicket`, event mappers, event repository single reads, RSVP and ticket repository, check-in repository, sync-ready event DAO and transaction runner, `EventRemoteMediator`).
-- Next: Task 11 (`observeEvents` and `refresh`), which should reuse `storeFirstPage`.
+- Done: Tasks 1 to 13, 17 and 18 (`core/network` token handling, `core/data` module and error mapping, `SecureTokenStore`, connectivity monitor, paged-sync schema, app network permissions, stable sessions and `deleteTicket`, event mappers, event repository single reads, RSVP and ticket repository, check-in repository, sync-ready event DAO and transaction runner, `EventRemoteMediator`, `observeEvents` and `refresh`).
+- Next: Task 14 (`dataModule`), then Tasks 15 and 16.
 - Open: confirm the QR payload format with the backend, and make the check-in UI uppercase typed short codes (see Deviations, Task 13).
-- Decided (2026-11-04): session reads fetch and store an uncached parent event before storing sessions. `refresh` in Task 11 must also store events before their sessions, because of the foreign key and poll sponsors.
+- Decided (2026-11-04): session reads fetch and store an uncached parent event before storing sessions. `refresh` does the same through `storeFirstPage`.
 - Decided: Task 10's mediator drops IDs found by `chapterEventIds` before appending; `appendToChapterList` stays strict. Task 17 runs before Task 10.
 - Known environment: the disk filled up on 2026-11-04 and Robolectric tests failed with "No space left on device". `~/.konan` and `~/Library/Developer/CoreSimulator` were cleared, leaving 17 GB free; Kotlin/Native downloads again when iOS builds return. If that error comes back, free disk space rather than investigating the tests.
 - Known environment: Xcode is uninstalled, so `./kotlin test` exits 1 from the iOS native compile. Judge results on Android and log iOS as deferred. `./kotlin test -m data -p android` runs Android only and avoids that failure.
@@ -27,6 +27,7 @@
 - Task 13: `./kotlin test -m data -p android`, `./kotlin test -m domain -p android`, `./kotlin test -m testing -p android`, then `scripts/lint.sh`.
 - Task 17: `./kotlin test -m local -p android`, then `scripts/lint.sh`.
 - Task 10: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
+- Task 11: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -146,6 +147,15 @@
 - Reviewer note: no test calls APPEND with no remote key at all, only with a `null` cursor after a refresh. The code returns end in both cases.
 - iOS tests deferred.
 - Tokens: ~128k (implementer 101k, review 27k)
+### Task 11: `observeEvents` and `refresh`
+- `core/data/src/events/OfflineFirstEventRepository.kt`: the constructor now also takes `DatabaseTransactionRunner`. `observeEvents` builds a `Pager` with `EventRemoteMediator`, and `refresh` reuses `storeFirstPage`, then fetches sessions for each event and returns the first failure mapped. A failed session fetch doesn't stop the loop, so pages already stored stay cached.
+- `refresh` uses `Clock.System.now()` directly, so Koin has no defaulted parameter to resolve in Task 14. The reviewer accepted it.
+- `OfflineFirstEventRepositoryTest`: the task's offline case doesn't use `asSnapshot()`. Plain `asSnapshot()` rethrows the mediator's REFRESH error, and with `onError = { ErrorRecovery.RETURN_CURRENT_SNAPSHOT }` a `ReturnSnapshotStub` escaped in paging-testing 3.5.1 (cause not investigated). `observeEventsWhenUnreachableStillReturnsTheCachedEvents` instead collects with a private `CollectingPresenter`, a `PagingDataPresenter` subclass, and asserts `refresh` is `LoadState.Error` with the cached items in server order. `data` passes on Android (81 tests).
+- Escalated to Sonnet: the first pass dropped that test, and the fix round was blocked by the stub.
+- Reviewer note: `settle()` is a fixed 200 ms wall-clock wait, which could flake on a very slow CI machine. Waiting for the presenter's state would be sturdier.
+- Reviewer note: no test covers a chapter 404 on `refresh`, which the task didn't ask for. The mapping lives in `toDomainError`.
+- iOS tests deferred.
+- Tokens: ~276k (implementer 112k, review 27k, fix round 64k, Sonnet 58k, re-review 15k)
 
 ## Deviations from spec
 
