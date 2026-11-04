@@ -4,6 +4,7 @@ import ke.kotlinke.android254.core.data.attendance.NetworkCheckInRepository
 import ke.kotlinke.android254.core.data.attendance.OfflineFirstRsvpRepository
 import ke.kotlinke.android254.core.data.auth.SecureTokenStore
 import ke.kotlinke.android254.core.data.events.OfflineFirstEventRepository
+import ke.kotlinke.android254.core.data.sync.ResendRunner
 import ke.kotlinke.android254.core.network.auth.TokenStore
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.bind
@@ -27,6 +28,9 @@ val dataModule: Module =
         singleOf(::OfflineFirstEventRepository)
         singleOf(::OfflineFirstRsvpRepository)
         singleOf(::NetworkCheckInRepository)
+
+        // A constructor reference can't collect multibound types, so getAll() gathers every bound Resendable here.
+        single { ResendRunner(getAll()) }
     }
 
 /**

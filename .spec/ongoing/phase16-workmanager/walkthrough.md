@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Done: Tasks 1 to 6. `OfflineFirstEventRepository.syncWith` syncs the home chapter and every cached chapter as snapshots, plus sessions for upcoming events.
-- Next: Task 7 (Resendable and ResendRunner). Remaining: 8, 9, 10, 11, 12, 13, 14.
+- Done: Tasks 1 to 7. `OfflineFirstEventRepository.syncWith` syncs the home chapter and every cached chapter as snapshots, plus sessions for upcoming events. `Resendable` and `ResendRunner` are in `core/data`.
+- Next: Task 8 (SyncManager). Remaining: 9, 10, 11, 12, 13, 14.
 - Plan revised 2026-11-04: Task 9 now states the explicit `Syncable` list, and Tasks 12 to 14 and R14 cover the cleanups and badges.
 - Task 13 is unproven: if JaCoCo can't attach through `--jvm-args`, stop and discuss.
 - Known environment: iOS builds and tests stay deferred because Xcode is uninstalled. No emulator, `./kotlin run` or `adb`.
@@ -16,6 +16,7 @@
 - Task 4: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 - Task 5: `./kotlin test -m data -p android`, `./kotlin test -m shared -p android`, then `scripts/lint.sh`.
 - Task 6: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
+- Task 7: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -71,6 +72,13 @@
 - The module passes 128 tests.
 - NOTE: the reviewer ran the tests but not `scripts/lint.sh`. The implementer's lint run passed on this code.
 - Tokens: ~115k (implementer ~94k, review ~21k)
+
+### Task 7: Add the Resendable contract
+- `core/data/src/sync/Resendable.kt` and `ResendRunner.kt` (new): both public, because `dataModule` binds the runner and `shared` uses it later. One failing resendable doesn't stop the rest, and cancellation propagates.
+- `core/data/src/di/DataModule.kt`: `single { ResendRunner(getAll()) }`, with a comment on why it's a lambda.
+- `core/data/test/sync/ResendRunnerTest.kt` and `ResendableContractTest.kt` (new). `core/data/test@android/di/DataModuleTest.kt` resolves `ResendRunner`.
+- NOTE: the validation test asserts the `onNeedsAttention` result and that the row stays unsynced, but not that retrying stops. The reviewer accepted this.
+- Tokens: ~100k (implementer ~79k, review ~20k)
 
 ## Deviations from spec
 

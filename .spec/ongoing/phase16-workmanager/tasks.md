@@ -100,12 +100,12 @@ Tasks 1, 3, 4, 7, 8, 12 and 13 have no dependency on each other and can go in an
 **Serves:** R8
 **Files:** `core/data/src/sync/Resendable.kt` (new), `core/data/src/sync/ResendRunner.kt` (new), `core/data/src/di/DataModule.kt`, `core/data/test/sync/ResendRunnerTest.kt` (new), `core/data/test/sync/ResendableContractTest.kt` (new), `core/data/test@android/di/DataModuleTest.kt`
 
-- [ ] Add `interface Resendable { suspend fun resendUnsynced() }`. Its KDoc states the contract: load the feature's unsynced rows and send each through `resendWrite` with the row's stored `Idempotency-Key`, keeping `Pending` rows unsynced.
-- [ ] Add `class ResendRunner(resendables: List<Resendable>)` with `suspend fun resendAll()`, which runs each one inside `suspendRunCatching`, so one failing doesn't stop the rest and cancellation still propagates.
-- [ ] In `dataModule`, bind `single { ResendRunner(getAll()) }`, with a comment that a reference can't collect multibound types.
-- [ ] Tests: `resendAll` runs the rest after a throw, cancellation propagates, and an empty list does nothing. `ResendableContractTest` defines a small in-memory feature with rows holding `synced` and a key: a success marks the row synced, an unreachable push leaves it unsynced and a later run with the same key succeeds, and a validation failure reaches `onNeedsAttention`. `DataModuleTest` resolves `ResendRunner`.
-- [ ] Check: `./kotlin test -m data -p android`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): add the resend contract`
+- [x] Add `interface Resendable { suspend fun resendUnsynced() }`. Its KDoc states the contract: load the feature's unsynced rows and send each through `resendWrite` with the row's stored `Idempotency-Key`, keeping `Pending` rows unsynced.
+- [x] Add `class ResendRunner(resendables: List<Resendable>)` with `suspend fun resendAll()`, which runs each one inside `suspendRunCatching`, so one failing doesn't stop the rest and cancellation still propagates.
+- [x] In `dataModule`, bind `single { ResendRunner(getAll()) }`, with a comment that a reference can't collect multibound types.
+- [x] Tests: `resendAll` runs the rest after a throw, cancellation propagates, and an empty list does nothing. `ResendableContractTest` defines a small in-memory feature with rows holding `synced` and a key: a success marks the row synced, an unreachable push leaves it unsynced and a later run with the same key succeeds, and a validation failure reaches `onNeedsAttention`. `DataModuleTest` resolves `ResendRunner`.
+- [x] Check: `./kotlin test -m data -p android`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): add the resend contract`
 
 ### Task 8: Add SyncManager for features
 **Serves:** R9
