@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Done: Tasks 1 to 15, 17 and 18 (`core/network` token handling, `core/data` module and error mapping, `SecureTokenStore`, connectivity monitor, paged-sync schema, app network permissions, stable sessions and `deleteTicket`, event mappers, event repository single reads, RSVP and ticket repository, check-in repository, sync-ready event DAO and transaction runner, `EventRemoteMediator`, `observeEvents` and `refresh`, `dataModule`, `shared` wiring).
-- Next: Task 16 (airplane-mode integration test), the last task.
+- Done: all 18 tasks. Android tests pass in every module (`./kotlin test -p android`), and the airplane-mode test proves a ticket and venue survive a restart offline.
+- Next: `/donatello:phase-review`, then `/donatello:phase-archive`. iOS builds and tests are deferred (Xcode uninstalled).
 - Open before any repository switches to real: replace the placeholder `BackendConfig.BASE_URL`, and bind `Context` in the `KoinApplication(appModule)` that `App()` builds, which has none (see Task 15).
 - Open: confirm the QR payload format with the backend, and make the check-in UI uppercase typed short codes (see Deviations, Task 13).
 - Decided (2026-11-04): session reads fetch and store an uncached parent event before storing sessions. `refresh` does the same through `storeFirstPage`.
@@ -30,6 +30,7 @@
 - Task 11: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 - Task 14: `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 - Task 15: `./kotlin test -m shared -p android`, `./kotlin build -m androidApp -p android`, then `scripts/lint.sh`.
+- Task 16: `./kotlin test -m data -p android`, `./kotlin test -p android`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -178,6 +179,13 @@
 - Reviewer note: `App()` builds its own `KoinApplication(appModule)` with no `Context`. That's harmless while real bindings are unresolved, but it would fail once something resolves a `Context`-dependent binding through it. Check it when a repository switches to real.
 - iOS deferred. By reading, `appModule` has everything `dataModule` needs there.
 - Tokens: ~144k (implementer 115k, review 29k)
+### Task 16: Airplane-mode integration test
+- `core/data/test@android/integration/AirplaneModeIntegrationTest.kt`: goes through the Koin graph with the real `createHttpClient`, a signed-in `InMemoryTokenStore` and an in-memory database. New repository instances on the same database simulate the restart. The test waits until both offline fetches reach the engine, then uses `quietPeriod()` and asserts every emission is `Success`.
+- The ticket and the event's location, including Wi-Fi, compare equal by value after the restart. `./kotlin test -p android` passes in all modules.
+- `core/data/test/fixtures/AirplaneModeFixtures.kt`: Kotlin raw-string JSON constants, not `.json` files as the Files list says, following the phase 13 convention, because the KMP test source set has no test-resources setup. Content is copied from the contract's Event and Ticket examples, and the reviewer accepted it.
+- Reviewer note: the offline event is compared through `event.location`, not the whole `Event`, which matches the "same Venue" requirement.
+- iOS deferred.
+- Tokens: ~137k (implementer 113k, review 24k)
 
 ## Deviations from spec
 

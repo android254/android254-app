@@ -213,11 +213,11 @@ Task 18 has no dependencies and runs next, before Task 7.
 **Serves:** R11
 **Files:** `core/data/test@android/integration/AirplaneModeIntegrationTest.kt`, `core/data/test/fixtures/` (JSON copied from `docs/api/contract.md`)
 
-- [ ] Add JSON fixtures for one in-person event with a venue and Wi-Fi, and a ticket for it, copied from the contract's examples.
-- [ ] Robolectric test: start Koin with `networkModule`, `dataModule`, an in-memory `Android254Database` (and its DAOs), a `NetworkConfig`, a signed-in `InMemoryTokenStore` override for `TokenStore`, and an `HttpClient` override built with `createHttpClient(config, tokenStore, mockEngine)`. The `MockEngine` serves the fixtures while `online = true` and throws an `IOException` when `online = false`.
-- [ ] Online: collect `observeTicket(eventId)` and `observeEvent(eventId)` until each emits `Success`. Then set `online = false`, build new `OfflineFirstRsvpRepository` and `OfflineFirstEventRepository` instances on the same database (simulating a restart), and assert their first emissions are `Success` with the same ticket and the same `Venue` (including Wi-Fi), and that no `Failure` follows within the test's run of the fetch.
-- [ ] Check: `./kotlin test -m data -p android`, then `./kotlin test -p android` as CI runs it, then `scripts/lint.sh`
-- [ ] Commit: `test(core/data): ticket and venue survive airplane mode`
+- [x] Add JSON fixtures for one in-person event with a venue and Wi-Fi, and a ticket for it, copied from the contract's examples.
+- [x] Robolectric test: start Koin with `networkModule`, `dataModule`, an in-memory `Android254Database` (and its DAOs), a `NetworkConfig`, a signed-in `InMemoryTokenStore` override for `TokenStore`, and an `HttpClient` override built with `createHttpClient(config, tokenStore, mockEngine)`. The `MockEngine` serves the fixtures while `online = true` and throws an `IOException` when `online = false`.
+- [x] Online: collect `observeTicket(eventId)` and `observeEvent(eventId)` until each emits `Success`. Then set `online = false`, build new `OfflineFirstRsvpRepository` and `OfflineFirstEventRepository` instances on the same database (simulating a restart), and assert their first emissions are `Success` with the same ticket and the same `Venue` (including Wi-Fi), and that no `Failure` follows within the test's run of the fetch.
+- [x] Check: `./kotlin test -m data -p android`, then `./kotlin test -p android` as CI runs it, then `scripts/lint.sh`
+- [x] Commit: `test(core/data): ticket and venue survive airplane mode`
 
 ### Task 17: Sync-ready event DAO and transaction runner
 **Serves:** R5
