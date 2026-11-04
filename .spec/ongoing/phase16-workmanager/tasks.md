@@ -182,9 +182,9 @@ Tasks 1, 3, 4, 7, 8, 12 and 13 have no dependency on each other and can go in an
 **Serves:** R14
 **Files:** `scripts/coverage-badge.sh` (new), `.github/workflows/coverage.yml` (new), `README.md`, `CONTRIBUTING.md`
 
-- [ ] Add `scripts/coverage-badge.sh <percent> <output.svg>`, using shell only. It writes a flat `coverage | <n>%` SVG: red below 50, yellow below 80, green otherwise.
-- [ ] Add `.github/workflows/coverage.yml`, on `push` to `main` only, with `permissions: contents: write` and the same setup as `ci.yml`'s `tests` job. It runs `scripts/coverage.sh`, runs `scripts/coverage-badge.sh` on its figure, and force-pushes one orphan commit holding `coverage.svg` to `badges`. Add no secret. If the tests fail, the job fails and the old badge stays.
-- [ ] In `README.md`, between the title and the cover image, add a linked `CI` badge from `https://github.com/android254/android254-app/actions/workflows/ci.yml/badge.svg?branch=main`, and a coverage badge with the relative path `../badges/coverage.svg?raw=true`.
-- [ ] `CONTRIBUTING.md`: say how to run `scripts/coverage.sh` and that the figure covers Android tests only.
-- [ ] Check: `scripts/coverage-badge.sh 62 <scratchpad>/a.svg`, then 49 and 80, each file holds its figure and the right colour; `ruby -ryaml -e 'YAML.load_file(".github/workflows/coverage.yml")'` passes; `scripts/lint.sh`. Add the post-merge check to "How to verify": the workflow goes green and both badges render on GitHub.
-- [ ] Commit: `ci: publish build and coverage badges`
+- [x] Add `scripts/coverage-badge.sh <percent> <output.svg>`, using shell only. It writes a flat `coverage | <n>%` SVG: red below 50, yellow below 80, green otherwise.
+- [x] Add `.github/workflows/coverage.yml`, on `push` to `main` only, with `permissions: contents: write` and the same setup as `ci.yml`'s `tests` job. It runs `scripts/coverage.sh`, runs `scripts/coverage-badge.sh` on its figure, and force-pushes one orphan commit holding `coverage.svg` to `badges`. Add no secret. If the tests fail, the job fails and the old badge stays.
+- [x] In `README.md`, between the title and the cover image, add a linked `CI` badge from `https://github.com/android254/android254-app/actions/workflows/ci.yml/badge.svg?branch=main`, and a coverage badge with the relative path `../badges/coverage.svg?raw=true`.
+- [x] `CONTRIBUTING.md`: say how to run `scripts/coverage.sh` and that the figure covers Android tests only.
+- [x] Check: `scripts/coverage-badge.sh 62 <scratchpad>/a.svg`, then 49 and 80, each file holds its figure and the right colour; `ruby -ryaml -e 'YAML.load_file(".github/workflows/coverage.yml")'` passes; `scripts/lint.sh`. Add the post-merge check to "How to verify": the workflow goes green and both badges render on GitHub.
+- [x] Commit: `ci: publish build and coverage badges`

@@ -1,5 +1,8 @@
 # Android254
 
+[![CI](https://github.com/android254/android254-app/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/android254/android254-app/actions/workflows/ci.yml)
+[![Coverage](../badges/coverage.svg?raw=true)](https://github.com/android254/android254-app/actions/workflows/coverage.yml)
+
 ![Android254: events, talks, jobs and people for Kenya's Android and Kotlin developers](docs/assets/brand/cover.png)
 
 **Events, Call for Speakers, community and profile for Kenya's Kotlin & Android developers.**

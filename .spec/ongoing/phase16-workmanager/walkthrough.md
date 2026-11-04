@@ -2,8 +2,9 @@
 
 ## Current state
 
-- Done: Tasks 1 to 13. Coverage is 82% of tracked lines, without `core/ui`. `OfflineFirstEventRepository.syncWith` syncs the home chapter and every cached chapter as snapshots, plus sessions for upcoming events. `Resendable` and `ResendRunner` are in `core/data`. `SyncManager` is in `core/domain`, with a no-op bound in `appModule`. Workers, `SyncLock` and `AppWorkerFactory` are in `shared`, and the Koin compiler plugin now runs in the core modules too, each with its own `moduleId`. Scheduling is wired behind `BACKGROUND_WORK_ENABLED`, which is false.
-- Next: Task 14 (coverage workflow and README badges), the last task.
+- Done: all 14 tasks. Coverage is 82% of tracked lines, without `core/ui`. `OfflineFirstEventRepository.syncWith` syncs the home chapter and every cached chapter as snapshots, plus sessions for upcoming events. `Resendable` and `ResendRunner` are in `core/data`. `SyncManager` is in `core/domain`, with a no-op bound in `appModule`. Workers, `SyncLock` and `AppWorkerFactory` are in `shared`, and the Koin compiler plugin now runs in the core modules too, each with its own `moduleId`. Scheduling is wired behind `BACKGROUND_WORK_ENABLED`, which is false.
+- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
+- Open after merge: the coverage workflow goes green on Linux, the `badges` branch appears, and both README badges render.
 - Plan revised 2026-11-04: Task 9 now states the explicit `Syncable` list, and Tasks 12 to 14 and R14 cover the cleanups and badges.
 - `core/testing` leaves the coverage figure when the app switches to real data.
 - Known environment: iOS builds and tests stay deferred because Xcode is uninstalled. No emulator, `./kotlin run` or `adb`.
@@ -23,6 +24,7 @@
 - Task 11: `./kotlin test -p android`, `scripts/lint.sh`, and `grep -rn "MainActivity" docs/architecture.md docs/requirements.md` shows no claim that it starts Sentry, PostHog or Koin.
 - Task 12: `./kotlin test -m local -p android`, `./kotlin test -m data -p android`, then `scripts/lint.sh`.
 - Task 13: `scripts/coverage.sh` prints `coverage: <n>` matching the last `LINE` counter in `build/reports/coverage/coverage.xml`, the HTML report has no `core/ui` package, and `git status` shows no module or version catalog changes. Last figure: 82.
+- Task 14: `scripts/coverage-badge.sh 62 <scratchpad>/a.svg`, then 49 and 80, each file holds its figure and the right colour; `ruby -ryaml -e 'YAML.load_file(".github/workflows/coverage.yml")'` passes; `scripts/lint.sh`. After merge: the workflow goes green and both badges render on GitHub.
 
 ## Changes by task
 
@@ -139,7 +141,16 @@
 - Reviewer: the extraction and failure paths were checked by reading and a sample XML. No live failing-test run, and the script hasn't run on Linux yet.
 - The last change, skipping `core/ui`, had no reviewer pass. The coordinator recomputed the figure from the report and confirmed no `core/ui` package remains.
 - Uncovered in what's tracked: `navigation` (`PlaceholderScreens`, `AppShell`, `AppNavigation`), `core/navigation`'s `BottomSheetSceneStrategy`, and `PostHogAnalytics`, all at 0%.
-- Escalation not needed. Tokens: implementer ~78k, fix rounds ~53k, ~58k and ~63k, `core/ui` change to be added, reviews ~23k, ~16k and ~20k
+- Tokens: ~368k (implementer ~78k, fix rounds ~53k, ~58k and ~63k, `core/ui` change ~57k, reviews ~23k, ~16k and ~20k)
+
+### Task 14: Publish the badges
+- `scripts/coverage-badge.sh` (new): shell only, red below 50, yellow below 80, green otherwise. Rejects input that isn't 0 to 100.
+- `.github/workflows/coverage.yml` (new): runs on `push` to `main` with `contents: write` and no secret. A failed run stops before the badge is drawn. The figure comes only from `scripts/coverage.sh`'s last line, and the force-push targets only `refs/heads/badges`, from an orphan repo in `$RUNNER_TEMP`.
+- The job adds `setup-java` zulu 21, because `scripts/coverage.sh` calls `java` directly, and `persist-credentials: false`, because the push sets its own auth header. `ci.yml`'s `tests` job has neither.
+- `README.md`: CI and coverage badges between the title and the cover image. The coverage badge links to the workflow page, which the task didn't specify.
+- `CONTRIBUTING.md`: a "Test coverage" section with the Android-only scope, the `androidApp`, `iosApp` and `core/ui` exclusions, and that `core/testing` counts until real data replaces the fakes.
+- NOTE: not verified. `scripts/coverage.sh` hasn't run on Linux, and the workflow hasn't run on GitHub.
+- Tokens: ~100k (implementer ~78k, review ~22k)
 
 ## Deviations from spec
 

@@ -28,6 +28,16 @@ Thanks for helping build the Android254 / Kotlin Kenya community app. This guide
    /plugin install donatello@donatello
    ```
 
+## Test coverage
+
+Run `scripts/coverage.sh` to run the Android tests under JaCoCo. It needs `curl` and Java 17+ on PATH. It downloads JaCoCo once, writes reports to `build/reports/coverage/` (`html/index.html` and `coverage.xml`), and prints the line coverage as a whole percentage on its last line.
+
+- **The figure covers Android tests only.**
+- It leaves out `androidApp`, `iosApp` and `core/ui`, and it skips generated code.
+- `core/testing` is counted for now, because the app still runs on its fakes. It leaves the figure when the app moves to real data.
+
+Each push to `main` publishes the figure as the coverage badge in the README, from the `coverage` workflow. The badge lives on the `badges` branch.
+
 ## Secrets
 
 Maintainers only. Contributors need neither secret: a build without the PostHog key sends no analytics.

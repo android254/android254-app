@@ -1,0 +1,70 @@
+name: Coverage
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+# One badge push at a time. A newer run waits for the older one to finish.
+concurrency:
+  group: coverage-badge
+  cancel-in-progress: false
+
+jobs:
+  badge:
+    name: Coverage badge
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The push below uses an explicit token header, so the checkout keeps no credentials.
+          persist-credentials: false
+
+      - name: Cache Kotlin Toolchain
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/JetBrains/Kotlin
+            build/ic-cache
+          key: kotlin-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml', 'project.yaml') }}
+          restore-keys: kotlin-${{ runner.os }}-
+
+      - name: Set up Java
+        # scripts/coverage.sh calls `java` directly for the JaCoCo report, so it needs a JDK on PATH.
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '21'
+
+      - name: Run coverage
+        # Output goes to a file, so a failing run stops the job here and the old badge stays.
+        run: scripts/coverage.sh > "$RUNNER_TEMP/coverage-output.txt"
+
+      - name: Draw badge
+        run: |
+          # The figure is the last line of scripts/coverage.sh's output, and nothing else.
+          figure=$(tail -n 1 "$RUNNER_TEMP/coverage-output.txt")
+          re='^coverage: ([0-9]+)$'
+          if ! [[ "$figure" =~ $re ]]; then
+            echo "Unexpected coverage output: $figure" >&2
+            exit 1
+          fi
+          scripts/coverage-badge.sh "${BASH_REMATCH[1]}" "$RUNNER_TEMP/badges/coverage.svg"
+
+      - name: Publish badges branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The badges branch holds one orphan commit, replaced on every push to main.
+          cd "$RUNNER_TEMP/badges"
+          git init -q -b badges
+          git add coverage.svg
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "chore: publish coverage badge for ${GITHUB_SHA:0:7}"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+            push --force "https://github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/badges
