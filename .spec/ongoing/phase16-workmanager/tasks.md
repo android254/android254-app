@@ -53,11 +53,11 @@ Tasks 1, 3, 4, 7 and 8 have no dependency on each other and can go in any order.
 **Serves:** R5, R7
 **Files:** `core/local/src/events/EventDao.kt`, `core/local/test/events/EventDaoDeleteTest.kt`, `core/local/README.md` (if it lists DAO functions)
 
-- [ ] Add `abstract suspend fun cachedChapterIds(): List<String>` selecting every `chapterId` from `event_remote_keys`.
-- [ ] Add `abstract suspend fun listedEventIds(ids: List<String>): List<String>` returning the distinct IDs from `ids` that any row of `chapter_event_list` holds. Give both functions KDoc in the style of `chapterEventIds`. Neither changes the schema, so the version stays at 1.
-- [ ] Tests: `cachedChapterIds` is empty on a new database and returns each chapter once after two `replaceChapterList` calls. `listedEventIds` returns an event held by another chapter, leaves out an event in no list, and returns an empty list for empty `ids`.
-- [ ] Check: `./kotlin test -m local -p android`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/local): add event queries for snapshot sync`
+- [x] Add `abstract suspend fun cachedChapterIds(): List<String>` selecting every `chapterId` from `event_remote_keys`.
+- [x] Add `abstract suspend fun listedEventIds(ids: List<String>): List<String>` returning the distinct IDs from `ids` that any row of `chapter_event_list` holds. Give both functions KDoc in the style of `chapterEventIds`. Neither changes the schema, so the version stays at 1.
+- [x] Tests: `cachedChapterIds` is empty on a new database and returns each chapter once after two `replaceChapterList` calls. `listedEventIds` returns an event held by another chapter, leaves out an event in no list, and returns an empty list for empty `ids`.
+- [x] Check: `./kotlin test -m local -p android`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/local): add event queries for snapshot sync`
 
 ### Task 4: Add the sync contract
 **Serves:** R3

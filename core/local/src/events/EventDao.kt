@@ -70,6 +70,20 @@ abstract class EventDao {
     abstract suspend fun chapterEventIds(chapterId: String): List<String>
 
     /**
+     * Returns the IDs of every chapter that has a remote key, in no particular order. Each chapter appears once. A
+     * chapter whose list was never synced is not included.
+     */
+    @Query("SELECT chapterId FROM event_remote_keys ORDER BY chapterId ASC")
+    abstract suspend fun cachedChapterIds(): List<String>
+
+    /**
+     * Returns the distinct IDs from [ids] that any chapter's event list holds, in no particular order. IDs held by no
+     * list are left out, and an empty [ids] returns an empty list.
+     */
+    @Query("SELECT DISTINCT eventId FROM chapter_event_list WHERE eventId IN (:ids)")
+    abstract suspend fun listedEventIds(ids: List<String>): List<String>
+
+    /**
      * Replaces [chapterId]'s event list in one transaction: its previous membership and remote key are removed, then
      * [eventIds] are placed at positions `0..n-1` and the key is stored with [nextCursor] and [syncedAt].
      */

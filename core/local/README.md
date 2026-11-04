@@ -43,6 +43,8 @@ network models by field, not by import.
 - `EventDao.deleteEvent(id)`: deletes an event; its sponsor, attendee and chapter list links are removed with it.
 - `EventDao.deleteEventsByIds(ids)`: deletes the named events in one statement; their sponsor, attendee, chapter list and session rows go with them. Unknown IDs are ignored.
 - `EventDao.chapterEventIds(chapterId)`: returns a chapter's event IDs in list `position` order, or an empty list when the chapter has none.
+- `EventDao.cachedChapterIds()`: returns the IDs of every chapter with a remote key, each once, or an empty list when none.
+- `EventDao.listedEventIds(ids)`: returns the distinct IDs from `ids` that any chapter's event list holds, or an empty list for empty `ids`.
 - `ChapterEventListEntity`: an event's place in a chapter's event list (table `chapter_event_list`), keyed by `(chapterId, eventId)` with a `position`; cascades from `events`.
 - `EventRemoteKeyEntity`: a chapter's paging state (table `event_remote_keys`): a nullable `nextCursor` and a nullable `lastSyncedAt`.
 - `EventDao.replaceChapterList(chapterId, eventIds, nextCursor, syncedAt)`: in one transaction, replaces the chapter's list with `eventIds` at positions `0..n-1` and stores the remote key with `lastSyncedAt = syncedAt`.
