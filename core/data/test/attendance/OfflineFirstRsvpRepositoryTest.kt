@@ -59,7 +59,7 @@ class OfflineFirstRsvpRepositoryTest : RobolectricTests() {
     @Test
     fun observeRsvpEmitsTheWaitlistedStatusAfterRsvpReturnsIt() =
         runTest {
-            api.getRsvpReplies.enqueue(NetworkResult.Success(rsvpDto(RsvpStatusDto.NotResponded)))
+            api.getRsvpReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
             val seen = collect(repository.observeRsvp(eventId))
             awaitUntil { rsvpLabels(seen) == listOf("NotResponded") }
             api.rsvpReplies.enqueue(NetworkResult.Success(rsvpDto(RsvpStatusDto.Waitlisted(position = 3))))
