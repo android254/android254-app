@@ -33,7 +33,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -69,13 +68,18 @@ class OfflineFirstEventRepository(
 
     override fun observeEvent(id: EventId): Flow<DomainResult<Event>> =
         channelFlow {
+            // The fetch waits for the first cache read, so the cached value is emitted before any fetch result.
+            val cacheRead = CompletableDeferred<Unit>()
             launch {
-                eventDao
-                    .observeEvent(id.value)
-                    .filterNotNull()
-                    .collect { send(DomainResult.Success(it.toDomain())) }
+                eventDao.observeEvent(id.value).collect { row ->
+                    if (row != null) {
+                        send(DomainResult.Success(row.toDomain()))
+                    }
+                    cacheRead.complete(Unit)
+                }
             }
             launch {
+                cacheRead.await()
                 val hadCache = eventDao.observeEvent(id.value).first() != null
                 when (val result = eventsApi.getEvent(id.value)) {
                     is NetworkResult.Success -> {
@@ -123,13 +127,18 @@ class OfflineFirstEventRepository(
 
     override fun observeSession(id: SessionId): Flow<DomainResult<Session>> =
         channelFlow {
+            // The fetch waits for the first cache read, so the cached value is emitted before any fetch result.
+            val cacheRead = CompletableDeferred<Unit>()
             launch {
-                sessionDao
-                    .observeSession(id.value)
-                    .filterNotNull()
-                    .collect { send(DomainResult.Success(it.toDomain())) }
+                sessionDao.observeSession(id.value).collect { row ->
+                    if (row != null) {
+                        send(DomainResult.Success(row.toDomain()))
+                    }
+                    cacheRead.complete(Unit)
+                }
             }
             launch {
+                cacheRead.await()
                 val hadCache = sessionDao.observeSession(id.value).first() != null
                 when (val result = eventsApi.getSession(id.value)) {
                     is NetworkResult.Success -> {

@@ -3,7 +3,6 @@ package ke.kotlinke.android254.core.data.events
 import androidx.paging.LoadState
 import androidx.paging.PagingDataEvent
 import androidx.paging.PagingDataPresenter
-import androidx.paging.testing.asSnapshot
 import ke.kotlinke.android254.core.data.support.DirectTransactionRunner
 import ke.kotlinke.android254.core.data.support.FakeEventsApi
 import ke.kotlinke.android254.core.data.support.RobolectricTests
@@ -311,10 +310,19 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
                 NetworkResult.Success(PageDto(items = listOf(eventDto("evt_2", "Second"), eventDto("evt_1", "First")), nextCursor = null)),
             )
 
-            val events = repository.observeEvents(ChapterId("chp_nairobi")).asSnapshot()
+            val presenter = CollectingPresenter()
+            val collecting =
+                launch(Dispatchers.Default) {
+                    repository.observeEvents(ChapterId("chp_nairobi")).collectLatest { presenter.collectFrom(it) }
+                }
+            try {
+                awaitUntil { presenter.snapshot().items.isNotEmpty() }
+            } finally {
+                collecting.cancel()
+            }
 
-            assertEquals(listOf("evt_2", "evt_1"), events.map { it.id.value })
-            assertEquals(listOf("Second", "First"), events.map { it.title })
+            assertEquals(listOf("evt_2", "evt_1"), presenter.snapshot().items.map { it.id.value })
+            assertEquals(listOf("Second", "First"), presenter.snapshot().items.map { it.title })
         }
 
     @Test

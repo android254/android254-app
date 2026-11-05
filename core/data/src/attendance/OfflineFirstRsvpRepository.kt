@@ -17,10 +17,10 @@ import ke.kotlinke.android254.core.network.attendance.RsvpApi
 import ke.kotlinke.android254.core.network.attendance.RsvpStatusDto
 import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -91,13 +91,18 @@ class OfflineFirstRsvpRepository(
      */
     override fun observeTicket(eventId: EventId): Flow<DomainResult<Ticket>> =
         channelFlow {
+            // The fetch waits for the first cache read, so the cached value is emitted before any fetch result.
+            val cacheRead = CompletableDeferred<Unit>()
             launch {
-                attendanceDao
-                    .observeTicket(eventId.value)
-                    .filterNotNull()
-                    .collect { send(DomainResult.Success(it.toDomain())) }
+                attendanceDao.observeTicket(eventId.value).collect { row ->
+                    if (row != null) {
+                        send(DomainResult.Success(row.toDomain()))
+                    }
+                    cacheRead.complete(Unit)
+                }
             }
             launch {
+                cacheRead.await()
                 val hadCache = attendanceDao.observeTicket(eventId.value).first() != null
                 when (val result = rsvpApi.getTicket(eventId.value)) {
                     is NetworkResult.Success -> {
