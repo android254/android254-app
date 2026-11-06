@@ -80,13 +80,13 @@ All ──> 17. Coverage and docs
 **Serves:** R8, R9
 **Files:** `shared/src/di/RepositoryModule.kt`, `shared/src/debug/DebugConnectivityMonitor.kt`, `shared/test/debug/DebugConnectivityMonitorTest.kt`, `shared/test/di/RepositoryModuleTest.kt`
 
-- [ ] In `repositoryModule`, add `single { FakeConditions() }` and pass `conditions = get()` to each of the 11 fakes.
-- [ ] Add `class DebugConnectivityMonitor(delegate: ConnectivityMonitor, conditions: FakeConditions) : ConnectivityMonitor`. `isOnline` combines `delegate.isOnline` with `conditions.state`, emits `false` while `offline` is on, and has no repeats.
-- [ ] In `repositoryModule`, bind `single<ConnectivityMonitor> { DebugConnectivityMonitor(get<PlatformConnectivityMonitor>(), get()) }`, with a one-line comment saying a lambda is needed to forward to the class `dataPlatformModule` binds.
-- [ ] Test `DebugConnectivityMonitorTest` with `FakeConnectivityMonitor` as the delegate: default conditions pass through online and offline; `offline` on gives `false`; off restores the delegate's value; no repeated values.
-- [ ] Test in `RepositoryModuleTest`: setting `readFailure` on the bound `FakeConditions` makes `EventRepository.observeEvent` and `MemberRepository`'s read emit a failure, so both fakes share it.
-- [ ] Check: `./kotlin test -m shared -p android`
-- [ ] Commit: `feat(shared): bind one FakeConditions and let it take connectivity offline`
+- [x] In `repositoryModule`, add `single { FakeConditions() }` and pass `conditions = get()` to each of the 11 fakes.
+- [x] Add `class DebugConnectivityMonitor(delegate: ConnectivityMonitor, conditions: FakeConditions) : ConnectivityMonitor`. `isOnline` combines `delegate.isOnline` with `conditions.state`, emits `false` while `offline` is on, and has no repeats.
+- [x] In `repositoryModule`, bind `single<ConnectivityMonitor> { DebugConnectivityMonitor(get<PlatformConnectivityMonitor>(), get()) }`, with a one-line comment saying a lambda is needed to forward to the class `dataPlatformModule` binds.
+- [x] Test `DebugConnectivityMonitorTest` with `FakeConnectivityMonitor` as the delegate: default conditions pass through online and offline; `offline` on gives `false`; off restores the delegate's value; no repeated values.
+- [x] Test in `RepositoryModuleTest`: setting `readFailure` on the bound `FakeConditions` makes `EventRepository.observeEvent` and `MemberRepository`'s read emit a failure, so both fakes share it.
+- [x] Check: `./kotlin test -m shared -p android`
+- [x] Commit: `feat(shared): bind one FakeConditions and let it take connectivity offline`
 
 ### Task 7: `BuildFlags`
 **Serves:** R6

@@ -11,7 +11,10 @@ import ke.kotlinke.android254.core.domain.repository.NotificationRepository
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
 import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
 import ke.kotlinke.android254.core.domain.repository.TopicRepository
+import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fakes.FakeAuthRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeChapterRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeCheckInRepository
@@ -68,5 +71,17 @@ class RepositoryModuleTest {
                     .observeMe()
                     .first()
             assertEquals(DomainResult.Success(Fixtures.me), member)
+        }
+
+    @Test
+    fun `a read failure on the bound conditions reaches the event and member reads`() =
+        runTest {
+            initKoin()
+            val koin = KoinPlatformTools.defaultContext().get()
+            koin.get<FakeConditions>().set(FakeConditionsState(readFailure = DomainError.Network))
+            val event = koin.get<EventRepository>().observeEvent(Fixtures.events.first().id).first()
+            val me = koin.get<MemberRepository>().observeMe().first()
+            assertEquals(DomainResult.Failure(DomainError.Network), event)
+            assertEquals(DomainResult.Failure(DomainError.Network), me)
         }
 }

@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Done: Task 1 (`FakeConditions`, `FakePagingSource` and `pager` in `core/testing`) and Tasks 2 to 4 (all 11 fakes honour conditions). `scripts/lint.sh` was clean at Task 4. Task 5 added the waiting list on full events.
-- Next: Task 6, binding one `FakeConditions` in the app and wrapping connectivity.
+- Done: Task 1 (`FakeConditions`, `FakePagingSource` and `pager` in `core/testing`) and Tasks 2 to 4 (all 11 fakes honour conditions). Task 5 added the waiting list on full events. Task 6 binds one `FakeConditions` in the app and wraps connectivity. `scripts/lint.sh` was clean at Task 6.
+- Next: Task 7, `BuildFlags`.
 - Known: iOS builds and tests are deferred because Xcode is uninstalled, so common code added here isn't compiled for iOS.
 - Known: this branch is cut from `main`, so it doesn't have the flaky-test fix on `fix/core-data-flaky-tests`. A flaky `core/data` failure may come from that.
 - Open: the 82% coverage target comes from the 4 Nov report, not a fresh run. Task 17 measures it.
@@ -11,6 +11,7 @@
 ## How to verify
 
 - Tasks 1 to 5: `./kotlin test -m testing -p android`
+- Task 6: `./kotlin test -m shared -p android`
 
 ## Changes by task
 
@@ -43,6 +44,12 @@
 ### Task 5: RSVP on a full event joins the waiting list
 - `FakeRsvpRepository.rsvp` returns `Waitlisted(position = 1)` on a `Full` event, before any ticket is issued. A second `rsvp` gives `Conflict` through the existing check.
 - The class KDoc and `core/testing/README.md` are updated, with five new tests.
+
+### Task 6: Bind one `FakeConditions` and wrap connectivity
+- `repositoryModule` binds one `FakeConditions`, passes it to all 11 fakes, and binds `ConnectivityMonitor` to the new `DebugConnectivityMonitor` around `PlatformConnectivityMonitor`.
+- Tests added: `DebugConnectivityMonitorTest` and a shared-conditions case in `RepositoryModuleTest`.
+- A throwaway Robolectric probe confirmed `get<ConnectivityMonitor>()` resolves to `DebugConnectivityMonitor` on Android. No committed test asserts that yet. Task 16's harness starts the same graph and could add it.
+- One fix round for an import-order lint failure.
 
 ## Deviations from spec
 
