@@ -1,10 +1,6 @@
 package ke.kotlinke.android254.core.testing.fakes
 
-import androidx.paging.Pager
-import androidx.paging.PagingConfig
 import androidx.paging.PagingData
-import androidx.paging.PagingSource
-import androidx.paging.PagingState
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.people.Member
@@ -12,7 +8,6 @@ import ke.kotlinke.android254.core.domain.people.MemberSummary
 import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
-import ke.kotlinke.android254.core.domain.result.DomainException
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
@@ -20,6 +15,10 @@ import ke.kotlinke.android254.core.domain.talks.TalkField
 import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
 import ke.kotlinke.android254.core.domain.talks.TalkSubmissionStatus
+import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.testing.conditions.call
+import ke.kotlinke.android254.core.testing.conditions.pager
+import ke.kotlinke.android254.core.testing.conditions.read
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -41,11 +40,13 @@ import kotlin.time.Instant
  * @param session the viewer's session, which decides who is signed in.
  * @param submissions the talk and panel submissions to start with. Defaults to [Fixtures.talkSubmissions].
  * @param members the members who can be invited to a panel. Defaults to [Fixtures.members].
+ * @param conditions the conditions the reads and writes honour. Defaults to a fast, healthy, online server.
  */
 class FakeTalkSubmissionRepository(
     private val session: FakeSession,
     submissions: List<TalkSubmission> = Fixtures.talkSubmissions,
     private val members: List<Member> = Fixtures.members,
+    private val conditions: FakeConditions = FakeConditions(),
 ) : TalkSubmissionRepository {
     private val store = MutableStateFlow(submissions)
     private var draftCount = 0
@@ -54,26 +55,42 @@ class FakeTalkSubmissionRepository(
     override fun observeMySubmissions(): Flow<PagingData<TalkSubmission>> =
         combine(session.state, store) { state, all -> state to all }
             .flatMapLatest { (state, all) ->
-                Pager(
-                    config = PagingConfig(pageSize = PAGE_SIZE),
-                    pagingSourceFactory = {
-                        SubmissionPagingSource(
-                            matches = all,
-                            signedIn = state is AuthState.SignedIn,
-                        )
+                conditions.pager(
+                    gate = {
+                        if (state !is AuthState.SignedIn) {
+                            DomainError.Unauthorized
+                        } else {
+                            null
+                        }
                     },
-                ).flow
+                    items = { all },
+                )
             }
 
     override fun observeSubmission(id: TalkSubmissionId): Flow<DomainResult<TalkSubmission>> =
-        flowOf(
-            when {
-                session.signedInMemberId == null -> DomainResult.Failure(DomainError.Unauthorized)
-                else -> find(id)?.let { DomainResult.Success(it) } ?: DomainResult.Failure(DomainError.NotFound)
-            },
+        conditions.read(
+            whenFailed = { DomainResult.Failure(it) },
+            source =
+                flowOf(
+                    when {
+                        session.signedInMemberId == null -> DomainResult.Failure(DomainError.Unauthorized)
+                        else -> find(id)?.let { DomainResult.Success(it) } ?: DomainResult.Failure(DomainError.NotFound)
+                    },
+                ),
         )
 
-    override suspend fun saveDraft(submission: TalkSubmission): DomainResult<TalkSubmission> {
+    override suspend fun saveDraft(submission: TalkSubmission): DomainResult<TalkSubmission> = conditions.call { saveDraftIfAllowed(submission) }
+
+    override suspend fun submit(id: TalkSubmissionId): DomainResult<TalkSubmission> = conditions.call { submitIfAllowed(id) }
+
+    override suspend fun invitePanelist(
+        id: TalkSubmissionId,
+        memberId: MemberId,
+    ): DomainResult<PanelInvite> = conditions.call { invitePanelistIfAllowed(id, memberId) }
+
+    override suspend fun leavePanel(id: TalkSubmissionId): DomainResult<Unit> = conditions.call { leavePanelIfAllowed(id) }
+
+    private fun saveDraftIfAllowed(submission: TalkSubmission): DomainResult<TalkSubmission> {
         if (session.signedInMemberId == null) {
             return DomainResult.Failure(DomainError.Unauthorized)
         }
@@ -102,7 +119,7 @@ class FakeTalkSubmissionRepository(
         return DomainResult.Success(saved)
     }
 
-    override suspend fun submit(id: TalkSubmissionId): DomainResult<TalkSubmission> {
+    private fun submitIfAllowed(id: TalkSubmissionId): DomainResult<TalkSubmission> {
         if (session.signedInMemberId == null) {
             return DomainResult.Failure(DomainError.Unauthorized)
         }
@@ -120,7 +137,7 @@ class FakeTalkSubmissionRepository(
         return DomainResult.Success(submitted)
     }
 
-    override suspend fun invitePanelist(
+    private fun invitePanelistIfAllowed(
         id: TalkSubmissionId,
         memberId: MemberId,
     ): DomainResult<PanelInvite> {
@@ -144,7 +161,7 @@ class FakeTalkSubmissionRepository(
         return DomainResult.Success(invite)
     }
 
-    override suspend fun leavePanel(id: TalkSubmissionId): DomainResult<Unit> {
+    private fun leavePanelIfAllowed(id: TalkSubmissionId): DomainResult<Unit> {
         val viewerId = session.signedInMemberId ?: return DomainResult.Failure(DomainError.Unauthorized)
         val talk = find(id) ?: return DomainResult.Failure(DomainError.NotFound)
         if (talk.panelists.none { it.member.id == viewerId }) {
@@ -184,26 +201,7 @@ class FakeTalkSubmissionRepository(
     private fun TalkField.fieldName(): String = name.replaceFirstChar { it.lowercaseChar() }
 
     private companion object {
-        const val PAGE_SIZE = 50
         val SAVED_AT: Instant = Instant.parse("2026-10-31T09:00:00Z")
         val SUBMITTED_AT: Instant = Instant.parse("2026-10-31T09:05:00Z")
-    }
-}
-
-/**
- * Serves the submissions in a single page. A viewer who isn't signed in gets a load error holding `Unauthorized`
- * instead of the submissions.
- */
-private class SubmissionPagingSource(
-    private val matches: List<TalkSubmission>,
-    private val signedIn: Boolean,
-) : PagingSource<Int, TalkSubmission>() {
-    override fun getRefreshKey(state: PagingState<Int, TalkSubmission>): Int? = null
-
-    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, TalkSubmission> {
-        if (!signedIn) {
-            return LoadResult.Error(DomainException(DomainError.Unauthorized))
-        }
-        return LoadResult.Page(data = matches, prevKey = null, nextKey = null)
     }
 }

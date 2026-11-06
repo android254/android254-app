@@ -62,10 +62,10 @@ All ──> 17. Coverage and docs
 **Serves:** R2, R3, R4
 **Files:** `core/testing/src/fakes/FakeJobRepository.kt`, `FakeConnectionRepository.kt`, `FakeTalkSubmissionRepository.kt`, `FakeNotificationRepository.kt`, and their tests
 
-- [ ] Apply the same four changes as Task 2 to these fakes, following each interface's KDoc for `whenFailed`, including the count flow that must emit 0.
-- [ ] Test, per fake: one read under `readFailure`, one write under `writeFailure`, one write under `offline` with state unchanged, and each paged read split across pages.
-- [ ] Check: `./kotlin test -m testing -p android`
-- [ ] Commit: `feat(core/testing): apply conditions to job, connection, talk and notification fakes`
+- [x] Apply the same four changes as Task 2 to these fakes, following each interface's KDoc for `whenFailed`, including the count flow that must emit 0.
+- [x] Test, per fake: one read under `readFailure`, one write under `writeFailure`, one write under `offline` with state unchanged, and each paged read split across pages.
+- [x] Check: `./kotlin test -m testing -p android`
+- [x] Commit: `feat(core/testing): apply conditions to job, connection, talk and notification fakes`
 
 ### Task 5: RSVP on a full event joins the waiting list
 **Serves:** R5

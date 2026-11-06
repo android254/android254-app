@@ -2,15 +2,15 @@
 
 ## Current state
 
-- Done: Task 1 (`FakeConditions`, `FakePagingSource` and `pager` in `core/testing`) and Tasks 2 and 3 (event, RSVP, check-in, auth, member, chapter and topic fakes).
-- Next: Task 4 applies conditions to the last four fakes, and fixes two lint findings in `FakePaging.kt`.
+- Done: Task 1 (`FakeConditions`, `FakePagingSource` and `pager` in `core/testing`) and Tasks 2 to 4 (all 11 fakes honour conditions). `scripts/lint.sh` is clean.
+- Next: Task 5, the waiting list on full events.
 - Known: iOS builds and tests are deferred because Xcode is uninstalled, so common code added here isn't compiled for iOS.
 - Known: this branch is cut from `main`, so it doesn't have the flaky-test fix on `fix/core-data-flaky-tests`. A flaky `core/data` failure may come from that.
 - Open: the 82% coverage target comes from the 4 Nov report, not a fresh run. Task 17 measures it.
 
 ## How to verify
 
-- Tasks 1 to 3: `./kotlin test -m testing -p android`
+- Tasks 1 to 4: `./kotlin test -m testing -p android`
 
 ## Changes by task
 
@@ -33,6 +33,12 @@
 - List reads whose KDoc says "Never fails" emit an empty list under `readFailure`. Writes whose KDoc says they never fail (`continueAsGuest`, `signOut`, `refresh`) honour `offline` and `writeFailure`, as R3 says.
 - `scripts/lint.sh --format` also rewrapped `FakeCheckInRepositoryTest.kt`. `scripts/lint.sh` reports two Task 1 findings in `FakePaging.kt`, and Task 4 fixes them.
 - NOTE: `FakeTopicRepository` has no refresh to wrap, because its interface has none.
+
+### Task 4: Job, connection, talk and notification fakes honour conditions
+- The four fakes take `conditions` and use `read`, `call` and `pager`. `observeUnreadCount` emits 0 under `readFailure`.
+- `observeSavedJobIds` keeps the cached IDs under `readFailure`, on purpose, and a test covers it.
+- `FakePagingSource` moved to its own file, and the `FakePaging.kt` lint findings are fixed with no suppressions.
+- NOTE: the reviewer didn't check `observeSavedJobIds` against the `JobRepository` KDoc. `/donatello:phase-review` should confirm it.
 
 ## Deviations from spec
 
