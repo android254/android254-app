@@ -15,6 +15,23 @@ Compose or other test library goes in `dependencies`, so tests, previews and app
 Every fake takes its starting data as constructor parameters, defaulting to `Fixtures`. Pass your own lists to test an
 edge case, or pass `FakeSession(AuthState.Guest)` to test guest behaviour.
 
+## Simulating conditions
+
+`FakeConditions` is the switchboard every fake reads. Its `FakeConditionsState` sets:
+
+- `latency`: how long each read, write and page load waits before answering.
+- `readFailure` / `writeFailure`: a `DomainError` every read or write reports, or null for none.
+- `offline`: writes fail with `DomainError.Network`, and reads keep serving what they hold.
+- `pageSize`: how many items each page load serves (default 50).
+
+Pass one instance to the fakes and call `set` on it at any time. Open reads pick up the change at once, and paged lists
+on their next load. Use `FakeConditions(FakeConditionsState(...))` to start in a condition.
+
+- Slow: `FakeConditionsState(latency = 500.milliseconds)`.
+- Failing: `FakeConditionsState(readFailure = DomainError.Network)`, or `writeFailure` for writes only.
+- Offline: `FakeConditionsState(offline = true)`, which keeps cached reads working.
+- Offline with no cache: `FakeConditionsState(offline = true, readFailure = DomainError.Network)`, which fails reads too.
+
 ## Switching to real
 
 `shared/src/di/RepositoryModule.kt` holds `repositoryModule`, with one line per repository. To switch one to the real

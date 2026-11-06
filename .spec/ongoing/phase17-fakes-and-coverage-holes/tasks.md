@@ -24,16 +24,16 @@ All ──> 17. Coverage and docs
 **Serves:** R1, R2, R3, R4, NF1
 **Files:** `core/testing/src/conditions/FakeConditions.kt`, `core/testing/src/conditions/FakePaging.kt`, `core/testing/test/conditions/`, `core/testing/README.md`
 
-- [ ] Add `data class FakeConditionsState(latency: Duration = Duration.ZERO, readFailure: DomainError? = null, writeFailure: DomainError? = null, offline: Boolean = false, pageSize: Int = 50)`.
-- [ ] Add `class FakeConditions(initial: FakeConditionsState = FakeConditionsState())` with `val state: StateFlow<FakeConditionsState>` and `fun set(state: FakeConditionsState)`, shaped like `FakeSession`, with KDoc.
-- [ ] Add `internal suspend fun <T> FakeConditions.call(block: suspend () -> DomainResult<T>): DomainResult<T>`. It delays `latency`, returns `Failure(Network)` when `offline`, returns `Failure(writeFailure)` when set, and otherwise returns `block()`.
-- [ ] Add `internal fun <T> FakeConditions.read(whenFailed: (DomainError) -> T, source: Flow<T>): Flow<T>`. On each distinct `(latency, readFailure)` it restarts: delay `latency`, then emit `whenFailed(failure)` when `readFailure` is set, otherwise emit all of `source`.
-- [ ] Add `internal class FakePagingSource<T : Any>(items: () -> List<T>, conditions: FakeConditions, gate: () -> DomainError? = { null })` keyed by `Int` offset. Each load delays `latency`, returns `LoadResult.Error(DomainException(error))` for `readFailure` and then for `gate()`, and otherwise serves `pageSize` items with `nextKey` null at the end. Add `internal fun <T : Any> FakeConditions.pager(gate: () -> DomainError? = { null }, items: () -> List<T>): Flow<PagingData<T>>` with `PagingConfig(pageSize, initialLoadSize = pageSize)`.
-- [ ] Test `FakeConditionsTest`: defaults; `set` is seen on `state`; `call` returns `block`'s result by default, `Failure(Network)` when offline (over `writeFailure` too), and `writeFailure` otherwise, without running `block`; latency passes in virtual time; `read` emits the source, then `whenFailed(error)` after `set`, then the source again after clearing it.
-- [ ] Test `FakePagingTest` with `asSnapshot()`: 5 items at page size 2 load in order; `readFailure` fails the first load with `DomainException`; `readFailure` set after the first page leaves that page and fails the append; `gate` fails a load.
-- [ ] Add the public declarations to `core/testing/README.md`, with a short "Simulating conditions" section (slow, failing, offline, offline with no cache).
-- [ ] Check: `./kotlin test -m testing -p android`
-- [ ] Commit: `feat(core/testing): add FakeConditions for latency, failures and paging`
+- [x] Add `data class FakeConditionsState(latency: Duration = Duration.ZERO, readFailure: DomainError? = null, writeFailure: DomainError? = null, offline: Boolean = false, pageSize: Int = 50)`.
+- [x] Add `class FakeConditions(initial: FakeConditionsState = FakeConditionsState())` with `val state: StateFlow<FakeConditionsState>` and `fun set(state: FakeConditionsState)`, shaped like `FakeSession`, with KDoc.
+- [x] Add `internal suspend fun <T> FakeConditions.call(block: suspend () -> DomainResult<T>): DomainResult<T>`. It delays `latency`, returns `Failure(Network)` when `offline`, returns `Failure(writeFailure)` when set, and otherwise returns `block()`.
+- [x] Add `internal fun <T> FakeConditions.read(whenFailed: (DomainError) -> T, source: Flow<T>): Flow<T>`. On each distinct `(latency, readFailure)` it restarts: delay `latency`, then emit `whenFailed(failure)` when `readFailure` is set, otherwise emit all of `source`.
+- [x] Add `internal class FakePagingSource<T : Any>(items: () -> List<T>, conditions: FakeConditions, gate: () -> DomainError? = { null })` keyed by `Int` offset. Each load delays `latency`, returns `LoadResult.Error(DomainException(error))` for `readFailure` and then for `gate()`, and otherwise serves `pageSize` items with `nextKey` null at the end. Add `internal fun <T : Any> FakeConditions.pager(gate: () -> DomainError? = { null }, items: () -> List<T>): Flow<PagingData<T>>` with `PagingConfig(pageSize, initialLoadSize = pageSize)`.
+- [x] Test `FakeConditionsTest`: defaults; `set` is seen on `state`; `call` returns `block`'s result by default, `Failure(Network)` when offline (over `writeFailure` too), and `writeFailure` otherwise, without running `block`; latency passes in virtual time; `read` emits the source, then `whenFailed(error)` after `set`, then the source again after clearing it.
+- [x] Test `FakePagingTest` with `asSnapshot()`: 5 items at page size 2 load in order; `readFailure` fails the first load with `DomainException`; `readFailure` set after the first page leaves that page and fails the append; `gate` fails a load.
+- [x] Add the public declarations to `core/testing/README.md`, with a short "Simulating conditions" section (slow, failing, offline, offline with no cache).
+- [x] Check: `./kotlin test -m testing -p android`
+- [x] Commit: `feat(core/testing): add FakeConditions for latency, failures and paging`
 
 ### Task 2: Event, RSVP and check-in fakes honour conditions
 **Serves:** R2, R3, R4
