@@ -92,13 +92,13 @@ All ──> 17. Coverage and docs
 **Serves:** R6
 **Files:** `shared/src/di/BuildFlags.kt`, `shared/src/di/AppModule.kt`, `shared/src@android/di/AndroidContextModule.kt`, `shared/test/di/`, `shared/test@android/di/`
 
-- [ ] Add `data class BuildFlags(val isDebug: Boolean)` with KDoc.
-- [ ] In `appModule`, add `single { BuildFlags(isDebug = false) }`, with a one-line comment that a lambda supplies a constant, and that platform modules override it.
-- [ ] In `androidContextModule`, add `single { BuildFlags(isDebug = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) }`, with the same kind of comment.
-- [ ] Test in common: `appModule` alone resolves `BuildFlags(isDebug = false)`.
-- [ ] Test on Robolectric: `androidContextModule` gives `true` with the flag set on the context's `applicationInfo`, and `false` without it. `initKoin(listOf(androidContextModule(context)))` resolves the Android value over the default.
-- [ ] Check: `./kotlin test -m shared -p android`
-- [ ] Commit: `feat(shared): bind BuildFlags from the Android debuggable flag`
+- [x] Add `data class BuildFlags(val isDebug: Boolean)` with KDoc.
+- [x] In `appModule`, add `single { BuildFlags(isDebug = false) }`, with a one-line comment that a lambda supplies a constant, and that platform modules override it.
+- [x] In `androidContextModule`, add `single { BuildFlags(isDebug = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) }`, with the same kind of comment.
+- [x] Test in common: `appModule` alone resolves `BuildFlags(isDebug = false)`.
+- [x] Test on Robolectric: `androidContextModule` gives `true` with the flag set on the context's `applicationInfo`, and `false` without it. `initKoin(listOf(androidContextModule(context)))` resolves the Android value over the default.
+- [x] Check: `./kotlin test -m shared -p android`
+- [x] Commit: `feat(shared): bind BuildFlags from the Android debuggable flag`
 
 ### Task 8: `DebugMenuViewModel`
 **Serves:** R8

@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Done: Task 1 (`FakeConditions`, `FakePagingSource` and `pager` in `core/testing`) and Tasks 2 to 4 (all 11 fakes honour conditions). Task 5 added the waiting list on full events. Task 6 binds one `FakeConditions` in the app and wraps connectivity. `scripts/lint.sh` was clean at Task 6.
-- Next: Task 7, `BuildFlags`.
+- Done: Task 1 (`FakeConditions`, `FakePagingSource` and `pager` in `core/testing`) and Tasks 2 to 4 (all 11 fakes honour conditions). Task 5 added the waiting list on full events. Task 6 binds one `FakeConditions` in the app and wraps connectivity. Task 7 adds `BuildFlags`. `scripts/lint.sh` was clean at Task 7.
+- Next: Task 8, `DebugMenuViewModel`.
 - Known: iOS builds and tests are deferred because Xcode is uninstalled, so common code added here isn't compiled for iOS.
 - Known: this branch is cut from `main`, so it doesn't have the flaky-test fix on `fix/core-data-flaky-tests`. A flaky `core/data` failure may come from that.
 - Open: the 82% coverage target comes from the 4 Nov report, not a fresh run. Task 17 measures it.
@@ -11,7 +11,7 @@
 ## How to verify
 
 - Tasks 1 to 5: `./kotlin test -m testing -p android`
-- Task 6: `./kotlin test -m shared -p android`
+- Tasks 6 and 7: `./kotlin test -m shared -p android`
 
 ## Changes by task
 
@@ -50,6 +50,10 @@
 - Tests added: `DebugConnectivityMonitorTest` and a shared-conditions case in `RepositoryModuleTest`.
 - A throwaway Robolectric probe confirmed `get<ConnectivityMonitor>()` resolves to `DebugConnectivityMonitor` on Android. No committed test asserts that yet. Task 16's harness starts the same graph and could add it.
 - One fix round for an import-order lint failure.
+
+### Task 7: `BuildFlags`
+- Added `shared/src/di/BuildFlags.kt`. `appModule` binds `isDebug = false`, and `androidContextModule` overrides it from `FLAG_DEBUGGABLE`. iOS keeps the default.
+- Tests added: `BuildFlagsTest` (common) and `AndroidBuildFlagsTest` (Robolectric), which sets and clears the flag explicitly.
 
 ## Deviations from spec
 
