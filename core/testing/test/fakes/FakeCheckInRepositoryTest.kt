@@ -5,6 +5,8 @@ import ke.kotlinke.android254.core.domain.attendance.CheckInResult
 import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.flow.first
@@ -133,6 +135,60 @@ class FakeCheckInRepositoryTest {
 
             val names =
                 repository.observeRecentCheckIns(Fixtures.meetup.id).asSnapshot().map {
+                    (it as CheckInResult.CheckedIn).attendeeName
+                }
+
+            assertEquals(listOf(Fixtures.brian.displayName, Fixtures.me.displayName), names)
+        }
+
+    @Test
+    fun `observeSummary fails with the read failure while one is set`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(readFailure = DomainError.Network))
+            val repository = FakeCheckInRepository(FakeSession(), conditions = conditions)
+
+            assertEquals(
+                DomainResult.Failure(DomainError.Network),
+                repository.observeSummary(Fixtures.meetup.id).first(),
+            )
+        }
+
+    @Test
+    fun `checkIn fails with the write failure and checks nobody in`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.Network))
+            val repository = FakeCheckInRepository(FakeSession(), conditions = conditions)
+
+            assertEquals(
+                DomainResult.Failure(DomainError.Network),
+                repository.checkIn(Fixtures.meetup.id, Fixtures.meTicket.shortCode),
+            )
+            assertEquals(0, repository.observeSummary(Fixtures.meetup.id).first().valueOrFail().checkedIn)
+        }
+
+    @Test
+    fun `checkIn fails with Network while offline and checks nobody in`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(offline = true))
+            val repository = FakeCheckInRepository(FakeSession(), conditions = conditions)
+
+            assertEquals(
+                DomainResult.Failure(DomainError.Network),
+                repository.checkIn(Fixtures.meetup.id, Fixtures.meTicket.shortCode),
+            )
+            assertEquals(0, repository.observeSummary(Fixtures.meetup.id).first().valueOrFail().checkedIn)
+        }
+
+    @Test
+    fun `observeRecentCheckIns pages through the check-ins at page size one`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(pageSize = 1))
+            val repository = FakeCheckInRepository(FakeSession(), conditions = conditions)
+            repository.checkIn(Fixtures.meetup.id, Fixtures.meTicket.shortCode)
+            repository.checkIn(Fixtures.meetup.id, Fixtures.brianTicket.shortCode)
+
+            val names =
+                repository.observeRecentCheckIns(Fixtures.meetup.id).asSnapshot { scrollTo(1) }.map {
                     (it as CheckInResult.CheckedIn).attendeeName
                 }
 

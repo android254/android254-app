@@ -39,14 +39,14 @@ All ──> 17. Coverage and docs
 **Serves:** R2, R3, R4
 **Files:** `core/testing/src/fakes/FakeEventRepository.kt`, `FakeRsvpRepository.kt`, `FakeCheckInRepository.kt`, and their tests in `core/testing/test/fakes/`
 
-- [ ] Add `conditions: FakeConditions = FakeConditions()` as the last constructor parameter of each fake, with a `@param` line.
-- [ ] Wrap each `observe*` flow in `conditions.read`, with `whenFailed` following the interface KDoc: `Failure(error)` for `DomainResult`, an empty list for `observeSessions`, `NotResponded` for `observeRsvp`.
-- [ ] Wrap each `suspend` `DomainResult` function in `conditions.call`.
-- [ ] Replace each private paging source with `conditions.pager`, passing today's guest or organiser failure as `gate`. Delete the private classes and `PAGE_SIZE`.
-- [ ] Reads now stay open like the real ones. If a test collects a read to completion, change it to `first()` and leave its assertion the same.
-- [ ] Test, per fake: one read under `readFailure`, one write under `writeFailure`, one write under `offline` with state unchanged afterwards, and one paged read split across pages where the fake has one. Use `FakeRsvpRepository`'s `observeRsvp` to assert `NotResponded` under `readFailure`.
-- [ ] Check: `./kotlin test -m testing -p android`
-- [ ] Commit: `feat(core/testing): apply conditions to event, RSVP and check-in fakes`
+- [x] Add `conditions: FakeConditions = FakeConditions()` as the last constructor parameter of each fake, with a `@param` line.
+- [x] Wrap each `observe*` flow in `conditions.read`, with `whenFailed` following the interface KDoc: `Failure(error)` for `DomainResult`, an empty list for `observeSessions`, `NotResponded` for `observeRsvp`.
+- [x] Wrap each `suspend` `DomainResult` function in `conditions.call`.
+- [x] Replace each private paging source with `conditions.pager`, passing today's guest or organiser failure as `gate`. Delete the private classes and `PAGE_SIZE`.
+- [x] Reads now stay open like the real ones. If a test collects a read to completion, change it to `first()` and leave its assertion the same.
+- [x] Test, per fake: one read under `readFailure`, one write under `writeFailure`, one write under `offline` with state unchanged afterwards, and one paged read split across pages where the fake has one. Use `FakeRsvpRepository`'s `observeRsvp` to assert `NotResponded` under `readFailure`.
+- [x] Check: `./kotlin test -m testing -p android`
+- [x] Commit: `feat(core/testing): apply conditions to event, RSVP and check-in fakes`
 
 ### Task 3: Auth, member, chapter and topic fakes honour conditions
 **Serves:** R2, R3, R4
