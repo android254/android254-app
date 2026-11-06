@@ -152,7 +152,7 @@ implementation, change its line there. The other bindings stay as they are.
 - `FakeEventRepository.syncWith(synchronizer)`: always `true`. It doesn't use the synchronizer.
 - `ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository`: the in-memory RSVP repository, which follows the shared `FakeSession`.
 - `FakeRsvpRepository.observeRsvp(eventId)`: the viewer's RSVP, `NotResponded` for a guest or when there is none.
-- `FakeRsvpRepository.rsvp(eventId)`: sets the RSVP to going and issues a ticket for an in-person event. `Conflict` when the viewer is already going or waitlisted, `Validation` for a cancelled event, `NotFound` for an unknown event and `Unauthorized` for a guest.
+- `FakeRsvpRepository.rsvp(eventId)`: sets the RSVP to going and issues a ticket for an in-person event. On a full event it sets `Waitlisted(position = 1)` and issues no ticket. `Conflict` when the viewer is already going or waitlisted, `Validation` for a cancelled event, `NotFound` for an unknown event and `Unauthorized` for a guest.
 - `FakeRsvpRepository.cancelRsvp(eventId)`: sets the RSVP to cancelled, `NotFound` for an unknown event and `Unauthorized` for a guest.
 - `FakeRsvpRepository.observeTicket(eventId)`: the ticket while the viewer is going to an in-person event, `NotFound` otherwise and `Unauthorized` for a guest. A going RSVP to an in-person event issues the ticket, keeping any ticket already seeded.
 - `ke.kotlinke.android254.core.testing.fakes.FakeCheckInRepository`: the in-memory door check-in repository, which follows the shared `FakeSession`. Only `organiserIds` (default `Fixtures.me`) may check people in.

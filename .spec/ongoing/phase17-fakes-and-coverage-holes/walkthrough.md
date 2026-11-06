@@ -2,15 +2,15 @@
 
 ## Current state
 
-- Done: Task 1 (`FakeConditions`, `FakePagingSource` and `pager` in `core/testing`) and Tasks 2 to 4 (all 11 fakes honour conditions). `scripts/lint.sh` is clean.
-- Next: Task 5, the waiting list on full events.
+- Done: Task 1 (`FakeConditions`, `FakePagingSource` and `pager` in `core/testing`) and Tasks 2 to 4 (all 11 fakes honour conditions). `scripts/lint.sh` was clean at Task 4. Task 5 added the waiting list on full events.
+- Next: Task 6, binding one `FakeConditions` in the app and wrapping connectivity.
 - Known: iOS builds and tests are deferred because Xcode is uninstalled, so common code added here isn't compiled for iOS.
 - Known: this branch is cut from `main`, so it doesn't have the flaky-test fix on `fix/core-data-flaky-tests`. A flaky `core/data` failure may come from that.
 - Open: the 82% coverage target comes from the 4 Nov report, not a fresh run. Task 17 measures it.
 
 ## How to verify
 
-- Tasks 1 to 4: `./kotlin test -m testing -p android`
+- Tasks 1 to 5: `./kotlin test -m testing -p android`
 
 ## Changes by task
 
@@ -39,6 +39,10 @@
 - `observeSavedJobIds` keeps the cached IDs under `readFailure`, on purpose, and a test covers it.
 - `FakePagingSource` moved to its own file, and the `FakePaging.kt` lint findings are fixed with no suppressions.
 - NOTE: the reviewer didn't check `observeSavedJobIds` against the `JobRepository` KDoc. `/donatello:phase-review` should confirm it.
+
+### Task 5: RSVP on a full event joins the waiting list
+- `FakeRsvpRepository.rsvp` returns `Waitlisted(position = 1)` on a `Full` event, before any ticket is issued. A second `rsvp` gives `Conflict` through the existing check.
+- The class KDoc and `core/testing/README.md` are updated, with five new tests.
 
 ## Deviations from spec
 

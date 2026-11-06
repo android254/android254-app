@@ -14,6 +14,8 @@ import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.rules.SeatStatus
+import ke.kotlinke.android254.core.domain.rules.seatStatus
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.call
 import ke.kotlinke.android254.core.testing.conditions.read
@@ -29,7 +31,8 @@ import kotlin.time.Instant
  * An in-memory [RsvpRepository] for the signed-in viewer. Reading the RSVP is open to everyone, but a guest or
  * signed-out viewer sees `NotResponded`, cannot change an RSVP and has no ticket.
  *
- * Going to an in-person event issues the viewer a ticket, unless the event already has one in [tickets].
+ * Going to an in-person event issues the viewer a ticket, unless the event already has one in [tickets]. An RSVP to a
+ * full event joins the waiting list at position 1 instead, and issues no ticket.
  *
  * @param session the viewer's session, which decides who is signed in.
  * @param events the events the RSVPs and tickets refer to. Defaults to [Fixtures.events].
@@ -110,6 +113,9 @@ class FakeRsvpRepository(
         val existing = rsvpMap.value[eventId]?.status
         if (existing != null && existing != RsvpStatus.NotResponded && existing != RsvpStatus.Cancelled) {
             return DomainResult.Failure(DomainError.Conflict(reason = "The viewer has already RSVP'd"))
+        }
+        if (seatStatus(event) == SeatStatus.Full) {
+            return DomainResult.Success(record(eventId, RsvpStatus.Waitlisted(position = 1)))
         }
         issueTicket(event, memberId)
         return DomainResult.Success(record(eventId, RsvpStatus.Going))

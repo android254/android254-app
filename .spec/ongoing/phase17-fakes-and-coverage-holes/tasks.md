@@ -71,10 +71,10 @@ All ──> 17. Coverage and docs
 **Serves:** R5
 **Files:** `core/testing/src/fakes/FakeRsvpRepository.kt`, `core/testing/test/fakes/FakeRsvpRepositoryTest.kt`, `core/testing/README.md`
 
-- [ ] In `rsvp`, when `seatStatus(event)` is `Full`, record `RsvpStatus.Waitlisted(position = 1)`, issue no ticket and return it. Update the class KDoc.
-- [ ] Test with `Fixtures.fullEvent`: `rsvp` returns `Waitlisted(1)`; `observeRsvp` emits it; `observeTicket` emits `Failure(NotFound)`; a second `rsvp` gives `Conflict`; `cancelRsvp` gives `Cancelled`. Test that `Fixtures.openEvent` still gives `Going` and a ticket.
-- [ ] Check: `./kotlin test -m testing -p android`
-- [ ] Commit: `feat(core/testing): put an RSVP on a full event on the waiting list`
+- [x] In `rsvp`, when `seatStatus(event)` is `Full`, record `RsvpStatus.Waitlisted(position = 1)`, issue no ticket and return it. Update the class KDoc.
+- [x] Test with `Fixtures.fullEvent`: `rsvp` returns `Waitlisted(1)`; `observeRsvp` emits it; `observeTicket` emits `Failure(NotFound)`; a second `rsvp` gives `Conflict`; `cancelRsvp` gives `Cancelled`. Test that `Fixtures.openEvent` still gives `Going` and a ticket.
+- [x] Check: `./kotlin test -m testing -p android`
+- [x] Commit: `feat(core/testing): put an RSVP on a full event on the waiting list`
 
 ### Task 6: Bind one `FakeConditions` and wrap connectivity
 **Serves:** R8, R9
