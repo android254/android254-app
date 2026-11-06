@@ -1,0 +1,151 @@
+package ke.kotlinke.android254.debug
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import ke.kotlinke.android254.core.ui.components.Button
+import ke.kotlinke.android254.core.ui.components.ButtonStyle
+import ke.kotlinke.android254.core.ui.components.SectionHeader
+import ke.kotlinke.android254.core.ui.components.SegmentedButton
+import ke.kotlinke.android254.core.ui.components.SettingsRow
+import ke.kotlinke.android254.core.ui.components.SettingsRowTrailing
+import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
+import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
+import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * The stateless debug menu: a title, then the latency and failure choices, then the Offline and Small pages switches,
+ * then Reset. Each control sends a [DebugMenuEvent] through [onEvent] and shows [state], so it holds no state of its own.
+ */
+@Composable
+fun DebugMenuContent(
+    state: DebugMenuUiState,
+    onEvent: (DebugMenuEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = Android254Theme.spacing
+    val latencyLabels =
+        listOf(
+            stringResource(Android254Strings.DebugMenuLatencyNone),
+            stringResource(Android254Strings.DebugMenuLatencyShort),
+            stringResource(Android254Strings.DebugMenuLatencyLong),
+        )
+    // Same order as DebugFailure.entries: None, Network, Forbidden, Unknown.
+    val failureLabels =
+        listOf(
+            stringResource(Android254Strings.DebugMenuFailureNone),
+            stringResource(Android254Strings.DebugMenuFailureNetwork),
+            stringResource(Android254Strings.DebugMenuFailureForbidden),
+            stringResource(Android254Strings.DebugMenuFailureUnknown),
+        )
+    Column(
+        modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(spacing.screenMargin),
+        verticalArrangement = Arrangement.spacedBy(spacing.stackGap),
+    ) {
+        Text(
+            text = stringResource(Android254Strings.DebugMenuTitle),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics { heading() },
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
+            SectionHeader(title = stringResource(Android254Strings.DebugMenuLatency))
+            SegmentedButton(
+                options = latencyLabels,
+                selectedIndex = state.latency.ordinal,
+                onSelect = { onEvent(DebugMenuEvent.LatencySelected(DebugLatency.entries[it])) },
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
+            SectionHeader(title = stringResource(Android254Strings.DebugMenuReadFailure))
+            SegmentedButton(
+                options = failureLabels,
+                selectedIndex = state.readFailure.ordinal,
+                onSelect = { onEvent(DebugMenuEvent.ReadFailureSelected(DebugFailure.entries[it])) },
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
+            SectionHeader(title = stringResource(Android254Strings.DebugMenuWriteFailure))
+            SegmentedButton(
+                options = failureLabels,
+                selectedIndex = state.writeFailure.ordinal,
+                onSelect = { onEvent(DebugMenuEvent.WriteFailureSelected(DebugFailure.entries[it])) },
+            )
+        }
+        SettingsRow(
+            title = stringResource(Android254Strings.DebugMenuOffline),
+            trailing =
+                SettingsRowTrailing.Switch(
+                    checked = state.offline,
+                    onCheckedChange = { onEvent(DebugMenuEvent.OfflineChanged(it)) },
+                ),
+        )
+        SettingsRow(
+            title = stringResource(Android254Strings.DebugMenuSmallPages),
+            trailing =
+                SettingsRowTrailing.Switch(
+                    checked = state.smallPages,
+                    onCheckedChange = { onEvent(DebugMenuEvent.SmallPagesChanged(it)) },
+                ),
+        )
+        Button(
+            text = stringResource(Android254Strings.DebugMenuReset),
+            onClick = { onEvent(DebugMenuEvent.ResetClicked) },
+            style = ButtonStyle.Tonal,
+        )
+    }
+}
+
+/** The menu states the previews show: the defaults, a failing fake, and an offline fake. */
+class DebugMenuPreviewProvider : PreviewParameterProvider<DebugMenuUiState> {
+    override val values: Sequence<DebugMenuUiState> =
+        sequenceOf(
+            DebugMenuUiState(
+                latency = DebugLatency.None,
+                readFailure = DebugFailure.None,
+                writeFailure = DebugFailure.None,
+                offline = false,
+                smallPages = false,
+            ),
+            DebugMenuUiState(
+                latency = DebugLatency.Long,
+                readFailure = DebugFailure.Network,
+                writeFailure = DebugFailure.Forbidden,
+                offline = false,
+                smallPages = true,
+            ),
+            DebugMenuUiState(
+                latency = DebugLatency.Short,
+                readFailure = DebugFailure.None,
+                writeFailure = DebugFailure.None,
+                offline = true,
+                smallPages = false,
+            ),
+        )
+}
+
+@Android254ComponentPreviews
+@Composable
+private fun DebugMenuContentPreview(
+    @PreviewParameter(DebugMenuPreviewProvider::class) state: DebugMenuUiState,
+) {
+    ComponentPreviewWrapper {
+        DebugMenuContent(state = state, onEvent = {})
+    }
+}

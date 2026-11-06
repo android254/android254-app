@@ -115,12 +115,12 @@ All ──> 17. Coverage and docs
 **Serves:** R8
 **Files:** `shared/src/debug/DebugMenuScreen.kt`, `core/ui/composeResources/values/strings.xml`, `core/ui/src/resources/Android254Strings.kt`
 
-- [ ] Read `core/ui/README.md` first, per `CLAUDE.md`. Reuse `SectionHeader`, `SegmentedButton`, `SettingsRow` with `SettingsRowTrailing.Switch`, and `Button`. Add no new component.
-- [ ] Add the strings as `debug_menu_*` keys with `Android254Strings` accessors: title, the three section titles, each latency and failure label, Offline, Small pages, Reset.
-- [ ] Add stateless `DebugMenuContent(state: DebugMenuUiState, onEvent: (DebugMenuEvent) -> Unit, modifier: Modifier = Modifier)`: a title, then latency, read failure and write failure segmented buttons, then Offline and Small pages rows, then Reset. Use spacing tokens only, and follow `PlaceholderSheetContent`'s layout.
-- [ ] Add a preview at the bottom of the file, using `@Android254ComponentPreviews`, `ComponentPreviewWrapper` and a `@PreviewParameter` provider with default, failing and offline states. Use a literal string only for preview sample text.
-- [ ] Check: `./kotlin build -m shared -p android`, and open the `DebugMenuContent` previews at font scale 2.0. Segment labels must end in an ellipsis without clipping.
-- [ ] Commit: `feat(shared): add the debug menu content`
+- [x] Read `core/ui/README.md` first, per `CLAUDE.md`. Reuse `SectionHeader`, `SegmentedButton`, `SettingsRow` with `SettingsRowTrailing.Switch`, and `Button`. Add no new component.
+- [x] Add the strings as `debug_menu_*` keys with `Android254Strings` accessors: title, the three section titles, each latency and failure label, Offline, Small pages, Reset.
+- [x] Add stateless `DebugMenuContent(state: DebugMenuUiState, onEvent: (DebugMenuEvent) -> Unit, modifier: Modifier = Modifier)`: a title, then latency, read failure and write failure segmented buttons, then Offline and Small pages rows, then Reset. Use spacing tokens only, and follow `PlaceholderSheetContent`'s layout.
+- [x] Add a preview at the bottom of the file, using `@Android254ComponentPreviews`, `ComponentPreviewWrapper` and a `@PreviewParameter` provider with default, failing and offline states. Use a literal string only for preview sample text.
+- [x] Check: `./kotlin build -m shared -p android`, and open the `DebugMenuContent` previews at font scale 2.0. Segment labels must end in an ellipsis without clipping.
+- [x] Commit: `feat(shared): add the debug menu content`
 
 ### Task 10: Open the debug menu from Profile
 **Serves:** R7, R8

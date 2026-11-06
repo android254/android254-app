@@ -2,8 +2,9 @@
 
 ## Current state
 
-- Done: Task 1 (`FakeConditions`, `FakePagingSource` and `pager` in `core/testing`) and Tasks 2 to 4 (all 11 fakes honour conditions). Task 5 added the waiting list on full events. Task 6 binds one `FakeConditions` in the app and wraps connectivity. Task 7 adds `BuildFlags`, and Task 8 adds `DebugMenuViewModel`. `scripts/lint.sh` was clean at Task 8.
-- Next: Task 9, `DebugMenuContent`.
+- Done: Task 1 (`FakeConditions`, `FakePagingSource` and `pager` in `core/testing`) and Tasks 2 to 4 (all 11 fakes honour conditions). Task 5 added the waiting list on full events. Task 6 binds one `FakeConditions` in the app and wraps connectivity. Task 7 adds `BuildFlags`, Task 8 adds `DebugMenuViewModel`, and Task 9 adds `DebugMenuContent`. `scripts/lint.sh` was clean at Task 9.
+- Next: Task 10, opening the menu from Profile.
+- Open: nobody has viewed the `DebugMenuContent` previews yet. Check them at font scale 2.0 in `/donatello:phase-review`.
 - Known: iOS builds and tests are deferred because Xcode is uninstalled, so common code added here isn't compiled for iOS.
 - Known: this branch is cut from `main`, so it doesn't have the flaky-test fix on `fix/core-data-flaky-tests`. A flaky `core/data` failure may come from that.
 - Open: the 82% coverage target comes from the 4 Nov report, not a fresh run. Task 17 measures it.
@@ -12,6 +13,7 @@
 
 - Tasks 1 to 5: `./kotlin test -m testing -p android`
 - Tasks 6 to 8: `./kotlin test -m shared -p android`
+- Task 9: `./kotlin build -m shared -p android`, then open the `DebugMenuContent` previews in Android Studio at font scale 2.0.
 
 ## Changes by task
 
@@ -58,6 +60,12 @@
 ### Task 8: `DebugMenuViewModel`
 - Added `shared/src/debug/DebugMenuViewModel.kt` and `DebugMenuViewModelTest`. Each event rewrites `FakeConditions`, then rebuilds the UI state from it, so the menu always mirrors the conditions.
 - A value the menu doesn't offer, such as 1 s of latency set from code, shows as None.
+
+### Task 9: `DebugMenuContent`
+- Added `shared/src/debug/DebugMenuScreen.kt` and 14 `debug_menu_*` strings with `Android254Strings` accessors. No new component. Read and write failures share one set of labels.
+- One fix round: the content now scrolls, because Reset could be unreachable on a short sheet at 200% font.
+- Previews compiled, but nobody has viewed them, because no Android Studio was available to the agents. By reading `SegmentedButton`, labels truncate with an ellipsis, and "Forbidden" will likely truncate at 200% on a 360dp phone.
+- NOTE: the failure groups use four segments, against `core/ui/README.md`'s "two or three" guidance. R8 asks for four options and the task adds no component, so the reviewer accepted it.
 
 ## Deviations from spec
 
