@@ -52,11 +52,11 @@ All ──> 17. Coverage and docs
 **Serves:** R2, R3, R4
 **Files:** `core/testing/src/fakes/FakeAuthRepository.kt`, `FakeMemberRepository.kt`, `FakeChapterRepository.kt`, `FakeTopicRepository.kt`, and their tests
 
-- [ ] Apply the same four changes as Task 2 to these fakes, following each interface's KDoc for `whenFailed`. In `FakeMemberRepository`, pass the existing guest check as `gate`.
-- [ ] If `AuthRepository` has a read that can't represent a failure, leave it unwrapped and note it in the task report.
-- [ ] Test, per fake: one read under `readFailure`, one write under `writeFailure`, one write under `offline` with state unchanged, and member search split across pages.
-- [ ] Check: `./kotlin test -m testing -p android`
-- [ ] Commit: `feat(core/testing): apply conditions to auth, member, chapter and topic fakes`
+- [x] Apply the same four changes as Task 2 to these fakes, following each interface's KDoc for `whenFailed`. In `FakeMemberRepository`, pass the existing guest check as `gate`.
+- [x] If `AuthRepository` has a read that can't represent a failure, leave it unwrapped and note it in the task report.
+- [x] Test, per fake: one read under `readFailure`, one write under `writeFailure`, one write under `offline` with state unchanged, and member search split across pages.
+- [x] Check: `./kotlin test -m testing -p android`
+- [x] Commit: `feat(core/testing): apply conditions to auth, member, chapter and topic fakes`
 
 ### Task 4: Job, connection, talk and notification fakes honour conditions
 **Serves:** R2, R3, R4

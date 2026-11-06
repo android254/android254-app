@@ -163,7 +163,14 @@ class FakeCheckInRepositoryTest {
                 DomainResult.Failure(DomainError.Network),
                 repository.checkIn(Fixtures.meetup.id, Fixtures.meTicket.shortCode),
             )
-            assertEquals(0, repository.observeSummary(Fixtures.meetup.id).first().valueOrFail().checkedIn)
+            assertEquals(
+                0,
+                repository
+                    .observeSummary(Fixtures.meetup.id)
+                    .first()
+                    .valueOrFail()
+                    .checkedIn,
+            )
         }
 
     @Test
@@ -176,7 +183,14 @@ class FakeCheckInRepositoryTest {
                 DomainResult.Failure(DomainError.Network),
                 repository.checkIn(Fixtures.meetup.id, Fixtures.meTicket.shortCode),
             )
-            assertEquals(0, repository.observeSummary(Fixtures.meetup.id).first().valueOrFail().checkedIn)
+            assertEquals(
+                0,
+                repository
+                    .observeSummary(Fixtures.meetup.id)
+                    .first()
+                    .valueOrFail()
+                    .checkedIn,
+            )
         }
 
     @Test

@@ -3,6 +3,8 @@ package ke.kotlinke.android254.core.testing.fakes
 import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.flow.first
@@ -44,5 +46,25 @@ class FakeAuthRepositoryTest {
 
             assertEquals(DomainResult.Success(Unit), result)
             assertEquals(AuthState.SignedOut, repository.authState.first())
+        }
+
+    @Test
+    fun `completeGitHubSignIn fails with the write failure and leaves the session unchanged`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.Forbidden))
+            val repository = FakeAuthRepository(FakeSession(AuthState.SignedOut), conditions)
+
+            assertEquals(DomainResult.Failure(DomainError.Forbidden), repository.completeGitHubSignIn("abc"))
+            assertEquals(AuthState.SignedOut, repository.authState.first())
+        }
+
+    @Test
+    fun `signOut fails with Network while offline and leaves the session unchanged`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(offline = true))
+            val repository = FakeAuthRepository(FakeSession(), conditions)
+
+            assertEquals(DomainResult.Failure(DomainError.Network), repository.signOut())
+            assertEquals(AuthState.SignedIn(Fixtures.me.id), repository.authState.first())
         }
 }

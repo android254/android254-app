@@ -2,15 +2,15 @@
 
 ## Current state
 
-- Done: Task 1 (`FakeConditions`, `FakePagingSource` and `pager` in `core/testing`) and Task 2 (event, RSVP and check-in fakes).
-- Next: Tasks 3 and 4 apply conditions to the other fakes.
+- Done: Task 1 (`FakeConditions`, `FakePagingSource` and `pager` in `core/testing`) and Tasks 2 and 3 (event, RSVP, check-in, auth, member, chapter and topic fakes).
+- Next: Task 4 applies conditions to the last four fakes, and fixes two lint findings in `FakePaging.kt`.
 - Known: iOS builds and tests are deferred because Xcode is uninstalled, so common code added here isn't compiled for iOS.
 - Known: this branch is cut from `main`, so it doesn't have the flaky-test fix on `fix/core-data-flaky-tests`. A flaky `core/data` failure may come from that.
 - Open: the 82% coverage target comes from the 4 Nov report, not a fresh run. Task 17 measures it.
 
 ## How to verify
 
-- Tasks 1 and 2: `./kotlin test -m testing -p android`
+- Tasks 1 to 3: `./kotlin test -m testing -p android`
 
 ## Changes by task
 
@@ -28,6 +28,12 @@
 - Latency is tested in `FakeConditionsTest`, not per fake.
 - NOTE: the reviewer didn't check whether any old test collected a read to completion. The suite passes, so none is broken.
 
+### Task 3: Auth, member, chapter and topic fakes honour conditions
+- The four fakes take `conditions` and use `read`, `call` and `pager`. `FakeMemberRepository` passes its guest check as `gate`.
+- List reads whose KDoc says "Never fails" emit an empty list under `readFailure`. Writes whose KDoc says they never fail (`continueAsGuest`, `signOut`, `refresh`) honour `offline` and `writeFailure`, as R3 says.
+- `scripts/lint.sh --format` also rewrapped `FakeCheckInRepositoryTest.kt`. `scripts/lint.sh` reports two Task 1 findings in `FakePaging.kt`, and Task 4 fixes them.
+- NOTE: `FakeTopicRepository` has no refresh to wrap, because its interface has none.
+
 ## Deviations from spec
 
-None.
+- R2: `FakeAuthRepository.authState` ignores `latency` and `readFailure`. It can't carry a failure, and the task allows this. Its KDoc says why.

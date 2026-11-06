@@ -7,6 +7,8 @@ import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainException
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.flow.first
@@ -115,4 +117,53 @@ class FakeMemberRepositoryTest {
 
             assertEquals(DomainError.Unauthorized, error.error)
         }
+
+    @Test
+    fun `observeMe fails with the read failure while one is set`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(readFailure = DomainError.Network))
+            val repository = FakeMemberRepository(FakeSession(), conditions = conditions)
+
+            assertEquals(DomainResult.Failure(DomainError.Network), repository.observeMe().first())
+        }
+
+    @Test
+    fun `updateProfile fails with the write failure and leaves the profile unchanged`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.Forbidden))
+            val repository = FakeMemberRepository(FakeSession(), conditions = conditions)
+
+            assertEquals(DomainResult.Failure(DomainError.Forbidden), repository.updateProfile(profileUpdate()))
+            assertEquals(DomainResult.Success(Fixtures.me), repository.observeMe().first())
+        }
+
+    @Test
+    fun `updateProfile fails with Network while offline and leaves the profile unchanged`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(offline = true))
+            val repository = FakeMemberRepository(FakeSession(), conditions = conditions)
+
+            assertEquals(DomainResult.Failure(DomainError.Network), repository.updateProfile(profileUpdate()))
+            assertEquals(DomainResult.Success(Fixtures.me), repository.observeMe().first())
+        }
+
+    @Test
+    fun `searchMembers serves every match across pages of the page size`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(pageSize = 2))
+            val repository = FakeMemberRepository(FakeSession(), conditions = conditions)
+
+            val results = repository.searchMembers("").asSnapshot { scrollTo(Fixtures.members.lastIndex) }
+
+            assertEquals(Fixtures.members.sortedBy { it.displayName.lowercase() }, results)
+        }
+
+    private fun profileUpdate(): ProfileUpdate =
+        ProfileUpdate(
+            displayName = "Njeri M.",
+            headline = "Kotlin engineer",
+            bio = null,
+            links = emptyList(),
+            openToWork = true,
+        )
 }

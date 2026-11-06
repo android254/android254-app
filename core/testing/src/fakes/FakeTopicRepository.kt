@@ -8,6 +8,9 @@ import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.TopicRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.testing.conditions.call
+import ke.kotlinke.android254.core.testing.conditions.read
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.flow.Flow
@@ -25,6 +28,7 @@ import kotlinx.coroutines.flow.map
  * @param myTopicIds the signed-in member's selected topics. Defaults to the topics on [Fixtures.me].
  * @param trending the trending topics for [trendingChapterId]. Defaults to [Fixtures.trendingTopics].
  * @param trendingChapterId the chapter that [trending] belongs to. Every other chapter has no trending topics.
+ * @param conditions the conditions the reads and writes honour. Defaults to a fast, healthy, online server.
  */
 class FakeTopicRepository(
     private val session: FakeSession,
@@ -34,31 +38,46 @@ class FakeTopicRepository(
             .map { it.id },
     private val trending: List<TrendingTopic> = Fixtures.trendingTopics,
     private val trendingChapterId: ChapterId = Fixtures.nairobi.id,
+    private val conditions: FakeConditions = FakeConditions(),
 ) : TopicRepository {
     private val topicList = MutableStateFlow(topics)
     private val mySelection = MutableStateFlow(myTopicIds)
 
-    override fun observeTopics(): Flow<List<Topic>> = topicList.map { list -> list.sortedBy { it.name } }
-
-    override fun observeMyTopics(): Flow<List<Topic>> =
-        combine(session.state, mySelection, topicList) { state, ids, all ->
-            if (state !is AuthState.SignedIn) {
-                emptyList()
-            } else {
-                ids.mapNotNull { id -> all.firstOrNull { it.id == id } }
-            }
-        }
-
-    override fun observeTrending(chapterId: ChapterId): Flow<List<TrendingTopic>> =
-        flowOf(
-            if (chapterId == trendingChapterId) {
-                trending.sortedByDescending { it.count }
-            } else {
-                emptyList()
-            },
+    override fun observeTopics(): Flow<List<Topic>> =
+        conditions.read(
+            whenFailed = { emptyList() },
+            source = topicList.map { list -> list.sortedBy { it.name } },
         )
 
-    override suspend fun setMyTopics(ids: List<TopicId>): DomainResult<Unit> {
+    override fun observeMyTopics(): Flow<List<Topic>> =
+        conditions.read(
+            whenFailed = { emptyList() },
+            source =
+                combine(session.state, mySelection, topicList) { state, ids, all ->
+                    if (state !is AuthState.SignedIn) {
+                        emptyList()
+                    } else {
+                        ids.mapNotNull { id -> all.firstOrNull { it.id == id } }
+                    }
+                },
+        )
+
+    override fun observeTrending(chapterId: ChapterId): Flow<List<TrendingTopic>> =
+        conditions.read(
+            whenFailed = { emptyList() },
+            source =
+                flowOf(
+                    if (chapterId == trendingChapterId) {
+                        trending.sortedByDescending { it.count }
+                    } else {
+                        emptyList()
+                    },
+                ),
+        )
+
+    override suspend fun setMyTopics(ids: List<TopicId>): DomainResult<Unit> = conditions.call { setMyTopicsIfAllowed(ids) }
+
+    private fun setMyTopicsIfAllowed(ids: List<TopicId>): DomainResult<Unit> {
         if (session.signedInMemberId == null) {
             return DomainResult.Failure(DomainError.Unauthorized)
         }

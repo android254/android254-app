@@ -5,6 +5,8 @@ import ke.kotlinke.android254.core.domain.ids.TopicId
 import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.flow.first
@@ -89,5 +91,36 @@ class FakeTopicRepositoryTest {
             val repository = FakeTopicRepository(FakeSession())
 
             assertEquals(emptyList(), repository.observeTrending(ChapterId("chapter-kisumu")).first())
+        }
+
+    @Test
+    fun `observeTopics emits no topics while a read failure is set`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(readFailure = DomainError.Network))
+            val repository = FakeTopicRepository(FakeSession(), conditions = conditions)
+
+            assertEquals(emptyList(), repository.observeTopics().first())
+        }
+
+    @Test
+    fun `setMyTopics fails with the write failure and leaves the selection unchanged`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.Forbidden))
+            val repository = FakeTopicRepository(FakeSession(), conditions = conditions)
+            val before = repository.observeMyTopics().first()
+
+            assertEquals(DomainResult.Failure(DomainError.Forbidden), repository.setMyTopics(emptyList()))
+            assertEquals(before, repository.observeMyTopics().first())
+        }
+
+    @Test
+    fun `setMyTopics fails with Network while offline and leaves the selection unchanged`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(offline = true))
+            val repository = FakeTopicRepository(FakeSession(), conditions = conditions)
+            val before = repository.observeMyTopics().first()
+
+            assertEquals(DomainResult.Failure(DomainError.Network), repository.setMyTopics(emptyList()))
+            assertEquals(before, repository.observeMyTopics().first())
         }
 }
