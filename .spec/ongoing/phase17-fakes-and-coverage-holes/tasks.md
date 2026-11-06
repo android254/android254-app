@@ -126,14 +126,14 @@ All ──> 17. Coverage and docs
 **Serves:** R7, R8
 **Files:** `shared/src/debug/DebugMenuScreen.kt`, `shared/src/navigation/AppKeys.kt`, `PlaceholderNavigation.kt`, `PlaceholderRootViewModel.kt`, `PlaceholderScreens.kt`, `shared/test/navigation/`, `core/ui/composeResources/values/strings.xml`, `core/ui/src/resources/Android254Strings.kt`
 
-- [ ] Add `@Serializable data object DebugMenuKey : AppKey, SheetKey`. Register it in `appKeyRegistration`, and have `screenName` return `"DebugMenu"` for it. Don't add a deep link.
-- [ ] Add `DebugMenuRoute()`: get `FakeConditions` with `koinInject`, build the ViewModel with `viewModel { DebugMenuViewModel(conditions) }`, collect `state`, and render `DebugMenuContent`. Add `navigation<DebugMenuKey> { DebugMenuRoute() }` to `placeholderNavigationModule`.
-- [ ] Change `PlaceholderRootViewModel` to take `isDebugBuild: Boolean = false`. Add `showDebugMenu` to `PlaceholderRootUiState`, true only when `isDebugBuild` and the tab is Profile. Add `OpenDebugMenuClicked`, which emits `Navigate(DebugMenuKey)`.
-- [ ] In `PlaceholderRootRoute`, read `BuildFlags` with `koinInject` and pass `isDebug` to the ViewModel. In `PlaceholderRootContent`, show a Text-style `Button` labelled from a new `debug_menu_open` string when `showDebugMenu` is true. Pass only that field, and add a preview state for it.
-- [ ] Test `PlaceholderRootViewModelTest`: Profile with `isDebugBuild = true` shows the entry and `OpenDebugMenuClicked` sends `Navigate(DebugMenuKey)`; Profile with `false` and Home with `true` don't show it.
-- [ ] Test `AppKeysTest`: `DebugMenuKey` round-trips through saved state and its screen name is `"DebugMenu"`. Test `DeepLinkTest`: `android254://debug` returns `null`.
-- [ ] Check: `./kotlin test -m shared -p android`
-- [ ] Commit: `feat(shared): open the debug menu from Profile in debug builds`
+- [x] Add `@Serializable data object DebugMenuKey : AppKey, SheetKey`. Register it in `appKeyRegistration`, and have `screenName` return `"DebugMenu"` for it. Don't add a deep link.
+- [x] Add `DebugMenuRoute()`: get `FakeConditions` with `koinInject`, build the ViewModel with `viewModel { DebugMenuViewModel(conditions) }`, collect `state`, and render `DebugMenuContent`. Add `navigation<DebugMenuKey> { DebugMenuRoute() }` to `placeholderNavigationModule`.
+- [x] Change `PlaceholderRootViewModel` to take `isDebugBuild: Boolean = false`. Add `showDebugMenu` to `PlaceholderRootUiState`, true only when `isDebugBuild` and the tab is Profile. Add `OpenDebugMenuClicked`, which emits `Navigate(DebugMenuKey)`.
+- [x] In `PlaceholderRootRoute`, read `BuildFlags` with `koinInject` and pass `isDebug` to the ViewModel. In `PlaceholderRootContent`, show a Text-style `Button` labelled from a new `debug_menu_open` string when `showDebugMenu` is true. Pass only that field, and add a preview state for it.
+- [x] Test `PlaceholderRootViewModelTest`: Profile with `isDebugBuild = true` shows the entry and `OpenDebugMenuClicked` sends `Navigate(DebugMenuKey)`; Profile with `false` and Home with `true` don't show it.
+- [x] Test `AppKeysTest`: `DebugMenuKey` round-trips through saved state and its screen name is `"DebugMenu"`. Test `DeepLinkTest`: `android254://debug` returns `null`.
+- [x] Check: `./kotlin test -m shared -p android`
+- [x] Commit: `feat(shared): open the debug menu from Profile in debug builds`
 
 ### Task 11: `safeRequest` tests
 **Serves:** R10

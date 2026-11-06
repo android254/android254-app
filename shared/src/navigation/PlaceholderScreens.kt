@@ -35,8 +35,10 @@ import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.di.BuildFlags
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 /**
  * A tab's root screen: its name, and its actions. Only Community's root has a supporting pane. Reads the navigator, so
@@ -44,7 +46,8 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 fun PlaceholderRootRoute(tab: TopLevelDestination) {
-    val viewModel: PlaceholderRootViewModel = viewModel { PlaceholderRootViewModel(tab) }
+    val buildFlags = koinInject<BuildFlags>()
+    val viewModel: PlaceholderRootViewModel = viewModel { PlaceholderRootViewModel(tab, isDebugBuild = buildFlags.isDebug) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
     val toasts = rememberToastController()
@@ -59,6 +62,7 @@ fun PlaceholderRootRoute(tab: TopLevelDestination) {
     PlaceholderRootContent(
         title = title,
         showSupporting = state.showSupporting,
+        showDebugMenu = state.showDebugMenu,
         onEvent = viewModel::onEvent,
     )
 }
@@ -117,12 +121,13 @@ fun PlaceholderSheetRoute(key: PlaceholderSheet) {
 
 /**
  * The stateless root screen. [title] is the tab's name. The supporting pane action shows only when [showSupporting] is
- * true. Every action goes to [onEvent].
+ * true, and the debug menu action only when [showDebugMenu] is true. Every action goes to [onEvent].
  */
 @Composable
 fun PlaceholderRootContent(
     title: String,
     showSupporting: Boolean,
+    showDebugMenu: Boolean,
     onEvent: (PlaceholderRootEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -166,6 +171,13 @@ fun PlaceholderRootContent(
             onClick = { onEvent(PlaceholderRootEvent.SayHelloClicked) },
             style = ButtonStyle.Text,
         )
+        if (showDebugMenu) {
+            Button(
+                text = stringResource(Android254Strings.DebugMenuOpen),
+                onClick = { onEvent(PlaceholderRootEvent.OpenDebugMenuClicked) },
+                style = ButtonStyle.Text,
+            )
+        }
     }
 }
 
@@ -325,6 +337,20 @@ private fun PlaceholderRootContentPreview(
         PlaceholderRootContent(
             title = "Community",
             showSupporting = withSupporting,
+            showDebugMenu = false,
+            onEvent = {},
+        )
+    }
+}
+
+@Android254ScreenPreviews
+@Composable
+private fun PlaceholderRootDebugMenuContentPreview() {
+    ScreenPreviewWrapper {
+        PlaceholderRootContent(
+            title = "Profile",
+            showSupporting = false,
+            showDebugMenu = true,
             onEvent = {},
         )
     }

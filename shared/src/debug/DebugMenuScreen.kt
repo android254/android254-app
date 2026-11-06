@@ -9,11 +9,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.ui.components.Button
 import ke.kotlinke.android254.core.ui.components.ButtonStyle
 import ke.kotlinke.android254.core.ui.components.SectionHeader
@@ -25,6 +29,19 @@ import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+
+/**
+ * The debug menu's Route. It reads the one [FakeConditions] that every fake shares, so a change here reaches the fakes
+ * right away. Opened as a bottom sheet from Profile in debug builds.
+ */
+@Composable
+fun DebugMenuRoute() {
+    val conditions = koinInject<FakeConditions>()
+    val viewModel: DebugMenuViewModel = viewModel { DebugMenuViewModel(conditions) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    DebugMenuContent(state = state, onEvent = viewModel::onEvent)
+}
 
 /**
  * The stateless debug menu: a title, then the latency and failure choices, then the Offline and Small pages switches,

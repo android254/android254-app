@@ -46,4 +46,5 @@ object Android254Strings {
     val DebugMenuOffline: StringResource get() = Res.string.debug_menu_offline
     val DebugMenuSmallPages: StringResource get() = Res.string.debug_menu_small_pages
     val DebugMenuReset: StringResource get() = Res.string.debug_menu_reset
+    val DebugMenuOpen: StringResource get() = Res.string.debug_menu_open
 }

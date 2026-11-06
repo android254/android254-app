@@ -20,6 +20,7 @@ class AppKeysTest {
             PlaceholderItem(TopLevelDestination.Events, 3),
             PlaceholderSupporting(TopLevelDestination.Community),
             PlaceholderSheet(TopLevelDestination.Profile),
+            DebugMenuKey,
         )
 
     @Test
@@ -28,5 +29,10 @@ class AppKeysTest {
             val encoded = json.encodeToString(serializer, key)
             assertEquals(key, json.decodeFromString(serializer, encoded))
         }
+    }
+
+    @Test
+    fun `debug menu key is named DebugMenu`() {
+        assertEquals("DebugMenu", screenName(DebugMenuKey))
     }
 }

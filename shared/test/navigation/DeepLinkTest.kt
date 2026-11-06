@@ -9,6 +9,11 @@ import kotlin.test.assertNull
 
 class DeepLinkTest {
     @Test
+    fun `a debug menu link opens nothing`() {
+        assertNull(parseDeepLink("android254://debug"))
+    }
+
+    @Test
     fun `a tab link opens the tab with only its root`() {
         assertEquals(
             DeepLink(TopLevelDestination.Events, listOf(EventsRoot)),

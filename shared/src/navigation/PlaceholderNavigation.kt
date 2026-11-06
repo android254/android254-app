@@ -2,6 +2,7 @@ package ke.kotlinke.android254.navigation
 
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.navigation.navigation
+import ke.kotlinke.android254.debug.DebugMenuRoute
 import org.koin.dsl.module
 
 /**
@@ -18,4 +19,5 @@ val placeholderNavigationModule =
         navigation<PlaceholderItem> { PlaceholderItemRoute(it) }
         navigation<PlaceholderSupporting> { PlaceholderSupportingRoute() }
         navigation<PlaceholderSheet> { PlaceholderSheetRoute(it) }
+        navigation<DebugMenuKey> { DebugMenuRoute() }
     }

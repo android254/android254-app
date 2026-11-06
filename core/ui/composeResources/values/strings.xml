@@ -38,4 +38,5 @@
     <string name="debug_menu_offline">Offline</string>
     <string name="debug_menu_small_pages">Small pages</string>
     <string name="debug_menu_reset">Reset</string>
+    <string name="debug_menu_open">Debug menu</string>
 </resources>
