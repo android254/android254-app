@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Done: Task 1 (`FakeConditions`, `FakePagingSource` and `pager` in `core/testing`) and Tasks 2 to 4 (all 11 fakes honour conditions). Task 5 added the waiting list on full events. Task 6 binds one `FakeConditions` in the app and wraps connectivity. Task 7 adds `BuildFlags`. `scripts/lint.sh` was clean at Task 7.
-- Next: Task 8, `DebugMenuViewModel`.
+- Done: Task 1 (`FakeConditions`, `FakePagingSource` and `pager` in `core/testing`) and Tasks 2 to 4 (all 11 fakes honour conditions). Task 5 added the waiting list on full events. Task 6 binds one `FakeConditions` in the app and wraps connectivity. Task 7 adds `BuildFlags`, and Task 8 adds `DebugMenuViewModel`. `scripts/lint.sh` was clean at Task 8.
+- Next: Task 9, `DebugMenuContent`.
 - Known: iOS builds and tests are deferred because Xcode is uninstalled, so common code added here isn't compiled for iOS.
 - Known: this branch is cut from `main`, so it doesn't have the flaky-test fix on `fix/core-data-flaky-tests`. A flaky `core/data` failure may come from that.
 - Open: the 82% coverage target comes from the 4 Nov report, not a fresh run. Task 17 measures it.
@@ -11,7 +11,7 @@
 ## How to verify
 
 - Tasks 1 to 5: `./kotlin test -m testing -p android`
-- Tasks 6 and 7: `./kotlin test -m shared -p android`
+- Tasks 6 to 8: `./kotlin test -m shared -p android`
 
 ## Changes by task
 
@@ -54,6 +54,10 @@
 ### Task 7: `BuildFlags`
 - Added `shared/src/di/BuildFlags.kt`. `appModule` binds `isDebug = false`, and `androidContextModule` overrides it from `FLAG_DEBUGGABLE`. iOS keeps the default.
 - Tests added: `BuildFlagsTest` (common) and `AndroidBuildFlagsTest` (Robolectric), which sets and clears the flag explicitly.
+
+### Task 8: `DebugMenuViewModel`
+- Added `shared/src/debug/DebugMenuViewModel.kt` and `DebugMenuViewModelTest`. Each event rewrites `FakeConditions`, then rebuilds the UI state from it, so the menu always mirrors the conditions.
+- A value the menu doesn't offer, such as 1 s of latency set from code, shows as None.
 
 ## Deviations from spec
 

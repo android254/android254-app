@@ -104,12 +104,12 @@ All ──> 17. Coverage and docs
 **Serves:** R8
 **Files:** `shared/src/debug/DebugMenuViewModel.kt`, `shared/test/debug/DebugMenuViewModelTest.kt`
 
-- [ ] Add `enum class DebugLatency(val duration: Duration)` with `None`, `Short` (500 ms) and `Long` (3 s), and `enum class DebugFailure(val error: DomainError?)` with `None`, `Network`, `Forbidden` and `Unknown` (`DomainError.Unknown(null)`).
-- [ ] Add `data class DebugMenuUiState(latency, readFailure, writeFailure, offline, smallPages)`, and `sealed interface DebugMenuEvent` with `LatencySelected`, `ReadFailureSelected`, `WriteFailureSelected`, `OfflineChanged`, `SmallPagesChanged` and `ResetClicked`.
-- [ ] Add `class DebugMenuViewModel(conditions: FakeConditions) : Android254ViewModel<DebugMenuUiState, DebugMenuEvent, Nothing>`. Its state starts from `conditions.state`, each event updates the conditions and the state, `smallPages` maps to a page size of 2 or the default 50, and `ResetClicked` restores `FakeConditionsState()`.
-- [ ] Test, asserting on `state` and on `conditions.state`: each event applies; `SmallPagesChanged(true)` gives `pageSize` 2; `ResetClicked` restores the defaults; a ViewModel built on already-changed conditions shows them.
-- [ ] Check: `./kotlin test -m shared -p android`
-- [ ] Commit: `feat(shared): add DebugMenuViewModel over FakeConditions`
+- [x] Add `enum class DebugLatency(val duration: Duration)` with `None`, `Short` (500 ms) and `Long` (3 s), and `enum class DebugFailure(val error: DomainError?)` with `None`, `Network`, `Forbidden` and `Unknown` (`DomainError.Unknown(null)`).
+- [x] Add `data class DebugMenuUiState(latency, readFailure, writeFailure, offline, smallPages)`, and `sealed interface DebugMenuEvent` with `LatencySelected`, `ReadFailureSelected`, `WriteFailureSelected`, `OfflineChanged`, `SmallPagesChanged` and `ResetClicked`.
+- [x] Add `class DebugMenuViewModel(conditions: FakeConditions) : Android254ViewModel<DebugMenuUiState, DebugMenuEvent, Nothing>`. Its state starts from `conditions.state`, each event updates the conditions and the state, `smallPages` maps to a page size of 2 or the default 50, and `ResetClicked` restores `FakeConditionsState()`.
+- [x] Test, asserting on `state` and on `conditions.state`: each event applies; `SmallPagesChanged(true)` gives `pageSize` 2; `ResetClicked` restores the defaults; a ViewModel built on already-changed conditions shows them.
+- [x] Check: `./kotlin test -m shared -p android`
+- [x] Commit: `feat(shared): add DebugMenuViewModel over FakeConditions`
 
 ### Task 9: `DebugMenuContent`
 **Serves:** R8
