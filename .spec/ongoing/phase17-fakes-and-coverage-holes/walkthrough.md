@@ -3,7 +3,9 @@
 ## Current state
 
 - Done: Tasks 1 to 13. All 11 fakes honour `FakeConditions`, full events give a waiting list, the debug menu opens from Profile in debug builds, `safeRequest`'s cancellation and failure branches are tested, `AesGcmCipher` rejects tampered values and wrong keys, and `BottomSheetSceneStrategy`'s scene choice is tested.
-- Next: Task 14, the Compose UI tooling gate. If it's blocked, Tasks 15 and 16 wait for a decision. Then Task 17.
+- Paused: Tasks 14 to 16. Task 14's gate failed: the Kotlin Toolchain doesn't put library R classes on any module's unit-test classpath, so Compose UI can't run under Robolectric. See Deviations.
+- Next: Task 17, run without Tasks 14 to 16. Its roadmap update should also add, under Hardening, the toolchain gap, the paused UI tests (R12 to R14), and a manual check of Tasks 15 and 16's scenarios on the Pixel Fold.
+- Open: the toolchain gap is being reported to JetBrains (drafted 2026-11-11); link the issue here once filed. Retry Tasks 14 to 16 when the toolchain can run Compose UI tests. A JVM desktop target for Compose UI tests is the fallback to size.
 - Open: nobody has viewed the `DebugMenuContent` previews or run the menu on a device. Check them in `/donatello:phase-review`, including font scale 2.0.
 - Open: no committed test asserts `ConnectivityMonitor` resolves to `DebugConnectivityMonitor`. Task 16's harness could add it.
 - Open: Task 11's 500-body cancellation test should cover `SafeRequest.kt` lines 71–72; Task 17's coverage run confirms it.
@@ -95,5 +97,14 @@
 - Reviewer NOTE: R14's "dismissing a sheet calls onBack once" case belongs to Task 16's `AppNavigationUiTest`, as R14's Check names.
 
 ## Deviations from spec
+
+### Tasks 14 to 16 paused: Compose UI tests can't run under the Kotlin Toolchain
+- R12, R13 and R14's UI checks are not met. Task 14's gate stopped after these attempts:
+  1. `$compose.uiTest` in `shared` `test-dependencies@android`. Robolectric: "Unable to resolve activity ... ComponentActivity". Adding `ui-test-manifest`, or a manifest in `shared/test@android/resources`, didn't help; the toolchain puts neither where Robolectric looks.
+  2. Registering `ComponentActivity` with `shadowOf(packageManager).addOrUpdateActivity(...)` in a test helper fixed that. The next failure was `NoClassDefFoundError: androidx/customview/poolingcontainer/R$id` when `ComposeView` is created.
+  3. The same test in `androidApp` (android/app, junit-4, Robolectric) failed with the same `R$id` error, so the app module doesn't expose merged resources to unit tests either.
+- `./kotlin show settings` and the CLI 0.13.0 schema jars have no equivalent of Gradle's `includeAndroidResources`.
+- The probe's files (test, helper, module.yaml diff) were reverted. Copies are in the session scratchpad, not the repo.
+- Retry when the toolchain can include Android resources in unit tests. Start from the `ComponentActivity` registration helper.
 
 - R2: `FakeAuthRepository.authState` ignores `latency` and `readFailure`. It can't carry a failure, and the task allows this. Its KDoc says why.
