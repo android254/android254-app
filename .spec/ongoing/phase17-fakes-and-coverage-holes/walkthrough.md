@@ -2,11 +2,11 @@
 
 ## Current state
 
-- Done: Tasks 1 to 10. All 11 fakes honour `FakeConditions`, full events give a waiting list, and the debug menu opens from Profile in debug builds. `scripts/lint.sh` was clean at Task 10.
-- Next: Tasks 11, 12 and 13 are independent test tasks. Task 14 is the Compose UI tooling gate, then Tasks 15 and 16, then Task 17.
-- Paused after Task 10 at the user's request.
+- Done: Tasks 1 to 11. All 11 fakes honour `FakeConditions`, full events give a waiting list, the debug menu opens from Profile in debug builds, and `safeRequest`'s cancellation and failure branches are tested.
+- Next: Tasks 12 and 13 are independent test tasks. Task 14 is the Compose UI tooling gate, then Tasks 15 and 16, then Task 17.
 - Open: nobody has viewed the `DebugMenuContent` previews or run the menu on a device. Check them in `/donatello:phase-review`, including font scale 2.0.
 - Open: no committed test asserts `ConnectivityMonitor` resolves to `DebugConnectivityMonitor`. Task 16's harness could add it.
+- Open: Task 11's 500-body cancellation test should cover `SafeRequest.kt` lines 71–72; Task 17's coverage run confirms it.
 - Known: iOS builds and tests are deferred because Xcode is uninstalled, so common code added here isn't compiled for iOS.
 - Known: this branch is cut from `main`, so it doesn't have the flaky-test fix on `fix/core-data-flaky-tests`. A flaky `core/data` failure may come from that.
 - Open: the 82% coverage target comes from the 4 Nov report, not a fresh run. Task 17 measures it.
@@ -17,6 +17,7 @@
 - Tasks 6 to 8: `./kotlin test -m shared -p android`
 - Task 10: `./kotlin test -m shared -p android`
 - Task 9: `./kotlin build -m shared -p android`, then open the `DebugMenuContent` previews in Android Studio at font scale 2.0.
+- Task 11: `./kotlin test -m network -p android`
 
 ## Changes by task
 
@@ -75,6 +76,11 @@
 - `OpenDebugMenuClicked` only navigates when `showDebugMenu` is true. The task text had it emit unconditionally, but this fits R7's "no other path", and a release-build test covers it.
 - `AppModuleTest`'s entry installer count went from 8 to 9.
 - R7's Profile test in `AppNavigationUiTest` comes with Task 16.
+
+### Task 11: `safeRequest` tests
+- Added `core/network/test/result/SafeRequestTest.kt` with six tests that call `safeRequest` directly over a `MockEngine` client. No production code changed.
+- The 500-body cancellation case is reachable through `MockEngine` by responding with a `ByteChannel` cancelled with `CancellationException`.
+- Reviewer NOTE: coverage wasn't measured, so lines 71–72 being hit is plausible but unconfirmed until Task 17.
 
 ## Deviations from spec
 

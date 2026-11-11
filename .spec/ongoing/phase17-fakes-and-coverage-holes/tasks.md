@@ -139,11 +139,11 @@ All ──> 17. Coverage and docs
 **Serves:** R10
 **Files:** `core/network/test/result/SafeRequestTest.kt`
 
-- [ ] Call `safeRequest` directly, with `block` and `decode` lambdas, using a `MockEngine`-backed `HttpClient` for responses. Follow the helpers in `NetworkErrorMappingTest`.
-- [ ] Test: `CancellationException` from `block` is rethrown; `IllegalStateException` from `block` gives `Unknown(status = null, message = its message)`; `CancellationException` from `decode` is rethrown; `IOException` from `decode` gives `Unreachable`; `IllegalStateException` from `decode` gives `Unknown(status = 200, message = null)`; a 500 whose body read throws `CancellationException` rethrows it.
-- [ ] If the last case can't be reached through `MockEngine`, say so in the task report and leave lines 71–72 uncovered. Don't change production code for it.
-- [ ] Check: `./kotlin test -m network -p android`
-- [ ] Commit: `test(core/network): cover safeRequest's cancellation and failure branches`
+- [x] Call `safeRequest` directly, with `block` and `decode` lambdas, using a `MockEngine`-backed `HttpClient` for responses. Follow the helpers in `NetworkErrorMappingTest`.
+- [x] Test: `CancellationException` from `block` is rethrown; `IllegalStateException` from `block` gives `Unknown(status = null, message = its message)`; `CancellationException` from `decode` is rethrown; `IOException` from `decode` gives `Unreachable`; `IllegalStateException` from `decode` gives `Unknown(status = 200, message = null)`; a 500 whose body read throws `CancellationException` rethrows it.
+- [x] If the last case can't be reached through `MockEngine`, say so in the task report and leave lines 71–72 uncovered. Don't change production code for it.
+- [x] Check: `./kotlin test -m network -p android`
+- [x] Commit: `test(core/network): cover safeRequest's cancellation and failure branches`
 
 ### Task 12: `AesGcmCipher` failure tests
 **Serves:** R11
