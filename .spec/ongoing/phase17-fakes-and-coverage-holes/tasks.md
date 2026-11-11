@@ -149,10 +149,10 @@ All ──> 17. Coverage and docs
 **Serves:** R11
 **Files:** `core/local/test@android/secure/AesGcmCipherTest.kt`
 
-- [ ] Test: flipping one byte in the decoded ciphertext and re-encoding makes `decrypt` throw `AEADBadTagException`.
-- [ ] Test: a value encrypted under one in-memory key makes `decrypt` throw under another.
-- [ ] Check: `./kotlin test -m local -p android`
-- [ ] Commit: `test(core/local): cover AesGcmCipher tampering and wrong keys`
+- [x] Test: flipping one byte in the decoded ciphertext and re-encoding makes `decrypt` throw `AEADBadTagException`.
+- [x] Test: a value encrypted under one in-memory key makes `decrypt` throw under another.
+- [x] Check: `./kotlin test -m local -p android`
+- [x] Commit: `test(core/local): cover AesGcmCipher tampering and wrong keys`
 
 ### Task 13: `BottomSheetSceneStrategy` tests
 **Serves:** R14
