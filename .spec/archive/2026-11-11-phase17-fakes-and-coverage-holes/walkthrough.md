@@ -2,17 +2,13 @@
 
 ## Current state
 
-- Done: Tasks 1 to 13 and Task 17. All 11 fakes honour `FakeConditions`, full events give a waiting list, the debug menu opens from Profile in debug builds, `safeRequest`, `AesGcmCipher` and `BottomSheetSceneStrategy` have their branch tests, and the roadmap and `core/testing/README.md` reflect the phase.
-- Coverage (Task 17, 2026-11-11, `scripts/coverage.sh`): 83.32% line coverage, above the 82% target. R15 files: `SafeRequest.kt` 95.1% (target 90%, met); `BottomSheetSceneStrategy.kt` 77.5% (target 70%, met); `AppShell.kt` 0% (79 lines), `AppNavigation.kt` 0% (47 lines), `AppSheet.kt` 0% (9 lines) and `RememberNavigationState.kt` 21.6% (37 lines). All four are below their 70% target. Their missed lines are Compose-bound (composition, `remember`, and the `NavDisplay` and sheet wiring), so they need the paused R12 to R14 UI tests. No tests were added only to raise the number.
-- Paused: Tasks 14 to 16. Task 14's gate failed: the Kotlin Toolchain doesn't put library R classes on any module's unit-test classpath, so Compose UI can't run under Robolectric. See Deviations.
-- Open: the toolchain gap is being reported to JetBrains (drafted 2026-11-11); link the issue here once filed. Retry Tasks 14 to 16 when the toolchain can run Compose UI tests. A JVM desktop target is the fallback, to be decided after the MVP ships (see Deviations).
-- Open: manual check on the Pixel Fold of Tasks 15 and 16's scenarios (Bar and Rail layouts, tab switching, sheets, restore, debug menu entry in debug builds). Not run; no emulator or device was used.
-- Open: nobody has viewed the `DebugMenuContent` previews or run the menu on a device. Check them in `/donatello:phase-review`, including font scale 2.0.
-- Open: no committed test asserts `ConnectivityMonitor` resolves to `DebugConnectivityMonitor`. Task 16's harness could add it.
-- Open: `RememberNavigationState.toDecoratedEntries` (lines 59 to 79) is pure logic over `NavigationState`. It may be testable without Compose; decide in the main session, not as a coverage-only test.
-- Known: iOS builds and tests are deferred because Xcode is uninstalled, so common code added here isn't compiled for iOS.
-- Known: this branch is cut from `main`, so it doesn't have the flaky-test fix on `fix/core-data-flaky-tests`. A flaky `core/data` failure may come from that.
-- Known: `androidApp` has no test sources. Its stale compiled test classes from the Task 14 probe made `./kotlin test` run a test that no longer exists; clearing `build/artifacts/CompiledJvmArtifact/androidAppandroidTestdebug` fixed it. Build output only, nothing committed.
+- Closed 2026-11-11, review 1 approved (partial). Shipped: one shared `FakeConditions` drives latency, read and write failures, offline and page size across all 11 fakes. A full event gives a waiting list. A debug menu, opened from Profile in debug builds only, switches conditions live, and offline also reaches `ConnectivityMonitor`. `safeRequest`, `AesGcmCipher` and `BottomSheetSceneStrategy` gained branch tests.
+- Coverage: 83.32% (target 82%). `AppShell.kt`, `AppNavigation.kt`, `AppSheet.kt` (0%) and `RememberNavigationState.kt` (21.6%) are below 70%; they need the paused UI tests.
+- Carried over: Task 14 "Compose UI test tooling on Robolectric", Task 15 "AppShell's layouts and tab handling", Task 16 "AppNavigation's tabs, sheets and restored state". Blocked: the Kotlin Toolchain doesn't put library R classes on the unit-test classpath. Retry when it can, or after the post-MVP Gradle-or-desktop-target decision (see Deviations and the roadmap's Hardening).
+- Deferred: the AndroidKeyStore path (real-device QA), iOS (debug menu off, builds deferred), screenshot tests (Gradle plugin, same decision).
+- Open: link the JetBrains issue once filed. Pixel Fold manual check of Tasks 15–16's scenarios, and viewing `DebugMenuContent` previews at font scale 2.0, both not done.
+- Open: no test asserts `ConnectivityMonitor` resolves to `DebugConnectivityMonitor`. `RememberNavigationState.toDecoratedEntries` may be testable without Compose; decide when planning.
+- Known: branch lacks the `fix/core-data-flaky-tests` fix. Stale `build/artifacts/CompiledJvmArtifact/androidAppandroidTestdebug` output can make `./kotlin test` run a deleted test; clear it.
 
 ## How to verify
 
@@ -23,6 +19,8 @@
 - Task 11: `./kotlin test -m network -p android`
 - Task 12: `./kotlin test -m local -p android`
 - Task 13: `./kotlin test -m navigation -p android`
+- Whole phase: `./kotlin test -p android`, `./kotlin build -m androidApp -p android`, `scripts/lint.sh`, and `scripts/coverage.sh` (expect at least 82%).
+- On a debug build: Profile shows "Debug menu"; turning on a read failure makes fake-backed reads show failures with no rebuild. A release build shows no entry.
 
 ## Changes by task
 
