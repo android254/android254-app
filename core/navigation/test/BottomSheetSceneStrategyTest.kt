@@ -8,7 +8,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
-import kotlin.test.assertSame
 
 private data object SheetTestBaseKey : NavKey
 
@@ -17,21 +16,24 @@ private data object SheetTestSheetKey : SheetKey
 private data object SheetTestPlainKey : NavKey
 
 class BottomSheetSceneStrategyTest {
-    private val strategy = BottomSheetSceneStrategy<NavKey>(
-        onBack = {},
-        container = { _, content -> content() },
-    )
+    private val strategy =
+        BottomSheetSceneStrategy<NavKey>(
+            onBack = {},
+            container = { _, content -> content() },
+        )
 
     private val base = NavEntry<NavKey>(SheetTestBaseKey) {}
-    private val sheet = NavEntry<NavKey>(
-        key = SheetTestSheetKey,
-        metadata = sceneMetadataOf(SheetTestSheetKey),
-    ) {}
+    private val sheet =
+        NavEntry<NavKey>(
+            key = SheetTestSheetKey,
+            metadata = sceneMetadataOf(SheetTestSheetKey),
+        ) {}
     private val plain = NavEntry<NavKey>(SheetTestPlainKey) {}
 
-    private fun calculate(entries: List<NavEntry<NavKey>>) = with(strategy) {
-        SceneStrategyScope<NavKey>().calculateScene(entries)
-    }
+    private fun calculate(entries: List<NavEntry<NavKey>>) =
+        with(strategy) {
+            SceneStrategyScope<NavKey>().calculateScene(entries)
+        }
 
     @Test
     fun `a sheet over an entry shows the sheet and overlays the entry beneath`() {

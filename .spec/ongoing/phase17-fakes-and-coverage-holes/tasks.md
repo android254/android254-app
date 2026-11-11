@@ -198,9 +198,9 @@ All ──> 17. Coverage and docs
 **Serves:** R15
 **Files:** `docs/roadmap.md`, `core/testing/README.md`, the phase's `walkthrough.md`
 
-- [ ] Run `scripts/coverage.sh` and record the total. Read the per-file line figures for the R15 files from `build/reports/coverage/coverage.xml`, and record them in the walkthrough.
-- [ ] For any file below its target, record which lines are missed and why. Don't add tests only to raise the number.
-- [ ] In `docs/roadmap.md`, update the Phase 2 coverage note and the "Fakes in `core/testing` are completed" item to what's done. Add to Hardening's QA: `AesGcmCipher`'s AndroidKeyStore path on a real device, and removing `DebugConnectivityMonitor` and the debug menu when fakes leave the app. Add to the Profile + Settings row that it must keep a debug menu entry.
-- [ ] Confirm `core/testing/README.md` lists every new public declaration.
-- [ ] Check: `./kotlin test -p android`, `./kotlin build -m androidApp -p android`, then `scripts/lint.sh --format` and `scripts/lint.sh`.
-- [ ] Commit: `docs: record phase 17 coverage and roadmap status`
+- [x] Run `scripts/coverage.sh` and record the total. Read the per-file line figures for the R15 files from `build/reports/coverage/coverage.xml`, and record them in the walkthrough.
+- [x] For any file below its target, record which lines are missed and why. Don't add tests only to raise the number.
+- [x] In `docs/roadmap.md`, update the Phase 2 coverage note and the "Fakes in `core/testing` are completed" item to what's done. Add to Hardening's QA: `AesGcmCipher`'s AndroidKeyStore path on a real device, and removing `DebugConnectivityMonitor` and the debug menu when fakes leave the app. Add to the Profile + Settings row that it must keep a debug menu entry.
+- [x] Confirm `core/testing/README.md` lists every new public declaration.
+- [x] Check: `./kotlin test -p android`, `./kotlin build -m androidApp -p android`, then `scripts/lint.sh --format` and `scripts/lint.sh`.
+- [x] Commit: `docs: record phase 17 coverage and roadmap status`

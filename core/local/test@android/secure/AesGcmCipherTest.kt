@@ -15,7 +15,7 @@ import kotlin.test.assertNotEquals
 private const val SECRET = "super-secret-token"
 private const val GCM_IV_LENGTH_BYTES = 12
 
-private fun newAesKey(): SecretKey =KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+private fun newAesKey(): SecretKey = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
 
 @OptIn(ExperimentalEncodingApi::class)
 class AesGcmCipherTest {

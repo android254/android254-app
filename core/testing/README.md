@@ -25,7 +25,8 @@ edge case, or pass `FakeSession(AuthState.Guest)` to test guest behaviour.
 - `pageSize`: how many items each page load serves (default 50).
 
 Pass one instance to the fakes and call `set` on it at any time. Open reads pick up the change at once, and paged lists
-on their next load. Use `FakeConditions(FakeConditionsState(...))` to start in a condition.
+on their next load. Use `FakeConditions(FakeConditionsState(...))` to start in a condition. `FakeConditions.state` is the
+current `FakeConditionsState`, as a `StateFlow`.
 
 - Slow: `FakeConditionsState(latency = 500.milliseconds)`.
 - Failing: `FakeConditionsState(readFailure = DomainError.Network)`, or `writeFailure` for writes only.

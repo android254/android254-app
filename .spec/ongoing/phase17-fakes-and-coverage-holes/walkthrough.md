@@ -2,16 +2,17 @@
 
 ## Current state
 
-- Done: Tasks 1 to 13. All 11 fakes honour `FakeConditions`, full events give a waiting list, the debug menu opens from Profile in debug builds, `safeRequest`'s cancellation and failure branches are tested, `AesGcmCipher` rejects tampered values and wrong keys, and `BottomSheetSceneStrategy`'s scene choice is tested.
+- Done: Tasks 1 to 13 and Task 17. All 11 fakes honour `FakeConditions`, full events give a waiting list, the debug menu opens from Profile in debug builds, `safeRequest`, `AesGcmCipher` and `BottomSheetSceneStrategy` have their branch tests, and the roadmap and `core/testing/README.md` reflect the phase.
+- Coverage (Task 17, 2026-11-11, `scripts/coverage.sh`): 83.32% line coverage, above the 82% target. R15 files: `SafeRequest.kt` 95.1% (target 90%, met); `BottomSheetSceneStrategy.kt` 77.5% (target 70%, met); `AppShell.kt` 0% (79 lines), `AppNavigation.kt` 0% (47 lines), `AppSheet.kt` 0% (9 lines) and `RememberNavigationState.kt` 21.6% (37 lines). All four are below their 70% target. Their missed lines are Compose-bound (composition, `remember`, and the `NavDisplay` and sheet wiring), so they need the paused R12 to R14 UI tests. No tests were added only to raise the number.
 - Paused: Tasks 14 to 16. Task 14's gate failed: the Kotlin Toolchain doesn't put library R classes on any module's unit-test classpath, so Compose UI can't run under Robolectric. See Deviations.
-- Next: Task 17, run without Tasks 14 to 16. Its roadmap update should also add, under Hardening, the toolchain gap, the paused UI tests (R12 to R14), and a manual check of Tasks 15 and 16's scenarios on the Pixel Fold.
-- Open: the toolchain gap is being reported to JetBrains (drafted 2026-11-11); link the issue here once filed. Retry Tasks 14 to 16 when the toolchain can run Compose UI tests. A JVM desktop target for Compose UI tests is the fallback to size.
+- Open: the toolchain gap is being reported to JetBrains (drafted 2026-11-11); link the issue here once filed. Retry Tasks 14 to 16 when the toolchain can run Compose UI tests. A JVM desktop target is the fallback, to be decided after the MVP ships (see Deviations).
+- Open: manual check on the Pixel Fold of Tasks 15 and 16's scenarios (Bar and Rail layouts, tab switching, sheets, restore, debug menu entry in debug builds). Not run; no emulator or device was used.
 - Open: nobody has viewed the `DebugMenuContent` previews or run the menu on a device. Check them in `/donatello:phase-review`, including font scale 2.0.
 - Open: no committed test asserts `ConnectivityMonitor` resolves to `DebugConnectivityMonitor`. Task 16's harness could add it.
-- Open: Task 11's 500-body cancellation test should cover `SafeRequest.kt` lines 71–72; Task 17's coverage run confirms it.
+- Open: `RememberNavigationState.toDecoratedEntries` (lines 59 to 79) is pure logic over `NavigationState`. It may be testable without Compose; decide in the main session, not as a coverage-only test.
 - Known: iOS builds and tests are deferred because Xcode is uninstalled, so common code added here isn't compiled for iOS.
 - Known: this branch is cut from `main`, so it doesn't have the flaky-test fix on `fix/core-data-flaky-tests`. A flaky `core/data` failure may come from that.
-- Open: the 82% coverage target comes from the 4 Nov report, not a fresh run. Task 17 measures it.
+- Known: `androidApp` has no test sources. Its stale compiled test classes from the Task 14 probe made `./kotlin test` run a test that no longer exists; clearing `build/artifacts/CompiledJvmArtifact/androidAppandroidTestdebug` fixed it. Build output only, nothing committed.
 
 ## How to verify
 
@@ -96,7 +97,18 @@
 - Sheet metadata comes from `sceneMetadataOf(SheetKey)`, the same call `navigation<K>` makes (`KoinNavigation.kt:31`), so the tests don't need `navigation<K>` wiring.
 - Reviewer NOTE: R14's "dismissing a sheet calls onBack once" case belongs to Task 16's `AppNavigationUiTest`, as R14's Check names.
 
+### Task 17: Coverage and docs
+- Coverage: 83.32% line coverage. The R15 files and their misses are recorded under Current state.
+- `docs/roadmap.md`: the Phase 2 coverage note and the "Fakes in `core/testing` are completed" item now say what's done. Hardening gains the AndroidKeyStore QA, the removal of `DebugConnectivityMonitor` and the debug menu, the toolchain gap, the paused UI tests, the Pixel Fold manual check, and the post-MVP desktop decision. The Profile + Settings row keeps a debug menu entry.
+- `core/testing/README.md`: added `FakeConditions.state`. The other new public declarations were already listed.
+- Lint fixes in earlier phase files: removed two unused imports (`SafeRequestTest.kt`, `BottomSheetSceneStrategyTest.kt`), and `scripts/lint.sh --format` fixed a missing space in `AesGcmCipherTest.kt` and reformatted `BottomSheetSceneStrategyTest.kt`.
+- Checks: `scripts/coverage.sh` pass; `./kotlin test -p android` pass; `./kotlin build -m androidApp -p android` pass; `scripts/lint.sh` pass.
+
 ## Deviations from spec
+
+### Desktop target for Compose UI tests: survey and hold (2026-11-11)
+- Surveyed a JVM desktop target as the way to run Compose UI tests. It's feasible but medium: all 8 modules in `shared`'s closure need the jvm platform, about 12 jvm actuals are needed, and Room's bundled SQLite driver failed to load on the host JVM before. R12 and R13 would need a spec amendment. Compose Preview Screenshot Testing is a Gradle plugin, so the same choice blocks it.
+- Decision: hold. Tasks 14 to 16 stay paused, and the Gradle-or-desktop choice is made right after the MVP ships.
 
 ### Tasks 14 to 16 paused: Compose UI tests can't run under the Kotlin Toolchain
 - R12, R13 and R14's UI checks are not met. Task 14's gate stopped after these attempts:

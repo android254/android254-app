@@ -179,9 +179,10 @@ This replaces the earlier phase 1 plan (foundation and app shell), whose tasks b
   - QR scanning (CameraX with ML Kit on Android, AVFoundation on iOS) and QR generation.
   - Push token registration (FCM and APNs plumbing only).
   - Coil 3 image loading.
-- **Fakes in `core/testing` are completed:**
-  - They keep realistic state, for example an RSVP moving to the waitlist, and check-in returning all three results.
-  - Latency and failures are configurable, so every Loading, Error and Offline state in Figma can be reproduced.
+- **Fakes in `core/testing` are completed (phase 17, done):**
+  - They keep realistic state, for example an RSVP moving to the waitlist, and check-in returning all three results. A full event gives a waiting list.
+  - Latency and failures are configurable through `FakeConditions`, which all 11 fakes honour, so every Loading, Error and Offline state in Figma can be reproduced.
+  - The debug menu opens from Profile in debug builds, and it drives `FakeConditions`. Its UI tests are paused (see Hardening).
 - **Sync and outbox (its own `core/data` phase, after the offline core):**
   - **WorkManager:** built on the KMP WorkManager abstraction in `../intellisoft_patient_registration` (`shared/src/data/sync/`, `shared/src@android/work/`), wired with Koin.
   - **Sync, following Now in Android:** `Syncable` / `Synchronizer`, adapted to KMP. The contract pages by cursor and has no change-list endpoints, so each chapter's list syncs as a snapshot: fetch it, diff it against `chapterEventIds`, and remove what's gone with `deleteEventsByIds`, all inside `DatabaseTransactionRunner.inTransaction` (droidcon's `Synchronizer.inTransaction`). `lastSyncedAt` records each chapter's sync. Sync runs on app start and periodically, when the network is available. Now in Android's `ChangeListVersions` is added only if the contract gains change-list endpoints.
@@ -203,7 +204,7 @@ This replaces the earlier phase 1 plan (foundation and app shell), whose tasks b
 - The ticket and venue survive airplane mode in an integration test.
 - Switching any one repository from fake to real is a single DI change.
 
-**Note:** increase tests in the known coverage holes: `AesGcmCipher` (`core/local`), `SafeRequest` (`core/network`), `AppNavigation` and `AppShell` (`shared`), and `RememberNavigationState` and `BottomSheetSceneStrategy` (`core/navigation`).
+**Note (phase 17 coverage, measured 2026-11-11):** `scripts/coverage.sh` reports 83% line coverage over the library modules, above the 82% target. `AesGcmCipher` (`core/local`) and `SafeRequest` (`core/network`, 95%) and `BottomSheetSceneStrategy` (`core/navigation`, 77%) now meet their targets. `AppNavigation`, `AppShell` and `AppSheet` (`shared`) and `RememberNavigationState` (`core/navigation`, 22%) are still below target. Their missed lines are Compose-bound, and their UI tests are paused (see Hardening).
 
 ## Features (Nov 23 – Jan 3)
 
@@ -252,7 +253,7 @@ gantt
 |---|---|---|
 | 1 · Member journey | Onboarding + sign-in | Welcome, GitHub sign-in, chapter, stack, how you build, what's next, complete. **Variant B only**; the A/B test comes after the MVP. |
 | | Home | Chapter switcher, greeting, next meetup, shortcuts, promo slot, trending topics, all states. |
-| | Profile + Settings | Profile, edit profile, theme sheet, notification and privacy settings, sign out, **account deletion**. |
+| | Profile + Settings | Profile, edit profile, theme sheet, notification and privacy settings, sign out, **account deletion**. Must keep a debug menu entry in debug builds (see Hardening). |
 | | Notifications | Inbox (Today / Earlier, filters), push handling, deep links to events. Depends on the backend sending pushes. |
 | 2 · The meetup | Events | Calendar and list, event detail, RSVP, cancel, waitlist, few seats left, session detail. |
 | | Event day + ticket | Event-day mode on Home, ticket QR, venue info and Wi-Fi copy, offline. |
@@ -283,6 +284,14 @@ gantt
 - Fix reviewer feedback.
 - Staged rollout on Play.
 - **Public release around Jan 17**, with an in-app PromoCard for the 23 Jan meetup.
+
+**Test tooling and debug-build QA (from phase 17)**
+- **QA:** `AesGcmCipher`'s AndroidKeyStore path on a real device. Robolectric can't run it.
+- **Removal:** when fakes leave the app, remove `DebugConnectivityMonitor` and the debug menu. Until then, Profile keeps its debug menu entry in debug builds only.
+- **Toolchain gap:** the Kotlin Toolchain doesn't put library R classes on any module's unit-test classpath, so Compose UI tests can't run under Robolectric. Report it to JetBrains, then link the issue in `walkthrough.md`.
+- **Paused UI tests (phase 17 R12 to R14):** `AppShellUiTest` and `AppNavigationUiTest` (tabs, the bar and rail layouts, sheets, restored state), and the debug menu entry test. They resume when the toolchain can run them. Start from the `ComponentActivity` registration helper in the walkthrough.
+- **Manual check on the Pixel Fold:** Tasks 15 and 16's scenarios, by hand. Check the Bar and Rail layouts, tab switching, sheets, state restore after process death, and the debug menu entry in debug builds.
+- **Decision point, right after the MVP ships:** Gradle migration, or a JVM desktop target for Compose UI tests. The desktop target was surveyed on 2026-11-11 and is feasible but medium. All 8 modules in `shared`'s closure need the jvm platform, about 12 jvm actuals are needed, and Room's bundled SQLite driver failed to load on the host JVM before. R12 and R13 would need a spec amendment. Compose Preview Screenshot Testing (planned in `docs/preferences.md`) is a Gradle plugin, so the same choice blocks it.
 
 ## Start now: admin with long lead times
 
