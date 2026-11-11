@@ -158,10 +158,10 @@ All ──> 17. Coverage and docs
 **Serves:** R14
 **Files:** `core/navigation/test/BottomSheetSceneStrategyTest.kt`
 
-- [ ] Build `NavEntry`s directly, using the sheet metadata `navigation<K>` attaches for a `SheetKey`, and call `calculateScene` on a `SceneStrategyScope`. See `WithTabTest` for building entries.
-- [ ] Test: a sheet over one entry gives a scene whose `entries` is the sheet and whose `overlaidEntries` is the entry beneath; two equal calls give equal scenes; a non-sheet top entry, a sheet alone and an empty list each give `null`.
-- [ ] Check: `./kotlin test -m navigation -p android`
-- [ ] Commit: `test(core/navigation): cover BottomSheetSceneStrategy's scene choice`
+- [x] Build `NavEntry`s directly, using the sheet metadata `navigation<K>` attaches for a `SheetKey`, and call `calculateScene` on a `SceneStrategyScope`. See `WithTabTest` for building entries.
+- [x] Test: a sheet over one entry gives a scene whose `entries` is the sheet and whose `overlaidEntries` is the entry beneath; two equal calls give equal scenes; a non-sheet top entry, a sheet alone and an empty list each give `null`.
+- [x] Check: `./kotlin test -m navigation -p android`
+- [x] Commit: `test(core/navigation): cover BottomSheetSceneStrategy's scene choice`
 
 ### Task 14: Compose UI test tooling (gate)
 **Serves:** R12

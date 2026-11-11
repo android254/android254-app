@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Done: Tasks 1 to 12. All 11 fakes honour `FakeConditions`, full events give a waiting list, the debug menu opens from Profile in debug builds, `safeRequest`'s cancellation and failure branches are tested, and `AesGcmCipher` rejects tampered values and wrong keys.
-- Next: Task 13 is an independent test task. Task 14 is the Compose UI tooling gate, then Tasks 15 and 16, then Task 17.
+- Done: Tasks 1 to 13. All 11 fakes honour `FakeConditions`, full events give a waiting list, the debug menu opens from Profile in debug builds, `safeRequest`'s cancellation and failure branches are tested, `AesGcmCipher` rejects tampered values and wrong keys, and `BottomSheetSceneStrategy`'s scene choice is tested.
+- Next: Task 14, the Compose UI tooling gate. If it's blocked, Tasks 15 and 16 wait for a decision. Then Task 17.
 - Open: nobody has viewed the `DebugMenuContent` previews or run the menu on a device. Check them in `/donatello:phase-review`, including font scale 2.0.
 - Open: no committed test asserts `ConnectivityMonitor` resolves to `DebugConnectivityMonitor`. Task 16's harness could add it.
 - Open: Task 11's 500-body cancellation test should cover `SafeRequest.kt` lines 71–72; Task 17's coverage run confirms it.
@@ -19,6 +19,7 @@
 - Task 9: `./kotlin build -m shared -p android`, then open the `DebugMenuContent` previews in Android Studio at font scale 2.0.
 - Task 11: `./kotlin test -m network -p android`
 - Task 12: `./kotlin test -m local -p android`
+- Task 13: `./kotlin test -m navigation -p android`
 
 ## Changes by task
 
@@ -87,6 +88,11 @@
 - Added `decryptRejectsCiphertextWithOneByteFlipped` and `decryptRejectsValueEncryptedUnderAnotherKey` to `core/local/test@android/secure/AesGcmCipherTest.kt`, with a `newAesKey()` helper. Both expect `AEADBadTagException`.
 - Reviewer NOTE: `AesGcmCipherTest.kt:16` is missing a space after `=`; Task 17's `scripts/lint.sh --format` fixes it.
 - Reviewer NOTE: R11's roadmap entry for the AndroidKeyStore path is Task 17's work.
+
+### Task 13: `BottomSheetSceneStrategy` tests
+- Added `core/navigation/test/BottomSheetSceneStrategyTest.kt` with five tests: a sheet over an entry gives an overlay scene; equal calls give equal scenes; a non-sheet top, a sheet alone and an empty list each give `null`.
+- Sheet metadata comes from `sceneMetadataOf(SheetKey)`, the same call `navigation<K>` makes (`KoinNavigation.kt:31`), so the tests don't need `navigation<K>` wiring.
+- Reviewer NOTE: R14's "dismissing a sheet calls onBack once" case belongs to Task 16's `AppNavigationUiTest`, as R14's Check names.
 
 ## Deviations from spec
 
