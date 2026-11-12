@@ -6,7 +6,8 @@
 - Task 2 done: featured job placement embeds `SponsorDto`; contract updated.
 - Task 3 done: `remote_keys` table with `RemoteKeyDao`, bound in `localModule`.
 - Task 4 done: `cacheThenFetch` and `cacheThenFetchList` in `core/data/src/read/`.
-- Next: Task 5 (`NetworkPagingSource`).
+- Task 5 done: `NetworkPagingSource` in `core/data/src/paging/`.
+- Next: Task 6 (`CursorRemoteMediator`).
 - Environment: `./kotlin test -m <module>` doesn't exist. Run module tests with `./kotlin test -p android --include-module=<name>`. A bare run also builds iOS, which fails without Xcode.
 - iOS compile and tests are deferred (Xcode uninstalled).
 
@@ -16,6 +17,7 @@
 - Task 2: `./kotlin test -p android --include-module=network`, then `scripts/lint.sh`.
 - Task 3: `./kotlin test -p android --include-module=local`, then `scripts/lint.sh`.
 - Task 4: `./kotlin test -p android --include-module=data` (`CacheThenFetchTest`), then `scripts/lint.sh`.
+- Task 5: `./kotlin test -p android --include-module=data` (`NetworkPagingSourceTest`), then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -42,6 +44,11 @@
 - `core/data/src/read/CacheThenFetch.kt`: `cacheThenFetch` is a `channelFlow`; the fetch waits for the cache's first read, and a failure after a cached value emits nothing unless it's `Unauthorized`. The flow stays open after the fetch. `cacheThenFetchList` wraps it and drops every failure.
 - `core/data/test/read/CacheThenFetchTest.kt`: 6 cases, collected on `Dispatchers.Default` with `awaitUntil`/`quietPeriod` (the flow's work runs off the test scheduler, so `advanceUntilIdle` saw nothing). Each test waits 200ms of real time.
 - NOTE: the fetch only starts after the cache emits once; Room flows always emit, so this holds for every caller.
+
+### Task 5: `NetworkPagingSource` for searches
+- `core/data/src/paging/NetworkPagingSource.kt`: matches the spec signature; modelled on `RecentCheckInsPagingSource` in `NetworkCheckInRepository.kt`.
+- `core/data/test/paging/NetworkPagingSourceTest.kt`: plain `kotlin.test` with direct `load` calls. Covers first page (mapped items, nextKey), cursor pass-through on append, null cursor ends the list, `Unreachable` → `DomainError.Network`, `Validation` → `DomainError.Validation`, and a null refresh key.
+- NOTE: the test at line 84 uses fully qualified `PagingState`/`PagingConfig`; imports would be tidier.
 
 ## Deviations from spec
 

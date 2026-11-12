@@ -105,20 +105,20 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
 **Serves:** R6
 **Files:** `core/data/src/paging/NetworkPagingSource.kt` (new), `core/data/test/paging/NetworkPagingSourceTest.kt` (new)
 
-- [ ] Add `internal class NetworkPagingSource<D : Any, T : Any>(private val fetch: suspend (cursor: String?, limit: Int) -> NetworkResult<PageDto<D>>, private val onPage: suspend (List<D>) -> List<T>) : PagingSource<String, T>()`, with this behaviour:
+- [x] Add `internal class NetworkPagingSource<D : Any, T : Any>(private val fetch: suspend (cursor: String?, limit: Int) -> NetworkResult<PageDto<D>>, private val onPage: suspend (List<D>) -> List<T>) : PagingSource<String, T>()`, with this behaviour:
   - `load` calls `fetch(params.key, params.loadSize)`.
   - On success it returns `LoadResult.Page(onPage(items), prevKey = null, nextKey = nextCursor)`.
   - On failure it returns `LoadResult.Error(DomainException(error.toDomainError()))`.
   - `getRefreshKey` returns `null`.
   - `onPage` both maps and stores (callers upsert into Room there).
-- [ ] Tests, using `TestPager` from `paging-testing` or direct `load` calls:
+- [x] Tests, using `TestPager` from `paging-testing` or direct `load` calls:
   - the first page and its `nextKey`
   - an append with the cursor passed through
   - a `null` cursor ends the list
   - `Unreachable` gives an `Error` holding `DomainException(Network)`
   - `Validation` gives `DomainException(Validation)`
-- [ ] Check: `./kotlin test -m data`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): add a network paging source for searches`
+- [x] Check: `./kotlin test -m data`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): add a network paging source for searches`
 
 ### Task 6: `CursorRemoteMediator`
 **Serves:** R6
