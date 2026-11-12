@@ -452,20 +452,20 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
 **Serves:** R12
 **Files:** `core/data/src/notifications/NotificationMappers.kt`, `core/data/src/notifications/OfflineFirstNotificationRepository.kt` (new), `core/data/test/support/FakeNotificationsApi.kt` (new), tests
 
-- [ ] Mappers `NotificationDto.toEntity()` and `NotificationEntity.toDomain()` cover every `NotificationTarget` case, including `None`. An unknown `targetType` throws.
-- [ ] Add `class OfflineFirstNotificationRepository(notificationsApi, notificationDao, remoteKeyDao, transactionRunner) : NotificationRepository`:
+- [x] Mappers `NotificationDto.toEntity()` and `NotificationEntity.toDomain()` cover every `NotificationTarget` case, including `None`. An unknown `targetType` throws.
+- [x] Add `class OfflineFirstNotificationRepository(notificationsApi, notificationDao, remoteKeyDao, transactionRunner) : NotificationRepository`:
   - `observeNotifications()` is a `Pager` with `CursorRemoteMediator(listKey = "notifications")`.
   - `observeUnreadCount()` is `notificationDao.observeUnreadCount()`.
   - `markRead(id)` and `markAllRead()` are Persistent `write`s, which update Room on success.
   - `refresh()` fetches the first page, then calls `replaceFirstPage` and sets the remote key, in one transaction. It returns `Success(Unit)` or the mapped failure.
-- [ ] Tests:
+- [x] Tests:
   - every target type round-trips
   - pages come newest first
   - the unread count is 2, then 1 after `markRead`, then 0 after `markAllRead`
   - `markRead` with `NotFound` leaves the count unchanged
   - a guest's unread count is 0 and `refresh` returns `Failure(Unauthorized)`
-- [ ] Check: `./kotlin test -m data`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): add the offline-first notification repository`
+- [x] Check: `./kotlin test -m data`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): add the offline-first notification repository`
 
 ### Task 21: Talk submissions in Room
 **Serves:** R5

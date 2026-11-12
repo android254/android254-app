@@ -21,7 +21,8 @@
 - Task 17 done: `observeJobs` pages from the network; `refresh()` now fetches postings too, matching its KDoc.
 - Task 18 done: connection mappers and `OfflineFirstConnectionRepository` (paged list via `CursorRemoteMediator`, connection state); writes are `TODO("Task 19")`.
 - Task 19 done: connect by code, remove, observe and reset my code.
-- Next: Task 20 (notification repository).
+- Task 20 done: notification mappers and `OfflineFirstNotificationRepository`.
+- Next: Task 21 (talk schema in Room).
 - Carry: Task 18 must store the member summary before `insertAtTop` in `observeConnectionState` (inner join hides rows without one), and pass or drop the ignored `position` in `ConnectionDto.toEntities`.
 - Carry: Task 16 must add a public `EventDao.upsertSponsors` and upsert the sponsor with the job in one transaction.
 - Open for the sign-in phase: `clearViewer()` drops only the `viewer` row, not the viewer's cached profile.
@@ -49,6 +50,7 @@
 - Task 16: `./kotlin test -p android --include-module=local` (`EventDaoTest`), `./kotlin test -p android --include-module=data` (`JobMappersTest`, `OfflineFirstJobRepositoryTest`), then `scripts/lint.sh`.
 - Task 17: `./kotlin test -p android --include-module=data` (`OfflineFirstJobRepositoryTest`), then `scripts/lint.sh`.
 - Tasks 18–19: `./kotlin test -p android --include-module=data` (`OfflineFirstConnectionRepositoryTest`), then `scripts/lint.sh`.
+- Task 20: `./kotlin test -p android --include-module=data` (`NotificationMappersTest`, `OfflineFirstNotificationRepositoryTest`), then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -173,6 +175,13 @@
 - `connectByCode` stores the member graph and summary, then `insertAtTop`, in one transaction, so the new connection shows at once.
 - Idempotency key: `Uuid.random().toString()` once per call, captured by the retry lambda, the same approach as the RSVP and check-in repositories (there is no shared helper). The test `aRetriedConnectAfterUnreachableSendsTheSameKeyBothTimes` asserts it via `FakeConnectionsApi.connectKeys` (a test-support change outside the task's file list).
 - 7 new tests. No conflict found between task text and KDoc.
+
+### Task 20: Notification repository
+- `core/data/src/notifications/`: `NotificationMappers.kt`, `OfflineFirstNotificationRepository.kt`. Tests: `NotificationMappersTest`, `OfflineFirstNotificationRepositoryTest` (13 cases total), `FakeNotificationsApi`.
+- Entity `type` stores the domain enum name; `targetType` stores `Event`, `Session`, `TalkSubmission`, `Job`, `Member`, `Topic` or `None`. A `Session` target keeps its event in `targetEventId`.
+- `refresh()` fetches the first page (limit 20) and replaces it and its remote key in one transaction, the same result as the mediator's REFRESH (same list key, same `replaceFirstPage`).
+- The KDoc's `Failure` lists for `markRead`, `markAllRead` and `refresh` name fewer errors than the shared `toDomainError` can return; that's wording, as in `ConnectionRepository`, so nothing is narrowed.
+- `observeNotifications` inherits the open `CursorRemoteMediator` APPEND-without-key behaviour (Task 6).
 
 ## Deviations from spec
 
