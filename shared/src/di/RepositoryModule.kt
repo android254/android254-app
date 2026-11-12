@@ -31,6 +31,9 @@ import org.koin.dsl.module
 
 // Fakes until each real repository lands. To switch one, replace its line with the class dataModule already binds, e.g.
 // single<EventRepository> { get<OfflineFirstEventRepository>() }
+// Real classes now bound in dataModule, ready to switch to: OfflineFirstMemberRepository, OfflineFirstChapterRepository,
+// OfflineFirstTopicRepository, OfflineFirstJobRepository, OfflineFirstConnectionRepository, OfflineFirstNotificationRepository,
+// and OfflineFirstTalkSubmissionRepository (also bound as Resendable).
 // Lambda: a second singleOf on the class would build a second instance, so this forwards to dataModule's binding.
 val repositoryModule =
     module {

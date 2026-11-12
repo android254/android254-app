@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Tasks 1–25 done and committed. Talks repository is complete (reads, `saveDraft`, `submit`, `invitePanelist`, resend). Stopped after Task 25 at the user's request.
-- Next: Task 26 (DI wiring for every new repository), then Task 27 (docs; README must list the Task 3, 7–10 and 21 tables).
+- Tasks 1–26 done and committed. All seven new repositories are bound in `dataModule`; the talk repository is also the only `Resendable`. `shared` still binds the fakes.
+- Next: Task 27 (docs; README must list the Task 3, 7–10 and 21 tables and the Task 26 bindings).
 - Environment: `./kotlin test -m <module>` doesn't exist; use `./kotlin test -p android --include-module=<name>`. iOS compile and tests deferred (Xcode uninstalled).
 - Flaky (pass on rerun): `OfflineFirstTopicRepositoryTest.observeTrendingKeepsTheServersOrderByCount`, `OfflineFirstNotificationRepositoryTest.everyTargetTypeComesBackFromThePagedList`.
 - Open (backend): talk save sends `panelists = []`; if PUT replaces panelists from the body, saves wipe them.
@@ -34,6 +34,7 @@
 - Task 21: `./kotlin test -p android --include-module=local` (`TalkSubmissionDaoTest`), then `scripts/lint.sh`.
 - Task 22: `./kotlin test -p android --include-module=data` (`OfflineFirstTalkSubmissionRepositoryTest`), then `scripts/lint.sh`.
 - Tasks 23–25: `./kotlin test -p android --include-module=data` (`OfflineFirstTalkSubmissionWritesTest`), then `scripts/lint.sh`.
+- Task 26: `./kotlin test -p android --include-module=data` (`DataModuleTest`), `./kotlin test -p android --include-module=shared`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -201,6 +202,12 @@
 - Resending a queued SUBMIT always pushes the draft save first (R14: "in the same order"), using the draft status from `lastSyncedStatus`; `submit()` itself saves only when a save is queued. Queued invites wait while the submission is pending or rejected.
 - Design question: a rejected invite leaves `Failed` on the whole submission (KDoc, R5's one failure per row), so resend skips its other queued changes until a refresh, and a new offline invite on a failed row isn't sent. Per-invite failure would need schema changes.
 - NOTE: a successful online invite on a row whose rejected invite left `pendingOp == null` sets `synced = true` while the failure columns remain; check `toDomain` reads `synced` first.
+
+### Task 26: DI wiring
+- `core/data/src/di/DataModule.kt`: binds the six new `OfflineFirst*` repositories with `singleOf`, and the talk repository plus a `Resendable` binding that forwards to the same instance. KDoc lists the real repositories. `shared/src/di/RepositoryModule.kt`: comment line only; its bindings are unchanged.
+- The talk repository uses a lambda (with a one-line comment). Koin's compile-safety check fails on the defaulted `clock` (KOIN-D001).
+- `core/data/test@android/di/DataModuleTest.kt` (the existing file): every new class resolves, and `getAll<Resendable>()` contains the talk instance. The database is overridden with `inMemoryDatabase()`.
+- The task text asks the test to check that `OfflineFirstRsvpRepository` is still `Resendable`. It never was, so the talk repository is the only `Resendable` and that check was dropped.
 
 ## Deviations from spec
 

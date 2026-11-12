@@ -604,15 +604,15 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
 **Serves:** R15
 **Files:** `core/data/src/di/DataModule.kt`, `core/data/test/di/DataModuleTest.kt` (new, or the existing equivalent), `shared/test/` if the data module can't start alone
 
-- [ ] In `dataModule`, add `singleOf(::OfflineFirstMemberRepository)`, `…Chapter…`, `…Topic…`, `…Job…`, `…Connection…` and `…Notification…`, plus `singleOf(::OfflineFirstTalkSubmissionRepository) { bind<Resendable>() }`. If a defaulted `clock` parameter stops a constructor reference from resolving, use a lambda with a one-line comment saying why (preferences → Dependency injection).
-- [ ] Update `dataModule`'s KDoc to list the real repositories.
-- [ ] Add a Koin test that starts `dataModule` + `localModule` with test bindings (in-memory database, a `NetworkConfig`, and an Android `Context` from Robolectric). It asserts:
+- [x] In `dataModule`, add `singleOf(::OfflineFirstMemberRepository)`, `…Chapter…`, `…Topic…`, `…Job…`, `…Connection…` and `…Notification…`, plus `singleOf(::OfflineFirstTalkSubmissionRepository) { bind<Resendable>() }`. If a defaulted `clock` parameter stops a constructor reference from resolving, use a lambda with a one-line comment saying why (preferences → Dependency injection).
+- [x] Update `dataModule`'s KDoc to list the real repositories.
+- [x] Add a Koin test that starts `dataModule` + `localModule` with test bindings (in-memory database, a `NetworkConfig`, and an Android `Context` from Robolectric). It asserts:
   - each of the seven classes resolves
   - `getAll<Resendable>()` contains the `OfflineFirstTalkSubmissionRepository` instance
   - `OfflineFirstRsvpRepository` (or whatever was already bound as `Resendable`) is still there
-- [ ] Confirm `shared/src/di/RepositoryModule.kt` is unchanged. Add a line to its comment listing the classes now available to switch to.
-- [ ] Check: `./kotlin test -m data`, `./kotlin test -m shared`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): bind the seven new repositories`
+- [x] Confirm `shared/src/di/RepositoryModule.kt` is unchanged. Add a line to its comment listing the classes now available to switch to.
+- [x] Check: `./kotlin test -m data`, `./kotlin test -m shared`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): bind the seven new repositories`
 
 ### Task 27: Docs and roadmap
 **Serves:** R16
