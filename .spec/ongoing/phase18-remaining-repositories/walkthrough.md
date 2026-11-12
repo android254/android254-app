@@ -15,7 +15,8 @@
 - Task 11 done: people mappers and `observeMemberDomain` in `core/data/src/people/`.
 - Task 12 done: `OfflineFirstMemberRepository` (profiles and writes; `searchMembers` is `TODO("Task 13")`).
 - Task 13 done: `searchMembers` pages from the network and caches what loads.
-- Next: Task 14 (chapter repository).
+- Task 14 done: `OfflineFirstChapterRepository` (one fix round).
+- Next: Task 15 (topic repository). Consider moving `storeViewer` (now in member and chapter repositories) into a shared people helper there.
 - Carry: Task 18 must store the member summary before `insertAtTop` in `observeConnectionState` (inner join hides rows without one), and pass or drop the ignored `position` in `ConnectionDto.toEntities`.
 - Carry: Task 16 must add a public `EventDao.upsertSponsors` and upsert the sponsor with the job in one transaction.
 - Open for the sign-in phase: `clearViewer()` drops only the `viewer` row, not the viewer's cached profile.
@@ -38,6 +39,7 @@
 - Task 10: `./kotlin test -p android --include-module=local` (`ConnectionDaoTest`, `NotificationDaoTest`), then `scripts/lint.sh`.
 - Task 11: `./kotlin test -p android --include-module=data` (`PeopleMappersTest`), then `scripts/lint.sh`.
 - Tasks 12–13: `./kotlin test -p android --include-module=data` (`OfflineFirstMemberRepositoryTest`), then `scripts/lint.sh`.
+- Task 14: `./kotlin test -p android --include-module=data` (`OfflineFirstChapterRepositoryTest`), then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -122,6 +124,14 @@
 - `searchMembers` is `Pager(PagingConfig(pageSize = 20))` over `NetworkPagingSource`; each page upserts members and summaries in one transaction, then maps to `Member`. Class KDoc says search pages from the network.
 - 4 `asSnapshot()` tests: two pages in order, a loaded member readable through `observeMember`, the stored summary, and `Validation` surfacing as a `DomainException`. The test `memberDto` helper takes optional `id` and `displayName`.
 - The `MemberRepository` interface KDoc (`core/domain/src/repository/MemberRepository.kt:38`) still says pages come from the local cache; left alone per design.md (see Deviations). No task updates it.
+
+### Task 14: Chapter repository
+- `core/data/src/people/OfflineFirstChapterRepository.kt`; `core/data/test/support/FakeChaptersApi.kt`; `core/data/test/people/OfflineFirstChapterRepositoryTest.kt` (7 cases).
+- `observeHomeChapter` combines the viewer with the chapter list. It emits `NotFound` only when the viewer's `homeChapterId` is null. When the id is set but the chapter isn't cached, it holds back, fetches chapters once per pending id, and emits the chapter when it lands.
+- Fix round: the first version emitted `NotFound` for an uncached home chapter, which the KDoc doesn't allow. Added a test for a viewer with a home chapter id and an empty chapter table.
+- A failed `getMe` while the home chapter is uncached can emit `Failure(Network)` before the chapter lands; the KDoc allows this.
+- `storeViewer` is a private copy of the member repository's helper (not identical); share it if Task 15 needs a third.
+- NOTE: class KDoc at lines 32–33 has one over-long line.
 
 ## Deviations from spec
 

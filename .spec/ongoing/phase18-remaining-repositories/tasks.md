@@ -325,7 +325,7 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
 **Serves:** R8
 **Files:** `core/data/src/people/OfflineFirstChapterRepository.kt` (new), `core/data/test/support/FakeChaptersApi.kt` (new), its test
 
-- [ ] Add `class OfflineFirstChapterRepository(chaptersApi, membersApi, chapterTopicDao, memberDao, transactionRunner) : ChapterRepository`:
+- [x] Add `class OfflineFirstChapterRepository(chaptersApi, membersApi, chapterTopicDao, memberDao, transactionRunner) : ChapterRepository`:
   - `observeChapters()` is `cacheThenFetchList` over `observeChapters()` with `getChapters()`, storing through `replaceChapters`.
   - `observeHomeChapter()` reads the viewer.
     - The viewer has a home chapter that's in Room: emit `Success(chapter)`.
@@ -333,15 +333,15 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
     - Fetch `getMe()` once per collection. A failure with no viewer emits the mapped failure, so a guest gets `Unauthorized`.
   - `setHomeChapter`, `followChapter` and `unfollowChapter` are Persistent `write`s. On success they store the returned member as the viewer and return `Success(Unit)`.
   - `refresh()` fetches and replaces chapters.
-- [ ] Tests:
+- [x] Tests:
   - cached chapters then fresh ones, A to Z
   - a failed refresh keeps the cached list and the flow doesn't fail
   - `observeHomeChapter` with a viewer whose home chapter is null emits `Failure(NotFound)`
   - a guest emits `Failure(Unauthorized)`
   - `setHomeChapter` success makes `observeHomeChapter` emit the new chapter
   - `followChapter` with `NotFound` returns `Failure(NotFound)`
-- [ ] Check: `./kotlin test -m data`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): add the offline-first chapter repository`
+- [x] Check: `./kotlin test -m data`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): add the offline-first chapter repository`
 
 ### Task 15: Topic repository
 **Serves:** R9
