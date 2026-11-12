@@ -8,12 +8,17 @@ import androidx.paging.map
 import ke.kotlinke.android254.core.data.error.toDomainError
 import ke.kotlinke.android254.core.data.paging.CursorRemoteMediator
 import ke.kotlinke.android254.core.data.people.MemberGraph
+import ke.kotlinke.android254.core.data.read.cacheThenFetch
+import ke.kotlinke.android254.core.data.write.WriteStrategy
+import ke.kotlinke.android254.core.data.write.toDomainResult
+import ke.kotlinke.android254.core.data.write.write
 import ke.kotlinke.android254.core.domain.community.Connection
 import ke.kotlinke.android254.core.domain.community.ConnectionState
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.repository.ConnectionRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.result.map
 import ke.kotlinke.android254.core.local.community.ConnectionDao
 import ke.kotlinke.android254.core.local.community.ConnectionEntity
 import ke.kotlinke.android254.core.local.community.ConnectionWithMember
@@ -35,6 +40,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.time.Instant
+import kotlin.uuid.Uuid
 
 /**
  * The offline-first [ConnectionRepository]. The connection list pages through [ConnectionsApi] into the cache that it
@@ -47,8 +53,8 @@ import kotlin.time.Instant
  * is deleted. It does not use `cacheThenFetch`, because a fetched `NotConnected` deletes the cached row, and the cache
  * then has nothing to emit. The fresh state is sent explicitly, with the same failure rules as `cacheThenFetch`.
  *
- * The writes are not yet implemented: [connectByCode], [removeConnection], [observeMyCode] and [resetMyCode] are
- * `TODO(TASK_19)`.
+ * [connectByCode] and [removeConnection] are Persistent writes: the cache changes only after the server confirms them.
+ * [observeMyCode] is cache-then-fetch over the stored code, and [resetMyCode] stores the new code on success.
  */
 class OfflineFirstConnectionRepository(
     private val connectionsApi: ConnectionsApi,
@@ -90,13 +96,52 @@ class OfflineFirstConnectionRepository(
             }
         }.distinctUntilChanged()
 
-    override suspend fun connectByCode(qrPayload: String): DomainResult<Connection> = TODO(TASK_19)
+    /**
+     * Sends the connect under the Persistent rules, with one idempotency key for every attempt. On success the member and
+     * their summary are stored, and the connection goes to the top of the list.
+     */
+    override suspend fun connectByCode(qrPayload: String): DomainResult<Connection> {
+        val idempotencyKey = Uuid.random().toString()
+        return write(
+            strategy = WriteStrategy.Persistent,
+            remotePush = { connectionsApi.connect(qrPayload, idempotencyKey) },
+            onSynced = { dto ->
+                val graph = dto.toEntities()
+                transactionRunner.inTransaction {
+                    storeMember(graph.member)
+                    memberDao.upsertSummaries(listOf(graph.summary))
+                    connectionDao.insertAtTop(graph.connection)
+                }
+            },
+            onNeedsAttention = {},
+        ).toDomainResult().map { it.toConnection() }
+    }
 
-    override suspend fun removeConnection(memberId: MemberId): DomainResult<Unit> = TODO(TASK_19)
+    /** Removes the connection under the Persistent rules. The cached connection is deleted once the server confirms it. */
+    override suspend fun removeConnection(memberId: MemberId): DomainResult<Unit> =
+        write(
+            strategy = WriteStrategy.Persistent,
+            remotePush = { connectionsApi.removeConnection(memberId.value) },
+            onSynced = { connectionDao.delete(memberId.value) },
+            onNeedsAttention = {},
+        ).toDomainResult()
 
-    override fun observeMyCode(): Flow<DomainResult<String>> = TODO(TASK_19)
+    /** Emits the cached connection code, then the fetched one. */
+    override fun observeMyCode(): Flow<DomainResult<String>> =
+        cacheThenFetch(
+            cached = connectionDao.observeCode().map { it?.qrPayload },
+            fetch = { connectionsApi.getMyCode() },
+            store = { connectionDao.setCode(it.qrPayload) },
+        ).distinctUntilChanged()
 
-    override suspend fun resetMyCode(): DomainResult<String> = TODO(TASK_19)
+    /** Resets the connection code under the Persistent rules, and stores the new code once the server confirms it. */
+    override suspend fun resetMyCode(): DomainResult<String> =
+        write(
+            strategy = WriteStrategy.Persistent,
+            remotePush = { connectionsApi.resetMyCode() },
+            onSynced = { connectionDao.setCode(it.qrPayload) },
+            onNeedsAttention = {},
+        ).toDomainResult().map { it.qrPayload }
 
     /**
      * Fetches the state with [memberId] and stores it. A success is sent as the fresh state. A failure is sent when the
@@ -193,6 +238,5 @@ class OfflineFirstConnectionRepository(
     private companion object {
         const val CONNECTION_PAGE_SIZE = 20
         const val CONNECTIONS_LIST_KEY = "connections"
-        const val TASK_19 = "Task 19"
     }
 }

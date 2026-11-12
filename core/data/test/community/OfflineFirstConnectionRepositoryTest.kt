@@ -3,6 +3,7 @@ package ke.kotlinke.android254.core.data.community
 import androidx.paging.PagingSource
 import androidx.paging.testing.asSnapshot
 import ke.kotlinke.android254.core.data.people.toEntities
+import ke.kotlinke.android254.core.data.people.toSummaryEntity
 import ke.kotlinke.android254.core.data.support.DirectTransactionRunner
 import ke.kotlinke.android254.core.data.support.FakeConnectionsApi
 import ke.kotlinke.android254.core.data.support.RobolectricTests
@@ -15,6 +16,7 @@ import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.local.community.ConnectionEntity
 import ke.kotlinke.android254.core.local.database.Android254Database
 import ke.kotlinke.android254.core.network.common.PageDto
+import ke.kotlinke.android254.core.network.community.ConnectionCodeDto
 import ke.kotlinke.android254.core.network.community.ConnectionDto
 import ke.kotlinke.android254.core.network.community.ConnectionStateDto
 import ke.kotlinke.android254.core.network.people.MemberDto
@@ -133,6 +135,117 @@ class OfflineFirstConnectionRepositoryTest : RobolectricTests() {
 
             assertEquals(DomainResult.Failure(DomainError.NotFound), result)
         }
+
+    @Test
+    fun connectSuccessPutsTheMemberFirstAndMakesTheStateConnected() =
+        runTest {
+            seedConnection("mem_grace", "2026-01-01T00:00:00Z")
+            connectionsApi.connectReplies.enqueue(NetworkResult.Success(connectionDto("mem_ada", "2026-03-03T00:00:00Z")))
+            connectionsApi.getConnectionReplies.enqueue(NetworkResult.Success(ConnectionStateDto.Connected(Instant.parse("2026-03-03T00:00:00Z"))))
+
+            val result = repository.connectByCode("A254:mem_ada:code_1")
+
+            assertEquals(
+                "mem_ada",
+                (result as DomainResult.Success)
+                    .value.member.id.value,
+            )
+            assertEquals(listOf("mem_ada", "mem_grace"), listedMemberIds())
+            assertEquals(
+                DomainResult.Success(ConnectionState.Connected(Instant.parse("2026-03-03T00:00:00Z"))),
+                repository.observeConnectionState(MemberId("mem_ada")).first(),
+            )
+        }
+
+    @Test
+    fun connectConflictReturnsConflictAndStoresNothing() =
+        runTest {
+            connectionsApi.connectReplies.enqueue(NetworkResult.Failure(NetworkError.Conflict(null)))
+
+            val result = repository.connectByCode("A254:mem_ada:code_1")
+
+            assertEquals(DomainResult.Failure(DomainError.Conflict(null)), result)
+            assertEquals(emptyList(), listedMemberIds())
+            assertEquals(null, database.memberDao().observeMember("mem_ada").first())
+        }
+
+    @Test
+    fun aRetriedConnectAfterUnreachableSendsTheSameKeyBothTimes() =
+        runTest {
+            connectionsApi.connectReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+            connectionsApi.connectReplies.enqueue(NetworkResult.Success(connectionDto("mem_ada", "2026-03-03T00:00:00Z")))
+
+            val result = repository.connectByCode("A254:mem_ada:code_1")
+
+            assertEquals(2, connectionsApi.connectKeys.size)
+            assertEquals(connectionsApi.connectKeys[0], connectionsApi.connectKeys[1])
+            assertEquals(
+                "mem_ada",
+                (result as DomainResult.Success)
+                    .value.member.id.value,
+            )
+        }
+
+    @Test
+    fun removeSuccessDropsTheConnection() =
+        runTest {
+            seedConnection("mem_ada", "2026-01-01T00:00:00Z")
+            connectionsApi.removeConnectionReplies.enqueue(NetworkResult.Success(Unit))
+
+            val result = repository.removeConnection(MemberId("mem_ada"))
+
+            assertEquals(DomainResult.Success(Unit), result)
+            assertEquals(emptyList(), listedMemberIds())
+        }
+
+    @Test
+    fun theCodeIsEmittedCachedThenFresh() =
+        runTest {
+            database.connectionDao().setCode("A254:mem_01:old")
+            connectionsApi.getMyCodeReplies.enqueue(NetworkResult.Success(ConnectionCodeDto("A254:mem_01:new")))
+
+            val emitted = repository.observeMyCode().take(2).toList()
+
+            assertEquals(
+                listOf(DomainResult.Success("A254:mem_01:old"), DomainResult.Success("A254:mem_01:new")),
+                emitted,
+            )
+        }
+
+    @Test
+    fun resetReplacesTheCachedCode() =
+        runTest {
+            database.connectionDao().setCode("A254:mem_01:old")
+            connectionsApi.resetMyCodeReplies.enqueue(NetworkResult.Success(ConnectionCodeDto("A254:mem_01:new")))
+            connectionsApi.getMyCodeReplies.enqueue(NetworkResult.Success(ConnectionCodeDto("A254:mem_01:new")))
+
+            val result = repository.resetMyCode()
+
+            assertEquals(DomainResult.Success("A254:mem_01:new"), result)
+            assertEquals(DomainResult.Success("A254:mem_01:new"), repository.observeMyCode().first())
+        }
+
+    @Test
+    fun aGuestsMyCodeFailsWithUnauthorized() =
+        runTest {
+            connectionsApi.getMyCodeReplies.enqueue(NetworkResult.Failure(NetworkError.Unauthorized))
+
+            val result = repository.observeMyCode().first()
+
+            assertEquals(DomainResult.Failure(DomainError.Unauthorized), result)
+        }
+
+    /** Stores [id] as a cached member with a summary, then puts them at the top of the connections. */
+    private suspend fun seedConnection(
+        id: String,
+        connectedAt: String,
+    ) {
+        val dto = memberDto(id, id.removePrefix("mem_").replaceFirstChar { it.uppercase() })
+        val graph = dto.toEntities()
+        database.memberDao().upsertMember(graph.member, graph.links, graph.chapterIds, graph.topicIds)
+        database.memberDao().upsertSummaries(listOf(dto.toSummaryEntity()))
+        database.connectionDao().insertAtTop(ConnectionEntity(id, Instant.parse(connectedAt), 0))
+    }
 
     /** The member IDs the connection list shows, read straight from the list's paging source. */
     private suspend fun listedMemberIds(): List<String> {

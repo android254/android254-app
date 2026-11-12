@@ -18,6 +18,9 @@ class FakeConnectionsApi : ConnectionsApi {
     val getConnectionsRequests = mutableListOf<Pair<String?, Int?>>()
     val getConnectionReplies = Replies<ConnectionStateDto>("getConnection")
     val connectReplies = Replies<ConnectionDto>("connect")
+
+    /** The idempotency key of every connect request received, in call order, so a test can check retries reuse it. */
+    val connectKeys = mutableListOf<String>()
     val removeConnectionReplies = Replies<Unit>("removeConnection")
     val getMyCodeReplies = Replies<ConnectionCodeDto>("getMyCode")
     val resetMyCodeReplies = Replies<ConnectionCodeDto>("resetMyCode")
@@ -35,7 +38,10 @@ class FakeConnectionsApi : ConnectionsApi {
     override suspend fun connect(
         code: String,
         idempotencyKey: String,
-    ): NetworkResult<ConnectionDto> = connectReplies.next()
+    ): NetworkResult<ConnectionDto> {
+        connectKeys += idempotencyKey
+        return connectReplies.next()
+    }
 
     override suspend fun removeConnection(memberId: String): NetworkResult<Unit> = removeConnectionReplies.next()
 

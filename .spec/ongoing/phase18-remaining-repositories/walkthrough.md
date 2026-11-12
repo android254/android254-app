@@ -20,7 +20,8 @@
 - Task 16 done: job mappers, `OfflineFirstJobRepository` (detail, saved jobs), public `EventDao.upsertSponsors` and `sponsorById`.
 - Task 17 done: `observeJobs` pages from the network; `refresh()` now fetches postings too, matching its KDoc.
 - Task 18 done: connection mappers and `OfflineFirstConnectionRepository` (paged list via `CursorRemoteMediator`, connection state); writes are `TODO("Task 19")`.
-- Next: Task 19 (connect, remove, my code).
+- Task 19 done: connect by code, remove, observe and reset my code.
+- Next: Task 20 (notification repository).
 - Carry: Task 18 must store the member summary before `insertAtTop` in `observeConnectionState` (inner join hides rows without one), and pass or drop the ignored `position` in `ConnectionDto.toEntities`.
 - Carry: Task 16 must add a public `EventDao.upsertSponsors` and upsert the sponsor with the job in one transaction.
 - Open for the sign-in phase: `clearViewer()` drops only the `viewer` row, not the viewer's cached profile.
@@ -47,7 +48,7 @@
 - Task 15: `./kotlin test -p android --include-module=local` (`ChapterTopicDaoTest`), `./kotlin test -p android --include-module=data` (`OfflineFirstTopicRepositoryTest`), then `scripts/lint.sh`.
 - Task 16: `./kotlin test -p android --include-module=local` (`EventDaoTest`), `./kotlin test -p android --include-module=data` (`JobMappersTest`, `OfflineFirstJobRepositoryTest`), then `scripts/lint.sh`.
 - Task 17: `./kotlin test -p android --include-module=data` (`OfflineFirstJobRepositoryTest`), then `scripts/lint.sh`.
-- Task 18: `./kotlin test -p android --include-module=data` (`OfflineFirstConnectionRepositoryTest`), then `scripts/lint.sh`.
+- Tasks 18–19: `./kotlin test -p android --include-module=data` (`OfflineFirstConnectionRepositoryTest`), then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -166,6 +167,12 @@
 - On `Connected` with no row, the summary is upserted from the cached member profile before `insertAtTop`. `ConnectionStateDto` carries no member, so an uncached member's row stays hidden until the member is cached or the list reloads (documented in KDoc, not tested). Task 19's connect returns the member, so it avoids this.
 - `ConnectionDto.toEntities()` takes no position (the DAO assigns it).
 - NOTE: a fetched `NotFound` while a connection is cached emits nothing, per the `cacheThenFetch` rules; `observeEvent` deletes and emits `NotFound` instead.
+
+### Task 19: Connect, remove and the connection code
+- `OfflineFirstConnectionRepository`: `connectByCode`, `removeConnection` and `resetMyCode` are Persistent writes; `observeMyCode` is `cacheThenFetch` over `observeCode()` with `setCode` as the store. New `ConnectionDto.toConnection` mapper.
+- `connectByCode` stores the member graph and summary, then `insertAtTop`, in one transaction, so the new connection shows at once.
+- Idempotency key: `Uuid.random().toString()` once per call, captured by the retry lambda, the same approach as the RSVP and check-in repositories (there is no shared helper). The test `aRetriedConnectAfterUnreachableSendsTheSameKeyBothTimes` asserts it via `FakeConnectionsApi.connectKeys` (a test-support change outside the task's file list).
+- 7 new tests. No conflict found between task text and KDoc.
 
 ## Deviations from spec
 

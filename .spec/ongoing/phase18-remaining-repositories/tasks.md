@@ -434,10 +434,10 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
 **Serves:** R11
 **Files:** `OfflineFirstConnectionRepository.kt`, its test
 
-- [ ] `connectByCode(qrPayload)` is a Persistent `write` with one `Idempotency-Key` per call, using the same key-generation helper as `OfflineFirstRsvpRepository`. On success it stores the member and summary, and calls `insertAtTop`. It returns the `Connection`.
-- [ ] `removeConnection(memberId)` is a Persistent `write`. On success it calls `delete(memberId)`.
-- [ ] `observeMyCode()` is `cacheThenFetch` over `observeCode()` with `getMyCode()` → `setCode`. `resetMyCode()` is a Persistent `write` that stores and returns the new payload.
-- [ ] Tests:
+- [x] `connectByCode(qrPayload)` is a Persistent `write` with one `Idempotency-Key` per call, using the same key-generation helper as `OfflineFirstRsvpRepository`. On success it stores the member and summary, and calls `insertAtTop`. It returns the `Connection`.
+- [x] `removeConnection(memberId)` is a Persistent `write`. On success it calls `delete(memberId)`.
+- [x] `observeMyCode()` is `cacheThenFetch` over `observeCode()` with `getMyCode()` → `setCode`. `resetMyCode()` is a Persistent `write` that stores and returns the new payload.
+- [x] Tests:
   - connect success puts the member first in `observeConnections` and makes their state `Connected`
   - `Conflict` returns `Failure(Conflict)` and stores nothing
   - a retried connect after `Unreachable` sends the same key both times (the key is the result here)
@@ -445,8 +445,8 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
   - the code is emitted cached then fresh
   - reset replaces the cached code
   - a guest's `observeMyCode` emits `Failure(Unauthorized)`
-- [ ] Check: `./kotlin test -m data`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): connect, disconnect and manage the connection code`
+- [x] Check: `./kotlin test -m data`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): connect, disconnect and manage the connection code`
 
 ### Task 20: Notification repository
 **Serves:** R12

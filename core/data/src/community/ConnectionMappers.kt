@@ -34,6 +34,13 @@ internal fun ConnectionWithMember.toDomain(): Connection =
 
 // DTO → domain.
 
+/** Maps a connection payload to the domain [Connection], with the member as a summary. */
+internal fun ConnectionDto.toConnection(): Connection =
+    Connection(
+        member = member.toSummaryEntity().toDomain(),
+        connectedAt = connectedAt,
+    )
+
 /** Maps the connection state payload to the domain [ConnectionState]. */
 internal fun ConnectionStateDto.toDomain(): ConnectionState =
     when (this) {
