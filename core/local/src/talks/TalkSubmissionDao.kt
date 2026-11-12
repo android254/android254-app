@@ -90,6 +90,10 @@ abstract class TalkSubmissionDao {
     @Query("SELECT MIN(position) FROM talk_submissions")
     abstract suspend fun minPosition(): Int?
 
+    /** Returns the highest `position` in the list, or `null` when the list is empty. Used to place appended pages after it. */
+    @Query("SELECT MAX(position) FROM talk_submissions")
+    abstract suspend fun maxPosition(): Int?
+
     /**
      * Deletes every submission, synced or not, with its topic links and panelists. Used on sign-out, so a queued change
      * isn't sent for a different member.

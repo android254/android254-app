@@ -1,0 +1,290 @@
+package ke.kotlinke.android254.core.data.talks
+
+import ke.kotlinke.android254.core.data.people.MemberGraph
+import ke.kotlinke.android254.core.data.people.toDomain
+import ke.kotlinke.android254.core.data.people.toEntities
+import ke.kotlinke.android254.core.data.people.toSummaryEntity
+import ke.kotlinke.android254.core.domain.common.SyncStatus
+import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
+import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.talks.PanelInvite
+import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
+import ke.kotlinke.android254.core.domain.talks.TalkFormat
+import ke.kotlinke.android254.core.domain.talks.TalkLevel
+import ke.kotlinke.android254.core.domain.talks.TalkSubmission
+import ke.kotlinke.android254.core.domain.talks.TalkSubmissionStatus
+import ke.kotlinke.android254.core.local.events.MemberSummaryEntity
+import ke.kotlinke.android254.core.local.people.TopicEntity
+import ke.kotlinke.android254.core.local.talks.PanelistEntity
+import ke.kotlinke.android254.core.local.talks.PanelistWithMember
+import ke.kotlinke.android254.core.local.talks.TalkSubmissionEntity
+import ke.kotlinke.android254.core.local.talks.TalkSubmissionGraph
+import ke.kotlinke.android254.core.local.talks.TalkSubmissionWithRelations
+import ke.kotlinke.android254.core.network.talks.TalkSubmissionDto
+import ke.kotlinke.android254.core.network.talks.TalkSubmissionStatusDto
+import kotlin.time.Instant
+import ke.kotlinke.android254.core.network.talks.PanelInviteStatus as PanelInviteStatusDto
+import ke.kotlinke.android254.core.network.talks.TalkFormat as TalkFormatDto
+import ke.kotlinke.android254.core.network.talks.TalkLevel as TalkLevelDto
+
+// DTO → rows.
+
+/**
+ * The rows one talk payload is stored as: the submission graph, plus the panel members' profile rows and summaries. The
+ * members are written with the submission, so each panelist row has a summary to join.
+ *
+ * @property graph the submission, its topic links and its panelist rows.
+ * @property members the profile rows of each panelist, in panelist order.
+ * @property summaries the summary of each panelist, in panelist order.
+ */
+internal data class TalkSubmissionRows(
+    val graph: TalkSubmissionGraph,
+    val members: List<MemberGraph>,
+    val summaries: List<MemberSummaryEntity>,
+)
+
+/**
+ * Maps a talk submission payload to the rows it is stored as. The row is synced, with no queued operation. [position] is
+ * the submission's index in the author's list, which the caller works out. Enums are stored by their domain names.
+ */
+internal fun TalkSubmissionDto.toEntities(position: Int): TalkSubmissionRows {
+    val statusType = status.toStatusName()
+    val entity =
+        TalkSubmissionEntity(
+            id = id,
+            title = title,
+            format = format.toDomain().name,
+            abstractText = abstract,
+            outline = outline,
+            level = level?.toDomain()?.name,
+            priorSpeaking = priorSpeaking,
+            isFirstTimeSpeaker = isFirstTimeSpeaker,
+            materialLinks = materialLinks.joinToString(separator = LINK_SEPARATOR),
+            statusType = statusType,
+            statusAt = status.statusAt(),
+            synced = true,
+            pendingOp = null,
+            idempotencyKey = null,
+            failedErrorType = null,
+            failedErrorField = null,
+            failedErrorMessage = null,
+            lastSyncedStatusType = statusType,
+            lastSyncedStatusAt = status.statusAt(),
+            position = position,
+        )
+    val panelistRows =
+        panelists.mapIndexed { index, invite ->
+            PanelistEntity(
+                submissionId = id,
+                memberId = invite.member.id,
+                status = invite.status.toDomain().name,
+                position = index,
+                pendingInviteKey = null,
+            )
+        }
+    return TalkSubmissionRows(
+        graph = TalkSubmissionGraph(submission = entity, topicIds = topicIds, panelists = panelistRows),
+        members = panelists.map { invite -> invite.member.toEntities() },
+        summaries = panelists.map { invite -> invite.member.toSummaryEntity() },
+    )
+}
+
+// Rows → domain.
+
+/**
+ * Maps a submission read with its topics and panelists to the domain [TalkSubmission]. [topics] holds the cached topics by
+ * ID. A topic that isn't cached is left out, as it is for member profiles.
+ */
+internal fun TalkSubmissionWithRelations.toDomain(topics: Map<String, TopicEntity>): TalkSubmission =
+    TalkSubmission(
+        id = TalkSubmissionId(submission.id),
+        title = submission.title,
+        format = TalkFormat.valueOf(submission.format),
+        abstract = submission.abstractText,
+        outline = submission.outline,
+        level = submission.level?.let { TalkLevel.valueOf(it) },
+        topics = topicIds.mapNotNull { topics[it]?.toDomain() },
+        priorSpeaking = submission.priorSpeaking,
+        isFirstTimeSpeaker = submission.isFirstTimeSpeaker,
+        materialLinks = submission.materialLinks.toLinks(),
+        panelists = panelists.map { it.toDomain() },
+        status = toStatus(),
+        sync = toSyncStatus(),
+    )
+
+/** Maps a panelist row with its member's summary to the domain [PanelInvite]. */
+internal fun PanelistWithMember.toDomain(): PanelInvite =
+    PanelInvite(
+        member = member.toDomain(),
+        status = PanelInviteStatus.valueOf(panelist.status),
+    )
+
+/** The submission's life-cycle status, rebuilt from its flattened columns. */
+private fun TalkSubmissionWithRelations.toStatus(): TalkSubmissionStatus {
+    val at = submission.statusAt
+    return when (submission.statusType) {
+        STATUS_DRAFT -> TalkSubmissionStatus.Draft(lastSavedAt = checkNotNull(at) { "A draft has no lastSavedAt" })
+        STATUS_SUBMITTED -> TalkSubmissionStatus.Submitted(at = checkNotNull(at) { "A submission has no time" })
+        STATUS_ACCEPTED -> TalkSubmissionStatus.Accepted
+        STATUS_DECLINED -> TalkSubmissionStatus.Declined
+        else -> error("Unknown talk status ${submission.statusType}")
+    }
+}
+
+/**
+ * The submission's sync state. A stored failure wins, so a queued change the server rejected shows [SyncStatus.Failed].
+ * Otherwise the row is [SyncStatus.Synced] or [SyncStatus.Pending] by its `synced` flag.
+ */
+private fun TalkSubmissionWithRelations.toSyncStatus(): SyncStatus {
+    val type = submission.failedErrorType
+    if (type != null) {
+        val columns = FailedErrorColumns(type, submission.failedErrorField, submission.failedErrorMessage)
+        return SyncStatus.Failed(columns.toDomainError())
+    }
+    return if (submission.synced) {
+        SyncStatus.Synced
+    } else {
+        SyncStatus.Pending
+    }
+}
+
+// Domain → DTO.
+
+/**
+ * Maps the domain submission to the `PUT /v1/me/talk-submissions/{id}` body, with status `DRAFT` or the status it has.
+ *
+ * Panelists are sent empty. The contract's request examples carry `"panelists": []`, invitations go through their own
+ * endpoint, and a domain panelist holds only a [ke.kotlinke.android254.core.domain.people.MemberSummary], not the full
+ * member the DTO needs.
+ */
+internal fun TalkSubmission.toDto(): TalkSubmissionDto =
+    TalkSubmissionDto(
+        id = id.value,
+        title = title,
+        format = format.toDto(),
+        abstract = abstract,
+        outline = outline,
+        level = level?.toDto(),
+        topicIds = topics.map { it.id.value },
+        priorSpeaking = priorSpeaking,
+        isFirstTimeSpeaker = isFirstTimeSpeaker,
+        materialLinks = materialLinks,
+        panelists = emptyList(),
+        status = status.toDto(),
+    )
+
+// Failed sync errors.
+
+/**
+ * A [DomainError] flattened into the `failedError*` columns: [type] is the case name, [field] is set for `Validation`, and
+ * [message] is the reason for `Validation` and `Conflict`, or the message of `Unknown`.
+ */
+internal data class FailedErrorColumns(
+    val type: String,
+    val field: String?,
+    val message: String?,
+)
+
+/** Flattens the error into the columns that store a failed queued change. */
+internal fun DomainError.toColumns(): FailedErrorColumns =
+    when (this) {
+        DomainError.Network -> FailedErrorColumns(ERROR_NETWORK, null, null)
+        DomainError.Unauthorized -> FailedErrorColumns(ERROR_UNAUTHORIZED, null, null)
+        DomainError.Forbidden -> FailedErrorColumns(ERROR_FORBIDDEN, null, null)
+        DomainError.NotFound -> FailedErrorColumns(ERROR_NOT_FOUND, null, null)
+        is DomainError.Conflict -> FailedErrorColumns(ERROR_CONFLICT, null, reason)
+        is DomainError.Validation -> FailedErrorColumns(ERROR_VALIDATION, field, reason)
+        is DomainError.Unknown -> FailedErrorColumns(ERROR_UNKNOWN, null, message)
+    }
+
+/** Rebuilds the [DomainError] from its columns. An unrecognised type becomes `Unknown` with no message. */
+internal fun FailedErrorColumns.toDomainError(): DomainError =
+    when (type) {
+        ERROR_NETWORK -> DomainError.Network
+        ERROR_UNAUTHORIZED -> DomainError.Unauthorized
+        ERROR_FORBIDDEN -> DomainError.Forbidden
+        ERROR_NOT_FOUND -> DomainError.NotFound
+        ERROR_CONFLICT -> DomainError.Conflict(message)
+        ERROR_VALIDATION -> DomainError.Validation(field, message ?: "")
+        else -> DomainError.Unknown(message)
+    }
+
+// Enum and status helpers.
+
+private fun TalkSubmissionStatusDto.toStatusName(): String =
+    when (this) {
+        is TalkSubmissionStatusDto.Draft -> STATUS_DRAFT
+        is TalkSubmissionStatusDto.Submitted -> STATUS_SUBMITTED
+        TalkSubmissionStatusDto.Accepted -> STATUS_ACCEPTED
+        TalkSubmissionStatusDto.Declined -> STATUS_DECLINED
+    }
+
+private fun TalkSubmissionStatusDto.statusAt(): Instant? =
+    when (this) {
+        is TalkSubmissionStatusDto.Draft -> lastSavedAt
+        is TalkSubmissionStatusDto.Submitted -> at
+        TalkSubmissionStatusDto.Accepted, TalkSubmissionStatusDto.Declined -> null
+    }
+
+private fun TalkSubmissionStatus.toDto(): TalkSubmissionStatusDto =
+    when (this) {
+        is TalkSubmissionStatus.Draft -> TalkSubmissionStatusDto.Draft(lastSavedAt)
+        is TalkSubmissionStatus.Submitted -> TalkSubmissionStatusDto.Submitted(at)
+        TalkSubmissionStatus.Accepted -> TalkSubmissionStatusDto.Accepted
+        TalkSubmissionStatus.Declined -> TalkSubmissionStatusDto.Declined
+    }
+
+private fun TalkFormatDto.toDomain(): TalkFormat =
+    when (this) {
+        TalkFormatDto.TALK -> TalkFormat.Talk
+        TalkFormatDto.PANEL -> TalkFormat.Panel
+    }
+
+private fun TalkFormat.toDto(): TalkFormatDto =
+    when (this) {
+        TalkFormat.Talk -> TalkFormatDto.TALK
+        TalkFormat.Panel -> TalkFormatDto.PANEL
+    }
+
+private fun TalkLevelDto.toDomain(): TalkLevel =
+    when (this) {
+        TalkLevelDto.BEGINNER -> TalkLevel.Beginner
+        TalkLevelDto.INTERMEDIATE -> TalkLevel.Intermediate
+        TalkLevelDto.ADVANCED -> TalkLevel.Advanced
+    }
+
+private fun TalkLevel.toDto(): TalkLevelDto =
+    when (this) {
+        TalkLevel.Beginner -> TalkLevelDto.BEGINNER
+        TalkLevel.Intermediate -> TalkLevelDto.INTERMEDIATE
+        TalkLevel.Advanced -> TalkLevelDto.ADVANCED
+    }
+
+private fun PanelInviteStatusDto.toDomain(): PanelInviteStatus =
+    when (this) {
+        PanelInviteStatusDto.PENDING -> PanelInviteStatus.Pending
+        PanelInviteStatusDto.ACCEPTED -> PanelInviteStatus.Accepted
+        PanelInviteStatusDto.DECLINED -> PanelInviteStatus.Declined
+        PanelInviteStatusDto.EXPIRED -> PanelInviteStatus.Expired
+    }
+
+/** Splits the stored text back into links. A blank value means no links. */
+private fun String.toLinks(): List<String> =
+    if (isBlank()) {
+        emptyList()
+    } else {
+        split(LINK_SEPARATOR)
+    }
+
+private const val LINK_SEPARATOR = "\n"
+private const val STATUS_DRAFT = "Draft"
+private const val STATUS_SUBMITTED = "Submitted"
+private const val STATUS_ACCEPTED = "Accepted"
+private const val STATUS_DECLINED = "Declined"
+private const val ERROR_NETWORK = "Network"
+private const val ERROR_UNAUTHORIZED = "Unauthorized"
+private const val ERROR_FORBIDDEN = "Forbidden"
+private const val ERROR_NOT_FOUND = "NotFound"
+private const val ERROR_CONFLICT = "Conflict"
+private const val ERROR_VALIDATION = "Validation"
+private const val ERROR_UNKNOWN = "Unknown"

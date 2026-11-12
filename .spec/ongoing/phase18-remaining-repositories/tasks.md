@@ -506,7 +506,7 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
 **Serves:** R13
 **Files:** `core/data/src/talks/TalkMappers.kt`, `core/data/src/talks/OfflineFirstTalkSubmissionRepository.kt` (new), `core/data/test/support/FakeTalkSubmissionsApi.kt` (new), tests
 
-- [ ] Mappers:
+- [x] Mappers:
   - `TalkSubmissionDto.toEntities(position)` returns a synced row with no pending op, its topic refs, the panelist rows, and the panel members' entities and summaries.
   - `TalkSubmissionWithRelations.toDomain(topics)` sets `sync`:
     - `Synced` when `synced` and no failure
@@ -514,20 +514,20 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
     - `Failed(error)` rebuilt from the `failedError*` columns
   - `TalkSubmission.toDto()` for the save request.
   - `DomainError.toColumns()` and its reverse, in this file.
-- [ ] Add `class OfflineFirstTalkSubmissionRepository(talkSubmissionsApi, talkSubmissionDao, memberDao, chapterTopicDao, remoteKeyDao, transactionRunner, clock: Clock = Clock.System) : TalkSubmissionRepository`:
+- [x] Add `class OfflineFirstTalkSubmissionRepository(talkSubmissionsApi, talkSubmissionDao, memberDao, chapterTopicDao, remoteKeyDao, transactionRunner, clock: Clock = Clock.System) : TalkSubmissionRepository`:
   - `observeMySubmissions()` is a `Pager` with `CursorRemoteMediator(listKey = "talk_submissions")`, storing through the `…FromServer` writes.
   - `observeSubmission(id)` is `cacheThenFetch` with `getSubmission(id)` → `upsertFromServer`.
   - `leavePanel(id)` is a Persistent `write`, which calls `delete(id)` on success.
   - Leave the three queued writes as `TODO("Task 23–25")`.
-- [ ] Tests:
+- [x] Tests:
   - a draft, a submitted, an accepted and a panel submission round-trip
   - pages arrive in server order
   - a guest's first load is `LoadState.Error(Unauthorized)`
   - `observeSubmission` emits cached then fresh
   - `NotFound` with no cache gives `Failure(NotFound)`
   - `leavePanel` success removes it from the cache
-- [ ] Check: `./kotlin test -m data`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): read talk submissions offline-first`
+- [x] Check: `./kotlin test -m data`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): read talk submissions offline-first`
 
 ### Task 23: Save a draft offline
 **Serves:** R14

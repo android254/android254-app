@@ -23,8 +23,10 @@
 - Task 19 done: connect by code, remove, observe and reset my code.
 - Task 20 done: notification mappers and `OfflineFirstNotificationRepository`.
 - Task 21 done: talk submissions, topics, panelists and `TalkSubmissionDao` in `core/local/src/talks/`.
-- Next: Task 22 (talk mappers and reads).
-- Carry: Tasks 22 and 25 must store each panelist's member summary before the panelist row; `PanelistWithMember.member` is non-null.
+- Task 22 done: talk mappers and `OfflineFirstTalkSubmissionRepository` reads; writes are `TODO`.
+- Next: Task 23 (`saveDraft`).
+- Carry: Task 25 must store each panelist's member summary before the panelist row; `PanelistWithMember.member` is non-null.
+- Open (backend): `toDto()` sends `panelists = []` on save; the contract doesn't say whether PUT replaces panelists from the body. Confirm before release.
 - Carry: Task 18 must store the member summary before `insertAtTop` in `observeConnectionState` (inner join hides rows without one), and pass or drop the ignored `position` in `ConnectionDto.toEntities`.
 - Carry: Task 16 must add a public `EventDao.upsertSponsors` and upsert the sponsor with the job in one transaction.
 - Open for the sign-in phase: `clearViewer()` drops only the `viewer` row, not the viewer's cached profile.
@@ -54,6 +56,7 @@
 - Tasks 18–19: `./kotlin test -p android --include-module=data` (`OfflineFirstConnectionRepositoryTest`), then `scripts/lint.sh`.
 - Task 20: `./kotlin test -p android --include-module=data` (`NotificationMappersTest`, `OfflineFirstNotificationRepositoryTest`), then `scripts/lint.sh`.
 - Task 21: `./kotlin test -p android --include-module=local` (`TalkSubmissionDaoTest`), then `scripts/lint.sh`.
+- Task 22: `./kotlin test -p android --include-module=data` (`OfflineFirstTalkSubmissionRepositoryTest`), then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -192,6 +195,13 @@
 - `clearMine()` deletes every submission, unsynced ones included, so a queued change isn't sent for another member. Consistent with R5's "clear of the viewer's own rows".
 - `PanelistWithMember.member` is non-null, like `EventAttendeeWithMember` and `ConnectionWithMember`; a missing summary would fail the whole read. Not reachable today: talk and invite replies nest the full `Member`, and `searchMembers` caches summaries. NOTE: Tasks 22/25 must store the summary before the panelist row, or make the field nullable.
 - `TalkSubmissionDaoTest`: 8 cases.
+
+### Task 22: Talk mappers and reads
+- `core/data/src/talks/`: `TalkMappers.kt`, `OfflineFirstTalkSubmissionRepository.kt` (reads; `saveDraft`, `submit`, `invitePanelist` are `TODO` for Tasks 23–25; `clock` unused until then). Tests: `OfflineFirstTalkSubmissionRepositoryTest` (7 cases), `FakeTalkSubmissionsApi`.
+- Outside the file list: public `TalkSubmissionDao.maxPosition()` so appended pages and new rows go after the last row. Covered only through repository tests; no DAO test.
+- Each panelist's full member profile and summary are written before the panelist rows, in the same transaction (mediator pages and single fetches).
+- The talk reply carries only `topicIds`, so uncached topics are dropped, as for members.
+- `toDto()` sends `panelists = []`, following the contract's PUT example, because a domain panelist holds only a `MemberSummary`. The contract doesn't say whether PUT replaces panelists from the body. If it does, saves would wipe panelists; confirm with the backend.
 
 ## Deviations from spec
 

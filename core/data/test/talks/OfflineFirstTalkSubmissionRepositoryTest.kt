@@ -1,0 +1,294 @@
+package ke.kotlinke.android254.core.data.talks
+
+import androidx.paging.testing.asSnapshot
+import ke.kotlinke.android254.core.data.support.DirectTransactionRunner
+import ke.kotlinke.android254.core.data.support.FakeTalkSubmissionsApi
+import ke.kotlinke.android254.core.data.support.RobolectricTests
+import ke.kotlinke.android254.core.data.support.inMemoryDatabase
+import ke.kotlinke.android254.core.domain.common.SyncStatus
+import ke.kotlinke.android254.core.domain.ids.MemberId
+import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
+import ke.kotlinke.android254.core.domain.ids.TopicId
+import ke.kotlinke.android254.core.domain.people.MemberSummary
+import ke.kotlinke.android254.core.domain.people.Topic
+import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.result.DomainException
+import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.talks.PanelInvite
+import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
+import ke.kotlinke.android254.core.domain.talks.TalkFormat
+import ke.kotlinke.android254.core.domain.talks.TalkLevel
+import ke.kotlinke.android254.core.domain.talks.TalkSubmissionStatus
+import ke.kotlinke.android254.core.local.database.Android254Database
+import ke.kotlinke.android254.core.local.people.TopicEntity
+import ke.kotlinke.android254.core.local.talks.TalkSubmissionEntity
+import ke.kotlinke.android254.core.network.common.PageDto
+import ke.kotlinke.android254.core.network.people.MemberDto
+import ke.kotlinke.android254.core.network.result.NetworkError
+import ke.kotlinke.android254.core.network.result.NetworkResult
+import ke.kotlinke.android254.core.network.talks.PanelInviteDto
+import ke.kotlinke.android254.core.network.talks.TalkSubmissionDto
+import ke.kotlinke.android254.core.network.talks.TalkSubmissionStatusDto
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.time.Instant
+import ke.kotlinke.android254.core.network.talks.PanelInviteStatus as PanelInviteStatusDto
+import ke.kotlinke.android254.core.network.talks.TalkFormat as TalkFormatDto
+import ke.kotlinke.android254.core.network.talks.TalkLevel as TalkLevelDto
+
+class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
+    private val database: Android254Database = inMemoryDatabase()
+    private val talkSubmissionsApi = FakeTalkSubmissionsApi()
+    private val repository =
+        OfflineFirstTalkSubmissionRepository(
+            talkSubmissionsApi = talkSubmissionsApi,
+            talkSubmissionDao = database.talkSubmissionDao(),
+            memberDao = database.memberDao(),
+            chapterTopicDao = database.chapterTopicDao(),
+            remoteKeyDao = database.remoteKeyDao(),
+            transactionRunner = DirectTransactionRunner,
+        )
+
+    @AfterTest
+    fun tearDown() {
+        database.close()
+    }
+
+    @Test
+    fun draftSubmittedAcceptedAndPanelSubmissionsReadBackAsTheServerSentThem() =
+        runTest {
+            database.chapterTopicDao().replaceTopics(listOf(TopicEntity(id = "top_compose", name = "Compose")))
+            talkSubmissionsApi.getMySubmissionsReplies.enqueue(
+                NetworkResult.Success(
+                    PageDto(
+                        items =
+                            listOf(
+                                submissionDto(
+                                    "tsb_draft",
+                                    level = null,
+                                    status = TalkSubmissionStatusDto.Draft(at("2026-02-01T00:00:00Z")),
+                                    topicIds = listOf("top_compose"),
+                                ),
+                                submissionDto(
+                                    "tsb_submitted",
+                                    status = TalkSubmissionStatusDto.Submitted(at("2026-02-02T00:00:00Z")),
+                                ),
+                                submissionDto(
+                                    "tsb_accepted",
+                                    status = TalkSubmissionStatusDto.Accepted,
+                                    materialLinks = listOf("https://a.example/slides", "https://b.example/notes"),
+                                ),
+                                submissionDto(
+                                    "tsb_panel",
+                                    format = TalkFormatDto.PANEL,
+                                    status = TalkSubmissionStatusDto.Submitted(at("2026-02-03T00:00:00Z")),
+                                    panelists = listOf(PanelInviteDto(member = memberDto("mem_07"), status = PanelInviteStatusDto.PENDING)),
+                                ),
+                            ),
+                        nextCursor = null,
+                    ),
+                ),
+            )
+
+            val submissions = repository.observeMySubmissions().asSnapshot()
+
+            val draft = submissions.single { it.id == TalkSubmissionId("tsb_draft") }
+            assertEquals(TalkSubmissionStatus.Draft(at("2026-02-01T00:00:00Z")), draft.status)
+            assertEquals(null, draft.level)
+            assertEquals(listOf(Topic(TopicId("top_compose"), "Compose")), draft.topics)
+            assertEquals(SyncStatus.Synced, draft.sync)
+
+            val submitted = submissions.single { it.id == TalkSubmissionId("tsb_submitted") }
+            assertEquals(TalkSubmissionStatus.Submitted(at("2026-02-02T00:00:00Z")), submitted.status)
+            assertEquals(TalkLevel.Intermediate, submitted.level)
+
+            val accepted = submissions.single { it.id == TalkSubmissionId("tsb_accepted") }
+            assertEquals(TalkSubmissionStatus.Accepted, accepted.status)
+            assertEquals(listOf("https://a.example/slides", "https://b.example/notes"), accepted.materialLinks)
+
+            val panel = submissions.single { it.id == TalkSubmissionId("tsb_panel") }
+            assertEquals(TalkFormat.Panel, panel.format)
+            assertEquals(
+                listOf(PanelInvite(member = memberSummary("mem_07"), status = PanelInviteStatus.Pending)),
+                panel.panelists,
+            )
+        }
+
+    @Test
+    fun pagesArriveInServerOrder() =
+        runTest {
+            talkSubmissionsApi.getMySubmissionsReplies.enqueue(
+                NetworkResult.Success(PageDto(items = listOf(submissionDto("tsb_1"), submissionDto("tsb_2")), nextCursor = "c2")),
+            )
+            talkSubmissionsApi.getMySubmissionsReplies.enqueue(
+                NetworkResult.Success(PageDto(items = listOf(submissionDto("tsb_3")), nextCursor = null)),
+            )
+
+            val ids = repository.observeMySubmissions().asSnapshot().map { it.id.value }
+
+            assertEquals(listOf("tsb_1", "tsb_2", "tsb_3"), ids)
+        }
+
+    @Test
+    fun aGuestsFirstLoadFailsWithUnauthorized() =
+        runTest {
+            talkSubmissionsApi.getMySubmissionsReplies.enqueue(NetworkResult.Failure(NetworkError.Unauthorized))
+
+            val failure = assertFailsWith<DomainException> { repository.observeMySubmissions().asSnapshot() }
+
+            assertEquals(DomainError.Unauthorized, failure.error)
+        }
+
+    @Test
+    fun aCachedSubmissionIsEmittedThenTheFetchedOne() =
+        runTest {
+            database.talkSubmissionDao().upsertFromServer(listOf(submissionDto("tsb_1", title = "Old title").toEntities(0).graph))
+            talkSubmissionsApi.getSubmissionReplies.enqueue(
+                NetworkResult.Success(submissionDto("tsb_1", title = "New title")),
+            )
+
+            val emissions = repository.observeSubmission(TalkSubmissionId("tsb_1")).take(2).toList()
+
+            assertEquals(
+                listOf("Old title", "New title"),
+                emissions.map { (it as DomainResult.Success).value.title },
+            )
+        }
+
+    @Test
+    fun aMissingSubmissionWithNoCacheFailsWithNotFound() =
+        runTest {
+            talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.NotFound))
+
+            val result = repository.observeSubmission(TalkSubmissionId("tsb_missing")).first()
+
+            assertEquals(DomainResult.Failure(DomainError.NotFound), result)
+        }
+
+    @Test
+    fun aQueuedChangeReadsAsPendingAndARejectedOneAsFailed() =
+        runTest {
+            val dao = database.talkSubmissionDao()
+            dao.upsertLocal(localRow("tsb_pending", synced = false), topicIds = emptyList(), panelists = emptyList())
+            dao.upsertLocal(
+                localRow(
+                    "tsb_rejected",
+                    synced = false,
+                    failedErrorType = "Validation",
+                    failedErrorField = "title",
+                    failedErrorMessage = "Too short",
+                ),
+                topicIds = emptyList(),
+                panelists = emptyList(),
+            )
+            talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+            talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            val pending = repository.observeSubmission(TalkSubmissionId("tsb_pending")).first()
+            val rejected = repository.observeSubmission(TalkSubmissionId("tsb_rejected")).first()
+
+            assertEquals(SyncStatus.Pending, (pending as DomainResult.Success).value.sync)
+            assertEquals(
+                SyncStatus.Failed(DomainError.Validation(field = "title", reason = "Too short")),
+                (rejected as DomainResult.Success).value.sync,
+            )
+        }
+
+    @Test
+    fun leavingAPanelRemovesItFromTheCache() =
+        runTest {
+            database.talkSubmissionDao().upsertFromServer(
+                listOf(submissionDto("tsb_panel", format = TalkFormatDto.PANEL).toEntities(0).graph),
+            )
+            talkSubmissionsApi.leavePanelReplies.enqueue(NetworkResult.Success(Unit))
+            talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.NotFound))
+
+            val left = repository.leavePanel(TalkSubmissionId("tsb_panel"))
+            val afterLeaving = repository.observeSubmission(TalkSubmissionId("tsb_panel")).first()
+
+            assertEquals(DomainResult.Success(Unit), left)
+            assertEquals(DomainResult.Failure(DomainError.NotFound), afterLeaving)
+        }
+
+    private fun submissionDto(
+        id: String,
+        title: String = "Talk $id",
+        format: TalkFormatDto = TalkFormatDto.TALK,
+        level: TalkLevelDto? = TalkLevelDto.INTERMEDIATE,
+        status: TalkSubmissionStatusDto = TalkSubmissionStatusDto.Draft(at("2026-01-01T00:00:00Z")),
+        topicIds: List<String> = emptyList(),
+        materialLinks: List<String> = emptyList(),
+        panelists: List<PanelInviteDto> = emptyList(),
+    ): TalkSubmissionDto =
+        TalkSubmissionDto(
+            id = id,
+            title = title,
+            format = format,
+            abstract = "Abstract",
+            outline = "Outline",
+            level = level,
+            topicIds = topicIds,
+            priorSpeaking = "",
+            isFirstTimeSpeaker = true,
+            materialLinks = materialLinks,
+            panelists = panelists,
+            status = status,
+        )
+
+    private fun memberDto(id: String): MemberDto =
+        MemberDto(
+            id = id,
+            displayName = "Member $id",
+            githubHandle = "gh-$id",
+            avatarUrl = null,
+            headline = null,
+            bio = null,
+            homeChapterId = null,
+            followedChapterIds = emptyList(),
+            topicIds = emptyList(),
+            links = emptyList(),
+            openToWork = false,
+            joinedOn = LocalDate(2026, 1, 1),
+        )
+
+    private fun memberSummary(id: String): MemberSummary = MemberSummary(id = MemberId(id), displayName = "Member $id", githubHandle = "gh-$id", avatarUrl = null)
+
+    private fun localRow(
+        id: String,
+        synced: Boolean,
+        failedErrorType: String? = null,
+        failedErrorField: String? = null,
+        failedErrorMessage: String? = null,
+    ): TalkSubmissionEntity =
+        TalkSubmissionEntity(
+            id = id,
+            title = "Local $id",
+            format = "Talk",
+            abstractText = "",
+            outline = "",
+            level = null,
+            priorSpeaking = "",
+            isFirstTimeSpeaker = false,
+            materialLinks = "",
+            statusType = "Draft",
+            statusAt = at("2026-01-01T00:00:00Z"),
+            synced = synced,
+            pendingOp = "SAVE",
+            idempotencyKey = "key-$id",
+            failedErrorType = failedErrorType,
+            failedErrorField = failedErrorField,
+            failedErrorMessage = failedErrorMessage,
+            lastSyncedStatusType = null,
+            lastSyncedStatusAt = null,
+            position = 0,
+        )
+
+    private fun at(value: String): Instant = Instant.parse(value)
+}
