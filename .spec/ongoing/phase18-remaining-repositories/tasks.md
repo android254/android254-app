@@ -81,15 +81,15 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
 **Serves:** R6
 **Files:** `core/data/src/read/CacheThenFetch.kt` (new), `core/data/test/read/CacheThenFetchTest.kt` (new)
 
-- [ ] Add `internal fun <T, D> cacheThenFetch(cached: Flow<T?>, fetch: suspend () -> NetworkResult<D>, store: suspend (D) -> Unit): Flow<DomainResult<T>>`, with this behaviour:
+- [x] Add `internal fun <T, D> cacheThenFetch(cached: Flow<T?>, fetch: suspend () -> NetworkResult<D>, store: suspend (D) -> Unit): Flow<DomainResult<T>>`, with this behaviour:
   - Start `fetch` once per collection, alongside reading `cached`.
   - Emit `Success(value)` for each non-null cached value. On a successful fetch, call `store`, so the cache emits the fresh value.
   - On a failed fetch: when the error maps to `DomainError.Unauthorized`, always emit `Failure(Unauthorized)`. Otherwise emit `Failure(mapped)` only when the cache hasn't emitted a value.
   - Don't emit anything for a `null` cache value.
 
   KDoc it with the emission order.
-- [ ] Add `internal fun <T, D> cacheThenFetchList(cached: Flow<List<T>>, fetch: suspend () -> NetworkResult<D>, store: suspend (D) -> Unit): Flow<List<T>>` for "never fails" lists. It emits the cached list (including empty), stores on success and ignores every failure.
-- [ ] Tests:
+- [x] Add `internal fun <T, D> cacheThenFetchList(cached: Flow<List<T>>, fetch: suspend () -> NetworkResult<D>, store: suspend (D) -> Unit): Flow<List<T>>` for "never fails" lists. It emits the cached list (including empty), stores on success and ignores every failure.
+- [x] Tests:
   - cached then fresh gives `[Success(cached), Success(fresh)]`
   - no cache then fresh gives `[Success(fresh)]`
   - cache then `Unreachable` gives `[Success(cached)]`
@@ -98,8 +98,8 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
   - the list variant with a failure gives only the cached list
 
   Use a `MutableStateFlow` as the cache and a lambda as the fetch.
-- [ ] Check: `./kotlin test -m data`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): add a cache-then-fetch helper for single reads`
+- [x] Check: `./kotlin test -m data`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): add a cache-then-fetch helper for single reads`
 
 ### Task 5: `NetworkPagingSource` for searches
 **Serves:** R6

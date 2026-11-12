@@ -5,7 +5,8 @@
 - Task 1 done: `Member.homeChapter` is nullable, `SyncStatus` added, `TalkSubmission.sync` defaults to `Synced`.
 - Task 2 done: featured job placement embeds `SponsorDto`; contract updated.
 - Task 3 done: `remote_keys` table with `RemoteKeyDao`, bound in `localModule`.
-- Next: Task 4 (`cacheThenFetch`).
+- Task 4 done: `cacheThenFetch` and `cacheThenFetchList` in `core/data/src/read/`.
+- Next: Task 5 (`NetworkPagingSource`).
 - Environment: `./kotlin test -m <module>` doesn't exist. Run module tests with `./kotlin test -p android --include-module=<name>`. A bare run also builds iOS, which fails without Xcode.
 - iOS compile and tests are deferred (Xcode uninstalled).
 
@@ -14,6 +15,7 @@
 - Task 1: `./kotlin test -p android --include-module=domain`, `./kotlin test -p android --include-module=testing`, then `scripts/lint.sh`.
 - Task 2: `./kotlin test -p android --include-module=network`, then `scripts/lint.sh`.
 - Task 3: `./kotlin test -p android --include-module=local`, then `scripts/lint.sh`.
+- Task 4: `./kotlin test -p android --include-module=data` (`CacheThenFetchTest`), then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -35,6 +37,11 @@
 - Registered in `Android254Database`; bound with `singleOf(Android254Database::remoteKeyDao)`. Schema stays at version 1.
 - `RemoteKeyDaoTest`: upsert/read, unknown key is null, second upsert replaces the cursor, delete leaves null and keeps other lists.
 - The existing `EventRemoteKeyEntity` (`event_remote_keys`) is separate and untouched.
+
+### Task 4: `cacheThenFetch` for single reads
+- `core/data/src/read/CacheThenFetch.kt`: `cacheThenFetch` is a `channelFlow`; the fetch waits for the cache's first read, and a failure after a cached value emits nothing unless it's `Unauthorized`. The flow stays open after the fetch. `cacheThenFetchList` wraps it and drops every failure.
+- `core/data/test/read/CacheThenFetchTest.kt`: 6 cases, collected on `Dispatchers.Default` with `awaitUntil`/`quietPeriod` (the flow's work runs off the test scheduler, so `advanceUntilIdle` saw nothing). Each test waits 200ms of real time.
+- NOTE: the fetch only starts after the cache emits once; Room flows always emit, so this holds for every caller.
 
 ## Deviations from spec
 
