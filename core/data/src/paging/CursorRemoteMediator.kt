@@ -17,9 +17,9 @@ import ke.kotlinke.android254.core.network.result.NetworkResult
  * Pages a cursor-paged list from the server into the local cache that its paging source reads.
  *
  * A REFRESH fetches the first page with a `null` cursor. An APPEND reads the cursor stored under [listKey] and fetches
- * the page after it; a stored `null` cursor means the list has ended, so it returns at once without fetching. A PREPEND
- * has nothing to load and ends at once. Each successful page is stored with [storePage] and its new cursor is saved, in
- * one transaction, so the cache and the cursor never disagree. A failed load writes nothing and returns
+ * the page after it. A missing row or a stored `null` cursor means there is nothing after the first page, so APPEND
+ * ends at once without fetching. A PREPEND has nothing to load and ends at once. Each successful page is stored with
+ * [storePage] and its new cursor is saved, in one transaction, so the cache and the cursor never disagree. A failed load writes nothing and returns
  * [RemoteMediator.MediatorResult.Error] holding a [DomainException] with the mapped error.
  *
  * @property listKey the key of the list in the `remote_keys` table, such as `connections`.
@@ -46,11 +46,10 @@ internal class CursorRemoteMediator<D : Any, E : Any>(
         }
 
     private suspend fun appendNextPage(pageSize: Int): MediatorResult {
-        val key = remoteKeyDao.remoteKey(listKey)
-        if (key != null && key.nextCursor == null) {
-            return MediatorResult.Success(endOfPaginationReached = true)
-        }
-        return loadPage(cursor = key?.nextCursor, pageSize = pageSize, isRefresh = false)
+        val cursor =
+            remoteKeyDao.remoteKey(listKey)?.nextCursor
+                ?: return MediatorResult.Success(endOfPaginationReached = true)
+        return loadPage(cursor = cursor, pageSize = pageSize, isRefresh = false)
     }
 
     private suspend fun loadPage(

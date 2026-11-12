@@ -87,6 +87,17 @@ class CursorRemoteMediatorTest : RobolectricTests() {
         }
 
     @Test
+    fun appendWithNoKeyRowFinishesWithoutFetching() =
+        runTest {
+            val result = mediator.load(LoadType.APPEND, emptyState())
+
+            assertEquals(true, assertIs<RemoteMediator.MediatorResult.Success>(result).endOfPaginationReached)
+            assertEquals(emptyList(), requestedCursors)
+            assertEquals(emptyList(), stored)
+            assertNull(remoteKeyDao.remoteKey("connections"))
+        }
+
+    @Test
     fun unauthorizedRefreshGivesAnErrorHoldingTheDomainError() =
         runTest {
             replies.addLast(NetworkResult.Failure(NetworkError.Unauthorized))
