@@ -11,7 +11,9 @@
 - Task 7 done: chapters, topics, `my_topics`, trending topics and `ChapterTopicDao` in `core/local/src/people/`.
 - Task 8 done: members, links, cross-refs, viewer and `MemberDao` in `core/local/src/people/`.
 - Task 9 done: jobs, job topics, saved jobs and `JobDao` in `core/local/src/community/`.
-- Next: Task 10 (connections, connection code, notifications in Room).
+- Task 10 done: connections, connection code and notifications with their DAOs.
+- Next: Task 11 (people mappers).
+- Carry: Task 18 must store the member summary before `insertAtTop` in `observeConnectionState` (inner join hides rows without one), and pass or drop the ignored `position` in `ConnectionDto.toEntities`.
 - Carry: Task 16 must add a public `EventDao.upsertSponsors` and upsert the sponsor with the job in one transaction.
 - Open for the sign-in phase: `clearViewer()` drops only the `viewer` row, not the viewer's cached profile.
 - Carry: Task 15 must handle a null `TrendingTopicWithTopic.topic`; Task 27 README must list the Task 3 and 7 tables.
@@ -30,6 +32,7 @@
 - Task 7: `./kotlin test -p android --include-module=local` (`ChapterTopicDaoTest`), then `scripts/lint.sh`.
 - Task 8: `./kotlin test -p android --include-module=local` (`MemberDaoTest`), then `scripts/lint.sh`.
 - Task 9: `./kotlin test -p android --include-module=local` (`JobDaoTest`), then `scripts/lint.sh`.
+- Task 10: `./kotlin test -p android --include-module=local` (`ConnectionDaoTest`, `NotificationDaoTest`), then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -88,6 +91,13 @@
 - `JobWithTopics.topicIds` is sorted by `position`. Only `job_topics` cascades from `jobs`; saved jobs have no foreign key, like `my_topics`.
 - NOTE: `EventDao` only has the protected `upsertSponsorRows`, so Task 16 must add a public `upsertSponsors` (its text already says so) and write sponsor and job in the same transaction.
 
+### Task 10: Connections, the connection code and notifications in Room
+- `core/local/src/community/`: `ConnectionEntity`, `ConnectionWithMember`, `ConnectionCodeEntity`, `ConnectionDao`. `core/local/src/notifications/`: `NotificationEntity`, `NotificationDao`. Registered and bound.
+- `ConnectionWithMember` inner-joins `member_summaries` (R4); `ConnectionEntity` has no foreign key, because a cascade would delete connections when `upsertSummaries` REPLACEs a summary. A connection without a stored summary is hidden, not lost.
+- The DAO assigns `position` itself: `replaceFirstPage` uses the list index, `appendPage` continues after MAX, `insertAtTop` uses MIN-1. The row's own value is ignored (KDoc says so).
+- Notification paging orders by `createdAt DESC, id ASC`. `remote_keys` writes are left to the repositories.
+- NOTE: Task 18's `observeConnectionState` (on `Connected`) must make sure the summary is stored before `insertAtTop`, or the row won't show until the next page load. Its `ConnectionDto.toEntities(position)` parameter is ignored by the DAO; pass 0 or drop it.
+
 ## Deviations from spec
 
-None.
+- R4 (Task 10): `ConnectionDao.replaceFirstPage` overwrites each row's `position` with its list index instead of inserting rows as given. Same result when callers pass rows in order.

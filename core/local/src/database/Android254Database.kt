@@ -8,6 +8,9 @@ import androidx.room.TypeConverters
 import ke.kotlinke.android254.core.local.attendance.MyAttendanceDao
 import ke.kotlinke.android254.core.local.attendance.MyRsvpEntity
 import ke.kotlinke.android254.core.local.attendance.MyTicketEntity
+import ke.kotlinke.android254.core.local.community.ConnectionCodeEntity
+import ke.kotlinke.android254.core.local.community.ConnectionDao
+import ke.kotlinke.android254.core.local.community.ConnectionEntity
 import ke.kotlinke.android254.core.local.community.JobDao
 import ke.kotlinke.android254.core.local.community.JobEntity
 import ke.kotlinke.android254.core.local.community.JobTopicCrossRef
@@ -26,6 +29,8 @@ import ke.kotlinke.android254.core.local.events.SpeakerEntity
 import ke.kotlinke.android254.core.local.events.SponsorEntity
 import ke.kotlinke.android254.core.local.events.VenueDao
 import ke.kotlinke.android254.core.local.events.VenueEntity
+import ke.kotlinke.android254.core.local.notifications.NotificationDao
+import ke.kotlinke.android254.core.local.notifications.NotificationEntity
 import ke.kotlinke.android254.core.local.paging.RemoteKeyDao
 import ke.kotlinke.android254.core.local.paging.RemoteKeyEntity
 import ke.kotlinke.android254.core.local.people.ChapterEntity
@@ -73,6 +78,9 @@ import ke.kotlinke.android254.core.local.people.ViewerEntity
         JobEntity::class,
         JobTopicCrossRef::class,
         SavedJobEntity::class,
+        ConnectionEntity::class,
+        ConnectionCodeEntity::class,
+        NotificationEntity::class,
     ],
     version = 1,
     exportSchema = false,
@@ -103,6 +111,12 @@ abstract class Android254Database : RoomDatabase() {
 
     /** The DAO for cached jobs with their topic links, and the signed-in member's saved jobs. */
     abstract fun jobDao(): JobDao
+
+    /** The DAO for the connections list and the signed-in member's connection code. */
+    abstract fun connectionDao(): ConnectionDao
+
+    /** The DAO for the signed-in member's cached notifications. */
+    abstract fun notificationDao(): NotificationDao
 }
 
 /**

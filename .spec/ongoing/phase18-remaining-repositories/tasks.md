@@ -227,12 +227,12 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
 **Serves:** R4
 **Files:** `core/local/src/community/` (new: `ConnectionEntity.kt`, `ConnectionWithMember.kt`, `ConnectionCodeEntity.kt`, `ConnectionDao.kt`), `core/local/src/notifications/` (new: `NotificationEntity.kt`, `NotificationDao.kt`), `Android254Database.kt`, `LocalModule.kt`, `core/local/test/`
 
-- [ ] Add the entities:
+- [x] Add the entities:
   - `ConnectionEntity(memberId PK, connectedAt, position)` → `connections`
   - `ConnectionWithMember`, which joins `member_summaries`
   - `ConnectionCodeEntity(slot = 0 PK, qrPayload)` → `connection_code`
   - `NotificationEntity` → `notifications`, with `id`, `type`, `title`, `body`, `createdAt` and `isRead`, plus the target as `targetType` and the nullable `targetId` and `targetEventId`
-- [ ] Add `ConnectionDao`:
+- [x] Add `ConnectionDao`:
   - `pagingSource(): PagingSource<Int, ConnectionWithMember>` by `position`
   - `replaceFirstPage(rows)`, which deletes all and inserts
   - `appendPage(rows)`, where positions continue after the current max
@@ -241,22 +241,22 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
   - `delete(memberId)`
   - `observeCode(): Flow<ConnectionCodeEntity?>` and `setCode(qrPayload)`
   - `clearMine()`, which deletes connections and the code
-- [ ] Add `NotificationDao`:
+- [x] Add `NotificationDao`:
   - `pagingSource()` by `createdAt` desc, then `id`
   - `replaceFirstPage(rows)` and `appendPage(rows)`
   - `observeUnreadCount(): Flow<Int>`
   - `markRead(id)` and `markAllRead()`
   - `clearMine()`
-- [ ] Register and bind both DAOs.
-- [ ] DAO tests:
+- [x] Register and bind both DAOs.
+- [x] DAO tests:
   - connections page by position
   - `insertAtTop` comes first
   - `replaceFirstPage` drops old rows but keeps `member_summaries`
   - notifications page newest first
   - the unread count drops after `markRead` and is 0 after `markAllRead`
   - code set and observe
-- [ ] Check: `./kotlin test -m local`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/local): store connections, the connection code and notifications`
+- [x] Check: `./kotlin test -m local`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/local): store connections, the connection code and notifications`
 
 ### Task 11: People mappers
 **Serves:** R7, R8, R9
