@@ -17,7 +17,8 @@
 - Task 13 done: `searchMembers` pages from the network and caches what loads.
 - Task 14 done: `OfflineFirstChapterRepository` (one fix round).
 - Task 15 done: `OfflineFirstTopicRepository` (one fix round); shared `upsertViewer` in `ViewerStore.kt`.
-- Next: Task 16 (job mappers, job detail, saved jobs).
+- Task 16 done: job mappers, `OfflineFirstJobRepository` (detail, saved jobs), public `EventDao.upsertSponsors` and `sponsorById`.
+- Next: Task 17 (job search). Also bring `refresh()` up to its KDoc (fetch postings), per the KDoc-is-the-contract rule.
 - Carry: Task 18 must store the member summary before `insertAtTop` in `observeConnectionState` (inner join hides rows without one), and pass or drop the ignored `position` in `ConnectionDto.toEntities`.
 - Carry: Task 16 must add a public `EventDao.upsertSponsors` and upsert the sponsor with the job in one transaction.
 - Open for the sign-in phase: `clearViewer()` drops only the `viewer` row, not the viewer's cached profile.
@@ -42,6 +43,7 @@
 - Tasks 12–13: `./kotlin test -p android --include-module=data` (`OfflineFirstMemberRepositoryTest`), then `scripts/lint.sh`.
 - Task 14: `./kotlin test -p android --include-module=data` (`OfflineFirstChapterRepositoryTest`), then `scripts/lint.sh`.
 - Task 15: `./kotlin test -p android --include-module=local` (`ChapterTopicDaoTest`), `./kotlin test -p android --include-module=data` (`OfflineFirstTopicRepositoryTest`), then `scripts/lint.sh`.
+- Task 16: `./kotlin test -p android --include-module=local` (`EventDaoTest`), `./kotlin test -p android --include-module=data` (`JobMappersTest`, `OfflineFirstJobRepositoryTest`), then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -141,7 +143,15 @@
 - Fix round: `observeMyTopics` and `observeTrending` stored only IDs, though the API returns full topics, so a fresh install showed nothing until the catalogue was cached. Added a public non-destructive `ChapterTopicDao.upsertTopics` (in `core/local`, outside the task's file list, with a DAO test) and call it before `replaceMyTopics` / `replaceTrending` in one transaction. Fresh-install tests added for both.
 - `observeTrending` still `mapNotNull`s rows whose topic isn't cached; this now only applies before the first reply lands.
 
+### Task 16: Job mappers, job detail and saved jobs
+- `core/data/src/community/`: `JobGraph.kt`, `JobMappers.kt`, `OfflineFirstJobRepository.kt`. Tests: `JobMappersTest`, `OfflineFirstJobRepositoryTest`, `FakeJobsApi`.
+- `core/local/src/events/EventDao.kt`: protected `upsertSponsorRows` renamed to public `upsertSponsors` (the event-graph write is unchanged), plus `sponsorById`; `EventDaoTest` covers both. `SponsorDto.toEntity()` and `SponsorEntity.toDomain()` in `EventMappers.kt` are now internal.
+- A featured job's sponsor is written before the job in one transaction, so the mapper's missing-sponsor `checkNotNull` isn't reachable today. Task 17's `onPage` must keep doing this.
+- `JobDto` carries only `topicIds`, so uncached topics are dropped from a job but still counted, like members (Task 11). Tests only cover empty `topicIds`.
+- `refresh()` only re-reads saved IDs (guest `Unauthorized` → `Success`), per the task text. The `JobRepository.refresh` KDoc also promises to fetch postings; see Deviations.
+
 ## Deviations from spec
 
 - R4 (Task 10): `ConnectionDao.replaceFirstPage` overwrites each row's `position` with its list index instead of inserting rows as given. Same result when callers pass rows in order.
 - R7 (Task 13): `searchMembers` pages from the network, while the `MemberRepository` KDoc says pages come from the local cache. Known deviation per design.md "Search pages from the network", like `observeRecentCheckIns` in phase 15.
+- R10 (Task 16): `JobRepository.refresh()` re-reads only saved job IDs. Its KDoc also says it fetches job postings (guests: public postings). Task 16's text covered only saved IDs, so the postings half goes to Task 17.

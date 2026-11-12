@@ -366,12 +366,12 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
 **Serves:** R10
 **Files:** `core/data/src/community/JobMappers.kt`, `core/data/src/community/OfflineFirstJobRepository.kt` (new), `core/data/test/support/FakeJobsApi.kt` (new), tests
 
-- [ ] Mappers:
+- [x] Mappers:
   - `JobDto.toEntities()` returns the job entity, its topic refs and the `SponsorEntity` for a featured job.
   - `JobWithTopics.toDomain(topics, sponsor)` builds `JobPlacement.Featured(sponsor)` from the stored sponsor.
   - A featured row whose sponsor is missing throws.
   - Use the events module's `SponsorDto` → `SponsorEntity` → `Sponsor` mappers. Make them `internal` if they're `private`.
-- [ ] Add `class OfflineFirstJobRepository(jobsApi, jobDao, eventDao /* sponsors */, chapterTopicDao, transactionRunner) : JobRepository`:
+- [x] Add `class OfflineFirstJobRepository(jobsApi, jobDao, eventDao /* sponsors */, chapterTopicDao, transactionRunner) : JobRepository`:
   - `observeJob(id)` is `cacheThenFetch` with `getJob(id)`.
   - `observeSavedJobIds()` is `cacheThenFetchList` with `getSavedJobs()` → `replaceSavedJobIds`.
   - `setSaved(id, saved)` is a Persistent `write` of `saveJob` or `unsaveJob`, then `addSavedJob` or `removeSavedJob`.
@@ -379,15 +379,15 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
   - Leave `observeJobs` as `TODO("Task 17")`.
 
   Use whichever DAO already upserts sponsors. If none does, add `upsertSponsors` to `EventDao` with a test.
-- [ ] Tests:
+- [x] Tests:
   - a featured job round-trips with its sponsor name
   - `observeJob` emits cached then fresh
   - `NotFound` with no cache gives `Failure(NotFound)`
   - `setSaved(true)` then `observeSavedJobIds` contains it
   - `setSaved` with `Unreachable` (after retries) returns `Failure(Network)` and leaves the set unchanged
   - a guest's `refresh` returns `Success`
-- [ ] Check: `./kotlin test -m data`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): add job detail and saved jobs`
+- [x] Check: `./kotlin test -m data`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): add job detail and saved jobs`
 
 ### Task 17: Job search
 **Serves:** R10
