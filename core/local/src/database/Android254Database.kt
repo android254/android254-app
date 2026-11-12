@@ -26,9 +26,15 @@ import ke.kotlinke.android254.core.local.paging.RemoteKeyDao
 import ke.kotlinke.android254.core.local.paging.RemoteKeyEntity
 import ke.kotlinke.android254.core.local.people.ChapterEntity
 import ke.kotlinke.android254.core.local.people.ChapterTopicDao
+import ke.kotlinke.android254.core.local.people.MemberChapterCrossRef
+import ke.kotlinke.android254.core.local.people.MemberDao
+import ke.kotlinke.android254.core.local.people.MemberEntity
+import ke.kotlinke.android254.core.local.people.MemberLinkEntity
+import ke.kotlinke.android254.core.local.people.MemberTopicCrossRef
 import ke.kotlinke.android254.core.local.people.MyTopicEntity
 import ke.kotlinke.android254.core.local.people.TopicEntity
 import ke.kotlinke.android254.core.local.people.TrendingTopicEntity
+import ke.kotlinke.android254.core.local.people.ViewerEntity
 
 /**
  * The app's on-device Room database.
@@ -55,6 +61,11 @@ import ke.kotlinke.android254.core.local.people.TrendingTopicEntity
         TopicEntity::class,
         MyTopicEntity::class,
         TrendingTopicEntity::class,
+        MemberEntity::class,
+        MemberLinkEntity::class,
+        MemberChapterCrossRef::class,
+        MemberTopicCrossRef::class,
+        ViewerEntity::class,
     ],
     version = 1,
     exportSchema = false,
@@ -79,6 +90,9 @@ abstract class Android254Database : RoomDatabase() {
 
     /** The DAO for chapters, topics, the member's followed topics and each chapter's trending topics. */
     abstract fun chapterTopicDao(): ChapterTopicDao
+
+    /** The DAO for member profiles, their relations, and the signed-in viewer. */
+    abstract fun memberDao(): MemberDao
 }
 
 /**

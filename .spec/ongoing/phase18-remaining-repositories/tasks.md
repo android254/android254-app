@@ -175,14 +175,14 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
 **Serves:** R3
 **Files:** `core/local/src/people/` (new: `MemberEntity.kt`, `MemberLinkEntity.kt`, `MemberChapterCrossRef.kt`, `MemberTopicCrossRef.kt`, `ViewerEntity.kt`, `MemberWithRelations.kt`, `MemberDao.kt`), `Android254Database.kt`, `LocalModule.kt`, `core/local/test/people/`
 
-- [ ] Add the entities:
+- [x] Add the entities:
   - `MemberEntity(id, displayName, githubHandle, avatarUrl?, headline?, bio?, homeChapterId?, openToWork, joinedOn: String)` → `members`. `joinedOn` is ISO `LocalDate` text; follow `InstantConverter`'s style if a converter is cleaner.
   - `MemberLinkEntity(memberId, position, type, url)`
   - `MemberChapterCrossRef(memberId, chapterId, position)` for followed chapters
   - `MemberTopicCrossRef(memberId, topicId, position)`
   - `ViewerEntity(@PrimaryKey val slot: Int = 0, val memberId: String)` → `viewer`
-- [ ] Add `MemberWithRelations`: the member, links, followed chapter IDs and topic IDs, each sorted by `position`.
-- [ ] Add `MemberDao`:
+- [x] Add `MemberWithRelations`: the member, links, followed chapter IDs and topic IDs, each sorted by `position`.
+- [x] Add `MemberDao`:
   - `observeMember(id): Flow<MemberWithRelations?>`
   - `observeViewer(): Flow<MemberWithRelations?>`, joining through `viewer`
   - `upsertMember(member, links, chapterIds, topicIds)`, which replaces that member's links and cross-refs in one transaction
@@ -190,15 +190,15 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
   - `upsertSummaries(list: List<MemberSummaryEntity>)`
   - `summary(id): MemberSummaryEntity?`
   - `clearViewer()`
-- [ ] Register and bind as in Task 7.
-- [ ] DAO tests:
+- [x] Register and bind as in Task 7.
+- [x] DAO tests:
   - `upsertMember` then `observeMember` returns links and IDs in order
   - a second upsert with fewer links removes the extra
   - `setViewer` then `observeViewer` emits that member
   - `clearViewer` makes `observeViewer` emit `null`
   - `upsertSummaries` then `summary(id)` returns it
-- [ ] Check: `./kotlin test -m local`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/local): store member profiles and the signed-in viewer`
+- [x] Check: `./kotlin test -m local`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/local): store member profiles and the signed-in viewer`
 
 ### Task 9: Jobs and saved jobs in Room
 **Serves:** R4

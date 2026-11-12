@@ -9,7 +9,9 @@
 - Task 5 done: `NetworkPagingSource` in `core/data/src/paging/`.
 - Task 6 done: `CursorRemoteMediator` in `core/data/src/paging/`.
 - Task 7 done: chapters, topics, `my_topics`, trending topics and `ChapterTopicDao` in `core/local/src/people/`.
-- Next: Task 8 (member profiles and the viewer in Room).
+- Task 8 done: members, links, cross-refs, viewer and `MemberDao` in `core/local/src/people/`.
+- Next: Task 9 (jobs and saved jobs in Room).
+- Open for the sign-in phase: `clearViewer()` drops only the `viewer` row, not the viewer's cached profile.
 - Carry: Task 15 must handle a null `TrendingTopicWithTopic.topic`; Task 27 README must list the Task 3 and 7 tables.
 - Open: `CursorRemoteMediator` re-fetches page one on APPEND with no key row (per task text); `EventRemoteMediator` ends pagination instead. Unreachable behind `LAUNCH_INITIAL_REFRESH`; raise at phase review.
 - Environment: `./kotlin test -m <module>` doesn't exist. Run module tests with `./kotlin test -p android --include-module=<name>`. A bare run also builds iOS, which fails without Xcode.
@@ -24,6 +26,7 @@
 - Task 5: `./kotlin test -p android --include-module=data` (`NetworkPagingSourceTest`), then `scripts/lint.sh`.
 - Task 6: `./kotlin test -p android --include-module=data` (`CursorRemoteMediatorTest`), then `scripts/lint.sh`.
 - Task 7: `./kotlin test -p android --include-module=local` (`ChapterTopicDaoTest`), then `scripts/lint.sh`.
+- Task 8: `./kotlin test -p android --include-module=local` (`MemberDaoTest`), then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -68,6 +71,13 @@
 - `observeMyTopics` inner-joins `my_topics` (unknown IDs drop out) and orders by name, like `observeTopics`. `replaceMyTopics` uses `clearMine()` inside its transaction.
 - `ChapterTopicDaoTest`: order, replace drops missing rows, trending join, replace then observe my topics.
 - NOTE: Task 15 must skip or handle a null trending topic. `core/local/README.md` waits for Task 27, which should list these tables and `remote_keys`.
+
+### Task 8: Member profiles and the viewer in Room
+- `core/local/src/people/`: `MemberEntity`, `MemberLinkEntity`, `MemberChapterCrossRef`, `MemberTopicCrossRef`, `ViewerEntity`, `MemberWithRelations`, `MemberDao`. Registered and bound.
+- Reuses the existing `MemberSummaryEntity` from `core/local/src/events/` for `upsertSummaries` and `summary`.
+- `MemberWithRelations` keeps the raw relation rows and exposes `links`, `chapterIds` and `topicIds` sorted by `position`, since `@Relation` can't order.
+- Links and cross-refs cascade-delete from `members`; the viewer has no foreign key. `insertMember` REPLACE cascades, then `upsertMember` re-inserts children in the same transaction.
+- `clearViewer()` deletes only the `viewer` row, matching R3's narrow reading and overview line 27. Whether sign-out also drops the viewer's cached profile is for the sign-in phase.
 
 ## Deviations from spec
 

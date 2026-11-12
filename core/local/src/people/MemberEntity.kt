@@ -1,0 +1,30 @@
+package ke.kotlinke.android254.core.local.people
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
+/**
+ * A cached member profile, mirroring the domain member.
+ *
+ * @property id the member's identifier.
+ * @property displayName the name shown on the profile.
+ * @property githubHandle the member's GitHub username, without the `@`.
+ * @property avatarUrl the URL of the member's avatar, or null when they have none.
+ * @property headline the member's one-line headline, or null when they have none.
+ * @property bio the member's longer bio, or null when they have none.
+ * @property homeChapterId the member's home chapter, or null when they haven't set one.
+ * @property openToWork whether the member is open to work.
+ * @property joinedOn the date the member joined, as ISO `LocalDate` text.
+ */
+@Entity(tableName = "members")
+data class MemberEntity(
+    @PrimaryKey val id: String,
+    val displayName: String,
+    val githubHandle: String,
+    val avatarUrl: String?,
+    val headline: String?,
+    val bio: String?,
+    val homeChapterId: String?,
+    val openToWork: Boolean,
+    val joinedOn: String,
+)
