@@ -473,6 +473,81 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             assertEquals(setOf(inviteKey), talkSubmissionsApi.invitePanelistKeys.toSet())
         }
 
+    @Test
+    fun aQueuedSubmitWithNoUnsavedEditSendsOnlyTheSubmit() =
+        runTest {
+            seedTopic()
+            talkSubmissionsApi.saveSubmissionReplies.enqueue(
+                NetworkResult.Success(submissionDto("tsb_resubmit_queued", topicIds = listOf(TOPIC_ID), status = draftStatus(savedAt))),
+            )
+            talkSubmissionsApi.submitReplies.enqueue(
+                NetworkResult.Success(submissionDto("tsb_resubmit_queued", topicIds = listOf(TOPIC_ID), status = submittedStatus(savedAt))),
+            )
+            repository.saveDraft(draft("tsb_resubmit_queued", topics = listOf(TOPIC)))
+            repository.submit(TalkSubmissionId("tsb_resubmit_queued"))
+            repeat(3) { talkSubmissionsApi.submitReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+            repository.submit(TalkSubmissionId("tsb_resubmit_queued"))
+            val queuedKey =
+                checkNotNull(
+                    database
+                        .talkSubmissionDao()
+                        .submission("tsb_resubmit_queued")
+                        ?.submission
+                        ?.idempotencyKey,
+                )
+            // No save is queued and none is answered: a save sent on resend would fail the test.
+            talkSubmissionsApi.submitReplies.enqueue(
+                NetworkResult.Success(submissionDto("tsb_resubmit_queued", topicIds = listOf(TOPIC_ID), status = submittedStatus(savedAt))),
+            )
+            talkSubmissionsApi.saveSubmissionIds.clear()
+            talkSubmissionsApi.submitKeys.clear()
+
+            repository.resendUnsynced()
+            val observed = repository.observeSubmission(TalkSubmissionId("tsb_resubmit_queued")).first()
+
+            val stored = (observed as DomainResult.Success).value
+            assertEquals(TalkSubmissionStatus.Submitted(savedAt), stored.status)
+            assertEquals(SyncStatus.Synced, stored.sync)
+            assertEquals(emptyList(), talkSubmissionsApi.saveSubmissionIds)
+            assertEquals(listOf(queuedKey), talkSubmissionsApi.submitKeys)
+        }
+
+    @Test
+    fun aQueuedSaveThenSubmitIsSentSaveFirstOnResend() =
+        runTest {
+            seedTopic()
+            // The save and the submit's save attempt each fail three times while offline.
+            repeat(6) { talkSubmissionsApi.saveSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+            repository.saveDraft(draft("tsb_save_then_submit", topics = listOf(TOPIC)))
+            repository.submit(TalkSubmissionId("tsb_save_then_submit"))
+            val queuedKey =
+                checkNotNull(
+                    database
+                        .talkSubmissionDao()
+                        .submission("tsb_save_then_submit")
+                        ?.submission
+                        ?.idempotencyKey,
+                )
+            talkSubmissionsApi.saveSubmissionReplies.enqueue(
+                NetworkResult.Success(submissionDto("tsb_save_then_submit", topicIds = listOf(TOPIC_ID), status = draftStatus(savedAt))),
+            )
+            talkSubmissionsApi.submitReplies.enqueue(
+                NetworkResult.Success(submissionDto("tsb_save_then_submit", topicIds = listOf(TOPIC_ID), status = submittedStatus(savedAt))),
+            )
+
+            talkSubmissionsApi.saveSubmissionIds.clear()
+            talkSubmissionsApi.submitKeys.clear()
+
+            repository.resendUnsynced()
+            val observed = repository.observeSubmission(TalkSubmissionId("tsb_save_then_submit")).first()
+
+            val stored = (observed as DomainResult.Success).value
+            assertEquals(TalkSubmissionStatus.Submitted(savedAt), stored.status)
+            assertEquals(SyncStatus.Synced, stored.sync)
+            assertEquals(listOf("tsb_save_then_submit"), talkSubmissionsApi.saveSubmissionIds)
+            assertEquals(listOf(queuedKey), talkSubmissionsApi.submitKeys)
+        }
+
     private companion object {
         const val TOPIC_ID = "top_compose"
         val TOPIC = Topic(TopicId(TOPIC_ID), "Compose")

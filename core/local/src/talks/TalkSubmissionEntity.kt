@@ -26,7 +26,8 @@ import kotlin.time.Instant
  * @property statusType the status name: `Draft`, `Submitted`, `Accepted` or `Declined`.
  * @property statusAt when the draft was last saved or the submission was sent, or null for the other statuses.
  * @property synced whether the latest change has reached the server.
- * @property pendingOp the queued operation name, `SAVE` or `SUBMIT`, or null when nothing is queued.
+ * @property pendingOp the queued operation name, `SAVE`, `SUBMIT`, or `SAVE_SUBMIT` for a submit queued after an unsynced
+ *   save, or null when nothing is queued.
  * @property idempotencyKey the `Idempotency-Key` sent with the queued operation, or null when nothing is queued.
  * @property failedErrorType the name of the `DomainError` case the server rejected the queued change with, or null.
  * @property failedErrorField the field named by a `Validation` error, or null.

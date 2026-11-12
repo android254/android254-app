@@ -21,6 +21,9 @@ class FakeTalkSubmissionsApi : TalkSubmissionsApi {
     val invitePanelistReplies = Replies<PanelInviteDto>("invitePanelist")
     val leavePanelReplies = Replies<Unit>("leavePanel")
 
+    /** The ID of every draft save request received, in call order, so a test can check whether a save was sent. */
+    val saveSubmissionIds = mutableListOf<String>()
+
     /** The idempotency key of every submit request received, in call order, so a test can compare them with the stored keys. */
     val submitKeys = mutableListOf<String>()
 
@@ -40,7 +43,10 @@ class FakeTalkSubmissionsApi : TalkSubmissionsApi {
     override suspend fun saveSubmission(
         id: String,
         body: TalkSubmissionDto,
-    ): NetworkResult<TalkSubmissionDto> = saveSubmissionReplies.next()
+    ): NetworkResult<TalkSubmissionDto> {
+        saveSubmissionIds += id
+        return saveSubmissionReplies.next()
+    }
 
     override suspend fun submit(
         id: String,

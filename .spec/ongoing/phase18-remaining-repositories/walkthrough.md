@@ -8,7 +8,7 @@
 - Flaky (pass on rerun): `OfflineFirstTopicRepositoryTest.observeTrendingKeepsTheServersOrderByCount`, `OfflineFirstNotificationRepositoryTest.everyTargetTypeComesBackFromThePagedList`.
 - Open (backend): talk save sends `panelists = []`; if PUT replaces panelists from the body, saves wipe them.
 - Fixed after review: `CursorRemoteMediator` now ends on APPEND with no key row, like `EventRemoteMediator`.
-- Open (phase review): one rejected invite marks the whole talk `Failed`, so its other queued changes and new invites wait for a refresh. A rejected submit now restores the last server-confirmed status (#170, fixed after review). A queued submit always re-sends the draft save first, so an already submitted talk may get `Conflict` from the save and never send its submit.
+- Open (phase review): one rejected invite marks the whole talk `Failed`, so its other queued changes and new invites wait for a refresh. A rejected submit now restores the last server-confirmed status (#170, fixed after review). A queued submit sends the draft save first only when an edit was unsaved (fixed after review).
 - Open (sign-in phase): `clearViewer()` keeps the viewer's cached profile. `MemberRepository` KDoc still says search pages come from the cache.
 
 ## How to verify
@@ -222,7 +222,9 @@
 ### Follow-up: a rejected submit keeps its last confirmed status (#170)
 - `OfflineFirstTalkSubmissionRepository`: a rejected submit (online or on resend) restores `lastSyncedStatusType`/`At` through `restoredLastSynced()` instead of forcing `Draft`; `sync = Failed(error)` is unchanged. Submit keeps the previous confirmed status when it queues. New test in `OfflineFirstTalkSubmissionWritesTest`: an already submitted talk rejected with `Conflict` stays `Submitted(at)`.
 - NOTE: `restoredLastSynced()` uses `checkNotNull`; safe while every submit stores a confirmed status first.
-- Open: a queued submit always re-sends the draft save first, even with no unsaved edit.
+
+### Follow-up: a queued submit sends the draft save only when needed
+- `OfflineFirstTalkSubmissionRepository`, `TalkMappers.kt`: a queued submit after an unsaved edit is stored as `pendingOp = SAVE_SUBMIT` (`PENDING_SAVE_THEN_SUBMIT`); resend sends the save first only then. Plain `SUBMIT` sends only the submit. No new column; `TalkSubmissionEntity` KDoc only. Two new tests in `OfflineFirstTalkSubmissionWritesTest`; `FakeTalkSubmissionsApi` records `saveSubmissionIds`.
 
 ## Deviations from spec
 

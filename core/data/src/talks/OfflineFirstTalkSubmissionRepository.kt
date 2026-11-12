@@ -130,7 +130,7 @@ class OfflineFirstTalkSubmissionRepository(
      * the submission is stored as `Submitted` and unsynced, with its pending `SUBMIT` and a new idempotency key. The
      * last status the server confirmed is kept, so a rejection can put it back: a draft stays a draft, and an already
      * submitted talk stays submitted. A draft the server never confirmed keeps its own draft status. An unsynced save from
-     * before is sent first.
+     * before is sent first, and a submit with no unsynced save sends only the submit.
      */
     override suspend fun submit(id: TalkSubmissionId): DomainResult<TalkSubmission> {
         val key = id.value
@@ -140,7 +140,15 @@ class OfflineFirstTalkSubmissionRepository(
         if (missing != null) {
             return DomainResult.Failure(DomainError.Validation(field = missing.jsonName(), reason = MISSING_FIELD_REASON))
         }
-        val hadUnsyncedSave = !stored.submission.synced && stored.submission.pendingOp == PENDING_SAVE
+        val pendingOp = stored.submission.pendingOp
+        val hadUnsyncedSave =
+            !stored.submission.synced && (pendingOp == PENDING_SAVE || pendingOp == PENDING_SAVE_THEN_SUBMIT)
+        val queuedOp =
+            if (hadUnsyncedSave) {
+                PENDING_SAVE_THEN_SUBMIT
+            } else {
+                PENDING_SUBMIT
+            }
         val idempotencyKey = Uuid.random().toString()
         val submittedAt = clock.now()
         val result =
@@ -153,7 +161,7 @@ class OfflineFirstTalkSubmissionRepository(
                                 statusType = STATUS_SUBMITTED,
                                 statusAt = submittedAt,
                                 synced = false,
-                                pendingOp = PENDING_SUBMIT,
+                                pendingOp = queuedOp,
                                 idempotencyKey = idempotencyKey,
                                 failedErrorType = null,
                                 failedErrorField = null,
@@ -274,8 +282,9 @@ class OfflineFirstTalkSubmissionRepository(
     }
 
     /**
-     * Re-sends the row's pending save or submit. A submit sends the draft first, as the original submit does, then the
-     * submit with its stored key. Returns true when nothing was pending or the write was confirmed.
+     * Re-sends the row's pending save or submit. A submit sends the draft first only when a save was queued before it, as
+     * the original submit does, then the submit with its stored key. Returns true when nothing was pending or the write was
+     * confirmed.
      */
     private suspend fun resendPendingWrite(row: TalkSubmissionWithRelations): Boolean {
         val entity = row.submission
@@ -295,15 +304,22 @@ class OfflineFirstTalkSubmissionRepository(
                     )
                 }
 
-                PENDING_SUBMIT -> {
+                PENDING_SUBMIT, PENDING_SAVE_THEN_SUBMIT -> {
                     val key = checkNotNull(entity.idempotencyKey) { "Submission $submissionId is queued without a key" }
+                    val saveFirst = entity.pendingOp == PENDING_SAVE_THEN_SUBMIT
                     val draft =
                         row.toDomain(topicsOf(row)).copy(
                             status = TalkSubmissionStatus.Draft(lastSavedAt = checkNotNull(entity.lastSyncedStatusAt)),
                         )
                     resendWrite(
                         remotePush = {
-                            when (val saved = talkSubmissionsApi.saveSubmission(submissionId, draft.toDto())) {
+                            val saved =
+                                if (saveFirst) {
+                                    talkSubmissionsApi.saveSubmission(submissionId, draft.toDto())
+                                } else {
+                                    null
+                                }
+                            when (saved) {
                                 is NetworkResult.Failure -> saved
                                 else -> talkSubmissionsApi.submit(submissionId, key)
                             }

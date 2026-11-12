@@ -321,6 +321,9 @@ private const val STATUS_ACCEPTED = "Accepted"
 private const val STATUS_DECLINED = "Declined"
 internal const val PENDING_SAVE = "SAVE"
 internal const val PENDING_SUBMIT = "SUBMIT"
+
+/** A submit queued after an unsynced save, so the save is sent first when the submit is re-sent. */
+internal const val PENDING_SAVE_THEN_SUBMIT = "SAVE_SUBMIT"
 private const val ERROR_NETWORK = "Network"
 private const val ERROR_UNAUTHORIZED = "Unauthorized"
 private const val ERROR_FORBIDDEN = "Forbidden"
