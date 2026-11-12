@@ -7,7 +7,9 @@
 - Task 3 done: `remote_keys` table with `RemoteKeyDao`, bound in `localModule`.
 - Task 4 done: `cacheThenFetch` and `cacheThenFetchList` in `core/data/src/read/`.
 - Task 5 done: `NetworkPagingSource` in `core/data/src/paging/`.
-- Next: Task 6 (`CursorRemoteMediator`).
+- Task 6 done: `CursorRemoteMediator` in `core/data/src/paging/`.
+- Next: Task 7 (chapters, topics, trending in Room).
+- Open: `CursorRemoteMediator` re-fetches page one on APPEND with no key row (per task text); `EventRemoteMediator` ends pagination instead. Unreachable behind `LAUNCH_INITIAL_REFRESH`; raise at phase review.
 - Environment: `./kotlin test -m <module>` doesn't exist. Run module tests with `./kotlin test -p android --include-module=<name>`. A bare run also builds iOS, which fails without Xcode.
 - iOS compile and tests are deferred (Xcode uninstalled).
 
@@ -18,6 +20,7 @@
 - Task 3: `./kotlin test -p android --include-module=local`, then `scripts/lint.sh`.
 - Task 4: `./kotlin test -p android --include-module=data` (`CacheThenFetchTest`), then `scripts/lint.sh`.
 - Task 5: `./kotlin test -p android --include-module=data` (`NetworkPagingSourceTest`), then `scripts/lint.sh`.
+- Task 6: `./kotlin test -p android --include-module=data` (`CursorRemoteMediatorTest`), then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -49,6 +52,12 @@
 - `core/data/src/paging/NetworkPagingSource.kt`: matches the spec signature; modelled on `RecentCheckInsPagingSource` in `NetworkCheckInRepository.kt`.
 - `core/data/test/paging/NetworkPagingSourceTest.kt`: plain `kotlin.test` with direct `load` calls. Covers first page (mapped items, nextKey), cursor pass-through on append, null cursor ends the list, `Unreachable` → `DomainError.Network`, `Validation` → `DomainError.Validation`, and a null refresh key.
 - NOTE: the test at line 84 uses fully qualified `PagingState`/`PagingConfig`; imports would be tidier.
+
+### Task 6: `CursorRemoteMediator`
+- `core/data/src/paging/CursorRemoteMediator.kt`: REFRESH fetches with a null cursor, PREPEND ends at once, APPEND reads `remote_keys` (a row with a null cursor ends the list). On success the page and key are stored in one transaction; failures return `MediatorResult.Error(DomainException(mapped))`. `initialize` returns `LAUNCH_INITIAL_REFRESH`.
+- `core/data/test/paging/CursorRemoteMediatorTest.kt`: 4 cases with a queued fake fetch and the in-memory database; asserts stored rows and results.
+- APPEND with no key row fetches with a null cursor, taking the task text literally. Not tested.
+- NOTE: `EventRemoteMediator.appendNextPage` ends pagination on a missing key, so the two mediators disagree on that case. The safer behaviour would end pagination; REFRESH still seeds the key first.
 
 ## Deviations from spec
 

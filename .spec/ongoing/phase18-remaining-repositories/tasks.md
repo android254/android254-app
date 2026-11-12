@@ -124,22 +124,22 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
 **Serves:** R6
 **Files:** `core/data/src/paging/CursorRemoteMediator.kt` (new), `core/data/test/paging/CursorRemoteMediatorTest.kt` (new)
 
-- [ ] Add `internal class CursorRemoteMediator<D : Any, E : Any>(private val listKey: String, private val remoteKeyDao: RemoteKeyDao, private val transactionRunner: DatabaseTransactionRunner, private val fetch: suspend (cursor: String?, limit: Int) -> NetworkResult<PageDto<D>>, private val storePage: suspend (items: List<D>, isRefresh: Boolean) -> Unit) : RemoteMediator<Int, E>()`.
-- [ ] `load` behaviour:
+- [x] Add `internal class CursorRemoteMediator<D : Any, E : Any>(private val listKey: String, private val remoteKeyDao: RemoteKeyDao, private val transactionRunner: DatabaseTransactionRunner, private val fetch: suspend (cursor: String?, limit: Int) -> NetworkResult<PageDto<D>>, private val storePage: suspend (items: List<D>, isRefresh: Boolean) -> Unit) : RemoteMediator<Int, E>()`.
+- [x] `load` behaviour:
   - `REFRESH` fetches with a `null` cursor. `PREPEND` ends at once.
   - `APPEND` reads `remoteKeyDao.remoteKey(listKey)`. It ends when the row exists with a `null` cursor, and fetches with the cursor otherwise.
   - On success, in one `inTransaction`, call `storePage(items, isRefresh)` and upsert the new key. Return `Success(endOfPaginationReached = nextCursor == null)`.
   - On failure, return `MediatorResult.Error(DomainException(mapped))`.
   - `initialize()` returns `LAUNCH_INITIAL_REFRESH`.
-- [ ] Tests with an in-memory database:
+- [x] Tests with an in-memory database:
   - refresh stores the page and the cursor
   - append passes the stored cursor
   - append after a `null` cursor ends without fetching (assert that the result is `endOfPaginationReached`)
   - `Unauthorized` on refresh gives an `Error` holding `DomainException(Unauthorized)`
 
   Use a list-collecting `storePage`.
-- [ ] Check: `./kotlin test -m data`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): add a cursor remote mediator over the remote keys table`
+- [x] Check: `./kotlin test -m data`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): add a cursor remote mediator over the remote keys table`
 
 ### Task 7: Chapters, topics and trending topics in Room
 **Serves:** R3
