@@ -409,11 +409,11 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
 **Serves:** R11
 **Files:** `core/data/src/community/ConnectionMappers.kt`, `core/data/src/community/OfflineFirstConnectionRepository.kt` (new), `core/data/test/support/FakeConnectionsApi.kt` (new), tests
 
-- [ ] Mappers:
+- [x] Mappers:
   - `ConnectionDto.toEntities(position)` returns the connection row and the member's entities and summary.
   - `ConnectionWithMember.toDomain()` returns a `Connection`.
   - `ConnectionStateDto.toDomain()`.
-- [ ] Add `class OfflineFirstConnectionRepository(connectionsApi, connectionDao, memberDao, remoteKeyDao, transactionRunner) : ConnectionRepository`:
+- [x] Add `class OfflineFirstConnectionRepository(connectionsApi, connectionDao, memberDao, remoteKeyDao, transactionRunner) : ConnectionRepository`:
   - `observeConnections()` is a `Pager` with `CursorRemoteMediator(listKey = "connections")` over `connectionDao.pagingSource()`. `storePage` upserts members and summaries, then calls `replaceFirstPage` or `appendPage`.
   - `observeConnectionState(memberId)` emits `Success(Connected(since))` from a cached row, then fetches `getConnection`.
     - `Connected` stores the row with `position = min - 1`, if it's new.
@@ -421,14 +421,14 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
     - A failure follows `cacheThenFetch`'s rules.
 
   Leave the writes as `TODO("Task 19")`.
-- [ ] Tests:
+- [x] Tests:
   - two mediator pages give connections newest first
   - a guest's first load is `LoadState.Error(DomainException(Unauthorized))`
   - the state of a cached connection is `Connected` then the fetched value
   - a fetched `NotConnected` removes it from the list
   - `NotFound` with no cache gives `Failure(NotFound)`
-- [ ] Check: `./kotlin test -m data`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): page connections and read connection state`
+- [x] Check: `./kotlin test -m data`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): page connections and read connection state`
 
 ### Task 19: Connect, remove and the connection code
 **Serves:** R11
