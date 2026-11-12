@@ -8,6 +8,10 @@ import androidx.room.TypeConverters
 import ke.kotlinke.android254.core.local.attendance.MyAttendanceDao
 import ke.kotlinke.android254.core.local.attendance.MyRsvpEntity
 import ke.kotlinke.android254.core.local.attendance.MyTicketEntity
+import ke.kotlinke.android254.core.local.community.JobDao
+import ke.kotlinke.android254.core.local.community.JobEntity
+import ke.kotlinke.android254.core.local.community.JobTopicCrossRef
+import ke.kotlinke.android254.core.local.community.SavedJobEntity
 import ke.kotlinke.android254.core.local.events.ChapterEventListEntity
 import ke.kotlinke.android254.core.local.events.EventAttendeeCrossRef
 import ke.kotlinke.android254.core.local.events.EventDao
@@ -66,6 +70,9 @@ import ke.kotlinke.android254.core.local.people.ViewerEntity
         MemberChapterCrossRef::class,
         MemberTopicCrossRef::class,
         ViewerEntity::class,
+        JobEntity::class,
+        JobTopicCrossRef::class,
+        SavedJobEntity::class,
     ],
     version = 1,
     exportSchema = false,
@@ -93,6 +100,9 @@ abstract class Android254Database : RoomDatabase() {
 
     /** The DAO for member profiles, their relations, and the signed-in viewer. */
     abstract fun memberDao(): MemberDao
+
+    /** The DAO for cached jobs with their topic links, and the signed-in member's saved jobs. */
+    abstract fun jobDao(): JobDao
 }
 
 /**

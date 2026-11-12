@@ -204,24 +204,24 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
 **Serves:** R4
 **Files:** `core/local/src/community/` (new: `JobEntity.kt`, `JobTopicCrossRef.kt`, `SavedJobEntity.kt`, `JobWithTopics.kt`, `JobDao.kt`), `Android254Database.kt`, `LocalModule.kt`, `core/local/test/community/`
 
-- [ ] Add the entities:
+- [x] Add the entities:
   - `JobEntity` → `jobs`, with every `Job` field as plain columns: `placement` as `STANDARD`/`FEATURED` plus `sponsorId?`; salary as `salaryMinCents?`, `salaryMaxCents?` and `salaryCurrency?`; `status`, `postedAt`, `closesAt?`, `applyUrl` and `description`.
   - `JobTopicCrossRef(jobId, topicId, position)`
   - `SavedJobEntity(jobId)` → `saved_jobs`
-- [ ] Add `JobDao`:
+- [x] Add `JobDao`:
   - `observeJob(id): Flow<JobWithTopics?>`
   - `upsertJobs(jobs, topicRefs)`, replacing each job's topic refs, in one transaction
   - `observeSavedJobIds(): Flow<List<String>>`
   - `replaceSavedJobIds(ids)`, `addSavedJob(id)` and `removeSavedJob(id)`
   - `clearMine()`, which deletes saved jobs
-- [ ] Register and bind.
-- [ ] DAO tests:
+- [x] Register and bind.
+- [x] DAO tests:
   - upsert then observe returns topic IDs in order
   - a re-upsert updates the row
   - add, remove and replace saved IDs give the expected sets
   - `clearMine` empties saved jobs and keeps jobs
-- [ ] Check: `./kotlin test -m local`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/local): store jobs and saved jobs`
+- [x] Check: `./kotlin test -m local`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/local): store jobs and saved jobs`
 
 ### Task 10: Connections, the connection code and notifications in Room
 **Serves:** R4

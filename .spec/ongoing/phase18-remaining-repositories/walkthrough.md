@@ -10,7 +10,9 @@
 - Task 6 done: `CursorRemoteMediator` in `core/data/src/paging/`.
 - Task 7 done: chapters, topics, `my_topics`, trending topics and `ChapterTopicDao` in `core/local/src/people/`.
 - Task 8 done: members, links, cross-refs, viewer and `MemberDao` in `core/local/src/people/`.
-- Next: Task 9 (jobs and saved jobs in Room).
+- Task 9 done: jobs, job topics, saved jobs and `JobDao` in `core/local/src/community/`.
+- Next: Task 10 (connections, connection code, notifications in Room).
+- Carry: Task 16 must add a public `EventDao.upsertSponsors` and upsert the sponsor with the job in one transaction.
 - Open for the sign-in phase: `clearViewer()` drops only the `viewer` row, not the viewer's cached profile.
 - Carry: Task 15 must handle a null `TrendingTopicWithTopic.topic`; Task 27 README must list the Task 3 and 7 tables.
 - Open: `CursorRemoteMediator` re-fetches page one on APPEND with no key row (per task text); `EventRemoteMediator` ends pagination instead. Unreachable behind `LAUNCH_INITIAL_REFRESH`; raise at phase review.
@@ -27,6 +29,7 @@
 - Task 6: `./kotlin test -p android --include-module=data` (`CursorRemoteMediatorTest`), then `scripts/lint.sh`.
 - Task 7: `./kotlin test -p android --include-module=local` (`ChapterTopicDaoTest`), then `scripts/lint.sh`.
 - Task 8: `./kotlin test -p android --include-module=local` (`MemberDaoTest`), then `scripts/lint.sh`.
+- Task 9: `./kotlin test -p android --include-module=local` (`JobDaoTest`), then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -78,6 +81,12 @@
 - `MemberWithRelations` keeps the raw relation rows and exposes `links`, `chapterIds` and `topicIds` sorted by `position`, since `@Relation` can't order.
 - Links and cross-refs cascade-delete from `members`; the viewer has no foreign key. `insertMember` REPLACE cascades, then `upsertMember` re-inserts children in the same transaction.
 - `clearViewer()` deletes only the `viewer` row, matching R3's narrow reading and overview line 27. Whether sign-out also drops the viewer's cached profile is for the sign-in phase.
+
+### Task 9: Jobs and saved jobs in Room
+- `core/local/src/community/`: `JobEntity`, `JobTopicCrossRef`, `SavedJobEntity`, `JobWithTopics`, `JobDao`. Registered and bound.
+- `workMode`, `status` and `placement` (`STANDARD`/`FEATURED`) are stored by name. A featured job stores only an indexed `sponsorId` with no foreign key, matching R4 and design.md (the mapper upserts the sponsor into `sponsors`).
+- `JobWithTopics.topicIds` is sorted by `position`. Only `job_topics` cascades from `jobs`; saved jobs have no foreign key, like `my_topics`.
+- NOTE: `EventDao` only has the protected `upsertSponsorRows`, so Task 16 must add a public `upsertSponsors` (its text already says so) and write sponsor and job in the same transaction.
 
 ## Deviations from spec
 
