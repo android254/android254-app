@@ -16,7 +16,8 @@
 - Task 12 done: `OfflineFirstMemberRepository` (profiles and writes; `searchMembers` is `TODO("Task 13")`).
 - Task 13 done: `searchMembers` pages from the network and caches what loads.
 - Task 14 done: `OfflineFirstChapterRepository` (one fix round).
-- Next: Task 15 (topic repository). Consider moving `storeViewer` (now in member and chapter repositories) into a shared people helper there.
+- Task 15 done: `OfflineFirstTopicRepository` (one fix round); shared `upsertViewer` in `ViewerStore.kt`.
+- Next: Task 16 (job mappers, job detail, saved jobs).
 - Carry: Task 18 must store the member summary before `insertAtTop` in `observeConnectionState` (inner join hides rows without one), and pass or drop the ignored `position` in `ConnectionDto.toEntities`.
 - Carry: Task 16 must add a public `EventDao.upsertSponsors` and upsert the sponsor with the job in one transaction.
 - Open for the sign-in phase: `clearViewer()` drops only the `viewer` row, not the viewer's cached profile.
@@ -40,6 +41,7 @@
 - Task 11: `./kotlin test -p android --include-module=data` (`PeopleMappersTest`), then `scripts/lint.sh`.
 - Tasks 12–13: `./kotlin test -p android --include-module=data` (`OfflineFirstMemberRepositoryTest`), then `scripts/lint.sh`.
 - Task 14: `./kotlin test -p android --include-module=data` (`OfflineFirstChapterRepositoryTest`), then `scripts/lint.sh`.
+- Task 15: `./kotlin test -p android --include-module=local` (`ChapterTopicDaoTest`), `./kotlin test -p android --include-module=data` (`OfflineFirstTopicRepositoryTest`), then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -132,6 +134,12 @@
 - A failed `getMe` while the home chapter is uncached can emit `Failure(Network)` before the chapter lands; the KDoc allows this.
 - `storeViewer` is a private copy of the member repository's helper (not identical); share it if Task 15 needs a third.
 - NOTE: class KDoc at lines 32–33 has one over-long line.
+
+### Task 15: Topic repository
+- `core/data/src/people/OfflineFirstTopicRepository.kt`; `core/data/test/support/FakeTopicsApi.kt`; `core/data/test/people/OfflineFirstTopicRepositoryTest.kt`.
+- Shared `upsertViewer(memberDao, dto)` in `core/data/src/people/ViewerStore.kt`; the member and chapter repositories now call it inside their own transactions (behaviour unchanged). `setMyTopics` stores the viewer and replaces my topics in one transaction.
+- Fix round: `observeMyTopics` and `observeTrending` stored only IDs, though the API returns full topics, so a fresh install showed nothing until the catalogue was cached. Added a public non-destructive `ChapterTopicDao.upsertTopics` (in `core/local`, outside the task's file list, with a DAO test) and call it before `replaceMyTopics` / `replaceTrending` in one transaction. Fresh-install tests added for both.
+- `observeTrending` still `mapNotNull`s rows whose topic isn't cached; this now only applies before the first reply lands.
 
 ## Deviations from spec
 

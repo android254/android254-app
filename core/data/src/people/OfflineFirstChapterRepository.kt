@@ -89,11 +89,7 @@ class OfflineFirstChapterRepository(
 
     /** Stores [dto] as the signed-in member, in one transaction with the viewer row. */
     private suspend fun storeViewer(dto: MemberDto) {
-        transactionRunner.inTransaction {
-            val graph = dto.toEntities()
-            memberDao.upsertMember(graph.member, graph.links, graph.chapterIds, graph.topicIds)
-            memberDao.setViewer(dto.id)
-        }
+        transactionRunner.inTransaction { upsertViewer(memberDao, dto) }
     }
 
     /** Reads the viewer's home chapter ID and its cached chapter. The ID is null when the viewer has no home chapter. */

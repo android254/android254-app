@@ -98,6 +98,20 @@ class ChapterTopicDaoTest : RobolectricTests() {
         }
 
     @Test
+    fun upsertTopicsAddsAndUpdatesRowsWithoutDroppingOthers() =
+        runTest {
+            dao.replaceTopics(listOf(kotlinTopic, composeTopic))
+            val renamedCompose = composeTopic.copy(name = "Jetpack Compose")
+
+            dao.upsertTopics(listOf(androidTopic, renamedCompose))
+
+            assertEquals(
+                listOf(androidTopic, renamedCompose, kotlinTopic),
+                dao.observeTopics().first(),
+            )
+        }
+
+    @Test
     fun replaceMyTopicsThenObserveMyTopicsReturnsThoseTopics() =
         runTest {
             dao.replaceTopics(listOf(kotlinTopic, composeTopic, androidTopic))

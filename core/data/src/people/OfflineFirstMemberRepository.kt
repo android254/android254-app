@@ -78,10 +78,7 @@ class OfflineFirstMemberRepository(
 
     /** Stores [dto] as the signed-in member, in one transaction with the viewer row. */
     private suspend fun storeViewer(dto: MemberDto) {
-        transactionRunner.inTransaction {
-            upsertMember(dto)
-            memberDao.setViewer(dto.id)
-        }
+        transactionRunner.inTransaction { upsertViewer(memberDao, dto) }
     }
 
     /** Stores [dto] without changing who the viewer is. */

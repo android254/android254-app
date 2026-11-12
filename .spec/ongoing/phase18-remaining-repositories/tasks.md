@@ -347,20 +347,20 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
 **Serves:** R9
 **Files:** `core/data/src/people/OfflineFirstTopicRepository.kt` (new), `core/data/test/support/FakeTopicsApi.kt` (new), its test
 
-- [ ] Add `class OfflineFirstTopicRepository(topicsApi, chapterTopicDao, memberDao, transactionRunner) : TopicRepository`:
+- [x] Add `class OfflineFirstTopicRepository(topicsApi, chapterTopicDao, memberDao, transactionRunner) : TopicRepository`:
   - `observeTopics()` is `cacheThenFetchList` with `getTopics()` → `replaceTopics`.
   - `observeMyTopics()` is the same with `getMyTopics()` → `replaceMyTopics`. A guest's `Unauthorized` is ignored, so it emits the empty cache.
   - `observeTrending(chapterId)` uses `getTrendingTopics` → `replaceTrending` with `position` from the reply order. `NotFound` leaves the cache empty.
   - `setMyTopics(ids)` is a Persistent `write`. On success it stores the returned member as the viewer and replaces my topics with its `topicIds`.
-- [ ] Tests:
+- [x] Tests:
   - topics A to Z
   - a guest's `observeMyTopics` emits `[]` and never fails
   - trending keeps the server's order by count
   - an unknown chapter emits `[]`
   - `setMyTopics` success makes `observeMyTopics` emit the new set
   - `Validation("topicIds")` returns that failure
-- [ ] Check: `./kotlin test -m data`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): add the offline-first topic repository`
+- [x] Check: `./kotlin test -m data`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): add the offline-first topic repository`
 
 ### Task 16: Job mappers, job detail and saved jobs
 **Serves:** R10

@@ -44,6 +44,12 @@ abstract class ChapterTopicDao {
         insertTopics(topics)
     }
 
+    /** Inserts or replaces [topics] by ID in one transaction, leaving other cached topics in place. */
+    @Transaction
+    open suspend fun upsertTopics(topics: List<TopicEntity>) {
+        insertTopics(topics)
+    }
+
     /** Emits the topics the member follows, ordered by name, and re-emits on change. Skips IDs with no cached topic. */
     @Query(
         "SELECT topics.* FROM topics " +
