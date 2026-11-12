@@ -311,15 +311,15 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
 **Serves:** R7
 **Files:** `OfflineFirstMemberRepository.kt`, its test
 
-- [ ] Implement `searchMembers(query)` as `Pager(PagingConfig(pageSize = 20)) { NetworkPagingSource(...) }.flow`. Fetch with `membersApi.searchMembers(query, cursor, limit)`. In `onPage`, upsert each member with its relations and its summary in one transaction, then map to `Member`.
-- [ ] Add a KDoc note on the class that search pages from the network, not the cache (design: search pages from the network).
-- [ ] Tests, with `asSnapshot()`:
+- [x] Implement `searchMembers(query)` as `Pager(PagingConfig(pageSize = 20)) { NetworkPagingSource(...) }.flow`. Fetch with `membersApi.searchMembers(query, cursor, limit)`. In `onPage`, upsert each member with its relations and its summary in one transaction, then map to `Member`.
+- [x] Add a KDoc note on the class that search pages from the network, not the cache (design: search pages from the network).
+- [x] Tests, with `asSnapshot()`:
   - two pages arrive in order
   - a loaded member is then readable through `observeMember(id)` with no further fetch queued
   - its summary is stored
   - `Validation` gives a refresh `LoadState.Error` holding `DomainException(Validation)`
-- [ ] Check: `./kotlin test -m data`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): search members from the network and cache what loads`
+- [x] Check: `./kotlin test -m data`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): search members from the network and cache what loads`
 
 ### Task 14: Chapter repository
 **Serves:** R8

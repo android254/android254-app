@@ -14,7 +14,8 @@
 - Task 10 done: connections, connection code and notifications with their DAOs.
 - Task 11 done: people mappers and `observeMemberDomain` in `core/data/src/people/`.
 - Task 12 done: `OfflineFirstMemberRepository` (profiles and writes; `searchMembers` is `TODO("Task 13")`).
-- Next: Task 13 (member search).
+- Task 13 done: `searchMembers` pages from the network and caches what loads.
+- Next: Task 14 (chapter repository).
 - Carry: Task 18 must store the member summary before `insertAtTop` in `observeConnectionState` (inner join hides rows without one), and pass or drop the ignored `position` in `ConnectionDto.toEntities`.
 - Carry: Task 16 must add a public `EventDao.upsertSponsors` and upsert the sponsor with the job in one transaction.
 - Open for the sign-in phase: `clearViewer()` drops only the `viewer` row, not the viewer's cached profile.
@@ -36,7 +37,7 @@
 - Task 9: `./kotlin test -p android --include-module=local` (`JobDaoTest`), then `scripts/lint.sh`.
 - Task 10: `./kotlin test -p android --include-module=local` (`ConnectionDaoTest`, `NotificationDaoTest`), then `scripts/lint.sh`.
 - Task 11: `./kotlin test -p android --include-module=data` (`PeopleMappersTest`), then `scripts/lint.sh`.
-- Task 12: `./kotlin test -p android --include-module=data` (`OfflineFirstMemberRepositoryTest`), then `scripts/lint.sh`.
+- Tasks 12–13: `./kotlin test -p android --include-module=data` (`OfflineFirstMemberRepositoryTest`), then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -117,6 +118,12 @@
 - `updateProfile` and `refresh` store the member and viewer in one transaction; `updateProfile` reads the member back from Room. `MemberDto` carries only chapter and topic IDs, so uncached ones are left out, as R7 says.
 - `onNeedsAttention = {}` is a no-op for these Persistent writes; Task 25 may revisit it.
 
+### Task 13: Member search
+- `searchMembers` is `Pager(PagingConfig(pageSize = 20))` over `NetworkPagingSource`; each page upserts members and summaries in one transaction, then maps to `Member`. Class KDoc says search pages from the network.
+- 4 `asSnapshot()` tests: two pages in order, a loaded member readable through `observeMember`, the stored summary, and `Validation` surfacing as a `DomainException`. The test `memberDto` helper takes optional `id` and `displayName`.
+- The `MemberRepository` interface KDoc (`core/domain/src/repository/MemberRepository.kt:38`) still says pages come from the local cache; left alone per design.md (see Deviations). No task updates it.
+
 ## Deviations from spec
 
 - R4 (Task 10): `ConnectionDao.replaceFirstPage` overwrites each row's `position` with its list index instead of inserting rows as given. Same result when callers pass rows in order.
+- R7 (Task 13): `searchMembers` pages from the network, while the `MemberRepository` KDoc says pages come from the local cache. Known deviation per design.md "Search pages from the network", like `observeRecentCheckIns` in phase 15.

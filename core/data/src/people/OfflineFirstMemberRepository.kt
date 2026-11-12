@@ -1,7 +1,10 @@
 package ke.kotlinke.android254.core.data.people
 
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import ke.kotlinke.android254.core.data.error.toDomainResult
+import ke.kotlinke.android254.core.data.paging.NetworkPagingSource
 import ke.kotlinke.android254.core.data.read.cacheThenFetch
 import ke.kotlinke.android254.core.data.write.WriteStrategy
 import ke.kotlinke.android254.core.data.write.toDomainResult
@@ -25,6 +28,9 @@ import kotlinx.coroutines.flow.first
  * stored in the cache that the observe functions read.
  *
  * Writes that return the viewer's profile store it as the viewer, so [observeMe] shows the change.
+ *
+ * Search ([searchMembers]) pages from the network, not the cache (design: search pages from the network). Each loaded
+ * member and its summary are stored as their page loads, so their detail screens open from the cache later.
  */
 class OfflineFirstMemberRepository(
     private val membersApi: MembersApi,
@@ -46,8 +52,13 @@ class OfflineFirstMemberRepository(
             store = { storeMember(it) },
         )
 
-    /** Not implemented yet: member search is task 13. */
-    override fun searchMembers(query: String): Flow<PagingData<Member>> = TODO("Task 13")
+    override fun searchMembers(query: String): Flow<PagingData<Member>> =
+        Pager(PagingConfig(pageSize = SEARCH_PAGE_SIZE)) {
+            NetworkPagingSource(
+                fetch = { cursor, limit -> membersApi.searchMembers(query, cursor, limit) },
+                onPage = { items -> storeSearchPage(items) },
+            )
+        }.flow
 
     override suspend fun updateProfile(update: ProfileUpdate): DomainResult<Member> {
         val saved =
@@ -83,9 +94,22 @@ class OfflineFirstMemberRepository(
         memberDao.upsertMember(graph.member, graph.links, graph.chapterIds, graph.topicIds)
     }
 
+    /** Stores one search page's members and their summaries in one transaction, then returns them as domain members. */
+    private suspend fun storeSearchPage(items: List<MemberDto>): List<Member> {
+        transactionRunner.inTransaction {
+            items.forEach { upsertMember(it) }
+            memberDao.upsertSummaries(items.map { it.toSummaryEntity() })
+        }
+        return items.map { loadMember(it.id) }
+    }
+
     /** Reads a stored member back as the domain [Member], with the chapters and topics cached so far. */
     private suspend fun loadMember(id: String): Member =
         requireNotNull(observeMemberDomain(memberDao.observeMember(id), chapterTopicDao).first()) {
             "Member $id was just stored"
         }
+
+    private companion object {
+        const val SEARCH_PAGE_SIZE = 20
+    }
 }

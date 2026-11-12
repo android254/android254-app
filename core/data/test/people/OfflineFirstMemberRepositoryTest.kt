@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.data.people
 
+import androidx.paging.testing.asSnapshot
 import ke.kotlinke.android254.core.data.support.DirectTransactionRunner
 import ke.kotlinke.android254.core.data.support.FakeMembersApi
 import ke.kotlinke.android254.core.data.support.RobolectricTests
@@ -12,8 +13,10 @@ import ke.kotlinke.android254.core.domain.people.ProfileLink
 import ke.kotlinke.android254.core.domain.people.ProfileLinkType
 import ke.kotlinke.android254.core.domain.people.ProfileUpdate
 import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.result.DomainException
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.local.database.Android254Database
+import ke.kotlinke.android254.core.network.common.PageDto
 import ke.kotlinke.android254.core.network.people.MemberDto
 import ke.kotlinke.android254.core.network.people.ProfileLinkDto
 import ke.kotlinke.android254.core.network.result.NetworkError
@@ -30,6 +33,7 @@ import kotlinx.datetime.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import ke.kotlinke.android254.core.network.people.ProfileLinkType as ProfileLinkTypeDto
 
@@ -120,6 +124,65 @@ class OfflineFirstMemberRepositoryTest : RobolectricTests() {
             assertEquals(DomainResult.Failure(DomainError.Network), result)
         }
 
+    @Test
+    fun searchMembersReturnsTwoPagesInOrder() =
+        runTest {
+            api.searchReplies.enqueue(
+                NetworkResult.Success(
+                    PageDto(items = listOf(memberDto(id = "mem_01", displayName = "Ada Lovelace")), nextCursor = "page-2"),
+                ),
+            )
+            api.searchReplies.enqueue(
+                NetworkResult.Success(
+                    PageDto(items = listOf(memberDto(id = "mem_02", displayName = "Grace Hopper")), nextCursor = null),
+                ),
+            )
+
+            val names = repository.searchMembers("a").asSnapshot().map { it.displayName }
+
+            assertEquals(listOf("Ada Lovelace", "Grace Hopper"), names)
+        }
+
+    @Test
+    fun searchedMemberIsReadableThroughObserveMemberFromTheCache() =
+        runTest {
+            api.searchReplies.enqueue(
+                NetworkResult.Success(
+                    PageDto(items = listOf(memberDto(id = "mem_02", displayName = "Grace Hopper")), nextCursor = null),
+                ),
+            )
+            api.getMemberReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            repository.searchMembers("grace").asSnapshot()
+            val result = repository.observeMember(MemberId("mem_02")).first()
+
+            assertEquals("Grace Hopper", (result as DomainResult.Success).value.displayName)
+        }
+
+    @Test
+    fun searchStoresEachLoadedMembersSummary() =
+        runTest {
+            api.searchReplies.enqueue(
+                NetworkResult.Success(
+                    PageDto(items = listOf(memberDto(id = "mem_02", displayName = "Grace Hopper")), nextCursor = null),
+                ),
+            )
+
+            repository.searchMembers("grace").asSnapshot()
+
+            assertEquals("Grace Hopper", memberDao.summary("mem_02")?.displayName)
+        }
+
+    @Test
+    fun searchValidationFailureIsALoadErrorHoldingValidation() =
+        runTest {
+            api.searchReplies.enqueue(NetworkResult.Failure(NetworkError.Validation(field = "q", message = "too short")))
+
+            val failure = assertFailsWith<DomainException> { repository.searchMembers("a").asSnapshot() }
+
+            assertEquals(DomainError.Validation("q", "too short"), failure.error)
+        }
+
     private suspend fun seedViewer(dto: MemberDto) {
         val graph = dto.toEntities()
         memberDao.upsertMember(graph.member, graph.links, graph.chapterIds, graph.topicIds)
@@ -128,10 +191,14 @@ class OfflineFirstMemberRepositoryTest : RobolectricTests() {
 
     private fun headlineOf(result: DomainResult<Member>): String? = (result as? DomainResult.Success)?.value?.headline
 
-    private fun memberDto(headline: String?): MemberDto =
+    private fun memberDto(
+        headline: String? = null,
+        id: String = "mem_01",
+        displayName: String = "Ada Lovelace",
+    ): MemberDto =
         MemberDto(
-            id = "mem_01",
-            displayName = "Ada Lovelace",
+            id = id,
+            displayName = displayName,
             githubHandle = "ada",
             avatarUrl = null,
             headline = headline,
