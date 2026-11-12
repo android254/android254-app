@@ -8,7 +8,9 @@
 - Task 4 done: `cacheThenFetch` and `cacheThenFetchList` in `core/data/src/read/`.
 - Task 5 done: `NetworkPagingSource` in `core/data/src/paging/`.
 - Task 6 done: `CursorRemoteMediator` in `core/data/src/paging/`.
-- Next: Task 7 (chapters, topics, trending in Room).
+- Task 7 done: chapters, topics, `my_topics`, trending topics and `ChapterTopicDao` in `core/local/src/people/`.
+- Next: Task 8 (member profiles and the viewer in Room).
+- Carry: Task 15 must handle a null `TrendingTopicWithTopic.topic`; Task 27 README must list the Task 3 and 7 tables.
 - Open: `CursorRemoteMediator` re-fetches page one on APPEND with no key row (per task text); `EventRemoteMediator` ends pagination instead. Unreachable behind `LAUNCH_INITIAL_REFRESH`; raise at phase review.
 - Environment: `./kotlin test -m <module>` doesn't exist. Run module tests with `./kotlin test -p android --include-module=<name>`. A bare run also builds iOS, which fails without Xcode.
 - iOS compile and tests are deferred (Xcode uninstalled).
@@ -21,6 +23,7 @@
 - Task 4: `./kotlin test -p android --include-module=data` (`CacheThenFetchTest`), then `scripts/lint.sh`.
 - Task 5: `./kotlin test -p android --include-module=data` (`NetworkPagingSourceTest`), then `scripts/lint.sh`.
 - Task 6: `./kotlin test -p android --include-module=data` (`CursorRemoteMediatorTest`), then `scripts/lint.sh`.
+- Task 7: `./kotlin test -p android --include-module=local` (`ChapterTopicDaoTest`), then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -58,6 +61,13 @@
 - `core/data/test/paging/CursorRemoteMediatorTest.kt`: 4 cases with a queued fake fetch and the in-memory database; asserts stored rows and results.
 - APPEND with no key row fetches with a null cursor, taking the task text literally. Not tested.
 - NOTE: `EventRemoteMediator.appendNextPage` ends pagination on a missing key, so the two mediators disagree on that case. The safer behaviour would end pagination; REFRESH still seeds the key first.
+
+### Task 7: Chapters, topics and trending topics in Room
+- `core/local/src/people/`: `ChapterEntity`, `TopicEntity`, `MyTopicEntity`, `TrendingTopicEntity`, `TrendingTopicWithTopic`, and `ChapterTopicDao` (abstract class). Registered in the database and bound in `localModule`.
+- No foreign keys, following the RSVP pattern, so rows can arrive in any order; KDoc says why. `TrendingTopicWithTopic.topic` is nullable for a trending row whose topic isn't cached yet.
+- `observeMyTopics` inner-joins `my_topics` (unknown IDs drop out) and orders by name, like `observeTopics`. `replaceMyTopics` uses `clearMine()` inside its transaction.
+- `ChapterTopicDaoTest`: order, replace drops missing rows, trending join, replace then observe my topics.
+- NOTE: Task 15 must skip or handle a null trending topic. `core/local/README.md` waits for Task 27, which should list these tables and `remote_keys`.
 
 ## Deviations from spec
 

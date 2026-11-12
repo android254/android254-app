@@ -24,6 +24,11 @@ import ke.kotlinke.android254.core.local.events.VenueDao
 import ke.kotlinke.android254.core.local.events.VenueEntity
 import ke.kotlinke.android254.core.local.paging.RemoteKeyDao
 import ke.kotlinke.android254.core.local.paging.RemoteKeyEntity
+import ke.kotlinke.android254.core.local.people.ChapterEntity
+import ke.kotlinke.android254.core.local.people.ChapterTopicDao
+import ke.kotlinke.android254.core.local.people.MyTopicEntity
+import ke.kotlinke.android254.core.local.people.TopicEntity
+import ke.kotlinke.android254.core.local.people.TrendingTopicEntity
 
 /**
  * The app's on-device Room database.
@@ -46,6 +51,10 @@ import ke.kotlinke.android254.core.local.paging.RemoteKeyEntity
         ChapterEventListEntity::class,
         EventRemoteKeyEntity::class,
         RemoteKeyEntity::class,
+        ChapterEntity::class,
+        TopicEntity::class,
+        MyTopicEntity::class,
+        TrendingTopicEntity::class,
     ],
     version = 1,
     exportSchema = false,
@@ -67,6 +76,9 @@ abstract class Android254Database : RoomDatabase() {
 
     /** The DAO for the paging cursors of cursor-paged lists. */
     abstract fun remoteKeyDao(): RemoteKeyDao
+
+    /** The DAO for chapters, topics, the member's followed topics and each chapter's trending topics. */
+    abstract fun chapterTopicDao(): ChapterTopicDao
 }
 
 /**

@@ -145,13 +145,13 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
 **Serves:** R3
 **Files:** `core/local/src/people/` (new: `ChapterEntity.kt`, `TopicEntity.kt`, `MyTopicEntity.kt`, `TrendingTopicEntity.kt`, `TrendingTopicWithTopic.kt`, `ChapterTopicDao.kt`), `Android254Database.kt`, `LocalModule.kt`, `core/local/test/people/`
 
-- [ ] Add the entities:
+- [x] Add the entities:
   - `ChapterEntity(id, name, city: String?, kind: String, memberCount: Int)` → `chapters`
   - `TopicEntity(id, name)` → `topics`
   - `MyTopicEntity(topicId)` → `my_topics`
   - `TrendingTopicEntity(chapterId, topicId, count: Int, position: Int)` → `trending_topics`, primary key `(chapterId, topicId)`
   - `TrendingTopicWithTopic`, the relation the trending query returns
-- [ ] Add `ChapterTopicDao`:
+- [x] Add `ChapterTopicDao`:
   - `observeChapters(): Flow<List<ChapterEntity>>` by `name`
   - `chaptersByIds(ids): List<ChapterEntity>` and `observeChaptersByIds(ids)`
   - `replaceChapters(list)`
@@ -161,15 +161,15 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
   - `observeTrending(chapterId): Flow<List<TrendingTopicWithTopic>>` by `position`, and `replaceTrending(chapterId, rows)`
 
   Each `replace*` deletes and inserts in one `@Transaction`. `clearMine()` deletes `my_topics`.
-- [ ] Register the entities and `abstract fun chapterTopicDao()` in the database, and bind it in `localModule`.
-- [ ] DAO tests:
+- [x] Register the entities and `abstract fun chapterTopicDao()` in the database, and bind it in `localModule`.
+- [x] DAO tests:
   - chapters come back A to Z
   - replace drops rows missing from the new list
   - trending comes back by `position` with its topic joined
   - `replaceMyTopics` then `observeMyTopics` returns those topics
   - `clearMine` empties my topics only
-- [ ] Check: `./kotlin test -m local`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/local): store chapters, topics and trending topics`
+- [x] Check: `./kotlin test -m local`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/local): store chapters, topics and trending topics`
 
 ### Task 8: Member profiles and the viewer in Room
 **Serves:** R3
