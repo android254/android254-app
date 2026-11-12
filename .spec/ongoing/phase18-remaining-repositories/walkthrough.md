@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Tasks 1–26 done and committed. All seven new repositories are bound in `dataModule`; the talk repository is also the only `Resendable`. `shared` still binds the fakes.
-- Next: Task 27 (docs; README must list the Task 3, 7–10 and 21 tables and the Task 26 bindings).
+- All 27 tasks done and committed. All seven new repositories are bound in `dataModule`, and the module READMEs, architecture and roadmap are updated. `shared` still binds the fakes.
+- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
 - Environment: `./kotlin test -m <module>` doesn't exist; use `./kotlin test -p android --include-module=<name>`. iOS compile and tests deferred (Xcode uninstalled).
 - Flaky (pass on rerun): `OfflineFirstTopicRepositoryTest.observeTrendingKeepsTheServersOrderByCount`, `OfflineFirstNotificationRepositoryTest.everyTargetTypeComesBackFromThePagedList`.
 - Open (backend): talk save sends `panelists = []`; if PUT replaces panelists from the body, saves wipe them.
@@ -35,6 +35,7 @@
 - Task 22: `./kotlin test -p android --include-module=data` (`OfflineFirstTalkSubmissionRepositoryTest`), then `scripts/lint.sh`.
 - Tasks 23–25: `./kotlin test -p android --include-module=data` (`OfflineFirstTalkSubmissionWritesTest`), then `scripts/lint.sh`.
 - Task 26: `./kotlin test -p android --include-module=data` (`DataModuleTest`), `./kotlin test -p android --include-module=shared`, then `scripts/lint.sh`.
+- Task 27: `scripts/lint.sh`, then read each module README against `grep -rhE "^(class|object|interface|val|fun|data class|sealed interface) " <module>/src`.
 
 ## Changes by task
 
@@ -208,6 +209,12 @@
 - The talk repository uses a lambda (with a one-line comment). Koin's compile-safety check fails on the defaulted `clock` (KOIN-D001).
 - `core/data/test@android/di/DataModuleTest.kt` (the existing file): every new class resolves, and `getAll<Resendable>()` contains the talk instance. The database is overridden with `inMemoryDatabase()`.
 - The task text asks the test to check that `OfflineFirstRsvpRepository` is still `Resendable`. It never was, so the talk repository is the only `Resendable` and that check was dropped.
+
+### Task 27: Docs and roadmap
+- `core/local/README.md`: sections for the paging, people, community, notifications and talks tables and DAOs, plus updated `Android254Database` accessor and `localModule` DAO lists. `core/data/README.md`: the seven repositories and their methods, the `dataModule` bindings, and a note that they aren't `Syncable` yet. `core/network/README.md`: the featured placement now carries the full `SponsorDto`.
+- `docs/architecture.md`: nine Decisions bullets dated 2026-11-12, and Background work departures extended. `docs/roadmap.md`: Track C marks #57 done and says connect by code isn't queued yet (Quick connect decides).
+- The `searchMembers` and `observeJobs` KDoc in the domain module still says pages come from the cache. The architecture entry records this; the KDoc isn't changed.
+- NOTE: internal helpers (`cacheThenFetch`, `ViewerStore`, `*Graph`) aren't named in the README. The review checked names with grep and lint only, not each sentence against the code.
 
 ## Deviations from spec
 

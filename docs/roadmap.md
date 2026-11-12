@@ -165,6 +165,7 @@ This replaces the earlier phase 1 plan (foundation and app shell), whose tasks b
 
 ### Track C: `core/data`, `core/platform`, fakes
 - **`core/data`:**
+  - **Remaining repositories (#57, done 2026-11-12):** members, chapters, topics, jobs, connections, notifications and talk submissions are real and bound in `dataModule`. `shared` still binds their fakes, and none of the seven is `Syncable` yet.
   - Repositories, all mappers and error mapping, plus a connectivity monitor.
   - Tests cover the cache-then-refresh order of emissions and error mapping.
   - Paged event sync (`RemoteMediator`) first needs these `core/local` changes:
@@ -188,8 +189,8 @@ This replaces the earlier phase 1 plan (foundation and app shell), whose tasks b
   - **Sync, following Now in Android:** `Syncable` / `Synchronizer`, adapted to KMP. The contract pages by cursor and has no change-list endpoints, so each chapter's list syncs as a snapshot: fetch it, diff it against `chapterEventIds`, and remove what's gone with `deleteEventsByIds`, all inside `DatabaseTransactionRunner.inTransaction` (droidcon's `Synchronizer.inTransaction`). `lastSyncedAt` records each chapter's sync. Sync runs on app start and periodically, when the network is available. Now in Android's `ChangeListVersions` is added only if the contract gains change-list endpoints.
   - **Status:** `Synchronizer.inTransaction` runs `snapshotSync` inside `DatabaseTransactionRunner.inTransaction`. The sync is Android only, and background work stays off (`BackendConfig.BACKGROUND_WORK_ENABLED = false`) until `EventRepository` is real. Flipping the switch also needs a real `BackendConfig.BASE_URL`.
   - **Outbox for writes that don't need fresh server data:**
-    - Covered: Call for Speakers (save draft, submit, invite panelist) and connect by code.
-    - Not covered: RSVP and cancel RSVP stay online-only, because the server decides going or waitlisted from live seat counts. Check-in also stays online-only, since offline check-in is a Planned area.
+    - Covered: Call for Speakers (save draft, submit, invite panelist).
+    - Not covered: RSVP and cancel RSVP stay online-only, because the server decides going or waitlisted from live seat counts. Check-in also stays online-only, since offline check-in is a Planned area. Connect by code isn't queued yet either: its "member found" screen needs the returned member, and Quick connect decides what that screen shows before the queue lands.
     - A queued write is stored in Room with its `Idempotency-Key`, which is created once per user action and reused on every retry. The pending state is a `synced` flag on each feature's own entity, so no queue table is needed. The worker re-sends each unsynced row through `resendWrite` when the device is online.
     - A transient failure (`Network` or a 5xx) is retried. A permanent one (`Validation`, `Conflict`, `Forbidden`, `NotFound`) stops retrying and is shown to the user.
     - Room shows the write right away, and the write is shown as pending until the server confirms it.

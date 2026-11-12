@@ -618,8 +618,8 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
 **Serves:** R16
 **Files:** `core/local/README.md`, `core/data/README.md`, `core/network/README.md`, `docs/architecture.md`, `docs/roadmap.md`
 
-- [ ] List every new public declaration from Tasks 1 to 26 in its module's README. Compare against `grep -rhE "^(class|object|interface|val|fun|data class|sealed interface) " <module>/src`.
-- [ ] Add this phase's decisions from `design.md` to `docs/architecture.md` → Decisions, dated 2026-11-12, in the existing one-paragraph style. Keep "Repository names state their strategy" as it is, and extend the Background work section's departures with "the new repositories aren't `Syncable` yet".
-- [ ] In `docs/roadmap.md` → Track C, mark the remaining repositories done (#57), and note that connect by code isn't queued yet (Quick connect decides).
-- [ ] Check: `scripts/lint.sh`, then read each README section against the grep.
-- [ ] Commit: `docs: record the remaining repositories in the module READMEs, architecture and roadmap`
+- [x] List every new public declaration from Tasks 1 to 26 in its module's README. Compare against `grep -rhE "^(class|object|interface|val|fun|data class|sealed interface) " <module>/src`.
+- [x] Add this phase's decisions from `design.md` to `docs/architecture.md` → Decisions, dated 2026-11-12, in the existing one-paragraph style. Keep "Repository names state their strategy" as it is, and extend the Background work section's departures with "the new repositories aren't `Syncable` yet".
+- [x] In `docs/roadmap.md` → Track C, mark the remaining repositories done (#57), and note that connect by code isn't queued yet (Quick connect decides).
+- [x] Check: `scripts/lint.sh`, then read each README section against the grep.
+- [x] Commit: `docs: record the remaining repositories in the module READMEs, architecture and roadmap`
