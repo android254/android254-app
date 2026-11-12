@@ -7,8 +7,8 @@
 - Environment: `./kotlin test -m <module>` doesn't exist; use `./kotlin test -p android --include-module=<name>`. iOS compile and tests deferred (Xcode uninstalled).
 - Flaky (pass on rerun): `OfflineFirstTopicRepositoryTest.observeTrendingKeepsTheServersOrderByCount`, `OfflineFirstNotificationRepositoryTest.everyTargetTypeComesBackFromThePagedList`.
 - Open (backend): talk save sends `panelists = []`; if PUT replaces panelists from the body, saves wipe them.
-- Open (phase review): `CursorRemoteMediator` re-fetches page one on APPEND with no key row; `EventRemoteMediator` ends instead.
-- Open (phase review): one rejected invite marks the whole talk `Failed`, so its other queued changes and new invites wait for a refresh. A rejected submit shows `Draft` until refresh, even for an already submitted talk.
+- Fixed after review: `CursorRemoteMediator` now ends on APPEND with no key row, like `EventRemoteMediator`.
+- Open (phase review): one rejected invite marks the whole talk `Failed`, so its other queued changes and new invites wait for a refresh. A rejected submit now restores the last server-confirmed status (#170, fixed after review). A queued submit always re-sends the draft save first, so an already submitted talk may get `Conflict` from the save and never send its submit.
 - Open (sign-in phase): `clearViewer()` keeps the viewer's cached profile. `MemberRepository` KDoc still says search pages come from the cache.
 
 ## How to verify
@@ -215,6 +215,14 @@
 - `docs/architecture.md`: nine Decisions bullets dated 2026-11-12, and Background work departures extended. `docs/roadmap.md`: Track C marks #57 done and says connect by code isn't queued yet (Quick connect decides).
 - The `searchMembers` and `observeJobs` KDoc in the domain module still says pages come from the cache. The architecture entry records this; the KDoc isn't changed.
 - NOTE: internal helpers (`cacheThenFetch`, `ViewerStore`, `*Graph`) aren't named in the README. The review checked names with grep and lint only, not each sentence against the code.
+
+### Follow-up: `CursorRemoteMediator` end of list
+- `core/data/src/paging/CursorRemoteMediator.kt`: APPEND with no key row (or a null cursor) returns end of pagination without fetching, matching `EventRemoteMediator`. Test: `CursorRemoteMediatorTest.appendWithNoKeyRowFinishesWithoutFetching`. Decided by the maintainer after the phase review.
+
+### Follow-up: a rejected submit keeps its last confirmed status (#170)
+- `OfflineFirstTalkSubmissionRepository`: a rejected submit (online or on resend) restores `lastSyncedStatusType`/`At` through `restoredLastSynced()` instead of forcing `Draft`; `sync = Failed(error)` is unchanged. Submit keeps the previous confirmed status when it queues. New test in `OfflineFirstTalkSubmissionWritesTest`: an already submitted talk rejected with `Conflict` stays `Submitted(at)`.
+- NOTE: `restoredLastSynced()` uses `checkNotNull`; safe while every submit stores a confirmed status first.
+- Open: a queued submit always re-sends the draft save first, even with no unsaved edit.
 
 ## Deviations from spec
 

@@ -128,8 +128,9 @@ class OfflineFirstTalkSubmissionRepository(
     /**
      * Submits a draft under the [WriteStrategy.OfflineFirst] rules. A missing field fails before anything is stored. Otherwise
      * the submission is stored as `Submitted` and unsynced, with its pending `SUBMIT` and a new idempotency key. The
-     * draft's own status is kept as the last synced status, so a rejection can put it back. An unsynced save from before
-     * is sent first.
+     * last status the server confirmed is kept, so a rejection can put it back: a draft stays a draft, and an already
+     * submitted talk stays submitted. A draft the server never confirmed keeps its own draft status. An unsynced save from
+     * before is sent first.
      */
     override suspend fun submit(id: TalkSubmissionId): DomainResult<TalkSubmission> {
         val key = id.value
@@ -157,8 +158,8 @@ class OfflineFirstTalkSubmissionRepository(
                                 failedErrorType = null,
                                 failedErrorField = null,
                                 failedErrorMessage = null,
-                                lastSyncedStatusType = stored.submission.statusType,
-                                lastSyncedStatusAt = stored.submission.statusAt,
+                                lastSyncedStatusType = stored.submission.lastSyncedStatusType ?: stored.submission.statusType,
+                                lastSyncedStatusAt = stored.submission.lastSyncedStatusAt ?: stored.submission.statusAt,
                             ),
                         topicIds = stored.topicIds,
                         panelists = stored.panelists.map { it.panelist },
@@ -178,9 +179,7 @@ class OfflineFirstTalkSubmissionRepository(
                 },
                 onSynced = { dto -> storeSyncedSubmission(dto) },
                 onNeedsAttention = { error ->
-                    storeFailure(key, error) { row ->
-                        row.copy(statusType = STATUS_DRAFT, statusAt = row.lastSyncedStatusAt)
-                    }
+                    storeFailure(key, error) { row -> row.restoredLastSynced() }
                 },
             )
         return result.toTalkResult(key)
@@ -311,9 +310,7 @@ class OfflineFirstTalkSubmissionRepository(
                         },
                         onSynced = { dto -> storeSyncedSubmission(dto) },
                         onNeedsAttention = { error ->
-                            storeFailure(submissionId, error) { change ->
-                                change.copy(statusType = STATUS_DRAFT, statusAt = change.lastSyncedStatusAt)
-                            }
+                            storeFailure(submissionId, error) { change -> change.restoredLastSynced() }
                         },
                     )
                 }
@@ -409,7 +406,7 @@ class OfflineFirstTalkSubmissionRepository(
 
     /**
      * Keeps the cached fields of [id] and stores the failure of its queued change. [change] first adjusts the row, such as
-     * putting a rejected submit's status back to a draft. [dropMemberId] removes that member's panelist row, for a rejected
+     * putting a rejected submit's status back to its last server-confirmed status. [dropMemberId] removes that member's panelist row, for a rejected
      * invite.
      */
     private suspend fun storeFailure(
@@ -509,6 +506,16 @@ class OfflineFirstTalkSubmissionRepository(
         const val MEMBER_NOT_CACHED_REASON = "Member not found"
     }
 }
+
+/**
+ * Puts the row's status back to the last one the server confirmed, which a rejected submit leaves in place. Every submit
+ * stores one before it is sent, so there is always a status to restore.
+ */
+private fun TalkSubmissionEntity.restoredLastSynced(): TalkSubmissionEntity =
+    copy(
+        statusType = checkNotNull(lastSyncedStatusType) { "Submission $id has no synced status to restore" },
+        statusAt = lastSyncedStatusAt,
+    )
 
 /** A submission is synced when none of its own writes is queued and no panelist invite is waiting to be sent. */
 private fun isSettled(

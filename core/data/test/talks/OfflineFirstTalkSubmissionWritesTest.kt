@@ -217,6 +217,31 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             assertEquals(SyncStatus.Failed(DomainError.Conflict("Already submitted")), stored.sync)
         }
 
+    @Test
+    fun aRejectedSubmitOnAnAlreadySubmittedTalkKeepsItsSubmittedStatusWithItsFailure() =
+        runTest {
+            seedTopic()
+            val submittedAt = at("2026-03-02T09:00:00Z")
+            talkSubmissionsApi.saveSubmissionReplies.enqueue(
+                NetworkResult.Success(submissionDto("tsb_resubmit", topicIds = listOf(TOPIC_ID), status = draftStatus(savedAt))),
+            )
+            talkSubmissionsApi.submitReplies.enqueue(
+                NetworkResult.Success(submissionDto("tsb_resubmit", topicIds = listOf(TOPIC_ID), status = submittedStatus(submittedAt))),
+            )
+            talkSubmissionsApi.submitReplies.enqueue(NetworkResult.Failure(NetworkError.Conflict(message = "Already submitted")))
+            talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+            repository.saveDraft(draft("tsb_resubmit", topics = listOf(TOPIC)))
+            repository.submit(TalkSubmissionId("tsb_resubmit"))
+
+            val result = repository.submit(TalkSubmissionId("tsb_resubmit"))
+            val observed = repository.observeSubmission(TalkSubmissionId("tsb_resubmit")).first()
+
+            assertEquals(DomainResult.Failure(DomainError.Conflict("Already submitted")), result)
+            val stored = (observed as DomainResult.Success).value
+            assertEquals(TalkSubmissionStatus.Submitted(submittedAt), stored.status)
+            assertEquals(SyncStatus.Failed(DomainError.Conflict("Already submitted")), stored.sync)
+        }
+
     /** A panel draft saved online, so the invite tests start from a synced panel. */
     private suspend fun savePanelOnline(id: String) {
         talkSubmissionsApi.saveSubmissionReplies.enqueue(
