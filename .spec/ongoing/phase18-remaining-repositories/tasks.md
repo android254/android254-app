@@ -573,7 +573,7 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
 **Serves:** R14
 **Files:** `OfflineFirstTalkSubmissionRepository.kt`, `OfflineFirstTalkSubmissionWritesTest.kt`
 
-- [ ] Implement `invitePanelist(id, memberId)`. These checks return before anything is stored:
+- [x] Implement `invitePanelist(id, memberId)`. These checks return before anything is stored:
   - no stored submission returns `Failure(NotFound)`
   - a submission that isn't `TalkFormat.Panel` returns `Failure(Validation("panelists", …))`
   - a `memberId` not in `member_summaries` returns `Failure(Network)`
@@ -585,10 +585,10 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
   - **`onNeedsAttention`:** remove the pending panelist row and store the failure on the submission.
 
   `Pending` and `Synced` return `Success(PanelInvite)`, and `NeedsAttention` returns `Failure(error)`.
-- [ ] Make the class implement `Resendable`. `resendUnsynced()` goes through `unsynced()`, and for each row:
+- [x] Make the class implement `Resendable`. `resendUnsynced()` goes through `unsynced()`, and for each row:
   - re-push `SAVE` or `SUBMIT` with `resendWrite`, the stored key and the same callbacks as Tasks 23 and 24
   - then re-push each panelist with a `pendingInviteKey`
-- [ ] Tests:
+- [x] Tests:
   - inviting to a talk (not a panel) returns `Failure(Validation)`
   - an uncached member returns `Failure(Network)` and adds no row
   - offline, the invite is stored as `Pending` and the submission is `Pending`
@@ -597,8 +597,8 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
     1. With the fake offline, save a draft, invite a cached member and submit.
     2. Bring the fake back and call `resendUnsynced()`.
     3. The submission is `Submitted` and `Synced`, the invite is `Pending` from the server reply, and the fake received the same idempotency keys that were stored.
-- [ ] Check: `./kotlin test -m data`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): queue panel invites and re-send pending talk writes`
+- [x] Check: `./kotlin test -m data`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): queue panel invites and re-send pending talk writes`
 
 ### Task 26: DI wiring
 **Serves:** R15

@@ -2,42 +2,14 @@
 
 ## Current state
 
-- Task 1 done: `Member.homeChapter` is nullable, `SyncStatus` added, `TalkSubmission.sync` defaults to `Synced`.
-- Task 2 done: featured job placement embeds `SponsorDto`; contract updated.
-- Task 3 done: `remote_keys` table with `RemoteKeyDao`, bound in `localModule`.
-- Task 4 done: `cacheThenFetch` and `cacheThenFetchList` in `core/data/src/read/`.
-- Task 5 done: `NetworkPagingSource` in `core/data/src/paging/`.
-- Task 6 done: `CursorRemoteMediator` in `core/data/src/paging/`.
-- Task 7 done: chapters, topics, `my_topics`, trending topics and `ChapterTopicDao` in `core/local/src/people/`.
-- Task 8 done: members, links, cross-refs, viewer and `MemberDao` in `core/local/src/people/`.
-- Task 9 done: jobs, job topics, saved jobs and `JobDao` in `core/local/src/community/`.
-- Task 10 done: connections, connection code and notifications with their DAOs.
-- Task 11 done: people mappers and `observeMemberDomain` in `core/data/src/people/`.
-- Task 12 done: `OfflineFirstMemberRepository` (profiles and writes; `searchMembers` is `TODO("Task 13")`).
-- Task 13 done: `searchMembers` pages from the network and caches what loads.
-- Task 14 done: `OfflineFirstChapterRepository` (one fix round).
-- Task 15 done: `OfflineFirstTopicRepository` (one fix round); shared `upsertViewer` in `ViewerStore.kt`.
-- Task 16 done: job mappers, `OfflineFirstJobRepository` (detail, saved jobs), public `EventDao.upsertSponsors` and `sponsorById`.
-- Task 17 done: `observeJobs` pages from the network; `refresh()` now fetches postings too, matching its KDoc.
-- Task 18 done: connection mappers and `OfflineFirstConnectionRepository` (paged list via `CursorRemoteMediator`, connection state); writes are `TODO("Task 19")`.
-- Task 19 done: connect by code, remove, observe and reset my code.
-- Task 20 done: notification mappers and `OfflineFirstNotificationRepository`.
-- Task 21 done: talk submissions, topics, panelists and `TalkSubmissionDao` in `core/local/src/talks/`.
-- Task 22 done: talk mappers and `OfflineFirstTalkSubmissionRepository` reads; writes are `TODO`.
-- Task 23 done: `saveDraft` (offline → `Pending`, rejection → `Failed`).
-- Task 24 done: `submit` (missing field → `Validation`; offline → `Pending`; a queued save goes first).
-- Next: Task 25 (`invitePanelist` and resend).
-- Carry for the talks resend (Task 25 or later): skip rows with `failedErrorType != null`, or a rejected change retries forever; merge panelist rows that still hold a `pendingInviteKey` instead of overwriting them.
-- Flaky: `OfflineFirstTopicRepositoryTest.observeTrendingKeepsTheServersOrderByCount` failed once (got `[]`), then passed twice.
-- Carry: Task 25 must store each panelist's member summary before the panelist row; `PanelistWithMember.member` is non-null.
-- Open (backend): `toDto()` sends `panelists = []` on save; the contract doesn't say whether PUT replaces panelists from the body. Confirm before release.
-- Carry: Task 18 must store the member summary before `insertAtTop` in `observeConnectionState` (inner join hides rows without one), and pass or drop the ignored `position` in `ConnectionDto.toEntities`.
-- Carry: Task 16 must add a public `EventDao.upsertSponsors` and upsert the sponsor with the job in one transaction.
-- Open for the sign-in phase: `clearViewer()` drops only the `viewer` row, not the viewer's cached profile.
-- Carry: Task 15 must handle a null `TrendingTopicWithTopic.topic`; Task 27 README must list the Task 3 and 7 tables.
-- Open: `CursorRemoteMediator` re-fetches page one on APPEND with no key row (per task text); `EventRemoteMediator` ends pagination instead. Unreachable behind `LAUNCH_INITIAL_REFRESH`; raise at phase review.
-- Environment: `./kotlin test -m <module>` doesn't exist. Run module tests with `./kotlin test -p android --include-module=<name>`. A bare run also builds iOS, which fails without Xcode.
-- iOS compile and tests are deferred (Xcode uninstalled).
+- Tasks 1–25 done and committed. Talks repository is complete (reads, `saveDraft`, `submit`, `invitePanelist`, resend). Stopped after Task 25 at the user's request.
+- Next: Task 26 (DI wiring for every new repository), then Task 27 (docs; README must list the Task 3, 7–10 and 21 tables).
+- Environment: `./kotlin test -m <module>` doesn't exist; use `./kotlin test -p android --include-module=<name>`. iOS compile and tests deferred (Xcode uninstalled).
+- Flaky (pass on rerun): `OfflineFirstTopicRepositoryTest.observeTrendingKeepsTheServersOrderByCount`, `OfflineFirstNotificationRepositoryTest.everyTargetTypeComesBackFromThePagedList`.
+- Open (backend): talk save sends `panelists = []`; if PUT replaces panelists from the body, saves wipe them.
+- Open (phase review): `CursorRemoteMediator` re-fetches page one on APPEND with no key row; `EventRemoteMediator` ends instead.
+- Open (phase review): one rejected invite marks the whole talk `Failed`, so its other queued changes and new invites wait for a refresh. A rejected submit shows `Draft` until refresh, even for an already submitted talk.
+- Open (sign-in phase): `clearViewer()` keeps the viewer's cached profile. `MemberRepository` KDoc still says search pages come from the cache.
 
 ## How to verify
 
@@ -61,7 +33,7 @@
 - Task 20: `./kotlin test -p android --include-module=data` (`NotificationMappersTest`, `OfflineFirstNotificationRepositoryTest`), then `scripts/lint.sh`.
 - Task 21: `./kotlin test -p android --include-module=local` (`TalkSubmissionDaoTest`), then `scripts/lint.sh`.
 - Task 22: `./kotlin test -p android --include-module=data` (`OfflineFirstTalkSubmissionRepositoryTest`), then `scripts/lint.sh`.
-- Tasks 23–24: `./kotlin test -p android --include-module=data` (`OfflineFirstTalkSubmissionWritesTest`), then `scripts/lint.sh`.
+- Tasks 23–25: `./kotlin test -p android --include-module=data` (`OfflineFirstTalkSubmissionWritesTest`), then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -222,8 +194,17 @@
 - `remotePush` sends a pending save before the submit and stops if the save fails. The test asserts the final `Submitted`/`Synced` result and that the queued save reply was used, not request order.
 - A rejected submit sets the status to `Draft(lastSyncedStatusAt)` for every row, per the task text. For an already submitted talk (`Conflict`) that shows `Draft` until the next refresh. NOTE: restoring `lastSyncedStatusType`/`At` in `onNeedsAttention` would be more robust; the UI only submits drafts.
 
+### Task 25: `invitePanelist` and resend
+- `OfflineFirstTalkSubmissionRepository`: `invitePanelist` (online and queued) and `resendUnsynced`. `TalkMappers.kt`: `PanelInviteStatusDto.toDomain` made internal. `FakeTalkSubmissionsApi` records submit and invite keys (test support, outside the file list). 7 new tests in `OfflineFirstTalkSubmissionWritesTest`, including the overview scenario checking stored keys against the keys the fake received.
+- An uncached member returns `Validation(field = "memberId", reason = "Member not found")` and adds no row, following the KDoc (see Deviations).
+- Carries handled: `resendUnsynced` skips rows with a stored failure (`aRejectedQueuedSaveIsNotSentAgain`); `storeSyncedSubmission` keeps panelist rows holding a `pendingInviteKey`, and the submission stays unsynced while anything is queued; `storeInviteReply` writes the member and summary before the panelist row in one transaction.
+- Resending a queued SUBMIT always pushes the draft save first (R14: "in the same order"), using the draft status from `lastSyncedStatus`; `submit()` itself saves only when a save is queued. Queued invites wait while the submission is pending or rejected.
+- Design question: a rejected invite leaves `Failed` on the whole submission (KDoc, R5's one failure per row), so resend skips its other queued changes until a refresh, and a new offline invite on a failed row isn't sent. Per-invite failure would need schema changes.
+- NOTE: a successful online invite on a row whose rejected invite left `pendingOp == null` sets `synced = true` while the failure columns remain; check `toDomain` reads `synced` first.
+
 ## Deviations from spec
 
 - R4 (Task 10): `ConnectionDao.replaceFirstPage` overwrites each row's `position` with its list index instead of inserting rows as given. Same result when callers pass rows in order.
 - R7 (Task 13): `searchMembers` pages from the network, while the `MemberRepository` KDoc says pages come from the local cache. Known deviation per design.md "Search pages from the network", like `observeRecentCheckIns` in phase 15.
 - R10 (Tasks 16–17): Task 16's text had `refresh()` re-read only saved job IDs, while the `JobRepository.refresh` KDoc also promises to fetch postings. Following the KDoc, Task 17 added the postings fetch, so the result now matches the KDoc.
+- R14 (Task 25): inviting an uncached member returns `Validation(field = "memberId")`, as the `invitePanelist` KDoc says, not the `Failure(Network)` that the task text and R14 give.

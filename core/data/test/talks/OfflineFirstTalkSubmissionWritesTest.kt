@@ -6,29 +6,38 @@ import ke.kotlinke.android254.core.data.support.FakeTalkSubmissionsApi
 import ke.kotlinke.android254.core.data.support.RobolectricTests
 import ke.kotlinke.android254.core.data.support.inMemoryDatabase
 import ke.kotlinke.android254.core.domain.common.SyncStatus
+import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.ids.TopicId
+import ke.kotlinke.android254.core.domain.people.MemberSummary
 import ke.kotlinke.android254.core.domain.people.Topic
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.talks.PanelInvite
+import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
 import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.domain.talks.TalkLevel
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
 import ke.kotlinke.android254.core.domain.talks.TalkSubmissionStatus
 import ke.kotlinke.android254.core.local.database.Android254Database
+import ke.kotlinke.android254.core.local.events.MemberSummaryEntity
 import ke.kotlinke.android254.core.local.people.TopicEntity
 import ke.kotlinke.android254.core.network.common.PageDto
+import ke.kotlinke.android254.core.network.people.MemberDto
 import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
+import ke.kotlinke.android254.core.network.talks.PanelInviteDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionStatusDto
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
 import kotlin.time.Instant
+import ke.kotlinke.android254.core.network.talks.PanelInviteStatus as PanelInviteStatusDto
 import ke.kotlinke.android254.core.network.talks.TalkFormat as TalkFormatDto
 import ke.kotlinke.android254.core.network.talks.TalkLevel as TalkLevelDto
 
@@ -208,6 +217,38 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             assertEquals(SyncStatus.Failed(DomainError.Conflict("Already submitted")), stored.sync)
         }
 
+    /** A panel draft saved online, so the invite tests start from a synced panel. */
+    private suspend fun savePanelOnline(id: String) {
+        talkSubmissionsApi.saveSubmissionReplies.enqueue(
+            NetworkResult.Success(submissionDto(id, format = TalkFormatDto.PANEL, status = draftStatus(savedAt))),
+        )
+        repository.saveDraft(draft(id, format = TalkFormat.Panel))
+    }
+
+    private suspend fun seedMember(id: String) {
+        database.memberDao().upsertSummaries(
+            listOf(MemberSummaryEntity(id = id, displayName = "Member $id", githubHandle = "gh-$id", avatarUrl = null)),
+        )
+    }
+
+    private fun memberDto(id: String): MemberDto =
+        MemberDto(
+            id = id,
+            displayName = "Member $id",
+            githubHandle = "gh-$id",
+            avatarUrl = null,
+            headline = null,
+            bio = null,
+            homeChapterId = null,
+            followedChapterIds = emptyList(),
+            topicIds = emptyList(),
+            links = emptyList(),
+            openToWork = false,
+            joinedOn = LocalDate(2026, 1, 1),
+        )
+
+    private fun memberSummary(id: String): MemberSummary = MemberSummary(id = MemberId(id), displayName = "Member $id", githubHandle = "gh-$id", avatarUrl = null)
+
     private suspend fun seedTopic() {
         database.chapterTopicDao().replaceTopics(listOf(TopicEntity(id = TOPIC_ID, name = "Compose")))
     }
@@ -217,11 +258,12 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
         title: String = "Talk $id",
         abstract: String = "Abstract",
         topics: List<Topic> = emptyList(),
+        format: TalkFormat = TalkFormat.Talk,
     ): TalkSubmission =
         TalkSubmission(
             id = TalkSubmissionId(id),
             title = title,
-            format = TalkFormat.Talk,
+            format = format,
             abstract = abstract,
             outline = "Outline",
             level = TalkLevel.Intermediate,
@@ -238,11 +280,12 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
         title: String = "Talk $id",
         status: TalkSubmissionStatusDto = TalkSubmissionStatusDto.Draft(at("2026-01-01T00:00:00Z")),
         topicIds: List<String> = emptyList(),
+        format: TalkFormatDto = TalkFormatDto.TALK,
     ): TalkSubmissionDto =
         TalkSubmissionDto(
             id = id,
             title = title,
-            format = TalkFormatDto.TALK,
+            format = format,
             abstract = "Abstract",
             outline = "Outline",
             level = TalkLevelDto.INTERMEDIATE,
@@ -257,6 +300,153 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
     private fun draftStatus(at: Instant): TalkSubmissionStatusDto = TalkSubmissionStatusDto.Draft(at)
 
     private fun submittedStatus(at: Instant): TalkSubmissionStatusDto = TalkSubmissionStatusDto.Submitted(at)
+
+    @Test
+    fun aRejectedQueuedSaveIsNotSentAgain() =
+        runTest {
+            repeat(3) { talkSubmissionsApi.saveSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+            talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+            repository.saveDraft(draft("tsb_rejected_queue", title = "Local title"))
+            talkSubmissionsApi.saveSubmissionReplies.enqueue(
+                NetworkResult.Failure(NetworkError.Validation(field = "title", message = "Too short")),
+            )
+
+            repository.resendUnsynced()
+            // Nothing is queued now: a second send would fail the test, so this asserts the rejected row is skipped.
+            repository.resendUnsynced()
+            val observed = repository.observeSubmission(TalkSubmissionId("tsb_rejected_queue")).first()
+
+            assertEquals(
+                SyncStatus.Failed(DomainError.Validation(field = "title", reason = "Too short")),
+                (observed as DomainResult.Success).value.sync,
+            )
+        }
+
+    @Test
+    fun inviteToATalkFailsWithValidationAndStoresNothing() =
+        runTest {
+            talkSubmissionsApi.saveSubmissionReplies.enqueue(
+                NetworkResult.Success(submissionDto("tsb_talk", status = draftStatus(savedAt))),
+            )
+            talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+            repository.saveDraft(draft("tsb_talk"))
+            seedMember("mem_talk")
+
+            val result = repository.invitePanelist(TalkSubmissionId("tsb_talk"), MemberId("mem_talk"))
+            val observed = repository.observeSubmission(TalkSubmissionId("tsb_talk")).first()
+
+            assertEquals(DomainResult.Failure(DomainError.Validation(field = "panelists", reason = "Only a panel takes panelists")), result)
+            assertEquals(emptyList(), (observed as DomainResult.Success).value.panelists)
+        }
+
+    @Test
+    fun anUncachedMemberFailsWithValidationAndAddsNoRow() =
+        runTest {
+            savePanelOnline("tsb_uncached")
+            talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            val result = repository.invitePanelist(TalkSubmissionId("tsb_uncached"), MemberId("mem_unknown"))
+            val observed = repository.observeSubmission(TalkSubmissionId("tsb_uncached")).first()
+
+            assertEquals(DomainResult.Failure(DomainError.Validation(field = "memberId", reason = "Member not found")), result)
+            assertEquals(emptyList(), (observed as DomainResult.Success).value.panelists)
+        }
+
+    @Test
+    fun aPanelInviteSentOfflineIsPendingAndTheSubmissionIsPending() =
+        runTest {
+            savePanelOnline("tsb_invite_offline")
+            seedMember("mem_offline")
+            repeat(3) { talkSubmissionsApi.invitePanelistReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+            talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            val result = repository.invitePanelist(TalkSubmissionId("tsb_invite_offline"), MemberId("mem_offline"))
+            val observed = repository.observeSubmission(TalkSubmissionId("tsb_invite_offline")).first()
+
+            assertEquals(
+                DomainResult.Success(PanelInvite(member = memberSummary("mem_offline"), status = PanelInviteStatus.Pending)),
+                result,
+            )
+            val stored = (observed as DomainResult.Success).value
+            assertEquals(SyncStatus.Pending, stored.sync)
+            assertEquals(
+                listOf(PanelInvite(member = memberSummary("mem_offline"), status = PanelInviteStatus.Pending)),
+                stored.panelists,
+            )
+        }
+
+    @Test
+    fun aRejectedInviteRemovesTheInviteAndFailsTheSubmission() =
+        runTest {
+            savePanelOnline("tsb_invite_conflict")
+            seedMember("mem_taken")
+            talkSubmissionsApi.invitePanelistReplies.enqueue(NetworkResult.Failure(NetworkError.Conflict(message = "Already invited")))
+            talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            val result = repository.invitePanelist(TalkSubmissionId("tsb_invite_conflict"), MemberId("mem_taken"))
+            val observed = repository.observeSubmission(TalkSubmissionId("tsb_invite_conflict")).first()
+
+            assertEquals(DomainResult.Failure(DomainError.Conflict("Already invited")), result)
+            val stored = (observed as DomainResult.Success).value
+            assertEquals(emptyList(), stored.panelists)
+            assertEquals(SyncStatus.Failed(DomainError.Conflict("Already invited")), stored.sync)
+        }
+
+    @Test
+    fun queuedDraftSaveSubmitAndInviteAreSentOnceOnlineWithTheirStoredKeys() =
+        runTest {
+            seedTopic()
+            seedMember("mem_queued")
+            // The save, then the submit's save attempt, all fail while offline; then the resend's save succeeds.
+            repeat(6) { talkSubmissionsApi.saveSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+            repeat(3) { talkSubmissionsApi.invitePanelistReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+            repository.saveDraft(draft("tsb_scenario", topics = listOf(TOPIC), format = TalkFormat.Panel))
+            repository.invitePanelist(TalkSubmissionId("tsb_scenario"), MemberId("mem_queued"))
+            repository.submit(TalkSubmissionId("tsb_scenario"))
+
+            talkSubmissionsApi.saveSubmissionReplies.enqueue(
+                NetworkResult.Success(
+                    submissionDto(
+                        "tsb_scenario",
+                        topicIds = listOf(TOPIC_ID),
+                        format = TalkFormatDto.PANEL,
+                        status = draftStatus(savedAt),
+                    ),
+                ),
+            )
+            talkSubmissionsApi.submitReplies.enqueue(
+                NetworkResult.Success(
+                    submissionDto(
+                        "tsb_scenario",
+                        topicIds = listOf(TOPIC_ID),
+                        format = TalkFormatDto.PANEL,
+                        status = submittedStatus(savedAt),
+                    ),
+                ),
+            )
+            talkSubmissionsApi.invitePanelistReplies.enqueue(
+                NetworkResult.Success(PanelInviteDto(member = memberDto("mem_queued"), status = PanelInviteStatusDto.PENDING)),
+            )
+            talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+            val queued = checkNotNull(database.talkSubmissionDao().submission("tsb_scenario"))
+            val submitKey = checkNotNull(queued.submission.idempotencyKey)
+            val inviteKey =
+                checkNotNull(
+                    queued.panelists
+                        .single()
+                        .panelist.pendingInviteKey,
+                )
+
+            repository.resendUnsynced()
+            val observed = repository.observeSubmission(TalkSubmissionId("tsb_scenario")).first()
+
+            val stored = (observed as DomainResult.Success).value
+            assertEquals(TalkSubmissionStatus.Submitted(savedAt), stored.status)
+            assertEquals(SyncStatus.Synced, stored.sync)
+            assertEquals(listOf(PanelInvite(member = memberSummary("mem_queued"), status = PanelInviteStatus.Pending)), stored.panelists)
+            assertEquals(setOf(submitKey), talkSubmissionsApi.submitKeys.toSet())
+            assertEquals(setOf(inviteKey), talkSubmissionsApi.invitePanelistKeys.toSet())
+        }
 
     private companion object {
         const val TOPIC_ID = "top_compose"

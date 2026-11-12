@@ -298,7 +298,7 @@ private fun TalkLevel.toDto(): TalkLevelDto =
         TalkLevel.Advanced -> TalkLevelDto.ADVANCED
     }
 
-private fun PanelInviteStatusDto.toDomain(): PanelInviteStatus =
+internal fun PanelInviteStatusDto.toDomain(): PanelInviteStatus =
     when (this) {
         PanelInviteStatusDto.PENDING -> PanelInviteStatus.Pending
         PanelInviteStatusDto.ACCEPTED -> PanelInviteStatus.Accepted

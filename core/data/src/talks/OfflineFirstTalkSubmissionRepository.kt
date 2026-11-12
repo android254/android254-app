@@ -6,9 +6,13 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
 import ke.kotlinke.android254.core.data.paging.CursorRemoteMediator
+import ke.kotlinke.android254.core.data.people.toEntities
+import ke.kotlinke.android254.core.data.people.toSummaryEntity
 import ke.kotlinke.android254.core.data.read.cacheThenFetch
+import ke.kotlinke.android254.core.data.sync.Resendable
 import ke.kotlinke.android254.core.data.write.WriteResult
 import ke.kotlinke.android254.core.data.write.WriteStrategy
+import ke.kotlinke.android254.core.data.write.resendWrite
 import ke.kotlinke.android254.core.data.write.toDomainResult
 import ke.kotlinke.android254.core.data.write.write
 import ke.kotlinke.android254.core.domain.ids.MemberId
@@ -17,7 +21,9 @@ import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
+import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
 import ke.kotlinke.android254.core.domain.talks.TalkField
+import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
 import ke.kotlinke.android254.core.domain.talks.TalkSubmissionStatus
 import ke.kotlinke.android254.core.local.database.DatabaseTransactionRunner
@@ -25,10 +31,12 @@ import ke.kotlinke.android254.core.local.paging.RemoteKeyDao
 import ke.kotlinke.android254.core.local.people.ChapterTopicDao
 import ke.kotlinke.android254.core.local.people.MemberDao
 import ke.kotlinke.android254.core.local.people.TopicEntity
+import ke.kotlinke.android254.core.local.talks.PanelistEntity
 import ke.kotlinke.android254.core.local.talks.TalkSubmissionDao
 import ke.kotlinke.android254.core.local.talks.TalkSubmissionEntity
 import ke.kotlinke.android254.core.local.talks.TalkSubmissionWithRelations
 import ke.kotlinke.android254.core.network.result.NetworkResult
+import ke.kotlinke.android254.core.network.talks.PanelInviteDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionsApi
 import kotlinx.coroutines.flow.Flow
@@ -38,8 +46,8 @@ import kotlin.time.Clock
 import kotlin.uuid.Uuid
 
 /**
- * The offline-first [TalkSubmissionRepository]. This file covers the reads, [saveDraft], [submit] and [leavePanel]. The
- * invite write is queued in a later task.
+ * The offline-first [TalkSubmissionRepository]. This file covers the reads, [saveDraft], [submit], [invitePanelist],
+ * [leavePanel] and the re-send of queued writes ([resendUnsynced]).
  *
  * The submission list pages through [TalkSubmissionsApi] into the cache that it reads, with its topics and panelists
  * joined from Room. Each panelist's member profile and summary are stored with the submission, in the same transaction,
@@ -47,6 +55,9 @@ import kotlin.uuid.Uuid
  *
  * [observeSubmission] is cache-then-fetch. [leavePanel] is a Persistent write: the cached submission is deleted once the
  * server confirms the leave.
+ *
+ * A server reply never overwrites a panelist row that still holds a queued, unsent invite: the queued row is kept, and
+ * the submission stays unsynced until nothing is queued.
  */
 class OfflineFirstTalkSubmissionRepository(
     private val talkSubmissionsApi: TalkSubmissionsApi,
@@ -57,7 +68,8 @@ class OfflineFirstTalkSubmissionRepository(
     private val transactionRunner: DatabaseTransactionRunner,
     /** Stamps the time a draft is saved. */
     private val clock: Clock = Clock.System,
-) : TalkSubmissionRepository {
+) : TalkSubmissionRepository,
+    Resendable {
     @OptIn(ExperimentalPagingApi::class)
     override fun observeMySubmissions(): Flow<PagingData<TalkSubmission>> =
         combine(
@@ -174,10 +186,188 @@ class OfflineFirstTalkSubmissionRepository(
         return result.toTalkResult(key)
     }
 
+    /**
+     * Invites a member to a panel under the [WriteStrategy.OfflineFirst] rules. The checks return before anything is stored.
+     * The invite is stored as a `Pending` panelist with its own key, and the submission is marked unsynced. It is then
+     * pushed. The server's reply replaces the panelist row and clears its key. A rejected invite removes the row and stores
+     * the failure on the submission.
+     *
+     * Returns `Success` with the invite, whose status is `Pending` when it is still queued. Returns `Failure` with the
+     * error when the server rejects it.
+     */
     override suspend fun invitePanelist(
         id: TalkSubmissionId,
         memberId: MemberId,
-    ): DomainResult<PanelInvite> = TODO("Task 25")
+    ): DomainResult<PanelInvite> {
+        val submissionId = id.value
+        val stored = talkSubmissionDao.submission(submissionId) ?: return DomainResult.Failure(DomainError.NotFound)
+        if (stored.submission.format != TalkFormat.Panel.name) {
+            return DomainResult.Failure(DomainError.Validation(field = "panelists", reason = NOT_A_PANEL_REASON))
+        }
+        if (memberDao.summary(memberId.value) == null) {
+            return DomainResult.Failure(DomainError.Validation(field = "memberId", reason = MEMBER_NOT_CACHED_REASON))
+        }
+        val inviteKey = Uuid.random().toString()
+        val result =
+            write(
+                strategy = WriteStrategy.OfflineFirst,
+                localWrite = {
+                    val others = stored.panelists.map { it.panelist }.filter { it.memberId != memberId.value }
+                    val position = (others.maxOfOrNull { it.position } ?: -1) + 1
+                    val invite =
+                        PanelistEntity(
+                            submissionId = submissionId,
+                            memberId = memberId.value,
+                            status = PanelInviteStatus.Pending.name,
+                            position = position,
+                            pendingInviteKey = inviteKey,
+                        )
+                    talkSubmissionDao.upsertLocal(
+                        entity = stored.submission.copy(synced = false),
+                        topicIds = stored.topicIds,
+                        panelists = others + invite,
+                    )
+                },
+                remotePush = { talkSubmissionsApi.invitePanelist(submissionId, memberId.value, inviteKey) },
+                onSynced = { dto -> storeInviteReply(submissionId, dto) },
+                onNeedsAttention = { error -> storeFailure(submissionId, error, dropMemberId = memberId.value) },
+            )
+        return when (result) {
+            is WriteResult.Synced, WriteResult.Pending -> {
+                val row = checkNotNull(talkSubmissionDao.submission(submissionId)) { "Submission $submissionId was not cached" }
+                val panelist = row.panelists.first { it.panelist.memberId == memberId.value }
+                DomainResult.Success(panelist.toDomain())
+            }
+
+            is WriteResult.NeedsAttention -> {
+                DomainResult.Failure(result.error)
+            }
+        }
+    }
+
+    /**
+     * Re-sends every unsynced submission, in list order, with the stored keys. A row whose change the server rejected is
+     * skipped, so it isn't retried forever. For any other row, its pending save or submit goes first. Its queued invites
+     * are sent once the submission is on the server, and not at all when the submission is still queued or was rejected.
+     */
+    override suspend fun resendUnsynced() {
+        for (row in talkSubmissionDao.unsynced()) {
+            if (row.submission.failedErrorType == null) {
+                resendRow(row)
+            }
+        }
+    }
+
+    /** Re-sends one unsynced row: its pending write, then its queued invites if the write is confirmed and not rejected. */
+    private suspend fun resendRow(row: TalkSubmissionWithRelations) {
+        val submissionId = row.submission.id
+        if (!resendPendingWrite(row)) {
+            return
+        }
+        val current = talkSubmissionDao.submission(submissionId) ?: return
+        if (current.submission.failedErrorType != null) {
+            return
+        }
+        current.panelists
+            .map { it.panelist }
+            .filter { it.pendingInviteKey != null }
+            .forEach { invite -> resendInvite(submissionId, invite) }
+    }
+
+    /**
+     * Re-sends the row's pending save or submit. A submit sends the draft first, as the original submit does, then the
+     * submit with its stored key. Returns true when nothing was pending or the write was confirmed.
+     */
+    private suspend fun resendPendingWrite(row: TalkSubmissionWithRelations): Boolean {
+        val entity = row.submission
+        val submissionId = entity.id
+        val result: WriteResult<TalkSubmissionDto> =
+            when (entity.pendingOp) {
+                null -> {
+                    return true
+                }
+
+                PENDING_SAVE -> {
+                    val draft = row.toDomain(topicsOf(row))
+                    resendWrite(
+                        remotePush = { talkSubmissionsApi.saveSubmission(submissionId, draft.toDto()) },
+                        onSynced = { dto -> storeSyncedSubmission(dto) },
+                        onNeedsAttention = { error -> storeFailure(submissionId, error) },
+                    )
+                }
+
+                PENDING_SUBMIT -> {
+                    val key = checkNotNull(entity.idempotencyKey) { "Submission $submissionId is queued without a key" }
+                    val draft =
+                        row.toDomain(topicsOf(row)).copy(
+                            status = TalkSubmissionStatus.Draft(lastSavedAt = checkNotNull(entity.lastSyncedStatusAt)),
+                        )
+                    resendWrite(
+                        remotePush = {
+                            when (val saved = talkSubmissionsApi.saveSubmission(submissionId, draft.toDto())) {
+                                is NetworkResult.Failure -> saved
+                                else -> talkSubmissionsApi.submit(submissionId, key)
+                            }
+                        },
+                        onSynced = { dto -> storeSyncedSubmission(dto) },
+                        onNeedsAttention = { error ->
+                            storeFailure(submissionId, error) { change ->
+                                change.copy(statusType = STATUS_DRAFT, statusAt = change.lastSyncedStatusAt)
+                            }
+                        },
+                    )
+                }
+
+                else -> {
+                    error("Unknown pending operation ${entity.pendingOp}")
+                }
+            }
+        return result is WriteResult.Synced
+    }
+
+    /** Re-sends one queued invite with its stored key. */
+    private suspend fun resendInvite(
+        submissionId: String,
+        invite: PanelistEntity,
+    ) {
+        val key = checkNotNull(invite.pendingInviteKey)
+        resendWrite(
+            remotePush = { talkSubmissionsApi.invitePanelist(submissionId, invite.memberId, key) },
+            onSynced = { dto -> storeInviteReply(submissionId, dto) },
+            onNeedsAttention = { error -> storeFailure(submissionId, error, dropMemberId = invite.memberId) },
+        )
+    }
+
+    /**
+     * Stores the server's reply to a queued invite: the invited member and their summary first, then the panelist row with
+     * the reply's status and no key. The submission is synced once nothing else is queued.
+     */
+    private suspend fun storeInviteReply(
+        submissionId: String,
+        dto: PanelInviteDto,
+    ) {
+        val stored = talkSubmissionDao.submission(submissionId) ?: return
+        val member = dto.member.toEntities()
+        val summary = dto.member.toSummaryEntity()
+        val status = dto.status.toDomain().name
+        transactionRunner.inTransaction {
+            memberDao.upsertMember(member.member, member.links, member.chapterIds, member.topicIds)
+            memberDao.upsertSummaries(listOf(summary))
+            val panelists =
+                stored.panelists.map { it.panelist }.map { panelist ->
+                    if (panelist.memberId == dto.member.id) {
+                        panelist.copy(status = status, pendingInviteKey = null)
+                    } else {
+                        panelist
+                    }
+                }
+            talkSubmissionDao.upsertLocal(
+                entity = stored.submission.copy(synced = isSettled(stored.submission.pendingOp, panelists)),
+                topicIds = stored.topicIds,
+                panelists = panelists,
+            )
+        }
+    }
 
     /**
      * Removes the viewer from a panel under the Persistent rules. The cached submission is deleted once the server confirms
@@ -196,21 +386,36 @@ class OfflineFirstTalkSubmissionRepository(
      * [TalkSubmissionDao.upsertLocal] is used because the stored row is still unsynced when this runs.
      */
     private suspend fun storeSyncedSubmission(dto: TalkSubmissionDto) {
-        val position = talkSubmissionDao.submission(dto.id)?.submission?.position ?: ((talkSubmissionDao.maxPosition() ?: -1) + 1)
+        val stored = talkSubmissionDao.submission(dto.id)
+        val position = stored?.submission?.position ?: ((talkSubmissionDao.maxPosition() ?: -1) + 1)
         val rows = dto.toEntities(position)
+        val queuedInvites =
+            stored
+                ?.panelists
+                ?.map { it.panelist }
+                ?.filter { it.pendingInviteKey != null }
+                .orEmpty()
+        val queuedIds = queuedInvites.map { it.memberId }.toSet()
+        val panelists = queuedInvites + rows.graph.panelists.filter { it.memberId !in queuedIds }
         transactionRunner.inTransaction {
             storeMembers(listOf(rows))
-            talkSubmissionDao.upsertLocal(rows.graph.submission, rows.graph.topicIds, rows.graph.panelists)
+            talkSubmissionDao.upsertLocal(
+                entity = rows.graph.submission.copy(synced = isSettled(null, panelists)),
+                topicIds = rows.graph.topicIds,
+                panelists = panelists,
+            )
         }
     }
 
     /**
      * Keeps the cached fields of [id] and stores the failure of its queued change. [change] first adjusts the row, such as
-     * putting a rejected submit's status back to a draft.
+     * putting a rejected submit's status back to a draft. [dropMemberId] removes that member's panelist row, for a rejected
+     * invite.
      */
     private suspend fun storeFailure(
         id: String,
         error: DomainError,
+        dropMemberId: String? = null,
         change: (TalkSubmissionEntity) -> TalkSubmissionEntity = { it },
     ) {
         val stored = talkSubmissionDao.submission(id) ?: return
@@ -223,7 +428,7 @@ class OfflineFirstTalkSubmissionRepository(
                     failedErrorMessage = columns.message,
                 ),
             topicIds = stored.topicIds,
-            panelists = stored.panelists.map { it.panelist },
+            panelists = stored.panelists.map { it.panelist }.filter { it.memberId != dropMemberId },
         )
     }
 
@@ -300,8 +505,16 @@ class OfflineFirstTalkSubmissionRepository(
         const val SUBMISSION_PAGE_SIZE = 20
         const val SUBMISSIONS_LIST_KEY = "talk_submissions"
         const val MISSING_FIELD_REASON = "Required to submit"
+        const val NOT_A_PANEL_REASON = "Only a panel takes panelists"
+        const val MEMBER_NOT_CACHED_REASON = "Member not found"
     }
 }
+
+/** A submission is synced when none of its own writes is queued and no panelist invite is waiting to be sent. */
+private fun isSettled(
+    pendingOp: String?,
+    panelists: List<PanelistEntity>,
+): Boolean = pendingOp == null && panelists.none { it.pendingInviteKey != null }
 
 /** The name a missing field is reported under, as the API sends it. */
 private fun TalkField.jsonName(): String =

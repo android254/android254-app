@@ -21,6 +21,12 @@ class FakeTalkSubmissionsApi : TalkSubmissionsApi {
     val invitePanelistReplies = Replies<PanelInviteDto>("invitePanelist")
     val leavePanelReplies = Replies<Unit>("leavePanel")
 
+    /** The idempotency key of every submit request received, in call order, so a test can compare them with the stored keys. */
+    val submitKeys = mutableListOf<String>()
+
+    /** The idempotency key of every invite request received, in call order. */
+    val invitePanelistKeys = mutableListOf<String>()
+
     override suspend fun getMySubmissions(
         cursor: String?,
         limit: Int?,
@@ -39,13 +45,19 @@ class FakeTalkSubmissionsApi : TalkSubmissionsApi {
     override suspend fun submit(
         id: String,
         idempotencyKey: String,
-    ): NetworkResult<TalkSubmissionDto> = submitReplies.next()
+    ): NetworkResult<TalkSubmissionDto> {
+        submitKeys += idempotencyKey
+        return submitReplies.next()
+    }
 
     override suspend fun invitePanelist(
         id: String,
         memberId: String,
         idempotencyKey: String,
-    ): NetworkResult<PanelInviteDto> = invitePanelistReplies.next()
+    ): NetworkResult<PanelInviteDto> {
+        invitePanelistKeys += idempotencyKey
+        return invitePanelistReplies.next()
+    }
 
     override suspend fun leavePanel(id: String): NetworkResult<Unit> = leavePanelReplies.next()
 }
