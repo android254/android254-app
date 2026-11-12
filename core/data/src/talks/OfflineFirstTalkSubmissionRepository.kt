@@ -17,6 +17,7 @@ import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
+import ke.kotlinke.android254.core.domain.talks.TalkField
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
 import ke.kotlinke.android254.core.domain.talks.TalkSubmissionStatus
 import ke.kotlinke.android254.core.local.database.DatabaseTransactionRunner
@@ -25,17 +26,20 @@ import ke.kotlinke.android254.core.local.people.ChapterTopicDao
 import ke.kotlinke.android254.core.local.people.MemberDao
 import ke.kotlinke.android254.core.local.people.TopicEntity
 import ke.kotlinke.android254.core.local.talks.TalkSubmissionDao
+import ke.kotlinke.android254.core.local.talks.TalkSubmissionEntity
 import ke.kotlinke.android254.core.local.talks.TalkSubmissionWithRelations
+import ke.kotlinke.android254.core.network.result.NetworkResult
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionsApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
+import kotlin.uuid.Uuid
 
 /**
- * The offline-first [TalkSubmissionRepository]. This file covers the reads, [saveDraft] and [leavePanel]. The submit and
- * invite writes are queued in later tasks.
+ * The offline-first [TalkSubmissionRepository]. This file covers the reads, [saveDraft], [submit] and [leavePanel]. The
+ * invite write is queued in a later task.
  *
  * The submission list pages through [TalkSubmissionsApi] into the cache that it reads, with its topics and panelists
  * joined from Room. Each panelist's member profile and summary are stored with the submission, in the same transaction,
@@ -109,7 +113,66 @@ class OfflineFirstTalkSubmissionRepository(
         return result.toTalkResult(id)
     }
 
-    override suspend fun submit(id: TalkSubmissionId): DomainResult<TalkSubmission> = TODO("Task 24")
+    /**
+     * Submits a draft under the [WriteStrategy.OfflineFirst] rules. A missing field fails before anything is stored. Otherwise
+     * the submission is stored as `Submitted` and unsynced, with its pending `SUBMIT` and a new idempotency key. The
+     * draft's own status is kept as the last synced status, so a rejection can put it back. An unsynced save from before
+     * is sent first.
+     */
+    override suspend fun submit(id: TalkSubmissionId): DomainResult<TalkSubmission> {
+        val key = id.value
+        val stored = talkSubmissionDao.submission(key) ?: return DomainResult.Failure(DomainError.NotFound)
+        val draft = stored.toDomain(topicsOf(stored))
+        val missing = TalkField.entries.firstOrNull { it in draft.missingFields() }
+        if (missing != null) {
+            return DomainResult.Failure(DomainError.Validation(field = missing.jsonName(), reason = MISSING_FIELD_REASON))
+        }
+        val hadUnsyncedSave = !stored.submission.synced && stored.submission.pendingOp == PENDING_SAVE
+        val idempotencyKey = Uuid.random().toString()
+        val submittedAt = clock.now()
+        val result =
+            write(
+                strategy = WriteStrategy.OfflineFirst,
+                localWrite = {
+                    talkSubmissionDao.upsertLocal(
+                        entity =
+                            stored.submission.copy(
+                                statusType = STATUS_SUBMITTED,
+                                statusAt = submittedAt,
+                                synced = false,
+                                pendingOp = PENDING_SUBMIT,
+                                idempotencyKey = idempotencyKey,
+                                failedErrorType = null,
+                                failedErrorField = null,
+                                failedErrorMessage = null,
+                                lastSyncedStatusType = stored.submission.statusType,
+                                lastSyncedStatusAt = stored.submission.statusAt,
+                            ),
+                        topicIds = stored.topicIds,
+                        panelists = stored.panelists.map { it.panelist },
+                    )
+                },
+                remotePush = {
+                    val saved =
+                        if (hadUnsyncedSave) {
+                            talkSubmissionsApi.saveSubmission(key, draft.toDto())
+                        } else {
+                            null
+                        }
+                    when (saved) {
+                        is NetworkResult.Failure -> saved
+                        else -> talkSubmissionsApi.submit(key, idempotencyKey)
+                    }
+                },
+                onSynced = { dto -> storeSyncedSubmission(dto) },
+                onNeedsAttention = { error ->
+                    storeFailure(key, error) { row ->
+                        row.copy(statusType = STATUS_DRAFT, statusAt = row.lastSyncedStatusAt)
+                    }
+                },
+            )
+        return result.toTalkResult(key)
+    }
 
     override suspend fun invitePanelist(
         id: TalkSubmissionId,
@@ -141,16 +204,20 @@ class OfflineFirstTalkSubmissionRepository(
         }
     }
 
-    /** Keeps the cached fields of [id] and stores the failure of its queued change. */
+    /**
+     * Keeps the cached fields of [id] and stores the failure of its queued change. [change] first adjusts the row, such as
+     * putting a rejected submit's status back to a draft.
+     */
     private suspend fun storeFailure(
         id: String,
         error: DomainError,
+        change: (TalkSubmissionEntity) -> TalkSubmissionEntity = { it },
     ) {
         val stored = talkSubmissionDao.submission(id) ?: return
         val columns = error.toColumns()
         talkSubmissionDao.upsertLocal(
             entity =
-                stored.submission.copy(
+                change(stored.submission).copy(
                     failedErrorType = columns.type,
                     failedErrorField = columns.field,
                     failedErrorMessage = columns.message,
@@ -232,5 +299,17 @@ class OfflineFirstTalkSubmissionRepository(
     private companion object {
         const val SUBMISSION_PAGE_SIZE = 20
         const val SUBMISSIONS_LIST_KEY = "talk_submissions"
+        const val MISSING_FIELD_REASON = "Required to submit"
     }
 }
+
+/** The name a missing field is reported under, as the API sends it. */
+private fun TalkField.jsonName(): String =
+    when (this) {
+        TalkField.Title -> "title"
+        TalkField.Abstract -> "abstract"
+        TalkField.Outline -> "outline"
+        TalkField.Level -> "level"
+        TalkField.Topics -> "topicIds"
+        TalkField.Panelists -> "panelists"
+    }

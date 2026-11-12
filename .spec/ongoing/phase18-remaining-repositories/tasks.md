@@ -551,7 +551,7 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
 **Serves:** R14
 **Files:** `OfflineFirstTalkSubmissionRepository.kt`, `OfflineFirstTalkSubmissionWritesTest.kt`
 
-- [ ] Implement `submit(id)`:
+- [x] Implement `submit(id)`:
   - Read the stored submission. If none exists, return `Failure(NotFound)`.
   - If `missingFields()` isn't empty, return `Failure(Validation(field))` and store nothing. `field` is the first missing `TalkField` as its JSON name: `title`, `abstract`, `outline`, `level`, `topicIds` or `panelists`.
   - Otherwise use `write(OfflineFirst, …)`:
@@ -560,14 +560,14 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
     - **`onSynced`:** store the server row as synced.
     - **`onNeedsAttention`:** set the status back to `Draft(lastSavedAt = lastSyncedStatusAt)` and store the failure.
   - Map the result with `toTalkResult()`.
-- [ ] Tests:
+- [x] Tests:
   - a draft missing its abstract returns `Failure(Validation("abstract"))` and the row is unchanged
   - online, the result is `Submitted` and `Synced`
   - offline, the result is `Submitted` with `sync = Pending`
   - a draft saved offline then submitted offline sends the save before the submit once the fake is back (assert the server fake's final stored state, which is the result)
   - `Conflict` puts it back to `Draft` with `sync = Failed(Conflict)`
-- [ ] Check: `./kotlin test -m data`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): submit talks offline and send the draft first`
+- [x] Check: `./kotlin test -m data`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): submit talks offline and send the draft first`
 
 ### Task 25: Panel invites offline, and re-sending
 **Serves:** R14

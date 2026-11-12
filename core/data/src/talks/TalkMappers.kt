@@ -315,11 +315,12 @@ private fun String.toLinks(): List<String> =
     }
 
 private const val LINK_SEPARATOR = "\n"
-private const val STATUS_DRAFT = "Draft"
-private const val STATUS_SUBMITTED = "Submitted"
+internal const val STATUS_DRAFT = "Draft"
+internal const val STATUS_SUBMITTED = "Submitted"
 private const val STATUS_ACCEPTED = "Accepted"
 private const val STATUS_DECLINED = "Declined"
-private const val PENDING_SAVE = "SAVE"
+internal const val PENDING_SAVE = "SAVE"
+internal const val PENDING_SUBMIT = "SUBMIT"
 private const val ERROR_NETWORK = "Network"
 private const val ERROR_UNAUTHORIZED = "Unauthorized"
 private const val ERROR_FORBIDDEN = "Forbidden"

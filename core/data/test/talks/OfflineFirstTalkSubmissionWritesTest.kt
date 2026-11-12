@@ -7,6 +7,8 @@ import ke.kotlinke.android254.core.data.support.RobolectricTests
 import ke.kotlinke.android254.core.data.support.inMemoryDatabase
 import ke.kotlinke.android254.core.domain.common.SyncStatus
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
+import ke.kotlinke.android254.core.domain.ids.TopicId
+import ke.kotlinke.android254.core.domain.people.Topic
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.talks.TalkFormat
@@ -14,6 +16,7 @@ import ke.kotlinke.android254.core.domain.talks.TalkLevel
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
 import ke.kotlinke.android254.core.domain.talks.TalkSubmissionStatus
 import ke.kotlinke.android254.core.local.database.Android254Database
+import ke.kotlinke.android254.core.local.people.TopicEntity
 import ke.kotlinke.android254.core.network.common.PageDto
 import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
@@ -112,18 +115,117 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             assertEquals("Local title", items.single { it.id.value == "tsb_pending" }.title)
         }
 
+    @Test
+    fun aDraftMissingItsAbstractFailsAndStoresNothing() =
+        runTest {
+            repeat(3) { talkSubmissionsApi.saveSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+            talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+            repository.saveDraft(draft("tsb_blank", abstract = ""))
+
+            val result = repository.submit(TalkSubmissionId("tsb_blank"))
+            val observed = repository.observeSubmission(TalkSubmissionId("tsb_blank")).first()
+
+            assertEquals(DomainResult.Failure(DomainError.Validation(field = "abstract", reason = "Required to submit")), result)
+            val stored = (observed as DomainResult.Success).value
+            assertEquals(SyncStatus.Pending, stored.sync)
+            assertEquals(TalkSubmissionStatus.Draft(savedAt), stored.status)
+        }
+
+    @Test
+    fun aSubmissionSentOnlineIsSubmittedAndSynced() =
+        runTest {
+            seedTopic()
+            talkSubmissionsApi.saveSubmissionReplies.enqueue(
+                NetworkResult.Success(submissionDto("tsb_online", topicIds = listOf(TOPIC_ID), status = draftStatus(savedAt))),
+            )
+            talkSubmissionsApi.submitReplies.enqueue(
+                NetworkResult.Success(submissionDto("tsb_online", topicIds = listOf(TOPIC_ID), status = submittedStatus(savedAt))),
+            )
+            repository.saveDraft(draft("tsb_online", topics = listOf(TOPIC)))
+
+            val result = repository.submit(TalkSubmissionId("tsb_online"))
+
+            val submitted = (result as DomainResult.Success).value
+            assertEquals(TalkSubmissionStatus.Submitted(savedAt), submitted.status)
+            assertEquals(SyncStatus.Synced, submitted.sync)
+        }
+
+    @Test
+    fun aSubmissionSentOfflineIsSubmittedAndPending() =
+        runTest {
+            seedTopic()
+            talkSubmissionsApi.saveSubmissionReplies.enqueue(
+                NetworkResult.Success(submissionDto("tsb_queued", topicIds = listOf(TOPIC_ID), status = draftStatus(savedAt))),
+            )
+            repeat(3) { talkSubmissionsApi.submitReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+            repository.saveDraft(draft("tsb_queued", topics = listOf(TOPIC)))
+
+            val result = repository.submit(TalkSubmissionId("tsb_queued"))
+
+            val submitted = (result as DomainResult.Success).value
+            assertEquals(TalkSubmissionStatus.Submitted(savedAt), submitted.status)
+            assertEquals(SyncStatus.Pending, submitted.sync)
+        }
+
+    @Test
+    fun aDraftSavedOfflineIsSentBeforeItsSubmitOnceOnline() =
+        runTest {
+            seedTopic()
+            repeat(3) { talkSubmissionsApi.saveSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+            repository.saveDraft(draft("tsb_queued_save", topics = listOf(TOPIC)))
+            talkSubmissionsApi.saveSubmissionReplies.enqueue(
+                NetworkResult.Success(submissionDto("tsb_queued_save", topicIds = listOf(TOPIC_ID), status = draftStatus(savedAt))),
+            )
+            talkSubmissionsApi.submitReplies.enqueue(
+                NetworkResult.Success(submissionDto("tsb_queued_save", topicIds = listOf(TOPIC_ID), status = submittedStatus(savedAt))),
+            )
+
+            val result = repository.submit(TalkSubmissionId("tsb_queued_save"))
+
+            val submitted = (result as DomainResult.Success).value
+            assertEquals(TalkSubmissionStatus.Submitted(savedAt), submitted.status)
+            assertEquals(SyncStatus.Synced, submitted.sync)
+            assertEquals(0, talkSubmissionsApi.saveSubmissionReplies.remaining)
+        }
+
+    @Test
+    fun aRejectedSubmitGoesBackToDraftWithItsFailure() =
+        runTest {
+            seedTopic()
+            talkSubmissionsApi.saveSubmissionReplies.enqueue(
+                NetworkResult.Success(submissionDto("tsb_conflict", topicIds = listOf(TOPIC_ID), status = draftStatus(savedAt))),
+            )
+            talkSubmissionsApi.submitReplies.enqueue(NetworkResult.Failure(NetworkError.Conflict(message = "Already submitted")))
+            talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+            repository.saveDraft(draft("tsb_conflict", topics = listOf(TOPIC)))
+
+            val result = repository.submit(TalkSubmissionId("tsb_conflict"))
+            val observed = repository.observeSubmission(TalkSubmissionId("tsb_conflict")).first()
+
+            assertEquals(DomainResult.Failure(DomainError.Conflict("Already submitted")), result)
+            val stored = (observed as DomainResult.Success).value
+            assertEquals(TalkSubmissionStatus.Draft(savedAt), stored.status)
+            assertEquals(SyncStatus.Failed(DomainError.Conflict("Already submitted")), stored.sync)
+        }
+
+    private suspend fun seedTopic() {
+        database.chapterTopicDao().replaceTopics(listOf(TopicEntity(id = TOPIC_ID, name = "Compose")))
+    }
+
     private fun draft(
         id: String,
         title: String = "Talk $id",
+        abstract: String = "Abstract",
+        topics: List<Topic> = emptyList(),
     ): TalkSubmission =
         TalkSubmission(
             id = TalkSubmissionId(id),
             title = title,
             format = TalkFormat.Talk,
-            abstract = "Abstract",
+            abstract = abstract,
             outline = "Outline",
             level = TalkLevel.Intermediate,
-            topics = emptyList(),
+            topics = topics,
             priorSpeaking = "",
             isFirstTimeSpeaker = true,
             materialLinks = emptyList(),
@@ -135,6 +237,7 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
         id: String,
         title: String = "Talk $id",
         status: TalkSubmissionStatusDto = TalkSubmissionStatusDto.Draft(at("2026-01-01T00:00:00Z")),
+        topicIds: List<String> = emptyList(),
     ): TalkSubmissionDto =
         TalkSubmissionDto(
             id = id,
@@ -143,7 +246,7 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             abstract = "Abstract",
             outline = "Outline",
             level = TalkLevelDto.INTERMEDIATE,
-            topicIds = emptyList(),
+            topicIds = topicIds,
             priorSpeaking = "",
             isFirstTimeSpeaker = true,
             materialLinks = emptyList(),
@@ -152,6 +255,13 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
         )
 
     private fun draftStatus(at: Instant): TalkSubmissionStatusDto = TalkSubmissionStatusDto.Draft(at)
+
+    private fun submittedStatus(at: Instant): TalkSubmissionStatusDto = TalkSubmissionStatusDto.Submitted(at)
+
+    private companion object {
+        const val TOPIC_ID = "top_compose"
+        val TOPIC = Topic(TopicId(TOPIC_ID), "Compose")
+    }
 
     private fun fixedClock(now: Instant): Clock =
         object : Clock {

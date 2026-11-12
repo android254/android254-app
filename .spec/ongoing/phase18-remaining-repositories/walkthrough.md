@@ -25,7 +25,8 @@
 - Task 21 done: talk submissions, topics, panelists and `TalkSubmissionDao` in `core/local/src/talks/`.
 - Task 22 done: talk mappers and `OfflineFirstTalkSubmissionRepository` reads; writes are `TODO`.
 - Task 23 done: `saveDraft` (offline → `Pending`, rejection → `Failed`).
-- Next: Task 24 (`submit`).
+- Task 24 done: `submit` (missing field → `Validation`; offline → `Pending`; a queued save goes first).
+- Next: Task 25 (`invitePanelist` and resend).
 - Carry for the talks resend (Task 25 or later): skip rows with `failedErrorType != null`, or a rejected change retries forever; merge panelist rows that still hold a `pendingInviteKey` instead of overwriting them.
 - Flaky: `OfflineFirstTopicRepositoryTest.observeTrendingKeepsTheServersOrderByCount` failed once (got `[]`), then passed twice.
 - Carry: Task 25 must store each panelist's member summary before the panelist row; `PanelistWithMember.member` is non-null.
@@ -60,7 +61,7 @@
 - Task 20: `./kotlin test -p android --include-module=data` (`NotificationMappersTest`, `OfflineFirstNotificationRepositoryTest`), then `scripts/lint.sh`.
 - Task 21: `./kotlin test -p android --include-module=local` (`TalkSubmissionDaoTest`), then `scripts/lint.sh`.
 - Task 22: `./kotlin test -p android --include-module=data` (`OfflineFirstTalkSubmissionRepositoryTest`), then `scripts/lint.sh`.
-- Task 23: `./kotlin test -p android --include-module=data` (`OfflineFirstTalkSubmissionWritesTest`), then `scripts/lint.sh`.
+- Tasks 23–24: `./kotlin test -p android --include-module=data` (`OfflineFirstTalkSubmissionWritesTest`), then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -214,6 +215,12 @@
 - A rejected save sets only the failure columns, so the row stays in `unsynced()`. Nothing re-sends talks yet; the future resend must skip failed rows (`resendWrite` KDoc: a permanent failure stops retrying).
 - `saveDraft` on a submitted talk sets the local status to `Draft`, then stores `Failed(Conflict)`; the KDoc only lists the server's `Conflict`. The local row stays `Draft` until the next refresh; `lastSyncedStatusType`/`At` are kept for a later restore.
 - On success, `onSynced` replaces local panelists with the reply's. With `toDto()` sending `[]`, panelists can be lost if the server treats it as authoritative (open backend question). `toEntities` also clears `pendingInviteKey`, which matters once Task 25 queues invites.
+
+### Task 24: `submit`
+- `OfflineFirstTalkSubmissionRepository.submit` reuses `saveDraft`'s `write(OfflineFirst)` and `storeSyncedSubmission`; `storeFailure` takes an optional row change so a rejected submit reverts without a copied helper. `TalkMappers.kt`: status and pending-op constants made internal, `PENDING_SUBMIT` added. 5 new tests in `OfflineFirstTalkSubmissionWritesTest`.
+- Task text vs KDoc: `DomainError.Validation` requires a `reason`, so a missing field gives `Validation(field = "abstract", reason = "Required to submit")`; nothing is stored. Topics map to `topicIds` via `TalkField.jsonName()`.
+- `remotePush` sends a pending save before the submit and stops if the save fails. The test asserts the final `Submitted`/`Synced` result and that the queued save reply was used, not request order.
+- A rejected submit sets the status to `Draft(lastSyncedStatusAt)` for every row, per the task text. For an already submitted talk (`Conflict`) that shows `Draft` until the next refresh. NOTE: restoring `lastSyncedStatusType`/`At` in `onNeedsAttention` would be more robust; the UI only submits drafts.
 
 ## Deviations from spec
 
