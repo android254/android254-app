@@ -13,7 +13,8 @@
 - Task 9 done: jobs, job topics, saved jobs and `JobDao` in `core/local/src/community/`.
 - Task 10 done: connections, connection code and notifications with their DAOs.
 - Task 11 done: people mappers and `observeMemberDomain` in `core/data/src/people/`.
-- Next: Task 12 (member repository: profiles and writes).
+- Task 12 done: `OfflineFirstMemberRepository` (profiles and writes; `searchMembers` is `TODO("Task 13")`).
+- Next: Task 13 (member search).
 - Carry: Task 18 must store the member summary before `insertAtTop` in `observeConnectionState` (inner join hides rows without one), and pass or drop the ignored `position` in `ConnectionDto.toEntities`.
 - Carry: Task 16 must add a public `EventDao.upsertSponsors` and upsert the sponsor with the job in one transaction.
 - Open for the sign-in phase: `clearViewer()` drops only the `viewer` row, not the viewer's cached profile.
@@ -35,6 +36,7 @@
 - Task 9: `./kotlin test -p android --include-module=local` (`JobDaoTest`), then `scripts/lint.sh`.
 - Task 10: `./kotlin test -p android --include-module=local` (`ConnectionDaoTest`, `NotificationDaoTest`), then `scripts/lint.sh`.
 - Task 11: `./kotlin test -p android --include-module=data` (`PeopleMappersTest`), then `scripts/lint.sh`.
+- Task 12: `./kotlin test -p android --include-module=data` (`OfflineFirstMemberRepositoryTest`), then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -107,6 +109,13 @@
 - `observeMemberDomain` loads chapters and topics per member emission, so a chapter or topic rename shows only on the member's next emission. No repository KDoc promises more; the helper's KDoc says so.
 - NOTE: a new internal `MemberSummaryEntity.toDomain()` duplicates the private one at `core/data/src/events/EventMappers.kt:194`. Left as is; deleting the private one is a one-line follow-up.
 - `core/data/test/people/PeopleMappersTest.kt` covers the mappers.
+
+### Task 12: Member repository: profiles and writes
+- `core/data/src/people/OfflineFirstMemberRepository.kt`; `core/data/test/support/FakeMembersApi.kt` (queued results per function); `core/data/test/people/OfflineFirstMemberRepositoryTest.kt` (6 cases).
+- `observeMember` upserts only and doesn't call `setViewer`; the task's "same as `observeMe`" means the same cache-then-fetch shape. `observeMe`, `refresh` and `updateProfile` set the viewer.
+- Cached flows use `distinctUntilChanged`: Room emitted the fresh member twice (member write, then viewer write).
+- `updateProfile` and `refresh` store the member and viewer in one transaction; `updateProfile` reads the member back from Room. `MemberDto` carries only chapter and topic IDs, so uncached ones are left out, as R7 says.
+- `onNeedsAttention = {}` is a no-op for these Persistent writes; Task 25 may revisit it.
 
 ## Deviations from spec
 

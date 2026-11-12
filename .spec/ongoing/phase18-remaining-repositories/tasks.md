@@ -290,22 +290,22 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
 **Serves:** R7
 **Files:** `core/data/src/people/OfflineFirstMemberRepository.kt` (new), `core/data/test/support/FakeMembersApi.kt` (new), `core/data/test/people/OfflineFirstMemberRepositoryTest.kt` (new)
 
-- [ ] Add `class OfflineFirstMemberRepository(membersApi: MembersApi, memberDao: MemberDao, chapterTopicDao: ChapterTopicDao, transactionRunner: DatabaseTransactionRunner) : MemberRepository`.
+- [x] Add `class OfflineFirstMemberRepository(membersApi: MembersApi, memberDao: MemberDao, chapterTopicDao: ChapterTopicDao, transactionRunner: DatabaseTransactionRunner) : MemberRepository`.
   - `observeMe()` is `cacheThenFetch` over the viewer, fetching `getMe()`. Storing upserts the member and calls `setViewer`.
   - `observeMember(id)` is the same over `observeMember(id)` with `getMember(id)`.
   - `updateProfile(update)` is a Persistent `write` of `updateMe(update.toDto())`. On success it stores the member as the viewer and returns the mapped member.
   - `refresh()` fetches `getMe()` and stores it. It returns `Success(Unit)` or the mapped failure.
   - Leave `searchMembers` as `TODO("Task 13")`.
-- [ ] Add `FakeMembersApi` in `core/data/test/support/`, with queued `NetworkResult`s per function, like `FakeRsvpApi`.
-- [ ] Tests:
+- [x] Add `FakeMembersApi` in `core/data/test/support/`, with queued `NetworkResult`s per function, like `FakeRsvpApi`.
+- [x] Tests:
   - `observeMe` with a cached viewer emits the cached then the fresh member
   - with no cache and `Unauthorized` it emits `Failure(Unauthorized)`
   - `observeMember` with `NotFound` and no cache emits `Failure(NotFound)`
   - `updateProfile` success makes `observeMe` emit the new headline
   - `updateProfile` with `Validation("links")` returns that failure and leaves the cache unchanged
   - `refresh` with `Unreachable` returns `Failure(Network)`
-- [ ] Check: `./kotlin test -m data`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): add the offline-first member repository`
+- [x] Check: `./kotlin test -m data`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): add the offline-first member repository`
 
 ### Task 13: Member search
 **Serves:** R7
