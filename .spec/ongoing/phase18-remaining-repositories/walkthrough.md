@@ -22,7 +22,9 @@
 - Task 18 done: connection mappers and `OfflineFirstConnectionRepository` (paged list via `CursorRemoteMediator`, connection state); writes are `TODO("Task 19")`.
 - Task 19 done: connect by code, remove, observe and reset my code.
 - Task 20 done: notification mappers and `OfflineFirstNotificationRepository`.
-- Next: Task 21 (talk schema in Room).
+- Task 21 done: talk submissions, topics, panelists and `TalkSubmissionDao` in `core/local/src/talks/`.
+- Next: Task 22 (talk mappers and reads).
+- Carry: Tasks 22 and 25 must store each panelist's member summary before the panelist row; `PanelistWithMember.member` is non-null.
 - Carry: Task 18 must store the member summary before `insertAtTop` in `observeConnectionState` (inner join hides rows without one), and pass or drop the ignored `position` in `ConnectionDto.toEntities`.
 - Carry: Task 16 must add a public `EventDao.upsertSponsors` and upsert the sponsor with the job in one transaction.
 - Open for the sign-in phase: `clearViewer()` drops only the `viewer` row, not the viewer's cached profile.
@@ -51,6 +53,7 @@
 - Task 17: `./kotlin test -p android --include-module=data` (`OfflineFirstJobRepositoryTest`), then `scripts/lint.sh`.
 - Tasks 18–19: `./kotlin test -p android --include-module=data` (`OfflineFirstConnectionRepositoryTest`), then `scripts/lint.sh`.
 - Task 20: `./kotlin test -p android --include-module=data` (`NotificationMappersTest`, `OfflineFirstNotificationRepositoryTest`), then `scripts/lint.sh`.
+- Task 21: `./kotlin test -p android --include-module=local` (`TalkSubmissionDaoTest`), then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -182,6 +185,13 @@
 - `refresh()` fetches the first page (limit 20) and replaces it and its remote key in one transaction, the same result as the mediator's REFRESH (same list key, same `replaceFirstPage`).
 - The KDoc's `Failure` lists for `markRead`, `markAllRead` and `refresh` name fewer errors than the shared `toDomainError` can return; that's wording, as in `ConnectionRepository`, so nothing is narrowed.
 - `observeNotifications` inherits the open `CursorRemoteMediator` APPEND-without-key behaviour (Task 6).
+
+### Task 21: Talk submissions in Room
+- `core/local/src/talks/`: `TalkSubmissionEntity`, `TalkTopicCrossRef`, `PanelistEntity`, `TalkSubmissionWithRelations` (also holds `PanelistWithMember`), `TalkSubmissionDao`, and `TalkSubmissionGraph` (not in the file list): the write type for the `*FromServer` methods, following `EventGraph`. Registered and bound; schema stays at version 1.
+- Columns: `abstractText` (avoids the keyword), `materialLinks` as newline-joined text, failed error as `failedErrorType`/`failedErrorField`/`failedErrorMessage`.
+- `clearMine()` deletes every submission, unsynced ones included, so a queued change isn't sent for another member. Consistent with R5's "clear of the viewer's own rows".
+- `PanelistWithMember.member` is non-null, like `EventAttendeeWithMember` and `ConnectionWithMember`; a missing summary would fail the whole read. Not reachable today: talk and invite replies nest the full `Member`, and `searchMembers` caches summaries. NOTE: Tasks 22/25 must store the summary before the panelist row, or make the field nullable.
+- `TalkSubmissionDaoTest`: 8 cases.
 
 ## Deviations from spec
 

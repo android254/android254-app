@@ -471,7 +471,7 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
 **Serves:** R5
 **Files:** `core/local/src/talks/` (new: `TalkSubmissionEntity.kt`, `TalkTopicCrossRef.kt`, `PanelistEntity.kt`, `TalkSubmissionWithRelations.kt`, `TalkSubmissionDao.kt`), `Android254Database.kt`, `LocalModule.kt`, `core/local/test/talks/`
 
-- [ ] Add `TalkSubmissionEntity` → `talk_submissions`, with these columns:
+- [x] Add `TalkSubmissionEntity` → `talk_submissions`, with these columns:
   - every `TalkSubmission` field: `materialLinks` as newline-joined text, `level?`, and the status as `statusType` plus `statusAt?`
   - `synced: Boolean`
   - `pendingOp: String?` (`SAVE`, `SUBMIT`)
@@ -479,11 +479,11 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
   - `failedErrorType: String?`, `failedErrorField: String?` and `failedErrorMessage: String?`
   - `lastSyncedStatusType` and `lastSyncedStatusAt`, so a failed submit can return to its last draft time
   - `position: Int`
-- [ ] Add the relations:
+- [x] Add the relations:
   - `TalkTopicCrossRef(submissionId, topicId, position)`
   - `PanelistEntity(submissionId, memberId, status, position, pendingInviteKey: String?)`, joined to `member_summaries`
   - `TalkSubmissionWithRelations`
-- [ ] Add `TalkSubmissionDao`:
+- [x] Add `TalkSubmissionDao`:
   - `pagingSource()`, ordered by `synced` ascending, then `position`
   - `observeSubmission(id): Flow<TalkSubmissionWithRelations?>` and `submission(id)` (one-shot)
   - `upsertLocal(entity, topicIds, panelists)` for app writes
@@ -492,15 +492,15 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
   - `delete(id)`
   - `minPosition(): Int?`
   - `clearMine()`
-- [ ] Register and bind.
-- [ ] DAO tests:
+- [x] Register and bind.
+- [x] DAO tests:
   - unsynced rows page before synced ones
   - `replaceFirstPageFromServer` keeps an unsynced row and its local title
   - `upsertFromServer` doesn't overwrite an unsynced row
   - `unsynced()` returns only unsynced rows with their panelists in order
   - a panelist joins its member summary
-- [ ] Check: `./kotlin test -m local`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/local): store talk submissions with their pending writes`
+- [x] Check: `./kotlin test -m local`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/local): store talk submissions with their pending writes`
 
 ### Task 22: Talk mappers and reads
 **Serves:** R13

@@ -44,6 +44,10 @@ import ke.kotlinke.android254.core.local.people.MyTopicEntity
 import ke.kotlinke.android254.core.local.people.TopicEntity
 import ke.kotlinke.android254.core.local.people.TrendingTopicEntity
 import ke.kotlinke.android254.core.local.people.ViewerEntity
+import ke.kotlinke.android254.core.local.talks.PanelistEntity
+import ke.kotlinke.android254.core.local.talks.TalkSubmissionDao
+import ke.kotlinke.android254.core.local.talks.TalkSubmissionEntity
+import ke.kotlinke.android254.core.local.talks.TalkTopicCrossRef
 
 /**
  * The app's on-device Room database.
@@ -81,6 +85,9 @@ import ke.kotlinke.android254.core.local.people.ViewerEntity
         ConnectionEntity::class,
         ConnectionCodeEntity::class,
         NotificationEntity::class,
+        TalkSubmissionEntity::class,
+        TalkTopicCrossRef::class,
+        PanelistEntity::class,
     ],
     version = 1,
     exportSchema = false,
@@ -117,6 +124,9 @@ abstract class Android254Database : RoomDatabase() {
 
     /** The DAO for the signed-in member's cached notifications. */
     abstract fun notificationDao(): NotificationDao
+
+    /** The DAO for the signed-in member's talk submissions, with their topics, panelists and pending writes. */
+    abstract fun talkSubmissionDao(): TalkSubmissionDao
 }
 
 /**
