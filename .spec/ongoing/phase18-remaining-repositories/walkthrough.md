@@ -18,7 +18,8 @@
 - Task 14 done: `OfflineFirstChapterRepository` (one fix round).
 - Task 15 done: `OfflineFirstTopicRepository` (one fix round); shared `upsertViewer` in `ViewerStore.kt`.
 - Task 16 done: job mappers, `OfflineFirstJobRepository` (detail, saved jobs), public `EventDao.upsertSponsors` and `sponsorById`.
-- Next: Task 17 (job search). Also bring `refresh()` up to its KDoc (fetch postings), per the KDoc-is-the-contract rule.
+- Task 17 done: `observeJobs` pages from the network; `refresh()` now fetches postings too, matching its KDoc.
+- Next: Task 18 (connection list and state).
 - Carry: Task 18 must store the member summary before `insertAtTop` in `observeConnectionState` (inner join hides rows without one), and pass or drop the ignored `position` in `ConnectionDto.toEntities`.
 - Carry: Task 16 must add a public `EventDao.upsertSponsors` and upsert the sponsor with the job in one transaction.
 - Open for the sign-in phase: `clearViewer()` drops only the `viewer` row, not the viewer's cached profile.
@@ -44,6 +45,7 @@
 - Task 14: `./kotlin test -p android --include-module=data` (`OfflineFirstChapterRepositoryTest`), then `scripts/lint.sh`.
 - Task 15: `./kotlin test -p android --include-module=local` (`ChapterTopicDaoTest`), `./kotlin test -p android --include-module=data` (`OfflineFirstTopicRepositoryTest`), then `scripts/lint.sh`.
 - Task 16: `./kotlin test -p android --include-module=local` (`EventDaoTest`), `./kotlin test -p android --include-module=data` (`JobMappersTest`, `OfflineFirstJobRepositoryTest`), then `scripts/lint.sh`.
+- Task 17: `./kotlin test -p android --include-module=data` (`OfflineFirstJobRepositoryTest`), then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -148,10 +150,16 @@
 - `core/local/src/events/EventDao.kt`: protected `upsertSponsorRows` renamed to public `upsertSponsors` (the event-graph write is unchanged), plus `sponsorById`; `EventDaoTest` covers both. `SponsorDto.toEntity()` and `SponsorEntity.toDomain()` in `EventMappers.kt` are now internal.
 - A featured job's sponsor is written before the job in one transaction, so the mapper's missing-sponsor `checkNotNull` isn't reachable today. Task 17's `onPage` must keep doing this.
 - `JobDto` carries only `topicIds`, so uncached topics are dropped from a job but still counted, like members (Task 11). Tests only cover empty `topicIds`.
-- `refresh()` only re-reads saved IDs (guest `Unauthorized` → `Success`), per the task text. The `JobRepository.refresh` KDoc also promises to fetch postings; see Deviations.
+- `refresh()` only re-reads saved IDs (guest `Unauthorized` → `Success`), per the task text. The `JobRepository.refresh` KDoc also promises to fetch postings; Task 17 adds that.
+
+### Task 17: Job search
+- `observeJobs` is a `NetworkPagingSource` pager (page size 20) with the task's query and filter mapping (new internal `WorkMode.toDto()`). `onPage` writes sponsors, jobs and topic refs in one transaction, then maps from the cache. Class KDoc says search pages from the network.
+- Beyond the task text: `refresh()` now fetches the first page of postings (no query or filters) before re-reading saved IDs, as the `JobRepository.refresh` KDoc promises. A postings failure returns `Failure`; a guest's `Unauthorized` on saved IDs still counts as `Success`, so guests get public postings refreshed. `observeJob`'s store uses the same transactional writer.
+- `FakeJobsApi` records `searchJobs` requests. Tests: request received, two pages in order, loaded job readable through `observeJob`, `Unreachable` load error, refresh storing postings with topics and sponsor, guest refresh, refresh `Failure(Network)`.
+- NOTE: `refreshWithAnUnreachableServerReturnsNetwork` queues 3 replies where 1 is used.
 
 ## Deviations from spec
 
 - R4 (Task 10): `ConnectionDao.replaceFirstPage` overwrites each row's `position` with its list index instead of inserting rows as given. Same result when callers pass rows in order.
 - R7 (Task 13): `searchMembers` pages from the network, while the `MemberRepository` KDoc says pages come from the local cache. Known deviation per design.md "Search pages from the network", like `observeRecentCheckIns` in phase 15.
-- R10 (Task 16): `JobRepository.refresh()` re-reads only saved job IDs. Its KDoc also says it fetches job postings (guests: public postings). Task 16's text covered only saved IDs, so the postings half goes to Task 17.
+- R10 (Tasks 16–17): Task 16's text had `refresh()` re-read only saved job IDs, while the `JobRepository.refresh` KDoc also promises to fetch postings. Following the KDoc, Task 17 added the postings fetch, so the result now matches the KDoc.

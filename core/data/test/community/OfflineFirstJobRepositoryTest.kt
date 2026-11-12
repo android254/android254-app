@@ -1,8 +1,10 @@
 package ke.kotlinke.android254.core.data.community
 
+import androidx.paging.testing.asSnapshot
 import ke.kotlinke.android254.core.data.support.DirectTransactionRunner
 import ke.kotlinke.android254.core.data.support.FakeJobsApi
 import ke.kotlinke.android254.core.data.support.RobolectricTests
+import ke.kotlinke.android254.core.data.support.SearchJobsRequest
 import ke.kotlinke.android254.core.data.support.inMemoryDatabase
 import ke.kotlinke.android254.core.domain.community.JobPlacement
 import ke.kotlinke.android254.core.domain.community.JobStatus
@@ -10,10 +12,15 @@ import ke.kotlinke.android254.core.domain.community.WorkMode
 import ke.kotlinke.android254.core.domain.events.Sponsor
 import ke.kotlinke.android254.core.domain.ids.JobId
 import ke.kotlinke.android254.core.domain.ids.SponsorId
+import ke.kotlinke.android254.core.domain.ids.TopicId
+import ke.kotlinke.android254.core.domain.repository.JobFilters
 import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.result.DomainException
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.local.community.JobEntity
 import ke.kotlinke.android254.core.local.database.Android254Database
+import ke.kotlinke.android254.core.network.common.ItemsDto
+import ke.kotlinke.android254.core.network.common.PageDto
 import ke.kotlinke.android254.core.network.community.JobDto
 import ke.kotlinke.android254.core.network.community.JobPlacementDto
 import ke.kotlinke.android254.core.network.community.MoneyDto
@@ -28,6 +35,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.time.Instant
 import ke.kotlinke.android254.core.network.community.JobStatus as JobStatusDto
 import ke.kotlinke.android254.core.network.community.WorkMode as WorkModeDto
@@ -110,13 +118,132 @@ class OfflineFirstJobRepositoryTest : RobolectricTests() {
         }
 
     @Test
-    fun aGuestsRefreshReturnsSuccess() =
+    fun aGuestsRefreshStoresThePublicPostingsAndReturnsSuccess() =
         runTest {
+            jobsApi.searchJobsReplies.enqueue(
+                NetworkResult.Success(PageDto(items = listOf(jobDto(id = "job_1")), nextCursor = null)),
+            )
             jobsApi.getSavedJobsReplies.enqueue(NetworkResult.Failure(NetworkError.Unauthorized))
 
             val result = repository.refresh()
 
             assertEquals(DomainResult.Success(Unit), result)
+            assertEquals(
+                "Android engineer",
+                database
+                    .jobDao()
+                    .observeJob("job_1")
+                    .first()
+                    ?.job
+                    ?.title,
+            )
+        }
+
+    @Test
+    fun refreshStoresTheFirstPageWithItsTopicsAndSponsors() =
+        runTest {
+            jobsApi.searchJobsReplies.enqueue(
+                NetworkResult.Success(
+                    PageDto(
+                        items =
+                            listOf(
+                                jobDto(
+                                    id = "job_1",
+                                    featuredBy = sponsorDto("spn_acme", "Acme"),
+                                    topicIds = listOf("top_kotlin", "top_compose"),
+                                ),
+                            ),
+                        nextCursor = "page-2",
+                    ),
+                ),
+            )
+            jobsApi.getSavedJobsReplies.enqueue(NetworkResult.Success(ItemsDto(items = emptyList())))
+
+            val result = repository.refresh()
+
+            val row = database.jobDao().observeJob("job_1").first()
+            assertEquals(DomainResult.Success(Unit), result)
+            assertEquals(listOf("top_kotlin", "top_compose"), row?.topicIds)
+            assertEquals("spn_acme", row?.job?.sponsorId)
+            assertEquals("Acme", database.eventDao().sponsorById("spn_acme")?.name)
+        }
+
+    @Test
+    fun refreshWithAnUnreachableServerReturnsNetwork() =
+        runTest {
+            repeat(3) { jobsApi.searchJobsReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+
+            val result = repository.refresh()
+
+            assertEquals(DomainResult.Failure(DomainError.Network), result)
+        }
+
+    @Test
+    fun observeJobsAsksForTheQueryAndFiltersItWasGiven() =
+        runTest {
+            jobsApi.searchJobsReplies.enqueue(NetworkResult.Success(PageDto(items = emptyList(), nextCursor = null)))
+
+            repository
+                .observeJobs(
+                    query = "kotlin",
+                    filters =
+                        JobFilters(
+                            workModes = setOf(WorkMode.Remote),
+                            topics = setOf(TopicId("top_kotlin")),
+                            featuredOnly = true,
+                        ),
+                ).asSnapshot()
+
+            assertEquals(
+                SearchJobsRequest(
+                    query = "kotlin",
+                    workMode = listOf(WorkModeDto.REMOTE),
+                    topic = listOf("top_kotlin"),
+                    featuredOnly = true,
+                    cursor = null,
+                    limit = null,
+                ),
+                jobsApi.searchJobsRequests.single().copy(limit = null),
+            )
+        }
+
+    @Test
+    fun observeJobsReturnsTwoPagesInTheServersOrder() =
+        runTest {
+            jobsApi.searchJobsReplies.enqueue(
+                NetworkResult.Success(PageDto(items = listOf(jobDto(id = "job_2")), nextCursor = "page-2")),
+            )
+            jobsApi.searchJobsReplies.enqueue(
+                NetworkResult.Success(PageDto(items = listOf(jobDto(id = "job_1")), nextCursor = null)),
+            )
+
+            val ids = repository.observeJobs(query = "", filters = JobFilters()).asSnapshot().map { it.id.value }
+
+            assertEquals(listOf("job_2", "job_1"), ids)
+        }
+
+    @Test
+    fun aLoadedJobIsReadableThroughObserveJobAfterwards() =
+        runTest {
+            jobsApi.searchJobsReplies.enqueue(
+                NetworkResult.Success(PageDto(items = listOf(jobDto(id = "job_1")), nextCursor = null)),
+            )
+            jobsApi.getJobReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            repository.observeJobs(query = "", filters = JobFilters()).asSnapshot()
+            val result = repository.observeJob(JobId("job_1")).first()
+
+            assertEquals("Android engineer", (result as DomainResult.Success).value.title)
+        }
+
+    @Test
+    fun anUnreachableServerIsALoadErrorHoldingNetwork() =
+        runTest {
+            jobsApi.searchJobsReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            val failure = assertFailsWith<DomainException> { repository.observeJobs(query = "", filters = JobFilters()).asSnapshot() }
+
+            assertEquals(DomainError.Network, failure.error)
         }
 
     private fun jobEntity(
@@ -145,6 +272,7 @@ class OfflineFirstJobRepositoryTest : RobolectricTests() {
         id: String,
         title: String = "Android engineer",
         featuredBy: SponsorDto? = null,
+        topicIds: List<String> = emptyList(),
     ) = JobDto(
         id = id,
         title = title,
@@ -164,7 +292,7 @@ class OfflineFirstJobRepositoryTest : RobolectricTests() {
         closesAt = null,
         applyUrl = "https://jobs.example.com/apply",
         description = "Build Android features.",
-        topicIds = emptyList(),
+        topicIds = topicIds,
     )
 
     private fun sponsorDto(

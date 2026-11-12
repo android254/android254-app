@@ -139,6 +139,14 @@ private fun JobEntity.salaryRange(): SalaryRange? {
     }
 }
 
+/** The network work mode for a domain [WorkMode], as the search filter sends it. */
+internal fun WorkMode.toDto(): WorkModeDto =
+    when (this) {
+        WorkMode.Onsite -> WorkModeDto.ONSITE
+        WorkMode.Remote -> WorkModeDto.REMOTE
+        WorkMode.Hybrid -> WorkModeDto.HYBRID
+    }
+
 private fun WorkModeDto.toDomain(): WorkMode =
     when (this) {
         WorkModeDto.ONSITE -> WorkMode.Onsite

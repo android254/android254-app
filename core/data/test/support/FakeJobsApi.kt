@@ -13,6 +13,9 @@ import ke.kotlinke.android254.core.network.result.NetworkResult
  */
 class FakeJobsApi : JobsApi {
     val searchJobsReplies = Replies<PageDto<JobDto>>("searchJobs")
+
+    /** Every search request received, in call order, so a test can check what was asked for. */
+    val searchJobsRequests = mutableListOf<SearchJobsRequest>()
     val getJobReplies = Replies<JobDto>("getJob")
     val getSavedJobsReplies = Replies<ItemsDto<String>>("getSavedJobs")
     val saveJobReplies = Replies<Unit>("saveJob")
@@ -25,7 +28,10 @@ class FakeJobsApi : JobsApi {
         featuredOnly: Boolean?,
         cursor: String?,
         limit: Int?,
-    ): NetworkResult<PageDto<JobDto>> = searchJobsReplies.next()
+    ): NetworkResult<PageDto<JobDto>> {
+        searchJobsRequests += SearchJobsRequest(query, workMode, topic, featuredOnly, cursor, limit)
+        return searchJobsReplies.next()
+    }
 
     override suspend fun getJob(id: String): NetworkResult<JobDto> = getJobReplies.next()
 
@@ -35,3 +41,13 @@ class FakeJobsApi : JobsApi {
 
     override suspend fun unsaveJob(id: String): NetworkResult<Unit> = unsaveJobReplies.next()
 }
+
+/** The arguments of one [FakeJobsApi.searchJobs] call. */
+data class SearchJobsRequest(
+    val query: String?,
+    val workMode: List<WorkMode>,
+    val topic: List<String>,
+    val featuredOnly: Boolean?,
+    val cursor: String?,
+    val limit: Int?,
+)

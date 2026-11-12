@@ -393,17 +393,17 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
 **Serves:** R10
 **Files:** `OfflineFirstJobRepository.kt`, its test
 
-- [ ] Implement `observeJobs(query, filters)` with `NetworkPagingSource`.
+- [x] Implement `observeJobs(query, filters)` with `NetworkPagingSource`.
   - Fetch with `searchJobs(query.ifBlank { null }, filters.workModes mapped to the DTO enum, filters.topics ids, filters.featuredOnly.takeIf { it }, cursor, limit)`.
   - In `onPage`, upsert jobs, topic refs and sponsors, then map.
-- [ ] Add a class KDoc note: search pages from the network.
-- [ ] Tests:
+- [x] Add a class KDoc note: search pages from the network.
+- [x] Tests:
   - the API fake receives the query and filters it was given (the request is the result here)
   - two pages arrive in the server's order
   - a loaded job is readable through `observeJob` afterwards
   - `Unreachable` gives `LoadState.Error(DomainException(Network))`
-- [ ] Check: `./kotlin test -m data`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): search jobs from the network and cache what loads`
+- [x] Check: `./kotlin test -m data`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): search jobs from the network and cache what loads`
 
 ### Task 18: Connection list and state
 **Serves:** R11
