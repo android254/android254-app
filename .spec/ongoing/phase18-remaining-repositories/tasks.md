@@ -262,13 +262,13 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
 **Serves:** R7, R8, R9
 **Files:** `core/data/src/people/PeopleMappers.kt` (new), `core/data/test/people/PeopleMappersTest.kt` (new)
 
-- [ ] Add the DTO → entity mappers:
+- [x] Add the DTO → entity mappers:
   - `ChapterDto.toEntity()`
   - `TopicDto.toEntity()`
   - `TrendingTopicDto.toEntity(chapterId, position)`
   - `MemberDto.toEntities()`, returning the member entity, links, chapter IDs and topic IDs
   - `MemberDto.toSummaryEntity()`
-- [ ] Add the entity → domain mappers:
+- [x] Add the entity → domain mappers:
   - `ChapterEntity.toDomain()`
   - `TopicEntity.toDomain()`
   - `TrendingTopicWithTopic.toDomain()`
@@ -276,15 +276,15 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
     - `homeChapter` is `null` when the ID is null or not in the map
     - `followedChapters` and `topics` are `CappedList(items = known ones in order, totalCount = stored ID count)`
   - `MemberSummaryEntity.toDomain()`
-- [ ] Add a `ProfileUpdate.toDto()` mapper.
-- [ ] Add one internal suspend helper, `MemberDao`/`ChapterTopicDao` → `Flow<Member?>`: `observeMemberDomain(memberFlow, chapterTopicDao)`, which loads the referenced chapters and topics by ID and maps. Repositories in Tasks 12 to 15 share it.
-- [ ] Tests:
+- [x] Add a `ProfileUpdate.toDto()` mapper.
+- [x] Add one internal suspend helper, `MemberDao`/`ChapterTopicDao` → `Flow<Member?>`: `observeMemberDomain(memberFlow, chapterTopicDao)`, which loads the referenced chapters and topics by ID and maps. Repositories in Tasks 12 to 15 share it.
+- [x] Tests:
   - a round trip DTO → entities → domain keeps every field
   - an unknown chapter ID gives `homeChapter == null`
   - a topic ID missing from Room is left out of `items` but counted in `totalCount`
   - a bad enum name in an entity throws (validation, as the event mappers do)
-- [ ] Check: `./kotlin test -m data`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): map members, chapters and topics`
+- [x] Check: `./kotlin test -m data`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): map members, chapters and topics`
 
 ### Task 12: Member repository: profiles and writes
 **Serves:** R7

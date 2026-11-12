@@ -12,7 +12,8 @@
 - Task 8 done: members, links, cross-refs, viewer and `MemberDao` in `core/local/src/people/`.
 - Task 9 done: jobs, job topics, saved jobs and `JobDao` in `core/local/src/community/`.
 - Task 10 done: connections, connection code and notifications with their DAOs.
-- Next: Task 11 (people mappers).
+- Task 11 done: people mappers and `observeMemberDomain` in `core/data/src/people/`.
+- Next: Task 12 (member repository: profiles and writes).
 - Carry: Task 18 must store the member summary before `insertAtTop` in `observeConnectionState` (inner join hides rows without one), and pass or drop the ignored `position` in `ConnectionDto.toEntities`.
 - Carry: Task 16 must add a public `EventDao.upsertSponsors` and upsert the sponsor with the job in one transaction.
 - Open for the sign-in phase: `clearViewer()` drops only the `viewer` row, not the viewer's cached profile.
@@ -33,6 +34,7 @@
 - Task 8: `./kotlin test -p android --include-module=local` (`MemberDaoTest`), then `scripts/lint.sh`.
 - Task 9: `./kotlin test -p android --include-module=local` (`JobDaoTest`), then `scripts/lint.sh`.
 - Task 10: `./kotlin test -p android --include-module=local` (`ConnectionDaoTest`, `NotificationDaoTest`), then `scripts/lint.sh`.
+- Task 11: `./kotlin test -p android --include-module=data` (`PeopleMappersTest`), then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -97,6 +99,14 @@
 - The DAO assigns `position` itself: `replaceFirstPage` uses the list index, `appendPage` continues after MAX, `insertAtTop` uses MIN-1. The row's own value is ignored (KDoc says so).
 - Notification paging orders by `createdAt DESC, id ASC`. `remote_keys` writes are left to the repositories.
 - NOTE: Task 18's `observeConnectionState` (on `Connected`) must make sure the summary is stored before `insertAtTop`, or the row won't show until the next page load. Its `ConnectionDto.toEntities(position)` parameter is ignored by the DAO; pass 0 or drop it.
+
+### Task 11: People mappers
+- `core/data/src/people/PeopleMappers.kt`: DTO → entity and entity → domain mappers for members, chapters and topics, `ProfileUpdate.toDto()`, and `observeMemberDomain(memberFlow, chapterTopicDao)`.
+- `core/data/src/people/MemberGraph.kt`: internal holder returned by `MemberDto.toEntities()` (member, links, chapter IDs, topic IDs); links are positioned by list index.
+- `TrendingTopicWithTopic.toDomain()` returns null when the topic isn't cached; Task 15 should `mapNotNull`.
+- `observeMemberDomain` loads chapters and topics per member emission, so a chapter or topic rename shows only on the member's next emission. No repository KDoc promises more; the helper's KDoc says so.
+- NOTE: a new internal `MemberSummaryEntity.toDomain()` duplicates the private one at `core/data/src/events/EventMappers.kt:194`. Left as is; deleting the private one is a one-line follow-up.
+- `core/data/test/people/PeopleMappersTest.kt` covers the mappers.
 
 ## Deviations from spec
 
