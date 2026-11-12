@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.network.community
 
+import ke.kotlinke.android254.core.network.events.SponsorDto
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
@@ -60,7 +61,7 @@ enum class JobStatus {
 
 /**
  * How a job is placed in the listing. The `type` discriminator picks the case: `STANDARD` or `FEATURED` (with a
- * [Featured.sponsorId]).
+ * [Featured.sponsor]).
  */
 @Serializable
 sealed interface JobPlacementDto {
@@ -72,12 +73,12 @@ sealed interface JobPlacementDto {
     /**
      * A featured listing, paid for by a sponsor.
      *
-     * @property sponsorId the sponsor's ID, for example `spn_kasha`.
+     * @property sponsor the sponsor, embedded in full so the app can show a sponsor that no cached event lists.
      */
     @Serializable
     @SerialName("FEATURED")
     data class Featured(
-        val sponsorId: String,
+        val sponsor: SponsorDto,
     ) : JobPlacementDto
 }
 

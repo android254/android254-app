@@ -3,13 +3,15 @@
 ## Current state
 
 - Task 1 done: `Member.homeChapter` is nullable, `SyncStatus` added, `TalkSubmission.sync` defaults to `Synced`.
-- Next: Task 2 (featured job embeds sponsor).
+- Task 2 done: featured job placement embeds `SponsorDto`; contract updated.
+- Next: Task 3 (remote keys table).
 - Environment: `./kotlin test -m <module>` doesn't exist. Run module tests with `./kotlin test -p android --include-module=<name>`. A bare run also builds iOS, which fails without Xcode.
 - iOS compile and tests are deferred (Xcode uninstalled).
 
 ## How to verify
 
 - Task 1: `./kotlin test -p android --include-module=domain`, `./kotlin test -p android --include-module=testing`, then `scripts/lint.sh`.
+- Task 2: `./kotlin test -p android --include-module=network`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -19,6 +21,12 @@
 - `core/domain/README.md` gained the `SyncStatus` and `TalkSubmission.sync` lines, as its "Adding a model" rule asks (README wasn't in the task's file list).
 - `core/testing`: `FakeChapterRepository` and `PeopleFixturesTest` handle the nullable home chapter; behaviour unchanged.
 - New domain test: a submission built without a sync status is synced.
+
+### Task 2: Featured jobs embed their sponsor
+- `core/network/src/community/JobDtos.kt`: `JobPlacementDto.Featured` holds `sponsor: SponsorDto` in place of `sponsorId`.
+- `docs/api/contract.md`: Job example and `JobPlacement` line embed the sponsor, pointing to Meetups' `Sponsor`; changelog line dated 2026-11-12.
+- Contract test fixture updated; new test asserts the featured sponsor's id `spn_kasha` and name `Kasha Health`.
+- `core/network/README.md` line for `JobPlacementDto` updated (not in the task's file list).
 
 ## Deviations from spec
 

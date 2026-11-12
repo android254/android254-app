@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-11-12):** `Job.placement` FEATURED embeds the full `sponsor` instead of `sponsorId`, so the app can show a sponsor that no cached event lists.
 - **v0.1, draft (2026-11-01):** `PUT /v1/me` replaces the profile, so an omitted or `null` `headline` or `bio` clears it. `CheckInSummary.capacity` is nullable: `null` means no limit, and the app doesn't compute `stillToArrive` then.
 - **v0.1, draft (2026-11-01):** `Ticket.hall` and `Ticket.floor` are nullable. They are `null` when the venue has no hall or floor.
 - **v0.1, draft (2026-10-23):** Every list endpoint states its order: events and sessions by `startsAt`, earliest first; chapters and topics by name; trending topics by `count`, highest first; member search by `displayName`; check-ins, connections and notifications newest first; jobs Featured first, then newest `postedAt` first; submissions most recently changed first; saved jobs and my topics unordered. Each endpoint is marked **Public** or **Token**. Public reads (events, sessions, chapters, topics, trending and jobs) are open to a guest, and the chapter, topic and event list endpoints no longer list `UNAUTHORIZED`. Writes and reads of the viewer's own data fail with `UNAUTHORIZED` for a guest.
@@ -463,7 +464,7 @@ Replies that return a `Connection` nest the full `Member` (the shape in People a
   "companyLogoUrl": null,
   "location": "Nairobi",
   "workMode": "HYBRID",
-  "placement": { "type": "FEATURED", "sponsorId": "spn_kasha" },
+  "placement": { "type": "FEATURED", "sponsor": { "id": "spn_kasha", "name": "Kasha Health", "logoUrl": "https://cdn.example.com/kasha.png", "websiteUrl": null, "description": null } },
   "salaryRange": {
     "min": { "amountCents": 15000000, "currency": "KES" },
     "max": { "amountCents": 25000000, "currency": "KES" }
@@ -479,7 +480,7 @@ Replies that return a `Connection` nest the full `Member` (the shape in People a
 
 `Job.workMode`: `ONSITE`, `REMOTE`, `HYBRID`. `Job.status`: `OPEN`, `CLOSED`.
 
-`JobPlacement` cases: `{ "type": "STANDARD" }`, `{ "type": "FEATURED", "sponsorId": "spn_kasha" }`.
+`JobPlacement` cases: `{ "type": "STANDARD" }`, `{ "type": "FEATURED", "sponsor": Sponsor }`. `sponsor` uses the `Sponsor` model from Meetups.
 
 `salaryRange` is `null` when not provided. A featured job always has one. `min` is less than or equal to `max`.
 

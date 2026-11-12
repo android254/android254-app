@@ -59,12 +59,12 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
 **Serves:** R2
 **Files:** `docs/api/contract.md`, `core/network/src/community/JobDtos.kt`, `core/network/test/` (jobs contract test and its JSON fixture)
 
-- [ ] In `docs/api/contract.md` → Jobs → Models, change the featured example to `"placement": { "type": "FEATURED", "sponsor": { "id": "spn_kasha", "name": "Kasha Health", "logoUrl": "https://cdn.example.com/kasha.png", "websiteUrl": null, "description": null } }`. Add a sentence saying `sponsor` uses the `Sponsor` model from Meetups.
-- [ ] Add a Changelog line dated 2026-11-12: "`Job.placement` FEATURED embeds the full `sponsor` instead of `sponsorId`, so the app can show a sponsor that no cached event lists."
-- [ ] Change `JobPlacementDto.Featured` to hold `val sponsor: SponsorDto` (the existing events DTO) in place of `sponsorId`, with KDoc.
-- [ ] Update the jobs contract test's JSON fixture to the new shape. Assert that a featured job decodes with `sponsor.id == "spn_kasha"` and `sponsor.name == "Kasha Health"`.
-- [ ] Check: `./kotlin test -m network`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/network): embed the sponsor in a featured job's placement`
+- [x] In `docs/api/contract.md` → Jobs → Models, change the featured example to `"placement": { "type": "FEATURED", "sponsor": { "id": "spn_kasha", "name": "Kasha Health", "logoUrl": "https://cdn.example.com/kasha.png", "websiteUrl": null, "description": null } }`. Add a sentence saying `sponsor` uses the `Sponsor` model from Meetups.
+- [x] Add a Changelog line dated 2026-11-12: "`Job.placement` FEATURED embeds the full `sponsor` instead of `sponsorId`, so the app can show a sponsor that no cached event lists."
+- [x] Change `JobPlacementDto.Featured` to hold `val sponsor: SponsorDto` (the existing events DTO) in place of `sponsorId`, with KDoc.
+- [x] Update the jobs contract test's JSON fixture to the new shape. Assert that a featured job decodes with `sponsor.id == "spn_kasha"` and `sponsor.name == "Kasha Health"`.
+- [x] Check: `./kotlin test -m network`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/network): embed the sponsor in a featured job's placement`
 
 ### Task 3: Remote keys table
 **Serves:** R4

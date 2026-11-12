@@ -9,7 +9,7 @@ internal const val JOB_JSON = """
   "companyLogoUrl": null,
   "location": "Nairobi",
   "workMode": "HYBRID",
-  "placement": { "type": "FEATURED", "sponsorId": "spn_kasha" },
+  "placement": { "type": "FEATURED", "sponsor": { "id": "spn_kasha", "name": "Kasha Health", "logoUrl": "https://cdn.example.com/kasha.png", "websiteUrl": null, "description": null } },
   "salaryRange": {
     "min": { "amountCents": 15000000, "currency": "KES" },
     "max": { "amountCents": 25000000, "currency": "KES" }
