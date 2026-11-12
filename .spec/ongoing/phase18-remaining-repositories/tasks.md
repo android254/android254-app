@@ -70,12 +70,12 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
 **Serves:** R4
 **Files:** `core/local/src/paging/RemoteKeyEntity.kt`, `core/local/src/paging/RemoteKeyDao.kt` (new), `core/local/src/database/Android254Database.kt`, `core/local/src/di/LocalModule.kt`, `core/local/test/`
 
-- [ ] Add `@Entity(tableName = "remote_keys") data class RemoteKeyEntity(@PrimaryKey val listKey: String, val nextCursor: String?)`, with KDoc listing the keys used: `connections`, `notifications`, `talk_submissions`.
-- [ ] Add `RemoteKeyDao` with `suspend fun remoteKey(listKey: String): RemoteKeyEntity?`, `suspend fun upsert(key: RemoteKeyEntity)` and `suspend fun delete(listKey: String)`.
-- [ ] Register the entity and `abstract fun remoteKeyDao(): RemoteKeyDao` in `Android254Database`. Bind it in `localModule`.
-- [ ] Test in `core/local/test/` (extend `RobolectricTests`, use `inMemoryDatabase()`): upsert then read returns the row, a second upsert replaces the cursor, and delete leaves `null`.
-- [ ] Check: `./kotlin test -m local`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/local): add a remote keys table for cursor-paged lists`
+- [x] Add `@Entity(tableName = "remote_keys") data class RemoteKeyEntity(@PrimaryKey val listKey: String, val nextCursor: String?)`, with KDoc listing the keys used: `connections`, `notifications`, `talk_submissions`.
+- [x] Add `RemoteKeyDao` with `suspend fun remoteKey(listKey: String): RemoteKeyEntity?`, `suspend fun upsert(key: RemoteKeyEntity)` and `suspend fun delete(listKey: String)`.
+- [x] Register the entity and `abstract fun remoteKeyDao(): RemoteKeyDao` in `Android254Database`. Bind it in `localModule`.
+- [x] Test in `core/local/test/` (extend `RobolectricTests`, use `inMemoryDatabase()`): upsert then read returns the row, a second upsert replaces the cursor, and delete leaves `null`.
+- [x] Check: `./kotlin test -m local`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/local): add a remote keys table for cursor-paged lists`
 
 ### Task 4: `cacheThenFetch` for single reads
 **Serves:** R6

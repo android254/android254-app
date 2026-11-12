@@ -4,7 +4,8 @@
 
 - Task 1 done: `Member.homeChapter` is nullable, `SyncStatus` added, `TalkSubmission.sync` defaults to `Synced`.
 - Task 2 done: featured job placement embeds `SponsorDto`; contract updated.
-- Next: Task 3 (remote keys table).
+- Task 3 done: `remote_keys` table with `RemoteKeyDao`, bound in `localModule`.
+- Next: Task 4 (`cacheThenFetch`).
 - Environment: `./kotlin test -m <module>` doesn't exist. Run module tests with `./kotlin test -p android --include-module=<name>`. A bare run also builds iOS, which fails without Xcode.
 - iOS compile and tests are deferred (Xcode uninstalled).
 
@@ -12,6 +13,7 @@
 
 - Task 1: `./kotlin test -p android --include-module=domain`, `./kotlin test -p android --include-module=testing`, then `scripts/lint.sh`.
 - Task 2: `./kotlin test -p android --include-module=network`, then `scripts/lint.sh`.
+- Task 3: `./kotlin test -p android --include-module=local`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -27,6 +29,12 @@
 - `docs/api/contract.md`: Job example and `JobPlacement` line embed the sponsor, pointing to Meetups' `Sponsor`; changelog line dated 2026-11-12.
 - Contract test fixture updated; new test asserts the featured sponsor's id `spn_kasha` and name `Kasha Health`.
 - `core/network/README.md` line for `JobPlacementDto` updated (not in the task's file list).
+
+### Task 3: Remote keys table
+- `core/local/src/paging/`: `RemoteKeyEntity` (table `remote_keys`, `listKey` PK, `nextCursor`) and `RemoteKeyDao` (`remoteKey`, `@Upsert upsert`, `delete`), an abstract class like most existing DAOs.
+- Registered in `Android254Database`; bound with `singleOf(Android254Database::remoteKeyDao)`. Schema stays at version 1.
+- `RemoteKeyDaoTest`: upsert/read, unknown key is null, second upsert replaces the cursor, delete leaves null and keeps other lists.
+- The existing `EventRemoteKeyEntity` (`event_remote_keys`) is separate and untouched.
 
 ## Deviations from spec
 

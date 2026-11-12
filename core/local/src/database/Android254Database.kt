@@ -22,6 +22,8 @@ import ke.kotlinke.android254.core.local.events.SpeakerEntity
 import ke.kotlinke.android254.core.local.events.SponsorEntity
 import ke.kotlinke.android254.core.local.events.VenueDao
 import ke.kotlinke.android254.core.local.events.VenueEntity
+import ke.kotlinke.android254.core.local.paging.RemoteKeyDao
+import ke.kotlinke.android254.core.local.paging.RemoteKeyEntity
 
 /**
  * The app's on-device Room database.
@@ -43,6 +45,7 @@ import ke.kotlinke.android254.core.local.events.VenueEntity
         MyTicketEntity::class,
         ChapterEventListEntity::class,
         EventRemoteKeyEntity::class,
+        RemoteKeyEntity::class,
     ],
     version = 1,
     exportSchema = false,
@@ -61,6 +64,9 @@ abstract class Android254Database : RoomDatabase() {
 
     /** The DAO for the signed-in member's RSVPs and tickets. */
     abstract fun myAttendanceDao(): MyAttendanceDao
+
+    /** The DAO for the paging cursors of cursor-paged lists. */
+    abstract fun remoteKeyDao(): RemoteKeyDao
 }
 
 /**
