@@ -46,14 +46,14 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
 **Serves:** R1
 **Files:** `core/domain/src/people/Member.kt`, `core/domain/src/common/SyncStatus.kt` (new), `core/domain/src/talks/TalkSubmission.kt`, `core/domain/src/repository/TalkSubmissionRepository.kt`, `core/testing/src/`, `core/testing/test/`
 
-- [ ] Change `Member.homeChapter` to `Chapter?`, with KDoc saying null means the member hasn't set a home chapter yet.
-- [ ] Add `sealed interface SyncStatus` in `core/domain/src/common/SyncStatus.kt` with `data object Synced`, `data object Pending` and `data class Failed(val error: DomainError)`. Give each KDoc, saying what the user sees: sent, waiting to send, and rejected with why.
-- [ ] Add `val sync: SyncStatus = SyncStatus.Synced` as the last parameter of `TalkSubmission`, with KDoc.
-- [ ] In `TalkSubmissionRepository`, add this to the KDoc of `saveDraft`, `submit` and `invitePanelist`: "When the server can't be reached, the change is stored and this returns `Success` with `sync = Pending`; it is sent later. A queued change the server later rejects leaves `sync = Failed(error)`." For `invitePanelist`, the `sync` is on the submission, and the returned invite has status `Pending`.
-- [ ] Fix every compile error in `core/testing` from the nullable home chapter, e.g. `FakeChapterRepository`'s `homeChapterId` default and `PeopleFixturesTest` (`homeChapter?.id`). Behaviour stays the same.
-- [ ] Add a test in `core/domain/test/` that `TalkSubmission(...)` without `sync` has `sync == SyncStatus.Synced`.
-- [ ] Check: `./kotlin test -m domain`, `./kotlin test -m testing`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/domain): let a member have no home chapter and give talk submissions a sync status`
+- [x] Change `Member.homeChapter` to `Chapter?`, with KDoc saying null means the member hasn't set a home chapter yet.
+- [x] Add `sealed interface SyncStatus` in `core/domain/src/common/SyncStatus.kt` with `data object Synced`, `data object Pending` and `data class Failed(val error: DomainError)`. Give each KDoc, saying what the user sees: sent, waiting to send, and rejected with why.
+- [x] Add `val sync: SyncStatus = SyncStatus.Synced` as the last parameter of `TalkSubmission`, with KDoc.
+- [x] In `TalkSubmissionRepository`, add this to the KDoc of `saveDraft`, `submit` and `invitePanelist`: "When the server can't be reached, the change is stored and this returns `Success` with `sync = Pending`; it is sent later. A queued change the server later rejects leaves `sync = Failed(error)`." For `invitePanelist`, the `sync` is on the submission, and the returned invite has status `Pending`.
+- [x] Fix every compile error in `core/testing` from the nullable home chapter, e.g. `FakeChapterRepository`'s `homeChapterId` default and `PeopleFixturesTest` (`homeChapter?.id`). Behaviour stays the same.
+- [x] Add a test in `core/domain/test/` that `TalkSubmission(...)` without `sync` has `sync == SyncStatus.Synced`.
+- [x] Check: `./kotlin test -m domain`, `./kotlin test -m testing`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/domain): let a member have no home chapter and give talk submissions a sync status`
 
 ### Task 2: Featured jobs embed their sponsor
 **Serves:** R2

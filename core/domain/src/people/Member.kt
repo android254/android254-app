@@ -15,7 +15,7 @@ import kotlinx.datetime.LocalDate
  * @property avatarUrl the URL of the member's avatar, or null when they have none.
  * @property headline a short line under the name, such as "Android engineer", or null.
  * @property bio a longer description of the member, or null.
- * @property homeChapter the chapter the member mainly attends.
+ * @property homeChapter the chapter the member mainly attends, or null when the member hasn't set a home chapter yet.
  * @property followedChapters the chapters the member follows, including the home chapter if followed.
  * @property topics the topics the member lists as interests.
  * @property links the member's external profile links.
@@ -29,7 +29,7 @@ data class Member(
     val avatarUrl: String?,
     val headline: String?,
     val bio: String?,
-    val homeChapter: Chapter,
+    val homeChapter: Chapter?,
     val followedChapters: CappedList<Chapter>,
     val topics: CappedList<Topic>,
     val links: List<ProfileLink>,

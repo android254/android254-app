@@ -32,6 +32,7 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 ## Common (`common`)
 
 - `CappedList<T>`: a related list with only the first few items loaded, with `items` and `totalCount`. `remaining` is `totalCount` less the items loaded. A `totalCount` below `items.size` throws. `core/data` picks the cap for each read, and `totalCount` always comes from Room.
+- `SyncStatus`: sealed, `Synced`, `Pending` or `Failed(error)`, whether a change made on this device has reached the server.
 
 ## Money (`money`)
 
@@ -51,7 +52,7 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 
 ## People (`people`)
 
-- `Member`: a person in the community, with `id`, `displayName`, `githubHandle`, `avatarUrl?`, `headline?`, `bio?`, `homeChapter` (`Chapter`), `followedChapters` (`CappedList<Chapter>`), `topics` (`CappedList<Topic>`), `links`, `openToWork`, and `joinedOn` (`LocalDate`, EAT).
+- `Member`: a person in the community, with `id`, `displayName`, `githubHandle`, `avatarUrl?`, `headline?`, `bio?`, `homeChapter` (`Chapter?`, null until a home chapter is set), `followedChapters` (`CappedList<Chapter>`), `topics` (`CappedList<Topic>`), `links`, `openToWork`, and `joinedOn` (`LocalDate`, EAT).
 - `MemberSummary`: the part of a `Member` that lists need, with `id`, `displayName`, `githubHandle` and `avatarUrl?`.
 - `ProfileUpdate`: the editable profile fields, with `displayName`, `headline?`, `bio?`, `links` and `openToWork`.
 - `ProfileLink`: a link on a profile, with `type` and `url`.
@@ -97,7 +98,7 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 
 ## Talks (`talks`)
 
-- `TalkSubmission`: a talk or panel proposal, with `id`, `title`, `format`, `abstract`, `outline`, `level?`, `topics` (`List<Topic>`), `priorSpeaking`, `isFirstTimeSpeaker`, `materialLinks`, `panelists`, and `status`. `missingFields()` returns the `TalkField`s still needed before submitting; blank strings count as missing.
+- `TalkSubmission`: a talk or panel proposal, with `id`, `title`, `format`, `abstract`, `outline`, `level?`, `topics` (`List<Topic>`), `priorSpeaking`, `isFirstTimeSpeaker`, `materialLinks`, `panelists`, `status`, and `sync` (`SyncStatus`, default `Synced`). `missingFields()` returns the `TalkField`s still needed before submitting; blank strings count as missing.
 - `TalkFormat`: `Talk` or `Panel`.
 - `TalkLevel`: `Beginner`, `Intermediate` or `Advanced`.
 - `TalkField`: `Title`, `Abstract`, `Outline`, `Level`, `Topics` or `Panelists`.

@@ -50,7 +50,7 @@ class PeopleFixturesTest {
         val topicIds = Fixtures.topics.map { it.id }.toSet()
 
         Fixtures.members.forEach { member ->
-            assertTrue(member.homeChapter.id in chapterIds, "${member.id} home chapter")
+            member.homeChapter?.let { assertTrue(it.id in chapterIds, "${member.id} home chapter") }
             member.followedChapters.items.forEach { assertTrue(it.id in chapterIds, "${member.id} followed chapter") }
             member.topics.items.forEach { assertTrue(it.id in topicIds, "${member.id} topic") }
         }

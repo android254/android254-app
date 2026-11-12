@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.domain.talks
 
+import ke.kotlinke.android254.core.domain.common.SyncStatus
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.people.MemberSummary
 import ke.kotlinke.android254.core.domain.people.Topic
@@ -21,6 +22,8 @@ import kotlin.time.Instant
  * @property materialLinks links to slides or other material, in the order the author added them.
  * @property panelists the members invited to a panel. Empty for a single talk.
  * @property status where the submission is in its life cycle.
+ * @property sync whether the latest change has reached the server. [SyncStatus.Pending] while a queued change waits to be
+ *   sent, and [SyncStatus.Failed] when the server rejected a queued change. Defaults to [SyncStatus.Synced].
  */
 data class TalkSubmission(
     val id: TalkSubmissionId,
@@ -35,6 +38,7 @@ data class TalkSubmission(
     val materialLinks: List<String>,
     val panelists: List<PanelInvite>,
     val status: TalkSubmissionStatus,
+    val sync: SyncStatus = SyncStatus.Synced,
 ) {
     /**
      * The fields that must be filled in before this submission can be submitted.

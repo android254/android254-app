@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.domain.talks
 
+import ke.kotlinke.android254.core.domain.common.SyncStatus
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.ids.TopicId
 import ke.kotlinke.android254.core.domain.people.Topic
@@ -35,6 +36,11 @@ class TalkSubmissionTest {
     @Test
     fun `a complete talk is missing nothing`() {
         assertEquals(emptySet(), submission().missingFields())
+    }
+
+    @Test
+    fun `a submission built without a sync status is synced`() {
+        assertEquals(SyncStatus.Synced, submission().sync)
     }
 
     @Test

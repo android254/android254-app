@@ -29,7 +29,7 @@ import kotlinx.coroutines.flow.update
 class FakeChapterRepository(
     private val session: FakeSession,
     chapters: List<Chapter> = Fixtures.chapters,
-    homeChapterId: ChapterId? = Fixtures.me.homeChapter.id,
+    homeChapterId: ChapterId? = Fixtures.me.homeChapter?.id,
     private val conditions: FakeConditions = FakeConditions(),
 ) : ChapterRepository {
     private val chapterList = MutableStateFlow(chapters)
