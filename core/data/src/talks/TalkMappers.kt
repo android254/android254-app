@@ -173,6 +173,44 @@ internal fun TalkSubmission.toDto(): TalkSubmissionDto =
         status = status.toDto(),
     )
 
+/**
+ * Maps a draft the app is saving to the rows it is stored as. The row is a `Draft` saved at [savedAt], unsynced, with the
+ * pending operation `SAVE` and no failure. [position] is the row's place in the list and [stored] is the row already
+ * cached, or null for a new draft. The cached panelists are kept, since a draft save doesn't change them.
+ */
+internal fun TalkSubmission.toLocalDraftRow(
+    position: Int,
+    stored: TalkSubmissionWithRelations?,
+    savedAt: Instant,
+): TalkSubmissionGraph =
+    TalkSubmissionGraph(
+        submission =
+            TalkSubmissionEntity(
+                id = id.value,
+                title = title,
+                format = format.name,
+                abstractText = abstract,
+                outline = outline,
+                level = level?.name,
+                priorSpeaking = priorSpeaking,
+                isFirstTimeSpeaker = isFirstTimeSpeaker,
+                materialLinks = materialLinks.joinToString(separator = LINK_SEPARATOR),
+                statusType = STATUS_DRAFT,
+                statusAt = savedAt,
+                synced = false,
+                pendingOp = PENDING_SAVE,
+                idempotencyKey = null,
+                failedErrorType = null,
+                failedErrorField = null,
+                failedErrorMessage = null,
+                lastSyncedStatusType = stored?.submission?.lastSyncedStatusType,
+                lastSyncedStatusAt = stored?.submission?.lastSyncedStatusAt,
+                position = position,
+            ),
+        topicIds = topics.map { it.id.value },
+        panelists = stored?.panelists?.map { it.panelist } ?: emptyList(),
+    )
+
 // Failed sync errors.
 
 /**
@@ -281,6 +319,7 @@ private const val STATUS_DRAFT = "Draft"
 private const val STATUS_SUBMITTED = "Submitted"
 private const val STATUS_ACCEPTED = "Accepted"
 private const val STATUS_DECLINED = "Declined"
+private const val PENDING_SAVE = "SAVE"
 private const val ERROR_NETWORK = "Network"
 private const val ERROR_UNAUTHORIZED = "Unauthorized"
 private const val ERROR_FORBIDDEN = "Forbidden"

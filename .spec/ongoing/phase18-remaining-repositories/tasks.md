@@ -533,19 +533,19 @@ Tasks 21 to 25 (talks) depend only on 1, 3, 4, 6, 8 and 11. If Call for Speakers
 **Serves:** R14
 **Files:** `OfflineFirstTalkSubmissionRepository.kt`, `core/data/test/talks/OfflineFirstTalkSubmissionWritesTest.kt` (new)
 
-- [ ] Implement `saveDraft(submission)` with `write(WriteStrategy.OfflineFirst, …)`:
+- [x] Implement `saveDraft(submission)` with `write(WriteStrategy.OfflineFirst, …)`:
   - **`localWrite`:** `upsertLocal` with `Draft(lastSavedAt = clock.now())`, `synced = false`, `pendingOp = SAVE`, no failure. A new ID gets `position = (minPosition() ?: 0) - 1`.
   - **`remotePush`:** `saveSubmission(id, toDto())`.
   - **`onSynced`:** upsert the server row as synced, clearing the pending op, key and failure.
   - **`onNeedsAttention`:** keep the local fields, and store the failure columns.
-- [ ] Map the result with a private `toTalkResult()`. `Synced` gives `Success(server value)`. `Pending` gives `Success(the stored submission, sync = Pending)`, read back from the DAO. `NeedsAttention` gives `Failure(error)`.
-- [ ] Tests, using a `TestScope` with the virtual clock so retries don't wait:
+- [x] Map the result with a private `toTalkResult()`. `Synced` gives `Success(server value)`. `Pending` gives `Success(the stored submission, sync = Pending)`, read back from the DAO. `NeedsAttention` gives `Failure(error)`.
+- [x] Tests, using a `TestScope` with the virtual clock so retries don't wait:
   - online, the result and `observeSubmission` are `Synced`
   - with the fake returning `Unreachable` every time, the result is `Success` with `sync = Pending`, and the list shows it first
   - `Validation("title")` returns `Failure(Validation)`, and `observeSubmission` shows `sync = Failed(Validation)` with the local title kept
   - a refresh while pending leaves the local title
-- [ ] Check: `./kotlin test -m data`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): save talk drafts offline and send them later`
+- [x] Check: `./kotlin test -m data`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): save talk drafts offline and send them later`
 
 ### Task 24: Submit offline
 **Serves:** R14

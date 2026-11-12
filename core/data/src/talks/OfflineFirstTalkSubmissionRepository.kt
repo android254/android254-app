@@ -7,15 +7,18 @@ import androidx.paging.PagingData
 import androidx.paging.map
 import ke.kotlinke.android254.core.data.paging.CursorRemoteMediator
 import ke.kotlinke.android254.core.data.read.cacheThenFetch
+import ke.kotlinke.android254.core.data.write.WriteResult
 import ke.kotlinke.android254.core.data.write.WriteStrategy
 import ke.kotlinke.android254.core.data.write.toDomainResult
 import ke.kotlinke.android254.core.data.write.write
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
+import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
+import ke.kotlinke.android254.core.domain.talks.TalkSubmissionStatus
 import ke.kotlinke.android254.core.local.database.DatabaseTransactionRunner
 import ke.kotlinke.android254.core.local.paging.RemoteKeyDao
 import ke.kotlinke.android254.core.local.people.ChapterTopicDao
@@ -31,8 +34,8 @@ import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
 
 /**
- * The offline-first [TalkSubmissionRepository]. This file covers the reads and [leavePanel]. The draft, submit and invite
- * writes are queued in later tasks.
+ * The offline-first [TalkSubmissionRepository]. This file covers the reads, [saveDraft] and [leavePanel]. The submit and
+ * invite writes are queued in later tasks.
  *
  * The submission list pages through [TalkSubmissionsApi] into the cache that it reads, with its topics and panelists
  * joined from Room. Each panelist's member profile and summary are stored with the submission, in the same transaction,
@@ -48,8 +51,7 @@ class OfflineFirstTalkSubmissionRepository(
     private val chapterTopicDao: ChapterTopicDao,
     private val remoteKeyDao: RemoteKeyDao,
     private val transactionRunner: DatabaseTransactionRunner,
-    // Held for the queued writes of Tasks 23 to 25, which stamp the draft's save time.
-    @Suppress("UnusedPrivateProperty")
+    /** Stamps the time a draft is saved. */
     private val clock: Clock = Clock.System,
 ) : TalkSubmissionRepository {
     @OptIn(ExperimentalPagingApi::class)
@@ -83,7 +85,29 @@ class OfflineFirstTalkSubmissionRepository(
             store = { dto -> storeSubmission(dto) },
         )
 
-    override suspend fun saveDraft(submission: TalkSubmission): DomainResult<TalkSubmission> = TODO("Task 23")
+    /**
+     * Saves a draft under the [WriteStrategy.OfflineFirst] rules. The draft is stored as a `Draft` saved now, unsynced,
+     * with its pending `SAVE`, then pushed. The result is read back from the cache.
+     */
+    override suspend fun saveDraft(submission: TalkSubmission): DomainResult<TalkSubmission> {
+        val id = submission.id.value
+        val savedAt = clock.now()
+        val draft = submission.copy(status = TalkSubmissionStatus.Draft(lastSavedAt = savedAt))
+        val result =
+            write(
+                strategy = WriteStrategy.OfflineFirst,
+                localWrite = {
+                    val stored = talkSubmissionDao.submission(id)
+                    val position = stored?.submission?.position ?: ((talkSubmissionDao.minPosition() ?: 0) - 1)
+                    val graph = draft.toLocalDraftRow(position, stored, savedAt)
+                    talkSubmissionDao.upsertLocal(graph.submission, graph.topicIds, graph.panelists)
+                },
+                remotePush = { talkSubmissionsApi.saveSubmission(id, draft.toDto()) },
+                onSynced = { dto -> storeSyncedSubmission(dto) },
+                onNeedsAttention = { error -> storeFailure(id, error) },
+            )
+        return result.toTalkResult(id)
+    }
 
     override suspend fun submit(id: TalkSubmissionId): DomainResult<TalkSubmission> = TODO("Task 24")
 
@@ -103,6 +127,54 @@ class OfflineFirstTalkSubmissionRepository(
             onSynced = { talkSubmissionDao.delete(id.value) },
             onNeedsAttention = {},
         ).toDomainResult()
+
+    /**
+     * Stores the server's copy of a queued change as synced, with its panelists and their members, in one transaction.
+     * [TalkSubmissionDao.upsertLocal] is used because the stored row is still unsynced when this runs.
+     */
+    private suspend fun storeSyncedSubmission(dto: TalkSubmissionDto) {
+        val position = talkSubmissionDao.submission(dto.id)?.submission?.position ?: ((talkSubmissionDao.maxPosition() ?: -1) + 1)
+        val rows = dto.toEntities(position)
+        transactionRunner.inTransaction {
+            storeMembers(listOf(rows))
+            talkSubmissionDao.upsertLocal(rows.graph.submission, rows.graph.topicIds, rows.graph.panelists)
+        }
+    }
+
+    /** Keeps the cached fields of [id] and stores the failure of its queued change. */
+    private suspend fun storeFailure(
+        id: String,
+        error: DomainError,
+    ) {
+        val stored = talkSubmissionDao.submission(id) ?: return
+        val columns = error.toColumns()
+        talkSubmissionDao.upsertLocal(
+            entity =
+                stored.submission.copy(
+                    failedErrorType = columns.type,
+                    failedErrorField = columns.field,
+                    failedErrorMessage = columns.message,
+                ),
+            topicIds = stored.topicIds,
+            panelists = stored.panelists.map { it.panelist },
+        )
+    }
+
+    /**
+     * Maps a save's outcome to the result. Synced and pending both read the cached row, so the caller sees what the
+     * list shows: `sync` is `Synced` or `Pending`. A rejection is a failure.
+     */
+    private suspend fun WriteResult<TalkSubmissionDto>.toTalkResult(id: String): DomainResult<TalkSubmission> =
+        when (this) {
+            is WriteResult.Synced, WriteResult.Pending -> {
+                val row = checkNotNull(talkSubmissionDao.submission(id)) { "Submission $id was not cached after a save" }
+                DomainResult.Success(row.toDomain(topicsOf(row)))
+            }
+
+            is WriteResult.NeedsAttention -> {
+                DomainResult.Failure(error)
+            }
+        }
 
     /** The cached topics that [row] links to, by ID. */
     private suspend fun topicsOf(row: TalkSubmissionWithRelations): Map<String, TopicEntity> = chapterTopicDao.topicsByIds(row.topicIds).associateBy { it.id }

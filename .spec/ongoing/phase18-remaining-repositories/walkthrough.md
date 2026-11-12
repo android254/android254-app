@@ -24,7 +24,10 @@
 - Task 20 done: notification mappers and `OfflineFirstNotificationRepository`.
 - Task 21 done: talk submissions, topics, panelists and `TalkSubmissionDao` in `core/local/src/talks/`.
 - Task 22 done: talk mappers and `OfflineFirstTalkSubmissionRepository` reads; writes are `TODO`.
-- Next: Task 23 (`saveDraft`).
+- Task 23 done: `saveDraft` (offline → `Pending`, rejection → `Failed`).
+- Next: Task 24 (`submit`).
+- Carry for the talks resend (Task 25 or later): skip rows with `failedErrorType != null`, or a rejected change retries forever; merge panelist rows that still hold a `pendingInviteKey` instead of overwriting them.
+- Flaky: `OfflineFirstTopicRepositoryTest.observeTrendingKeepsTheServersOrderByCount` failed once (got `[]`), then passed twice.
 - Carry: Task 25 must store each panelist's member summary before the panelist row; `PanelistWithMember.member` is non-null.
 - Open (backend): `toDto()` sends `panelists = []` on save; the contract doesn't say whether PUT replaces panelists from the body. Confirm before release.
 - Carry: Task 18 must store the member summary before `insertAtTop` in `observeConnectionState` (inner join hides rows without one), and pass or drop the ignored `position` in `ConnectionDto.toEntities`.
@@ -57,6 +60,7 @@
 - Task 20: `./kotlin test -p android --include-module=data` (`NotificationMappersTest`, `OfflineFirstNotificationRepositoryTest`), then `scripts/lint.sh`.
 - Task 21: `./kotlin test -p android --include-module=local` (`TalkSubmissionDaoTest`), then `scripts/lint.sh`.
 - Task 22: `./kotlin test -p android --include-module=data` (`OfflineFirstTalkSubmissionRepositoryTest`), then `scripts/lint.sh`.
+- Task 23: `./kotlin test -p android --include-module=data` (`OfflineFirstTalkSubmissionWritesTest`), then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -202,6 +206,14 @@
 - Each panelist's full member profile and summary are written before the panelist rows, in the same transaction (mediator pages and single fetches).
 - The talk reply carries only `topicIds`, so uncached topics are dropped, as for members.
 - `toDto()` sends `panelists = []`, following the contract's PUT example, because a domain panelist holds only a `MemberSummary`. The contract doesn't say whether PUT replaces panelists from the body. If it does, saves would wipe panelists; confirm with the backend.
+
+### Task 23: `saveDraft`
+- `OfflineFirstTalkSubmissionRepository.saveDraft`; `TalkMappers.kt` gains the local-draft row mapper. Tests: `OfflineFirstTalkSubmissionWritesTest` (online synced; offline pending and listed first; rejected fails and keeps the local title; refresh while pending keeps the local title).
+- Both `Synced` and `Pending` read the stored row back and map it, so `Synced` returns the stored server row (same values as the task's "server value", one mapping path).
+- Task text vs DAO KDoc: `onSynced` uses `upsertLocal`, not `upsertFromServer`, which skips unsynced rows. The server rows come from `toEntities`, which sets `synced = true` and clears `pendingOp`, failure columns and the idempotency key; position is kept.
+- A rejected save sets only the failure columns, so the row stays in `unsynced()`. Nothing re-sends talks yet; the future resend must skip failed rows (`resendWrite` KDoc: a permanent failure stops retrying).
+- `saveDraft` on a submitted talk sets the local status to `Draft`, then stores `Failed(Conflict)`; the KDoc only lists the server's `Conflict`. The local row stays `Draft` until the next refresh; `lastSyncedStatusType`/`At` are kept for a later restore.
+- On success, `onSynced` replaces local panelists with the reply's. With `toDto()` sending `[]`, panelists can be lost if the server treats it as authoritative (open backend question). `toEntities` also clears `pendingInviteKey`, which matters once Task 25 queues invites.
 
 ## Deviations from spec
 
