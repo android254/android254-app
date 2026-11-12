@@ -1,10 +1,6 @@
 package ke.kotlinke.android254.core.testing.fakes
 
-import androidx.paging.Pager
-import androidx.paging.PagingConfig
 import androidx.paging.PagingData
-import androidx.paging.PagingSource
-import androidx.paging.PagingState
 import ke.kotlinke.android254.core.domain.attendance.CheckInResult
 import ke.kotlinke.android254.core.domain.attendance.CheckInSummary
 import ke.kotlinke.android254.core.domain.attendance.Ticket
@@ -15,8 +11,11 @@ import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
-import ke.kotlinke.android254.core.domain.result.DomainException
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.testing.conditions.call
+import ke.kotlinke.android254.core.testing.conditions.pager
+import ke.kotlinke.android254.core.testing.conditions.read
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -38,16 +37,77 @@ import kotlin.time.Instant
  * @param events the events check-ins refer to. Defaults to [Fixtures.events].
  * @param tickets the tickets that can be checked in. Defaults to [Fixtures.tickets].
  * @param organiserIds the members allowed to check people in. Defaults to [Fixtures.me].
+ * @param conditions the conditions the reads and writes honour. Defaults to a fast, healthy, online server.
  */
 class FakeCheckInRepository(
     private val session: FakeSession,
     private val events: List<Event> = Fixtures.events,
     private val tickets: List<Ticket> = Fixtures.tickets,
     private val organiserIds: Set<MemberId> = setOf(Fixtures.me.id),
+    private val conditions: FakeConditions = FakeConditions(),
 ) : CheckInRepository {
     private val checkIns = MutableStateFlow<Map<EventId, List<CheckIn>>>(emptyMap())
 
     override suspend fun checkIn(
+        eventId: EventId,
+        qrPayloadOrCode: String,
+    ): DomainResult<CheckInResult> = conditions.call { checkInIfAllowed(eventId, qrPayloadOrCode) }
+
+    override suspend fun undoLastCheckIn(eventId: EventId): DomainResult<CheckInResult> = conditions.call { undoIfAllowed(eventId) }
+
+    override fun observeSummary(eventId: EventId): Flow<DomainResult<CheckInSummary>> =
+        conditions.read(
+            whenFailed = { DomainResult.Failure(it) },
+            source =
+                combine(session.state, checkIns) { state, all ->
+                    val event = findEvent(eventId)
+                    val viewerId = viewerId(state)
+                    when {
+                        viewerId == null -> {
+                            DomainResult.Failure(DomainError.Unauthorized)
+                        }
+
+                        viewerId !in organiserIds -> {
+                            DomainResult.Failure(DomainError.Forbidden)
+                        }
+
+                        event == null -> {
+                            DomainResult.Failure(DomainError.NotFound)
+                        }
+
+                        else -> {
+                            DomainResult.Success(
+                                CheckInSummary(
+                                    eventId = eventId,
+                                    checkedIn = all[eventId].orEmpty().size,
+                                    capacity = event.capacity,
+                                ),
+                            )
+                        }
+                    }
+                },
+        )
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeRecentCheckIns(eventId: EventId): Flow<PagingData<CheckInResult>> =
+        combine(session.state, checkIns) { state, all -> state to all[eventId].orEmpty() }
+            .flatMapLatest { (state, records) ->
+                val failure = accessFailure(state)
+                conditions.pager(
+                    gate = { failure },
+                    items = {
+                        records.reversed().map {
+                            CheckInResult.CheckedIn(
+                                attendeeName = it.ticket.attendeeName,
+                                entryType = it.ticket.entryType,
+                                at = it.at,
+                            )
+                        }
+                    },
+                )
+            }
+
+    private fun checkInIfAllowed(
         eventId: EventId,
         qrPayloadOrCode: String,
     ): DomainResult<CheckInResult> {
@@ -84,7 +144,7 @@ class FakeCheckInRepository(
         )
     }
 
-    override suspend fun undoLastCheckIn(eventId: EventId): DomainResult<CheckInResult> {
+    private fun undoIfAllowed(eventId: EventId): DomainResult<CheckInResult> {
         val viewerId =
             viewerId(session.state.value)
                 ?: return DomainResult.Failure(DomainError.Unauthorized)
@@ -107,59 +167,15 @@ class FakeCheckInRepository(
         )
     }
 
-    override fun observeSummary(eventId: EventId): Flow<DomainResult<CheckInSummary>> =
-        combine(session.state, checkIns) { state, all ->
-            val event = findEvent(eventId)
-            val viewerId = viewerId(state)
-            when {
-                viewerId == null -> {
-                    DomainResult.Failure(DomainError.Unauthorized)
-                }
-
-                viewerId !in organiserIds -> {
-                    DomainResult.Failure(DomainError.Forbidden)
-                }
-
-                event == null -> {
-                    DomainResult.Failure(DomainError.NotFound)
-                }
-
-                else -> {
-                    DomainResult.Success(
-                        CheckInSummary(
-                            eventId = eventId,
-                            checkedIn = all[eventId].orEmpty().size,
-                            capacity = event.capacity,
-                        ),
-                    )
-                }
-            }
+    /** The failure a check-in list reports to this state, or null for an organiser. */
+    private fun accessFailure(state: AuthState): DomainError? {
+        val viewerId = viewerId(state)
+        return when {
+            viewerId == null -> DomainError.Unauthorized
+            viewerId !in organiserIds -> DomainError.Forbidden
+            else -> null
         }
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    override fun observeRecentCheckIns(eventId: EventId): Flow<PagingData<CheckInResult>> =
-        combine(session.state, checkIns) { state, all -> state to all[eventId].orEmpty() }
-            .flatMapLatest { (state, records) ->
-                val viewerId = viewerId(state)
-                val failure =
-                    when {
-                        viewerId == null -> DomainError.Unauthorized
-                        viewerId !in organiserIds -> DomainError.Forbidden
-                        else -> null
-                    }
-                val results =
-                    records.reversed().map {
-                        CheckInResult.CheckedIn(
-                            attendeeName = it.ticket.attendeeName,
-                            entryType = it.ticket.entryType,
-                            at = it.at,
-                        )
-                    }
-                Pager(
-                    config = PagingConfig(pageSize = PAGE_SIZE),
-                    pagingSourceFactory = { CheckInPagingSource(results, failure) },
-                ).flow
-            }
+    }
 
     private fun viewerId(state: AuthState): MemberId? = (state as? AuthState.SignedIn)?.memberId
 
@@ -175,29 +191,10 @@ class FakeCheckInRepository(
     )
 
     private companion object {
-        const val PAGE_SIZE = 50
         const val QR_PAYLOAD_PREFIX = "kke254:ticket:"
         val SHORT_CODE = Regex("[A-Z0-9]{6}")
 
         /** The fake's clock: every check-in is stamped with this instant, so results are deterministic. */
         val CHECKED_IN_AT: Instant = Instant.parse("2027-01-23T06:15:00Z")
-    }
-}
-
-/**
- * Serves a check-in list in a single page. When [failure] is set, the first load fails with it instead of the
- * check-ins.
- */
-private class CheckInPagingSource(
-    private val results: List<CheckInResult>,
-    private val failure: DomainError?,
-) : PagingSource<Int, CheckInResult>() {
-    override fun getRefreshKey(state: PagingState<Int, CheckInResult>): Int? = null
-
-    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, CheckInResult> {
-        if (failure != null) {
-            return LoadResult.Error(DomainException(failure))
-        }
-        return LoadResult.Page(data = results, prevKey = null, nextKey = null)
     }
 }

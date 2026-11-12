@@ -51,6 +51,9 @@ sealed interface AppKey : NavKey
 ) : AppKey,
     SheetKey
 
+/** The debug menu, a bottom sheet that Profile opens in debug builds only. It has no deep link. */
+@Serializable data object DebugMenuKey : AppKey, SheetKey
+
 /** The first key of each tab's back stack. */
 val appRootKeys: Map<TopLevelDestination, NavKey> =
     mapOf(
@@ -75,6 +78,7 @@ val appKeyRegistration =
         subclass(PlaceholderItem::class, PlaceholderItem.serializer())
         subclass(PlaceholderSupporting::class, PlaceholderSupporting.serializer())
         subclass(PlaceholderSheet::class, PlaceholderSheet.serializer())
+        subclass(DebugMenuKey::class, DebugMenuKey.serializer())
     }
 
 val appSavedStateConfiguration = savedStateConfigurationOf(listOf(appKeyRegistration))
@@ -96,5 +100,6 @@ fun screenName(key: NavKey): String =
         is PlaceholderItem -> "${key.tab.name}Item"
         is PlaceholderSupporting -> "${key.tab.name}Supporting"
         is PlaceholderSheet -> "${key.tab.name}Sheet"
+        DebugMenuKey -> "DebugMenu"
         else -> UNKNOWN_SCREEN_NAME
     }

@@ -1,10 +1,6 @@
 package ke.kotlinke.android254.core.testing.fakes
 
-import androidx.paging.Pager
-import androidx.paging.PagingConfig
 import androidx.paging.PagingData
-import androidx.paging.PagingSource
-import androidx.paging.PagingState
 import ke.kotlinke.android254.core.domain.community.Connection
 import ke.kotlinke.android254.core.domain.community.ConnectionState
 import ke.kotlinke.android254.core.domain.ids.MemberId
@@ -13,8 +9,11 @@ import ke.kotlinke.android254.core.domain.people.MemberSummary
 import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.ConnectionRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
-import ke.kotlinke.android254.core.domain.result.DomainException
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.testing.conditions.call
+import ke.kotlinke.android254.core.testing.conditions.pager
+import ke.kotlinke.android254.core.testing.conditions.read
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -36,12 +35,14 @@ import kotlin.time.Instant
  * @param members the members that codes and connections can refer to. Defaults to [Fixtures.members].
  * @param connections the signed-in member's connections to start with. Defaults to [Fixtures.connections].
  * @param memberCodes the current connection code for each member, by member ID. Defaults to [Fixtures.memberCodes].
+ * @param conditions the conditions the reads and writes honour. Defaults to a fast, healthy, online server.
  */
 class FakeConnectionRepository(
     private val session: FakeSession,
     private val members: List<Member> = Fixtures.members,
     connections: List<Connection> = Fixtures.connections,
     memberCodes: Map<MemberId, String> = Fixtures.memberCodes,
+    private val conditions: FakeConditions = FakeConditions(),
 ) : ConnectionRepository {
     private val connectionList = MutableStateFlow(connections)
     private val codes = MutableStateFlow(memberCodes)
@@ -51,39 +52,65 @@ class FakeConnectionRepository(
     override fun observeConnections(): Flow<PagingData<Connection>> =
         combine(session.state, connectionList) { state, all -> state to all }
             .flatMapLatest { (state, all) ->
-                Pager(
-                    config = PagingConfig(pageSize = PAGE_SIZE),
-                    pagingSourceFactory = {
-                        ConnectionPagingSource(
-                            matches = all.sortedByDescending { it.connectedAt },
-                            signedIn = state is AuthState.SignedIn,
-                        )
+                conditions.pager(
+                    gate = {
+                        if (state !is AuthState.SignedIn) {
+                            DomainError.Unauthorized
+                        } else {
+                            null
+                        }
                     },
-                ).flow
+                    items = { all.sortedByDescending { it.connectedAt } },
+                )
             }
 
     override fun observeConnectionState(memberId: MemberId): Flow<DomainResult<ConnectionState>> =
-        combine(session.state, connectionList) { state, all ->
-            when {
-                state !is AuthState.SignedIn -> {
-                    DomainResult.Failure(DomainError.Unauthorized)
-                }
+        conditions.read(
+            whenFailed = { DomainResult.Failure(it) },
+            source =
+                combine(session.state, connectionList) { state, all ->
+                    when {
+                        state !is AuthState.SignedIn -> {
+                            DomainResult.Failure(DomainError.Unauthorized)
+                        }
 
-                members.none { it.id == memberId } -> {
-                    DomainResult.Failure(DomainError.NotFound)
-                }
+                        members.none { it.id == memberId } -> {
+                            DomainResult.Failure(DomainError.NotFound)
+                        }
 
-                else -> {
-                    val connection = all.firstOrNull { it.member.id == memberId }
-                    DomainResult.Success(
-                        connection?.let { ConnectionState.Connected(since = it.connectedAt) }
-                            ?: ConnectionState.NotConnected,
-                    )
-                }
-            }
-        }
+                        else -> {
+                            val connection = all.firstOrNull { it.member.id == memberId }
+                            DomainResult.Success(
+                                connection?.let { ConnectionState.Connected(since = it.connectedAt) }
+                                    ?: ConnectionState.NotConnected,
+                            )
+                        }
+                    }
+                },
+        )
 
-    override suspend fun connectByCode(qrPayload: String): DomainResult<Connection> {
+    override suspend fun connectByCode(qrPayload: String): DomainResult<Connection> = conditions.call { connectIfAllowed(qrPayload) }
+
+    override suspend fun removeConnection(memberId: MemberId): DomainResult<Unit> = conditions.call { removeIfAllowed(memberId) }
+
+    override fun observeMyCode(): Flow<DomainResult<String>> =
+        conditions.read(
+            whenFailed = { DomainResult.Failure(it) },
+            source =
+                combine(session.state, codes) { state, all ->
+                    val viewerId = (state as? AuthState.SignedIn)?.memberId
+                    val code = viewerId?.let { all[it] }
+                    when {
+                        viewerId == null -> DomainResult.Failure(DomainError.Unauthorized)
+                        code == null -> DomainResult.Failure(DomainError.NotFound)
+                        else -> DomainResult.Success(code)
+                    }
+                },
+        )
+
+    override suspend fun resetMyCode(): DomainResult<String> = conditions.call { resetIfAllowed() }
+
+    private fun connectIfAllowed(qrPayload: String): DomainResult<Connection> {
         val viewerId = session.signedInMemberId ?: return DomainResult.Failure(DomainError.Unauthorized)
         if (!WELL_FORMED_CODE.matches(qrPayload)) {
             return DomainResult.Failure(
@@ -109,7 +136,7 @@ class FakeConnectionRepository(
         return DomainResult.Success(connection)
     }
 
-    override suspend fun removeConnection(memberId: MemberId): DomainResult<Unit> {
+    private fun removeIfAllowed(memberId: MemberId): DomainResult<Unit> {
         if (session.signedInMemberId == null) {
             return DomainResult.Failure(DomainError.Unauthorized)
         }
@@ -120,18 +147,7 @@ class FakeConnectionRepository(
         return DomainResult.Success(Unit)
     }
 
-    override fun observeMyCode(): Flow<DomainResult<String>> =
-        combine(session.state, codes) { state, all ->
-            val viewerId = (state as? AuthState.SignedIn)?.memberId
-            val code = viewerId?.let { all[it] }
-            when {
-                viewerId == null -> DomainResult.Failure(DomainError.Unauthorized)
-                code == null -> DomainResult.Failure(DomainError.NotFound)
-                else -> DomainResult.Success(code)
-            }
-        }
-
-    override suspend fun resetMyCode(): DomainResult<String> {
+    private fun resetIfAllowed(): DomainResult<String> {
         val viewerId = session.signedInMemberId ?: return DomainResult.Failure(DomainError.Unauthorized)
         val handle =
             members.firstOrNull { it.id == viewerId }?.githubHandle
@@ -145,26 +161,7 @@ class FakeConnectionRepository(
     private fun Member.summary(): MemberSummary = MemberSummary(id = id, displayName = displayName, githubHandle = githubHandle, avatarUrl = avatarUrl)
 
     private companion object {
-        const val PAGE_SIZE = 50
         val CONNECTED_AT: Instant = Instant.parse("2027-02-01T09:00:00Z")
         val WELL_FORMED_CODE = Regex("kke254:member:[A-Za-z0-9-]+")
-    }
-}
-
-/**
- * Serves the connections in a single page. A viewer who isn't signed in gets a load error holding `Unauthorized`
- * instead of the connections.
- */
-private class ConnectionPagingSource(
-    private val matches: List<Connection>,
-    private val signedIn: Boolean,
-) : PagingSource<Int, Connection>() {
-    override fun getRefreshKey(state: PagingState<Int, Connection>): Int? = null
-
-    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Connection> {
-        if (!signedIn) {
-            return LoadResult.Error(DomainException(DomainError.Unauthorized))
-        }
-        return LoadResult.Page(data = matches, prevKey = null, nextKey = null)
     }
 }

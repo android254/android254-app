@@ -177,6 +177,11 @@ What the app does today. This file describes current behaviour and is updated as
   - Check-in: `checkIn` returns `CheckedIn` for the first use of a known ticket code and `AlreadyCheckedIn` after that. An unknown code gives `NotOnList`, and a lowercase or malformed code gives `Validation`. A non-organiser gets `Forbidden` and an online event gets `Conflict`. `undoLastCheckIn` returns `Conflict` when there's nothing to undo.
   - Connections: `resetMyCode` returns a new code that `observeMyCode` then emits.
   - Talks: `submit` returns `Validation` while `missingFields()` isn't empty.
+  - RSVP: `rsvp` on a `Full` event returns `Waitlisted(position = 1)` and issues no ticket. A second `rsvp` then gives `Conflict`, and `cancelRsvp` gives `Cancelled`.
+- `FakeConditions(initial)` holds a `FakeConditionsState` (`latency`, `readFailure`, `writeFailure`, `offline`, `pageSize`), exposed as `state` and replaced with `set(state)`. The defaults are no latency, no failures, online and a page size of 50. Every fake takes one as its last constructor parameter, defaulting to a new instance.
+- Reads wait for `latency` before their first emission. With `readFailure` set, each read follows its interface's KDoc for a failure with no cache: `Failure` for a `DomainResult` flow, an empty list, 0 for a count, `NotResponded` for an RSVP. Changing the conditions changes what an open read emits next. `offline` alone leaves reads emitting, as cached data does. `FakeAuthRepository.authState` ignores latency and read failures.
+- Every `suspend` call returning `DomainResult` waits for `latency`, then returns `Failure(Network)` when `offline`, otherwise `writeFailure` when it's set. Both come before guest and validation rules and leave the fake's state unchanged.
+- Paged reads serve `pageSize` items per load, in the KDoc's order. A load waits for `latency`, and `readFailure` fails it as `LoadState.Error` holding `DomainException`, leaving pages already loaded.
 - `FakeConnectivityMonitor(initial = true)` has `set(online)` and emits the initial value, then each change, without repeats.
 
 ## Navigation (`core/navigation`, `shared`)
@@ -197,6 +202,11 @@ What the app does today. This file describes current behaviour and is updated as
 - A screen with state or logic has a ViewModel that never receives a navigator, toast controller, callback, `ToastMessage` or `StringResource`. Its Route collects `state` and handles every effect in `CollectEffects`, and its Content takes state fields plus `onEvent`. A screen without logic skips the ViewModel.
 - Placeholder tab roots run on `PlaceholderRootViewModel(tab)` (detail, sheet, supporting pane on Community only, and a "Say hello" toast), and the Events list root on `PlaceholderListViewModel`.
 
+## Debug menu (`shared`)
+
+- In a debug build, Profile's placeholder root shows a "Debug menu" button that opens the menu as a bottom sheet (`DebugMenuKey`, screen name `DebugMenu`). With `isDebug` false the button isn't shown, and no deep link or other path opens the menu.
+- The menu shows and sets the shared `FakeConditions`: latency (None, 500 ms, 3 s), read failure and write failure (each None, Network, Forbidden, Unknown), Offline, and Small pages (a page size of 2). Reset restores the defaults. Changes apply to every fake right away, and paged lists pick them up on their next load. They last until the process ends.
+
 ## Dependency injection (`shared`)
 
 - `shared` defines `appModule` (Koin DSL, no annotations) and `initKoin(platformModules)`, which starts Koin once per process with `appModule` then the platform modules (a later binding overrides an earlier one) and is safe to call again.
@@ -204,7 +214,7 @@ What the app does today. This file describes current behaviour and is updated as
 - `appModule` includes `networkModule`, `localModule` and `dataModule`, and binds `NetworkConfig`. `BackendConfig.BASE_URL` is a placeholder, so it must be replaced before any repository switches to real.
 - `App()` resolves its dependencies with `koinInject`, not from globals. `appName` ("Android254") is provided as a named `String`.
 - `core/domain` and `core/ui` stay free of Koin.
-- `repositoryModule` in `shared/src/di/RepositoryModule.kt` binds one `FakeSession`, each of the 11 repository interfaces to its fake, one line per repository, and `ConnectivityMonitor` to the real one, and `appModule` includes it. The app runs on fakes with no other configuration. Changing one line switches `EventRepository`, `RsvpRepository` or `CheckInRepository` to real.
+- `repositoryModule` in `shared/src/di/RepositoryModule.kt` binds one `FakeSession` and one `FakeConditions`, each of the 11 repository interfaces to its fake with both, one line per repository, and `ConnectivityMonitor` to `DebugConnectivityMonitor` over the platform monitor. That monitor emits `false` while `offline` is on, and the real value otherwise. `appModule` includes it. The app runs on fakes with no other configuration. Changing one line switches `EventRepository`, `RsvpRepository` or `CheckInRepository` to real.
 
 ## API contract
 
@@ -241,7 +251,7 @@ What the app does today. This file describes current behaviour and is updated as
 - Sponsor, attendee and speaker lists read back in the order they were written.
 - `MyAttendanceDao` upserts and emits my RSVP and my ticket per event (`null` when absent). A ticket with a new ID for an event that already has one replaces it. `deleteTicket(eventId)` removes one event's ticket, and `clearMine()` deletes both, for sign-out.
 - `AppPreferences` stores theme (`System`, `Light` or `Dark`; defaults to `System`, and an unknown stored value reads as `System`), home chapter (defaults to `null`) and onboarding done (defaults to `false`), with a setter for each and `clear()`, in `android254.preferences_pb`.
-- `SecureStorage` (`get`, `put`, `remove` on string keys): on Android, AES-256/GCM ciphertext in `android254.secure.preferences_pb` under the Keystore key `android254.secure`, encrypting the same value differently each time and never storing plaintext; on iOS, one Keychain generic-password item per key (service `ke.kotlinke.android254.secure`).
+- `SecureStorage` (`get`, `put`, `remove` on string keys): on Android, AES-256/GCM ciphertext in `android254.secure.preferences_pb` under the Keystore key `android254.secure`, encrypting the same value differently each time and never storing plaintext, and a tampered value or one encrypted under another key fails to decrypt; on iOS, one Keychain generic-password item per key (service `ke.kotlinke.android254.secure`).
 - `localModule` binds the database, each DAO, `AppPreferences` and `SecureStorage`. The app must bind an Android `Context` before loading it, and `Android254Application` does. `App()` relies on Koin already running; only its preview starts a `KoinApplication`.
 - `core/local/README.md` lists every public declaration by package and explains how to add an entity.
 - iOS builds and tests are not yet verified.

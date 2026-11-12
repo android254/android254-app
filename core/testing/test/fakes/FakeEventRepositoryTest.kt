@@ -5,6 +5,8 @@ import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -60,5 +62,63 @@ class FakeEventRepositoryTest {
                 DomainResult.Failure(DomainError.NotFound),
                 repository.refresh(ChapterId("chapter-unknown")),
             )
+        }
+
+    @Test
+    fun `observeEvent emits the read failure while a read failure is set`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(readFailure = DomainError.Network))
+            val repository = FakeEventRepository(conditions = conditions)
+
+            assertEquals(
+                DomainResult.Failure(DomainError.Network),
+                repository.observeEvent(Fixtures.meetup.id).first(),
+            )
+        }
+
+    @Test
+    fun `observeSessions emits an empty list while a read failure is set`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(readFailure = DomainError.Network))
+            val repository = FakeEventRepository(conditions = conditions)
+
+            assertEquals(emptyList(), repository.observeSessions(Fixtures.meetup.id).first())
+        }
+
+    @Test
+    fun `refresh fails with the write failure while one is set`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.Forbidden))
+            val repository = FakeEventRepository(conditions = conditions)
+
+            assertEquals(
+                DomainResult.Failure(DomainError.Forbidden),
+                repository.refresh(Fixtures.nairobi.id),
+            )
+        }
+
+    @Test
+    fun `refresh fails with Network while offline, and reads keep serving the cache`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(offline = true))
+            val repository = FakeEventRepository(conditions = conditions)
+
+            assertEquals(
+                DomainResult.Failure(DomainError.Network),
+                repository.refresh(Fixtures.nairobi.id),
+            )
+            assertEquals(DomainResult.Success(Fixtures.meetup), repository.observeEvent(Fixtures.meetup.id).first())
+        }
+
+    @Test
+    fun `observeEvents pages through the chapter's events at page size two`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(pageSize = 2))
+            val repository = FakeEventRepository(conditions = conditions)
+            val expected = Fixtures.events.filter { it.chapterId == Fixtures.nairobi.id }.sortedBy { it.startsAt }
+
+            val loaded = repository.observeEvents(Fixtures.nairobi.id).asSnapshot { scrollTo(expected.lastIndex) }
+
+            assertEquals(expected, loaded)
         }
 }

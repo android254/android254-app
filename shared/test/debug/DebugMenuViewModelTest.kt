@@ -1,0 +1,122 @@
+package ke.kotlinke.android254.debug
+
+import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.seconds
+
+class DebugMenuViewModelTest {
+    private val defaults =
+        DebugMenuUiState(
+            latency = DebugLatency.None,
+            readFailure = DebugFailure.None,
+            writeFailure = DebugFailure.None,
+            offline = false,
+            smallPages = false,
+        )
+
+    @Test
+    fun `latency selection applies to the state and the conditions`() {
+        val conditions = FakeConditions()
+        val viewModel = DebugMenuViewModel(conditions)
+
+        viewModel.onEvent(DebugMenuEvent.LatencySelected(DebugLatency.Long))
+
+        assertEquals(DebugLatency.Long, viewModel.state.value.latency)
+        assertEquals(3.seconds, conditions.state.value.latency)
+    }
+
+    @Test
+    fun `read failure selection applies to the state and the conditions`() {
+        val conditions = FakeConditions()
+        val viewModel = DebugMenuViewModel(conditions)
+
+        viewModel.onEvent(DebugMenuEvent.ReadFailureSelected(DebugFailure.Network))
+
+        assertEquals(DebugFailure.Network, viewModel.state.value.readFailure)
+        assertEquals(DomainError.Network, conditions.state.value.readFailure)
+    }
+
+    @Test
+    fun `write failure selection applies to the state and the conditions`() {
+        val conditions = FakeConditions()
+        val viewModel = DebugMenuViewModel(conditions)
+
+        viewModel.onEvent(DebugMenuEvent.WriteFailureSelected(DebugFailure.Forbidden))
+
+        assertEquals(DebugFailure.Forbidden, viewModel.state.value.writeFailure)
+        assertEquals(DomainError.Forbidden, conditions.state.value.writeFailure)
+    }
+
+    @Test
+    fun `offline change applies to the state and the conditions`() {
+        val conditions = FakeConditions()
+        val viewModel = DebugMenuViewModel(conditions)
+
+        viewModel.onEvent(DebugMenuEvent.OfflineChanged(true))
+
+        assertEquals(true, viewModel.state.value.offline)
+        assertEquals(true, conditions.state.value.offline)
+    }
+
+    @Test
+    fun `small pages change gives a page size of 2 and back to the default`() {
+        val conditions = FakeConditions()
+        val viewModel = DebugMenuViewModel(conditions)
+
+        viewModel.onEvent(DebugMenuEvent.SmallPagesChanged(true))
+
+        assertEquals(true, viewModel.state.value.smallPages)
+        assertEquals(2, conditions.state.value.pageSize)
+
+        viewModel.onEvent(DebugMenuEvent.SmallPagesChanged(false))
+
+        assertEquals(false, viewModel.state.value.smallPages)
+        assertEquals(FakeConditionsState().pageSize, conditions.state.value.pageSize)
+    }
+
+    @Test
+    fun `reset restores the default conditions and state`() {
+        val conditions = FakeConditions()
+        val viewModel = DebugMenuViewModel(conditions)
+        viewModel.onEvent(DebugMenuEvent.LatencySelected(DebugLatency.Short))
+        viewModel.onEvent(DebugMenuEvent.ReadFailureSelected(DebugFailure.Unknown))
+        viewModel.onEvent(DebugMenuEvent.WriteFailureSelected(DebugFailure.Network))
+        viewModel.onEvent(DebugMenuEvent.OfflineChanged(true))
+        viewModel.onEvent(DebugMenuEvent.SmallPagesChanged(true))
+
+        viewModel.onEvent(DebugMenuEvent.ResetClicked)
+
+        assertEquals(defaults, viewModel.state.value)
+        assertEquals(FakeConditionsState(), conditions.state.value)
+    }
+
+    @Test
+    fun `a view model built on changed conditions shows them`() {
+        val conditions =
+            FakeConditions(
+                FakeConditionsState(
+                    latency = 3.seconds,
+                    readFailure = DomainError.Forbidden,
+                    writeFailure = DomainError.Unknown(null),
+                    offline = true,
+                    pageSize = 2,
+                ),
+            )
+
+        val viewModel = DebugMenuViewModel(conditions)
+
+        assertEquals(
+            DebugMenuUiState(
+                latency = DebugLatency.Long,
+                readFailure = DebugFailure.Forbidden,
+                writeFailure = DebugFailure.Unknown,
+                offline = true,
+                smallPages = true,
+            ),
+            viewModel.state.value,
+        )
+    }
+}

@@ -1,17 +1,21 @@
 package ke.kotlinke.android254.di
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
 /**
- * Binds the Android [Context] that `core/data` and `core/local` resolve their platform pieces from. Pass the application
- * context and add the result to [initKoin] as a platform module.
+ * Binds the Android [Context] that `core/data` and `core/local` resolve their platform pieces from, and the
+ * [BuildFlags] read from the app's debuggable flag. Pass the application context and add the result to [initKoin] as a
+ * platform module.
  */
 fun androidContextModule(context: Context): Module =
     module {
         // Lambda: the instance comes from the caller, so no reference can build it from the graph.
         single<Context> { context }
+        // Lambda: the flag is read from the caller's context, so no reference can build it from the graph.
+        single { BuildFlags(isDebug = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) }
     }
 
 /** Starts Koin with the Android [Context] bound. androidApp passes only the context, since it doesn't see Koin. */

@@ -1,17 +1,16 @@
 package ke.kotlinke.android254.core.testing.fakes
 
-import androidx.paging.Pager
-import androidx.paging.PagingConfig
 import androidx.paging.PagingData
-import androidx.paging.PagingSource
-import androidx.paging.PagingState
 import ke.kotlinke.android254.core.domain.ids.NotificationId
 import ke.kotlinke.android254.core.domain.notifications.Notification
 import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.NotificationRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
-import ke.kotlinke.android254.core.domain.result.DomainException
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.testing.conditions.call
+import ke.kotlinke.android254.core.testing.conditions.pager
+import ke.kotlinke.android254.core.testing.conditions.read
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -27,10 +26,12 @@ import kotlinx.coroutines.flow.update
  *
  * @param session the viewer's session, which decides who is signed in.
  * @param notifications the notifications to start with. Defaults to [Fixtures.notifications].
+ * @param conditions the conditions the reads and writes honour. Defaults to a fast, healthy, online server.
  */
 class FakeNotificationRepository(
     private val session: FakeSession,
     notifications: List<Notification> = Fixtures.notifications,
+    private val conditions: FakeConditions = FakeConditions(),
 ) : NotificationRepository {
     private val list = MutableStateFlow(notifications)
 
@@ -38,27 +39,38 @@ class FakeNotificationRepository(
     override fun observeNotifications(): Flow<PagingData<Notification>> =
         combine(session.state, list) { state, all -> state to all }
             .flatMapLatest { (state, all) ->
-                Pager(
-                    config = PagingConfig(pageSize = PAGE_SIZE),
-                    pagingSourceFactory = {
-                        NotificationPagingSource(
-                            matches = all.sortedByDescending { it.createdAt },
-                            signedIn = state is AuthState.SignedIn,
-                        )
+                conditions.pager(
+                    gate = {
+                        if (state !is AuthState.SignedIn) {
+                            DomainError.Unauthorized
+                        } else {
+                            null
+                        }
                     },
-                ).flow
+                    items = { all.sortedByDescending { it.createdAt } },
+                )
             }
 
     override fun observeUnreadCount(): Flow<Int> =
-        combine(session.state, list) { state, all ->
-            if (state is AuthState.SignedIn) {
-                all.count { !it.isRead }
-            } else {
-                0
-            }
-        }
+        conditions.read(
+            whenFailed = { 0 },
+            source =
+                combine(session.state, list) { state, all ->
+                    if (state is AuthState.SignedIn) {
+                        all.count { !it.isRead }
+                    } else {
+                        0
+                    }
+                },
+        )
 
-    override suspend fun markRead(id: NotificationId): DomainResult<Unit> {
+    override suspend fun markRead(id: NotificationId): DomainResult<Unit> = conditions.call { markReadIfAllowed(id) }
+
+    override suspend fun markAllRead(): DomainResult<Unit> = conditions.call { markAllReadIfAllowed() }
+
+    override suspend fun refresh(): DomainResult<Unit> = conditions.call { refreshIfAllowed() }
+
+    private fun markReadIfAllowed(id: NotificationId): DomainResult<Unit> {
         if (session.signedInMemberId == null) {
             return DomainResult.Failure(DomainError.Unauthorized)
         }
@@ -77,7 +89,7 @@ class FakeNotificationRepository(
         return DomainResult.Success(Unit)
     }
 
-    override suspend fun markAllRead(): DomainResult<Unit> {
+    private fun markAllReadIfAllowed(): DomainResult<Unit> {
         if (session.signedInMemberId == null) {
             return DomainResult.Failure(DomainError.Unauthorized)
         }
@@ -85,32 +97,10 @@ class FakeNotificationRepository(
         return DomainResult.Success(Unit)
     }
 
-    override suspend fun refresh(): DomainResult<Unit> {
+    private fun refreshIfAllowed(): DomainResult<Unit> {
         if (session.signedInMemberId == null) {
             return DomainResult.Failure(DomainError.Unauthorized)
         }
         return DomainResult.Success(Unit)
-    }
-
-    private companion object {
-        const val PAGE_SIZE = 50
-    }
-}
-
-/**
- * Serves the notifications in a single page. A viewer who isn't signed in gets a load error holding `Unauthorized`
- * instead of the notifications.
- */
-private class NotificationPagingSource(
-    private val matches: List<Notification>,
-    private val signedIn: Boolean,
-) : PagingSource<Int, Notification>() {
-    override fun getRefreshKey(state: PagingState<Int, Notification>): Int? = null
-
-    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Notification> {
-        if (!signedIn) {
-            return LoadResult.Error(DomainException(DomainError.Unauthorized))
-        }
-        return LoadResult.Page(data = matches, prevKey = null, nextKey = null)
     }
 }

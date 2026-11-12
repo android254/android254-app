@@ -14,6 +14,11 @@ import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.rules.SeatStatus
+import ke.kotlinke.android254.core.domain.rules.seatStatus
+import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.testing.conditions.call
+import ke.kotlinke.android254.core.testing.conditions.read
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.flow.Flow
@@ -26,12 +31,14 @@ import kotlin.time.Instant
  * An in-memory [RsvpRepository] for the signed-in viewer. Reading the RSVP is open to everyone, but a guest or
  * signed-out viewer sees `NotResponded`, cannot change an RSVP and has no ticket.
  *
- * Going to an in-person event issues the viewer a ticket, unless the event already has one in [tickets].
+ * Going to an in-person event issues the viewer a ticket, unless the event already has one in [tickets]. An RSVP to a
+ * full event joins the waiting list at position 1 instead, and issues no ticket.
  *
  * @param session the viewer's session, which decides who is signed in.
  * @param events the events the RSVPs and tickets refer to. Defaults to [Fixtures.events].
  * @param rsvps the viewer's RSVPs by event. Defaults to going to [Fixtures.meetup].
  * @param tickets the viewer's tickets by event. Defaults to [Fixtures.meetup]'s ticket.
+ * @param conditions the conditions the reads and writes honour. Defaults to a fast, healthy, online server.
  */
 class FakeRsvpRepository(
     private val session: FakeSession,
@@ -46,21 +53,58 @@ class FakeRsvpRepository(
                 ),
         ),
     tickets: Map<EventId, Ticket> = mapOf(Fixtures.meetup.id to Fixtures.meTicket),
+    private val conditions: FakeConditions = FakeConditions(),
 ) : RsvpRepository {
     private val rsvpMap = MutableStateFlow(rsvps)
     private val ticketMap = MutableStateFlow(tickets)
 
     override fun observeRsvp(eventId: EventId): Flow<Rsvp> =
-        combine(session.state, rsvpMap) { state, all ->
-            val rsvp = all[eventId]
-            if (state is AuthState.SignedIn && rsvp != null) {
-                rsvp
-            } else {
-                notResponded(eventId)
-            }
-        }
+        conditions.read(
+            whenFailed = { notResponded(eventId) },
+            source =
+                combine(session.state, rsvpMap) { state, all ->
+                    val rsvp = all[eventId]
+                    if (state is AuthState.SignedIn && rsvp != null) {
+                        rsvp
+                    } else {
+                        notResponded(eventId)
+                    }
+                },
+        )
 
-    override suspend fun rsvp(eventId: EventId): DomainResult<Rsvp> {
+    override suspend fun rsvp(eventId: EventId): DomainResult<Rsvp> = conditions.call { rsvpIfAllowed(eventId) }
+
+    override suspend fun cancelRsvp(eventId: EventId): DomainResult<Rsvp> = conditions.call { cancelIfAllowed(eventId) }
+
+    override fun observeTicket(eventId: EventId): Flow<DomainResult<Ticket>> =
+        conditions.read(
+            whenFailed = { DomainResult.Failure(it) },
+            source =
+                combine(session.state, rsvpMap, ticketMap) { state, all, ticketsById ->
+                    val event = events.firstOrNull { it.id == eventId }
+                    when {
+                        state !is AuthState.SignedIn -> {
+                            DomainResult.Failure(DomainError.Unauthorized)
+                        }
+
+                        event == null || event.location is EventLocation.Online -> {
+                            DomainResult.Failure(DomainError.NotFound)
+                        }
+
+                        all[eventId]?.status != RsvpStatus.Going -> {
+                            DomainResult.Failure(DomainError.NotFound)
+                        }
+
+                        else -> {
+                            ticketsById[eventId]
+                                ?.let { DomainResult.Success(it) }
+                                ?: DomainResult.Failure(DomainError.NotFound)
+                        }
+                    }
+                },
+        )
+
+    private fun rsvpIfAllowed(eventId: EventId): DomainResult<Rsvp> {
         val memberId = session.signedInMemberId ?: return DomainResult.Failure(DomainError.Unauthorized)
         val event = events.firstOrNull { it.id == eventId } ?: return DomainResult.Failure(DomainError.NotFound)
         if (event.status == EventStatus.Cancelled) {
@@ -70,11 +114,14 @@ class FakeRsvpRepository(
         if (existing != null && existing != RsvpStatus.NotResponded && existing != RsvpStatus.Cancelled) {
             return DomainResult.Failure(DomainError.Conflict(reason = "The viewer has already RSVP'd"))
         }
+        if (seatStatus(event) == SeatStatus.Full) {
+            return DomainResult.Success(record(eventId, RsvpStatus.Waitlisted(position = 1)))
+        }
         issueTicket(event, memberId)
         return DomainResult.Success(record(eventId, RsvpStatus.Going))
     }
 
-    override suspend fun cancelRsvp(eventId: EventId): DomainResult<Rsvp> {
+    private fun cancelIfAllowed(eventId: EventId): DomainResult<Rsvp> {
         if (session.signedInMemberId == null) {
             return DomainResult.Failure(DomainError.Unauthorized)
         }
@@ -83,30 +130,6 @@ class FakeRsvpRepository(
         }
         return DomainResult.Success(record(eventId, RsvpStatus.Cancelled))
     }
-
-    override fun observeTicket(eventId: EventId): Flow<DomainResult<Ticket>> =
-        combine(session.state, rsvpMap, ticketMap) { state, all, ticketsById ->
-            val event = events.firstOrNull { it.id == eventId }
-            when {
-                state !is AuthState.SignedIn -> {
-                    DomainResult.Failure(DomainError.Unauthorized)
-                }
-
-                event == null || event.location is EventLocation.Online -> {
-                    DomainResult.Failure(DomainError.NotFound)
-                }
-
-                all[eventId]?.status != RsvpStatus.Going -> {
-                    DomainResult.Failure(DomainError.NotFound)
-                }
-
-                else -> {
-                    ticketsById[eventId]
-                        ?.let { DomainResult.Success(it) }
-                        ?: DomainResult.Failure(DomainError.NotFound)
-                }
-            }
-        }
 
     private fun record(
         eventId: EventId,

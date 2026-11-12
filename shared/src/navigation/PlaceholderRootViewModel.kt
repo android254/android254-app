@@ -4,10 +4,14 @@ import androidx.navigation3.runtime.NavKey
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 
-/** What a placeholder tab root shows. [showSupporting] is true only for Community, the one root with a supporting pane. */
+/**
+ * What a placeholder tab root shows. [showSupporting] is true only for Community, the one root with a supporting pane.
+ * [showDebugMenu] is true only for Profile in a debug build.
+ */
 data class PlaceholderRootUiState(
     val tab: TopLevelDestination,
     val showSupporting: Boolean,
+    val showDebugMenu: Boolean,
 )
 
 /** What a placeholder tab root's screen sends in. */
@@ -19,6 +23,8 @@ sealed interface PlaceholderRootEvent {
     data object OpenSupportingClicked : PlaceholderRootEvent
 
     data object SayHelloClicked : PlaceholderRootEvent
+
+    data object OpenDebugMenuClicked : PlaceholderRootEvent
 }
 
 /** What a placeholder tab root sends out. The Route decides how each one happens on screen. */
@@ -32,13 +38,18 @@ sealed interface PlaceholderRootEffect {
     data object ShowHello : PlaceholderRootEffect
 }
 
-/** Drives a tab's placeholder root. Each tab gets its own instance through its Route. */
+/**
+ * Drives a tab's placeholder root. Each tab gets its own instance through its Route. [isDebugBuild] shows the debug
+ * menu entry on Profile, and the entry does nothing when it is false.
+ */
 class PlaceholderRootViewModel(
     tab: TopLevelDestination,
+    isDebugBuild: Boolean = false,
 ) : Android254ViewModel<PlaceholderRootUiState, PlaceholderRootEvent, PlaceholderRootEffect>(
         PlaceholderRootUiState(
             tab = tab,
             showSupporting = tab == TopLevelDestination.Community,
+            showDebugMenu = isDebugBuild && tab == TopLevelDestination.Profile,
         ),
     ) {
     override fun onEvent(event: PlaceholderRootEvent) {
@@ -60,6 +71,12 @@ class PlaceholderRootViewModel(
 
             PlaceholderRootEvent.SayHelloClicked -> {
                 sendEffect(PlaceholderRootEffect.ShowHello)
+            }
+
+            PlaceholderRootEvent.OpenDebugMenuClicked -> {
+                if (state.value.showDebugMenu) {
+                    sendEffect(PlaceholderRootEffect.Navigate(DebugMenuKey))
+                }
             }
         }
     }

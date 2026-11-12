@@ -29,6 +29,8 @@ val appModule =
         single { NetworkConfig(baseUrl = BackendConfig.BASE_URL) }
         single(named("appName")) { "Android254" }
         single { DeepLinkInbox() }
+        // Lambda: a constant, so no reference can supply it. Platform modules override it with the real flag.
+        single { BuildFlags(isDebug = false) }
         // No-op until a platform module overrides it with the real implementation.
         single<Analytics> { NoOpAnalytics }
         // No-op until a platform module overrides it with the background sync.

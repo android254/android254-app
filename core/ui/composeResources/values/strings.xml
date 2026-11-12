@@ -24,4 +24,19 @@
     <string name="toast_dismiss">Dismiss</string>
     <string name="search_filters_applied">%1$d applied</string>
     <string name="sponsor_overflow">%1$d more sponsors</string>
+    <string name="debug_menu_title">Debug menu</string>
+    <string name="debug_menu_latency">Latency</string>
+    <string name="debug_menu_read_failure">Read failure</string>
+    <string name="debug_menu_write_failure">Write failure</string>
+    <string name="debug_menu_latency_none">None</string>
+    <string name="debug_menu_latency_short">500 ms</string>
+    <string name="debug_menu_latency_long">3 s</string>
+    <string name="debug_menu_failure_none">None</string>
+    <string name="debug_menu_failure_network">Network</string>
+    <string name="debug_menu_failure_forbidden">Forbidden</string>
+    <string name="debug_menu_failure_unknown">Unknown</string>
+    <string name="debug_menu_offline">Offline</string>
+    <string name="debug_menu_small_pages">Small pages</string>
+    <string name="debug_menu_reset">Reset</string>
+    <string name="debug_menu_open">Debug menu</string>
 </resources>

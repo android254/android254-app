@@ -86,4 +86,53 @@ class PlaceholderRootViewModelTest {
 
             assertEquals(PlaceholderRootEffect.ShowHello, viewModel.effects.flow.first())
         }
+
+    @Test
+    fun `profile in a debug build shows the debug menu entry`() {
+        val viewModel = PlaceholderRootViewModel(TopLevelDestination.Profile, isDebugBuild = true)
+
+        assertTrue(viewModel.state.value.showDebugMenu)
+    }
+
+    @Test
+    fun `profile in a release build hides the debug menu entry`() {
+        val viewModel = PlaceholderRootViewModel(TopLevelDestination.Profile, isDebugBuild = false)
+
+        assertFalse(viewModel.state.value.showDebugMenu)
+    }
+
+    @Test
+    fun `home in a debug build hides the debug menu entry`() {
+        val viewModel = PlaceholderRootViewModel(TopLevelDestination.Home, isDebugBuild = true)
+
+        assertFalse(viewModel.state.value.showDebugMenu)
+    }
+
+    @Test
+    fun `open debug menu navigates to the debug menu on profile in a debug build`() =
+        runTest {
+            val viewModel = PlaceholderRootViewModel(TopLevelDestination.Profile, isDebugBuild = true)
+
+            viewModel.onEvent(PlaceholderRootEvent.OpenDebugMenuClicked)
+
+            assertEquals(
+                PlaceholderRootEffect.Navigate(DebugMenuKey),
+                viewModel.effects.flow.first(),
+            )
+        }
+
+    @Test
+    fun `open debug menu sends nothing on profile in a release build`() =
+        runTest {
+            val viewModel = PlaceholderRootViewModel(TopLevelDestination.Profile, isDebugBuild = false)
+
+            viewModel.onEvent(PlaceholderRootEvent.OpenDebugMenuClicked)
+            viewModel.onEvent(PlaceholderRootEvent.OpenSheetClicked)
+
+            // The ignored event leaves no effect, so the first one out is the sheet.
+            assertEquals(
+                PlaceholderRootEffect.Navigate(PlaceholderSheet(TopLevelDestination.Profile)),
+                viewModel.effects.flow.first(),
+            )
+        }
 }

@@ -5,6 +5,8 @@ import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.JobFilters
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.flow.first
@@ -61,5 +63,67 @@ class FakeJobRepositoryTest {
             val repository = FakeJobRepository(FakeSession(AuthState.Guest), savedIds = setOf(Fixtures.kilimaniJob.id))
 
             assertEquals(emptyList(), repository.observeSavedJobIds().first())
+        }
+
+    @Test
+    fun `observeJob fails with the read failure while one is set`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(readFailure = DomainError.Network))
+            val repository = FakeJobRepository(FakeSession(), conditions = conditions)
+
+            assertEquals(DomainResult.Failure(DomainError.Network), repository.observeJob(Fixtures.kilimaniJob.id).first())
+        }
+
+    @Test
+    fun `observeSavedJobIds keeps the cached IDs under a read failure`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(readFailure = DomainError.Network))
+            val repository =
+                FakeJobRepository(
+                    FakeSession(),
+                    savedIds = setOf(Fixtures.kilimaniJob.id),
+                    conditions = conditions,
+                )
+
+            assertEquals(listOf(Fixtures.kilimaniJob.id), repository.observeSavedJobIds().first())
+        }
+
+    @Test
+    fun `setSaved fails with the write failure and leaves the saved jobs unchanged`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.Forbidden))
+            val repository = FakeJobRepository(FakeSession(), conditions = conditions)
+
+            assertEquals(
+                DomainResult.Failure(DomainError.Forbidden),
+                repository.setSaved(Fixtures.kilimaniJob.id, saved = true),
+            )
+            assertEquals(emptyList(), repository.observeSavedJobIds().first())
+        }
+
+    @Test
+    fun `setSaved fails with Network while offline and leaves the saved jobs unchanged`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(offline = true))
+            val repository = FakeJobRepository(FakeSession(), conditions = conditions)
+
+            assertEquals(
+                DomainResult.Failure(DomainError.Network),
+                repository.setSaved(Fixtures.kilimaniJob.id, saved = true),
+            )
+            assertEquals(emptyList(), repository.observeSavedJobIds().first())
+        }
+
+    @Test
+    fun `observeJobs split across pages gives the same jobs as one page`() =
+        runTest {
+            val unsplit = FakeJobRepository(FakeSession()).observeJobs("", JobFilters()).asSnapshot()
+            val conditions = FakeConditions(FakeConditionsState(pageSize = 2))
+            val repository = FakeJobRepository(FakeSession(), conditions = conditions)
+
+            val split = repository.observeJobs("", JobFilters()).asSnapshot { scrollTo(Fixtures.jobs.lastIndex) }
+
+            assertEquals(unsplit, split)
+            assertEquals(Fixtures.jobs.size, split.size)
         }
 }

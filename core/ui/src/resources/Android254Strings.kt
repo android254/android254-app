@@ -32,4 +32,19 @@ object Android254Strings {
     val ToastDismiss: StringResource get() = Res.string.toast_dismiss
     val SearchFiltersApplied: StringResource get() = Res.string.search_filters_applied
     val SponsorOverflow: StringResource get() = Res.string.sponsor_overflow
+    val DebugMenuTitle: StringResource get() = Res.string.debug_menu_title
+    val DebugMenuLatency: StringResource get() = Res.string.debug_menu_latency
+    val DebugMenuReadFailure: StringResource get() = Res.string.debug_menu_read_failure
+    val DebugMenuWriteFailure: StringResource get() = Res.string.debug_menu_write_failure
+    val DebugMenuLatencyNone: StringResource get() = Res.string.debug_menu_latency_none
+    val DebugMenuLatencyShort: StringResource get() = Res.string.debug_menu_latency_short
+    val DebugMenuLatencyLong: StringResource get() = Res.string.debug_menu_latency_long
+    val DebugMenuFailureNone: StringResource get() = Res.string.debug_menu_failure_none
+    val DebugMenuFailureNetwork: StringResource get() = Res.string.debug_menu_failure_network
+    val DebugMenuFailureForbidden: StringResource get() = Res.string.debug_menu_failure_forbidden
+    val DebugMenuFailureUnknown: StringResource get() = Res.string.debug_menu_failure_unknown
+    val DebugMenuOffline: StringResource get() = Res.string.debug_menu_offline
+    val DebugMenuSmallPages: StringResource get() = Res.string.debug_menu_small_pages
+    val DebugMenuReset: StringResource get() = Res.string.debug_menu_reset
+    val DebugMenuOpen: StringResource get() = Res.string.debug_menu_open
 }

@@ -4,6 +4,8 @@ import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.flow.first
@@ -116,5 +118,36 @@ class FakeChapterRepositoryTest {
             val repository = FakeChapterRepository(FakeSession(AuthState.Guest))
 
             assertEquals(DomainResult.Success(Unit), repository.refresh())
+        }
+
+    @Test
+    fun `observeChapters emits no chapters while a read failure is set`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(readFailure = DomainError.Network))
+            val repository = FakeChapterRepository(FakeSession(), conditions = conditions)
+
+            assertEquals(emptyList(), repository.observeChapters().first())
+        }
+
+    @Test
+    fun `setHomeChapter fails with the write failure and leaves the home chapter unchanged`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.Forbidden))
+            val repository = FakeChapterRepository(FakeSession(), conditions = conditions)
+            val before = repository.observeHomeChapter().first()
+
+            assertEquals(DomainResult.Failure(DomainError.Forbidden), repository.setHomeChapter(Fixtures.mombasa.id))
+            assertEquals(before, repository.observeHomeChapter().first())
+        }
+
+    @Test
+    fun `setHomeChapter fails with Network while offline and leaves the home chapter unchanged`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(offline = true))
+            val repository = FakeChapterRepository(FakeSession(), conditions = conditions)
+            val before = repository.observeHomeChapter().first()
+
+            assertEquals(DomainResult.Failure(DomainError.Network), repository.setHomeChapter(Fixtures.mombasa.id))
+            assertEquals(before, repository.observeHomeChapter().first())
         }
 }
