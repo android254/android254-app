@@ -22,8 +22,12 @@ import ke.kotlinke.android254.core.network.result.NetworkResult
  * [storePage] and its new cursor is saved, in one transaction, so the cache and the cursor never disagree. A failed load writes nothing and returns
  * [RemoteMediator.MediatorResult.Error] holding a [DomainException] with the mapped error.
  *
+ * After a REFRESH commits, [onRefreshStored] runs so the list's paging source can be invalidated (see
+ * [RefreshInvalidatedSources]).
+ *
  * @property listKey the key of the list in the `remote_keys` table, such as `connections`.
  * @property storePage writes one page: the items, and whether the page starts a fresh list (REFRESH).
+ * @property onRefreshStored runs after a REFRESH page and its cursor are committed.
  */
 @OptIn(ExperimentalPagingApi::class)
 internal class CursorRemoteMediator<D : Any, E : Any>(
@@ -32,6 +36,7 @@ internal class CursorRemoteMediator<D : Any, E : Any>(
     private val transactionRunner: DatabaseTransactionRunner,
     private val fetch: suspend (cursor: String?, limit: Int) -> NetworkResult<PageDto<D>>,
     private val storePage: suspend (items: List<D>, isRefresh: Boolean) -> Unit,
+    private val onRefreshStored: () -> Unit = {},
 ) : RemoteMediator<Int, E>() {
     override suspend fun initialize(): InitializeAction = InitializeAction.LAUNCH_INITIAL_REFRESH
 
@@ -63,6 +68,9 @@ internal class CursorRemoteMediator<D : Any, E : Any>(
                 transactionRunner.inTransaction {
                     storePage(page.items, isRefresh)
                     remoteKeyDao.upsert(RemoteKeyEntity(listKey = listKey, nextCursor = page.nextCursor))
+                }
+                if (isRefresh) {
+                    onRefreshStored()
                 }
                 MediatorResult.Success(endOfPaginationReached = page.nextCursor == null)
             }

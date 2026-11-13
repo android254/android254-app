@@ -6,6 +6,7 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
 import ke.kotlinke.android254.core.data.paging.CursorRemoteMediator
+import ke.kotlinke.android254.core.data.paging.RefreshInvalidatedSources
 import ke.kotlinke.android254.core.data.people.toEntities
 import ke.kotlinke.android254.core.data.people.toSummaryEntity
 import ke.kotlinke.android254.core.data.read.cacheThenFetch
@@ -71,8 +72,9 @@ class OfflineFirstTalkSubmissionRepository(
 ) : TalkSubmissionRepository,
     Resendable {
     @OptIn(ExperimentalPagingApi::class)
-    override fun observeMySubmissions(): Flow<PagingData<TalkSubmission>> =
-        combine(
+    override fun observeMySubmissions(): Flow<PagingData<TalkSubmission>> {
+        val sources = RefreshInvalidatedSources { talkSubmissionDao.pagingSource() }
+        return combine(
             Pager(
                 config = PagingConfig(pageSize = SUBMISSION_PAGE_SIZE),
                 remoteMediator =
@@ -82,14 +84,16 @@ class OfflineFirstTalkSubmissionRepository(
                         transactionRunner = transactionRunner,
                         fetch = { cursor, limit -> talkSubmissionsApi.getMySubmissions(cursor, limit) },
                         storePage = { items, isRefresh -> storeSubmissionPage(items, isRefresh) },
+                        onRefreshStored = sources::invalidate,
                     ),
-                pagingSourceFactory = { talkSubmissionDao.pagingSource() },
+                pagingSourceFactory = sources::newSource,
             ).flow,
             chapterTopicDao.observeTopics(),
         ) { pages, topics ->
             val topicsById = topics.associateBy { it.id }
             pages.map { row -> row.toDomain(topicsById) }
         }
+    }
 
     override fun observeSubmission(id: TalkSubmissionId): Flow<DomainResult<TalkSubmission>> =
         cacheThenFetch(

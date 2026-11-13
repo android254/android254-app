@@ -6,6 +6,7 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
 import ke.kotlinke.android254.core.data.error.toDomainError
+import ke.kotlinke.android254.core.data.paging.RefreshInvalidatedSources
 import ke.kotlinke.android254.core.data.sync.snapshotSync
 import ke.kotlinke.android254.core.data.sync.suspendRunCatching
 import ke.kotlinke.android254.core.domain.events.Event
@@ -53,8 +54,9 @@ class OfflineFirstEventRepository(
     private val appPreferences: AppPreferences,
 ) : EventRepository {
     @OptIn(ExperimentalPagingApi::class)
-    override fun observeEvents(chapterId: ChapterId): Flow<PagingData<Event>> =
-        Pager(
+    override fun observeEvents(chapterId: ChapterId): Flow<PagingData<Event>> {
+        val sources = RefreshInvalidatedSources { eventDao.pagingSource(chapterId.value) }
+        return Pager(
             config = PagingConfig(pageSize = EVENT_PAGE_SIZE),
             remoteMediator =
                 EventRemoteMediator(
@@ -62,9 +64,11 @@ class OfflineFirstEventRepository(
                     eventsApi = eventsApi,
                     eventDao = eventDao,
                     transactionRunner = transactionRunner,
+                    onRefreshStored = sources::invalidate,
                 ),
-            pagingSourceFactory = { eventDao.pagingSource(chapterId.value) },
+            pagingSourceFactory = sources::newSource,
         ).flow.map { pages -> pages.map(EventWithDetails::toDomain) }
+    }
 
     override fun observeEvent(id: EventId): Flow<DomainResult<Event>> =
         channelFlow {

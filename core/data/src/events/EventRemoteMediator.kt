@@ -24,6 +24,9 @@ import kotlin.time.Instant
  * A REFRESH loads the first page and replaces the chapter's list. An APPEND loads the page after the stored cursor and
  * adds its events after the last position, skipping events the list already holds. A PREPEND has nothing to load, so it
  * ends at once. A failed load writes nothing and returns [RemoteMediator.MediatorResult.Error].
+ *
+ * After a REFRESH commits, [onRefreshStored] runs so the list's paging source can be invalidated (see
+ * [ke.kotlinke.android254.core.data.paging.RefreshInvalidatedSources]).
  */
 @OptIn(ExperimentalPagingApi::class)
 internal class EventRemoteMediator(
@@ -32,6 +35,7 @@ internal class EventRemoteMediator(
     private val eventDao: EventDao,
     private val transactionRunner: DatabaseTransactionRunner,
     private val clock: Clock = Clock.System,
+    private val onRefreshStored: () -> Unit = {},
 ) : RemoteMediator<Int, EventWithDetails>() {
     override suspend fun initialize(): InitializeAction = InitializeAction.LAUNCH_INITIAL_REFRESH
 
@@ -49,6 +53,7 @@ internal class EventRemoteMediator(
         when (val result = eventsApi.getChapterEvents(chapterId.value, cursor = null, limit = pageSize)) {
             is NetworkResult.Success -> {
                 storeFirstPage(transactionRunner, eventDao, chapterId.value, result.value, clock.now())
+                onRefreshStored()
                 MediatorResult.Success(endOfPaginationReached = result.value.nextCursor == null)
             }
 

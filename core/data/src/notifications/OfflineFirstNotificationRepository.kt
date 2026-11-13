@@ -7,6 +7,7 @@ import androidx.paging.PagingData
 import androidx.paging.map
 import ke.kotlinke.android254.core.data.error.toDomainError
 import ke.kotlinke.android254.core.data.paging.CursorRemoteMediator
+import ke.kotlinke.android254.core.data.paging.RefreshInvalidatedSources
 import ke.kotlinke.android254.core.data.write.WriteStrategy
 import ke.kotlinke.android254.core.data.write.toDomainResult
 import ke.kotlinke.android254.core.data.write.write
@@ -39,8 +40,9 @@ class OfflineFirstNotificationRepository(
     private val transactionRunner: DatabaseTransactionRunner,
 ) : NotificationRepository {
     @OptIn(ExperimentalPagingApi::class)
-    override fun observeNotifications(): Flow<PagingData<Notification>> =
-        Pager(
+    override fun observeNotifications(): Flow<PagingData<Notification>> {
+        val sources = RefreshInvalidatedSources { notificationDao.pagingSource() }
+        return Pager(
             config = PagingConfig(pageSize = NOTIFICATION_PAGE_SIZE),
             remoteMediator =
                 CursorRemoteMediator<NotificationDto, NotificationEntity>(
@@ -49,9 +51,11 @@ class OfflineFirstNotificationRepository(
                     transactionRunner = transactionRunner,
                     fetch = { cursor, limit -> notificationsApi.getNotifications(cursor, limit) },
                     storePage = { items, isRefresh -> storeNotificationPage(items, isRefresh) },
+                    onRefreshStored = sources::invalidate,
                 ),
-            pagingSourceFactory = { notificationDao.pagingSource() },
+            pagingSourceFactory = sources::newSource,
         ).flow.map { pages -> pages.map { it.toDomain() } }
+    }
 
     override fun observeUnreadCount(): Flow<Int> = notificationDao.observeUnreadCount()
 

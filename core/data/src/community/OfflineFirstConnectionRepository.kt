@@ -7,6 +7,7 @@ import androidx.paging.PagingData
 import androidx.paging.map
 import ke.kotlinke.android254.core.data.error.toDomainError
 import ke.kotlinke.android254.core.data.paging.CursorRemoteMediator
+import ke.kotlinke.android254.core.data.paging.RefreshInvalidatedSources
 import ke.kotlinke.android254.core.data.people.MemberGraph
 import ke.kotlinke.android254.core.data.read.cacheThenFetch
 import ke.kotlinke.android254.core.data.write.WriteStrategy
@@ -64,8 +65,9 @@ class OfflineFirstConnectionRepository(
     private val transactionRunner: DatabaseTransactionRunner,
 ) : ConnectionRepository {
     @OptIn(ExperimentalPagingApi::class)
-    override fun observeConnections(): Flow<PagingData<Connection>> =
-        Pager(
+    override fun observeConnections(): Flow<PagingData<Connection>> {
+        val sources = RefreshInvalidatedSources { connectionDao.pagingSource() }
+        return Pager(
             config = PagingConfig(pageSize = CONNECTION_PAGE_SIZE),
             remoteMediator =
                 CursorRemoteMediator<ConnectionDto, ConnectionWithMember>(
@@ -74,9 +76,11 @@ class OfflineFirstConnectionRepository(
                     transactionRunner = transactionRunner,
                     fetch = { cursor, limit -> connectionsApi.getConnections(cursor, limit) },
                     storePage = { items, isRefresh -> storeConnectionPage(items, isRefresh) },
+                    onRefreshStored = sources::invalidate,
                 ),
-            pagingSourceFactory = { connectionDao.pagingSource() },
+            pagingSourceFactory = sources::newSource,
         ).flow.map { pages -> pages.map { it.toDomain() } }
+    }
 
     override fun observeConnectionState(memberId: MemberId): Flow<DomainResult<ConnectionState>> =
         channelFlow {
