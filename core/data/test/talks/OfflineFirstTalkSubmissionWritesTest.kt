@@ -1,9 +1,9 @@
 package ke.kotlinke.android254.core.data.talks
 
-import androidx.paging.testing.asSnapshot
 import ke.kotlinke.android254.core.data.support.DirectTransactionRunner
 import ke.kotlinke.android254.core.data.support.FakeTalkSubmissionsApi
 import ke.kotlinke.android254.core.data.support.RobolectricTests
+import ke.kotlinke.android254.core.data.support.awaitItems
 import ke.kotlinke.android254.core.data.support.inMemoryDatabase
 import ke.kotlinke.android254.core.domain.common.SyncStatus
 import ke.kotlinke.android254.core.domain.ids.MemberId
@@ -85,7 +85,7 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             )
 
             val result = repository.saveDraft(draft("tsb_offline"))
-            val ids = repository.observeMySubmissions().asSnapshot().map { it.id.value }
+            val ids = repository.observeMySubmissions().awaitItems(2).map { it.id.value }
 
             assertEquals(SyncStatus.Pending, (result as DomainResult.Success).value.sync)
             assertEquals(listOf("tsb_offline", "tsb_server"), ids)
@@ -119,7 +119,7 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             )
 
             repository.saveDraft(draft("tsb_pending", title = "Local title"))
-            val items = repository.observeMySubmissions().asSnapshot()
+            val items = repository.observeMySubmissions().awaitItems(1)
 
             assertEquals("Local title", items.single { it.id.value == "tsb_pending" }.title)
         }

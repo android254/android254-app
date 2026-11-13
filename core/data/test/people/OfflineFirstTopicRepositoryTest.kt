@@ -19,8 +19,6 @@ import ke.kotlinke.android254.core.network.people.TrendingTopicDto
 import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.take
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlin.test.AfterTest
@@ -82,11 +80,12 @@ class OfflineFirstTopicRepositoryTest : RobolectricTests() {
                 ),
             )
 
-            val emitted = repository.observeTrending(ChapterId("chp_nairobi")).take(2).toList()
+            // The cache writes topics and trending rows in separate commits, so an empty list can arrive between them.
+            val trending = repository.observeTrending(ChapterId("chp_nairobi")).first { it.isNotEmpty() }
 
             assertEquals(
                 listOf(TrendingTopic(domainTopic("top_kotlin", "Kotlin"), 9), TrendingTopic(domainTopic("top_compose", "Compose"), 5)),
-                emitted.last(),
+                trending,
             )
         }
 

@@ -1,9 +1,9 @@
 package ke.kotlinke.android254.core.data.notifications
 
-import androidx.paging.testing.asSnapshot
 import ke.kotlinke.android254.core.data.support.DirectTransactionRunner
 import ke.kotlinke.android254.core.data.support.FakeNotificationsApi
 import ke.kotlinke.android254.core.data.support.RobolectricTests
+import ke.kotlinke.android254.core.data.support.awaitItems
 import ke.kotlinke.android254.core.data.support.inMemoryDatabase
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.JobId
@@ -67,7 +67,7 @@ class OfflineFirstNotificationRepositoryTest : RobolectricTests() {
                 ),
             )
 
-            val targets = repository.observeNotifications().asSnapshot().map { it.target }
+            val targets = repository.observeNotifications().awaitItems(7).map { it.target }
 
             assertEquals(
                 listOf(
@@ -103,7 +103,7 @@ class OfflineFirstNotificationRepositoryTest : RobolectricTests() {
                 ),
             )
 
-            val ids = repository.observeNotifications().asSnapshot().map { it.id.value }
+            val ids = repository.observeNotifications().awaitItems(2).map { it.id.value }
 
             assertEquals(listOf("n_new", "n_old"), ids)
         }

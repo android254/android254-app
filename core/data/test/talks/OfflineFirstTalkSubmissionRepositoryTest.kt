@@ -1,9 +1,10 @@
 package ke.kotlinke.android254.core.data.talks
 
-import androidx.paging.testing.asSnapshot
 import ke.kotlinke.android254.core.data.support.DirectTransactionRunner
 import ke.kotlinke.android254.core.data.support.FakeTalkSubmissionsApi
 import ke.kotlinke.android254.core.data.support.RobolectricTests
+import ke.kotlinke.android254.core.data.support.awaitItems
+import ke.kotlinke.android254.core.data.support.awaitRefreshFailure
 import ke.kotlinke.android254.core.data.support.inMemoryDatabase
 import ke.kotlinke.android254.core.domain.common.SyncStatus
 import ke.kotlinke.android254.core.domain.ids.MemberId
@@ -37,7 +38,7 @@ import kotlinx.datetime.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.time.Instant
 import ke.kotlinke.android254.core.network.talks.PanelInviteStatus as PanelInviteStatusDto
 import ke.kotlinke.android254.core.network.talks.TalkFormat as TalkFormatDto
@@ -97,7 +98,7 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
                 ),
             )
 
-            val submissions = repository.observeMySubmissions().asSnapshot()
+            val submissions = repository.observeMySubmissions().awaitItems(4)
 
             val draft = submissions.single { it.id == TalkSubmissionId("tsb_draft") }
             assertEquals(TalkSubmissionStatus.Draft(at("2026-02-01T00:00:00Z")), draft.status)
@@ -131,7 +132,7 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
                 NetworkResult.Success(PageDto(items = listOf(submissionDto("tsb_3")), nextCursor = null)),
             )
 
-            val ids = repository.observeMySubmissions().asSnapshot().map { it.id.value }
+            val ids = repository.observeMySubmissions().awaitItems(3).map { it.id.value }
 
             assertEquals(listOf("tsb_1", "tsb_2", "tsb_3"), ids)
         }
@@ -141,7 +142,7 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
         runTest {
             talkSubmissionsApi.getMySubmissionsReplies.enqueue(NetworkResult.Failure(NetworkError.Unauthorized))
 
-            val failure = assertFailsWith<DomainException> { repository.observeMySubmissions().asSnapshot() }
+            val failure = assertIs<DomainException>(repository.observeMySubmissions().awaitRefreshFailure())
 
             assertEquals(DomainError.Unauthorized, failure.error)
         }

@@ -1,12 +1,13 @@
 package ke.kotlinke.android254.core.data.community
 
 import androidx.paging.PagingSource
-import androidx.paging.testing.asSnapshot
 import ke.kotlinke.android254.core.data.people.toEntities
 import ke.kotlinke.android254.core.data.people.toSummaryEntity
 import ke.kotlinke.android254.core.data.support.DirectTransactionRunner
 import ke.kotlinke.android254.core.data.support.FakeConnectionsApi
 import ke.kotlinke.android254.core.data.support.RobolectricTests
+import ke.kotlinke.android254.core.data.support.awaitItems
+import ke.kotlinke.android254.core.data.support.awaitRefreshFailure
 import ke.kotlinke.android254.core.data.support.inMemoryDatabase
 import ke.kotlinke.android254.core.domain.community.ConnectionState
 import ke.kotlinke.android254.core.domain.ids.MemberId
@@ -30,7 +31,7 @@ import kotlinx.datetime.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.time.Instant
 
 class OfflineFirstConnectionRepositoryTest : RobolectricTests() {
@@ -65,7 +66,7 @@ class OfflineFirstConnectionRepositoryTest : RobolectricTests() {
                 NetworkResult.Success(PageDto(items = listOf(connectionDto("mem_linus", "2026-03-01T00:00:00Z")), nextCursor = null)),
             )
 
-            val ids = repository.observeConnections().asSnapshot().map { it.member.id.value }
+            val ids = repository.observeConnections().awaitItems(3).map { it.member.id.value }
 
             assertEquals(listOf("mem_ada", "mem_grace", "mem_linus"), ids)
         }
@@ -75,7 +76,7 @@ class OfflineFirstConnectionRepositoryTest : RobolectricTests() {
         runTest {
             connectionsApi.getConnectionsReplies.enqueue(NetworkResult.Failure(NetworkError.Unauthorized))
 
-            val failure = assertFailsWith<DomainException> { repository.observeConnections().asSnapshot() }
+            val failure = assertIs<DomainException>(repository.observeConnections().awaitRefreshFailure())
 
             assertEquals(DomainError.Unauthorized, failure.error)
         }
