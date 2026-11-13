@@ -1,11 +1,11 @@
 package ke.kotlinke.android254.core.data.events
 
 import androidx.paging.LoadState
-import androidx.paging.PagingDataEvent
-import androidx.paging.PagingDataPresenter
 import ke.kotlinke.android254.core.data.support.DirectTransactionRunner
 import ke.kotlinke.android254.core.data.support.FakeEventsApi
 import ke.kotlinke.android254.core.data.support.RobolectricTests
+import ke.kotlinke.android254.core.data.support.awaitItems
+import ke.kotlinke.android254.core.data.support.awaitPresented
 import ke.kotlinke.android254.core.data.support.awaitUntil
 import ke.kotlinke.android254.core.data.support.inMemoryDatabase
 import ke.kotlinke.android254.core.data.support.quietPeriod
@@ -31,9 +31,7 @@ import ke.kotlinke.android254.core.network.events.SponsorDto
 import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -310,19 +308,10 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
                 NetworkResult.Success(PageDto(items = listOf(eventDto("evt_2", "Second"), eventDto("evt_1", "First")), nextCursor = null)),
             )
 
-            val presenter = CollectingPresenter()
-            val collecting =
-                launch(Dispatchers.Default) {
-                    repository.observeEvents(ChapterId("chp_nairobi")).collectLatest { presenter.collectFrom(it) }
-                }
-            try {
-                awaitUntil { presenter.snapshot().items.isNotEmpty() }
-            } finally {
-                collecting.cancel()
-            }
+            val events = repository.observeEvents(ChapterId("chp_nairobi")).awaitItems(2)
 
-            assertEquals(listOf("evt_2", "evt_1"), presenter.snapshot().items.map { it.id.value })
-            assertEquals(listOf("Second", "First"), presenter.snapshot().items.map { it.title })
+            assertEquals(listOf("evt_2", "evt_1"), events.map { it.id.value })
+            assertEquals(listOf("Second", "First"), events.map { it.title })
         }
 
     @Test
@@ -331,21 +320,13 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
             cacheChapterList(listOf(eventDto("evt_2", "Second"), eventDto("evt_1", "First")))
             api.chapterEvents.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
 
-            val presenter = CollectingPresenter()
-            val collecting =
-                launch(Dispatchers.Default) {
-                    repository.observeEvents(ChapterId("chp_nairobi")).collectLatest { presenter.collectFrom(it) }
+            val shown =
+                repository.observeEvents(ChapterId("chp_nairobi")).awaitPresented {
+                    it.refresh is LoadState.Error && it.items.isNotEmpty()
                 }
-            try {
-                awaitUntil {
-                    presenter.loadStateFlow.value?.refresh is LoadState.Error && presenter.snapshot().items.isNotEmpty()
-                }
-            } finally {
-                collecting.cancel()
-            }
 
-            assertIs<LoadState.Error>(presenter.loadStateFlow.value?.refresh)
-            assertEquals(listOf("evt_2", "evt_1"), presenter.snapshot().items.map { it.id.value })
+            assertIs<LoadState.Error>(shown.refresh)
+            assertEquals(listOf("evt_2", "evt_1"), shown.items.map { it.id.value })
         }
 
     @Test
@@ -457,10 +438,6 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
         val seen = mutableListOf<T>()
         backgroundScope.launch { flow.collect { seen += it } }
         return seen
-    }
-
-    private class CollectingPresenter : PagingDataPresenter<Event>(Dispatchers.Unconfined) {
-        override suspend fun presentPagingDataEvent(event: PagingDataEvent<Event>) = Unit
     }
 
     private fun eventLabels(results: List<DomainResult<Event>>): List<String> =

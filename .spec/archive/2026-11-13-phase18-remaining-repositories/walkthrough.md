@@ -230,6 +230,7 @@
 
 ### Follow-up: flaky paging tests
 - CI failed on `OfflineFirstNotificationRepositoryTest.everyTargetTypeComesBackFromThePagedList`: `asSnapshot()` settled on the empty first load before the mediator's REFRESH stored the page. Tests over the notification, connection and talk submission lists now use `awaitItems(count)` / `awaitRefreshFailure()` (`core/data/test/support/PagedLists.kt`, a `PagingDataPresenter` with a 5 s timeout). `OfflineFirstTopicRepositoryTest` waits for the first non-empty trending list. Test-only.
+- CI then failed `OfflineFirstEventRepositoryTest.observeEventsReturnsTheChapterEventsInServerOrder` (5 s wait ran out). Probable cause, not reproduced: the presenter was updated on another thread than the one reading it. `awaitPresented` (`PagedPresentation.kt`) now runs the presenter in the test's own dispatcher; `awaitItems`, `awaitRefreshFailure` and both event paging tests use it.
 - NOTE: the trending cache query can emit an empty list between the topic upsert and the trending replace, so a screen may briefly show no trending topics during a refresh.
 
 ## Deviations from spec
