@@ -21,14 +21,17 @@ import kotlin.coroutines.CoroutineContext
  *
  * The presenter runs on the test's own dispatcher, the same one [until] is read on, so the list is never changed on one
  * thread while another reads it. Room and the repositories still work off the test scheduler, so the wait is in real
- * time (see [awaitUntil]).
+ * time (see [awaitUntil]). On timeout the failure names [wanted] and shows the presented items and the load states.
  */
-suspend fun <T : Any> Flow<PagingData<T>>.awaitPresented(until: (PagedPresentation<T>) -> Boolean): PagedPresentation<T> =
+suspend fun <T : Any> Flow<PagingData<T>>.awaitPresented(
+    wanted: String = "the presentation the test waits for",
+    until: (PagedPresentation<T>) -> Boolean,
+): PagedPresentation<T> =
     coroutineScope {
         val presenter = CollectingPresenter<T>(currentCoroutineContext().minusKey(Job))
         val collecting = launch { collectLatest { presenter.collectFrom(it) } }
         try {
-            awaitUntil {
+            awaitUntil(describe = { presenter.describe(wanted) }) {
                 if (presenter.size > 0) {
                     presenter[presenter.size - 1]
                 }
@@ -41,13 +44,13 @@ suspend fun <T : Any> Flow<PagingData<T>>.awaitPresented(until: (PagedPresentati
     }
 
 /** Collects this paged flow until the presented list holds [count] items, then returns them. */
-suspend fun <T : Any> Flow<PagingData<T>>.awaitItems(count: Int): List<T> = awaitPresented { it.items.size == count }.items
+suspend fun <T : Any> Flow<PagingData<T>>.awaitItems(count: Int): List<T> = awaitPresented(wanted = "$count presented items") { it.items.size == count }.items
 
 /**
  * Collects this paged flow until its first load fails, and returns that error. Use it over a RemoteMediator-backed list
  * whose first load is expected to fail.
  */
-suspend fun <T : Any> Flow<PagingData<T>>.awaitRefreshFailure(): Throwable = (awaitPresented { it.refresh is LoadState.Error }.refresh as LoadState.Error).error
+suspend fun <T : Any> Flow<PagingData<T>>.awaitRefreshFailure(): Throwable = (awaitPresented(wanted = "a failed refresh") { it.refresh is LoadState.Error }.refresh as LoadState.Error).error
 
 private class CollectingPresenter<T : Any>(
     mainContext: CoroutineContext,
@@ -55,4 +58,19 @@ private class CollectingPresenter<T : Any>(
     override suspend fun presentPagingDataEvent(event: PagingDataEvent<T>) = Unit
 
     fun presentation() = PagedPresentation(snapshot().items, loadStateFlow.value?.refresh)
+
+    /** The last observed state, for a timeout message: the wanted state, the presented items and the load states. */
+    fun describe(wanted: String): String {
+        val presented = presentation().items
+        val states = loadStateFlow.value
+        val firstIds = presented.take(MAX_LISTED_ITEMS).joinToString(prefix = "[", postfix = "]") { it.toString().take(MAX_ITEM_CHARS) }
+        return "wanted: $wanted\n" +
+            "presented: ${presented.size} items, first ${minOf(presented.size, MAX_LISTED_ITEMS)}: $firstIds\n" +
+            "loadState: refresh=${states?.refresh}, append=${states?.append}, prepend=${states?.prepend}"
+    }
+
+    private companion object {
+        const val MAX_LISTED_ITEMS = 5
+        const val MAX_ITEM_CHARS = 80
+    }
 }
