@@ -2,17 +2,19 @@
 
 ## Current state
 
-- All 27 tasks done and committed. All seven new repositories are bound in `dataModule`, and the module READMEs, architecture and roadmap are updated. `shared` still binds the fakes.
-- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
-- Environment: `./kotlin test -m <module>` doesn't exist; use `./kotlin test -p android --include-module=<name>`. iOS compile and tests deferred (Xcode uninstalled).
-- Flaky (pass on rerun): `OfflineFirstTopicRepositoryTest.observeTrendingKeepsTheServersOrderByCount`, `OfflineFirstNotificationRepositoryTest.everyTargetTypeComesBackFromThePagedList`.
-- Open (backend): talk save sends `panelists = []`; if PUT replaces panelists from the body, saves wipe them.
-- Fixed after review: `CursorRemoteMediator` now ends on APPEND with no key row, like `EventRemoteMediator`.
-- Open (phase review): one rejected invite marks the whole talk `Failed`, so its other queued changes and new invites wait for a refresh. A rejected submit now restores the last server-confirmed status (#170, fixed after review). A queued submit sends the draft save first only when an edit was unsaved (fixed after review).
-- Open (sign-in phase): `clearViewer()` keeps the viewer's cached profile. `MemberRepository` KDoc still says search pages come from the cache.
+- Shipped: real offline-first member, chapter, topic, job, connection, notification and talk submission repositories in `core/data`, with their Room tables, three shared helpers and `dataModule` bindings (#57, PR #168). `shared` still binds the fakes; each feature switches its own (#130).
+- Fixed after review: `CursorRemoteMediator` ends on APPEND with no key; a rejected submit keeps its last confirmed status (#170); a queued submit sends the draft save only after an unsaved edit.
+- Carried over: none.
+- Deferred: `core/platform` (#60–#62); iOS compile and tests (Xcode uninstalled); connect by code stays online-only until Quick connect decides.
+- Next phase: one rejected panel invite fails only that invite, not the whole talk (#169, decided by the maintainer).
+- Open (backend, #171): talk save sends `panelists = []`; if PUT replaces panelists from the body, saves wipe them.
+- Open (sign-in phase): `clearViewer()` keeps the viewer's cached profile. The `searchMembers` and `observeJobs` KDoc still says pages come from the cache.
+- Open (Home phase): the trending topics cache can briefly emit an empty list during a refresh.
+- Environment: use `./kotlin test -p android --include-module=<name>`; `-m` doesn't exist.
 
 ## How to verify
 
+- Whole phase: `./kotlin test -p android` (or per module: `domain`, `network`, `local`, `data`, `testing`, `shared` with `--include-module=`), then `scripts/lint.sh` and `scripts/coverage.sh` (at least 82%).
 - Task 1: `./kotlin test -p android --include-module=domain`, `./kotlin test -p android --include-module=testing`, then `scripts/lint.sh`.
 - Task 2: `./kotlin test -p android --include-module=network`, then `scripts/lint.sh`.
 - Task 3: `./kotlin test -p android --include-module=local`, then `scripts/lint.sh`.
@@ -225,6 +227,10 @@
 
 ### Follow-up: a queued submit sends the draft save only when needed
 - `OfflineFirstTalkSubmissionRepository`, `TalkMappers.kt`: a queued submit after an unsaved edit is stored as `pendingOp = SAVE_SUBMIT` (`PENDING_SAVE_THEN_SUBMIT`); resend sends the save first only then. Plain `SUBMIT` sends only the submit. No new column; `TalkSubmissionEntity` KDoc only. Two new tests in `OfflineFirstTalkSubmissionWritesTest`; `FakeTalkSubmissionsApi` records `saveSubmissionIds`.
+
+### Follow-up: flaky paging tests
+- CI failed on `OfflineFirstNotificationRepositoryTest.everyTargetTypeComesBackFromThePagedList`: `asSnapshot()` settled on the empty first load before the mediator's REFRESH stored the page. Tests over the notification, connection and talk submission lists now use `awaitItems(count)` / `awaitRefreshFailure()` (`core/data/test/support/PagedLists.kt`, a `PagingDataPresenter` with a 5 s timeout). `OfflineFirstTopicRepositoryTest` waits for the first non-empty trending list. Test-only.
+- NOTE: the trending cache query can emit an empty list between the topic upsert and the trending replace, so a screen may briefly show no trending topics during a refresh.
 
 ## Deviations from spec
 
