@@ -29,6 +29,7 @@ class CursorRemoteMediatorTest : RobolectricTests() {
     private val stored = mutableListOf<Pair<List<String>, Boolean>>()
     private val requestedCursors = mutableListOf<String?>()
     private val replies = ArrayDeque<NetworkResult<PageDto<String>>>()
+    private val storedWhenRefreshStored = mutableListOf<List<Pair<List<String>, Boolean>>>()
 
     private val mediator =
         CursorRemoteMediator<String, String>(
@@ -41,6 +42,10 @@ class CursorRemoteMediatorTest : RobolectricTests() {
             },
             storePage = { items, isRefresh ->
                 stored += items to isRefresh
+            },
+            onRefreshStored = {
+                // The callback is not suspend, so it can only see what storePage already recorded.
+                storedWhenRefreshStored += stored.toList()
             },
         )
 
@@ -95,6 +100,38 @@ class CursorRemoteMediatorTest : RobolectricTests() {
             assertEquals(emptyList(), requestedCursors)
             assertEquals(emptyList(), stored)
             assertNull(remoteKeyDao.remoteKey("connections"))
+        }
+
+    @Test
+    fun successfulRefreshCallsOnRefreshStoredOnceAfterThePageIsStored() =
+        runTest {
+            replies.addLast(NetworkResult.Success(PageDto(listOf("a", "b"), nextCursor = "c2")))
+
+            mediator.load(LoadType.REFRESH, emptyState())
+
+            assertEquals(listOf(listOf(listOf("a", "b") to true)), storedWhenRefreshStored)
+            assertEquals("c2", remoteKeyDao.remoteKey("connections")?.nextCursor)
+        }
+
+    @Test
+    fun successfulAppendDoesNotCallOnRefreshStored() =
+        runTest {
+            remoteKeyDao.upsert(RemoteKeyEntity(listKey = "connections", nextCursor = "c2"))
+            replies.addLast(NetworkResult.Success(PageDto(listOf("c"), nextCursor = null)))
+
+            mediator.load(LoadType.APPEND, emptyState())
+
+            assertEquals(emptyList(), storedWhenRefreshStored)
+        }
+
+    @Test
+    fun failedRefreshDoesNotCallOnRefreshStored() =
+        runTest {
+            replies.addLast(NetworkResult.Failure(NetworkError.Unauthorized))
+
+            mediator.load(LoadType.REFRESH, emptyState())
+
+            assertEquals(emptyList(), storedWhenRefreshStored)
         }
 
     @Test
