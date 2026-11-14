@@ -117,4 +117,13 @@ class EventDaoTest : RobolectricTests() {
         runTest {
             assertNull(dao.observeEvent("missing").first())
         }
+
+    @Test
+    fun upsertSponsorsThenSponsorByIdReadsTheRowBack() =
+        runTest {
+            dao.upsertSponsors(listOf(hostSponsor))
+
+            assertEquals(hostSponsor, dao.sponsorById(hostSponsor.id))
+            assertNull(dao.sponsorById("spn_unknown"))
+        }
 }

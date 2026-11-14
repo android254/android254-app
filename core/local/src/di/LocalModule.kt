@@ -24,6 +24,13 @@ val localModule: Module =
         singleOf(Android254Database::eventDao)
         singleOf(Android254Database::sessionDao)
         singleOf(Android254Database::myAttendanceDao)
+        singleOf(Android254Database::remoteKeyDao)
+        singleOf(Android254Database::chapterTopicDao)
+        singleOf(Android254Database::memberDao)
+        singleOf(Android254Database::jobDao)
+        singleOf(Android254Database::connectionDao)
+        singleOf(Android254Database::notificationDao)
+        singleOf(Android254Database::talkSubmissionDao)
         singleOf(::AppPreferences)
         singleOf(::RoomTransactionRunner) { bind<DatabaseTransactionRunner>() }
     }

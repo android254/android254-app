@@ -3,8 +3,16 @@ package ke.kotlinke.android254.core.data.di
 import ke.kotlinke.android254.core.data.attendance.NetworkCheckInRepository
 import ke.kotlinke.android254.core.data.attendance.OfflineFirstRsvpRepository
 import ke.kotlinke.android254.core.data.auth.SecureTokenStore
+import ke.kotlinke.android254.core.data.community.OfflineFirstConnectionRepository
+import ke.kotlinke.android254.core.data.community.OfflineFirstJobRepository
 import ke.kotlinke.android254.core.data.events.OfflineFirstEventRepository
+import ke.kotlinke.android254.core.data.notifications.OfflineFirstNotificationRepository
+import ke.kotlinke.android254.core.data.people.OfflineFirstChapterRepository
+import ke.kotlinke.android254.core.data.people.OfflineFirstMemberRepository
+import ke.kotlinke.android254.core.data.people.OfflineFirstTopicRepository
 import ke.kotlinke.android254.core.data.sync.ResendRunner
+import ke.kotlinke.android254.core.data.sync.Resendable
+import ke.kotlinke.android254.core.data.talks.OfflineFirstTalkSubmissionRepository
 import ke.kotlinke.android254.core.network.auth.TokenStore
 import ke.kotlinke.android254.core.network.di.networkModule
 import org.koin.core.module.Module
@@ -13,9 +21,14 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
 /**
- * Koin bindings for the data layer: [SecureTokenStore] as the [TokenStore], the three real repositories by their concrete
- * classes, and the platform [ConnectivityMonitor][ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor]
+ * Koin bindings for the data layer: [SecureTokenStore] as the [TokenStore], the real repositories by their concrete classes,
+ * the [ResendRunner] that gathers every [Resendable], and the platform [ConnectivityMonitor][ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor]
  * from [dataPlatformModule].
+ *
+ * The repositories are: [OfflineFirstEventRepository], [OfflineFirstRsvpRepository], [NetworkCheckInRepository],
+ * [OfflineFirstMemberRepository], [OfflineFirstChapterRepository], [OfflineFirstTopicRepository], [OfflineFirstJobRepository],
+ * [OfflineFirstConnectionRepository], [OfflineFirstNotificationRepository] and [OfflineFirstTalkSubmissionRepository]
+ * (also bound as [Resendable]).
  *
  * The repositories are bound by class, not by their domain interface, so `shared` can switch one line at a time from its
  * fake to the real implementation. This module needs `networkModule` and `localModule` in the graph, and the app binds a
@@ -29,6 +42,15 @@ val dataModule: Module =
         singleOf(::OfflineFirstEventRepository)
         singleOf(::OfflineFirstRsvpRepository)
         singleOf(::NetworkCheckInRepository)
+        singleOf(::OfflineFirstMemberRepository)
+        singleOf(::OfflineFirstChapterRepository)
+        singleOf(::OfflineFirstTopicRepository)
+        singleOf(::OfflineFirstJobRepository)
+        singleOf(::OfflineFirstConnectionRepository)
+        singleOf(::OfflineFirstNotificationRepository)
+        // Lambda: the defaulted clock parameter has no binding, so the constructor reference can't resolve. Resendable forwards to the same instance.
+        single { OfflineFirstTalkSubmissionRepository(get(), get(), get(), get(), get(), get()) }
+        single<Resendable> { get<OfflineFirstTalkSubmissionRepository>() }
 
         // A constructor reference can't collect multibound types, so getAll() gathers every bound Resendable here.
         single { ResendRunner(getAll()) }

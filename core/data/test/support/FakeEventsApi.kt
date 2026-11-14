@@ -38,16 +38,26 @@ class FakeEventsApi : EventsApi {
     override suspend fun getSessions(eventId: String): NetworkResult<ItemsDto<SessionDto>> = sessions.next()
 
     override suspend fun getSession(id: String): NetworkResult<SessionDto> = session.next()
+
+    /** How many calls each function has received and how many replies each still has queued, for a timeout message. */
+    fun describeReceived(): String =
+        listOf(chapterEvents, event, attendees, sessions, session).joinToString(prefix = "fake API: ", separator = ", ") {
+            "${it.name}(received=${it.received}, queued=${it.remaining})"
+        }
 }
 
 /** The queued replies of one [FakeEventsApi] function. */
 class Replies<T>(
-    private val name: String,
+    val name: String,
 ) {
     private val queue = ArrayDeque<Pair<NetworkResult<T>, CompletableDeferred<Unit>?>>()
+    private var calls = 0
 
     /** How many replies are still queued, so a test can check that a call never happened. */
     val remaining: Int get() = queue.size
+
+    /** How many calls have reached this function, whether or not they found a reply. */
+    val received: Int get() = calls
 
     /** Queues [result] as the next reply. A call that receives it waits for [gate] to complete first, if one is given. */
     fun enqueue(
@@ -58,6 +68,7 @@ class Replies<T>(
     }
 
     internal suspend fun next(): NetworkResult<T> {
+        calls++
         val (result, gate) = queue.removeFirstOrNull() ?: error("No reply queued for $name")
         gate?.await()
         return result

@@ -4,6 +4,7 @@ import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpStatusCode
 import ke.kotlinke.android254.core.network.common.ItemsDto
 import ke.kotlinke.android254.core.network.common.PageDto
+import ke.kotlinke.android254.core.network.events.SponsorDto
 import ke.kotlinke.android254.core.network.fixtures.JOBS_PAGE_JSON
 import ke.kotlinke.android254.core.network.fixtures.JOB_JSON
 import ke.kotlinke.android254.core.network.fixtures.JOB_STANDARD_JSON
@@ -27,7 +28,17 @@ class JobsApiContractTest {
             companyLogoUrl = null,
             location = "Nairobi",
             workMode = WorkMode.HYBRID,
-            placement = JobPlacementDto.Featured(sponsorId = "spn_kasha"),
+            placement =
+                JobPlacementDto.Featured(
+                    sponsor =
+                        SponsorDto(
+                            id = "spn_kasha",
+                            name = "Kasha Health",
+                            logoUrl = "https://cdn.example.com/kasha.png",
+                            websiteUrl = null,
+                            description = null,
+                        ),
+                ),
             salaryRange =
                 SalaryRangeDto(
                     min = MoneyDto(amountCents = 15_000_000L, currency = "KES"),
@@ -139,6 +150,18 @@ class JobsApiContractTest {
             val request = sent.single()
             assertEquals("GET", request.method.value)
             assertEquals("/v1/jobs/job_12", request.url.encodedPath)
+        }
+
+    @Test
+    fun `GET job decodes the featured placement's sponsor id and name`() =
+        runTest {
+            val api = KtorJobsApi(mockClient { respondJson(JOB_JSON) })
+
+            val job = (api.getJob("job_12") as NetworkResult.Success).value
+
+            val sponsor = (job.placement as JobPlacementDto.Featured).sponsor
+            assertEquals("spn_kasha", sponsor.id)
+            assertEquals("Kasha Health", sponsor.name)
         }
 
     @Test

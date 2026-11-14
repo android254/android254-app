@@ -100,7 +100,7 @@ It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-dateti
 - `JobDto(...)`: a job listing, from the contract's `Job` model.
 - `WorkMode` (enum): `ONSITE`, `REMOTE`, `HYBRID`.
 - `JobStatus` (enum): `OPEN`, `CLOSED`.
-- `JobPlacementDto` (sealed): `Standard` for `STANDARD`, `Featured(sponsorId)` for `FEATURED`, by the `type` discriminator.
+- `JobPlacementDto` (sealed): `Standard` for `STANDARD`, `Featured(sponsor)` for `FEATURED`, where `sponsor` is the full `SponsorDto`, by the `type` discriminator.
 - `SalaryRangeDto(min, max)`: a job's salary band.
 - `MoneyDto(amountCents, currency)`: an amount in minor units.
 - `JobsApi` (interface): the job endpoints. Search and get are public; saved jobs need a bearer token.

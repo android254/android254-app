@@ -150,9 +150,9 @@ private fun EventWithDetails.location(): EventLocation {
 
 private fun EventSponsorDto.toEntityPair(): Pair<SponsorEntity, String> = sponsor.toEntity() to role.toDomain().name
 
-private fun SponsorDto.toEntity(): SponsorEntity = SponsorEntity(id, name, logoUrl, websiteUrl, description)
+internal fun SponsorDto.toEntity(): SponsorEntity = SponsorEntity(id, name, logoUrl, websiteUrl, description)
 
-private fun SponsorEntity.toDomain(): Sponsor = Sponsor(SponsorId(id), name, logoUrl, websiteUrl, description)
+internal fun SponsorEntity.toDomain(): Sponsor = Sponsor(SponsorId(id), name, logoUrl, websiteUrl, description)
 
 private fun VenueDto.toEntity(): VenueEntity =
     VenueEntity(

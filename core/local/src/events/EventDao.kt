@@ -150,7 +150,7 @@ abstract class EventDao {
         val eventId = graph.event.id
         graph.venue?.let { upsertVenueRow(it) }
         upsertEventRow(graph.event)
-        upsertSponsorRows(graph.sponsors.map { it.first })
+        upsertSponsors(graph.sponsors.map { it.first })
         upsertMemberRows(graph.attendees)
         deleteSponsorLinks(eventId)
         deleteAttendeeLinks(eventId)
@@ -174,9 +174,13 @@ abstract class EventDao {
     @Upsert
     protected abstract suspend fun upsertEventRow(event: EventEntity)
 
-    /** Inserts or replaces sponsor rows. Used by [writeGraph]. */
+    /** Inserts or replaces sponsor rows. Used by [writeGraph] and by the job repository's featured-job writes. */
     @Upsert
-    protected abstract suspend fun upsertSponsorRows(sponsors: List<SponsorEntity>)
+    abstract suspend fun upsertSponsors(sponsors: List<SponsorEntity>)
+
+    /** Returns the sponsor with [id], or null when it isn't cached. */
+    @Query("SELECT * FROM sponsors WHERE id = :id")
+    abstract suspend fun sponsorById(id: String): SponsorEntity?
 
     /** Inserts or replaces member preview rows. Used by [writeGraph]. */
     @Upsert

@@ -38,6 +38,8 @@ interface TalkSubmissionRepository {
      * Returns: `Success` with the saved draft. `Failure` with `Validation` (the backend rejects a field, and `field`
      * names it), `Conflict` (the submission has already been submitted, so it is no longer a draft), `NotFound`,
      * `Unauthorized` or `Network`.
+     * When the server can't be reached, the change is stored and this returns `Success` with `sync = Pending`; it is
+     * sent later. A queued change the server later rejects leaves `sync = Failed(error)`.
      *
      * Guest: `Failure(Unauthorized)`.
      *
@@ -50,6 +52,8 @@ interface TalkSubmissionRepository {
      *
      * Returns: `Success` with the submitted proposal. `Failure` with `Validation`, where `field` names the first
      * missing field, `NotFound`, `Conflict` (already submitted), `Unauthorized` or `Network`.
+     * When the server can't be reached, the change is stored and this returns `Success` with `sync = Pending`; it is
+     * sent later. A queued change the server later rejects leaves `sync = Failed(error)`.
      *
      * Guest: `Failure(Unauthorized)`.
      *
@@ -63,6 +67,9 @@ interface TalkSubmissionRepository {
      * Returns: `Success` with the new invitation. `Failure` with `Validation` (the submission is not a panel, or the
      * member was not found), `NotFound`, `Conflict` (the member is already on the panel or already invited),
      * `Unauthorized` or `Network`.
+     * When the server can't be reached, the invitation is stored on the submission and this returns `Success` with an
+     * invite whose status is `Pending`, and the submission's `sync = Pending`; it is sent later. A queued invitation the
+     * server later rejects leaves `sync = Failed(error)` on the submission.
      *
      * Guest: `Failure(Unauthorized)`.
      *

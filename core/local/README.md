@@ -15,7 +15,7 @@ network models by field, not by import.
 - `InstantConverter`: Room type converter that stores `kotlin.time.Instant` as epoch milliseconds.
 - `InstantConverter.fromInstant(value)`: `Instant?` to `Long?` (epoch millis).
 - `InstantConverter.toInstant(value)`: `Long?` to `Instant?`.
-- `Android254Database`: the app's Room database (version 1), with `venueDao()`, `eventDao()`, `sessionDao()` and `myAttendanceDao()`.
+- `Android254Database`: the app's Room database (version 1), with one DAO accessor per area: `venueDao()`, `eventDao()`, `sessionDao()`, `myAttendanceDao()`, `remoteKeyDao()`, `chapterTopicDao()`, `memberDao()`, `jobDao()`, `connectionDao()`, `notificationDao()` and `talkSubmissionDao()`.
 - `Android254DatabaseConstructor`: expect object Room's KSP processor implements per platform for `Android254Database`.
 - `buildAndroid254Database(builder)`: finishes a platform builder with the bundled SQLite driver and IO dispatching.
 - `android254DatabaseBuilder(context)` (Android): builder for `android254.db` at the app's database path.
@@ -78,6 +78,102 @@ network models by field, not by import.
 - `MyAttendanceDao.deleteTicket(eventId)`: deletes the ticket for one event; other tickets and RSVPs stay.
 - `MyAttendanceDao.clearMine()`: deletes every RSVP and ticket, for sign-out.
 
+### paging
+
+- `RemoteKeyEntity`: the paging cursor of one cursor-paged list (table `remote_keys`), keyed by `listKey`, with a nullable `nextCursor`. The keys in use are `connections`, `notifications` and `talk_submissions`.
+- `RemoteKeyDao.remoteKey(listKey)`: returns the list's cursor, or `null` when it has never been paged.
+- `RemoteKeyDao.upsert(key)`: inserts the cursor, or replaces the one for the same list.
+- `RemoteKeyDao.delete(listKey)`: deletes one list's cursor, leaving the other lists' cursors in place.
+
+### people
+
+- `ChapterEntity`: cached chapter (table `chapters`), with `kind` stored as its name.
+- `TopicEntity`: cached topic (table `topics`).
+- `MyTopicEntity`: a topic the signed-in member follows (table `my_topics`). There is no foreign key to `topics`, so a followed topic can arrive before its topic is cached.
+- `TrendingTopicEntity`: a topic trending in one chapter, with its `count` and `position` (table `trending_topics`), keyed by chapter and topic.
+- `TrendingTopicWithTopic`: a trending row read with its topic, or `null` for the topic when it isn't cached.
+- `ChapterTopicDao.observeChapters()`: emits every cached chapter ordered by name, and re-emits on change.
+- `ChapterTopicDao.chaptersByIds(ids)`: returns the cached chapters with the given IDs; unknown IDs are skipped.
+- `ChapterTopicDao.observeChaptersByIds(ids)`: emits the cached chapters with the given IDs, and re-emits on change.
+- `ChapterTopicDao.replaceChapters(chapters)`: replaces every cached chapter in one transaction.
+- `ChapterTopicDao.observeTopics()`: emits every cached topic ordered by name, and re-emits on change.
+- `ChapterTopicDao.topicsByIds(ids)`: returns the cached topics with the given IDs; unknown IDs are skipped.
+- `ChapterTopicDao.replaceTopics(topics)`: replaces every cached topic in one transaction.
+- `ChapterTopicDao.upsertTopics(topics)`: inserts or replaces topics by ID, leaving other cached topics in place.
+- `ChapterTopicDao.observeMyTopics()`: emits the followed topics ordered by name, skipping IDs with no cached topic.
+- `ChapterTopicDao.replaceMyTopics(topicIds)`: replaces the followed topics in one transaction.
+- `ChapterTopicDao.observeTrending(chapterId)`: emits a chapter's trending topics by position, each with its topic.
+- `ChapterTopicDao.replaceTrending(chapterId, rows)`: replaces one chapter's trending list in one transaction; other chapters are left alone.
+- `ChapterTopicDao.clearMine()`: deletes the followed topics, keeping cached topics and chapters.
+- `MemberEntity`: cached member profile (table `members`), with a nullable `homeChapterId`.
+- `MemberLinkEntity`: a profile link with its `position` (table `member_links`); deleting the member deletes its links.
+- `MemberChapterCrossRef`: a followed chapter with its `position` (table `member_chapters`); deleting the member deletes its rows.
+- `MemberTopicCrossRef`: a topic on a profile with its `position` (table `member_topics`); deleting the member deletes its rows.
+- `MemberWithRelations`: a member read with their links, followed chapters and topics. `links`, `chapterIds` and `topicIds` sort them by position.
+- `ViewerEntity`: the signed-in member, held in one row at `slot` 0 (table `viewer`). There is no foreign key to `members`.
+- `MemberDao.observeMember(id)`: emits a cached member with their relations, or `null` when it isn't cached, and re-emits on change.
+- `MemberDao.upsertMember(member, links, chapterIds, topicIds)`: replaces one member's profile, links, followed chapters and topics in one transaction.
+- `MemberDao.upsertSummaries(list)`: inserts or replaces cached member previews.
+- `MemberDao.summary(id)`: returns a cached member preview, or `null` when it isn't cached.
+- `MemberDao.setViewer(memberId)`: makes a member the signed-in member, replacing any earlier one.
+- `MemberDao.observeViewer()`: emits the signed-in member with their relations, or `null` when no viewer is set or their profile isn't cached.
+- `MemberDao.clearViewer()`: clears the signed-in member, so `observeViewer()` emits `null`.
+
+### community
+
+- `JobEntity`: cached job posting (table `jobs`). The placement is flattened into `placement` and `sponsorId`, and the salary into three nullable columns.
+- `JobTopicCrossRef`: a job's topic with its `position` (table `job_topics`); deleting the job deletes its rows.
+- `JobWithTopics`: a job read with its topic links. `topicIds` sorts them by position.
+- `SavedJobEntity`: a job the signed-in member has saved (table `saved_jobs`). There is no foreign key to `jobs`.
+- `JobDao.observeJob(id)`: emits a cached job with its topics, or `null` when it isn't cached, and re-emits on change.
+- `JobDao.upsertJobs(jobs, topicRefs)`: writes jobs and replaces each job's topic links in one transaction.
+- `JobDao.observeSavedJobIds()`: emits the saved job IDs sorted by ID, and re-emits on change.
+- `JobDao.replaceSavedJobIds(ids)`: replaces the saved job IDs in one transaction.
+- `JobDao.addSavedJob(id)` and `JobDao.removeSavedJob(id)`: save or unsave one job; saving twice or removing an unsaved job changes nothing.
+- `JobDao.clearMine()`: deletes every saved job, keeping cached jobs.
+- `ConnectionEntity`: a member the signed-in member is connected with, with `connectedAt` and `position` (table `connections`). Connections are written through `ConnectionDao`, which sets `position` from list order.
+- `ConnectionWithMember`: a connection read with the member's cached summary. A connection whose summary isn't cached is left out of the list.
+- `ConnectionCodeEntity`: the signed-in member's connection code, held in one row at `slot` 0 (table `connection_code`).
+- `ConnectionDao.pagingSource()`: pages the connections with their summaries, by `position`.
+- `ConnectionDao.replaceFirstPage(rows)`: replaces every connection with `rows` in list order, in one transaction. Member summaries are kept.
+- `ConnectionDao.appendPage(rows)`: appends `rows` after the last connection, in one transaction.
+- `ConnectionDao.insertAtTop(row)`: puts a connection at the top of the list.
+- `ConnectionDao.observeConnection(memberId)`: emits the connection with that member, or `null` when they aren't connected.
+- `ConnectionDao.delete(memberId)`: deletes one connection.
+- `ConnectionDao.observeCode()`: emits the connection code, or `null` when none is set.
+- `ConnectionDao.setCode(qrPayload)`: sets the connection code, replacing any earlier one.
+- `ConnectionDao.clearMine()`: deletes every connection and the connection code, keeping member summaries.
+
+### notifications
+
+- `NotificationEntity`: cached notification (table `notifications`). The target is flattened into `targetType`, `targetId` and `targetEventId`.
+- `NotificationDao.pagingSource()`: pages the notifications newest first.
+- `NotificationDao.replaceFirstPage(rows)`: replaces every notification with `rows` in one transaction.
+- `NotificationDao.appendPage(rows)`: inserts or replaces `rows`, keeping the notifications already stored.
+- `NotificationDao.observeUnreadCount()`: emits the number of unread notifications, and re-emits on change.
+- `NotificationDao.markRead(id)` and `NotificationDao.markAllRead()`: mark one notification, or every notification, as read.
+- `NotificationDao.clearMine()`: deletes every notification.
+
+### talks
+
+- `TalkSubmissionEntity`: cached talk or panel submission (table `talk_submissions`), with its status flattened into `statusType` and `statusAt`. Its pending write is held in `synced`, `pendingOp`, `idempotencyKey` and the `failed*` columns, and the last server status in `lastSyncedStatusType` and `lastSyncedStatusAt`.
+- `TalkTopicCrossRef`: a submission's topic with its `position` (table `talk_topics`); deleting the submission deletes its rows.
+- `PanelistEntity`: a member invited to a panel submission, with the invite's `status`, `position` and `pendingInviteKey` (table `talk_panelists`).
+- `PanelistWithMember`: a panelist row read with the invited member's cached summary.
+- `TalkSubmissionWithRelations`: a submission read with its topic links and panelists. `topicIds` and `panelists` sort them by position.
+- `TalkSubmissionGraph`: one submission with its topic IDs and panelists, written in one call.
+- `TalkSubmissionDao.pagingSource()`: pages the submissions with their topics and panelists; unsynced rows come first, then the rest, each in `position` order.
+- `TalkSubmissionDao.observeSubmission(id)`: emits a submission with its topics and panelists, or `null` while none is cached, and re-emits on change.
+- `TalkSubmissionDao.submission(id)`: returns a submission with its topics and panelists, or `null` while none is cached.
+- `TalkSubmissionDao.unsynced()`: returns every unsynced submission, ordered by `position`.
+- `TalkSubmissionDao.upsertLocal(entity, topicIds, panelists)`: writes an app change to one submission in one transaction, even when the row is unsynced.
+- `TalkSubmissionDao.upsertFromServer(rows)`: writes server submissions in one transaction. A submission whose row is unsynced is skipped.
+- `TalkSubmissionDao.replaceFirstPageFromServer(rows)`: deletes the synced rows, then writes `rows` in one transaction. Unsynced rows and their local values stay.
+- `TalkSubmissionDao.appendPageFromServer(rows)`: writes a later page of server submissions in one transaction. Unsynced rows are skipped.
+- `TalkSubmissionDao.minPosition()` and `TalkSubmissionDao.maxPosition()`: return the lowest or highest `position` in the list, or `null` when it is empty.
+- `TalkSubmissionDao.delete(id)`: deletes one submission with its topic links and panelists.
+- `TalkSubmissionDao.clearMine()`: deletes every submission, synced or not, so a queued change isn't sent for another member.
+
 ### preferences
 
 - `ThemePreference`: the colour theme choice (`System`, `Light`, `Dark`); `System` follows the device.
@@ -99,7 +195,7 @@ network models by field, not by import.
 
 ### di
 
-- `localModule`: Koin bindings for the storage layer: `Android254Database` (via the platform module), each DAO (`VenueDao`, `EventDao`, `SessionDao`, `MyAttendanceDao`) and `AppPreferences`. DAOs bind from function references on `Android254Database`; `AppPreferences` binds by constructor reference. Load it with `localPlatformModule`.
+- `localModule`: Koin bindings for the storage layer: `Android254Database` (via the platform module), each DAO (`VenueDao`, `EventDao`, `SessionDao`, `MyAttendanceDao`, `RemoteKeyDao`, `ChapterTopicDao`, `MemberDao`, `JobDao`, `ConnectionDao`, `NotificationDao`, `TalkSubmissionDao`) and `AppPreferences`. DAOs bind from function references on `Android254Database`; `AppPreferences` binds by constructor reference. Load it with `localPlatformModule`.
 - `localPlatformModule`: the platform bindings `localModule` includes. Android binds the database, `AppPreferencesDataStore`, `SecureDataStore`, `AesGcmCipher("android254.secure")` and `EncryptedSecureStorage` as `SecureStorage`; it needs a `Context` binding, which the app must bind before loading the module. iOS binds the database, `AppPreferencesDataStore` and `KeychainSecureStorage` as `SecureStorage`. Unverified on iOS.
 
 ## How to add an entity

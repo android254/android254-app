@@ -25,6 +25,7 @@ import ke.kotlinke.android254.core.network.events.SpeakerDto
 import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -40,6 +41,7 @@ class EventRemoteMediatorTest : RobolectricTests() {
     private val sessionDao = database.sessionDao()
     private val api = FakeEventsApi()
     private val chapter = ChapterId("chp_nairobi")
+    private val listedWhenRefreshStored = mutableListOf<List<String>>()
     private val mediator =
         EventRemoteMediator(
             chapterId = chapter,
@@ -47,6 +49,9 @@ class EventRemoteMediatorTest : RobolectricTests() {
             eventDao = eventDao,
             transactionRunner = DirectTransactionRunner,
             clock = Clock.System,
+            // The callback is not suspend, so it bridges to the DAO with runBlocking. It records what the list holds
+            // at the moment it fires, so a callback that runs before the store would record an empty list.
+            onRefreshStored = { listedWhenRefreshStored += runBlocking { listed() } },
         )
 
     @AfterTest
@@ -118,6 +123,41 @@ class EventRemoteMediatorTest : RobolectricTests() {
             assertEquals(false, assertIs<RemoteMediator.MediatorResult.Success>(result).endOfPaginationReached)
             assertEquals(listOf("evt_1"), listed())
             assertEquals("c3", eventDao.remoteKey(chapter.value)?.nextCursor)
+        }
+
+    @Test
+    fun successfulRefreshCallsOnRefreshStoredOnceAndTheStoredEventsAreListed() =
+        runTest {
+            api.chapterEvents.enqueue(page(listOf("evt_1", "evt_2"), nextCursor = "c2"))
+
+            mediator.load(LoadType.REFRESH, emptyState())
+
+            assertEquals(listOf(listOf("evt_1", "evt_2")), listedWhenRefreshStored)
+            assertEquals(listOf("evt_1", "evt_2"), listed())
+        }
+
+    @Test
+    fun successfulAppendDoesNotCallOnRefreshStored() =
+        runTest {
+            api.chapterEvents.enqueue(page(listOf("evt_1"), nextCursor = "c2"))
+            mediator.load(LoadType.REFRESH, emptyState())
+            api.chapterEvents.enqueue(page(listOf("evt_2"), nextCursor = null))
+
+            mediator.load(LoadType.APPEND, emptyState())
+
+            // Only the earlier REFRESH counted.
+            assertEquals(listOf(listOf("evt_1")), listedWhenRefreshStored)
+            assertEquals(listOf("evt_1", "evt_2"), listed())
+        }
+
+    @Test
+    fun failedRefreshDoesNotCallOnRefreshStored() =
+        runTest {
+            api.chapterEvents.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            mediator.load(LoadType.REFRESH, emptyState())
+
+            assertEquals(emptyList(), listedWhenRefreshStored)
         }
 
     @Test
