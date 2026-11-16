@@ -5,7 +5,9 @@
 - Branch `feat/platform-services`; plan committed as `docs: plan phase 19`.
 - Done: Tasks 1–4 — the #169 panel-invite fix and its docs are complete.
 - Done: Task 5 (`core/platform` module scaffold), Task 6 (app-wide Coil `ImageLoader`, installed only by `App()`).
-- Next: Task 7 (`RemoteImage`), then Tasks 8–14 on `core/platform`.
+- Done: Task 7 (`RemoteImage`; plate has no glyph, see Deviations).
+- Next: Task 8 (`QrCode`), then Tasks 9–14 on `core/platform`.
+- Open: `RemoteImage` previews compiled but not rendered (maintainer check).
 - Open: `androidApp`/`iosApp` `module.yaml` still list `libs.coil.network.ktor3`, now unused there.
 - Open: no test for a rejected *submit* plus a queued invite on resend (Task 3 used a rejected save).
 - Known environment: iOS builds deferred (Xcode not installed). Agents never run `./kotlin run`, adb or an emulator.
@@ -18,6 +20,7 @@
 - Task 4: read the new decision in `docs/architecture.md` (Decisions, 2026-11-16) and `docs/requirements.md` (Domain `PanelInvite.sync`; `core/data` talk writes line). Lint doesn't cover Markdown.
 - Task 5: `./kotlin test -p android --include-module=platform` (empty run), `./kotlin test -p android --include-module=shared`, then `scripts/lint.sh`.
 - Task 6: `./kotlin test -p android --include-module=platform`, `--include-module=shared`, then `scripts/lint.sh`. Maintainer on device: an `Avatar` with a photo URL loads, and loads again offline after a restart (disk cache).
+- Task 7: `./kotlin build -p android -m platform`, `scripts/lint.sh`. Maintainer: render the `RemoteImage` previews (Loading, Loaded, Error, NoUrl) in light, dark and large font in Android Studio; Loading and Loaded are the ones worth a close look.
 
 ## Changes by task
 
@@ -58,6 +61,11 @@
 - `App()` calls `setSingletonImageLoaderFactory { newImageLoader(it) }`. Robolectric `ImageLoaderFactoryTest` (2 tests); README → Images filled in.
 - Fix round (review): `MainActivity` and `iosApp` `ViewController` each installed their own singleton factory first, which would have kept App()'s from taking effect. Both removed (files outside the task list); `PlatformModule` KDoc corrected.
 
+### Task 7: `RemoteImage`
+- `core/platform/src/image/RemoteImage.kt` on `SubcomposeAsyncImage`: loading `Skeleton(RectangleShape)`, success crossfade `DURATION_SHORT_MILLIS` (none under reduce motion), null URL skips Coil and shows the plate, error shows the plate. README → Images filled in.
+- Previews: one `@PreviewParameter` preview (`RemoteImagePreviewProvider`) over Loading, Loaded, Error and an extra NoUrl state, faked through `LocalAsyncImagePreviewHandler`. Compiled, not rendered.
+- Blocked twice on the plate's image glyph: `core/ui` has none, and Figma file `DsYW3jrxkn1IyYGIQKwstT` has no image/photo icon (checked the `Icon/` set in 72:234, frame 67:160, Foundations, Patterns, Onboarding). The user chose a plain plate for now.
+
 ## Deviations from spec
 
-None.
+- R6: the null-URL/error plate is a plain `surfaceVariant` plate with no image glyph, because Figma has no image icon (user decision, 2026-11-16). KDoc and README say the glyph is pending a Figma icon.

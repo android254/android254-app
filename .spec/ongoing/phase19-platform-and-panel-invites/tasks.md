@@ -104,15 +104,15 @@ Agents never run `./kotlin run`, `adb` or an emulator (NF3). On-device checks ar
 **Files:** `core/platform/src/image/RemoteImage.kt` (new), `core/platform/README.md` (edit)
 **Pattern:** `core/ui/src/components/Avatar.kt` (Coil states, placeholder and previews)
 
-- [ ] Read `core/ui/README.md` (Avatar, Skeleton) first.
-- [ ] Add `RemoteImage(url: String?, contentDescription: String?, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Crop)` on Coil's `SubcomposeAsyncImage` or `AsyncImage` with state:
+- [x] Read `core/ui/README.md` (Avatar, Skeleton) first.
+- [x] Add `RemoteImage(url: String?, contentDescription: String?, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Crop)` on Coil's `SubcomposeAsyncImage` or `AsyncImage` with state:
   - loading shows the `core/ui` skeleton surface;
   - success shows the image, crossfading over `DURATION_SHORT_MILLIS`, or with no crossfade when `Android254Theme.reduceMotion` is on;
   - a null URL or an error shows a `surfaceVariant` plate with a centred image glyph in `onSurfaceVariant`, matching Avatar's placeholder.
-- [ ] Previews at the bottom of the file, through the `core/ui` component wrapper with `@Android254ComponentPreviews`: one preview over a `@PreviewParameter` provider of Loading, Loaded and Error. Use Coil's `LocalAsyncImagePreviewHandler` to fake each state.
-- [ ] Fill in README → Images for `RemoteImage`: use when, don't use when (Avatar and sponsor logos use `core/ui`), its parameters and its states.
-- [ ] Check: render the `RemoteImage` previews (light, dark, large font), then `scripts/lint.sh`
-- [ ] Commit: `feat(core/platform): RemoteImage with loading and error states (#62)`
+- [x] Previews at the bottom of the file, through the `core/ui` component wrapper with `@Android254ComponentPreviews`: one preview over a `@PreviewParameter` provider of Loading, Loaded and Error. Use Coil's `LocalAsyncImagePreviewHandler` to fake each state.
+- [x] Fill in README → Images for `RemoteImage`: use when, don't use when (Avatar and sponsor logos use `core/ui`), its parameters and its states.
+- [x] Check: render the `RemoteImage` previews (light, dark, large font), then `scripts/lint.sh`
+- [x] Commit: `feat(core/platform): RemoteImage with loading and error states (#62)`
 
 ### Task 8: `QrCode`
 **Serves:** R7
