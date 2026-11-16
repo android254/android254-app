@@ -389,13 +389,13 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             val observed = repository.observeSubmission(TalkSubmissionId("tsb_invite_offline")).first()
 
             assertEquals(
-                DomainResult.Success(PanelInvite(member = memberSummary("mem_offline"), status = PanelInviteStatus.Pending)),
+                DomainResult.Success(PanelInvite(member = memberSummary("mem_offline"), status = PanelInviteStatus.Pending, sync = SyncStatus.Pending)),
                 result,
             )
             val stored = (observed as DomainResult.Success).value
             assertEquals(SyncStatus.Pending, stored.sync)
             assertEquals(
-                listOf(PanelInvite(member = memberSummary("mem_offline"), status = PanelInviteStatus.Pending)),
+                listOf(PanelInvite(member = memberSummary("mem_offline"), status = PanelInviteStatus.Pending, sync = SyncStatus.Pending)),
                 stored.panelists,
             )
         }

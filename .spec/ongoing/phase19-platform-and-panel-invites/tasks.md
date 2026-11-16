@@ -26,12 +26,12 @@ Agents never run `./kotlin run`, `adb` or an emulator (NF3). On-device checks ar
 **Files:** `core/domain/src/talks/TalkSubmission.kt` (edit), `core/local/src/talks/PanelistEntity.kt` (edit), `core/data/src/talks/TalkMappers.kt` (edit), `core/data/src/talks/OfflineFirstTalkSubmissionRepository.kt` (edit, constructor calls only), `core/data/test/talks/OfflineFirstTalkSubmissionRepositoryTest.kt` (edit)
 **Pattern:** `core/local/src/talks/TalkSubmissionEntity.kt` (its `failedError*` columns and KDoc)
 
-- [ ] Add `val sync: SyncStatus = SyncStatus.Synced` to `PanelInvite`, with KDoc: `Pending` while the invite is queued, `Failed(error)` when the server rejected it.
-- [ ] Add nullable `failedErrorType`, `failedErrorField` and `failedErrorMessage` to `PanelistEntity`, documented like `TalkSubmissionEntity`'s. Pass `null` for them wherever a `PanelistEntity` is built today. Keep the database at version 1.
-- [ ] In `PanelistWithMember.toDomain()`, set `sync`: `Failed(<error>)` when `failedErrorType` is set (reuse `FailedErrorColumns.toDomainError()`; widen that helper if it only takes the submission entity), else `Pending` when `pendingInviteKey != null`, else `Synced`.
-- [ ] Test in `OfflineFirstTalkSubmissionRepositoryTest`: store a panel with three panelists through the DAO, one with a key, one with `failedErrorType = "Validation"` and field `"memberId"`, one plain. Assert `observeSubmission` emits them as `Pending`, `Failed(Validation(field = "memberId", …))` and `Synced`.
-- [ ] Check: `./kotlin test -p android --include-module=domain`, `--include-module=local`, `--include-module=data`, `--include-module=testing`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/data): give each panel invite its own sync status`
+- [x] Add `val sync: SyncStatus = SyncStatus.Synced` to `PanelInvite`, with KDoc: `Pending` while the invite is queued, `Failed(error)` when the server rejected it.
+- [x] Add nullable `failedErrorType`, `failedErrorField` and `failedErrorMessage` to `PanelistEntity`, documented like `TalkSubmissionEntity`'s. Pass `null` for them wherever a `PanelistEntity` is built today. Keep the database at version 1.
+- [x] In `PanelistWithMember.toDomain()`, set `sync`: `Failed(<error>)` when `failedErrorType` is set (reuse `FailedErrorColumns.toDomainError()`; widen that helper if it only takes the submission entity), else `Pending` when `pendingInviteKey != null`, else `Synced`.
+- [x] Test in `OfflineFirstTalkSubmissionRepositoryTest`: store a panel with three panelists through the DAO, one with a key, one with `failedErrorType = "Validation"` and field `"memberId"`, one plain. Assert `observeSubmission` emits them as `Pending`, `Failed(Validation(field = "memberId", …))` and `Synced`.
+- [x] Check: `./kotlin test -p android --include-module=domain`, `--include-module=local`, `--include-module=data`, `--include-module=testing`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/data): give each panel invite its own sync status`
 
 ### Task 2: A rejected invite fails only that invite
 **Serves:** R1

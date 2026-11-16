@@ -232,6 +232,9 @@ class OfflineFirstTalkSubmissionRepository(
                             status = PanelInviteStatus.Pending.name,
                             position = position,
                             pendingInviteKey = inviteKey,
+                            failedErrorType = null,
+                            failedErrorField = null,
+                            failedErrorMessage = null,
                         )
                     talkSubmissionDao.upsertLocal(
                         entity = stored.submission.copy(synced = false),
