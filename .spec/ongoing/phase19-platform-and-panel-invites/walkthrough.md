@@ -7,7 +7,8 @@
 - Done: Task 5 (`core/platform` module scaffold), Task 6 (app-wide Coil `ImageLoader`, installed only by `App()`).
 - Done: Task 7 (`RemoteImage`; plate has no glyph, see Deviations).
 - Done: Task 8 (`QrCode`; decode test deferred, see Deviations).
-- Next: Task 9 (`ScanDeduplicator` + `QrScanner` API), then Tasks 10–14.
+- Done: Task 9 (`ScanDeduplicator` + `QrScanner` API; Android `actual` is a temporary placeholder).
+- Next: Task 10 (Android `QrScanner` with CameraX + ML Kit). It must replace the placeholder and drop the README's "placeholder" bullet.
 - Open: `RemoteImage` and `QrCode` previews compiled but not rendered (maintainer check).
 - Known environment: the Compose test rule fails under Robolectric with this toolchain (also phase 17), and Robolectric native graphics renders Compose painters almost blank. Task 11 plans a Compose-test-rule test; expect the same blocker.
 - Open: `androidApp`/`iosApp` `module.yaml` still list `libs.coil.network.ktor3`, now unused there.
@@ -24,6 +25,7 @@
 - Task 6: `./kotlin test -p android --include-module=platform`, `--include-module=shared`, then `scripts/lint.sh`. Maintainer on device: an `Avatar` with a photo URL loads, and loads again offline after a restart (disk cache).
 - Task 7: `./kotlin build -p android -m platform`, `scripts/lint.sh`. Maintainer: render the `RemoteImage` previews (Loading, Loaded, Error, NoUrl) in light, dark and large font in Android Studio; Loading and Loaded are the ones worth a close look.
 - Task 8: `./kotlin test -p android --include-module=platform`, `scripts/lint.sh`. Maintainer: render the three `QrCode` previews, and scan a ticket's QR (`A254-…` payload) with a phone camera; it should read back the exact payload.
+- Task 9: `./kotlin test -p android --include-module=platform` (`ScanDeduplicatorTest`, 4 cases), `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -75,6 +77,13 @@
 - Decode test attempts: Compose test rule fails under Robolectric (missing `ComponentActivity`, then `androidx.customview.poolingcontainer.R$id`); drawing the painter via `CanvasDrawScope` under `@GraphicsMode(NATIVE)` came out almost blank, so ZXing found nothing. The user chose to defer the test; it and the ZXing dependency were removed.
 - Fix round (review): README "Tests" bullet still described the removed ZXing test; now says the decode test is deferred and why.
 - NOTE (reviewer): `QrCode` wasn't compared against Figma node 134-671 in review; colour and plate-as-quiet-zone follow the existing `qrPlate` convention.
+
+### Task 9: `ScanDeduplicator` and the `QrScanner` API
+- `ScanDeduplicator(clock, window = 2.seconds)` with `accept(payload)`; `ScanDeduplicatorTest` covers the four fake-`Clock` cases.
+- `expect fun QrScanner(onScanned, modifier)` with KDoc. iOS `actual`: `StateMessage` (`StateMessageType.Offline`), title "Scanning isn't available on iOS yet", body "Open Android254 on Android to scan a code." (implementer's wording; task gave only the title). Strings are constants in `QrScanner.kt` (no compose resources in `core/platform`). iOS unbuilt.
+- Temporary Android `actual` shows the same message, as the task allows, until Task 10.
+- No previews: none listed; the iOS message is `core/ui`'s already-previewed `StateMessage` (reviewer agreed).
+- NOTE (reviewer): once Task 10 lands, the `SCAN_UNAVAILABLE_*` constants are iOS-only.
 
 ## Deviations from spec
 

@@ -133,13 +133,13 @@ Agents never run `./kotlin run`, `adb` or an emulator (NF3). On-device checks ar
 **Serves:** R8
 **Files:** `core/platform/src/qr/ScanDeduplicator.kt` (new), `core/platform/src/qr/QrScanner.kt` (new), `core/platform/src@ios/qr/QrScanner.ios.kt` (new), `core/platform/test/qr/ScanDeduplicatorTest.kt` (new), `core/platform/README.md` (edit)
 
-- [ ] Add `class ScanDeduplicator(private val clock: Clock = Clock.System, private val window: Duration = 2.seconds)` with `fun accept(payload: String): Boolean`. It returns true when `payload` wasn't accepted in the last `window`, and records the time when it returns true. It keeps only the last accepted time per payload.
-- [ ] Add `@Composable expect fun QrScanner(onScanned: (String) -> Unit, modifier: Modifier = Modifier)`, with KDoc: it assumes the camera permission is granted, calls `onScanned` once per payload per 2 s, and is QR only.
-- [ ] iOS `actual`: a `core/ui` `StateMessage` saying "Scanning isn't available on iOS yet", and `onScanned` is never called. Put the string in Compose resources if the module has them, or in a constant otherwise.
-- [ ] Test `ScanDeduplicatorTest` with a fake `Clock`: first `"A"` is accepted; `"A"` again at +1.9 s is rejected; `"A"` at +2 s is accepted; `"B"` at +0.1 s after the first `"A"` is accepted.
-- [ ] Fill in README → QR for `QrScanner` and the dedup rule.
-- [ ] Check: `./kotlin test -p android --include-module=platform` (it fails to compile until Task 10 adds the Android `actual`; if so, add a temporary Android `actual` that shows the same `StateMessage`, and say so in NOTES), then `scripts/lint.sh`
-- [ ] Commit: `feat(core/platform): QR scanner API and scan deduplication (#60)`
+- [x] Add `class ScanDeduplicator(private val clock: Clock = Clock.System, private val window: Duration = 2.seconds)` with `fun accept(payload: String): Boolean`. It returns true when `payload` wasn't accepted in the last `window`, and records the time when it returns true. It keeps only the last accepted time per payload.
+- [x] Add `@Composable expect fun QrScanner(onScanned: (String) -> Unit, modifier: Modifier = Modifier)`, with KDoc: it assumes the camera permission is granted, calls `onScanned` once per payload per 2 s, and is QR only.
+- [x] iOS `actual`: a `core/ui` `StateMessage` saying "Scanning isn't available on iOS yet", and `onScanned` is never called. Put the string in Compose resources if the module has them, or in a constant otherwise.
+- [x] Test `ScanDeduplicatorTest` with a fake `Clock`: first `"A"` is accepted; `"A"` again at +1.9 s is rejected; `"A"` at +2 s is accepted; `"B"` at +0.1 s after the first `"A"` is accepted.
+- [x] Fill in README → QR for `QrScanner` and the dedup rule.
+- [x] Check: `./kotlin test -p android --include-module=platform` (it fails to compile until Task 10 adds the Android `actual`; if so, add a temporary Android `actual` that shows the same `StateMessage`, and say so in NOTES), then `scripts/lint.sh`
+- [x] Commit: `feat(core/platform): QR scanner API and scan deduplication (#60)`
 
 ### Task 10: Android `QrScanner` with CameraX and ML Kit
 **Serves:** R8

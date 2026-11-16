@@ -47,6 +47,18 @@ with qrose, filling `modifier`'s size. Error correction is level M. Dark modules
   show it in each card's slot. They use `@Android254ComponentPreviews`.
 - **Tests:** the decode test is deferred. Robolectric can't render the QR painter (the Compose test rule fails under this toolchain, and native graphics draws it almost blank), so scanning a ticket with a phone is the manual check.
 
+`QrScanner(onScanned: (String) -> Unit, modifier: Modifier = Modifier)` shows the camera and calls `onScanned` with each QR
+payload it reads. It reads QR codes only.
+
+- **Permission:** it assumes the camera permission is granted. Check `rememberCameraPermission()` first (see Camera
+  permission) and show the scanner only when the status is `Granted`.
+- **Dedup rule:** `ScanDeduplicator` (common code) accepts a payload it hasn't accepted in the last 2 s, and rejects a
+  repeat inside that window without restarting it. Each payload keeps only its last accepted time, so a different payload
+  is accepted at once.
+- **iOS:** shows a `StateMessage` saying scanning isn't available yet, and never calls `onScanned`.
+- **Android:** a placeholder with the same message until the CameraX scanner lands.
+- **Tests:** `ScanDeduplicatorTest` (common) uses a fake clock for the 2 s window. A printed QR read by a phone is the manual check.
+
 ## Camera permission
 
 ## Push tokens
