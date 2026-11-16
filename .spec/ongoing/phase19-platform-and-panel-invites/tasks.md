@@ -67,10 +67,10 @@ Agents never run `./kotlin run`, `adb` or an emulator (NF3). On-device checks ar
 **Files:** `docs/architecture.md` (edit), `docs/requirements.md` (edit)
 **Pattern:** `docs/architecture.md` (the "Server writes never overwrite an unsynced row (2026-11-12)" decision)
 
-- [ ] Add a decision to `docs/architecture.md` → Decisions, dated with the commit day: "One rejected panel invite fails only that invite". Give the Why and the Tradeoff from this phase's `design.md` (both #169 entries), in the same one-paragraph style.
-- [ ] In `docs/requirements.md` (`core/data`, the talk writes line), replace "One rejected invite marks the whole submission `Failed`" with the R1 and R2 behaviour, and add `PanelInvite.sync` to the Domain section where `TalkSubmission.sync` is described (grep for `sync`).
-- [ ] Check: read both edits. `scripts/lint.sh` if it covers Markdown.
-- [ ] Commit: `docs: record per-invite failure for panel invites (#169)`
+- [x] Add a decision to `docs/architecture.md` → Decisions, dated with the commit day: "One rejected panel invite fails only that invite". Give the Why and the Tradeoff from this phase's `design.md` (both #169 entries), in the same one-paragraph style.
+- [x] In `docs/requirements.md` (`core/data`, the talk writes line), replace "One rejected invite marks the whole submission `Failed`" with the R1 and R2 behaviour, and add `PanelInvite.sync` to the Domain section where `TalkSubmission.sync` is described (grep for `sync`).
+- [x] Check: read both edits. `scripts/lint.sh` if it covers Markdown.
+- [x] Commit: `docs: record per-invite failure for panel invites (#169)`
 
 ### Task 5: `core/platform` module scaffold
 **Serves:** R4
