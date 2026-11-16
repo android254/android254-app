@@ -4,7 +4,8 @@
 
 - Branch `feat/platform-services`; plan committed as `docs: plan phase 19`.
 - Done: Tasks 1–4 — the #169 panel-invite fix and its docs are complete.
-- Next: Task 5 (`core/platform` module scaffold), then Tasks 6–14 on that module.
+- Done: Task 5 (`core/platform` module scaffold, wired into `shared`).
+- Next: Task 6 (app-wide Coil `ImageLoader`), then Tasks 7–14 on `core/platform`.
 - Open: no test for a rejected *submit* plus a queued invite on resend (Task 3 used a rejected save).
 - Known environment: iOS builds deferred (Xcode not installed). Agents never run `./kotlin run`, adb or an emulator.
 
@@ -14,6 +15,7 @@
 - Task 2: `./kotlin test -p android --include-module=data`, then `scripts/lint.sh`.
 - Task 3: `./kotlin test -p android --include-module=data`, then `scripts/lint.sh`.
 - Task 4: read the new decision in `docs/architecture.md` (Decisions, 2026-11-16) and `docs/requirements.md` (Domain `PanelInvite.sync`; `core/data` talk writes line). Lint doesn't cover Markdown.
+- Task 5: `./kotlin test -p android --include-module=platform` (empty run), `./kotlin test -p android --include-module=shared`, then `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -39,6 +41,13 @@
 - `docs/architecture.md`: decision "One rejected panel invite fails only that invite (2026-11-16)" with Why and Tradeoff, above "Server writes never overwrite an unsynced row".
 - `docs/requirements.md`: Domain describes `PanelInvite.sync`; the talk-writes line now gives the R1 behaviour instead of "One rejected invite marks the whole submission `Failed`".
 - Beyond the task text: the stale `resendUnsynced()` sentence on the same line was rewritten to the R2 behaviour; reviewer checked it against the code.
+
+### Task 5: `core/platform` module scaffold
+- New `core/platform` (`module.yaml` mirroring `core/data`: kmp/lib on android/iosArm64/iosSimulatorArm64, Compose, Koin compiler plugin `:core:platform`, test deps), empty `platformModule` with KDoc, README (intro + Koin, Images, QR, Camera permission, Push tokens).
+- `project.yaml` lists the module; `shared` depends on it; `appModule` includes `platformModule`.
+- `CLAUDE.md` UI rules now cover `core/platform/README.md` (read before UI; update with public-API changes). No attribution.
+- `shared/test/AppModuleTest.kt` unchanged (task listed it as an edit): the existing `initKoin()` test already loads `appModule` with `platformModule`; reviewer accepted.
+- NOTE (reviewer): `module.yaml` also adds `$compose.uiTooling` on Android, not in the task text; plausible for later previews.
 
 ## Deviations from spec
 

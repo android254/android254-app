@@ -77,14 +77,14 @@ Agents never run `./kotlin run`, `adb` or an emulator (NF3). On-device checks ar
 **Files:** `core/platform/module.yaml` (new), `core/platform/src/di/PlatformModule.kt` (new), `core/platform/README.md` (new), `project.yaml` (edit), `shared/module.yaml` (edit), `shared/src/di/AppModule.kt` (edit), `shared/test/AppModuleTest.kt` (edit), `CLAUDE.md` (edit)
 **Pattern:** `core/data/module.yaml` (Koin compiler plugin settings) and `core/data/src/di/DataModule.kt`
 
-- [ ] Create `core/platform/module.yaml`: `kmp/lib` on `[android, iosArm64, iosSimulatorArm64]`, depending on `//core/domain`, `//core/ui`, Compose runtime, foundation, material3 and ui, Koin core and Koin Compose, coroutines, and the Koin compiler plugin with `moduleId: ":core:platform"`. Add `kotlinx-coroutines-test` as a test dependency, and Robolectric, JUnit and `androidx-test-core` as Android test dependencies, like `core/data`. Enable Compose.
-- [ ] Add `core/platform` to `project.yaml` and as a dependency of `shared`.
-- [ ] Create `PlatformModule.kt` with an empty `val platformModule = module { }` and KDoc saying what it will bind. Include it in `appModule`.
-- [ ] Create `core/platform/README.md` with an intro (what lives here and why, per design.md) and empty sections: Images, QR, Camera permission, Push tokens.
-- [ ] In `CLAUDE.md` → UI components, make the first rule read `core/ui/README.md` and `core/platform/README.md`, and the "update" rule cover `core/platform/README.md` for a change to that module's public API. Add no AI attribution anywhere.
-- [ ] Test: `AppModuleTest` still verifies `appModule` with `platformModule` included.
-- [ ] Check: `./kotlin test -p android --include-module=platform` (an empty run passes), `./kotlin test -p android --include-module=shared`, then `scripts/lint.sh`
-- [ ] Commit: `chore(core/platform): add the platform services module`
+- [x] Create `core/platform/module.yaml`: `kmp/lib` on `[android, iosArm64, iosSimulatorArm64]`, depending on `//core/domain`, `//core/ui`, Compose runtime, foundation, material3 and ui, Koin core and Koin Compose, coroutines, and the Koin compiler plugin with `moduleId: ":core:platform"`. Add `kotlinx-coroutines-test` as a test dependency, and Robolectric, JUnit and `androidx-test-core` as Android test dependencies, like `core/data`. Enable Compose.
+- [x] Add `core/platform` to `project.yaml` and as a dependency of `shared`.
+- [x] Create `PlatformModule.kt` with an empty `val platformModule = module { }` and KDoc saying what it will bind. Include it in `appModule`.
+- [x] Create `core/platform/README.md` with an intro (what lives here and why, per design.md) and empty sections: Images, QR, Camera permission, Push tokens.
+- [x] In `CLAUDE.md` → UI components, make the first rule read `core/ui/README.md` and `core/platform/README.md`, and the "update" rule cover `core/platform/README.md` for a change to that module's public API. Add no AI attribution anywhere.
+- [x] Test: `AppModuleTest` still verifies `appModule` with `platformModule` included.
+- [x] Check: `./kotlin test -p android --include-module=platform` (an empty run passes), `./kotlin test -p android --include-module=shared`, then `scripts/lint.sh`
+- [x] Commit: `chore(core/platform): add the platform services module`
 
 ### Task 6: App-wide Coil `ImageLoader`
 **Serves:** R5
