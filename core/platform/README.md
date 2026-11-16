@@ -9,7 +9,7 @@ It depends on `core/domain`, `core/ui`, Compose, Koin and kotlinx-coroutines. Fe
 
 ## Koin
 
-`platformModule` (in `ke.kotlinke.android254.core.platform.di`) holds the module's bindings. `appModule` includes it.
+`platformModule` (in `ke.kotlinke.android254.core.platform.di`) holds the module's bindings. `appModule` includes `platformModule()`.
 
 ## Images
 
@@ -93,5 +93,12 @@ Push plumbing is split in two so the token source can change without touching re
 - `PushTokenRegistration(source, registrar)` (`push/PushTokenRegistration.kt`): `run()` collects the source, skips nulls,
   and passes each distinct token to `PushTokenRegistrar` (in `core/domain`). A failed registration doesn't stop collection,
   so a later token still registers. Start `run()` once for the app's life.
+- `FcmPushTokenSource(context, config)` (Android, `push/FcmPushTokenSource.kt`) emits FCM's token, then each refresh that
+  `Android254MessagingService` receives. It initialises Firebase from a `FirebaseConfig(applicationId, apiKey, projectId,
+  senderId)` on first collection. A failed fetch emits null.
+- **Switching FCM on:** pass a `FirebaseConfig` built from the Firebase console's app values to
+  `platformModule(firebaseConfig)` in place of the default. Android then binds `FcmPushTokenSource`; iOS always stays on
+  `NoPushTokenSource`. No config is supplied yet, so push is off. The app's manifest already disables FCM auto-init and
+  registers the service, so nothing starts without a config. Don't add the google-services plugin: the config is in code.
 - **Tests:** `PushTokenRegistrationTest` (common) uses `FakePushTokenRegistrar` from `core/testing`, which records accepted
   tokens and can be set to fail.

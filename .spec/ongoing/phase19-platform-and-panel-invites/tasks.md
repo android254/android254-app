@@ -188,14 +188,14 @@ Agents never run `./kotlin run`, `adb` or an emulator (NF3). On-device checks ar
 **Serves:** R11
 **Files:** `libs.versions.toml` (edit), `core/platform/module.yaml` (edit), `core/platform/src/push/FirebaseConfig.kt` (new), `core/platform/src@android/push/FcmPushTokenSource.kt` (new), `core/platform/src@android/push/Android254MessagingService.kt` (new), `core/platform/src/di/PlatformModule.kt` (edit), `androidApp/src/AndroidManifest.xml` (edit), `core/platform/README.md` (edit)
 
-- [ ] Add `com.google.firebase:firebase-messaging` (stable, at least two weeks old) as an Android dependency of `core/platform`. Don't add the google-services plugin.
-- [ ] Common: `data class FirebaseConfig(val applicationId: String, val apiKey: String, val projectId: String, val senderId: String)`.
-- [ ] Android: `FcmPushTokenSource(context, config)`. On first collection it initialises Firebase with `FirebaseOptions.Builder()` from `config` unless already initialised. `tokens` emits `FirebaseMessaging.getInstance().token` (awaited), then each token `Android254MessagingService.onNewToken` pushes into a process-wide `MutableSharedFlow`. A failed token fetch emits `null`.
-- [ ] Manifest: register `Android254MessagingService` with the `com.google.firebase.MESSAGING_EVENT` intent filter, `exported="false"`. Add `firebase_messaging_auto_init_enabled` = false metadata so nothing starts without a config.
-- [ ] `platformModule` takes an optional `FirebaseConfig` (a named `single<FirebaseConfig?>` defaulting to `null`, or a `platformModule(firebaseConfig: FirebaseConfig? = null)` function). It binds `PushTokenSource` to `FcmPushTokenSource` on Android when the config is non-null, and to `NoPushTokenSource` otherwise. iOS always gets `NoPushTokenSource`. Use the constructor-reference style where it resolves; leave a one-line comment where a lambda is needed.
-- [ ] Document in README → Push tokens how to switch FCM on: supply a `FirebaseConfig` from the Firebase console values.
-- [ ] Check: `./kotlin build` (Android) passes, `./kotlin test -p android --include-module=platform`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/platform): FCM token source behind a Firebase config (#61)`
+- [x] Add `com.google.firebase:firebase-messaging` (stable, at least two weeks old) as an Android dependency of `core/platform`. Don't add the google-services plugin.
+- [x] Common: `data class FirebaseConfig(val applicationId: String, val apiKey: String, val projectId: String, val senderId: String)`.
+- [x] Android: `FcmPushTokenSource(context, config)`. On first collection it initialises Firebase with `FirebaseOptions.Builder()` from `config` unless already initialised. `tokens` emits `FirebaseMessaging.getInstance().token` (awaited), then each token `Android254MessagingService.onNewToken` pushes into a process-wide `MutableSharedFlow`. A failed token fetch emits `null`.
+- [x] Manifest: register `Android254MessagingService` with the `com.google.firebase.MESSAGING_EVENT` intent filter, `exported="false"`. Add `firebase_messaging_auto_init_enabled` = false metadata so nothing starts without a config.
+- [x] `platformModule` takes an optional `FirebaseConfig` (a named `single<FirebaseConfig?>` defaulting to `null`, or a `platformModule(firebaseConfig: FirebaseConfig? = null)` function). It binds `PushTokenSource` to `FcmPushTokenSource` on Android when the config is non-null, and to `NoPushTokenSource` otherwise. iOS always gets `NoPushTokenSource`. Use the constructor-reference style where it resolves; leave a one-line comment where a lambda is needed.
+- [x] Document in README → Push tokens how to switch FCM on: supply a `FirebaseConfig` from the Firebase console values.
+- [x] Check: `./kotlin build` (Android) passes, `./kotlin test -p android --include-module=platform`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/platform): FCM token source behind a Firebase config (#61)`
 
 ### Task 14: Wire push registration into `shared`
 **Serves:** R11

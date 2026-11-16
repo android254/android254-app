@@ -7,8 +7,8 @@
 - Done: Task 5 (`core/platform` module scaffold), Task 6 (app-wide Coil `ImageLoader`, installed only by `App()`).
 - Done: Task 7 (`RemoteImage`; plate has no glyph, see Deviations).
 - Done: Task 8 (`QrCode`; decode test deferred, see Deviations).
-- Done: Tasks 9–12 (`QrScanner` API, Android scanner, camera permission hook, push token interfaces + registration).
-- Next: Task 13 (FCM token source behind a `FirebaseConfig`, switched off), then 14 (wire push into `shared`).
+- Done: Tasks 9–13 (`QrScanner` API, Android scanner, camera permission hook, push token registration, FCM source switched off).
+- Next: Task 14 (wire push registration into `shared`), the last task. Session paused here at the user's request.
 - Open: camera permission rationale is only read when the context is an `Activity` (a Compose `ContextWrapper` gives false); status isn't refreshed on return from Settings. Both follow-ups, not R9 requirements.
 - Open: `RemoteImage` and `QrCode` previews compiled but not rendered (maintainer check).
 - Known environment: the Compose test rule fails under Robolectric with this toolchain (also phase 17), and Robolectric native graphics renders Compose painters almost blank. Task 11 plans a Compose-test-rule test; expect the same blocker.
@@ -30,6 +30,7 @@
 - Task 10: `./kotlin build -p android`, `scripts/lint.sh`. Maintainer on device (once Task 11 grants the camera): point `QrScanner` at a printed QR; `onScanned` fires once with its text, and not again for the same code within 2 s. Works in airplane mode (bundled model).
 - Task 11: `./kotlin test -p android --include-module=platform` (`CameraPermissionTest`, 3 tests), `scripts/lint.sh`. Maintainer on device: first `request()` shows the system dialog and grant flips status to `Granted`; after one denial, status is `NotGranted(shouldShowRationale = true)` (check the rationale flag especially, see Current state).
 - Task 12: `./kotlin test -p android --include-module=domain`, `--include-module=testing`, `--include-module=platform` (`PushTokenRegistrationTest`, 4 cases), `scripts/lint.sh`.
+- Task 13: `./kotlin build -p android`, `./kotlin test -p android --include-module=platform`, `scripts/lint.sh`. No automated test for `FcmPushTokenSource` (needs real Firebase).
 
 ## Changes by task
 
@@ -107,6 +108,14 @@
 - `core/testing`: `FakePushTokenRegistrar` (`registered` returned as a copy, `failWith`), following `FakeSyncManager`.
 - `core/platform`: `PushTokenSource`, `NoPushTokenSource` (`flowOf(null)`), `PushTokenRegistration.run()` collecting non-null distinct tokens; a `Failure` doesn't stop collection. `//core/testing` added as a test dependency; README → Push tokens.
 - `PushTokenRegistrationTest`: four cases asserting `registered` only, driven by a private `MutableSharedFlow` source with `backgroundScope` + `runCurrent`. No Koin binding yet (Task 14).
+
+### Task 13: FCM token source, switched off
+- `firebase-messaging` 26.0.1 on Android (26.0.2 is under two weeks old); no google-services plugin.
+- Common `FirebaseConfig`. Android `FcmPushTokenSource(context, config)`: initialises Firebase from the config (with `setGcmSenderId`) unless already initialised, emits the awaited token (via `suspendCancellableCoroutine`, so no play-services coroutines dependency; failure → `null`), then refreshes from a process-wide `SharedFlow` fed by `Android254MessagingService.onNewToken`. The refresh flow has no replay, so a refresh before the first collector is dropped (documented in KDoc).
+- `platformModule(firebaseConfig: FirebaseConfig? = null)` includes an internal `expect` `pushTokenModule`: Android binds FCM when the config is set, else `NoPushTokenSource`; iOS always `NoPushTokenSource` (unbuilt). Lambdas carry one-line comments.
+- Manifest: service `exported="false"` with the `MESSAGING_EVENT` filter; `firebase_messaging_auto_init_enabled` = false. README → Push tokens says how to switch FCM on.
+- Outside the file list: `shared/src/di/AppModule.kt` now calls `platformModule()`.
+- The first implementer run hit its turn limit and its full Android build stalled; the reviewer re-ran the build cleanly. Fix round (review): detekt `BracesOnIfStatements` in `FcmPushTokenSource.kt` (multi-line braces, since one-line braces failed ktlint).
 
 ## Deviations from spec
 

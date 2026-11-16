@@ -24,7 +24,7 @@ import org.koin.mp.KoinPlatformTools
 val appModule =
     module {
         includes(placeholderNavigationModule)
-        includes(networkModule, localModule, dataModule, platformModule)
+        includes(networkModule, localModule, dataModule, platformModule())
         includes(repositoryModule)
         // Lambda: the base URL is a constant, not a graph type, so no reference can supply it.
         single { NetworkConfig(baseUrl = BackendConfig.BASE_URL) }

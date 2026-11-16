@@ -33,6 +33,7 @@ dependencies@android:
   - $libs.androidx.camera.lifecycle
   - $libs.androidx.camera.compose
   - $libs.mlkit.barcode.scanning
+  - $libs.firebase.messaging
 
 dependencies@ios:
   - $libs.ktor.client.darwin
