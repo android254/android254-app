@@ -7,8 +7,9 @@
 - Done: Task 5 (`core/platform` module scaffold), Task 6 (app-wide Coil `ImageLoader`, installed only by `App()`).
 - Done: Task 7 (`RemoteImage`; plate has no glyph, see Deviations).
 - Done: Task 8 (`QrCode`; decode test deferred, see Deviations).
-- Done: Task 9 (`ScanDeduplicator` + `QrScanner` API), Task 10 (Android `QrScanner` with CameraX + ML Kit).
-- Next: Task 11 (camera permission hook + manifest CAMERA permission). Its planned Compose-test-rule test will likely hit the known Robolectric blocker.
+- Done: Tasks 9–11 (`QrScanner` API, Android scanner, camera permission hook).
+- Next: Task 12 (push token interfaces, fake and registration), then 13–14.
+- Open: camera permission rationale is only read when the context is an `Activity` (a Compose `ContextWrapper` gives false); status isn't refreshed on return from Settings. Both follow-ups, not R9 requirements.
 - Open: `RemoteImage` and `QrCode` previews compiled but not rendered (maintainer check).
 - Known environment: the Compose test rule fails under Robolectric with this toolchain (also phase 17), and Robolectric native graphics renders Compose painters almost blank. Task 11 plans a Compose-test-rule test; expect the same blocker.
 - Open: `androidApp`/`iosApp` `module.yaml` still list `libs.coil.network.ktor3`, now unused there.
@@ -27,6 +28,7 @@
 - Task 8: `./kotlin test -p android --include-module=platform`, `scripts/lint.sh`. Maintainer: render the three `QrCode` previews, and scan a ticket's QR (`A254-…` payload) with a phone camera; it should read back the exact payload.
 - Task 9: `./kotlin test -p android --include-module=platform` (`ScanDeduplicatorTest`, 4 cases), `scripts/lint.sh`.
 - Task 10: `./kotlin build -p android`, `scripts/lint.sh`. Maintainer on device (once Task 11 grants the camera): point `QrScanner` at a printed QR; `onScanned` fires once with its text, and not again for the same code within 2 s. Works in airplane mode (bundled model).
+- Task 11: `./kotlin test -p android --include-module=platform` (`CameraPermissionTest`, 3 tests), `scripts/lint.sh`. Maintainer on device: first `request()` shows the system dialog and grant flips status to `Granted`; after one denial, status is `NotGranted(shouldShowRationale = true)` (check the rationale flag especially, see Current state).
 
 ## Changes by task
 
@@ -91,6 +93,13 @@
 - `QrScanner.android.kt` replaces the Task 9 placeholder: `CameraXViewfinder` fills `modifier`; `Preview` + `ImageAnalysis` (`KEEP_ONLY_LATEST`, single-thread executor) bound to `LocalLifecycleOwner` in a `LaunchedEffect`; QR-only `BarcodeScanner`; each `rawValue` goes through a remembered `ScanDeduplicator`; every `ImageProxy` closes on ML Kit completion (success or failure); `finally` unbinds, closes the scanner and shuts the executor down.
 - No preview (KDoc says the camera can't render in previews). README → QR: offline, ~3 MB, placeholder bullet removed.
 - NOTE (reviewer): ML Kit listeners run on main, so `onScanned` is called on the main thread.
+
+### Task 11: Camera permission hook
+- Common `CameraPermissionStatus` (`Granted`, `NotGranted(shouldShowRationale)`, `Unavailable`), `CameraPermissionState`, `expect fun rememberCameraPermission()`. iOS `actual`: `Unavailable`, `request()` no-op (unbuilt).
+- Android `actual`: internal non-composable `cameraPermissionStatus(context)` gives the initial status and is re-read after the `RequestPermission` launcher result; rationale from `shouldShowRequestPermissionRationale` when the context is an `Activity`, else false.
+- Test (user decision, replaces the task's Compose-test-rule test): `CameraPermissionTest` checks `cameraPermissionStatus` under Robolectric via `shadowOf(app).grantPermissions(CAMERA)` (the static `ShadowApplication.grantPermissions` doesn't exist in Robolectric 4.16). `request()` is left to the device check.
+- Manifest: `CAMERA` permission, `android.hardware.camera` `required="false"`. README → Camera permission with a check-before-`QrScanner` example.
+- NOTE (reviewer): `LocalContext` is often a `ContextWrapper`, so the rationale flag can be wrongly false on device; unwrapping to the `Activity` would fix it.
 
 ## Deviations from spec
 

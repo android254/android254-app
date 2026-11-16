@@ -62,4 +62,25 @@ payload it reads. It reads QR codes only.
 
 ## Camera permission
 
+`rememberCameraPermission(): CameraPermissionState` remembers the camera permission for the calling composable. It exposes
+`status` (`CameraPermissionStatus`) and `request()`.
+
+- **Status:** `Granted`; `NotGranted(shouldShowRationale)`, where the flag is true when Android suggests explaining the camera
+  before asking again; or `Unavailable` on iOS, where `request()` does nothing.
+- **Android:** `request()` asks for `CAMERA`, and the status is read again once the user answers. `androidApp`'s manifest
+  declares the permission, with `android.hardware.camera` not required, so devices without a camera still install.
+- **Check before `QrScanner`:** show the scanner only when the status is `Granted`, and offer `request()` otherwise.
+
+```kotlin
+val camera = rememberCameraPermission()
+when (camera.status) {
+    CameraPermissionStatus.Granted -> QrScanner(onScanned = ::onPayload, modifier = Modifier.fillMaxSize())
+    is CameraPermissionStatus.NotGranted -> Button(onClick = camera::request) { Text("Allow camera") }
+    CameraPermissionStatus.Unavailable -> Unit // iOS: QrScanner shows its own message
+}
+```
+
+- **Tests:** `CameraPermissionTest` (Robolectric) checks `cameraPermissionStatus(context)` with and without `CAMERA` granted.
+  The launcher and `request()` are checked by hand on a device.
+
 ## Push tokens

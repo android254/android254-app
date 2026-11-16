@@ -157,14 +157,14 @@ Agents never run `./kotlin run`, `adb` or an emulator (NF3). On-device checks ar
 **Files:** `core/platform/src/permission/CameraPermission.kt` (new), `core/platform/src@android/permission/CameraPermission.android.kt` (new), `core/platform/src@ios/permission/CameraPermission.ios.kt` (new), `androidApp/src/AndroidManifest.xml` (edit), `core/platform/test@android/permission/CameraPermissionTest.kt` (new), `core/platform/README.md` (edit)
 **Pattern:** `shared/test@android/PlatformAndroidTest.kt` (Robolectric setup)
 
-- [ ] Common: `sealed interface CameraPermissionStatus { Granted; NotGranted(val shouldShowRationale: Boolean); Unavailable }`, `interface CameraPermissionState { val status: CameraPermissionStatus; fun request() }`, and `@Composable expect fun rememberCameraPermission(): CameraPermissionState`.
-- [ ] Android `actual`: read `ContextCompat.checkSelfPermission(CAMERA)`. `request()` launches `rememberLauncherForActivityResult(RequestPermission())`, and the result updates `status`. `shouldShowRationale` comes from the activity's `shouldShowRequestPermissionRationale`.
-- [ ] iOS `actual`: `status = Unavailable`, and `request()` does nothing.
-- [ ] Manifest: `<uses-permission android:name="android.permission.CAMERA" />` and `<uses-feature android:name="android.hardware.camera" android:required="false" />`.
-- [ ] Robolectric test with the Compose test rule: with `CAMERA` granted through `ShadowApplication.grantPermissions`, `status` is `Granted`; without it, `status` is a `NotGranted`.
-- [ ] Fill in README → Camera permission with an example of checking it before `QrScanner`.
-- [ ] Check: `./kotlin test -p android --include-module=platform`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/platform): camera permission hook (#60)`
+- [x] Common: `sealed interface CameraPermissionStatus { Granted; NotGranted(val shouldShowRationale: Boolean); Unavailable }`, `interface CameraPermissionState { val status: CameraPermissionStatus; fun request() }`, and `@Composable expect fun rememberCameraPermission(): CameraPermissionState`.
+- [x] Android `actual`: read `ContextCompat.checkSelfPermission(CAMERA)`. `request()` launches `rememberLauncherForActivityResult(RequestPermission())`, and the result updates `status`. `shouldShowRationale` comes from the activity's `shouldShowRequestPermissionRationale`.
+- [x] iOS `actual`: `status = Unavailable`, and `request()` does nothing.
+- [x] Manifest: `<uses-permission android:name="android.permission.CAMERA" />` and `<uses-feature android:name="android.hardware.camera" android:required="false" />`.
+- [x] Robolectric test with the Compose test rule: with `CAMERA` granted through `ShadowApplication.grantPermissions`, `status` is `Granted`; without it, `status` is a `NotGranted`.
+- [x] Fill in README → Camera permission with an example of checking it before `QrScanner`.
+- [x] Check: `./kotlin test -p android --include-module=platform`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/platform): camera permission hook (#60)`
 
 ### Task 12: Push token interfaces, fake and registration
 **Serves:** R10
