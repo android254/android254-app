@@ -30,7 +30,7 @@ Read the tokens like this:
 | Token | Where it comes from | Example |
 |---|---|---|
 | Colour roles | `MaterialTheme.colorScheme` | `MaterialTheme.colorScheme.primary` |
-| Status and card colours | `Android254Theme.extendedColors` | `Android254Theme.extendedColors.success`, `.successContainer`, `.warning`, `.warningContainer`, `.surfaceCard`, `.qrPlate` (white behind a QR in both themes) |
+| Status and card colours | `Android254Theme.extendedColors` | `Android254Theme.extendedColors.success`, `.successContainer`, `.warning`, `.warningContainer`, `.surfaceCard`, `.qrPlate` (white behind a QR in both themes), `.qrModule` (black QR modules in both themes) |
 | Brand accent | `Android254Theme.brand` | `Android254Theme.brand.kotlinGradient` (accents only), `.onGradient` (white content on it, both themes) |
 | K mark gradient | `Android254Theme.brand` | `Android254Theme.brand.kotlinMark` is the K's radial gradient, for `AppLogo` and launcher art only |
 | Type | `MaterialTheme.typography` | `MaterialTheme.typography.bodyLarge` |

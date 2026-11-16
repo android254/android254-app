@@ -120,14 +120,14 @@ Agents never run `./kotlin run`, `adb` or an emulator (NF3). On-device checks ar
 **Pattern:** `core/ui/src/components/TicketCard.kt` (QR slot and its previews)
 **Skill:** figma:figma-design-to-code
 
-- [ ] Look at Figma's QRCode component (file `DsYW3jrxkn1IyYGIQKwstT`, node `134-671`) with `get_screenshot`, and note the module shape and colours.
-- [ ] Add `io.github.alexzhirkevich:qrose`, at its latest stable version that's at least two weeks old, to `libs.versions.toml` and `core/platform/module.yaml`. Add ZXing core (`com.google.zxing:core`) as an Android test dependency only.
-- [ ] Add `QrCode(payload: String, contentDescription: String, modifier: Modifier = Modifier)`. It draws `rememberQrCodePainter(payload)` styled to match Figma, fills its size, has no background plate, and sets `contentDescription` for TalkBack. Use error-correction level M unless Figma says otherwise.
-- [ ] Previews at the bottom: the code alone, and inside `TicketCard`'s and `TicketCardCompact`'s `qr` slot, with `@Android254ComponentPreviews` and the component wrapper.
-- [ ] Robolectric test with `@GraphicsMode(NATIVE)`: render `QrCode("A254-7XK2QP", …)` at 216dp on a white background with the Compose test rule, `captureToImage()`, convert it to a ZXing `BinaryBitmap`, and assert `QRCodeReader().decode(…).text == "A254-7XK2QP"`.
-- [ ] Fill in README → QR for `QrCode`: it goes in `TicketCard`'s slot, the plate is the card's, and give the content description advice.
-- [ ] Check: `./kotlin test -p android --include-module=platform`, the `QrCode` previews, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/platform): QR code generation (#60)`
+- [x] Look at Figma's QRCode component (file `DsYW3jrxkn1IyYGIQKwstT`, node `134-671`) with `get_screenshot`, and note the module shape and colours.
+- [x] Add `io.github.alexzhirkevich:qrose`, at its latest stable version that's at least two weeks old, to `libs.versions.toml` and `core/platform/module.yaml`. Add ZXing core (`com.google.zxing:core`) as an Android test dependency only.
+- [x] Add `QrCode(payload: String, contentDescription: String, modifier: Modifier = Modifier)`. It draws `rememberQrCodePainter(payload)` styled to match Figma, fills its size, has no background plate, and sets `contentDescription` for TalkBack. Use error-correction level M unless Figma says otherwise.
+- [x] Previews at the bottom: the code alone, and inside `TicketCard`'s and `TicketCardCompact`'s `qr` slot, with `@Android254ComponentPreviews` and the component wrapper.
+- [x] Robolectric test with `@GraphicsMode(NATIVE)`: render `QrCode("A254-7XK2QP", …)` at 216dp on a white background with the Compose test rule, `captureToImage()`, convert it to a ZXing `BinaryBitmap`, and assert `QRCodeReader().decode(…).text == "A254-7XK2QP"`.
+- [x] Fill in README → QR for `QrCode`: it goes in `TicketCard`'s slot, the plate is the card's, and give the content description advice.
+- [x] Check: `./kotlin test -p android --include-module=platform`, the `QrCode` previews, then `scripts/lint.sh`
+- [x] Commit: `feat(core/platform): QR code generation (#60)`
 
 ### Task 9: `ScanDeduplicator` and the `QrScanner` API
 **Serves:** R8

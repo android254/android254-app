@@ -33,6 +33,20 @@ shows a remote image through `SubcomposeAsyncImage`.
 
 ## QR
 
+`QrCode(payload: String, contentDescription: String, modifier: Modifier = Modifier)` draws a scannable QR code for `payload`
+with qrose, filling `modifier`'s size. Error correction is level M. Dark modules are `Android254Theme.extendedColors.qrModule`
+(black in both themes), so the code scans in Dark mode too.
+
+- **Plate:** `QrCode` has no plate. The caller supplies the white plate, and that plate is the quiet zone. `TicketCard`
+  and `TicketCardCompact` in `core/ui` already put their QR on `qrPlate` with the Figma padding, so pass the code into
+  their `qr` slot.
+- **Content description:** say what the code is, for example "Your Android254 member code". TalkBack reads it. In
+  `TicketCardCompact` the row merges its children, so the description joins the row's label; in `TicketCard` it is its
+  own node.
+- **Previews:** `QrCodePreview` shows the code alone, and `QrCodeInTicketCardPreview` and `QrCodeInTicketCardCompactPreview`
+  show it in each card's slot. They use `@Android254ComponentPreviews`.
+- **Tests:** the decode test is deferred. Robolectric can't render the QR painter (the Compose test rule fails under this toolchain, and native graphics draws it almost blank), so scanning a ticket with a phone is the manual check.
+
 ## Camera permission
 
 ## Push tokens

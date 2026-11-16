@@ -6,8 +6,10 @@
 - Done: Tasks 1–4 — the #169 panel-invite fix and its docs are complete.
 - Done: Task 5 (`core/platform` module scaffold), Task 6 (app-wide Coil `ImageLoader`, installed only by `App()`).
 - Done: Task 7 (`RemoteImage`; plate has no glyph, see Deviations).
-- Next: Task 8 (`QrCode`), then Tasks 9–14 on `core/platform`.
-- Open: `RemoteImage` previews compiled but not rendered (maintainer check).
+- Done: Task 8 (`QrCode`; decode test deferred, see Deviations).
+- Next: Task 9 (`ScanDeduplicator` + `QrScanner` API), then Tasks 10–14.
+- Open: `RemoteImage` and `QrCode` previews compiled but not rendered (maintainer check).
+- Known environment: the Compose test rule fails under Robolectric with this toolchain (also phase 17), and Robolectric native graphics renders Compose painters almost blank. Task 11 plans a Compose-test-rule test; expect the same blocker.
 - Open: `androidApp`/`iosApp` `module.yaml` still list `libs.coil.network.ktor3`, now unused there.
 - Open: no test for a rejected *submit* plus a queued invite on resend (Task 3 used a rejected save).
 - Known environment: iOS builds deferred (Xcode not installed). Agents never run `./kotlin run`, adb or an emulator.
@@ -21,6 +23,7 @@
 - Task 5: `./kotlin test -p android --include-module=platform` (empty run), `./kotlin test -p android --include-module=shared`, then `scripts/lint.sh`.
 - Task 6: `./kotlin test -p android --include-module=platform`, `--include-module=shared`, then `scripts/lint.sh`. Maintainer on device: an `Avatar` with a photo URL loads, and loads again offline after a restart (disk cache).
 - Task 7: `./kotlin build -p android -m platform`, `scripts/lint.sh`. Maintainer: render the `RemoteImage` previews (Loading, Loaded, Error, NoUrl) in light, dark and large font in Android Studio; Loading and Loaded are the ones worth a close look.
+- Task 8: `./kotlin test -p android --include-module=platform`, `scripts/lint.sh`. Maintainer: render the three `QrCode` previews, and scan a ticket's QR (`A254-…` payload) with a phone camera; it should read back the exact payload.
 
 ## Changes by task
 
@@ -66,6 +69,14 @@
 - Previews: one `@PreviewParameter` preview (`RemoteImagePreviewProvider`) over Loading, Loaded, Error and an extra NoUrl state, faked through `LocalAsyncImagePreviewHandler`. Compiled, not rendered.
 - Blocked twice on the plate's image glyph: `core/ui` has none, and Figma file `DsYW3jrxkn1IyYGIQKwstT` has no image/photo icon (checked the `Icon/` set in 72:234, frame 67:160, Foundations, Patterns, Onboarding). The user chose a plain plate for now.
 
+### Task 8: `QrCode`
+- `core/platform/src/qr/QrCode.kt`: `QrCode(payload, contentDescription, modifier)` on qrose 1.3.1 `rememberQrCodePainter`, ECL Medium (qrose default is Auto), black modules, no background or quiet zone (TicketCard's plate supplies the 12dp margin). Three previews: alone, in `TicketCard` and `TicketCardCompact` slots. README → QR filled in.
+- Outside the file list: new `qrModule` token in `core/ui/src/theme/ExtendedColors.kt` (Figma neutral-0 `#000000`, both themes; raw colours stay in `theme/`), with `core/ui/README.md` updated.
+- Decode test attempts: Compose test rule fails under Robolectric (missing `ComponentActivity`, then `androidx.customview.poolingcontainer.R$id`); drawing the painter via `CanvasDrawScope` under `@GraphicsMode(NATIVE)` came out almost blank, so ZXing found nothing. The user chose to defer the test; it and the ZXing dependency were removed.
+- Fix round (review): README "Tests" bullet still described the removed ZXing test; now says the decode test is deferred and why.
+- NOTE (reviewer): `QrCode` wasn't compared against Figma node 134-671 in review; colour and plate-as-quiet-zone follow the existing `qrPlate` convention.
+
 ## Deviations from spec
 
 - R6: the null-URL/error plate is a plain `surfaceVariant` plate with no image glyph, because Figma has no image icon (user decision, 2026-11-16). KDoc and README say the glyph is pending a Figma icon.
+- R7: no automated test decodes the rendered QR back to its payload. Robolectric can't render it under this toolchain (user decision, 2026-11-16: defer). Manual check: scan a ticket with a phone.
