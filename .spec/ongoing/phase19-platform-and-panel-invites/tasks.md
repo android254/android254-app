@@ -54,13 +54,13 @@ Agents never run `./kotlin run`, `adb` or an emulator (NF3). On-device checks ar
 **Files:** `core/data/src/talks/OfflineFirstTalkSubmissionRepository.kt` (edit), `core/data/test/talks/OfflineFirstTalkSubmissionWritesTest.kt` (edit)
 **Pattern:** `core/data/test/talks/OfflineFirstTalkSubmissionWritesTest.kt` (its existing `ResendRunner.resendAll()` tests)
 
-- [ ] Rewrite `resendUnsynced()` and `resendRow()`. For each unsynced row, send the pending save or submit unless the talk's own change failed (`failedErrorType != null`). Then, if the talk has a server-confirmed version (`lastSyncedStatusType != null`) and no save or submit is still queued, send every panelist that has a `pendingInviteKey` and no failure. Never re-send a failed panelist.
-- [ ] Update the `resendUnsynced` KDoc to say this.
-- [ ] Test the #169 scenario: a synced draft is cached. With the API offline, `saveDraft` an edit and invite members A and B. Bring the API back, set the fake to reject B's invite with `Validation`, and call `ResendRunner.resendAll()`. Assert `observeSubmission` emits the edited title, `sync = Synced`, A `Synced` (status from the fake's reply) and B `Failed(Validation)`.
-- [ ] Test: a talk whose own submit was rejected but which has a confirmed version still sends a new invite queued offline on `resendAll()`. The invite comes back `Synced` and the talk stays `Failed`.
-- [ ] Test: a talk that was never confirmed, whose first save was rejected, keeps its queued invite `Pending` after `resendAll()`.
-- [ ] Check: `./kotlin test -p android --include-module=data`, then `scripts/lint.sh`
-- [ ] Commit: `fix(core/data): re-send other talk changes after a rejected invite`
+- [x] Rewrite `resendUnsynced()` and `resendRow()`. For each unsynced row, send the pending save or submit unless the talk's own change failed (`failedErrorType != null`). Then, if the talk has a server-confirmed version (`lastSyncedStatusType != null`) and no save or submit is still queued, send every panelist that has a `pendingInviteKey` and no failure. Never re-send a failed panelist.
+- [x] Update the `resendUnsynced` KDoc to say this.
+- [x] Test the #169 scenario: a synced draft is cached. With the API offline, `saveDraft` an edit and invite members A and B. Bring the API back, set the fake to reject B's invite with `Validation`, and call `ResendRunner.resendAll()`. Assert `observeSubmission` emits the edited title, `sync = Synced`, A `Synced` (status from the fake's reply) and B `Failed(Validation)`.
+- [x] Test: a talk whose own submit was rejected but which has a confirmed version still sends a new invite queued offline on `resendAll()`. The invite comes back `Synced` and the talk stays `Failed`.
+- [x] Test: a talk that was never confirmed, whose first save was rejected, keeps its queued invite `Pending` after `resendAll()`.
+- [x] Check: `./kotlin test -p android --include-module=data`, then `scripts/lint.sh`
+- [x] Commit: `fix(core/data): re-send other talk changes after a rejected invite`
 
 ### Task 4: Record the #169 decision
 **Serves:** R3

@@ -265,90 +265,87 @@ class OfflineFirstTalkSubmissionRepository(
     }
 
     /**
-     * Re-sends every unsynced submission, in list order, with the stored keys. A row whose own save or submit the server
-     * rejected is skipped, so it isn't retried forever. For any other row, its pending save or submit goes first. Its queued
-     * invites are sent once the submission is on the server, and not at all when the submission is still queued or was
-     * rejected. An invite the server rejects on a re-send fails only that invite.
+     * Re-sends every unsynced submission, in list order, with the stored keys. A talk's own save or submit that the server
+     * rejected is not sent again, so it doesn't retry forever; a row whose change was rejected still has its queued invites
+     * sent. Once a talk has a server-confirmed version and no save or submit is still queued, every queued invite that
+     * hasn't failed is sent. A failed invite is never re-sent, and the other invites on the same talk still are. An invite
+     * the server rejects on a re-send fails only that invite.
      */
     override suspend fun resendUnsynced() {
         for (row in talkSubmissionDao.unsynced()) {
-            if (row.submission.failedErrorType == null) {
-                resendRow(row)
-            }
+            resendRow(row)
         }
     }
 
-    /** Re-sends one unsynced row: its pending write, then its queued invites if the write is confirmed and not rejected. */
+    /**
+     * Re-sends one unsynced row. Its pending save or submit goes first, unless the talk's own change was rejected. Its queued
+     * invites follow only when the talk has a server-confirmed version and no save or submit is still queued.
+     */
     private suspend fun resendRow(row: TalkSubmissionWithRelations) {
         val submissionId = row.submission.id
-        if (!resendPendingWrite(row)) {
-            return
+        if (row.submission.failedErrorType == null) {
+            resendPendingWrite(row)
         }
         val current = talkSubmissionDao.submission(submissionId) ?: return
-        if (current.submission.failedErrorType != null) {
+        val writeQueued = current.submission.pendingOp != null && current.submission.failedErrorType == null
+        if (writeQueued || current.submission.lastSyncedStatusType == null) {
             return
         }
         current.panelists
             .map { it.panelist }
-            .filter { it.pendingInviteKey != null }
+            .filter { it.pendingInviteKey != null && it.failedErrorType == null }
             .forEach { invite -> resendInvite(submissionId, invite) }
     }
 
     /**
      * Re-sends the row's pending save or submit. A submit sends the draft first only when a save was queued before it, as
-     * the original submit does, then the submit with its stored key. Returns true when nothing was pending or the write was
-     * confirmed.
+     * the original submit does, then the submit with its stored key. The outcome is stored on the row by the write's callbacks.
      */
-    private suspend fun resendPendingWrite(row: TalkSubmissionWithRelations): Boolean {
+    private suspend fun resendPendingWrite(row: TalkSubmissionWithRelations) {
         val entity = row.submission
         val submissionId = entity.id
-        val result: WriteResult<TalkSubmissionDto> =
-            when (entity.pendingOp) {
-                null -> {
-                    return true
-                }
-
-                PENDING_SAVE -> {
-                    val draft = row.toDomain(topicsOf(row))
-                    resendWrite(
-                        remotePush = { talkSubmissionsApi.saveSubmission(submissionId, draft.toDto()) },
-                        onSynced = { dto -> storeSyncedSubmission(dto) },
-                        onNeedsAttention = { error -> storeFailure(submissionId, error) },
-                    )
-                }
-
-                PENDING_SUBMIT, PENDING_SAVE_THEN_SUBMIT -> {
-                    val key = checkNotNull(entity.idempotencyKey) { "Submission $submissionId is queued without a key" }
-                    val saveFirst = entity.pendingOp == PENDING_SAVE_THEN_SUBMIT
-                    val draft =
-                        row.toDomain(topicsOf(row)).copy(
-                            status = TalkSubmissionStatus.Draft(lastSavedAt = checkNotNull(entity.lastSyncedStatusAt)),
-                        )
-                    resendWrite(
-                        remotePush = {
-                            val saved =
-                                if (saveFirst) {
-                                    talkSubmissionsApi.saveSubmission(submissionId, draft.toDto())
-                                } else {
-                                    null
-                                }
-                            when (saved) {
-                                is NetworkResult.Failure -> saved
-                                else -> talkSubmissionsApi.submit(submissionId, key)
-                            }
-                        },
-                        onSynced = { dto -> storeSyncedSubmission(dto) },
-                        onNeedsAttention = { error ->
-                            storeFailure(submissionId, error) { change -> change.restoredLastSynced() }
-                        },
-                    )
-                }
-
-                else -> {
-                    error("Unknown pending operation ${entity.pendingOp}")
-                }
+        val pendingOp = entity.pendingOp ?: return
+        when (pendingOp) {
+            PENDING_SAVE -> {
+                val draft = row.toDomain(topicsOf(row))
+                resendWrite(
+                    remotePush = { talkSubmissionsApi.saveSubmission(submissionId, draft.toDto()) },
+                    onSynced = { dto -> storeSyncedSubmission(dto) },
+                    onNeedsAttention = { error -> storeFailure(submissionId, error) },
+                )
             }
-        return result is WriteResult.Synced
+
+            PENDING_SUBMIT, PENDING_SAVE_THEN_SUBMIT -> {
+                val key = checkNotNull(entity.idempotencyKey) { "Submission $submissionId is queued without a key" }
+                val saveFirst = entity.pendingOp == PENDING_SAVE_THEN_SUBMIT
+                val draft =
+                    row.toDomain(topicsOf(row)).copy(
+                        status = TalkSubmissionStatus.Draft(lastSavedAt = checkNotNull(entity.lastSyncedStatusAt)),
+                    )
+                resendWrite(
+                    remotePush = {
+                        val saved =
+                            if (saveFirst) {
+                                talkSubmissionsApi.saveSubmission(submissionId, draft.toDto())
+                            } else {
+                                null
+                            }
+                        when (saved) {
+                            is NetworkResult.Failure -> saved
+                            else -> talkSubmissionsApi.submit(submissionId, key)
+                        }
+                    },
+                    onSynced = { dto -> storeSyncedSubmission(dto) },
+                    onNeedsAttention = { error ->
+                        storeFailure(submissionId, error) { change -> change.restoredLastSynced() }
+                    },
+                )
+            }
+
+            else -> {
+                error("Unknown pending operation ${entity.pendingOp}")
+            }
+        }
     }
 
     /** Re-sends one queued invite with its stored key. */
