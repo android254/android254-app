@@ -59,6 +59,9 @@ import kotlin.uuid.Uuid
  *
  * A server reply never overwrites a panelist row that still holds a queued, unsent invite: the queued row is kept, and
  * the submission stays unsynced until nothing is queued.
+ *
+ * A rejected invite fails only that invite. Its panelist row stays with the error in its failure columns, and the
+ * submission's own failure columns are left alone, so the talk stays `Synced` unless its own save or submit was rejected.
  */
 class OfflineFirstTalkSubmissionRepository(
     private val talkSubmissionsApi: TalkSubmissionsApi,
@@ -200,8 +203,10 @@ class OfflineFirstTalkSubmissionRepository(
     /**
      * Invites a member to a panel under the [WriteStrategy.OfflineFirst] rules. The checks return before anything is stored.
      * The invite is stored as a `Pending` panelist with its own key, and the submission is marked unsynced. It is then
-     * pushed. The server's reply replaces the panelist row and clears its key. A rejected invite removes the row and stores
-     * the failure on the submission.
+     * pushed. The server's reply replaces the panelist row and clears its key. A rejected invite keeps its row with the
+     * failure stored on it, and the submission's own sync is unchanged.
+     *
+     * Inviting a member whose earlier invite failed replaces that row with a new `Pending` invite and a new key.
      *
      * Returns `Success` with the invite, whose status is `Pending` when it is still queued. Returns `Failure` with the
      * error when the server rejects it.
@@ -244,7 +249,7 @@ class OfflineFirstTalkSubmissionRepository(
                 },
                 remotePush = { talkSubmissionsApi.invitePanelist(submissionId, memberId.value, inviteKey) },
                 onSynced = { dto -> storeInviteReply(submissionId, dto) },
-                onNeedsAttention = { error -> storeFailure(submissionId, error, dropMemberId = memberId.value) },
+                onNeedsAttention = { error -> storeInviteFailure(submissionId, memberId.value, error) },
             )
         return when (result) {
             is WriteResult.Synced, WriteResult.Pending -> {
@@ -260,9 +265,10 @@ class OfflineFirstTalkSubmissionRepository(
     }
 
     /**
-     * Re-sends every unsynced submission, in list order, with the stored keys. A row whose change the server rejected is
-     * skipped, so it isn't retried forever. For any other row, its pending save or submit goes first. Its queued invites
-     * are sent once the submission is on the server, and not at all when the submission is still queued or was rejected.
+     * Re-sends every unsynced submission, in list order, with the stored keys. A row whose own save or submit the server
+     * rejected is skipped, so it isn't retried forever. For any other row, its pending save or submit goes first. Its queued
+     * invites are sent once the submission is on the server, and not at all when the submission is still queued or was
+     * rejected. An invite the server rejects on a re-send fails only that invite.
      */
     override suspend fun resendUnsynced() {
         for (row in talkSubmissionDao.unsynced()) {
@@ -354,7 +360,7 @@ class OfflineFirstTalkSubmissionRepository(
         resendWrite(
             remotePush = { talkSubmissionsApi.invitePanelist(submissionId, invite.memberId, key) },
             onSynced = { dto -> storeInviteReply(submissionId, dto) },
-            onNeedsAttention = { error -> storeFailure(submissionId, error, dropMemberId = invite.memberId) },
+            onNeedsAttention = { error -> storeInviteFailure(submissionId, invite.memberId, error) },
         )
     }
 
@@ -429,13 +435,11 @@ class OfflineFirstTalkSubmissionRepository(
 
     /**
      * Keeps the cached fields of [id] and stores the failure of its queued change. [change] first adjusts the row, such as
-     * putting a rejected submit's status back to its last server-confirmed status. [dropMemberId] removes that member's panelist row, for a rejected
-     * invite.
+     * putting a rejected submit's status back to its last server-confirmed status.
      */
     private suspend fun storeFailure(
         id: String,
         error: DomainError,
-        dropMemberId: String? = null,
         change: (TalkSubmissionEntity) -> TalkSubmissionEntity = { it },
     ) {
         val stored = talkSubmissionDao.submission(id) ?: return
@@ -448,7 +452,39 @@ class OfflineFirstTalkSubmissionRepository(
                     failedErrorMessage = columns.message,
                 ),
             topicIds = stored.topicIds,
-            panelists = stored.panelists.map { it.panelist }.filter { it.memberId != dropMemberId },
+            panelists = stored.panelists.map { it.panelist },
+        )
+    }
+
+    /**
+     * Stores the failure of one queued invite. The panelist row for [memberId] is kept, its key is cleared and the error is
+     * written to its failure columns. The submission's own failure columns are left alone, and it is synced once nothing
+     * else is queued.
+     */
+    private suspend fun storeInviteFailure(
+        submissionId: String,
+        memberId: String,
+        error: DomainError,
+    ) {
+        val stored = talkSubmissionDao.submission(submissionId) ?: return
+        val columns = error.toColumns()
+        val panelists =
+            stored.panelists.map { it.panelist }.map { panelist ->
+                if (panelist.memberId == memberId) {
+                    panelist.copy(
+                        pendingInviteKey = null,
+                        failedErrorType = columns.type,
+                        failedErrorField = columns.field,
+                        failedErrorMessage = columns.message,
+                    )
+                } else {
+                    panelist
+                }
+            }
+        talkSubmissionDao.upsertLocal(
+            entity = stored.submission.copy(synced = isSettled(stored.submission.pendingOp, panelists)),
+            topicIds = stored.topicIds,
+            panelists = panelists,
         )
     }
 
@@ -540,7 +576,10 @@ private fun TalkSubmissionEntity.restoredLastSynced(): TalkSubmissionEntity =
         statusAt = lastSyncedStatusAt,
     )
 
-/** A submission is synced when none of its own writes is queued and no panelist invite is waiting to be sent. */
+/**
+ * A submission is synced when none of its own writes is queued and no panelist invite is waiting to be sent. A failed
+ * invite is not queued, so it doesn't hold the submission back.
+ */
 private fun isSettled(
     pendingOp: String?,
     panelists: List<PanelistEntity>,

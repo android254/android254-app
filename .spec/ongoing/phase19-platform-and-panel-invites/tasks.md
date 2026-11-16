@@ -38,16 +38,16 @@ Agents never run `./kotlin run`, `adb` or an emulator (NF3). On-device checks ar
 **Files:** `core/data/src/talks/OfflineFirstTalkSubmissionRepository.kt` (edit), `core/domain/src/repository/TalkSubmissionRepository.kt` (edit, KDoc), `core/data/test/talks/OfflineFirstTalkSubmissionWritesTest.kt` (edit)
 **Pattern:** `core/data/src/talks/OfflineFirstTalkSubmissionRepository.kt` (`storeInviteReply`, `storeFailure`)
 
-- [ ] Add `storeInviteFailure(submissionId, memberId, error)`: it keeps the panelist row, clears its `pendingInviteKey`, and writes the error into the row's failure columns. It leaves the submission's failure columns alone. Use it as `onNeedsAttention` in `invitePanelist` and `resendInvite`, in place of `storeFailure(…, dropMemberId = …)`. Remove `dropMemberId` if nothing else uses it.
-- [ ] Change `isSettled(pendingOp, panelists)` so the talk counts as synced when no save or submit is queued and no panelist has a key; failed panelists don't count as queued.
-- [ ] In `invitePanelist`, re-inviting a member whose row has a failure replaces that row with a fresh `Pending` invite: new key, failure columns cleared. `invitePanelist` still returns `Failure(error)` on a rejection.
-- [ ] Update the KDoc of `invitePanelist` and `resendUnsynced` on `TalkSubmissionRepository` and on the class to match R1. When the task text and the existing KDoc disagree, R1 wins here, because this task changes the contract.
-- [ ] Tests in `OfflineFirstTalkSubmissionWritesTest`, asserting emitted results:
+- [x] Add `storeInviteFailure(submissionId, memberId, error)`: it keeps the panelist row, clears its `pendingInviteKey`, and writes the error into the row's failure columns. It leaves the submission's failure columns alone. Use it as `onNeedsAttention` in `invitePanelist` and `resendInvite`, in place of `storeFailure(…, dropMemberId = …)`. Remove `dropMemberId` if nothing else uses it.
+- [x] Change `isSettled(pendingOp, panelists)` so the talk counts as synced when no save or submit is queued and no panelist has a key; failed panelists don't count as queued.
+- [x] In `invitePanelist`, re-inviting a member whose row has a failure replaces that row with a fresh `Pending` invite: new key, failure columns cleared. `invitePanelist` still returns `Failure(error)` on a rejection.
+- [x] Update the KDoc of `invitePanelist` and `resendUnsynced` on `TalkSubmissionRepository` and on the class to match R1. When the task text and the existing KDoc disagree, R1 wins here, because this task changes the contract.
+- [x] Tests in `OfflineFirstTalkSubmissionWritesTest`, asserting emitted results:
   - online, the fake API rejects an invite with `Validation`: `invitePanelist` returns `Failure(Validation)`, and `observeSubmission` emits `sync = Synced` with that invite `Failed(Validation)`;
   - re-inviting the same member while the API is offline returns `Success` with the invite `Pending`, and the talk is `Pending`;
   - a rejected save still sets the talk `Failed`, unchanged.
-- [ ] Check: `./kotlin test -p android --include-module=data`, then `scripts/lint.sh`
-- [ ] Commit: `fix(core/data): keep a rejected panel invite from failing its talk`
+- [x] Check: `./kotlin test -p android --include-module=data`, then `scripts/lint.sh`
+- [x] Commit: `fix(core/data): keep a rejected panel invite from failing its talk`
 
 ### Task 3: Re-sends carry on past a failed invite
 **Serves:** R2

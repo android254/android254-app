@@ -401,20 +401,54 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
         }
 
     @Test
-    fun aRejectedInviteRemovesTheInviteAndFailsTheSubmission() =
+    fun aRejectedInviteFailsOnlyThatInviteAndLeavesTheTalkSynced() =
         runTest {
-            savePanelOnline("tsb_invite_conflict")
-            seedMember("mem_taken")
-            talkSubmissionsApi.invitePanelistReplies.enqueue(NetworkResult.Failure(NetworkError.Conflict(message = "Already invited")))
+            savePanelOnline("tsb_invite_rejected")
+            seedMember("mem_rejected")
+            talkSubmissionsApi.invitePanelistReplies.enqueue(
+                NetworkResult.Failure(NetworkError.Validation(field = "memberId", message = "Not eligible")),
+            )
             talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
 
-            val result = repository.invitePanelist(TalkSubmissionId("tsb_invite_conflict"), MemberId("mem_taken"))
-            val observed = repository.observeSubmission(TalkSubmissionId("tsb_invite_conflict")).first()
+            val result = repository.invitePanelist(TalkSubmissionId("tsb_invite_rejected"), MemberId("mem_rejected"))
+            val observed = repository.observeSubmission(TalkSubmissionId("tsb_invite_rejected")).first()
 
-            assertEquals(DomainResult.Failure(DomainError.Conflict("Already invited")), result)
+            val rejected = DomainError.Validation(field = "memberId", reason = "Not eligible")
+            assertEquals(DomainResult.Failure(rejected), result)
             val stored = (observed as DomainResult.Success).value
-            assertEquals(emptyList(), stored.panelists)
-            assertEquals(SyncStatus.Failed(DomainError.Conflict("Already invited")), stored.sync)
+            assertEquals(SyncStatus.Synced, stored.sync)
+            assertEquals(
+                listOf(
+                    PanelInvite(
+                        member = memberSummary("mem_rejected"),
+                        status = PanelInviteStatus.Pending,
+                        sync = SyncStatus.Failed(rejected),
+                    ),
+                ),
+                stored.panelists,
+            )
+        }
+
+    @Test
+    fun aReInviteAfterARejectedInviteIsPendingWhileOffline() =
+        runTest {
+            savePanelOnline("tsb_reinvite")
+            seedMember("mem_reinvite")
+            talkSubmissionsApi.invitePanelistReplies.enqueue(
+                NetworkResult.Failure(NetworkError.Validation(field = "memberId", message = "Not eligible")),
+            )
+            repeat(3) { talkSubmissionsApi.invitePanelistReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+            talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+            repository.invitePanelist(TalkSubmissionId("tsb_reinvite"), MemberId("mem_reinvite"))
+
+            val result = repository.invitePanelist(TalkSubmissionId("tsb_reinvite"), MemberId("mem_reinvite"))
+            val observed = repository.observeSubmission(TalkSubmissionId("tsb_reinvite")).first()
+
+            val invite = PanelInvite(member = memberSummary("mem_reinvite"), status = PanelInviteStatus.Pending, sync = SyncStatus.Pending)
+            assertEquals(DomainResult.Success(invite), result)
+            val stored = (observed as DomainResult.Success).value
+            assertEquals(SyncStatus.Pending, stored.sync)
+            assertEquals(listOf(invite), stored.panelists)
         }
 
     @Test
