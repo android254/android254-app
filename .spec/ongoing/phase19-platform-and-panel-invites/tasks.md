@@ -145,12 +145,12 @@ Agents never run `./kotlin run`, `adb` or an emulator (NF3). On-device checks ar
 **Serves:** R8
 **Files:** `libs.versions.toml` (edit), `core/platform/module.yaml` (edit), `core/platform/src@android/qr/QrScanner.android.kt` (new or edit), `core/platform/README.md` (edit)
 
-- [ ] Add CameraX (`camera-core`, `camera-camera2`, `camera-lifecycle`, and `camera-compose` or `camera-view`) and ML Kit's bundled `com.google.mlkit:barcode-scanning`, at stable versions at least two weeks old, as Android dependencies of `core/platform`.
-- [ ] Android `actual`: bind a `Preview` and an `ImageAnalysis` (`STRATEGY_KEEP_ONLY_LATEST`) to the `LocalLifecycleOwner`. Analyse frames with a `BarcodeScanner` set to `Barcode.FORMAT_QR_CODE`. For each `rawValue`, call `onScanned` only when a `remember`ed `ScanDeduplicator` accepts it. Close each `ImageProxy`, and unbind and close the scanner when the composable leaves.
-- [ ] The preview fills `modifier`. No preview annotation is needed for the camera itself; add a KDoc line saying why (the camera can't render in previews).
-- [ ] Note in README → QR that scanning works offline (bundled model) and adds about 3 MB.
-- [ ] Check: `./kotlin build` (Android) passes, then `scripts/lint.sh`. The device scan of a printed QR is the maintainer's (NF3); add it to the walkthrough's "How to verify".
-- [ ] Commit: `feat(core/platform): scan QR codes with CameraX and ML Kit on Android (#60)`
+- [x] Add CameraX (`camera-core`, `camera-camera2`, `camera-lifecycle`, and `camera-compose` or `camera-view`) and ML Kit's bundled `com.google.mlkit:barcode-scanning`, at stable versions at least two weeks old, as Android dependencies of `core/platform`.
+- [x] Android `actual`: bind a `Preview` and an `ImageAnalysis` (`STRATEGY_KEEP_ONLY_LATEST`) to the `LocalLifecycleOwner`. Analyse frames with a `BarcodeScanner` set to `Barcode.FORMAT_QR_CODE`. For each `rawValue`, call `onScanned` only when a `remember`ed `ScanDeduplicator` accepts it. Close each `ImageProxy`, and unbind and close the scanner when the composable leaves.
+- [x] The preview fills `modifier`. No preview annotation is needed for the camera itself; add a KDoc line saying why (the camera can't render in previews).
+- [x] Note in README → QR that scanning works offline (bundled model) and adds about 3 MB.
+- [x] Check: `./kotlin build` (Android) passes, then `scripts/lint.sh`. The device scan of a printed QR is the maintainer's (NF3); add it to the walkthrough's "How to verify".
+- [x] Commit: `feat(core/platform): scan QR codes with CameraX and ML Kit on Android (#60)`
 
 ### Task 11: Camera permission hook
 **Serves:** R9

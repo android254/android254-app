@@ -7,8 +7,8 @@
 - Done: Task 5 (`core/platform` module scaffold), Task 6 (app-wide Coil `ImageLoader`, installed only by `App()`).
 - Done: Task 7 (`RemoteImage`; plate has no glyph, see Deviations).
 - Done: Task 8 (`QrCode`; decode test deferred, see Deviations).
-- Done: Task 9 (`ScanDeduplicator` + `QrScanner` API; Android `actual` is a temporary placeholder).
-- Next: Task 10 (Android `QrScanner` with CameraX + ML Kit). It must replace the placeholder and drop the README's "placeholder" bullet.
+- Done: Task 9 (`ScanDeduplicator` + `QrScanner` API), Task 10 (Android `QrScanner` with CameraX + ML Kit).
+- Next: Task 11 (camera permission hook + manifest CAMERA permission). Its planned Compose-test-rule test will likely hit the known Robolectric blocker.
 - Open: `RemoteImage` and `QrCode` previews compiled but not rendered (maintainer check).
 - Known environment: the Compose test rule fails under Robolectric with this toolchain (also phase 17), and Robolectric native graphics renders Compose painters almost blank. Task 11 plans a Compose-test-rule test; expect the same blocker.
 - Open: `androidApp`/`iosApp` `module.yaml` still list `libs.coil.network.ktor3`, now unused there.
@@ -26,6 +26,7 @@
 - Task 7: `./kotlin build -p android -m platform`, `scripts/lint.sh`. Maintainer: render the `RemoteImage` previews (Loading, Loaded, Error, NoUrl) in light, dark and large font in Android Studio; Loading and Loaded are the ones worth a close look.
 - Task 8: `./kotlin test -p android --include-module=platform`, `scripts/lint.sh`. Maintainer: render the three `QrCode` previews, and scan a ticket's QR (`A254-…` payload) with a phone camera; it should read back the exact payload.
 - Task 9: `./kotlin test -p android --include-module=platform` (`ScanDeduplicatorTest`, 4 cases), `scripts/lint.sh`.
+- Task 10: `./kotlin build -p android`, `scripts/lint.sh`. Maintainer on device (once Task 11 grants the camera): point `QrScanner` at a printed QR; `onScanned` fires once with its text, and not again for the same code within 2 s. Works in airplane mode (bundled model).
 
 ## Changes by task
 
@@ -84,6 +85,12 @@
 - Temporary Android `actual` shows the same message, as the task allows, until Task 10.
 - No previews: none listed; the iOS message is `core/ui`'s already-previewed `StateMessage` (reviewer agreed).
 - NOTE (reviewer): once Task 10 lands, the `SCAN_UNAVAILABLE_*` constants are iOS-only.
+
+### Task 10: Android `QrScanner` with CameraX and ML Kit
+- Deps: CameraX 1.6.2 (`camera-core`, `camera-camera2`, `camera-lifecycle`, `camera-compose`; 1.7.0 still rc) and bundled ML Kit `barcode-scanning` 17.3.0.
+- `QrScanner.android.kt` replaces the Task 9 placeholder: `CameraXViewfinder` fills `modifier`; `Preview` + `ImageAnalysis` (`KEEP_ONLY_LATEST`, single-thread executor) bound to `LocalLifecycleOwner` in a `LaunchedEffect`; QR-only `BarcodeScanner`; each `rawValue` goes through a remembered `ScanDeduplicator`; every `ImageProxy` closes on ML Kit completion (success or failure); `finally` unbinds, closes the scanner and shuts the executor down.
+- No preview (KDoc says the camera can't render in previews). README → QR: offline, ~3 MB, placeholder bullet removed.
+- NOTE (reviewer): ML Kit listeners run on main, so `onScanned` is called on the main thread.
 
 ## Deviations from spec
 

@@ -56,7 +56,8 @@ payload it reads. It reads QR codes only.
   repeat inside that window without restarting it. Each payload keeps only its last accepted time, so a different payload
   is accepted at once.
 - **iOS:** shows a `StateMessage` saying scanning isn't available yet, and never calls `onScanned`.
-- **Android:** a placeholder with the same message until the CameraX scanner lands.
+- **Android:** CameraX shows the back camera and ML Kit's bundled barcode model, restricted to QR, reads each frame. The model is bundled, so scanning works offline; it adds about 3 MB to the app. Each payload goes through `ScanDeduplicator` before `onScanned` is called.
+- **Previews:** none. The camera can't render in a Compose preview, so `QrScanner` has no preview annotation.
 - **Tests:** `ScanDeduplicatorTest` (common) uses a fake clock for the 2 s window. A printed QR read by a phone is the manual check.
 
 ## Camera permission
