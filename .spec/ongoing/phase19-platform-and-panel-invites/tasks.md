@@ -91,13 +91,13 @@ Agents never run `./kotlin run`, `adb` or an emulator (NF3). On-device checks ar
 **Files:** `core/platform/src/image/ImageLoaderFactory.kt` (new), `core/platform/module.yaml` (edit), `shared/src/App.kt` (edit), `core/platform/test@android/image/ImageLoaderFactoryTest.kt` (new), `core/platform/README.md` (edit)
 **Pattern:** `shared/src/App.kt`
 
-- [ ] Add `$libs.coil.compose` and `$libs.coil.network.ktor3` to `core/platform/module.yaml`, plus the Ktor engines it needs (`$libs.ktor.client.okhttp` on Android; on iOS the Darwin engine, adding it to `libs.versions.toml` if missing).
-- [ ] Add `fun newImageLoader(context: PlatformContext): ImageLoader` returning a loader with `MemoryCache` (default size), a `DiskCache` at `<platform cache dir>/image_cache` with `maxSizeBytes(50L * 1024 * 1024)`, and `KtorNetworkFetcherFactory()`. Use a public `IMAGE_DISK_CACHE_BYTES` constant. Get the cache directory with an `expect`/`actual` or Coil's helpers, whichever is shorter.
-- [ ] In `App()`, call `setSingletonImageLoaderFactory { context -> newImageLoader(context) }` before `Android254Theme`.
-- [ ] Robolectric test: `newImageLoader(ApplicationProvider.getApplicationContext())` has a non-null `memoryCache`, and `diskCache?.maxSize == 50L * 1024 * 1024`.
-- [ ] Fill in README → Images for `newImageLoader`: what it caches, and that `App()` installs it.
-- [ ] Check: `./kotlin test -p android --include-module=platform`, `./kotlin test -p android --include-module=shared`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/platform): app-wide Coil image loader with disk cache (#62)`
+- [x] Add `$libs.coil.compose` and `$libs.coil.network.ktor3` to `core/platform/module.yaml`, plus the Ktor engines it needs (`$libs.ktor.client.okhttp` on Android; on iOS the Darwin engine, adding it to `libs.versions.toml` if missing).
+- [x] Add `fun newImageLoader(context: PlatformContext): ImageLoader` returning a loader with `MemoryCache` (default size), a `DiskCache` at `<platform cache dir>/image_cache` with `maxSizeBytes(50L * 1024 * 1024)`, and `KtorNetworkFetcherFactory()`. Use a public `IMAGE_DISK_CACHE_BYTES` constant. Get the cache directory with an `expect`/`actual` or Coil's helpers, whichever is shorter.
+- [x] In `App()`, call `setSingletonImageLoaderFactory { context -> newImageLoader(context) }` before `Android254Theme`.
+- [x] Robolectric test: `newImageLoader(ApplicationProvider.getApplicationContext())` has a non-null `memoryCache`, and `diskCache?.maxSize == 50L * 1024 * 1024`.
+- [x] Fill in README → Images for `newImageLoader`: what it caches, and that `App()` installs it.
+- [x] Check: `./kotlin test -p android --include-module=platform`, `./kotlin test -p android --include-module=shared`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/platform): app-wide Coil image loader with disk cache (#62)`
 
 ### Task 7: `RemoteImage`
 **Serves:** R6

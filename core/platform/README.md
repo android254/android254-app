@@ -13,6 +13,11 @@ It depends on `core/domain`, `core/ui`, Compose, Koin and kotlinx-coroutines. Fe
 
 ## Images
 
+`newImageLoader(context: PlatformContext): ImageLoader` builds the app-wide Coil loader. It has a memory cache (Coil's
+default size), a 50 MB disk cache (`IMAGE_DISK_CACHE_BYTES`) in `image_cache` under the platform cache directory, and
+Ktor 3 for network fetches. `App()` installs it as Coil's singleton with `setSingletonImageLoaderFactory`, so
+Avatar, sponsor logos and any other Coil image in the app share one cache.
+
 ## QR
 
 ## Camera permission

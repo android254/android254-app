@@ -4,8 +4,9 @@
 
 - Branch `feat/platform-services`; plan committed as `docs: plan phase 19`.
 - Done: Tasks 1–4 — the #169 panel-invite fix and its docs are complete.
-- Done: Task 5 (`core/platform` module scaffold, wired into `shared`).
-- Next: Task 6 (app-wide Coil `ImageLoader`), then Tasks 7–14 on `core/platform`.
+- Done: Task 5 (`core/platform` module scaffold), Task 6 (app-wide Coil `ImageLoader`, installed only by `App()`).
+- Next: Task 7 (`RemoteImage`), then Tasks 8–14 on `core/platform`.
+- Open: `androidApp`/`iosApp` `module.yaml` still list `libs.coil.network.ktor3`, now unused there.
 - Open: no test for a rejected *submit* plus a queued invite on resend (Task 3 used a rejected save).
 - Known environment: iOS builds deferred (Xcode not installed). Agents never run `./kotlin run`, adb or an emulator.
 
@@ -16,6 +17,7 @@
 - Task 3: `./kotlin test -p android --include-module=data`, then `scripts/lint.sh`.
 - Task 4: read the new decision in `docs/architecture.md` (Decisions, 2026-11-16) and `docs/requirements.md` (Domain `PanelInvite.sync`; `core/data` talk writes line). Lint doesn't cover Markdown.
 - Task 5: `./kotlin test -p android --include-module=platform` (empty run), `./kotlin test -p android --include-module=shared`, then `scripts/lint.sh`.
+- Task 6: `./kotlin test -p android --include-module=platform`, `--include-module=shared`, then `scripts/lint.sh`. Maintainer on device: an `Avatar` with a photo URL loads, and loads again offline after a restart (disk cache).
 
 ## Changes by task
 
@@ -48,6 +50,13 @@
 - `CLAUDE.md` UI rules now cover `core/platform/README.md` (read before UI; update with public-API changes). No attribution.
 - `shared/test/AppModuleTest.kt` unchanged (task listed it as an edit): the existing `initKoin()` test already loads `appModule` with `platformModule`; reviewer accepted.
 - NOTE (reviewer): `module.yaml` also adds `$compose.uiTooling` on Android, not in the task text; plausible for later previews.
+
+### Task 6: App-wide Coil `ImageLoader`
+- `core/platform/src/image/ImageLoaderFactory.kt`: `newImageLoader(context)` with memory cache, 50 MB disk cache at `<cache dir>/image_cache` (`IMAGE_DISK_CACHE_BYTES`) and `KtorNetworkFetcherFactory`. Cache dir via `expect`/`actual` `ImageCacheDirectory` (Coil's helper is internal): Android `cacheDir`, iOS `NSHomeDirectory()/Library/Caches` (unverified, iOS deferred).
+- Memory cache uses `maxSizePercent(context)` (Coil's default size): `MemoryCache.Builder()` with no size throws in Coil 3.6.3.
+- `module.yaml`: Coil compose + ktor3 network, ktor okhttp (Android) and darwin (iOS); versions already in the catalog.
+- `App()` calls `setSingletonImageLoaderFactory { newImageLoader(it) }`. Robolectric `ImageLoaderFactoryTest` (2 tests); README → Images filled in.
+- Fix round (review): `MainActivity` and `iosApp` `ViewController` each installed their own singleton factory first, which would have kept App()'s from taking effect. Both removed (files outside the task list); `PlatformModule` KDoc corrected.
 
 ## Deviations from spec
 
