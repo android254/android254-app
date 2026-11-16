@@ -17,6 +17,7 @@ dependencies:
   - $libs.qrose
 
 test-dependencies:
+  - //core/testing
   - $libs.kotlinx.coroutines.test
 
 test-dependencies@android:

@@ -171,18 +171,18 @@ Agents never run `./kotlin run`, `adb` or an emulator (NF3). On-device checks ar
 **Files:** `core/domain/src/notifications/PushTokenRegistrar.kt` (new), `core/testing/src/fakes/FakePushTokenRegistrar.kt` (new), `core/platform/src/push/PushTokenSource.kt` (new), `core/platform/src/push/PushTokenRegistration.kt` (new), `core/platform/test/push/PushTokenRegistrationTest.kt` (new), `core/platform/module.yaml` (edit), `core/platform/README.md` (edit)
 **Pattern:** `core/testing/src/fakes/FakeSyncManager.kt`
 
-- [ ] `core/domain`: `interface PushTokenRegistrar { suspend fun register(token: String): DomainResult<Unit> }`, with KDoc: it registers this device's push token with the backend (`POST /v1/devices`, a Planned area).
-- [ ] `core/testing`: `FakePushTokenRegistrar` with `val registered: List<String>` (tokens accepted, in order) and `var failWith: DomainError?`. When `failWith` is set, `register` returns `Failure(failWith)` and records nothing.
-- [ ] `core/platform`: `interface PushTokenSource { val tokens: Flow<String?> }`, and `object NoPushTokenSource : PushTokenSource` whose `tokens` is `flowOf(null)`.
-- [ ] `class PushTokenRegistration(private val source: PushTokenSource, private val registrar: PushTokenRegistrar)` with `suspend fun run()`. It collects `source.tokens.filterNotNull().distinctUntilChanged()` and calls `register` for each. A `Failure` doesn't stop collection.
-- [ ] Add `//core/testing` as a test dependency of `core/platform`. Test `PushTokenRegistrationTest` with a `MutableSharedFlow` source and the fake, asserting `registered`:
+- [x] `core/domain`: `interface PushTokenRegistrar { suspend fun register(token: String): DomainResult<Unit> }`, with KDoc: it registers this device's push token with the backend (`POST /v1/devices`, a Planned area).
+- [x] `core/testing`: `FakePushTokenRegistrar` with `val registered: List<String>` (tokens accepted, in order) and `var failWith: DomainError?`. When `failWith` is set, `register` returns `Failure(failWith)` and records nothing.
+- [x] `core/platform`: `interface PushTokenSource { val tokens: Flow<String?> }`, and `object NoPushTokenSource : PushTokenSource` whose `tokens` is `flowOf(null)`.
+- [x] `class PushTokenRegistration(private val source: PushTokenSource, private val registrar: PushTokenRegistrar)` with `suspend fun run()`. It collects `source.tokens.filterNotNull().distinctUntilChanged()` and calls `register` for each. A `Failure` doesn't stop collection.
+- [x] Add `//core/testing` as a test dependency of `core/platform`. Test `PushTokenRegistrationTest` with a `MutableSharedFlow` source and the fake, asserting `registered`:
   - `null` then `"t1"` registers `["t1"]`;
   - `"t1"` twice registers `["t1"]`;
   - `"t1"` then `"t2"` registers `["t1", "t2"]`;
   - `"t1"` failing, then `"t2"` with `failWith = null`, registers `["t2"]`.
-- [ ] Fill in README → Push tokens.
-- [ ] Check: `./kotlin test -p android --include-module=domain`, `--include-module=testing`, `--include-module=platform`, then `scripts/lint.sh`
-- [ ] Commit: `feat(core/platform): push token source and registration (#61)`
+- [x] Fill in README → Push tokens.
+- [x] Check: `./kotlin test -p android --include-module=domain`, `--include-module=testing`, `--include-module=platform`, then `scripts/lint.sh`
+- [x] Commit: `feat(core/platform): push token source and registration (#61)`
 
 ### Task 13: FCM token source, switched off
 **Serves:** R11

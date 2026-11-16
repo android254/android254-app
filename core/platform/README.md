@@ -84,3 +84,14 @@ when (camera.status) {
   The launcher and `request()` are checked by hand on a device.
 
 ## Push tokens
+
+Push plumbing is split in two so the token source can change without touching registration.
+
+- `PushTokenSource` (`push/PushTokenSource.kt`): `val tokens: Flow<String?>` emits the current push token and each refresh.
+  A null means no token is available yet. `NoPushTokenSource` emits only null, and is what `platformModule` binds until a
+  Firebase config is supplied.
+- `PushTokenRegistration(source, registrar)` (`push/PushTokenRegistration.kt`): `run()` collects the source, skips nulls,
+  and passes each distinct token to `PushTokenRegistrar` (in `core/domain`). A failed registration doesn't stop collection,
+  so a later token still registers. Start `run()` once for the app's life.
+- **Tests:** `PushTokenRegistrationTest` (common) uses `FakePushTokenRegistrar` from `core/testing`, which records accepted
+  tokens and can be set to fail.

@@ -7,8 +7,8 @@
 - Done: Task 5 (`core/platform` module scaffold), Task 6 (app-wide Coil `ImageLoader`, installed only by `App()`).
 - Done: Task 7 (`RemoteImage`; plate has no glyph, see Deviations).
 - Done: Task 8 (`QrCode`; decode test deferred, see Deviations).
-- Done: Tasks 9–11 (`QrScanner` API, Android scanner, camera permission hook).
-- Next: Task 12 (push token interfaces, fake and registration), then 13–14.
+- Done: Tasks 9–12 (`QrScanner` API, Android scanner, camera permission hook, push token interfaces + registration).
+- Next: Task 13 (FCM token source behind a `FirebaseConfig`, switched off), then 14 (wire push into `shared`).
 - Open: camera permission rationale is only read when the context is an `Activity` (a Compose `ContextWrapper` gives false); status isn't refreshed on return from Settings. Both follow-ups, not R9 requirements.
 - Open: `RemoteImage` and `QrCode` previews compiled but not rendered (maintainer check).
 - Known environment: the Compose test rule fails under Robolectric with this toolchain (also phase 17), and Robolectric native graphics renders Compose painters almost blank. Task 11 plans a Compose-test-rule test; expect the same blocker.
@@ -29,6 +29,7 @@
 - Task 9: `./kotlin test -p android --include-module=platform` (`ScanDeduplicatorTest`, 4 cases), `scripts/lint.sh`.
 - Task 10: `./kotlin build -p android`, `scripts/lint.sh`. Maintainer on device (once Task 11 grants the camera): point `QrScanner` at a printed QR; `onScanned` fires once with its text, and not again for the same code within 2 s. Works in airplane mode (bundled model).
 - Task 11: `./kotlin test -p android --include-module=platform` (`CameraPermissionTest`, 3 tests), `scripts/lint.sh`. Maintainer on device: first `request()` shows the system dialog and grant flips status to `Granted`; after one denial, status is `NotGranted(shouldShowRationale = true)` (check the rationale flag especially, see Current state).
+- Task 12: `./kotlin test -p android --include-module=domain`, `--include-module=testing`, `--include-module=platform` (`PushTokenRegistrationTest`, 4 cases), `scripts/lint.sh`.
 
 ## Changes by task
 
@@ -100,6 +101,12 @@
 - Test (user decision, replaces the task's Compose-test-rule test): `CameraPermissionTest` checks `cameraPermissionStatus` under Robolectric via `shadowOf(app).grantPermissions(CAMERA)` (the static `ShadowApplication.grantPermissions` doesn't exist in Robolectric 4.16). `request()` is left to the device check.
 - Manifest: `CAMERA` permission, `android.hardware.camera` `required="false"`. README → Camera permission with a check-before-`QrScanner` example.
 - NOTE (reviewer): `LocalContext` is often a `ContextWrapper`, so the rationale flag can be wrongly false on device; unwrapping to the `Activity` would fix it.
+
+### Task 12: Push token interfaces, fake and registration
+- `core/domain`: `PushTokenRegistrar` (`register(token): DomainResult<Unit>`, KDoc on `POST /v1/devices`, Planned).
+- `core/testing`: `FakePushTokenRegistrar` (`registered` returned as a copy, `failWith`), following `FakeSyncManager`.
+- `core/platform`: `PushTokenSource`, `NoPushTokenSource` (`flowOf(null)`), `PushTokenRegistration.run()` collecting non-null distinct tokens; a `Failure` doesn't stop collection. `//core/testing` added as a test dependency; README → Push tokens.
+- `PushTokenRegistrationTest`: four cases asserting `registered` only, driven by a private `MutableSharedFlow` source with `backgroundScope` + `runCurrent`. No Koin binding yet (Task 14).
 
 ## Deviations from spec
 
