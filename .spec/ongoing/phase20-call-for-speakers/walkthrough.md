@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Tasks 1–15 done: data layer, core/ui components, `feature/talks` modules, and the full Submit a talk flow including Panel speakers and the invite sheet. Next: Task 16 (PanelInvite ViewModel). Talks impl: `--include-module=impl` / `-m impl`.
+- Tasks 1–16 done: data layer, core/ui components, `feature/talks` modules, the full Submit a talk flow, and the PanelInvite ViewModel. Next: Task 17 (PanelInvite UI; replace the `navigation<PanelInviteKey>` placeholder). Talks impl: `--include-module=impl` / `-m impl`.
 - Follow-ups: own panel row reads "You" (Figma: "Donald Okara (you)"; state has no own name); `PanelSpeakersStep` `loading` is driven only by previews.
 - Heavy tasks (3+ new files or 6+ tests) go to a Sonnet implementer from the start (docs/preferences.md).
 - Follow-up: `TalksSubmitPlaceholder` string still used by `TalksPlaceholderScreens.kt`; remove both when the placeholder retires.
@@ -19,6 +19,7 @@
 - Task 6: `./kotlin test -p android --include-module=local` passes (125 tests, incl. `panelRolesAndInviteExpiryReadBackEqual`); `--include-module=data` passes.
 - Task 7: `./kotlin test -p android --include-module=data` passes (277 tests, 0 skipped); `scripts/lint.sh` exits 0.
 - Task 8: `./kotlin build -p android -m ui` passes; previews in `TopBar.kt`, `StepProgressHeader.kt`, `BottomActionBar.kt` compared with Figma 112:689 (not rendered by agents).
+- Task 16: `./kotlin test -p android --include-module=impl` passes (31 tests).
 - Task 15: `./kotlin build -p android -m impl` and `./kotlin test -p android --include-module=impl` pass; previews vs Figma 435:4442, 441:46488, 441:46504, 435:46269, 441:46683, 443:49150, 443:49197. On device: confirm the invite sheet opens (Koin `parametersOf(submissionId)` path) and closing it refreshes the speaker list.
 - Task 14: `./kotlin test -p android --include-module=impl` and `--include-module=testing` pass.
 - Task 13: `./kotlin build -p android -m impl`, `./kotlin test -p android --include-module=impl`, `./kotlin build -p android -m ui` pass; previews in `ExperienceStep.kt` / `MaterialsStep.kt` / `SubmittedContent.kt` vs Figma 257:1988, 257:2048, 257:2107, 113:425, 268:1071, 113:497.
@@ -132,6 +133,13 @@
 - New dep `androidx-paging-compose` (shared paging version ref).
 - Implemented on Sonnet (heavy-task rule). Frames checked in two review passes (all seven).
 - NOTE: loading frame 441:46504 has no overline/title above the skeletons; the code keeps them.
+
+### Task 16: PanelInvite ViewModel
+- `feature/talks/impl/src/panelinvite/`: `PanelInviteUiState` (sealed: Loading, Error, Loaded(invitation, daysLeft, responding, showLeaveConfirm)), effects `Close` / `ShowToast(PanelInviteMessage: RespondFailed, LeaveFailed, Left)`; `PanelInviteViewModel` observes `observeInvitation`, answers via `respondToInvite` (state from its result; Accept/Decline only while Pending), leave via `leavePanel`, tracks `panel_invite_answered(accepted)` on success. Retry restarts the observe job.
+- `clock: Clock = Clock.System` as a defaulted last param (repo convention); `daysLeft` = floor whole days, min 0. Registered in `talksModule` with a params lambda (TalkSubmissionId, KOIN-D001). The navigation entry still shows the placeholder (Task 17).
+- Tests (FixedClock at `Fixtures.fixedNow`): all listed cases, plus failed answer, leave open/dismiss and failed leave.
+- Implemented on Sonnet (heavy-task rule).
+- NOTE: the Error test's Retry half doesn't show recovery to Loaded. LeaveFailed toast goes slightly beyond the task.
 
 ## Deviations from spec
 

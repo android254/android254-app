@@ -186,11 +186,11 @@ Figma file key `DsYW3jrxkn1IyYGIQKwstT`. The Figma MCP is on the Starter plan an
 **Serves:** R9, R11
 **Files:** `feature/talks/impl/src/panelinvite/PanelInviteUiState.kt`, `PanelInviteViewModel.kt`, tests
 
-- [ ] `PanelInviteViewModel(submissionId, talks, analytics)` observes `observeInvitation`; state: Loading, Error, Loaded(invitation, `daysLeft` from a `Clock`, responding, showLeaveConfirm). Events: Accept, Decline, Leave, ConfirmLeave, DismissLeave, Retry. Effects: `ShowToast`, `Close`.
-- [ ] Accept/Decline → `respondToInvite`; failure → error toast, buttons back. ConfirmLeave → `leavePanel` → `Close` + "You left the panel" toast. Track `panel_invite_answered(accepted)`.
-- [ ] Tests on the fake with a fixed clock: Pending shows "5 days"; accept → Accepted; decline → Declined; the expired fixture shows Expired with no actions; leave confirm → `Close`; NotFound → Error; analytics recorded.
-- [ ] Check: `./kotlin test -p android --include-module=<talks impl module>`
-- [ ] Commit: `feat(talks): panel invite ViewModel`
+- [x] `PanelInviteViewModel(submissionId, talks, analytics)` observes `observeInvitation`; state: Loading, Error, Loaded(invitation, `daysLeft` from a `Clock`, responding, showLeaveConfirm). Events: Accept, Decline, Leave, ConfirmLeave, DismissLeave, Retry. Effects: `ShowToast`, `Close`.
+- [x] Accept/Decline → `respondToInvite`; failure → error toast, buttons back. ConfirmLeave → `leavePanel` → `Close` + "You left the panel" toast. Track `panel_invite_answered(accepted)`.
+- [x] Tests on the fake with a fixed clock: Pending shows "5 days"; accept → Accepted; decline → Declined; the expired fixture shows Expired with no actions; leave confirm → `Close`; NotFound → Error; analytics recorded.
+- [x] Check: `./kotlin test -p android --include-module=<talks impl module>`
+- [x] Commit: `feat(talks): panel invite ViewModel`
 
 ### Task 17: PanelInvite UI
 **Serves:** R9, R10, NF1, NF2
