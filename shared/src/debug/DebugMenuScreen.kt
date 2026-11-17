@@ -18,6 +18,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.Button
 import ke.kotlinke.android254.core.ui.components.ButtonStyle
 import ke.kotlinke.android254.core.ui.components.SectionHeader
@@ -25,7 +26,7 @@ import ke.kotlinke.android254.core.ui.components.SegmentedButton
 import ke.kotlinke.android254.core.ui.components.SettingsRow
 import ke.kotlinke.android254.core.ui.components.SettingsRowTrailing
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
-import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
+import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import org.jetbrains.compose.resources.stringResource
@@ -68,64 +69,67 @@ fun DebugMenuContent(
             stringResource(Android254Strings.DebugMenuFailureForbidden),
             stringResource(Android254Strings.DebugMenuFailureUnknown),
         )
-    Column(
-        modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(spacing.screenMargin),
-        verticalArrangement = Arrangement.spacedBy(spacing.stackGap),
-    ) {
-        Text(
-            text = stringResource(Android254Strings.DebugMenuTitle),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.semantics { heading() },
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
-            SectionHeader(title = stringResource(Android254Strings.DebugMenuLatency))
-            SegmentedButton(
-                options = latencyLabels,
-                selectedIndex = state.latency.ordinal,
-                onSelect = { onEvent(DebugMenuEvent.LatencySelected(DebugLatency.entries[it])) },
+    Android254Scaffold(modifier = modifier) { padding ->
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(spacing.screenMargin),
+            verticalArrangement = Arrangement.spacedBy(spacing.stackGap),
+        ) {
+            Text(
+                text = stringResource(Android254Strings.DebugMenuTitle),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.semantics { heading() },
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
+                SectionHeader(title = stringResource(Android254Strings.DebugMenuLatency))
+                SegmentedButton(
+                    options = latencyLabels,
+                    selectedIndex = state.latency.ordinal,
+                    onSelect = { onEvent(DebugMenuEvent.LatencySelected(DebugLatency.entries[it])) },
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
+                SectionHeader(title = stringResource(Android254Strings.DebugMenuReadFailure))
+                SegmentedButton(
+                    options = failureLabels,
+                    selectedIndex = state.readFailure.ordinal,
+                    onSelect = { onEvent(DebugMenuEvent.ReadFailureSelected(DebugFailure.entries[it])) },
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
+                SectionHeader(title = stringResource(Android254Strings.DebugMenuWriteFailure))
+                SegmentedButton(
+                    options = failureLabels,
+                    selectedIndex = state.writeFailure.ordinal,
+                    onSelect = { onEvent(DebugMenuEvent.WriteFailureSelected(DebugFailure.entries[it])) },
+                )
+            }
+            SettingsRow(
+                title = stringResource(Android254Strings.DebugMenuOffline),
+                trailing =
+                    SettingsRowTrailing.Switch(
+                        checked = state.offline,
+                        onCheckedChange = { onEvent(DebugMenuEvent.OfflineChanged(it)) },
+                    ),
+            )
+            SettingsRow(
+                title = stringResource(Android254Strings.DebugMenuSmallPages),
+                trailing =
+                    SettingsRowTrailing.Switch(
+                        checked = state.smallPages,
+                        onCheckedChange = { onEvent(DebugMenuEvent.SmallPagesChanged(it)) },
+                    ),
+            )
+            Button(
+                text = stringResource(Android254Strings.DebugMenuReset),
+                onClick = { onEvent(DebugMenuEvent.ResetClicked) },
+                style = ButtonStyle.Tonal,
             )
         }
-        Column(verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
-            SectionHeader(title = stringResource(Android254Strings.DebugMenuReadFailure))
-            SegmentedButton(
-                options = failureLabels,
-                selectedIndex = state.readFailure.ordinal,
-                onSelect = { onEvent(DebugMenuEvent.ReadFailureSelected(DebugFailure.entries[it])) },
-            )
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
-            SectionHeader(title = stringResource(Android254Strings.DebugMenuWriteFailure))
-            SegmentedButton(
-                options = failureLabels,
-                selectedIndex = state.writeFailure.ordinal,
-                onSelect = { onEvent(DebugMenuEvent.WriteFailureSelected(DebugFailure.entries[it])) },
-            )
-        }
-        SettingsRow(
-            title = stringResource(Android254Strings.DebugMenuOffline),
-            trailing =
-                SettingsRowTrailing.Switch(
-                    checked = state.offline,
-                    onCheckedChange = { onEvent(DebugMenuEvent.OfflineChanged(it)) },
-                ),
-        )
-        SettingsRow(
-            title = stringResource(Android254Strings.DebugMenuSmallPages),
-            trailing =
-                SettingsRowTrailing.Switch(
-                    checked = state.smallPages,
-                    onCheckedChange = { onEvent(DebugMenuEvent.SmallPagesChanged(it)) },
-                ),
-        )
-        Button(
-            text = stringResource(Android254Strings.DebugMenuReset),
-            onClick = { onEvent(DebugMenuEvent.ResetClicked) },
-            style = ButtonStyle.Tonal,
-        )
     }
 }
 
@@ -162,7 +166,7 @@ class DebugMenuPreviewProvider : PreviewParameterProvider<DebugMenuUiState> {
 private fun DebugMenuContentPreview(
     @PreviewParameter(DebugMenuPreviewProvider::class) state: DebugMenuUiState,
 ) {
-    ComponentPreviewWrapper {
+    ScreenPreviewWrapper {
         DebugMenuContent(state = state, onEvent = {})
     }
 }

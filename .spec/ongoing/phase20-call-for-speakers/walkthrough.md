@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Tasks 1–21 done; maintainer review 1 (changes requested) added Tasks 20–24. Tasks 20–21 added `Android254Scaffold` and moved the talks screens onto it. Next: Task 22 (shared placeholder and debug screens on the scaffold). Tasks 23 and 24 are independent.
+- Tasks 1–22 done; maintainer review 1 (changes requested) added Tasks 20–24. Tasks 20–22 added `Android254Scaffold` and moved the talks, placeholder and debug screens onto it. Next: Task 23 (invite row with the status on top), then 24. Tasks 23 and 24 are independent.
 - Heavy tasks (3+ new files or 6+ tests) go to a Sonnet implementer (docs/preferences.md).
 - On-device checks still open: Call for Speakers end to end, invite sheet opening (Koin parametersOf), Panel invite demo, wide layouts at 600/673/840, and `Android254Scaffold` insets (status bar with and without a top bar), and talks bottom bars at 200% font.
 - Follow-ups: own panel row reads "You"; `PanelSpeakersStep` `loading` is preview-only; `@SubmitWidePreviews`/`SubmitLayout` could move to core/ui; a single-action `BottomActionBar` would replace `AcceptedActionBar`; the Expanded pitch "Tracks" section is unbuilt.
@@ -31,6 +31,7 @@
 - Task 9: `./kotlin build -p android -m ui` passes; on a device, tapping beside the ConfirmDialog card dismisses it and tapping the card doesn't.
 - Task 20: `./kotlin build -p android -m ui` and `./kotlin test -p android --include-module=shared` pass (114 tests); the `Android254Scaffold` preview (TopBar + BottomActionBar) in `core/ui/src/components/Scaffold.kt` was not rendered by agents.
 - Task 21: `./kotlin build -p android -m impl`, `./kotlin test -p android --include-module=impl` (31 tests) and `scripts/lint.sh` pass; 200% font previews in the talks screens show the bottom bar (not rendered by agents).
+- Task 22: `./kotlin test -p android --include-module=shared` (114 tests) and `scripts/lint.sh` pass; placeholder and Debug menu previews render through `ScreenPreviewWrapper` (not rendered by agents).
 
 ## Changes by task
 
@@ -187,6 +188,12 @@ Phase 20 runs against the fake repository; the real endpoints below are not live
 - Submitted: TopBar in `topBar`, StateMessage in `content`.
 - PanelInvite: new private `PanelInviteActionBar` in `bottomBar` (Pending → BottomActionBar, Accepted → AcceptedActionBar, Declined/Expired → none); leave-confirm dialog stays in the Loaded content.
 - NOTE: 200% font bottom-bar visibility judged from code, not rendered; loading/error previews not re-read.
+
+### Task 22: shared screens on Android254Scaffold
+- Files: `shared/src/navigation/PlaceholderScreens.kt`, `shared/src/debug/DebugMenuScreen.kt`.
+- Root, list, detail, item and supporting (via private `PlaceholderPaneContent`) and `DebugMenuContent` have an `Android254Scaffold` root taking the modifier; content sits inside the scaffold padding, and the debug menu scroll sits inside it too. `PlaceholderSheetContent` unchanged.
+- `DebugMenuContent` preview moved from `ComponentPreviewWrapper` to `ScreenPreviewWrapper`; the annotation is still `@Android254ComponentPreviews` (light/dark + 2.0 font only).
+- NOTE: previews and `./kotlin build -p android` not run; only the task's Check.
 
 ## Deviations from spec
 

@@ -254,10 +254,10 @@ Review 1 (2026-11-17):
 **Serves:** R12
 **Files:** `shared/src/navigation/PlaceholderScreens.kt`, `shared/src/debug/DebugMenuScreen.kt`
 
-- [ ] Every screen-level Content in `PlaceholderScreens.kt` (root, list, item, detail, supporting; the sheet body stays in its bottom sheet) and `DebugMenuContent` gets an `Android254Scaffold` root. Behaviour and copy stay the same.
-- [ ] Previews still render through `ScreenPreviewWrapper`.
-- [ ] Check: `./kotlin test -p android --include-module=shared`; `scripts/lint.sh`.
-- [ ] Commit: `refactor(shared): placeholder and debug screens on Android254Scaffold`
+- [x] Every screen-level Content in `PlaceholderScreens.kt` (root, list, item, detail, supporting; the sheet body stays in its bottom sheet) and `DebugMenuContent` gets an `Android254Scaffold` root. Behaviour and copy stay the same.
+- [x] Previews still render through `ScreenPreviewWrapper`.
+- [x] Check: `./kotlin test -p android --include-module=shared`; `scripts/lint.sh`.
+- [x] Commit: `refactor(shared): placeholder and debug screens on Android254Scaffold`
 
 ### Task 23: Invite row with the status on top (revises Task 15)
 **Serves:** R8, NF1, NF2
