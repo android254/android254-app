@@ -54,3 +54,18 @@
 **Decision:** Screens choose Compact (<600dp), Medium (600–839dp) or Expanded (≥840dp) layouts using `currentWindowAdaptiveInfo()` from material3-adaptive, which is already a dependency. Foldable book-portrait (673dp) uses the Medium layout.
 **Why:** User decision (2026-11-17) to build the January-scope frames now; no window-size helper exists yet.
 **Tradeoff:** A shared helper may move to `core/ui` later, when a second feature needs it.
+
+### Every screen sits in `Android254Scaffold` (2026-11-17)
+**Decision:** `core/ui` gets `Android254Scaffold` (material3 `Scaffold` with the background container colour, insets, and top/bottom bar slots). Every screen root uses it: talks, the `shared` placeholder screens and the Debug menu. `App()` paints the background with a root `Surface`. (R12)
+**Why:** Maintainer review 1, a hard rule. Screens were Columns, and nothing painted the Material background at runtime; only `ScreenPreviewWrapper` did, so the previews misled.
+**Tradeoff:** It touches throwaway placeholder screens, and adds one more `core/ui` component to document.
+
+### Invite results put the status above the name (2026-11-17)
+**Decision:** The result row drops the trailing Invite button. Name and supporting text take the full width, the status chip sits above the name, and a row tap invites with the sheet's role. (R8)
+**Why:** Review 1: the trailing button squeezed the headline and supporting text, worst at 200% font.
+**Tradeoff:** Inviting is a row tap, so TalkBack must say "Invite <name> as <role>". Task 14 (ViewModel) needs no change.
+
+### Greet members by first name (2026-11-17)
+**Decision:** `Member.firstName` (the first word of `displayName`) in core/domain. `SubmitTalkViewModel` reads `MemberRepository.observeMe()` for the returning note and Submitted, and falls back to "speaker" / "Thanks." for a guest or signed-out user. (R7)
+**Why:** Review 1: "Welcome back, speaker" is impersonal.
+**Tradeoff:** The first word is wrong for family-name-first names. The contract has no first-name field.

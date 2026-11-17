@@ -19,6 +19,12 @@ Figma file key `DsYW3jrxkn1IyYGIQKwstT`. The Figma MCP is on the Starter plan an
              └─> 16. PanelInvite ViewModel ─> 17. PanelInvite UI
 12, 13, 15, 17 ─> 18. Adaptive layouts: Submit a talk
                   └─> 19. Adaptive layouts: Panel screens + final checks
+Review 1 (2026-11-17):
+20. core/ui: Android254Scaffold + app background
+├─> 21. Talks screens on Android254Scaffold
+└─> 22. shared screens on Android254Scaffold
+23. Invite row with the status on top
+24. Greet the speaker by first name
 ```
 
 ---
@@ -222,3 +228,56 @@ Figma file key `DsYW3jrxkn1IyYGIQKwstT`. The Figma MCP is on the Starter plan an
 - [x] In the walkthrough, list the real API as pending: `GET/PUT /v1/me/talk-submissions…`, `POST …/panelists`, `GET /v1/me/panel-invites/{id}`, `POST …/response`, and the contract open questions.
 - [x] Check: lint clean; all tests pass.
 - [x] Commit: `feat(talks): adaptive panel screens`
+
+### Task 20: core/ui Android254Scaffold and the app background
+**Serves:** R12
+**Files:** new `core/ui/src/components/Scaffold.kt`, `core/ui/README.md`, `shared/src/App.kt`, `.claude/rules/android-ui.md`
+
+- [ ] `Android254Scaffold(modifier, topBar = {}, bottomBar = {}, content: @Composable (PaddingValues) -> Unit)` over material3 `Scaffold`, with `containerColor = colorScheme.background` and the insets the app needs (edge-to-edge is on). KDoc.
+- [ ] `App()`: a root `Surface(Modifier.fillMaxSize(), color = colorScheme.background)` inside `Android254Theme`.
+- [ ] Previews through `ScreenPreviewWrapper` with a `TopBar` + `BottomActionBar` sample. Add the README entry in the same commit.
+- [ ] `.claude/rules/android-ui.md`: "Every screen's root is `Android254Scaffold`, never a `Column`; top and bottom bars go in its slots."
+- [ ] Check: `./kotlin build -p android -m ui`; `./kotlin test -p android --include-module=shared`.
+- [ ] Commit: `feat(core/ui): Android254Scaffold and the app background`
+
+### Task 21: Talks screens on Android254Scaffold (revises Tasks 12, 13, 17)
+**Serves:** R12, R10, NF1
+**Files:** `feature/talks/impl/src/submit/SubmitTalkContent.kt`, `SubmittedContent.kt`, `feature/talks/impl/src/panelinvite/PanelInviteContent.kt`
+
+- [ ] `SubmitTalkContent`: `TopBar` + `StepProgressHeader` in `topBar`, `BottomActionBar` in `bottomBar`, and the step scrolling in the content with the scaffold's padding. Loading and Error sit inside the scaffold too.
+- [ ] `SubmittedContent` and `PanelInviteContent` the same; PanelInvite's `BottomActionBar` / `AcceptedActionBar` move to `bottomBar`.
+- [ ] Keep the `SubmitLayout` margins and every existing preview (states, wide devices). At 200% font the bottom bar stays visible.
+- [ ] Check: `./kotlin build -p android -m impl`; `./kotlin test -p android --include-module=impl`.
+- [ ] Commit: `refactor(talks): screens on Android254Scaffold`
+
+### Task 22: shared screens on Android254Scaffold
+**Serves:** R12
+**Files:** `shared/src/navigation/PlaceholderScreens.kt`, `shared/src/debug/DebugMenuScreen.kt`
+
+- [ ] Every screen-level Content in `PlaceholderScreens.kt` (root, list, item, detail, supporting; the sheet body stays in its bottom sheet) and `DebugMenuContent` gets an `Android254Scaffold` root. Behaviour and copy stay the same.
+- [ ] Previews still render through `ScreenPreviewWrapper`.
+- [ ] Check: `./kotlin test -p android --include-module=shared`; `scripts/lint.sh`.
+- [ ] Commit: `refactor(shared): placeholder and debug screens on Android254Scaffold`
+
+### Task 23: Invite row with the status on top (revises Task 15)
+**Serves:** R8, NF1, NF2
+**Files:** `feature/talks/impl/src/invite/InviteSpeakerSheet.kt` (and `core/ui/src/components/ListItem.kt` + README if a slot is added)
+
+- [ ] `InviteCandidateRow`: the avatar plus full-width name and supporting line; the status (Invited, Sending…) as a `StatusBadge` above the name; no trailing button. If `ListItem` can't host a badge above the headline, add a composable slot to it and update the README in the same commit.
+- [ ] Tapping an invitable row sends `Invite(memberId, role)` with the sheet's "Invite as" role. It is disabled when `canInvite` is false or the member is already on the panel.
+- [ ] TalkBack: an invitable row reads "Invite Amina Otieno as panelist" (Role.Button), and an added row reads its name, supporting line and status as one node. Touch targets are at least 48dp.
+- [ ] Previews: the existing states plus 200% font with a long name and supporting line.
+- [ ] Check: `./kotlin build -p android -m impl`; previews.
+- [ ] Commit: `fix(talks): invite row with the status on top`
+
+### Task 24: Greet the speaker by first name (revises Tasks 11, 12, 13)
+**Serves:** R7
+**Files:** `core/domain/src/people/Member.kt` (+ test), `feature/talks/impl/src/submit/SubmitTalkUiState.kt`, `SubmitTalkViewModel.kt`, `PitchStep.kt`, `SubmittedContent.kt`, core/ui strings, `feature/talks/impl/test/submit/SubmitTalkViewModelTest.kt`
+
+- [ ] Domain: `val Member.firstName: String` is the first whitespace-separated word of the trimmed `displayName`. Tests cover one word, several words and extra spaces.
+- [ ] `SubmitTalkViewModel` takes `members: MemberRepository` and collects `observeMe()`. State gains a non-null greeting (e.g. sealed `Named(firstName)` / `Anonymous`, per the no-null-state rule); `Failure` of any kind gives `Anonymous`. Koin stays `viewModelOf`.
+- [ ] Strings: `talks_returning_title` becomes "Welcome back, %1$s", with "speaker" as its own string for `Anonymous`. Submitted reads "Thanks, %1$s." for `Named`, else "Thanks.".
+- [ ] Tests: a signed-in member gives `Named("Amina")`; a guest gives `Anonymous`.
+- [ ] Previews: returning speaker named and anonymous; Submitted named.
+- [ ] Check: `./kotlin test -p android --include-module=domain` and `--include-module=impl`.
+- [ ] Commit: `feat(talks): greet the speaker by first name`

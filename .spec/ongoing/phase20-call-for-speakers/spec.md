@@ -44,20 +44,21 @@
 
 ### R7. Submit a talk: steps, validation and drafts
 - On open, the flow calls `startSubmission()` and shows Loading, then step 1 of the result. A failure shows the Error state with Retry.
-- Step 1 (The pitch): "Open · Closes Wed, 10 Feb" pill, title (max 65, counter), format cards with durations. A returning speaker sees the returning-speaker note (Figma 268:1021).
+- Step 1 (The pitch): "Open · Closes Wed, 10 Feb" pill, title (max 65, counter), format cards with durations. A returning speaker sees the returning-speaker note (Figma 268:1021) titled "Welcome back, <first name>", or "Welcome back, speaker" when no member is signed in.
 - Step 2 (Content): abstract (max 600, counter), 1 to 3 takeaways ("Add a takeaway" hidden at 3), level, topics (from `TopicRepository`).
 - Step 3 (Experience): "Not yet" or "Yes, I have"; "Yes" shows the optional where-and-when field. "Not yet" sets `isFirstTimeSpeaker = true`.
 - Step 4 (Materials): material links (add and remove; each must be an `http(s)` URL or it shows an error).
 - Panel step order follows design.md (Panel speakers replaces Experience as step 2).
 - Continue from a step with a missing required field on that step shows the field's error (e.g. Title missing, 112:963) and stays. Back goes to the previous step; back on step 1 leaves.
 - Save draft calls `saveDraft` and shows "Draft saved" (115:4566). Continue also saves. A `Pending` save still counts as saved; a `Failure` shows an error toast and keeps the edits.
-- Submit on the last step calls `submit`. `Validation(field)` jumps to that field's step with its error. Success shows Submitted ("Talk submitted. We'll reply by 10 Feb."), whose action returns to Home.
+- Submit on the last step calls `submit`. `Validation(field)` jumps to that field's step with its error. Success shows Submitted ("Talk submitted. We'll reply by 10 Feb."), whose action returns to Home. Submitted thanks a signed-in member by first name ("Thanks, <first name>."), else "Thanks.".
 - **Check:** `./kotlin test -p android --include-module=talks-impl` (ViewModel tests on fakes assert on emitted state and effects).
 
 ### R8. Panel speakers and the invite sheet
 - The Panel speakers step lists the submitter ("(you)", with a role picker) then each invite with name, role and status (Invited, Accepted, Declined, Expired). An invite with `sync = Pending` shows "Sending…"; one with `Failed` shows "Invite failed" and a Retry action that re-invites the member with the same role.
 - The info note states the panel rule; Continue is blocked with the rule's message while `Panelists` or `Moderator` is missing.
 - "Invite a speaker" opens the InviteSpeaker sheet: a search field over `MemberRepository.searchMembers`, results with an Invite action and a role choice, Loading, No results (441:46683), and Invite failed (443:49150) when `invitePanelist` returns `Failure`. Members already on the panel show as added, not invitable. A fifth active invite can't be added.
+- Each result shows the name and supporting line at full width beside the avatar, with its status (Invited, Sending…) as a chip above the name. Tapping an invitable result invites the member with the chosen role; there is no trailing button.
 - **Check:** ViewModel tests for invite success, failure, retry, the cap of 4 and blocked Continue; previews of each state.
 
 ### R9. Panel invite (invitee)
@@ -74,6 +75,12 @@
 ### R11. Analytics
 - The flow tracks `talk_draft_saved`, `talk_submitted` (with `format`), `panelist_invited` (with `role`, `result`), and `panel_invite_answered` (with `accepted`) through `Analytics.track`.
 - **Check:** ViewModel tests with a recording fake `Analytics` assert the events and properties (the call to an external service is the result).
+
+### R12. Screen structure and app background
+- `App()` paints `colorScheme.background` with a root `Surface`.
+- Every screen-level composable, in features and in `shared` (placeholder screens, Debug menu), has an `Android254Scaffold` root (core/ui), never a `Column`: top bar, bottom bar and content slots, the background colour and system-bar insets. Bottom sheets keep `Android254BottomSheet`.
+- `.claude/rules/android-ui.md` states the rule, and `core/ui/README.md` documents `Android254Scaffold`.
+- **Check:** `./kotlin build -p android`; `./kotlin test -p android --include-module=shared` and `--include-module=impl`.
 
 ## Non-Functional Requirements
 

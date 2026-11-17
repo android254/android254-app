@@ -2,12 +2,10 @@
 
 ## Current state
 
-- All 19 tasks done. Phase 20 (Call for Speakers) is ready for `/donatello:phase-review`, then `/donatello:phase-archive`.
-- Final checks (Task 19): `scripts/lint.sh` clean; `./kotlin test -p android` passes across all 10 modules (1,210 tests, 0 failed). iOS builds deferred (Xcode uninstalled).
-- On-device checks still open for the maintainer: Call for Speakers flow end to end, invite sheet opening (Koin `parametersOf`), Panel invite demo, and the wide layouts at 600 / 673 / 840.
-- The real API is pending; see "Pending real API".
-- Follow-ups: own panel row reads "You" (Figma: "Donald Okara (you)"; state has no own name); `PanelSpeakersStep` `loading` is driven only by previews.
-- Follow-ups: `@SubmitWidePreviews` / `SubmitLayout` are used by two screens and could move to core/ui; a single-action `BottomActionBar` would replace `AcceptedActionBar`; the Expanded pitch frame's "Tracks" section is unbuilt.
+- Tasks 1–19 done; maintainer review 1 (changes requested) added Tasks 20–24. Next: Task 20 (core/ui Android254Scaffold + app background), then 21 and 22. Tasks 23 and 24 are independent.
+- Heavy tasks (3+ new files or 6+ tests) go to a Sonnet implementer (docs/preferences.md).
+- On-device checks still open: Call for Speakers end to end, invite sheet opening (Koin parametersOf), Panel invite demo, and wide layouts at 600/673/840.
+- Follow-ups: own panel row reads "You"; `PanelSpeakersStep` `loading` is preview-only; `@SubmitWidePreviews`/`SubmitLayout` could move to core/ui; a single-action `BottomActionBar` would replace `AcceptedActionBar`; the Expanded pitch "Tracks" section is unbuilt.
 - Known issues: Figma MCP and REST API (images and nodes) are both rate-limited on the Starter plan until ~2026-11-22; the maintainer exports PNGs by hand to `~/Desktop/Figma exports` (zips; unzip with Python, names contain non-ASCII). All exported frames are in `~/Desktop/Figma exports/<page>/`; copies for agents in the session scratchpad `figma/adaptive/` (Task 19: `Submit-a-talk-Panel-Speakers-{Medium-600,Expanded-840,Foldable-673-841}.png`, `Panel-invite-Pending-{Medium-600,Expanded-840}.png`). Frames include an 80dp nav rail (app shell); subtract it when reading margins. Amper prints build errors as `ERROR:` blocks, not `e: ` lines; grep logs with `grep -n -A4 "ERROR"`. Unscoped `./kotlin test -m <module>` exits 1 on iOS/Xcode (and `core/local` iOS) errors; use `-p android`.
 
 ## How to verify
