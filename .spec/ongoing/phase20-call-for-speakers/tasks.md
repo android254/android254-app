@@ -244,11 +244,11 @@ Review 1 (2026-11-17):
 **Serves:** R12, R10, NF1
 **Files:** `feature/talks/impl/src/submit/SubmitTalkContent.kt`, `SubmittedContent.kt`, `feature/talks/impl/src/panelinvite/PanelInviteContent.kt`
 
-- [ ] `SubmitTalkContent`: `TopBar` + `StepProgressHeader` in `topBar`, `BottomActionBar` in `bottomBar`, and the step scrolling in the content with the scaffold's padding. Loading and Error sit inside the scaffold too.
-- [ ] `SubmittedContent` and `PanelInviteContent` the same; PanelInvite's `BottomActionBar` / `AcceptedActionBar` move to `bottomBar`.
-- [ ] Keep the `SubmitLayout` margins and every existing preview (states, wide devices). At 200% font the bottom bar stays visible.
-- [ ] Check: `./kotlin build -p android -m impl`; `./kotlin test -p android --include-module=impl`.
-- [ ] Commit: `refactor(talks): screens on Android254Scaffold`
+- [x] `SubmitTalkContent`: `TopBar` + `StepProgressHeader` in `topBar`, `BottomActionBar` in `bottomBar`, and the step scrolling in the content with the scaffold's padding. Loading and Error sit inside the scaffold too.
+- [x] `SubmittedContent` and `PanelInviteContent` the same; PanelInvite's `BottomActionBar` / `AcceptedActionBar` move to `bottomBar`.
+- [x] Keep the `SubmitLayout` margins and every existing preview (states, wide devices). At 200% font the bottom bar stays visible.
+- [x] Check: `./kotlin build -p android -m impl`; `./kotlin test -p android --include-module=impl`.
+- [x] Commit: `refactor(talks): screens on Android254Scaffold`
 
 ### Task 22: shared screens on Android254Scaffold
 **Serves:** R12

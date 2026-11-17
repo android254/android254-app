@@ -1,13 +1,13 @@
 package ke.kotlinke.android254.feature.talks.impl.submit
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
+import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.StateMessage
 import ke.kotlinke.android254.core.ui.components.StateMessageType
 import ke.kotlinke.android254.core.ui.components.TopBar
@@ -28,14 +28,21 @@ internal fun SubmittedContent(
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxSize()) {
-        TopBar(
-            title = stringResource(Android254Strings.TalksSubmittedBarTitle),
-            onBack = onDone,
-            navigationIcon = Android254Icons.Close,
-            navigationDescription = stringResource(Android254Strings.TopBarClose),
-        )
-        Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
+    Android254Scaffold(
+        modifier = modifier,
+        topBar = {
+            TopBar(
+                title = stringResource(Android254Strings.TalksSubmittedBarTitle),
+                onBack = onDone,
+                navigationIcon = Android254Icons.Close,
+                navigationDescription = stringResource(Android254Strings.TopBarClose),
+            )
+        },
+    ) { padding ->
+        Box(
+            Modifier.padding(padding).fillMaxSize(),
+            contentAlignment = Alignment.Center,
+        ) {
             StateMessage(
                 type = StateMessageType.Empty,
                 title = stringResource(Android254Strings.TalksSubmittedTitle),

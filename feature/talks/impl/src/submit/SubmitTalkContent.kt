@@ -3,6 +3,7 @@ package ke.kotlinke.android254.feature.talks.impl.submit
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,6 +22,7 @@ import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
 import ke.kotlinke.android254.core.domain.talks.TalkField
 import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.domain.talks.TalkLevel
+import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.BottomActionBar
 import ke.kotlinke.android254.core.ui.components.Skeleton
 import ke.kotlinke.android254.core.ui.components.StateMessage
@@ -36,8 +38,9 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 
 /**
- * The Submit a talk screen without its ViewModel. Loading shows skeletons, a failed start shows a StateMessage with Retry,
- * and otherwise the current step sits under its progress header and the action bar.
+ * The Submit a talk screen without its ViewModel. The top bar with the step progress sits in the scaffold's top slot, and
+ * the action bar in its bottom slot, so the current step scrolls between them. Loading shows skeletons and a failed start
+ * shows a StateMessage with Retry; neither shows the progress header or the action bar.
  */
 @Composable
 internal fun SubmitTalkContent(
@@ -45,21 +48,39 @@ internal fun SubmitTalkContent(
     onEvent: (SubmitTalkEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val spacing = Android254Theme.spacing
     if (state.submitted) {
         SubmittedContent(onDone = { onEvent(SubmitTalkEvent.Back) }, modifier = modifier)
         return
     }
-    Column(modifier.fillMaxSize()) {
-        TopBar(
-            title = stringResource(Android254Strings.TalksSubmitTitle),
-            onBack = { onEvent(SubmitTalkEvent.Back) },
-        )
+    val spacing = Android254Theme.spacing
+    val ready = !state.loading && !state.error
+    val layout = rememberSubmitLayout()
+    val margin = layout.sideMargin(state.currentStep)
+    Android254Scaffold(
+        modifier = modifier,
+        topBar = {
+            Column {
+                TopBar(
+                    title = stringResource(Android254Strings.TalksSubmitTitle),
+                    onBack = { onEvent(SubmitTalkEvent.Back) },
+                )
+                if (ready) {
+                    SubmitStepHeader(state = state, margin = margin)
+                }
+            }
+        },
+        bottomBar = {
+            if (ready) {
+                SubmitActionBar(state = state, onEvent = onEvent)
+            }
+        },
+    ) { padding ->
         when {
             state.loading -> {
                 Column(
                     Modifier
                         .fillMaxWidth()
+                        .padding(padding)
                         .padding(horizontal = spacing.screenMargin, vertical = spacing.space8),
                     verticalArrangement = Arrangement.spacedBy(spacing.stackGap),
                 ) {
@@ -76,37 +97,68 @@ internal fun SubmitTalkContent(
                     body = stringResource(Android254Strings.TalksSubmitLoadErrorBody),
                     actionLabel = stringResource(Android254Strings.TalksSubmitTryAgain),
                     onAction = { onEvent(SubmitTalkEvent.Retry) },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.screenMargin),
+                    modifier = Modifier.fillMaxWidth().padding(padding).padding(horizontal = spacing.screenMargin),
                 )
             }
 
             else -> {
-                SubmitTalkSteps(state = state, onEvent = onEvent)
+                SubmitStepContent(
+                    state = state,
+                    layout = layout,
+                    margin = margin,
+                    padding = padding,
+                    onEvent = onEvent,
+                )
             }
         }
     }
 }
 
-/** The progress header, the current step and the action bar. */
+/** The step progress header, which sits under the top bar. */
 @Composable
-private fun ColumnScope.SubmitTalkSteps(
+private fun SubmitStepHeader(
     state: SubmitTalkUiState,
-    onEvent: (SubmitTalkEvent) -> Unit,
+    margin: Dp,
 ) {
     val steps = state.steps
     val spacing = Android254Theme.spacing
-    val now = remember { Clock.System.now() }
-    val layout = rememberSubmitLayout()
-    val margin = layout.sideMargin(state.currentStep)
     StepProgressHeader(
         step = (steps.indexOf(state.currentStep) + 1).coerceIn(1, steps.size),
         total = steps.size,
         label = stringResource(stepLabel(state.currentStep)),
         modifier = Modifier.padding(top = spacing.space8, start = margin - spacing.screenMargin, end = margin - spacing.screenMargin),
     )
+}
+
+/** The action bar for the current step, which sits in the scaffold's bottom slot. */
+@Composable
+private fun SubmitActionBar(
+    state: SubmitTalkUiState,
+    onEvent: (SubmitTalkEvent) -> Unit,
+) {
+    val steps = state.steps
+    BottomActionBar(
+        secondaryLabel = stringResource(Android254Strings.TalksSubmitSaveDraft),
+        onSecondary = { onEvent(SubmitTalkEvent.SaveDraft) },
+        primaryLabel = stringResource(primaryLabel(isLastStep = state.currentStep == steps.last())),
+        onPrimary = { onEvent(SubmitTalkEvent.Continue) },
+        primaryEnabled = !state.saving,
+    )
+}
+
+/** The scrolling body of the current step, inset by the scaffold's [padding] and the layout's side [margin]. */
+@Composable
+private fun SubmitStepContent(
+    state: SubmitTalkUiState,
+    layout: SubmitLayout,
+    margin: Dp,
+    padding: PaddingValues,
+    onEvent: (SubmitTalkEvent) -> Unit,
+) {
+    val now = remember { Clock.System.now() }
     when (state.currentStep) {
         SubmitTalkStep.Pitch -> {
-            StepScroll(margin = margin) {
+            StepScroll(padding = padding, margin = margin) {
                 PitchStep(
                     title = state.title,
                     titleError = TalkField.Title in state.fieldErrors,
@@ -122,7 +174,7 @@ private fun ColumnScope.SubmitTalkSteps(
         }
 
         SubmitTalkStep.Content -> {
-            StepScroll(margin = margin) {
+            StepScroll(padding = padding, margin = margin) {
                 ContentStep(
                     abstract = state.abstract,
                     abstractError = TalkField.Abstract in state.fieldErrors,
@@ -143,7 +195,7 @@ private fun ColumnScope.SubmitTalkSteps(
         }
 
         SubmitTalkStep.Experience -> {
-            StepScroll(margin = margin) {
+            StepScroll(padding = padding, margin = margin) {
                 ExperienceStep(
                     isFirstTimeSpeaker = state.isFirstTimeSpeaker,
                     priorSpeaking = state.priorSpeaking,
@@ -154,7 +206,7 @@ private fun ColumnScope.SubmitTalkSteps(
         }
 
         SubmitTalkStep.Materials -> {
-            StepScroll(margin = margin) {
+            StepScroll(padding = padding, margin = margin) {
                 MaterialsStep(
                     slideDeckLink = state.slideDeckLink,
                     demoRepoLink = state.demoRepoLink,
@@ -166,7 +218,7 @@ private fun ColumnScope.SubmitTalkSteps(
         }
 
         SubmitTalkStep.PanelSpeakers -> {
-            StepScroll(margin = margin) {
+            StepScroll(padding = padding, margin = margin) {
                 PanelSpeakersStep(
                     ownRole = state.ownRole,
                     invites = state.invites,
@@ -180,25 +232,19 @@ private fun ColumnScope.SubmitTalkSteps(
             }
         }
     }
-    BottomActionBar(
-        secondaryLabel = stringResource(Android254Strings.TalksSubmitSaveDraft),
-        onSecondary = { onEvent(SubmitTalkEvent.SaveDraft) },
-        primaryLabel = stringResource(primaryLabel(isLastStep = state.currentStep == steps.last())),
-        onPrimary = { onEvent(SubmitTalkEvent.Continue) },
-        primaryEnabled = !state.saving,
-    )
 }
 
-/** The scrolling body of a step, inset by the layout's side [margin]. */
+/** The scrolling body of a step: the scaffold's padding, then the layout's side [margin]. */
 @Composable
-private fun ColumnScope.StepScroll(
+private fun StepScroll(
+    padding: PaddingValues,
     margin: Dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         Modifier
-            .weight(1f)
-            .fillMaxWidth()
+            .fillMaxSize()
+            .padding(padding)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = margin, vertical = Android254Theme.spacing.space16),
         content = content,

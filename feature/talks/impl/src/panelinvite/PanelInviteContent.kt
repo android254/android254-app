@@ -4,9 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -37,6 +37,7 @@ import ke.kotlinke.android254.core.domain.talks.PanelRole
 import ke.kotlinke.android254.core.domain.talks.PanelSpeaker
 import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.ui.components.Android254Card
+import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.Avatar
 import ke.kotlinke.android254.core.ui.components.BottomActionBar
 import ke.kotlinke.android254.core.ui.components.Button
@@ -73,14 +74,23 @@ internal fun PanelInviteContent(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxSize()) {
-        TopBar(
-            title = stringResource(Android254Strings.TalksPanelInviteTitle),
-            onBack = onBack,
-        )
+    Android254Scaffold(
+        modifier = modifier,
+        topBar = {
+            TopBar(
+                title = stringResource(Android254Strings.TalksPanelInviteTitle),
+                onBack = onBack,
+            )
+        },
+        bottomBar = {
+            if (state is PanelInviteUiState.Loaded) {
+                PanelInviteActionBar(state = state, onEvent = onEvent)
+            }
+        },
+    ) { padding ->
         when (state) {
             PanelInviteUiState.Loading -> {
-                PanelInviteSkeleton()
+                PanelInviteSkeleton(padding = padding)
             }
 
             PanelInviteUiState.Error -> {
@@ -90,12 +100,12 @@ internal fun PanelInviteContent(
                     body = stringResource(Android254Strings.TalksPanelInviteLoadErrorBody),
                     actionLabel = stringResource(Android254Strings.TalksPanelInviteTryAgain),
                     onAction = { onEvent(PanelInviteEvent.Retry) },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = Android254Theme.spacing.screenMargin),
+                    modifier = Modifier.fillMaxWidth().padding(padding).padding(horizontal = Android254Theme.spacing.screenMargin),
                 )
             }
 
             is PanelInviteUiState.Loaded -> {
-                PanelInviteLoaded(state = state, onEvent = onEvent)
+                PanelInviteLoaded(state = state, padding = padding, onEvent = onEvent)
             }
         }
     }
@@ -103,11 +113,12 @@ internal fun PanelInviteContent(
 
 /** Three skeleton rows in the shape of the header, the talk card and the panel list. */
 @Composable
-private fun PanelInviteSkeleton() {
+private fun PanelInviteSkeleton(padding: PaddingValues) {
     val spacing = Android254Theme.spacing
     Column(
         Modifier
             .fillMaxWidth()
+            .padding(padding)
             .padding(horizontal = spacing.screenMargin, vertical = spacing.space8),
         verticalArrangement = Arrangement.spacedBy(spacing.stackGap),
     ) {
@@ -117,10 +128,11 @@ private fun PanelInviteSkeleton() {
     }
 }
 
-/** The header, talk card, panel list and note, with the action bar under them. */
+/** The header, talk card, panel list and note, inset by the scaffold's [padding]. */
 @Composable
-private fun ColumnScope.PanelInviteLoaded(
+private fun PanelInviteLoaded(
     state: PanelInviteUiState.Loaded,
+    padding: PaddingValues,
     onEvent: (PanelInviteEvent) -> Unit,
 ) {
     val spacing = Android254Theme.spacing
@@ -128,8 +140,8 @@ private fun ColumnScope.PanelInviteLoaded(
     val copy = headerCopyFor(state)
     Column(
         Modifier
-            .weight(1f)
-            .fillMaxWidth()
+            .fillMaxSize()
+            .padding(padding)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = spacing.screenMargin, vertical = spacing.space16),
         verticalArrangement = Arrangement.spacedBy(spacing.stackGap),
@@ -153,7 +165,25 @@ private fun ColumnScope.PanelInviteLoaded(
         invitation.speakers.forEach { speaker -> SpeakerRow(speaker = speaker) }
         InlineNote(text = copy.note, tone = InlineNoteTone.Info)
     }
-    when (invitation.myStatus) {
+    if (state.showLeaveConfirm) {
+        ConfirmDialog(
+            title = stringResource(Android254Strings.TalksPanelInviteLeaveTitle),
+            body = stringResource(Android254Strings.TalksPanelInviteLeaveBody),
+            confirmLabel = stringResource(Android254Strings.TalksPanelInviteLeave),
+            dismissLabel = stringResource(Android254Strings.TalksPanelInviteStay),
+            onConfirm = { onEvent(PanelInviteEvent.ConfirmLeave) },
+            onDismiss = { onEvent(PanelInviteEvent.DismissLeave) },
+        )
+    }
+}
+
+/** The loaded invitation's action bar for the scaffold's bottom slot: Decline and Accept, Leave panel, or none. */
+@Composable
+private fun PanelInviteActionBar(
+    state: PanelInviteUiState.Loaded,
+    onEvent: (PanelInviteEvent) -> Unit,
+) {
+    when (state.invitation.myStatus) {
         PanelInviteStatus.Pending -> {
             BottomActionBar(
                 secondaryLabel = stringResource(Android254Strings.TalksPanelInviteDecline),
@@ -169,16 +199,6 @@ private fun ColumnScope.PanelInviteLoaded(
         }
 
         PanelInviteStatus.Declined, PanelInviteStatus.Expired -> {}
-    }
-    if (state.showLeaveConfirm) {
-        ConfirmDialog(
-            title = stringResource(Android254Strings.TalksPanelInviteLeaveTitle),
-            body = stringResource(Android254Strings.TalksPanelInviteLeaveBody),
-            confirmLabel = stringResource(Android254Strings.TalksPanelInviteLeave),
-            dismissLabel = stringResource(Android254Strings.TalksPanelInviteStay),
-            onConfirm = { onEvent(PanelInviteEvent.ConfirmLeave) },
-            onDismiss = { onEvent(PanelInviteEvent.DismissLeave) },
-        )
     }
 }
 
