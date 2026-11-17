@@ -2,7 +2,8 @@
 
 ## Current state
 
-- Tasks 1–5 done. Next: Task 6 (Room columns).
+- Tasks 1–6 done. Next: Task 7 (real repository).
+- Task 7 also: map DTO `ownRole`/`role` into entities (`toEntities` stores placeholder "Panelist"), map the read side, and decide what a null `PanelistEntity.expiresAt` (unsent local invite) becomes in the non-null domain `PanelInvite.expiresAt`; log that choice under Deviations.
 - Task 7 must re-enable two `@Ignore("Task 7: needs stored roles")` tests in `core/data/test/talks/OfflineFirstTalkSubmissionWritesTest.kt`, and drop the `PLACEHOLDER_EXPIRY` / Panelist-role placeholders in `TalkMappers` and the tests, and replace the hardcoded `PanelRoleDto.PANELIST` on re-sent queued invites in `OfflineFirstTalkSubmissionRepository` with the stored role.
 - Open for Task 7: the contract returns 409 `CONFLICT` for an expired or already-answered invite response; R4/Task 7 map that 409 to `Validation` in the repository. Follow the task text and log it.
 - Fake clock: `Fixtures.fixedNow` = 2026-11-02T09:00Z; Task 16 tests use it ("5 days" left on `panelInvitationForMe`).
@@ -15,6 +16,7 @@
 - Task 2: `./kotlin test -p android --include-module=domain` passes; `./kotlin build -p android` compiles; `--include-module=data` passes with 2 skipped (see Deviations).
 - Task 4: `./kotlin test -p android --include-module=testing` passes (174 tests).
 - Task 5: `./kotlin test -p android --include-module=network` passes (126 tests); `--include-module=data` passes; `scripts/lint.sh` exits 0.
+- Task 6: `./kotlin test -p android --include-module=local` passes (125 tests, incl. `panelRolesAndInviteExpiryReadBackEqual`); `--include-module=data` passes.
 
 ## Changes by task
 
@@ -54,6 +56,12 @@
 - `PanelInvitationDto` uses `topicIds` (per the contract); Task 7 maps it to topics.
 - `core/data` kept compiling: all four formats mapped both ways, `ownRole` sent, `invitePanelist` passes role; queued-invite re-send hardcodes `PANELIST` until Task 7.
 - Fix round: three lint findings (detekt braces, ktlint import order and function signature).
+
+### Task 6: Room columns
+- `core/local`: `TalkSubmissionEntity.ownRole: String`; `PanelistEntity.role: String` and `expiresAt: Instant?` (nullable: a local invite not yet sent has no server expiry). Database version stays 1.
+- DAO test `panelRolesAndInviteExpiryReadBackEqual`: ownRole Moderator, panelist roles and expiresAt read back equal.
+- `core/data` kept compiling: `toEntities` stores placeholder role/ownRole "Panelist" and passes the DTO's invite `expiresAt`; `toLocalDraftRow` passes the domain ownRole; local `invitePanelist` writes `role.name` and `expiresAt = null`. Read-side placeholder unchanged for Task 7.
+- NOTE: nullable entity `expiresAt` vs non-null domain `PanelInvite.expiresAt`; Task 7's mapper decides the null case and logs it.
 
 ## Deviations from spec
 

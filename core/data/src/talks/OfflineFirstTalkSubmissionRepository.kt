@@ -250,7 +250,10 @@ class OfflineFirstTalkSubmissionRepository(
                         PanelistEntity(
                             submissionId = submissionId,
                             memberId = memberId.value,
+                            role = role.name,
                             status = PanelInviteStatus.Pending.name,
+                            // Null until the server sends the invite and dates it.
+                            expiresAt = null,
                             position = position,
                             pendingInviteKey = inviteKey,
                             failedErrorType = null,

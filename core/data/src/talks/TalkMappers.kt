@@ -62,6 +62,8 @@ internal fun TalkSubmissionDto.toEntities(position: Int): TalkSubmissionRows {
             priorSpeaking = priorSpeaking,
             isFirstTimeSpeaker = isFirstTimeSpeaker,
             materialLinks = materialLinks.joinToString(separator = LINK_SEPARATOR),
+            // Placeholder until Task 7 maps the DTO's ownRole.
+            ownRole = PanelRole.Panelist.name,
             statusType = statusType,
             statusAt = status.statusAt(),
             synced = true,
@@ -79,7 +81,10 @@ internal fun TalkSubmissionDto.toEntities(position: Int): TalkSubmissionRows {
             PanelistEntity(
                 submissionId = id,
                 memberId = invite.member.id,
+                // Placeholder until Task 7 maps the DTO's role.
+                role = PanelRole.Panelist.name,
                 status = invite.status.toDomain().name,
+                expiresAt = invite.expiresAt,
                 position = index,
                 pendingInviteKey = null,
                 failedErrorType = null,
@@ -223,6 +228,7 @@ internal fun TalkSubmission.toLocalDraftRow(
                 priorSpeaking = priorSpeaking,
                 isFirstTimeSpeaker = isFirstTimeSpeaker,
                 materialLinks = materialLinks.joinToString(separator = LINK_SEPARATOR),
+                ownRole = ownRole.name,
                 statusType = STATUS_DRAFT,
                 statusAt = savedAt,
                 synced = false,

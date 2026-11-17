@@ -334,6 +334,7 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
             priorSpeaking = "",
             isFirstTimeSpeaker = false,
             materialLinks = "",
+            ownRole = "Panelist",
             statusType = "Draft",
             statusAt = at("2026-01-01T00:00:00Z"),
             synced = synced,

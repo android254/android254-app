@@ -23,6 +23,7 @@ import kotlin.time.Instant
  * @property priorSpeaking what the author has spoken about before, or blank when nothing.
  * @property isFirstTimeSpeaker whether the author has never spoken at a meetup.
  * @property materialLinks the links to slides or other material, one per line, in the order the author added them.
+ * @property ownRole the author's part on a panel: `Moderator` or `Panelist`.
  * @property statusType the status name: `Draft`, `Submitted`, `Accepted` or `Declined`.
  * @property statusAt when the draft was last saved or the submission was sent, or null for the other statuses.
  * @property synced whether the latest change has reached the server.
@@ -50,6 +51,7 @@ data class TalkSubmissionEntity(
     val priorSpeaking: String,
     val isFirstTimeSpeaker: Boolean,
     val materialLinks: String,
+    val ownRole: String,
     val statusType: String,
     val statusAt: Instant?,
     val synced: Boolean,

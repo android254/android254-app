@@ -80,10 +80,10 @@ Figma file key `DsYW3jrxkn1IyYGIQKwstT`. The Figma MCP is on the Starter plan an
 **Serves:** R4
 **Files:** `core/local/src/talks/TalkSubmissionEntity.kt`, `core/local/src/talks/PanelistEntity.kt`, the talk DAO, `core/local/test/` talk DAO tests
 
-- [ ] Add `ownRole` to the submission entity and `role` + `expiresAt` to the panelist entity. Keep database version 1 (no migration; design.md).
-- [ ] Extend the DAO round-trip test: a submission with `ownRole = Moderator` and panelists with roles and `expiresAt` reads back equal.
-- [ ] Check: `./kotlin test -p android --include-module=local`
-- [ ] Commit: `feat(core/local): store panel roles and invite expiry`
+- [x] Add `ownRole` to the submission entity and `role` + `expiresAt` to the panelist entity. Keep database version 1 (no migration; design.md).
+- [x] Extend the DAO round-trip test: a submission with `ownRole = Moderator` and panelists with roles and `expiresAt` reads back equal.
+- [x] Check: `./kotlin test -p android --include-module=local`
+- [x] Commit: `feat(core/local): store panel roles and invite expiry`
 
 ### Task 7: Real repository
 **Serves:** R4
