@@ -2,12 +2,11 @@
 
 ## Current state
 
-- Tasks 1–16 done: data layer, core/ui components, `feature/talks` modules, the full Submit a talk flow, and the PanelInvite ViewModel. Next: Task 17 (PanelInvite UI; replace the `navigation<PanelInviteKey>` placeholder). Talks impl: `--include-module=impl` / `-m impl`.
+- Tasks 1–17 done: data layer, core/ui components, `feature/talks` modules, the full Submit a talk flow, and the Panel invite screen (Home → Panel invite (demo) opens it). Next: Task 18 (adaptive layouts for Submit a talk), waiting on the maintainer's PNG exports of its 16 frames. Talks impl: `--include-module=impl` / `-m impl`.
 - Follow-ups: own panel row reads "You" (Figma: "Donald Okara (you)"; state has no own name); `PanelSpeakersStep` `loading` is driven only by previews.
 - Heavy tasks (3+ new files or 6+ tests) go to a Sonnet implementer from the start (docs/preferences.md).
-- Follow-up: `TalksSubmitPlaceholder` string still used by `TalksPlaceholderScreens.kt`; remove both when the placeholder retires.
 - Fake clock: `Fixtures.fixedNow` = 2026-11-02T09:00Z; Task 16 tests use it ("5 days" left on `panelInvitationForMe`).
-- Known issues: the Figma MCP's Starter-plan limit is exhausted; use the Figma REST API instead (token `FIGMA_TOKEN` in `~/.zshrc`; read it with `zsh -ic 'printf %s "$FIGMA_TOKEN"'` if the shell predates it; helper `figma.sh png|node <ids>` in the session scratchpad `figma/` dir). Amper prints build errors as `ERROR:` blocks, not `e: ` lines; grep logs with `grep -n -A4 "ERROR"`. Unscoped `./kotlin test -m <module>` exits 1 on iOS/Xcode (and `core/local` iOS) errors; use `-p android`.
+- Known issues: Figma MCP and REST API (images and nodes) are both rate-limited on the Starter plan until ~2026-11-22; the maintainer exports PNGs by hand to `~/Desktop/Figma exports` (zips; unzip with Python, names contain non-ASCII). Task 19's five frames are in the session scratchpad `figma/` as `panel-speakers-{medium-600,expanded-840,foldable-673}.png` and `panel-invite-{medium-600,expanded-840}.png`. Amper prints build errors as `ERROR:` blocks, not `e: ` lines; grep logs with `grep -n -A4 "ERROR"`. Unscoped `./kotlin test -m <module>` exits 1 on iOS/Xcode (and `core/local` iOS) errors; use `-p android`.
 
 ## How to verify
 
@@ -19,6 +18,7 @@
 - Task 6: `./kotlin test -p android --include-module=local` passes (125 tests, incl. `panelRolesAndInviteExpiryReadBackEqual`); `--include-module=data` passes.
 - Task 7: `./kotlin test -p android --include-module=data` passes (277 tests, 0 skipped); `scripts/lint.sh` exits 0.
 - Task 8: `./kotlin build -p android -m ui` passes; previews in `TopBar.kt`, `StepProgressHeader.kt`, `BottomActionBar.kt` compared with Figma 112:689 (not rendered by agents).
+- Task 17: `./kotlin build -p android -m impl` and `./kotlin test -p android --include-module=impl` pass; previews in `PanelInviteContent.kt` vs Figma 435:45546, 435:46487, 440:46358, 440:46373, 440:46388, 441:46559, 441:46574, 441:46589, 443:49182. On device: Home → Panel invite (demo) shows "expires in 5 days"; Accept / Decline / Leave panel work.
 - Task 16: `./kotlin test -p android --include-module=impl` passes (31 tests).
 - Task 15: `./kotlin build -p android -m impl` and `./kotlin test -p android --include-module=impl` pass; previews vs Figma 435:4442, 441:46488, 441:46504, 435:46269, 441:46683, 443:49150, 443:49197. On device: confirm the invite sheet opens (Koin `parametersOf(submissionId)` path) and closing it refreshes the speaker list.
 - Task 14: `./kotlin test -p android --include-module=impl` and `--include-module=testing` pass.
@@ -141,6 +141,12 @@
 - Implemented on Sonnet (heavy-task rule).
 - NOTE: the Error test's Retry half doesn't show recovery to Loaded. LeaveFailed toast goes slightly beyond the task.
 
+### Task 17: PanelInvite UI
+- `PanelInviteRoute` (koinViewModel + `parametersOf(submissionId)`) and stateless `PanelInviteContent`: header, inviter line, talk card, "On the panel" rows, info note, `BottomActionBar("Decline", "Accept invite")` while Pending; Accepted shows one full-width outlined "Leave panel" (file-private `AcceptedActionBar`, since `BottomActionBar` has no single-action form) and `ConfirmDialog` to leave; Error `StateMessage`. `navigation<PanelInviteKey>` → `PanelInviteRoute`.
+- Talks placeholder enum and screens deleted, with their strings.
+- Fix round: removed a permanently disabled "Add to calendar" button and the unused placeholder strings.
+- NOTE: `AcceptedActionBar` duplicates ~25 lines of `BottomActionBar` styling; a single-action variant in core/ui would be cleaner. The info note scrolls with content; Figma pins it above the action bar.
+
 ## Deviations from spec
 
 - Task 2's two `@Ignore`d `core/data` tests were re-enabled in Task 7.
@@ -155,3 +161,4 @@
 - Task 13 (maintainer decision): Submitted follows Figma 113:497 (top bar, copy "Thanks. The committee will reply by Wed, 10 Feb. You can edit your talk until then.") with "Done" instead of "View my talks" (no My talks screen yet). The first name is omitted: the ViewModel has no member/session source.
 - Task 15: Figma's "Copy invite link" button and its notes ("Share the link. They sign up, then see your invite.") are omitted (no spec requirement, no data); the empty-state body reads "Check the spelling and try again." instead of mentioning the link.
 - Task 15: the invite sheet adds a Failed state with Try again (not in the spec).
+- Task 17: Accepted has no "Add to calendar" (no calendar support); Declined and Expired have no actions (Figma: Undo/Done, Close/Back to invites; R9 gives Expired none); Error omits the header copy; the talk card omits date, time, duration, hall, the viewer's "You" label and "View panel details" (not in `PanelInvitation`).

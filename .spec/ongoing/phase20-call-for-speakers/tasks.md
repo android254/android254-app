@@ -196,10 +196,10 @@ Figma file key `DsYW3jrxkn1IyYGIQKwstT`. The Figma MCP is on the Starter plan an
 **Serves:** R9, R10, NF1, NF2
 **Files:** `feature/talks/impl/src/panelinvite/PanelInviteRoute.kt`, `PanelInviteContent.kt`; `talksModule` entry replaces the placeholder
 
-- [ ] `PanelInviteContent` per 435:45546 / 435:46487 / 440:46358 / 440:46373 / 440:46388 / 441:46559 / 441:46574 / 441:46589 / 443:49182: header "PANEL INVITE · EXPIRES IN N DAYS", inviter line, talk `Android254Card`, "On the panel" `ListItem`s, info note, `BottomActionBar("Decline", "Accept invite")`; Accepted shows Leave panel; `ConfirmDialog` for leave; Error `StateMessage`.
-- [ ] Previews via `@PreviewParameter` for every state above.
-- [ ] Check: previews match the frames. Don't boot an emulator; on-device checks are the maintainer's.
-- [ ] Commit: `feat(talks): panel invite screen`
+- [x] `PanelInviteContent` per 435:45546 / 435:46487 / 440:46358 / 440:46373 / 440:46388 / 441:46559 / 441:46574 / 441:46589 / 443:49182: header "PANEL INVITE · EXPIRES IN N DAYS", inviter line, talk `Android254Card`, "On the panel" `ListItem`s, info note, `BottomActionBar("Decline", "Accept invite")`; Accepted shows Leave panel; `ConfirmDialog` for leave; Error `StateMessage`.
+- [x] Previews via `@PreviewParameter` for every state above.
+- [x] Check: previews match the frames. Don't boot an emulator; on-device checks are the maintainer's.
+- [x] Commit: `feat(talks): panel invite screen`
 
 ### Task 18: Adaptive layouts for Submit a talk
 **Serves:** R10
