@@ -2,10 +2,10 @@
 
 ## Current state
 
-- Tasks 1–3 done. Next: Task 4 (fake repository and fixtures), which replaces the fake's `TODO("Task 4")` stubs.
+- Tasks 1–4 done. Next: Task 5 (network DTOs and API).
 - Task 7 must re-enable two `@Ignore("Task 7: needs stored roles")` tests in `core/data/test/talks/OfflineFirstTalkSubmissionWritesTest.kt`, and drop the `PLACEHOLDER_EXPIRY` / Panelist-role placeholders in `TalkMappers` and the tests.
 - Open for Task 7: the contract returns 409 `CONFLICT` for an expired or already-answered invite response; R4/Task 7 map that 409 to `Validation` in the repository. Follow the task text and log it.
-- Task 4 replaces the fake's fixed invite expiry (2026-11-07T09:00Z) and adjusts the submitted-panel fixture (now ownRole Moderator + two accepted panelists).
+- Fake clock: `Fixtures.fixedNow` = 2026-11-02T09:00Z; Task 16 tests use it ("5 days" left on `panelInvitationForMe`).
 - Known issues: Amper prints build errors as `ERROR:` blocks, not `e: ` lines; grep logs with `grep -n -A4 "ERROR"`. Unscoped `./kotlin test -m <module>` exits 1 on iOS/Xcode (and `core/local` iOS) errors; use `-p android`.
 
 ## How to verify
@@ -13,6 +13,7 @@
 - Task 1: read `docs/api/contract.md` "Talks and notifications"; every R1 item is present with a JSON example.
 - Task 3: `./kotlin build -p android` compiles; `scripts/lint.sh` exits 0.
 - Task 2: `./kotlin test -p android --include-module=domain` passes; `./kotlin build -p android` compiles; `--include-module=data` passes with 2 skipped (see Deviations).
+- Task 4: `./kotlin test -p android --include-module=testing` passes (174 tests).
 
 ## Changes by task
 
@@ -38,6 +39,13 @@
 - Data test `invitePanelist` call sites pass `PanelRole.Panelist`.
 - NOTE: KDoc states `Guest: Failure(Unauthorized)` on `observeInvitation` and `respondToInvite` too (R3 states it only for `startSubmission`); kept to match the other methods.
 - Escalated to Sonnet (lint round); final string fix applied at the maintainer's request after a third review.
+
+### Task 4: Fake repository and fixtures
+- `core/testing`: `FakeTalkSubmissionRepository` implements `startSubmission` (newest Draft, else a new prefilled draft; guest `Unauthorized`), `invitePanelist` stores `role`, `observeInvitation` (NotFound when not invited), `respondToInvite` (Validation when Expired or already answered).
+- Fixtures: `Fixtures.fixedNow` (2026-11-02T09:00Z); `panelInvitationForMe` (Kevin's panel, Brian Accepted Moderator, me Pending Panelist, expires fixedNow + 5d) and `expiredInvitationForMe` (Zawadi's, me Expired). Kept in a separate `invitations` store in the fake, so existing paging assertions are unchanged.
+- New invites expire at fixedNow + 5 days (replaces `INVITE_EXPIRES_AT`). `respondToInvite` checks status only, not `expiresAt` against the clock.
+- `startSubmission` doesn't store the new prefilled draft; the newest non-draft is the last in store order (Accepted has no timestamp).
+- NOTE: new `fixedNow`; not checked whether another fixed clock in `core/testing` should be reused.
 
 ## Deviations from spec
 

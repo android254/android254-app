@@ -15,9 +15,11 @@ import ke.kotlinke.android254.core.domain.notifications.Notification
 import ke.kotlinke.android254.core.domain.notifications.NotificationTarget
 import ke.kotlinke.android254.core.domain.notifications.NotificationType
 import ke.kotlinke.android254.core.domain.people.summary
+import ke.kotlinke.android254.core.domain.talks.PanelInvitation
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
 import ke.kotlinke.android254.core.domain.talks.PanelRole
+import ke.kotlinke.android254.core.domain.talks.PanelSpeaker
 import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.domain.talks.TalkLevel
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
@@ -32,9 +34,13 @@ import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.brian
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.compose
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.faith
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.gradle
+import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.kevin
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.kotlin
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.kotlinMultiplatform
+import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.me
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.testing
+import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.zawadi
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 /**
@@ -46,6 +52,9 @@ internal object CommunityFixtures {
     private const val MOMBASA = "Mombasa"
     private const val SAVANNA_CLOUD = "Savanna Cloud"
     private const val PWANI_LABS = "Pwani Labs"
+
+    /** The fixed "now" the fakes and fixtures are written against. Invitations below are dated from it. */
+    val fixedNow: Instant = Instant.parse("2026-11-02T09:00:00Z")
 
     // Jobs
 
@@ -245,6 +254,42 @@ internal object CommunityFixtures {
 
     /** Every talk submission in the fixtures. */
     val talkSubmissions: List<TalkSubmission> = listOf(draftTalk, submittedPanel, acceptedTalk)
+
+    /** A panel by Kevin on mobile CI, with [me] invited as a Panelist (Pending) and Brian as the Moderator (Accepted). */
+    val panelInvitationForMe =
+        PanelInvitation(
+            submissionId = TalkSubmissionId("talk-panel-invite-mobile-ci"),
+            title = "Mobile CI that survives Monday",
+            format = TalkFormat.Panel,
+            topics = listOf(gradle, testing),
+            invitedBy = kevin.summary(),
+            expiresAt = fixedNow + 5.days,
+            myStatus = PanelInviteStatus.Pending,
+            myRole = PanelRole.Panelist,
+            speakers =
+                listOf(
+                    PanelSpeaker(member = brian.summary(), role = PanelRole.Moderator, status = PanelInviteStatus.Accepted),
+                    PanelSpeaker(member = me.summary(), role = PanelRole.Panelist, status = PanelInviteStatus.Pending),
+                ),
+        )
+
+    /** A panel by Zawadi on data pipelines, whose invitation to [me] ran out before they answered. */
+    val expiredInvitationForMe =
+        PanelInvitation(
+            submissionId = TalkSubmissionId("talk-panel-invite-data-pipelines"),
+            title = "Data pipelines in production",
+            format = TalkFormat.Panel,
+            topics = listOf(kotlin),
+            invitedBy = zawadi.summary(),
+            expiresAt = fixedNow - 1.days,
+            myStatus = PanelInviteStatus.Expired,
+            myRole = PanelRole.Panelist,
+            speakers =
+                listOf(
+                    PanelSpeaker(member = faith.summary(), role = PanelRole.Moderator, status = PanelInviteStatus.Accepted),
+                    PanelSpeaker(member = me.summary(), role = PanelRole.Panelist, status = PanelInviteStatus.Expired),
+                ),
+        )
 
     // Notifications
 

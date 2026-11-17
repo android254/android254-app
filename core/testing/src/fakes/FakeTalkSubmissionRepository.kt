@@ -13,6 +13,7 @@ import ke.kotlinke.android254.core.domain.talks.PanelInvitation
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
 import ke.kotlinke.android254.core.domain.talks.PanelRole
+import ke.kotlinke.android254.core.domain.talks.PanelSpeaker
 import ke.kotlinke.android254.core.domain.talks.SubmissionStart
 import ke.kotlinke.android254.core.domain.talks.TalkField
 import ke.kotlinke.android254.core.domain.talks.TalkFormat
@@ -29,11 +30,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
-private const val PENDING_TASK = "Task 4"
 private const val ALREADY_SUBMITTED = "This talk has already been submitted"
 
 /**
@@ -46,15 +48,19 @@ private const val ALREADY_SUBMITTED = "This talk has already been submitted"
  * @param session the viewer's session, which decides who is signed in.
  * @param submissions the talk and panel submissions to start with. Defaults to [Fixtures.talkSubmissions].
  * @param members the members who can be invited to a panel. Defaults to [Fixtures.members].
+ * @param invitations the panel invitations the viewer has received. Defaults to [Fixtures.panelInvitationForMe] and
+ *   [Fixtures.expiredInvitationForMe]. Answering one updates it here.
  * @param conditions the conditions the reads and writes honour. Defaults to a fast, healthy, online server.
  */
 class FakeTalkSubmissionRepository(
     private val session: FakeSession,
     submissions: List<TalkSubmission> = Fixtures.talkSubmissions,
     private val members: List<Member> = Fixtures.members,
+    invitations: List<PanelInvitation> = listOf(Fixtures.panelInvitationForMe, Fixtures.expiredInvitationForMe),
     private val conditions: FakeConditions = FakeConditions(),
 ) : TalkSubmissionRepository {
     private val store = MutableStateFlow(submissions)
+    private val invitationStore = MutableStateFlow(invitations)
     private var draftCount = 0
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -89,20 +95,38 @@ class FakeTalkSubmissionRepository(
 
     override suspend fun submit(id: TalkSubmissionId): DomainResult<TalkSubmission> = conditions.call { submitIfAllowed(id) }
 
-    override suspend fun startSubmission(): DomainResult<SubmissionStart> = TODO(PENDING_TASK)
+    override suspend fun startSubmission(): DomainResult<SubmissionStart> = conditions.call { startSubmissionIfAllowed() }
 
     override suspend fun invitePanelist(
         id: TalkSubmissionId,
         memberId: MemberId,
         role: PanelRole,
-    ): DomainResult<PanelInvite> = conditions.call { invitePanelistIfAllowed(id, memberId) }
+    ): DomainResult<PanelInvite> = conditions.call { invitePanelistIfAllowed(id, memberId, role) }
 
-    override fun observeInvitation(submissionId: TalkSubmissionId): Flow<DomainResult<PanelInvitation>> = TODO(PENDING_TASK)
+    override fun observeInvitation(submissionId: TalkSubmissionId): Flow<DomainResult<PanelInvitation>> =
+        conditions.read(
+            whenFailed = { DomainResult.Failure(it) },
+            source =
+                flow<DomainResult<PanelInvitation>> {
+                    emit(
+                        when {
+                            session.signedInMemberId == null -> {
+                                DomainResult.Failure(DomainError.Unauthorized)
+                            }
+
+                            else -> {
+                                invitation(submissionId)?.let { DomainResult.Success(it) }
+                                    ?: DomainResult.Failure(DomainError.NotFound)
+                            }
+                        },
+                    )
+                },
+        )
 
     override suspend fun respondToInvite(
         submissionId: TalkSubmissionId,
         accept: Boolean,
-    ): DomainResult<PanelInvitation> = TODO(PENDING_TASK)
+    ): DomainResult<PanelInvitation> = conditions.call { respondToInviteIfAllowed(submissionId, accept) }
 
     override suspend fun leavePanel(id: TalkSubmissionId): DomainResult<Unit> = conditions.call { leavePanelIfAllowed(id) }
 
@@ -153,9 +177,42 @@ class FakeTalkSubmissionRepository(
         return DomainResult.Success(submitted)
     }
 
+    private fun startSubmissionIfAllowed(): DomainResult<SubmissionStart> {
+        if (session.signedInMemberId == null) {
+            return DomainResult.Failure(DomainError.Unauthorized)
+        }
+        val submissions = store.value
+        val drafts = submissions.filter { it.status is TalkSubmissionStatus.Draft }
+        val newestDraft = drafts.maxByOrNull { (it.status as TalkSubmissionStatus.Draft).lastSavedAt }
+        val nonDrafts = submissions.filter { it.status !is TalkSubmissionStatus.Draft }
+        val isReturningSpeaker = nonDrafts.isNotEmpty()
+        if (newestDraft != null) {
+            return DomainResult.Success(SubmissionStart(draft = newestDraft, isReturningSpeaker = isReturningSpeaker))
+        }
+        // Non-drafts carry no single timestamp (Accepted has none), so the newest is the last one added to the store.
+        val previous = nonDrafts.lastOrNull()
+        val draft =
+            TalkSubmission(
+                id = newId(),
+                title = "",
+                format = TalkFormat.FullSession,
+                abstract = "",
+                outline = "",
+                level = null,
+                topics = emptyList(),
+                priorSpeaking = previous?.priorSpeaking.orEmpty(),
+                isFirstTimeSpeaker = false,
+                materialLinks = emptyList(),
+                panelists = emptyList(),
+                status = TalkSubmissionStatus.Draft(lastSavedAt = Fixtures.fixedNow),
+            )
+        return DomainResult.Success(SubmissionStart(draft = draft, isReturningSpeaker = isReturningSpeaker))
+    }
+
     private fun invitePanelistIfAllowed(
         id: TalkSubmissionId,
         memberId: MemberId,
+        role: PanelRole,
     ): DomainResult<PanelInvite> {
         if (session.signedInMemberId == null) {
             return DomainResult.Failure(DomainError.Unauthorized)
@@ -172,10 +229,64 @@ class FakeTalkSubmissionRepository(
         if (talk.panelists.any { it.member.id == memberId }) {
             return DomainResult.Failure(DomainError.Conflict(reason = "This member is already on the panel"))
         }
-        val invite = PanelInvite(member = member.summary(), status = PanelInviteStatus.Pending, role = PanelRole.Panelist, expiresAt = INVITE_EXPIRES_AT)
+        val invite =
+            PanelInvite(
+                member = member.summary(),
+                status = PanelInviteStatus.Pending,
+                role = role,
+                expiresAt = Fixtures.fixedNow + INVITE_LIFETIME,
+            )
         replace(talk.copy(panelists = talk.panelists + invite))
         return DomainResult.Success(invite)
     }
+
+    private fun respondToInviteIfAllowed(
+        submissionId: TalkSubmissionId,
+        accept: Boolean,
+    ): DomainResult<PanelInvitation> {
+        if (session.signedInMemberId == null) {
+            return DomainResult.Failure(DomainError.Unauthorized)
+        }
+        val invitation = invitation(submissionId) ?: return DomainResult.Failure(DomainError.NotFound)
+        if (invitation.myStatus == PanelInviteStatus.Expired) {
+            return DomainResult.Failure(DomainError.Validation(field = null, reason = "This invitation has expired"))
+        }
+        if (invitation.myStatus != PanelInviteStatus.Pending) {
+            return DomainResult.Failure(DomainError.Validation(field = null, reason = "This invitation has already been answered"))
+        }
+        val answer =
+            if (accept) {
+                PanelInviteStatus.Accepted
+            } else {
+                PanelInviteStatus.Declined
+            }
+        val answered =
+            invitation.copy(
+                myStatus = answer,
+                speakers =
+                    invitation.speakers.map {
+                        if (it.isViewer()) {
+                            it.copy(status = answer)
+                        } else {
+                            it
+                        }
+                    },
+            )
+        invitationStore.update { list ->
+            list.map {
+                if (it.submissionId == submissionId) {
+                    answered
+                } else {
+                    it
+                }
+            }
+        }
+        return DomainResult.Success(answered)
+    }
+
+    private fun PanelSpeaker.isViewer(): Boolean = member.id == session.signedInMemberId
+
+    private fun invitation(submissionId: TalkSubmissionId): PanelInvitation? = invitationStore.value.firstOrNull { it.submissionId == submissionId }
 
     private fun leavePanelIfAllowed(id: TalkSubmissionId): DomainResult<Unit> {
         val viewerId = session.signedInMemberId ?: return DomainResult.Failure(DomainError.Unauthorized)
@@ -217,6 +328,6 @@ class FakeTalkSubmissionRepository(
     private companion object {
         val SAVED_AT: Instant = Instant.parse("2026-10-31T09:00:00Z")
         val SUBMITTED_AT: Instant = Instant.parse("2026-10-31T09:05:00Z")
-        val INVITE_EXPIRES_AT: Instant = Instant.parse("2026-11-07T09:00:00Z")
+        val INVITE_LIFETIME = 5.days
     }
 }

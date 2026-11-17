@@ -60,11 +60,11 @@ Figma file key `DsYW3jrxkn1IyYGIQKwstT`. The Figma MCP is on the Starter plan an
 **Serves:** R3
 **Files:** `core/testing/src/fakes/FakeTalkSubmissionRepository.kt`, `core/testing/src/fixtures/CommunityFixtures.kt`, `core/testing/test/fakes/FakeTalkSubmissionRepositoryTest.kt`
 
-- [ ] Fixtures: give existing invites a `role` and `expiresAt`; add `Fixtures.panelInvitationForMe` (Panel by another member, `me` Pending Panelist, a Moderator Accepted, expires in 5 days from the fixed clock) and `Fixtures.expiredInvitationForMe`. IDs stay unique and references resolve.
-- [ ] Implement `startSubmission` (newest Draft, else new prefilled draft per R3; `Unauthorized` for a guest), `invitePanelist` with `role`, `observeInvitation` (NotFound when not invited), and `respondToInvite` (Validation when Expired or already answered), following `FakeSession` guest rules.
-- [ ] Tests asserting returned values: resume returns the existing Draft; with no draft but a Submitted talk, returns a new Draft with `priorSpeaking` copied and `isReturningSpeaker = true`; a guest gets `Unauthorized`; accept then observe shows Accepted; responding to the expired invitation returns `Validation`; an invite keeps its role.
-- [ ] Check: `./kotlin test -p android --include-module=testing`
-- [ ] Commit: `feat(core/testing): fake start, invitation and respond for talks`
+- [x] Fixtures: give existing invites a `role` and `expiresAt`; add `Fixtures.panelInvitationForMe` (Panel by another member, `me` Pending Panelist, a Moderator Accepted, expires in 5 days from the fixed clock) and `Fixtures.expiredInvitationForMe`. IDs stay unique and references resolve.
+- [x] Implement `startSubmission` (newest Draft, else new prefilled draft per R3; `Unauthorized` for a guest), `invitePanelist` with `role`, `observeInvitation` (NotFound when not invited), and `respondToInvite` (Validation when Expired or already answered), following `FakeSession` guest rules.
+- [x] Tests asserting returned values: resume returns the existing Draft; with no draft but a Submitted talk, returns a new Draft with `priorSpeaking` copied and `isReturningSpeaker = true`; a guest gets `Unauthorized`; accept then observe shows Accepted; responding to the expired invitation returns `Validation`; an invite keeps its role.
+- [x] Check: `./kotlin test -p android --include-module=testing`
+- [x] Commit: `feat(core/testing): fake start, invitation and respond for talks`
 
 ### Task 5: Network DTOs and API
 **Serves:** R4

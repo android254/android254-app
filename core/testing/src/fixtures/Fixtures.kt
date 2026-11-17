@@ -88,11 +88,16 @@ object Fixtures {
     // Community
     val connections = CommunityFixtures.connections
 
+    // Clock
+    val fixedNow = CommunityFixtures.fixedNow
+
     // Talks
     val draftTalk = CommunityFixtures.draftTalk
     val submittedPanel = CommunityFixtures.submittedPanel
     val acceptedTalk = CommunityFixtures.acceptedTalk
     val talkSubmissions = CommunityFixtures.talkSubmissions
+    val panelInvitationForMe = CommunityFixtures.panelInvitationForMe
+    val expiredInvitationForMe = CommunityFixtures.expiredInvitationForMe
 
     // Notifications
     val meetupReminder = CommunityFixtures.meetupReminder
