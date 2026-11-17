@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Tasks 1–26 done. Maintainer review 2 added Tasks 25–26 (submit toasts, animated steps), now complete. Task 27 (animate step 3's "where and roughly when" field) was added at the maintainer's request. Next: Task 27.
+- All tasks (1–27) done. Maintainer review 2 added Tasks 25–26 (submit toasts, animated steps) and, by request, Task 27 (animated experience field); all complete. Next: `/donatello:phase-review` for the maintainer's third review, then `/donatello:phase-archive`.
 - Heavy tasks (3+ new files or 6+ tests) go to a Sonnet implementer (docs/preferences.md).
 - On-device checks still open: Call for Speakers end to end, invite sheet opening (Koin parametersOf), Panel invite demo, wide layouts at 600/673/840, and `Android254Scaffold` insets (status bar with and without a top bar), talks bottom bars at 200% font, and the invite sheet rows (tap to invite, TalkBack labels).
 - Follow-ups: own panel row reads "You"; `PanelSpeakersStep` `loading` is preview-only; `@SubmitWidePreviews`/`SubmitLayout` could move to core/ui; a single-action `BottomActionBar` would replace `AcceptedActionBar`; the Expanded pitch "Tracks" section is unbuilt.
@@ -37,6 +37,7 @@
 - Task 24: `./kotlin test -p android --include-module=domain` (96 tests) and `--include-module=impl` (33 tests) and `scripts/lint.sh` pass; previews (returning speaker named/anonymous, Submitted named/anonymous) not rendered by agents. On device: signed in, step 1 reads "Welcome back, <first name>" for a returning speaker and Submitted reads "Thanks, <first name>.".
 - Task 25: `./kotlin test -p android --include-module=impl` (37 tests), `--include-module=testing` (174 tests) and `scripts/lint.sh` pass. On device: Submit shows "Talk submitted" over Submitted; with no network it shows "Talk submitted. We'll send it when you're back online." (fake binding never queues, so this needs the real repository).
 - Task 26: `./kotlin build -p android -m impl`, `./kotlin test -p android --include-module=impl` (37 tests) and `scripts/lint.sh` pass; previews render the target step (AnimatedContent). On device: Continue slides in from the end edge, Back from the start edge, bars stay still, the progress bar animates, Submitted fades in; with reduce motion on, all snap.
+- Task 27: `./kotlin build -p android -m impl` and `scripts/lint.sh` pass; previews render the field's end state. On device: on step 3, "Yes, I have" expands and fades the field in, "Not yet" collapses it; with reduce motion on, it snaps.
 ## Changes by task
 
 ### Task 1: Update the talks contract
@@ -226,6 +227,11 @@ Phase 20 runs against the fake repository; the real endpoints below are not live
 - Step body in `AnimatedContent` keyed on `currentStep`: forward `SlideDirection.Start` (enters from the end edge), back `End`; RTL-aware. Springs from `Android254MotionTokens`, so reduce motion snaps.
 - Each step's side margin is computed from the step being drawn, so the outgoing step keeps its margin while sliding out.
 - `StepProgressHeader` fill animates (`animateFloatAsState`, spatial spring); semantics still report the target step. README updated.
+
+### Task 27: Animate the experience field
+- Files: `feature/talks/impl/src/submit/ExperienceStep.kt`.
+- The field sits in `AnimatedVisibility` on `!isFirstTimeSpeaker` (expandVertically + fadeIn / shrinkVertically + fadeOut), specs from `Android254MotionTokens` with `reduceMotion`, as in Task 26.
+- Footnote and field share an inner Column with the field's top padding inside the animated content, so a hidden field leaves no extra gap.
 
 ## Deviations from spec
 

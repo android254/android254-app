@@ -311,7 +311,7 @@ Review 2 (2026-11-17):
 **Serves:** R13, NF1
 **Files:** `feature/talks/impl/src/submit/ExperienceStep.kt`
 
-- [ ] Wrap the "where and roughly when" field in `AnimatedVisibility` (expand vertically + fade in; shrink + fade out), driven by the "Yes, I have" answer, using `Android254MotionTokens` springs like Task 26 so reduce motion snaps.
-- [ ] Existing previews (not yet, yes answered, 200% font, wide) still render the field's end state.
-- [ ] Check: `./kotlin build -p android -m impl`; `scripts/lint.sh`. Don't boot an emulator; the motion is an on-device check.
-- [ ] Commit: `feat(talks): animate the experience field`
+- [x] Wrap the "where and roughly when" field in `AnimatedVisibility` (expand vertically + fade in; shrink + fade out), driven by the "Yes, I have" answer, using `Android254MotionTokens` springs like Task 26 so reduce motion snaps.
+- [x] Existing previews (not yet, yes answered, 200% font, wide) still render the field's end state.
+- [x] Check: `./kotlin build -p android -m impl`; `scripts/lint.sh`. Don't boot an emulator; the motion is an on-device check.
+- [x] Commit: `feat(talks): animate the experience field`
