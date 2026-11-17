@@ -258,6 +258,11 @@ class SubmitTalkViewModel(
 
     private fun continueStep() {
         val snapshot = state.value
+        if (snapshot.currentStep == snapshot.steps.last()) {
+            // The last step's primary is Submit, so a Continue there submits rather than being dropped.
+            submit()
+            return
+        }
         if (snapshot.saving || draft == null) {
             return
         }

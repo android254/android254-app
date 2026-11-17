@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Tasks 1–27 done. Maintainer found Submit on step 4 does nothing (the button sent Continue since Task 12); Task 28 fixes it. Next: Task 28, then `/donatello:phase-review`.
+- All tasks (1–28) done. Review 2 added Tasks 25–27 (submit toasts, animated steps, animated experience field); Task 28 fixed Submit on step 4 (the button sent Continue since Task 12). Next: the maintainer confirms Submit on a device, then `/donatello:phase-review`, then `/donatello:phase-archive`.
 - Heavy tasks (3+ new files or 6+ tests) go to a Sonnet implementer (docs/preferences.md).
 - On-device checks still open: Call for Speakers end to end, invite sheet opening (Koin parametersOf), Panel invite demo, wide layouts at 600/673/840, and `Android254Scaffold` insets (status bar with and without a top bar), talks bottom bars at 200% font, and the invite sheet rows (tap to invite, TalkBack labels).
 - Follow-ups: own panel row reads "You"; `PanelSpeakersStep` `loading` is preview-only; `@SubmitWidePreviews`/`SubmitLayout` could move to core/ui; a single-action `BottomActionBar` would replace `AcceptedActionBar`; the Expanded pitch "Tracks" section is unbuilt.
@@ -38,6 +38,7 @@
 - Task 25: `./kotlin test -p android --include-module=impl` (37 tests), `--include-module=testing` (174 tests) and `scripts/lint.sh` pass. On device: Submit shows "Talk submitted" over Submitted; with no network it shows "Talk submitted. We'll send it when you're back online." (fake binding never queues, so this needs the real repository).
 - Task 26: `./kotlin build -p android -m impl`, `./kotlin test -p android --include-module=impl` (37 tests) and `scripts/lint.sh` pass; previews render the target step (AnimatedContent). On device: Continue slides in from the end edge, Back from the start edge, bars stay still, the progress bar animates, Submitted fades in; with reduce motion on, all snap.
 - Task 27: `./kotlin build -p android -m impl` and `scripts/lint.sh` pass; previews render the field's end state. On device: on step 3, "Yes, I have" expands and fades the field in, "Not yet" collapses it; with reduce motion on, it snaps.
+- Task 28: `./kotlin test -p android --include-module=impl` (39 tests) and `scripts/lint.sh` pass. On device: tapping Submit on step 4 shows Submitted with the "Talk submitted" toast; an invalid link shows its error and stays.
 ## Changes by task
 
 ### Task 1: Update the talks contract
@@ -232,6 +233,12 @@ Phase 20 runs against the fake repository; the real endpoints below are not live
 - Files: `feature/talks/impl/src/submit/ExperienceStep.kt`.
 - The field sits in `AnimatedVisibility` on `!isFirstTimeSpeaker` (expandVertically + fadeIn / shrinkVertically + fadeOut), specs from `Android254MotionTokens` with `reduceMotion`, as in Task 26.
 - Footnote and field share an inner Column with the field's top padding inside the animated content, so a hidden field leaves no extra gap.
+
+### Task 28: Submit from the last step
+- Files: `feature/talks/impl/src/submit/{SubmitTalkContent,SubmitTalkViewModel}.kt`, `feature/talks/impl/test/submit/SubmitTalkViewModelTest.kt`.
+- Bug since Task 12: the last step's "Submit" button sent `Continue`, and `continueStep()` returned silently with no next step. Found by the maintainer on device; ViewModel tests sent `Submit` directly, so none caught it.
+- The last step's primary now sends `Submit`; `continueStep()` delegates to `submit()` on the last step (which keeps its own saving/draft guards and link validation).
+- Tests: Continue on the last step of a complete draft gives `submitted` + Submitted toast; with an invalid link it shows `linkErrors` and stays on Materials.
 
 ## Deviations from spec
 

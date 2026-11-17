@@ -322,9 +322,9 @@ Maintainer bug report (2026-11-17):
 **Serves:** R7, R13
 **Files:** `feature/talks/impl/src/submit/SubmitTalkContent.kt`, `SubmitTalkViewModel.kt`, `feature/talks/impl/test/submit/SubmitTalkViewModelTest.kt`
 
-- [ ] Bug: on the last step the primary button is labelled "Submit" but sends `SubmitTalkEvent.Continue`; `continueStep()` finds no next step and returns silently, so tapping Submit does nothing.
-- [ ] `SubmitTalkContent`: the last step's primary sends `SubmitTalkEvent.Submit`; other steps keep `Continue`.
-- [ ] `SubmitTalkViewModel`: `Continue` on the last step runs the submit path (same as `Submit`), so it can never be dropped silently.
-- [ ] Tests asserting state and effects: `Continue` on the last step of a complete draft gives `submitted` and the Submitted toast; `Continue` on the last step with an invalid link URL shows that field's error and stays.
-- [ ] Check: `./kotlin test -p android --include-module=impl`; `scripts/lint.sh`. Don't boot an emulator; tapping Submit on a device is the maintainer's check.
-- [ ] Commit: `fix(talks): submit from the last step`
+- [x] Bug: on the last step the primary button is labelled "Submit" but sends `SubmitTalkEvent.Continue`; `continueStep()` finds no next step and returns silently, so tapping Submit does nothing.
+- [x] `SubmitTalkContent`: the last step's primary sends `SubmitTalkEvent.Submit`; other steps keep `Continue`.
+- [x] `SubmitTalkViewModel`: `Continue` on the last step runs the submit path (same as `Submit`), so it can never be dropped silently.
+- [x] Tests asserting state and effects: `Continue` on the last step of a complete draft gives `submitted` and the Submitted toast; `Continue` on the last step with an invalid link URL shows that field's error and stays.
+- [x] Check: `./kotlin test -p android --include-module=impl`; `scripts/lint.sh`. Don't boot an emulator; tapping Submit on a device is the maintainer's check.
+- [x] Commit: `fix(talks): submit from the last step`

@@ -178,6 +178,32 @@ class SubmitTalkViewModelTest {
         }
 
     @Test
+    fun `continue on the last step submits the talk like submit does`() =
+        runTest {
+            val viewModel = viewModel(draft = Fixtures.talkSubmissions.first())
+            completeContentAndExperience(viewModel)
+
+            viewModel.onEvent(SubmitTalkEvent.Continue)
+
+            assertTrue(viewModel.state.value.submitted)
+            assertEquals(SubmitTalkEffect.ShowToast(SubmitTalkMessage.Submitted), submitToast(viewModel))
+        }
+
+    @Test
+    fun `continue on the last step with an invalid link shows the link error and stays`() =
+        runTest {
+            val viewModel = viewModel(draft = Fixtures.talkSubmissions.first())
+            completeContentAndExperience(viewModel)
+            viewModel.onEvent(SubmitTalkEvent.SlideDeckLinkChanged("ftp://slides.example"))
+
+            viewModel.onEvent(SubmitTalkEvent.Continue)
+
+            assertEquals(setOf(MaterialLink.SlideDeck), viewModel.state.value.linkErrors)
+            assertEquals(SubmitTalkStep.Materials, viewModel.state.value.currentStep)
+            assertFalse(viewModel.state.value.submitted)
+        }
+
+    @Test
     fun `a synced submit gives the submitted screen and the submitted toast`() =
         runTest {
             val viewModel = viewModel(draft = Fixtures.talkSubmissions.first())

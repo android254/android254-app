@@ -160,11 +160,20 @@ private fun SubmitActionBar(
     onEvent: (SubmitTalkEvent) -> Unit,
 ) {
     val steps = state.steps
+    val isLastStep = state.currentStep == steps.last()
     BottomActionBar(
         secondaryLabel = stringResource(Android254Strings.TalksSubmitSaveDraft),
         onSecondary = { onEvent(SubmitTalkEvent.SaveDraft) },
-        primaryLabel = stringResource(primaryLabel(isLastStep = state.currentStep == steps.last())),
-        onPrimary = { onEvent(SubmitTalkEvent.Continue) },
+        primaryLabel = stringResource(primaryLabel(isLastStep = isLastStep)),
+        onPrimary = {
+            onEvent(
+                if (isLastStep) {
+                    SubmitTalkEvent.Submit
+                } else {
+                    SubmitTalkEvent.Continue
+                },
+            )
+        },
         primaryEnabled = !state.saving,
     )
 }
