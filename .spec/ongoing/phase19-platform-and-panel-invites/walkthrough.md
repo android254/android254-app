@@ -8,7 +8,7 @@
 - Open: camera permission rationale is only read when the context is an `Activity` (a Compose `ContextWrapper` gives false); status isn't refreshed on return from Settings. Follow-ups, not R9 requirements.
 - Open: `RemoteImage` and `QrCode` previews compiled but not rendered (maintainer check).
 - Open: `androidApp`/`iosApp` `module.yaml` still list `libs.coil.network.ktor3`, now unused there.
-- Open: no test for a rejected *submit* plus a queued invite on resend (Task 3 used a rejected save).
+- Task 3 follow-up: rejected-submit resend test added; `isSettled` guards on the talk's own failure.
 - Known environment: Compose test rule fails under Robolectric with this toolchain; Robolectric native graphics renders Compose painters almost blank.
 - Known environment: iOS builds deferred (Xcode not installed). Agents never run `./kotlin run`, adb or an emulator.
 
@@ -47,6 +47,8 @@
 - `resendRow` sends the pending save/submit unless the talk's own change failed, re-reads the row, then sends queued invites (no failure) when the talk has `lastSyncedStatusType` and nothing is still queued. `resendPendingWrite` now returns `Unit`; `resendUnsynced` KDoc updated.
 - Tests (run via `ResendRunner(listOf(repository)).resendAll()`, since the repository exposes `resendUnsynced()`): `theTalk169ScenarioSendsTheEditAndTheOtherInviteAndFailsOnlyTheRejectedOne`, `aTalkWhoseOwnChangeWasRejectedStillSendsItsQueuedInviteOnResend`, `aTalkNeverConfirmedWhoseFirstSaveWasRejectedKeepsItsQueuedInvitePending`.
 - The second test uses a rejected `saveDraft`, not the task's rejected submit (panel submit setup is heavy). Same resend branch; reviewer accepted it.
+- Follow-up (after Task 14): added `aTalkWhoseOwnSubmitWasRejectedStillSendsItsQueuedInviteOnResend` (talk `Failed(Conflict)`, invite `Synced`). A first version seemed to show a bug, but its panel submit failed local validation (no panelists) before reaching the API; fixed setup, no bug. Tightened the save test to assert the talk stays in `unsynced()` (it passed only via the stale `pendingOp`). Defensive guard: `isSettled` now also requires the talk's `failedErrorType == null`; no current path needed it. R1 unchanged.
+- NOTE (reviewer): the server-fetch path now passes the fetched submission to `isSettled`; fine while fetched rows never carry a `pendingOp` or failure.
 - NOTE (reviewer): a rejected submit also restores last-synced values through `restoredLastSynced()`, which this test doesn't exercise.
 
 ### Task 4: Record the #169 decision

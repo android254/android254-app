@@ -363,7 +363,8 @@ class OfflineFirstTalkSubmissionRepository(
 
     /**
      * Stores the server's reply to a queued invite: the invited member and their summary first, then the panelist row with
-     * the reply's status and no key. The submission is synced once nothing else is queued.
+     * the reply's status and no key. The submission is synced once nothing else is queued and its own change was not rejected,
+     * so a reply to an invite never clears the talk's own failure.
      */
     private suspend fun storeInviteReply(
         submissionId: String,
@@ -385,7 +386,7 @@ class OfflineFirstTalkSubmissionRepository(
                     }
                 }
             talkSubmissionDao.upsertLocal(
-                entity = stored.submission.copy(synced = isSettled(stored.submission.pendingOp, panelists)),
+                entity = stored.submission.copy(synced = isSettled(stored.submission, panelists)),
                 topicIds = stored.topicIds,
                 panelists = panelists,
             )
@@ -423,7 +424,7 @@ class OfflineFirstTalkSubmissionRepository(
         transactionRunner.inTransaction {
             storeMembers(listOf(rows))
             talkSubmissionDao.upsertLocal(
-                entity = rows.graph.submission.copy(synced = isSettled(null, panelists)),
+                entity = rows.graph.submission.copy(synced = isSettled(rows.graph.submission, panelists)),
                 topicIds = rows.graph.topicIds,
                 panelists = panelists,
             )
@@ -479,7 +480,7 @@ class OfflineFirstTalkSubmissionRepository(
                 }
             }
         talkSubmissionDao.upsertLocal(
-            entity = stored.submission.copy(synced = isSettled(stored.submission.pendingOp, panelists)),
+            entity = stored.submission.copy(synced = isSettled(stored.submission, panelists)),
             topicIds = stored.topicIds,
             panelists = panelists,
         )
@@ -574,13 +575,17 @@ private fun TalkSubmissionEntity.restoredLastSynced(): TalkSubmissionEntity =
     )
 
 /**
- * A submission is synced when none of its own writes is queued and no panelist invite is waiting to be sent. A failed
- * invite is not queued, so it doesn't hold the submission back.
+ * A submission is synced when none of its own writes is queued, its own save or submit was not rejected, and no panelist
+ * invite is waiting to be sent. A failed invite is not queued, so it doesn't hold the submission back, and a failed
+ * panelist never makes the talk unsynced.
  */
 private fun isSettled(
-    pendingOp: String?,
+    submission: TalkSubmissionEntity,
     panelists: List<PanelistEntity>,
-): Boolean = pendingOp == null && panelists.none { it.pendingInviteKey != null }
+): Boolean =
+    submission.pendingOp == null &&
+        submission.failedErrorType == null &&
+        panelists.none { it.pendingInviteKey != null }
 
 /** The name a missing field is reported under, as the API sends it. */
 private fun TalkField.jsonName(): String =

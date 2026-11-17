@@ -653,6 +653,43 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
                 listOf(PanelInvite(member = memberSummary("mem_own"), status = PanelInviteStatus.Pending, sync = SyncStatus.Synced)),
                 stored.panelists,
             )
+            // The talk must stay unsynced after the invite reply, so its rejected save is still listed for a later re-send.
+            assertEquals(listOf("tsb_own_rejected"), database.talkSubmissionDao().unsynced().map { it.submission.id })
+        }
+
+    @Test
+    fun aTalkWhoseOwnSubmitWasRejectedStillSendsItsQueuedInviteOnResend() =
+        runTest {
+            // A panel submit needs a topic and a panelist, so the talk is saved with a topic, the invite is queued
+            // offline first, and then the submit is queued offline.
+            seedTopic()
+            seedMember("mem_submit_rejected")
+            talkSubmissionsApi.saveSubmissionReplies.enqueue(
+                NetworkResult.Success(
+                    submissionDto("tsb_submit_rejected", format = TalkFormatDto.PANEL, topicIds = listOf(TOPIC_ID), status = draftStatus(savedAt)),
+                ),
+            )
+            repository.saveDraft(draft("tsb_submit_rejected", format = TalkFormat.Panel, topics = listOf(TOPIC)))
+            repeat(3) { talkSubmissionsApi.invitePanelistReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+            repository.invitePanelist(TalkSubmissionId("tsb_submit_rejected"), MemberId("mem_submit_rejected"))
+            repeat(3) { talkSubmissionsApi.submitReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+            repository.submit(TalkSubmissionId("tsb_submit_rejected"))
+            talkSubmissionsApi.submitReplies.enqueue(NetworkResult.Failure(NetworkError.Conflict(message = "Already submitted")))
+            talkSubmissionsApi.invitePanelistReplies.enqueue(
+                NetworkResult.Success(PanelInviteDto(member = memberDto("mem_submit_rejected"), status = PanelInviteStatusDto.PENDING)),
+            )
+            talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            ResendRunner(listOf(repository)).resendAll()
+            val observed = repository.observeSubmission(TalkSubmissionId("tsb_submit_rejected")).first()
+
+            val stored = (observed as DomainResult.Success).value
+            assertEquals(TalkSubmissionStatus.Draft(savedAt), stored.status)
+            assertEquals(SyncStatus.Failed(DomainError.Conflict("Already submitted")), stored.sync)
+            assertEquals(
+                listOf(PanelInvite(member = memberSummary("mem_submit_rejected"), status = PanelInviteStatus.Pending, sync = SyncStatus.Synced)),
+                stored.panelists,
+            )
         }
 
     @Test
