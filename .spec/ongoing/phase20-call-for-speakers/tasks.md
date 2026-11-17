@@ -1,0 +1,224 @@
+# Phase 20: Tasks
+
+Figma file key `DsYW3jrxkn1IyYGIQKwstT`. The Figma MCP is on the Starter plan and hit its call limit during planning: fetch only the frames a task names, and report "blocked: Figma limit" rather than guessing a layout.
+
+```
+1. Contract
+└─> 2. Domain models + rules
+    └─> 3. Repository interface + PanelInvitation
+        ├─> 4. Fake + fixtures
+        └─> 5. Network ─> 6. Room ─> 7. Real repository
+8. core/ui: TopBar, StepProgressHeader, BottomActionBar
+9. core/ui: SelectableCard, ConfirmDialog
+4 + 8 + 9 ─> 10. feature/talks modules + Home links
+             └─> 11. SubmitTalk ViewModel
+                 ├─> 12. Steps 1–2 UI
+                 ├─> 13. Steps 3–4 + Submitted UI
+                 └─> 14. Panel speakers + invite sheet ViewModel
+                     └─> 15. Panel speakers + invite sheet UI
+             └─> 16. PanelInvite ViewModel ─> 17. PanelInvite UI
+12, 13, 15, 17 ─> 18. Adaptive layouts: Submit a talk
+                  └─> 19. Adaptive layouts: Panel screens + final checks
+```
+
+---
+
+### Task 1: Update the talks contract
+**Serves:** R1
+**Files:** `docs/api/contract.md` (Talks and notifications, lines ~513–591)
+
+- [ ] In the Talk submissions model, change `format` values to `LIGHTNING`, `FULL_SESSION`, `WORKSHOP`, `PANEL`, and add `ownRole` (`MODERATOR` or `PANELIST`). Update the JSON example.
+- [ ] In the PanelInvite model, add `role` and `expiresAt` (ISO-8601 instant). Add `role` to the `POST …/panelists` request body.
+- [ ] Add `GET /v1/me/panel-invites/{submissionId}` → `PanelInvitation` (`submissionId`, `title`, `format`, `topics`, `invitedBy` member, `expiresAt`, `myStatus`, `myRole`, `speakers` [member, role, status], submitter first) and `POST /v1/me/panel-invites/{submissionId}/response` with `{ "accept": true }` → updated `PanelInvitation`; 404 when not invited, 409 when expired or already answered. Add both to the endpoint table with JSON examples.
+- [ ] Add an "Open questions (Call for Speakers)" list: panel rule (one moderator, 2–4 panelists), 7-day expiry set by the server, the CFP close date (10 Feb 2027, hard-coded in the app), takeaways stored one per line in `outline`, and who issues a submission ID.
+- [ ] Check: read the section; every item in R1 is present.
+- [ ] Commit: `docs(contract): talk formats, panel roles and panel invite endpoints`
+
+### Task 2: Domain formats, panel roles and rules
+**Serves:** R2, NF3
+**Files:** `core/domain/src/talks/TalkSubmission.kt`, new `core/domain/src/talks/CallForSpeakers.kt`, `core/domain/src/people/` (Member), `core/domain/test/talks/TalkSubmissionTest.kt`, `core/testing/src/fixtures/PeopleFixtures.kt`
+
+- [ ] Replace `TalkFormat` with `Lightning(15)`, `FullSession(35)`, `Workshop(60)`, `Panel(45)`, each with `val minutes: Int`. Fix compile errors in other modules by mapping old `Talk` usages to `FullSession` only (no behavior changes there; Tasks 4–7 update them properly).
+- [ ] Add `enum class PanelRole { Moderator, Panelist }`; add `role: PanelRole` and `expiresAt: Instant` to `PanelInvite`, and `ownRole: PanelRole = PanelRole.Panelist` to `TalkSubmission`. Add `TalkField.Moderator` after `Panelists`. KDoc each.
+- [ ] Update `missingFields()`: for a Panel, `Panelists` unless 2–4 invites are Pending or Accepted; `Moderator` unless exactly one of `ownRole` and those invites' roles is `Moderator`. Other formats never report either.
+- [ ] Add `object CallForSpeakers { val closesAt: Instant }` = 2027-02-10T23:59 EAT. Move `Member.summary()` from `PeopleFixtures.kt` into `core/domain` next to `Member` and update its callers.
+- [ ] Tests in `TalkSubmissionTest`: a Panel with 1, 2, 4 and 5 active invites (Declined and Expired ignored); no moderator, one moderator (submitter or invitee), two moderators; a FullSession never reports Panelists or Moderator; `minutes` per format. Assert on the returned set.
+- [ ] Check: `./kotlin test -p android --include-module=domain`, plus `./kotlin build -p android` compiles (log output to scratchpad, grep `e:`).
+- [ ] Commit: `feat(core/domain): talk formats, panel roles and the panel rule`
+
+### Task 3: Repository additions and PanelInvitation
+**Serves:** R3
+**Files:** `core/domain/src/repository/TalkSubmissionRepository.kt`, new `core/domain/src/talks/PanelInvitation.kt`, `core/domain/src/talks/SubmissionStart.kt`
+
+- [ ] Add `data class SubmissionStart(val draft: TalkSubmission, val isReturningSpeaker: Boolean)` and `data class PanelInvitation(submissionId, title, format, topics, invitedBy: MemberSummary, expiresAt: Instant, myStatus: PanelInviteStatus, myRole: PanelRole, speakers: List<PanelSpeaker>)` with `data class PanelSpeaker(member: MemberSummary, role: PanelRole, status: PanelInviteStatus)`.
+- [ ] Add to the interface, with KDoc stating returns, errors, order and guest access exactly as in R3: `suspend fun startSubmission(): DomainResult<SubmissionStart>`, `fun observeInvitation(submissionId: TalkSubmissionId): Flow<DomainResult<PanelInvitation>>`, `suspend fun respondToInvite(submissionId: TalkSubmissionId, accept: Boolean): DomainResult<PanelInvitation>`. Add `role: PanelRole` to `invitePanelist`.
+- [ ] Leave fakes and the real repository with `TODO("Task 4")` / `TODO("Task 7")` bodies so the build compiles.
+- [ ] Check: `./kotlin build -p android` compiles.
+- [ ] Commit: `feat(core/domain): start, invitation and respond on TalkSubmissionRepository`
+
+### Task 4: Fake repository and fixtures
+**Serves:** R3
+**Files:** `core/testing/src/fakes/FakeTalkSubmissionRepository.kt`, `core/testing/src/fixtures/CommunityFixtures.kt`, `core/testing/test/fakes/FakeTalkSubmissionRepositoryTest.kt`
+
+- [ ] Fixtures: give existing invites a `role` and `expiresAt`; add `Fixtures.panelInvitationForMe` (Panel by another member, `me` Pending Panelist, a Moderator Accepted, expires in 5 days from the fixed clock) and `Fixtures.expiredInvitationForMe`. IDs stay unique and references resolve.
+- [ ] Implement `startSubmission` (newest Draft, else new prefilled draft per R3; `Unauthorized` for a guest), `invitePanelist` with `role`, `observeInvitation` (NotFound when not invited), and `respondToInvite` (Validation when Expired or already answered), following `FakeSession` guest rules.
+- [ ] Tests asserting returned values: resume returns the existing Draft; with no draft but a Submitted talk, returns a new Draft with `priorSpeaking` copied and `isReturningSpeaker = true`; a guest gets `Unauthorized`; accept then observe shows Accepted; responding to the expired invitation returns `Validation`; an invite keeps its role.
+- [ ] Check: `./kotlin test -p android --include-module=testing`
+- [ ] Commit: `feat(core/testing): fake start, invitation and respond for talks`
+
+### Task 5: Network DTOs and API
+**Serves:** R4
+**Files:** `core/network/src/talks/TalkDtos.kt`, the `TalkSubmissionsApi` service and its Ktor implementation, `core/network/test/fixtures/TalkFixtures.kt`, `core/network/test/talks/TalkSubmissionsApiContractTest.kt`
+
+- [ ] Update DTO enums (formats, `PanelRoleDto`), add `ownRole`, `role`, `expiresAt`, the invite request `role`, and `PanelInvitationDto` / `PanelSpeakerDto` matching Task 1's contract.
+- [ ] Add `getPanelInvitation(submissionId)` and `respondToPanelInvite(submissionId, accept)` to `TalkSubmissionsApi` and its Ktor implementation.
+- [ ] Add each Task 1 JSON example to `TalkFixtures`; contract tests decode them and assert field values, and assert the request path, method and body for the two new calls.
+- [ ] Check: `./kotlin test -p android --include-module=network`
+- [ ] Commit: `feat(core/network): panel roles, formats and panel invite endpoints`
+
+### Task 6: Room columns
+**Serves:** R4
+**Files:** `core/local/src/talks/TalkSubmissionEntity.kt`, `core/local/src/talks/PanelistEntity.kt`, the talk DAO, `core/local/test/` talk DAO tests
+
+- [ ] Add `ownRole` to the submission entity and `role` + `expiresAt` to the panelist entity. Keep database version 1 (no migration; design.md).
+- [ ] Extend the DAO round-trip test: a submission with `ownRole = Moderator` and panelists with roles and `expiresAt` reads back equal.
+- [ ] Check: `./kotlin test -p android --include-module=local`
+- [ ] Commit: `feat(core/local): store panel roles and invite expiry`
+
+### Task 7: Real repository
+**Serves:** R4
+**Files:** `core/data/src/talks/TalkMappers.kt`, `core/data/src/talks/OfflineFirstTalkSubmissionRepository.kt`, `core/data/test/support/FakeTalkSubmissionsApi.kt`, `core/data/test/talks/`
+
+- [ ] Map the new fields both ways (formats, roles, `expiresAt`, `PanelInvitation`).
+- [ ] `startSubmission`: refresh the first page of my submissions, then answer from Room per R3. If the refresh fails and nothing is cached, return the mapped failure.
+- [ ] `invitePanelist` stores and pushes `role` through the outbox (queued and re-sent invites keep it). `observeInvitation` fetches on collect (no cache). `respondToInvite` is Persistent; 409 → `Validation`, 404 → `NotFound`.
+- [ ] Tests asserting results: resume from cache when the refresh fails; returning-speaker prefill; a queued invite re-sent with its role; respond 409 → `Validation`; observeInvitation emits the mapped invitation.
+- [ ] Check: `./kotlin test -p android --include-module=data`
+- [ ] Commit: `feat(core/data): start, invitation and respond in the real talk repository`
+
+### Task 8: core/ui TopBar, StepProgressHeader, BottomActionBar
+**Serves:** R5
+**Files:** `core/ui/src/components/` (new files), `core/ui/composeResources/values/strings.xml`, `core/ui/src/resources/Android254Strings.kt`, `core/ui/README.md`
+
+- [ ] Read `core/ui/README.md` first. Build against Figma 112:689 (top bar, progress header, bottom bar).
+- [ ] `TopBar(title: String, onBack: (() -> Unit)?, modifier)`: back arrow `IconButton` with content description "Back" and the title.
+- [ ] `StepProgressHeader(step: Int, total: Int, label: String)`: "STEP 2 OF 4 · CONTENT" label and a determinate bar at `step / total`; merged semantics read "Step 2 of 4, Content".
+- [ ] `BottomActionBar(secondaryLabel, onSecondary, primaryLabel, onPrimary, primaryEnabled = true)`: Outlined + Filled `Button`s, the primary with a trailing arrow, honouring navigation-bar insets.
+- [ ] Previews at the bottom of each file with `@Android254ComponentPreviews` and `ComponentPreviewWrapper` (include a 200%-font case with a long label). Document all three in `core/ui/README.md` in the same commit.
+- [ ] Check: `./kotlin build -p android -m ui`; previews render.
+- [ ] Commit: `feat(core/ui): top bar, step progress header and bottom action bar`
+
+### Task 9: core/ui SelectableCard and ConfirmDialog
+**Serves:** R5, NF2
+**Files:** `core/ui/src/components/` (new files), `core/ui/README.md`
+
+- [ ] `SelectableCard(selected, title, description, onClick, trailingBadge: String? = null)`: radio-style card per Figma 112:689 (format cards) and 257:2048 (experience cards); `Modifier.selectable(role = Role.RadioButton)`.
+- [ ] `ConfirmDialog(title, body, confirmLabel, dismissLabel, onConfirm, onDismiss, destructive = false)` per Figma 440:46388; destructive uses the error colour for confirm.
+- [ ] Previews (selected/unselected via `@PreviewParameter`, destructive/non-destructive) with `@Android254ComponentPreviews`. README entries in the same commit.
+- [ ] Check: `./kotlin build -p android -m ui`
+- [ ] Commit: `feat(core/ui): selectable card and confirm dialog`
+
+### Task 10: feature/talks modules and Home links
+**Serves:** R6
+**Files:** `feature/talks/api/`, `feature/talks/impl/`, `project.yaml`, `shared/module.yaml`, `shared/src/di/AppModule.kt`, `shared/src/navigation/AppKeys.kt`, `shared/src/navigation/PlaceholderScreens.kt`, `PlaceholderRootViewModel.kt`, `shared/test/`
+
+- [ ] Create `feature/talks/api/module.yaml` (kmp/lib like `core/navigation`: serialization on, depends on `core/navigation`) with `@Serializable data object SubmitTalkKey : NavKey` and `@Serializable data class PanelInviteKey(val submissionId: String) : NavKey`, and `talksKeyRegistration`. If Amper rejects two modules both named `api`/`impl`, rename the directories to stay unique (e.g. `feature/talks/talks-api`) and log it as a deviation.
+- [ ] Create `feature/talks/impl/module.yaml` (depends on the api, `core/ui`, `core/domain`, `core/navigation`, Koin, lifecycle-viewmodel) with `talksModule`: `navigation<SubmitTalkKey>` and `navigation<PanelInviteKey>` showing placeholder text for now, and `navKeys("talks", talksKeyRegistration)`. Add both modules to `project.yaml`; `appModule` includes `talksModule`.
+- [ ] `screenName`: `SubmitTalkKey` → "SubmitTalk", `PanelInviteKey` → "PanelInvite".
+- [ ] Home only: add "Call for Speakers" (`CallForSpeakersClicked` → navigate to `SubmitTalkKey`) and "Panel invite (demo)" (`PanelInviteDemoClicked` → `PanelInviteKey(Fixtures.panelInvitationForMe.submissionId.value)`) buttons. Strings in `core/ui` strings.
+- [ ] Tests: keys round-trip through the saved-state Json; `screenName` values; `PlaceholderRootViewModel` emits the navigate effect for each new event on Home.
+- [ ] Check: `./kotlin test -p android --include-module=shared`; the Home preview shows both buttons.
+- [ ] Commit: `feat(talks): feature modules and Home links to Call for Speakers`
+
+### Task 11: SubmitTalk ViewModel
+**Serves:** R7, R11
+**Files:** `feature/talks/impl/src/submit/SubmitTalkUiState.kt`, `SubmitTalkViewModel.kt`, `feature/talks/impl/test/submit/SubmitTalkViewModelTest.kt`, `talksModule`
+
+- [ ] `SubmitTalkUiState` (loading, error, steps list for the format per design.md, current step, the draft's editable fields, takeaways list, field errors keyed by `TalkField`, `isReturningSpeaker`, saving, `draftSaved`, `submitted`, topics). `SubmitTalkEvent` for each edit, Continue, Back, SaveDraft, Submit, Retry. `SubmitTalkEffect`: `Close`, `ShowToast`.
+- [ ] `SubmitTalkViewModel(talks: TalkSubmissionRepository, topics: TopicRepository, analytics: Analytics) : Android254ViewModel` loads `startSubmission()` on init. Continue validates the current step's fields (title, abstract, ≥1 takeaway, level, topics, link URLs), saves the draft and advances; Submit calls `submit` and maps `Validation(field)` to that step and error. Track `talk_draft_saved` and `talk_submitted(format)`. Register with `viewModelOf(::SubmitTalkViewModel)`.
+- [ ] Tests on fakes asserting state/effects: loads a resumed draft; Continue with blank title shows the Title error and stays on step 1; Save draft sets `draftSaved`; switching to Panel changes the steps; a failed save keeps edits and emits a toast; Submit success sets `submitted`; Submit `Validation(Topics)` jumps to step 2; Back on step 1 emits `Close`; analytics events recorded with properties.
+- [ ] Check: `./kotlin test -p android --include-module=<talks impl module>`
+- [ ] Commit: `feat(talks): submit a talk ViewModel`
+
+### Task 12: Steps 1 and 2 UI
+**Serves:** R7, R10, NF1, NF2
+**Files:** `feature/talks/impl/src/submit/SubmitTalkRoute.kt`, `SubmitTalkContent.kt`, `PitchStep.kt`, `ContentStep.kt`
+
+- [ ] `SubmitTalkRoute` collects state and effects and navigates through `LocalNavigator`; `SubmitTalkContent(state, onEvent)` is stateless: `TopBar("Submit a talk")`, `StepProgressHeader`, the current step, `BottomActionBar("Save draft", "Continue")`; Loading uses `Skeleton`, Error uses `StateMessage` with Retry.
+- [ ] `PitchStep` per Figma 112:689 / 112:828 / 112:963 / 115:4566 / 268:1021 / 435:46123: CFP `StatusBadge` from `CallForSpeakers.closesAt`, title `TextField` (max 65, counter, error), format `SelectableCard`s with "N min" badges, returning-speaker `InlineNote`, draft-saved toast.
+- [ ] `ContentStep` per 113:323 / 115:4537: abstract (max 600, counter), takeaways 1–3 with "Add a takeaway", level `SegmentedButton`, topic `Chip`s (Filter).
+- [ ] Previews at the bottom with `@Android254ScreenPreviews` + `ScreenPreviewWrapper`, states via a `@PreviewParameter` provider (default, title missing, draft saved, returning speaker, panel format, step 2 filled, loading, error). Each step composable takes only the fields it needs.
+- [ ] Check: previews match the named frames; `./kotlin build -p android -m <talks impl module>`
+- [ ] Commit: `feat(talks): the pitch and content steps`
+
+### Task 13: Steps 3, 4 and Submitted UI
+**Serves:** R7, R10, NF1, NF2
+**Files:** `feature/talks/impl/src/submit/ExperienceStep.kt`, `MaterialsStep.kt`, `SubmittedContent.kt`
+
+- [ ] `ExperienceStep` per 257:1988 / 257:2048 / 257:2107: info `InlineNote`, "Not yet" / "Yes, I have" `SelectableCard`s, the optional where-and-when field when Yes.
+- [ ] `MaterialsStep` per 113:425 / 268:1071: link fields with add/remove and URL errors; the last step's primary label is "Submit".
+- [ ] `SubmittedContent` per 113:497: "Talk submitted. We'll reply by 10 Feb." and a Done action (`Close`).
+- [ ] Previews with `@PreviewParameter` states (not yet, yes answered, dark via the annotation, materials empty/filled/invalid, returning speaker, submitted).
+- [ ] Check: previews match the frames.
+- [ ] Commit: `feat(talks): experience, materials and submitted`
+
+### Task 14: Panel speakers and invite sheet ViewModel
+**Serves:** R8, R11
+**Files:** `feature/talks/impl/src/submit/` (panel state in `SubmitTalkUiState`, `SubmitTalkViewModel`), new `feature/talks/impl/src/invite/InviteSpeakerViewModel.kt`, tests
+
+- [ ] Panel speakers in `SubmitTalkUiState`: own role, invites (member, role, status, sync). Events: `OwnRoleChanged`, `RetryInvite(memberId)`, `OpenInviteSheet`. Continue from Panel speakers is blocked with the rule's message while `Panelists` or `Moderator` is missing. Observe the submission after each invite so `sync` updates show.
+- [ ] `InviteSpeakerViewModel(submissionId, members: MemberRepository, talks: TalkSubmissionRepository, analytics)`: debounced query → `searchMembers` paging, `Invite(memberId, role)` → `invitePanelist`; state marks members already on the panel and disables invites at 4 active; `Failure` → Invite failed state. Track `panelist_invited(role, result)`.
+- [ ] Tests: invite success adds a Pending invite; failure shows Invite failed; retry re-invites with the same role; a 5th invite is refused; Continue blocked without a moderator; analytics recorded.
+- [ ] Check: `./kotlin test -p android --include-module=<talks impl module>`
+- [ ] Commit: `feat(talks): panel speakers and invite ViewModels`
+
+### Task 15: Panel speakers and invite sheet UI
+**Serves:** R8, R10, NF1, NF2
+**Files:** `feature/talks/impl/src/submit/PanelSpeakersStep.kt`, `feature/talks/impl/src/invite/InviteSpeakerSheet.kt`, `talksModule` (sheet key if a scene is used)
+
+- [ ] `PanelSpeakersStep` per 435:4442 / 441:46488 / 441:46504: speaker `ListItem`s with `Avatar` and a `StatusBadge` (Invited, Accepted, Declined, Expired, Sending…, Invite failed + Retry), own-role choice, "Invite a speaker" Tonal button, rule `InlineNote`.
+- [ ] `InviteSpeakerSheet` per 435:46269 / 441:46683 / 443:49150 / 443:49197 using `BottomSheetContent` + `SearchField`: results with role choice and Invite, loading skeletons, No results `StateMessage`, Invite failed `InlineNote`.
+- [ ] Previews with `@PreviewParameter` states for each named frame; the sheet uses a sheet scene wrapper if `core/ui` has one, otherwise `ComponentPreviewWrapper` (log it).
+- [ ] Check: previews match the frames.
+- [ ] Commit: `feat(talks): panel speakers step and invite sheet`
+
+### Task 16: PanelInvite ViewModel
+**Serves:** R9, R11
+**Files:** `feature/talks/impl/src/panelinvite/PanelInviteUiState.kt`, `PanelInviteViewModel.kt`, tests
+
+- [ ] `PanelInviteViewModel(submissionId, talks, analytics)` observes `observeInvitation`; state: Loading, Error, Loaded(invitation, `daysLeft` from a `Clock`, responding, showLeaveConfirm). Events: Accept, Decline, Leave, ConfirmLeave, DismissLeave, Retry. Effects: `ShowToast`, `Close`.
+- [ ] Accept/Decline → `respondToInvite`; failure → error toast, buttons back. ConfirmLeave → `leavePanel` → `Close` + "You left the panel" toast. Track `panel_invite_answered(accepted)`.
+- [ ] Tests on the fake with a fixed clock: Pending shows "5 days"; accept → Accepted; decline → Declined; the expired fixture shows Expired with no actions; leave confirm → `Close`; NotFound → Error; analytics recorded.
+- [ ] Check: `./kotlin test -p android --include-module=<talks impl module>`
+- [ ] Commit: `feat(talks): panel invite ViewModel`
+
+### Task 17: PanelInvite UI
+**Serves:** R9, R10, NF1, NF2
+**Files:** `feature/talks/impl/src/panelinvite/PanelInviteRoute.kt`, `PanelInviteContent.kt`; `talksModule` entry replaces the placeholder
+
+- [ ] `PanelInviteContent` per 435:45546 / 435:46487 / 440:46358 / 440:46373 / 440:46388 / 441:46559 / 441:46574 / 441:46589 / 443:49182: header "PANEL INVITE · EXPIRES IN N DAYS", inviter line, talk `Android254Card`, "On the panel" `ListItem`s, info note, `BottomActionBar("Decline", "Accept invite")`; Accepted shows Leave panel; `ConfirmDialog` for leave; Error `StateMessage`.
+- [ ] Previews via `@PreviewParameter` for every state above.
+- [ ] Check: previews match the frames. Don't boot an emulator; on-device checks are the maintainer's.
+- [ ] Commit: `feat(talks): panel invite screen`
+
+### Task 18: Adaptive layouts for Submit a talk
+**Serves:** R10
+**Skill:** adaptive
+**Files:** `feature/talks/impl/src/submit/` (Content and steps), `SubmittedContent.kt`
+
+- [ ] Pick Compact / Medium / Expanded from `currentWindowAdaptiveInfo()` width (design.md); Foldable 673dp uses Medium.
+- [ ] Match 345:1183 / 345:1317 / 345:1404 (step 1), 393:1752 / 393:1845 / 393:1938 / 409:2717 (step 2 incl. error), 393:2031 / 393:2115 / 393:2199 (step 3), 393:2283 / 393:2368 / 393:2453 (step 4), 345:1468 / 345:1532 / 393:42815 (Submitted).
+- [ ] Add 673x841 and 840x900 device previews alongside `@Android254ScreenPreviews` for the Content composables (a feature-local multipreview annotation if needed; log it if it belongs in `core/ui`).
+- [ ] Check: previews at 600, 673 and 840 match the frames.
+- [ ] Commit: `feat(talks): adaptive layouts for submit a talk`
+
+### Task 19: Adaptive layouts for panel screens, and final checks
+**Serves:** R10, NF1
+**Skill:** adaptive
+**Files:** `PanelSpeakersStep.kt`, `PanelInviteContent.kt`, phase walkthrough
+
+- [ ] Match 443:9934 / 443:10040 / 443:10146 (Panel speakers) and 443:47361 / 443:47466 (Panel invite) using the same width rule; add the wide previews.
+- [ ] Run `scripts/lint.sh --format` then `scripts/lint.sh`, and `./kotlin test -p android` (log to scratchpad, grep failures).
+- [ ] In the walkthrough, list the real API as pending: `GET/PUT /v1/me/talk-submissions…`, `POST …/panelists`, `GET /v1/me/panel-invites/{id}`, `POST …/response`, and the contract open questions.
+- [ ] Check: lint clean; all tests pass.
+- [ ] Commit: `feat(talks): adaptive panel screens`
