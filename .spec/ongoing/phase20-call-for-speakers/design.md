@@ -69,3 +69,8 @@
 **Decision:** `Member.firstName` (the first word of `displayName`) in core/domain. `SubmitTalkViewModel` reads `MemberRepository.observeMe()` for the returning note and Submitted, and falls back to "speaker" / "Thanks." for a guest or signed-out user. (R7)
 **Why:** Review 1: "Welcome back, speaker" is impersonal.
 **Tradeoff:** The first word is wrong for family-name-first names. The contract has no first-name field.
+
+### Step motion and submit toasts (2026-11-17)
+**Decision:** Steps slide horizontally in the direction of travel inside the scaffold's content slot; bars stay still. A submit lands on the existing Submitted screen with a Success toast; an offline submit (Success with `sync = Pending`) gets the same tone with "We'll send it when you're back online." (R13)
+**Why:** Review 2: step changes were abrupt and Submit gave no feedback. Offline submits already go to the outbox and return Success, so the queued case is a variant of success, not a failure. "My talks" stays out of scope, so Submitted remains the landing screen.
+**Tradeoff:** The fake can't produce a queued submit today and needs a test switch. Animation isn't visible in static previews; it's an on-device check.

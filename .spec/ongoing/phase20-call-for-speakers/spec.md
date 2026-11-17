@@ -82,6 +82,12 @@
 - `.claude/rules/android-ui.md` states the rule, and `core/ui/README.md` documents `Android254Scaffold`.
 - **Check:** `./kotlin build -p android`; `./kotlin test -p android --include-module=shared` and `--include-module=impl`.
 
+### R13. Step motion and submit feedback
+- Moving between Submit a talk steps animates: Continue slides the next step in from the end edge, Back slides the previous step in from the start edge, and Submitted fades in. The top bar, progress header and bottom bar stay in place; the progress bar animates to the new step.
+- A submit that returns `Success` shows Submitted with a Success-tone toast "Talk submitted". When the returned submission's `sync` is `Pending` (queued in the outbox), the toast is Success-tone and reads "Talk submitted. We'll send it when you're back online."
+- A submit `Failure` is unchanged: `Validation(field)` jumps to the field's step; any other failure shows the "Submit failed" toast and stays on the last step.
+- **Check:** `./kotlin test -p android --include-module=impl` (ViewModel tests assert the toast effect per result); previews still render the target step.
+
 ## Non-Functional Requirements
 
 - **NF1. Font scale:** every screen works at 200% font: no clipped text, the bottom action bar stays visible. Checked in the 2.0 previews.

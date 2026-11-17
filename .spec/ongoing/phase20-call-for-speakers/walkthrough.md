@@ -2,7 +2,7 @@
 
 ## Current state
 
-- All tasks (1–24) done; maintainer review 1 (changes requested) added Tasks 20–24, now complete. Next: `/donatello:phase-review` for the maintainer's second review, then `/donatello:phase-archive`.
+- Tasks 1–24 done. Maintainer review 2 (changes requested) added Task 25 (toasts on submit, including the queued offline case) and Task 26 (animate between steps); they're independent. Next: Task 25.
 - Heavy tasks (3+ new files or 6+ tests) go to a Sonnet implementer (docs/preferences.md).
 - On-device checks still open: Call for Speakers end to end, invite sheet opening (Koin parametersOf), Panel invite demo, wide layouts at 600/673/840, and `Android254Scaffold` insets (status bar with and without a top bar), talks bottom bars at 200% font, and the invite sheet rows (tap to invite, TalkBack labels).
 - Follow-ups: own panel row reads "You"; `PanelSpeakersStep` `loading` is preview-only; `@SubmitWidePreviews`/`SubmitLayout` could move to core/ui; a single-action `BottomActionBar` would replace `AcceptedActionBar`; the Expanded pitch "Tracks" section is unbuilt.

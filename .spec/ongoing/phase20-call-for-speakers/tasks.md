@@ -25,6 +25,9 @@ Review 1 (2026-11-17):
 └─> 22. shared screens on Android254Scaffold
 23. Invite row with the status on top
 24. Greet the speaker by first name
+Review 2 (2026-11-17):
+25. Toasts on submit
+26. Animate between steps
 ```
 
 ---
@@ -281,3 +284,24 @@ Review 1 (2026-11-17):
 - [x] Previews: returning speaker named and anonymous; Submitted named.
 - [x] Check: `./kotlin test -p android --include-module=domain` and `--include-module=impl`.
 - [x] Commit: `feat(talks): greet the speaker by first name`
+
+### Task 25: Toasts on submit (revises Task 11)
+**Serves:** R13
+**Files:** `feature/talks/impl/src/submit/SubmitTalkUiState.kt`, `SubmitTalkViewModel.kt`, `SubmitTalkRoute.kt`, core/ui strings (`composeResources/values/strings.xml`, `Android254Strings.kt`), `feature/talks/impl/test/submit/SubmitTalkViewModelTest.kt`; `core/testing/src/fakes/FakeTalkSubmissionRepository.kt` if a switch is needed
+
+- [ ] On submit `Success`, emit `ShowToast(Submitted)`; when the returned submission's `sync` is `Pending`, emit `ShowToast(SubmittedQueued)` instead. Both set `submitted` as today. The Route maps both to `ToastTone.Success`; the toast shows over Submitted.
+- [ ] Strings: "Talk submitted" and "Talk submitted. We'll send it when you're back online."
+- [ ] If `FakeTalkSubmissionRepository` can't return a submit with `sync = Pending`, add a test switch for it (KDoc), keeping its other behaviour.
+- [ ] Tests asserting state and effects: a synced submit gives `submitted` and the Submitted toast; a queued submit gives `submitted` and the queued toast; a guest's `Unauthorized` gives the "Submit failed" toast and stays on the last step. `talk_submitted` is recorded for both successes.
+- [ ] Check: `./kotlin test -p android --include-module=impl` (and `--include-module=testing` if the fake changed).
+- [ ] Commit: `feat(talks): toasts on submit, including queued`
+
+### Task 26: Animate between steps (revises Task 12)
+**Serves:** R13, NF1
+**Files:** `feature/talks/impl/src/submit/SubmitTalkContent.kt` (and `core/ui/src/components/StepProgressHeader.kt` + README if the bar's progress isn't animated yet)
+
+- [ ] Inside the scaffold's content slot, `AnimatedContent` keyed on the current step: a step forward slides in from the end edge, a step back from the start edge (direction from the step index change); Submitted fades in. `TopBar`, `StepProgressHeader` and `BottomActionBar` don't animate with the content.
+- [ ] The progress bar animates to `step / total` (`animateFloatAsState`); if that changes `StepProgressHeader`, update `core/ui/README.md` in the same commit.
+- [ ] Every existing preview still renders its step (wide and 200% font included).
+- [ ] Check: `./kotlin build -p android -m impl`; `./kotlin test -p android --include-module=impl`; `scripts/lint.sh`. Don't boot an emulator; the motion is an on-device check for the maintainer.
+- [ ] Commit: `feat(talks): animate between submit steps`
