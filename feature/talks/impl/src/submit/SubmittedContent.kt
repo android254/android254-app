@@ -56,3 +56,11 @@ private fun SubmittedContentPreview() {
         SubmittedContent(onDone = {})
     }
 }
+
+@SubmitWidePreviews
+@Composable
+private fun SubmittedContentWidePreview() {
+    ScreenPreviewWrapper {
+        SubmittedContent(onDone = {})
+    }
+}

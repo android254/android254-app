@@ -206,11 +206,11 @@ Figma file key `DsYW3jrxkn1IyYGIQKwstT`. The Figma MCP is on the Starter plan an
 **Skill:** adaptive
 **Files:** `feature/talks/impl/src/submit/` (Content and steps), `SubmittedContent.kt`
 
-- [ ] Pick Compact / Medium / Expanded from `currentWindowAdaptiveInfo()` width (design.md); Foldable 673dp uses Medium.
-- [ ] Match 345:1183 / 345:1317 / 345:1404 (step 1), 393:1752 / 393:1845 / 393:1938 / 409:2717 (step 2 incl. error), 393:2031 / 393:2115 / 393:2199 (step 3), 393:2283 / 393:2368 / 393:2453 (step 4), 345:1468 / 345:1532 / 393:42815 (Submitted).
-- [ ] Add 673x841 and 840x900 device previews alongside `@Android254ScreenPreviews` for the Content composables (a feature-local multipreview annotation if needed; log it if it belongs in `core/ui`).
-- [ ] Check: previews at 600, 673 and 840 match the frames.
-- [ ] Commit: `feat(talks): adaptive layouts for submit a talk`
+- [x] Pick Compact / Medium / Expanded from `currentWindowAdaptiveInfo()` width (design.md); Foldable 673dp uses Medium.
+- [x] Match 345:1183 / 345:1317 / 345:1404 (step 1), 393:1752 / 393:1845 / 393:1938 / 409:2717 (step 2 incl. error), 393:2031 / 393:2115 / 393:2199 (step 3), 393:2283 / 393:2368 / 393:2453 (step 4), 345:1468 / 345:1532 / 393:42815 (Submitted).
+- [x] Add 673x841 and 840x900 device previews alongside `@Android254ScreenPreviews` for the Content composables (a feature-local multipreview annotation if needed; log it if it belongs in `core/ui`).
+- [x] Check: previews at 600, 673 and 840 match the frames.
+- [x] Commit: `feat(talks): adaptive layouts for submit a talk`
 
 ### Task 19: Adaptive layouts for panel screens, and final checks
 **Serves:** R10, NF1

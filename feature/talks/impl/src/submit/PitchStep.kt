@@ -2,7 +2,10 @@ package ke.kotlinke.android254.feature.talks.impl.submit
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +42,7 @@ internal fun PitchStep(
     onTitleChange: (String) -> Unit,
     onFormatSelect: (TalkFormat) -> Unit,
     modifier: Modifier = Modifier,
+    formatColumns: Int = 1,
 ) {
     val spacing = Android254Theme.spacing
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(spacing.stackGap)) {
@@ -75,15 +79,22 @@ internal fun PitchStep(
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        TalkFormat.entries.forEach { option ->
-            SelectableCard(
-                selected = option == format,
-                title = stringResource(formatTitle(option)),
-                description = stringResource(formatBody(option)),
-                onClick = { onFormatSelect(option) },
-                trailingBadge = stringResource(Android254Strings.TalksFormatMinutes, option.minutes),
-                modifier = Modifier.fillMaxWidth(),
-            )
+        TalkFormat.entries.chunked(formatColumns).forEach { rowOptions ->
+            Row(
+                Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(spacing.stackGap),
+            ) {
+                rowOptions.forEach { option ->
+                    SelectableCard(
+                        selected = option == format,
+                        title = stringResource(formatTitle(option)),
+                        description = stringResource(formatBody(option)),
+                        onClick = { onFormatSelect(option) },
+                        trailingBadge = stringResource(Android254Strings.TalksFormatMinutes, option.minutes),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    )
+                }
+            }
         }
         InlineNote(
             title = stringResource(Android254Strings.TalksBlindReviewTitle),

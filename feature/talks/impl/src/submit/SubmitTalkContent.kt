@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.Dp
 import ke.kotlinke.android254.core.domain.ids.TopicId
 import ke.kotlinke.android254.core.domain.people.Topic
 import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
@@ -95,26 +96,23 @@ private fun ColumnScope.SubmitTalkSteps(
     val steps = state.steps
     val spacing = Android254Theme.spacing
     val now = remember { Clock.System.now() }
+    val layout = rememberSubmitLayout()
+    val margin = layout.sideMargin(state.currentStep)
     StepProgressHeader(
         step = (steps.indexOf(state.currentStep) + 1).coerceIn(1, steps.size),
         total = steps.size,
         label = stringResource(stepLabel(state.currentStep)),
-        modifier = Modifier.padding(top = spacing.space8),
+        modifier = Modifier.padding(top = spacing.space8, start = margin - spacing.screenMargin, end = margin - spacing.screenMargin),
     )
     when (state.currentStep) {
         SubmitTalkStep.Pitch -> {
-            Column(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = spacing.screenMargin, vertical = spacing.space16),
-            ) {
+            StepScroll(margin = margin) {
                 PitchStep(
                     title = state.title,
                     titleError = TalkField.Title in state.fieldErrors,
                     format = state.format,
                     isReturningSpeaker = state.isReturningSpeaker,
+                    formatColumns = layout.formatColumns,
                     closesAt = CallForSpeakers.closesAt,
                     now = now,
                     onTitleChange = { onEvent(SubmitTalkEvent.TitleChanged(it)) },
@@ -124,13 +122,7 @@ private fun ColumnScope.SubmitTalkSteps(
         }
 
         SubmitTalkStep.Content -> {
-            Column(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = spacing.screenMargin, vertical = spacing.space16),
-            ) {
+            StepScroll(margin = margin) {
                 ContentStep(
                     abstract = state.abstract,
                     abstractError = TalkField.Abstract in state.fieldErrors,
@@ -151,13 +143,7 @@ private fun ColumnScope.SubmitTalkSteps(
         }
 
         SubmitTalkStep.Experience -> {
-            Column(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = spacing.screenMargin, vertical = spacing.space16),
-            ) {
+            StepScroll(margin = margin) {
                 ExperienceStep(
                     isFirstTimeSpeaker = state.isFirstTimeSpeaker,
                     priorSpeaking = state.priorSpeaking,
@@ -168,13 +154,7 @@ private fun ColumnScope.SubmitTalkSteps(
         }
 
         SubmitTalkStep.Materials -> {
-            Column(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = spacing.screenMargin, vertical = spacing.space16),
-            ) {
+            StepScroll(margin = margin) {
                 MaterialsStep(
                     slideDeckLink = state.slideDeckLink,
                     demoRepoLink = state.demoRepoLink,
@@ -186,13 +166,7 @@ private fun ColumnScope.SubmitTalkSteps(
         }
 
         SubmitTalkStep.PanelSpeakers -> {
-            Column(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = spacing.screenMargin, vertical = spacing.space16),
-            ) {
+            StepScroll(margin = margin) {
                 PanelSpeakersStep(
                     ownRole = state.ownRole,
                     invites = state.invites,
@@ -212,6 +186,22 @@ private fun ColumnScope.SubmitTalkSteps(
         primaryLabel = stringResource(primaryLabel(isLastStep = state.currentStep == steps.last())),
         onPrimary = { onEvent(SubmitTalkEvent.Continue) },
         primaryEnabled = !state.saving,
+    )
+}
+
+/** The scrolling body of a step, inset by the layout's side [margin]. */
+@Composable
+private fun ColumnScope.StepScroll(
+    margin: Dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        Modifier
+            .weight(1f)
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = margin, vertical = Android254Theme.spacing.space16),
+        content = content,
     )
 }
 
@@ -286,6 +276,16 @@ private class SubmitTalkPreviewProvider : PreviewParameterProvider<SubmitTalkUiS
 @Android254ScreenPreviews
 @Composable
 private fun SubmitTalkContentPreview(
+    @PreviewParameter(SubmitTalkPreviewProvider::class) state: SubmitTalkUiState,
+) {
+    ScreenPreviewWrapper {
+        SubmitTalkContent(state = state, onEvent = {})
+    }
+}
+
+@SubmitWidePreviews
+@Composable
+private fun SubmitTalkContentWidePreview(
     @PreviewParameter(SubmitTalkPreviewProvider::class) state: SubmitTalkUiState,
 ) {
     ScreenPreviewWrapper {

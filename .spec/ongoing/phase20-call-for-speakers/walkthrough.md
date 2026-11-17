@@ -2,11 +2,11 @@
 
 ## Current state
 
-- Tasks 1–17 done: data layer, core/ui components, `feature/talks` modules, the full Submit a talk flow, and the Panel invite screen (Home → Panel invite (demo) opens it). Next: Task 18 (adaptive layouts for Submit a talk), waiting on the maintainer's PNG exports of its 16 frames. Talks impl: `--include-module=impl` / `-m impl`.
+- Tasks 1–18 done: data layer, core/ui components, `feature/talks` modules, the full Submit a talk flow with adaptive layouts, and the Panel invite screen. Next: Task 19 (adaptive panel screens + final lint/test checks). Reuse `SubmitLayout` / `rememberSubmitLayout` / `@SubmitWidePreviews` from `feature/talks/impl/src/submit/SubmitLayout.kt`. Talks impl: `--include-module=impl` / `-m impl`.
 - Follow-ups: own panel row reads "You" (Figma: "Donald Okara (you)"; state has no own name); `PanelSpeakersStep` `loading` is driven only by previews.
 - Heavy tasks (3+ new files or 6+ tests) go to a Sonnet implementer from the start (docs/preferences.md).
 - Fake clock: `Fixtures.fixedNow` = 2026-11-02T09:00Z; Task 16 tests use it ("5 days" left on `panelInvitationForMe`).
-- Known issues: Figma MCP and REST API (images and nodes) are both rate-limited on the Starter plan until ~2026-11-22; the maintainer exports PNGs by hand to `~/Desktop/Figma exports` (zips; unzip with Python, names contain non-ASCII). Task 19's five frames are in the session scratchpad `figma/` as `panel-speakers-{medium-600,expanded-840,foldable-673}.png` and `panel-invite-{medium-600,expanded-840}.png`. Amper prints build errors as `ERROR:` blocks, not `e: ` lines; grep logs with `grep -n -A4 "ERROR"`. Unscoped `./kotlin test -m <module>` exits 1 on iOS/Xcode (and `core/local` iOS) errors; use `-p android`.
+- Known issues: Figma MCP and REST API (images and nodes) are both rate-limited on the Starter plan until ~2026-11-22; the maintainer exports PNGs by hand to `~/Desktop/Figma exports` (zips; unzip with Python, names contain non-ASCII). All exported frames are in `~/Desktop/Figma exports/<page>/`; copies for agents in the session scratchpad `figma/adaptive/` (Task 19: `Submit-a-talk-Panel-Speakers-{Medium-600,Expanded-840,Foldable-673-841}.png`, `Panel-invite-Pending-{Medium-600,Expanded-840}.png`). Frames include an 80dp nav rail (app shell); subtract it when reading margins. Amper prints build errors as `ERROR:` blocks, not `e: ` lines; grep logs with `grep -n -A4 "ERROR"`. Unscoped `./kotlin test -m <module>` exits 1 on iOS/Xcode (and `core/local` iOS) errors; use `-p android`.
 
 ## How to verify
 
@@ -18,6 +18,7 @@
 - Task 6: `./kotlin test -p android --include-module=local` passes (125 tests, incl. `panelRolesAndInviteExpiryReadBackEqual`); `--include-module=data` passes.
 - Task 7: `./kotlin test -p android --include-module=data` passes (277 tests, 0 skipped); `scripts/lint.sh` exits 0.
 - Task 8: `./kotlin build -p android -m ui` passes; previews in `TopBar.kt`, `StepProgressHeader.kt`, `BottomActionBar.kt` compared with Figma 112:689 (not rendered by agents).
+- Task 18: `./kotlin build -p android -m impl` and `./kotlin test -p android --include-module=impl` pass; `@SubmitWidePreviews` (673x841, 840x900) on `SubmitTalkContent` and `SubmittedContent` vs the Medium / Expanded / Foldable frames (not rendered by agents).
 - Task 17: `./kotlin build -p android -m impl` and `./kotlin test -p android --include-module=impl` pass; previews in `PanelInviteContent.kt` vs Figma 435:45546, 435:46487, 440:46358, 440:46373, 440:46388, 441:46559, 441:46574, 441:46589, 443:49182. On device: Home → Panel invite (demo) shows "expires in 5 days"; Accept / Decline / Leave panel work.
 - Task 16: `./kotlin test -p android --include-module=impl` passes (31 tests).
 - Task 15: `./kotlin build -p android -m impl` and `./kotlin test -p android --include-module=impl` pass; previews vs Figma 435:4442, 441:46488, 441:46504, 435:46269, 441:46683, 443:49150, 443:49197. On device: confirm the invite sheet opens (Koin `parametersOf(submissionId)` path) and closing it refreshes the speaker list.
@@ -146,6 +147,12 @@
 - Talks placeholder enum and screens deleted, with their strings.
 - Fix round: removed a permanently disabled "Add to calendar" button and the unused placeholder strings.
 - NOTE: `AcceptedActionBar` duplicates ~25 lines of `BottomActionBar` styling; a single-action variant in core/ui would be cleaner. The info note scrolls with content; Figma pins it above the action bar.
+
+### Task 18: Adaptive layouts for Submit a talk
+- New `SubmitLayout.kt`: `SubmitLayout` (Compact < 600, Medium ≥ 600, Expanded ≥ 840 via `currentWindowAdaptiveInfo().windowSizeClass`; 673dp → Medium), per-layout side margins from tokens (Medium `space40`, Expanded `space32`, Expanded pitch `space64 + space12`), and the feature-local `@SubmitWidePreviews` (673x841, 840x900).
+- `PitchStep` gains `formatColumns` (2 on Expanded; Workshop fills its row); step columns share a private `StepScroll`. Compact unchanged. Expanded steps 2–4 are plain wide columns, as in the frames.
+- Built from the maintainer's PNG exports (no node JSON). Implemented on Sonnet (heavy-task rule; the first attempt stopped when the session ended, with no changes).
+- NOTE: `@SubmitWidePreviews` and the width helper could move to core/ui once another feature needs them. The Expanded pitch frame shows a "Tracks" chip section ("Pick 1 to 3") that Medium/Foldable don't; not implemented (topics are on the Content step).
 
 ## Deviations from spec
 
