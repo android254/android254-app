@@ -21,8 +21,11 @@ import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.talks.PanelInvitation
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
+import ke.kotlinke.android254.core.domain.talks.PanelRole
+import ke.kotlinke.android254.core.domain.talks.SubmissionStart
 import ke.kotlinke.android254.core.domain.talks.TalkField
 import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
@@ -45,6 +48,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
+
+private const val PENDING_TASK = "Task 7"
 
 /**
  * The offline-first [TalkSubmissionRepository]. This file covers the reads, [saveDraft], [submit], [invitePanelist],
@@ -200,6 +205,15 @@ class OfflineFirstTalkSubmissionRepository(
         return result.toTalkResult(key)
     }
 
+    override suspend fun startSubmission(): DomainResult<SubmissionStart> = TODO(PENDING_TASK)
+
+    override fun observeInvitation(submissionId: TalkSubmissionId): Flow<DomainResult<PanelInvitation>> = TODO(PENDING_TASK)
+
+    override suspend fun respondToInvite(
+        submissionId: TalkSubmissionId,
+        accept: Boolean,
+    ): DomainResult<PanelInvitation> = TODO(PENDING_TASK)
+
     /**
      * Invites a member to a panel under the [WriteStrategy.OfflineFirst] rules. The checks return before anything is stored.
      * The invite is stored as a `Pending` panelist with its own key, and the submission is marked unsynced. It is then
@@ -214,6 +228,7 @@ class OfflineFirstTalkSubmissionRepository(
     override suspend fun invitePanelist(
         id: TalkSubmissionId,
         memberId: MemberId,
+        role: PanelRole,
     ): DomainResult<PanelInvite> {
         val submissionId = id.value
         val stored = talkSubmissionDao.submission(submissionId) ?: return DomainResult.Failure(DomainError.NotFound)

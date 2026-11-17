@@ -50,11 +50,11 @@ Figma file key `DsYW3jrxkn1IyYGIQKwstT`. The Figma MCP is on the Starter plan an
 **Serves:** R3
 **Files:** `core/domain/src/repository/TalkSubmissionRepository.kt`, new `core/domain/src/talks/PanelInvitation.kt`, `core/domain/src/talks/SubmissionStart.kt`
 
-- [ ] Add `data class SubmissionStart(val draft: TalkSubmission, val isReturningSpeaker: Boolean)` and `data class PanelInvitation(submissionId, title, format, topics, invitedBy: MemberSummary, expiresAt: Instant, myStatus: PanelInviteStatus, myRole: PanelRole, speakers: List<PanelSpeaker>)` with `data class PanelSpeaker(member: MemberSummary, role: PanelRole, status: PanelInviteStatus)`.
-- [ ] Add to the interface, with KDoc stating returns, errors, order and guest access exactly as in R3: `suspend fun startSubmission(): DomainResult<SubmissionStart>`, `fun observeInvitation(submissionId: TalkSubmissionId): Flow<DomainResult<PanelInvitation>>`, `suspend fun respondToInvite(submissionId: TalkSubmissionId, accept: Boolean): DomainResult<PanelInvitation>`. Add `role: PanelRole` to `invitePanelist`.
-- [ ] Leave fakes and the real repository with `TODO("Task 4")` / `TODO("Task 7")` bodies so the build compiles.
-- [ ] Check: `./kotlin build -p android` compiles.
-- [ ] Commit: `feat(core/domain): start, invitation and respond on TalkSubmissionRepository`
+- [x] Add `data class SubmissionStart(val draft: TalkSubmission, val isReturningSpeaker: Boolean)` and `data class PanelInvitation(submissionId, title, format, topics, invitedBy: MemberSummary, expiresAt: Instant, myStatus: PanelInviteStatus, myRole: PanelRole, speakers: List<PanelSpeaker>)` with `data class PanelSpeaker(member: MemberSummary, role: PanelRole, status: PanelInviteStatus)`.
+- [x] Add to the interface, with KDoc stating returns, errors, order and guest access exactly as in R3: `suspend fun startSubmission(): DomainResult<SubmissionStart>`, `fun observeInvitation(submissionId: TalkSubmissionId): Flow<DomainResult<PanelInvitation>>`, `suspend fun respondToInvite(submissionId: TalkSubmissionId, accept: Boolean): DomainResult<PanelInvitation>`. Add `role: PanelRole` to `invitePanelist`.
+- [x] Leave fakes and the real repository with `TODO("Task 4")` / `TODO("Task 7")` bodies so the build compiles.
+- [x] Check: `./kotlin build -p android` compiles.
+- [x] Commit: `feat(core/domain): start, invitation and respond on TalkSubmissionRepository`
 
 ### Task 4: Fake repository and fixtures
 **Serves:** R3

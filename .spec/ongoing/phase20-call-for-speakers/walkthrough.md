@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Tasks 1–2 done. Next: Task 3 (repository additions and PanelInvitation).
+- Tasks 1–3 done. Next: Task 4 (fake repository and fixtures), which replaces the fake's `TODO("Task 4")` stubs.
 - Task 7 must re-enable two `@Ignore("Task 7: needs stored roles")` tests in `core/data/test/talks/OfflineFirstTalkSubmissionWritesTest.kt`, and drop the `PLACEHOLDER_EXPIRY` / Panelist-role placeholders in `TalkMappers` and the tests.
 - Open for Task 7: the contract returns 409 `CONFLICT` for an expired or already-answered invite response; R4/Task 7 map that 409 to `Validation` in the repository. Follow the task text and log it.
 - Task 4 replaces the fake's fixed invite expiry (2026-11-07T09:00Z) and adjusts the submitted-panel fixture (now ownRole Moderator + two accepted panelists).
@@ -11,6 +11,7 @@
 ## How to verify
 
 - Task 1: read `docs/api/contract.md` "Talks and notifications"; every R1 item is present with a JSON example.
+- Task 3: `./kotlin build -p android` compiles; `scripts/lint.sh` exits 0.
 - Task 2: `./kotlin test -p android --include-module=domain` passes; `./kotlin build -p android` compiles; `--include-module=data` passes with 2 skipped (see Deviations).
 
 ## Changes by task
@@ -30,6 +31,13 @@
 - Lint: `@Suppress("LargeClass")` (with reason) on the writes test class.
 - Fix round: formatting and the two ignored tests below.
 - NOTE: the class was already ~734 lines at HEAD; unclear whether HEAD already needed the suppression.
+
+### Task 3: Repository additions and PanelInvitation
+- `core/domain`: new `SubmissionStart`, `PanelInvitation` + `PanelSpeaker`; `TalkSubmissionRepository` gains `startSubmission`, `observeInvitation`, `respondToInvite` (KDoc per R3) and `role` on `invitePanelist`.
+- Fake and real repository stub the new functions with `TODO(PENDING_TASK)` (`"Task 4"` in the fake, `"Task 7"` in the real one); `role` accepted but not stored yet. Fake also extracts `ALREADY_SUBMITTED` (detekt StringLiteralDuplication).
+- Data test `invitePanelist` call sites pass `PanelRole.Panelist`.
+- NOTE: KDoc states `Guest: Failure(Unauthorized)` on `observeInvitation` and `respondToInvite` too (R3 states it only for `startSubmission`); kept to match the other methods.
+- Escalated to Sonnet (lint round); final string fix applied at the maintainer's request after a third review.
 
 ## Deviations from spec
 

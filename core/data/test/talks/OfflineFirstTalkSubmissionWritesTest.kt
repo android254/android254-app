@@ -364,7 +364,7 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             repository.saveDraft(draft("tsb_talk"))
             seedMember("mem_talk")
 
-            val result = repository.invitePanelist(TalkSubmissionId("tsb_talk"), MemberId("mem_talk"))
+            val result = repository.invitePanelist(TalkSubmissionId("tsb_talk"), MemberId("mem_talk"), PanelRole.Panelist)
             val observed = repository.observeSubmission(TalkSubmissionId("tsb_talk")).first()
 
             assertEquals(DomainResult.Failure(DomainError.Validation(field = "panelists", reason = "Only a panel takes panelists")), result)
@@ -377,7 +377,7 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             savePanelOnline("tsb_uncached")
             talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
 
-            val result = repository.invitePanelist(TalkSubmissionId("tsb_uncached"), MemberId("mem_unknown"))
+            val result = repository.invitePanelist(TalkSubmissionId("tsb_uncached"), MemberId("mem_unknown"), PanelRole.Panelist)
             val observed = repository.observeSubmission(TalkSubmissionId("tsb_uncached")).first()
 
             assertEquals(DomainResult.Failure(DomainError.Validation(field = "memberId", reason = "Member not found")), result)
@@ -392,7 +392,7 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             repeat(3) { talkSubmissionsApi.invitePanelistReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
             talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
 
-            val result = repository.invitePanelist(TalkSubmissionId("tsb_invite_offline"), MemberId("mem_offline"))
+            val result = repository.invitePanelist(TalkSubmissionId("tsb_invite_offline"), MemberId("mem_offline"), PanelRole.Panelist)
             val observed = repository.observeSubmission(TalkSubmissionId("tsb_invite_offline")).first()
 
             assertEquals(
@@ -417,7 +417,7 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             )
             talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
 
-            val result = repository.invitePanelist(TalkSubmissionId("tsb_invite_rejected"), MemberId("mem_rejected"))
+            val result = repository.invitePanelist(TalkSubmissionId("tsb_invite_rejected"), MemberId("mem_rejected"), PanelRole.Panelist)
             val observed = repository.observeSubmission(TalkSubmissionId("tsb_invite_rejected")).first()
 
             val rejected = DomainError.Validation(field = "memberId", reason = "Not eligible")
@@ -448,9 +448,9 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             )
             repeat(3) { talkSubmissionsApi.invitePanelistReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
             talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
-            repository.invitePanelist(TalkSubmissionId("tsb_reinvite"), MemberId("mem_reinvite"))
+            repository.invitePanelist(TalkSubmissionId("tsb_reinvite"), MemberId("mem_reinvite"), PanelRole.Panelist)
 
-            val result = repository.invitePanelist(TalkSubmissionId("tsb_reinvite"), MemberId("mem_reinvite"))
+            val result = repository.invitePanelist(TalkSubmissionId("tsb_reinvite"), MemberId("mem_reinvite"), PanelRole.Panelist)
             val observed = repository.observeSubmission(TalkSubmissionId("tsb_reinvite")).first()
 
             val invite = PanelInvite(member = memberSummary("mem_reinvite"), status = PanelInviteStatus.Pending, role = PanelRole.Panelist, expiresAt = PLACEHOLDER_EXPIRY, sync = SyncStatus.Pending)
@@ -470,7 +470,7 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             repeat(6) { talkSubmissionsApi.saveSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
             repeat(3) { talkSubmissionsApi.invitePanelistReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
             repository.saveDraft(draft("tsb_scenario", topics = listOf(TOPIC), format = TalkFormat.Panel))
-            repository.invitePanelist(TalkSubmissionId("tsb_scenario"), MemberId("mem_queued"))
+            repository.invitePanelist(TalkSubmissionId("tsb_scenario"), MemberId("mem_queued"), PanelRole.Panelist)
             repository.submit(TalkSubmissionId("tsb_scenario"))
 
             talkSubmissionsApi.saveSubmissionReplies.enqueue(
@@ -602,8 +602,8 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             // Each offline invite makes three attempts, so two invites use six failed replies.
             repeat(6) { talkSubmissionsApi.invitePanelistReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
             repository.saveDraft(draft("tsb_169", title = "Edited title", format = TalkFormat.Panel))
-            repository.invitePanelist(TalkSubmissionId("tsb_169"), MemberId("mem_a"))
-            repository.invitePanelist(TalkSubmissionId("tsb_169"), MemberId("mem_b"))
+            repository.invitePanelist(TalkSubmissionId("tsb_169"), MemberId("mem_a"), PanelRole.Panelist)
+            repository.invitePanelist(TalkSubmissionId("tsb_169"), MemberId("mem_b"), PanelRole.Panelist)
             talkSubmissionsApi.saveSubmissionReplies.enqueue(
                 NetworkResult.Success(submissionDto("tsb_169", title = "Edited title", format = TalkFormatDto.PANEL, status = draftStatus(savedAt))),
             )
@@ -652,7 +652,7 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             )
             repository.saveDraft(draft("tsb_own_rejected", title = "Rejected title", format = TalkFormat.Panel))
             repeat(3) { talkSubmissionsApi.invitePanelistReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
-            repository.invitePanelist(TalkSubmissionId("tsb_own_rejected"), MemberId("mem_own"))
+            repository.invitePanelist(TalkSubmissionId("tsb_own_rejected"), MemberId("mem_own"), PanelRole.Panelist)
             talkSubmissionsApi.invitePanelistReplies.enqueue(
                 NetworkResult.Success(PanelInviteDto(member = memberDto("mem_own"), status = PanelInviteStatusDto.PENDING)),
             )
@@ -689,7 +689,7 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             )
             repository.saveDraft(draft("tsb_submit_rejected", format = TalkFormat.Panel, topics = listOf(TOPIC)))
             repeat(3) { talkSubmissionsApi.invitePanelistReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
-            repository.invitePanelist(TalkSubmissionId("tsb_submit_rejected"), MemberId("mem_submit_rejected"))
+            repository.invitePanelist(TalkSubmissionId("tsb_submit_rejected"), MemberId("mem_submit_rejected"), PanelRole.Panelist)
             repeat(3) { talkSubmissionsApi.submitReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
             repository.submit(TalkSubmissionId("tsb_submit_rejected"))
             talkSubmissionsApi.submitReplies.enqueue(NetworkResult.Failure(NetworkError.Conflict(message = "Already submitted")))
@@ -719,7 +719,7 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             )
             repository.saveDraft(draft("tsb_never_confirmed", title = "Rejected first save", format = TalkFormat.Panel))
             repeat(3) { talkSubmissionsApi.invitePanelistReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
-            repository.invitePanelist(TalkSubmissionId("tsb_never_confirmed"), MemberId("mem_unconfirmed"))
+            repository.invitePanelist(TalkSubmissionId("tsb_never_confirmed"), MemberId("mem_unconfirmed"), PanelRole.Panelist)
             talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
             talkSubmissionsApi.saveSubmissionIds.clear()
             talkSubmissionsApi.invitePanelistKeys.clear()

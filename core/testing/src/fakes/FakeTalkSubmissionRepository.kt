@@ -9,9 +9,11 @@ import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.talks.PanelInvitation
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
 import ke.kotlinke.android254.core.domain.talks.PanelRole
+import ke.kotlinke.android254.core.domain.talks.SubmissionStart
 import ke.kotlinke.android254.core.domain.talks.TalkField
 import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
@@ -30,6 +32,9 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlin.time.Instant
+
+private const val PENDING_TASK = "Task 4"
+private const val ALREADY_SUBMITTED = "This talk has already been submitted"
 
 /**
  * An in-memory [TalkSubmissionRepository]. Submissions belong to the signed-in member, so a guest gets `Unauthorized`
@@ -84,10 +89,20 @@ class FakeTalkSubmissionRepository(
 
     override suspend fun submit(id: TalkSubmissionId): DomainResult<TalkSubmission> = conditions.call { submitIfAllowed(id) }
 
+    override suspend fun startSubmission(): DomainResult<SubmissionStart> = TODO(PENDING_TASK)
+
     override suspend fun invitePanelist(
         id: TalkSubmissionId,
         memberId: MemberId,
+        role: PanelRole,
     ): DomainResult<PanelInvite> = conditions.call { invitePanelistIfAllowed(id, memberId) }
+
+    override fun observeInvitation(submissionId: TalkSubmissionId): Flow<DomainResult<PanelInvitation>> = TODO(PENDING_TASK)
+
+    override suspend fun respondToInvite(
+        submissionId: TalkSubmissionId,
+        accept: Boolean,
+    ): DomainResult<PanelInvitation> = TODO(PENDING_TASK)
 
     override suspend fun leavePanel(id: TalkSubmissionId): DomainResult<Unit> = conditions.call { leavePanelIfAllowed(id) }
 
@@ -97,7 +112,7 @@ class FakeTalkSubmissionRepository(
         }
         val existing = find(submission.id)
         if (existing != null && existing.status !is TalkSubmissionStatus.Draft) {
-            return DomainResult.Failure(DomainError.Conflict(reason = "This talk has already been submitted"))
+            return DomainResult.Failure(DomainError.Conflict(reason = ALREADY_SUBMITTED))
         }
         val saved =
             submission.copy(
@@ -126,7 +141,7 @@ class FakeTalkSubmissionRepository(
         }
         val talk = find(id) ?: return DomainResult.Failure(DomainError.NotFound)
         if (talk.status !is TalkSubmissionStatus.Draft) {
-            return DomainResult.Failure(DomainError.Conflict(reason = "This talk has already been submitted"))
+            return DomainResult.Failure(DomainError.Conflict(reason = ALREADY_SUBMITTED))
         }
         talk.missingFields().firstOrNull()?.let { missing ->
             return DomainResult.Failure(
