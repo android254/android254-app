@@ -217,8 +217,8 @@ Figma file key `DsYW3jrxkn1IyYGIQKwstT`. The Figma MCP is on the Starter plan an
 **Skill:** adaptive
 **Files:** `PanelSpeakersStep.kt`, `PanelInviteContent.kt`, phase walkthrough
 
-- [ ] Match 443:9934 / 443:10040 / 443:10146 (Panel speakers) and 443:47361 / 443:47466 (Panel invite) using the same width rule; add the wide previews.
-- [ ] Run `scripts/lint.sh --format` then `scripts/lint.sh`, and `./kotlin test -p android` (log to scratchpad, grep failures).
-- [ ] In the walkthrough, list the real API as pending: `GET/PUT /v1/me/talk-submissions…`, `POST …/panelists`, `GET /v1/me/panel-invites/{id}`, `POST …/response`, and the contract open questions.
-- [ ] Check: lint clean; all tests pass.
-- [ ] Commit: `feat(talks): adaptive panel screens`
+- [x] Match 443:9934 / 443:10040 / 443:10146 (Panel speakers) and 443:47361 / 443:47466 (Panel invite) using the same width rule; add the wide previews.
+- [x] Run `scripts/lint.sh --format` then `scripts/lint.sh`, and `./kotlin test -p android` (log to scratchpad, grep failures).
+- [x] In the walkthrough, list the real API as pending: `GET/PUT /v1/me/talk-submissions…`, `POST …/panelists`, `GET /v1/me/panel-invites/{id}`, `POST …/response`, and the contract open questions.
+- [x] Check: lint clean; all tests pass.
+- [x] Commit: `feat(talks): adaptive panel screens`

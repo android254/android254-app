@@ -55,6 +55,7 @@ import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.feature.talks.impl.submit.SubmitWidePreviews
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
@@ -385,4 +386,20 @@ private fun PanelInviteContentPreview(
     ScreenPreviewWrapper {
         PanelInviteContent(state = state, onEvent = {}, onBack = {})
     }
+}
+
+/** Pending and Accepted at the Foldable (673dp) and Expanded (840dp) widths; the layout keeps the compact margins, as in the frames. */
+@SubmitWidePreviews
+@Composable
+private fun PanelInviteContentWidePreview(
+    @PreviewParameter(PanelInviteWidePreviewProvider::class) state: PanelInviteUiState,
+) {
+    ScreenPreviewWrapper {
+        PanelInviteContent(state = state, onEvent = {}, onBack = {})
+    }
+}
+
+private class PanelInviteWidePreviewProvider : PreviewParameterProvider<PanelInviteUiState> {
+    override val values: Sequence<PanelInviteUiState> =
+        sequenceOf(previewLoaded(PanelInviteStatus.Pending), previewLoaded(PanelInviteStatus.Accepted))
 }

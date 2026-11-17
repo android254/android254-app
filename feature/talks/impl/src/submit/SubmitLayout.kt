@@ -28,10 +28,16 @@ internal fun rememberSubmitLayout(): SubmitLayout {
     }
 }
 
-/** The side margin of the step content and its progress header. Expanded pitch is the narrower, centred column in Figma. */
+/**
+ * The side margin of the step content and its progress header. Expanded pitch is the narrower, centred column in Figma.
+ * Panel speakers keeps the compact margin at every width, as in its Medium, Foldable and Expanded frames.
+ */
 @Composable
 internal fun SubmitLayout.sideMargin(step: SubmitTalkStep): Dp {
     val spacing = Android254Theme.spacing
+    if (step == SubmitTalkStep.PanelSpeakers) {
+        return spacing.screenMargin
+    }
     return when (this) {
         SubmitLayout.Compact -> {
             spacing.screenMargin

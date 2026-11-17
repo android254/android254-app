@@ -2,10 +2,12 @@
 
 ## Current state
 
-- Tasks 1–18 done: data layer, core/ui components, `feature/talks` modules, the full Submit a talk flow with adaptive layouts, and the Panel invite screen. Next: Task 19 (adaptive panel screens + final lint/test checks). Reuse `SubmitLayout` / `rememberSubmitLayout` / `@SubmitWidePreviews` from `feature/talks/impl/src/submit/SubmitLayout.kt`. Talks impl: `--include-module=impl` / `-m impl`.
+- All 19 tasks done. Phase 20 (Call for Speakers) is ready for `/donatello:phase-review`, then `/donatello:phase-archive`.
+- Final checks (Task 19): `scripts/lint.sh` clean; `./kotlin test -p android` passes across all 10 modules (1,210 tests, 0 failed). iOS builds deferred (Xcode uninstalled).
+- On-device checks still open for the maintainer: Call for Speakers flow end to end, invite sheet opening (Koin `parametersOf`), Panel invite demo, and the wide layouts at 600 / 673 / 840.
+- The real API is pending; see "Pending real API".
 - Follow-ups: own panel row reads "You" (Figma: "Donald Okara (you)"; state has no own name); `PanelSpeakersStep` `loading` is driven only by previews.
-- Heavy tasks (3+ new files or 6+ tests) go to a Sonnet implementer from the start (docs/preferences.md).
-- Fake clock: `Fixtures.fixedNow` = 2026-11-02T09:00Z; Task 16 tests use it ("5 days" left on `panelInvitationForMe`).
+- Follow-ups: `@SubmitWidePreviews` / `SubmitLayout` are used by two screens and could move to core/ui; a single-action `BottomActionBar` would replace `AcceptedActionBar`; the Expanded pitch frame's "Tracks" section is unbuilt.
 - Known issues: Figma MCP and REST API (images and nodes) are both rate-limited on the Starter plan until ~2026-11-22; the maintainer exports PNGs by hand to `~/Desktop/Figma exports` (zips; unzip with Python, names contain non-ASCII). All exported frames are in `~/Desktop/Figma exports/<page>/`; copies for agents in the session scratchpad `figma/adaptive/` (Task 19: `Submit-a-talk-Panel-Speakers-{Medium-600,Expanded-840,Foldable-673-841}.png`, `Panel-invite-Pending-{Medium-600,Expanded-840}.png`). Frames include an 80dp nav rail (app shell); subtract it when reading margins. Amper prints build errors as `ERROR:` blocks, not `e: ` lines; grep logs with `grep -n -A4 "ERROR"`. Unscoped `./kotlin test -m <module>` exits 1 on iOS/Xcode (and `core/local` iOS) errors; use `-p android`.
 
 ## How to verify
@@ -18,6 +20,7 @@
 - Task 6: `./kotlin test -p android --include-module=local` passes (125 tests, incl. `panelRolesAndInviteExpiryReadBackEqual`); `--include-module=data` passes.
 - Task 7: `./kotlin test -p android --include-module=data` passes (277 tests, 0 skipped); `scripts/lint.sh` exits 0.
 - Task 8: `./kotlin build -p android -m ui` passes; previews in `TopBar.kt`, `StepProgressHeader.kt`, `BottomActionBar.kt` compared with Figma 112:689 (not rendered by agents).
+- Task 19: `scripts/lint.sh` exits 0; `./kotlin test -p android` passes (10 modules, 1,210 tests). Wide previews for `PanelInviteContent` (Pending, Accepted) and the panel step via `SubmitTalkContent`.
 - Task 18: `./kotlin build -p android -m impl` and `./kotlin test -p android --include-module=impl` pass; `@SubmitWidePreviews` (673x841, 840x900) on `SubmitTalkContent` and `SubmittedContent` vs the Medium / Expanded / Foldable frames (not rendered by agents).
 - Task 17: `./kotlin build -p android -m impl` and `./kotlin test -p android --include-module=impl` pass; previews in `PanelInviteContent.kt` vs Figma 435:45546, 435:46487, 440:46358, 440:46373, 440:46388, 441:46559, 441:46574, 441:46589, 443:49182. On device: Home → Panel invite (demo) shows "expires in 5 days"; Accept / Decline / Leave panel work.
 - Task 16: `./kotlin test -p android --include-module=impl` passes (31 tests).
@@ -153,6 +156,23 @@
 - `PitchStep` gains `formatColumns` (2 on Expanded; Workshop fills its row); step columns share a private `StepScroll`. Compact unchanged. Expanded steps 2–4 are plain wide columns, as in the frames.
 - Built from the maintainer's PNG exports (no node JSON). Implemented on Sonnet (heavy-task rule; the first attempt stopped when the session ended, with no changes).
 - NOTE: `@SubmitWidePreviews` and the width helper could move to core/ui once another feature needs them. The Expanded pitch frame shows a "Tracks" chip section ("Pick 1 to 3") that Medium/Foldable don't; not implemented (topics are on the Content step).
+
+## Pending real API
+
+Phase 20 runs against the fake repository; the real endpoints below are not live yet (`docs/api/contract.md`, "Open questions (Call for Speakers)").
+
+- `GET /v1/me/talk-submissions` and `PUT /v1/me/talk-submissions/{id}` (list, save draft, submit).
+- `POST /v1/me/talk-submissions/{id}/panelists` (invite a panelist).
+- `GET /v1/me/panel-invites/{submissionId}` (the viewer's invitation).
+- `POST /v1/me/panel-invites/{submissionId}/response` (accept, decline, leave).
+- Contract open questions: panel rule counts and the `field` reported for a missing moderator or panelist; invite expiry (7 days, server-set `expiresAt`); CFP close date (hard-coded 10 Feb 2027 23:59 EAT in `CallForSpeakers.closesAt`); takeaways stored in `outline`, one per line; who issues the ID for a new draft (the app assumes it generates it).
+- Open question from Deviations (Task 13): the live poll question has no field in the contract.
+
+### Task 19: Adaptive layouts for panel screens, and final checks
+- The Panel speakers and Panel invite frames keep 16dp side margins at 600 / 673 / 840 (after the 80dp nav rail) with full-width content and bottom bars, so `SubmitLayout.sideMargin` returns `screenMargin` for `PanelSpeakers` at every width and `PanelInviteContent` only gains `@SubmitWidePreviews` previews (Pending, Accepted).
+- Final checks: lint clean; full Android test run green. Walkthrough gains "Pending real API".
+- Implemented on Sonnet (heavy-task rule).
+- NOTE: `@SubmitWidePreviews` is now used from panelinvite too.
 
 ## Deviations from spec
 
