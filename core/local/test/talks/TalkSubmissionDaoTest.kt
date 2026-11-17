@@ -229,6 +229,9 @@ class TalkSubmissionDaoTest : RobolectricTests() {
         status = "Pending",
         position = position,
         pendingInviteKey = null,
+        failedErrorType = null,
+        failedErrorField = null,
+        failedErrorMessage = null,
     )
 
     private fun graph(

@@ -116,10 +116,13 @@ enum class TalkField {
  *
  * @property member the invited member, shown as a summary.
  * @property status where the invitation stands.
+ * @property sync whether the invite has reached the server. [SyncStatus.Pending] while the invite is queued, and
+ *   [SyncStatus.Failed] when the server rejected it. Defaults to [SyncStatus.Synced].
  */
 data class PanelInvite(
     val member: MemberSummary,
     val status: PanelInviteStatus,
+    val sync: SyncStatus = SyncStatus.Synced,
 )
 
 /** Where a [PanelInvite] stands. */

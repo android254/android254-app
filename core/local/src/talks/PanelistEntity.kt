@@ -15,6 +15,9 @@ import androidx.room.Index
  * @property status the invitation's status name: `Pending`, `Accepted`, `Declined` or `Expired`.
  * @property position the panelist's index in the panel's list.
  * @property pendingInviteKey the idempotency key of an invite that hasn't been sent yet, or null once it has been sent.
+ * @property failedErrorType the name of the `DomainError` case the server rejected the invite with, or null.
+ * @property failedErrorField the field named by a `Validation` error, or null.
+ * @property failedErrorMessage the reason of a `Validation` or `Conflict` error, or the message of an `Unknown` error.
  */
 @Entity(
     tableName = "talk_panelists",
@@ -35,4 +38,7 @@ data class PanelistEntity(
     val status: String,
     val position: Int,
     val pendingInviteKey: String?,
+    val failedErrorType: String?,
+    val failedErrorField: String?,
+    val failedErrorMessage: String?,
 )

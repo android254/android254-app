@@ -203,6 +203,56 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
         }
 
     @Test
+    fun aPanelsInvitesReadAsPendingFailedOrSynced() =
+        runTest {
+            val rows =
+                submissionDto(
+                    "tsb_panel",
+                    format = TalkFormatDto.PANEL,
+                    panelists =
+                        listOf(
+                            PanelInviteDto(member = memberDto("mem_queued"), status = PanelInviteStatusDto.PENDING),
+                            PanelInviteDto(member = memberDto("mem_rejected"), status = PanelInviteStatusDto.PENDING),
+                            PanelInviteDto(member = memberDto("mem_plain"), status = PanelInviteStatusDto.PENDING),
+                        ),
+                ).toEntities(0)
+            database.memberDao().upsertSummaries(rows.summaries)
+            val panelists =
+                rows.graph.panelists.map { panelist ->
+                    when (panelist.memberId) {
+                        "mem_queued" -> {
+                            panelist.copy(pendingInviteKey = "key-mem_queued")
+                        }
+
+                        "mem_rejected" -> {
+                            panelist.copy(
+                                failedErrorType = "Validation",
+                                failedErrorField = "memberId",
+                                failedErrorMessage = "Not invitable",
+                            )
+                        }
+
+                        else -> {
+                            panelist
+                        }
+                    }
+                }
+            database.talkSubmissionDao().upsertFromServer(listOf(rows.graph.copy(panelists = panelists)))
+            talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            val panel = (repository.observeSubmission(TalkSubmissionId("tsb_panel")).first() as DomainResult.Success).value
+
+            assertEquals(
+                listOf(
+                    SyncStatus.Pending,
+                    SyncStatus.Failed(DomainError.Validation(field = "memberId", reason = "Not invitable")),
+                    SyncStatus.Synced,
+                ),
+                panel.panelists.map { it.sync },
+            )
+        }
+
+    @Test
     fun leavingAPanelRemovesItFromTheCache() =
         runTest {
             database.talkSubmissionDao().upsertFromServer(

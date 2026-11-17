@@ -80,6 +80,9 @@ internal fun TalkSubmissionDto.toEntities(position: Int): TalkSubmissionRows {
                 status = invite.status.toDomain().name,
                 position = index,
                 pendingInviteKey = null,
+                failedErrorType = null,
+                failedErrorField = null,
+                failedErrorMessage = null,
             )
         }
     return TalkSubmissionRows(
@@ -112,12 +115,31 @@ internal fun TalkSubmissionWithRelations.toDomain(topics: Map<String, TopicEntit
         sync = toSyncStatus(),
     )
 
-/** Maps a panelist row with its member's summary to the domain [PanelInvite]. */
+/**
+ * Maps a panelist row with its member's summary to the domain [PanelInvite]. A stored failure wins, so an invite the server
+ * rejected shows [SyncStatus.Failed]. Otherwise an invite still queued with a key shows [SyncStatus.Pending], and any other
+ * invite is [SyncStatus.Synced].
+ */
 internal fun PanelistWithMember.toDomain(): PanelInvite =
     PanelInvite(
         member = member.toDomain(),
         status = PanelInviteStatus.valueOf(panelist.status),
+        sync = toSyncStatus(),
     )
+
+/** The invite's sync state from its failure columns and queued key. */
+private fun PanelistWithMember.toSyncStatus(): SyncStatus {
+    val type = panelist.failedErrorType
+    if (type != null) {
+        val columns = FailedErrorColumns(type, panelist.failedErrorField, panelist.failedErrorMessage)
+        return SyncStatus.Failed(columns.toDomainError())
+    }
+    return if (panelist.pendingInviteKey != null) {
+        SyncStatus.Pending
+    } else {
+        SyncStatus.Synced
+    }
+}
 
 /** The submission's life-cycle status, rebuilt from its flattened columns. */
 private fun TalkSubmissionWithRelations.toStatus(): TalkSubmissionStatus {

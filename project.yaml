@@ -5,6 +5,7 @@ modules:
   - core/local
   - core/navigation
   - core/network
+  - core/platform
   - core/testing
   - core/ui
   - iosApp

@@ -1,0 +1,50 @@
+product:
+  type: kmp/lib
+  platforms: [ android, iosArm64, iosSimulatorArm64 ]
+
+dependencies:
+  - //core/domain
+  - //core/ui
+  - $compose.runtime
+  - $compose.foundation
+  - $compose.material3
+  - $compose.ui
+  - $libs.koin.core
+  - $libs.koin.compose
+  - $libs.kotlinx.coroutines.core
+  - $libs.coil.compose
+  - $libs.coil.network.ktor3
+  - $libs.qrose
+
+test-dependencies:
+  - //core/testing
+  - $libs.kotlinx.coroutines.test
+
+test-dependencies@android:
+  - $libs.robolectric
+  - $libs.junit
+  - $libs.androidx.test.core
+
+dependencies@android:
+  - $compose.uiTooling
+  - $libs.ktor.client.okhttp
+  - $libs.androidx.camera.core
+  - $libs.androidx.camera.camera2
+  - $libs.androidx.camera.lifecycle
+  - $libs.androidx.camera.compose
+  - $libs.mlkit.barcode.scanning
+  - $libs.firebase.messaging
+
+dependencies@ios:
+  - $libs.ktor.client.darwin
+
+settings:
+  junit: junit-4
+  compose:
+    enabled: true
+  kotlin:
+    compilerPlugins:
+      - id: io.insert-koin.compiler.plugin
+        dependency: $libs.koin.compiler.plugin
+        options:
+          moduleId: ":core:platform"

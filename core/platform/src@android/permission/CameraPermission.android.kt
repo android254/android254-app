@@ -1,0 +1,48 @@
+package ke.kotlinke.android254.core.platform.permission
+
+import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+
+/**
+ * Reads the camera permission now. The rationale flag comes from [context] when it is an [Activity]; otherwise it is
+ * false, because only an Activity can say whether to show a rationale.
+ */
+internal fun cameraPermissionStatus(context: Context): CameraPermissionStatus {
+    if (context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+        return CameraPermissionStatus.Granted
+    }
+    val shouldShowRationale =
+        (context as? Activity)?.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) ?: false
+    return CameraPermissionStatus.NotGranted(shouldShowRationale)
+}
+
+/**
+ * Starts from the permission as it is now. [CameraPermissionState.request] asks for `CAMERA`, and once the user answers
+ * the status is read again, so a denial also refreshes the rationale flag.
+ */
+@Composable
+actual fun rememberCameraPermission(): CameraPermissionState {
+    val context = LocalContext.current
+    val statusState: MutableState<CameraPermissionStatus> = remember { mutableStateOf(cameraPermissionStatus(context)) }
+    val launcher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+            statusState.value = cameraPermissionStatus(context)
+        }
+    return remember(launcher) {
+        object : CameraPermissionState {
+            override val status: CameraPermissionStatus
+                get() = statusState.value
+
+            override fun request() = launcher.launch(Manifest.permission.CAMERA)
+        }
+    }
+}

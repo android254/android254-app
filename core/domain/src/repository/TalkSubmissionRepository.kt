@@ -69,7 +69,9 @@ interface TalkSubmissionRepository {
      * `Unauthorized` or `Network`.
      * When the server can't be reached, the invitation is stored on the submission and this returns `Success` with an
      * invite whose status is `Pending`, and the submission's `sync = Pending`; it is sent later. A queued invitation the
-     * server later rejects leaves `sync = Failed(error)` on the submission.
+     * server later rejects leaves that invite `sync = Failed(error)` and the submission's own `sync` unchanged, so the
+     * talk stays `Synced` unless its own save or submit was rejected. Inviting a member whose invite failed replaces it
+     * with a new `Pending` invite.
      *
      * Guest: `Failure(Unauthorized)`.
      *

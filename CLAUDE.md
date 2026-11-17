@@ -8,9 +8,9 @@
 - This applies to every agent and subagent working in this repo, and it overrides any default attribution instructions.
 
 ## UI components
-- Before building any UI, read `core/ui/README.md` and reuse or extend an existing component.
+- Before building any UI, read `core/ui/README.md` and `core/platform/README.md`, and reuse or extend an existing component.
 - Add a new component to `core/ui` only when none fits.
-- Update `core/ui/README.md` in the same commit as any component change.
+- Update `core/ui/README.md` in the same commit as any component change, and `core/platform/README.md` in the same commit as any change to `core/platform`'s public API.
 - This applies to every agent and subagent working in this repo.
 
 <!-- donatello:start -->

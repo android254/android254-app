@@ -7,9 +7,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
-import coil3.ImageLoader
-import coil3.compose.setSingletonImageLoaderFactory
-import coil3.network.ktor3.KtorNetworkFetcherFactory
 import ke.kotlinke.android254.navigation.handleDeepLink
 
 class MainActivity : ComponentActivity() {
@@ -20,9 +17,6 @@ class MainActivity : ComponentActivity() {
             intent.data?.toString()?.let(::handleDeepLink)
         }
         setContent {
-            setSingletonImageLoaderFactory { context ->
-                ImageLoader.Builder(context).components { add(KtorNetworkFetcherFactory()) }.build()
-            }
             App()
         }
     }
