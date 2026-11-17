@@ -1248,6 +1248,15 @@ The interactive preview is `Android254BottomSheetPlaygroundPreview`: Open sheet 
 - **Insets:** the rail pads for the system bars and display cutout on its start side, and for the system bars at the top and bottom. Its background covers that padding.
 - **Figma:** node 312:1451 (Components / 04 — Navigation / NavigationRail). The Figma focus ring is inside the pill, as for the bar, and this component uses the shared focus ring.
 
+### Android254Scaffold
+
+The root of every screen, in `components/Scaffold.kt`. It wraps Material's `Scaffold` with the app background and the edge-to-edge insets. It is `Android254Scaffold(modifier, topBar = {}, bottomBar = {}, content: @Composable (PaddingValues) -> Unit)`.
+
+- **Use when** you build any screen or screen-level Content. Its root is always `Android254Scaffold`, never a `Column`. Put the `TopBar` in `topBar`, the `BottomActionBar` in `bottomBar`, and the scrolling content in `content`, which takes the padding it receives.
+- **Background:** `containerColor` is `colorScheme.background`, so the screen doesn't paint its own. `shared`'s `App()` paints the same background at the root.
+- **Insets:** edge-to-edge is on. The `topBar` slot is padded for the status bar, so the bar's height includes it. Pass a `bottomBar` that pads for the navigation bar itself, as `BottomActionBar` does. Content gets the side insets, and the top and bottom insets only where a bar is absent.
+- **Previews:** `Android254ScaffoldPreview` (screen annotation) renders a `TopBar` and `BottomActionBar` through `ScreenPreviewWrapper`.
+
 ### TopBar
 
 The top app bar for a screen that isn't a tab (Figma: TopAppBar, 112:690), in `components/TopBar.kt`. It is `TopBar(title: String, onBack: (() -> Unit)?, modifier, navigationIcon, navigationDescription)`.

@@ -233,12 +233,12 @@ Review 1 (2026-11-17):
 **Serves:** R12
 **Files:** new `core/ui/src/components/Scaffold.kt`, `core/ui/README.md`, `shared/src/App.kt`, `.claude/rules/android-ui.md`
 
-- [ ] `Android254Scaffold(modifier, topBar = {}, bottomBar = {}, content: @Composable (PaddingValues) -> Unit)` over material3 `Scaffold`, with `containerColor = colorScheme.background` and the insets the app needs (edge-to-edge is on). KDoc.
-- [ ] `App()`: a root `Surface(Modifier.fillMaxSize(), color = colorScheme.background)` inside `Android254Theme`.
-- [ ] Previews through `ScreenPreviewWrapper` with a `TopBar` + `BottomActionBar` sample. Add the README entry in the same commit.
-- [ ] `.claude/rules/android-ui.md`: "Every screen's root is `Android254Scaffold`, never a `Column`; top and bottom bars go in its slots."
-- [ ] Check: `./kotlin build -p android -m ui`; `./kotlin test -p android --include-module=shared`.
-- [ ] Commit: `feat(core/ui): Android254Scaffold and the app background`
+- [x] `Android254Scaffold(modifier, topBar = {}, bottomBar = {}, content: @Composable (PaddingValues) -> Unit)` over material3 `Scaffold`, with `containerColor = colorScheme.background` and the insets the app needs (edge-to-edge is on). KDoc.
+- [x] `App()`: a root `Surface(Modifier.fillMaxSize(), color = colorScheme.background)` inside `Android254Theme`.
+- [x] Previews through `ScreenPreviewWrapper` with a `TopBar` + `BottomActionBar` sample. Add the README entry in the same commit.
+- [x] `.claude/rules/android-ui.md`: "Every screen's root is `Android254Scaffold`, never a `Column`; top and bottom bars go in its slots."
+- [x] Check: `./kotlin build -p android -m ui`; `./kotlin test -p android --include-module=shared`.
+- [x] Commit: `feat(core/ui): Android254Scaffold and the app background`
 
 ### Task 21: Talks screens on Android254Scaffold (revises Tasks 12, 13, 17)
 **Serves:** R12, R10, NF1

@@ -2,9 +2,9 @@
 
 ## Current state
 
-- Tasks 1–19 done; maintainer review 1 (changes requested) added Tasks 20–24. Next: Task 20 (core/ui Android254Scaffold + app background), then 21 and 22. Tasks 23 and 24 are independent.
+- Tasks 1–20 done; maintainer review 1 (changes requested) added Tasks 20–24. Task 20 added `Android254Scaffold` and the app background. Next: Task 21 (talks screens on the scaffold), then 22. Tasks 23 and 24 are independent.
 - Heavy tasks (3+ new files or 6+ tests) go to a Sonnet implementer (docs/preferences.md).
-- On-device checks still open: Call for Speakers end to end, invite sheet opening (Koin parametersOf), Panel invite demo, and wide layouts at 600/673/840.
+- On-device checks still open: Call for Speakers end to end, invite sheet opening (Koin parametersOf), Panel invite demo, wide layouts at 600/673/840, and `Android254Scaffold` insets (status bar with and without a top bar).
 - Follow-ups: own panel row reads "You"; `PanelSpeakersStep` `loading` is preview-only; `@SubmitWidePreviews`/`SubmitLayout` could move to core/ui; a single-action `BottomActionBar` would replace `AcceptedActionBar`; the Expanded pitch "Tracks" section is unbuilt.
 - Known issues: Figma MCP and REST API (images and nodes) are both rate-limited on the Starter plan until ~2026-11-22; the maintainer exports PNGs by hand to `~/Desktop/Figma exports` (zips; unzip with Python, names contain non-ASCII). All exported frames are in `~/Desktop/Figma exports/<page>/`; copies for agents in the session scratchpad `figma/adaptive/` (Task 19: `Submit-a-talk-Panel-Speakers-{Medium-600,Expanded-840,Foldable-673-841}.png`, `Panel-invite-Pending-{Medium-600,Expanded-840}.png`). Frames include an 80dp nav rail (app shell); subtract it when reading margins. Amper prints build errors as `ERROR:` blocks, not `e: ` lines; grep logs with `grep -n -A4 "ERROR"`. Unscoped `./kotlin test -m <module>` exits 1 on iOS/Xcode (and `core/local` iOS) errors; use `-p android`.
 
@@ -29,6 +29,7 @@
 - Task 11: `./kotlin test -p android --include-module=impl` passes (10 `SubmitTalkViewModelTest` tests).
 - Task 10: `./kotlin test -p android --include-module=shared` passes (114 tests); Home preview (`PlaceholderHomeContentPreview`) should show "Call for Speakers" and "Panel invite (demo)" (not rendered by agents).
 - Task 9: `./kotlin build -p android -m ui` passes; on a device, tapping beside the ConfirmDialog card dismisses it and tapping the card doesn't.
+- Task 20: `./kotlin build -p android -m ui` and `./kotlin test -p android --include-module=shared` pass (114 tests); the `Android254Scaffold` preview (TopBar + BottomActionBar) in `core/ui/src/components/Scaffold.kt` was not rendered by agents.
 
 ## Changes by task
 
@@ -171,6 +172,13 @@ Phase 20 runs against the fake repository; the real endpoints below are not live
 - Final checks: lint clean; full Android test run green. Walkthrough gains "Pending real API".
 - Implemented on Sonnet (heavy-task rule).
 - NOTE: `@SubmitWidePreviews` is now used from panelinvite too.
+
+### Task 20: core/ui Android254Scaffold and the app background
+- Files: `core/ui/src/components/Scaffold.kt` (new), `shared/src/App.kt`, `core/ui/README.md`, `.claude/rules/android-ui.md`.
+- `Android254Scaffold` wraps material3 `Scaffold` with `containerColor = colorScheme.background`; the topBar slot always sits in a `Box` with `windowInsetsPadding(statusBars)`, since M3 Scaffold leaves status-bar insets to the top bar on edge-to-edge.
+- `App()` wraps `AppNavigation` in a root `Surface(fillMaxSize, background)` inside `Android254Theme`; `ToastProvider` sits inside that Surface.
+- One `@Android254ScreenPreviews` sample (TopBar + BottomActionBar) through `ScreenPreviewWrapper`; not rendered, and no 200% font check (needs an emulator).
+- NOTE: the topBar slot is always status-bar padded, so a screen with no top bar still clears the status bar. Insets not checked on a device.
 
 ## Deviations from spec
 
