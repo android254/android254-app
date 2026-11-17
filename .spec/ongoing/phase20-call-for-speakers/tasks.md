@@ -89,12 +89,12 @@ Figma file key `DsYW3jrxkn1IyYGIQKwstT`. The Figma MCP is on the Starter plan an
 **Serves:** R4
 **Files:** `core/data/src/talks/TalkMappers.kt`, `core/data/src/talks/OfflineFirstTalkSubmissionRepository.kt`, `core/data/test/support/FakeTalkSubmissionsApi.kt`, `core/data/test/talks/`
 
-- [ ] Map the new fields both ways (formats, roles, `expiresAt`, `PanelInvitation`).
-- [ ] `startSubmission`: refresh the first page of my submissions, then answer from Room per R3. If the refresh fails and nothing is cached, return the mapped failure.
-- [ ] `invitePanelist` stores and pushes `role` through the outbox (queued and re-sent invites keep it). `observeInvitation` fetches on collect (no cache). `respondToInvite` is Persistent; 409 → `Validation`, 404 → `NotFound`.
-- [ ] Tests asserting results: resume from cache when the refresh fails; returning-speaker prefill; a queued invite re-sent with its role; respond 409 → `Validation`; observeInvitation emits the mapped invitation.
-- [ ] Check: `./kotlin test -p android --include-module=data`
-- [ ] Commit: `feat(core/data): start, invitation and respond in the real talk repository`
+- [x] Map the new fields both ways (formats, roles, `expiresAt`, `PanelInvitation`).
+- [x] `startSubmission`: refresh the first page of my submissions, then answer from Room per R3. If the refresh fails and nothing is cached, return the mapped failure.
+- [x] `invitePanelist` stores and pushes `role` through the outbox (queued and re-sent invites keep it). `observeInvitation` fetches on collect (no cache). `respondToInvite` is Persistent; 409 → `Validation`, 404 → `NotFound`.
+- [x] Tests asserting results: resume from cache when the refresh fails; returning-speaker prefill; a queued invite re-sent with its role; respond 409 → `Validation`; observeInvitation emits the mapped invitation.
+- [x] Check: `./kotlin test -p android --include-module=data`
+- [x] Commit: `feat(core/data): start, invitation and respond in the real talk repository`
 
 ### Task 8: core/ui TopBar, StepProgressHeader, BottomActionBar
 **Serves:** R5

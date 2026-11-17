@@ -36,7 +36,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlin.test.AfterTest
-import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
@@ -45,8 +44,8 @@ import ke.kotlinke.android254.core.network.talks.PanelInviteStatus as PanelInvit
 import ke.kotlinke.android254.core.network.talks.TalkFormat as TalkFormatDto
 import ke.kotlinke.android254.core.network.talks.TalkLevel as TalkLevelDto
 
-/** The expiry the mapper gives a stored invite until Task 7 maps it; tests use the same value. */
-private val PLACEHOLDER_EXPIRY = Instant.fromEpochMilliseconds(0)
+/** The expiry the server dates an invite with. */
+private val INVITE_EXPIRY = Instant.parse("2026-11-07T09:00:00Z")
 
 @Suppress("LargeClass") // One class covers every write path; splitting it would scatter the shared fixtures.
 class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
@@ -398,13 +397,13 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             val observed = repository.observeSubmission(TalkSubmissionId("tsb_invite_offline")).first()
 
             assertEquals(
-                DomainResult.Success(PanelInvite(member = memberSummary("mem_offline"), status = PanelInviteStatus.Pending, role = PanelRole.Panelist, expiresAt = PLACEHOLDER_EXPIRY, sync = SyncStatus.Pending)),
+                DomainResult.Success(PanelInvite(member = memberSummary("mem_offline"), status = PanelInviteStatus.Pending, role = PanelRole.Panelist, expiresAt = UNDATED_INVITE_EXPIRY, sync = SyncStatus.Pending)),
                 result,
             )
             val stored = (observed as DomainResult.Success).value
             assertEquals(SyncStatus.Pending, stored.sync)
             assertEquals(
-                listOf(PanelInvite(member = memberSummary("mem_offline"), status = PanelInviteStatus.Pending, role = PanelRole.Panelist, expiresAt = PLACEHOLDER_EXPIRY, sync = SyncStatus.Pending)),
+                listOf(PanelInvite(member = memberSummary("mem_offline"), status = PanelInviteStatus.Pending, role = PanelRole.Panelist, expiresAt = UNDATED_INVITE_EXPIRY, sync = SyncStatus.Pending)),
                 stored.panelists,
             )
         }
@@ -432,7 +431,7 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
                         member = memberSummary("mem_rejected"),
                         status = PanelInviteStatus.Pending,
                         role = PanelRole.Panelist,
-                        expiresAt = PLACEHOLDER_EXPIRY,
+                        expiresAt = UNDATED_INVITE_EXPIRY,
                         sync = SyncStatus.Failed(rejected),
                     ),
                 ),
@@ -455,24 +454,25 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             val result = repository.invitePanelist(TalkSubmissionId("tsb_reinvite"), MemberId("mem_reinvite"), PanelRole.Panelist)
             val observed = repository.observeSubmission(TalkSubmissionId("tsb_reinvite")).first()
 
-            val invite = PanelInvite(member = memberSummary("mem_reinvite"), status = PanelInviteStatus.Pending, role = PanelRole.Panelist, expiresAt = PLACEHOLDER_EXPIRY, sync = SyncStatus.Pending)
+            val invite = PanelInvite(member = memberSummary("mem_reinvite"), status = PanelInviteStatus.Pending, role = PanelRole.Panelist, expiresAt = UNDATED_INVITE_EXPIRY, sync = SyncStatus.Pending)
             assertEquals(DomainResult.Success(invite), result)
             val stored = (observed as DomainResult.Success).value
             assertEquals(SyncStatus.Pending, stored.sync)
             assertEquals(listOf(invite), stored.panelists)
         }
 
-    @Ignore("Task 7: needs stored roles")
     @Test
     fun queuedDraftSaveSubmitAndInviteAreSentOnceOnlineWithTheirStoredKeys() =
         runTest {
             seedTopic()
             seedMember("mem_queued")
+            seedMember("mem_mod")
             // The save, then the submit's save attempt, all fail while offline; then the resend's save succeeds.
             repeat(6) { talkSubmissionsApi.saveSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
-            repeat(3) { talkSubmissionsApi.invitePanelistReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+            repeat(6) { talkSubmissionsApi.invitePanelistReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
             repository.saveDraft(draft("tsb_scenario", topics = listOf(TOPIC), format = TalkFormat.Panel))
             repository.invitePanelist(TalkSubmissionId("tsb_scenario"), MemberId("mem_queued"), PanelRole.Panelist)
+            repository.invitePanelist(TalkSubmissionId("tsb_scenario"), MemberId("mem_mod"), PanelRole.Moderator)
             repository.submit(TalkSubmissionId("tsb_scenario"))
 
             talkSubmissionsApi.saveSubmissionReplies.enqueue(
@@ -496,17 +496,16 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
                 ),
             )
             talkSubmissionsApi.invitePanelistReplies.enqueue(
-                NetworkResult.Success(PanelInviteDto(member = memberDto("mem_queued"), role = PanelRoleDto.PANELIST, expiresAt = PLACEHOLDER_EXPIRY, status = PanelInviteStatusDto.PENDING)),
+                NetworkResult.Success(PanelInviteDto(member = memberDto("mem_queued"), role = PanelRoleDto.PANELIST, expiresAt = INVITE_EXPIRY, status = PanelInviteStatusDto.PENDING)),
+            )
+            talkSubmissionsApi.invitePanelistReplies.enqueue(
+                NetworkResult.Success(PanelInviteDto(member = memberDto("mem_mod"), role = PanelRoleDto.MODERATOR, expiresAt = INVITE_EXPIRY, status = PanelInviteStatusDto.PENDING)),
             )
             talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+            talkSubmissionsApi.invitePanelistRoles.clear()
             val queued = checkNotNull(database.talkSubmissionDao().submission("tsb_scenario"))
             val submitKey = checkNotNull(queued.submission.idempotencyKey)
-            val inviteKey =
-                checkNotNull(
-                    queued.panelists
-                        .single()
-                        .panelist.pendingInviteKey,
-                )
+            val inviteKeys = queued.panelists.map { checkNotNull(it.panelist.pendingInviteKey) }.toSet()
 
             repository.resendUnsynced()
             val observed = repository.observeSubmission(TalkSubmissionId("tsb_scenario")).first()
@@ -514,9 +513,39 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             val stored = (observed as DomainResult.Success).value
             assertEquals(TalkSubmissionStatus.Submitted(savedAt), stored.status)
             assertEquals(SyncStatus.Synced, stored.sync)
-            assertEquals(listOf(PanelInvite(member = memberSummary("mem_queued"), status = PanelInviteStatus.Pending, role = PanelRole.Panelist, expiresAt = PLACEHOLDER_EXPIRY)), stored.panelists)
+            assertEquals(
+                setOf(
+                    PanelInvite(member = memberSummary("mem_queued"), status = PanelInviteStatus.Pending, role = PanelRole.Panelist, expiresAt = INVITE_EXPIRY),
+                    PanelInvite(member = memberSummary("mem_mod"), status = PanelInviteStatus.Pending, role = PanelRole.Moderator, expiresAt = INVITE_EXPIRY),
+                ),
+                stored.panelists.toSet(),
+            )
             assertEquals(setOf(submitKey), talkSubmissionsApi.submitKeys.toSet())
-            assertEquals(setOf(inviteKey), talkSubmissionsApi.invitePanelistKeys.toSet())
+            assertEquals(inviteKeys, talkSubmissionsApi.invitePanelistKeys.toSet())
+            assertEquals(setOf(PanelRoleDto.PANELIST, PanelRoleDto.MODERATOR), talkSubmissionsApi.invitePanelistRoles.toSet())
+        }
+
+    @Test
+    fun aQueuedModeratorInviteIsResentAsAModerator() =
+        runTest {
+            savePanelOnline("tsb_moderator_queued")
+            seedMember("mem_moderator")
+            repeat(3) { talkSubmissionsApi.invitePanelistReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+            repository.invitePanelist(TalkSubmissionId("tsb_moderator_queued"), MemberId("mem_moderator"), PanelRole.Moderator)
+            talkSubmissionsApi.invitePanelistRoles.clear()
+            talkSubmissionsApi.invitePanelistReplies.enqueue(
+                NetworkResult.Success(PanelInviteDto(member = memberDto("mem_moderator"), role = PanelRoleDto.MODERATOR, expiresAt = INVITE_EXPIRY, status = PanelInviteStatusDto.PENDING)),
+            )
+            talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            ResendRunner(listOf(repository)).resendAll()
+            val observed = repository.observeSubmission(TalkSubmissionId("tsb_moderator_queued")).first()
+
+            assertEquals(listOf(PanelRoleDto.MODERATOR), talkSubmissionsApi.invitePanelistRoles)
+            assertEquals(
+                listOf(PanelInvite(member = memberSummary("mem_moderator"), status = PanelInviteStatus.Pending, role = PanelRole.Moderator, expiresAt = INVITE_EXPIRY, sync = SyncStatus.Synced)),
+                (observed as DomainResult.Success).value.panelists,
+            )
         }
 
     @Test
@@ -610,7 +639,7 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
                 NetworkResult.Success(submissionDto("tsb_169", title = "Edited title", format = TalkFormatDto.PANEL, status = draftStatus(savedAt))),
             )
             talkSubmissionsApi.invitePanelistReplies.enqueue(
-                NetworkResult.Success(PanelInviteDto(member = memberDto("mem_a"), role = PanelRoleDto.PANELIST, expiresAt = PLACEHOLDER_EXPIRY, status = PanelInviteStatusDto.PENDING)),
+                NetworkResult.Success(PanelInviteDto(member = memberDto("mem_a"), role = PanelRoleDto.PANELIST, expiresAt = INVITE_EXPIRY, status = PanelInviteStatusDto.PENDING)),
             )
             talkSubmissionsApi.invitePanelistReplies.enqueue(
                 NetworkResult.Failure(NetworkError.Validation(field = "memberId", message = "Not eligible")),
@@ -629,14 +658,14 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
                         member = memberSummary("mem_a"),
                         status = PanelInviteStatus.Pending,
                         role = PanelRole.Panelist,
-                        expiresAt = PLACEHOLDER_EXPIRY,
+                        expiresAt = INVITE_EXPIRY,
                         sync = SyncStatus.Synced,
                     ),
                     PanelInvite(
                         member = memberSummary("mem_b"),
                         status = PanelInviteStatus.Pending,
                         role = PanelRole.Panelist,
-                        expiresAt = PLACEHOLDER_EXPIRY,
+                        expiresAt = UNDATED_INVITE_EXPIRY,
                         sync = SyncStatus.Failed(DomainError.Validation(field = "memberId", reason = "Not eligible")),
                     ),
                 ),
@@ -656,7 +685,7 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             repeat(3) { talkSubmissionsApi.invitePanelistReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
             repository.invitePanelist(TalkSubmissionId("tsb_own_rejected"), MemberId("mem_own"), PanelRole.Panelist)
             talkSubmissionsApi.invitePanelistReplies.enqueue(
-                NetworkResult.Success(PanelInviteDto(member = memberDto("mem_own"), role = PanelRoleDto.PANELIST, expiresAt = PLACEHOLDER_EXPIRY, status = PanelInviteStatusDto.PENDING)),
+                NetworkResult.Success(PanelInviteDto(member = memberDto("mem_own"), role = PanelRoleDto.PANELIST, expiresAt = INVITE_EXPIRY, status = PanelInviteStatusDto.PENDING)),
             )
             talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
             talkSubmissionsApi.saveSubmissionIds.clear()
@@ -669,14 +698,13 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             val stored = (observed as DomainResult.Success).value
             assertEquals(SyncStatus.Failed(DomainError.Validation(field = "title", reason = "Too short")), stored.sync)
             assertEquals(
-                listOf(PanelInvite(member = memberSummary("mem_own"), status = PanelInviteStatus.Pending, role = PanelRole.Panelist, expiresAt = PLACEHOLDER_EXPIRY, sync = SyncStatus.Synced)),
+                listOf(PanelInvite(member = memberSummary("mem_own"), status = PanelInviteStatus.Pending, role = PanelRole.Panelist, expiresAt = INVITE_EXPIRY, sync = SyncStatus.Synced)),
                 stored.panelists,
             )
             // The talk must stay unsynced after the invite reply, so its rejected save is still listed for a later re-send.
             assertEquals(listOf("tsb_own_rejected"), database.talkSubmissionDao().unsynced().map { it.submission.id })
         }
 
-    @Ignore("Task 7: needs stored roles")
     @Test
     fun aTalkWhoseOwnSubmitWasRejectedStillSendsItsQueuedInviteOnResend() =
         runTest {
@@ -684,19 +712,24 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             // offline first, and then the submit is queued offline.
             seedTopic()
             seedMember("mem_submit_rejected")
+            seedMember("mem_submit_mod")
             talkSubmissionsApi.saveSubmissionReplies.enqueue(
                 NetworkResult.Success(
                     submissionDto("tsb_submit_rejected", format = TalkFormatDto.PANEL, topicIds = listOf(TOPIC_ID), status = draftStatus(savedAt)),
                 ),
             )
             repository.saveDraft(draft("tsb_submit_rejected", format = TalkFormat.Panel, topics = listOf(TOPIC)))
-            repeat(3) { talkSubmissionsApi.invitePanelistReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+            repeat(6) { talkSubmissionsApi.invitePanelistReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
             repository.invitePanelist(TalkSubmissionId("tsb_submit_rejected"), MemberId("mem_submit_rejected"), PanelRole.Panelist)
+            repository.invitePanelist(TalkSubmissionId("tsb_submit_rejected"), MemberId("mem_submit_mod"), PanelRole.Moderator)
             repeat(3) { talkSubmissionsApi.submitReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
             repository.submit(TalkSubmissionId("tsb_submit_rejected"))
             talkSubmissionsApi.submitReplies.enqueue(NetworkResult.Failure(NetworkError.Conflict(message = "Already submitted")))
             talkSubmissionsApi.invitePanelistReplies.enqueue(
-                NetworkResult.Success(PanelInviteDto(member = memberDto("mem_submit_rejected"), role = PanelRoleDto.PANELIST, expiresAt = PLACEHOLDER_EXPIRY, status = PanelInviteStatusDto.PENDING)),
+                NetworkResult.Success(PanelInviteDto(member = memberDto("mem_submit_rejected"), role = PanelRoleDto.PANELIST, expiresAt = INVITE_EXPIRY, status = PanelInviteStatusDto.PENDING)),
+            )
+            talkSubmissionsApi.invitePanelistReplies.enqueue(
+                NetworkResult.Success(PanelInviteDto(member = memberDto("mem_submit_mod"), role = PanelRoleDto.MODERATOR, expiresAt = INVITE_EXPIRY, status = PanelInviteStatusDto.PENDING)),
             )
             talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
 
@@ -707,8 +740,11 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             assertEquals(TalkSubmissionStatus.Draft(savedAt), stored.status)
             assertEquals(SyncStatus.Failed(DomainError.Conflict("Already submitted")), stored.sync)
             assertEquals(
-                listOf(PanelInvite(member = memberSummary("mem_submit_rejected"), status = PanelInviteStatus.Pending, role = PanelRole.Panelist, expiresAt = PLACEHOLDER_EXPIRY, sync = SyncStatus.Synced)),
-                stored.panelists,
+                setOf(
+                    PanelInvite(member = memberSummary("mem_submit_rejected"), status = PanelInviteStatus.Pending, role = PanelRole.Panelist, expiresAt = INVITE_EXPIRY, sync = SyncStatus.Synced),
+                    PanelInvite(member = memberSummary("mem_submit_mod"), status = PanelInviteStatus.Pending, role = PanelRole.Moderator, expiresAt = INVITE_EXPIRY, sync = SyncStatus.Synced),
+                ),
+                stored.panelists.toSet(),
             )
         }
 
@@ -735,7 +771,7 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             val stored = (observed as DomainResult.Success).value
             assertEquals(SyncStatus.Failed(DomainError.Validation(field = "title", reason = "Too short")), stored.sync)
             assertEquals(
-                listOf(PanelInvite(member = memberSummary("mem_unconfirmed"), status = PanelInviteStatus.Pending, role = PanelRole.Panelist, expiresAt = PLACEHOLDER_EXPIRY, sync = SyncStatus.Pending)),
+                listOf(PanelInvite(member = memberSummary("mem_unconfirmed"), status = PanelInviteStatus.Pending, role = PanelRole.Panelist, expiresAt = UNDATED_INVITE_EXPIRY, sync = SyncStatus.Pending)),
                 stored.panelists,
             )
         }

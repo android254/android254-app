@@ -5,6 +5,7 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
+import ke.kotlinke.android254.core.data.error.toDomainError
 import ke.kotlinke.android254.core.data.paging.CursorRemoteMediator
 import ke.kotlinke.android254.core.data.paging.RefreshInvalidatedSources
 import ke.kotlinke.android254.core.data.people.toEntities
@@ -32,6 +33,7 @@ import ke.kotlinke.android254.core.domain.talks.TalkSubmission
 import ke.kotlinke.android254.core.domain.talks.TalkSubmissionStatus
 import ke.kotlinke.android254.core.local.database.DatabaseTransactionRunner
 import ke.kotlinke.android254.core.local.paging.RemoteKeyDao
+import ke.kotlinke.android254.core.local.paging.RemoteKeyEntity
 import ke.kotlinke.android254.core.local.people.ChapterTopicDao
 import ke.kotlinke.android254.core.local.people.MemberDao
 import ke.kotlinke.android254.core.local.people.TopicEntity
@@ -41,20 +43,18 @@ import ke.kotlinke.android254.core.local.talks.TalkSubmissionEntity
 import ke.kotlinke.android254.core.local.talks.TalkSubmissionWithRelations
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import ke.kotlinke.android254.core.network.talks.PanelInviteDto
-import ke.kotlinke.android254.core.network.talks.PanelRoleDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionsApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 
-private const val PENDING_TASK = "Task 7"
-
 /**
- * The offline-first [TalkSubmissionRepository]. This file covers the reads, [saveDraft], [submit], [invitePanelist],
- * [leavePanel] and the re-send of queued writes ([resendUnsynced]).
+ * The offline-first [TalkSubmissionRepository]. This file covers the reads, [startSubmission], [saveDraft], [submit],
+ * [invitePanelist], the invitation reads and answer, [leavePanel] and the re-send of queued writes ([resendUnsynced]).
  *
  * The submission list pages through [TalkSubmissionsApi] into the cache that it reads, with its topics and panelists
  * joined from Room. Each panelist's member profile and summary are stored with the submission, in the same transaction,
@@ -206,14 +206,84 @@ class OfflineFirstTalkSubmissionRepository(
         return result.toTalkResult(key)
     }
 
-    override suspend fun startSubmission(): DomainResult<SubmissionStart> = TODO(PENDING_TASK)
+    /**
+     * Starts a submission under the rules of [TalkSubmissionRepository.startSubmission]. The first page of the viewer's
+     * submissions is refreshed into the cache. A failed refresh still answers from the cache, unless the failure is
+     * `Unauthorized` or nothing is cached. The rows are read in list order, so the first draft is the newest one.
+     *
+     * A new draft is not stored: it is saved when the viewer first saves it.
+     */
+    override suspend fun startSubmission(): DomainResult<SubmissionStart> {
+        val refreshError = refreshFirstPage()
+        val rows = talkSubmissionDao.allByPosition()
+        if (refreshError != null && (refreshError == DomainError.Unauthorized || rows.isEmpty())) {
+            return DomainResult.Failure(refreshError)
+        }
+        val isReturningSpeaker = rows.any { it.submission.statusType != STATUS_DRAFT }
+        val newestDraft = rows.firstOrNull { it.submission.statusType == STATUS_DRAFT }
+        if (newestDraft != null) {
+            val topics = topicsById(newestDraft.topicIds)
+            return DomainResult.Success(SubmissionStart(draft = newestDraft.toDomain(topics), isReturningSpeaker = isReturningSpeaker))
+        }
+        val previous = rows.firstOrNull { it.submission.statusType != STATUS_DRAFT }
+        val draft =
+            TalkSubmission(
+                id = TalkSubmissionId(Uuid.random().toString()),
+                title = "",
+                format = TalkFormat.FullSession,
+                abstract = "",
+                outline = "",
+                level = null,
+                topics = emptyList(),
+                priorSpeaking = previous?.submission?.priorSpeaking.orEmpty(),
+                isFirstTimeSpeaker = false,
+                materialLinks = emptyList(),
+                panelists = emptyList(),
+                status = TalkSubmissionStatus.Draft(lastSavedAt = clock.now()),
+            )
+        return DomainResult.Success(SubmissionStart(draft = draft, isReturningSpeaker = isReturningSpeaker))
+    }
 
-    override fun observeInvitation(submissionId: TalkSubmissionId): Flow<DomainResult<PanelInvitation>> = TODO(PENDING_TASK)
+    /**
+     * Emits the viewer's invitation, fetched each time the flow is collected. Nothing is cached, so a failed fetch arrives as
+     * the mapped failure: `NotFound` when the viewer isn't invited, `Network` when the server can't be reached.
+     */
+    override fun observeInvitation(submissionId: TalkSubmissionId): Flow<DomainResult<PanelInvitation>> =
+        flow {
+            when (val result = talkSubmissionsApi.getPanelInvitation(submissionId.value)) {
+                is NetworkResult.Success -> {
+                    val invitation = result.value.toDomain(topicsById(result.value.topicIds))
+                    emit(DomainResult.Success(invitation))
+                }
 
+                is NetworkResult.Failure -> {
+                    emit(DomainResult.Failure(result.error.toDomainError()))
+                }
+            }
+        }
+
+    /**
+     * Answers the viewer's invitation under the [WriteStrategy.Persistent] rules: the answer is sent and nothing is stored.
+     * A `409` from the server means the invitation has expired or was already answered, so it is a `Validation` failure
+     * rather than a `Conflict`.
+     */
     override suspend fun respondToInvite(
         submissionId: TalkSubmissionId,
         accept: Boolean,
-    ): DomainResult<PanelInvitation> = TODO(PENDING_TASK)
+    ): DomainResult<PanelInvitation> {
+        val result =
+            write(
+                strategy = WriteStrategy.Persistent,
+                remotePush = { talkSubmissionsApi.respondToPanelInvite(submissionId.value, accept) },
+                onSynced = {},
+                onNeedsAttention = {},
+            )
+        return when (result) {
+            is WriteResult.Synced -> DomainResult.Success(result.value.toDomain(topicsById(result.value.topicIds)))
+            is WriteResult.NeedsAttention -> DomainResult.Failure(result.error.answerError())
+            WriteResult.Pending -> DomainResult.Failure(DomainError.Network)
+        }
+    }
 
     /**
      * Invites a member to a panel under the [WriteStrategy.OfflineFirst] rules. The checks return before anything is stored.
@@ -374,8 +444,9 @@ class OfflineFirstTalkSubmissionRepository(
     ) {
         val key = checkNotNull(invite.pendingInviteKey)
         resendWrite(
-            // Task 7 stores the role on the queued invite; until then a re-sent invite is a panelist.
-            remotePush = { talkSubmissionsApi.invitePanelist(submissionId, invite.memberId, PanelRoleDto.PANELIST, key) },
+            remotePush = {
+                talkSubmissionsApi.invitePanelist(submissionId, invite.memberId, PanelRole.valueOf(invite.role).toDto(), key)
+            },
             onSynced = { dto -> storeInviteReply(submissionId, dto) },
             onNeedsAttention = { error -> storeInviteFailure(submissionId, invite.memberId, error) },
         )
@@ -394,13 +465,14 @@ class OfflineFirstTalkSubmissionRepository(
         val member = dto.member.toEntities()
         val summary = dto.member.toSummaryEntity()
         val status = dto.status.toDomain().name
+        val role = dto.role.toDomain().name
         transactionRunner.inTransaction {
             memberDao.upsertMember(member.member, member.links, member.chapterIds, member.topicIds)
             memberDao.upsertSummaries(listOf(summary))
             val panelists =
                 stored.panelists.map { it.panelist }.map { panelist ->
                     if (panelist.memberId == dto.member.id) {
-                        panelist.copy(status = status, pendingInviteKey = null)
+                        panelist.copy(status = status, role = role, expiresAt = dto.expiresAt, pendingInviteKey = null)
                     } else {
                         panelist
                     }
@@ -523,7 +595,29 @@ class OfflineFirstTalkSubmissionRepository(
         }
 
     /** The cached topics that [row] links to, by ID. */
-    private suspend fun topicsOf(row: TalkSubmissionWithRelations): Map<String, TopicEntity> = chapterTopicDao.topicsByIds(row.topicIds).associateBy { it.id }
+    private suspend fun topicsOf(row: TalkSubmissionWithRelations): Map<String, TopicEntity> = topicsById(row.topicIds)
+
+    /** The cached topics with [ids], by ID. An ID that isn't cached is left out. */
+    private suspend fun topicsById(ids: List<String>): Map<String, TopicEntity> = chapterTopicDao.topicsByIds(ids).associateBy { it.id }
+
+    /**
+     * Refreshes the first page of the viewer's submissions into the cache, as the list's refresh does: the page and its
+     * next cursor are stored in one transaction. Returns the failure, or null when the page was stored.
+     */
+    private suspend fun refreshFirstPage(): DomainError? =
+        when (val result = talkSubmissionsApi.getMySubmissions(cursor = null, limit = SUBMISSION_PAGE_SIZE)) {
+            is NetworkResult.Success -> {
+                transactionRunner.inTransaction {
+                    storeSubmissionPage(result.value.items, isRefresh = true)
+                    remoteKeyDao.upsert(RemoteKeyEntity(listKey = SUBMISSIONS_LIST_KEY, nextCursor = result.value.nextCursor))
+                }
+                null
+            }
+
+            is NetworkResult.Failure -> {
+                result.error.toDomainError()
+            }
+        }
 
     /**
      * Stores one page of submissions with their panelists' members. A refresh replaces the list; any other page is
@@ -606,6 +700,17 @@ private fun isSettled(
     submission.pendingOp == null &&
         submission.failedErrorType == null &&
         panelists.none { it.pendingInviteKey != null }
+
+/**
+ * Maps a failed answer to an invitation. The server's `409` means the invitation has expired or was already answered, so a
+ * `Conflict` becomes a `Validation` with no field.
+ */
+private fun DomainError.answerError(): DomainError =
+    if (this is DomainError.Conflict) {
+        DomainError.Validation(field = null, reason = reason ?: "This invitation has expired or was already answered")
+    } else {
+        this
+    }
 
 /** The name a missing field is reported under, as the API sends it. */
 private fun TalkField.jsonName(): String =

@@ -46,8 +46,8 @@ import ke.kotlinke.android254.core.network.talks.PanelInviteStatus as PanelInvit
 import ke.kotlinke.android254.core.network.talks.TalkFormat as TalkFormatDto
 import ke.kotlinke.android254.core.network.talks.TalkLevel as TalkLevelDto
 
-/** The expiry the mapper gives a stored invite until Task 7 maps it; tests use the same value. */
-private val PLACEHOLDER_EXPIRY = Instant.fromEpochMilliseconds(0)
+/** The expiry the server dates an invite with. */
+private val INVITE_EXPIRY = Instant.parse("2026-11-07T09:00:00Z")
 
 class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
     private val database: Android254Database = inMemoryDatabase()
@@ -95,7 +95,7 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
                                     "tsb_panel",
                                     format = TalkFormatDto.PANEL,
                                     status = TalkSubmissionStatusDto.Submitted(at("2026-02-03T00:00:00Z")),
-                                    panelists = listOf(PanelInviteDto(member = memberDto("mem_07"), role = PanelRoleDto.PANELIST, expiresAt = PLACEHOLDER_EXPIRY, status = PanelInviteStatusDto.PENDING)),
+                                    panelists = listOf(PanelInviteDto(member = memberDto("mem_07"), role = PanelRoleDto.PANELIST, expiresAt = INVITE_EXPIRY, status = PanelInviteStatusDto.PENDING)),
                                 ),
                             ),
                         nextCursor = null,
@@ -122,7 +122,7 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
             val panel = submissions.single { it.id == TalkSubmissionId("tsb_panel") }
             assertEquals(TalkFormat.Panel, panel.format)
             assertEquals(
-                listOf(PanelInvite(member = memberSummary("mem_07"), status = PanelInviteStatus.Pending, role = PanelRole.Panelist, expiresAt = PLACEHOLDER_EXPIRY)),
+                listOf(PanelInvite(member = memberSummary("mem_07"), status = PanelInviteStatus.Pending, role = PanelRole.Panelist, expiresAt = INVITE_EXPIRY)),
                 panel.panelists,
             )
         }
@@ -216,9 +216,9 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
                     format = TalkFormatDto.PANEL,
                     panelists =
                         listOf(
-                            PanelInviteDto(member = memberDto("mem_queued"), role = PanelRoleDto.PANELIST, expiresAt = PLACEHOLDER_EXPIRY, status = PanelInviteStatusDto.PENDING),
-                            PanelInviteDto(member = memberDto("mem_rejected"), role = PanelRoleDto.PANELIST, expiresAt = PLACEHOLDER_EXPIRY, status = PanelInviteStatusDto.PENDING),
-                            PanelInviteDto(member = memberDto("mem_plain"), role = PanelRoleDto.PANELIST, expiresAt = PLACEHOLDER_EXPIRY, status = PanelInviteStatusDto.PENDING),
+                            PanelInviteDto(member = memberDto("mem_queued"), role = PanelRoleDto.PANELIST, expiresAt = INVITE_EXPIRY, status = PanelInviteStatusDto.PENDING),
+                            PanelInviteDto(member = memberDto("mem_rejected"), role = PanelRoleDto.PANELIST, expiresAt = INVITE_EXPIRY, status = PanelInviteStatusDto.PENDING),
+                            PanelInviteDto(member = memberDto("mem_plain"), role = PanelRoleDto.PANELIST, expiresAt = INVITE_EXPIRY, status = PanelInviteStatusDto.PENDING),
                         ),
                 ).toEntities(0)
             database.memberDao().upsertSummaries(rows.summaries)

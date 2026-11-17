@@ -34,6 +34,9 @@ class FakeTalkSubmissionsApi : TalkSubmissionsApi {
     /** The idempotency key of every invite request received, in call order. */
     val invitePanelistKeys = mutableListOf<String>()
 
+    /** The role sent with every invite request received, in call order. */
+    val invitePanelistRoles = mutableListOf<PanelRoleDto>()
+
     override suspend fun getMySubmissions(
         cursor: String?,
         limit: Int?,
@@ -67,6 +70,7 @@ class FakeTalkSubmissionsApi : TalkSubmissionsApi {
         idempotencyKey: String,
     ): NetworkResult<PanelInviteDto> {
         invitePanelistKeys += idempotencyKey
+        invitePanelistRoles += role
         return invitePanelistReplies.next()
     }
 

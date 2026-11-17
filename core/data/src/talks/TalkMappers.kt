@@ -5,11 +5,15 @@ import ke.kotlinke.android254.core.data.people.toDomain
 import ke.kotlinke.android254.core.data.people.toEntities
 import ke.kotlinke.android254.core.data.people.toSummaryEntity
 import ke.kotlinke.android254.core.domain.common.SyncStatus
+import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
+import ke.kotlinke.android254.core.domain.people.MemberSummary
 import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.talks.PanelInvitation
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
 import ke.kotlinke.android254.core.domain.talks.PanelRole
+import ke.kotlinke.android254.core.domain.talks.PanelSpeaker
 import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.domain.talks.TalkLevel
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
@@ -21,7 +25,10 @@ import ke.kotlinke.android254.core.local.talks.PanelistWithMember
 import ke.kotlinke.android254.core.local.talks.TalkSubmissionEntity
 import ke.kotlinke.android254.core.local.talks.TalkSubmissionGraph
 import ke.kotlinke.android254.core.local.talks.TalkSubmissionWithRelations
+import ke.kotlinke.android254.core.network.people.MemberSummaryDto
+import ke.kotlinke.android254.core.network.talks.PanelInvitationDto
 import ke.kotlinke.android254.core.network.talks.PanelRoleDto
+import ke.kotlinke.android254.core.network.talks.PanelSpeakerDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionStatusDto
 import kotlin.time.Instant
@@ -62,8 +69,7 @@ internal fun TalkSubmissionDto.toEntities(position: Int): TalkSubmissionRows {
             priorSpeaking = priorSpeaking,
             isFirstTimeSpeaker = isFirstTimeSpeaker,
             materialLinks = materialLinks.joinToString(separator = LINK_SEPARATOR),
-            // Placeholder until Task 7 maps the DTO's ownRole.
-            ownRole = PanelRole.Panelist.name,
+            ownRole = ownRole.toDomain().name,
             statusType = statusType,
             statusAt = status.statusAt(),
             synced = true,
@@ -81,8 +87,7 @@ internal fun TalkSubmissionDto.toEntities(position: Int): TalkSubmissionRows {
             PanelistEntity(
                 submissionId = id,
                 memberId = invite.member.id,
-                // Placeholder until Task 7 maps the DTO's role.
-                role = PanelRole.Panelist.name,
+                role = invite.role.toDomain().name,
                 status = invite.status.toDomain().name,
                 expiresAt = invite.expiresAt,
                 position = index,
@@ -118,6 +123,7 @@ internal fun TalkSubmissionWithRelations.toDomain(topics: Map<String, TopicEntit
         isFirstTimeSpeaker = submission.isFirstTimeSpeaker,
         materialLinks = submission.materialLinks.toLinks(),
         panelists = panelists.map { it.toDomain() },
+        ownRole = PanelRole.valueOf(submission.ownRole),
         status = toStatus(),
         sync = toSyncStatus(),
     )
@@ -131,9 +137,8 @@ internal fun PanelistWithMember.toDomain(): PanelInvite =
     PanelInvite(
         member = member.toDomain(),
         status = PanelInviteStatus.valueOf(panelist.status),
-        // Placeholder until Task 6 stores the role and expiry in the panelist row and Task 7 maps them.
-        role = PanelRole.Panelist,
-        expiresAt = Instant.fromEpochMilliseconds(0),
+        role = PanelRole.valueOf(panelist.role),
+        expiresAt = panelist.expiresAt ?: UNDATED_INVITE_EXPIRY,
         sync = toSyncStatus(),
     )
 
@@ -343,6 +348,35 @@ private fun TalkLevel.toDto(): TalkLevelDto =
         TalkLevel.Advanced -> TalkLevelDto.ADVANCED
     }
 
+/** Maps the DTO panel role to the domain role. */
+internal fun PanelRoleDto.toDomain(): PanelRole =
+    when (this) {
+        PanelRoleDto.MODERATOR -> PanelRole.Moderator
+        PanelRoleDto.PANELIST -> PanelRole.Panelist
+    }
+
+/**
+ * Maps the viewer's invitation to the domain [PanelInvitation]. [topics] holds the cached topics by ID; a topic that isn't
+ * cached is left out, as it is for submissions.
+ */
+internal fun PanelInvitationDto.toDomain(topics: Map<String, TopicEntity>): PanelInvitation =
+    PanelInvitation(
+        submissionId = TalkSubmissionId(submissionId),
+        title = title,
+        format = format.toDomain(),
+        topics = topicIds.mapNotNull { topics[it]?.toDomain() },
+        invitedBy = invitedBy.toDomain(),
+        expiresAt = expiresAt,
+        myStatus = myStatus.toDomain(),
+        myRole = myRole.toDomain(),
+        speakers = speakers.map { it.toDomain() },
+    )
+
+private fun PanelSpeakerDto.toDomain(): PanelSpeaker = PanelSpeaker(member = member.toDomain(), role = role.toDomain(), status = status.toDomain())
+
+/** Maps a member's preview from a payload to the domain [MemberSummary]. */
+internal fun MemberSummaryDto.toDomain(): MemberSummary = MemberSummary(id = MemberId(id), displayName = displayName, githubHandle = githubHandle, avatarUrl = avatarUrl)
+
 internal fun PanelInviteStatusDto.toDomain(): PanelInviteStatus =
     when (this) {
         PanelInviteStatusDto.PENDING -> PanelInviteStatus.Pending
@@ -360,6 +394,13 @@ private fun String.toLinks(): List<String> =
     }
 
 private const val LINK_SEPARATOR = "\n"
+
+/**
+ * The expiry of an invite the server hasn't dated yet: an invite queued on this device and not yet sent. The domain
+ * `expiresAt` isn't nullable, and a far-future date keeps such an invite from reading as already expired.
+ */
+internal val UNDATED_INVITE_EXPIRY: Instant = Instant.fromEpochSeconds(UNDATED_INVITE_EXPIRY_EPOCH_SECONDS)
+private const val UNDATED_INVITE_EXPIRY_EPOCH_SECONDS = 253_402_300_799L // 9999-12-31T23:59:59Z
 internal const val STATUS_DRAFT = "Draft"
 internal const val STATUS_SUBMITTED = "Submitted"
 private const val STATUS_ACCEPTED = "Accepted"

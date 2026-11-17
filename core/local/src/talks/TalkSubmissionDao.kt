@@ -86,6 +86,14 @@ abstract class TalkSubmissionDao {
     @Query("DELETE FROM talk_submissions WHERE id = :id")
     abstract suspend fun delete(id: String)
 
+    /**
+     * Returns every submission with its topics and panelists, in `position` order, so the first row is the newest. Used to
+     * find the viewer's newest draft and newest submitted talk without paging.
+     */
+    @Transaction
+    @Query("SELECT * FROM talk_submissions ORDER BY position ASC")
+    abstract suspend fun allByPosition(): List<TalkSubmissionWithRelations>
+
     /** Returns the lowest `position` in the list, or `null` when the list is empty. */
     @Query("SELECT MIN(position) FROM talk_submissions")
     abstract suspend fun minPosition(): Int?

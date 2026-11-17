@@ -2,10 +2,7 @@
 
 ## Current state
 
-- Tasks 1–6 done. Next: Task 7 (real repository).
-- Task 7 also: map DTO `ownRole`/`role` into entities (`toEntities` stores placeholder "Panelist"), map the read side, and decide what a null `PanelistEntity.expiresAt` (unsent local invite) becomes in the non-null domain `PanelInvite.expiresAt`; log that choice under Deviations.
-- Task 7 must re-enable two `@Ignore("Task 7: needs stored roles")` tests in `core/data/test/talks/OfflineFirstTalkSubmissionWritesTest.kt`, and drop the `PLACEHOLDER_EXPIRY` / Panelist-role placeholders in `TalkMappers` and the tests, and replace the hardcoded `PanelRoleDto.PANELIST` on re-sent queued invites in `OfflineFirstTalkSubmissionRepository` with the stored role.
-- Open for Task 7: the contract returns 409 `CONFLICT` for an expired or already-answered invite response; R4/Task 7 map that 409 to `Validation` in the repository. Follow the task text and log it.
+- Tasks 1–7 done: contract, domain, fake, network, Room and the real repository for talks and panel invites. Next: Task 8 (core/ui TopBar, StepProgressHeader, BottomActionBar); Task 9 is also unblocked.
 - Fake clock: `Fixtures.fixedNow` = 2026-11-02T09:00Z; Task 16 tests use it ("5 days" left on `panelInvitationForMe`).
 - Known issues: Amper prints build errors as `ERROR:` blocks, not `e: ` lines; grep logs with `grep -n -A4 "ERROR"`. Unscoped `./kotlin test -m <module>` exits 1 on iOS/Xcode (and `core/local` iOS) errors; use `-p android`.
 
@@ -17,6 +14,7 @@
 - Task 4: `./kotlin test -p android --include-module=testing` passes (174 tests).
 - Task 5: `./kotlin test -p android --include-module=network` passes (126 tests); `--include-module=data` passes; `scripts/lint.sh` exits 0.
 - Task 6: `./kotlin test -p android --include-module=local` passes (125 tests, incl. `panelRolesAndInviteExpiryReadBackEqual`); `--include-module=data` passes.
+- Task 7: `./kotlin test -p android --include-module=data` passes (277 tests, 0 skipped); `scripts/lint.sh` exits 0.
 
 ## Changes by task
 
@@ -63,6 +61,15 @@
 - `core/data` kept compiling: `toEntities` stores placeholder role/ownRole "Panelist" and passes the DTO's invite `expiresAt`; `toLocalDraftRow` passes the domain ownRole; local `invitePanelist` writes `role.name` and `expiresAt = null`. Read-side placeholder unchanged for Task 7.
 - NOTE: nullable entity `expiresAt` vs non-null domain `PanelInvite.expiresAt`; Task 7's mapper decides the null case and logs it.
 
+### Task 7: Real repository
+- `core/data`: mappers carry formats, roles, `expiresAt` and `PanelInvitation` both ways; placeholders from Tasks 2/5/6 removed. `startSubmission` refreshes the first page then answers from Room (cache on failed refresh; `Unauthorized` or empty cache return the mapped failure). Queued invites store and re-send their role. `observeInvitation` fetches on collect; `respondToInvite` is Persistent, 409 → `Validation(field = null)`, 404 → `NotFound`.
+- `core/local`: new `TalkSubmissionDao.allByPosition` (used by `startSubmission`).
+- Tests: both Task 2 `@Ignore`d tests re-enabled (now queue a moderator + a panelist invite to satisfy the panel rule); queued moderator re-sent as moderator; new `OfflineFirstTalkSubmissionStartTest` (resume, cache fallback, empty-cache Network, returning-speaker prefill, observeInvitation mapped/NotFound, respond success/409/404).
+- Escalated to Sonnet (the first implementer hit its turn limit; Sonnet finished from its partial work).
+
 ## Deviations from spec
 
-- Task 2: two `core/data` tests are `@Ignore("Task 7: needs stored roles")`: `aTalkWhoseOwnSubmitWasRejectedStillSendsItsQueuedInviteOnResend` and `queuedDraftSaveSubmitAndInviteAreSentOnceOnlineWithTheirStoredKeys`. The new moderator rule blocks a panel submit, and Room can't store roles until Task 6. Re-enable in Task 7.
+- Task 2's two `@Ignore`d `core/data` tests were re-enabled in Task 7.
+- Task 7: a null `PanelistEntity.expiresAt` (invite queued locally, not yet sent) maps to the far-future `UNDATED_INVITE_EXPIRY` (9999-12-31T23:59:59Z), so an unsent invite never reads as expired.
+- Task 7: the contract's 409 `CONFLICT` on `POST …/response` maps to `Validation(field = null)` in the repository (per the task text).
+- Task 7: `core/local` changed (`TalkSubmissionDao.allByPosition`), though the task's file list names only `core/data`.
