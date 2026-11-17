@@ -2,9 +2,9 @@
 
 ## Current state
 
-- Tasks 1–7 done: contract, domain, fake, network, Room and the real repository for talks and panel invites. Next: Task 8 (core/ui TopBar, StepProgressHeader, BottomActionBar); Task 9 is also unblocked.
+- Tasks 1–8 done: contract, domain, fake, network, Room, the real repository, and core/ui TopBar / StepProgressHeader / BottomActionBar. Next: Task 9 (SelectableCard, ConfirmDialog).
 - Fake clock: `Fixtures.fixedNow` = 2026-11-02T09:00Z; Task 16 tests use it ("5 days" left on `panelInvitationForMe`).
-- Known issues: Amper prints build errors as `ERROR:` blocks, not `e: ` lines; grep logs with `grep -n -A4 "ERROR"`. Unscoped `./kotlin test -m <module>` exits 1 on iOS/Xcode (and `core/local` iOS) errors; use `-p android`.
+- Known issues: the Figma MCP's Starter-plan limit is exhausted; use the Figma REST API instead (token `FIGMA_TOKEN` in `~/.zshrc`; read it with `zsh -ic 'printf %s "$FIGMA_TOKEN"'` if the shell predates it; helper `figma.sh png|node <ids>` in the session scratchpad `figma/` dir). Amper prints build errors as `ERROR:` blocks, not `e: ` lines; grep logs with `grep -n -A4 "ERROR"`. Unscoped `./kotlin test -m <module>` exits 1 on iOS/Xcode (and `core/local` iOS) errors; use `-p android`.
 
 ## How to verify
 
@@ -15,6 +15,7 @@
 - Task 5: `./kotlin test -p android --include-module=network` passes (126 tests); `--include-module=data` passes; `scripts/lint.sh` exits 0.
 - Task 6: `./kotlin test -p android --include-module=local` passes (125 tests, incl. `panelRolesAndInviteExpiryReadBackEqual`); `--include-module=data` passes.
 - Task 7: `./kotlin test -p android --include-module=data` passes (277 tests, 0 skipped); `scripts/lint.sh` exits 0.
+- Task 8: `./kotlin build -p android -m ui` passes; previews in `TopBar.kt`, `StepProgressHeader.kt`, `BottomActionBar.kt` compared with Figma 112:689 (not rendered by agents).
 
 ## Changes by task
 
@@ -66,6 +67,13 @@
 - `core/local`: new `TalkSubmissionDao.allByPosition` (used by `startSubmission`).
 - Tests: both Task 2 `@Ignore`d tests re-enabled (now queue a moderator + a panelist invite to satisfy the panel rule); queued moderator re-sent as moderator; new `OfflineFirstTalkSubmissionStartTest` (resume, cache fallback, empty-cache Network, returning-speaker prefill, observeInvitation mapped/NotFound, respond success/409/404).
 - Escalated to Sonnet (the first implementer hit its turn limit; Sonnet finished from its partial work).
+
+### Task 8: core/ui TopBar, StepProgressHeader, BottomActionBar
+- New `TopBar`, `StepProgressHeader` (requires 1 ≤ step ≤ total; overline uppercased in code, TalkBack reads "Step 2 of 4, Content" with a progress range), `BottomActionBar` (navigation-bar insets).
+- `Button` gained a `trailingIcon` parameter (last, both overloads) for the primary's arrow. New size tokens `topBarHeight` 64dp, `stepProgressHeight` 4dp. Three strings with accessors. README documents all of it.
+- Figma colours mapped to theme roles; icons `ArrowBack` / `ArrowForward` (matched by name).
+- Built from Figma REST (PNG + node JSON) after the MCP limit was hit.
+- NOTE: not confirmed that `@Android254ComponentPreviews` includes a 200% font scale; README's default Button signature line omits `trailingIcon` (cosmetic).
 
 ## Deviations from spec
 

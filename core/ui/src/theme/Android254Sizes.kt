@@ -176,6 +176,12 @@ object Android254Sizes {
 
     /** Thickness of the divider above a rail footer (Figma: NavigationRail / Divider, 1dp). */
     val navigationRailDividerHeight = 1.dp
+
+    /** Height of the top app bar (Figma: TopAppBar, 64dp). */
+    val topBarHeight = 64.dp
+
+    /** Height of the step progress track (Figma: StepIndicator / Track, 4dp). */
+    val stepProgressHeight = 4.dp
 }
 
 internal val LocalSizes = staticCompositionLocalOf { Android254Sizes }

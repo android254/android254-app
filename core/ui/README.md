@@ -38,7 +38,7 @@ Read the tokens like this:
 | Material shapes | `MaterialTheme.shapes` | `.small`, `.medium`, `.large` |
 | Semantic shapes | `Android254Theme.shapes` | `.card` (24dp), `.tile` (16dp), `.iconTile` (10dp), `.mark` (6dp), `.sheet` (top corners 24dp), `.toast`, `.button`, `.pill` |
 | Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
-| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin`, `.logoTile`, `.sponsorMark`, `.sponsorMarkWide`, `.sponsorOverflowWidth` |
+| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin`, `.logoTile`, `.sponsorMark`, `.sponsorMarkWide`, `.sponsorOverflowWidth`, `.topBarHeight`, `.stepProgressHeight` |
 | Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
 | Motion tokens | `Android254Theme.motion` | `.DURATION_SHORT_MILLIS` (150), `.DURATION_MEDIUM_MILLIS` (300), `.STAGGER_STEP_MILLIS` (40), `.toastTravel` (24dp), `.BADGE_POP_FROM_SCALE`, `.swipeDismissDistance`, `.TOAST_TIMEOUT_MILLIS`, `.LONG_TOAST_TIMEOUT_MILLIS`, `.toastSpring()`, `.spatial(speed)`, `.effects(speed)` (springs, see Motion) |
 | Logo backdrop | `Android254Theme.logoBackdrop` | `.MIN_CONTRAST_RATIO` (3f), `.SAMPLE_SIZE` (32 px), `.ALPHA_THRESHOLD` (128): the wide sponsor logo's plate choice |
@@ -243,7 +243,7 @@ Overloads and parameters:
 - `Button(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, style: ButtonStyle = ButtonStyle.Filled, enabled: Boolean = true, leadingIcon: DrawableResource? = null, glow: Boolean = false)`: the default. `leadingIcon` comes from `Android254Icons` and is drawn at `iconMd`.
 - `Button(text, onClick, colors: ButtonColorsSpec, horizontalPadding: Dp, modifier, enabled, leadingIcon, glow)`: the styled overload, for colours Figma doesn't draw. `ButtonColorsSpec` is public, and `ButtonStyle.colors(colorScheme)` returns the default spec for each style.
 - `glow = true` applies `elevation.primaryGlow`. It only takes effect on `Filled`, see `ButtonStyle.allowsGlow()`.
-- Figma also draws a trailing icon. It isn't in the API yet, so add it when a screen needs one.
+- `trailingIcon: DrawableResource? = null` (last parameter on both overloads) draws an icon after the label at `iconMd`, in the same colour, such as the arrow on the primary action of `BottomActionBar`. Like the leading icon, it is decorative, so the label alone is announced.
 
 ```kotlin
 Button(
@@ -1247,6 +1247,38 @@ The interactive preview is `Android254BottomSheetPlaygroundPreview`: Open sheet 
 - **Focus and motion:** the same as the bar. Each pill draws the shared focus ring and pressed state layer, and selection fades on the effects spring.
 - **Insets:** the rail pads for the system bars and display cutout on its start side, and for the system bars at the top and bottom. Its background covers that padding.
 - **Figma:** node 312:1451 (Components / 04 — Navigation / NavigationRail). The Figma focus ring is inside the pill, as for the bar, and this component uses the shared focus ring.
+
+### TopBar
+
+The top app bar for a screen that isn't a tab (Figma: TopAppBar, 112:690), in `components/TopBar.kt`. It is `TopBar(title: String, onBack: (() -> Unit)?, modifier)`.
+
+- **Use when** a screen or step needs a back arrow and a title. Use the navigation bar for the top-level tabs, not this.
+- **Layout:** a surface-coloured row, `sizes.topBarHeight` (64dp) tall, with `spacing.space4` side padding. The back arrow is an `IconButton` (`ArrowBack`) in a 48dp target, `spacing.inlineGap` from the title. The title is `titleLarge` in onSurface and a TalkBack heading.
+- **Back:** the arrow shows only when `onBack` is set. Without it, a 48dp gap keeps the title where it is on a screen with an arrow. The arrow's description is "Back" (`Android254Strings.TopBarBack`).
+- **200% font:** the row grows to fit a wrapped title, instead of clipping it.
+- **Previews:** `TopBarPreview` (`TopBarPreviewProvider`) covers a title with and without the arrow, and a long title.
+
+### StepProgressHeader
+
+The header of a multi-step flow: a mono overline and a determinate progress bar (Figma: StepIndicator, 112:717), in `components/StepProgressHeader.kt`. It is `StepProgressHeader(step: Int, total: Int, label: String, modifier)`.
+
+- **Use when** a flow has a fixed number of steps. `step` is 1-based and must be within `1..total`, or the component throws.
+- **Overline:** `"Step 2 of 4 · Content"`, shown uppercase as `STEP 2 OF 4 · CONTENT` in `monoTypography.overline` and primary. The string is `Android254Strings.StepProgressLabel`.
+- **Bar:** a `sizes.stepProgressHeight` (4dp) pill track in surfaceVariant, with a primary fill at `step / total`. The track and fill use `shapes.pill`.
+- **Layout:** the header takes `spacing.screenMargin` on both sides and `spacing.inlineGap` between the overline and the bar. It doesn't add a top margin, so the screen decides its spacing.
+- **Accessibility:** the header merges into one item, which reads "Step 2 of 4, Content" (`Android254Strings.StepProgressDescription`) and carries a progress range of `step / total`. The uppercase text isn't read on its own.
+- **Previews:** `StepProgressPreview` (`StepProgressPreviewProvider`) covers the first, a middle, the last step, and a long label.
+
+### BottomActionBar
+
+The action bar at the foot of a multi-step flow: an outlined secondary and a filled primary with a trailing arrow (Figma: BottomActionBar, 112:706), in `components/BottomActionBar.kt`. It is `BottomActionBar(secondaryLabel, onSecondary, primaryLabel, onPrimary, modifier, primaryEnabled = true)`.
+
+- **Use when** a flow step has one main action and one alternative, such as "Save draft" and "Continue". Keep the primary to one per bar.
+- **Layout:** surfaceContainer background, a 1dp outlineVariant rule (`sizes.outlineBorder`) along the top edge, and `spacing.screenMargin` padding on the sides and top and bottom. The buttons are separated by `spacing.stackGap`. The secondary is a `Button(style = Outlined)` that wraps its label, and the primary is a `Button(style = Filled, trailingIcon = ArrowForward)` that takes the rest of the width.
+- **Insets:** it pads for the navigation bar (`WindowInsets.navigationBars`), and its background covers that padding, as `Android254NavigationBar` does.
+- **Disabled:** `primaryEnabled = false` disables the primary only. The secondary is always enabled.
+- **200% font:** both buttons keep their height and truncate their labels with an ellipsis (see [Single-line control labels](#single-line-control-labels)).
+- **Previews:** `BottomActionBarPreview` (`BottomActionBarPreviewProvider`) covers the default, a disabled primary, and long labels.
 
 ## Reuse first
 

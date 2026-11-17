@@ -100,13 +100,13 @@ Figma file key `DsYW3jrxkn1IyYGIQKwstT`. The Figma MCP is on the Starter plan an
 **Serves:** R5
 **Files:** `core/ui/src/components/` (new files), `core/ui/composeResources/values/strings.xml`, `core/ui/src/resources/Android254Strings.kt`, `core/ui/README.md`
 
-- [ ] Read `core/ui/README.md` first. Build against Figma 112:689 (top bar, progress header, bottom bar).
-- [ ] `TopBar(title: String, onBack: (() -> Unit)?, modifier)`: back arrow `IconButton` with content description "Back" and the title.
-- [ ] `StepProgressHeader(step: Int, total: Int, label: String)`: "STEP 2 OF 4 · CONTENT" label and a determinate bar at `step / total`; merged semantics read "Step 2 of 4, Content".
-- [ ] `BottomActionBar(secondaryLabel, onSecondary, primaryLabel, onPrimary, primaryEnabled = true)`: Outlined + Filled `Button`s, the primary with a trailing arrow, honouring navigation-bar insets.
-- [ ] Previews at the bottom of each file with `@Android254ComponentPreviews` and `ComponentPreviewWrapper` (include a 200%-font case with a long label). Document all three in `core/ui/README.md` in the same commit.
-- [ ] Check: `./kotlin build -p android -m ui`; previews render.
-- [ ] Commit: `feat(core/ui): top bar, step progress header and bottom action bar`
+- [x] Read `core/ui/README.md` first. Build against Figma 112:689 (top bar, progress header, bottom bar).
+- [x] `TopBar(title: String, onBack: (() -> Unit)?, modifier)`: back arrow `IconButton` with content description "Back" and the title.
+- [x] `StepProgressHeader(step: Int, total: Int, label: String)`: "STEP 2 OF 4 · CONTENT" label and a determinate bar at `step / total`; merged semantics read "Step 2 of 4, Content".
+- [x] `BottomActionBar(secondaryLabel, onSecondary, primaryLabel, onPrimary, primaryEnabled = true)`: Outlined + Filled `Button`s, the primary with a trailing arrow, honouring navigation-bar insets.
+- [x] Previews at the bottom of each file with `@Android254ComponentPreviews` and `ComponentPreviewWrapper` (include a 200%-font case with a long label). Document all three in `core/ui/README.md` in the same commit.
+- [x] Check: `./kotlin build -p android -m ui`; previews render.
+- [x] Commit: `feat(core/ui): top bar, step progress header and bottom action bar`
 
 ### Task 9: core/ui SelectableCard and ConfirmDialog
 **Serves:** R5, NF2

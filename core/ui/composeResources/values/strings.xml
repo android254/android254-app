@@ -39,4 +39,7 @@
     <string name="debug_menu_small_pages">Small pages</string>
     <string name="debug_menu_reset">Reset</string>
     <string name="debug_menu_open">Debug menu</string>
+    <string name="top_bar_back">Back</string>
+    <string name="step_progress_label">Step %1$d of %2$d · %3$s</string>
+    <string name="step_progress_description">Step %1$d of %2$d, %3$s</string>
 </resources>
