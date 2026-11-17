@@ -30,7 +30,6 @@ import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
-import ke.kotlinke.android254.feature.talks.impl.TalksPlaceholderContent
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
@@ -87,7 +86,7 @@ internal fun SubmitTalkContent(
     }
 }
 
-/** The progress header, the current step and the action bar. The panel step is not built yet and shows the placeholder. */
+/** The progress header, the current step and the action bar. */
 @Composable
 private fun ColumnScope.SubmitTalkSteps(
     state: SubmitTalkUiState,
@@ -187,10 +186,24 @@ private fun ColumnScope.SubmitTalkSteps(
         }
 
         SubmitTalkStep.PanelSpeakers -> {
-            TalksPlaceholderContent(
-                message = stringResource(Android254Strings.TalksSubmitPlaceholder),
-                modifier = Modifier.weight(1f),
-            )
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = spacing.screenMargin, vertical = spacing.space16),
+            ) {
+                PanelSpeakersStep(
+                    ownRole = state.ownRole,
+                    invites = state.invites,
+                    inviteFailed = state.inviteFailed,
+                    ruleBroken = TalkField.Panelists in state.fieldErrors || TalkField.Moderator in state.fieldErrors,
+                    loading = false,
+                    onOwnRoleChange = { onEvent(SubmitTalkEvent.OwnRoleChanged(it)) },
+                    onRetry = { onEvent(SubmitTalkEvent.RetryInvite(it)) },
+                    onInvite = { onEvent(SubmitTalkEvent.OpenInviteSheet) },
+                )
+            }
         }
     }
     BottomActionBar(
@@ -232,6 +245,13 @@ private class SubmitTalkPreviewProvider : PreviewParameterProvider<SubmitTalkUiS
             SubmitTalkUiState(loading = false, topics = previewTopics, fieldErrors = setOf(TalkField.Title)),
             SubmitTalkUiState(loading = false, topics = previewTopics, isReturningSpeaker = true),
             SubmitTalkUiState(loading = false, topics = previewTopics, format = TalkFormat.Panel, title = "Zero-recomposition UI"),
+            SubmitTalkUiState(
+                loading = false,
+                topics = previewTopics,
+                format = TalkFormat.Panel,
+                currentStep = SubmitTalkStep.PanelSpeakers,
+                fieldErrors = setOf(TalkField.Moderator),
+            ),
             SubmitTalkUiState(
                 loading = false,
                 topics = previewTopics,

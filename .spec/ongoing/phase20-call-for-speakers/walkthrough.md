@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Tasks 1–14 done: data layer, core/ui components, `feature/talks` modules, Submit a talk ViewModel + all steps except the Panel speakers UI, and the panel speakers / invite sheet ViewModels. Next: Task 15 (Panel speakers step + invite sheet UI). Talks impl: `--include-module=impl` / `-m impl`.
-- Task 15 must: handle `SubmitTalkEffect.OpenInviteSheet` in `SubmitTalkRoute` (no-op now), send `InvitesChanged` when the sheet closes, and confirm `viewModelOf(::InviteSpeakerViewModel)` resolves `submissionId` from `parametersOf` (else a lambda with a one-line comment).
+- Tasks 1–15 done: data layer, core/ui components, `feature/talks` modules, and the full Submit a talk flow including Panel speakers and the invite sheet. Next: Task 16 (PanelInvite ViewModel). Talks impl: `--include-module=impl` / `-m impl`.
+- Follow-ups: own panel row reads "You" (Figma: "Donald Okara (you)"; state has no own name); `PanelSpeakersStep` `loading` is driven only by previews.
 - Heavy tasks (3+ new files or 6+ tests) go to a Sonnet implementer from the start (docs/preferences.md).
 - Follow-up: `TalksSubmitPlaceholder` string still used by `TalksPlaceholderScreens.kt`; remove both when the placeholder retires.
 - Fake clock: `Fixtures.fixedNow` = 2026-11-02T09:00Z; Task 16 tests use it ("5 days" left on `panelInvitationForMe`).
@@ -19,6 +19,7 @@
 - Task 6: `./kotlin test -p android --include-module=local` passes (125 tests, incl. `panelRolesAndInviteExpiryReadBackEqual`); `--include-module=data` passes.
 - Task 7: `./kotlin test -p android --include-module=data` passes (277 tests, 0 skipped); `scripts/lint.sh` exits 0.
 - Task 8: `./kotlin build -p android -m ui` passes; previews in `TopBar.kt`, `StepProgressHeader.kt`, `BottomActionBar.kt` compared with Figma 112:689 (not rendered by agents).
+- Task 15: `./kotlin build -p android -m impl` and `./kotlin test -p android --include-module=impl` pass; previews vs Figma 435:4442, 441:46488, 441:46504, 435:46269, 441:46683, 443:49150, 443:49197. On device: confirm the invite sheet opens (Koin `parametersOf(submissionId)` path) and closing it refreshes the speaker list.
 - Task 14: `./kotlin test -p android --include-module=impl` and `--include-module=testing` pass.
 - Task 13: `./kotlin build -p android -m impl`, `./kotlin test -p android --include-module=impl`, `./kotlin build -p android -m ui` pass; previews in `ExperienceStep.kt` / `MaterialsStep.kt` / `SubmittedContent.kt` vs Figma 257:1988, 257:2048, 257:2107, 113:425, 268:1071, 113:497.
 - Task 12: `./kotlin build -p android -m impl` and `./kotlin test -p android --include-module=impl` pass; previews in `PitchStep.kt` / `ContentStep.kt` / `SubmitTalkContent.kt` vs Figma 112:689, 112:828, 112:963, 115:4566, 268:1021, 435:46123, 113:323, 115:4537 (not rendered by agents). On device: Home → Call for Speakers opens the form; Save draft shows a success toast each time.
@@ -124,6 +125,14 @@
 - Implemented on Sonnet (heavy-task rule).
 - NOTE: the blank-query path of `results` is untested (`asSnapshot` hung). The submitter isn't excluded from search results (R8 doesn't require it).
 
+### Task 15: Panel speakers and invite sheet UI
+- `PanelSpeakersStep` (speaker rows with `Avatar` + `StatusBadge`: Invited Primary, Accepted Success, Declined Neutral, Expired Warning, Sending Neutral, Invite failed Error + Retry; own-role `SegmentedButton`; "Invite a speaker"; rule note) and `InviteSpeakerSheet` (`Android254BottomSheet`, `SearchField`, "Invite as" role choice, results as `InviteResults` Idle/Loading/Empty/Failed/Found, Invite failed note). 31 strings in core/ui.
+- Sheet shown from `SubmitTalkRoute` local state (no sheet scene strategy in the app); `OpenInviteSheet` opens it, closing sends `InvitesChanged`. No sheet key in `talksModule`.
+- Koin: `viewModel { params -> InviteSpeakerViewModel(params.get(), get(), get(), get()) }` with a comment; the constructor reference failed (KOIN-D001, missing `TalkSubmissionId`). Not run on device.
+- New dep `androidx-paging-compose` (shared paging version ref).
+- Implemented on Sonnet (heavy-task rule). Frames checked in two review passes (all seven).
+- NOTE: loading frame 441:46504 has no overline/title above the skeletons; the code keeps them.
+
 ## Deviations from spec
 
 - Task 2's two `@Ignore`d `core/data` tests were re-enabled in Task 7.
@@ -136,3 +145,5 @@
 - Task 13 (maintainer decision): Materials follows Figma 113:425 / 268:1071 minus the poll question: two fixed fields, "Slide deck link" and "Demo repo", not R7's add/remove link list. "Live poll question" is dropped; it has no field in the contract (open question).
 - Task 13: with only "Demo repo" filled, blanks are dropped on save, so a resumed draft shows the repo URL in the slide field. Fixing it needs a data-layer change (materialLinks is a plain list).
 - Task 13 (maintainer decision): Submitted follows Figma 113:497 (top bar, copy "Thanks. The committee will reply by Wed, 10 Feb. You can edit your talk until then.") with "Done" instead of "View my talks" (no My talks screen yet). The first name is omitted: the ViewModel has no member/session source.
+- Task 15: Figma's "Copy invite link" button and its notes ("Share the link. They sign up, then see your invite.") are omitted (no spec requirement, no data); the empty-state body reads "Check the spelling and try again." instead of mentioning the link.
+- Task 15: the invite sheet adds a Failed state with Try again (not in the spec).

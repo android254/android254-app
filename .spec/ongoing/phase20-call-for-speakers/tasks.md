@@ -176,11 +176,11 @@ Figma file key `DsYW3jrxkn1IyYGIQKwstT`. The Figma MCP is on the Starter plan an
 **Serves:** R8, R10, NF1, NF2
 **Files:** `feature/talks/impl/src/submit/PanelSpeakersStep.kt`, `feature/talks/impl/src/invite/InviteSpeakerSheet.kt`, `talksModule` (sheet key if a scene is used)
 
-- [ ] `PanelSpeakersStep` per 435:4442 / 441:46488 / 441:46504: speaker `ListItem`s with `Avatar` and a `StatusBadge` (Invited, Accepted, Declined, Expired, Sending…, Invite failed + Retry), own-role choice, "Invite a speaker" Tonal button, rule `InlineNote`.
-- [ ] `InviteSpeakerSheet` per 435:46269 / 441:46683 / 443:49150 / 443:49197 using `BottomSheetContent` + `SearchField`: results with role choice and Invite, loading skeletons, No results `StateMessage`, Invite failed `InlineNote`.
-- [ ] Previews with `@PreviewParameter` states for each named frame; the sheet uses a sheet scene wrapper if `core/ui` has one, otherwise `ComponentPreviewWrapper` (log it).
-- [ ] Check: previews match the frames.
-- [ ] Commit: `feat(talks): panel speakers step and invite sheet`
+- [x] `PanelSpeakersStep` per 435:4442 / 441:46488 / 441:46504: speaker `ListItem`s with `Avatar` and a `StatusBadge` (Invited, Accepted, Declined, Expired, Sending…, Invite failed + Retry), own-role choice, "Invite a speaker" Tonal button, rule `InlineNote`.
+- [x] `InviteSpeakerSheet` per 435:46269 / 441:46683 / 443:49150 / 443:49197 using `BottomSheetContent` + `SearchField`: results with role choice and Invite, loading skeletons, No results `StateMessage`, Invite failed `InlineNote`.
+- [x] Previews with `@PreviewParameter` states for each named frame; the sheet uses a sheet scene wrapper if `core/ui` has one, otherwise `ComponentPreviewWrapper` (log it).
+- [x] Check: previews match the frames.
+- [x] Commit: `feat(talks): panel speakers step and invite sheet`
 
 ### Task 16: PanelInvite ViewModel
 **Serves:** R9, R11

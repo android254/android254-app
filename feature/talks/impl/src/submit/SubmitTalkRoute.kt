@@ -2,19 +2,25 @@ package ke.kotlinke.android254.feature.talks.impl.submit
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.navigation.LocalNavigator
 import ke.kotlinke.android254.core.ui.components.ToastTone
 import ke.kotlinke.android254.core.ui.effects.CollectEffects
 import ke.kotlinke.android254.core.ui.effects.ToastMessage
 import ke.kotlinke.android254.core.ui.effects.rememberToastController
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.feature.talks.impl.invite.InviteSpeakerSheet
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * The Submit a talk screen: builds its ViewModel from the injected repositories, shows its toasts, and leaves the flow
- * through [LocalNavigator]. It renders [SubmitTalkContent].
+ * through [LocalNavigator]. It renders [SubmitTalkContent], and the invite sheet over it while the author invites; when
+ * the sheet closes the ViewModel reads the panel again.
  */
 @Composable
 internal fun SubmitTalkRoute() {
@@ -22,6 +28,7 @@ internal fun SubmitTalkRoute() {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
     val toasts = rememberToastController()
+    var inviteSheetFor by remember { mutableStateOf<TalkSubmissionId?>(null) }
     val draftSavedMessage = stringResource(Android254Strings.TalksSubmitDraftSaved)
     val saveFailedMessage = stringResource(Android254Strings.TalksSubmitSaveFailed)
     val submitFailedMessage = stringResource(Android254Strings.TalksSubmitSubmitFailed)
@@ -32,7 +39,7 @@ internal fun SubmitTalkRoute() {
             }
 
             is SubmitTalkEffect.OpenInviteSheet -> {
-                // The invite sheet is wired in with the Panel speakers UI.
+                inviteSheetFor = effect.submissionId
             }
 
             is SubmitTalkEffect.ShowToast -> {
@@ -47,4 +54,13 @@ internal fun SubmitTalkRoute() {
         }
     }
     SubmitTalkContent(state = state, onEvent = viewModel::onEvent)
+    inviteSheetFor?.let { submissionId ->
+        InviteSpeakerSheet(
+            submissionId = submissionId,
+            onDismiss = {
+                inviteSheetFor = null
+                viewModel.onEvent(SubmitTalkEvent.InvitesChanged)
+            },
+        )
+    }
 }

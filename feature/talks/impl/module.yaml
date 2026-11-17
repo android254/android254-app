@@ -13,6 +13,7 @@ dependencies:
   - $compose.ui
   - $compose.preview
   - $libs.androidx.paging.common
+  - $libs.androidx.paging.compose
   - $libs.koin.core
   - $libs.koin.compose
   - $libs.koin.compose.viewmodel
