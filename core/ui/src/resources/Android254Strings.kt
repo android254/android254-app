@@ -186,7 +186,7 @@ object Android254Strings {
     val TalksInviteOverline: StringResource get() = Res.string.talks_invite_overline
     val TalksInviteSearchHint: StringResource get() = Res.string.talks_invite_search_hint
     val TalksInviteRoleLabel: StringResource get() = Res.string.talks_invite_role_label
-    val TalksInviteAction: StringResource get() = Res.string.talks_invite_action
+    val TalksInviteRowLabel: StringResource get() = Res.string.talks_invite_row_label
     val TalksInvitePrompt: StringResource get() = Res.string.talks_invite_prompt
     val TalksInviteEmptyTitle: StringResource get() = Res.string.talks_invite_empty_title
     val TalksInviteEmptyBody: StringResource get() = Res.string.talks_invite_empty_body

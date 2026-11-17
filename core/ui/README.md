@@ -484,13 +484,14 @@ SectionHeader(
 
 ### ListItem
 
-A row in a list: an optional mono overline, a headline and supporting text, with optional leading and trailing slots. The whole row is one button when it's clickable.
+A row in a list: an optional mono overline, an optional status above the headline, a headline and supporting text, with optional leading and trailing slots. The whole row is one button when it's clickable.
 
 - **Use when** a list shows one entry per row, such as people, events or jobs. Put a `ListItemIcon` or an `Avatar` in `leading`, and a meta label such as "4h" or a `Chevron` in `trailing`.
 - **Don't use when** the row is a setting with a switch or value (use `SettingsRow`), or a card-sized entry (use a card).
 - `trailing` is for display content, such as a meta label or a chevron. Interactive rows should use `SettingsRow`.
+- `status` is a slot above the headline, usually a `StatusBadge` such as Invited or Sending. It reads as part of the row, so the row's TalkBack text includes it. A row with a status and no `onClick` is a plain, merged item, so the status can't be acted on from the row.
 
-- `ListItem(headline: String, modifier: Modifier = Modifier, overline: String? = null, supporting: String? = null, leading: @Composable (() -> Unit)? = null, trailing: @Composable (() -> Unit)? = null, onClick: (() -> Unit)? = null)`.
+- `ListItem(headline: String, modifier: Modifier = Modifier, overline: String? = null, supporting: String? = null, leading: @Composable (() -> Unit)? = null, trailing: @Composable (() -> Unit)? = null, onClick: (() -> Unit)? = null, status: (@Composable () -> Unit)? = null)`.
 - Line count sets the minimum height: one line (headline only) is 56dp, two (headline and supporting text) is 72dp, and three (overline, headline and supporting text) is 88dp. Vertical padding is 8dp for one line and 12dp for two or three. Three lines align the slots to the top, and one or two centre them. Longer text grows the row. The row is never shorter than the 48dp touch target. Horizontal padding is 16dp, with 16dp between the slots and 2dp between the text lines.
 - The overline is primary, the headline is `titleSmall` (Inter SemiBold 16/24), and the supporting text is `bodyMedium` in onSurfaceVariant, as in Figma.
 - The row merges its descendants, so TalkBack reads it as one item. `onClick` makes it clickable, with a 10% pressed state and the shared focus ring. Leave it null for a row that isn't interactive.

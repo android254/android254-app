@@ -2,9 +2,9 @@
 
 ## Current state
 
-- Tasks 1–22 done; maintainer review 1 (changes requested) added Tasks 20–24. Tasks 20–22 added `Android254Scaffold` and moved the talks, placeholder and debug screens onto it. Next: Task 23 (invite row with the status on top), then 24. Tasks 23 and 24 are independent.
+- Tasks 1–23 done; maintainer review 1 (changes requested) added Tasks 20–24. Tasks 20–22 moved screens onto `Android254Scaffold`; Task 23 put the invite row's status above the name and made the row the tap target. Next: Task 24 (greet the speaker by first name), the last task.
 - Heavy tasks (3+ new files or 6+ tests) go to a Sonnet implementer (docs/preferences.md).
-- On-device checks still open: Call for Speakers end to end, invite sheet opening (Koin parametersOf), Panel invite demo, wide layouts at 600/673/840, and `Android254Scaffold` insets (status bar with and without a top bar), and talks bottom bars at 200% font.
+- On-device checks still open: Call for Speakers end to end, invite sheet opening (Koin parametersOf), Panel invite demo, wide layouts at 600/673/840, and `Android254Scaffold` insets (status bar with and without a top bar), talks bottom bars at 200% font, and the invite sheet rows (tap to invite, TalkBack labels).
 - Follow-ups: own panel row reads "You"; `PanelSpeakersStep` `loading` is preview-only; `@SubmitWidePreviews`/`SubmitLayout` could move to core/ui; a single-action `BottomActionBar` would replace `AcceptedActionBar`; the Expanded pitch "Tracks" section is unbuilt.
 - Known issues: Figma MCP and REST API (images and nodes) are both rate-limited on the Starter plan until ~2026-11-22; the maintainer exports PNGs by hand to `~/Desktop/Figma exports` (zips; unzip with Python, names contain non-ASCII). All exported frames are in `~/Desktop/Figma exports/<page>/`; copies for agents in the session scratchpad `figma/adaptive/` (Task 19: `Submit-a-talk-Panel-Speakers-{Medium-600,Expanded-840,Foldable-673-841}.png`, `Panel-invite-Pending-{Medium-600,Expanded-840}.png`). Frames include an 80dp nav rail (app shell); subtract it when reading margins. Amper prints build errors as `ERROR:` blocks, not `e: ` lines; grep logs with `grep -n -A4 "ERROR"`. Unscoped `./kotlin test -m <module>` exits 1 on iOS/Xcode (and `core/local` iOS) errors; use `-p android`.
 
@@ -33,6 +33,7 @@
 - Task 21: `./kotlin build -p android -m impl`, `./kotlin test -p android --include-module=impl` (31 tests) and `scripts/lint.sh` pass; 200% font previews in the talks screens show the bottom bar (not rendered by agents).
 - Task 22: `./kotlin test -p android --include-module=shared` (114 tests) and `scripts/lint.sh` pass; placeholder and Debug menu previews render through `ScreenPreviewWrapper` (not rendered by agents).
 
+- Task 23: `./kotlin build -p android -m impl` and `./kotlin test -p android -m ui` pass; `InviteSpeakerSheet.kt` previews (incl. long name + supporting line at 200% font) not rendered by agents. On device with TalkBack: an invitable row reads "Invite <name> as panelist"; an invited row reads name, supporting line and status together.
 ## Changes by task
 
 ### Task 1: Update the talks contract
@@ -194,6 +195,15 @@ Phase 20 runs against the fake repository; the real endpoints below are not live
 - Root, list, detail, item and supporting (via private `PlaceholderPaneContent`) and `DebugMenuContent` have an `Android254Scaffold` root taking the modifier; content sits inside the scaffold padding, and the debug menu scroll sits inside it too. `PlaceholderSheetContent` unchanged.
 - `DebugMenuContent` preview moved from `ComponentPreviewWrapper` to `ScreenPreviewWrapper`; the annotation is still `@Android254ComponentPreviews` (light/dark + 2.0 font only).
 - NOTE: previews and `./kotlin build -p android` not run; only the task's Check.
+
+### Task 23: Invite row with the status on top
+- Files: `core/ui/src/components/ListItem.kt`, `core/ui/README.md`, `core/ui/composeResources/values/strings.xml`, `core/ui/src/resources/Android254Strings.kt`, `feature/talks/impl/src/invite/InviteSpeakerSheet.kt`.
+- `ListItem` (and `ListItemBase`) gain an optional `status` slot rendered above the headline; README updated.
+- `InviteCandidateRow` drops the trailing Invite button; the row is clickable only when `canInvite`, not invited and not sending, and sends `Invite(memberId, role)`. Non-invitable rows are plain merged rows (no visual disabled state; the "panel is full" note explains it).
+- New string `talks_invite_row_label` ("Invite %1$s as %2$s") replaces the unused `talks_invite_action`.
+- Previews: added a long name + supporting line row with Invited status (200% via the component annotation).
+- NOTE: in public `ListItem`, `status` is declared after `onClick`, not beside `leading`/`trailing` (ordering preference only).
+- NOTE: an invitable row's content description replaces the merged text, so TalkBack skips its supporting line (matches the task's wording).
 
 ## Deviations from spec
 

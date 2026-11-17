@@ -263,12 +263,12 @@ Review 1 (2026-11-17):
 **Serves:** R8, NF1, NF2
 **Files:** `feature/talks/impl/src/invite/InviteSpeakerSheet.kt` (and `core/ui/src/components/ListItem.kt` + README if a slot is added)
 
-- [ ] `InviteCandidateRow`: the avatar plus full-width name and supporting line; the status (Invited, Sending…) as a `StatusBadge` above the name; no trailing button. If `ListItem` can't host a badge above the headline, add a composable slot to it and update the README in the same commit.
-- [ ] Tapping an invitable row sends `Invite(memberId, role)` with the sheet's "Invite as" role. It is disabled when `canInvite` is false or the member is already on the panel.
-- [ ] TalkBack: an invitable row reads "Invite Amina Otieno as panelist" (Role.Button), and an added row reads its name, supporting line and status as one node. Touch targets are at least 48dp.
-- [ ] Previews: the existing states plus 200% font with a long name and supporting line.
-- [ ] Check: `./kotlin build -p android -m impl`; previews.
-- [ ] Commit: `fix(talks): invite row with the status on top`
+- [x] `InviteCandidateRow`: the avatar plus full-width name and supporting line; the status (Invited, Sending…) as a `StatusBadge` above the name; no trailing button. If `ListItem` can't host a badge above the headline, add a composable slot to it and update the README in the same commit.
+- [x] Tapping an invitable row sends `Invite(memberId, role)` with the sheet's "Invite as" role. It is disabled when `canInvite` is false or the member is already on the panel.
+- [x] TalkBack: an invitable row reads "Invite Amina Otieno as panelist" (Role.Button), and an added row reads its name, supporting line and status as one node. Touch targets are at least 48dp.
+- [x] Previews: the existing states plus 200% font with a long name and supporting line.
+- [x] Check: `./kotlin build -p android -m impl`; previews.
+- [x] Commit: `fix(talks): invite row with the status on top`
 
 ### Task 24: Greet the speaker by first name (revises Tasks 11, 12, 13)
 **Serves:** R7

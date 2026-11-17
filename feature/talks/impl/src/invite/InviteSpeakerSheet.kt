@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -32,8 +33,6 @@ import ke.kotlinke.android254.core.domain.talks.PanelRole
 import ke.kotlinke.android254.core.ui.components.Android254BottomSheet
 import ke.kotlinke.android254.core.ui.components.Avatar
 import ke.kotlinke.android254.core.ui.components.BottomSheetContent
-import ke.kotlinke.android254.core.ui.components.Button
-import ke.kotlinke.android254.core.ui.components.ButtonStyle
 import ke.kotlinke.android254.core.ui.components.InlineNote
 import ke.kotlinke.android254.core.ui.components.InlineNoteTone
 import ke.kotlinke.android254.core.ui.components.ListItem
@@ -236,6 +235,7 @@ private fun InviteResultsList(
                     invited = candidate.id in state.invitedMemberIds,
                     sending = candidate.id in state.inviting,
                     canInvite = state.canInvite,
+                    role = role,
                     onInvite = { onEvent(InviteSpeakerEvent.Invite(candidate.id, role)) },
                 )
             }
@@ -249,39 +249,35 @@ private fun InviteCandidateRow(
     invited: Boolean,
     sending: Boolean,
     canInvite: Boolean,
+    role: PanelRole,
     onInvite: () -> Unit,
 ) {
+    val invitable = canInvite && !invited && !sending
+    val roleLabel = stringResource(roleLabelOf(role)).lowercase()
+    val rowLabel = stringResource(Android254Strings.TalksInviteRowLabel, candidate.name, roleLabel)
+    val status: (@Composable () -> Unit)? =
+        when {
+            invited -> {
+                {
+                    StatusBadge(stringResource(Android254Strings.TalksPanelStatusInvited), tone = StatusBadgeTone.Primary)
+                }
+            }
+
+            sending -> {
+                { StatusBadge(stringResource(Android254Strings.TalksPanelStatusSending)) }
+            }
+
+            else -> {
+                null
+            }
+        }
     ListItem(
         headline = candidate.name,
         supporting = candidate.supporting,
         leading = { Avatar(name = candidate.name, model = candidate.avatarUrl) },
-        trailing = {
-            when {
-                invited -> {
-                    StatusBadge(stringResource(Android254Strings.TalksPanelStatusInvited), tone = StatusBadgeTone.Primary)
-                }
-
-                sending -> {
-                    StatusBadge(stringResource(Android254Strings.TalksPanelStatusSending))
-                }
-
-                else -> {
-                    Button(
-                        text = stringResource(Android254Strings.TalksInviteAction),
-                        onClick = onInvite,
-                        style = ButtonStyle.Tonal,
-                        enabled = canInvite,
-                    )
-                }
-            }
-        },
-        // A row with a status reads as one line; the Invite button stays its own node.
-        modifier =
-            if (invited || sending) {
-                Modifier.semantics(mergeDescendants = true) {}
-            } else {
-                Modifier
-            },
+        status = status,
+        onClick = if (invitable) onInvite else null,
+        modifier = if (invitable) Modifier.semantics { contentDescription = rowLabel } else Modifier,
     )
 }
 
@@ -300,6 +296,15 @@ private val previewMembers =
         InviteCandidate(MemberId("brian"), "Brian Kimani", "Android · Nairobi", null),
         InviteCandidate(MemberId("wanjiru"), "Wanjiru Mwangi", "Compose · Mombasa", null),
         InviteCandidate(MemberId("kevin"), "Kevin Odhiambo", "Kotlin · Kisumu", null),
+    )
+
+// A long name and supporting line, to check the row at 200% font.
+private val previewLongMember =
+    InviteCandidate(
+        MemberId("nyambura"),
+        "Nyambura Wanjiku-Kamau of the Nairobi Kotlin community",
+        "Kotlin Multiplatform and Compose Multiplatform · Nairobi chapter",
+        null,
     )
 
 private fun previewInvite(
@@ -343,6 +348,14 @@ private class InviteSpeakerPreviewProvider : PreviewParameterProvider<InviteSpea
                 InviteResults.Found(previewMembers),
             ),
             InviteSpeakerSample(InviteSpeakerUiState(query = "a", panel = onePanelist), InviteResults.Failed),
+            InviteSpeakerSample(
+                InviteSpeakerUiState(
+                    query = "a",
+                    panel = listOf(previewInvite("nyambura", PanelInviteStatus.Pending)),
+                    inviting = setOf(MemberId("kevin")),
+                ),
+                InviteResults.Found(listOf(previewLongMember) + previewMembers),
+            ),
             InviteSpeakerSample(
                 InviteSpeakerUiState(
                     query = "a",

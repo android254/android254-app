@@ -151,7 +151,7 @@
     <string name="talks_invite_overline">Panel · %1$d of 5 speakers</string>
     <string name="talks_invite_search_hint">Search members by name</string>
     <string name="talks_invite_role_label">Invite as</string>
-    <string name="talks_invite_action">Invite</string>
+    <string name="talks_invite_row_label">Invite %1$s as %2$s</string>
     <string name="talks_invite_prompt">Type a name to find a member.</string>
     <string name="talks_invite_empty_title">No members match this name</string>
     <string name="talks_invite_empty_body">Check the spelling and try again.</string>
