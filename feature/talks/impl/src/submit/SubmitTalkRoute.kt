@@ -32,6 +32,8 @@ internal fun SubmitTalkRoute() {
     val draftSavedMessage = stringResource(Android254Strings.TalksSubmitDraftSaved)
     val saveFailedMessage = stringResource(Android254Strings.TalksSubmitSaveFailed)
     val submitFailedMessage = stringResource(Android254Strings.TalksSubmitSubmitFailed)
+    val submittedMessage = stringResource(Android254Strings.TalksSubmitSubmitted)
+    val submittedQueuedMessage = stringResource(Android254Strings.TalksSubmitSubmittedQueued)
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             SubmitTalkEffect.Close -> {
@@ -48,6 +50,8 @@ internal fun SubmitTalkRoute() {
                         SubmitTalkMessage.DraftSaved -> draftSavedMessage to ToastTone.Success
                         SubmitTalkMessage.SaveFailed -> saveFailedMessage to ToastTone.Error
                         SubmitTalkMessage.SubmitFailed -> submitFailedMessage to ToastTone.Error
+                        SubmitTalkMessage.Submitted -> submittedMessage to ToastTone.Success
+                        SubmitTalkMessage.SubmittedQueued -> submittedQueuedMessage to ToastTone.Success
                     }
                 toasts.show(ToastMessage(message = text, tone = tone))
             }

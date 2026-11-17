@@ -2,6 +2,7 @@ package ke.kotlinke.android254.feature.talks.impl.submit
 
 import androidx.lifecycle.viewModelScope
 import ke.kotlinke.android254.core.domain.analytics.Analytics
+import ke.kotlinke.android254.core.domain.common.SyncStatus
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.people.firstName
@@ -325,6 +326,13 @@ class SubmitTalkViewModel(
                     draft = result.value
                     analytics.track(TALK_SUBMITTED, mapOf("format" to snapshot.format.name))
                     setState { copy(saving = false, submitted = true) }
+                    val message =
+                        if (result.value.sync is SyncStatus.Pending) {
+                            SubmitTalkMessage.SubmittedQueued
+                        } else {
+                            SubmitTalkMessage.Submitted
+                        }
+                    sendEffect(SubmitTalkEffect.ShowToast(message))
                 }
 
                 is DomainResult.Failure -> {

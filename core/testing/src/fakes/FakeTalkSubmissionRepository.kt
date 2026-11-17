@@ -52,6 +52,10 @@ private const val ALREADY_SUBMITTED = "This talk has already been submitted"
  * @param invitations the panel invitations the viewer has received. Defaults to [Fixtures.panelInvitationForMe] and
  *   [Fixtures.expiredInvitationForMe]. Answering one updates it here.
  * @param conditions the conditions the reads and writes honour. Defaults to a fast, healthy, online server.
+ * @param queueSubmits when true, a successful [submit] returns the talk with [SyncStatus.Pending], as if the submit is
+ *   waiting on the device to be sent. Defaults to false, which leaves the talk's sync status unchanged.
+ * @param submitError when set, every [submit] fails with this error, before any other check, while saves still succeed.
+ *   It lets a test fail the submit itself, which the save before it would otherwise hide. Defaults to null, which is off.
  */
 class FakeTalkSubmissionRepository(
     private val session: FakeSession,
@@ -59,6 +63,8 @@ class FakeTalkSubmissionRepository(
     private val members: List<Member> = Fixtures.members,
     invitations: List<PanelInvitation> = listOf(Fixtures.panelInvitationForMe, Fixtures.expiredInvitationForMe),
     private val conditions: FakeConditions = FakeConditions(),
+    private val queueSubmits: Boolean = false,
+    private val submitError: DomainError? = null,
 ) : TalkSubmissionRepository {
     private val store = MutableStateFlow(submissions)
     private val invitationStore = MutableStateFlow(invitations)
@@ -161,6 +167,7 @@ class FakeTalkSubmissionRepository(
     }
 
     private fun submitIfAllowed(id: TalkSubmissionId): DomainResult<TalkSubmission> {
+        submitError?.let { return DomainResult.Failure(it) }
         if (session.signedInMemberId == null) {
             return DomainResult.Failure(DomainError.Unauthorized)
         }
@@ -173,7 +180,16 @@ class FakeTalkSubmissionRepository(
                 DomainError.Validation(field = missing.fieldName(), reason = "The ${missing.fieldName()} is missing"),
             )
         }
-        val submitted = talk.copy(status = TalkSubmissionStatus.Submitted(at = SUBMITTED_AT))
+        val submitted =
+            talk.copy(
+                status = TalkSubmissionStatus.Submitted(at = SUBMITTED_AT),
+                sync =
+                    if (queueSubmits) {
+                        SyncStatus.Pending
+                    } else {
+                        talk.sync
+                    },
+            )
         replace(submitted)
         return DomainResult.Success(submitted)
     }

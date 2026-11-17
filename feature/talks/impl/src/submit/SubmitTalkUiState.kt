@@ -244,4 +244,10 @@ enum class SubmitTalkMessage {
 
     /** The talk could not be submitted. The edits are kept. */
     SubmitFailed,
+
+    /** The talk was submitted and the server has it. */
+    Submitted,
+
+    /** The talk was submitted, but it is stored on this device and waits to be sent. */
+    SubmittedQueued,
 }

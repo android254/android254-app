@@ -178,6 +178,59 @@ class SubmitTalkViewModelTest {
         }
 
     @Test
+    fun `a synced submit gives the submitted screen and the submitted toast`() =
+        runTest {
+            val viewModel = viewModel(draft = Fixtures.talkSubmissions.first())
+            completeContentAndExperience(viewModel)
+
+            viewModel.onEvent(SubmitTalkEvent.Submit)
+
+            assertTrue(viewModel.state.value.submitted)
+            assertEquals(SubmitTalkEffect.ShowToast(SubmitTalkMessage.Submitted), submitToast(viewModel))
+        }
+
+    @Test
+    fun `a queued submit gives the submitted screen and the queued toast`() =
+        runTest {
+            val viewModel = viewModel(draft = Fixtures.talkSubmissions.first(), queueSubmits = true)
+            completeContentAndExperience(viewModel)
+
+            viewModel.onEvent(SubmitTalkEvent.Submit)
+
+            assertTrue(viewModel.state.value.submitted)
+            assertEquals(SubmitTalkEffect.ShowToast(SubmitTalkMessage.SubmittedQueued), submitToast(viewModel))
+        }
+
+    @Test
+    fun `a queued submit is tracked as a submitted talk`() =
+        runTest {
+            val analytics = RecordingAnalytics()
+            val viewModel = viewModel(draft = Fixtures.talkSubmissions.first(), analytics = analytics, queueSubmits = true)
+            completeContentAndExperience(viewModel)
+
+            viewModel.onEvent(SubmitTalkEvent.Submit)
+
+            assertEquals(Tracked("talk_submitted", mapOf("format" to "FullSession")), analytics.events.last())
+        }
+
+    @Test
+    fun `a submit that the repository fails gives the submit failed toast and stays on the last step`() =
+        runTest {
+            val viewModel =
+                viewModel(
+                    draft = Fixtures.talkSubmissions.first(),
+                    submitError = DomainError.Conflict(reason = "This talk has already been submitted"),
+                )
+            completeContentAndExperience(viewModel)
+
+            viewModel.onEvent(SubmitTalkEvent.Submit)
+
+            assertEquals(SubmitTalkEffect.ShowToast(SubmitTalkMessage.SubmitFailed), submitToast(viewModel))
+            assertEquals(SubmitTalkStep.Materials, viewModel.state.value.currentStep)
+            assertFalse(viewModel.state.value.submitted)
+        }
+
+    @Test
     fun `submit that the repository rejects for topics jumps to the content step`() =
         runTest {
             val viewModel = viewModel(draft = Fixtures.talkSubmissions.first())
@@ -322,6 +375,9 @@ class SubmitTalkViewModelTest {
         viewModel.onEvent(SubmitTalkEvent.Continue)
     }
 
+    /** The first toast sent after the last step's draft saves, which the Continue steps also send. */
+    private suspend fun submitToast(viewModel: SubmitTalkViewModel): SubmitTalkEffect = viewModel.effects.flow.first { it != SubmitTalkEffect.ShowToast(SubmitTalkMessage.DraftSaved) }
+
     private fun blankDraft(): TalkSubmission =
         Fixtures.talkSubmissions.first().copy(
             title = "",
@@ -337,9 +393,18 @@ class SubmitTalkViewModelTest {
         analytics: Analytics = RecordingAnalytics(),
         session: FakeSession = FakeSession(),
         members: List<Member> = Fixtures.members,
+        queueSubmits: Boolean = false,
+        submitError: DomainError? = null,
     ): SubmitTalkViewModel =
         SubmitTalkViewModel(
-            talks = FakeTalkSubmissionRepository(session, submissions = listOf(draft), conditions = conditions),
+            talks =
+                FakeTalkSubmissionRepository(
+                    session,
+                    submissions = listOf(draft),
+                    conditions = conditions,
+                    queueSubmits = queueSubmits,
+                    submitError = submitError,
+                ),
             topics = FakeTopicRepository(session),
             members = FakeMemberRepository(session, members = members),
             analytics = analytics,

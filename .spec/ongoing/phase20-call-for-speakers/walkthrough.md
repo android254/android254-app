@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Tasks 1–24 done. Maintainer review 2 (changes requested) added Task 25 (toasts on submit, including the queued offline case) and Task 26 (animate between steps); they're independent. Next: Task 25.
+- Tasks 1–25 done. Maintainer review 2 (changes requested) added Tasks 25–26; Task 25 added the submit toasts (synced and queued). Next: Task 26 (animate between steps), the last task.
 - Heavy tasks (3+ new files or 6+ tests) go to a Sonnet implementer (docs/preferences.md).
 - On-device checks still open: Call for Speakers end to end, invite sheet opening (Koin parametersOf), Panel invite demo, wide layouts at 600/673/840, and `Android254Scaffold` insets (status bar with and without a top bar), talks bottom bars at 200% font, and the invite sheet rows (tap to invite, TalkBack labels).
 - Follow-ups: own panel row reads "You"; `PanelSpeakersStep` `loading` is preview-only; `@SubmitWidePreviews`/`SubmitLayout` could move to core/ui; a single-action `BottomActionBar` would replace `AcceptedActionBar`; the Expanded pitch "Tracks" section is unbuilt.
@@ -35,6 +35,7 @@
 
 - Task 23: `./kotlin build -p android -m impl` and `./kotlin test -p android -m ui` pass; `InviteSpeakerSheet.kt` previews (incl. long name + supporting line at 200% font) not rendered by agents. On device with TalkBack: an invitable row reads "Invite <name> as panelist"; an invited row reads name, supporting line and status together.
 - Task 24: `./kotlin test -p android --include-module=domain` (96 tests) and `--include-module=impl` (33 tests) and `scripts/lint.sh` pass; previews (returning speaker named/anonymous, Submitted named/anonymous) not rendered by agents. On device: signed in, step 1 reads "Welcome back, <first name>" for a returning speaker and Submitted reads "Thanks, <first name>.".
+- Task 25: `./kotlin test -p android --include-module=impl` (37 tests), `--include-module=testing` (174 tests) and `scripts/lint.sh` pass. On device: Submit shows "Talk submitted" over Submitted; with no network it shows "Talk submitted. We'll send it when you're back online." (fake binding never queues, so this needs the real repository).
 ## Changes by task
 
 ### Task 1: Update the talks contract
@@ -211,6 +212,13 @@ Phase 20 runs against the fake repository; the real endpoints below are not live
 - `val Member.firstName`; sealed `Greeting` (`Named(firstName)` / `Anonymous`) in state, default `Anonymous`. `SubmitTalkViewModel` takes `MemberRepository` and collects `observeMe()`; any `Failure`, or a blank display name, gives `Anonymous`. Koin unchanged (`viewModelOf`).
 - Strings: `talks_returning_title` "Welcome back, %1$s", `talks_greeting_speaker`, `talks_submitted_thanks(_named)`; `talks_submitted_body` now takes the thanks line as its first argument.
 - Fix round: braces on the Task 23 if-expressions in `InviteSpeakerSheet.kt` (lint BracesOnIfStatements left by Task 23), written as multi-line blocks for ktlint wrapping rules.
+
+### Task 25: Toasts on submit
+- Files: `feature/talks/impl/src/submit/{SubmitTalkUiState,SubmitTalkViewModel,SubmitTalkRoute}.kt`, `core/ui/composeResources/values/strings.xml`, `core/ui/src/resources/Android254Strings.kt`, `core/testing/src/fakes/FakeTalkSubmissionRepository.kt`, `feature/talks/impl/test/submit/SubmitTalkViewModelTest.kt`.
+- `SubmitTalkMessage.Submitted` / `SubmittedQueued` (queued when the returned `sync` is `Pending`); the Route maps both to `ToastTone.Success`.
+- Fake gains two default-off test switches (KDoc'd): `queueSubmits` (successful submit returns `sync = Pending`) and `submitError` (fails `submit` itself while saves succeed).
+- Task text vs spec: the task's "guest's Unauthorized gives Submit failed" test can't hold, since the save before submit rejects a guest first ("Couldn't save your draft", per R7). Following R13, the test uses a `Conflict` from `submit` via `submitError`. ViewModel mapping unchanged.
+- First implementer stopped on that case; one follow-up round added the test.
 
 ## Deviations from spec
 
