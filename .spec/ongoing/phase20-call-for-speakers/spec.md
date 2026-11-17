@@ -84,6 +84,7 @@
 
 ### R13. Step motion and submit feedback
 - Moving between Submit a talk steps animates: Continue slides the next step in from the end edge, Back slides the previous step in from the start edge, and Submitted fades in. The top bar, progress header and bottom bar stay in place; the progress bar animates to the new step.
+- On step 3 (Experience), choosing "Yes, I have" expands and fades in the optional "where and roughly when" field; choosing "Not yet" collapses and fades it out. Reduce motion snaps.
 - A submit that returns `Success` shows Submitted with a Success-tone toast "Talk submitted". When the returned submission's `sync` is `Pending` (queued in the outbox), the toast is Success-tone and reads "Talk submitted. We'll send it when you're back online."
 - A submit `Failure` is unchanged: `Validation(field)` jumps to the field's step; any other failure shows the "Submit failed" toast and stays on the last step.
 - **Check:** `./kotlin test -p android --include-module=impl` (ViewModel tests assert the toast effect per result); previews still render the target step.

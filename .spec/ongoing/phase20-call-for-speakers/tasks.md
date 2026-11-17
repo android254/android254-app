@@ -28,6 +28,7 @@ Review 1 (2026-11-17):
 Review 2 (2026-11-17):
 25. Toasts on submit
 26. Animate between steps
+27. Animate the experience field
 ```
 
 ---
@@ -305,3 +306,12 @@ Review 2 (2026-11-17):
 - [x] Every existing preview still renders its step (wide and 200% font included).
 - [x] Check: `./kotlin build -p android -m impl`; `./kotlin test -p android --include-module=impl`; `scripts/lint.sh`. Don't boot an emulator; the motion is an on-device check for the maintainer.
 - [x] Commit: `feat(talks): animate between submit steps`
+
+### Task 27: Animate the experience field (revises Task 13)
+**Serves:** R13, NF1
+**Files:** `feature/talks/impl/src/submit/ExperienceStep.kt`
+
+- [ ] Wrap the "where and roughly when" field in `AnimatedVisibility` (expand vertically + fade in; shrink + fade out), driven by the "Yes, I have" answer, using `Android254MotionTokens` springs like Task 26 so reduce motion snaps.
+- [ ] Existing previews (not yet, yes answered, 200% font, wide) still render the field's end state.
+- [ ] Check: `./kotlin build -p android -m impl`; `scripts/lint.sh`. Don't boot an emulator; the motion is an on-device check.
+- [ ] Commit: `feat(talks): animate the experience field`
