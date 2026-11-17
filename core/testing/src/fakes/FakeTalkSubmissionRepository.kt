@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.core.testing.fakes
 
 import androidx.paging.PagingData
+import ke.kotlinke.android254.core.domain.common.SyncStatus
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.people.Member
@@ -226,7 +227,9 @@ class FakeTalkSubmissionRepository(
         val member =
             members.firstOrNull { it.id == memberId }
                 ?: return DomainResult.Failure(DomainError.Validation(field = "memberId", reason = "Member not found"))
-        if (talk.panelists.any { it.member.id == memberId }) {
+        val existing = talk.panelists.firstOrNull { it.member.id == memberId }
+        // An invite that failed is replaced by the new one, as the repository's contract says.
+        if (existing != null && existing.sync !is SyncStatus.Failed) {
             return DomainResult.Failure(DomainError.Conflict(reason = "This member is already on the panel"))
         }
         val invite =
@@ -236,7 +239,7 @@ class FakeTalkSubmissionRepository(
                 role = role,
                 expiresAt = Fixtures.fixedNow + INVITE_LIFETIME,
             )
-        replace(talk.copy(panelists = talk.panelists + invite))
+        replace(talk.copy(panelists = talk.panelists.filter { it.member.id != memberId } + invite))
         return DomainResult.Success(invite)
     }
 

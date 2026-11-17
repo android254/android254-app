@@ -31,6 +31,10 @@ internal fun SubmitTalkRoute() {
                 navigator.goBack()
             }
 
+            is SubmitTalkEffect.OpenInviteSheet -> {
+                // The invite sheet is wired in with the Panel speakers UI.
+            }
+
             is SubmitTalkEffect.ShowToast -> {
                 val (text, tone) =
                     when (effect.message) {

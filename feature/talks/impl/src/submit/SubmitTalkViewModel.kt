@@ -2,13 +2,16 @@ package ke.kotlinke.android254.feature.talks.impl.submit
 
 import androidx.lifecycle.viewModelScope
 import ke.kotlinke.android254.core.domain.analytics.Analytics
+import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
 import ke.kotlinke.android254.core.domain.repository.TopicRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.TalkField
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
@@ -26,6 +29,9 @@ class SubmitTalkViewModel(
 ) : Android254ViewModel<SubmitTalkUiState, SubmitTalkEvent, SubmitTalkEffect>(SubmitTalkUiState()) {
     /** The submission being edited, which holds the fields the form doesn't show. Null until the draft starts. */
     private var draft: TalkSubmission? = null
+
+    /** Watches the stored submission so the panel's invites, and whether each was sent, stay current. */
+    private var invitesJob: Job? = null
 
     init {
         load()
@@ -115,6 +121,22 @@ class SubmitTalkViewModel(
                 setState { copy(demoRepoLink = event.url, linkErrors = linkErrors - MaterialLink.DemoRepo) }
             }
 
+            is SubmitTalkEvent.OwnRoleChanged -> {
+                setState { copy(ownRole = event.role, fieldErrors = fieldErrors - TalkField.Moderator) }
+            }
+
+            is SubmitTalkEvent.RetryInvite -> {
+                retryInvite(event.memberId)
+            }
+
+            SubmitTalkEvent.OpenInviteSheet -> {
+                openInviteSheet()
+            }
+
+            SubmitTalkEvent.InvitesChanged -> {
+                observeInvites()
+            }
+
             SubmitTalkEvent.Back -> {
                 back()
             }
@@ -145,10 +167,71 @@ class SubmitTalkViewModel(
                     val start = result.value
                     draft = start.draft
                     setState { withDraft(start.draft).copy(loading = false, error = false, isReturningSpeaker = start.isReturningSpeaker) }
+                    observeInvites()
                 }
 
                 is DomainResult.Failure -> {
                     setState { copy(loading = false, error = true) }
+                }
+            }
+        }
+    }
+
+    /** Reads the stored submission's invites into the state. A draft that isn't stored yet has none, so a failure is ignored. */
+    private fun observeInvites() {
+        val id = draft?.id ?: return
+        invitesJob?.cancel()
+        invitesJob =
+            viewModelScope.launch {
+                talks.observeSubmission(id).collect { result ->
+                    if (result is DomainResult.Success) {
+                        val panelists = result.value.panelists
+                        draft = draft?.copy(panelists = panelists)
+                        setState {
+                            copy(invites = panelists, fieldErrors = fieldErrors - TalkField.Panelists - TalkField.Moderator)
+                        }
+                    }
+                }
+            }
+    }
+
+    /** Saves the draft so the submission exists on the server, then asks the screen to open the invite sheet. */
+    private fun openInviteSheet() {
+        val snapshot = state.value
+        if (snapshot.saving || draft == null) {
+            return
+        }
+        viewModelScope.launch {
+            setState { copy(saving = true) }
+            when (val result = save(snapshot)) {
+                is DomainResult.Success -> {
+                    setState { copy(saving = false) }
+                    observeInvites()
+                    sendEffect(SubmitTalkEffect.OpenInviteSheet(result.value.id))
+                }
+
+                is DomainResult.Failure -> {
+                    failSave()
+                }
+            }
+        }
+    }
+
+    /** Invites the member of a failed invite again, with the role that invite had. */
+    private fun retryInvite(memberId: MemberId) {
+        val id = draft?.id ?: return
+        val invite = state.value.invites.firstOrNull { it.member.id == memberId } ?: return
+        viewModelScope.launch {
+            setState { copy(inviteFailed = false) }
+            val result = talks.invitePanelist(id, memberId, invite.role)
+            analytics.track(PANELIST_INVITED, mapOf("role" to invite.role.name, "result" to result.trackedResult()))
+            when (result) {
+                is DomainResult.Success -> {
+                    observeInvites()
+                }
+
+                is DomainResult.Failure -> {
+                    setState { copy(inviteFailed = true) }
                 }
             }
         }
@@ -169,7 +252,7 @@ class SubmitTalkViewModel(
         if (snapshot.saving || draft == null) {
             return
         }
-        val errors = snapshot.stepErrors(snapshot.currentStep)
+        val errors = snapshot.stepErrors(snapshot.currentStep, draft ?: return)
         if (errors.fields.isNotEmpty() || errors.links.isNotEmpty()) {
             setState { copy(fieldErrors = errors.fields, linkErrors = errors.links) }
             return
@@ -215,7 +298,7 @@ class SubmitTalkViewModel(
         if (snapshot.saving || draft == null || snapshot.currentStep != snapshot.steps.last()) {
             return
         }
-        val errors = snapshot.stepErrors(snapshot.currentStep)
+        val errors = snapshot.stepErrors(snapshot.currentStep, draft ?: return)
         if (errors.links.isNotEmpty()) {
             setState { copy(linkErrors = errors.links) }
             return
@@ -278,6 +361,7 @@ class SubmitTalkViewModel(
         const val MAX_TAKEAWAYS = 3
         const val DRAFT_SAVED = "talk_draft_saved"
         const val TALK_SUBMITTED = "talk_submitted"
+        const val PANELIST_INVITED = "panelist_invited"
     }
 }
 
@@ -290,8 +374,11 @@ private data class StepErrors(
     val links: Set<MaterialLink>,
 )
 
-/** Checks the fields the current [step] owns. Panel speakers have no client check; the repository reports those on submit. */
-private fun SubmitTalkUiState.stepErrors(step: SubmitTalkStep): StepErrors =
+/** Checks the fields the current [step] owns. [base] is the draft, whose invites the panel rule counts. */
+private fun SubmitTalkUiState.stepErrors(
+    step: SubmitTalkStep,
+    base: TalkSubmission,
+): StepErrors =
     when (step) {
         SubmitTalkStep.Pitch -> {
             StepErrors(fields = setOfNotNull(TalkField.Title.takeIf { title.isBlank() }), links = emptySet())
@@ -333,7 +420,12 @@ private fun SubmitTalkUiState.stepErrors(step: SubmitTalkStep): StepErrors =
             )
         }
 
-        SubmitTalkStep.PanelSpeakers, SubmitTalkStep.Experience -> {
+        SubmitTalkStep.PanelSpeakers -> {
+            val panelFields = setOf(TalkField.Panelists, TalkField.Moderator)
+            StepErrors(fields = toSubmission(base).missingFields().intersect(panelFields), links = emptySet())
+        }
+
+        SubmitTalkStep.Experience -> {
             StepErrors(fields = emptySet(), links = emptySet())
         }
     }
@@ -349,6 +441,7 @@ private fun SubmitTalkUiState.toSubmission(base: TalkSubmission): TalkSubmission
         topics = selectedTopics,
         priorSpeaking = priorSpeaking.trim(),
         isFirstTimeSpeaker = isFirstTimeSpeaker,
+        ownRole = ownRole,
         materialLinks = listOf(slideDeckLink, demoRepoLink).map { it.trim() }.filter { it.isNotEmpty() },
     )
 
@@ -369,11 +462,21 @@ private fun SubmitTalkUiState.withDraft(draft: TalkSubmission): SubmitTalkUiStat
         selectedTopics = draft.topics,
         priorSpeaking = draft.priorSpeaking,
         isFirstTimeSpeaker = draft.isFirstTimeSpeaker,
+        ownRole = draft.ownRole,
+        invites = draft.panelists,
+        inviteFailed = false,
         slideDeckLink = draft.materialLinks.getOrElse(0) { "" },
         demoRepoLink = draft.materialLinks.getOrElse(1) { "" },
         fieldErrors = emptySet(),
         linkErrors = emptySet(),
     )
+
+/** The result tracked for an invite: "success" or "failure". */
+private fun DomainResult<PanelInvite>.trackedResult(): String =
+    when (this) {
+        is DomainResult.Success -> "success"
+        is DomainResult.Failure -> "failure"
+    }
 
 /** The step that owns this field. Panel fields belong to the panel speakers step. */
 private fun TalkField.stepIn(steps: List<SubmitTalkStep>): SubmitTalkStep {

@@ -1,6 +1,10 @@
 package ke.kotlinke.android254.feature.talks.impl.submit
 
+import ke.kotlinke.android254.core.domain.ids.MemberId
+import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.people.Topic
+import ke.kotlinke.android254.core.domain.talks.PanelInvite
+import ke.kotlinke.android254.core.domain.talks.PanelRole
 import ke.kotlinke.android254.core.domain.talks.TalkField
 import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.domain.talks.TalkLevel
@@ -49,6 +53,9 @@ enum class MaterialLink {
  * @property isFirstTimeSpeaker whether the author has never spoken at a meetup.
  * @property slideDeckLink the link to the slide deck. Blank when there is none.
  * @property demoRepoLink the link to the demo repo. Blank when there is none.
+ * @property ownRole the part the author plays on a panel.
+ * @property invites the members invited to the panel, with each invite's role, status and whether it has been sent.
+ * @property inviteFailed true when re-sending an invite failed. Cleared on the next retry.
  * @property isReturningSpeaker true when the viewer has spoken at a meetup before.
  * @property fieldErrors the fields the author must fix before moving on or submitting.
  * @property linkErrors the material links whose text is filled in but is not an http or https URL.
@@ -70,6 +77,9 @@ data class SubmitTalkUiState(
     val isFirstTimeSpeaker: Boolean = false,
     val slideDeckLink: String = "",
     val demoRepoLink: String = "",
+    val ownRole: PanelRole = PanelRole.Panelist,
+    val invites: List<PanelInvite> = emptyList(),
+    val inviteFailed: Boolean = false,
     val isReturningSpeaker: Boolean = false,
     val fieldErrors: Set<TalkField> = emptySet(),
     val linkErrors: Set<MaterialLink> = emptySet(),
@@ -152,6 +162,22 @@ sealed interface SubmitTalkEvent {
         val url: String,
     ) : SubmitTalkEvent
 
+    /** The author picked their own role on the panel. */
+    data class OwnRoleChanged(
+        val role: PanelRole,
+    ) : SubmitTalkEvent
+
+    /** Retry was tapped on the invite to [memberId] that failed: invite the member again with the same role. */
+    data class RetryInvite(
+        val memberId: MemberId,
+    ) : SubmitTalkEvent
+
+    /** "Invite a speaker" was tapped: save the draft, then open the invite sheet. */
+    data object OpenInviteSheet : SubmitTalkEvent
+
+    /** The invite sheet sent an invite: read the panel again so the list shows it. */
+    data object InvitesChanged : SubmitTalkEvent
+
     /** Back was tapped: go to the previous step, or leave on the first. */
     data object Back : SubmitTalkEvent
 
@@ -172,6 +198,15 @@ sealed interface SubmitTalkEvent {
 sealed interface SubmitTalkEffect {
     /** Leave the flow. */
     data object Close : SubmitTalkEffect
+
+    /**
+     * Open the invite sheet for the saved draft.
+     *
+     * @property submissionId the panel submission to invite to.
+     */
+    data class OpenInviteSheet(
+        val submissionId: TalkSubmissionId,
+    ) : SubmitTalkEffect
 
     /** Show a toast.
      *

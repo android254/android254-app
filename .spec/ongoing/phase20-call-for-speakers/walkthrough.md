@@ -2,7 +2,8 @@
 
 ## Current state
 
-- Tasks 1–13 done: data layer, core/ui components, `feature/talks` modules with Home links, `SubmitTalkViewModel`, and every Submit a talk step except Panel speakers, plus Submitted. Next: Task 14 (panel speakers + invite sheet ViewModels). Talks impl: `--include-module=impl` / `-m impl`.
+- Tasks 1–14 done: data layer, core/ui components, `feature/talks` modules, Submit a talk ViewModel + all steps except the Panel speakers UI, and the panel speakers / invite sheet ViewModels. Next: Task 15 (Panel speakers step + invite sheet UI). Talks impl: `--include-module=impl` / `-m impl`.
+- Task 15 must: handle `SubmitTalkEffect.OpenInviteSheet` in `SubmitTalkRoute` (no-op now), send `InvitesChanged` when the sheet closes, and confirm `viewModelOf(::InviteSpeakerViewModel)` resolves `submissionId` from `parametersOf` (else a lambda with a one-line comment).
 - Heavy tasks (3+ new files or 6+ tests) go to a Sonnet implementer from the start (docs/preferences.md).
 - Follow-up: `TalksSubmitPlaceholder` string still used by `TalksPlaceholderScreens.kt`; remove both when the placeholder retires.
 - Fake clock: `Fixtures.fixedNow` = 2026-11-02T09:00Z; Task 16 tests use it ("5 days" left on `panelInvitationForMe`).
@@ -18,6 +19,7 @@
 - Task 6: `./kotlin test -p android --include-module=local` passes (125 tests, incl. `panelRolesAndInviteExpiryReadBackEqual`); `--include-module=data` passes.
 - Task 7: `./kotlin test -p android --include-module=data` passes (277 tests, 0 skipped); `scripts/lint.sh` exits 0.
 - Task 8: `./kotlin build -p android -m ui` passes; previews in `TopBar.kt`, `StepProgressHeader.kt`, `BottomActionBar.kt` compared with Figma 112:689 (not rendered by agents).
+- Task 14: `./kotlin test -p android --include-module=impl` and `--include-module=testing` pass.
 - Task 13: `./kotlin build -p android -m impl`, `./kotlin test -p android --include-module=impl`, `./kotlin build -p android -m ui` pass; previews in `ExperienceStep.kt` / `MaterialsStep.kt` / `SubmittedContent.kt` vs Figma 257:1988, 257:2048, 257:2107, 113:425, 268:1071, 113:497.
 - Task 12: `./kotlin build -p android -m impl` and `./kotlin test -p android --include-module=impl` pass; previews in `PitchStep.kt` / `ContentStep.kt` / `SubmitTalkContent.kt` vs Figma 112:689, 112:828, 112:963, 115:4566, 268:1021, 435:46123, 113:323, 115:4537 (not rendered by agents). On device: Home → Call for Speakers opens the form; Save draft shows a success toast each time.
 - Task 11: `./kotlin test -p android --include-module=impl` passes (10 `SubmitTalkViewModelTest` tests).
@@ -113,6 +115,14 @@
 - core/ui: `TopBar` gained optional `navigationIcon` / `navigationDescription` (defaults: arrow, "Back"); new `TopBarClose` string; README updated. Unused materials strings removed.
 - Implemented on Sonnet. The first build had only one of the six frames (a coordinator download bug, since fixed); the review against the frames needed maintainer decisions, then a fix round.
 - NOTE: ViewModel test coverage for the slide/demo events and `back()` after submit is thin (existing link test updated only).
+
+### Task 14: Panel speakers and invite sheet ViewModel
+- Submit state: `ownRole`, `invites`, `inviteFailed`; events `OwnRoleChanged`, `RetryInvite`, `OpenInviteSheet` (saves the draft, then emits `OpenInviteSheet(submissionId)`), `InvitesChanged` (extra: re-observes after the sheet closes, since the fake's `observeSubmission` emits once). Continue on Panel speakers is blocked on `Panelists` / `Moderator` from `missingFields()`. A failed retry sets `inviteFailed` (no toast).
+- New `InviteSpeakerViewModel`: debounced (300 ms) paged `results`, state with query, panel, inviting, inviteFailed, activeCount, `canInvite` (max 4 active); members already on the panel aren't invitable; tracks `panelist_invited(role, result)`. Registered with `viewModelOf(::InviteSpeakerViewModel)`.
+- New deps: `androidx.paging.common` (impl), `paging.testing` (impl tests). `RecordingAnalytics` / `Tracked` made `internal` for reuse.
+- `FakeTalkSubmissionRepository.invitePanelist` replaces a sync-Failed invite with a new Pending one (per the repository KDoc) instead of Conflict.
+- Implemented on Sonnet (heavy-task rule).
+- NOTE: the blank-query path of `results` is untested (`asSnapshot` hung). The submitter isn't excluded from search results (R8 doesn't require it).
 
 ## Deviations from spec
 

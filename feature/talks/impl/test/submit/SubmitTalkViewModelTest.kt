@@ -1,7 +1,12 @@
 package ke.kotlinke.android254.feature.talks.impl.submit
 
 import ke.kotlinke.android254.core.domain.analytics.Analytics
+import ke.kotlinke.android254.core.domain.common.SyncStatus
+import ke.kotlinke.android254.core.domain.people.summary
 import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.talks.PanelInvite
+import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
+import ke.kotlinke.android254.core.domain.talks.PanelRole
 import ke.kotlinke.android254.core.domain.talks.TalkField
 import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.domain.talks.TalkLevel
@@ -194,6 +199,100 @@ class SubmitTalkViewModelTest {
             assertEquals(SubmitTalkEffect.Close, viewModel.effects.flow.first())
         }
 
+    @Test
+    fun `continue from panel speakers is blocked without a moderator, then goes on once the author moderates`() =
+        runTest {
+            val viewModel = viewModel(draft = panelDraft(accepted = 2))
+            viewModel.onEvent(SubmitTalkEvent.Continue)
+            assertEquals(SubmitTalkStep.PanelSpeakers, viewModel.state.value.currentStep)
+
+            viewModel.onEvent(SubmitTalkEvent.Continue)
+            assertEquals(setOf(TalkField.Moderator), viewModel.state.value.fieldErrors)
+            assertEquals(SubmitTalkStep.PanelSpeakers, viewModel.state.value.currentStep)
+
+            viewModel.onEvent(SubmitTalkEvent.OwnRoleChanged(PanelRole.Moderator))
+            assertTrue(
+                viewModel.state.value.fieldErrors
+                    .isEmpty(),
+            )
+            viewModel.onEvent(SubmitTalkEvent.Continue)
+            assertEquals(SubmitTalkStep.Content, viewModel.state.value.currentStep)
+        }
+
+    @Test
+    fun `continue from panel speakers is blocked while the panel has fewer than two panelists`() =
+        runTest {
+            val viewModel = viewModel(draft = panelDraft(accepted = 1))
+            viewModel.onEvent(SubmitTalkEvent.Continue)
+            viewModel.onEvent(SubmitTalkEvent.OwnRoleChanged(PanelRole.Moderator))
+
+            viewModel.onEvent(SubmitTalkEvent.Continue)
+
+            assertEquals(setOf(TalkField.Panelists), viewModel.state.value.fieldErrors)
+            assertEquals(SubmitTalkStep.PanelSpeakers, viewModel.state.value.currentStep)
+        }
+
+    @Test
+    fun `the panel speakers state lists the invites of the draft`() =
+        runTest {
+            val viewModel = viewModel(draft = panelDraft(accepted = 2))
+
+            assertEquals(2, viewModel.state.value.invites.size)
+            assertEquals(PanelRole.Panelist, viewModel.state.value.ownRole)
+        }
+
+    @Test
+    fun `open invite sheet saves the draft and asks the screen to open the sheet for it`() =
+        runTest {
+            val draft = panelDraft(accepted = 0)
+            val viewModel = viewModel(draft = draft)
+
+            viewModel.onEvent(SubmitTalkEvent.OpenInviteSheet)
+
+            assertEquals(SubmitTalkEffect.OpenInviteSheet(draft.id), viewModel.effects.flow.first())
+        }
+
+    @Test
+    fun `retrying a failed invite invites the member again with the same role`() =
+        runTest {
+            val failed =
+                PanelInvite(
+                    member = Fixtures.members[1].summary(),
+                    status = PanelInviteStatus.Pending,
+                    role = PanelRole.Moderator,
+                    expiresAt = Fixtures.fixedNow,
+                    sync = SyncStatus.Failed(DomainError.Network),
+                )
+            val analytics = RecordingAnalytics()
+            val viewModel = viewModel(draft = panelDraft(accepted = 0).copy(panelists = listOf(failed)), analytics = analytics)
+
+            viewModel.onEvent(SubmitTalkEvent.RetryInvite(failed.member.id))
+
+            val invite =
+                viewModel.state.value.invites
+                    .single()
+            assertEquals(failed.member.id, invite.member.id)
+            assertEquals(PanelRole.Moderator, invite.role)
+            assertEquals(SyncStatus.Synced, invite.sync)
+            assertEquals(listOf(Tracked("panelist_invited", mapOf("role" to "Moderator", "result" to "success"))), analytics.events)
+        }
+
+    /** A stored panel draft whose first [accepted] other members have accepted as panelists. */
+    private fun panelDraft(accepted: Int): TalkSubmission =
+        Fixtures.talkSubmissions.first().copy(
+            format = TalkFormat.Panel,
+            ownRole = PanelRole.Panelist,
+            panelists =
+                Fixtures.members.drop(1).take(accepted).map {
+                    PanelInvite(
+                        member = it.summary(),
+                        status = PanelInviteStatus.Accepted,
+                        role = PanelRole.Panelist,
+                        expiresAt = Fixtures.fixedNow,
+                    )
+                },
+        )
+
     /** Fills the Pitch, Content and Experience steps of [Fixtures.talkSubmissions] first draft and leaves the viewer on Materials. */
     private fun completeContentAndExperience(viewModel: SubmitTalkViewModel) {
         viewModel.onEvent(SubmitTalkEvent.Continue)
@@ -227,13 +326,13 @@ class SubmitTalkViewModelTest {
 }
 
 /** One recorded [Analytics.track] call. */
-private data class Tracked(
+internal data class Tracked(
     val event: String,
     val properties: Map<String, Any>,
 )
 
 /** An [Analytics] that keeps each tracked event, so tests can assert on what the flow reported. */
-private class RecordingAnalytics : Analytics {
+internal class RecordingAnalytics : Analytics {
     val events = mutableListOf<Tracked>()
 
     override fun track(

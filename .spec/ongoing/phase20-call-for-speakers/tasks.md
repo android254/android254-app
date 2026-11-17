@@ -166,11 +166,11 @@ Figma file key `DsYW3jrxkn1IyYGIQKwstT`. The Figma MCP is on the Starter plan an
 **Serves:** R8, R11
 **Files:** `feature/talks/impl/src/submit/` (panel state in `SubmitTalkUiState`, `SubmitTalkViewModel`), new `feature/talks/impl/src/invite/InviteSpeakerViewModel.kt`, tests
 
-- [ ] Panel speakers in `SubmitTalkUiState`: own role, invites (member, role, status, sync). Events: `OwnRoleChanged`, `RetryInvite(memberId)`, `OpenInviteSheet`. Continue from Panel speakers is blocked with the rule's message while `Panelists` or `Moderator` is missing. Observe the submission after each invite so `sync` updates show.
-- [ ] `InviteSpeakerViewModel(submissionId, members: MemberRepository, talks: TalkSubmissionRepository, analytics)`: debounced query → `searchMembers` paging, `Invite(memberId, role)` → `invitePanelist`; state marks members already on the panel and disables invites at 4 active; `Failure` → Invite failed state. Track `panelist_invited(role, result)`.
-- [ ] Tests: invite success adds a Pending invite; failure shows Invite failed; retry re-invites with the same role; a 5th invite is refused; Continue blocked without a moderator; analytics recorded.
-- [ ] Check: `./kotlin test -p android --include-module=<talks impl module>`
-- [ ] Commit: `feat(talks): panel speakers and invite ViewModels`
+- [x] Panel speakers in `SubmitTalkUiState`: own role, invites (member, role, status, sync). Events: `OwnRoleChanged`, `RetryInvite(memberId)`, `OpenInviteSheet`. Continue from Panel speakers is blocked with the rule's message while `Panelists` or `Moderator` is missing. Observe the submission after each invite so `sync` updates show.
+- [x] `InviteSpeakerViewModel(submissionId, members: MemberRepository, talks: TalkSubmissionRepository, analytics)`: debounced query → `searchMembers` paging, `Invite(memberId, role)` → `invitePanelist`; state marks members already on the panel and disables invites at 4 active; `Failure` → Invite failed state. Track `panelist_invited(role, result)`.
+- [x] Tests: invite success adds a Pending invite; failure shows Invite failed; retry re-invites with the same role; a 5th invite is refused; Continue blocked without a moderator; analytics recorded.
+- [x] Check: `./kotlin test -p android --include-module=<talks impl module>`
+- [x] Commit: `feat(talks): panel speakers and invite ViewModels`
 
 ### Task 15: Panel speakers and invite sheet UI
 **Serves:** R8, R10, NF1, NF2
