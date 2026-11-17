@@ -27,12 +27,12 @@ Figma file key `DsYW3jrxkn1IyYGIQKwstT`. The Figma MCP is on the Starter plan an
 **Serves:** R1
 **Files:** `docs/api/contract.md` (Talks and notifications, lines ~513–591)
 
-- [ ] In the Talk submissions model, change `format` values to `LIGHTNING`, `FULL_SESSION`, `WORKSHOP`, `PANEL`, and add `ownRole` (`MODERATOR` or `PANELIST`). Update the JSON example.
-- [ ] In the PanelInvite model, add `role` and `expiresAt` (ISO-8601 instant). Add `role` to the `POST …/panelists` request body.
-- [ ] Add `GET /v1/me/panel-invites/{submissionId}` → `PanelInvitation` (`submissionId`, `title`, `format`, `topics`, `invitedBy` member, `expiresAt`, `myStatus`, `myRole`, `speakers` [member, role, status], submitter first) and `POST /v1/me/panel-invites/{submissionId}/response` with `{ "accept": true }` → updated `PanelInvitation`; 404 when not invited, 409 when expired or already answered. Add both to the endpoint table with JSON examples.
-- [ ] Add an "Open questions (Call for Speakers)" list: panel rule (one moderator, 2–4 panelists), 7-day expiry set by the server, the CFP close date (10 Feb 2027, hard-coded in the app), takeaways stored one per line in `outline`, and who issues a submission ID.
-- [ ] Check: read the section; every item in R1 is present.
-- [ ] Commit: `docs(contract): talk formats, panel roles and panel invite endpoints`
+- [x] In the Talk submissions model, change `format` values to `LIGHTNING`, `FULL_SESSION`, `WORKSHOP`, `PANEL`, and add `ownRole` (`MODERATOR` or `PANELIST`). Update the JSON example.
+- [x] In the PanelInvite model, add `role` and `expiresAt` (ISO-8601 instant). Add `role` to the `POST …/panelists` request body.
+- [x] Add `GET /v1/me/panel-invites/{submissionId}` → `PanelInvitation` (`submissionId`, `title`, `format`, `topics`, `invitedBy` member, `expiresAt`, `myStatus`, `myRole`, `speakers` [member, role, status], submitter first) and `POST /v1/me/panel-invites/{submissionId}/response` with `{ "accept": true }` → updated `PanelInvitation`; 404 when not invited, 409 when expired or already answered. Add both to the endpoint table with JSON examples.
+- [x] Add an "Open questions (Call for Speakers)" list: panel rule (one moderator, 2–4 panelists), 7-day expiry set by the server, the CFP close date (10 Feb 2027, hard-coded in the app), takeaways stored one per line in `outline`, and who issues a submission ID.
+- [x] Check: read the section; every item in R1 is present.
+- [x] Commit: `docs(contract): talk formats, panel roles and panel invite endpoints`
 
 ### Task 2: Domain formats, panel roles and rules
 **Serves:** R2, NF3
