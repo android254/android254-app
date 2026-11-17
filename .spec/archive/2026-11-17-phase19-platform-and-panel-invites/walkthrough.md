@@ -2,18 +2,16 @@
 
 ## Current state
 
-- Branch `feat/platform-services`. All 14 tasks done: the #169 panel-invite fix (1–4) and `core/platform` (5–14).
-- Task 14 wired push registration into `shared`: fake registrar bound, registration launched once at Koin start; coverage 83%.
-- Next: `/donatello:phase-review` for the maintainer's review, then `/donatello:phase-archive`.
-- Open: camera permission rationale is only read when the context is an `Activity` (a Compose `ContextWrapper` gives false); status isn't refreshed on return from Settings. Follow-ups, not R9 requirements.
-- Open: `RemoteImage` and `QrCode` previews compiled but not rendered (maintainer check).
-- Open: `androidApp`/`iosApp` `module.yaml` still list `libs.coil.network.ktor3`, now unused there.
-- Task 3 follow-up: rejected-submit resend test added; `isSettled` guards on the talk's own failure.
-- Known environment: Compose test rule fails under Robolectric with this toolchain; Robolectric native graphics renders Compose painters almost blank.
-- Known environment: iOS builds deferred (Xcode not installed). Agents never run `./kotlin run`, adb or an emulator.
+- Shipped (PR #172): #169, where a rejected panel invite fails only that invite and re-sends carry on past it; and `core/platform` with the Coil loader, `RemoteImage`, `QrCode`, `QrScanner` (Android), the camera permission hook, and push token registration (fake registrar, FCM off). Review 1 approved.
+- Deviations: `RemoteImage`'s error plate has no glyph (no Figma icon); no automated `QrCode` decode test (Robolectric renders painters blank).
+- Open: camera rationale flag read only from an `Activity` context, and status not re-checked on return from Settings (fix with the scanner screen). `androidApp`/`iosApp` still list the unused `libs.coil.network.ktor3`.
+- Open: `RemoteImage`/`QrCode` previews and the on-device checks below are the maintainer's, not yet confirmed.
+- Carried over: none.
+- Deferred: a real Firebase project and a debug-build token (#61's last criterion); a real `POST /v1/devices` call (Notifications); iOS scanner, APNs and camera permission (Xcode); Check-in, Quick connect and ticket screens; how a failed invite looks and is retried (Call for Speakers); the talk save `panelists = []` question (#171).
 
 ## How to verify
 
+- Whole phase: `./kotlin build && ./kotlin test` (Android), `scripts/lint.sh`, `scripts/coverage.sh` (≥ 82%; 83% at Task 14). Maintainer on device: the app starts with no Firebase config; `Avatar` loads a photo and again offline after a restart; a printed QR is reported once by `QrScanner`; a phone camera reads a `QrCode`; the camera permission prompt grants and denies as expected.
 - Task 1: `./kotlin test -p android --include-module=domain`, `--include-module=local`, `--include-module=data`, `--include-module=testing`, then `scripts/lint.sh`.
 - Task 2: `./kotlin test -p android --include-module=data`, then `scripts/lint.sh`.
 - Task 3: `./kotlin test -p android --include-module=data`, then `scripts/lint.sh`.

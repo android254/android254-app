@@ -131,6 +131,18 @@ What the app does today. This file describes current behaviour and is updated as
 - The theme and components are common code. Only font loading, the reduce-motion signal and preview tooling may be platform-specific.
 - `core/ui/README.md` documents every public component, the theme and tokens, and the preview helpers. It is updated in the same commit as any component or token change.
 
+## Platform services (`core/platform`)
+
+- `core/platform` is a KMP library (android, iosArm64, iosSimulatorArm64) on `core/domain` and `core/ui`. It provides `platformModule(firebaseConfig: FirebaseConfig? = null)`, and `core/platform/README.md` documents every public API.
+- `newImageLoader(context)` builds a Coil loader with a memory cache, a 50 MB disk cache named `image_cache` in the platform cache directory, and the Ktor 3 network fetcher. `App()` installs it as Coil's singleton, so Avatar and sponsor logos use it.
+- `RemoteImage(url, contentDescription, modifier, contentScale = Crop)` shows a skeleton while loading, then the image with a crossfade over `DURATION_SHORT_MILLIS` (none under reduce motion). A null URL or a failed load shows a plain `surfaceVariant` plate; its image glyph waits for a Figma icon.
+- `QrCode(payload, contentDescription, modifier)` draws a scannable code with qrose, styled after Figma's QRCode component, filling its size with no plate of its own (`TicketCard` supplies the white plate).
+- `QrScanner(onScanned, modifier)` shows the camera and reports each QR payload at most once per 2 s (`ScanDeduplicator`). Android uses CameraX with ML Kit's bundled model, restricted to QR, and works offline. iOS shows "Scanning isn't available on iOS yet" and never calls `onScanned`. Callers check the camera permission first.
+- `rememberCameraPermission()` gives `status` (`Granted`, `NotGranted(shouldShowRationale)` or `Unavailable`) and `request()`. `androidApp`'s manifest declares `CAMERA`, with the camera feature not required. iOS is `Unavailable`. On Android the rationale flag is read only when the composition's context is an `Activity`, and status isn't re-checked on return from Settings.
+- `PushTokenSource.tokens` emits the current push token and each refresh; `NoPushTokenSource` emits only `null` and is the default. `PushTokenRegistration(source, registrar).run()` registers each distinct non-null token once, and a failure doesn't stop it.
+- Android's `FcmPushTokenSource` initialises Firebase from a `FirebaseConfig` in code, emits the token (`null` if fetching fails), then tokens from `Android254MessagingService.onNewToken`. It's bound only when a config is supplied, and none is. The manifest registers the service unexported and turns FCM auto-init off.
+- iOS `actual`s exist but aren't built yet.
+
 ## Domain (`core/domain`)
 
 - `core/domain` is a KMP library (android, iosArm64, iosSimulatorArm64) in `ke.kotlinke.android254.core.domain`. Its only dependencies are kotlinx-datetime, kotlinx-coroutines-core and androidx paging-common; no Compose, Ktor, Room or serialization. Every public type has KDoc.
@@ -165,6 +177,7 @@ What the app does today. This file describes current behaviour and is updated as
 - Events, member search, recent check-ins, jobs, connections, my talk submissions and notifications are paged (`Flow<PagingData<T>>`) and fail through `LoadState.Error(DomainException)`. Chapters, topics, trending topics, an event's sessions and saved job IDs are plain lists.
 - Chapter and topic writes return `DomainResult<Unit>`, and the updated member arrives through `observeMe()`. `updateProfile` takes a `ProfileUpdate`; the topic picker reads the complete `observeMyTopics()`.
 - An online event takes RSVPs but has no ticket or check-in: `observeTicket` emits `NotFound` and `checkIn` fails with `Conflict`. Organiser-only calls fail with `Forbidden`.
+- `PushTokenRegistrar.register(token)` registers this device's push token with the backend (`POST /v1/devices`, a Planned area). It has only a fake.
 - `saveDraft`, `submit` and `invitePanelist` store a change the server can't reach and return `Success` with `sync = Pending`. A queued change the server later rejects leaves `sync = Failed(error)`.
 - Each function's KDoc states what it emits or returns, its errors, the order of any list, and guest access. Public reads (events, sessions, chapters, topics, trending, jobs) work for a guest; writes and "my" reads fail with `Unauthorized`, and flows that can't carry an error emit an empty list, 0 or `NotResponded`.
 
@@ -184,6 +197,7 @@ What the app does today. This file describes current behaviour and is updated as
 - Reads wait for `latency` before their first emission. With `readFailure` set, each read follows its interface's KDoc for a failure with no cache: `Failure` for a `DomainResult` flow, an empty list, 0 for a count, `NotResponded` for an RSVP. Changing the conditions changes what an open read emits next. `offline` alone leaves reads emitting, as cached data does. `FakeAuthRepository.authState` ignores latency and read failures.
 - Every `suspend` call returning `DomainResult` waits for `latency`, then returns `Failure(Network)` when `offline`, otherwise `writeFailure` when it's set. Both come before guest and validation rules and leave the fake's state unchanged.
 - Paged reads serve `pageSize` items per load, in the KDoc's order. A load waits for `latency`, and `readFailure` fails it as `LoadState.Error` holding `DomainException`, leaving pages already loaded.
+- `FakePushTokenRegistrar` records accepted tokens in order in `registered`; with `failWith` set, `register` returns that failure and records nothing.
 - `FakeConnectivityMonitor(initial = true)` has `set(online)` and emits the initial value, then each change, without repeats.
 
 ## Navigation (`core/navigation`, `shared`)
@@ -213,10 +227,10 @@ What the app does today. This file describes current behaviour and is updated as
 
 - `shared` defines `appModule` (Koin DSL, no annotations) and `initKoin(platformModules)`, which starts Koin once per process with `appModule` then the platform modules (a later binding overrides an earlier one) and is safe to call again.
 - Android calls `initKoinWithPostHog(applicationContext)` or `initKoinWithContext(applicationContext)` in `Android254Application`, and iOS calls `initKoin()` in `viewController()`, before any UI is composed.
-- `appModule` includes `networkModule`, `localModule` and `dataModule`, and binds `NetworkConfig`. `BackendConfig.BASE_URL` is a placeholder, so it must be replaced before any repository switches to real.
+- `appModule` includes `networkModule`, `localModule`, `dataModule` and `platformModule()`, and binds `NetworkConfig`. `BackendConfig.BASE_URL` is a placeholder, so it must be replaced before any repository switches to real.
 - `App()` resolves its dependencies with `koinInject`, not from globals. `appName` ("Android254") is provided as a named `String`.
 - `core/domain` and `core/ui` stay free of Koin.
-- `repositoryModule` in `shared/src/di/RepositoryModule.kt` binds one `FakeSession` and one `FakeConditions`, each of the 11 repository interfaces to its fake with both, one line per repository, and `ConnectivityMonitor` to `DebugConnectivityMonitor` over the platform monitor. That monitor emits `false` while `offline` is on, and the real value otherwise. `appModule` includes it. The app runs on fakes with no other configuration. Changing one line switches `EventRepository`, `RsvpRepository` or `CheckInRepository` to real.
+- `repositoryModule` in `shared/src/di/RepositoryModule.kt` binds one `FakeSession` and one `FakeConditions`, each of the 11 repository interfaces to its fake with both, one line per repository, and `ConnectivityMonitor` to `DebugConnectivityMonitor` over the platform monitor. That monitor emits `false` while `offline` is on, and the real value otherwise. `appModule` includes it. It also binds `PushTokenRegistrar` to `FakePushTokenRegistrar` and provides `PushTokenRegistration`; the call to `initKoin` that starts Koin launches registration once on a process-wide scope. The app runs on fakes with no other configuration. Changing one line switches `EventRepository`, `RsvpRepository` or `CheckInRepository` to real.
 
 ## API contract
 
