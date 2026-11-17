@@ -112,11 +112,11 @@ Figma file key `DsYW3jrxkn1IyYGIQKwstT`. The Figma MCP is on the Starter plan an
 **Serves:** R5, NF2
 **Files:** `core/ui/src/components/` (new files), `core/ui/README.md`
 
-- [ ] `SelectableCard(selected, title, description, onClick, trailingBadge: String? = null)`: radio-style card per Figma 112:689 (format cards) and 257:2048 (experience cards); `Modifier.selectable(role = Role.RadioButton)`.
-- [ ] `ConfirmDialog(title, body, confirmLabel, dismissLabel, onConfirm, onDismiss, destructive = false)` per Figma 440:46388; destructive uses the error colour for confirm.
-- [ ] Previews (selected/unselected via `@PreviewParameter`, destructive/non-destructive) with `@Android254ComponentPreviews`. README entries in the same commit.
-- [ ] Check: `./kotlin build -p android -m ui`
-- [ ] Commit: `feat(core/ui): selectable card and confirm dialog`
+- [x] `SelectableCard(selected, title, description, onClick, trailingBadge: String? = null)`: radio-style card per Figma 112:689 (format cards) and 257:2048 (experience cards); `Modifier.selectable(role = Role.RadioButton)`.
+- [x] `ConfirmDialog(title, body, confirmLabel, dismissLabel, onConfirm, onDismiss, destructive = false)` per Figma 440:46388; destructive uses the error colour for confirm.
+- [x] Previews (selected/unselected via `@PreviewParameter`, destructive/non-destructive) with `@Android254ComponentPreviews`. README entries in the same commit.
+- [x] Check: `./kotlin build -p android -m ui`
+- [x] Commit: `feat(core/ui): selectable card and confirm dialog`
 
 ### Task 10: feature/talks modules and Home links
 **Serves:** R6

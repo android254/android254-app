@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Tasks 1–8 done: contract, domain, fake, network, Room, the real repository, and core/ui TopBar / StepProgressHeader / BottomActionBar. Next: Task 9 (SelectableCard, ConfirmDialog).
+- Tasks 1–9 done: contract, domain, fake, network, Room, the real repository, and the core/ui components (TopBar, StepProgressHeader, BottomActionBar, SelectableCard, ConfirmDialog). Next: Task 10 (feature/talks modules and Home links).
 - Fake clock: `Fixtures.fixedNow` = 2026-11-02T09:00Z; Task 16 tests use it ("5 days" left on `panelInvitationForMe`).
 - Known issues: the Figma MCP's Starter-plan limit is exhausted; use the Figma REST API instead (token `FIGMA_TOKEN` in `~/.zshrc`; read it with `zsh -ic 'printf %s "$FIGMA_TOKEN"'` if the shell predates it; helper `figma.sh png|node <ids>` in the session scratchpad `figma/` dir). Amper prints build errors as `ERROR:` blocks, not `e: ` lines; grep logs with `grep -n -A4 "ERROR"`. Unscoped `./kotlin test -m <module>` exits 1 on iOS/Xcode (and `core/local` iOS) errors; use `-p android`.
 
@@ -16,6 +16,7 @@
 - Task 6: `./kotlin test -p android --include-module=local` passes (125 tests, incl. `panelRolesAndInviteExpiryReadBackEqual`); `--include-module=data` passes.
 - Task 7: `./kotlin test -p android --include-module=data` passes (277 tests, 0 skipped); `scripts/lint.sh` exits 0.
 - Task 8: `./kotlin build -p android -m ui` passes; previews in `TopBar.kt`, `StepProgressHeader.kt`, `BottomActionBar.kt` compared with Figma 112:689 (not rendered by agents).
+- Task 9: `./kotlin build -p android -m ui` passes; on a device, tapping beside the ConfirmDialog card dismisses it and tapping the card doesn't.
 
 ## Changes by task
 
@@ -74,6 +75,12 @@
 - Figma colours mapped to theme roles; icons `ArrowBack` / `ArrowForward` (matched by name).
 - Built from Figma REST (PNG + node JSON) after the MCP limit was hit.
 - NOTE: not confirmed that `@Android254ComponentPreviews` includes a 200% font scale; README's default Button signature line omits `trailingIcon` (cosmetic).
+
+### Task 9: core/ui SelectableCard and ConfirmDialog
+- New `SelectableCard` (radio-style, `shapes.tile`, `StatusBadge(Neutral)` badge top-aligned with the title) and `ConfirmDialog` (a `Dialog` window around a stateless `ConfirmDialogContent` that previews render). Size tokens `selectableRadio`, `selectableRadioBorder`, `selectableRadioDot`, `selectedCardBorder`. README updated.
+- Fix round: tapping beside the dialog card now dismisses (full-size Box with a no-indication clickable; the card consumes its own taps); badge top-aligned per Figma 112:689.
+- NOTE: Figma's badge clock glyph omitted (signature takes a string only). Figma 440:46388 uses primary for both dialog buttons; destructive uses error per the task text. Figma scrim 40% black vs the platform dialog dim.
+- NOTE: `androidx.compose.ui.window.Dialog` is new to the repo; iOS build deferred.
 
 ## Deviations from spec
 
