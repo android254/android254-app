@@ -2,6 +2,7 @@ package ke.kotlinke.android254.di
 
 import ke.kotlinke.android254.core.data.connectivity.PlatformConnectivityMonitor
 import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
+import ke.kotlinke.android254.core.domain.notifications.PushTokenRegistrar
 import ke.kotlinke.android254.core.domain.repository.AuthRepository
 import ke.kotlinke.android254.core.domain.repository.ChapterRepository
 import ke.kotlinke.android254.core.domain.repository.CheckInRepository
@@ -13,6 +14,7 @@ import ke.kotlinke.android254.core.domain.repository.NotificationRepository
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
 import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
 import ke.kotlinke.android254.core.domain.repository.TopicRepository
+import ke.kotlinke.android254.core.platform.push.PushTokenRegistration
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.fakes.FakeAuthRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeChapterRepository
@@ -22,11 +24,15 @@ import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeJobRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeNotificationRepository
+import ke.kotlinke.android254.core.testing.fakes.FakePushTokenRegistrar
 import ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeTalkSubmissionRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeTopicRepository
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import ke.kotlinke.android254.debug.DebugConnectivityMonitor
+import org.koin.core.module.dsl.bind
+import org.koin.core.module.dsl.factoryOf
+import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
 // Fakes until each real repository lands. To switch one, replace its line with the class dataModule already binds, e.g.
@@ -51,6 +57,8 @@ val repositoryModule =
         single<RsvpRepository> { FakeRsvpRepository(get(), conditions = get()) }
         single<TalkSubmissionRepository> { FakeTalkSubmissionRepository(get(), conditions = get()) }
         single<TopicRepository> { FakeTopicRepository(get(), conditions = get()) }
+        singleOf(::FakePushTokenRegistrar) { bind<PushTokenRegistrar>() }
+        factoryOf(::PushTokenRegistration)
         // Lambda: forwards to the class dataPlatformModule binds, which is registered only as ConnectivityMonitor.
         single<ConnectivityMonitor> { DebugConnectivityMonitor(get<PlatformConnectivityMonitor>(), get()) }
     }

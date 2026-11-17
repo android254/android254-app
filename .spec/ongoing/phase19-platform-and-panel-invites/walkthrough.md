@@ -2,18 +2,14 @@
 
 ## Current state
 
-- Branch `feat/platform-services`; plan committed as `docs: plan phase 19`.
-- Done: Tasks 1–4 — the #169 panel-invite fix and its docs are complete.
-- Done: Task 5 (`core/platform` module scaffold), Task 6 (app-wide Coil `ImageLoader`, installed only by `App()`).
-- Done: Task 7 (`RemoteImage`; plate has no glyph, see Deviations).
-- Done: Task 8 (`QrCode`; decode test deferred, see Deviations).
-- Done: Tasks 9–13 (`QrScanner` API, Android scanner, camera permission hook, push token registration, FCM source switched off).
-- Next: Task 14 (wire push registration into `shared`), the last task. Session paused here at the user's request.
-- Open: camera permission rationale is only read when the context is an `Activity` (a Compose `ContextWrapper` gives false); status isn't refreshed on return from Settings. Both follow-ups, not R9 requirements.
+- Branch `feat/platform-services`. All 14 tasks done: the #169 panel-invite fix (1–4) and `core/platform` (5–14).
+- Task 14 wired push registration into `shared`: fake registrar bound, registration launched once at Koin start; coverage 83%.
+- Next: `/donatello:phase-review` for the maintainer's review, then `/donatello:phase-archive`.
+- Open: camera permission rationale is only read when the context is an `Activity` (a Compose `ContextWrapper` gives false); status isn't refreshed on return from Settings. Follow-ups, not R9 requirements.
 - Open: `RemoteImage` and `QrCode` previews compiled but not rendered (maintainer check).
-- Known environment: the Compose test rule fails under Robolectric with this toolchain (also phase 17), and Robolectric native graphics renders Compose painters almost blank. Task 11 plans a Compose-test-rule test; expect the same blocker.
 - Open: `androidApp`/`iosApp` `module.yaml` still list `libs.coil.network.ktor3`, now unused there.
 - Open: no test for a rejected *submit* plus a queued invite on resend (Task 3 used a rejected save).
+- Known environment: Compose test rule fails under Robolectric with this toolchain; Robolectric native graphics renders Compose painters almost blank.
 - Known environment: iOS builds deferred (Xcode not installed). Agents never run `./kotlin run`, adb or an emulator.
 
 ## How to verify
@@ -31,6 +27,7 @@
 - Task 11: `./kotlin test -p android --include-module=platform` (`CameraPermissionTest`, 3 tests), `scripts/lint.sh`. Maintainer on device: first `request()` shows the system dialog and grant flips status to `Granted`; after one denial, status is `NotGranted(shouldShowRationale = true)` (check the rationale flag especially, see Current state).
 - Task 12: `./kotlin test -p android --include-module=domain`, `--include-module=testing`, `--include-module=platform` (`PushTokenRegistrationTest`, 4 cases), `scripts/lint.sh`.
 - Task 13: `./kotlin build -p android`, `./kotlin test -p android --include-module=platform`, `scripts/lint.sh`. No automated test for `FcmPushTokenSource` (needs real Firebase).
+- Task 14: `./kotlin test -p android --include-module=shared`, `./kotlin build`, `scripts/lint.sh`, `scripts/coverage.sh` (83%, threshold 82%). Maintainer on device: the app starts with no Firebase config.
 
 ## Changes by task
 
@@ -116,6 +113,12 @@
 - Manifest: service `exported="false"` with the `MESSAGING_EVENT` filter; `firebase_messaging_auto_init_enabled` = false. README → Push tokens says how to switch FCM on.
 - Outside the file list: `shared/src/di/AppModule.kt` now calls `platformModule()`.
 - The first implementer run hit its turn limit and its full Android build stalled; the reviewer re-ran the build cleanly. Fix round (review): detekt `BracesOnIfStatements` in `FcmPushTokenSource.kt` (multi-line braces, since one-line braces failed ktlint).
+
+### Task 14: Wire push registration into `shared`
+- `RepositoryModule`: `singleOf(::FakePushTokenRegistrar) { bind<PushTokenRegistrar>() }` (constructor-reference style per preferences, not the task's lambda) and `factoryOf(::PushTokenRegistration)`.
+- `AppModule.initKoin`: a private process-wide `pushRegistrationScope` (`SupervisorJob() + Dispatchers.Default`); only on the call that starts Koin, it resolves `PushTokenRegistration` synchronously (so DI errors surface at start) and launches `run()`. KDoc updated.
+- `AppModuleTest`: resolves `PushTokenSource` as `NoPushTokenSource`, `PushTokenRegistrar` as `FakePushTokenRegistrar`, and `PushTokenRegistration`. `shared/module.yaml` needed no edit.
+- NOTE (reviewer): the new tests call `initKoin()` and so start real registration; harmless with `NoPushTokenSource`.
 
 ## Deviations from spec
 

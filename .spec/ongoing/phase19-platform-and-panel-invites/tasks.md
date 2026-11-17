@@ -202,8 +202,8 @@ Agents never run `./kotlin run`, `adb` or an emulator (NF3). On-device checks ar
 **Files:** `shared/src/di/RepositoryModule.kt` (edit), `shared/src/di/AppModule.kt` (edit), `shared/test/AppModuleTest.kt` (edit), `shared/module.yaml` (edit if `core/testing` isn't already a dependency)
 **Pattern:** `shared/src/di/RepositoryModule.kt`
 
-- [ ] In `repositoryModule`, bind `PushTokenRegistrar` to `FakePushTokenRegistrar` (one line, like the repositories) and `factoryOf(::PushTokenRegistration)`.
-- [ ] In `initKoin`, only on the call that actually starts Koin, launch `get<PushTokenRegistration>().run()` once on a process-wide `CoroutineScope(SupervisorJob() + Dispatchers.Default)`. Add a KDoc line saying so.
-- [ ] Test in `AppModuleTest`: Koin resolves `PushTokenSource` as `NoPushTokenSource`, `PushTokenRegistrar` as `FakePushTokenRegistrar`, and `PushTokenRegistration`.
-- [ ] Check: `./kotlin test -p android --include-module=shared`, `./kotlin build`, then `scripts/lint.sh`, then `scripts/coverage.sh` (at least 82%). The app starting on a device with no Firebase config is the maintainer's check (NF3).
-- [ ] Commit: `feat(shared): register push tokens at app start through the fake registrar (#61)`
+- [x] In `repositoryModule`, bind `PushTokenRegistrar` to `FakePushTokenRegistrar` (one line, like the repositories) and `factoryOf(::PushTokenRegistration)`.
+- [x] In `initKoin`, only on the call that actually starts Koin, launch `get<PushTokenRegistration>().run()` once on a process-wide `CoroutineScope(SupervisorJob() + Dispatchers.Default)`. Add a KDoc line saying so.
+- [x] Test in `AppModuleTest`: Koin resolves `PushTokenSource` as `NoPushTokenSource`, `PushTokenRegistrar` as `FakePushTokenRegistrar`, and `PushTokenRegistration`.
+- [x] Check: `./kotlin test -p android --include-module=shared`, `./kotlin build`, then `scripts/lint.sh`, then `scripts/coverage.sh` (at least 82%). The app starting on a device with no Firebase config is the maintainer's check (NF3).
+- [x] Commit: `feat(shared): register push tokens at app start through the fake registrar (#61)`

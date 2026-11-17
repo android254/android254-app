@@ -9,10 +9,15 @@ import ke.kotlinke.android254.core.navigation.navKeys
 import ke.kotlinke.android254.core.network.NetworkConfig
 import ke.kotlinke.android254.core.network.di.networkModule
 import ke.kotlinke.android254.core.platform.di.platformModule
+import ke.kotlinke.android254.core.platform.push.PushTokenRegistration
 import ke.kotlinke.android254.navigation.DeepLinkInbox
 import ke.kotlinke.android254.navigation.appKeyRegistration
 import ke.kotlinke.android254.navigation.placeholderNavigationModule
 import ke.kotlinke.android254.sync.NoOpSyncManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.bind
@@ -39,13 +44,19 @@ val appModule =
         navKeys("app", appKeyRegistration)
     }
 
+/** Process-wide, so push registration outlives the caller of [initKoin]. */
+private val pushRegistrationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
 /**
  * Starts Koin with [appModule], then [platformModules]. A platform module can override a binding
  * from [appModule], such as `Analytics`, because it is loaded later. Safe to call again: it only
- * starts Koin when it isn't running yet.
+ * starts Koin when it isn't running yet. On that first start it also launches push token
+ * registration once, on a process-wide scope.
  */
 fun initKoin(platformModules: List<Module> = emptyList()) {
     if (KoinPlatformTools.defaultContext().getOrNull() == null) {
-        startKoin { modules(listOf(appModule) + platformModules) }
+        val koin = startKoin { modules(listOf(appModule) + platformModules) }.koin
+        val registration = koin.get<PushTokenRegistration>()
+        pushRegistrationScope.launch { registration.run() }
     }
 }

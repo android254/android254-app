@@ -1,10 +1,15 @@
 package ke.kotlinke.android254.di
 
 import androidx.navigation3.runtime.NavKey
+import ke.kotlinke.android254.core.domain.notifications.PushTokenRegistrar
 import ke.kotlinke.android254.core.domain.sync.SyncManager
 import ke.kotlinke.android254.core.navigation.EntryInstaller
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.navigation.navigationSavedStateConfiguration
+import ke.kotlinke.android254.core.platform.push.NoPushTokenSource
+import ke.kotlinke.android254.core.platform.push.PushTokenRegistration
+import ke.kotlinke.android254.core.platform.push.PushTokenSource
+import ke.kotlinke.android254.core.testing.fakes.FakePushTokenRegistrar
 import ke.kotlinke.android254.navigation.DeepLinkInbox
 import ke.kotlinke.android254.navigation.PlaceholderDetail
 import kotlinx.coroutines.flow.first
@@ -17,6 +22,7 @@ import org.koin.mp.KoinPlatformTools
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 
@@ -46,6 +52,24 @@ class AppModuleTest {
             val manager = KoinPlatformTools.defaultContext().get().get<SyncManager>()
             assertEquals(false, manager.isSyncing.first())
         }
+
+    @Test
+    fun `push token source is the no-op source when no firebase config is set`() {
+        initKoin()
+        assertSame(NoPushTokenSource, KoinPlatformTools.defaultContext().get().get<PushTokenSource>())
+    }
+
+    @Test
+    fun `push token registrar resolves to the fake registrar`() {
+        initKoin()
+        assertIs<FakePushTokenRegistrar>(KoinPlatformTools.defaultContext().get().get<PushTokenRegistrar>())
+    }
+
+    @Test
+    fun `push token registration resolves after initKoin`() {
+        initKoin()
+        assertNotNull(KoinPlatformTools.defaultContext().get().get<PushTokenRegistration>())
+    }
 
     @Test
     fun `deep link inbox resolves after initKoin`() {
