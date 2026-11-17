@@ -42,4 +42,8 @@
     <string name="top_bar_back">Back</string>
     <string name="step_progress_label">Step %1$d of %2$d · %3$s</string>
     <string name="step_progress_description">Step %1$d of %2$d, %3$s</string>
+    <string name="home_call_for_speakers">Call for Speakers</string>
+    <string name="home_panel_invite_demo">Panel invite (demo)</string>
+    <string name="talks_submit_placeholder">Submit a talk is coming soon.</string>
+    <string name="talks_panel_invite_placeholder">Panel invite is coming soon.</string>
 </resources>

@@ -63,6 +63,7 @@ fun PlaceholderRootRoute(tab: TopLevelDestination) {
         title = title,
         showSupporting = state.showSupporting,
         showDebugMenu = state.showDebugMenu,
+        showTalkLinks = state.showTalkLinks,
         onEvent = viewModel::onEvent,
     )
 }
@@ -121,13 +122,15 @@ fun PlaceholderSheetRoute(key: PlaceholderSheet) {
 
 /**
  * The stateless root screen. [title] is the tab's name. The supporting pane action shows only when [showSupporting] is
- * true, and the debug menu action only when [showDebugMenu] is true. Every action goes to [onEvent].
+ * true, the debug menu action only when [showDebugMenu] is true, and the talk links only when [showTalkLinks] is true.
+ * Every action goes to [onEvent].
  */
 @Composable
 fun PlaceholderRootContent(
     title: String,
     showSupporting: Boolean,
     showDebugMenu: Boolean,
+    showTalkLinks: Boolean,
     onEvent: (PlaceholderRootEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -171,6 +174,17 @@ fun PlaceholderRootContent(
             onClick = { onEvent(PlaceholderRootEvent.SayHelloClicked) },
             style = ButtonStyle.Text,
         )
+        if (showTalkLinks) {
+            Button(
+                text = stringResource(Android254Strings.HomeCallForSpeakers),
+                onClick = { onEvent(PlaceholderRootEvent.CallForSpeakersClicked) },
+            )
+            Button(
+                text = stringResource(Android254Strings.HomePanelInviteDemo),
+                onClick = { onEvent(PlaceholderRootEvent.PanelInviteDemoClicked) },
+                style = ButtonStyle.Outlined,
+            )
+        }
         if (showDebugMenu) {
             Button(
                 text = stringResource(Android254Strings.DebugMenuOpen),
@@ -338,6 +352,21 @@ private fun PlaceholderRootContentPreview(
             title = "Community",
             showSupporting = withSupporting,
             showDebugMenu = false,
+            showTalkLinks = false,
+            onEvent = {},
+        )
+    }
+}
+
+@Android254ScreenPreviews
+@Composable
+private fun PlaceholderHomeContentPreview() {
+    ScreenPreviewWrapper {
+        PlaceholderRootContent(
+            title = "Home",
+            showSupporting = false,
+            showDebugMenu = false,
+            showTalkLinks = true,
             onEvent = {},
         )
     }
@@ -351,6 +380,7 @@ private fun PlaceholderRootDebugMenuContentPreview() {
             title = "Profile",
             showSupporting = false,
             showDebugMenu = true,
+            showTalkLinks = false,
             onEvent = {},
         )
     }

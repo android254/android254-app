@@ -8,5 +8,7 @@ modules:
   - core/platform
   - core/testing
   - core/ui
+  - feature/talks/api
+  - feature/talks/impl
   - iosApp
   - shared

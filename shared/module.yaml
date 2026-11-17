@@ -11,6 +11,8 @@ dependencies:
   - //core/local
   - //core/data
   - //core/platform
+  - //feature/talks/api
+  - //feature/talks/impl
   - $libs.material3.adaptive.navigation.suite
   - $libs.koin.core
   - $libs.koin.compose

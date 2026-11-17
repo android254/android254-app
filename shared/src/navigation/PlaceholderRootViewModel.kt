@@ -2,16 +2,21 @@ package ke.kotlinke.android254.navigation
 
 import androidx.navigation3.runtime.NavKey
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
+import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
+import ke.kotlinke.android254.feature.talks.api.PanelInviteKey
+import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
 
 /**
  * What a placeholder tab root shows. [showSupporting] is true only for Community, the one root with a supporting pane.
- * [showDebugMenu] is true only for Profile in a debug build.
+ * [showDebugMenu] is true only for Profile in a debug build. [showTalkLinks] is true only for Home, which links to the
+ * talks feature.
  */
 data class PlaceholderRootUiState(
     val tab: TopLevelDestination,
     val showSupporting: Boolean,
     val showDebugMenu: Boolean,
+    val showTalkLinks: Boolean,
 )
 
 /** What a placeholder tab root's screen sends in. */
@@ -25,6 +30,10 @@ sealed interface PlaceholderRootEvent {
     data object SayHelloClicked : PlaceholderRootEvent
 
     data object OpenDebugMenuClicked : PlaceholderRootEvent
+
+    data object CallForSpeakersClicked : PlaceholderRootEvent
+
+    data object PanelInviteDemoClicked : PlaceholderRootEvent
 }
 
 /** What a placeholder tab root sends out. The Route decides how each one happens on screen. */
@@ -50,6 +59,7 @@ class PlaceholderRootViewModel(
             tab = tab,
             showSupporting = tab == TopLevelDestination.Community,
             showDebugMenu = isDebugBuild && tab == TopLevelDestination.Profile,
+            showTalkLinks = tab == TopLevelDestination.Home,
         ),
     ) {
     override fun onEvent(event: PlaceholderRootEvent) {
@@ -76,6 +86,19 @@ class PlaceholderRootViewModel(
             PlaceholderRootEvent.OpenDebugMenuClicked -> {
                 if (state.value.showDebugMenu) {
                     sendEffect(PlaceholderRootEffect.Navigate(DebugMenuKey))
+                }
+            }
+
+            PlaceholderRootEvent.CallForSpeakersClicked -> {
+                if (state.value.showTalkLinks) {
+                    sendEffect(PlaceholderRootEffect.Navigate(SubmitTalkKey))
+                }
+            }
+
+            PlaceholderRootEvent.PanelInviteDemoClicked -> {
+                if (state.value.showTalkLinks) {
+                    val invitation = Fixtures.panelInvitationForMe
+                    sendEffect(PlaceholderRootEffect.Navigate(PanelInviteKey(invitation.submissionId.value)))
                 }
             }
         }

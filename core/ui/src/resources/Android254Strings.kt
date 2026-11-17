@@ -50,4 +50,8 @@ object Android254Strings {
     val TopBarBack: StringResource get() = Res.string.top_bar_back
     val StepProgressLabel: StringResource get() = Res.string.step_progress_label
     val StepProgressDescription: StringResource get() = Res.string.step_progress_description
+    val HomeCallForSpeakers: StringResource get() = Res.string.home_call_for_speakers
+    val HomePanelInviteDemo: StringResource get() = Res.string.home_panel_invite_demo
+    val TalksSubmitPlaceholder: StringResource get() = Res.string.talks_submit_placeholder
+    val TalksPanelInvitePlaceholder: StringResource get() = Res.string.talks_panel_invite_placeholder
 }

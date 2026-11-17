@@ -122,13 +122,13 @@ Figma file key `DsYW3jrxkn1IyYGIQKwstT`. The Figma MCP is on the Starter plan an
 **Serves:** R6
 **Files:** `feature/talks/api/`, `feature/talks/impl/`, `project.yaml`, `shared/module.yaml`, `shared/src/di/AppModule.kt`, `shared/src/navigation/AppKeys.kt`, `shared/src/navigation/PlaceholderScreens.kt`, `PlaceholderRootViewModel.kt`, `shared/test/`
 
-- [ ] Create `feature/talks/api/module.yaml` (kmp/lib like `core/navigation`: serialization on, depends on `core/navigation`) with `@Serializable data object SubmitTalkKey : NavKey` and `@Serializable data class PanelInviteKey(val submissionId: String) : NavKey`, and `talksKeyRegistration`. If Amper rejects two modules both named `api`/`impl`, rename the directories to stay unique (e.g. `feature/talks/talks-api`) and log it as a deviation.
-- [ ] Create `feature/talks/impl/module.yaml` (depends on the api, `core/ui`, `core/domain`, `core/navigation`, Koin, lifecycle-viewmodel) with `talksModule`: `navigation<SubmitTalkKey>` and `navigation<PanelInviteKey>` showing placeholder text for now, and `navKeys("talks", talksKeyRegistration)`. Add both modules to `project.yaml`; `appModule` includes `talksModule`.
-- [ ] `screenName`: `SubmitTalkKey` → "SubmitTalk", `PanelInviteKey` → "PanelInvite".
-- [ ] Home only: add "Call for Speakers" (`CallForSpeakersClicked` → navigate to `SubmitTalkKey`) and "Panel invite (demo)" (`PanelInviteDemoClicked` → `PanelInviteKey(Fixtures.panelInvitationForMe.submissionId.value)`) buttons. Strings in `core/ui` strings.
-- [ ] Tests: keys round-trip through the saved-state Json; `screenName` values; `PlaceholderRootViewModel` emits the navigate effect for each new event on Home.
-- [ ] Check: `./kotlin test -p android --include-module=shared`; the Home preview shows both buttons.
-- [ ] Commit: `feat(talks): feature modules and Home links to Call for Speakers`
+- [x] Create `feature/talks/api/module.yaml` (kmp/lib like `core/navigation`: serialization on, depends on `core/navigation`) with `@Serializable data object SubmitTalkKey : NavKey` and `@Serializable data class PanelInviteKey(val submissionId: String) : NavKey`, and `talksKeyRegistration`. If Amper rejects two modules both named `api`/`impl`, rename the directories to stay unique (e.g. `feature/talks/talks-api`) and log it as a deviation.
+- [x] Create `feature/talks/impl/module.yaml` (depends on the api, `core/ui`, `core/domain`, `core/navigation`, Koin, lifecycle-viewmodel) with `talksModule`: `navigation<SubmitTalkKey>` and `navigation<PanelInviteKey>` showing placeholder text for now, and `navKeys("talks", talksKeyRegistration)`. Add both modules to `project.yaml`; `appModule` includes `talksModule`.
+- [x] `screenName`: `SubmitTalkKey` → "SubmitTalk", `PanelInviteKey` → "PanelInvite".
+- [x] Home only: add "Call for Speakers" (`CallForSpeakersClicked` → navigate to `SubmitTalkKey`) and "Panel invite (demo)" (`PanelInviteDemoClicked` → `PanelInviteKey(Fixtures.panelInvitationForMe.submissionId.value)`) buttons. Strings in `core/ui` strings.
+- [x] Tests: keys round-trip through the saved-state Json; `screenName` values; `PlaceholderRootViewModel` emits the navigate effect for each new event on Home.
+- [x] Check: `./kotlin test -p android --include-module=shared`; the Home preview shows both buttons.
+- [x] Commit: `feat(talks): feature modules and Home links to Call for Speakers`
 
 ### Task 11: SubmitTalk ViewModel
 **Serves:** R7, R11
