@@ -1,0 +1,407 @@
+package ke.kotlinke.android254.feature.talks.impl.submit
+
+import androidx.lifecycle.viewModelScope
+import ke.kotlinke.android254.core.domain.analytics.Analytics
+import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
+import ke.kotlinke.android254.core.domain.repository.TopicRepository
+import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.talks.TalkField
+import ke.kotlinke.android254.core.domain.talks.TalkSubmission
+import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
+import kotlinx.coroutines.launch
+
+/**
+ * Drives the Submit a talk flow: starts or resumes the viewer's draft, checks each step before the author moves on,
+ * saves drafts, and submits the talk for review.
+ *
+ * @param talks the viewer's talk submissions.
+ * @param topics the topics the author can pick from.
+ * @param analytics records the draft saves and the submission.
+ */
+class SubmitTalkViewModel(
+    private val talks: TalkSubmissionRepository,
+    private val topics: TopicRepository,
+    private val analytics: Analytics,
+) : Android254ViewModel<SubmitTalkUiState, SubmitTalkEvent, SubmitTalkEffect>(SubmitTalkUiState()) {
+    /** The submission being edited, which holds the fields the form doesn't show. Null until the draft starts. */
+    private var draft: TalkSubmission? = null
+
+    init {
+        load()
+        viewModelScope.launch {
+            topics.observeTopics().collect { list -> setState { copy(topics = list) } }
+        }
+    }
+
+    override fun onEvent(event: SubmitTalkEvent) {
+        when (event) {
+            is SubmitTalkEvent.TitleChanged -> {
+                setState { copy(title = event.title.take(TITLE_MAX), fieldErrors = fieldErrors - TalkField.Title) }
+            }
+
+            is SubmitTalkEvent.FormatSelected -> {
+                setState { copy(format = event.format) }
+            }
+
+            is SubmitTalkEvent.AbstractChanged -> {
+                setState { copy(abstract = event.abstract.take(ABSTRACT_MAX), fieldErrors = fieldErrors - TalkField.Abstract) }
+            }
+
+            is SubmitTalkEvent.TakeawayChanged -> {
+                setState {
+                    copy(
+                        takeaways = takeaways.replaceAt(event.index, event.text),
+                        fieldErrors = fieldErrors - TalkField.Outline,
+                    )
+                }
+            }
+
+            SubmitTalkEvent.TakeawayAdded -> {
+                setState {
+                    if (takeaways.size < MAX_TAKEAWAYS) {
+                        copy(takeaways = takeaways + "")
+                    } else {
+                        this
+                    }
+                }
+            }
+
+            is SubmitTalkEvent.TakeawayRemoved -> {
+                setState {
+                    if (takeaways.size > 1) {
+                        copy(takeaways = takeaways.filterIndexed { i, _ -> i != event.index })
+                    } else {
+                        this
+                    }
+                }
+            }
+
+            is SubmitTalkEvent.LevelSelected -> {
+                setState { copy(level = event.level, fieldErrors = fieldErrors - TalkField.Level) }
+            }
+
+            is SubmitTalkEvent.TopicToggled -> {
+                setState {
+                    val updated =
+                        if (event.topic in selectedTopics) {
+                            selectedTopics - event.topic
+                        } else {
+                            selectedTopics + event.topic
+                        }
+                    val errors =
+                        if (updated.isEmpty()) {
+                            fieldErrors
+                        } else {
+                            fieldErrors - TalkField.Topics
+                        }
+                    copy(selectedTopics = updated, fieldErrors = errors)
+                }
+            }
+
+            is SubmitTalkEvent.FirstTimeSpeakerSelected -> {
+                setState { copy(isFirstTimeSpeaker = event.isFirstTimeSpeaker) }
+            }
+
+            is SubmitTalkEvent.PriorSpeakingChanged -> {
+                setState { copy(priorSpeaking = event.text) }
+            }
+
+            SubmitTalkEvent.MaterialAdded -> {
+                setState { copy(materialLinks = materialLinks + "") }
+            }
+
+            is SubmitTalkEvent.MaterialChanged -> {
+                setState { copy(materialLinks = materialLinks.replaceAt(event.index, event.url), linkErrors = linkErrors - event.index) }
+            }
+
+            is SubmitTalkEvent.MaterialRemoved -> {
+                setState {
+                    copy(materialLinks = materialLinks.filterIndexed { i, _ -> i != event.index }, linkErrors = emptySet())
+                }
+            }
+
+            SubmitTalkEvent.Back -> {
+                back()
+            }
+
+            SubmitTalkEvent.Continue -> {
+                continueStep()
+            }
+
+            SubmitTalkEvent.SaveDraft -> {
+                saveDraft()
+            }
+
+            SubmitTalkEvent.Submit -> {
+                submit()
+            }
+
+            SubmitTalkEvent.Retry -> {
+                load()
+            }
+        }
+    }
+
+    private fun load() {
+        viewModelScope.launch {
+            setState { copy(loading = true, error = false) }
+            when (val result = talks.startSubmission()) {
+                is DomainResult.Success -> {
+                    val start = result.value
+                    draft = start.draft
+                    setState { withDraft(start.draft).copy(loading = false, error = false, isReturningSpeaker = start.isReturningSpeaker) }
+                }
+
+                is DomainResult.Failure -> {
+                    setState { copy(loading = false, error = true) }
+                }
+            }
+        }
+    }
+
+    private fun back() {
+        val state = state.value
+        val index = state.steps.indexOf(state.currentStep)
+        if (index <= 0) {
+            sendEffect(SubmitTalkEffect.Close)
+        } else {
+            setState { copy(currentStep = steps[index - 1], fieldErrors = emptySet(), linkErrors = emptySet()) }
+        }
+    }
+
+    private fun continueStep() {
+        val snapshot = state.value
+        if (snapshot.saving || draft == null) {
+            return
+        }
+        val errors = snapshot.stepErrors(snapshot.currentStep)
+        if (errors.fields.isNotEmpty() || errors.links.isNotEmpty()) {
+            setState { copy(fieldErrors = errors.fields, linkErrors = errors.links) }
+            return
+        }
+        val next = snapshot.steps.getOrNull(snapshot.steps.indexOf(snapshot.currentStep) + 1) ?: return
+        viewModelScope.launch {
+            setState { copy(saving = true, fieldErrors = emptySet(), linkErrors = emptySet()) }
+            when (val result = save(snapshot)) {
+                is DomainResult.Success -> setState { copy(saving = false, draftSaved = true, currentStep = next) }
+                is DomainResult.Failure -> failSave()
+            }
+        }
+    }
+
+    private fun saveDraft() {
+        val snapshot = state.value
+        if (snapshot.saving || draft == null) {
+            return
+        }
+        viewModelScope.launch {
+            setState { copy(saving = true) }
+            when (save(snapshot)) {
+                is DomainResult.Success -> setState { copy(saving = false, draftSaved = true) }
+                is DomainResult.Failure -> failSave()
+            }
+        }
+    }
+
+    private fun submit() {
+        val snapshot = state.value
+        if (snapshot.saving || draft == null || snapshot.currentStep != snapshot.steps.last()) {
+            return
+        }
+        val errors = snapshot.stepErrors(snapshot.currentStep)
+        if (errors.links.isNotEmpty()) {
+            setState { copy(linkErrors = errors.links) }
+            return
+        }
+        viewModelScope.launch {
+            setState { copy(saving = true, fieldErrors = emptySet(), linkErrors = emptySet()) }
+            // Submit acts on the stored draft, so the latest edits are saved first.
+            val saved = save(snapshot)
+            if (saved is DomainResult.Failure) {
+                failSave()
+                return@launch
+            }
+            val id = (saved as DomainResult.Success).value.id
+            when (val result = talks.submit(id)) {
+                is DomainResult.Success -> {
+                    draft = result.value
+                    analytics.track(TALK_SUBMITTED, mapOf("format" to snapshot.format.name))
+                    setState { copy(saving = false, submitted = true) }
+                }
+
+                is DomainResult.Failure -> {
+                    val error = result.error
+                    val field = (error as? DomainError.Validation)?.field?.let(::talkFieldNamed)
+                    if (field == null) {
+                        failSubmit()
+                    } else {
+                        setState {
+                            copy(saving = false, currentStep = field.stepIn(steps), fieldErrors = setOf(field), linkErrors = emptySet())
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Saves [snapshot] as the draft and tracks the save. Updates the stored draft from the result. */
+    private suspend fun save(snapshot: SubmitTalkUiState): DomainResult<TalkSubmission> {
+        val base = draft ?: return DomainResult.Failure(DomainError.Unknown(message = "The draft has not started"))
+        val result = talks.saveDraft(snapshot.toSubmission(base))
+        if (result is DomainResult.Success) {
+            draft = result.value
+            analytics.track(DRAFT_SAVED)
+        }
+        return result
+    }
+
+    private fun failSave() {
+        setState { copy(saving = false) }
+        sendEffect(SubmitTalkEffect.ShowToast(SubmitTalkMessage.SaveFailed))
+    }
+
+    private fun failSubmit() {
+        setState { copy(saving = false) }
+        sendEffect(SubmitTalkEffect.ShowToast(SubmitTalkMessage.SubmitFailed))
+    }
+
+    private companion object {
+        const val TITLE_MAX = 65
+        const val ABSTRACT_MAX = 600
+        const val MAX_TAKEAWAYS = 3
+        const val DRAFT_SAVED = "talk_draft_saved"
+        const val TALK_SUBMITTED = "talk_submitted"
+    }
+}
+
+/** A link that starts with http:// or https:// and has no spaces after it. */
+private val HTTP_URL = Regex("^https?://\\S+$", RegexOption.IGNORE_CASE)
+
+/** The fields and link rows of one step that fail the check, so Continue can show them. */
+private data class StepErrors(
+    val fields: Set<TalkField>,
+    val links: Set<Int>,
+)
+
+/** Checks the fields the current [step] owns. Panel speakers have no client check; the repository reports those on submit. */
+private fun SubmitTalkUiState.stepErrors(step: SubmitTalkStep): StepErrors =
+    when (step) {
+        SubmitTalkStep.Pitch -> {
+            StepErrors(fields = setOfNotNull(TalkField.Title.takeIf { title.isBlank() }), links = emptySet())
+        }
+
+        SubmitTalkStep.Content -> {
+            StepErrors(
+                fields =
+                    buildSet {
+                        if (abstract.isBlank()) {
+                            add(TalkField.Abstract)
+                        }
+                        if (takeaways.none { it.isNotBlank() }) {
+                            add(TalkField.Outline)
+                        }
+                        if (level == null) {
+                            add(TalkField.Level)
+                        }
+                        if (selectedTopics.isEmpty()) {
+                            add(TalkField.Topics)
+                        }
+                    },
+                links = emptySet(),
+            )
+        }
+
+        SubmitTalkStep.Materials -> {
+            StepErrors(
+                fields = emptySet(),
+                links =
+                    materialLinks
+                        .mapIndexedNotNull { index, url -> index.takeIf { url.isNotBlank() && !url.trim().matches(HTTP_URL) } }
+                        .toSet(),
+            )
+        }
+
+        SubmitTalkStep.PanelSpeakers, SubmitTalkStep.Experience -> {
+            StepErrors(fields = emptySet(), links = emptySet())
+        }
+    }
+
+/** The form fields written onto [base], the submission the draft started from. Blank takeaways and links are dropped. */
+private fun SubmitTalkUiState.toSubmission(base: TalkSubmission): TalkSubmission =
+    base.copy(
+        title = title.trim(),
+        format = format,
+        abstract = abstract.trim(),
+        outline = takeaways.map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n"),
+        level = level,
+        topics = selectedTopics,
+        priorSpeaking = priorSpeaking.trim(),
+        isFirstTimeSpeaker = isFirstTimeSpeaker,
+        materialLinks = materialLinks.map { it.trim() }.filter { it.isNotEmpty() },
+    )
+
+/** The form fields filled from a draft that was started or resumed. Takeaways come from the outline, one per line. */
+private fun SubmitTalkUiState.withDraft(draft: TalkSubmission): SubmitTalkUiState =
+    copy(
+        currentStep = SubmitTalkStep.Pitch,
+        title = draft.title,
+        format = draft.format,
+        abstract = draft.abstract,
+        takeaways =
+            draft.outline
+                .lines()
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .ifEmpty { listOf("") },
+        level = draft.level,
+        selectedTopics = draft.topics,
+        priorSpeaking = draft.priorSpeaking,
+        isFirstTimeSpeaker = draft.isFirstTimeSpeaker,
+        materialLinks = draft.materialLinks,
+        fieldErrors = emptySet(),
+        linkErrors = emptySet(),
+    )
+
+/** The step that owns this field. Panel fields belong to the panel speakers step. */
+private fun TalkField.stepIn(steps: List<SubmitTalkStep>): SubmitTalkStep {
+    val step =
+        when (this) {
+            TalkField.Title -> SubmitTalkStep.Pitch
+            TalkField.Abstract, TalkField.Outline, TalkField.Level, TalkField.Topics -> SubmitTalkStep.Content
+            TalkField.Panelists, TalkField.Moderator -> SubmitTalkStep.PanelSpeakers
+        }
+    return if (step in steps) {
+        step
+    } else {
+        steps.first()
+    }
+}
+
+/**
+ * The field a backend validation names. The repository reports topics as `topicIds`; `topics` is accepted too, since the
+ * test fake uses the enum name.
+ */
+private fun talkFieldNamed(name: String): TalkField? =
+    when (name) {
+        "title" -> TalkField.Title
+        "abstract" -> TalkField.Abstract
+        "outline" -> TalkField.Outline
+        "level" -> TalkField.Level
+        "topicIds", "topics" -> TalkField.Topics
+        "panelists" -> TalkField.Panelists
+        "moderator" -> TalkField.Moderator
+        else -> null
+    }
+
+private fun List<String>.replaceAt(
+    index: Int,
+    value: String,
+): List<String> =
+    mapIndexed { i, old ->
+        if (i == index) {
+            value
+        } else {
+            old
+        }
+    }

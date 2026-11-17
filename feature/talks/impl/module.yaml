@@ -16,9 +16,19 @@ dependencies:
   - $libs.koin.compose
   - $libs.androidx.lifecycle.viewmodel.compose
 
+test-dependencies:
+  - //core/testing
+  - $libs.kotlinx.coroutines.test
+
 dependencies@android:
   - $compose.uiTooling
 
 settings:
   compose:
     enabled: true
+  kotlin:
+    compilerPlugins:
+      - id: io.insert-koin.compiler.plugin
+        dependency: $libs.koin.compiler.plugin
+        options:
+          moduleId: ":feature:talks:impl"

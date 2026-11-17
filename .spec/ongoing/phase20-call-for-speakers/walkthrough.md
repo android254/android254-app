@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Tasks 1–9 done: contract, domain, fake, network, Room, the real repository, and the core/ui components (TopBar, StepProgressHeader, BottomActionBar, SelectableCard, ConfirmDialog), and the `feature/talks/api` + `feature/talks/impl` modules with Home links (placeholder screens). Next: Task 11 (SubmitTalk ViewModel); talks impl module is `feature/talks/impl` (`--include-module=impl` may be ambiguous; check the module name Amper prints).
+- Tasks 1–11 done: data layer, core/ui components, `feature/talks/api` + `feature/talks/impl` modules with Home links, and `SubmitTalkViewModel`. Next: Task 12 (Steps 1–2 UI). Talks impl tests: `./kotlin test -p android --include-module=impl` (the only `impl` module).
 - Fake clock: `Fixtures.fixedNow` = 2026-11-02T09:00Z; Task 16 tests use it ("5 days" left on `panelInvitationForMe`).
 - Known issues: the Figma MCP's Starter-plan limit is exhausted; use the Figma REST API instead (token `FIGMA_TOKEN` in `~/.zshrc`; read it with `zsh -ic 'printf %s "$FIGMA_TOKEN"'` if the shell predates it; helper `figma.sh png|node <ids>` in the session scratchpad `figma/` dir). Amper prints build errors as `ERROR:` blocks, not `e: ` lines; grep logs with `grep -n -A4 "ERROR"`. Unscoped `./kotlin test -m <module>` exits 1 on iOS/Xcode (and `core/local` iOS) errors; use `-p android`.
 
@@ -16,6 +16,7 @@
 - Task 6: `./kotlin test -p android --include-module=local` passes (125 tests, incl. `panelRolesAndInviteExpiryReadBackEqual`); `--include-module=data` passes.
 - Task 7: `./kotlin test -p android --include-module=data` passes (277 tests, 0 skipped); `scripts/lint.sh` exits 0.
 - Task 8: `./kotlin build -p android -m ui` passes; previews in `TopBar.kt`, `StepProgressHeader.kt`, `BottomActionBar.kt` compared with Figma 112:689 (not rendered by agents).
+- Task 11: `./kotlin test -p android --include-module=impl` passes (10 `SubmitTalkViewModelTest` tests).
 - Task 10: `./kotlin test -p android --include-module=shared` passes (114 tests); Home preview (`PlaceholderHomeContentPreview`) should show "Call for Speakers" and "Panel invite (demo)" (not rendered by agents).
 - Task 9: `./kotlin build -p android -m ui` passes; on a device, tapping beside the ConfirmDialog card dismisses it and tapping the card doesn't.
 
@@ -87,6 +88,13 @@
 - New `feature/talks/api` (`SubmitTalkKey`, `PanelInviteKey(submissionId)`, `talksKeyRegistration`) and `feature/talks/impl` (`talksModule` with placeholder screens). Amper accepted the duplicate `api`/`impl` names; no rename. Both in `project.yaml`; `appModule` includes `talksModule`.
 - `screenName`: "SubmitTalk", "PanelInvite". Home-only links via `PlaceholderRootUiState.showTalkLinks`; the demo link uses `Fixtures.panelInvitationForMe` (core/testing is already a main dependency of shared). Four strings + accessors in core/ui.
 - Tests: keys round-trip, screen names, navigate effects on Home; `AppModuleTest` installer count 9 → 11.
+
+### Task 11: SubmitTalk ViewModel
+- `feature/talks/impl/src/submit/`: `SubmitTalkUiState` / `SubmitTalkEvent` / `SubmitTalkEffect` and `SubmitTalkViewModel` (loads `startSubmission()`, per-step validation, save-and-advance, submit maps `Validation(field)` to its step, tracks `talk_draft_saved` and `talk_submitted(format)`). Steps per design.md: Panel = Pitch, PanelSpeakers, Content, Materials; others = Pitch, Content, Experience, Materials.
+- `module.yaml`: test deps (core/testing, coroutines-test) and the Koin compiler plugin (`:feature:talks:impl`); `viewModelOf(::SubmitTalkViewModel)` in `talksModule`.
+- 10 tests on fakes + a local `RecordingAnalytics`: all listed cases plus failed start with retry and non-http links blocking submit.
+- Escalated to Sonnet (the first implementer hit its turn limit; its work was kept, plus a lint fix).
+- NOTE: `talkFieldNamed` accepts both `topicIds` and `topics` because the fake reports the enum name; consider aligning the fake with the real repository.
 
 ## Deviations from spec
 

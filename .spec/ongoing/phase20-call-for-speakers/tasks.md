@@ -134,11 +134,11 @@ Figma file key `DsYW3jrxkn1IyYGIQKwstT`. The Figma MCP is on the Starter plan an
 **Serves:** R7, R11
 **Files:** `feature/talks/impl/src/submit/SubmitTalkUiState.kt`, `SubmitTalkViewModel.kt`, `feature/talks/impl/test/submit/SubmitTalkViewModelTest.kt`, `talksModule`
 
-- [ ] `SubmitTalkUiState` (loading, error, steps list for the format per design.md, current step, the draft's editable fields, takeaways list, field errors keyed by `TalkField`, `isReturningSpeaker`, saving, `draftSaved`, `submitted`, topics). `SubmitTalkEvent` for each edit, Continue, Back, SaveDraft, Submit, Retry. `SubmitTalkEffect`: `Close`, `ShowToast`.
-- [ ] `SubmitTalkViewModel(talks: TalkSubmissionRepository, topics: TopicRepository, analytics: Analytics) : Android254ViewModel` loads `startSubmission()` on init. Continue validates the current step's fields (title, abstract, ≥1 takeaway, level, topics, link URLs), saves the draft and advances; Submit calls `submit` and maps `Validation(field)` to that step and error. Track `talk_draft_saved` and `talk_submitted(format)`. Register with `viewModelOf(::SubmitTalkViewModel)`.
-- [ ] Tests on fakes asserting state/effects: loads a resumed draft; Continue with blank title shows the Title error and stays on step 1; Save draft sets `draftSaved`; switching to Panel changes the steps; a failed save keeps edits and emits a toast; Submit success sets `submitted`; Submit `Validation(Topics)` jumps to step 2; Back on step 1 emits `Close`; analytics events recorded with properties.
-- [ ] Check: `./kotlin test -p android --include-module=<talks impl module>`
-- [ ] Commit: `feat(talks): submit a talk ViewModel`
+- [x] `SubmitTalkUiState` (loading, error, steps list for the format per design.md, current step, the draft's editable fields, takeaways list, field errors keyed by `TalkField`, `isReturningSpeaker`, saving, `draftSaved`, `submitted`, topics). `SubmitTalkEvent` for each edit, Continue, Back, SaveDraft, Submit, Retry. `SubmitTalkEffect`: `Close`, `ShowToast`.
+- [x] `SubmitTalkViewModel(talks: TalkSubmissionRepository, topics: TopicRepository, analytics: Analytics) : Android254ViewModel` loads `startSubmission()` on init. Continue validates the current step's fields (title, abstract, ≥1 takeaway, level, topics, link URLs), saves the draft and advances; Submit calls `submit` and maps `Validation(field)` to that step and error. Track `talk_draft_saved` and `talk_submitted(format)`. Register with `viewModelOf(::SubmitTalkViewModel)`.
+- [x] Tests on fakes asserting state/effects: loads a resumed draft; Continue with blank title shows the Title error and stays on step 1; Save draft sets `draftSaved`; switching to Panel changes the steps; a failed save keeps edits and emits a toast; Submit success sets `submitted`; Submit `Validation(Topics)` jumps to step 2; Back on step 1 emits `Close`; analytics events recorded with properties.
+- [x] Check: `./kotlin test -p android --include-module=<talks impl module>`
+- [x] Commit: `feat(talks): submit a talk ViewModel`
 
 ### Task 12: Steps 1 and 2 UI
 **Serves:** R7, R10, NF1, NF2

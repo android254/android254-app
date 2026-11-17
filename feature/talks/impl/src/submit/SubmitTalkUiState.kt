@@ -1,0 +1,187 @@
+package ke.kotlinke.android254.feature.talks.impl.submit
+
+import ke.kotlinke.android254.core.domain.people.Topic
+import ke.kotlinke.android254.core.domain.talks.TalkField
+import ke.kotlinke.android254.core.domain.talks.TalkFormat
+import ke.kotlinke.android254.core.domain.talks.TalkLevel
+
+/** One screen of the Submit a talk flow. Which screens a submission has depends on its format. */
+enum class SubmitTalkStep {
+    /** Step 1: the title and the format. */
+    Pitch,
+
+    /** Step 2 of a panel: the panelists and the moderator. Replaces [Experience] for a panel. */
+    PanelSpeakers,
+
+    /** The abstract, the key takeaways, the level and the topics. */
+    Content,
+
+    /** Step 3 of a single talk: whether the speaker has spoken before. */
+    Experience,
+
+    /** The last step: links to slides or other material. Its primary action submits. */
+    Materials,
+}
+
+/**
+ * What the Submit a talk screen shows.
+ *
+ * @property loading true while the draft is being started or resumed.
+ * @property error true when starting the draft failed. The screen offers Retry.
+ * @property currentStep the step on screen. It is one of [steps].
+ * @property title the proposed title, at most 65 characters.
+ * @property format the kind of session. A panel changes the steps.
+ * @property abstract the summary, at most 600 characters.
+ * @property takeaways the key takeaways, one to three entries. Blank entries are dropped when the draft is saved.
+ * @property level the audience level, or null until the author picks one.
+ * @property topics every topic the author can pick from.
+ * @property selectedTopics the topics the talk covers.
+ * @property priorSpeaking where and when the author spoke before. Blank when there is nothing to say.
+ * @property isFirstTimeSpeaker whether the author has never spoken at a meetup.
+ * @property materialLinks the links to slides or other material, in the order added.
+ * @property isReturningSpeaker true when the viewer has spoken at a meetup before.
+ * @property fieldErrors the fields the author must fix before moving on or submitting.
+ * @property linkErrors the indices in [materialLinks] whose text is not an http or https URL.
+ * @property saving true while a save or submission is in flight. Buttons are disabled.
+ * @property draftSaved true after a save succeeds, until the author edits the form again.
+ * @property submitted true once the talk is submitted for review.
+ */
+data class SubmitTalkUiState(
+    val loading: Boolean = true,
+    val error: Boolean = false,
+    val currentStep: SubmitTalkStep = SubmitTalkStep.Pitch,
+    val title: String = "",
+    val format: TalkFormat = TalkFormat.FullSession,
+    val abstract: String = "",
+    val takeaways: List<String> = listOf(""),
+    val level: TalkLevel? = null,
+    val topics: List<Topic> = emptyList(),
+    val selectedTopics: List<Topic> = emptyList(),
+    val priorSpeaking: String = "",
+    val isFirstTimeSpeaker: Boolean = false,
+    val materialLinks: List<String> = emptyList(),
+    val isReturningSpeaker: Boolean = false,
+    val fieldErrors: Set<TalkField> = emptySet(),
+    val linkErrors: Set<Int> = emptySet(),
+    val saving: Boolean = false,
+    val draftSaved: Boolean = false,
+    val submitted: Boolean = false,
+) {
+    /** The steps this submission goes through, in order. A panel has [SubmitTalkStep.PanelSpeakers] and no [SubmitTalkStep.Experience]. */
+    val steps: List<SubmitTalkStep>
+        get() =
+            if (format == TalkFormat.Panel) {
+                PANEL_STEPS
+            } else {
+                SINGLE_TALK_STEPS
+            }
+
+    private companion object {
+        val PANEL_STEPS = listOf(SubmitTalkStep.Pitch, SubmitTalkStep.PanelSpeakers, SubmitTalkStep.Content, SubmitTalkStep.Materials)
+        val SINGLE_TALK_STEPS = listOf(SubmitTalkStep.Pitch, SubmitTalkStep.Content, SubmitTalkStep.Experience, SubmitTalkStep.Materials)
+    }
+}
+
+/** What the Submit a talk screen sends in. */
+sealed interface SubmitTalkEvent {
+    /** The title was edited. */
+    data class TitleChanged(
+        val title: String,
+    ) : SubmitTalkEvent
+
+    /** A format card was picked. */
+    data class FormatSelected(
+        val format: TalkFormat,
+    ) : SubmitTalkEvent
+
+    /** The abstract was edited. */
+    data class AbstractChanged(
+        val abstract: String,
+    ) : SubmitTalkEvent
+
+    /** The takeaway at [index] was edited. */
+    data class TakeawayChanged(
+        val index: Int,
+        val text: String,
+    ) : SubmitTalkEvent
+
+    /** "Add a takeaway" was tapped. */
+    data object TakeawayAdded : SubmitTalkEvent
+
+    /** The takeaway at [index] was removed. */
+    data class TakeawayRemoved(
+        val index: Int,
+    ) : SubmitTalkEvent
+
+    /** An audience level was picked. */
+    data class LevelSelected(
+        val level: TalkLevel,
+    ) : SubmitTalkEvent
+
+    /** A topic chip was tapped, which selects it or clears it. */
+    data class TopicToggled(
+        val topic: Topic,
+    ) : SubmitTalkEvent
+
+    /** The experience card was picked: "Not yet" is true, "Yes, I have" is false. */
+    data class FirstTimeSpeakerSelected(
+        val isFirstTimeSpeaker: Boolean,
+    ) : SubmitTalkEvent
+
+    /** Where and when the author spoke before was edited. */
+    data class PriorSpeakingChanged(
+        val text: String,
+    ) : SubmitTalkEvent
+
+    /** "Add a link" was tapped. */
+    data object MaterialAdded : SubmitTalkEvent
+
+    /** The material link at [index] was edited. */
+    data class MaterialChanged(
+        val index: Int,
+        val url: String,
+    ) : SubmitTalkEvent
+
+    /** The material link at [index] was removed. */
+    data class MaterialRemoved(
+        val index: Int,
+    ) : SubmitTalkEvent
+
+    /** Back was tapped: go to the previous step, or leave on the first. */
+    data object Back : SubmitTalkEvent
+
+    /** Continue was tapped: check the step, save the draft and advance. */
+    data object Continue : SubmitTalkEvent
+
+    /** Save draft was tapped. */
+    data object SaveDraft : SubmitTalkEvent
+
+    /** Submit was tapped on the last step. */
+    data object Submit : SubmitTalkEvent
+
+    /** Retry was tapped after the draft failed to start. */
+    data object Retry : SubmitTalkEvent
+}
+
+/** What the Submit a talk screen does once, outside its state. */
+sealed interface SubmitTalkEffect {
+    /** Leave the flow. */
+    data object Close : SubmitTalkEffect
+
+    /** Show a toast.
+     *
+     * @property message which toast to show.
+     */
+    data class ShowToast(
+        val message: SubmitTalkMessage,
+    ) : SubmitTalkEffect
+}
+
+/** The toasts the Submit a talk flow can show. The screen turns each into its text. */
+enum class SubmitTalkMessage {
+    /** A draft could not be saved. The edits are kept. */
+    SaveFailed,
+
+    /** The talk could not be submitted. The edits are kept. */
+    SubmitFailed,
+}
