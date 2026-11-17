@@ -5,7 +5,7 @@ internal const val TALK_SUBMISSION_DRAFT_JSON = """
 {
   "id": "tsb_01",
   "title": "Compose state without tears",
-  "format": "TALK",
+  "format": "FULL_SESSION",
   "abstract": "A practical tour of state hoisting.",
   "outline": "Problem, three patterns, a demo.",
   "level": null,
@@ -14,6 +14,7 @@ internal const val TALK_SUBMISSION_DRAFT_JSON = """
   "isFirstTimeSpeaker": false,
   "materialLinks": ["https://speakerdeck.com/example/compose-state"],
   "panelists": [],
+  "ownRole": "PANELIST",
   "status": { "type": "DRAFT", "lastSavedAt": "2027-01-10T09:00:00Z" }
 }
 """
@@ -32,8 +33,9 @@ internal const val TALK_SUBMISSION_PANEL_SUBMITTED_JSON = """
   "isFirstTimeSpeaker": false,
   "materialLinks": [],
   "panelists": [
-    { "member": $MEMBER_JSON, "status": "PENDING" }
+    { "member": $MEMBER_JSON, "role": "PANELIST", "expiresAt": "2027-01-17T09:00:00Z", "status": "PENDING" }
   ],
+  "ownRole": "MODERATOR",
   "status": { "type": "SUBMITTED", "at": "2027-01-11T12:30:00Z" }
 }
 """
@@ -46,13 +48,83 @@ internal const val TALK_SUBMISSIONS_PAGE_JSON = """
 }
 """
 
-/** A `PanelInvite` reply from `POST /v1/me/talk-submissions/{id}/panelists`, with status `PENDING`. */
+/** A `PanelInvite` reply from `POST /v1/me/talk-submissions/{id}/panelists`, with role `PANELIST` and status `PENDING`. */
 internal const val PANEL_INVITE_JSON = """
 {
   "member": $MEMBER_JSON,
+  "role": "PANELIST",
+  "expiresAt": "2027-01-17T09:00:00Z",
   "status": "PENDING"
 }
 """
+
+/**
+ * A `PanelInvitation` from `GET /v1/me/panel-invites/{submissionId}`, from the contract's Talks and notifications →
+ * Models. Nests `MemberSummary` values; the submitter is listed first.
+ */
+internal const val PANEL_INVITATION_JSON = """
+{
+  "submissionId": "tsb_02",
+  "title": "Panels that don't run over",
+  "format": "PANEL",
+  "topicIds": ["top_compose"],
+  "invitedBy": {
+    "id": "mem_01",
+    "displayName": "Amara Otieno",
+    "githubHandle": "amara",
+    "avatarUrl": null
+  },
+  "expiresAt": "2027-01-17T09:00:00Z",
+  "myStatus": "PENDING",
+  "myRole": "PANELIST",
+  "speakers": [
+    {
+      "member": { "id": "mem_01", "displayName": "Amara Otieno", "githubHandle": "amara", "avatarUrl": null },
+      "role": "MODERATOR",
+      "status": "ACCEPTED"
+    },
+    {
+      "member": { "id": "mem_07", "displayName": "Wanjiru Kamau", "githubHandle": "wanjiru", "avatarUrl": null },
+      "role": "PANELIST",
+      "status": "PENDING"
+    }
+  ]
+}
+"""
+
+/** The `PanelInvitation` reply to `POST /v1/me/panel-invites/{submissionId}/response` with `accept: true`. */
+internal const val PANEL_INVITATION_ACCEPTED_JSON = """
+{
+  "submissionId": "tsb_02",
+  "title": "Panels that don't run over",
+  "format": "PANEL",
+  "topicIds": ["top_compose"],
+  "invitedBy": {
+    "id": "mem_01",
+    "displayName": "Amara Otieno",
+    "githubHandle": "amara",
+    "avatarUrl": null
+  },
+  "expiresAt": "2027-01-17T09:00:00Z",
+  "myStatus": "ACCEPTED",
+  "myRole": "PANELIST",
+  "speakers": [
+    {
+      "member": { "id": "mem_01", "displayName": "Amara Otieno", "githubHandle": "amara", "avatarUrl": null },
+      "role": "MODERATOR",
+      "status": "ACCEPTED"
+    },
+    {
+      "member": { "id": "mem_07", "displayName": "Wanjiru Kamau", "githubHandle": "wanjiru", "avatarUrl": null },
+      "role": "PANELIST",
+      "status": "ACCEPTED"
+    }
+  ]
+}
+"""
+
+/** The `CONFLICT` error body for an invitation response after it expired. */
+internal const val PANEL_INVITE_EXPIRED_JSON = """{"code":"CONFLICT","message":"The invite has expired.","field":null}"""
 
 /** The `CONFLICT` error body for a save or invite on a talk that is already submitted or invited. */
 internal const val TALK_CONFLICT_JSON = """{"code":"CONFLICT","message":"Already submitted."}"""

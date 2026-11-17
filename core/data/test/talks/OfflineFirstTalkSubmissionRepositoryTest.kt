@@ -29,6 +29,7 @@ import ke.kotlinke.android254.core.network.people.MemberDto
 import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import ke.kotlinke.android254.core.network.talks.PanelInviteDto
+import ke.kotlinke.android254.core.network.talks.PanelRoleDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionStatusDto
 import kotlinx.coroutines.flow.first
@@ -94,7 +95,7 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
                                     "tsb_panel",
                                     format = TalkFormatDto.PANEL,
                                     status = TalkSubmissionStatusDto.Submitted(at("2026-02-03T00:00:00Z")),
-                                    panelists = listOf(PanelInviteDto(member = memberDto("mem_07"), status = PanelInviteStatusDto.PENDING)),
+                                    panelists = listOf(PanelInviteDto(member = memberDto("mem_07"), role = PanelRoleDto.PANELIST, expiresAt = PLACEHOLDER_EXPIRY, status = PanelInviteStatusDto.PENDING)),
                                 ),
                             ),
                         nextCursor = null,
@@ -215,9 +216,9 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
                     format = TalkFormatDto.PANEL,
                     panelists =
                         listOf(
-                            PanelInviteDto(member = memberDto("mem_queued"), status = PanelInviteStatusDto.PENDING),
-                            PanelInviteDto(member = memberDto("mem_rejected"), status = PanelInviteStatusDto.PENDING),
-                            PanelInviteDto(member = memberDto("mem_plain"), status = PanelInviteStatusDto.PENDING),
+                            PanelInviteDto(member = memberDto("mem_queued"), role = PanelRoleDto.PANELIST, expiresAt = PLACEHOLDER_EXPIRY, status = PanelInviteStatusDto.PENDING),
+                            PanelInviteDto(member = memberDto("mem_rejected"), role = PanelRoleDto.PANELIST, expiresAt = PLACEHOLDER_EXPIRY, status = PanelInviteStatusDto.PENDING),
+                            PanelInviteDto(member = memberDto("mem_plain"), role = PanelRoleDto.PANELIST, expiresAt = PLACEHOLDER_EXPIRY, status = PanelInviteStatusDto.PENDING),
                         ),
                 ).toEntities(0)
             database.memberDao().upsertSummaries(rows.summaries)
@@ -275,7 +276,7 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
     private fun submissionDto(
         id: String,
         title: String = "Talk $id",
-        format: TalkFormatDto = TalkFormatDto.TALK,
+        format: TalkFormatDto = TalkFormatDto.FULL_SESSION,
         level: TalkLevelDto? = TalkLevelDto.INTERMEDIATE,
         status: TalkSubmissionStatusDto = TalkSubmissionStatusDto.Draft(at("2026-01-01T00:00:00Z")),
         topicIds: List<String> = emptyList(),
@@ -294,6 +295,7 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
             isFirstTimeSpeaker = true,
             materialLinks = materialLinks,
             panelists = panelists,
+            ownRole = PanelRoleDto.PANELIST,
             status = status,
         )
 

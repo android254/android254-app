@@ -70,11 +70,11 @@ Figma file key `DsYW3jrxkn1IyYGIQKwstT`. The Figma MCP is on the Starter plan an
 **Serves:** R4
 **Files:** `core/network/src/talks/TalkDtos.kt`, the `TalkSubmissionsApi` service and its Ktor implementation, `core/network/test/fixtures/TalkFixtures.kt`, `core/network/test/talks/TalkSubmissionsApiContractTest.kt`
 
-- [ ] Update DTO enums (formats, `PanelRoleDto`), add `ownRole`, `role`, `expiresAt`, the invite request `role`, and `PanelInvitationDto` / `PanelSpeakerDto` matching Task 1's contract.
-- [ ] Add `getPanelInvitation(submissionId)` and `respondToPanelInvite(submissionId, accept)` to `TalkSubmissionsApi` and its Ktor implementation.
-- [ ] Add each Task 1 JSON example to `TalkFixtures`; contract tests decode them and assert field values, and assert the request path, method and body for the two new calls.
-- [ ] Check: `./kotlin test -p android --include-module=network`
-- [ ] Commit: `feat(core/network): panel roles, formats and panel invite endpoints`
+- [x] Update DTO enums (formats, `PanelRoleDto`), add `ownRole`, `role`, `expiresAt`, the invite request `role`, and `PanelInvitationDto` / `PanelSpeakerDto` matching Task 1's contract.
+- [x] Add `getPanelInvitation(submissionId)` and `respondToPanelInvite(submissionId, accept)` to `TalkSubmissionsApi` and its Ktor implementation.
+- [x] Add each Task 1 JSON example to `TalkFixtures`; contract tests decode them and assert field values, and assert the request path, method and body for the two new calls.
+- [x] Check: `./kotlin test -p android --include-module=network`
+- [x] Commit: `feat(core/network): panel roles, formats and panel invite endpoints`
 
 ### Task 6: Room columns
 **Serves:** R4

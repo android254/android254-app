@@ -29,6 +29,7 @@ import ke.kotlinke.android254.core.network.people.MemberDto
 import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import ke.kotlinke.android254.core.network.talks.PanelInviteDto
+import ke.kotlinke.android254.core.network.talks.PanelRoleDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionStatusDto
 import kotlinx.coroutines.flow.first
@@ -312,7 +313,7 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
         title: String = "Talk $id",
         status: TalkSubmissionStatusDto = TalkSubmissionStatusDto.Draft(at("2026-01-01T00:00:00Z")),
         topicIds: List<String> = emptyList(),
-        format: TalkFormatDto = TalkFormatDto.TALK,
+        format: TalkFormatDto = TalkFormatDto.FULL_SESSION,
     ): TalkSubmissionDto =
         TalkSubmissionDto(
             id = id,
@@ -326,6 +327,7 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             isFirstTimeSpeaker = true,
             materialLinks = emptyList(),
             panelists = emptyList(),
+            ownRole = PanelRoleDto.PANELIST,
             status = status,
         )
 
@@ -494,7 +496,7 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
                 ),
             )
             talkSubmissionsApi.invitePanelistReplies.enqueue(
-                NetworkResult.Success(PanelInviteDto(member = memberDto("mem_queued"), status = PanelInviteStatusDto.PENDING)),
+                NetworkResult.Success(PanelInviteDto(member = memberDto("mem_queued"), role = PanelRoleDto.PANELIST, expiresAt = PLACEHOLDER_EXPIRY, status = PanelInviteStatusDto.PENDING)),
             )
             talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
             val queued = checkNotNull(database.talkSubmissionDao().submission("tsb_scenario"))
@@ -608,7 +610,7 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
                 NetworkResult.Success(submissionDto("tsb_169", title = "Edited title", format = TalkFormatDto.PANEL, status = draftStatus(savedAt))),
             )
             talkSubmissionsApi.invitePanelistReplies.enqueue(
-                NetworkResult.Success(PanelInviteDto(member = memberDto("mem_a"), status = PanelInviteStatusDto.PENDING)),
+                NetworkResult.Success(PanelInviteDto(member = memberDto("mem_a"), role = PanelRoleDto.PANELIST, expiresAt = PLACEHOLDER_EXPIRY, status = PanelInviteStatusDto.PENDING)),
             )
             talkSubmissionsApi.invitePanelistReplies.enqueue(
                 NetworkResult.Failure(NetworkError.Validation(field = "memberId", message = "Not eligible")),
@@ -654,7 +656,7 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             repeat(3) { talkSubmissionsApi.invitePanelistReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
             repository.invitePanelist(TalkSubmissionId("tsb_own_rejected"), MemberId("mem_own"), PanelRole.Panelist)
             talkSubmissionsApi.invitePanelistReplies.enqueue(
-                NetworkResult.Success(PanelInviteDto(member = memberDto("mem_own"), status = PanelInviteStatusDto.PENDING)),
+                NetworkResult.Success(PanelInviteDto(member = memberDto("mem_own"), role = PanelRoleDto.PANELIST, expiresAt = PLACEHOLDER_EXPIRY, status = PanelInviteStatusDto.PENDING)),
             )
             talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
             talkSubmissionsApi.saveSubmissionIds.clear()
@@ -694,7 +696,7 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             repository.submit(TalkSubmissionId("tsb_submit_rejected"))
             talkSubmissionsApi.submitReplies.enqueue(NetworkResult.Failure(NetworkError.Conflict(message = "Already submitted")))
             talkSubmissionsApi.invitePanelistReplies.enqueue(
-                NetworkResult.Success(PanelInviteDto(member = memberDto("mem_submit_rejected"), status = PanelInviteStatusDto.PENDING)),
+                NetworkResult.Success(PanelInviteDto(member = memberDto("mem_submit_rejected"), role = PanelRoleDto.PANELIST, expiresAt = PLACEHOLDER_EXPIRY, status = PanelInviteStatusDto.PENDING)),
             )
             talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
 

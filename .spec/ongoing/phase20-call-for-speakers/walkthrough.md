@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Tasks 1–4 done. Next: Task 5 (network DTOs and API).
-- Task 7 must re-enable two `@Ignore("Task 7: needs stored roles")` tests in `core/data/test/talks/OfflineFirstTalkSubmissionWritesTest.kt`, and drop the `PLACEHOLDER_EXPIRY` / Panelist-role placeholders in `TalkMappers` and the tests.
+- Tasks 1–5 done. Next: Task 6 (Room columns).
+- Task 7 must re-enable two `@Ignore("Task 7: needs stored roles")` tests in `core/data/test/talks/OfflineFirstTalkSubmissionWritesTest.kt`, and drop the `PLACEHOLDER_EXPIRY` / Panelist-role placeholders in `TalkMappers` and the tests, and replace the hardcoded `PanelRoleDto.PANELIST` on re-sent queued invites in `OfflineFirstTalkSubmissionRepository` with the stored role.
 - Open for Task 7: the contract returns 409 `CONFLICT` for an expired or already-answered invite response; R4/Task 7 map that 409 to `Validation` in the repository. Follow the task text and log it.
 - Fake clock: `Fixtures.fixedNow` = 2026-11-02T09:00Z; Task 16 tests use it ("5 days" left on `panelInvitationForMe`).
 - Known issues: Amper prints build errors as `ERROR:` blocks, not `e: ` lines; grep logs with `grep -n -A4 "ERROR"`. Unscoped `./kotlin test -m <module>` exits 1 on iOS/Xcode (and `core/local` iOS) errors; use `-p android`.
@@ -14,6 +14,7 @@
 - Task 3: `./kotlin build -p android` compiles; `scripts/lint.sh` exits 0.
 - Task 2: `./kotlin test -p android --include-module=domain` passes; `./kotlin build -p android` compiles; `--include-module=data` passes with 2 skipped (see Deviations).
 - Task 4: `./kotlin test -p android --include-module=testing` passes (174 tests).
+- Task 5: `./kotlin test -p android --include-module=network` passes (126 tests); `--include-module=data` passes; `scripts/lint.sh` exits 0.
 
 ## Changes by task
 
@@ -46,6 +47,13 @@
 - New invites expire at fixedNow + 5 days (replaces `INVITE_EXPIRES_AT`). `respondToInvite` checks status only, not `expiresAt` against the clock.
 - `startSubmission` doesn't store the new prefilled draft; the newest non-draft is the last in store order (Accepted has no timestamp).
 - NOTE: new `fixedNow`; not checked whether another fixed clock in `core/testing` should be reused.
+
+### Task 5: Network DTOs and API
+- `core/network`: DTO formats `LIGHTNING`/`FULL_SESSION`/`WORKSHOP`/`PANEL`, `PanelRoleDto`, `ownRole`, invite `role` + `expiresAt`, invite request `role`, `PanelInvitationDto` / `PanelSpeakerDto`. `TalkSubmissionsApi` gains `getPanelInvitation` and `respondToPanelInvite` (no idempotency key; the contract lists none); `invitePanelist` takes `role` before `idempotencyKey`.
+- `TalkFixtures` holds each Task 1 JSON example; contract tests decode them and assert path, method and body for both new calls, plus 404 and 409.
+- `PanelInvitationDto` uses `topicIds` (per the contract); Task 7 maps it to topics.
+- `core/data` kept compiling: all four formats mapped both ways, `ownRole` sent, `invitePanelist` passes role; queued-invite re-send hardcodes `PANELIST` until Task 7.
+- Fix round: three lint findings (detekt braces, ktlint import order and function signature).
 
 ## Deviations from spec
 

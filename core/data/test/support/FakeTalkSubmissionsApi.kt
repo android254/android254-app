@@ -2,7 +2,9 @@ package ke.kotlinke.android254.core.data.support
 
 import ke.kotlinke.android254.core.network.common.PageDto
 import ke.kotlinke.android254.core.network.result.NetworkResult
+import ke.kotlinke.android254.core.network.talks.PanelInvitationDto
 import ke.kotlinke.android254.core.network.talks.PanelInviteDto
+import ke.kotlinke.android254.core.network.talks.PanelRoleDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionsApi
 
@@ -20,6 +22,8 @@ class FakeTalkSubmissionsApi : TalkSubmissionsApi {
     val submitReplies = Replies<TalkSubmissionDto>("submit")
     val invitePanelistReplies = Replies<PanelInviteDto>("invitePanelist")
     val leavePanelReplies = Replies<Unit>("leavePanel")
+    val getPanelInvitationReplies = Replies<PanelInvitationDto>("getPanelInvitation")
+    val respondToPanelInviteReplies = Replies<PanelInvitationDto>("respondToPanelInvite")
 
     /** The ID of every draft save request received, in call order, so a test can check whether a save was sent. */
     val saveSubmissionIds = mutableListOf<String>()
@@ -59,6 +63,7 @@ class FakeTalkSubmissionsApi : TalkSubmissionsApi {
     override suspend fun invitePanelist(
         id: String,
         memberId: String,
+        role: PanelRoleDto,
         idempotencyKey: String,
     ): NetworkResult<PanelInviteDto> {
         invitePanelistKeys += idempotencyKey
@@ -66,4 +71,13 @@ class FakeTalkSubmissionsApi : TalkSubmissionsApi {
     }
 
     override suspend fun leavePanel(id: String): NetworkResult<Unit> = leavePanelReplies.next()
+
+    override suspend fun getPanelInvitation(
+        submissionId: String,
+    ): NetworkResult<PanelInvitationDto> = getPanelInvitationReplies.next()
+
+    override suspend fun respondToPanelInvite(
+        submissionId: String,
+        accept: Boolean,
+    ): NetworkResult<PanelInvitationDto> = respondToPanelInviteReplies.next()
 }

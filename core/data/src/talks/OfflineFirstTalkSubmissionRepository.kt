@@ -41,6 +41,7 @@ import ke.kotlinke.android254.core.local.talks.TalkSubmissionEntity
 import ke.kotlinke.android254.core.local.talks.TalkSubmissionWithRelations
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import ke.kotlinke.android254.core.network.talks.PanelInviteDto
+import ke.kotlinke.android254.core.network.talks.PanelRoleDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionsApi
 import kotlinx.coroutines.flow.Flow
@@ -262,7 +263,7 @@ class OfflineFirstTalkSubmissionRepository(
                         panelists = others + invite,
                     )
                 },
-                remotePush = { talkSubmissionsApi.invitePanelist(submissionId, memberId.value, inviteKey) },
+                remotePush = { talkSubmissionsApi.invitePanelist(submissionId, memberId.value, role.toDto(), inviteKey) },
                 onSynced = { dto -> storeInviteReply(submissionId, dto) },
                 onNeedsAttention = { error -> storeInviteFailure(submissionId, memberId.value, error) },
             )
@@ -370,7 +371,8 @@ class OfflineFirstTalkSubmissionRepository(
     ) {
         val key = checkNotNull(invite.pendingInviteKey)
         resendWrite(
-            remotePush = { talkSubmissionsApi.invitePanelist(submissionId, invite.memberId, key) },
+            // Task 7 stores the role on the queued invite; until then a re-sent invite is a panelist.
+            remotePush = { talkSubmissionsApi.invitePanelist(submissionId, invite.memberId, PanelRoleDto.PANELIST, key) },
             onSynced = { dto -> storeInviteReply(submissionId, dto) },
             onNeedsAttention = { error -> storeInviteFailure(submissionId, invite.memberId, error) },
         )

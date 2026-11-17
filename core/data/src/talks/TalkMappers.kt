@@ -21,6 +21,7 @@ import ke.kotlinke.android254.core.local.talks.PanelistWithMember
 import ke.kotlinke.android254.core.local.talks.TalkSubmissionEntity
 import ke.kotlinke.android254.core.local.talks.TalkSubmissionGraph
 import ke.kotlinke.android254.core.local.talks.TalkSubmissionWithRelations
+import ke.kotlinke.android254.core.network.talks.PanelRoleDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionStatusDto
 import kotlin.time.Instant
@@ -196,6 +197,7 @@ internal fun TalkSubmission.toDto(): TalkSubmissionDto =
         isFirstTimeSpeaker = isFirstTimeSpeaker,
         materialLinks = materialLinks,
         panelists = emptyList(),
+        ownRole = ownRole.toDto(),
         status = status.toDto(),
     )
 
@@ -300,16 +302,25 @@ private fun TalkSubmissionStatus.toDto(): TalkSubmissionStatusDto =
 
 private fun TalkFormatDto.toDomain(): TalkFormat =
     when (this) {
-        TalkFormatDto.TALK -> TalkFormat.FullSession
+        TalkFormatDto.LIGHTNING -> TalkFormat.Lightning
+        TalkFormatDto.FULL_SESSION -> TalkFormat.FullSession
+        TalkFormatDto.WORKSHOP -> TalkFormat.Workshop
         TalkFormatDto.PANEL -> TalkFormat.Panel
     }
 
 private fun TalkFormat.toDto(): TalkFormatDto =
     when (this) {
-        // Lightning and Workshop have no DTO value until Task 5 adds the four formats.
-        TalkFormat.Lightning, TalkFormat.FullSession, TalkFormat.Workshop -> TalkFormatDto.TALK
-
+        TalkFormat.Lightning -> TalkFormatDto.LIGHTNING
+        TalkFormat.FullSession -> TalkFormatDto.FULL_SESSION
+        TalkFormat.Workshop -> TalkFormatDto.WORKSHOP
         TalkFormat.Panel -> TalkFormatDto.PANEL
+    }
+
+/** Maps the domain panel role to its DTO value. */
+internal fun PanelRole.toDto(): PanelRoleDto =
+    when (this) {
+        PanelRole.Moderator -> PanelRoleDto.MODERATOR
+        PanelRole.Panelist -> PanelRoleDto.PANELIST
     }
 
 private fun TalkLevelDto.toDomain(): TalkLevel =
