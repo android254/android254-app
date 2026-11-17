@@ -1275,7 +1275,7 @@ The header of a multi-step flow: a mono overline and a determinate progress bar 
 
 - **Use when** a flow has a fixed number of steps. `step` is 1-based and must be within `1..total`, or the component throws.
 - **Overline:** `"Step 2 of 4 · Content"`, shown uppercase as `STEP 2 OF 4 · CONTENT` in `monoTypography.overline` and primary. The string is `Android254Strings.StepProgressLabel`.
-- **Bar:** a `sizes.stepProgressHeight` (4dp) pill track in surfaceVariant, with a primary fill at `step / total`. The track and fill use `shapes.pill`.
+- **Bar:** a `sizes.stepProgressHeight` (4dp) pill track in surfaceVariant, with a primary fill at `step / total`. The track and fill use `shapes.pill`. The fill animates to a new `step / total` on the spatial spring (`motion.spatial`), and snaps under reduce motion.
 - **Layout:** the header takes `spacing.screenMargin` on both sides and `spacing.inlineGap` between the overline and the bar. It doesn't add a top margin, so the screen decides its spacing.
 - **Accessibility:** the header merges into one item, which reads "Step 2 of 4, Content" (`Android254Strings.StepProgressDescription`) and carries a progress range of `step / total`. The uppercase text isn't read on its own.
 - **Previews:** `StepProgressPreview` (`StepProgressPreviewProvider`) covers the first, a middle, the last step, and a long label.

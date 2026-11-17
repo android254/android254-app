@@ -300,8 +300,8 @@ Review 2 (2026-11-17):
 **Serves:** R13, NF1
 **Files:** `feature/talks/impl/src/submit/SubmitTalkContent.kt` (and `core/ui/src/components/StepProgressHeader.kt` + README if the bar's progress isn't animated yet)
 
-- [ ] Inside the scaffold's content slot, `AnimatedContent` keyed on the current step: a step forward slides in from the end edge, a step back from the start edge (direction from the step index change); Submitted fades in. `TopBar`, `StepProgressHeader` and `BottomActionBar` don't animate with the content.
-- [ ] The progress bar animates to `step / total` (`animateFloatAsState`); if that changes `StepProgressHeader`, update `core/ui/README.md` in the same commit.
-- [ ] Every existing preview still renders its step (wide and 200% font included).
-- [ ] Check: `./kotlin build -p android -m impl`; `./kotlin test -p android --include-module=impl`; `scripts/lint.sh`. Don't boot an emulator; the motion is an on-device check for the maintainer.
-- [ ] Commit: `feat(talks): animate between submit steps`
+- [x] Inside the scaffold's content slot, `AnimatedContent` keyed on the current step: a step forward slides in from the end edge, a step back from the start edge (direction from the step index change); Submitted fades in. `TopBar`, `StepProgressHeader` and `BottomActionBar` don't animate with the content.
+- [x] The progress bar animates to `step / total` (`animateFloatAsState`); if that changes `StepProgressHeader`, update `core/ui/README.md` in the same commit.
+- [x] Every existing preview still renders its step (wide and 200% font included).
+- [x] Check: `./kotlin build -p android -m impl`; `./kotlin test -p android --include-module=impl`; `scripts/lint.sh`. Don't boot an emulator; the motion is an on-device check for the maintainer.
+- [x] Commit: `feat(talks): animate between submit steps`

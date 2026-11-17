@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Tasks 1–25 done. Maintainer review 2 (changes requested) added Tasks 25–26; Task 25 added the submit toasts (synced and queued). Next: Task 26 (animate between steps), the last task.
+- Tasks 1–26 done. Maintainer review 2 (changes requested) added Tasks 25–26, now complete: submit toasts (synced and queued) and animated step changes. Next: the maintainer asked to also animate step 3's "where and roughly when" field (to be added as Task 27 via a plan change); then `/donatello:phase-review`.
 - Heavy tasks (3+ new files or 6+ tests) go to a Sonnet implementer (docs/preferences.md).
 - On-device checks still open: Call for Speakers end to end, invite sheet opening (Koin parametersOf), Panel invite demo, wide layouts at 600/673/840, and `Android254Scaffold` insets (status bar with and without a top bar), talks bottom bars at 200% font, and the invite sheet rows (tap to invite, TalkBack labels).
 - Follow-ups: own panel row reads "You"; `PanelSpeakersStep` `loading` is preview-only; `@SubmitWidePreviews`/`SubmitLayout` could move to core/ui; a single-action `BottomActionBar` would replace `AcceptedActionBar`; the Expanded pitch "Tracks" section is unbuilt.
@@ -36,6 +36,7 @@
 - Task 23: `./kotlin build -p android -m impl` and `./kotlin test -p android -m ui` pass; `InviteSpeakerSheet.kt` previews (incl. long name + supporting line at 200% font) not rendered by agents. On device with TalkBack: an invitable row reads "Invite <name> as panelist"; an invited row reads name, supporting line and status together.
 - Task 24: `./kotlin test -p android --include-module=domain` (96 tests) and `--include-module=impl` (33 tests) and `scripts/lint.sh` pass; previews (returning speaker named/anonymous, Submitted named/anonymous) not rendered by agents. On device: signed in, step 1 reads "Welcome back, <first name>" for a returning speaker and Submitted reads "Thanks, <first name>.".
 - Task 25: `./kotlin test -p android --include-module=impl` (37 tests), `--include-module=testing` (174 tests) and `scripts/lint.sh` pass. On device: Submit shows "Talk submitted" over Submitted; with no network it shows "Talk submitted. We'll send it when you're back online." (fake binding never queues, so this needs the real repository).
+- Task 26: `./kotlin build -p android -m impl`, `./kotlin test -p android --include-module=impl` (37 tests) and `scripts/lint.sh` pass; previews render the target step (AnimatedContent). On device: Continue slides in from the end edge, Back from the start edge, bars stay still, the progress bar animates, Submitted fades in; with reduce motion on, all snap.
 ## Changes by task
 
 ### Task 1: Update the talks contract
@@ -220,6 +221,12 @@ Phase 20 runs against the fake repository; the real endpoints below are not live
 - Task text vs spec: the task's "guest's Unauthorized gives Submit failed" test can't hold, since the save before submit rejects a guest first ("Couldn't save your draft", per R7). Following R13, the test uses a `Conflict` from `submit` via `submitError`. ViewModel mapping unchanged.
 - First implementer stopped on that case; one follow-up round added the test.
 
+### Task 26: Animate between steps
+- Files: `feature/talks/impl/src/submit/SubmitTalkContent.kt`, `core/ui/src/components/StepProgressHeader.kt`, `core/ui/README.md`.
+- Step body in `AnimatedContent` keyed on `currentStep`: forward `SlideDirection.Start` (enters from the end edge), back `End`; RTL-aware. Springs from `Android254MotionTokens`, so reduce motion snaps.
+- Each step's side margin is computed from the step being drawn, so the outgoing step keeps its margin while sliding out.
+- `StepProgressHeader` fill animates (`animateFloatAsState`, spatial spring); semantics still report the target step. README updated.
+
 ## Deviations from spec
 
 - Task 2's two `@Ignore`d `core/data` tests were re-enabled in Task 7.
@@ -235,3 +242,4 @@ Phase 20 runs against the fake repository; the real endpoints below are not live
 - Task 15: Figma's "Copy invite link" button and its notes ("Share the link. They sign up, then see your invite.") are omitted (no spec requirement, no data); the empty-state body reads "Check the spelling and try again." instead of mentioning the link.
 - Task 15: the invite sheet adds a Failed state with Try again (not in the spec).
 - Task 17: Accepted has no "Add to calendar" (no calendar support); Declined and Expired have no actions (Figma: Undo/Done, Close/Back to invites; R9 gives Expired none); Error omits the header copy; the talk card omits date, time, duration, hall, the viewer's "You" label and "View panel details" (not in `PanelInvitation`).
+- Task 26: Submitted fades in through an outer `AnimatedContent` on `submitted` that wraps the whole screen, so the form's top bar fades out with it (Submitted has its own scaffold). Bars stay still between steps, as R13 asks.

@@ -1,5 +1,10 @@
 package ke.kotlinke.android254.feature.talks.impl.submit
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -16,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import ke.kotlinke.android254.core.domain.ids.TopicId
 import ke.kotlinke.android254.core.domain.people.Topic
 import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
@@ -32,7 +38,9 @@ import ke.kotlinke.android254.core.ui.components.TopBar
 import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.theme.Android254MotionTokens
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.core.ui.theme.MotionSpeed
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
@@ -48,16 +56,32 @@ internal fun SubmitTalkContent(
     onEvent: (SubmitTalkEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (state.submitted) {
-        SubmittedContent(onDone = { onEvent(SubmitTalkEvent.Back) }, greeting = state.greeting, modifier = modifier)
-        return
+    val fade = Android254Theme.motion.effects<Float>()
+    AnimatedContent(
+        targetState = state.submitted,
+        modifier = modifier,
+        transitionSpec = { fadeIn(fade) togetherWith fadeOut(fade) },
+        label = "SubmitTalkScreen",
+    ) { submitted ->
+        if (submitted) {
+            SubmittedContent(onDone = { onEvent(SubmitTalkEvent.Back) }, greeting = state.greeting)
+        } else {
+            SubmitTalkScreen(state = state, onEvent = onEvent)
+        }
     }
+}
+
+/** The submit screen before it's submitted: the scaffold with the top bar, the step header and the action bar around the step. */
+@Composable
+private fun SubmitTalkScreen(
+    state: SubmitTalkUiState,
+    onEvent: (SubmitTalkEvent) -> Unit,
+) {
     val spacing = Android254Theme.spacing
     val ready = !state.loading && !state.error
     val layout = rememberSubmitLayout()
     val margin = layout.sideMargin(state.currentStep)
     Android254Scaffold(
-        modifier = modifier,
         topBar = {
             Column {
                 TopBar(
@@ -102,10 +126,9 @@ internal fun SubmitTalkContent(
             }
 
             else -> {
-                SubmitStepContent(
+                SubmitStepTransition(
                     state = state,
                     layout = layout,
-                    margin = margin,
                     padding = padding,
                     onEvent = onEvent,
                 )
@@ -146,17 +169,59 @@ private fun SubmitActionBar(
     )
 }
 
-/** The scrolling body of the current step, inset by the scaffold's [padding] and the layout's side [margin]. */
+/**
+ * The current step's body, which slides between steps. A step forward slides in from the end edge and a step back from
+ * the start edge, and the outgoing step slides out the same way. Only the content moves: the top bar, step header and
+ * action bar stay in the scaffold.
+ */
+@Composable
+private fun SubmitStepTransition(
+    state: SubmitTalkUiState,
+    layout: SubmitLayout,
+    padding: PaddingValues,
+    onEvent: (SubmitTalkEvent) -> Unit,
+) {
+    val reduceMotion = Android254Theme.reduceMotion
+    val steps = state.steps
+    AnimatedContent(
+        targetState = state.currentStep,
+        modifier = Modifier.fillMaxSize(),
+        transitionSpec = {
+            val forward = steps.indexOf(targetState) >= steps.indexOf(initialState)
+            val towards =
+                when (forward) {
+                    true -> SlideDirection.Start
+                    false -> SlideDirection.End
+                }
+            val slide = Android254MotionTokens.spatialSpec<IntOffset>(MotionSpeed.Default, reduceMotion)
+            val fade = Android254MotionTokens.effectsSpec<Float>(MotionSpeed.Default, reduceMotion)
+            (slideIntoContainer(towards, slide) + fadeIn(fade)) togetherWith
+                (slideOutOfContainer(towards, slide) + fadeOut(fade))
+        },
+        label = "SubmitStep",
+    ) { step ->
+        SubmitStepContent(
+            state = state,
+            step = step,
+            layout = layout,
+            padding = padding,
+            onEvent = onEvent,
+        )
+    }
+}
+
+/** The scrolling body of [step], inset by the scaffold's [padding] and the step's side margin. */
 @Composable
 private fun SubmitStepContent(
     state: SubmitTalkUiState,
+    step: SubmitTalkStep,
     layout: SubmitLayout,
-    margin: Dp,
     padding: PaddingValues,
     onEvent: (SubmitTalkEvent) -> Unit,
 ) {
     val now = remember { Clock.System.now() }
-    when (state.currentStep) {
+    val margin = layout.sideMargin(step)
+    when (step) {
         SubmitTalkStep.Pitch -> {
             StepScroll(padding = padding, margin = margin) {
                 PitchStep(

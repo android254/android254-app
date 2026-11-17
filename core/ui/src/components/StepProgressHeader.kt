@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -30,7 +32,8 @@ import org.jetbrains.compose.resources.stringResource
  * at `step / total` (Figma: StepIndicator, 112:717). It sits in the screen margins.
  *
  * The overline is uppercase on screen. TalkBack reads the whole header as one item, "Step 2 of 4, Content", and
- * announces the progress as a fraction of the flow. [step] is 1-based and must be within `1..total`.
+ * announces the progress as a fraction of the flow. [step] is 1-based and must be within `1..total`. The fill animates
+ * to the new fraction on the spatial spring, and snaps under reduce motion.
  */
 @Composable
 fun StepProgressHeader(
@@ -43,6 +46,11 @@ fun StepProgressHeader(
     val spacing = Android254Theme.spacing
     val sizes = Android254Theme.sizes
     val fraction = step.toFloat() / total
+    val fillFraction by animateFloatAsState(
+        targetValue = fraction,
+        animationSpec = Android254Theme.motion.spatial<Float>(),
+        label = "StepProgressFill",
+    )
     val description = stringResource(Android254Strings.StepProgressDescription, step, total, label)
     Column(
         modifier
@@ -68,7 +76,7 @@ fun StepProgressHeader(
         ) {
             Box(
                 Modifier
-                    .fillMaxWidth(fraction)
+                    .fillMaxWidth(fillFraction)
                     .fillMaxHeight()
                     .background(MaterialTheme.colorScheme.primary),
             )
