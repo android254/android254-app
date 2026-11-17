@@ -65,3 +65,12 @@ enum class ProfileLinkType {
     /** Any other site. */
     Other,
 }
+
+/** The short form of this member, as event attendees and connections hold it. */
+fun Member.summary(): MemberSummary =
+    MemberSummary(
+        id = id,
+        displayName = displayName,
+        githubHandle = githubHandle,
+        avatarUrl = avatarUrl,
+    )

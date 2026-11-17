@@ -20,6 +20,7 @@ import ke.kotlinke.android254.core.domain.ids.SpeakerId
 import ke.kotlinke.android254.core.domain.ids.SponsorId
 import ke.kotlinke.android254.core.domain.ids.TicketId
 import ke.kotlinke.android254.core.domain.ids.VenueId
+import ke.kotlinke.android254.core.domain.people.summary
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.brian
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.faith
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.kevin

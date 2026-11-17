@@ -591,9 +591,17 @@ private fun isSettled(
 private fun TalkField.jsonName(): String =
     when (this) {
         TalkField.Title -> "title"
+
         TalkField.Abstract -> "abstract"
+
         TalkField.Outline -> "outline"
+
         TalkField.Level -> "level"
+
         TalkField.Topics -> "topicIds"
+
         TalkField.Panelists -> "panelists"
+
+        // The contract leaves this name open (open questions); it follows the camelCase pattern of the other names.
+        TalkField.Moderator -> "moderator"
     }

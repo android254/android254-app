@@ -14,8 +14,10 @@ import ke.kotlinke.android254.core.domain.money.Money
 import ke.kotlinke.android254.core.domain.notifications.Notification
 import ke.kotlinke.android254.core.domain.notifications.NotificationTarget
 import ke.kotlinke.android254.core.domain.notifications.NotificationType
+import ke.kotlinke.android254.core.domain.people.summary
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
+import ke.kotlinke.android254.core.domain.talks.PanelRole
 import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.domain.talks.TalkLevel
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
@@ -180,7 +182,7 @@ internal object CommunityFixtures {
         TalkSubmission(
             id = TalkSubmissionId("talk-draft-compose-previews"),
             title = "Previews that earn their place",
-            format = TalkFormat.Talk,
+            format = TalkFormat.FullSession,
             abstract = "Which Compose previews to write, and which ones to leave out.",
             outline = "",
             level = null,
@@ -205,7 +207,22 @@ internal object CommunityFixtures {
             priorSpeaking = "Spoke about KMP testing at a Mombasa meetup.",
             isFirstTimeSpeaker = false,
             materialLinks = listOf("https://slides.example.com/testing-shared-kotlin"),
-            panelists = listOf(PanelInvite(member = faith.summary(), status = PanelInviteStatus.Accepted)),
+            ownRole = PanelRole.Moderator,
+            panelists =
+                listOf(
+                    PanelInvite(
+                        member = faith.summary(),
+                        status = PanelInviteStatus.Accepted,
+                        role = PanelRole.Panelist,
+                        expiresAt = Instant.parse("2026-10-19T09:00:00Z"),
+                    ),
+                    PanelInvite(
+                        member = brian.summary(),
+                        status = PanelInviteStatus.Accepted,
+                        role = PanelRole.Panelist,
+                        expiresAt = Instant.parse("2026-10-19T09:00:00Z"),
+                    ),
+                ),
             status = TalkSubmissionStatus.Submitted(at = Instant.parse("2026-10-12T09:00:00Z")),
         )
 
@@ -214,7 +231,7 @@ internal object CommunityFixtures {
         TalkSubmission(
             id = TalkSubmissionId("talk-accepted-phone-models"),
             title = "Running models on the phone",
-            format = TalkFormat.Talk,
+            format = TalkFormat.FullSession,
             abstract = "What fits on a phone, what does not, and how to tell the difference.",
             outline = "Model sizes, memory limits, and a live demo on a mid-range device.",
             level = TalkLevel.Beginner,

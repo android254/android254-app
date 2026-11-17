@@ -9,6 +9,7 @@ import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
+import ke.kotlinke.android254.core.domain.talks.PanelRole
 import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.domain.talks.TalkLevel
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
@@ -124,6 +125,9 @@ internal fun PanelistWithMember.toDomain(): PanelInvite =
     PanelInvite(
         member = member.toDomain(),
         status = PanelInviteStatus.valueOf(panelist.status),
+        // Placeholder until Task 6 stores the role and expiry in the panelist row and Task 7 maps them.
+        role = PanelRole.Panelist,
+        expiresAt = Instant.fromEpochMilliseconds(0),
         sync = toSyncStatus(),
     )
 
@@ -296,13 +300,15 @@ private fun TalkSubmissionStatus.toDto(): TalkSubmissionStatusDto =
 
 private fun TalkFormatDto.toDomain(): TalkFormat =
     when (this) {
-        TalkFormatDto.TALK -> TalkFormat.Talk
+        TalkFormatDto.TALK -> TalkFormat.FullSession
         TalkFormatDto.PANEL -> TalkFormat.Panel
     }
 
 private fun TalkFormat.toDto(): TalkFormatDto =
     when (this) {
-        TalkFormat.Talk -> TalkFormatDto.TALK
+        // Lightning and Workshop have no DTO value until Task 5 adds the four formats.
+        TalkFormat.Lightning, TalkFormat.FullSession, TalkFormat.Workshop -> TalkFormatDto.TALK
+
         TalkFormat.Panel -> TalkFormatDto.PANEL
     }
 

@@ -38,13 +38,13 @@ Figma file key `DsYW3jrxkn1IyYGIQKwstT`. The Figma MCP is on the Starter plan an
 **Serves:** R2, NF3
 **Files:** `core/domain/src/talks/TalkSubmission.kt`, new `core/domain/src/talks/CallForSpeakers.kt`, `core/domain/src/people/` (Member), `core/domain/test/talks/TalkSubmissionTest.kt`, `core/testing/src/fixtures/PeopleFixtures.kt`
 
-- [ ] Replace `TalkFormat` with `Lightning(15)`, `FullSession(35)`, `Workshop(60)`, `Panel(45)`, each with `val minutes: Int`. Fix compile errors in other modules by mapping old `Talk` usages to `FullSession` only (no behavior changes there; Tasks 4–7 update them properly).
-- [ ] Add `enum class PanelRole { Moderator, Panelist }`; add `role: PanelRole` and `expiresAt: Instant` to `PanelInvite`, and `ownRole: PanelRole = PanelRole.Panelist` to `TalkSubmission`. Add `TalkField.Moderator` after `Panelists`. KDoc each.
-- [ ] Update `missingFields()`: for a Panel, `Panelists` unless 2–4 invites are Pending or Accepted; `Moderator` unless exactly one of `ownRole` and those invites' roles is `Moderator`. Other formats never report either.
-- [ ] Add `object CallForSpeakers { val closesAt: Instant }` = 2027-02-10T23:59 EAT. Move `Member.summary()` from `PeopleFixtures.kt` into `core/domain` next to `Member` and update its callers.
-- [ ] Tests in `TalkSubmissionTest`: a Panel with 1, 2, 4 and 5 active invites (Declined and Expired ignored); no moderator, one moderator (submitter or invitee), two moderators; a FullSession never reports Panelists or Moderator; `minutes` per format. Assert on the returned set.
-- [ ] Check: `./kotlin test -p android --include-module=domain`, plus `./kotlin build -p android` compiles (log output to scratchpad, grep `e:`).
-- [ ] Commit: `feat(core/domain): talk formats, panel roles and the panel rule`
+- [x] Replace `TalkFormat` with `Lightning(15)`, `FullSession(35)`, `Workshop(60)`, `Panel(45)`, each with `val minutes: Int`. Fix compile errors in other modules by mapping old `Talk` usages to `FullSession` only (no behavior changes there; Tasks 4–7 update them properly).
+- [x] Add `enum class PanelRole { Moderator, Panelist }`; add `role: PanelRole` and `expiresAt: Instant` to `PanelInvite`, and `ownRole: PanelRole = PanelRole.Panelist` to `TalkSubmission`. Add `TalkField.Moderator` after `Panelists`. KDoc each.
+- [x] Update `missingFields()`: for a Panel, `Panelists` unless 2–4 invites are Pending or Accepted; `Moderator` unless exactly one of `ownRole` and those invites' roles is `Moderator`. Other formats never report either.
+- [x] Add `object CallForSpeakers { val closesAt: Instant }` = 2027-02-10T23:59 EAT. Move `Member.summary()` from `PeopleFixtures.kt` into `core/domain` next to `Member` and update its callers.
+- [x] Tests in `TalkSubmissionTest`: a Panel with 1, 2, 4 and 5 active invites (Declined and Expired ignored); no moderator, one moderator (submitter or invitee), two moderators; a FullSession never reports Panelists or Moderator; `minutes` per format. Assert on the returned set.
+- [x] Check: `./kotlin test -p android --include-module=domain`, plus `./kotlin build -p android` compiles (log output to scratchpad, grep `e:`).
+- [x] Commit: `feat(core/domain): talk formats, panel roles and the panel rule`
 
 ### Task 3: Repository additions and PanelInvitation
 **Serves:** R3

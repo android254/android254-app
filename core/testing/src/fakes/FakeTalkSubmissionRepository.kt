@@ -4,13 +4,14 @@ import androidx.paging.PagingData
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.people.Member
-import ke.kotlinke.android254.core.domain.people.MemberSummary
+import ke.kotlinke.android254.core.domain.people.summary
 import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
+import ke.kotlinke.android254.core.domain.talks.PanelRole
 import ke.kotlinke.android254.core.domain.talks.TalkField
 import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
@@ -156,7 +157,7 @@ class FakeTalkSubmissionRepository(
         if (talk.panelists.any { it.member.id == memberId }) {
             return DomainResult.Failure(DomainError.Conflict(reason = "This member is already on the panel"))
         }
-        val invite = PanelInvite(member = member.summary(), status = PanelInviteStatus.Pending)
+        val invite = PanelInvite(member = member.summary(), status = PanelInviteStatus.Pending, role = PanelRole.Panelist, expiresAt = INVITE_EXPIRES_AT)
         replace(talk.copy(panelists = talk.panelists + invite))
         return DomainResult.Success(invite)
     }
@@ -196,12 +197,11 @@ class FakeTalkSubmissionRepository(
         return id
     }
 
-    private fun Member.summary(): MemberSummary = MemberSummary(id = id, displayName = displayName, githubHandle = githubHandle, avatarUrl = avatarUrl)
-
     private fun TalkField.fieldName(): String = name.replaceFirstChar { it.lowercaseChar() }
 
     private companion object {
         val SAVED_AT: Instant = Instant.parse("2026-10-31T09:00:00Z")
         val SUBMITTED_AT: Instant = Instant.parse("2026-10-31T09:05:00Z")
+        val INVITE_EXPIRES_AT: Instant = Instant.parse("2026-11-07T09:00:00Z")
     }
 }

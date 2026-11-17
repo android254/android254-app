@@ -17,6 +17,7 @@ import ke.kotlinke.android254.core.domain.result.DomainException
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
+import ke.kotlinke.android254.core.domain.talks.PanelRole
 import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.domain.talks.TalkLevel
 import ke.kotlinke.android254.core.domain.talks.TalkSubmissionStatus
@@ -43,6 +44,9 @@ import kotlin.time.Instant
 import ke.kotlinke.android254.core.network.talks.PanelInviteStatus as PanelInviteStatusDto
 import ke.kotlinke.android254.core.network.talks.TalkFormat as TalkFormatDto
 import ke.kotlinke.android254.core.network.talks.TalkLevel as TalkLevelDto
+
+/** The expiry the mapper gives a stored invite until Task 7 maps it; tests use the same value. */
+private val PLACEHOLDER_EXPIRY = Instant.fromEpochMilliseconds(0)
 
 class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
     private val database: Android254Database = inMemoryDatabase()
@@ -117,7 +121,7 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
             val panel = submissions.single { it.id == TalkSubmissionId("tsb_panel") }
             assertEquals(TalkFormat.Panel, panel.format)
             assertEquals(
-                listOf(PanelInvite(member = memberSummary("mem_07"), status = PanelInviteStatus.Pending)),
+                listOf(PanelInvite(member = memberSummary("mem_07"), status = PanelInviteStatus.Pending, role = PanelRole.Panelist, expiresAt = PLACEHOLDER_EXPIRY)),
                 panel.panelists,
             )
         }
@@ -321,7 +325,7 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
         TalkSubmissionEntity(
             id = id,
             title = "Local $id",
-            format = "Talk",
+            format = "FullSession",
             abstractText = "",
             outline = "",
             level = null,
