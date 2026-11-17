@@ -184,8 +184,14 @@ class SubmitTalkViewModel(
         viewModelScope.launch {
             setState { copy(saving = true, fieldErrors = emptySet(), linkErrors = emptySet()) }
             when (val result = save(snapshot)) {
-                is DomainResult.Success -> setState { copy(saving = false, draftSaved = true, currentStep = next) }
-                is DomainResult.Failure -> failSave()
+                is DomainResult.Success -> {
+                    setState { copy(saving = false, currentStep = next) }
+                    sendEffect(SubmitTalkEffect.ShowToast(SubmitTalkMessage.DraftSaved))
+                }
+
+                is DomainResult.Failure -> {
+                    failSave()
+                }
             }
         }
     }
@@ -198,8 +204,14 @@ class SubmitTalkViewModel(
         viewModelScope.launch {
             setState { copy(saving = true) }
             when (save(snapshot)) {
-                is DomainResult.Success -> setState { copy(saving = false, draftSaved = true) }
-                is DomainResult.Failure -> failSave()
+                is DomainResult.Success -> {
+                    setState { copy(saving = false) }
+                    sendEffect(SubmitTalkEffect.ShowToast(SubmitTalkMessage.DraftSaved))
+                }
+
+                is DomainResult.Failure -> {
+                    failSave()
+                }
             }
         }
     }

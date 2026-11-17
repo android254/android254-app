@@ -14,6 +14,8 @@ import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -76,15 +78,33 @@ class SubmitTalkViewModelTest {
         }
 
     @Test
-    fun `save draft sets draft saved and tracks the save`() =
+    fun `save draft sends the draft saved toast and tracks the save`() =
         runTest {
             val analytics = RecordingAnalytics()
             val viewModel = viewModel(draft = Fixtures.talkSubmissions.first(), analytics = analytics)
 
             viewModel.onEvent(SubmitTalkEvent.SaveDraft)
 
-            assertTrue(viewModel.state.value.draftSaved)
+            assertEquals(SubmitTalkEffect.ShowToast(SubmitTalkMessage.DraftSaved), viewModel.effects.flow.first())
             assertEquals(listOf(Tracked("talk_draft_saved", emptyMap())), analytics.events)
+        }
+
+    @Test
+    fun `every successful save sends the draft saved toast, even with no edit in between`() =
+        runTest {
+            val viewModel = viewModel(draft = Fixtures.talkSubmissions.first())
+
+            viewModel.onEvent(SubmitTalkEvent.SaveDraft)
+            viewModel.onEvent(SubmitTalkEvent.SaveDraft)
+
+            val toasts =
+                viewModel.effects.flow
+                    .take(2)
+                    .toList()
+            assertEquals(
+                listOf(SubmitTalkEffect.ShowToast(SubmitTalkMessage.DraftSaved), SubmitTalkEffect.ShowToast(SubmitTalkMessage.DraftSaved)),
+                toasts,
+            )
         }
 
     @Test
@@ -116,7 +136,6 @@ class SubmitTalkViewModelTest {
             viewModel.onEvent(SubmitTalkEvent.SaveDraft)
 
             assertEquals("A new title", viewModel.state.value.title)
-            assertFalse(viewModel.state.value.draftSaved)
             assertEquals(SubmitTalkEffect.ShowToast(SubmitTalkMessage.SaveFailed), viewModel.effects.flow.first())
         }
 

@@ -14,6 +14,7 @@ dependencies:
   - $compose.preview
   - $libs.koin.core
   - $libs.koin.compose
+  - $libs.koin.compose.viewmodel
   - $libs.androidx.lifecycle.viewmodel.compose
 
 test-dependencies:

@@ -7,6 +7,5 @@ import org.jetbrains.compose.resources.StringResource
 internal enum class TalksPlaceholder(
     val message: StringResource,
 ) {
-    SubmitTalk(Android254Strings.TalksSubmitPlaceholder),
     PanelInvite(Android254Strings.TalksPanelInvitePlaceholder),
 }

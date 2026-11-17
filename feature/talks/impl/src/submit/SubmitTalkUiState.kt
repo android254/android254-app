@@ -43,7 +43,6 @@ enum class SubmitTalkStep {
  * @property fieldErrors the fields the author must fix before moving on or submitting.
  * @property linkErrors the indices in [materialLinks] whose text is not an http or https URL.
  * @property saving true while a save or submission is in flight. Buttons are disabled.
- * @property draftSaved true after a save succeeds, until the author edits the form again.
  * @property submitted true once the talk is submitted for review.
  */
 data class SubmitTalkUiState(
@@ -64,7 +63,6 @@ data class SubmitTalkUiState(
     val fieldErrors: Set<TalkField> = emptySet(),
     val linkErrors: Set<Int> = emptySet(),
     val saving: Boolean = false,
-    val draftSaved: Boolean = false,
     val submitted: Boolean = false,
 ) {
     /** The steps this submission goes through, in order. A panel has [SubmitTalkStep.PanelSpeakers] and no [SubmitTalkStep.Experience]. */
@@ -179,6 +177,9 @@ sealed interface SubmitTalkEffect {
 
 /** The toasts the Submit a talk flow can show. The screen turns each into its text. */
 enum class SubmitTalkMessage {
+    /** The draft was saved. Sent once per successful save, so the toast shows every time. */
+    DraftSaved,
+
     /** A draft could not be saved. The edits are kept. */
     SaveFailed,
 

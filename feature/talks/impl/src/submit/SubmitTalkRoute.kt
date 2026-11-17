@@ -1,0 +1,46 @@
+package ke.kotlinke.android254.feature.talks.impl.submit
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ke.kotlinke.android254.core.navigation.LocalNavigator
+import ke.kotlinke.android254.core.ui.components.ToastTone
+import ke.kotlinke.android254.core.ui.effects.CollectEffects
+import ke.kotlinke.android254.core.ui.effects.ToastMessage
+import ke.kotlinke.android254.core.ui.effects.rememberToastController
+import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+
+/**
+ * The Submit a talk screen: builds its ViewModel from the injected repositories, shows its toasts, and leaves the flow
+ * through [LocalNavigator]. It renders [SubmitTalkContent].
+ */
+@Composable
+internal fun SubmitTalkRoute() {
+    val viewModel: SubmitTalkViewModel = koinViewModel()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val navigator = LocalNavigator.current
+    val toasts = rememberToastController()
+    val draftSavedMessage = stringResource(Android254Strings.TalksSubmitDraftSaved)
+    val saveFailedMessage = stringResource(Android254Strings.TalksSubmitSaveFailed)
+    val submitFailedMessage = stringResource(Android254Strings.TalksSubmitSubmitFailed)
+    CollectEffects(viewModel.effects) { effect ->
+        when (effect) {
+            SubmitTalkEffect.Close -> {
+                navigator.goBack()
+            }
+
+            is SubmitTalkEffect.ShowToast -> {
+                val (text, tone) =
+                    when (effect.message) {
+                        SubmitTalkMessage.DraftSaved -> draftSavedMessage to ToastTone.Success
+                        SubmitTalkMessage.SaveFailed -> saveFailedMessage to ToastTone.Error
+                        SubmitTalkMessage.SubmitFailed -> submitFailedMessage to ToastTone.Error
+                    }
+                toasts.show(ToastMessage(message = text, tone = tone))
+            }
+        }
+    }
+    SubmitTalkContent(state = state, onEvent = viewModel::onEvent)
+}

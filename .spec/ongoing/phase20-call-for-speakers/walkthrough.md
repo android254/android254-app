@@ -2,7 +2,9 @@
 
 ## Current state
 
-- Tasks 1–11 done: data layer, core/ui components, `feature/talks/api` + `feature/talks/impl` modules with Home links, and `SubmitTalkViewModel`. Next: Task 12 (Steps 1–2 UI). Talks impl tests: `./kotlin test -p android --include-module=impl` (the only `impl` module).
+- Tasks 1–12 done: data layer, core/ui components, `feature/talks` modules with Home links, `SubmitTalkViewModel`, and the Pitch + Content steps (Call for Speakers now opens `SubmitTalkRoute`). Next: Task 13 (Experience, Materials, Submitted). Talks impl: `--include-module=impl` / `-m impl`.
+- Heavy tasks (3+ new files or 6+ tests) go to a Sonnet implementer from the start (docs/preferences.md).
+- Follow-up: `TalksSubmitPlaceholder` string still used by `TalksPlaceholderScreens.kt`; remove both when the placeholder retires.
 - Fake clock: `Fixtures.fixedNow` = 2026-11-02T09:00Z; Task 16 tests use it ("5 days" left on `panelInvitationForMe`).
 - Known issues: the Figma MCP's Starter-plan limit is exhausted; use the Figma REST API instead (token `FIGMA_TOKEN` in `~/.zshrc`; read it with `zsh -ic 'printf %s "$FIGMA_TOKEN"'` if the shell predates it; helper `figma.sh png|node <ids>` in the session scratchpad `figma/` dir). Amper prints build errors as `ERROR:` blocks, not `e: ` lines; grep logs with `grep -n -A4 "ERROR"`. Unscoped `./kotlin test -m <module>` exits 1 on iOS/Xcode (and `core/local` iOS) errors; use `-p android`.
 
@@ -16,6 +18,7 @@
 - Task 6: `./kotlin test -p android --include-module=local` passes (125 tests, incl. `panelRolesAndInviteExpiryReadBackEqual`); `--include-module=data` passes.
 - Task 7: `./kotlin test -p android --include-module=data` passes (277 tests, 0 skipped); `scripts/lint.sh` exits 0.
 - Task 8: `./kotlin build -p android -m ui` passes; previews in `TopBar.kt`, `StepProgressHeader.kt`, `BottomActionBar.kt` compared with Figma 112:689 (not rendered by agents).
+- Task 12: `./kotlin build -p android -m impl` and `./kotlin test -p android --include-module=impl` pass; previews in `PitchStep.kt` / `ContentStep.kt` / `SubmitTalkContent.kt` vs Figma 112:689, 112:828, 112:963, 115:4566, 268:1021, 435:46123, 113:323, 115:4537 (not rendered by agents). On device: Home → Call for Speakers opens the form; Save draft shows a success toast each time.
 - Task 11: `./kotlin test -p android --include-module=impl` passes (10 `SubmitTalkViewModelTest` tests).
 - Task 10: `./kotlin test -p android --include-module=shared` passes (114 tests); Home preview (`PlaceholderHomeContentPreview`) should show "Call for Speakers" and "Panel invite (demo)" (not rendered by agents).
 - Task 9: `./kotlin build -p android -m ui` passes; on a device, tapping beside the ConfirmDialog card dismisses it and tapping the card doesn't.
@@ -96,9 +99,19 @@
 - Escalated to Sonnet (the first implementer hit its turn limit; its work was kept, plus a lint fix).
 - NOTE: `talkFieldNamed` accepts both `topicIds` and `topics` because the fake reports the enum name; consider aligning the fake with the real repository.
 
+### Task 12: Steps 1 and 2 UI
+- `feature/talks/impl/src/submit/`: `SubmitTalkRoute` (koinViewModel, effects → navigation/toasts), stateless `SubmitTalkContent`, `PitchStep`, `ContentStep`; 55 strings + accessors in core/ui.
+- `libs.versions.toml` + `impl/module.yaml`: new `koin-compose-viewmodel` (Koin 4.2.2 via `version.ref`). `navigation<SubmitTalkKey>` → `SubmitTalkRoute()`; `TalksPlaceholder.SubmitTalk` removed.
+- ViewModel change: `draftSaved` state replaced by a `ShowToast(DraftSaved)` effect on every save/Continue (Success tone); test covers two saves in a row.
+- Fix rounds: toast fired once only; "Add a takeaway" hidden (not disabled) at 3; one ViewModel path; imports. Escalated to Sonnet (second review: DraftSaved toast used the Error tone).
+- NOTE: no takeaway-remove control (Figma draws none); R7 sets no topic cap.
+
 ## Deviations from spec
 
 - Task 2's two `@Ignore`d `core/data` tests were re-enabled in Task 7.
 - Task 7: a null `PanelistEntity.expiresAt` (invite queued locally, not yet sent) maps to the far-future `UNDATED_INVITE_EXPIRY` (9999-12-31T23:59:59Z), so an unsent invite never reads as expired.
 - Task 7: the contract's 409 `CONFLICT` on `POST …/response` maps to `Validation(field = null)` in the repository (per the task text).
 - Task 7: `core/local` changed (`TalkSubmissionDao.allByPosition`), though the task's file list names only `core/data`.
+- Task 12: Level uses Filter `Chip`s, not `SegmentedButton` (level is null until picked; Figma shows chips).
+- Task 12: the draft-saved toast has no Undo action (Figma shows one; the ViewModel has no undo).
+- Task 12: weekday/month words in the CFP close label are English literals, pending localisation.

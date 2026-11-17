@@ -144,12 +144,12 @@ Figma file key `DsYW3jrxkn1IyYGIQKwstT`. The Figma MCP is on the Starter plan an
 **Serves:** R7, R10, NF1, NF2
 **Files:** `feature/talks/impl/src/submit/SubmitTalkRoute.kt`, `SubmitTalkContent.kt`, `PitchStep.kt`, `ContentStep.kt`
 
-- [ ] `SubmitTalkRoute` collects state and effects and navigates through `LocalNavigator`; `SubmitTalkContent(state, onEvent)` is stateless: `TopBar("Submit a talk")`, `StepProgressHeader`, the current step, `BottomActionBar("Save draft", "Continue")`; Loading uses `Skeleton`, Error uses `StateMessage` with Retry.
-- [ ] `PitchStep` per Figma 112:689 / 112:828 / 112:963 / 115:4566 / 268:1021 / 435:46123: CFP `StatusBadge` from `CallForSpeakers.closesAt`, title `TextField` (max 65, counter, error), format `SelectableCard`s with "N min" badges, returning-speaker `InlineNote`, draft-saved toast.
-- [ ] `ContentStep` per 113:323 / 115:4537: abstract (max 600, counter), takeaways 1–3 with "Add a takeaway", level `SegmentedButton`, topic `Chip`s (Filter).
-- [ ] Previews at the bottom with `@Android254ScreenPreviews` + `ScreenPreviewWrapper`, states via a `@PreviewParameter` provider (default, title missing, draft saved, returning speaker, panel format, step 2 filled, loading, error). Each step composable takes only the fields it needs.
-- [ ] Check: previews match the named frames; `./kotlin build -p android -m <talks impl module>`
-- [ ] Commit: `feat(talks): the pitch and content steps`
+- [x] `SubmitTalkRoute` collects state and effects and navigates through `LocalNavigator`; `SubmitTalkContent(state, onEvent)` is stateless: `TopBar("Submit a talk")`, `StepProgressHeader`, the current step, `BottomActionBar("Save draft", "Continue")`; Loading uses `Skeleton`, Error uses `StateMessage` with Retry.
+- [x] `PitchStep` per Figma 112:689 / 112:828 / 112:963 / 115:4566 / 268:1021 / 435:46123: CFP `StatusBadge` from `CallForSpeakers.closesAt`, title `TextField` (max 65, counter, error), format `SelectableCard`s with "N min" badges, returning-speaker `InlineNote`, draft-saved toast.
+- [x] `ContentStep` per 113:323 / 115:4537: abstract (max 600, counter), takeaways 1–3 with "Add a takeaway", level `SegmentedButton`, topic `Chip`s (Filter).
+- [x] Previews at the bottom with `@Android254ScreenPreviews` + `ScreenPreviewWrapper`, states via a `@PreviewParameter` provider (default, title missing, draft saved, returning speaker, panel format, step 2 filled, loading, error). Each step composable takes only the fields it needs.
+- [x] Check: previews match the named frames; `./kotlin build -p android -m <talks impl module>`
+- [x] Commit: `feat(talks): the pitch and content steps`
 
 ### Task 13: Steps 3, 4 and Submitted UI
 **Serves:** R7, R10, NF1, NF2
