@@ -27,6 +27,21 @@ enum class SubmitTalkStep {
     Materials,
 }
 
+/** How the screen greets the viewer: by first name when a member is signed in, otherwise as "speaker". */
+sealed interface Greeting {
+    /**
+     * A signed-in member.
+     *
+     * @property firstName the member's first name.
+     */
+    data class Named(
+        val firstName: String,
+    ) : Greeting
+
+    /** A guest or a signed-out viewer. */
+    data object Anonymous : Greeting
+}
+
 /** The two material links the Materials step asks for. They are saved in this order, with blanks dropped. */
 enum class MaterialLink {
     /** The slide deck. */
@@ -57,6 +72,7 @@ enum class MaterialLink {
  * @property invites the members invited to the panel, with each invite's role, status and whether it has been sent.
  * @property inviteFailed true when re-sending an invite failed. Cleared on the next retry.
  * @property isReturningSpeaker true when the viewer has spoken at a meetup before.
+ * @property greeting how the screen addresses the viewer: by first name when signed in, otherwise anonymous.
  * @property fieldErrors the fields the author must fix before moving on or submitting.
  * @property linkErrors the material links whose text is filled in but is not an http or https URL.
  * @property saving true while a save or submission is in flight. Buttons are disabled.
@@ -81,6 +97,7 @@ data class SubmitTalkUiState(
     val invites: List<PanelInvite> = emptyList(),
     val inviteFailed: Boolean = false,
     val isReturningSpeaker: Boolean = false,
+    val greeting: Greeting = Greeting.Anonymous,
     val fieldErrors: Set<TalkField> = emptySet(),
     val linkErrors: Set<MaterialLink> = emptySet(),
     val saving: Boolean = false,

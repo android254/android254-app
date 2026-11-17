@@ -276,8 +276,18 @@ private fun InviteCandidateRow(
         supporting = candidate.supporting,
         leading = { Avatar(name = candidate.name, model = candidate.avatarUrl) },
         status = status,
-        onClick = if (invitable) onInvite else null,
-        modifier = if (invitable) Modifier.semantics { contentDescription = rowLabel } else Modifier,
+        onClick =
+            if (invitable) {
+                onInvite
+            } else {
+                null
+            },
+        modifier =
+            if (invitable) {
+                Modifier.semantics { contentDescription = rowLabel }
+            } else {
+                Modifier
+            },
     )
 }
 

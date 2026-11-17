@@ -274,10 +274,10 @@ Review 1 (2026-11-17):
 **Serves:** R7
 **Files:** `core/domain/src/people/Member.kt` (+ test), `feature/talks/impl/src/submit/SubmitTalkUiState.kt`, `SubmitTalkViewModel.kt`, `PitchStep.kt`, `SubmittedContent.kt`, core/ui strings, `feature/talks/impl/test/submit/SubmitTalkViewModelTest.kt`
 
-- [ ] Domain: `val Member.firstName: String` is the first whitespace-separated word of the trimmed `displayName`. Tests cover one word, several words and extra spaces.
-- [ ] `SubmitTalkViewModel` takes `members: MemberRepository` and collects `observeMe()`. State gains a non-null greeting (e.g. sealed `Named(firstName)` / `Anonymous`, per the no-null-state rule); `Failure` of any kind gives `Anonymous`. Koin stays `viewModelOf`.
-- [ ] Strings: `talks_returning_title` becomes "Welcome back, %1$s", with "speaker" as its own string for `Anonymous`. Submitted reads "Thanks, %1$s." for `Named`, else "Thanks.".
-- [ ] Tests: a signed-in member gives `Named("Amina")`; a guest gives `Anonymous`.
-- [ ] Previews: returning speaker named and anonymous; Submitted named.
-- [ ] Check: `./kotlin test -p android --include-module=domain` and `--include-module=impl`.
-- [ ] Commit: `feat(talks): greet the speaker by first name`
+- [x] Domain: `val Member.firstName: String` is the first whitespace-separated word of the trimmed `displayName`. Tests cover one word, several words and extra spaces.
+- [x] `SubmitTalkViewModel` takes `members: MemberRepository` and collects `observeMe()`. State gains a non-null greeting (e.g. sealed `Named(firstName)` / `Anonymous`, per the no-null-state rule); `Failure` of any kind gives `Anonymous`. Koin stays `viewModelOf`.
+- [x] Strings: `talks_returning_title` becomes "Welcome back, %1$s", with "speaker" as its own string for `Anonymous`. Submitted reads "Thanks, %1$s." for `Named`, else "Thanks.".
+- [x] Tests: a signed-in member gives `Named("Amina")`; a guest gives `Anonymous`.
+- [x] Previews: returning speaker named and anonymous; Submitted named.
+- [x] Check: `./kotlin test -p android --include-module=domain` and `--include-module=impl`.
+- [x] Commit: `feat(talks): greet the speaker by first name`

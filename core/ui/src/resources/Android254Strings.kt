@@ -87,6 +87,7 @@ object Android254Strings {
     val TalksFormatPanelBody: StringResource get() = Res.string.talks_format_panel_body
     val TalksFormatMinutes: StringResource get() = Res.string.talks_format_minutes
     val TalksReturningTitle: StringResource get() = Res.string.talks_returning_title
+    val TalksGreetingSpeaker: StringResource get() = Res.string.talks_greeting_speaker
     val TalksReturningBody: StringResource get() = Res.string.talks_returning_body
     val TalksBlindReviewTitle: StringResource get() = Res.string.talks_blind_review_title
     val TalksBlindReviewBody: StringResource get() = Res.string.talks_blind_review_body
@@ -132,6 +133,8 @@ object Android254Strings {
     val TalksMaterialsNoteBody: StringResource get() = Res.string.talks_materials_note_body
     val TalksSubmittedBarTitle: StringResource get() = Res.string.talks_submitted_bar_title
     val TalksSubmittedTitle: StringResource get() = Res.string.talks_submitted_title
+    val TalksSubmittedThanks: StringResource get() = Res.string.talks_submitted_thanks
+    val TalksSubmittedThanksNamed: StringResource get() = Res.string.talks_submitted_thanks_named
     val TalksSubmittedBody: StringResource get() = Res.string.talks_submitted_body
     val TalksSubmittedDone: StringResource get() = Res.string.talks_submitted_done
     val TalksExperienceFootnote: StringResource get() = Res.string.talks_experience_footnote

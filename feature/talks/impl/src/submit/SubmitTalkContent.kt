@@ -49,7 +49,7 @@ internal fun SubmitTalkContent(
     modifier: Modifier = Modifier,
 ) {
     if (state.submitted) {
-        SubmittedContent(onDone = { onEvent(SubmitTalkEvent.Back) }, modifier = modifier)
+        SubmittedContent(onDone = { onEvent(SubmitTalkEvent.Back) }, greeting = state.greeting, modifier = modifier)
         return
     }
     val spacing = Android254Theme.spacing
@@ -164,6 +164,7 @@ private fun SubmitStepContent(
                     titleError = TalkField.Title in state.fieldErrors,
                     format = state.format,
                     isReturningSpeaker = state.isReturningSpeaker,
+                    greeting = state.greeting,
                     formatColumns = layout.formatColumns,
                     closesAt = CallForSpeakers.closesAt,
                     now = now,
@@ -280,6 +281,7 @@ private class SubmitTalkPreviewProvider : PreviewParameterProvider<SubmitTalkUiS
             SubmitTalkUiState(loading = false, topics = previewTopics),
             SubmitTalkUiState(loading = false, topics = previewTopics, fieldErrors = setOf(TalkField.Title)),
             SubmitTalkUiState(loading = false, topics = previewTopics, isReturningSpeaker = true),
+            SubmitTalkUiState(loading = false, topics = previewTopics, isReturningSpeaker = true, greeting = Greeting.Named("Amina")),
             SubmitTalkUiState(loading = false, topics = previewTopics, format = TalkFormat.Panel, title = "Zero-recomposition UI"),
             SubmitTalkUiState(
                 loading = false,
@@ -314,6 +316,7 @@ private class SubmitTalkPreviewProvider : PreviewParameterProvider<SubmitTalkUiS
                 linkErrors = setOf(MaterialLink.DemoRepo),
             ),
             SubmitTalkUiState(loading = false, submitted = true),
+            SubmitTalkUiState(loading = false, submitted = true, greeting = Greeting.Named("Amina")),
             SubmitTalkUiState(loading = true),
             SubmitTalkUiState(loading = false, error = true),
         )

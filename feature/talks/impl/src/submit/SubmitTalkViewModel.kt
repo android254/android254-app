@@ -3,6 +3,9 @@ package ke.kotlinke.android254.feature.talks.impl.submit
 import androidx.lifecycle.viewModelScope
 import ke.kotlinke.android254.core.domain.analytics.Analytics
 import ke.kotlinke.android254.core.domain.ids.MemberId
+import ke.kotlinke.android254.core.domain.people.Member
+import ke.kotlinke.android254.core.domain.people.firstName
+import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
 import ke.kotlinke.android254.core.domain.repository.TopicRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
@@ -20,11 +23,13 @@ import kotlinx.coroutines.launch
  *
  * @param talks the viewer's talk submissions.
  * @param topics the topics the author can pick from.
+ * @param members the signed-in member, whose first name greets the author.
  * @param analytics records the draft saves and the submission.
  */
 class SubmitTalkViewModel(
     private val talks: TalkSubmissionRepository,
     private val topics: TopicRepository,
+    private val members: MemberRepository,
     private val analytics: Analytics,
 ) : Android254ViewModel<SubmitTalkUiState, SubmitTalkEvent, SubmitTalkEffect>(SubmitTalkUiState()) {
     /** The submission being edited, which holds the fields the form doesn't show. Null until the draft starts. */
@@ -37,6 +42,9 @@ class SubmitTalkViewModel(
         load()
         viewModelScope.launch {
             topics.observeTopics().collect { list -> setState { copy(topics = list) } }
+        }
+        viewModelScope.launch {
+            members.observeMe().collect { result -> setState { copy(greeting = result.greeting()) } }
         }
     }
 
@@ -470,6 +478,13 @@ private fun SubmitTalkUiState.withDraft(draft: TalkSubmission): SubmitTalkUiStat
         fieldErrors = emptySet(),
         linkErrors = emptySet(),
     )
+
+/** A signed-in member is greeted by first name. A guest, a signed-out viewer or a member without a name is anonymous. */
+private fun DomainResult<Member>.greeting(): Greeting =
+    when (this) {
+        is DomainResult.Success -> value.firstName.takeIf { it.isNotBlank() }?.let { Greeting.Named(it) } ?: Greeting.Anonymous
+        is DomainResult.Failure -> Greeting.Anonymous
+    }
 
 /** The result tracked for an invite: "success" or "failure". */
 private fun DomainResult<PanelInvite>.trackedResult(): String =

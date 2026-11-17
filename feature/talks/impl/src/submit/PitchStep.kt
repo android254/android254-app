@@ -37,6 +37,7 @@ internal fun PitchStep(
     titleError: Boolean,
     format: TalkFormat,
     isReturningSpeaker: Boolean,
+    greeting: Greeting,
     closesAt: Instant,
     now: Instant,
     onTitleChange: (String) -> Unit,
@@ -59,7 +60,7 @@ internal fun PitchStep(
         )
         if (isReturningSpeaker) {
             InlineNote(
-                title = stringResource(Android254Strings.TalksReturningTitle),
+                title = stringResource(Android254Strings.TalksReturningTitle, greeting.spokenName()),
                 text = stringResource(Android254Strings.TalksReturningBody),
                 tone = InlineNoteTone.Neutral,
             )
@@ -170,6 +171,13 @@ private class PitchStepPreviewProvider : PreviewParameterProvider<PitchStepSampl
             PitchStepSample(title = "", format = TalkFormat.FullSession, titleError = false, returning = false),
             PitchStepSample(title = "", format = TalkFormat.FullSession, titleError = true, returning = false),
             PitchStepSample(title = "Zero-recomposition UI", format = TalkFormat.Panel, titleError = false, returning = true),
+            PitchStepSample(
+                title = "Zero-recomposition UI",
+                format = TalkFormat.Panel,
+                titleError = false,
+                returning = true,
+                greeting = Greeting.Named("Amina"),
+            ),
         )
 }
 
@@ -179,7 +187,16 @@ data class PitchStepSample(
     val format: TalkFormat,
     val titleError: Boolean,
     val returning: Boolean,
+    val greeting: Greeting = Greeting.Anonymous,
 )
+
+/** The name the returning-speaker title addresses: the first name, or "speaker" for an anonymous viewer. */
+@Composable
+internal fun Greeting.spokenName(): String =
+    when (this) {
+        is Greeting.Named -> firstName
+        Greeting.Anonymous -> stringResource(Android254Strings.TalksGreetingSpeaker)
+    }
 
 @Android254ComponentPreviews
 @Composable
@@ -192,6 +209,7 @@ private fun PitchStepPreview(
             titleError = sample.titleError,
             format = sample.format,
             isReturningSpeaker = sample.returning,
+            greeting = sample.greeting,
             closesAt = CallForSpeakers.closesAt,
             now = PREVIEW_NOW,
             onTitleChange = {},

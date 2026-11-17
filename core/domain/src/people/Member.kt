@@ -74,3 +74,12 @@ fun Member.summary(): MemberSummary =
         githubHandle = githubHandle,
         avatarUrl = avatarUrl,
     )
+
+/**
+ * The member's first name: the first word of [Member.displayName], so "Amina Yusuf" gives "Amina". The name is trimmed first,
+ * so extra spaces don't change the result. A blank name gives an empty string.
+ */
+val Member.firstName: String
+    get() = displayName.trim().split(WHITESPACE).first()
+
+private val WHITESPACE = Regex("\\s+")

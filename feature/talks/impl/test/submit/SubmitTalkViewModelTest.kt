@@ -2,7 +2,9 @@ package ke.kotlinke.android254.feature.talks.impl.submit
 
 import ke.kotlinke.android254.core.domain.analytics.Analytics
 import ke.kotlinke.android254.core.domain.common.SyncStatus
+import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.people.summary
+import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
@@ -13,6 +15,7 @@ import ke.kotlinke.android254.core.domain.talks.TalkLevel
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
+import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeTalkSubmissionRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeTopicRepository
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
@@ -42,6 +45,23 @@ class SubmitTalkViewModelTest {
     fun tearDown() {
         Dispatchers.resetMain()
     }
+
+    @Test
+    fun `a signed-in member is greeted by first name`() =
+        runTest {
+            val amina = Fixtures.me.copy(displayName = "Amina Yusuf")
+            val viewModel = viewModel(draft = Fixtures.talkSubmissions.first(), members = listOf(amina))
+
+            assertEquals(Greeting.Named("Amina"), viewModel.state.value.greeting)
+        }
+
+    @Test
+    fun `a guest is greeted anonymously`() =
+        runTest {
+            val viewModel = viewModel(draft = Fixtures.talkSubmissions.first(), session = FakeSession(AuthState.Guest))
+
+            assertEquals(Greeting.Anonymous, viewModel.state.value.greeting)
+        }
 
     @Test
     fun `a resumed draft fills the form`() =
@@ -315,14 +335,15 @@ class SubmitTalkViewModelTest {
         draft: TalkSubmission,
         conditions: FakeConditions = FakeConditions(),
         analytics: Analytics = RecordingAnalytics(),
-    ): SubmitTalkViewModel {
-        val session = FakeSession()
-        return SubmitTalkViewModel(
+        session: FakeSession = FakeSession(),
+        members: List<Member> = Fixtures.members,
+    ): SubmitTalkViewModel =
+        SubmitTalkViewModel(
             talks = FakeTalkSubmissionRepository(session, submissions = listOf(draft), conditions = conditions),
             topics = FakeTopicRepository(session),
+            members = FakeMemberRepository(session, members = members),
             analytics = analytics,
         )
-    }
 }
 
 /** One recorded [Analytics.track] call. */

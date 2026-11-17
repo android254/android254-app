@@ -78,7 +78,8 @@
     <string name="talks_format_panel">Panel discussion</string>
     <string name="talks_format_panel_body">A moderator and two to four panelists. Everyone accepts an invite before review.</string>
     <string name="talks_format_minutes">%1$d min</string>
-    <string name="talks_returning_title">Welcome back, speaker</string>
+    <string name="talks_returning_title">Welcome back, %1$s</string>
+    <string name="talks_greeting_speaker">speaker</string>
     <string name="talks_returning_body">You’ve given talks at Android254 before, so we’ve skipped the speaking experience question.</string>
     <string name="talks_blind_review_title">Blind review</string>
     <string name="talks_blind_review_body">Community leads review talks anonymously, so every speaker gets a fair shot.</string>
@@ -124,7 +125,9 @@
     <string name="talks_materials_note_body">Community leads review talks anonymously, so every speaker gets a fair shot.</string>
     <string name="talks_submitted_bar_title">Your talk</string>
     <string name="talks_submitted_title">Talk submitted</string>
-    <string name="talks_submitted_body">Thanks. The committee will reply by %1$s. You can edit your talk until then.</string>
+    <string name="talks_submitted_thanks">Thanks.</string>
+    <string name="talks_submitted_thanks_named">Thanks, %1$s.</string>
+    <string name="talks_submitted_body">%1$s The committee will reply by %2$s. You can edit your talk until then.</string>
     <string name="talks_submitted_done">Done</string>
     <string name="talks_experience_footnote">Organisers confirm your answer before any poster label appears.</string>
     <string name="talks_panel_headline">Who’s on the panel?</string>

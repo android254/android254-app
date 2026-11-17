@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Tasks 1–23 done; maintainer review 1 (changes requested) added Tasks 20–24. Tasks 20–22 moved screens onto `Android254Scaffold`; Task 23 put the invite row's status above the name and made the row the tap target. Next: Task 24 (greet the speaker by first name), the last task.
+- All tasks (1–24) done; maintainer review 1 (changes requested) added Tasks 20–24, now complete. Next: `/donatello:phase-review` for the maintainer's second review, then `/donatello:phase-archive`.
 - Heavy tasks (3+ new files or 6+ tests) go to a Sonnet implementer (docs/preferences.md).
 - On-device checks still open: Call for Speakers end to end, invite sheet opening (Koin parametersOf), Panel invite demo, wide layouts at 600/673/840, and `Android254Scaffold` insets (status bar with and without a top bar), talks bottom bars at 200% font, and the invite sheet rows (tap to invite, TalkBack labels).
 - Follow-ups: own panel row reads "You"; `PanelSpeakersStep` `loading` is preview-only; `@SubmitWidePreviews`/`SubmitLayout` could move to core/ui; a single-action `BottomActionBar` would replace `AcceptedActionBar`; the Expanded pitch "Tracks" section is unbuilt.
@@ -34,6 +34,7 @@
 - Task 22: `./kotlin test -p android --include-module=shared` (114 tests) and `scripts/lint.sh` pass; placeholder and Debug menu previews render through `ScreenPreviewWrapper` (not rendered by agents).
 
 - Task 23: `./kotlin build -p android -m impl` and `./kotlin test -p android -m ui` pass; `InviteSpeakerSheet.kt` previews (incl. long name + supporting line at 200% font) not rendered by agents. On device with TalkBack: an invitable row reads "Invite <name> as panelist"; an invited row reads name, supporting line and status together.
+- Task 24: `./kotlin test -p android --include-module=domain` (96 tests) and `--include-module=impl` (33 tests) and `scripts/lint.sh` pass; previews (returning speaker named/anonymous, Submitted named/anonymous) not rendered by agents. On device: signed in, step 1 reads "Welcome back, <first name>" for a returning speaker and Submitted reads "Thanks, <first name>.".
 ## Changes by task
 
 ### Task 1: Update the talks contract
@@ -204,6 +205,12 @@ Phase 20 runs against the fake repository; the real endpoints below are not live
 - Previews: added a long name + supporting line row with Invited status (200% via the component annotation).
 - NOTE: in public `ListItem`, `status` is declared after `onClick`, not beside `leading`/`trailing` (ordering preference only).
 - NOTE: an invitable row's content description replaces the merged text, so TalkBack skips its supporting line (matches the task's wording).
+
+### Task 24: Greet the speaker by first name
+- Files: `core/domain/src/people/Member.kt`, new `core/domain/test/people/MemberFirstNameTest.kt`, `core/ui/composeResources/values/strings.xml`, `core/ui/src/resources/Android254Strings.kt`, `feature/talks/impl/src/submit/{SubmitTalkUiState,SubmitTalkViewModel,PitchStep,SubmittedContent,SubmitTalkContent}.kt`, `feature/talks/impl/test/submit/SubmitTalkViewModelTest.kt`; fix round: `feature/talks/impl/src/invite/InviteSpeakerSheet.kt`.
+- `val Member.firstName`; sealed `Greeting` (`Named(firstName)` / `Anonymous`) in state, default `Anonymous`. `SubmitTalkViewModel` takes `MemberRepository` and collects `observeMe()`; any `Failure`, or a blank display name, gives `Anonymous`. Koin unchanged (`viewModelOf`).
+- Strings: `talks_returning_title` "Welcome back, %1$s", `talks_greeting_speaker`, `talks_submitted_thanks(_named)`; `talks_submitted_body` now takes the thanks line as its first argument.
+- Fix round: braces on the Task 23 if-expressions in `InviteSpeakerSheet.kt` (lint BracesOnIfStatements left by Task 23), written as multi-line blocks for ktlint wrapping rules.
 
 ## Deviations from spec
 
