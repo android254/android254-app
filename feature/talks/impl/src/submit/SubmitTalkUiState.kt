@@ -19,8 +19,17 @@ enum class SubmitTalkStep {
     /** Step 3 of a single talk: whether the speaker has spoken before. */
     Experience,
 
-    /** The last step: links to slides or other material. Its primary action submits. */
+    /** The last step: optional links to the slide deck and a demo repo. Its primary action submits. */
     Materials,
+}
+
+/** The two material links the Materials step asks for. They are saved in this order, with blanks dropped. */
+enum class MaterialLink {
+    /** The slide deck. */
+    SlideDeck,
+
+    /** The demo repo. */
+    DemoRepo,
 }
 
 /**
@@ -38,10 +47,11 @@ enum class SubmitTalkStep {
  * @property selectedTopics the topics the talk covers.
  * @property priorSpeaking where and when the author spoke before. Blank when there is nothing to say.
  * @property isFirstTimeSpeaker whether the author has never spoken at a meetup.
- * @property materialLinks the links to slides or other material, in the order added.
+ * @property slideDeckLink the link to the slide deck. Blank when there is none.
+ * @property demoRepoLink the link to the demo repo. Blank when there is none.
  * @property isReturningSpeaker true when the viewer has spoken at a meetup before.
  * @property fieldErrors the fields the author must fix before moving on or submitting.
- * @property linkErrors the indices in [materialLinks] whose text is not an http or https URL.
+ * @property linkErrors the material links whose text is filled in but is not an http or https URL.
  * @property saving true while a save or submission is in flight. Buttons are disabled.
  * @property submitted true once the talk is submitted for review.
  */
@@ -58,10 +68,11 @@ data class SubmitTalkUiState(
     val selectedTopics: List<Topic> = emptyList(),
     val priorSpeaking: String = "",
     val isFirstTimeSpeaker: Boolean = false,
-    val materialLinks: List<String> = emptyList(),
+    val slideDeckLink: String = "",
+    val demoRepoLink: String = "",
     val isReturningSpeaker: Boolean = false,
     val fieldErrors: Set<TalkField> = emptySet(),
-    val linkErrors: Set<Int> = emptySet(),
+    val linkErrors: Set<MaterialLink> = emptySet(),
     val saving: Boolean = false,
     val submitted: Boolean = false,
 ) {
@@ -131,18 +142,14 @@ sealed interface SubmitTalkEvent {
         val text: String,
     ) : SubmitTalkEvent
 
-    /** "Add a link" was tapped. */
-    data object MaterialAdded : SubmitTalkEvent
-
-    /** The material link at [index] was edited. */
-    data class MaterialChanged(
-        val index: Int,
+    /** The slide deck link was edited. */
+    data class SlideDeckLinkChanged(
         val url: String,
     ) : SubmitTalkEvent
 
-    /** The material link at [index] was removed. */
-    data class MaterialRemoved(
-        val index: Int,
+    /** The demo repo link was edited. */
+    data class DemoRepoLinkChanged(
+        val url: String,
     ) : SubmitTalkEvent
 
     /** Back was tapped: go to the previous step, or leave on the first. */

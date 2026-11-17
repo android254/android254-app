@@ -155,12 +155,12 @@ Figma file key `DsYW3jrxkn1IyYGIQKwstT`. The Figma MCP is on the Starter plan an
 **Serves:** R7, R10, NF1, NF2
 **Files:** `feature/talks/impl/src/submit/ExperienceStep.kt`, `MaterialsStep.kt`, `SubmittedContent.kt`
 
-- [ ] `ExperienceStep` per 257:1988 / 257:2048 / 257:2107: info `InlineNote`, "Not yet" / "Yes, I have" `SelectableCard`s, the optional where-and-when field when Yes.
-- [ ] `MaterialsStep` per 113:425 / 268:1071: link fields with add/remove and URL errors; the last step's primary label is "Submit".
-- [ ] `SubmittedContent` per 113:497: "Talk submitted. We'll reply by 10 Feb." and a Done action (`Close`).
-- [ ] Previews with `@PreviewParameter` states (not yet, yes answered, dark via the annotation, materials empty/filled/invalid, returning speaker, submitted).
-- [ ] Check: previews match the frames.
-- [ ] Commit: `feat(talks): experience, materials and submitted`
+- [x] `ExperienceStep` per 257:1988 / 257:2048 / 257:2107: info `InlineNote`, "Not yet" / "Yes, I have" `SelectableCard`s, the optional where-and-when field when Yes.
+- [x] `MaterialsStep` per 113:425 / 268:1071: link fields with add/remove and URL errors; the last step's primary label is "Submit".
+- [x] `SubmittedContent` per 113:497: "Talk submitted. We'll reply by 10 Feb." and a Done action (`Close`).
+- [x] Previews with `@PreviewParameter` states (not yet, yes answered, dark via the annotation, materials empty/filled/invalid, returning speaker, submitted).
+- [x] Check: previews match the frames.
+- [x] Commit: `feat(talks): experience, materials and submitted`
 
 ### Task 14: Panel speakers and invite sheet ViewModel
 **Serves:** R8, R11

@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Tasks 1–12 done: data layer, core/ui components, `feature/talks` modules with Home links, `SubmitTalkViewModel`, and the Pitch + Content steps (Call for Speakers now opens `SubmitTalkRoute`). Next: Task 13 (Experience, Materials, Submitted). Talks impl: `--include-module=impl` / `-m impl`.
+- Tasks 1–13 done: data layer, core/ui components, `feature/talks` modules with Home links, `SubmitTalkViewModel`, and every Submit a talk step except Panel speakers, plus Submitted. Next: Task 14 (panel speakers + invite sheet ViewModels). Talks impl: `--include-module=impl` / `-m impl`.
 - Heavy tasks (3+ new files or 6+ tests) go to a Sonnet implementer from the start (docs/preferences.md).
 - Follow-up: `TalksSubmitPlaceholder` string still used by `TalksPlaceholderScreens.kt`; remove both when the placeholder retires.
 - Fake clock: `Fixtures.fixedNow` = 2026-11-02T09:00Z; Task 16 tests use it ("5 days" left on `panelInvitationForMe`).
@@ -18,6 +18,7 @@
 - Task 6: `./kotlin test -p android --include-module=local` passes (125 tests, incl. `panelRolesAndInviteExpiryReadBackEqual`); `--include-module=data` passes.
 - Task 7: `./kotlin test -p android --include-module=data` passes (277 tests, 0 skipped); `scripts/lint.sh` exits 0.
 - Task 8: `./kotlin build -p android -m ui` passes; previews in `TopBar.kt`, `StepProgressHeader.kt`, `BottomActionBar.kt` compared with Figma 112:689 (not rendered by agents).
+- Task 13: `./kotlin build -p android -m impl`, `./kotlin test -p android --include-module=impl`, `./kotlin build -p android -m ui` pass; previews in `ExperienceStep.kt` / `MaterialsStep.kt` / `SubmittedContent.kt` vs Figma 257:1988, 257:2048, 257:2107, 113:425, 268:1071, 113:497.
 - Task 12: `./kotlin build -p android -m impl` and `./kotlin test -p android --include-module=impl` pass; previews in `PitchStep.kt` / `ContentStep.kt` / `SubmitTalkContent.kt` vs Figma 112:689, 112:828, 112:963, 115:4566, 268:1021, 435:46123, 113:323, 115:4537 (not rendered by agents). On device: Home → Call for Speakers opens the form; Save draft shows a success toast each time.
 - Task 11: `./kotlin test -p android --include-module=impl` passes (10 `SubmitTalkViewModelTest` tests).
 - Task 10: `./kotlin test -p android --include-module=shared` passes (114 tests); Home preview (`PlaceholderHomeContentPreview`) should show "Call for Speakers" and "Panel invite (demo)" (not rendered by agents).
@@ -106,6 +107,13 @@
 - Fix rounds: toast fired once only; "Add a takeaway" hidden (not disabled) at 3; one ViewModel path; imports. Escalated to Sonnet (second review: DraftSaved toast used the Error tone).
 - NOTE: no takeaway-remove control (Figma draws none); R7 sets no topic cap.
 
+### Task 13: Steps 3, 4 and Submitted UI
+- `ExperienceStep` (info note, Not yet / Yes cards, optional where-and-when field, Figma footnote), `MaterialsStep` (two labelled link fields + "Blind review" note), `SubmittedContent` (own `TopBar("Your talk")` with close X, `StateMessage` CheckCircle, Done).
+- ViewModel: `slideDeckLink` / `demoRepoLink` with `linkErrors: Set<MaterialLink>` replace the link list; saved as `materialLinks = [slide, repo]`, blanks dropped. `back()` emits `Close` once submitted (Done and close reuse Back).
+- core/ui: `TopBar` gained optional `navigationIcon` / `navigationDescription` (defaults: arrow, "Back"); new `TopBarClose` string; README updated. Unused materials strings removed.
+- Implemented on Sonnet. The first build had only one of the six frames (a coordinator download bug, since fixed); the review against the frames needed maintainer decisions, then a fix round.
+- NOTE: ViewModel test coverage for the slide/demo events and `back()` after submit is thin (existing link test updated only).
+
 ## Deviations from spec
 
 - Task 2's two `@Ignore`d `core/data` tests were re-enabled in Task 7.
@@ -115,3 +123,6 @@
 - Task 12: Level uses Filter `Chip`s, not `SegmentedButton` (level is null until picked; Figma shows chips).
 - Task 12: the draft-saved toast has no Undo action (Figma shows one; the ViewModel has no undo).
 - Task 12: weekday/month words in the CFP close label are English literals, pending localisation.
+- Task 13 (maintainer decision): Materials follows Figma 113:425 / 268:1071 minus the poll question: two fixed fields, "Slide deck link" and "Demo repo", not R7's add/remove link list. "Live poll question" is dropped; it has no field in the contract (open question).
+- Task 13: with only "Demo repo" filled, blanks are dropped on save, so a resumed draft shows the repo URL in the slide field. Fixing it needs a data-layer change (materialLinks is a plain list).
+- Task 13 (maintainer decision): Submitted follows Figma 113:497 (top bar, copy "Thanks. The committee will reply by Wed, 10 Feb. You can edit your talk until then.") with "Done" instead of "View my talks" (no My talks screen yet). The first name is omitted: the ViewModel has no member/session source.

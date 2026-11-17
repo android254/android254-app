@@ -176,12 +176,11 @@ class SubmitTalkViewModelTest {
         runTest {
             val viewModel = viewModel(draft = Fixtures.talkSubmissions.first())
             completeContentAndExperience(viewModel)
-            viewModel.onEvent(SubmitTalkEvent.MaterialAdded)
-            viewModel.onEvent(SubmitTalkEvent.MaterialChanged(0, "ftp://slides.example"))
+            viewModel.onEvent(SubmitTalkEvent.SlideDeckLinkChanged("ftp://slides.example"))
 
             viewModel.onEvent(SubmitTalkEvent.Submit)
 
-            assertEquals(setOf(0), viewModel.state.value.linkErrors)
+            assertEquals(setOf(MaterialLink.SlideDeck), viewModel.state.value.linkErrors)
             assertFalse(viewModel.state.value.submitted)
         }
 

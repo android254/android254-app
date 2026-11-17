@@ -21,6 +21,7 @@ import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -29,12 +30,17 @@ import org.jetbrains.compose.resources.stringResource
  *
  * The back arrow is an [IconButton] with the "Back" description, and it shows only when [onBack] is set. Without it, a
  * 48dp gap keeps the title in the same place as on a screen with a back arrow. The title is a heading for TalkBack.
+ *
+ * A screen that ends a flow rather than going back can swap the arrow for another icon with [navigationIcon] and
+ * [navigationDescription], such as [Android254Icons.Close] with "Close". Both still run [onBack].
  */
 @Composable
 fun TopBar(
     title: String,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    navigationIcon: DrawableResource = Android254Icons.ArrowBack,
+    navigationDescription: String = stringResource(Android254Strings.TopBarBack),
 ) {
     val spacing = Android254Theme.spacing
     val sizes = Android254Theme.sizes
@@ -48,8 +54,8 @@ fun TopBar(
     ) {
         if (onBack != null) {
             IconButton(
-                icon = Android254Icons.ArrowBack,
-                contentDescription = stringResource(Android254Strings.TopBarBack),
+                icon = navigationIcon,
+                contentDescription = navigationDescription,
                 onClick = onBack,
             )
         } else {
@@ -71,6 +77,7 @@ fun TopBar(
 data class TopBarSample(
     val title: String,
     val showBack: Boolean,
+    val showClose: Boolean = false,
 )
 
 class TopBarPreviewProvider : PreviewParameterProvider<TopBarSample> {
@@ -78,6 +85,7 @@ class TopBarPreviewProvider : PreviewParameterProvider<TopBarSample> {
         sequenceOf(
             TopBarSample(title = "Submit a talk", showBack = true),
             TopBarSample(title = "Submit a talk", showBack = false),
+            TopBarSample(title = "Your talk", showBack = true, showClose = true),
             TopBarSample(
                 title = "Submit a talk with a much longer title that wraps when the font is large",
                 showBack = true,
@@ -98,6 +106,18 @@ private fun TopBarPreview(
                     ({})
                 } else {
                     null
+                },
+            navigationIcon =
+                if (sample.showClose) {
+                    Android254Icons.Close
+                } else {
+                    Android254Icons.ArrowBack
+                },
+            navigationDescription =
+                if (sample.showClose) {
+                    stringResource(Android254Strings.TopBarClose)
+                } else {
+                    stringResource(Android254Strings.TopBarBack)
                 },
         )
     }

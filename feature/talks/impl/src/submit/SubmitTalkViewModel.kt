@@ -107,18 +107,12 @@ class SubmitTalkViewModel(
                 setState { copy(priorSpeaking = event.text) }
             }
 
-            SubmitTalkEvent.MaterialAdded -> {
-                setState { copy(materialLinks = materialLinks + "") }
+            is SubmitTalkEvent.SlideDeckLinkChanged -> {
+                setState { copy(slideDeckLink = event.url, linkErrors = linkErrors - MaterialLink.SlideDeck) }
             }
 
-            is SubmitTalkEvent.MaterialChanged -> {
-                setState { copy(materialLinks = materialLinks.replaceAt(event.index, event.url), linkErrors = linkErrors - event.index) }
-            }
-
-            is SubmitTalkEvent.MaterialRemoved -> {
-                setState {
-                    copy(materialLinks = materialLinks.filterIndexed { i, _ -> i != event.index }, linkErrors = emptySet())
-                }
+            is SubmitTalkEvent.DemoRepoLinkChanged -> {
+                setState { copy(demoRepoLink = event.url, linkErrors = linkErrors - MaterialLink.DemoRepo) }
             }
 
             SubmitTalkEvent.Back -> {
@@ -163,7 +157,7 @@ class SubmitTalkViewModel(
     private fun back() {
         val state = state.value
         val index = state.steps.indexOf(state.currentStep)
-        if (index <= 0) {
+        if (state.submitted || index <= 0) {
             sendEffect(SubmitTalkEffect.Close)
         } else {
             setState { copy(currentStep = steps[index - 1], fieldErrors = emptySet(), linkErrors = emptySet()) }
@@ -290,10 +284,10 @@ class SubmitTalkViewModel(
 /** A link that starts with http:// or https:// and has no spaces after it. */
 private val HTTP_URL = Regex("^https?://\\S+$", RegexOption.IGNORE_CASE)
 
-/** The fields and link rows of one step that fail the check, so Continue can show them. */
+/** The fields and links of one step that fail the check, so Continue can show them. */
 private data class StepErrors(
     val fields: Set<TalkField>,
-    val links: Set<Int>,
+    val links: Set<MaterialLink>,
 )
 
 /** Checks the fields the current [step] owns. Panel speakers have no client check; the repository reports those on submit. */
@@ -328,9 +322,14 @@ private fun SubmitTalkUiState.stepErrors(step: SubmitTalkStep): StepErrors =
             StepErrors(
                 fields = emptySet(),
                 links =
-                    materialLinks
-                        .mapIndexedNotNull { index, url -> index.takeIf { url.isNotBlank() && !url.trim().matches(HTTP_URL) } }
-                        .toSet(),
+                    buildSet {
+                        if (slideDeckLink.isNotBlank() && !slideDeckLink.trim().matches(HTTP_URL)) {
+                            add(MaterialLink.SlideDeck)
+                        }
+                        if (demoRepoLink.isNotBlank() && !demoRepoLink.trim().matches(HTTP_URL)) {
+                            add(MaterialLink.DemoRepo)
+                        }
+                    },
             )
         }
 
@@ -350,7 +349,7 @@ private fun SubmitTalkUiState.toSubmission(base: TalkSubmission): TalkSubmission
         topics = selectedTopics,
         priorSpeaking = priorSpeaking.trim(),
         isFirstTimeSpeaker = isFirstTimeSpeaker,
-        materialLinks = materialLinks.map { it.trim() }.filter { it.isNotEmpty() },
+        materialLinks = listOf(slideDeckLink, demoRepoLink).map { it.trim() }.filter { it.isNotEmpty() },
     )
 
 /** The form fields filled from a draft that was started or resumed. Takeaways come from the outline, one per line. */
@@ -370,7 +369,8 @@ private fun SubmitTalkUiState.withDraft(draft: TalkSubmission): SubmitTalkUiStat
         selectedTopics = draft.topics,
         priorSpeaking = draft.priorSpeaking,
         isFirstTimeSpeaker = draft.isFirstTimeSpeaker,
-        materialLinks = draft.materialLinks,
+        slideDeckLink = draft.materialLinks.getOrElse(0) { "" },
+        demoRepoLink = draft.materialLinks.getOrElse(1) { "" },
         fieldErrors = emptySet(),
         linkErrors = emptySet(),
     )

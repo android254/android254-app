@@ -46,6 +46,10 @@ internal fun SubmitTalkContent(
     modifier: Modifier = Modifier,
 ) {
     val spacing = Android254Theme.spacing
+    if (state.submitted) {
+        SubmittedContent(onDone = { onEvent(SubmitTalkEvent.Back) }, modifier = modifier)
+        return
+    }
     Column(modifier.fillMaxSize()) {
         TopBar(
             title = stringResource(Android254Strings.TalksSubmitTitle),
@@ -83,7 +87,7 @@ internal fun SubmitTalkContent(
     }
 }
 
-/** The progress header, the current step and the action bar. Steps not built yet show the placeholder. */
+/** The progress header, the current step and the action bar. The panel step is not built yet and shows the placeholder. */
 @Composable
 private fun ColumnScope.SubmitTalkSteps(
     state: SubmitTalkUiState,
@@ -147,7 +151,42 @@ private fun ColumnScope.SubmitTalkSteps(
             }
         }
 
-        else -> {
+        SubmitTalkStep.Experience -> {
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = spacing.screenMargin, vertical = spacing.space16),
+            ) {
+                ExperienceStep(
+                    isFirstTimeSpeaker = state.isFirstTimeSpeaker,
+                    priorSpeaking = state.priorSpeaking,
+                    onFirstTimeSpeakerSelect = { onEvent(SubmitTalkEvent.FirstTimeSpeakerSelected(it)) },
+                    onPriorSpeakingChange = { onEvent(SubmitTalkEvent.PriorSpeakingChanged(it)) },
+                )
+            }
+        }
+
+        SubmitTalkStep.Materials -> {
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = spacing.screenMargin, vertical = spacing.space16),
+            ) {
+                MaterialsStep(
+                    slideDeckLink = state.slideDeckLink,
+                    demoRepoLink = state.demoRepoLink,
+                    linkErrors = state.linkErrors,
+                    onSlideDeckLinkChange = { onEvent(SubmitTalkEvent.SlideDeckLinkChanged(it)) },
+                    onDemoRepoLinkChange = { onEvent(SubmitTalkEvent.DemoRepoLinkChanged(it)) },
+                )
+            }
+        }
+
+        SubmitTalkStep.PanelSpeakers -> {
             TalksPlaceholderContent(
                 message = stringResource(Android254Strings.TalksSubmitPlaceholder),
                 modifier = Modifier.weight(1f),
@@ -203,6 +242,22 @@ private class SubmitTalkPreviewProvider : PreviewParameterProvider<SubmitTalkUiS
                 level = TalkLevel.Intermediate,
                 selectedTopics = listOf(previewTopics[0], previewTopics[1]),
             ),
+            SubmitTalkUiState(
+                loading = false,
+                topics = previewTopics,
+                currentStep = SubmitTalkStep.Experience,
+                isFirstTimeSpeaker = false,
+                priorSpeaking = "DevFest Nairobi 2024",
+            ),
+            SubmitTalkUiState(
+                loading = false,
+                topics = previewTopics,
+                currentStep = SubmitTalkStep.Materials,
+                slideDeckLink = "https://speakerdeck.com/amina/zero-recomposition",
+                demoRepoLink = "not a link",
+                linkErrors = setOf(MaterialLink.DemoRepo),
+            ),
+            SubmitTalkUiState(loading = false, submitted = true),
             SubmitTalkUiState(loading = true),
             SubmitTalkUiState(loading = false, error = true),
         )
