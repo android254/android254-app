@@ -28,10 +28,10 @@ No agent runs `maestro`, `adb` or the app on a device or emulator (NF1). Checks 
 **Files:** `.maestro/flows/panel-talk.yaml` (new)
 **Pattern:** `.maestro/flows/submit-talk.yaml`
 
-- [ ] Run open-call-for-speakers, type a title, pick "Panel discussion" and Continue. Screenshots: `01-panel-speakers`; `02-panel-rule-blocked` (Continue shows the rule's message); `03-invite-sheet` ("Invite a speaker"); `04-invite-results` (type a fixture member's name from `core/testing/src/fixtures/PeopleFixtures.kt`); `05-invited` (pick Moderator under "Invite as", tap the member's row, then close the sheet). Invite two more fixture members as panelists, then take `06-panel-ready`.
-- [ ] Assert visible text before each screenshot; selectors come from strings.xml and the fixtures, as in Task 1.
-- [ ] Check: the YAML parse loop from Task 1 prints no BAD.
-- [ ] Commit: `test(maestro): panel talk screenshot flow`
+- [x] Run open-call-for-speakers, type a title, pick "Panel discussion" and Continue. Screenshots: `01-panel-speakers`; `02-panel-rule-blocked` (Continue shows the rule's message); `03-invite-sheet` ("Invite a speaker"); `04-invite-results` (type a fixture member's name from `core/testing/src/fixtures/PeopleFixtures.kt`); `05-invited` (pick Moderator under "Invite as", tap the member's row, then close the sheet). Invite two more fixture members as panelists, then take `06-panel-ready`.
+- [x] Assert visible text before each screenshot; selectors come from strings.xml and the fixtures, as in Task 1.
+- [x] Check: the YAML parse loop from Task 1 prints no BAD.
+- [x] Commit: `test(maestro): panel talk screenshot flow`
 
 ### Task 3: Panel invite flow
 **Serves:** R1, NF1
