@@ -61,11 +61,11 @@ No agent runs `maestro`, `adb` or the app on a device or emulator (NF1). Checks 
 **Files:** `docs/screenshots.md` (new), `CONTRIBUTING.md` (edit), `docs/architecture.md` (edit)
 **Pattern:** `docs/preferences.md` (tone and length)
 
-- [ ] `docs/screenshots.md`, with these sections:
+- [x] `docs/screenshots.md`, with these sections:
   - **Maestro:** install, installing the app on a phone, running `scripts/screenshots.sh` with its options from `--help`, the output layout, and adding a flow (subflows, text selectors from strings.xml, numbered screenshot names, assert before shooting).
   - **Oh My Android:** install with brew, `claude mcp add --scope user oh-my-android -- ohmyandroid-mcp`, setting agent access to Read only unless an agent should tap, exploring screens, the TalkBack order audit and touch targets, PR screenshots with the dark-mode and font toggles and animations off, and the privacy note (screen contents go to the model provider).
   - **When to use which:** Maestro for repeatable PR screenshots; Oh My Android for ad hoc exploration and the accessibility audit.
-- [ ] `CONTRIBUTING.md` → Pull requests rule 3: add one sentence linking `docs/screenshots.md` for producing the light, dark and 200% shots.
-- [ ] `docs/architecture.md` → Build and test commands: add `scripts/screenshots.sh -d <serial>   # Maestro screenshots (see docs/screenshots.md)` to the code block, and replace "There's no screenshot-test command yet." with a pointer to `docs/screenshots.md`.
-- [ ] Check: every command and option in the docs matches `scripts/screenshots.sh --help` and the files in `.maestro/flows/`.
-- [ ] Commit: `docs: maestro and oh my android screenshot workflow`
+- [x] `CONTRIBUTING.md` → Pull requests rule 3: add one sentence linking `docs/screenshots.md` for producing the light, dark and 200% shots.
+- [x] `docs/architecture.md` → Build and test commands: add `scripts/screenshots.sh -d <serial>   # Maestro screenshots (see docs/screenshots.md)` to the code block, and replace "There's no screenshot-test command yet." with a pointer to `docs/screenshots.md`.
+- [x] Check: every command and option in the docs matches `scripts/screenshots.sh --help` and the files in `.maestro/flows/`.
+- [x] Commit: `docs: maestro and oh my android screenshot workflow`

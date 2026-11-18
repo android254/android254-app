@@ -2,10 +2,9 @@
 
 ## Current state
 
-- Tasks 1–3 done: `.maestro/` config, subflows, and the submit-talk (9), panel-talk (6) and panel-invite (4) flows.
-- Task 4 done: `scripts/screenshots.sh` (dry run prints 12 runs; device paths untested).
-- Next: Task 5 (docs). Mention the per-run maestro logs in `<out>/logs/` in `docs/screenshots.md`.
-- Open: the device run still needs to confirm the "Jetpack Compose" topic chip, the uppercase "STEP 1 OF 4" selector, the panel-talk invite steps (see Task 2 notes), the Leave confirm `rightOf` tap (Task 3), and the script's preflight, settings restore and maestro calls (Task 4).
+- All 5 tasks done: `.maestro/` config, subflows and three flows (submit-talk 9, panel-talk 6, panel-invite 4 screenshots), `scripts/screenshots.sh`, and the docs (`docs/screenshots.md`, CONTRIBUTING, architecture).
+- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
+- Open (needs a device run by the maintainer): the "Jetpack Compose" topic chip, the uppercase "STEP 1 OF 4" selector, the panel-talk invite steps (Task 2), the Leave confirm `rightOf` tap (Task 3), the script's preflight, settings restore and maestro calls (Task 4), and the Oh My Android "Read only" menu label (Task 5).
 - Known issues: system python3 lacks pyyaml, so run the YAML parse check with pyyaml in a scratchpad venv. shellcheck isn't installed. Agents never run maestro, adb or an emulator (NF1).
 
 ## How to verify
@@ -13,6 +12,7 @@
 - YAML parse: `for f in .maestro/*.yaml .maestro/*/*.yaml; do python3 -c "import yaml,sys; list(yaml.safe_load_all(open(sys.argv[1])))" "$f" || echo "BAD $f"; done` prints no BAD (needs pyyaml).
 - On a device (maintainer): `maestro --device <serial> test .maestro/flows/submit-talk.yaml` produces `01-pitch` … `09-talk-details`; `.maestro/flows/panel-talk.yaml` produces `01-panel-speakers` … `06-panel-ready`; `.maestro/flows/panel-invite.yaml` produces `01-pending` … `04-left`.
 - Script (static): `bash -n scripts/screenshots.sh`; `scripts/screenshots.sh --help` exits 0; `scripts/screenshots.sh --dry-run -d test` prints 12 runs; an unknown argument exits 2. On a device (maintainer): `scripts/screenshots.sh -d <serial>`.
+- Docs: every command and option in `docs/screenshots.md` matches `scripts/screenshots.sh --help` and the files in `.maestro/flows/`.
 
 ## Changes by task
 
@@ -41,6 +41,11 @@
 - Each run's maestro output goes to `<out>/logs/<flow>-<theme>-<font>.log`, and the summary names the log on failure. The spec doesn't ask for these logs.
 - NOTE: only static checks ran. The preflight, settings save/restore trap and maestro calls are untested on a device.
 - NOTE (reviewer): mention the extra logs in `docs/screenshots.md` in Task 5.
+
+### Task 5: Docs: screenshots.md, CONTRIBUTING and architecture
+- Added `docs/screenshots.md`, with Maestro, Oh My Android and When to use which sections. The output layout includes the `<out>/logs/` run logs.
+- `CONTRIBUTING.md`: PR rule 3 now links `docs/screenshots.md`. `docs/architecture.md`: added the `scripts/screenshots.sh` command and replaced the "no screenshot-test command" line with a pointer.
+- NOTE: the Oh My Android "Read only" access setting has no menu path because the label isn't verified. Add the path once the maintainer confirms the label.
 
 ## Deviations from spec
 

@@ -162,13 +162,14 @@ KSP-generated code is per platform and can't be reached from `src/`. Room's `exp
 scripts/lint.sh                # ktlint + detekt (Java 17+)
 ./kotlin run -m androidApp     # run Android
 ./kotlin run -m iosApp         # run iOS (macOS + Xcode)
+scripts/screenshots.sh -d <serial>   # Maestro screenshots (see docs/screenshots.md)
 ```
 
 - Windows: use `kotlin.bat`.
 - `-m` takes the module's last path segment: `core/ui` is `-m ui`. Project dependencies use the full path, e.g. `//core/ui`.
 - If the Toolchain's JDK download hangs, point `JAVA_HOME` at the cached JDK. If generated `Res.*` accessors are stale, clear `build/generated/<module>` and `build/incremental.state`.
 - CI: GitHub Actions builds, tests and lints every PR (set up in phase 1).
-- There's no screenshot-test command yet.
+- Screenshots: Maestro flows and the Oh My Android workflow are in [docs/screenshots.md](docs/screenshots.md).
 
 ## Decisions
 
