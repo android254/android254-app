@@ -40,6 +40,7 @@ scripts/screenshots.sh --help
 - night mode and font scale
 - window, transition and animator animation scales (set to 0)
 - `stay_on_while_plugged_in` (set to 7, so the screen stays on for AC, USB and wireless charging)
+- Do Not Disturb (`zen_mode`, turned on for the run, because a notification in a screenshot can leak a personal message)
 
 **Unlock the phone before you start.** The script wakes the screen and dismisses a swipe lock before each run, but it can't get past a PIN or pattern. If the phone is still locked, the script prints a hint to unlock it, and the runs fail with the app behind the lock screen.
 

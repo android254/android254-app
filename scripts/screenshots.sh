@@ -6,7 +6,7 @@
 #                          [--font 1.0|2.0]... [--out <dir>] [--dry-run] [--help]
 #
 # Needs adb and maestro on PATH. The device's night mode, font scale, animation
-# scales and stay-awake setting are restored on exit, including on failure or Ctrl-C.
+# scales, stay-awake setting and Do Not Disturb mode are restored on exit, including on failure or Ctrl-C.
 # Unlock the phone first: the script can dismiss a swipe lock but not a PIN or pattern.
 # The app must already be installed; this script never builds or installs it.
 set -euo pipefail
@@ -152,6 +152,7 @@ WINDOW_SAVED=""
 TRANSITION_SAVED=""
 ANIMATOR_SAVED=""
 STAY_SAVED=""
+ZEN_SAVED=""
 LOCK_HINTED=0
 
 save_state() {
@@ -161,6 +162,7 @@ save_state() {
   TRANSITION_SAVED="$(adb_shell settings get global transition_animation_scale 2>/dev/null || true)"
   ANIMATOR_SAVED="$(adb_shell settings get global animator_duration_scale 2>/dev/null || true)"
   STAY_SAVED="$(adb_shell settings get global stay_on_while_plugged_in 2>/dev/null || true)"
+  ZEN_SAVED="$(adb_shell settings get global zen_mode 2>/dev/null || true)"
   SAVED=1
 }
 
@@ -187,6 +189,26 @@ restore_device() {
   restore_setting global transition_animation_scale "$TRANSITION_SAVED"
   restore_setting global animator_duration_scale "$ANIMATOR_SAVED"
   restore_setting global stay_on_while_plugged_in "$STAY_SAVED"
+  restore_dnd
+}
+
+# Restores Do Not Disturb from the saved zen_mode: 0 off, 1 priority, 2 total silence,
+# 3 alarms only. Anything else (empty, "null", unreadable) maps to off.
+restore_dnd() {
+  local mode
+  case "$ZEN_SAVED" in
+    1) mode=priority ;;
+    2) mode=on ;;
+    3) mode=alarms ;;
+    *) mode=off ;;
+  esac
+  adb_shell cmd notification set_dnd "$mode" >/dev/null 2>&1 || true
+}
+
+# Turns Do Not Disturb on (total silence) so heads-up notifications stay out of the
+# screenshots. Restored by restore_device.
+enable_dnd() {
+  adb_shell cmd notification set_dnd on >/dev/null 2>&1 || true
 }
 
 apply_settings() {
@@ -205,6 +227,11 @@ apply_settings() {
 # Keeps the screen on while plugged in (AC, USB and wireless). Restored by restore_device.
 keep_screen_on() {
   adb_shell settings put global stay_on_while_plugged_in 7 >/dev/null 2>&1 || true
+}
+
+# Closes an open notification shade, which would otherwise cover the app.
+collapse_shade() {
+  adb_shell cmd statusbar collapse >/dev/null 2>&1 || true
 }
 
 # Wakes the screen and dismisses a swipe-only keyguard. A PIN or pattern lock survives
@@ -257,7 +284,9 @@ preflight
 mkdir -p "$OUT"
 save_state
 keep_screen_on
+enable_dnd
 wake_device
+collapse_shade
 
 for theme in "${THEMES[@]}"; do
   for font in "${FONTS[@]}"; do
@@ -267,6 +296,7 @@ for theme in "${THEMES[@]}"; do
       label="$flow $theme-$font"
       log="$OUT/logs/$flow-$theme-$font.log"
       wake_device
+      collapse_shade
       if run_flow "$flow" "$OUT/$flow/$theme-$font" "$log"; then
         PASSED+=("$label")
         echo "PASS $label"
