@@ -381,10 +381,10 @@ Device test follow-ups (2026-11-18):
 **Serves:** R8, NF2
 **Files:** `feature/talks/impl/src/submit/PanelSpeakersStep.kt`, `SubmitTalkUiState.kt` (reuse the Task 24 member greeting), strings
 
-- [ ] `OwnSpeakerRow`: headline = the member's display name, avatar initials from it, supporting "You · <role>"; falls back to "You" when anonymous. TalkBack reads "<name>, you, <role>, accepted".
-- [ ] Previews: named and anonymous, 200% font with a long name.
-- [ ] Check: `./kotlin build -p android -m impl`; `scripts/lint.sh`.
-- [ ] Commit: `feat(talks): your name on your panel row`
+- [x] `OwnSpeakerRow`: headline = the member's display name, avatar initials from it, supporting "You · <role>"; falls back to "You" when anonymous. TalkBack reads "<name>, you, <role>, accepted".
+- [x] Previews: named and anonymous, 200% font with a long name.
+- [x] Check: `./kotlin build -p android -m impl`; `scripts/lint.sh`.
+- [x] Commit: `feat(talks): your name on your panel row`
 
 ### Task 34: core/ui wide form layout (revises Task 18)
 **Serves:** R5, R10

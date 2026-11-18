@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -44,6 +45,7 @@ private val roles = listOf(PanelRole.Panelist, PanelRole.Moderator)
  */
 @Composable
 internal fun PanelSpeakersStep(
+    greeting: Greeting,
     ownRole: PanelRole,
     invites: List<PanelInvite>,
     inviteFailed: Boolean,
@@ -81,7 +83,7 @@ internal fun PanelSpeakersStep(
             repeat(SKELETON_ROWS) { SkeletonListItem() }
             return@Column
         }
-        OwnSpeakerRow(ownRole = ownRole, onOwnRoleChange = onOwnRoleChange)
+        OwnSpeakerRow(greeting = greeting, ownRole = ownRole, onOwnRoleChange = onOwnRoleChange)
         invites.forEach { invite ->
             InviteRow(invite = invite, onRetry = { onRetry(invite.member.id) })
         }
@@ -111,8 +113,13 @@ internal fun PanelSpeakersStep(
     }
 }
 
+/**
+ * The author's own row. A signed-in member sees their display name, with "You · <role>" beneath it; a guest sees "You"
+ * with the role. TalkBack reads a named row as "<name>, you, <role>, accepted".
+ */
 @Composable
 private fun OwnSpeakerRow(
+    greeting: Greeting,
     ownRole: PanelRole,
     onOwnRoleChange: (PanelRole) -> Unit,
 ) {
@@ -121,13 +128,23 @@ private fun OwnSpeakerRow(
     val roleLabel = stringResource(Android254Strings.TalksPanelRoleLabel)
     val accepted = stringResource(Android254Strings.TalksPanelStatusAccepted)
     val optionLabels = roles.map { stringResource(roleLabelOf(it)) }
+    val roleText = optionLabels[roles.indexOf(ownRole)]
+    val name = (greeting as? Greeting.Named)?.displayName
+    val headline = name ?: you
+    val supporting = name?.let { stringResource(Android254Strings.TalksPanelYouRole, roleText) } ?: roleText
+    val rowLabel = name?.let { stringResource(Android254Strings.TalksPanelOwnRowLabel, it, roleText, accepted) }
     Column(verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
         ListItem(
-            headline = you,
-            supporting = optionLabels[roles.indexOf(ownRole)],
-            leading = { Avatar(name = you) },
+            headline = headline,
+            supporting = supporting,
+            leading = { Avatar(name = headline) },
             trailing = { StatusBadge(label = accepted, tone = StatusBadgeTone.Success) },
-            modifier = Modifier.semantics(mergeDescendants = true) {},
+            modifier =
+                Modifier.semantics(mergeDescendants = true) {
+                    if (rowLabel != null) {
+                        contentDescription = rowLabel
+                    }
+                },
         )
         Text(
             text = roleLabel,
@@ -226,6 +243,11 @@ private fun statusToneOf(invite: PanelInvite): StatusBadgeTone =
 
 private const val SKELETON_ROWS = 3
 
+private const val AMINA_ID = "amina"
+private const val AMINA_NAME = "Amina Otieno"
+private const val BRIAN_ID = "brian"
+private const val BRIAN_NAME = "Brian Kimani"
+
 private val previewExpiry = Instant.fromEpochSeconds(1_762_000_000)
 
 private fun previewInvite(
@@ -244,6 +266,7 @@ private fun previewInvite(
 
 /** One PanelSpeakersStep preview state. */
 data class PanelSpeakersStepSample(
+    val greeting: Greeting = Greeting.Anonymous,
     val ownRole: PanelRole = PanelRole.Panelist,
     val invites: List<PanelInvite> = emptyList(),
     val inviteFailed: Boolean = false,
@@ -256,22 +279,46 @@ private class PanelSpeakersStepPreviewProvider : PreviewParameterProvider<PanelS
         sequenceOf(
             // 435:4442 / 441:46488
             PanelSpeakersStepSample(
+                greeting = Greeting.Named(firstName = "Amina", displayName = "Amina Yusuf"),
                 invites =
                     listOf(
-                        previewInvite("amina", "Amina Otieno", PanelInviteStatus.Pending),
-                        previewInvite("brian", "Brian Kimani", PanelInviteStatus.Accepted, PanelRole.Moderator),
+                        previewInvite(AMINA_ID, AMINA_NAME, PanelInviteStatus.Pending),
+                        previewInvite(BRIAN_ID, BRIAN_NAME, PanelInviteStatus.Accepted, PanelRole.Moderator),
+                    ),
+            ),
+            // Guest: the row reads "You".
+            PanelSpeakersStepSample(
+                greeting = Greeting.Anonymous,
+                invites =
+                    listOf(
+                        previewInvite(AMINA_ID, AMINA_NAME, PanelInviteStatus.Pending),
+                    ),
+            ),
+            // A long display name, which wraps at 200% font.
+            PanelSpeakersStepSample(
+                greeting =
+                    Greeting.Named(
+                        firstName = "Wanjiku",
+                        displayName = "Wanjiku Nyambura Mwangi-Kamau de la Fontaine",
+                    ),
+                ownRole = PanelRole.Moderator,
+                invites =
+                    listOf(
+                        previewInvite(AMINA_ID, AMINA_NAME, PanelInviteStatus.Pending),
+                        previewInvite(BRIAN_ID, BRIAN_NAME, PanelInviteStatus.Accepted),
                     ),
             ),
             // 441:46504
             PanelSpeakersStepSample(loading = true),
             PanelSpeakersStepSample(ruleBroken = true),
             PanelSpeakersStepSample(
+                greeting = Greeting.Named(firstName = "Amina", displayName = "Amina Yusuf"),
                 ownRole = PanelRole.Moderator,
                 inviteFailed = true,
                 invites =
                     listOf(
-                        previewInvite("amina", "Amina Otieno", PanelInviteStatus.Pending, sync = SyncStatus.Pending),
-                        previewInvite("brian", "Brian Kimani", PanelInviteStatus.Pending, sync = SyncStatus.Failed(DomainError.Network)),
+                        previewInvite(AMINA_ID, AMINA_NAME, PanelInviteStatus.Pending, sync = SyncStatus.Pending),
+                        previewInvite(BRIAN_ID, BRIAN_NAME, PanelInviteStatus.Pending, sync = SyncStatus.Failed(DomainError.Network)),
                         previewInvite("wanjiru", "Wanjiru Mwangi", PanelInviteStatus.Declined),
                         previewInvite("kevin", "Kevin Odhiambo", PanelInviteStatus.Expired),
                     ),
@@ -286,6 +333,7 @@ private fun PanelSpeakersStepPreview(
 ) {
     ComponentPreviewWrapper {
         PanelSpeakersStep(
+            greeting = sample.greeting,
             ownRole = sample.ownRole,
             invites = sample.invites,
             inviteFailed = sample.inviteFailed,

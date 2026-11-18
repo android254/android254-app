@@ -33,9 +33,11 @@ sealed interface Greeting {
      * A signed-in member.
      *
      * @property firstName the member's first name.
+     * @property displayName the member's full display name, shown on their own panel row. Defaults to [firstName].
      */
     data class Named(
         val firstName: String,
+        val displayName: String = firstName,
     ) : Greeting
 
     /** A guest or a signed-out viewer. */

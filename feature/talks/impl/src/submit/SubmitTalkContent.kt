@@ -295,6 +295,7 @@ private fun SubmitStepContent(
         SubmitTalkStep.PanelSpeakers -> {
             StepScroll(padding = padding, margin = margin) {
                 PanelSpeakersStep(
+                    greeting = state.greeting,
                     ownRole = state.ownRole,
                     invites = state.invites,
                     inviteFailed = state.inviteFailed,

@@ -53,7 +53,7 @@ class SubmitTalkViewModelTest {
             val amina = Fixtures.me.copy(displayName = "Amina Yusuf")
             val viewModel = viewModel(draft = Fixtures.talkSubmissions.first(), members = listOf(amina))
 
-            assertEquals(Greeting.Named("Amina"), viewModel.state.value.greeting)
+            assertEquals(Greeting.Named(firstName = "Amina", displayName = "Amina Yusuf"), viewModel.state.value.greeting)
         }
 
     @Test

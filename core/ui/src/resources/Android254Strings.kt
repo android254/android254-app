@@ -145,6 +145,8 @@ object Android254Strings {
     val TalksPanelOverline: StringResource get() = Res.string.talks_panel_overline
     val TalksPanelSectionTitle: StringResource get() = Res.string.talks_panel_section_title
     val TalksPanelYou: StringResource get() = Res.string.talks_panel_you
+    val TalksPanelYouRole: StringResource get() = Res.string.talks_panel_you_role
+    val TalksPanelOwnRowLabel: StringResource get() = Res.string.talks_panel_own_row_label
     val TalksPanelRoleLabel: StringResource get() = Res.string.talks_panel_role_label
     val TalksPanelRolePanelist: StringResource get() = Res.string.talks_panel_role_panelist
     val TalksPanelRoleModerator: StringResource get() = Res.string.talks_panel_role_moderator

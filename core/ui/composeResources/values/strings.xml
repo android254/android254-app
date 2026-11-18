@@ -137,6 +137,8 @@
     <string name="talks_panel_overline">3 to 5 speakers</string>
     <string name="talks_panel_section_title">Panel speakers</string>
     <string name="talks_panel_you">You</string>
+    <string name="talks_panel_you_role">You · %1$s</string>
+    <string name="talks_panel_own_row_label">%1$s, you, %2$s, %3$s</string>
     <string name="talks_panel_role_label">Your role</string>
     <string name="talks_panel_role_panelist">Panelist</string>
     <string name="talks_panel_role_moderator">Moderator</string>

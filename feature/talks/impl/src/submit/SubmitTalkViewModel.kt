@@ -498,8 +498,14 @@ private fun SubmitTalkUiState.withDraft(draft: TalkSubmission): SubmitTalkUiStat
 /** A signed-in member is greeted by first name. A guest, a signed-out viewer or a member without a name is anonymous. */
 private fun DomainResult<Member>.greeting(): Greeting =
     when (this) {
-        is DomainResult.Success -> value.firstName.takeIf { it.isNotBlank() }?.let { Greeting.Named(it) } ?: Greeting.Anonymous
-        is DomainResult.Failure -> Greeting.Anonymous
+        is DomainResult.Success -> {
+            value.firstName.takeIf { it.isNotBlank() }?.let { Greeting.Named(firstName = it, displayName = value.displayName.trim()) }
+                ?: Greeting.Anonymous
+        }
+
+        is DomainResult.Failure -> {
+            Greeting.Anonymous
+        }
     }
 
 /** The result tracked for an invite: "success" or "failure". */
