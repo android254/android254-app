@@ -35,7 +35,13 @@ scripts/screenshots.sh --dry-run -d <serial>           # print the planned runs;
 scripts/screenshots.sh --help
 ```
 
-`-d` is required. The device's night mode, font scale and animation scales are restored when the script exits, including on failure or Ctrl-C.
+`-d` is required. The script changes these device settings, and restores each one when it exits, including on failure or Ctrl-C:
+
+- night mode and font scale
+- window, transition and animator animation scales (set to 0)
+- `stay_on_while_plugged_in` (set to 7, so the screen stays on for AC, USB and wireless charging)
+
+**Unlock the phone before you start.** The script wakes the screen and dismisses a swipe lock before each run, but it can't get past a PIN or pattern. If the phone is still locked, the script prints a hint to unlock it, and the runs fail with the app behind the lock screen.
 
 ### Output layout
 
@@ -50,10 +56,12 @@ With the default `--out`, a run writes to `build/screenshots/<YYYYMMDD-HHMMSS>/`
     …
   logs/
     submit-talk-light-1.0.log    maestro output for that run
+    raw/                         maestro's own output folders (commands, hierarchy, failure shots)
     …
 ```
 
 - Each screenshot folder is `<flow>/<theme>-<font>/`. The font is `1.0` or `2.0` (200%).
+- The script runs maestro with `--test-output-dir` and copies each `takeScreenshot` PNG into the run folder. If a run fails, maestro's failure screenshot is copied there as `FAILED-<name>.png`.
 - Each run's maestro output goes to `<out>/logs/<flow>-<theme>-<font>.log`. Read it when a run fails.
 - The script ends by printing the passed and failed runs and the output path. It exits 1 if any run failed.
 
@@ -61,7 +69,10 @@ With the default `--out`, a run writes to `build/screenshots/<YYYYMMDD-HHMMSS>/`
 
 Flows live in `.maestro/flows/`, and reusable steps live in `.maestro/subflows/`. Maestro runs only the top-level flows, because `.maestro/config.yaml` lists `flows/*.yaml`. Subflows run only when a flow calls them with `runFlow`.
 
-- **Start from a subflow.** `launch-home.yaml` clears state and opens the app on Home. `open-call-for-speakers.yaml` builds on it. Add a new subflow when two flows need the same steps.
+- **Clear a text field with `subflows/clear-field.yaml`, never a bare `tapOn` + `eraseText`.** A tap lands the cursor mid-text, so `eraseText` leaves the text to the right of it. The subflow moves the cursor to the end first, and works on single-line fields only.
+- **Type with `subflows/type-in-field.yaml`; call `hideKeyboard` only right after typing (with no keyboard up it acts as Back).** Typing leaves the keyboard open and it covers Continue and the lower list, and tapping a neutral label does not close it. A bare `clear-field.yaml` also opens the keyboard, so `hideKeyboard` before tapping Continue.
+- **Start from a subflow.** `launch-home.yaml` clears state and opens the app on Home. `open-call-for-speakers.yaml` builds on it. `clear-field.yaml` clears a single-line field. `type-in-field.yaml` clears a field, types into it and closes the keyboard. Add a new subflow when two flows need the same steps.
+- **Check the syntax without a phone:** `maestro check-syntax .maestro/flows/<flow>.yaml` (and each subflow you touched). Maestro is stricter than YAML, e.g. `eraseText` takes only a literal number.
 - **Use text from strings.xml.** Copy the English text from the string resource, for example `home_call_for_speakers` in `core/ui/composeResources/values/strings.xml`, into the selector. Maestro treats text selectors as regular expressions, so escape `?`, `(` and `)`: `"Talk title \\(required\\)"`.
 - **Name screenshots with a number.** Use `NN-name`, starting at `01`, in the order the screens appear: `takeScreenshot: 01-pitch`. A reader can then see the flow's order from the file names.
 - **Assert before you shoot.** Put an `assertVisible` on the screen's key text before each `takeScreenshot`, so a screen that didn't load fails the run instead of producing a wrong image.

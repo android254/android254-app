@@ -2,15 +2,17 @@
 
 ## Current state
 
-- All 5 tasks done: `.maestro/` config, subflows and three flows (submit-talk 9, panel-talk 6, panel-invite 4 screenshots), `scripts/screenshots.sh`, and the docs (`docs/screenshots.md`, CONTRIBUTING, architecture).
-- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
-- Open (needs a device run by the maintainer): the "Jetpack Compose" topic chip, the uppercase "STEP 1 OF 4" selector, the panel-talk invite steps (Task 2), the Leave confirm `rightOf` tap (Task 3), the script's preflight, settings restore and maestro calls (Task 4), and the Oh My Android "Read only" menu label (Task 5).
-- Known issues: system python3 lacks pyyaml, so run the YAML parse check with pyyaml in a scratchpad venv. shellcheck isn't installed. Agents never run maestro, adb or an emulator (NF1).
+- All 5 tasks are done. The device run on the Pixel Fold (serial 34281FDHS0003A) passed all three flows at light 1.0, and panel-invite at light 2.0. That's 22 shots in `build/screenshots/pr/` (gitignored). The full run was paused on 2026-11-18 for time, partway through light 2.0.
+- Next: unlock the phone and run `scripts/screenshots.sh -d 34281FDHS0003A --out build/screenshots/pr`. That's the full 12 runs, about 25 minutes. Or narrow it with `--theme dark` or `--font 2.0` to fill the gaps: light 2.0 for submit-talk and panel-talk, and all of dark. The 2.0 runs of submit-talk and panel-talk haven't been checked on a device yet. Attach the shots to the PR, then `/donatello:phase-review` and `/donatello:phase-archive`.
+- The device runs found and fixed four app bugs: leaving a panel failed (fake repo), toasts sent before navigating were lost (showAppScoped), URL fields got autocorrect spaces (TextField keyboardOptions), and the invite sheet kept its search on reopen (now cleared). There are also flow and script fixes; see "Fix rounds after device runs".
+- Spec drift to reconcile at phase review: submit-talk has 8 shots, not 9 (returning-speaker demo user, user decision), and the app's "skipped the speaking experience question" note is wrong, because the step is still shown.
+- Still open: the Oh My Android "Read only" menu label (Task 5).
+- Known issues: system python3 lacks pyyaml, so use a scratchpad venv for the YAML parse. shellcheck isn't installed. `maestro check-syntax <file>` (run from `.maestro/`) is a device-free check agents may run. Agents never run `maestro test`, adb or an emulator (NF1); the main session runs the device with the user's OK. The phone must be unlocked at the start, and Stay awake stays on. To stop a run, kill the maestro java process too (`pkill -f "maestro.*test"`), or the script's restore trap waits.
 
 ## How to verify
 
 - YAML parse: `for f in .maestro/*.yaml .maestro/*/*.yaml; do python3 -c "import yaml,sys; list(yaml.safe_load_all(open(sys.argv[1])))" "$f" || echo "BAD $f"; done` prints no BAD (needs pyyaml).
-- On a device (maintainer): `maestro --device <serial> test .maestro/flows/submit-talk.yaml` produces `01-pitch` … `09-talk-details`; `.maestro/flows/panel-talk.yaml` produces `01-panel-speakers` … `06-panel-ready`; `.maestro/flows/panel-invite.yaml` produces `01-pending` … `04-left`.
+- On a device (maintainer): `maestro --device <serial> test .maestro/flows/submit-talk.yaml` produces `01-pitch` … `08-talk-details`; `.maestro/flows/panel-talk.yaml` produces `01-panel-speakers` … `06-panel-ready`; `.maestro/flows/panel-invite.yaml` produces `01-pending` … `04-left`.
 - Script (static): `bash -n scripts/screenshots.sh`; `scripts/screenshots.sh --help` exits 0; `scripts/screenshots.sh --dry-run -d test` prints 12 runs; an unknown argument exits 2. On a device (maintainer): `scripts/screenshots.sh -d <serial>`.
 - Docs: every command and option in `docs/screenshots.md` matches `scripts/screenshots.sh --help` and the files in `.maestro/flows/`.
 
@@ -31,9 +33,9 @@
 
 ### Task 3: Panel invite flow
 - Added `.maestro/flows/panel-invite.yaml`. It runs `../subflows/launch-home.yaml` and taps `Panel invite \(demo\)`. Its strings come from `home_panel_invite_demo`, `talks_panel_invite_expires`, `talks_panel_invite_accept`, `talks_panel_invite_leave_title` and `talks_panel_invite_left`.
-- The dialog's confirm button and the action bar button are both labelled "Leave panel". Confirm is tapped with `{text: "Leave panel", rightOf: "Stay on panel"}`, which works because `ConfirmDialog` puts both buttons in one end-aligned row (`core/ui/src/components/ConfirmDialog.kt:138-155`). This came from a fix round: the first version used `index: 1`, which depends on Maestro's match order.
+- Confirm is a plain `tapOn: "Leave panel"`. With the dialog open, Maestro's hierarchy holds only the dialog's nodes ("Leave this panel?", the body, "Stay on panel", "Leave panel"), so the action-bar button and member rows aren't matched. Verified on a Pixel Fold with `maestro hierarchy`, which replaced the earlier `rightOf`/`below`/`above` anchors.
 - The tap that opens the dialog (`tapOn: "Leave panel"`) is unambiguous, because only the action bar button is on screen at that point.
-- NOTE: the `rightOf` tap is untested on a device.
+- NOTE: the full leave run (04-left) is untested on a device until the separate app fix for leave lands.
 
 ### Task 4: scripts/screenshots.sh
 - Added `scripts/screenshots.sh` (executable). It is Bash 3.2-safe and runs theme, then font, then flow. Exit codes: 2 for bad arguments or unknown flow names, 1 for a failed preflight or any failed run.
@@ -50,3 +52,11 @@
 ## Deviations from spec
 
 None.
+
+
+### Fix rounds after device runs
+- screenshots.sh now uses `maestro test --test-output-dir` and copies PNGs into `<out>/<flow>/<theme>-<font>/` (failure shots as `FAILED-*.png`).
+- hideKeyboard removed from all flows (it sent Back). submit-talk follows the returning-speaker draft (8 shots: 01-pitch, 02-title-error, 03-content, 04-content-errors, 05-content-filled, 06-experience, 07-materials, 08-talk-details). panel-talk clears the pre-filled title. panel-invite's confirm tap was briefly anchored `below` the dialog title and `above` the member row; round 2 replaced it with a plain `tapOn` (see Task 3).
+
+- Round 3 (device-verified on the Fold): reusable `subflows/clear-field.yaml` (tap the field node, Dpad Down, erase 100; `eraseText` takes only a literal number) and `subflows/type-in-field.yaml` (clear, type, `hideKeyboard`). `hideKeyboard` is only used right after typing, since without a keyboard it acts as Back. Screenshots are collected from Maestro's `--test-output-dir`, and the script keeps the screen on and restores stay-awake.
+- App fixes found by the device run: `FakeTalkSubmissionRepository.leavePanelIfAllowed` now handles invitation-only panels. "You left the panel" and the submitted toasts use `showAppScoped`. `TextField` gained `keyboardOptions`, and the Materials link fields use the URI keyboard. The invite sheet sends `InviteSpeakerEvent.Closed` to clear the search on every close path.

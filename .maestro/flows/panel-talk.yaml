@@ -3,9 +3,14 @@ appId: ke.kotlinke.android254
 - runFlow: ../subflows/open-call-for-speakers.yaml
 
 # 01: a panel. Type a title, pick Panel discussion, then Continue to the panel speakers step.
-- tapOn: "Talk title \\(required\\)"
-- inputText: "Panel: shipping Compose at scale"
-- hideKeyboard
+# The demo user's saved draft pre-fills the title, so clear it first. The title label does
+# not focus the field: tap the field between the label and the "n/65" counter.
+- runFlow:
+    file: ../subflows/type-in-field.yaml
+    env:
+      FIELD_LABEL: "Talk title \\(required\\)"
+      FIELD_BELOW: "\\d+/65"
+      TEXT: "Panel: shipping Compose at scale"
 - scrollUntilVisible:
     element:
       text: "Panel discussion.*"
@@ -32,9 +37,12 @@ appId: ke.kotlinke.android254
 - takeScreenshot: 03-invite-sheet
 
 # 04: a fixture member's name finds them, with Panelist as the default role.
-- tapOn: "Search members by name"
-- inputText: "Brian Otieno"
-- hideKeyboard
+- runFlow:
+    file: ../subflows/type-in-field.yaml
+    env:
+      FIELD_LABEL: "(?i)panel.*speakers"
+      FIELD_BELOW: "Invite as"
+      TEXT: "Brian Otieno"
 - extendedWaitUntil:
     visible: "Invite Brian Otieno as panelist"
     timeout: 20000
@@ -64,15 +72,18 @@ appId: ke.kotlinke.android254
     direction: DOWN
     timeout: 20000
 - tapOn: "Invite a speaker"
+# Reopening the sheet starts with an empty search (the app clears it on reopen).
 - assertVisible: "Type a name to find a member\\."
 - tapOn:
     text: "Panelist"
     below:
       text: "Invite as"
-- tapOn: "Search members by name"
-- eraseText: 50
-- inputText: "Faith Achieng"
-- hideKeyboard
+- runFlow:
+    file: ../subflows/type-in-field.yaml
+    env:
+      FIELD_LABEL: "(?i)panel.*speakers"
+      FIELD_BELOW: "Invite as"
+      TEXT: "Faith Achieng"
 - extendedWaitUntil:
     visible: "Invite Faith Achieng as panelist"
     timeout: 20000
@@ -80,10 +91,12 @@ appId: ke.kotlinke.android254
 - extendedWaitUntil:
     notVisible: ".*Sending.*"
     timeout: 20000
-- tapOn: "Search members by name"
-- eraseText: 50
-- inputText: "Kevin Kipkemboi"
-- hideKeyboard
+- runFlow:
+    file: ../subflows/type-in-field.yaml
+    env:
+      FIELD_LABEL: "(?i)panel.*speakers"
+      FIELD_BELOW: "Invite as"
+      TEXT: "Kevin Kipkemboi"
 - extendedWaitUntil:
     visible: "Invite Kevin Kipkemboi as panelist"
     timeout: 20000

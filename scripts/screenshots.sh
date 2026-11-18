@@ -5,8 +5,9 @@
 #   scripts/screenshots.sh -d <serial> [--flow <name>]... [--theme light|dark]...
 #                          [--font 1.0|2.0]... [--out <dir>] [--dry-run] [--help]
 #
-# Needs adb and maestro on PATH. The device's night mode, font scale and
-# animation scales are restored on exit, including on failure or Ctrl-C.
+# Needs adb and maestro on PATH. The device's night mode, font scale, animation
+# scales and stay-awake setting are restored on exit, including on failure or Ctrl-C.
+# Unlock the phone first: the script can dismiss a swipe lock but not a PIN or pattern.
 # The app must already be installed; this script never builds or installs it.
 set -euo pipefail
 
@@ -150,6 +151,8 @@ FONT_SAVED=""
 WINDOW_SAVED=""
 TRANSITION_SAVED=""
 ANIMATOR_SAVED=""
+STAY_SAVED=""
+LOCK_HINTED=0
 
 save_state() {
   NIGHT_SAVED="$(adb_shell cmd uimode night 2>/dev/null | awk '{print $NF}' || true)"
@@ -157,6 +160,7 @@ save_state() {
   WINDOW_SAVED="$(adb_shell settings get global window_animation_scale 2>/dev/null || true)"
   TRANSITION_SAVED="$(adb_shell settings get global transition_animation_scale 2>/dev/null || true)"
   ANIMATOR_SAVED="$(adb_shell settings get global animator_duration_scale 2>/dev/null || true)"
+  STAY_SAVED="$(adb_shell settings get global stay_on_while_plugged_in 2>/dev/null || true)"
   SAVED=1
 }
 
@@ -182,6 +186,7 @@ restore_device() {
   restore_setting global window_animation_scale "$WINDOW_SAVED"
   restore_setting global transition_animation_scale "$TRANSITION_SAVED"
   restore_setting global animator_duration_scale "$ANIMATOR_SAVED"
+  restore_setting global stay_on_while_plugged_in "$STAY_SAVED"
 }
 
 apply_settings() {
@@ -197,12 +202,45 @@ apply_settings() {
   fi
 }
 
+# Keeps the screen on while plugged in (AC, USB and wireless). Restored by restore_device.
+keep_screen_on() {
+  adb_shell settings put global stay_on_while_plugged_in 7 >/dev/null 2>&1 || true
+}
+
+# Wakes the screen and dismisses a swipe-only keyguard. A PIN or pattern lock survives
+# this, so print one hint when the phone still looks locked.
+wake_device() {
+  adb_shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+  adb_shell wm dismiss-keyguard >/dev/null 2>&1 || true
+  if [[ "$LOCK_HINTED" -eq 0 ]]; then
+    local dump
+    dump="$(adb_shell dumpsys window 2>/dev/null || true)"
+    if grep -qE 'mDreamingLockscreen=true|mShowingLockscreen=true' <<<"$dump"; then
+      echo "screenshots: $SERIAL is still locked (PIN or pattern); unlock the phone before running" >&2
+      LOCK_HINTED=1
+    fi
+  fi
+}
+
 # --- Run --------------------------------------------------------------------
-# run_flow <flow> <run dir> <log file>: maestro writes takeScreenshot output to its cwd.
+# run_flow <flow> <run dir> <log file>: maestro ignores the working directory for
+# takeScreenshot, so its artifacts go to a raw folder (--test-output-dir) and the PNGs
+# are copied into the run folder afterwards. A failure screenshot is copied as FAILED-<name>.png.
 run_flow() {
-  local flow="$1" run_dir="$2" log="$3"
-  mkdir -p "$run_dir" "$(dirname "$log")"
-  (cd "$run_dir" && maestro --device "$SERIAL" test "$FLOWS_DIR/$flow.yaml") >"$log" 2>&1
+  local flow="$1" run_dir="$2" log="$3" status=0
+  local raw
+  raw="$(dirname "$log")/raw/$(basename "$log" .log)"
+  mkdir -p "$run_dir" "$raw" "$(dirname "$log")"
+  maestro --device "$SERIAL" test --test-output-dir "$raw" "$FLOWS_DIR/$flow.yaml" >"$log" 2>&1 || status=$?
+  local png
+  while IFS= read -r png; do
+    [[ -n "$png" ]] || continue
+    case "$png" in
+      */takeScreenshot/*) cp "$png" "$run_dir/$(basename "$png")" ;;
+      */screenshots/*) cp "$png" "$run_dir/FAILED-$(basename "$png")" ;;
+    esac
+  done < <(find "$raw" -type f -name '*.png' 2>/dev/null)
+  return "$status"
 }
 
 PASSED=()
@@ -215,6 +253,8 @@ trap 'exit 143' TERM
 preflight
 mkdir -p "$OUT"
 save_state
+keep_screen_on
+wake_device
 
 for theme in "${THEMES[@]}"; do
   for font in "${FONTS[@]}"; do
@@ -223,6 +263,7 @@ for theme in "${THEMES[@]}"; do
     for flow in "${FLOWS[@]}"; do
       label="$flow $theme-$font"
       log="$OUT/logs/$flow-$theme-$font.log"
+      wake_device
       if run_flow "$flow" "$OUT/$flow/$theme-$font" "$log"; then
         PASSED+=("$label")
         echo "PASS $label"
