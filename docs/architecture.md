@@ -326,6 +326,11 @@ scripts/screenshots.sh -d <serial>   # Maestro screenshots (see docs/screenshots
 - **The invitee reads a `PanelInvitation`, and answering is online-only (2026-11-17).** Why: `/me/talk-submissions` serves only the submitter's own talks. Tradeoff: two new endpoints, and answering offline shows an error.
 - **A submit lands on read-only Talk details; there's no My talks list yet (GitHub #174) (2026-11-18).** `core/navigation` has no replace, so the form is popped, then Talk details pushed. Why: land on the talk itself, not a dead-end success step.
 - **A member's first name is the first word of `displayName` (2026-11-17).** Why: the contract has no first-name field. Tradeoff: it's wrong for family-name-first names.
+- **PR screenshots come from Maestro flows run locally with `scripts/screenshots.sh -d <serial>`; there's no CI job (2026-11-18).** Why: CONTRIBUTING asks for real-device shots, and an emulator job adds setup and minutes for images nobody reviews in CI. Tradeoff: a broken flow goes unnoticed until someone runs it.
+- **The script switches the phone's theme, font scale, animation scales, stay-awake and Do Not Disturb over adb, and restores the values it read at the start in an exit trap (2026-11-18).** Why: the app follows the system theme, animations off gives stable shots, and Do Not Disturb keeps personal notifications out of screenshots. Tradeoff: shots show the reduce-motion path; DND at total silence also silences alarms during a run.
+- **Maestro selectors use visible English copy from `core/ui` strings and `core/testing` fixture names, not `testTag`s (2026-11-18).** Why: the talks screens label everything a flow taps. Tradeoff: a copy change breaks a flow; shared subflows (`clear-field`, `type-in-field`, `launch-home`) keep fixes in one place.
+- **Oh My Android is a documented, optional workflow, not a dependency (2026-11-18).** Why: macOS-only, young, and it sends screen contents to the model provider.
+- **`articles/` is for people only; anything agents need lives in a skill under `.claude/skills/` (2026-11-18).** Why: keep human write-ups readable and agent instructions in one place agents load. The rule is in CLAUDE.md.
 
 ## Open questions
 

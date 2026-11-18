@@ -2,19 +2,19 @@
 
 ## Current state
 
-- All 5 tasks are done. On 2026-11-18 the full set of 72 screenshots passed on the Pixel Fold (34281FDHS0003A), with all 12 runs (3 flows × light/dark × 1.0/2.0), in `build/screenshots/pr/` (gitignored). Attaching them to the PR is the maintainer's step.
-- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
-- The device runs found and fixed four app bugs: leaving a panel failed, toasts sent before navigating were lost, link fields got autocorrect spaces, and the invite sheet kept its search on reopen. They also found flow and script fixes; see "Fix rounds after device runs".
-- Spec drift to reconcile at phase review: submit-talk has 8 shots, not 9 (returning-speaker demo user, user decision), and the app's "skipped the speaking experience question" note is wrong, because the step is still shown.
-- Still open: the Oh My Android "Read only" menu label (Task 5).
-- Known issues: system python3 lacks pyyaml, so use a scratchpad venv for the YAML parse. shellcheck isn't installed. `maestro check-syntax <file>` (run from `.maestro/`) is a device-free check agents may run. Agents never run `maestro test`, adb or an emulator (NF1); the main session runs the device with the user's OK. The phone must be unlocked at the start, and Stay awake stays on. To stop a run, also kill the maestro java process (`pkill -f "maestro.*test"`), or the restore trap waits.
+- Shipped: `.maestro/` with three flows (submit-talk 8 shots, panel-talk 6, panel-invite 4) and four subflows (launch-home, open-call-for-speakers, clear-field, type-in-field), `scripts/screenshots.sh`, `docs/screenshots.md`, the human-only article `articles/screenshot-learnings.md`, and the agent skill `.claude/skills/device-screenshots`.
+- Verified on the Pixel Fold on 2026-11-18: all 12 runs pass folded and unfolded (144 shots). The contact sheets are on PR #176, which is stacked on #175.
+- The device runs found and fixed four app bugs: leaving a panel from an invite, toasts lost on navigation, URL autocorrect spaces, and the invite search not resetting.
+- Deferred: wide layouts stretch edge to edge on most Talks screens, kept as-is until wide designs exist. The "skipped the speaking experience question" copy is wrong, because the step still shows. The Oh My Android "Read only" menu label is unverified. The TalkBack and touch-target audit hasn't been run.
+- Carried over: none.
+- Known issues: shellcheck isn't installed, and system python3 lacks pyyaml. Agents use `maestro check-syntax` and `--dry-run` only; device runs need the user's OK.
 
 ## How to verify
 
-- YAML parse: `for f in .maestro/*.yaml .maestro/*/*.yaml; do python3 -c "import yaml,sys; list(yaml.safe_load_all(open(sys.argv[1])))" "$f" || echo "BAD $f"; done` prints no BAD (needs pyyaml).
-- On a device (maintainer): `maestro --device <serial> test .maestro/flows/submit-talk.yaml` produces `01-pitch` … `08-talk-details`; `.maestro/flows/panel-talk.yaml` produces `01-panel-speakers` … `06-panel-ready`; `.maestro/flows/panel-invite.yaml` produces `01-pending` … `04-left`.
-- Script (static): `bash -n scripts/screenshots.sh`; `scripts/screenshots.sh --help` exits 0; `scripts/screenshots.sh --dry-run -d test` prints 12 runs; an unknown argument exits 2. On a device (maintainer): `scripts/screenshots.sh -d <serial>`.
-- Docs: every command and option in `docs/screenshots.md` matches `scripts/screenshots.sh --help` and the files in `.maestro/flows/`.
+- Static: `cd .maestro && for f in flows/*.yaml subflows/*.yaml; do maestro check-syntax "$f"; done` prints OK for each file. `bash -n scripts/screenshots.sh`. `scripts/screenshots.sh --help` exits 0. `scripts/screenshots.sh --dry-run -d test` lists 12 runs. An unknown argument exits 2.
+- Tests: `./kotlin test -m impl -p android`, `-m testing` and `-m ui` pass. `scripts/lint.sh` is clean.
+- On a device (maintainer; the phone unlocked and plugged in, with Stay awake on): `scripts/screenshots.sh -d <serial>` passes all 12 runs and writes 72 PNGs to `<out>/<flow>/<theme>-<font>/`. Theme, font scale, animations, stay-awake and Do Not Disturb (`zen_mode`) match their values from before the run.
+- In the app: Panel invite (demo) → Accept → Leave panel → confirm lands on Home with "You left the panel". A `https://github.com/...` link in Materials gets no autocorrect space. Reopening the invite sheet shows an empty search.
 
 ## Changes by task
 
@@ -51,8 +51,10 @@
 
 ## Deviations from spec
 
-None.
-
+- R1: submit-talk has 8 shots, not 9. The demo user is a returning speaker with a saved draft, so the flow works from the draft and drops the "Yes, I have" experience shot (user decision). The panel-invite flow ends on Home with the "You left the panel" toast, as specified, after the app fix.
+- R2: the script also saves and restores stay-awake and Do Not Disturb, wakes the screen, dismisses a swipe lock, and closes the notification shade. It collects screenshots through Maestro's `--test-output-dir`, because `takeScreenshot` ignores the working directory. Each run's Maestro log goes to `<out>/logs/`, and failure shots are saved as `FAILED-*.png`.
+- R3: the Oh My Android "Read only" menu label is unverified. Lessons from the device runs are in `articles/screenshot-learnings.md` (for people) and the `device-screenshots` skill (for agents).
+- Outside the spec: four app bug fixes in feature/talks, core/testing and core/ui, all found by the device runs.
 
 ### Fix rounds after device runs
 - screenshots.sh now uses `maestro test --test-output-dir` and copies PNGs into `<out>/<flow>/<theme>-<font>/` (failure shots as `FAILED-*.png`).
