@@ -1,0 +1,3 @@
+# Maestro runs only the top-level flows. Subflows in subflows/ are pulled in by runFlow.
+flows:
+  - flows/*.yaml

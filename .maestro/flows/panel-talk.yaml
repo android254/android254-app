@@ -1,0 +1,120 @@
+appId: ke.kotlinke.android254
+---
+- runFlow: ../subflows/open-call-for-speakers.yaml
+
+# 01: a panel. Type a title, pick Panel discussion, then Continue to the panel speakers step.
+# The demo user's saved draft pre-fills the title, so clear it first. The title label does
+# not focus the field: tap the field between the label and the "n/65" counter.
+- runFlow:
+    file: ../subflows/type-in-field.yaml
+    env:
+      FIELD_LABEL: "Talk title \\(required\\)"
+      FIELD_BELOW: "\\d+/65"
+      TEXT: "Panel: shipping Compose at scale"
+- scrollUntilVisible:
+    element:
+      text: "Panel discussion.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Panel discussion.*"
+- tapOn: "Continue"
+- assertVisible: "Who’s on the panel\\?"
+- takeScreenshot: 01-panel-speakers
+
+# 02: Continue with no invited speakers shows the panel rule.
+- tapOn: "Continue"
+- assertVisible: "Panel needs a moderator and 2 to 4 panelists"
+- takeScreenshot: 02-panel-rule-blocked
+
+# 03: the invite sheet, idle until a name is typed.
+- scrollUntilVisible:
+    element:
+      text: "Invite a speaker"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Invite a speaker"
+- assertVisible: "Type a name to find a member\\."
+- takeScreenshot: 03-invite-sheet
+
+# 04: a fixture member's name finds them, with Panelist as the default role.
+- runFlow:
+    file: ../subflows/type-in-field.yaml
+    env:
+      FIELD_LABEL: "(?i)panel.*speakers"
+      FIELD_BELOW: "Invite as"
+      TEXT: "Brian Otieno"
+- extendedWaitUntil:
+    visible: "Invite Brian Otieno as panelist"
+    timeout: 20000
+- takeScreenshot: 04-invite-results
+
+# 05: Moderator under "Invite as", tap the member's row, then close the sheet.
+- tapOn:
+    text: "Moderator"
+    below:
+      text: "Invite as"
+- assertVisible: "Invite Brian Otieno as moderator"
+- tapOn: "Invite Brian Otieno as moderator"
+- extendedWaitUntil:
+    visible: ".*Invited.*"
+    timeout: 20000
+- tapOn: "Close"
+- extendedWaitUntil:
+    notVisible: "Close"
+    timeout: 20000
+- assertVisible: ".*Brian Otieno.*"
+- takeScreenshot: 05-invited
+
+# 06: two fixture members invited as panelists, then the panel is ready for review.
+- scrollUntilVisible:
+    element:
+      text: "Invite a speaker"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Invite a speaker"
+# Reopening the sheet starts with an empty search (the app clears it on reopen).
+- assertVisible: "Type a name to find a member\\."
+- tapOn:
+    text: "Panelist"
+    below:
+      text: "Invite as"
+- runFlow:
+    file: ../subflows/type-in-field.yaml
+    env:
+      FIELD_LABEL: "(?i)panel.*speakers"
+      FIELD_BELOW: "Invite as"
+      TEXT: "Faith Achieng"
+- extendedWaitUntil:
+    visible: "Invite Faith Achieng as panelist"
+    timeout: 20000
+- tapOn: "Invite Faith Achieng as panelist"
+- extendedWaitUntil:
+    notVisible: ".*Sending.*"
+    timeout: 20000
+- runFlow:
+    file: ../subflows/type-in-field.yaml
+    env:
+      FIELD_LABEL: "(?i)panel.*speakers"
+      FIELD_BELOW: "Invite as"
+      TEXT: "Kevin Kipkemboi"
+- extendedWaitUntil:
+    visible: "Invite Kevin Kipkemboi as panelist"
+    timeout: 20000
+- tapOn: "Invite Kevin Kipkemboi as panelist"
+- extendedWaitUntil:
+    notVisible: ".*Sending.*"
+    timeout: 20000
+- tapOn: "Close"
+- extendedWaitUntil:
+    notVisible: "Close"
+    timeout: 20000
+# At 2.0 font the invited rows sit below the fold, so scroll to each one.
+- scrollUntilVisible:
+    element: ".*Faith Achieng.*"
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element: ".*Kevin Kipkemboi.*"
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: 06-panel-ready

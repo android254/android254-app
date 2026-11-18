@@ -14,6 +14,12 @@
 - This applies to every agent and subagent working in this repo.
 
 <!-- donatello:start -->
+## Articles and skills
+- `articles/` is for humans only: write-ups and learnings for people to read.
+  - Agents don't read it for instructions or context, and don't add to it unless a person asks for an article.
+- Anything an agent needs goes in a skill under `.claude/skills/` (e.g. `device-screenshots`). When you learn something agents should know, add it to the relevant skill, not to an article.
+- This applies to every agent and subagent working in this repo.
+
 ## Spec workflow (Donatello plugin)
 - Preferences: @docs/preferences.md (file-specific rules live in .claude/rules/)
 - Models: plan and discuss in the main session; implement via donatello:implementer, review via donatello:reviewer, survey via donatello:scout

@@ -40,7 +40,13 @@ internal fun PanelInviteRoute(submissionId: TalkSubmissionId) {
                         PanelInviteMessage.RespondFailed -> respondFailedMessage to ToastTone.Error
                         PanelInviteMessage.LeaveFailed -> leaveFailedMessage to ToastTone.Error
                     }
-                toasts.show(ToastMessage(message = text, tone = tone))
+                val toast = ToastMessage(message = text, tone = tone)
+                if (effect.message == PanelInviteMessage.Left) {
+                    // Close follows right away, so the toast has to outlive this screen.
+                    toasts.showAppScoped(toast)
+                } else {
+                    toasts.show(toast)
+                }
             }
         }
     }

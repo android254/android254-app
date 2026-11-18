@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -69,7 +70,7 @@ fun showPlaceholder(
  * A labelled text field from Figma (Lists & inputs, node 68:262), single-line or multiline. The label sits above
  * the field. [supportingText] sits below it, and [errorText] replaces it with an error icon and error colours.
  * When [maxLength] is set, a counter shows "length/max" and input stops at the max. Figma draws the counter in
- * every state, faded when disabled.
+ * every state, faded when disabled. [keyboardOptions] picks the soft keyboard, such as a URI keyboard for a link.
  */
 @Composable
 fun TextField(
@@ -84,6 +85,7 @@ fun TextField(
     enabled: Boolean = true,
     maxLength: Int? = null,
     placeholder: String? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
 ) {
     var focused by remember { mutableStateOf(false) }
     TextFieldContent(
@@ -98,6 +100,7 @@ fun TextField(
         enabled = enabled,
         maxLength = maxLength,
         placeholder = placeholder,
+        keyboardOptions = keyboardOptions,
         focused = focused,
         onFocusChange = { focused = it },
     )
@@ -120,6 +123,7 @@ internal fun TextFieldContent(
     enabled: Boolean,
     maxLength: Int?,
     placeholder: String?,
+    keyboardOptions: KeyboardOptions,
     focused: Boolean,
     onFocusChange: (Boolean) -> Unit,
 ) {
@@ -228,6 +232,7 @@ internal fun TextFieldContent(
                     enabled = enabled,
                     singleLine = singleLine,
                     minLines = minLines,
+                    keyboardOptions = keyboardOptions,
                     textStyle = typography.bodyLarge.copy(color = scheme.onSurface),
                     cursorBrush =
                         SolidColor(
@@ -354,6 +359,7 @@ private fun TextFieldPreview(
                 } else {
                     null
                 },
+            keyboardOptions = KeyboardOptions.Default,
             focused = sample.state == TextFieldPreviewState.Focused,
             onFocusChange = {},
         )

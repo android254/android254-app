@@ -1,0 +1,112 @@
+appId: ke.kotlinke.android254
+---
+- runFlow: ../subflows/open-call-for-speakers.yaml
+
+# The demo user (Njeri) is a returning speaker. Call for Speakers opens with her saved
+# draft: title, Full session, abstract and the Jetpack Compose track are pre-filled.
+
+# 01: the pitch step, with the "Welcome back" note for a returning speaker.
+- assertVisible: "Got a code story\\? Share it\\."
+- assertVisible: "Welcome back, .*"
+- takeScreenshot: 01-pitch
+
+# The title label does not focus the field: the field is a separate node between the
+# label and the "n/65" counter, so tap the field by its position between those two.
+
+# 02: clear the title, then Continue shows the title error.
+- runFlow:
+    file: ../subflows/clear-field.yaml
+    env:
+      FIELD_LABEL: "Talk title \\(required\\)"
+      FIELD_BELOW: "\\d+/65"
+# clear-field opens the keyboard (nothing typed). It covers Continue, and at 2.0 font the
+# "0/65" counter too: close it before checking the counter.
+- hideKeyboard
+- scrollUntilVisible:
+    element: "0/65"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Continue"
+- assertVisible: "Enter a talk title, up to 65 characters"
+- takeScreenshot: 02-title-error
+
+# 03: a new title; Full session is already selected. Continue to the content step.
+# The supporting text may show the error here, but the counter is always there.
+- runFlow:
+    file: ../subflows/type-in-field.yaml
+    env:
+      FIELD_LABEL: "Talk title \\(required\\)"
+      FIELD_BELOW: "\\d+/65"
+      TEXT: "Zero-recomposition UI"
+- tapOn: "Continue"
+- assertVisible: "What will people learn\\?"
+- takeScreenshot: 03-content
+
+# 04: Continue with no takeaway and no level shows those two errors. The abstract
+# and the track come from the draft, so they show no error.
+- tapOn: "Continue"
+# At 2.0 font the errors sit below the fold, so scroll to each one.
+- scrollUntilVisible:
+    element: "Add at least one takeaway"
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Choose an audience level"
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: 04-content-errors
+
+# 05: one takeaway and the Intermediate level. The abstract and the Jetpack Compose
+# track are already filled from the draft.
+- scrollUntilVisible:
+    element:
+      text: "Takeaway 1"
+    direction: DOWN
+    timeout: 20000
+# The "Takeaway 1" label is not the field: tap the field between its label and the
+# "Add a takeaway" button (type-in-field taps it by that position).
+- runFlow:
+    file: ../subflows/type-in-field.yaml
+    env:
+      FIELD_LABEL: "Takeaway 1"
+      FIELD_BELOW: "Add a takeaway"
+      TEXT: "Key-based lazy items keep recomposition local."
+- scrollUntilVisible:
+    element:
+      text: "Intermediate"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Intermediate"
+# "Key takeaways" may have scrolled above the fold at 2.0 font; the level heading sits by the chips.
+- assertVisible: "Audience level"
+- takeScreenshot: 05-content-filled
+
+# 06: Continue to the experience step (step 3 of 4 for a single talk; the app does not skip it).
+- tapOn: "Continue"
+- assertVisible: "Your speaking experience"
+- takeScreenshot: 06-experience
+
+# 07: Continue to materials with a demo repo link only.
+- tapOn: "Continue"
+- assertVisible: "Add your materials"
+- scrollUntilVisible:
+    element:
+      text: "Demo repo"
+    direction: DOWN
+    timeout: 20000
+# The "Demo repo" label is not the field: tap the field between its label and its
+# supporting text.
+- runFlow:
+    file: ../subflows/type-in-field.yaml
+    env:
+      FIELD_LABEL: "Demo repo"
+      FIELD_BELOW: "A sample project or a gist"
+      TEXT: "https://github.com/example/zero-recomposition-demo"
+- takeScreenshot: 07-materials
+
+# 08: Submit, then the talk details screen.
+- tapOn: "Submit"
+- extendedWaitUntil:
+    visible: "Your talk"
+    timeout: 20000
+- takeScreenshot: 08-talk-details

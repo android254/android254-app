@@ -92,7 +92,7 @@ PRs use the [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Every PR 
 
    Examples: `✨ feat(events): RSVP and waitlist on event detail`, `🐛 fix(ticket): show cached ticket when offline`.
 2. **Steps to test are always required.** Write numbered steps a reviewer can follow, including the build command, the screen to open, and the expected result.
-3. **UI work needs screenshots or a screen recording from a real device.** Previews or emulators don't count. Show light and dark mode, and any states you changed (loading, empty, error, offline).
+3. **UI work needs screenshots or a screen recording from a real device.** Previews or emulators don't count. Show light and dark mode, and any states you changed (loading, empty, error, offline). To produce the light, dark and 200% shots, follow [docs/screenshots.md](docs/screenshots.md).
 4. **GIFs are welcome** 🎉, as a celebration or as a recording.
 5. **Link the issue**: put `Closes #<n>` in the description so merging closes it. Link the Donatello phase and requirement IDs as extra context (e.g. `.spec/ongoing/phase4-feature-events`, R2), but the issue number is what tracks the work.
 6. **CI must pass**: `Tests (Android)`, `Build (Android)` and `Lint`. Run `scripts/lint.sh` before pushing (needs Java 17+). Run `scripts/lint.sh --format` to auto-fix ktlint issues.

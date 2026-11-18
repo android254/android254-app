@@ -1,0 +1,7 @@
+appId: ke.kotlinke.android254
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Call for Speakers"
+    timeout: 20000

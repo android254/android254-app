@@ -309,11 +309,16 @@ class FakeTalkSubmissionRepository(
 
     private fun leavePanelIfAllowed(id: TalkSubmissionId): DomainResult<Unit> {
         val viewerId = session.signedInMemberId ?: return DomainResult.Failure(DomainError.Unauthorized)
-        val talk = find(id) ?: return DomainResult.Failure(DomainError.NotFound)
-        if (talk.panelists.none { it.member.id == viewerId }) {
+        // A panel the viewer was invited to by someone else is only in the invitations, not in their own submissions.
+        val invited = invitation(id) != null
+        val talk = find(id)?.takeIf { panel -> panel.panelists.any { it.member.id == viewerId } }
+        if (!invited && talk == null) {
             return DomainResult.Failure(DomainError.NotFound)
         }
-        replace(talk.copy(panelists = talk.panelists.filterNot { it.member.id == viewerId }))
+        invitationStore.update { list -> list.filterNot { it.submissionId == id } }
+        if (talk != null) {
+            replace(talk.copy(panelists = talk.panelists.filterNot { it.member.id == viewerId }))
+        }
         return DomainResult.Success(Unit)
     }
 

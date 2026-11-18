@@ -1,0 +1,130 @@
+---
+name: device-screenshots
+description: Run the Maestro screenshot flows on a real phone with scripts/screenshots.sh, report progress as a pass/fail grid while it runs, diagnose failures, and package the shots for a PR. Use when asked to take, run, rerun, fix or check screenshots, Maestro flows or PR screenshots on a device.
+---
+
+# Device screenshots
+
+`scripts/screenshots.sh` runs `.maestro/flows/*.yaml` for every theme (light, dark) × font scale (1.0, 2.0), which is 12 runs for 3 flows. It collects the PNGs into `<out>/<flow>/<theme>-<font>/` and Maestro's output into `<out>/logs/`. `docs/screenshots.md` covers setup and how to add a flow. This skill is the agent's source for the lessons below; add new ones here. (`articles/screenshot-learnings.md` is a human-only write-up of them; agents don't use `articles/`.) This skill covers running it from a Claude session, and everything learned from the first real-device runs (phase 21, Pixel Fold, 2026-11-18).
+
+## Rules
+
+- **Ask before touching the device.** Running the script, `maestro test`, `adb` and `./kotlin run` all need the user's OK. Subagents never touch the device. They may only run `maestro check-syntax`, `scripts/screenshots.sh --dry-run` and `--help`, and they get device findings from you (paths and observed facts).
+- **Leave the phone as you found it.** After every run or probe, the theme, font scale, animations, stay-awake and Do Not Disturb must be back to their values from before the run. Check this with adb (see "After a run").
+- **Always show the progress grid** (below) while a run is going.
+
+## Before a run
+
+1. **Find the device:** run `adb devices -l` and pass `-d <serial>` to everything. ANDROID_SERIAL is ignored.
+2. **Phone state** (the user does this):
+   - **Unlocked**, with the screen on. A locked screen makes every flow fail at its first step with Home not found, and the failure shot shows the lock screen. The script wakes the screen and dismisses a swipe keyguard, but it can't get past a PIN.
+   - **Plugged in**, with **Developer options → Stay awake** on (`stay_on_while_plugged_in` = 7). The user keeps it on permanently, so the screen never sleeps between runs. The script also forces it on during a run and restores the saved value afterwards.
+   - The phone isn't being used, and Oh My Android isn't driving it.
+3. **The app:** after app code changes, reinstall it with `./kotlin run -m androidApp -p android -d <serial>` (ask first). Confirm the install with `adb shell dumpsys package ke.kotlinke.android254 | grep lastUpdateTime`. The flows run against whatever is installed.
+4. **Foldables:** check the posture with `adb shell cmd device_state state` (OPENED or CLOSED) and `wm size`. Use a separate `--out` per posture, e.g. `build/screenshots/pr` (folded) and `build/screenshots/pr-unfolded`. Maestro warns "Multiple displays" on the Fold but targets the active display.
+5. **Syntax:** run `cd .maestro && maestro check-syntax <file>` for every flow or subflow you changed. Maestro is stricter than YAML (see the quirks below). The pyyaml loop alone isn't enough.
+
+## What the script handles (save on start, restore in the EXIT/INT/TERM trap)
+
+- Night mode (`cmd uimode night`), font scale (`settings system font_scale`), and the three animation scales (set to 0 during runs).
+- **Stay awake:** sets `stay_on_while_plugged_in` to 7, then restores it. A saved `null` is restored by deleting the key.
+- **Do Not Disturb:** saves `zen_mode` and runs `cmd notification set_dnd on` (total silence, which blocks heads-up notifications). On restore it maps 0→off, 1→priority, 2→on, 3→alarms, anything else→off. Never write `zen_mode` with `settings put`.
+- **Before the loop and before each flow:** it wakes the screen, runs `wm dismiss-keyguard`, and runs `cmd statusbar collapse`. An open notification shade once hid Home and broke a run.
+- **Screenshot collection:** Maestro ignores the working directory for `takeScreenshot` and writes to its own output folder. The script passes `--test-output-dir <out>/logs/raw/<flow>-<theme>-<font>` and copies `takeScreenshot/*.png` into the run folder. Failure shots are copied as `FAILED-<step>.png`.
+- **Clean reruns:** each run empties its raw and run folders first, so a rerun into the same `--out` doesn't bring back stale `FAILED-` shots.
+
+## Phone settings over adb (for probes, or fixing a phone left in test state)
+
+```sh
+S=<serial>
+# Stay awake (the user keeps it at 7; never leave it at 0)
+adb -s $S shell settings put global stay_on_while_plugged_in 7
+adb -s $S shell settings get global stay_on_while_plugged_in
+# Do Not Disturb: save first, then restore with the mapping 0→off, 1→priority, 2→on, 3→alarms
+ZEN=$(adb -s $S shell settings get global zen_mode | tr -d '\r')
+adb -s $S shell cmd notification set_dnd on
+adb -s $S shell cmd notification set_dnd off      # or priority / alarms, to restore $ZEN
+# Wake, dismiss a swipe lock, close the shade
+adb -s $S shell input keyevent KEYCODE_WAKEUP
+adb -s $S shell wm dismiss-keyguard
+adb -s $S shell cmd statusbar collapse
+# Theme, font and animations (only if a run was killed before its restore ran)
+adb -s $S shell cmd uimode night yes              # the user's normal setting
+adb -s $S shell settings put system font_scale 1.0
+adb -s $S shell settings put global window_animation_scale 1.0
+adb -s $S shell settings put global transition_animation_scale 1.0
+adb -s $S shell settings delete global animator_duration_scale   # it was unset (null) before
+```
+
+Wrap any change you make outside the script in a `trap … EXIT` that restores it. Never write `zen_mode` with `settings put`.
+
+## Running
+
+- **Run in the background**, with output going to a scratchpad log, e.g. `scripts/screenshots.sh -d <serial> --out build/screenshots/pr > <scratchpad>/run.log 2>&1`.
+- **Quick check first:** `--theme light --font 1.0` runs all flows once, in about 5 minutes. Run the full 12 (about 25 minutes, roughly 2 minutes per run) only after it passes.
+- **Fill gaps** with `--flow X --flow Y`, `--theme` and `--font` into the same `--out`.
+- **To stop a run:** run `pkill -TERM -f "scripts/screenshots.sh -d <serial>"` *and* `pkill -TERM -f "maestro.*test"`. Bash defers the restore trap until the running maestro java process exits. Then check that the phone was restored.
+- **Direct probes** (`maestro test` on a scratch flow, or `maestro hierarchy`) bypass the script. Wake the phone first (`input keyevent KEYCODE_WAKEUP`). If a probe needs stay-awake or DND, set it yourself and restore it in a trap. Probes are the fastest way to test a selector fix: drive to the screen with a scratch flow that runs the real subflows by absolute path.
+
+## Always show progress as a grid
+
+Whenever a run is going (when it starts, at every check-in or answer, when anything fails, and at the end), show a grid with one row per theme-font and one column per flow:
+
+| | panel-invite | panel-talk | submit-talk |
+|---|---|---|---|
+| light 1.0 | ✅ | ✅ | ✅ |
+| light 2.0 | ✅ | ❌ (row below the fold; fixed, rerun queued) | ⏳ running |
+| dark 1.0 | queued | queued | queued |
+| dark 2.0 | queued | queued | queued |
+
+- Read the statuses from the log's `== <theme>, font <f>` headers and its `PASS` / `FAIL <flow> <theme>-<font>` lines.
+- The running flow is the one in the live maestro process: `ps aux | grep -E "maestro.*test" | grep -v grep | grep -oE "flows/[a-z-]+\.yaml"`.
+- Give each ❌ a short reason and its fix status.
+- Under the grid, show runs done out of total, the time left (about 2 minutes per run), and the posture (folded or unfolded).
+- Leave out cells that aren't part of the run. For a combined view across several runs, mark which run each cell came from.
+
+## After a run
+
+- **Check the phone is restored:**
+  ```
+  adb -s <serial> shell cmd uimode night
+  adb -s <serial> shell settings get system font_scale
+  adb -s <serial> shell settings get global stay_on_while_plugged_in   # stays 7
+  adb -s <serial> shell settings get global zen_mode
+  adb -s <serial> shell settings list global | grep -E "animation_scale|animator"
+  ```
+- **Diagnose a failure:**
+  1. Grep `<out>/logs/<flow>-<theme>-<font>.log` for `Assertion is false|not found|No visible|Parsing Failed`.
+  2. Look at `FAILED-*.png` in the run folder; it shows what was really on screen.
+  3. If an element is "not found" but visible, get Maestro's view with `maestro --device <serial> hierarchy`, and summarise the JSON with a short Python script rather than reading it in full.
+  4. Test the fix with a scratch-flow probe before handing it to an agent.
+- **Count the shots:** each `<flow>/<combo>/` should hold that flow's full set (submit-talk 8, panel-talk 6, panel-invite 4), with no `FAILED-*` files left.
+
+## Maestro quirks (learned on the device)
+
+- **Tapping a label doesn't focus its field.** The field is a separate node between its label and the element below it. Use `subflows/clear-field.yaml` (FIELD_LABEL, FIELD_BELOW) or `subflows/type-in-field.yaml` (plus TEXT).
+- **`tapOn` puts the cursor mid-text,** so a bare `eraseText` leaves the text to the right. clear-field presses `Remote Dpad Down`, which moves to the end of a single-line field, before erasing. It doesn't work for multi-line fields.
+- **`eraseText` takes only a literal number.** `${VAR}` fails Maestro's parser, and the error shows on the *caller's* `runFlow` line.
+- **`hideKeyboard` with no keyboard up acts as Back** and leaves the screen. Call it only right after typing into a focused field. type-in-field does this.
+- **Typing with nothing focused** sends key events to the app and can trigger navigation, e.g. a stray "Detail 1" screen.
+- **The keyboard covers the lower screen,** including Continue, counters and lists. Hide it before tapping or checking anything below.
+- **While a dialog is open, only the dialog's nodes are in the hierarchy,** so `tapOn: "Leave panel"` is unambiguous. `rightOf` and `above`/`below` anchors on content behind the dialog fail.
+- **Merged-semantics rows** expose one combined label (e.g. "Njeri Mwangi, Panelist, Accepted"), so match them with a regex (`.*Invited.*`). Text selectors are regexes: escape `?`, `(`, `)` and `.`.
+- **Uppercased text** (step headers, overlines) is matched as rendered, e.g. `.*STEP 1 OF 4.*`.
+- **At 2.0 font, rows, errors and counters fall below the fold.** Use `scrollUntilVisible` instead of `assertVisible` for anything not near the top.
+- **Toasts are short-lived.** Wait for them with `extendedWaitUntil` straight after the action.
+
+## App and demo-data facts that affect flows
+
+- The demo user is **Njeri, a returning speaker with a saved draft**. Call for Speakers opens prefilled with the title "Previews that earn their place", Full session, the abstract and the Jetpack Compose track. The experience step still shows, even though her note says it was skipped (a known copy mismatch). submit-talk has 8 shots, not 9.
+- **Toasts sent just before navigating** must use `showAppScoped`, or they die with the screen. Two were fixed: "You left the panel" and "submitted".
+- **Gboard autocorrect adds a space after "."** in plain text fields. URL fields need the URI keyboard (`TextField(keyboardOptions = …)`), as the Materials links now have.
+- **The invite sheet clears its search on close.** A reopened sheet shows "Type a name to find a member.".
+- **Wide layouts stretch edge to edge** (unfolded Fold). That's accepted as-is until new wide designs exist, so don't treat it as a flow failure.
+
+## Privacy and sharing
+
+- **Look at every shot before sharing.** Heads-up notifications showed real people's names and messages before DND was added. Reshoot any affected frame. Status-bar icons are fine.
+- **Contact sheets:** build one JPEG per flow, with rows for theme-font and columns for steps, using Pillow in a scratchpad venv and keeping each under about 2 MB. For example, `build/screenshots/pr/contact-sheets/<flow>.jpg`.
+- **`gh` can't upload images.** Open the folder in Finder (`open <dir>`) so the user can drag the sheets into the PR description or comment. Put `<!-- drag <file> here -->` placeholders in the PR body.
+- **This branch stacks on another PR,** so check `git log origin/main..HEAD` before opening one and target the parent branch if needed.

@@ -1,12 +1,9 @@
 package ke.kotlinke.android254.feature.talks.impl.panelinvite
 
 import ke.kotlinke.android254.core.domain.analytics.Analytics
-import ke.kotlinke.android254.core.domain.people.summary
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.talks.PanelInvitation
-import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
-import ke.kotlinke.android254.core.domain.talks.PanelRole
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fakes.FakeTalkSubmissionRepository
@@ -127,7 +124,7 @@ class PanelInviteViewModelTest {
     fun `confirming leave sends the left toast and closes`() =
         runTest {
             val invitation = Fixtures.panelInvitationForMe
-            val viewModel = viewModel(invitation, panelWithViewer = true)
+            val viewModel = viewModel(invitation)
 
             viewModel.onEvent(PanelInviteEvent.Leave)
             viewModel.onEvent(PanelInviteEvent.ConfirmLeave)
@@ -143,7 +140,8 @@ class PanelInviteViewModelTest {
     @Test
     fun `a failed leave shows a toast and keeps the screen`() =
         runTest {
-            val viewModel = viewModel(Fixtures.panelInvitationForMe, panelWithViewer = false)
+            val conditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.Network))
+            val viewModel = viewModel(Fixtures.panelInvitationForMe, conditions = conditions)
 
             viewModel.onEvent(PanelInviteEvent.ConfirmLeave)
 
@@ -170,31 +168,11 @@ class PanelInviteViewModelTest {
         invitation: PanelInvitation,
         conditions: FakeConditions = FakeConditions(),
         analytics: Analytics = RecordingAnalytics(),
-        panelWithViewer: Boolean = false,
     ): PanelInviteViewModel {
         val session = FakeSession()
-        val submissions =
-            if (panelWithViewer) {
-                listOf(
-                    Fixtures.submittedPanel.copy(
-                        id = invitation.submissionId,
-                        panelists =
-                            listOf(
-                                PanelInvite(
-                                    member = Fixtures.me.summary(),
-                                    status = PanelInviteStatus.Accepted,
-                                    role = PanelRole.Panelist,
-                                    expiresAt = invitation.expiresAt,
-                                ),
-                            ),
-                    ),
-                )
-            } else {
-                emptyList()
-            }
         return PanelInviteViewModel(
             submissionId = invitation.submissionId,
-            talks = FakeTalkSubmissionRepository(session, submissions = submissions, invitations = listOf(invitation), conditions = conditions),
+            talks = FakeTalkSubmissionRepository(session, invitations = listOf(invitation), conditions = conditions),
             analytics = analytics,
             clock = FixedClock,
         )

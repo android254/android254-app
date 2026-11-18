@@ -1,0 +1,25 @@
+# Clears a single-line text field.
+#
+# Why: tapOn lands the cursor mid-text, so a bare eraseText only deletes the text to the left of it and leaves the rest.
+# This taps the field, moves the cursor to the end with Dpad Down, then erases up to 100 characters.
+# eraseText takes only a literal number (a ${VAR} fails to parse), so the count is fixed.
+#
+# Limit: single-line fields only. In a multi-line field Dpad Down moves to the next line, not to the end.
+#
+# Parameters (env):
+#   FIELD_LABEL  regex of the label above the field. Tapping the label itself does not focus the field.
+#   FIELD_BELOW  regex of the element just below the field.
+#
+# Example:
+#   - runFlow:
+#       file: ../subflows/clear-field.yaml
+#       env:
+#         FIELD_LABEL: "Talk title \\(required\\)"
+#         FIELD_BELOW: "\\d+/65"
+appId: ke.kotlinke.android254
+---
+- tapOn:
+    below: ${FIELD_LABEL}
+    above: ${FIELD_BELOW}
+- pressKey: Remote Dpad Down
+- eraseText: 100

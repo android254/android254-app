@@ -1,0 +1,35 @@
+appId: ke.kotlinke.android254
+---
+- runFlow: ../subflows/launch-home.yaml
+
+# 01: the demo invite, pending. Wait for the expiry header before shooting.
+- tapOn: "Panel invite \\(demo\\)"
+- extendedWaitUntil:
+    visible: ".*expires in.*"
+    timeout: 20000
+- takeScreenshot: 01-pending
+
+# 02: accept the invite, then the card shows the accepted state.
+- tapOn: "Accept invite"
+- extendedWaitUntil:
+    visible: "You’re on the panel"
+    timeout: 20000
+- assertVisible: "Accepted · awaiting organiser review"
+- takeScreenshot: 02-accepted
+
+# 03: the action bar's Leave panel opens the confirm dialog.
+- tapOn: "Leave panel"
+- assertVisible: "Leave this panel\\?"
+- takeScreenshot: 03-leave-confirm
+
+# 04: confirm leaving, then Home and the "You left the panel" toast. With the dialog open,
+# the hierarchy holds only the dialog's nodes, so "Leave panel" matches the dialog's
+# confirm button alone (not the action-bar button or the member rows).
+- tapOn: "Leave panel"
+- extendedWaitUntil:
+    visible: "Call for Speakers"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "You left the panel"
+    timeout: 20000
+- takeScreenshot: 04-left

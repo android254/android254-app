@@ -1,0 +1,33 @@
+# Types text into a single-line field: clears it, types, then closes the keyboard.
+#
+# Why: typing leaves the keyboard open, and it covers Continue and the lower part of the list.
+# Tapping a neutral label does not close it. hideKeyboard right after typing closes only the
+# keyboard and stays on the form.
+#
+# hideKeyboard rule: call it only right after typing into a focused field. With no keyboard
+# open it acts as Back and leaves the screen. This subflow always types first, so it is safe here.
+#
+# Limit: single-line fields only (it clears with clear-field.yaml). inputText is not validated
+# beyond that, so avoid text that Maestro would read as a regex or YAML special value.
+#
+# Parameters (env):
+#   FIELD_LABEL  regex of the label above the field. Tapping the label itself does not focus the field.
+#   FIELD_BELOW  regex of the element just below the field.
+#   TEXT         the text to type.
+#
+# Example:
+#   - runFlow:
+#       file: ../subflows/type-in-field.yaml
+#       env:
+#         FIELD_LABEL: "Talk title \\(required\\)"
+#         FIELD_BELOW: "\\d+/65"
+#         TEXT: "Zero-recomposition UI"
+appId: ke.kotlinke.android254
+---
+- runFlow:
+    file: clear-field.yaml
+    env:
+      FIELD_LABEL: ${FIELD_LABEL}
+      FIELD_BELOW: ${FIELD_BELOW}
+- inputText: ${TEXT}
+- hideKeyboard

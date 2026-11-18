@@ -3,10 +3,13 @@ package ke.kotlinke.android254.feature.talks.impl.submit
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import ke.kotlinke.android254.core.ui.components.InlineNote
@@ -17,6 +20,14 @@ import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import org.jetbrains.compose.resources.stringResource
+
+/** URI keyboard with autocorrect off, so Gboard doesn't insert a space after the period in a link. */
+private val linkKeyboardOptions =
+    KeyboardOptions(
+        keyboardType = KeyboardType.Uri,
+        autoCorrectEnabled = false,
+        capitalization = KeyboardCapitalization.None,
+    )
 
 /** The materials step: an optional slide deck link and an optional demo repo link. A filled link must be an http or https URL. */
 @Composable
@@ -50,6 +61,7 @@ internal fun MaterialsStep(
             supportingText = stringResource(Android254Strings.TalksMaterialsSlidesSupport),
             errorText = errorText.takeIf { MaterialLink.SlideDeck in linkErrors },
             modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = linkKeyboardOptions,
         )
         TextField(
             value = demoRepoLink,
@@ -59,6 +71,7 @@ internal fun MaterialsStep(
             supportingText = stringResource(Android254Strings.TalksMaterialsRepoSupport),
             errorText = errorText.takeIf { MaterialLink.DemoRepo in linkErrors },
             modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = linkKeyboardOptions,
         )
         InlineNote(
             title = stringResource(Android254Strings.TalksMaterialsNoteTitle),
