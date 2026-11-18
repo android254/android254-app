@@ -18,6 +18,34 @@ What we learned the first time the Maestro screenshot flows ran on a real phone 
 
 **Do Not Disturb is on during a run.** Before we added it, pop-up notifications (real people's names and messages) landed on top of the app and ended up in the screenshots. The script turns on Do Not Disturb at total silence, which also silences alarms, and restores your previous setting at the end. It also closes the notification shade before each flow, because an open shade once hid Home and broke a run.
 
+### Phone settings over adb
+
+You can set or check all of this from your computer instead of the phone's Settings app. Add `-s <serial>` after `adb` when more than one device is connected.
+
+```sh
+# Stay awake while plugged in (same as Developer options → Stay awake)
+adb shell settings put global stay_on_while_plugged_in 7    # on: AC, USB and wireless charging
+adb shell settings put global stay_on_while_plugged_in 0    # off
+adb shell settings get global stay_on_while_plugged_in      # check (7 = on, 0 = off)
+
+# Do Not Disturb
+adb shell cmd notification set_dnd on        # total silence: blocks pop-up notifications (and alarms)
+adb shell cmd notification set_dnd priority  # priority only
+adb shell cmd notification set_dnd off       # off
+adb shell settings get global zen_mode       # check (0 = off, 1 = priority, 2 = total silence, 3 = alarms only)
+
+# Wake the screen, dismiss a swipe lock, close the notification shade
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
+adb shell cmd statusbar collapse
+
+# Theme and font size (the script sets these per run and restores them)
+adb shell cmd uimode night yes                  # dark; "no" for light
+adb shell settings put system font_scale 2.0    # 200%; 1.0 for normal
+```
+
+Change Do Not Disturb with `cmd notification set_dnd`, not `settings put global zen_mode`. Writing the setting directly doesn't reliably switch the mode.
+
 **Reinstall the app after code changes.** The flows test whatever is installed: `./kotlin run -m androidApp -p android -d <serial>`.
 
 **Foldables:** folded and unfolded are different layouts, so give each its own folder (`--out build/screenshots/pr` and `--out build/screenshots/pr-unfolded`).

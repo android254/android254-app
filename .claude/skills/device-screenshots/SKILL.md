@@ -33,6 +33,31 @@ description: Run the Maestro screenshot flows on a real phone with scripts/scree
 - **Screenshot collection:** Maestro ignores the working directory for `takeScreenshot` and writes to its own output folder. The script passes `--test-output-dir <out>/logs/raw/<flow>-<theme>-<font>` and copies `takeScreenshot/*.png` into the run folder. Failure shots are copied as `FAILED-<step>.png`.
 - **Clean reruns:** each run empties its raw and run folders first, so a rerun into the same `--out` doesn't bring back stale `FAILED-` shots.
 
+## Phone settings over adb (for probes, or fixing a phone left in test state)
+
+```sh
+S=<serial>
+# Stay awake (the user keeps it at 7; never leave it at 0)
+adb -s $S shell settings put global stay_on_while_plugged_in 7
+adb -s $S shell settings get global stay_on_while_plugged_in
+# Do Not Disturb: save first, then restore with the mapping 0→off, 1→priority, 2→on, 3→alarms
+ZEN=$(adb -s $S shell settings get global zen_mode | tr -d '\r')
+adb -s $S shell cmd notification set_dnd on
+adb -s $S shell cmd notification set_dnd off      # or priority / alarms, to restore $ZEN
+# Wake, dismiss a swipe lock, close the shade
+adb -s $S shell input keyevent KEYCODE_WAKEUP
+adb -s $S shell wm dismiss-keyguard
+adb -s $S shell cmd statusbar collapse
+# Theme, font and animations (only if a run was killed before its restore ran)
+adb -s $S shell cmd uimode night yes              # the user's normal setting
+adb -s $S shell settings put system font_scale 1.0
+adb -s $S shell settings put global window_animation_scale 1.0
+adb -s $S shell settings put global transition_animation_scale 1.0
+adb -s $S shell settings delete global animator_duration_scale   # it was unset (null) before
+```
+
+Wrap any change you make outside the script in a `trap … EXIT` that restores it. Never write `zen_mode` with `settings put`.
+
 ## Running
 
 - **Run in the background**, with output going to a scratchpad log, e.g. `scripts/screenshots.sh -d <serial> --out build/screenshots/pr > <scratchpad>/run.log 2>&1`.
