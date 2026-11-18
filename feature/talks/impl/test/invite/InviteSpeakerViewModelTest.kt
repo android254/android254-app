@@ -144,6 +144,20 @@ class InviteSpeakerViewModelTest {
             assertEquals(listOf(name), viewModel.results.asSnapshot().map { it.displayName })
         }
 
+    @Test
+    fun `closing the sheet clears the query and the invite error`() =
+        runTest {
+            val viewModel = viewModel(panel = panel())
+            val name = Fixtures.members[1].displayName
+            viewModel.onEvent(InviteSpeakerEvent.QueryChanged(name))
+
+            viewModel.onEvent(InviteSpeakerEvent.Closed)
+
+            // A blank query is what makes the sheet show its "Type a name to find a member." hint and no results.
+            assertEquals("", viewModel.state.value.query)
+            assertFalse(viewModel.state.value.inviteFailed)
+        }
+
     private fun invite(
         member: Member,
         status: PanelInviteStatus = PanelInviteStatus.Pending,

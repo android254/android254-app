@@ -80,6 +80,10 @@ class InviteSpeakerViewModel(
             is InviteSpeakerEvent.Invite -> {
                 invite(event.memberId, event.role)
             }
+
+            InviteSpeakerEvent.Closed -> {
+                setState { copy(query = "", inviteFailed = false) }
+            }
         }
     }
 
@@ -130,10 +134,10 @@ private fun List<PanelInvite>.withInvite(invite: PanelInvite): List<PanelInvite>
 /**
  * What the Invite a speaker sheet shows. The matching members are in [InviteSpeakerViewModel.results].
  *
- * @property query the text in the search field.
+ * @property query the text in the search field. Cleared when the sheet closes, since the ViewModel outlives the sheet.
  * @property panel the invites already on the panel. Their members show as added.
  * @property inviting the members whose invite is being sent.
- * @property inviteFailed true when the last invite could not be sent. Cleared by the next search or invite.
+ * @property inviteFailed true when the last invite could not be sent. Cleared by the next search or invite, or when the sheet closes.
  */
 data class InviteSpeakerUiState(
     val query: String = "",
@@ -164,6 +168,9 @@ sealed interface InviteSpeakerEvent {
     data class QueryChanged(
         val query: String,
     ) : InviteSpeakerEvent
+
+    /** The sheet closed. The search starts empty the next time it opens. */
+    data object Closed : InviteSpeakerEvent
 
     /** Invite was tapped on a result, with the role chosen for that member. */
     data class Invite(

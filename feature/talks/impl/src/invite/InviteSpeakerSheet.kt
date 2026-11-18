@@ -83,7 +83,8 @@ internal sealed interface InviteResults {
 
 /**
  * The Invite a speaker sheet for [submissionId]. It builds its ViewModel with the submission id and shows the members
- * the search finds. [onDismiss] runs when the sheet closes, however it was closed.
+ * the search finds. When the sheet closes, however it was closed, it clears the search (the role resets with the sheet's own
+ * state) and then runs [onDismiss].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -105,7 +106,10 @@ internal fun InviteSpeakerSheet(
             else -> InviteResults.Found((0 until items.itemCount).mapNotNull { items[it]?.toCandidate() })
         }
     Android254BottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            viewModel.onEvent(InviteSpeakerEvent.Closed)
+            onDismiss()
+        },
         title = stringResource(Android254Strings.TalksInviteTitle),
         closeContentDescription = stringResource(Android254Strings.TopBarClose),
     ) {

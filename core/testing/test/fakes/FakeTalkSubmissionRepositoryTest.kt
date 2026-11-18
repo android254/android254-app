@@ -206,6 +206,30 @@ class FakeTalkSubmissionRepositoryTest {
         }
 
     @Test
+    fun `leaving a panel after accepting its invitation succeeds and drops the invitation`() =
+        runTest {
+            val repository = FakeTalkSubmissionRepository(FakeSession())
+            val id = Fixtures.panelInvitationForMe.submissionId
+            repository.respondToInvite(id, accept = true)
+
+            val left = repository.leavePanel(id)
+            val observed = repository.observeInvitation(id).first()
+
+            assertIs<DomainResult.Success<Unit>>(left)
+            assertEquals(DomainResult.Failure(DomainError.NotFound), observed)
+        }
+
+    @Test
+    fun `leaving a panel nobody invited the viewer to fails with NotFound`() =
+        runTest {
+            val repository = FakeTalkSubmissionRepository(FakeSession())
+
+            val result = repository.leavePanel(TalkSubmissionId("talk-unknown"))
+
+            assertEquals(DomainResult.Failure(DomainError.NotFound), result)
+        }
+
+    @Test
     fun `responding to an expired invitation fails with Validation`() =
         runTest {
             val repository = FakeTalkSubmissionRepository(FakeSession())
