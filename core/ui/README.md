@@ -83,6 +83,7 @@ Previews are part of testing, so every composable has one. Put previews at the b
 
 - `@Android254ComponentPreviews`: light and dark, each at font scale 1.0 and 2.0. Use it on component previews.
 - `@Android254ScreenPreviews`: the same four, plus 412x915 and 600x960 sizes. Use it on screen previews.
+- `@Android254WidePreviews`: the Foldable book-portrait (673x841) and Expanded (840x900) sizes, for screens that lay out wider than a phone. Use it with `@Android254ScreenPreviews` on a screen's wide preview.
 
 Use these grouped annotations rather than stacking individual `@Preview`s. For states, use a `@PreviewParameter` provider instead of one preview per state.
 
@@ -1316,6 +1317,19 @@ A modal that asks the user to confirm an action (Figma: AlertDialog, 440:46388),
 - **Accessibility:** the title is a heading and the dialog's pane title, so TalkBack announces it when the dialog opens.
 - **Content:** `ConfirmDialogContent` is the stateless card without the window. Previews render it, since a Dialog window doesn't show in a preview.
 - **Previews:** `ConfirmDialogPreview` (`ConfirmDialogPreviewProvider`) covers a destructive and a non-destructive confirm.
+
+## Layout
+
+Helpers for screens that adapt to window width, in `layout/WideLayout.kt`.
+
+### WideLayout
+
+`WideLayout` is the width class a screen lays out for: `Compact` below 600dp, `Medium` from 600dp, `Expanded` from 840dp. The Foldable book-portrait width (673dp) is `Medium`.
+
+- **`rememberWideLayout()`** returns the class for the window's current width. It reads the window container, the same source the app shell's navigation uses.
+- **`WideLayout.sideMargin()`** is the default side margin: `spacing.screenMargin` when compact, `spacing.space40` at Medium and `spacing.space32` at Expanded. A feature overrides it for a step or a frame when its Figma frames differ, as Talks does in `SubmitLayout.kt`.
+- **Use when** a screen's side margin or column count changes with width. Keep feature rules, such as which step gets a narrower column, in the feature.
+- **Previews:** use `@Android254WidePreviews` with a `ScreenPreviewWrapper`.
 
 ## Reuse first
 

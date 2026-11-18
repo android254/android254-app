@@ -35,7 +35,10 @@ import ke.kotlinke.android254.core.ui.components.StateMessage
 import ke.kotlinke.android254.core.ui.components.StateMessageType
 import ke.kotlinke.android254.core.ui.components.StepProgressHeader
 import ke.kotlinke.android254.core.ui.components.TopBar
+import ke.kotlinke.android254.core.ui.layout.WideLayout
+import ke.kotlinke.android254.core.ui.layout.rememberWideLayout
 import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
+import ke.kotlinke.android254.core.ui.preview.Android254WidePreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254MotionTokens
@@ -79,8 +82,8 @@ private fun SubmitTalkScreen(
 ) {
     val spacing = Android254Theme.spacing
     val ready = !state.loading && !state.error
-    val layout = rememberSubmitLayout()
-    val margin = layout.sideMargin(state.currentStep)
+    val layout = rememberWideLayout()
+    val margin = layout.submitSideMargin(state.currentStep)
     Android254Scaffold(
         topBar = {
             Column {
@@ -186,7 +189,7 @@ private fun SubmitActionBar(
 @Composable
 private fun SubmitStepTransition(
     state: SubmitTalkUiState,
-    layout: SubmitLayout,
+    layout: WideLayout,
     padding: PaddingValues,
     onEvent: (SubmitTalkEvent) -> Unit,
 ) {
@@ -224,12 +227,12 @@ private fun SubmitStepTransition(
 private fun SubmitStepContent(
     state: SubmitTalkUiState,
     step: SubmitTalkStep,
-    layout: SubmitLayout,
+    layout: WideLayout,
     padding: PaddingValues,
     onEvent: (SubmitTalkEvent) -> Unit,
 ) {
     val now = remember { Clock.System.now() }
-    val margin = layout.sideMargin(step)
+    val margin = layout.submitSideMargin(step)
     when (step) {
         SubmitTalkStep.Pitch -> {
             StepScroll(padding = padding, margin = margin) {
@@ -407,7 +410,7 @@ private fun SubmitTalkContentPreview(
     }
 }
 
-@SubmitWidePreviews
+@Android254WidePreviews
 @Composable
 private fun SubmitTalkContentWidePreview(
     @PreviewParameter(SubmitTalkPreviewProvider::class) state: SubmitTalkUiState,

@@ -12,6 +12,7 @@ import ke.kotlinke.android254.core.ui.components.StateMessage
 import ke.kotlinke.android254.core.ui.components.StateMessageType
 import ke.kotlinke.android254.core.ui.components.TopBar
 import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
+import ke.kotlinke.android254.core.ui.preview.Android254WidePreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
@@ -78,7 +79,7 @@ private fun SubmittedContentPreview() {
     }
 }
 
-@SubmitWidePreviews
+@Android254WidePreviews
 @Composable
 private fun SubmittedContentWidePreview() {
     ScreenPreviewWrapper {

@@ -390,10 +390,10 @@ Device test follow-ups (2026-11-18):
 **Serves:** R5, R10
 **Files:** `feature/talks/impl/src/submit/` (`SubmitLayout`, `@SubmitWidePreviews`) → `core/ui/src/`, `core/ui/README.md`, talks callers
 
-- [ ] Move the width-based margin helper and the 673x841 + 840x900 preview annotation to `core/ui` with feature-neutral names (per README naming); talks uses them. No visual change.
-- [ ] README entries in the same commit.
-- [ ] Check: `./kotlin build -p android -m ui` and `-m impl`; `scripts/lint.sh`.
-- [ ] Commit: `refactor(core/ui): wide form layout and previews`
+- [x] Move the width-based margin helper and the 673x841 + 840x900 preview annotation to `core/ui` with feature-neutral names (per README naming); talks uses them. No visual change.
+- [x] README entries in the same commit.
+- [x] Check: `./kotlin build -p android -m ui` and `-m impl`; `scripts/lint.sh`.
+- [x] Commit: `refactor(core/ui): wide form layout and previews`
 
 ### Task 35: core/ui single-action BottomActionBar (revises Task 17)
 **Serves:** R5, NF1

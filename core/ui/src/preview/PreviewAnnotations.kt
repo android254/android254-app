@@ -27,3 +27,11 @@ annotation class Android254ComponentPreviews
 @Preview(name = "Light 412x915", showBackground = true, uiMode = UI_MODE_NIGHT_NO, widthDp = 412, heightDp = 915)
 @Preview(name = "Light 600x960", showBackground = true, uiMode = UI_MODE_NIGHT_NO, widthDp = 600, heightDp = 960)
 annotation class Android254ScreenPreviews
+
+/**
+ * Wide screen previews: the Foldable book-portrait (673x841) and Expanded (840x900) widths, which [Android254ScreenPreviews] doesn't cover.
+ * Use with a `ScreenPreviewWrapper`.
+ */
+@Preview(name = "Foldable 673x841", showBackground = true, widthDp = 673, heightDp = 841)
+@Preview(name = "Expanded 840x900", showBackground = true, widthDp = 840, heightDp = 900)
+annotation class Android254WidePreviews

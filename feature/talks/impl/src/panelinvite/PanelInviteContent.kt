@@ -53,10 +53,10 @@ import ke.kotlinke.android254.core.ui.components.StatusBadge
 import ke.kotlinke.android254.core.ui.components.StatusBadgeTone
 import ke.kotlinke.android254.core.ui.components.TopBar
 import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
+import ke.kotlinke.android254.core.ui.preview.Android254WidePreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
-import ke.kotlinke.android254.feature.talks.impl.submit.SubmitWidePreviews
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
@@ -409,7 +409,7 @@ private fun PanelInviteContentPreview(
 }
 
 /** Pending and Accepted at the Foldable (673dp) and Expanded (840dp) widths; the layout keeps the compact margins, as in the frames. */
-@SubmitWidePreviews
+@Android254WidePreviews
 @Composable
 private fun PanelInviteContentWidePreview(
     @PreviewParameter(PanelInviteWidePreviewProvider::class) state: PanelInviteUiState,
