@@ -2,6 +2,8 @@
 
 Two tools cover screenshots. Use Maestro for the PR shots that must repeat, and Oh My Android for looking at screens and checking accessibility.
 
+For what tends to go wrong on a real phone, and why, see the article [Screenshot learnings](../articles/screenshot-learnings.md).
+
 ## When to use which
 
 - **Maestro** (`scripts/screenshots.sh`): repeatable PR screenshots. The same flows run in light and dark mode, at 100% and 200% font, with animations off, so two runs give the same file names.
