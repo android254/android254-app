@@ -14,6 +14,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import ke.kotlinke.android254.core.domain.ids.TopicId
+import ke.kotlinke.android254.core.domain.people.Topic
 import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
 import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.ui.components.InlineNote
@@ -42,6 +44,11 @@ internal fun PitchStep(
     now: Instant,
     onTitleChange: (String) -> Unit,
     onFormatSelect: (TalkFormat) -> Unit,
+    showTopics: Boolean,
+    topics: List<Topic>,
+    selectedTopics: List<Topic>,
+    topicsError: Boolean,
+    onTopicToggle: (Topic) -> Unit,
     modifier: Modifier = Modifier,
     formatColumns: Int = 1,
 ) {
@@ -96,6 +103,14 @@ internal fun PitchStep(
                     )
                 }
             }
+        }
+        if (showTopics) {
+            TopicsSection(
+                topics = topics,
+                selectedTopics = selectedTopics,
+                topicsError = topicsError,
+                onTopicToggle = onTopicToggle,
+            )
         }
         InlineNote(
             title = stringResource(Android254Strings.TalksBlindReviewTitle),
@@ -170,24 +185,43 @@ private class PitchStepPreviewProvider : PreviewParameterProvider<PitchStepSampl
         sequenceOf(
             PitchStepSample(title = "", format = TalkFormat.FullSession, titleError = false, returning = false),
             PitchStepSample(title = "", format = TalkFormat.FullSession, titleError = true, returning = false),
-            PitchStepSample(title = "Zero-recomposition UI", format = TalkFormat.Panel, titleError = false, returning = true),
+            PitchStepSample(title = PREVIEW_TITLE, format = TalkFormat.Panel, titleError = false, returning = true),
             PitchStepSample(
-                title = "Zero-recomposition UI",
+                title = PREVIEW_TITLE,
                 format = TalkFormat.Panel,
                 titleError = false,
                 returning = true,
                 greeting = Greeting.Named("Amina"),
             ),
+            PitchStepSample(
+                title = PREVIEW_TITLE,
+                format = TalkFormat.FullSession,
+                titleError = false,
+                returning = false,
+                showTopics = true,
+                selectedCount = 2,
+            ),
+            PitchStepSample(
+                title = PREVIEW_TITLE,
+                format = TalkFormat.FullSession,
+                titleError = false,
+                returning = false,
+                showTopics = true,
+                topicsError = true,
+            ),
         )
 }
 
-/** One PitchStep preview state. */
+/** One PitchStep preview state. [showTopics] puts the tracks on the pitch, as the wide layout does. */
 data class PitchStepSample(
     val title: String,
     val format: TalkFormat,
     val titleError: Boolean,
     val returning: Boolean,
     val greeting: Greeting = Greeting.Anonymous,
+    val showTopics: Boolean = false,
+    val selectedCount: Int = 0,
+    val topicsError: Boolean = false,
 )
 
 /** The name the returning-speaker title addresses: the first name, or "speaker" for an anonymous viewer. */
@@ -214,8 +248,25 @@ private fun PitchStepPreview(
             now = PREVIEW_NOW,
             onTitleChange = {},
             onFormatSelect = {},
+            showTopics = sample.showTopics,
+            topics = PREVIEW_TOPICS,
+            selectedTopics = PREVIEW_TOPICS.take(sample.selectedCount),
+            topicsError = sample.topicsError,
+            onTopicToggle = {},
         )
     }
 }
 
+private val PREVIEW_TOPICS =
+    listOf(
+        Topic(TopicId("compose"), "Jetpack Compose"),
+        Topic(TopicId("kmp"), "Kotlin Multiplatform"),
+        Topic(TopicId("arch"), "Architecture"),
+        Topic(TopicId("ai"), "AI & ML"),
+        Topic(TopicId("performance"), "Performance"),
+        Topic(TopicId("devops"), "DevOps & CI/CD"),
+    )
+
 private val PREVIEW_NOW = Instant.parse("2026-11-17T09:00:00Z")
+
+private const val PREVIEW_TITLE = "Zero-recomposition UI"

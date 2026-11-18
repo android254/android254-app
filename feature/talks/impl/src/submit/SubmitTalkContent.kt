@@ -237,6 +237,11 @@ private fun SubmitStepContent(
                     now = now,
                     onTitleChange = { onEvent(SubmitTalkEvent.TitleChanged(it)) },
                     onFormatSelect = { onEvent(SubmitTalkEvent.FormatSelected(it)) },
+                    showTopics = state.topicsOnPitch,
+                    topics = state.topics,
+                    selectedTopics = state.selectedTopics,
+                    topicsError = TalkField.Topics in state.fieldErrors,
+                    onTopicToggle = { onEvent(SubmitTalkEvent.TopicToggled(it)) },
                 )
             }
         }
@@ -244,6 +249,7 @@ private fun SubmitStepContent(
         SubmitTalkStep.Content -> {
             StepScroll(padding = padding, margin = margin) {
                 ContentStep(
+                    showTopics = !state.topicsOnPitch,
                     abstract = state.abstract,
                     abstractError = TalkField.Abstract in state.fieldErrors,
                     takeaways = state.takeaways,
@@ -350,7 +356,7 @@ private class SubmitTalkPreviewProvider : PreviewParameterProvider<SubmitTalkUiS
             SubmitTalkUiState(loading = false, topics = previewTopics, fieldErrors = setOf(TalkField.Title)),
             SubmitTalkUiState(loading = false, topics = previewTopics, isReturningSpeaker = true),
             SubmitTalkUiState(loading = false, topics = previewTopics, isReturningSpeaker = true, greeting = Greeting.Named("Amina")),
-            SubmitTalkUiState(loading = false, topics = previewTopics, format = TalkFormat.Panel, title = "Zero-recomposition UI"),
+            SubmitTalkUiState(loading = false, topics = previewTopics, format = TalkFormat.Panel, title = PREVIEW_TITLE),
             SubmitTalkUiState(
                 loading = false,
                 topics = previewTopics,
@@ -362,11 +368,19 @@ private class SubmitTalkPreviewProvider : PreviewParameterProvider<SubmitTalkUiS
                 loading = false,
                 topics = previewTopics,
                 currentStep = SubmitTalkStep.Content,
-                title = "Zero-recomposition UI",
+                title = PREVIEW_TITLE,
                 abstract = "We dissect Compose internals across high-throughput lists in a Nairobi fintech app.",
                 takeaways = listOf("Zero-recomposition state with strong skipping", "Baseline Profiles on low-spec devices"),
                 level = TalkLevel.Intermediate,
                 selectedTopics = listOf(previewTopics[0], previewTopics[1]),
+            ),
+            // Topic limit reached: the fourth chip renders disabled.
+            SubmitTalkUiState(
+                loading = false,
+                topics = previewTopics,
+                currentStep = SubmitTalkStep.Content,
+                title = PREVIEW_TITLE,
+                selectedTopics = listOf(previewTopics[0], previewTopics[1], previewTopics[2]),
             ),
             SubmitTalkUiState(
                 loading = false,
@@ -398,12 +412,48 @@ private fun SubmitTalkContentPreview(
     }
 }
 
+private class SubmitTalkWidePreviewProvider : PreviewParameterProvider<SubmitTalkUiState> {
+    override val values: Sequence<SubmitTalkUiState> =
+        sequenceOf(
+            // Expanded step 1: the tracks sit on the pitch, under the format cards.
+            SubmitTalkUiState(
+                loading = false,
+                topics = previewTopics,
+                topicsOnPitch = true,
+                title = PREVIEW_TITLE,
+                selectedTopics = listOf(previewTopics[0], previewTopics[1]),
+            ),
+            // Expanded step 1 at the topic limit: the fourth chip renders disabled.
+            SubmitTalkUiState(
+                loading = false,
+                topics = previewTopics,
+                topicsOnPitch = true,
+                title = PREVIEW_TITLE,
+                selectedTopics = listOf(previewTopics[0], previewTopics[1], previewTopics[2]),
+            ),
+            // Expanded step 2: no topics, since they were picked on the pitch.
+            SubmitTalkUiState(
+                loading = false,
+                topics = previewTopics,
+                topicsOnPitch = true,
+                currentStep = SubmitTalkStep.Content,
+                title = PREVIEW_TITLE,
+                abstract = "We dissect Compose internals across high-throughput lists in a Nairobi fintech app.",
+                takeaways = listOf("Zero-recomposition state with strong skipping", "Baseline Profiles on low-spec devices"),
+                level = TalkLevel.Intermediate,
+                selectedTopics = listOf(previewTopics[0], previewTopics[1]),
+            ),
+        )
+}
+
 @Android254WidePreviews
 @Composable
 private fun SubmitTalkContentWidePreview(
-    @PreviewParameter(SubmitTalkPreviewProvider::class) state: SubmitTalkUiState,
+    @PreviewParameter(SubmitTalkWidePreviewProvider::class) state: SubmitTalkUiState,
 ) {
     ScreenPreviewWrapper {
         SubmitTalkContent(state = state, onEvent = {})
     }
 }
+
+private const val PREVIEW_TITLE = "Zero-recomposition UI"

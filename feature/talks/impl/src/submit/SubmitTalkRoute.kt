@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.feature.talks.impl.submit
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -12,6 +13,8 @@ import ke.kotlinke.android254.core.ui.components.ToastTone
 import ke.kotlinke.android254.core.ui.effects.CollectEffects
 import ke.kotlinke.android254.core.ui.effects.ToastMessage
 import ke.kotlinke.android254.core.ui.effects.rememberToastController
+import ke.kotlinke.android254.core.ui.layout.WideLayout
+import ke.kotlinke.android254.core.ui.layout.rememberWideLayout
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.feature.talks.api.TalkDetailsKey
 import ke.kotlinke.android254.feature.talks.impl.invite.InviteSpeakerSheet
@@ -27,6 +30,10 @@ import org.koin.compose.viewmodel.koinViewModel
 internal fun SubmitTalkRoute() {
     val viewModel: SubmitTalkViewModel = koinViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val onPitch = rememberWideLayout() == WideLayout.Expanded
+    LaunchedEffect(onPitch) {
+        viewModel.onEvent(SubmitTalkEvent.TopicsPlacementChanged(onPitch))
+    }
     val navigator = LocalNavigator.current
     val toasts = rememberToastController()
     var inviteSheetFor by remember { mutableStateOf<TalkSubmissionId?>(null) }

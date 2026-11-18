@@ -370,12 +370,12 @@ Device test follow-ups (2026-11-18):
 **Serves:** R10, R7, NF2
 **Files:** `feature/talks/impl/src/submit/{PitchStep,ContentStep,SubmitTalkContent,SubmitTalkRoute,SubmitTalkUiState,SubmitTalkViewModel}.kt`, strings, tests
 
-- [ ] At Expanded width, step 1 shows "PICK 1 TO 3 · Tracks" topic chips and the "Blind review" `InlineNote` per `~/Desktop/Figma exports/Submit a talk/Step 1 · The pitch — Expanded 840.png`; step 2 omits topics there.
-- [ ] The Route sends `TopicsPlacementChanged(onPitch)` from the window width; Continue validates topics on that step, and `Validation(Topics)` jumps there. A fourth topic can't be selected at any width.
-- [ ] Tests: with topics on the pitch, Continue on step 1 without topics shows the Topics error; step 2 doesn't require them; a 4th topic is refused.
-- [ ] Previews: Expanded step 1 with tracks; Expanded step 2 without topics.
-- [ ] Check: `./kotlin test -p android --include-module=impl`; `scripts/lint.sh`.
-- [ ] Commit: `feat(talks): tracks on the wide pitch step`
+- [x] At Expanded width, step 1 shows "PICK 1 TO 3 · Tracks" topic chips and the "Blind review" `InlineNote` per `~/Desktop/Figma exports/Submit a talk/Step 1 · The pitch — Expanded 840.png`; step 2 omits topics there.
+- [x] The Route sends `TopicsPlacementChanged(onPitch)` from the window width; Continue validates topics on that step, and `Validation(Topics)` jumps there. A fourth topic can't be selected at any width.
+- [x] Tests: with topics on the pitch, Continue on step 1 without topics shows the Topics error; step 2 doesn't require them; a 4th topic is refused.
+- [x] Previews: Expanded step 1 with tracks; Expanded step 2 without topics.
+- [x] Check: `./kotlin test -p android --include-module=impl`; `scripts/lint.sh`.
+- [x] Commit: `feat(talks): tracks on the wide pitch step`
 
 ### Task 33: Your name on your panel row (revises Task 15)
 **Serves:** R8, NF2

@@ -150,6 +150,58 @@ class SubmitTalkViewModelTest {
         }
 
     @Test
+    fun `with topics on the pitch, continue without topics shows the topics error on step 1`() =
+        runTest {
+            val viewModel = viewModel(draft = blankDraft())
+            viewModel.onEvent(SubmitTalkEvent.TopicsPlacementChanged(onPitch = true))
+            viewModel.onEvent(SubmitTalkEvent.TitleChanged("Zero-recomposition UI"))
+
+            viewModel.onEvent(SubmitTalkEvent.Continue)
+
+            assertEquals(setOf(TalkField.Topics), viewModel.state.value.fieldErrors)
+            assertEquals(SubmitTalkStep.Pitch, viewModel.state.value.currentStep)
+        }
+
+    @Test
+    fun `with topics on the pitch, step 2 does not require them`() =
+        runTest {
+            val viewModel = viewModel(draft = blankDraft())
+            viewModel.onEvent(SubmitTalkEvent.TopicsPlacementChanged(onPitch = true))
+            viewModel.onEvent(SubmitTalkEvent.TitleChanged("Zero-recomposition UI"))
+            viewModel.onEvent(
+                SubmitTalkEvent.TopicToggled(
+                    viewModel.state.value.topics
+                        .first(),
+                ),
+            )
+            viewModel.onEvent(SubmitTalkEvent.Continue)
+            viewModel.onEvent(SubmitTalkEvent.AbstractChanged("An abstract"))
+            viewModel.onEvent(SubmitTalkEvent.TakeawayChanged(0, "One thing to take home"))
+            viewModel.onEvent(SubmitTalkEvent.LevelSelected(TalkLevel.Beginner))
+            viewModel.onEvent(
+                SubmitTalkEvent.TopicToggled(
+                    viewModel.state.value.topics
+                        .first(),
+                ),
+            )
+
+            viewModel.onEvent(SubmitTalkEvent.Continue)
+
+            assertEquals(emptySet(), viewModel.state.value.fieldErrors)
+            assertEquals(SubmitTalkStep.Experience, viewModel.state.value.currentStep)
+        }
+
+    @Test
+    fun `a fourth topic is refused`() =
+        runTest {
+            val viewModel = viewModel(draft = blankDraft())
+            val topics = viewModel.state.value.topics
+            topics.take(4).forEach { viewModel.onEvent(SubmitTalkEvent.TopicToggled(it)) }
+
+            assertEquals(topics.take(3), viewModel.state.value.selectedTopics)
+        }
+
+    @Test
     fun `save draft sends the draft saved toast and tracks the save`() =
         runTest {
             val analytics = RecordingAnalytics()

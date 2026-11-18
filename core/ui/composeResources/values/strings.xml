@@ -103,6 +103,7 @@
     <string name="talks_topics_range">Pick 1 to 3</string>
     <string name="talks_topics_heading">Tracks</string>
     <string name="talks_topics_error">Pick at least one track</string>
+    <string name="talks_topics_max_reached">Maximum 3 tracks selected</string>
     <string name="talks_experience_headline">Your speaking experience</string>
     <string name="talks_experience_intro">One quick question. There’s no wrong answer.</string>
     <string name="talks_experience_note_title">This won’t affect acceptance</string>

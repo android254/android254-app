@@ -111,6 +111,7 @@ object Android254Strings {
     val TalksTopicsRange: StringResource get() = Res.string.talks_topics_range
     val TalksTopicsHeading: StringResource get() = Res.string.talks_topics_heading
     val TalksTopicsError: StringResource get() = Res.string.talks_topics_error
+    val TalksTopicsMaxReached: StringResource get() = Res.string.talks_topics_max_reached
     val TalksExperienceHeadline: StringResource get() = Res.string.talks_experience_headline
     val TalksExperienceIntro: StringResource get() = Res.string.talks_experience_intro
     val TalksExperienceNoteTitle: StringResource get() = Res.string.talks_experience_note_title

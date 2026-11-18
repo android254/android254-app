@@ -98,20 +98,29 @@ class SubmitTalkViewModel(
 
             is SubmitTalkEvent.TopicToggled -> {
                 setState {
-                    val updated =
-                        if (event.topic in selectedTopics) {
-                            selectedTopics - event.topic
-                        } else {
-                            selectedTopics + event.topic
-                        }
-                    val errors =
-                        if (updated.isEmpty()) {
-                            fieldErrors
-                        } else {
-                            fieldErrors - TalkField.Topics
-                        }
-                    copy(selectedTopics = updated, fieldErrors = errors)
+                    val full = event.topic !in selectedTopics && selectedTopics.size >= MAX_TOPICS
+                    if (full) {
+                        this
+                    } else {
+                        val updated =
+                            if (event.topic in selectedTopics) {
+                                selectedTopics - event.topic
+                            } else {
+                                selectedTopics + event.topic
+                            }
+                        val errors =
+                            if (updated.isEmpty()) {
+                                fieldErrors
+                            } else {
+                                fieldErrors - TalkField.Topics
+                            }
+                        copy(selectedTopics = updated, fieldErrors = errors)
+                    }
                 }
+            }
+
+            is SubmitTalkEvent.TopicsPlacementChanged -> {
+                setState { copy(topicsOnPitch = event.onPitch) }
             }
 
             is SubmitTalkEvent.FirstTimeSpeakerSelected -> {
@@ -348,7 +357,12 @@ class SubmitTalkViewModel(
                         failSubmit()
                     } else {
                         setState {
-                            copy(saving = false, currentStep = field.stepIn(steps), fieldErrors = setOf(field), linkErrors = emptySet())
+                            copy(
+                                saving = false,
+                                currentStep = field.stepIn(steps, topicsOnPitch),
+                                fieldErrors = setOf(field),
+                                linkErrors = emptySet(),
+                            )
                         }
                     }
                 }
@@ -381,6 +395,7 @@ class SubmitTalkViewModel(
         const val TITLE_MAX = 65
         const val ABSTRACT_MAX = 600
         const val MAX_TAKEAWAYS = 3
+        const val MAX_TOPICS = 3
         const val DRAFT_SAVED = "talk_draft_saved"
         const val TALK_SUBMITTED = "talk_submitted"
         const val PANELIST_INVITED = "panelist_invited"
@@ -403,7 +418,18 @@ private fun SubmitTalkUiState.stepErrors(
 ): StepErrors =
     when (step) {
         SubmitTalkStep.Pitch -> {
-            StepErrors(fields = setOfNotNull(TalkField.Title.takeIf { title.isBlank() }), links = emptySet())
+            StepErrors(
+                fields =
+                    buildSet {
+                        if (title.isBlank()) {
+                            add(TalkField.Title)
+                        }
+                        if (topicsOnPitch && selectedTopics.isEmpty()) {
+                            add(TalkField.Topics)
+                        }
+                    },
+                links = emptySet(),
+            )
         }
 
         SubmitTalkStep.Content -> {
@@ -419,7 +445,7 @@ private fun SubmitTalkUiState.stepErrors(
                         if (level == null) {
                             add(TalkField.Level)
                         }
-                        if (selectedTopics.isEmpty()) {
+                        if (!topicsOnPitch && selectedTopics.isEmpty()) {
                             add(TalkField.Topics)
                         }
                     },
@@ -517,12 +543,31 @@ private fun DomainResult<PanelInvite>.trackedResult(): String =
     }
 
 /** The step that owns this field. Panel fields belong to the panel speakers step. */
-private fun TalkField.stepIn(steps: List<SubmitTalkStep>): SubmitTalkStep {
+private fun TalkField.stepIn(
+    steps: List<SubmitTalkStep>,
+    topicsOnPitch: Boolean,
+): SubmitTalkStep {
     val step =
         when (this) {
-            TalkField.Title -> SubmitTalkStep.Pitch
-            TalkField.Abstract, TalkField.Outline, TalkField.Level, TalkField.Topics -> SubmitTalkStep.Content
-            TalkField.Panelists, TalkField.Moderator -> SubmitTalkStep.PanelSpeakers
+            TalkField.Title -> {
+                SubmitTalkStep.Pitch
+            }
+
+            TalkField.Topics -> {
+                if (topicsOnPitch) {
+                    SubmitTalkStep.Pitch
+                } else {
+                    SubmitTalkStep.Content
+                }
+            }
+
+            TalkField.Abstract, TalkField.Outline, TalkField.Level -> {
+                SubmitTalkStep.Content
+            }
+
+            TalkField.Panelists, TalkField.Moderator -> {
+                SubmitTalkStep.PanelSpeakers
+            }
         }
     return if (step in steps) {
         step

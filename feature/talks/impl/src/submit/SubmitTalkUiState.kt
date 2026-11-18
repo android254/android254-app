@@ -66,6 +66,8 @@ enum class MaterialLink {
  * @property level the audience level, or null until the author picks one.
  * @property topics every topic the author can pick from.
  * @property selectedTopics the topics the talk covers.
+ * @property topicsOnPitch true when the topics sit on the pitch step (the wide layout) rather than the content step. The
+ *   Route sets it from the window width. Topics are then checked on the pitch step.
  * @property priorSpeaking where and when the author spoke before. Blank when there is nothing to say.
  * @property isFirstTimeSpeaker whether the author has never spoken at a meetup.
  * @property slideDeckLink the link to the slide deck. Blank when there is none.
@@ -90,6 +92,7 @@ data class SubmitTalkUiState(
     val level: TalkLevel? = null,
     val topics: List<Topic> = emptyList(),
     val selectedTopics: List<Topic> = emptyList(),
+    val topicsOnPitch: Boolean = false,
     val priorSpeaking: String = "",
     val isFirstTimeSpeaker: Boolean = false,
     val slideDeckLink: String = "",
@@ -157,6 +160,11 @@ sealed interface SubmitTalkEvent {
     /** A topic chip was tapped, which selects it or clears it. */
     data class TopicToggled(
         val topic: Topic,
+    ) : SubmitTalkEvent
+
+    /** The window's width decided where the topics sit: on the pitch step when [onPitch] is true, otherwise on the content step. */
+    data class TopicsPlacementChanged(
+        val onPitch: Boolean,
     ) : SubmitTalkEvent
 
     /** The experience card was picked: "Not yet" is true, "Yes, I have" is false. */

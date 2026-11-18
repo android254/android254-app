@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Tasks 1–31, 33 and 34 done; the maintainer ran the on-device checks (2026-11-18). Submit now opens Talk details (the Submitted step is gone). Left: Task 32 (Tracks on wide step 1), 35 (single-action BottomActionBar). Next: Task 32. My talks is GitHub #174.
-- Open checks (maintainer): on device, Submit → toast + Talk details, Back → Home; in Studio, one `@Android254WidePreviews` preview isn't compact (Task 34's `containerSize` source may be 0 in previews).
+- Tasks 1–34 done; the maintainer ran the on-device checks (2026-11-18). Submit opens Talk details; wide step 1 shows Tracks. Left: Task 35 (single-action BottomActionBar). My talks is GitHub #174.
+- Open checks (maintainer): on device, Submit → toast + Talk details, Back → Home; at Expanded width, step 1 shows Tracks and step 2 has no topics (watch for a one-frame flash of topics on step 2 on first open); in Studio, one `@Android254WidePreviews` preview isn't compact (Task 34's `containerSize` source may be 0 in previews).
 - Heavy tasks (3+ new files or 6+ tests) go to a Sonnet implementer (docs/preferences.md).
 - Known issues: Figma MCP and REST API (images and nodes) are both rate-limited on the Starter plan until ~2026-11-22; the maintainer exports PNGs by hand to `~/Desktop/Figma exports` (zips; unzip with Python, names contain non-ASCII). All exported frames are in `~/Desktop/Figma exports/<page>/`; copies for agents in the session scratchpad `figma/adaptive/` (Task 19: `Submit-a-talk-Panel-Speakers-{Medium-600,Expanded-840,Foldable-673-841}.png`, `Panel-invite-Pending-{Medium-600,Expanded-840}.png`). Frames include an 80dp nav rail (app shell); subtract it when reading margins. Amper prints build errors as `ERROR:` blocks, not `e: ` lines; grep logs with `grep -n -A4 "ERROR"`. Unscoped `./kotlin test -m <module>` exits 1 on iOS/Xcode (and `core/local` iOS) errors; use `-p android`.
 
@@ -43,6 +43,7 @@
 - Task 34: `./kotlin build -p android -m ui` and `-m impl`, and `scripts/lint.sh` pass. In Studio: the 673 and 840 previews of `SubmitTalkContent` / `PanelInviteContent` look as before (Medium/Expanded margins), not compact.
 - Task 29: `./kotlin test -p android --include-module=impl` and `--include-module=shared`, and `scripts/lint.sh` pass. Previews in `feature/talks/impl/src/details/TalkDetailsContent.kt` (phone: loaded, panel, sending, loading, error; wide: loaded, panel) vs `~/Desktop/Figma exports/Session detail/` (not rendered by agents). Not reachable on device until Task 30.
 - Task 30: `./kotlin test -p android --include-module=impl` (47 tests) and `scripts/lint.sh` pass. On device: Home → Call for Speakers → Submit on the last step shows the "Talk submitted" toast and opens Talk details; Back returns to Home.
+- Task 32: `./kotlin test -p android --include-module=impl` and `scripts/lint.sh` pass. Previews: Expanded step 1 with Tracks (and 3 selected, 4th disabled), Expanded step 2 without topics, phone step 2 with 3 selected. On device at 840dp: Tracks + Blind review note on step 1; with 3 picked, other chips are disabled and TalkBack reads "Maximum 3 tracks selected".
 ## Changes by task
 
 ### Task 1: Update the talks contract
@@ -275,6 +276,13 @@ Phase 20 runs against the fake repository; the real endpoints below are not live
 - `SubmitTalkEffect.OpenDetails(submissionId)` follows the success toast (synced and queued). core/navigation has no replace API, so the Route does `goBack()` then `push(TalkDetailsKey)` (KDoc on the effect); from Home the stack ends `[Home, Details]`. Edge case: if SubmitTalk were alone on a non-Home tab, details would land on Home's stack (not reachable today).
 - Removed `submitted`, the outer `AnimatedContent` and the Submitted previews; the Task 26 step animation is unchanged.
 - Fix round: the failure tests (repository failure, topics rejection, bad link) assert no `OpenDetails` via an `effectsAfterSubmit` helper (buffered effects, `withTimeoutOrNull(1)`).
+
+### Task 32: Tracks on wide step 1
+- Files: `feature/talks/impl/src/submit/{PitchStep,ContentStep,SubmitTalkContent,SubmitTalkRoute,SubmitTalkUiState,SubmitTalkViewModel}.kt`, `SubmitTalkViewModelTest.kt`, core/ui strings (`talks_topics_max_reached`).
+- At Expanded width step 1 shows "PICK 1 TO 3" + Tracks chips + Blind review note; step 2 omits topics. The Route sends `TopicsPlacementChanged(onPitch)` from `rememberWideLayout()` in a `LaunchedEffect`; Continue validates topics on that step and `Validation(Topics)` jumps there (`stepIn`). The ViewModel refuses a 4th topic; the UI disables unselected chips at 3 with a `stateDescription`.
+- Tests: topics on the pitch → Continue without topics errors on step 1; step 2 doesn't require them; a 4th topic is refused.
+- First implementer hit its turn limit; a Sonnet implementer finished (tests, detekt fixes). Fix round 1 disabled chips at the cap; the 3-selected preview needed a second round. Escalated to Sonnet.
+- NOTE (reviewer): the placement event lands after the first frame, so at Expanded width topics may flash on step 2 for one frame.
 
 ## Deviations from spec
 

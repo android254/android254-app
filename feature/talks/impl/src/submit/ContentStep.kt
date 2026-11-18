@@ -11,6 +11,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import ke.kotlinke.android254.core.domain.ids.TopicId
@@ -39,6 +41,7 @@ internal fun ContentStep(
     takeawaysError: Boolean,
     level: TalkLevel?,
     levelError: Boolean,
+    showTopics: Boolean,
     topics: List<Topic>,
     selectedTopics: List<Topic>,
     topicsError: Boolean,
@@ -116,19 +119,55 @@ internal fun ContentStep(
         if (levelError) {
             ErrorText(stringResource(Android254Strings.TalksLevelError))
         }
+        if (showTopics) {
+            TopicsSection(
+                topics = topics,
+                selectedTopics = selectedTopics,
+                topicsError = topicsError,
+                onTopicToggle = onTopicToggle,
+            )
+        }
+    }
+}
+
+/** The topics picker: pick one to three tracks. The wide layout puts it on the pitch step, and the content step otherwise. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun TopicsSection(
+    topics: List<Topic>,
+    selectedTopics: List<Topic>,
+    topicsError: Boolean,
+    onTopicToggle: (Topic) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = Android254Theme.spacing
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(spacing.stackGap)) {
         Overline(stringResource(Android254Strings.TalksTopicsRange))
         Text(
             text = stringResource(Android254Strings.TalksTopicsHeading),
             style = MaterialTheme.typography.titleLarge,
-            color = colors.onSurface,
+            color = MaterialTheme.colorScheme.onSurface,
         )
+        val limitReached = selectedTopics.size >= TOPICS_MAX
+        val limitText = stringResource(Android254Strings.TalksTopicsMaxReached)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.inlineGap), verticalArrangement = Arrangement.spacedBy(spacing.inlineGap)) {
             topics.forEach { topic ->
+                val selected = topic in selectedTopics
+                // At the limit, unselected tracks are disabled, and TalkBack says why.
+                val blocked = limitReached && !selected
+                val chipModifier =
+                    if (blocked) {
+                        Modifier.semantics { stateDescription = limitText }
+                    } else {
+                        Modifier
+                    }
                 Chip(
                     label = topic.name,
                     onClick = { onTopicToggle(topic) },
                     style = ChipStyle.Filter,
-                    selected = topic in selectedTopics,
+                    selected = selected,
+                    enabled = !blocked,
+                    modifier = chipModifier,
                 )
             }
         }
@@ -164,6 +203,7 @@ private fun levelLabel(level: TalkLevel): StringResource =
 private const val ABSTRACT_MAX = 600
 private const val ABSTRACT_MIN_LINES = 4
 private const val TAKEAWAYS_MAX = 3
+private const val TOPICS_MAX = 3
 
 private class ContentStepPreviewProvider : PreviewParameterProvider<ContentStepSample> {
     private val topics =
@@ -171,6 +211,7 @@ private class ContentStepPreviewProvider : PreviewParameterProvider<ContentStepS
             Topic(TopicId("compose"), "Jetpack Compose"),
             Topic(TopicId("kmp"), "Kotlin Multiplatform"),
             Topic(TopicId("arch"), "Architecture"),
+            Topic(TopicId("android"), "Android"),
         )
 
     override val values: Sequence<ContentStepSample> =
@@ -182,6 +223,14 @@ private class ContentStepPreviewProvider : PreviewParameterProvider<ContentStepS
                 takeaways = listOf("Zero-recomposition state with strong skipping", "Baseline Profiles on low-spec devices"),
                 level = TalkLevel.Intermediate,
                 selected = listOf(topics[0], topics[1]),
+                abstractError = false,
+            ),
+            // At the limit: the unselected fourth track is disabled.
+            ContentStepSample(
+                abstract = "We dissect Compose internals across high-throughput lists in a Nairobi fintech app.",
+                takeaways = listOf("Zero-recomposition state with strong skipping"),
+                level = TalkLevel.Intermediate,
+                selected = listOf(topics[0], topics[1], topics[2]),
                 abstractError = false,
             ),
         ).map { it.copy(topicList = topics) }
@@ -210,6 +259,7 @@ private fun ContentStepPreview(
             takeawaysError = false,
             level = sample.level,
             levelError = false,
+            showTopics = true,
             topics = sample.topicList,
             selectedTopics = sample.selected,
             topicsError = false,
