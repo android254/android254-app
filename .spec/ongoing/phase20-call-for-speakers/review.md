@@ -10,3 +10,6 @@
 - Animate the transition between steps.
 - When a submit succeeds, show a success toast as we navigate to submitted talks.
 - Do the same when the submit fails, since the talk will be in the outbox.
+
+## Review 3: approved (2026-11-18, donald-okara)
+- No comments.
