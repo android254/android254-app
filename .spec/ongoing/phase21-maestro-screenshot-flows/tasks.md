@@ -48,13 +48,13 @@ No agent runs `maestro`, `adb` or the app on a device or emulator (NF1). Checks 
 **Files:** `scripts/screenshots.sh` (new)
 **Pattern:** `scripts/lint.sh`
 
-- [ ] Parse the R2 arguments: `-d` is required unless `--help`. Default flows are every `.maestro/flows/*.yaml`, by basename. Default themes are `light dark`, default fonts `1.0 2.0`, and the default out is `build/screenshots/$(date +%Y%m%d-%H%M%S)`. Unknown arguments print usage and exit 2.
-- [ ] `--dry-run` prints each planned run as `<flow> <theme> <font> -> <out>/<flow>/<theme>-<font>/` and exits 0 without calling `adb` or `maestro`.
-- [ ] Preflight (skipped in dry run): `command -v adb` and `command -v maestro` (if either is missing, print the install hint and exit 1); `adb -s <serial> get-state` must be `device`; and `adb -s <serial> shell pm path ke.kotlinke.android254` must succeed (otherwise print the `./kotlin run -m androidApp -p android -d <serial>` hint and exit 1).
-- [ ] Save `cmd uimode night`, `settings get system font_scale` and the three `settings get global *_animation_scale` / `animator_duration_scale` values, and restore them in a `trap ... EXIT INT TERM`. For each theme and font, set night mode (`yes` for dark, `no` for light), the font scale and the animation scales (0). For each flow, run `maestro --device <serial> test .maestro/flows/<flow>.yaml` from inside its output folder, so `takeScreenshot` writes there. Record pass or fail and keep going.
-- [ ] Print the summary (passed, failed, output folder) and exit 1 if anything failed. `chmod +x`.
-- [ ] Check: `bash -n scripts/screenshots.sh`; `shellcheck scripts/screenshots.sh` if installed; `scripts/screenshots.sh --help`; `scripts/screenshots.sh --dry-run -d test` prints 12 runs (3 flows × 2 themes × 2 fonts) once Tasks 2–3 are in. Don't run without `--dry-run`.
-- [ ] Commit: `chore(scripts): screenshot runner for maestro flows`
+- [x] Parse the R2 arguments: `-d` is required unless `--help`. Default flows are every `.maestro/flows/*.yaml`, by basename. Default themes are `light dark`, default fonts `1.0 2.0`, and the default out is `build/screenshots/$(date +%Y%m%d-%H%M%S)`. Unknown arguments print usage and exit 2.
+- [x] `--dry-run` prints each planned run as `<flow> <theme> <font> -> <out>/<flow>/<theme>-<font>/` and exits 0 without calling `adb` or `maestro`.
+- [x] Preflight (skipped in dry run): `command -v adb` and `command -v maestro` (if either is missing, print the install hint and exit 1); `adb -s <serial> get-state` must be `device`; and `adb -s <serial> shell pm path ke.kotlinke.android254` must succeed (otherwise print the `./kotlin run -m androidApp -p android -d <serial>` hint and exit 1).
+- [x] Save `cmd uimode night`, `settings get system font_scale` and the three `settings get global *_animation_scale` / `animator_duration_scale` values, and restore them in a `trap ... EXIT INT TERM`. For each theme and font, set night mode (`yes` for dark, `no` for light), the font scale and the animation scales (0). For each flow, run `maestro --device <serial> test .maestro/flows/<flow>.yaml` from inside its output folder, so `takeScreenshot` writes there. Record pass or fail and keep going.
+- [x] Print the summary (passed, failed, output folder) and exit 1 if anything failed. `chmod +x`.
+- [x] Check: `bash -n scripts/screenshots.sh`; `shellcheck scripts/screenshots.sh` if installed; `scripts/screenshots.sh --help`; `scripts/screenshots.sh --dry-run -d test` prints 12 runs (3 flows × 2 themes × 2 fonts) once Tasks 2–3 are in. Don't run without `--dry-run`.
+- [x] Commit: `chore(scripts): screenshot runner for maestro flows`
 
 ### Task 5: Docs: screenshots.md, CONTRIBUTING and architecture
 **Serves:** R3

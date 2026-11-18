@@ -2,17 +2,17 @@
 
 ## Current state
 
-- Task 1 done: `.maestro/` config, launch-home and open-call-for-speakers subflows, and the submit-talk flow (9 screenshots).
-- Task 2 done: panel-talk flow (6 screenshots).
-- Task 3 done: panel-invite flow (4 screenshots).
-- Next: Task 4 (scripts/screenshots.sh), then Task 5 (docs).
-- Open: the device run still needs to confirm the "Jetpack Compose" topic chip, the uppercase "STEP 1 OF 4" selector, the panel-talk invite steps (see Task 2 notes) and the Leave confirm `rightOf` tap (Task 3).
-- Known issues: system python3 lacks pyyaml, so run the YAML parse check with pyyaml in a scratchpad venv. Agents never run maestro, adb or an emulator (NF1).
+- Tasks 1–3 done: `.maestro/` config, subflows, and the submit-talk (9), panel-talk (6) and panel-invite (4) flows.
+- Task 4 done: `scripts/screenshots.sh` (dry run prints 12 runs; device paths untested).
+- Next: Task 5 (docs). Mention the per-run maestro logs in `<out>/logs/` in `docs/screenshots.md`.
+- Open: the device run still needs to confirm the "Jetpack Compose" topic chip, the uppercase "STEP 1 OF 4" selector, the panel-talk invite steps (see Task 2 notes), the Leave confirm `rightOf` tap (Task 3), and the script's preflight, settings restore and maestro calls (Task 4).
+- Known issues: system python3 lacks pyyaml, so run the YAML parse check with pyyaml in a scratchpad venv. shellcheck isn't installed. Agents never run maestro, adb or an emulator (NF1).
 
 ## How to verify
 
 - YAML parse: `for f in .maestro/*.yaml .maestro/*/*.yaml; do python3 -c "import yaml,sys; list(yaml.safe_load_all(open(sys.argv[1])))" "$f" || echo "BAD $f"; done` prints no BAD (needs pyyaml).
 - On a device (maintainer): `maestro --device <serial> test .maestro/flows/submit-talk.yaml` produces `01-pitch` … `09-talk-details`; `.maestro/flows/panel-talk.yaml` produces `01-panel-speakers` … `06-panel-ready`; `.maestro/flows/panel-invite.yaml` produces `01-pending` … `04-left`.
+- Script (static): `bash -n scripts/screenshots.sh`; `scripts/screenshots.sh --help` exits 0; `scripts/screenshots.sh --dry-run -d test` prints 12 runs; an unknown argument exits 2. On a device (maintainer): `scripts/screenshots.sh -d <serial>`.
 
 ## Changes by task
 
@@ -34,6 +34,13 @@
 - The dialog's confirm button and the action bar button are both labelled "Leave panel". Confirm is tapped with `{text: "Leave panel", rightOf: "Stay on panel"}`, which works because `ConfirmDialog` puts both buttons in one end-aligned row (`core/ui/src/components/ConfirmDialog.kt:138-155`). This came from a fix round: the first version used `index: 1`, which depends on Maestro's match order.
 - The tap that opens the dialog (`tapOn: "Leave panel"`) is unambiguous, because only the action bar button is on screen at that point.
 - NOTE: the `rightOf` tap is untested on a device.
+
+### Task 4: scripts/screenshots.sh
+- Added `scripts/screenshots.sh` (executable). It is Bash 3.2-safe and runs theme, then font, then flow. Exit codes: 2 for bad arguments or unknown flow names, 1 for a failed preflight or any failed run.
+- A relative `--out` resolves from the repo root, so dry-run paths print as absolute paths.
+- Each run's maestro output goes to `<out>/logs/<flow>-<theme>-<font>.log`, and the summary names the log on failure. The spec doesn't ask for these logs.
+- NOTE: only static checks ran. The preflight, settings save/restore trap and maestro calls are untested on a device.
+- NOTE (reviewer): mention the extra logs in `docs/screenshots.md` in Task 5.
 
 ## Deviations from spec
 
