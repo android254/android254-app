@@ -2,13 +2,16 @@
 
 ## Current state
 
-- All tasks (1–35) done. Device-test follow-ups (Tasks 29–35) added Talk details after submit, the materials fix, Tracks on wide step 1, your name on your panel row, core/ui `WideLayout` and a single-action `BottomActionBar`. My talks is GitHub #174. Next: a full `./kotlin test -p android` run (last full run was Task 19), then `/donatello:phase-review`, then `/donatello:phase-archive`.
-- Open checks (maintainer): on device, Submit → toast + Talk details, Back → Home; at Expanded width, step 1 shows Tracks and step 2 has no topics (watch for a one-frame flash of topics on step 2); Panel invite Accepted shows the outlined Leave panel bar; in Studio, one `@Android254WidePreviews` preview isn't compact (Task 34's `containerSize` source may be 0 in previews).
-- Heavy tasks (3+ new files or 6+ tests) go to a Sonnet implementer (docs/preferences.md).
+- Shipped: Call for Speakers in `feature/talks`, on fakes. The 4-step Submit a talk flow (drafts, validation, first-name greeting, Tracks on wide screens, animated steps), panel speakers with invites, the invitee's Panel invite screen, and read-only Talk details after submit. `core/ui` gained `Android254Scaffold`, `TopBar`, `StepProgressHeader`, `BottomActionBar` (with a single-action overload), `SelectableCard`, `ConfirmDialog`, `WideLayout` and `@Android254WidePreviews`.
+- Reviews: changes requested (rounds 1 and 2), approved (round 3). Full `./kotlin test -p android` (739 tests) and `scripts/lint.sh` pass (2026-11-18).
+- Deferred (overview Out of Scope): a My talks list (GitHub #174); Kiswahili strings; `SpeakerHistoryCard` and Session detail (Events); switching to the real `TalkSubmissionRepository` (endpoints in "Pending real API"); screenshot tests; a closed-CFP state after 10 Feb; iOS checks (no Xcode).
+- Open: maintainer device checks for Talk details, wide Tracks (possible one-frame flash of topics on step 2) and the Leave panel bar; wide previews may render compact in Studio (`WideLayout` reads `containerSize`); the backend must accept empty `materialLinks` entries (#171).
+- Carried over: none.
 - Known issues: Figma MCP and REST API (images and nodes) are both rate-limited on the Starter plan until ~2026-11-22; the maintainer exports PNGs by hand to `~/Desktop/Figma exports` (zips; unzip with Python, names contain non-ASCII). All exported frames are in `~/Desktop/Figma exports/<page>/`; copies for agents in the session scratchpad `figma/adaptive/` (Task 19: `Submit-a-talk-Panel-Speakers-{Medium-600,Expanded-840,Foldable-673-841}.png`, `Panel-invite-Pending-{Medium-600,Expanded-840}.png`). Frames include an 80dp nav rail (app shell); subtract it when reading margins. Amper prints build errors as `ERROR:` blocks, not `e: ` lines; grep logs with `grep -n -A4 "ERROR"`. Unscoped `./kotlin test -m <module>` exits 1 on iOS/Xcode (and `core/local` iOS) errors; use `-p android`.
 
 ## How to verify
 
+- Whole phase: `./kotlin test -p android` (739 tests) and `scripts/lint.sh` pass. On device (fake build): Home → Call for Speakers, fill every step (also a Panel with 2–4 invites and one moderator), Save draft, leave and reopen (fields kept, each link in its own field), Submit → "Talk submitted" toast and Talk details, Back → Home. Home → Panel invite (demo): accept, decline, leave with confirm. Repeat at 600, 673 and 840dp, at 200% font and with TalkBack. Per-task checks follow.
 - Task 1: read `docs/api/contract.md` "Talks and notifications"; every R1 item is present with a JSON example.
 - Task 3: `./kotlin build -p android` compiles; `scripts/lint.sh` exits 0.
 - Task 2: `./kotlin test -p android --include-module=domain` passes; `./kotlin build -p android` compiles; `--include-module=data` passes with 2 skipped (see Deviations).
