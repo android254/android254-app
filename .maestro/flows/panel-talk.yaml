@@ -108,6 +108,13 @@ appId: ke.kotlinke.android254
 - extendedWaitUntil:
     notVisible: "Close"
     timeout: 20000
-- assertVisible: ".*Faith Achieng.*"
-- assertVisible: ".*Kevin Kipkemboi.*"
+# At 2.0 font the invited rows sit below the fold, so scroll to each one.
+- scrollUntilVisible:
+    element: ".*Faith Achieng.*"
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element: ".*Kevin Kipkemboi.*"
+    direction: DOWN
+    timeout: 20000
 - takeScreenshot: 06-panel-ready

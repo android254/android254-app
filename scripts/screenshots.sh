@@ -230,6 +230,9 @@ run_flow() {
   local flow="$1" run_dir="$2" log="$3" status=0
   local raw
   raw="$(dirname "$log")/raw/$(basename "$log" .log)"
+  # Start each run from an empty raw folder and run folder, so a rerun into the same --out
+  # doesn't copy back screenshots (or FAILED- shots) from an earlier attempt.
+  rm -rf "$raw" "$run_dir"
   mkdir -p "$run_dir" "$raw" "$(dirname "$log")"
   maestro --device "$SERIAL" test --test-output-dir "$raw" "$FLOWS_DIR/$flow.yaml" >"$log" 2>&1 || status=$?
   local png

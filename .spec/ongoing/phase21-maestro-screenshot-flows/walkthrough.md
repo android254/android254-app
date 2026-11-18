@@ -2,12 +2,12 @@
 
 ## Current state
 
-- All 5 tasks are done. The device run on the Pixel Fold (serial 34281FDHS0003A) passed all three flows at light 1.0, and panel-invite at light 2.0. That's 22 shots in `build/screenshots/pr/` (gitignored). The full run was paused on 2026-11-18 for time, partway through light 2.0.
-- Next: unlock the phone and run `scripts/screenshots.sh -d 34281FDHS0003A --out build/screenshots/pr`. That's the full 12 runs, about 25 minutes. Or narrow it with `--theme dark` or `--font 2.0` to fill the gaps: light 2.0 for submit-talk and panel-talk, and all of dark. The 2.0 runs of submit-talk and panel-talk haven't been checked on a device yet. Attach the shots to the PR, then `/donatello:phase-review` and `/donatello:phase-archive`.
-- The device runs found and fixed four app bugs: leaving a panel failed (fake repo), toasts sent before navigating were lost (showAppScoped), URL fields got autocorrect spaces (TextField keyboardOptions), and the invite sheet kept its search on reopen (now cleared). There are also flow and script fixes; see "Fix rounds after device runs".
+- All 5 tasks are done. On 2026-11-18 the full set of 72 screenshots passed on the Pixel Fold (34281FDHS0003A), with all 12 runs (3 flows × light/dark × 1.0/2.0), in `build/screenshots/pr/` (gitignored). Attaching them to the PR is the maintainer's step.
+- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
+- The device runs found and fixed four app bugs: leaving a panel failed, toasts sent before navigating were lost, link fields got autocorrect spaces, and the invite sheet kept its search on reopen. They also found flow and script fixes; see "Fix rounds after device runs".
 - Spec drift to reconcile at phase review: submit-talk has 8 shots, not 9 (returning-speaker demo user, user decision), and the app's "skipped the speaking experience question" note is wrong, because the step is still shown.
 - Still open: the Oh My Android "Read only" menu label (Task 5).
-- Known issues: system python3 lacks pyyaml, so use a scratchpad venv for the YAML parse. shellcheck isn't installed. `maestro check-syntax <file>` (run from `.maestro/`) is a device-free check agents may run. Agents never run `maestro test`, adb or an emulator (NF1); the main session runs the device with the user's OK. The phone must be unlocked at the start, and Stay awake stays on. To stop a run, kill the maestro java process too (`pkill -f "maestro.*test"`), or the script's restore trap waits.
+- Known issues: system python3 lacks pyyaml, so use a scratchpad venv for the YAML parse. shellcheck isn't installed. `maestro check-syntax <file>` (run from `.maestro/`) is a device-free check agents may run. Agents never run `maestro test`, adb or an emulator (NF1); the main session runs the device with the user's OK. The phone must be unlocked at the start, and Stay awake stays on. To stop a run, also kill the maestro java process (`pkill -f "maestro.*test"`), or the restore trap waits.
 
 ## How to verify
 
@@ -60,3 +60,4 @@ None.
 
 - Round 3 (device-verified on the Fold): reusable `subflows/clear-field.yaml` (tap the field node, Dpad Down, erase 100; `eraseText` takes only a literal number) and `subflows/type-in-field.yaml` (clear, type, `hideKeyboard`). `hideKeyboard` is only used right after typing, since without a keyboard it acts as Back. Screenshots are collected from Maestro's `--test-output-dir`, and the script keeps the screen on and restores stay-awake.
 - App fixes found by the device run: `FakeTalkSubmissionRepository.leavePanelIfAllowed` now handles invitation-only panels. "You left the panel" and the submitted toasts use `showAppScoped`. `TextField` gained `keyboardOptions`, and the Materials link fields use the URI keyboard. The invite sheet sends `InviteSpeakerEvent.Closed` to clear the search on every close path.
+- Round 4 (2.0 font on the device): flows scroll to rows and errors that fall below the fold (`scrollUntilVisible` instead of `assertVisible`), and hide the keyboard before checking the cleared title counter. The script now empties each run's raw and run folders first, so a rerun into the same `--out` doesn't copy back stale `FAILED-` shots.
