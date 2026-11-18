@@ -1,7 +1,6 @@
 package ke.kotlinke.android254.feature.talks.impl.panelinvite
 
 import ke.kotlinke.android254.core.domain.analytics.Analytics
-import ke.kotlinke.android254.core.domain.people.summary
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.talks.PanelInvitation
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
