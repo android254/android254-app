@@ -38,10 +38,10 @@ No agent runs `maestro`, `adb` or the app on a device or emulator (NF1). Checks 
 **Files:** `.maestro/flows/panel-invite.yaml` (new)
 **Pattern:** `.maestro/flows/submit-talk.yaml`
 
-- [ ] Run launch-home, then tap "Panel invite (demo)". Screenshots: `01-pending` (wait for the "expires in" header); `02-accepted` (tap "Accept invite"); `03-leave-confirm` (tap "Leave panel"); `04-left` (confirm, then wait for Home and the "You left the panel" toast).
-- [ ] Assert visible text before each screenshot; selectors come from strings.xml (`talks_panel_invite_*`, `talks_leave_*` or whatever the keys are; grep for them).
-- [ ] Check: the YAML parse loop from Task 1 prints no BAD.
-- [ ] Commit: `test(maestro): panel invite screenshot flow`
+- [x] Run launch-home, then tap "Panel invite (demo)". Screenshots: `01-pending` (wait for the "expires in" header); `02-accepted` (tap "Accept invite"); `03-leave-confirm` (tap "Leave panel"); `04-left` (confirm, then wait for Home and the "You left the panel" toast).
+- [x] Assert visible text before each screenshot; selectors come from strings.xml (`talks_panel_invite_*`, `talks_leave_*` or whatever the keys are; grep for them).
+- [x] Check: the YAML parse loop from Task 1 prints no BAD.
+- [x] Commit: `test(maestro): panel invite screenshot flow`
 
 ### Task 4: scripts/screenshots.sh
 **Serves:** R2, NF1, NF2

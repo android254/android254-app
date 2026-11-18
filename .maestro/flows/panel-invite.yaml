@@ -1,0 +1,39 @@
+appId: ke.kotlinke.android254
+---
+- runFlow: ../subflows/launch-home.yaml
+
+# 01: the demo invite, pending. Wait for the expiry header before shooting.
+- tapOn: "Panel invite \\(demo\\)"
+- extendedWaitUntil:
+    visible: ".*expires in.*"
+    timeout: 20000
+- takeScreenshot: 01-pending
+
+# 02: accept the invite, then the card shows the accepted state.
+- tapOn: "Accept invite"
+- extendedWaitUntil:
+    visible: "You’re on the panel"
+    timeout: 20000
+- assertVisible: "Accepted · awaiting organiser review"
+- takeScreenshot: 02-accepted
+
+# 03: Leave panel opens the confirm dialog. Its confirm button shares the label
+# "Leave panel" with the action bar behind it, so the dialog's copy is asserted
+# first and the bar button is tapped from the dialog's copy.
+- tapOn: "Leave panel"
+- assertVisible: "Leave this panel\\?"
+- takeScreenshot: 03-leave-confirm
+
+# 04: confirm leaving, then Home and the "You left the panel" toast. The dialog's
+# confirm sits on the same row, right of "Stay on panel", which only the dialog
+# satisfies; the full-width action bar button is below it.
+- tapOn:
+    text: "Leave panel"
+    rightOf: "Stay on panel"
+- extendedWaitUntil:
+    visible: "Call for Speakers"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "You left the panel"
+    timeout: 20000
+- takeScreenshot: 04-left
