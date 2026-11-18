@@ -2,10 +2,8 @@
 
 ## Current state
 
-- All tasks (1–28) done. Review 2 added Tasks 25–27 (submit toasts, animated steps, animated experience field); Task 28 fixed Submit on step 4 (the button sent Continue since Task 12). Next: the maintainer confirms Submit on a device, then `/donatello:phase-review`, then `/donatello:phase-archive`.
+- Tasks 1–28 done; the maintainer ran the on-device checks (2026-11-18). Device-test follow-ups added Tasks 29–35 (Talk details after submit, materials fix, Tracks on wide step 1, own row name, core/ui moves); My talks is GitHub #174. Next: Task 34, then 29 → 30 and 32; 31, 33, 35 are independent.
 - Heavy tasks (3+ new files or 6+ tests) go to a Sonnet implementer (docs/preferences.md).
-- On-device checks still open: Call for Speakers end to end, invite sheet opening (Koin parametersOf), Panel invite demo, wide layouts at 600/673/840, and `Android254Scaffold` insets (status bar with and without a top bar), talks bottom bars at 200% font, and the invite sheet rows (tap to invite, TalkBack labels).
-- Follow-ups: own panel row reads "You"; `PanelSpeakersStep` `loading` is preview-only; `@SubmitWidePreviews`/`SubmitLayout` could move to core/ui; a single-action `BottomActionBar` would replace `AcceptedActionBar`; the Expanded pitch "Tracks" section is unbuilt.
 - Known issues: Figma MCP and REST API (images and nodes) are both rate-limited on the Starter plan until ~2026-11-22; the maintainer exports PNGs by hand to `~/Desktop/Figma exports` (zips; unzip with Python, names contain non-ASCII). All exported frames are in `~/Desktop/Figma exports/<page>/`; copies for agents in the session scratchpad `figma/adaptive/` (Task 19: `Submit-a-talk-Panel-Speakers-{Medium-600,Expanded-840,Foldable-673-841}.png`, `Panel-invite-Pending-{Medium-600,Expanded-840}.png`). Frames include an 80dp nav rail (app shell); subtract it when reading margins. Amper prints build errors as `ERROR:` blocks, not `e: ` lines; grep logs with `grep -n -A4 "ERROR"`. Unscoped `./kotlin test -m <module>` exits 1 on iOS/Xcode (and `core/local` iOS) errors; use `-p android`.
 
 ## How to verify

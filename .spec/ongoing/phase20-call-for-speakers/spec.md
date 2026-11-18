@@ -31,7 +31,8 @@
 - **Check:** `./kotlin test -p android --include-module=network`, `--include-module=local`, `--include-module=data`.
 
 ### R5. New `core/ui` components
-- `TopBar(title, onBack)`, `StepProgressHeader(step, total, label)` ("STEP 2 OF 4 · CONTENT" plus a progress bar), `BottomActionBar(secondary, primary)` (two buttons, the primary filled with a trailing arrow), `SelectableCard(selected, title, description, trailingBadge, onClick)` (radio card), and `ConfirmDialog(title, body, confirmLabel, dismissLabel, destructive)`.
+- `TopBar(title, onBack)`, `StepProgressHeader(step, total, label)` ("STEP 2 OF 4 · CONTENT" plus a progress bar), `BottomActionBar(secondary, primary)` (two buttons, the primary filled with a trailing arrow; the secondary is optional, so a single primary fills the bar), `SelectableCard(selected, title, description, trailingBadge, onClick)` (radio card), and `ConfirmDialog(title, body, confirmLabel, dismissLabel, destructive)`.
+- Wide form layout helpers (the Medium/Expanded/Foldable side margins and a 673x841 + 840x900 preview annotation) live in `core/ui`, not in a feature.
 - Each has previews with `@Android254ComponentPreviews` through `ComponentPreviewWrapper`, and `core/ui/README.md` documents it in the same commit.
 - TalkBack: `SelectableCard` is a radio button with its selected state; the progress header announces "Step 2 of 4, Content".
 - **Check:** `./kotlin build -p android -m ui`; previews in the IDE.
@@ -47,15 +48,15 @@
 - Step 1 (The pitch): "Open · Closes Wed, 10 Feb" pill, title (max 65, counter), format cards with durations. A returning speaker sees the returning-speaker note (Figma 268:1021) titled "Welcome back, <first name>", or "Welcome back, speaker" when no member is signed in.
 - Step 2 (Content): abstract (max 600, counter), 1 to 3 takeaways ("Add a takeaway" hidden at 3), level, topics (from `TopicRepository`).
 - Step 3 (Experience): "Not yet" or "Yes, I have"; "Yes" shows the optional where-and-when field. "Not yet" sets `isFirstTimeSpeaker = true`.
-- Step 4 (Materials): material links (add and remove; each must be an `http(s)` URL or it shows an error).
+- Step 4 (Materials): material links (add and remove; each must be an `http(s)` URL or it shows an error). A resumed draft shows each saved link in the field it was entered in (an empty slide deck link doesn't move the demo repo link up).
 - Panel step order follows design.md (Panel speakers replaces Experience as step 2).
 - Continue from a step with a missing required field on that step shows the field's error (e.g. Title missing, 112:963) and stays. Back goes to the previous step; back on step 1 leaves.
 - Save draft calls `saveDraft` and shows "Draft saved" (115:4566). Continue also saves. A `Pending` save still counts as saved; a `Failure` shows an error toast and keeps the edits.
-- Submit on the last step calls `submit`. `Validation(field)` jumps to that field's step with its error. Success shows Submitted ("Talk submitted. We'll reply by 10 Feb."), whose action returns to Home. Submitted thanks a signed-in member by first name ("Thanks, <first name>."), else "Thanks.".
+- Submit on the last step calls `submit`. `Validation(field)` jumps to that field's step with its error. Success replaces the form with Talk details for the submission (R14); Back from there returns to Home.
 - **Check:** `./kotlin test -p android --include-module=talks-impl` (ViewModel tests on fakes assert on emitted state and effects).
 
 ### R8. Panel speakers and the invite sheet
-- The Panel speakers step lists the submitter ("(you)", with a role picker) then each invite with name, role and status (Invited, Accepted, Declined, Expired). An invite with `sync = Pending` shows "Sending…"; one with `Failed` shows "Invite failed" and a Retry action that re-invites the member with the same role.
+- The Panel speakers step lists the submitter (their display name, with "You · <role>" as supporting text and a role picker; "You" when no member is signed in) then each invite with name, role and status (Invited, Accepted, Declined, Expired). An invite with `sync = Pending` shows "Sending…"; one with `Failed` shows "Invite failed" and a Retry action that re-invites the member with the same role.
 - The info note states the panel rule; Continue is blocked with the rule's message while `Panelists` or `Moderator` is missing.
 - "Invite a speaker" opens the InviteSpeaker sheet: a search field over `MemberRepository.searchMembers`, results with an Invite action and a role choice, Loading, No results (441:46683), and Invite failed (443:49150) when `invitePanelist` returns `Failure`. Members already on the panel show as added, not invitable. A fifth active invite can't be added.
 - Each result shows the name and supporting line at full width beside the avatar, with its status (Invited, Sending…) as a chip above the name. Tapping an invitable result invites the member with the chosen role; there is no trailing button.
@@ -69,6 +70,7 @@
 
 ### R10. Adaptive layouts and previews
 - Submit a talk, Panel speakers, Submitted and Panel invite follow the Medium (600), Expanded (840) and Foldable (673) frames, picked by window width (design.md).
+- At Expanded width, step 1 shows the topic chips as "Tracks" (pick 1 to 3) and the "Blind review" note (Figma Step 1 · Expanded 840); step 2 then omits topics. Continue validates topics on the step that shows them. At every width, more than 3 topics can't be picked.
 - Every screen-level `...Content` has previews through `ScreenPreviewWrapper` with `@Android254ScreenPreviews` plus 673x841 and 840x900 devices, with state variants through `@PreviewParameter`. Previews render Content, never Route.
 - **Check:** IDE previews match the Figma frames named in each task.
 
@@ -83,11 +85,17 @@
 - **Check:** `./kotlin build -p android`; `./kotlin test -p android --include-module=shared` and `--include-module=impl`.
 
 ### R13. Step motion and submit feedback
-- Moving between Submit a talk steps animates: Continue slides the next step in from the end edge, Back slides the previous step in from the start edge, and Submitted fades in. The top bar, progress header and bottom bar stay in place; the progress bar animates to the new step.
+- Moving between Submit a talk steps animates: Continue slides the next step in from the end edge, Back slides the previous step in from the start edge. The top bar, progress header and bottom bar stay in place; the progress bar animates to the new step.
 - On step 3 (Experience), choosing "Yes, I have" expands and fades in the optional "where and roughly when" field; choosing "Not yet" collapses and fades it out. Reduce motion snaps.
-- A submit that returns `Success` shows Submitted with a Success-tone toast "Talk submitted". When the returned submission's `sync` is `Pending` (queued in the outbox), the toast is Success-tone and reads "Talk submitted. We'll send it when you're back online."
+- A submit that returns `Success` opens Talk details with a Success-tone toast "Talk submitted". When the returned submission's `sync` is `Pending` (queued in the outbox), the toast is Success-tone and reads "Talk submitted. We'll send it when you're back online."
 - A submit `Failure` is unchanged: `Validation(field)` jumps to the field's step; any other failure shows the "Submit failed" toast and stays on the last step.
 - **Check:** `./kotlin test -p android --include-module=impl` (ViewModel tests assert the toast effect per result); previews still render the target step.
+
+### R14. Talk details
+- `TalkDetailsKey(submissionId)` in the talks api opens a read-only screen that observes `observeSubmission(id)`, laid out after the Session detail frames (Panel · Upcoming, Live, Medium 600, Expanded 840): `TopBar` with back; a status `StatusBadge` ("Submitted · Reply by Wed, 10 Feb", or "Sending…" while `sync` is Pending); "FORMAT · N MIN" overline; title; topic chips; for a Panel, "Panel · N speakers" (submitter and invites with role and status); "About this talk" (abstract); "What attendees will learn" (takeaways); "Resources" (slide deck, demo repo; tapping opens the URL). Empty sections are hidden.
+- Loading uses `Skeleton`; NotFound or other failures show `StateMessage` with Retry.
+- No share, bookmark or check-in (the talk isn't scheduled).
+- **Check:** ViewModel tests on the fake (loaded, panel speakers, queued shows Sending…, NotFound → Error); previews per state at phone, 673 and 840.
 
 ## Non-Functional Requirements
 

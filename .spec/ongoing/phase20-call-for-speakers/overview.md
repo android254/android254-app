@@ -15,7 +15,7 @@ Members can propose a talk end to end in the app: a 4-step form with drafts, val
 
 ## Out of Scope
 
-- A "My talks" list. Home opens the form directly, resuming the open draft if there is one.
+- A "My talks" list (GitHub #174, for the designer and maintainer). Home opens the form directly, resuming the open draft if there is one.
 - Kiswahili strings (frame 209:25847): there is no `sw` locale yet.
 - `SpeakerHistoryCard` (organiser-facing) and the Session detail panel frames (Events feature).
 - Switching the app's binding to the real `TalkSubmissionRepository`. It stays on the fake, and the walkthrough lists the endpoints as pending.

@@ -31,6 +31,13 @@ Review 2 (2026-11-17):
 27. Animate the experience field
 Maintainer bug report (2026-11-17):
 28. Submit from the last step
+Device test follow-ups (2026-11-18):
+34. core/ui: wide form layout
+├─> 29. Talk details screen ─> 30. Submit opens Talk details
+└─> 32. Tracks on wide step 1
+31. Materials keep their fields
+33. Your name on your panel row
+35. core/ui: single-action BottomActionBar
 ```
 
 ---
@@ -328,3 +335,71 @@ Maintainer bug report (2026-11-17):
 - [x] Tests asserting state and effects: `Continue` on the last step of a complete draft gives `submitted` and the Submitted toast; `Continue` on the last step with an invalid link URL shows that field's error and stays.
 - [x] Check: `./kotlin test -p android --include-module=impl`; `scripts/lint.sh`. Don't boot an emulator; tapping Submit on a device is the maintainer's check.
 - [x] Commit: `fix(talks): submit from the last step`
+
+### Task 29: Talk details screen
+**Serves:** R14, R10, NF1, NF2
+**Files:** `feature/talks/api` (key + registration), new `feature/talks/impl/src/details/{TalkDetailsUiState,TalkDetailsViewModel,TalkDetailsRoute,TalkDetailsContent}.kt`, `talksModule`, core/ui strings, `feature/talks/impl/test/details/TalkDetailsViewModelTest.kt`, `shared` screenName + key round-trip test
+
+- [ ] `@Serializable data class TalkDetailsKey(val submissionId: String) : NavKey`, registered with the talks keys; `screenName` "TalkDetails".
+- [ ] `TalkDetailsViewModel(submissionId, talks, members)` observes `observeSubmission`; state Loading / Error / Loaded (submission fields, panel speakers, `isSending` from `sync`). `viewModelOf` + `parametersOf` as the invite sheet does.
+- [ ] `TalkDetailsContent` on `Android254Scaffold` per R14 and Figma `~/Desktop/Figma exports/Session detail/` (Panel · Upcoming, Panel · Live, Medium 600, Expanded 840), using the core/ui wide layout (Task 34). Resources open URLs with `LocalUriHandler`.
+- [ ] Tests: loaded FullSession; Panel lists speakers with roles; a queued submission shows Sending…; NotFound → Error; Retry reloads.
+- [ ] Previews via `@PreviewParameter` (loaded, panel, sending, loading, error) at phone and wide.
+- [ ] Check: `./kotlin test -p android --include-module=impl` and `--include-module=shared`; `scripts/lint.sh`.
+- [ ] Commit: `feat(talks): talk details screen`
+
+### Task 30: Submit opens Talk details (revises Tasks 13, 25, 26)
+**Serves:** R7, R13, R14
+**Files:** `feature/talks/impl/src/submit/{SubmitTalkUiState,SubmitTalkViewModel,SubmitTalkRoute,SubmitTalkContent}.kt`, delete `SubmittedContent.kt`, strings, `SubmitTalkViewModelTest.kt`
+
+- [ ] On submit `Success`, emit `OpenDetails(submissionId)` together with the existing toast; the Route replaces `SubmitTalkKey` with `TalkDetailsKey` on the back stack (Back goes Home). Remove `submitted`, `SubmittedContent`, its previews, the outer `AnimatedContent`, and unused strings.
+- [ ] Tests: synced and queued submits each emit `OpenDetails` with the id plus their toast; failures unchanged.
+- [ ] Check: `./kotlin test -p android --include-module=impl`; `scripts/lint.sh`.
+- [ ] Commit: `feat(talks): submit opens talk details`
+
+### Task 31: Materials keep their fields (revises Task 13)
+**Serves:** R7
+**Files:** `feature/talks/impl/src/submit/SubmitTalkViewModel.kt`, `SubmitTalkViewModelTest.kt` (and `core/data/src/talks/TalkMappers.kt` + test if Room drops an all-blank list)
+
+- [ ] Save sends `[slideDeck, demoRepo]` trimmed, keeping `""` for a blank slot; resume reads slot 0 and slot 1. An all-blank pair still round-trips.
+- [ ] Tests: only Demo repo filled → save → resume shows it in Demo repo with an empty slide deck; both filled round-trip.
+- [ ] Check: `./kotlin test -p android --include-module=impl` (and `--include-module=data` if touched).
+- [ ] Commit: `fix(talks): material links keep their fields`
+
+### Task 32: Tracks on wide step 1 (revises Task 18)
+**Serves:** R10, R7, NF2
+**Files:** `feature/talks/impl/src/submit/{PitchStep,ContentStep,SubmitTalkContent,SubmitTalkRoute,SubmitTalkUiState,SubmitTalkViewModel}.kt`, strings, tests
+
+- [ ] At Expanded width, step 1 shows "PICK 1 TO 3 · Tracks" topic chips and the "Blind review" `InlineNote` per `~/Desktop/Figma exports/Submit a talk/Step 1 · The pitch — Expanded 840.png`; step 2 omits topics there.
+- [ ] The Route sends `TopicsPlacementChanged(onPitch)` from the window width; Continue validates topics on that step, and `Validation(Topics)` jumps there. A fourth topic can't be selected at any width.
+- [ ] Tests: with topics on the pitch, Continue on step 1 without topics shows the Topics error; step 2 doesn't require them; a 4th topic is refused.
+- [ ] Previews: Expanded step 1 with tracks; Expanded step 2 without topics.
+- [ ] Check: `./kotlin test -p android --include-module=impl`; `scripts/lint.sh`.
+- [ ] Commit: `feat(talks): tracks on the wide pitch step`
+
+### Task 33: Your name on your panel row (revises Task 15)
+**Serves:** R8, NF2
+**Files:** `feature/talks/impl/src/submit/PanelSpeakersStep.kt`, `SubmitTalkUiState.kt` (reuse the Task 24 member greeting), strings
+
+- [ ] `OwnSpeakerRow`: headline = the member's display name, avatar initials from it, supporting "You · <role>"; falls back to "You" when anonymous. TalkBack reads "<name>, you, <role>, accepted".
+- [ ] Previews: named and anonymous, 200% font with a long name.
+- [ ] Check: `./kotlin build -p android -m impl`; `scripts/lint.sh`.
+- [ ] Commit: `feat(talks): your name on your panel row`
+
+### Task 34: core/ui wide form layout (revises Task 18)
+**Serves:** R5, R10
+**Files:** `feature/talks/impl/src/submit/` (`SubmitLayout`, `@SubmitWidePreviews`) → `core/ui/src/`, `core/ui/README.md`, talks callers
+
+- [ ] Move the width-based margin helper and the 673x841 + 840x900 preview annotation to `core/ui` with feature-neutral names (per README naming); talks uses them. No visual change.
+- [ ] README entries in the same commit.
+- [ ] Check: `./kotlin build -p android -m ui` and `-m impl`; `scripts/lint.sh`.
+- [ ] Commit: `refactor(core/ui): wide form layout and previews`
+
+### Task 35: core/ui single-action BottomActionBar (revises Task 17)
+**Serves:** R5, NF1
+**Files:** `core/ui/src/components/BottomActionBar.kt`, `core/ui/README.md`, `feature/talks/impl/src/panelinvite/PanelInviteContent.kt`
+
+- [ ] `secondaryLabel`/`onSecondary` become optional; with none, the primary fills the bar. Previews for the single-action case (200% font included). README in the same commit.
+- [ ] Panel invite's `AcceptedActionBar` is replaced by it (Leave panel, same style as today).
+- [ ] Check: `./kotlin build -p android -m ui` and `-m impl`; `scripts/lint.sh`.
+- [ ] Commit: `refactor(core/ui): single-action bottom action bar`

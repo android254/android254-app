@@ -74,3 +74,18 @@
 **Decision:** Steps slide horizontally in the direction of travel inside the scaffold's content slot; bars stay still. A submit lands on the existing Submitted screen with a Success toast; an offline submit (Success with `sync = Pending`) gets the same tone with "We'll send it when you're back online." (R13)
 **Why:** Review 2: step changes were abrupt and Submit gave no feedback. Offline submits already go to the outbox and return Success, so the queued case is a variant of success, not a failure. "My talks" stays out of scope, so Submitted remains the landing screen.
 **Tradeoff:** The fake can't produce a queued submit today and needs a test switch. Animation isn't visible in static previews; it's an on-device check.
+
+### Talk details after submit (2026-11-18)
+**Decision:** Submit replaces the form with a read-only Talk details screen modelled on Session detail; the Submitted step is removed. (R7, R13, R14)
+**Why:** Maintainer, after the device test: land on the talk itself, not a dead-end success step. My talks is tracked in GitHub #174 for the designer and maintainer.
+**Tradeoff:** A new screen with no frame of its own; the "Thanks, <first name>" line goes with Submitted.
+
+### Material links keep their slots (2026-11-18)
+**Decision:** Save sends both link slots, keeping an empty string for a blank one, so resume restores each to its field. (R7)
+**Why:** Dropping blanks shifted a lone demo repo URL into the slide deck field.
+**Tradeoff:** The backend must accept empty entries; recorded as an open question with #171. Typed links would be cleaner but need a contract change.
+
+### Tracks are Topics on wide screens (2026-11-18)
+**Decision:** At Expanded width, topics move to step 1 as "Tracks" (max 3) with the Blind review note, per the 840 frame; phones keep them on step 2. (R10)
+**Why:** The wide frame shows them there; same data, no contract change.
+**Tradeoff:** The ViewModel needs to know where topics are shown to validate the right step.
