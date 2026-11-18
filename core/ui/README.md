@@ -1283,7 +1283,7 @@ The header of a multi-step flow: a mono overline and a determinate progress bar 
 
 ### BottomActionBar
 
-The action bar at the foot of a multi-step flow: an outlined secondary and a filled primary with a trailing arrow (Figma: BottomActionBar, 112:706), in `components/BottomActionBar.kt`. It is `BottomActionBar(secondaryLabel, onSecondary, primaryLabel, onPrimary, modifier, primaryEnabled = true)`.
+The action bar at the foot of a multi-step flow: an outlined secondary and a filled primary with a trailing arrow (Figma: BottomActionBar, 112:706), in `components/BottomActionBar.kt`. It is `BottomActionBar(secondaryLabel, onSecondary, primaryLabel, onPrimary, modifier, primaryEnabled = true)`. For a single action there is an overload without the secondary: `BottomActionBar(primaryLabel, onPrimary, modifier, primaryEnabled = true, primaryStyle = ButtonStyle.Filled, trailingIcon = ArrowForward)`.
 
 - **Use when** a flow step has one main action and one alternative, such as "Save draft" and "Continue". Keep the primary to one per bar.
 - **Layout:** surfaceContainer background, a 1dp outlineVariant rule (`sizes.outlineBorder`) along the top edge, and `spacing.screenMargin` padding on the sides and top and bottom. The buttons are separated by `spacing.stackGap`. The secondary is a `Button(style = Outlined)` that wraps its label, and the primary is a `Button(style = Filled, trailingIcon = ArrowForward)` that takes the rest of the width.
@@ -1291,6 +1291,8 @@ The action bar at the foot of a multi-step flow: an outlined secondary and a fil
 - **Disabled:** `primaryEnabled = false` disables the primary only. The secondary is always enabled.
 - **200% font:** both buttons keep their height and truncate their labels with an ellipsis (see [Single-line control labels](#single-line-control-labels)).
 - **Previews:** `BottomActionBarPreview` (`BottomActionBarPreviewProvider`) covers the default, a disabled primary, and long labels.
+- **Single action:** use the overload without `secondaryLabel` and `onSecondary` when a bar has one action. The primary fills the bar on the same band and inset. It defaults to the filled primary with the trailing arrow. Pass `primaryStyle` and `trailingIcon` for another treatment: the panel's Leave button is `primaryStyle = ButtonStyle.Outlined, trailingIcon = null`. Two overloads, not nullable secondary parameters, so the two-action call sites stay as they are.
+- **Single-action previews:** `BottomActionBarSinglePreview` (`BottomActionBarSinglePreviewProvider`) covers the filled primary, a disabled primary, the outlined Leave style, and a long label.
 
 
 ### SelectableCard

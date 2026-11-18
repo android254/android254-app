@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,6 +22,7 @@ import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import org.jetbrains.compose.resources.DrawableResource
 
 /**
  * The action bar at the foot of a multi-step flow: an outlined [secondaryLabel] button and a filled [primaryLabel]
@@ -29,6 +31,8 @@ import ke.kotlinke.android254.core.ui.theme.Android254Theme
  * The bar sits on surfaceContainer with a 1dp outlineVariant rule along its top edge. The navigation bar inset is
  * padded below the buttons, and the background covers it. Pass [primaryEnabled] as `false` to disable the primary
  * action; the secondary is always enabled.
+ *
+ * For a flow with one action, use the overload without a secondary action.
  */
 @Composable
 fun BottomActionBar(
@@ -38,6 +42,55 @@ fun BottomActionBar(
     onPrimary: () -> Unit,
     modifier: Modifier = Modifier,
     primaryEnabled: Boolean = true,
+) {
+    ActionBarBand(modifier) {
+        Button(
+            text = secondaryLabel,
+            onClick = onSecondary,
+            style = ButtonStyle.Outlined,
+        )
+        Button(
+            text = primaryLabel,
+            onClick = onPrimary,
+            style = ButtonStyle.Filled,
+            enabled = primaryEnabled,
+            trailingIcon = Android254Icons.ArrowForward,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+/**
+ * The single-action form of BottomActionBar: one [primaryLabel] button that fills the bar, on the same band and
+ * navigation bar inset. It defaults to the filled primary with a trailing arrow. For a different treatment, such as
+ * an outlined Leave button, pass [primaryStyle] and [trailingIcon] (`null` for none).
+ */
+@Composable
+fun BottomActionBar(
+    primaryLabel: String,
+    onPrimary: () -> Unit,
+    modifier: Modifier = Modifier,
+    primaryEnabled: Boolean = true,
+    primaryStyle: ButtonStyle = ButtonStyle.Filled,
+    trailingIcon: DrawableResource? = Android254Icons.ArrowForward,
+) {
+    ActionBarBand(modifier) {
+        Button(
+            text = primaryLabel,
+            onClick = onPrimary,
+            style = primaryStyle,
+            enabled = primaryEnabled,
+            trailingIcon = trailingIcon,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+/** The shared band: surfaceContainer, the top outline rule, the navigation bar inset and the button row. */
+@Composable
+private fun ActionBarBand(
+    modifier: Modifier,
+    buttons: @Composable RowScope.() -> Unit,
 ) {
     val spacing = Android254Theme.spacing
     val sizes = Android254Theme.sizes
@@ -59,21 +112,8 @@ fun BottomActionBar(
                 .padding(horizontal = spacing.screenMargin, vertical = spacing.screenMargin),
             horizontalArrangement = Arrangement.spacedBy(spacing.stackGap),
             verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Button(
-                text = secondaryLabel,
-                onClick = onSecondary,
-                style = ButtonStyle.Outlined,
-            )
-            Button(
-                text = primaryLabel,
-                onClick = onPrimary,
-                style = ButtonStyle.Filled,
-                enabled = primaryEnabled,
-                trailingIcon = Android254Icons.ArrowForward,
-                modifier = Modifier.weight(1f),
-            )
-        }
+            content = buttons,
+        )
     }
 }
 
@@ -87,8 +127,8 @@ data class BottomActionBarSample(
 class BottomActionBarPreviewProvider : PreviewParameterProvider<BottomActionBarSample> {
     override val values: Sequence<BottomActionBarSample> =
         sequenceOf(
-            BottomActionBarSample(secondaryLabel = "Save draft", primaryLabel = "Continue", primaryEnabled = true),
-            BottomActionBarSample(secondaryLabel = "Save draft", primaryLabel = "Continue", primaryEnabled = false),
+            BottomActionBarSample(secondaryLabel = "Save draft", primaryLabel = CONTINUE_LABEL, primaryEnabled = true),
+            BottomActionBarSample(secondaryLabel = "Save draft", primaryLabel = CONTINUE_LABEL, primaryEnabled = false),
             BottomActionBarSample(
                 secondaryLabel = "Save draft for later",
                 primaryLabel = "Continue to the next step with a long label",
@@ -109,6 +149,62 @@ private fun BottomActionBarPreview(
             primaryLabel = sample.primaryLabel,
             onPrimary = {},
             primaryEnabled = sample.primaryEnabled,
+        )
+    }
+}
+
+/** One single-action BottomActionBar sample for previews: the label, whether it is enabled, and its style. */
+data class BottomActionBarSingleSample(
+    val primaryLabel: String,
+    val primaryEnabled: Boolean,
+    val primaryStyle: ButtonStyle,
+    val trailingIcon: DrawableResource?,
+)
+
+private const val CONTINUE_LABEL = "Continue"
+
+class BottomActionBarSinglePreviewProvider : PreviewParameterProvider<BottomActionBarSingleSample> {
+    override val values: Sequence<BottomActionBarSingleSample> =
+        sequenceOf(
+            BottomActionBarSingleSample(
+                primaryLabel = CONTINUE_LABEL,
+                primaryEnabled = true,
+                primaryStyle = ButtonStyle.Filled,
+                trailingIcon = Android254Icons.ArrowForward,
+            ),
+            BottomActionBarSingleSample(
+                primaryLabel = CONTINUE_LABEL,
+                primaryEnabled = false,
+                primaryStyle = ButtonStyle.Filled,
+                trailingIcon = Android254Icons.ArrowForward,
+            ),
+            BottomActionBarSingleSample(
+                primaryLabel = "Leave panel",
+                primaryEnabled = true,
+                primaryStyle = ButtonStyle.Outlined,
+                trailingIcon = null,
+            ),
+            BottomActionBarSingleSample(
+                primaryLabel = "Continue to the next step with a long label",
+                primaryEnabled = true,
+                primaryStyle = ButtonStyle.Filled,
+                trailingIcon = Android254Icons.ArrowForward,
+            ),
+        )
+}
+
+@Android254ComponentPreviews
+@Composable
+private fun BottomActionBarSinglePreview(
+    @PreviewParameter(BottomActionBarSinglePreviewProvider::class) sample: BottomActionBarSingleSample,
+) {
+    ComponentPreviewWrapper {
+        BottomActionBar(
+            primaryLabel = sample.primaryLabel,
+            onPrimary = {},
+            primaryEnabled = sample.primaryEnabled,
+            primaryStyle = sample.primaryStyle,
+            trailingIcon = sample.trailingIcon,
         )
     }
 }

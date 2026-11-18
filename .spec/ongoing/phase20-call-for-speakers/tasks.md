@@ -399,7 +399,7 @@ Device test follow-ups (2026-11-18):
 **Serves:** R5, NF1
 **Files:** `core/ui/src/components/BottomActionBar.kt`, `core/ui/README.md`, `feature/talks/impl/src/panelinvite/PanelInviteContent.kt`
 
-- [ ] `secondaryLabel`/`onSecondary` become optional; with none, the primary fills the bar. Previews for the single-action case (200% font included). README in the same commit.
-- [ ] Panel invite's `AcceptedActionBar` is replaced by it (Leave panel, same style as today).
-- [ ] Check: `./kotlin build -p android -m ui` and `-m impl`; `scripts/lint.sh`.
-- [ ] Commit: `refactor(core/ui): single-action bottom action bar`
+- [x] `secondaryLabel`/`onSecondary` become optional; with none, the primary fills the bar. Previews for the single-action case (200% font included). README in the same commit.
+- [x] Panel invite's `AcceptedActionBar` is replaced by it (Leave panel, same style as today).
+- [x] Check: `./kotlin build -p android -m ui` and `-m impl`; `scripts/lint.sh`.
+- [x] Commit: `refactor(core/ui): single-action bottom action bar`

@@ -1,22 +1,17 @@
 package ke.kotlinke.android254.feature.talks.impl.panelinvite
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -40,7 +35,6 @@ import ke.kotlinke.android254.core.ui.components.Android254Card
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.Avatar
 import ke.kotlinke.android254.core.ui.components.BottomActionBar
-import ke.kotlinke.android254.core.ui.components.Button
 import ke.kotlinke.android254.core.ui.components.ButtonStyle
 import ke.kotlinke.android254.core.ui.components.ConfirmDialog
 import ke.kotlinke.android254.core.ui.components.InlineNote
@@ -195,42 +189,15 @@ private fun PanelInviteActionBar(
         }
 
         PanelInviteStatus.Accepted -> {
-            AcceptedActionBar(onLeave = { onEvent(PanelInviteEvent.Leave) })
+            BottomActionBar(
+                primaryLabel = stringResource(Android254Strings.TalksPanelInviteLeave),
+                onPrimary = { onEvent(PanelInviteEvent.Leave) },
+                primaryStyle = ButtonStyle.Outlined,
+                trailingIcon = null,
+            )
         }
 
         PanelInviteStatus.Declined, PanelInviteStatus.Expired -> {}
-    }
-}
-
-/**
- * The Accepted bottom area: one full-width outlined Leave panel button. It sits on the same surfaceContainer band and
- * outline rule as BottomActionBar and pads the navigation bar inset, which BottomActionBar cannot do with one action.
- */
-@Composable
-private fun AcceptedActionBar(onLeave: () -> Unit) {
-    val spacing = Android254Theme.spacing
-    val sizes = Android254Theme.sizes
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .windowInsetsPadding(WindowInsets.navigationBars),
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(sizes.outlineBorder)
-                .background(MaterialTheme.colorScheme.outlineVariant),
-        )
-        Button(
-            text = stringResource(Android254Strings.TalksPanelInviteLeave),
-            onClick = onLeave,
-            style = ButtonStyle.Outlined,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.screenMargin, vertical = spacing.screenMargin),
-        )
     }
 }
 

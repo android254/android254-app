@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Tasks 1–34 done; the maintainer ran the on-device checks (2026-11-18). Submit opens Talk details; wide step 1 shows Tracks. Left: Task 35 (single-action BottomActionBar). My talks is GitHub #174.
-- Open checks (maintainer): on device, Submit → toast + Talk details, Back → Home; at Expanded width, step 1 shows Tracks and step 2 has no topics (watch for a one-frame flash of topics on step 2 on first open); in Studio, one `@Android254WidePreviews` preview isn't compact (Task 34's `containerSize` source may be 0 in previews).
+- All tasks (1–35) done. Device-test follow-ups (Tasks 29–35) added Talk details after submit, the materials fix, Tracks on wide step 1, your name on your panel row, core/ui `WideLayout` and a single-action `BottomActionBar`. My talks is GitHub #174. Next: a full `./kotlin test -p android` run (last full run was Task 19), then `/donatello:phase-review`, then `/donatello:phase-archive`.
+- Open checks (maintainer): on device, Submit → toast + Talk details, Back → Home; at Expanded width, step 1 shows Tracks and step 2 has no topics (watch for a one-frame flash of topics on step 2); Panel invite Accepted shows the outlined Leave panel bar; in Studio, one `@Android254WidePreviews` preview isn't compact (Task 34's `containerSize` source may be 0 in previews).
 - Heavy tasks (3+ new files or 6+ tests) go to a Sonnet implementer (docs/preferences.md).
 - Known issues: Figma MCP and REST API (images and nodes) are both rate-limited on the Starter plan until ~2026-11-22; the maintainer exports PNGs by hand to `~/Desktop/Figma exports` (zips; unzip with Python, names contain non-ASCII). All exported frames are in `~/Desktop/Figma exports/<page>/`; copies for agents in the session scratchpad `figma/adaptive/` (Task 19: `Submit-a-talk-Panel-Speakers-{Medium-600,Expanded-840,Foldable-673-841}.png`, `Panel-invite-Pending-{Medium-600,Expanded-840}.png`). Frames include an 80dp nav rail (app shell); subtract it when reading margins. Amper prints build errors as `ERROR:` blocks, not `e: ` lines; grep logs with `grep -n -A4 "ERROR"`. Unscoped `./kotlin test -m <module>` exits 1 on iOS/Xcode (and `core/local` iOS) errors; use `-p android`.
 
@@ -44,6 +44,7 @@
 - Task 29: `./kotlin test -p android --include-module=impl` and `--include-module=shared`, and `scripts/lint.sh` pass. Previews in `feature/talks/impl/src/details/TalkDetailsContent.kt` (phone: loaded, panel, sending, loading, error; wide: loaded, panel) vs `~/Desktop/Figma exports/Session detail/` (not rendered by agents). Not reachable on device until Task 30.
 - Task 30: `./kotlin test -p android --include-module=impl` (47 tests) and `scripts/lint.sh` pass. On device: Home → Call for Speakers → Submit on the last step shows the "Talk submitted" toast and opens Talk details; Back returns to Home.
 - Task 32: `./kotlin test -p android --include-module=impl` and `scripts/lint.sh` pass. Previews: Expanded step 1 with Tracks (and 3 selected, 4th disabled), Expanded step 2 without topics, phone step 2 with 3 selected. On device at 840dp: Tracks + Blind review note on step 1; with 3 picked, other chips are disabled and TalkBack reads "Maximum 3 tracks selected".
+- Task 35: `./kotlin build -p android -m ui` and `-m impl`, and `scripts/lint.sh` pass. Previews: `BottomActionBarSinglePreview` (filled, disabled, outlined Leave, long label at 200%). On device: an accepted Panel invite shows the full-width outlined "Leave panel" bar as before.
 ## Changes by task
 
 ### Task 1: Update the talks contract
@@ -283,6 +284,12 @@ Phase 20 runs against the fake repository; the real endpoints below are not live
 - Tests: topics on the pitch → Continue without topics errors on step 1; step 2 doesn't require them; a 4th topic is refused.
 - First implementer hit its turn limit; a Sonnet implementer finished (tests, detekt fixes). Fix round 1 disabled chips at the cap; the 3-selected preview needed a second round. Escalated to Sonnet.
 - NOTE (reviewer): the placement event lands after the first frame, so at Expanded width topics may flash on step 2 for one frame.
+
+### Task 35: core/ui single-action BottomActionBar
+- Files: `core/ui/src/components/BottomActionBar.kt`, `core/ui/README.md`, `feature/talks/impl/src/panelinvite/PanelInviteContent.kt`.
+- Task text vs spec: the task says "`secondaryLabel`/`onSecondary` become optional"; the implementer added a single-action overload `BottomActionBar(primaryLabel, onPrimary, modifier, primaryEnabled, primaryStyle = Filled, trailingIcon = ArrowForward)` instead, which meets R5 (a single primary fills the bar) without a nullable pair. Two-action call sites unchanged; shared private `ActionBarBand`.
+- Panel invite's `AcceptedActionBar` removed; Leave panel uses the overload with `primaryStyle = Outlined`, `trailingIcon = null` (same look: band, top rule, nav-bar inset).
+- Previews: `BottomActionBarSinglePreview` (filled, disabled, outlined Leave, long label); `CONTINUE_LABEL` constant for detekt.
 
 ## Deviations from spec
 
