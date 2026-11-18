@@ -16,12 +16,12 @@ No agent runs `maestro`, `adb` or the app on a device or emulator (NF1). Checks 
 **Serves:** R1, NF1
 **Files:** `.maestro/config.yaml` (new), `.maestro/subflows/launch-home.yaml` (new), `.maestro/subflows/open-call-for-speakers.yaml` (new), `.maestro/flows/submit-talk.yaml` (new)
 
-- [ ] `config.yaml`: run only `flows/*.yaml` (the subflows aren't run on their own).
-- [ ] `subflows/launch-home.yaml`: `appId: ke.kotlinke.android254`, `launchApp` with `clearState: true`, then wait until Home shows its "Call for Speakers" button. `subflows/open-call-for-speakers.yaml` runs launch-home, taps "Call for Speakers" and waits for "STEP 1 OF 4".
-- [ ] `flows/submit-talk.yaml`: run open-call-for-speakers, then take screenshots in order: `01-pitch`; `02-title-error` (Continue with an empty title); `03-content` (type a title, pick "Full session", Continue); `04-content-errors` (Continue with no takeaway or level); `05-content-filled` (abstract, takeaway, level "Intermediate", one topic); `06-experience`; `07-experience-yes` ("Yes, I have" and its field); `08-materials` (type a demo repo URL only); `09-talk-details` (Submit, then wait for "Your talk"). Before each screenshot, `assertVisible` that state's key text. Use `scrollUntilVisible` for elements below the fold, and `hideKeyboard` after `inputText`.
-- [ ] Take every selector from `core/ui/composeResources/values/strings.xml` (`talks_*`, `home_*`) or `core/testing/src/fixtures/` (topic names). Grep each one, and don't guess the copy.
-- [ ] Check: `for f in .maestro/*.yaml .maestro/*/*.yaml; do python3 -c "import yaml,sys; list(yaml.safe_load_all(open(sys.argv[1])))" "$f" || echo "BAD $f"; done` prints no BAD. Don't run maestro.
-- [ ] Commit: `test(maestro): submit a talk screenshot flow`
+- [x] `config.yaml`: run only `flows/*.yaml` (the subflows aren't run on their own).
+- [x] `subflows/launch-home.yaml`: `appId: ke.kotlinke.android254`, `launchApp` with `clearState: true`, then wait until Home shows its "Call for Speakers" button. `subflows/open-call-for-speakers.yaml` runs launch-home, taps "Call for Speakers" and waits for "STEP 1 OF 4".
+- [x] `flows/submit-talk.yaml`: run open-call-for-speakers, then take screenshots in order: `01-pitch`; `02-title-error` (Continue with an empty title); `03-content` (type a title, pick "Full session", Continue); `04-content-errors` (Continue with no takeaway or level); `05-content-filled` (abstract, takeaway, level "Intermediate", one topic); `06-experience`; `07-experience-yes` ("Yes, I have" and its field); `08-materials` (type a demo repo URL only); `09-talk-details` (Submit, then wait for "Your talk"). Before each screenshot, `assertVisible` that state's key text. Use `scrollUntilVisible` for elements below the fold, and `hideKeyboard` after `inputText`.
+- [x] Take every selector from `core/ui/composeResources/values/strings.xml` (`talks_*`, `home_*`) or `core/testing/src/fixtures/` (topic names). Grep each one, and don't guess the copy.
+- [x] Check: `for f in .maestro/*.yaml .maestro/*/*.yaml; do python3 -c "import yaml,sys; list(yaml.safe_load_all(open(sys.argv[1])))" "$f" || echo "BAD $f"; done` prints no BAD. Don't run maestro.
+- [x] Commit: `test(maestro): submit a talk screenshot flow`
 
 ### Task 2: Panel talk flow
 **Serves:** R1, NF1

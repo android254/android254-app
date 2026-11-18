@@ -1,0 +1,95 @@
+appId: ke.kotlinke.android254
+---
+- runFlow: ../subflows/open-call-for-speakers.yaml
+
+# 01: the pitch step, before anything is typed.
+- assertVisible: "Got a code story\\? Share it\\."
+- takeScreenshot: 01-pitch
+
+# 02: Continue with an empty title shows the title error.
+- tapOn: "Continue"
+- assertVisible: "Enter a talk title, up to 65 characters"
+- takeScreenshot: 02-title-error
+
+# 03: a title and the Full session format, then Continue to the content step.
+- tapOn: "Talk title \\(required\\)"
+- inputText: "Zero-recomposition UI"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Full session.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Full session.*"
+- tapOn: "Continue"
+- assertVisible: "What will people learn\\?"
+- takeScreenshot: 03-content
+
+# 04: Continue with no takeaway and no level shows both errors.
+- tapOn: "Continue"
+- assertVisible: "Add at least one takeaway"
+- assertVisible: "Choose an audience level"
+- takeScreenshot: 04-content-errors
+
+# 05: abstract, one takeaway, Intermediate level and one track.
+- tapOn: "Abstract \\(required\\)"
+- inputText: "Three bullet points and one metric show how a list stops recomposing the whole screen."
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Takeaway 1"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Takeaway 1"
+- inputText: "Key-based lazy items keep recomposition local."
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Intermediate"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Intermediate"
+- scrollUntilVisible:
+    element:
+      text: "Jetpack Compose"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Jetpack Compose"
+- assertVisible: "Key takeaways"
+- assertVisible: "Audience level"
+- takeScreenshot: 05-content-filled
+
+# 06: Continue to the experience step.
+- tapOn: "Continue"
+- assertVisible: "Your speaking experience"
+- takeScreenshot: 06-experience
+
+# 07: "Yes, I have" opens the optional where-and-when field.
+- tapOn: "Yes, I have"
+- scrollUntilVisible:
+    element:
+      text: "Where and roughly when\\? \\(optional\\)"
+    direction: DOWN
+    timeout: 20000
+- assertVisible: "Where and roughly when\\? \\(optional\\)"
+- takeScreenshot: 07-experience-yes
+
+# 08: a demo repo link only, then Continue to materials.
+- tapOn: "Continue"
+- assertVisible: "Add your materials"
+- scrollUntilVisible:
+    element:
+      text: "Demo repo"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Demo repo"
+- inputText: "https://github.com/example/zero-recomposition-demo"
+- hideKeyboard
+- takeScreenshot: 08-materials
+
+# 09: Submit, then the talk details screen.
+- tapOn: "Submit"
+- extendedWaitUntil:
+    visible: "Your talk"
+    timeout: 20000
+- takeScreenshot: 09-talk-details
