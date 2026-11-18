@@ -5,7 +5,10 @@ import ke.kotlinke.android254.core.navigation.navKeys
 import ke.kotlinke.android254.core.navigation.navigation
 import ke.kotlinke.android254.feature.talks.api.PanelInviteKey
 import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
+import ke.kotlinke.android254.feature.talks.api.TalkDetailsKey
 import ke.kotlinke.android254.feature.talks.api.talksKeyRegistration
+import ke.kotlinke.android254.feature.talks.impl.details.TalkDetailsRoute
+import ke.kotlinke.android254.feature.talks.impl.details.TalkDetailsViewModel
 import ke.kotlinke.android254.feature.talks.impl.invite.InviteSpeakerViewModel
 import ke.kotlinke.android254.feature.talks.impl.panelinvite.PanelInviteRoute
 import ke.kotlinke.android254.feature.talks.impl.panelinvite.PanelInviteViewModel
@@ -20,9 +23,11 @@ val talksModule =
     module {
         navigation<SubmitTalkKey> { SubmitTalkRoute() }
         navigation<PanelInviteKey> { key -> PanelInviteRoute(submissionId = TalkSubmissionId(key.submissionId)) }
+        navigation<TalkDetailsKey> { key -> TalkDetailsRoute(submissionId = TalkSubmissionId(key.submissionId)) }
         viewModelOf(::SubmitTalkViewModel)
         // A lambda, because the Koin compiler plugin can't resolve submissionId from a constructor reference: it arrives with parametersOf.
         viewModel { params -> InviteSpeakerViewModel(params.get(), get(), get(), get()) }
         viewModel { params -> PanelInviteViewModel(params.get(), get(), get()) }
+        viewModel { params -> TalkDetailsViewModel(params.get(), get(), get()) }
         navKeys("talks", talksKeyRegistration)
     }

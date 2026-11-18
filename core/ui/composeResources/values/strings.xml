@@ -193,4 +193,19 @@
     <string name="talks_panel_invite_left">You left the panel</string>
     <string name="talks_panel_invite_respond_failed">Couldn’t send your answer. Try again.</string>
     <string name="talks_panel_invite_leave_failed">Couldn’t leave the panel. Try again.</string>
+    <string name="talks_details_status_submitted">Submitted · Reply by %1$s</string>
+    <string name="talks_details_status_draft">Draft</string>
+    <string name="talks_details_status_accepted">Accepted</string>
+    <string name="talks_details_status_declined">Not selected</string>
+    <string name="talks_details_overline">%1$s · %2$s</string>
+    <string name="talks_details_panel_heading">Panel · %1$d speakers</string>
+    <string name="talks_details_about">About this talk</string>
+    <string name="talks_details_learn">What attendees will learn</string>
+    <string name="talks_details_resources">Resources</string>
+    <string name="talks_details_slides">Slide deck</string>
+    <string name="talks_details_demo">Demo repo</string>
+    <string name="talks_details_speaker_label">%1$s, %2$s, %3$s</string>
+    <string name="talks_details_load_error_title">Couldn’t load this talk</string>
+    <string name="talks_details_load_error_body">Check your connection and try again.</string>
+    <string name="talks_details_try_again">Try again</string>
 </resources>

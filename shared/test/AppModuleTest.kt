@@ -42,7 +42,7 @@ class AppModuleTest {
     fun `app modules give one entry installer per root and placeholder key`() {
         initKoin()
         val installers = KoinPlatformTools.defaultContext().get().getAll<EntryInstaller>()
-        assertEquals(11, installers.size)
+        assertEquals(12, installers.size)
     }
 
     @Test

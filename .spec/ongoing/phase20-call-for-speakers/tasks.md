@@ -340,13 +340,13 @@ Device test follow-ups (2026-11-18):
 **Serves:** R14, R10, NF1, NF2
 **Files:** `feature/talks/api` (key + registration), new `feature/talks/impl/src/details/{TalkDetailsUiState,TalkDetailsViewModel,TalkDetailsRoute,TalkDetailsContent}.kt`, `talksModule`, core/ui strings, `feature/talks/impl/test/details/TalkDetailsViewModelTest.kt`, `shared` screenName + key round-trip test
 
-- [ ] `@Serializable data class TalkDetailsKey(val submissionId: String) : NavKey`, registered with the talks keys; `screenName` "TalkDetails".
-- [ ] `TalkDetailsViewModel(submissionId, talks, members)` observes `observeSubmission`; state Loading / Error / Loaded (submission fields, panel speakers, `isSending` from `sync`). `viewModelOf` + `parametersOf` as the invite sheet does.
-- [ ] `TalkDetailsContent` on `Android254Scaffold` per R14 and Figma `~/Desktop/Figma exports/Session detail/` (Panel · Upcoming, Panel · Live, Medium 600, Expanded 840), using the core/ui wide layout (Task 34). Resources open URLs with `LocalUriHandler`.
-- [ ] Tests: loaded FullSession; Panel lists speakers with roles; a queued submission shows Sending…; NotFound → Error; Retry reloads.
-- [ ] Previews via `@PreviewParameter` (loaded, panel, sending, loading, error) at phone and wide.
-- [ ] Check: `./kotlin test -p android --include-module=impl` and `--include-module=shared`; `scripts/lint.sh`.
-- [ ] Commit: `feat(talks): talk details screen`
+- [x] `@Serializable data class TalkDetailsKey(val submissionId: String) : NavKey`, registered with the talks keys; `screenName` "TalkDetails".
+- [x] `TalkDetailsViewModel(submissionId, talks, members)` observes `observeSubmission`; state Loading / Error / Loaded (submission fields, panel speakers, `isSending` from `sync`). `viewModelOf` + `parametersOf` as the invite sheet does.
+- [x] `TalkDetailsContent` on `Android254Scaffold` per R14 and Figma `~/Desktop/Figma exports/Session detail/` (Panel · Upcoming, Panel · Live, Medium 600, Expanded 840), using the core/ui wide layout (Task 34). Resources open URLs with `LocalUriHandler`.
+- [x] Tests: loaded FullSession; Panel lists speakers with roles; a queued submission shows Sending…; NotFound → Error; Retry reloads.
+- [x] Previews via `@PreviewParameter` (loaded, panel, sending, loading, error) at phone and wide.
+- [x] Check: `./kotlin test -p android --include-module=impl` and `--include-module=shared`; `scripts/lint.sh`.
+- [x] Commit: `feat(talks): talk details screen`
 
 ### Task 30: Submit opens Talk details (revises Tasks 13, 25, 26)
 **Serves:** R7, R13, R14

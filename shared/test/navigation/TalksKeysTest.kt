@@ -4,6 +4,7 @@ import androidx.navigation3.runtime.NavKey
 import ke.kotlinke.android254.core.navigation.savedStateConfigurationOf
 import ke.kotlinke.android254.feature.talks.api.PanelInviteKey
 import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
+import ke.kotlinke.android254.feature.talks.api.TalkDetailsKey
 import ke.kotlinke.android254.feature.talks.api.talksKeyRegistration
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.json.Json
@@ -16,7 +17,7 @@ class TalksKeysTest {
 
     @Test
     fun `talks keys round trip through json as nav keys`() {
-        listOf<NavKey>(SubmitTalkKey, PanelInviteKey(submissionId = "submission-42")).forEach { key ->
+        listOf<NavKey>(SubmitTalkKey, PanelInviteKey(submissionId = "submission-42"), TalkDetailsKey(submissionId = "submission-42")).forEach { key ->
             val encoded = json.encodeToString(serializer, key)
             assertEquals(key, json.decodeFromString(serializer, encoded))
         }
@@ -37,5 +38,17 @@ class TalksKeysTest {
     @Test
     fun `panel invite key is named PanelInvite`() {
         assertEquals("PanelInvite", screenName(PanelInviteKey(submissionId = "submission-42")))
+    }
+
+    @Test
+    fun `talk details key keeps its submission id through json`() {
+        val encoded = json.encodeToString(serializer, TalkDetailsKey(submissionId = "submission-42"))
+
+        assertEquals(TalkDetailsKey(submissionId = "submission-42"), json.decodeFromString(serializer, encoded))
+    }
+
+    @Test
+    fun `talk details key is named TalkDetails`() {
+        assertEquals("TalkDetails", screenName(TalkDetailsKey(submissionId = "submission-42")))
     }
 }

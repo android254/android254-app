@@ -123,7 +123,7 @@ private fun CallStatus(
     }
 }
 
-private fun formatTitle(format: TalkFormat): StringResource =
+internal fun formatTitle(format: TalkFormat): StringResource =
     when (format) {
         TalkFormat.Lightning -> Android254Strings.TalksFormatLightning
         TalkFormat.FullSession -> Android254Strings.TalksFormatFull

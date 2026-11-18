@@ -12,9 +12,15 @@ import kotlinx.serialization.Serializable
     val submissionId: String,
 ) : NavKey
 
+/** Opens the read-only Talk details for the viewer's own submission [submissionId]. */
+@Serializable data class TalkDetailsKey(
+    val submissionId: String,
+) : NavKey
+
 /** Registers the talks keys for saved state. `talksModule` contributes it to Koin under the name "talks". */
 val talksKeyRegistration =
     NavKeyRegistration {
         subclass(SubmitTalkKey::class, SubmitTalkKey.serializer())
         subclass(PanelInviteKey::class, PanelInviteKey.serializer())
+        subclass(TalkDetailsKey::class, TalkDetailsKey.serializer())
     }

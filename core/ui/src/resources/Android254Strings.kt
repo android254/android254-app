@@ -201,4 +201,19 @@ object Android254Strings {
     val TalksInviteLoadErrorBody: StringResource get() = Res.string.talks_invite_load_error_body
     val TalksInviteFullTitle: StringResource get() = Res.string.talks_invite_full_title
     val TalksInviteFullBody: StringResource get() = Res.string.talks_invite_full_body
+    val TalksDetailsStatusSubmitted: StringResource get() = Res.string.talks_details_status_submitted
+    val TalksDetailsStatusDraft: StringResource get() = Res.string.talks_details_status_draft
+    val TalksDetailsStatusAccepted: StringResource get() = Res.string.talks_details_status_accepted
+    val TalksDetailsStatusDeclined: StringResource get() = Res.string.talks_details_status_declined
+    val TalksDetailsOverline: StringResource get() = Res.string.talks_details_overline
+    val TalksDetailsPanelHeading: StringResource get() = Res.string.talks_details_panel_heading
+    val TalksDetailsAbout: StringResource get() = Res.string.talks_details_about
+    val TalksDetailsLearn: StringResource get() = Res.string.talks_details_learn
+    val TalksDetailsResources: StringResource get() = Res.string.talks_details_resources
+    val TalksDetailsSlides: StringResource get() = Res.string.talks_details_slides
+    val TalksDetailsDemo: StringResource get() = Res.string.talks_details_demo
+    val TalksDetailsSpeakerLabel: StringResource get() = Res.string.talks_details_speaker_label
+    val TalksDetailsLoadErrorTitle: StringResource get() = Res.string.talks_details_load_error_title
+    val TalksDetailsLoadErrorBody: StringResource get() = Res.string.talks_details_load_error_body
+    val TalksDetailsTryAgain: StringResource get() = Res.string.talks_details_try_again
 }

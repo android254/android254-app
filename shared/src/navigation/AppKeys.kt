@@ -11,6 +11,7 @@ import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.navigation.savedStateConfigurationOf
 import ke.kotlinke.android254.feature.talks.api.PanelInviteKey
 import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
+import ke.kotlinke.android254.feature.talks.api.TalkDetailsKey
 import kotlinx.serialization.Serializable
 
 /**
@@ -105,5 +106,6 @@ fun screenName(key: NavKey): String =
         DebugMenuKey -> "DebugMenu"
         SubmitTalkKey -> "SubmitTalk"
         is PanelInviteKey -> "PanelInvite"
+        is TalkDetailsKey -> "TalkDetails"
         else -> UNKNOWN_SCREEN_NAME
     }

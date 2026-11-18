@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Tasks 1–28, 31, 33 and 34 done; the maintainer ran the on-device checks (2026-11-18). Device-test follow-ups left: Task 29 (Talk details) → 30 (Submit opens Talk details), 32 (Tracks), 35 (single-action BottomActionBar). Next: Task 29 (heavy: Sonnet). My talks is GitHub #174.
+- Tasks 1–29, 31, 33 and 34 done; the maintainer ran the on-device checks (2026-11-18). Device-test follow-ups left: Task 30 (Submit opens Talk details), 32 (Tracks), 35 (single-action BottomActionBar). Next: Task 30. My talks is GitHub #174.
 - Open check (maintainer): open one `@Android254WidePreviews` preview in Studio; if 673/840 render the compact layout, `LocalWindowInfo.containerSize` is 0 in the preview renderer and `rememberWideLayout()` needs a preview-safe width source (Task 34).
 - Heavy tasks (3+ new files or 6+ tests) go to a Sonnet implementer (docs/preferences.md).
 - Known issues: Figma MCP and REST API (images and nodes) are both rate-limited on the Starter plan until ~2026-11-22; the maintainer exports PNGs by hand to `~/Desktop/Figma exports` (zips; unzip with Python, names contain non-ASCII). All exported frames are in `~/Desktop/Figma exports/<page>/`; copies for agents in the session scratchpad `figma/adaptive/` (Task 19: `Submit-a-talk-Panel-Speakers-{Medium-600,Expanded-840,Foldable-673-841}.png`, `Panel-invite-Pending-{Medium-600,Expanded-840}.png`). Frames include an 80dp nav rail (app shell); subtract it when reading margins. Amper prints build errors as `ERROR:` blocks, not `e: ` lines; grep logs with `grep -n -A4 "ERROR"`. Unscoped `./kotlin test -m <module>` exits 1 on iOS/Xcode (and `core/local` iOS) errors; use `-p android`.
@@ -41,6 +41,7 @@
 - Task 31: `./kotlin test -p android --include-module=impl` (42 tests) and `scripts/lint.sh` pass. On device: fill only "Demo repo", Save draft, leave and reopen: the URL is back in Demo repo and Slide deck is empty.
 - Task 33: `./kotlin test -p android --include-module=impl` and `scripts/lint.sh` pass. Previews in `PanelSpeakersStep.kt`: named, guest, long name (not rendered by agents). On device with TalkBack: your row reads "<name>, you, <role>, accepted".
 - Task 34: `./kotlin build -p android -m ui` and `-m impl`, and `scripts/lint.sh` pass. In Studio: the 673 and 840 previews of `SubmitTalkContent` / `PanelInviteContent` look as before (Medium/Expanded margins), not compact.
+- Task 29: `./kotlin test -p android --include-module=impl` and `--include-module=shared`, and `scripts/lint.sh` pass. Previews in `feature/talks/impl/src/details/TalkDetailsContent.kt` (phone: loaded, panel, sending, loading, error; wide: loaded, panel) vs `~/Desktop/Figma exports/Session detail/` (not rendered by agents). Not reachable on device until Task 30.
 ## Changes by task
 
 ### Task 1: Update the talks contract
@@ -260,6 +261,13 @@ Phase 20 runs against the fake repository; the real endpoints below are not live
 - `WideLayout` (Compact/Medium/Expanded at 600/840dp), `rememberWideLayout()`, `WideLayout.sideMargin()` in core/ui; `@SubmitWidePreviews` → `@Android254WidePreviews`. Talks keeps its own rules (`submitSideMargin`: Pitch at Expanded, PanelSpeakers compact; `formatColumns`).
 - Width now from `LocalWindowInfo.containerSize` (density-converted, as shared's `NavigationLayout`) instead of `currentWindowAdaptiveInfo()`, so core/ui needs no adaptive dependency. Thresholds and margins unchanged; both sources are the whole window (the rail isn't subtracted).
 - NOTE (reviewer): `containerSize` may be 0 in the Studio preview renderer, making wide previews compact; unverified.
+
+### Task 29: Talk details screen
+- Files: new `feature/talks/impl/src/details/{TalkDetailsUiState,TalkDetailsViewModel,TalkDetailsRoute,TalkDetailsContent}.kt`, new `feature/talks/impl/test/details/TalkDetailsViewModelTest.kt`; `feature/talks/api/src/TalksKeys.kt` (`TalkDetailsKey`), `TalksModule.kt`, `PitchStep.kt` (`formatTitle` made internal for reuse), core/ui strings, `shared/src/navigation/AppKeys.kt` (`screenName` "TalkDetails"), `shared/test/navigation/TalksKeysTest.kt`, `shared/test/AppModuleTest.kt` (installer count 11 → 12).
+- ViewModel: Loading / Error / Loaded (author first in panel speakers, `isSending` from `sync`); Koin registration uses a lambda with a comment (parameter passing).
+- Content on `Android254Scaffold`: status badge, FORMAT · N MIN overline, title, topic chips, Panel · N speakers, About this talk, What attendees will learn, Resources via `LocalUriHandler`; empty sections hidden.
+- First Sonnet implementer hit its turn limit after writing the files; a second Sonnet implementer finished (lint fix, AppModuleTest count). Escalated to Sonnet (heavy task, per preferences).
+- NOTE (reviewer): wide previews cover loaded and panel only; the frames show a single column at every width.
 
 ## Deviations from spec
 
