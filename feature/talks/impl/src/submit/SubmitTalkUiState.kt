@@ -78,7 +78,6 @@ enum class MaterialLink {
  * @property fieldErrors the fields the author must fix before moving on or submitting.
  * @property linkErrors the material links whose text is filled in but is not an http or https URL.
  * @property saving true while a save or submission is in flight. Buttons are disabled.
- * @property submitted true once the talk is submitted for review.
  */
 data class SubmitTalkUiState(
     val loading: Boolean = true,
@@ -103,7 +102,6 @@ data class SubmitTalkUiState(
     val fieldErrors: Set<TalkField> = emptySet(),
     val linkErrors: Set<MaterialLink> = emptySet(),
     val saving: Boolean = false,
-    val submitted: Boolean = false,
 ) {
     /** The steps this submission goes through, in order. A panel has [SubmitTalkStep.PanelSpeakers] and no [SubmitTalkStep.Experience]. */
     val steps: List<SubmitTalkStep>
@@ -233,6 +231,15 @@ sealed interface SubmitTalkEffect {
      */
     data class ShowToast(
         val message: SubmitTalkMessage,
+    ) : SubmitTalkEffect
+
+    /**
+     * The talk was submitted. The Route pops the form and then pushes Talk details, because core/navigation has no replace API.
+     *
+     * @property submissionId the submission that was submitted.
+     */
+    data class OpenDetails(
+        val submissionId: TalkSubmissionId,
     ) : SubmitTalkEffect
 }
 

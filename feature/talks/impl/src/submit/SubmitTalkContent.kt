@@ -59,19 +59,7 @@ internal fun SubmitTalkContent(
     onEvent: (SubmitTalkEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val fade = Android254Theme.motion.effects<Float>()
-    AnimatedContent(
-        targetState = state.submitted,
-        modifier = modifier,
-        transitionSpec = { fadeIn(fade) togetherWith fadeOut(fade) },
-        label = "SubmitTalkScreen",
-    ) { submitted ->
-        if (submitted) {
-            SubmittedContent(onDone = { onEvent(SubmitTalkEvent.Back) }, greeting = state.greeting)
-        } else {
-            SubmitTalkScreen(state = state, onEvent = onEvent)
-        }
-    }
+    SubmitTalkScreen(state = state, onEvent = onEvent, modifier = modifier)
 }
 
 /** The submit screen before it's submitted: the scaffold with the top bar, the step header and the action bar around the step. */
@@ -79,12 +67,14 @@ internal fun SubmitTalkContent(
 private fun SubmitTalkScreen(
     state: SubmitTalkUiState,
     onEvent: (SubmitTalkEvent) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val spacing = Android254Theme.spacing
     val ready = !state.loading && !state.error
     val layout = rememberWideLayout()
     val margin = layout.submitSideMargin(state.currentStep)
     Android254Scaffold(
+        modifier = modifier,
         topBar = {
             Column {
                 TopBar(
@@ -393,8 +383,6 @@ private class SubmitTalkPreviewProvider : PreviewParameterProvider<SubmitTalkUiS
                 demoRepoLink = "not a link",
                 linkErrors = setOf(MaterialLink.DemoRepo),
             ),
-            SubmitTalkUiState(loading = false, submitted = true),
-            SubmitTalkUiState(loading = false, submitted = true, greeting = Greeting.Named("Amina")),
             SubmitTalkUiState(loading = true),
             SubmitTalkUiState(loading = false, error = true),
         )

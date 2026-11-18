@@ -126,11 +126,6 @@
     <string name="talks_materials_note_title">Blind review</string>
     <string name="talks_materials_note_body">Community leads review talks anonymously, so every speaker gets a fair shot.</string>
     <string name="talks_submitted_bar_title">Your talk</string>
-    <string name="talks_submitted_title">Talk submitted</string>
-    <string name="talks_submitted_thanks">Thanks.</string>
-    <string name="talks_submitted_thanks_named">Thanks, %1$s.</string>
-    <string name="talks_submitted_body">%1$s The committee will reply by %2$s. You can edit your talk until then.</string>
-    <string name="talks_submitted_done">Done</string>
     <string name="talks_experience_footnote">Organisers confirm your answer before any poster label appears.</string>
     <string name="talks_panel_headline">Who’s on the panel?</string>
     <string name="talks_panel_intro">Invite 2 to 4 panelists. Everyone accepts before the panel goes to review.</string>

@@ -134,11 +134,6 @@ object Android254Strings {
     val TalksMaterialsNoteTitle: StringResource get() = Res.string.talks_materials_note_title
     val TalksMaterialsNoteBody: StringResource get() = Res.string.talks_materials_note_body
     val TalksSubmittedBarTitle: StringResource get() = Res.string.talks_submitted_bar_title
-    val TalksSubmittedTitle: StringResource get() = Res.string.talks_submitted_title
-    val TalksSubmittedThanks: StringResource get() = Res.string.talks_submitted_thanks
-    val TalksSubmittedThanksNamed: StringResource get() = Res.string.talks_submitted_thanks_named
-    val TalksSubmittedBody: StringResource get() = Res.string.talks_submitted_body
-    val TalksSubmittedDone: StringResource get() = Res.string.talks_submitted_done
     val TalksExperienceFootnote: StringResource get() = Res.string.talks_experience_footnote
     val TalksPanelHeadline: StringResource get() = Res.string.talks_panel_headline
     val TalksPanelIntro: StringResource get() = Res.string.talks_panel_intro

@@ -13,6 +13,7 @@ import ke.kotlinke.android254.core.ui.effects.CollectEffects
 import ke.kotlinke.android254.core.ui.effects.ToastMessage
 import ke.kotlinke.android254.core.ui.effects.rememberToastController
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.feature.talks.api.TalkDetailsKey
 import ke.kotlinke.android254.feature.talks.impl.invite.InviteSpeakerSheet
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -38,6 +39,12 @@ internal fun SubmitTalkRoute() {
         when (effect) {
             SubmitTalkEffect.Close -> {
                 navigator.goBack()
+            }
+
+            is SubmitTalkEffect.OpenDetails -> {
+                // Pop the form and push its Talk details, so Back from the details goes to where the flow was opened.
+                navigator.goBack()
+                navigator.push(TalkDetailsKey(submissionId = effect.submissionId.value))
             }
 
             is SubmitTalkEffect.OpenInviteSheet -> {

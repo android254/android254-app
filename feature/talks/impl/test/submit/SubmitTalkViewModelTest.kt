@@ -29,6 +29,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -219,7 +220,6 @@ class SubmitTalkViewModelTest {
 
             viewModel.onEvent(SubmitTalkEvent.Submit)
 
-            assertTrue(viewModel.state.value.submitted)
             assertEquals(Tracked("talk_submitted", mapOf("format" to "FullSession")), analytics.events.last())
         }
 
@@ -231,8 +231,8 @@ class SubmitTalkViewModelTest {
 
             viewModel.onEvent(SubmitTalkEvent.Continue)
 
-            assertTrue(viewModel.state.value.submitted)
             assertEquals(SubmitTalkEffect.ShowToast(SubmitTalkMessage.Submitted), submitToast(viewModel))
+            assertEquals(SubmitTalkEffect.OpenDetails(Fixtures.talkSubmissions.first().id), viewModel.effects.flow.first())
         }
 
     @Test
@@ -246,31 +246,30 @@ class SubmitTalkViewModelTest {
 
             assertEquals(setOf(MaterialLink.SlideDeck), viewModel.state.value.linkErrors)
             assertEquals(SubmitTalkStep.Materials, viewModel.state.value.currentStep)
-            assertFalse(viewModel.state.value.submitted)
         }
 
     @Test
-    fun `a synced submit gives the submitted screen and the submitted toast`() =
+    fun `a synced submit shows the submitted toast and opens the talk details`() =
         runTest {
             val viewModel = viewModel(draft = Fixtures.talkSubmissions.first())
             completeContentAndExperience(viewModel)
 
             viewModel.onEvent(SubmitTalkEvent.Submit)
 
-            assertTrue(viewModel.state.value.submitted)
             assertEquals(SubmitTalkEffect.ShowToast(SubmitTalkMessage.Submitted), submitToast(viewModel))
+            assertEquals(SubmitTalkEffect.OpenDetails(Fixtures.talkSubmissions.first().id), viewModel.effects.flow.first())
         }
 
     @Test
-    fun `a queued submit gives the submitted screen and the queued toast`() =
+    fun `a queued submit shows the queued toast and opens the talk details`() =
         runTest {
             val viewModel = viewModel(draft = Fixtures.talkSubmissions.first(), queueSubmits = true)
             completeContentAndExperience(viewModel)
 
             viewModel.onEvent(SubmitTalkEvent.Submit)
 
-            assertTrue(viewModel.state.value.submitted)
             assertEquals(SubmitTalkEffect.ShowToast(SubmitTalkMessage.SubmittedQueued), submitToast(viewModel))
+            assertEquals(SubmitTalkEffect.OpenDetails(Fixtures.talkSubmissions.first().id), viewModel.effects.flow.first())
         }
 
     @Test
@@ -298,8 +297,8 @@ class SubmitTalkViewModelTest {
             viewModel.onEvent(SubmitTalkEvent.Submit)
 
             assertEquals(SubmitTalkEffect.ShowToast(SubmitTalkMessage.SubmitFailed), submitToast(viewModel))
+            assertTrue(effectsAfterSubmit(viewModel).none { it is SubmitTalkEffect.OpenDetails })
             assertEquals(SubmitTalkStep.Materials, viewModel.state.value.currentStep)
-            assertFalse(viewModel.state.value.submitted)
         }
 
     @Test
@@ -316,9 +315,9 @@ class SubmitTalkViewModelTest {
 
             viewModel.onEvent(SubmitTalkEvent.Submit)
 
+            assertTrue(effectsAfterSubmit(viewModel).none { it is SubmitTalkEffect.OpenDetails })
             assertEquals(SubmitTalkStep.Content, viewModel.state.value.currentStep)
             assertEquals(setOf(TalkField.Topics), viewModel.state.value.fieldErrors)
-            assertFalse(viewModel.state.value.submitted)
         }
 
     @Test
@@ -330,8 +329,8 @@ class SubmitTalkViewModelTest {
 
             viewModel.onEvent(SubmitTalkEvent.Submit)
 
+            assertTrue(effectsAfterSubmit(viewModel).none { it is SubmitTalkEffect.OpenDetails })
             assertEquals(setOf(MaterialLink.SlideDeck), viewModel.state.value.linkErrors)
-            assertFalse(viewModel.state.value.submitted)
         }
 
     @Test
@@ -449,6 +448,13 @@ class SubmitTalkViewModelTest {
 
     /** The first toast sent after the last step's draft saves, which the Continue steps also send. */
     private suspend fun submitToast(viewModel: SubmitTalkViewModel): SubmitTalkEffect = viewModel.effects.flow.first { it != SubmitTalkEffect.ShowToast(SubmitTalkMessage.DraftSaved) }
+
+    /** Every effect buffered after a submit. The effect channel never closes, so this stops once nothing more arrives. */
+    private suspend fun effectsAfterSubmit(viewModel: SubmitTalkViewModel): List<SubmitTalkEffect> {
+        val effects = mutableListOf<SubmitTalkEffect>()
+        withTimeoutOrNull(1) { viewModel.effects.flow.collect { effects += it } }
+        return effects
+    }
 
     private fun blankDraft(): TalkSubmission =
         Fixtures.talkSubmissions.first().copy(

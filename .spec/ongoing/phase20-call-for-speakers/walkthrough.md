@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Tasks 1–29, 31, 33 and 34 done; the maintainer ran the on-device checks (2026-11-18). Device-test follow-ups left: Task 30 (Submit opens Talk details), 32 (Tracks), 35 (single-action BottomActionBar). Next: Task 30. My talks is GitHub #174.
-- Open check (maintainer): open one `@Android254WidePreviews` preview in Studio; if 673/840 render the compact layout, `LocalWindowInfo.containerSize` is 0 in the preview renderer and `rememberWideLayout()` needs a preview-safe width source (Task 34).
+- Tasks 1–31, 33 and 34 done; the maintainer ran the on-device checks (2026-11-18). Submit now opens Talk details (the Submitted step is gone). Left: Task 32 (Tracks on wide step 1), 35 (single-action BottomActionBar). Next: Task 32. My talks is GitHub #174.
+- Open checks (maintainer): on device, Submit → toast + Talk details, Back → Home; in Studio, one `@Android254WidePreviews` preview isn't compact (Task 34's `containerSize` source may be 0 in previews).
 - Heavy tasks (3+ new files or 6+ tests) go to a Sonnet implementer (docs/preferences.md).
 - Known issues: Figma MCP and REST API (images and nodes) are both rate-limited on the Starter plan until ~2026-11-22; the maintainer exports PNGs by hand to `~/Desktop/Figma exports` (zips; unzip with Python, names contain non-ASCII). All exported frames are in `~/Desktop/Figma exports/<page>/`; copies for agents in the session scratchpad `figma/adaptive/` (Task 19: `Submit-a-talk-Panel-Speakers-{Medium-600,Expanded-840,Foldable-673-841}.png`, `Panel-invite-Pending-{Medium-600,Expanded-840}.png`). Frames include an 80dp nav rail (app shell); subtract it when reading margins. Amper prints build errors as `ERROR:` blocks, not `e: ` lines; grep logs with `grep -n -A4 "ERROR"`. Unscoped `./kotlin test -m <module>` exits 1 on iOS/Xcode (and `core/local` iOS) errors; use `-p android`.
 
@@ -42,6 +42,7 @@
 - Task 33: `./kotlin test -p android --include-module=impl` and `scripts/lint.sh` pass. Previews in `PanelSpeakersStep.kt`: named, guest, long name (not rendered by agents). On device with TalkBack: your row reads "<name>, you, <role>, accepted".
 - Task 34: `./kotlin build -p android -m ui` and `-m impl`, and `scripts/lint.sh` pass. In Studio: the 673 and 840 previews of `SubmitTalkContent` / `PanelInviteContent` look as before (Medium/Expanded margins), not compact.
 - Task 29: `./kotlin test -p android --include-module=impl` and `--include-module=shared`, and `scripts/lint.sh` pass. Previews in `feature/talks/impl/src/details/TalkDetailsContent.kt` (phone: loaded, panel, sending, loading, error; wide: loaded, panel) vs `~/Desktop/Figma exports/Session detail/` (not rendered by agents). Not reachable on device until Task 30.
+- Task 30: `./kotlin test -p android --include-module=impl` (47 tests) and `scripts/lint.sh` pass. On device: Home → Call for Speakers → Submit on the last step shows the "Talk submitted" toast and opens Talk details; Back returns to Home.
 ## Changes by task
 
 ### Task 1: Update the talks contract
@@ -268,6 +269,12 @@ Phase 20 runs against the fake repository; the real endpoints below are not live
 - Content on `Android254Scaffold`: status badge, FORMAT · N MIN overline, title, topic chips, Panel · N speakers, About this talk, What attendees will learn, Resources via `LocalUriHandler`; empty sections hidden.
 - First Sonnet implementer hit its turn limit after writing the files; a second Sonnet implementer finished (lint fix, AppModuleTest count). Escalated to Sonnet (heavy task, per preferences).
 - NOTE (reviewer): wide previews cover loaded and panel only; the frames show a single column at every width.
+
+### Task 30: Submit opens Talk details
+- Files: `feature/talks/impl/src/submit/{SubmitTalkContent,SubmitTalkRoute,SubmitTalkUiState,SubmitTalkViewModel}.kt`, deleted `SubmittedContent.kt`, core/ui strings (removed `talks_submitted_title/_thanks/_thanks_named/_body/_done`), `SubmitTalkViewModelTest.kt`.
+- `SubmitTalkEffect.OpenDetails(submissionId)` follows the success toast (synced and queued). core/navigation has no replace API, so the Route does `goBack()` then `push(TalkDetailsKey)` (KDoc on the effect); from Home the stack ends `[Home, Details]`. Edge case: if SubmitTalk were alone on a non-Home tab, details would land on Home's stack (not reachable today).
+- Removed `submitted`, the outer `AnimatedContent` and the Submitted previews; the Task 26 step animation is unchanged.
+- Fix round: the failure tests (repository failure, topics rejection, bad link) assert no `OpenDetails` via an `effectsAfterSubmit` helper (buffered effects, `withTimeoutOrNull(1)`).
 
 ## Deviations from spec
 

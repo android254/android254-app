@@ -249,7 +249,7 @@ class SubmitTalkViewModel(
     private fun back() {
         val state = state.value
         val index = state.steps.indexOf(state.currentStep)
-        if (state.submitted || index <= 0) {
+        if (index <= 0) {
             sendEffect(SubmitTalkEffect.Close)
         } else {
             setState { copy(currentStep = steps[index - 1], fieldErrors = emptySet(), linkErrors = emptySet()) }
@@ -330,7 +330,7 @@ class SubmitTalkViewModel(
                 is DomainResult.Success -> {
                     draft = result.value
                     analytics.track(TALK_SUBMITTED, mapOf("format" to snapshot.format.name))
-                    setState { copy(saving = false, submitted = true) }
+                    setState { copy(saving = false) }
                     val message =
                         if (result.value.sync is SyncStatus.Pending) {
                             SubmitTalkMessage.SubmittedQueued
@@ -338,6 +338,7 @@ class SubmitTalkViewModel(
                             SubmitTalkMessage.Submitted
                         }
                     sendEffect(SubmitTalkEffect.ShowToast(message))
+                    sendEffect(SubmitTalkEffect.OpenDetails(result.value.id))
                 }
 
                 is DomainResult.Failure -> {

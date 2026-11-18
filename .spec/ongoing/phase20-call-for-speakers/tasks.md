@@ -352,10 +352,10 @@ Device test follow-ups (2026-11-18):
 **Serves:** R7, R13, R14
 **Files:** `feature/talks/impl/src/submit/{SubmitTalkUiState,SubmitTalkViewModel,SubmitTalkRoute,SubmitTalkContent}.kt`, delete `SubmittedContent.kt`, strings, `SubmitTalkViewModelTest.kt`
 
-- [ ] On submit `Success`, emit `OpenDetails(submissionId)` together with the existing toast; the Route replaces `SubmitTalkKey` with `TalkDetailsKey` on the back stack (Back goes Home). Remove `submitted`, `SubmittedContent`, its previews, the outer `AnimatedContent`, and unused strings.
-- [ ] Tests: synced and queued submits each emit `OpenDetails` with the id plus their toast; failures unchanged.
-- [ ] Check: `./kotlin test -p android --include-module=impl`; `scripts/lint.sh`.
-- [ ] Commit: `feat(talks): submit opens talk details`
+- [x] On submit `Success`, emit `OpenDetails(submissionId)` together with the existing toast; the Route replaces `SubmitTalkKey` with `TalkDetailsKey` on the back stack (Back goes Home). Remove `submitted`, `SubmittedContent`, its previews, the outer `AnimatedContent`, and unused strings.
+- [x] Tests: synced and queued submits each emit `OpenDetails` with the id plus their toast; failures unchanged.
+- [x] Check: `./kotlin test -p android --include-module=impl`; `scripts/lint.sh`.
+- [x] Commit: `feat(talks): submit opens talk details`
 
 ### Task 31: Materials keep their fields (revises Task 13)
 **Serves:** R7
