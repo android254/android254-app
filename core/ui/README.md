@@ -38,7 +38,7 @@ Read the tokens like this:
 | Material shapes | `MaterialTheme.shapes` | `.small`, `.medium`, `.large` |
 | Semantic shapes | `Android254Theme.shapes` | `.card` (24dp), `.tile` (16dp), `.iconTile` (10dp), `.mark` (6dp), `.sheet` (top corners 24dp), `.toast`, `.button`, `.pill` |
 | Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
-| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin`, `.logoTile`, `.sponsorMark`, `.sponsorMarkWide`, `.sponsorOverflowWidth` |
+| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin`, `.logoTile`, `.sponsorMark`, `.sponsorMarkWide`, `.sponsorOverflowWidth`, `.topBarHeight`, `.stepProgressHeight`, `.selectableRadio`, `.selectableRadioBorder`, `.selectableRadioDot`, `.selectedCardBorder` |
 | Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
 | Motion tokens | `Android254Theme.motion` | `.DURATION_SHORT_MILLIS` (150), `.DURATION_MEDIUM_MILLIS` (300), `.STAGGER_STEP_MILLIS` (40), `.toastTravel` (24dp), `.BADGE_POP_FROM_SCALE`, `.swipeDismissDistance`, `.TOAST_TIMEOUT_MILLIS`, `.LONG_TOAST_TIMEOUT_MILLIS`, `.toastSpring()`, `.spatial(speed)`, `.effects(speed)` (springs, see Motion) |
 | Logo backdrop | `Android254Theme.logoBackdrop` | `.MIN_CONTRAST_RATIO` (3f), `.SAMPLE_SIZE` (32 px), `.ALPHA_THRESHOLD` (128): the wide sponsor logo's plate choice |
@@ -83,6 +83,7 @@ Previews are part of testing, so every composable has one. Put previews at the b
 
 - `@Android254ComponentPreviews`: light and dark, each at font scale 1.0 and 2.0. Use it on component previews.
 - `@Android254ScreenPreviews`: the same four, plus 412x915 and 600x960 sizes. Use it on screen previews.
+- `@Android254WidePreviews`: the Foldable book-portrait (673x841) and Expanded (840x900) sizes, for screens that lay out wider than a phone. Use it with `@Android254ScreenPreviews` on a screen's wide preview.
 
 Use these grouped annotations rather than stacking individual `@Preview`s. For states, use a `@PreviewParameter` provider instead of one preview per state.
 
@@ -243,7 +244,7 @@ Overloads and parameters:
 - `Button(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, style: ButtonStyle = ButtonStyle.Filled, enabled: Boolean = true, leadingIcon: DrawableResource? = null, glow: Boolean = false)`: the default. `leadingIcon` comes from `Android254Icons` and is drawn at `iconMd`.
 - `Button(text, onClick, colors: ButtonColorsSpec, horizontalPadding: Dp, modifier, enabled, leadingIcon, glow)`: the styled overload, for colours Figma doesn't draw. `ButtonColorsSpec` is public, and `ButtonStyle.colors(colorScheme)` returns the default spec for each style.
 - `glow = true` applies `elevation.primaryGlow`. It only takes effect on `Filled`, see `ButtonStyle.allowsGlow()`.
-- Figma also draws a trailing icon. It isn't in the API yet, so add it when a screen needs one.
+- `trailingIcon: DrawableResource? = null` (last parameter on both overloads) draws an icon after the label at `iconMd`, in the same colour, such as the arrow on the primary action of `BottomActionBar`. Like the leading icon, it is decorative, so the label alone is announced.
 
 ```kotlin
 Button(
@@ -484,13 +485,14 @@ SectionHeader(
 
 ### ListItem
 
-A row in a list: an optional mono overline, a headline and supporting text, with optional leading and trailing slots. The whole row is one button when it's clickable.
+A row in a list: an optional mono overline, an optional status above the headline, a headline and supporting text, with optional leading and trailing slots. The whole row is one button when it's clickable.
 
 - **Use when** a list shows one entry per row, such as people, events or jobs. Put a `ListItemIcon` or an `Avatar` in `leading`, and a meta label such as "4h" or a `Chevron` in `trailing`.
 - **Don't use when** the row is a setting with a switch or value (use `SettingsRow`), or a card-sized entry (use a card).
 - `trailing` is for display content, such as a meta label or a chevron. Interactive rows should use `SettingsRow`.
+- `status` is a slot above the headline, usually a `StatusBadge` such as Invited or Sending. It reads as part of the row, so the row's TalkBack text includes it. A row with a status and no `onClick` is a plain, merged item, so the status can't be acted on from the row.
 
-- `ListItem(headline: String, modifier: Modifier = Modifier, overline: String? = null, supporting: String? = null, leading: @Composable (() -> Unit)? = null, trailing: @Composable (() -> Unit)? = null, onClick: (() -> Unit)? = null)`.
+- `ListItem(headline: String, modifier: Modifier = Modifier, overline: String? = null, supporting: String? = null, leading: @Composable (() -> Unit)? = null, trailing: @Composable (() -> Unit)? = null, onClick: (() -> Unit)? = null, status: (@Composable () -> Unit)? = null)`.
 - Line count sets the minimum height: one line (headline only) is 56dp, two (headline and supporting text) is 72dp, and three (overline, headline and supporting text) is 88dp. Vertical padding is 8dp for one line and 12dp for two or three. Three lines align the slots to the top, and one or two centre them. Longer text grows the row. The row is never shorter than the 48dp touch target. Horizontal padding is 16dp, with 16dp between the slots and 2dp between the text lines.
 - The overline is primary, the headline is `titleSmall` (Inter SemiBold 16/24), and the supporting text is `bodyMedium` in onSurfaceVariant, as in Figma.
 - The row merges its descendants, so TalkBack reads it as one item. `onClick` makes it clickable, with a 10% pressed state and the shared focus ring. Leave it null for a row that isn't interactive.
@@ -1247,6 +1249,89 @@ The interactive preview is `Android254BottomSheetPlaygroundPreview`: Open sheet 
 - **Focus and motion:** the same as the bar. Each pill draws the shared focus ring and pressed state layer, and selection fades on the effects spring.
 - **Insets:** the rail pads for the system bars and display cutout on its start side, and for the system bars at the top and bottom. Its background covers that padding.
 - **Figma:** node 312:1451 (Components / 04 — Navigation / NavigationRail). The Figma focus ring is inside the pill, as for the bar, and this component uses the shared focus ring.
+
+### Android254Scaffold
+
+The root of every screen, in `components/Scaffold.kt`. It wraps Material's `Scaffold` with the app background and the edge-to-edge insets. It is `Android254Scaffold(modifier, topBar = {}, bottomBar = {}, content: @Composable (PaddingValues) -> Unit)`.
+
+- **Use when** you build any screen or screen-level Content. Its root is always `Android254Scaffold`, never a `Column`. Put the `TopBar` in `topBar`, the `BottomActionBar` in `bottomBar`, and the scrolling content in `content`, which takes the padding it receives.
+- **Background:** `containerColor` is `colorScheme.background`, so the screen doesn't paint its own. `shared`'s `App()` paints the same background at the root.
+- **Insets:** edge-to-edge is on. The `topBar` slot is padded for the status bar, so the bar's height includes it. Pass a `bottomBar` that pads for the navigation bar itself, as `BottomActionBar` does. Content gets the side insets, and the top and bottom insets only where a bar is absent.
+- **Previews:** `Android254ScaffoldPreview` (screen annotation) renders a `TopBar` and `BottomActionBar` through `ScreenPreviewWrapper`.
+
+### TopBar
+
+The top app bar for a screen that isn't a tab (Figma: TopAppBar, 112:690), in `components/TopBar.kt`. It is `TopBar(title: String, onBack: (() -> Unit)?, modifier, navigationIcon, navigationDescription)`.
+
+- **Use when** a screen or step needs a back arrow and a title. Use the navigation bar for the top-level tabs, not this.
+- **Layout:** a surface-coloured row, `sizes.topBarHeight` (64dp) tall, with `spacing.space4` side padding. The back arrow is an `IconButton` (`ArrowBack`) in a 48dp target, `spacing.inlineGap` from the title. The title is `titleLarge` in onSurface and a TalkBack heading.
+- **Back:** the arrow shows only when `onBack` is set. Without it, a 48dp gap keeps the title where it is on a screen with an arrow. The arrow's description is "Back" (`Android254Strings.TopBarBack`).
+- **Close instead of back:** a screen that ends a flow passes `navigationIcon = Android254Icons.Close` and `navigationDescription = stringResource(Android254Strings.TopBarClose)`. The icon still runs `onBack`. The defaults are the arrow and "Back".
+- **200% font:** the row grows to fit a wrapped title, instead of clipping it.
+- **Previews:** `TopBarPreview` (`TopBarPreviewProvider`) covers a title with and without the arrow, with the close icon, and a long title.
+
+### StepProgressHeader
+
+The header of a multi-step flow: a mono overline and a determinate progress bar (Figma: StepIndicator, 112:717), in `components/StepProgressHeader.kt`. It is `StepProgressHeader(step: Int, total: Int, label: String, modifier)`.
+
+- **Use when** a flow has a fixed number of steps. `step` is 1-based and must be within `1..total`, or the component throws.
+- **Overline:** `"Step 2 of 4 · Content"`, shown uppercase as `STEP 2 OF 4 · CONTENT` in `monoTypography.overline` and primary. The string is `Android254Strings.StepProgressLabel`.
+- **Bar:** a `sizes.stepProgressHeight` (4dp) pill track in surfaceVariant, with a primary fill at `step / total`. The track and fill use `shapes.pill`. The fill animates to a new `step / total` on the spatial spring (`motion.spatial`), and snaps under reduce motion.
+- **Layout:** the header takes `spacing.screenMargin` on both sides and `spacing.inlineGap` between the overline and the bar. It doesn't add a top margin, so the screen decides its spacing.
+- **Accessibility:** the header merges into one item, which reads "Step 2 of 4, Content" (`Android254Strings.StepProgressDescription`) and carries a progress range of `step / total`. The uppercase text isn't read on its own.
+- **Previews:** `StepProgressPreview` (`StepProgressPreviewProvider`) covers the first, a middle, the last step, and a long label.
+
+### BottomActionBar
+
+The action bar at the foot of a multi-step flow: an outlined secondary and a filled primary with a trailing arrow (Figma: BottomActionBar, 112:706), in `components/BottomActionBar.kt`. It is `BottomActionBar(secondaryLabel, onSecondary, primaryLabel, onPrimary, modifier, primaryEnabled = true)`. For a single action there is an overload without the secondary: `BottomActionBar(primaryLabel, onPrimary, modifier, primaryEnabled = true, primaryStyle = ButtonStyle.Filled, trailingIcon = ArrowForward)`.
+
+- **Use when** a flow step has one main action and one alternative, such as "Save draft" and "Continue". Keep the primary to one per bar.
+- **Layout:** surfaceContainer background, a 1dp outlineVariant rule (`sizes.outlineBorder`) along the top edge, and `spacing.screenMargin` padding on the sides and top and bottom. The buttons are separated by `spacing.stackGap`. The secondary is a `Button(style = Outlined)` that wraps its label, and the primary is a `Button(style = Filled, trailingIcon = ArrowForward)` that takes the rest of the width.
+- **Insets:** it pads for the navigation bar (`WindowInsets.navigationBars`), and its background covers that padding, as `Android254NavigationBar` does.
+- **Disabled:** `primaryEnabled = false` disables the primary only. The secondary is always enabled.
+- **200% font:** both buttons keep their height and truncate their labels with an ellipsis (see [Single-line control labels](#single-line-control-labels)).
+- **Previews:** `BottomActionBarPreview` (`BottomActionBarPreviewProvider`) covers the default, a disabled primary, and long labels.
+- **Single action:** use the overload without `secondaryLabel` and `onSecondary` when a bar has one action. The primary fills the bar on the same band and inset. It defaults to the filled primary with the trailing arrow. Pass `primaryStyle` and `trailingIcon` for another treatment: the panel's Leave button is `primaryStyle = ButtonStyle.Outlined, trailingIcon = null`. Two overloads, not nullable secondary parameters, so the two-action call sites stay as they are.
+- **Single-action previews:** `BottomActionBarSinglePreview` (`BottomActionBarSinglePreviewProvider`) covers the filled primary, a disabled primary, the outlined Leave style, and a long label.
+
+
+### SelectableCard
+
+A radio-style option card for choosing one of several options, such as a talk format or a speaking experience (Figma: OptionCard, 112:689 and 257:2048), in `components/SelectableCard.kt`. It is `SelectableCard(selected, title, description, onClick, modifier, trailingBadge: String? = null)`.
+
+- **Use when** a question has a few options, each with a short description. Use a `Chip` for filters and a `SegmentedButton` for a view switch.
+- **Radio:** the whole card is one `selectable` with `Role.RadioButton` and the selected state, so TalkBack reads it as a radio button. The 20dp radio sits in a 48dp touch slot at the leading edge.
+- **Layout:** a `shapes.tile` (16dp) card. The title is `titleSmall` in onSurface, the description is `bodySmall` in onSurfaceVariant, with `spacing.space2` between them. The optional `trailingBadge` is a neutral `StatusBadge`.
+- **Selected:** a primaryContainer fill, a `sizes.selectedCardBorder` (2dp) primary outline, and a 10dp primary dot in the radio. **Unselected:** a surfaceContainerLowest fill, a `sizes.outlineBorder` (1dp) outline, and an empty radio.
+- **Width:** the card hugs its content, capped at `sizes.cardMaxWidth`. Pass `Modifier.fillMaxWidth()` for a full-width option.
+- **Pressed and focus:** a 10% state layer while pressed, and the shared focus ring (see [Focus ring](#focus-ring)).
+- **200% font:** the card grows to fit wrapped text. The badge keeps its single-line label.
+- **Previews:** `SelectableCardPreview` (`SelectableCardPreviewProvider`) covers unselected and selected, with and without a badge, and a long title.
+
+### ConfirmDialog
+
+A modal that asks the user to confirm an action (Figma: AlertDialog, 440:46388), in `components/ConfirmDialog.kt`. It is `ConfirmDialog(title, body, confirmLabel, dismissLabel, onConfirm, onDismiss, destructive = false, modifier)`.
+
+- **Use when** an action needs a yes or no before it runs, such as leaving a panel. Keep the copy short. Name both actions with what they do ("Leave panel", "Stay on panel"), not "Yes" and "No".
+- **Destructive:** `destructive = true` draws the confirm label in the error colour, for an action that can't be undone. The dismiss label is always primary.
+- **Layout:** a Dialog window with the scrim, and a surfaceContainerHigh card with the card shape (24dp) and `spacing.space24` padding. The title is `headlineSmall` in onSurface, the body is `bodyMedium` in onSurfaceVariant, and the parts are separated by `spacing.space16`. The two text buttons (`ButtonStyle.Text`) sit at the end, `spacing.inlineGap` apart, with the dismiss first.
+- **Dismiss:** `onDismiss` runs for the dismiss button, the back gesture and a tap outside the card.
+- **Accessibility:** the title is a heading and the dialog's pane title, so TalkBack announces it when the dialog opens.
+- **Content:** `ConfirmDialogContent` is the stateless card without the window. Previews render it, since a Dialog window doesn't show in a preview.
+- **Previews:** `ConfirmDialogPreview` (`ConfirmDialogPreviewProvider`) covers a destructive and a non-destructive confirm.
+
+## Layout
+
+Helpers for screens that adapt to window width, in `layout/WideLayout.kt`.
+
+### WideLayout
+
+`WideLayout` is the width class a screen lays out for: `Compact` below 600dp, `Medium` from 600dp, `Expanded` from 840dp. The Foldable book-portrait width (673dp) is `Medium`.
+
+- **`rememberWideLayout()`** returns the class for the window's current width. It reads the window container, the same source the app shell's navigation uses.
+- **`WideLayout.sideMargin()`** is the default side margin: `spacing.screenMargin` when compact, `spacing.space40` at Medium and `spacing.space32` at Expanded. A feature overrides it for a step or a frame when its Figma frames differ, as Talks does in `SubmitLayout.kt`.
+- **Use when** a screen's side margin or column count changes with width. Keep feature rules, such as which step gets a narrower column, in the feature.
+- **Previews:** use `@Android254WidePreviews` with a `ScreenPreviewWrapper`.
 
 ## Reuse first
 

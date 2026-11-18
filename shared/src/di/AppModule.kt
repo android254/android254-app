@@ -10,6 +10,7 @@ import ke.kotlinke.android254.core.network.NetworkConfig
 import ke.kotlinke.android254.core.network.di.networkModule
 import ke.kotlinke.android254.core.platform.di.platformModule
 import ke.kotlinke.android254.core.platform.push.PushTokenRegistration
+import ke.kotlinke.android254.feature.talks.impl.talksModule
 import ke.kotlinke.android254.navigation.DeepLinkInbox
 import ke.kotlinke.android254.navigation.appKeyRegistration
 import ke.kotlinke.android254.navigation.placeholderNavigationModule
@@ -29,6 +30,7 @@ import org.koin.mp.KoinPlatformTools
 val appModule =
     module {
         includes(placeholderNavigationModule)
+        includes(talksModule)
         includes(networkModule, localModule, dataModule, platformModule())
         includes(repositoryModule)
         // Lambda: the base URL is a constant, not a graph type, so no reference can supply it.

@@ -11,7 +11,7 @@ import kotlin.time.Instant
  *
  * @property id the submission's identifier.
  * @property title the proposed title. Blank while the draft has none.
- * @property format whether this is a single talk or a panel.
+ * @property format the kind of session proposed, which sets its length.
  * @property abstract the summary shown to organisers and attendees. Blank while the draft has none.
  * @property outline how the talk or panel is structured. Blank while the draft has none.
  * @property level the audience level the talk is pitched at. Null in a draft until the author picks one, and
@@ -21,6 +21,7 @@ import kotlin.time.Instant
  * @property isFirstTimeSpeaker whether the author has never spoken at a meetup.
  * @property materialLinks links to slides or other material, in the order the author added them.
  * @property panelists the members invited to a panel. Empty for a single talk.
+ * @property ownRole the part the author plays on a panel. Defaults to [PanelRole.Panelist].
  * @property status where the submission is in its life cycle.
  * @property sync whether the latest change has reached the server. [SyncStatus.Pending] while a queued change waits to be
  *   sent, and [SyncStatus.Failed] when the server rejected a queued change. Defaults to [SyncStatus.Synced].
@@ -37,12 +38,15 @@ data class TalkSubmission(
     val isFirstTimeSpeaker: Boolean,
     val materialLinks: List<String>,
     val panelists: List<PanelInvite>,
+    val ownRole: PanelRole = PanelRole.Panelist,
     val status: TalkSubmissionStatus,
     val sync: SyncStatus = SyncStatus.Synced,
 ) {
     /**
      * The fields that must be filled in before this submission can be submitted.
-     * A blank string counts as missing. A [TalkFormat.Panel] also needs at least one panelist.
+     * A blank string counts as missing. A [TalkFormat.Panel] also needs two to four active panelists (see [PanelInvite]
+     * for what counts as active) and exactly one moderator, who is either the author or an active panelist.
+     * Other formats never report [TalkField.Panelists] or [TalkField.Moderator].
      *
      * @return the missing fields, in the order they appear in [TalkField]; empty when the submission is complete.
      */
@@ -63,19 +67,54 @@ data class TalkSubmission(
             if (topics.isEmpty()) {
                 add(TalkField.Topics)
             }
-            if (format == TalkFormat.Panel && panelists.isEmpty()) {
-                add(TalkField.Panelists)
+            if (format == TalkFormat.Panel) {
+                val active = panelists.filter { it.isActive() }
+                if (active.size !in MIN_PANELISTS..MAX_PANELISTS) {
+                    add(TalkField.Panelists)
+                }
+                val moderators = (active.map { it.role } + ownRole).count { it == PanelRole.Moderator }
+                if (moderators != 1) {
+                    add(TalkField.Moderator)
+                }
             }
         }
+
+    private fun PanelInvite.isActive(): Boolean = status == PanelInviteStatus.Pending || status == PanelInviteStatus.Accepted
+
+    private companion object {
+        /** The fewest active panelists a panel may have. */
+        const val MIN_PANELISTS = 2
+
+        /** The most active panelists a panel may have. */
+        const val MAX_PANELISTS = 4
+    }
 }
 
-/** The kind of a [TalkSubmission]. */
-enum class TalkFormat {
-    /** A single speaker presenting. */
-    Talk,
+/** The kind of a [TalkSubmission], which sets how long the session runs. */
+enum class TalkFormat(
+    /** How long the session runs, in minutes. */
+    val minutes: Int,
+) {
+    /** A short talk of 15 minutes. */
+    Lightning(15),
 
-    /** Several speakers discussing a subject. */
-    Panel,
+    /** A full talk of 35 minutes. */
+    FullSession(35),
+
+    /** A hands-on workshop of 60 minutes. */
+    Workshop(60),
+
+    /** Several speakers discussing a subject, for 45 minutes. */
+    Panel(45),
+}
+
+/** The part a person plays on a panel. */
+enum class PanelRole {
+    /** Runs the panel. A panel has exactly one moderator. */
+    Moderator,
+
+    /** Speaks on the panel. */
+    Panelist,
 }
 
 /** The audience level a [TalkSubmission] is pitched at. */
@@ -107,21 +146,28 @@ enum class TalkField {
     /** At least one topic. */
     Topics,
 
-    /** At least one panelist, for a panel. */
+    /** Two to four active panelists, for a panel. */
     Panelists,
+
+    /** Exactly one moderator, the author or an active panelist, for a panel. */
+    Moderator,
 }
 
 /**
  * An invitation to a member to join a panel.
  *
  * @property member the invited member, shown as a summary.
- * @property status where the invitation stands.
+ * @property status where the invitation stands. [PanelInviteStatus.Pending] and [PanelInviteStatus.Accepted] are active.
+ * @property role the part the invited member would play on the panel.
+ * @property expiresAt when the invitation runs out if the member hasn't answered. Set by the server.
  * @property sync whether the invite has reached the server. [SyncStatus.Pending] while the invite is queued, and
  *   [SyncStatus.Failed] when the server rejected it. Defaults to [SyncStatus.Synced].
  */
 data class PanelInvite(
     val member: MemberSummary,
     val status: PanelInviteStatus,
+    val role: PanelRole,
+    val expiresAt: Instant,
     val sync: SyncStatus = SyncStatus.Synced,
 )
 

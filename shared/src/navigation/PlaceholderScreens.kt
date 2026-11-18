@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ke.kotlinke.android254.core.navigation.LocalNavigator
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
+import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.Button
 import ke.kotlinke.android254.core.ui.components.ButtonStyle
 import ke.kotlinke.android254.core.ui.components.IconButton
@@ -63,6 +64,7 @@ fun PlaceholderRootRoute(tab: TopLevelDestination) {
         title = title,
         showSupporting = state.showSupporting,
         showDebugMenu = state.showDebugMenu,
+        showTalkLinks = state.showTalkLinks,
         onEvent = viewModel::onEvent,
     )
 }
@@ -121,62 +123,78 @@ fun PlaceholderSheetRoute(key: PlaceholderSheet) {
 
 /**
  * The stateless root screen. [title] is the tab's name. The supporting pane action shows only when [showSupporting] is
- * true, and the debug menu action only when [showDebugMenu] is true. Every action goes to [onEvent].
+ * true, the debug menu action only when [showDebugMenu] is true, and the talk links only when [showTalkLinks] is true.
+ * Every action goes to [onEvent].
  */
 @Composable
 fun PlaceholderRootContent(
     title: String,
     showSupporting: Boolean,
     showDebugMenu: Boolean,
+    showTalkLinks: Boolean,
     onEvent: (PlaceholderRootEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = Android254Theme.spacing
-    Column(
-        modifier
-            .fillMaxSize()
-            .padding(horizontal = spacing.screenMargin),
-        verticalArrangement = Arrangement.spacedBy(spacing.stackGap, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Text(
-            text = stringResource(Android254Strings.PlaceholderRootBody, title),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        Button(
-            text = stringResource(Android254Strings.PlaceholderOpenDetail),
-            onClick = { onEvent(PlaceholderRootEvent.OpenDetailClicked) },
-        )
-        if (showSupporting) {
-            Button(
-                text = stringResource(Android254Strings.PlaceholderOpenSupporting),
-                onClick = { onEvent(PlaceholderRootEvent.OpenSupportingClicked) },
-                style = ButtonStyle.Tonal,
+    Android254Scaffold(modifier = modifier) { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = spacing.screenMargin),
+            verticalArrangement = Arrangement.spacedBy(spacing.stackGap, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
             )
-        }
-        Button(
-            text = stringResource(Android254Strings.PlaceholderOpenSheet),
-            onClick = { onEvent(PlaceholderRootEvent.OpenSheetClicked) },
-            style = ButtonStyle.Outlined,
-        )
-        Button(
-            text = stringResource(Android254Strings.PlaceholderSayHello),
-            onClick = { onEvent(PlaceholderRootEvent.SayHelloClicked) },
-            style = ButtonStyle.Text,
-        )
-        if (showDebugMenu) {
+            Text(
+                text = stringResource(Android254Strings.PlaceholderRootBody, title),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
             Button(
-                text = stringResource(Android254Strings.DebugMenuOpen),
-                onClick = { onEvent(PlaceholderRootEvent.OpenDebugMenuClicked) },
+                text = stringResource(Android254Strings.PlaceholderOpenDetail),
+                onClick = { onEvent(PlaceholderRootEvent.OpenDetailClicked) },
+            )
+            if (showSupporting) {
+                Button(
+                    text = stringResource(Android254Strings.PlaceholderOpenSupporting),
+                    onClick = { onEvent(PlaceholderRootEvent.OpenSupportingClicked) },
+                    style = ButtonStyle.Tonal,
+                )
+            }
+            Button(
+                text = stringResource(Android254Strings.PlaceholderOpenSheet),
+                onClick = { onEvent(PlaceholderRootEvent.OpenSheetClicked) },
+                style = ButtonStyle.Outlined,
+            )
+            Button(
+                text = stringResource(Android254Strings.PlaceholderSayHello),
+                onClick = { onEvent(PlaceholderRootEvent.SayHelloClicked) },
                 style = ButtonStyle.Text,
             )
+            if (showTalkLinks) {
+                Button(
+                    text = stringResource(Android254Strings.HomeCallForSpeakers),
+                    onClick = { onEvent(PlaceholderRootEvent.CallForSpeakersClicked) },
+                )
+                Button(
+                    text = stringResource(Android254Strings.HomePanelInviteDemo),
+                    onClick = { onEvent(PlaceholderRootEvent.PanelInviteDemoClicked) },
+                    style = ButtonStyle.Outlined,
+                )
+            }
+            if (showDebugMenu) {
+                Button(
+                    text = stringResource(Android254Strings.DebugMenuOpen),
+                    onClick = { onEvent(PlaceholderRootEvent.OpenDebugMenuClicked) },
+                    style = ButtonStyle.Text,
+                )
+            }
         }
     }
 }
@@ -189,26 +207,28 @@ fun PlaceholderListContent(
     modifier: Modifier = Modifier,
 ) {
     val spacing = Android254Theme.spacing
-    LazyColumn(modifier.fillMaxSize()) {
-        item(key = "open_sheet") {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.screenMargin, vertical = spacing.stackGap),
-            ) {
-                Button(
-                    text = stringResource(Android254Strings.PlaceholderOpenSheet),
-                    onClick = { onEvent(PlaceholderListEvent.OpenSheetClicked) },
-                    style = ButtonStyle.Outlined,
+    Android254Scaffold(modifier = modifier) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+            item(key = "open_sheet") {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.screenMargin, vertical = spacing.stackGap),
+                ) {
+                    Button(
+                        text = stringResource(Android254Strings.PlaceholderOpenSheet),
+                        onClick = { onEvent(PlaceholderListEvent.OpenSheetClicked) },
+                        style = ButtonStyle.Outlined,
+                    )
+                }
+            }
+            items(items = items, key = { it }) { id ->
+                ListItem(
+                    headline = stringResource(Android254Strings.PlaceholderItemTitle, id),
+                    leading = { ListItemIcon(icon = Android254Icons.Event) },
+                    onClick = { onEvent(PlaceholderListEvent.ItemClicked(id)) },
                 )
             }
-        }
-        items(items = items, key = { it }) { id ->
-            ListItem(
-                headline = stringResource(Android254Strings.PlaceholderItemTitle, id),
-                leading = { ListItemIcon(icon = Android254Icons.Event) },
-                onClick = { onEvent(PlaceholderListEvent.ItemClicked(id)) },
-            )
         }
     }
 }
@@ -275,18 +295,21 @@ private fun PlaceholderPaneContent(
     modifier: Modifier = Modifier,
 ) {
     val spacing = Android254Theme.spacing
-    Column(
-        modifier
-            .fillMaxSize()
-            .padding(horizontal = spacing.screenMargin),
-        verticalArrangement = Arrangement.spacedBy(spacing.stackGap),
-    ) {
-        IconButton(
-            icon = Android254Icons.ArrowBack,
-            contentDescription = stringResource(Android254Strings.PlaceholderBack),
-            onClick = onBack,
-        )
-        SectionHeader(title = title)
+    Android254Scaffold(modifier = modifier) { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = spacing.screenMargin),
+            verticalArrangement = Arrangement.spacedBy(spacing.stackGap),
+        ) {
+            IconButton(
+                icon = Android254Icons.ArrowBack,
+                contentDescription = stringResource(Android254Strings.PlaceholderBack),
+                onClick = onBack,
+            )
+            SectionHeader(title = title)
+        }
     }
 }
 
@@ -299,22 +322,25 @@ fun PlaceholderDetailContent(
     modifier: Modifier = Modifier,
 ) {
     val spacing = Android254Theme.spacing
-    Column(
-        modifier
-            .fillMaxSize()
-            .padding(horizontal = spacing.screenMargin),
-        verticalArrangement = Arrangement.spacedBy(spacing.stackGap),
-    ) {
-        IconButton(
-            icon = Android254Icons.ArrowBack,
-            contentDescription = stringResource(Android254Strings.PlaceholderBack),
-            onClick = onBack,
-        )
-        SectionHeader(title = stringResource(Android254Strings.PlaceholderDetailTitle, depth))
-        Button(
-            text = stringResource(Android254Strings.PlaceholderOpenDetail),
-            onClick = onOpenDetail,
-        )
+    Android254Scaffold(modifier = modifier) { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = spacing.screenMargin),
+            verticalArrangement = Arrangement.spacedBy(spacing.stackGap),
+        ) {
+            IconButton(
+                icon = Android254Icons.ArrowBack,
+                contentDescription = stringResource(Android254Strings.PlaceholderBack),
+                onClick = onBack,
+            )
+            SectionHeader(title = stringResource(Android254Strings.PlaceholderDetailTitle, depth))
+            Button(
+                text = stringResource(Android254Strings.PlaceholderOpenDetail),
+                onClick = onOpenDetail,
+            )
+        }
     }
 }
 
@@ -338,6 +364,21 @@ private fun PlaceholderRootContentPreview(
             title = "Community",
             showSupporting = withSupporting,
             showDebugMenu = false,
+            showTalkLinks = false,
+            onEvent = {},
+        )
+    }
+}
+
+@Android254ScreenPreviews
+@Composable
+private fun PlaceholderHomeContentPreview() {
+    ScreenPreviewWrapper {
+        PlaceholderRootContent(
+            title = "Home",
+            showSupporting = false,
+            showDebugMenu = false,
+            showTalkLinks = true,
             onEvent = {},
         )
     }
@@ -351,6 +392,7 @@ private fun PlaceholderRootDebugMenuContentPreview() {
             title = "Profile",
             showSupporting = false,
             showDebugMenu = true,
+            showTalkLinks = false,
             onEvent = {},
         )
     }

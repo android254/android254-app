@@ -64,11 +64,13 @@ interface TalkSubmissionsApi {
      *
      * @param id the panel submission to invite to.
      * @param memberId the member to invite.
+     * @param role the part the invited member will play, `MODERATOR` or `PANELIST`.
      * @param idempotencyKey an app-generated UUID, created once per user action and reused on retries.
      */
     suspend fun invitePanelist(
         id: String,
         memberId: String,
+        role: PanelRoleDto,
         idempotencyKey: String,
     ): NetworkResult<PanelInviteDto>
 
@@ -78,6 +80,24 @@ interface TalkSubmissionsApi {
      * @param id the panel submission to leave.
      */
     suspend fun leavePanel(id: String): NetworkResult<Unit>
+
+    /**
+     * `GET /v1/me/panel-invites/{submissionId}`: the viewer's own invitation to a panel.
+     *
+     * @param submissionId the panel submission the viewer may be invited to.
+     */
+    suspend fun getPanelInvitation(submissionId: String): NetworkResult<PanelInvitationDto>
+
+    /**
+     * `POST /v1/me/panel-invites/{submissionId}/response`: accepts or declines the viewer's invitation.
+     *
+     * @param submissionId the panel submission the invitation is for.
+     * @param accept true to join the panel, false to decline.
+     */
+    suspend fun respondToPanelInvite(
+        submissionId: String,
+        accept: Boolean,
+    ): NetworkResult<PanelInvitationDto>
 }
 
 /** The Ktor-backed [TalkSubmissionsApi]. Paths resolve under `/v1/` through the client's default request. */
@@ -132,13 +152,14 @@ internal class KtorTalkSubmissionsApi(
     override suspend fun invitePanelist(
         id: String,
         memberId: String,
+        role: PanelRoleDto,
         idempotencyKey: String,
     ): NetworkResult<PanelInviteDto> =
         safeRequest(
             block = {
                 client.post("${submissionPath(id)}/panelists") {
                     idempotencyKey(idempotencyKey)
-                    setBody(InvitePanelistRequestDto(memberId))
+                    setBody(InvitePanelistRequestDto(memberId = memberId, role = role))
                 }
             },
             decode = { response -> response.body<PanelInviteDto>() },
@@ -148,7 +169,29 @@ internal class KtorTalkSubmissionsApi(
         safeRequest(
             block = { client.delete("${submissionPath(id)}/panelists/me") },
         )
+
+    override suspend fun getPanelInvitation(submissionId: String): NetworkResult<PanelInvitationDto> =
+        safeRequest(
+            block = { client.get(panelInvitePath(submissionId)) },
+            decode = { response -> response.body<PanelInvitationDto>() },
+        )
+
+    override suspend fun respondToPanelInvite(
+        submissionId: String,
+        accept: Boolean,
+    ): NetworkResult<PanelInvitationDto> =
+        safeRequest(
+            block = {
+                client.post("${panelInvitePath(submissionId)}/response") {
+                    setBody(RespondToPanelInviteRequestDto(accept))
+                }
+            },
+            decode = { response -> response.body<PanelInvitationDto>() },
+        )
 }
 
 /** The path of one of the signed-in member's talk submissions, under `/v1/`. */
 private fun submissionPath(id: String): String = "me/talk-submissions/$id"
+
+/** The path of the signed-in member's invitation to a panel, under `/v1/`. */
+private fun panelInvitePath(submissionId: String): String = "me/panel-invites/$submissionId"

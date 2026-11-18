@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-11-17):** Talk formats are `LIGHTNING`, `FULL_SESSION`, `WORKSHOP` and `PANEL`, replacing `TALK`. `TalkSubmission.ownRole` and `PanelInvite.role` are `MODERATOR` or `PANELIST`, and `PanelInvite.expiresAt` is added. `POST …/panelists` takes `role`. Added `GET /v1/me/panel-invites/{submissionId}` and `POST /v1/me/panel-invites/{submissionId}/response`, and an open-questions list for the call for speakers.
 - **v0.1, draft (2026-11-12):** `Job.placement` FEATURED embeds the full `sponsor` instead of `sponsorId`, so the app can show a sponsor that no cached event lists.
 - **v0.1, draft (2026-11-01):** `PUT /v1/me` replaces the profile, so an omitted or `null` `headline` or `bio` clears it. `CheckInSummary.capacity` is nullable: `null` means no limit, and the app doesn't compute `stillToArrive` then.
 - **v0.1, draft (2026-11-01):** `Ticket.hall` and `Ticket.floor` are nullable. They are `null` when the venue has no hall or floor.
@@ -512,9 +513,9 @@ Replies that return a `Connection` nest the full `Member` (the shape in People a
 
 ## Talks and notifications
 
-Covers `TalkSubmissionRepository` and `NotificationRepository` (R9, R11). Models: `TalkSubmission`, `TalkSubmissionStatus`, `PanelInvite`, `Notification`, `NotificationTarget`.
+Covers `TalkSubmissionRepository` and `NotificationRepository` (R9, R11). Models: `TalkSubmission`, `TalkSubmissionStatus`, `PanelInvite`, `PanelInvitation`, `Notification`, `NotificationTarget`.
 
-Every `PanelInvite` (in `panelists` of a `TalkSubmission` reply, and in the invite panelist reply) nests the full `Member`, as in Community → Connections. Requests stay ID-only.
+Every `PanelInvite` (in `panelists` of a `TalkSubmission` reply, and in the invite panelist reply) nests the full `Member`, as in Community → Connections. `PanelInvitation` nests `MemberSummary` (`id`, `displayName`, `githubHandle`, `avatarUrl`) for `invitedBy` and each speaker. Requests stay ID-only.
 
 ### Talk submissions
 
@@ -524,8 +525,10 @@ Every `PanelInvite` (in `panelists` of a `TalkSubmission` reply, and in the invi
 | `GET /v1/me/talk-submissions/{id}` | **Token.** none | `TalkSubmission` | `NOT_FOUND` | `TalkSubmissionRepository.observeSubmission(id)` |
 | `PUT /v1/me/talk-submissions/{id}` | **Token.** `TalkSubmission` (status `DRAFT`) | `TalkSubmission` | `VALIDATION_FAILED` (`field` names the bad field), `CONFLICT` (already submitted, so not a draft), `NOT_FOUND` | `TalkSubmissionRepository.saveDraft(submission)` **Open:** who issues the ID for a new draft. The contract assumes the app generates it and the backend stores it. |
 | `POST /v1/me/talk-submissions/{id}/submit` | **Token.** none | `TalkSubmission` (status `SUBMITTED`) | `VALIDATION_FAILED` (`field` is the first missing field), `NOT_FOUND`, `CONFLICT` (already submitted) | `TalkSubmissionRepository.submit(id)` |
-| `POST /v1/me/talk-submissions/{id}/panelists` | **Token.** `{ "memberId": "mem_07" }` | `201` with `PanelInvite` | `VALIDATION_FAILED` (not a panel, or member not found), `NOT_FOUND`, `CONFLICT` (already invited) | `TalkSubmissionRepository.invitePanelist(id, memberId)` |
+| `POST /v1/me/talk-submissions/{id}/panelists` | **Token.** `{ "memberId": "mem_07", "role": "PANELIST" }`; `role` is `MODERATOR` or `PANELIST` | `201` with `PanelInvite` | `VALIDATION_FAILED` (not a panel, or member not found), `NOT_FOUND`, `CONFLICT` (already invited) | `TalkSubmissionRepository.invitePanelist(id, memberId, role)` |
 | `DELETE /v1/me/talk-submissions/{id}/panelists/me` | **Token.** none | `204` | `NOT_FOUND` | `TalkSubmissionRepository.leavePanel(id)` |
+| `GET /v1/me/panel-invites/{submissionId}` | **Token.** none | `PanelInvitation` for the viewer's own invite (see Models) | `NOT_FOUND` (viewer is not invited) | `TalkSubmissionRepository.observeInvitation(submissionId)` |
+| `POST /v1/me/panel-invites/{submissionId}/response` | **Token.** `{ "accept": true }` | Updated `PanelInvitation`, with `myStatus` `ACCEPTED` or `DECLINED` | `NOT_FOUND` (viewer is not invited), `CONFLICT` (invite expired or already answered) | `TalkSubmissionRepository.respondToInvite(submissionId, accept)` |
 
 On `submit`, `field` uses the same JSON names as the model: `title`, `abstract`, `outline`, `level`, `topicIds`, `panelists`. The app checks these before calling, so a `VALIDATION_FAILED` here is a backend check of the same rules.
 
@@ -549,7 +552,7 @@ On `submit`, `field` uses the same JSON names as the model: `title`, `abstract`,
 {
   "id": "tsb_01",
   "title": "Compose state without tears",
-  "format": "TALK",
+  "format": "FULL_SESSION",
   "abstract": "A practical tour of state hoisting.",
   "outline": "Problem, three patterns, a demo.",
   "level": "INTERMEDIATE",
@@ -558,11 +561,12 @@ On `submit`, `field` uses the same JSON names as the model: `title`, `abstract`,
   "isFirstTimeSpeaker": false,
   "materialLinks": ["https://speakerdeck.com/example/compose-state"],
   "panelists": [],
+  "ownRole": "PANELIST",
   "status": { "type": "DRAFT", "lastSavedAt": "2027-01-10T09:00:00Z" }
 }
 ```
 
-`TalkSubmission.format`: `TALK`, `PANEL`. `level`: `BEGINNER`, `INTERMEDIATE`, `ADVANCED`. `level` is `null` until the author picks one.
+`TalkSubmission.format`: `LIGHTNING`, `FULL_SESSION`, `WORKSHOP`, `PANEL`. `TalkSubmission.ownRole`: `MODERATOR`, `PANELIST`, the submitter's role on a panel; `PANELIST` by default. `level`: `BEGINNER`, `INTERMEDIATE`, `ADVANCED`. `level` is `null` until the author picks one.
 
 `TalkSubmissionStatus` cases: `{ "type": "DRAFT", "lastSavedAt": "..." }`, `{ "type": "SUBMITTED", "at": "..." }`, `{ "type": "ACCEPTED" }`, `{ "type": "DECLINED" }`.
 
@@ -584,11 +588,57 @@ On `submit`, `field` uses the same JSON names as the model: `title`, `abstract`,
     "openToWork": false,
     "joinedOn": "2026-05-02"
   },
+  "role": "PANELIST",
+  "expiresAt": "2027-01-17T09:00:00Z",
   "status": "PENDING"
 }
 ```
 
-`PanelInvite.status`: `PENDING`, `ACCEPTED`, `DECLINED`, `EXPIRED`.
+`PanelInvite.status`: `PENDING`, `ACCEPTED`, `DECLINED`, `EXPIRED`. `PanelInvite.role`: `MODERATOR`, `PANELIST`. `PanelInvite.expiresAt` is an instant, set by the server when the invite is sent (7 days; see the open questions).
+
+`PanelInvitation` is the viewer's view of a panel they are invited to. It is the reply to `GET /v1/me/panel-invites/{submissionId}` and to `POST …/response`. `speakers` lists the submitter first, then the invitees; the submitter's entry has status `ACCEPTED`. `myStatus` and `myRole` are the viewer's own invite. `myStatus`: `PENDING`, `ACCEPTED`, `DECLINED`, `EXPIRED`. `myRole` and `speakers[].role`: `MODERATOR`, `PANELIST`.
+
+```json
+{
+  "submissionId": "tsb_02",
+  "title": "Panels that don't run over",
+  "format": "PANEL",
+  "topicIds": ["top_compose"],
+  "invitedBy": {
+    "id": "mem_01",
+    "displayName": "Amara Otieno",
+    "githubHandle": "amara",
+    "avatarUrl": null
+  },
+  "expiresAt": "2027-01-17T09:00:00Z",
+  "myStatus": "PENDING",
+  "myRole": "PANELIST",
+  "speakers": [
+    {
+      "member": { "id": "mem_01", "displayName": "Amara Otieno", "githubHandle": "amara", "avatarUrl": null },
+      "role": "MODERATOR",
+      "status": "ACCEPTED"
+    },
+    {
+      "member": { "id": "mem_07", "displayName": "Wanjiru Kamau", "githubHandle": "wanjiru", "avatarUrl": null },
+      "role": "PANELIST",
+      "status": "PENDING"
+    }
+  ]
+}
+```
+
+`POST /v1/me/panel-invites/tsb_02/response` takes the body below and returns the same shape with `myStatus` set to `ACCEPTED`:
+
+```json
+{ "accept": true }
+```
+
+A `409` reply (invite expired or already answered) uses the error body:
+
+```json
+{ "code": "CONFLICT", "message": "The invite has expired.", "field": null }
+```
 
 `Notification`:
 
@@ -607,6 +657,14 @@ On `submit`, `field` uses the same JSON names as the model: `title`, `abstract`,
 `Notification.type`: `TALK_ACCEPTED`, `MEETUP_REMINDER`, `MENTOR_ASSIGNED`, `RECORDING_AVAILABLE`, `TRENDING_TOPIC`, `WAITLIST_PROMOTED`, `GENERAL`.
 
 `NotificationTarget` cases: `{ "type": "EVENT", "id": "evt_2701" }`, `{ "type": "SESSION", "eventId": "evt_2701", "sessionId": "ses_01" }`, `{ "type": "TALK_SUBMISSION", "id": "tsb_01" }`, `{ "type": "JOB", "id": "job_12" }`, `{ "type": "MEMBER", "id": "mem_07" }`, `{ "type": "TOPIC", "id": "top_compose" }`, `{ "type": "NONE" }`.
+
+### Open questions (Call for Speakers)
+
+- **Panel rule:** a panel has exactly one moderator and 2 to 4 panelists. Panelists are the active invites (`PENDING` or `ACCEPTED`), not counting the submitter. The moderator is the submitter (`ownRole`) or one invitee with role `MODERATOR`. The app checks this before `submit`; the backend checks it on `submit` and on `panelists`. Confirm the counts and the `field` a missing moderator or panelist reports on `submit`.
+- **Invite expiry:** a `PanelInvite` expires 7 days after it is sent. The server sets `expiresAt`, and the app never computes it. Confirm the 7 days.
+- **CFP close date:** the call for speakers closes on 10 Feb 2027 at 23:59 EAT. The app hard-codes this date (`CallForSpeakers.closesAt`) and the contract does not send it. Confirm whether the backend should send it later.
+- **Takeaways:** a submission's takeaways are stored in `outline`, one per line. The app joins them with newlines, and the backend stores the string as it is.
+- **Submission ID:** who issues the ID for a new draft (see the `PUT` row above). The app assumes it generates the ID.
 
 ---
 

@@ -135,6 +135,7 @@ internal fun ListItemBase(
     modifier: Modifier = Modifier,
     overline: String? = null,
     supporting: String? = null,
+    status: (@Composable () -> Unit)? = null,
     leading: @Composable (() -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
@@ -208,6 +209,7 @@ internal fun ListItemBase(
                     color = overlineColor ?: colorScheme.primary,
                 )
             }
+            status?.invoke()
             Text(
                 text = headline,
                 style = headlineStyle,
@@ -226,8 +228,9 @@ internal fun ListItemBase(
 }
 
 /**
- * A row in a list: an optional overline, a headline and supporting text, with optional [leading] and [trailing]
- * slots. Use [ListItemIcon] or an `Avatar` for [leading], and a meta label or chevron for [trailing].
+ * A row in a list: an optional overline, an optional [status] above the headline, a headline and supporting text,
+ * with optional [leading] and [trailing] slots. Use [ListItemIcon] or an `Avatar` for [leading], a `StatusBadge` for
+ * [status], and a meta label or chevron for [trailing].
  *
  * The row is at least 56dp, 72dp or 88dp tall for one, two or three text lines, and never shorter than the 48dp
  * touch target. When [onClick] is set, the whole row is one button, with a pressed state and the shared focus ring.
@@ -242,6 +245,7 @@ fun ListItem(
     leading: @Composable (() -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
+    status: (@Composable () -> Unit)? = null,
 ) {
     ListItemBase(
         headline = headline,
@@ -250,6 +254,7 @@ fun ListItem(
         modifier = modifier,
         overline = overline,
         supporting = supporting,
+        status = status,
         leading = leading,
         trailing = trailing,
         onClick = onClick,

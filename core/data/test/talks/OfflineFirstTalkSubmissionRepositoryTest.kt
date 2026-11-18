@@ -17,6 +17,7 @@ import ke.kotlinke.android254.core.domain.result.DomainException
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
+import ke.kotlinke.android254.core.domain.talks.PanelRole
 import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.domain.talks.TalkLevel
 import ke.kotlinke.android254.core.domain.talks.TalkSubmissionStatus
@@ -28,6 +29,7 @@ import ke.kotlinke.android254.core.network.people.MemberDto
 import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import ke.kotlinke.android254.core.network.talks.PanelInviteDto
+import ke.kotlinke.android254.core.network.talks.PanelRoleDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionStatusDto
 import kotlinx.coroutines.flow.first
@@ -43,6 +45,9 @@ import kotlin.time.Instant
 import ke.kotlinke.android254.core.network.talks.PanelInviteStatus as PanelInviteStatusDto
 import ke.kotlinke.android254.core.network.talks.TalkFormat as TalkFormatDto
 import ke.kotlinke.android254.core.network.talks.TalkLevel as TalkLevelDto
+
+/** The expiry the server dates an invite with. */
+private val INVITE_EXPIRY = Instant.parse("2026-11-07T09:00:00Z")
 
 class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
     private val database: Android254Database = inMemoryDatabase()
@@ -90,7 +95,7 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
                                     "tsb_panel",
                                     format = TalkFormatDto.PANEL,
                                     status = TalkSubmissionStatusDto.Submitted(at("2026-02-03T00:00:00Z")),
-                                    panelists = listOf(PanelInviteDto(member = memberDto("mem_07"), status = PanelInviteStatusDto.PENDING)),
+                                    panelists = listOf(PanelInviteDto(member = memberDto("mem_07"), role = PanelRoleDto.PANELIST, expiresAt = INVITE_EXPIRY, status = PanelInviteStatusDto.PENDING)),
                                 ),
                             ),
                         nextCursor = null,
@@ -117,7 +122,7 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
             val panel = submissions.single { it.id == TalkSubmissionId("tsb_panel") }
             assertEquals(TalkFormat.Panel, panel.format)
             assertEquals(
-                listOf(PanelInvite(member = memberSummary("mem_07"), status = PanelInviteStatus.Pending)),
+                listOf(PanelInvite(member = memberSummary("mem_07"), status = PanelInviteStatus.Pending, role = PanelRole.Panelist, expiresAt = INVITE_EXPIRY)),
                 panel.panelists,
             )
         }
@@ -211,9 +216,9 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
                     format = TalkFormatDto.PANEL,
                     panelists =
                         listOf(
-                            PanelInviteDto(member = memberDto("mem_queued"), status = PanelInviteStatusDto.PENDING),
-                            PanelInviteDto(member = memberDto("mem_rejected"), status = PanelInviteStatusDto.PENDING),
-                            PanelInviteDto(member = memberDto("mem_plain"), status = PanelInviteStatusDto.PENDING),
+                            PanelInviteDto(member = memberDto("mem_queued"), role = PanelRoleDto.PANELIST, expiresAt = INVITE_EXPIRY, status = PanelInviteStatusDto.PENDING),
+                            PanelInviteDto(member = memberDto("mem_rejected"), role = PanelRoleDto.PANELIST, expiresAt = INVITE_EXPIRY, status = PanelInviteStatusDto.PENDING),
+                            PanelInviteDto(member = memberDto("mem_plain"), role = PanelRoleDto.PANELIST, expiresAt = INVITE_EXPIRY, status = PanelInviteStatusDto.PENDING),
                         ),
                 ).toEntities(0)
             database.memberDao().upsertSummaries(rows.summaries)
@@ -271,7 +276,7 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
     private fun submissionDto(
         id: String,
         title: String = "Talk $id",
-        format: TalkFormatDto = TalkFormatDto.TALK,
+        format: TalkFormatDto = TalkFormatDto.FULL_SESSION,
         level: TalkLevelDto? = TalkLevelDto.INTERMEDIATE,
         status: TalkSubmissionStatusDto = TalkSubmissionStatusDto.Draft(at("2026-01-01T00:00:00Z")),
         topicIds: List<String> = emptyList(),
@@ -290,6 +295,7 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
             isFirstTimeSpeaker = true,
             materialLinks = materialLinks,
             panelists = panelists,
+            ownRole = PanelRoleDto.PANELIST,
             status = status,
         )
 
@@ -321,13 +327,14 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
         TalkSubmissionEntity(
             id = id,
             title = "Local $id",
-            format = "Talk",
+            format = "FullSession",
             abstractText = "",
             outline = "",
             level = null,
             priorSpeaking = "",
             isFirstTimeSpeaker = false,
             materialLinks = "",
+            ownRole = "Panelist",
             statusType = "Draft",
             statusAt = at("2026-01-01T00:00:00Z"),
             synced = synced,

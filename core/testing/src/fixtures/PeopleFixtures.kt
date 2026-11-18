@@ -7,7 +7,6 @@ import ke.kotlinke.android254.core.domain.ids.TopicId
 import ke.kotlinke.android254.core.domain.people.Chapter
 import ke.kotlinke.android254.core.domain.people.ChapterKind
 import ke.kotlinke.android254.core.domain.people.Member
-import ke.kotlinke.android254.core.domain.people.MemberSummary
 import ke.kotlinke.android254.core.domain.people.ProfileLink
 import ke.kotlinke.android254.core.domain.people.ProfileLinkType
 import ke.kotlinke.android254.core.domain.people.Topic
@@ -219,12 +218,3 @@ internal object PeopleFixtures {
     /** The QR payload for each member, keyed by member ID. */
     val memberCodes: Map<MemberId, String> = members.associate { it.id to memberCode(it) }
 }
-
-/** The short form of a member, as event attendees and connections hold it. */
-internal fun Member.summary() =
-    MemberSummary(
-        id = id,
-        displayName = displayName,
-        githubHandle = githubHandle,
-        avatarUrl = avatarUrl,
-    )

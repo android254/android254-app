@@ -30,6 +30,9 @@ Every preview goes through a wrapper so it looks the way it will at runtime. Wra
 ### Setting up `core/ui`
 - Create the preview wrappers and grouped annotations first, before any feature UI, so every later preview uses them from the start.
 
+## Screen structure
+- Every screen's root is `Android254Scaffold`, never a `Column`; top and bottom bars go in its slots.
+
 ## State
 - Hoist state. Composables receive state and callbacks; they don't own business state.
 - With MVI (one consolidated screen state), each component takes **only the fields it needs**, not the whole state object, so it doesn't recompose when unrelated fields change.

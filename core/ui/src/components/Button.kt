@@ -148,6 +148,7 @@ fun Button(
     enabled: Boolean = true,
     leadingIcon: DrawableResource? = null,
     glow: Boolean = false,
+    trailingIcon: DrawableResource? = null,
 ) {
     val spacing = Android254Theme.spacing
     Button(
@@ -164,6 +165,7 @@ fun Button(
         enabled = enabled,
         leadingIcon = leadingIcon,
         glow = glow && style.allowsGlow(),
+        trailingIcon = trailingIcon,
     )
 }
 
@@ -178,6 +180,7 @@ fun Button(
     enabled: Boolean = true,
     leadingIcon: DrawableResource? = null,
     glow: Boolean = false,
+    trailingIcon: DrawableResource? = null,
 ) {
     val sizes = Android254Theme.sizes
     val shape = Android254Theme.shapes.button
@@ -266,6 +269,14 @@ fun Button(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
         )
+        if (trailingIcon != null) {
+            Icon(
+                painter = painterResource(trailingIcon),
+                contentDescription = null,
+                modifier = Modifier.size(sizes.iconMd),
+                tint = contentColor,
+            )
+        }
     }
 }
 

@@ -5,6 +5,12 @@ import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.talks.PanelInvitation
+import ke.kotlinke.android254.core.domain.talks.PanelInvite
+import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
+import ke.kotlinke.android254.core.domain.talks.PanelRole
+import ke.kotlinke.android254.core.domain.talks.SubmissionStart
+import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.domain.talks.TalkLevel
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
 import ke.kotlinke.android254.core.domain.talks.TalkSubmissionStatus
@@ -18,6 +24,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 
 class FakeTalkSubmissionRepositoryTest {
     @Test
@@ -124,5 +133,112 @@ class FakeTalkSubmissionRepositoryTest {
             val results = repository.observeMySubmissions().asSnapshot { scrollTo(Fixtures.talkSubmissions.lastIndex) }
 
             assertEquals(Fixtures.talkSubmissions, results)
+        }
+
+    @Test
+    fun `startSubmission resumes the newest draft and reports a returning speaker`() =
+        runTest {
+            val repository = FakeTalkSubmissionRepository(FakeSession())
+
+            val start = assertIs<DomainResult.Success<SubmissionStart>>(repository.startSubmission()).value
+
+            assertEquals(Fixtures.draftTalk, start.draft)
+            assertTrue(start.isReturningSpeaker)
+        }
+
+    @Test
+    fun `startSubmission with no draft prefills a new draft from the latest submission`() =
+        runTest {
+            val previous = Fixtures.submittedPanel
+            val repository = FakeTalkSubmissionRepository(FakeSession(), submissions = listOf(previous))
+
+            val start = assertIs<DomainResult.Success<SubmissionStart>>(repository.startSubmission()).value
+
+            assertIs<TalkSubmissionStatus.Draft>(start.draft.status)
+            assertNotEquals(previous.id, start.draft.id)
+            assertEquals(TalkFormat.FullSession, start.draft.format)
+            assertEquals(previous.priorSpeaking, start.draft.priorSpeaking)
+            assertFalse(start.draft.isFirstTimeSpeaker)
+            assertTrue(start.isReturningSpeaker)
+        }
+
+    @Test
+    fun `startSubmission fails with Unauthorized for a guest`() =
+        runTest {
+            val repository = FakeTalkSubmissionRepository(FakeSession(AuthState.Guest))
+
+            assertEquals(DomainResult.Failure(DomainError.Unauthorized), repository.startSubmission())
+        }
+
+    @Test
+    fun `observeInvitation emits the invitation that the viewer has been sent`() =
+        runTest {
+            val repository = FakeTalkSubmissionRepository(FakeSession())
+            val invitation = Fixtures.panelInvitationForMe
+
+            val observed = repository.observeInvitation(invitation.submissionId).first()
+
+            assertEquals(DomainResult.Success(invitation), observed)
+        }
+
+    @Test
+    fun `observeInvitation fails with NotFound when the viewer is not invited`() =
+        runTest {
+            val repository = FakeTalkSubmissionRepository(FakeSession())
+
+            assertEquals(
+                DomainResult.Failure(DomainError.NotFound),
+                repository.observeInvitation(Fixtures.submittedPanel.id).first(),
+            )
+        }
+
+    @Test
+    fun `accepting an invitation is what observeInvitation shows afterwards`() =
+        runTest {
+            val repository = FakeTalkSubmissionRepository(FakeSession())
+            val id = Fixtures.panelInvitationForMe.submissionId
+
+            val answered = assertIs<DomainResult.Success<PanelInvitation>>(repository.respondToInvite(id, accept = true)).value
+            val observed = assertIs<DomainResult.Success<PanelInvitation>>(repository.observeInvitation(id).first()).value
+
+            assertEquals(PanelInviteStatus.Accepted, answered.myStatus)
+            assertEquals(PanelInviteStatus.Accepted, observed.myStatus)
+        }
+
+    @Test
+    fun `responding to an expired invitation fails with Validation`() =
+        runTest {
+            val repository = FakeTalkSubmissionRepository(FakeSession())
+
+            val result = repository.respondToInvite(Fixtures.expiredInvitationForMe.submissionId, accept = true)
+
+            assertIs<DomainError.Validation>(assertIs<DomainResult.Failure>(result).error)
+        }
+
+    @Test
+    fun `responding twice to an invitation fails with Validation the second time`() =
+        runTest {
+            val repository = FakeTalkSubmissionRepository(FakeSession())
+            val id = Fixtures.panelInvitationForMe.submissionId
+            repository.respondToInvite(id, accept = false)
+
+            val second = repository.respondToInvite(id, accept = true)
+
+            assertIs<DomainError.Validation>(assertIs<DomainResult.Failure>(second).error)
+        }
+
+    @Test
+    fun `an invite keeps the role it was sent with and expires five days after the fixed clock`() =
+        runTest {
+            val repository = FakeTalkSubmissionRepository(FakeSession())
+            val member = Fixtures.zawadi
+
+            val invite =
+                assertIs<DomainResult.Success<PanelInvite>>(
+                    repository.invitePanelist(Fixtures.submittedPanel.id, member.id, PanelRole.Moderator),
+                ).value
+
+            assertEquals(PanelRole.Moderator, invite.role)
+            assertEquals(Fixtures.fixedNow + 5.days, invite.expiresAt)
         }
 }

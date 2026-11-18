@@ -4,7 +4,10 @@ import androidx.paging.PagingData
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.talks.PanelInvitation
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
+import ke.kotlinke.android254.core.domain.talks.PanelRole
+import ke.kotlinke.android254.core.domain.talks.SubmissionStart
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
 import kotlinx.coroutines.flow.Flow
 
@@ -62,6 +65,19 @@ interface TalkSubmissionRepository {
     suspend fun submit(id: TalkSubmissionId): DomainResult<TalkSubmission>
 
     /**
+     * Starts a submission: continues the viewer's newest draft, or else prepares a new one.
+     *
+     * Returns: `Success` with a [SubmissionStart]. The draft is the newest `Draft`. With no draft, it is a new draft with
+     * a fresh ID, format `FullSession` and blank fields, prefilled with `priorSpeaking` and `isFirstTimeSpeaker = false`
+     * from the newest non-draft submission. `isReturningSpeaker` is true when any non-draft submission exists.
+     * Reads the local cache after refreshing the first page of the viewer's submissions. When the refresh fails and
+     * nothing is cached, `Failure` with `Network`.
+     *
+     * Guest: `Failure(Unauthorized)`.
+     */
+    suspend fun startSubmission(): DomainResult<SubmissionStart>
+
+    /**
      * Invites a member to a panel submission.
      *
      * Returns: `Success` with the new invitation. `Failure` with `Validation` (the submission is not a panel, or the
@@ -77,11 +93,44 @@ interface TalkSubmissionRepository {
      *
      * @param id the panel submission to invite to.
      * @param memberId the member to invite.
+     * @param role the part the member would play on the panel. The invite keeps it.
      */
     suspend fun invitePanelist(
         id: TalkSubmissionId,
         memberId: MemberId,
+        role: PanelRole,
     ): DomainResult<PanelInvite>
+
+    /**
+     * Emits the viewer's invitation to a panel submission.
+     *
+     * Emits: `Success` with the viewer's [PanelInvitation]. Emits `Failure(NotFound)` when the viewer isn't invited to
+     * the submission. Nothing is cached: the invitation is fetched each time the flow is collected, and a network
+     * failure arrives as `Failure(Network)`.
+     *
+     * Guest: `Failure(Unauthorized)`.
+     *
+     * @param submissionId the panel submission the invitation is for.
+     */
+    fun observeInvitation(submissionId: TalkSubmissionId): Flow<DomainResult<PanelInvitation>>
+
+    /**
+     * Answers the viewer's invitation to a panel submission.
+     *
+     * Returns: `Success` with the updated [PanelInvitation], whose `myStatus` is `Accepted` or `Declined`. `Failure` with
+     * `Validation` when the invitation is `Expired` or has already been answered, `NotFound` when the viewer isn't
+     * invited, `Unauthorized` or `Network`. The response is Persistent: it is sent to the server and is not stored for
+     * later when the server can't be reached.
+     *
+     * Guest: `Failure(Unauthorized)`.
+     *
+     * @param submissionId the panel submission the invitation is for.
+     * @param accept true to join the panel, false to decline.
+     */
+    suspend fun respondToInvite(
+        submissionId: TalkSubmissionId,
+        accept: Boolean,
+    ): DomainResult<PanelInvitation>
 
     /**
      * Removes the viewer from a panel submission they were invited to.

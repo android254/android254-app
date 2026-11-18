@@ -5,7 +5,7 @@ import ke.kotlinke.android254.core.domain.community.Connection
 import ke.kotlinke.android254.core.domain.community.ConnectionState
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.people.Member
-import ke.kotlinke.android254.core.domain.people.MemberSummary
+import ke.kotlinke.android254.core.domain.people.summary
 import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.ConnectionRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
@@ -157,8 +157,6 @@ class FakeConnectionRepository(
         codes.update { it + (viewerId to code) }
         return DomainResult.Success(code)
     }
-
-    private fun Member.summary(): MemberSummary = MemberSummary(id = id, displayName = displayName, githubHandle = githubHandle, avatarUrl = avatarUrl)
 
     private companion object {
         val CONNECTED_AT: Instant = Instant.parse("2027-02-01T09:00:00Z")

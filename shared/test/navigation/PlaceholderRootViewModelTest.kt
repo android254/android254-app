@@ -1,6 +1,9 @@
 package ke.kotlinke.android254.navigation
 
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
+import ke.kotlinke.android254.core.testing.fixtures.Fixtures
+import ke.kotlinke.android254.feature.talks.api.PanelInviteKey
+import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -132,6 +135,54 @@ class PlaceholderRootViewModelTest {
             // The ignored event leaves no effect, so the first one out is the sheet.
             assertEquals(
                 PlaceholderRootEffect.Navigate(PlaceholderSheet(TopLevelDestination.Profile)),
+                viewModel.effects.flow.first(),
+            )
+        }
+
+    @Test
+    fun `home shows the talk links and community does not`() {
+        assertTrue(PlaceholderRootViewModel(TopLevelDestination.Home).state.value.showTalkLinks)
+        assertFalse(PlaceholderRootViewModel(TopLevelDestination.Community).state.value.showTalkLinks)
+    }
+
+    @Test
+    fun `call for speakers navigates to submit a talk on home`() =
+        runTest {
+            val viewModel = PlaceholderRootViewModel(TopLevelDestination.Home)
+
+            viewModel.onEvent(PlaceholderRootEvent.CallForSpeakersClicked)
+
+            assertEquals(
+                PlaceholderRootEffect.Navigate(SubmitTalkKey),
+                viewModel.effects.flow.first(),
+            )
+        }
+
+    @Test
+    fun `panel invite demo navigates to the fixture invitation on home`() =
+        runTest {
+            val viewModel = PlaceholderRootViewModel(TopLevelDestination.Home)
+
+            viewModel.onEvent(PlaceholderRootEvent.PanelInviteDemoClicked)
+
+            assertEquals(
+                PlaceholderRootEffect.Navigate(PanelInviteKey(Fixtures.panelInvitationForMe.submissionId.value)),
+                viewModel.effects.flow.first(),
+            )
+        }
+
+    @Test
+    fun `talk links send nothing on other tabs`() =
+        runTest {
+            val viewModel = PlaceholderRootViewModel(TopLevelDestination.Events)
+
+            viewModel.onEvent(PlaceholderRootEvent.CallForSpeakersClicked)
+            viewModel.onEvent(PlaceholderRootEvent.PanelInviteDemoClicked)
+            viewModel.onEvent(PlaceholderRootEvent.OpenSheetClicked)
+
+            // The ignored events leave no effect, so the first one out is the sheet.
+            assertEquals(
+                PlaceholderRootEffect.Navigate(PlaceholderSheet(TopLevelDestination.Events)),
                 viewModel.effects.flow.first(),
             )
         }

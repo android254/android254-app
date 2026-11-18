@@ -5,12 +5,16 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import ke.kotlinke.android254.core.network.common.PageDto
 import ke.kotlinke.android254.core.network.fixtures.NOT_FOUND_JSON
+import ke.kotlinke.android254.core.network.fixtures.PANEL_INVITATION_ACCEPTED_JSON
+import ke.kotlinke.android254.core.network.fixtures.PANEL_INVITATION_JSON
+import ke.kotlinke.android254.core.network.fixtures.PANEL_INVITE_EXPIRED_JSON
 import ke.kotlinke.android254.core.network.fixtures.PANEL_INVITE_JSON
 import ke.kotlinke.android254.core.network.fixtures.TALK_CONFLICT_JSON
 import ke.kotlinke.android254.core.network.fixtures.TALK_SUBMISSIONS_PAGE_JSON
 import ke.kotlinke.android254.core.network.fixtures.TALK_SUBMISSION_DRAFT_JSON
 import ke.kotlinke.android254.core.network.fixtures.TALK_SUBMISSION_PANEL_SUBMITTED_JSON
 import ke.kotlinke.android254.core.network.people.MemberDto
+import ke.kotlinke.android254.core.network.people.MemberSummaryDto
 import ke.kotlinke.android254.core.network.people.ProfileLinkDto
 import ke.kotlinke.android254.core.network.people.ProfileLinkType
 import ke.kotlinke.android254.core.network.result.NetworkError
@@ -52,7 +56,7 @@ class TalkSubmissionsApiContractTest {
         TalkSubmissionDto(
             id = "tsb_01",
             title = "Compose state without tears",
-            format = TalkFormat.TALK,
+            format = TalkFormat.FULL_SESSION,
             abstract = "A practical tour of state hoisting.",
             outline = "Problem, three patterns, a demo.",
             level = null,
@@ -61,6 +65,7 @@ class TalkSubmissionsApiContractTest {
             isFirstTimeSpeaker = false,
             materialLinks = listOf("https://speakerdeck.com/example/compose-state"),
             panelists = emptyList(),
+            ownRole = PanelRoleDto.PANELIST,
             status = TalkSubmissionStatusDto.Draft(lastSavedAt = Instant.parse("2027-01-10T09:00:00Z")),
         )
 
@@ -76,8 +81,50 @@ class TalkSubmissionsApiContractTest {
             priorSpeaking = "Panels at two conferences.",
             isFirstTimeSpeaker = false,
             materialLinks = emptyList(),
-            panelists = listOf(PanelInviteDto(member = expectedMember, status = PanelInviteStatus.PENDING)),
+            panelists =
+                listOf(
+                    PanelInviteDto(
+                        member = expectedMember,
+                        role = PanelRoleDto.PANELIST,
+                        expiresAt = Instant.parse("2027-01-17T09:00:00Z"),
+                        status = PanelInviteStatus.PENDING,
+                    ),
+                ),
+            ownRole = PanelRoleDto.MODERATOR,
             status = TalkSubmissionStatusDto.Submitted(at = Instant.parse("2027-01-11T12:30:00Z")),
+        )
+
+    private val expectedInvite =
+        PanelInviteDto(
+            member = expectedMember,
+            role = PanelRoleDto.PANELIST,
+            expiresAt = Instant.parse("2027-01-17T09:00:00Z"),
+            status = PanelInviteStatus.PENDING,
+        )
+
+    private val expectedInvitation =
+        PanelInvitationDto(
+            submissionId = "tsb_02",
+            title = "Panels that don't run over",
+            format = TalkFormat.PANEL,
+            topicIds = listOf("top_compose"),
+            invitedBy = MemberSummaryDto(id = "mem_01", displayName = "Amara Otieno", githubHandle = "amara", avatarUrl = null),
+            expiresAt = Instant.parse("2027-01-17T09:00:00Z"),
+            myStatus = PanelInviteStatus.PENDING,
+            myRole = PanelRoleDto.PANELIST,
+            speakers =
+                listOf(
+                    PanelSpeakerDto(
+                        member = MemberSummaryDto(id = "mem_01", displayName = "Amara Otieno", githubHandle = "amara", avatarUrl = null),
+                        role = PanelRoleDto.MODERATOR,
+                        status = PanelInviteStatus.ACCEPTED,
+                    ),
+                    PanelSpeakerDto(
+                        member = MemberSummaryDto(id = "mem_07", displayName = "Wanjiru Kamau", githubHandle = "wanjiru", avatarUrl = null),
+                        role = PanelRoleDto.PANELIST,
+                        status = PanelInviteStatus.PENDING,
+                    ),
+                ),
         )
 
     @Test
@@ -235,17 +282,21 @@ class TalkSubmissionsApiContractTest {
                     },
                 )
 
-            val result = api.invitePanelist("tsb_02", memberId = "mem_01", idempotencyKey = "key-invite-1")
+            val result =
+                api.invitePanelist("tsb_02", memberId = "mem_01", role = PanelRoleDto.PANELIST, idempotencyKey = "key-invite-1")
 
-            assertEquals(
-                NetworkResult.Success(PanelInviteDto(member = expectedMember, status = PanelInviteStatus.PENDING)),
-                result,
-            )
+            assertEquals(NetworkResult.Success(expectedInvite), result)
             val request = sent.single()
             assertEquals("POST", request.method.value)
             assertEquals("/v1/me/talk-submissions/tsb_02/panelists", request.url.encodedPath)
             assertEquals("key-invite-1", request.headers["Idempotency-Key"])
-            assertEquals(buildJsonObject { put("memberId", "mem_01") }, request.jsonBody())
+            assertEquals(
+                buildJsonObject {
+                    put("memberId", "mem_01")
+                    put("role", "PANELIST")
+                },
+                request.jsonBody(),
+            )
         }
 
     @Test
@@ -258,7 +309,8 @@ class TalkSubmissionsApiContractTest {
                     },
                 )
 
-            val result = api.invitePanelist("tsb_02", memberId = "mem_01", idempotencyKey = "key-invite-2")
+            val result =
+                api.invitePanelist("tsb_02", memberId = "mem_01", role = PanelRoleDto.PANELIST, idempotencyKey = "key-invite-2")
 
             assertEquals(NetworkResult.Failure(NetworkError.Conflict("Already invited.")), result)
         }
@@ -281,6 +333,111 @@ class TalkSubmissionsApiContractTest {
             val request = sent.single()
             assertEquals("DELETE", request.method.value)
             assertEquals("/v1/me/talk-submissions/tsb_02/panelists/me", request.url.encodedPath)
+        }
+
+    @Test
+    fun `GET submission decodes every format the contract lists`() =
+        runTest {
+            val cases =
+                mapOf(
+                    "LIGHTNING" to TalkFormat.LIGHTNING,
+                    "FULL_SESSION" to TalkFormat.FULL_SESSION,
+                    "WORKSHOP" to TalkFormat.WORKSHOP,
+                    "PANEL" to TalkFormat.PANEL,
+                )
+            for ((formatJson, expectedFormat) in cases) {
+                val body = TALK_SUBMISSION_DRAFT_JSON.replace("\"format\": \"FULL_SESSION\"", "\"format\": \"$formatJson\"")
+                val api = KtorTalkSubmissionsApi(mockClient { respondJson(body) })
+
+                val result = api.getSubmission("tsb_01")
+
+                assertEquals(NetworkResult.Success(expectedDraft.copy(format = expectedFormat)), result)
+            }
+        }
+
+    @Test
+    fun `GET submission decodes a MODERATOR own role`() =
+        runTest {
+            val body = TALK_SUBMISSION_DRAFT_JSON.replace("\"ownRole\": \"PANELIST\"", "\"ownRole\": \"MODERATOR\"")
+            val api = KtorTalkSubmissionsApi(mockClient { respondJson(body) })
+
+            val result = api.getSubmission("tsb_01")
+
+            assertEquals(NetworkResult.Success(expectedDraft.copy(ownRole = PanelRoleDto.MODERATOR)), result)
+        }
+
+    @Test
+    fun `GET panel invitation sends the path and decodes the viewer's invitation`() =
+        runTest {
+            val sent = mutableListOf<HttpRequestData>()
+            val api =
+                KtorTalkSubmissionsApi(
+                    mockClient { request ->
+                        sent += request
+                        respondJson(PANEL_INVITATION_JSON)
+                    },
+                )
+
+            val result = api.getPanelInvitation("tsb_02")
+
+            assertEquals(NetworkResult.Success(expectedInvitation), result)
+            val request = sent.single()
+            assertEquals("GET", request.method.value)
+            assertEquals("/v1/me/panel-invites/tsb_02", request.url.encodedPath)
+        }
+
+    @Test
+    fun `GET panel invitation gives NotFound when the viewer is not invited`() =
+        runTest {
+            val api = KtorTalkSubmissionsApi(mockClient { respondJson(NOT_FOUND_JSON, HttpStatusCode.NotFound) })
+
+            assertEquals(NetworkResult.Failure(NetworkError.NotFound), api.getPanelInvitation("tsb_missing"))
+        }
+
+    @Test
+    fun `POST panel invite response sends accept and decodes the updated invitation`() =
+        runTest {
+            val sent = mutableListOf<HttpRequestData>()
+            val api =
+                KtorTalkSubmissionsApi(
+                    mockClient { request ->
+                        sent += request
+                        respondJson(PANEL_INVITATION_ACCEPTED_JSON)
+                    },
+                )
+
+            val result = api.respondToPanelInvite("tsb_02", accept = true)
+
+            assertEquals(
+                NetworkResult.Success(
+                    expectedInvitation.copy(
+                        myStatus = PanelInviteStatus.ACCEPTED,
+                        speakers =
+                            expectedInvitation.speakers.map { speaker ->
+                                if (speaker.member.id == "mem_07") {
+                                    speaker.copy(status = PanelInviteStatus.ACCEPTED)
+                                } else {
+                                    speaker
+                                }
+                            },
+                    ),
+                ),
+                result,
+            )
+            val request = sent.single()
+            assertEquals("POST", request.method.value)
+            assertEquals("/v1/me/panel-invites/tsb_02/response", request.url.encodedPath)
+            assertEquals(buildJsonObject { put("accept", true) }, request.jsonBody())
+        }
+
+    @Test
+    fun `POST panel invite response on an expired invite gives Conflict with its message`() =
+        runTest {
+            val api = KtorTalkSubmissionsApi(mockClient { respondJson(PANEL_INVITE_EXPIRED_JSON, HttpStatusCode.Conflict) })
+
+            val result = api.respondToPanelInvite("tsb_02", accept = false)
+
+            assertEquals(NetworkResult.Failure(NetworkError.Conflict("The invite has expired.")), result)
         }
 
     /** The request body as parsed JSON, so key order and whitespace don't matter. */

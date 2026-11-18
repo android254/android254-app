@@ -20,6 +20,7 @@ class TalkSubmissionDaoTest : RobolectricTests() {
     private val dao = database.talkSubmissionDao()
 
     private val savedAt = Instant.parse("2026-11-02T10:00:00Z")
+    private val expiry = Instant.parse("2026-11-09T10:00:00Z")
 
     @AfterTest
     fun tearDown() {
@@ -146,6 +147,31 @@ class TalkSubmissionDaoTest : RobolectricTests() {
         }
 
     @Test
+    fun panelRolesAndInviteExpiryReadBackEqual() =
+        runTest {
+            cacheMembers()
+            val submission = talk("panel", position = 0).copy(ownRole = "Moderator")
+            val invites =
+                listOf(
+                    panelist("panel", memberId = "member-ada", position = 0).copy(
+                        role = "Moderator",
+                        status = "Accepted",
+                        expiresAt = expiry,
+                    ),
+                    panelist("panel", memberId = "member-bo", position = 1).copy(
+                        role = "Panelist",
+                        expiresAt = expiry,
+                    ),
+                )
+            dao.upsertFromServer(listOf(graph(submission, panelists = invites)))
+
+            val stored = dao.submission("panel")
+
+            assertEquals("Moderator", stored?.submission?.ownRole)
+            assertEquals(invites, stored?.panelists?.map { it.panelist })
+        }
+
+    @Test
     fun deleteRemovesTheSubmissionAndItsLinks() =
         runTest {
             cacheMembers()
@@ -199,6 +225,7 @@ class TalkSubmissionDaoTest : RobolectricTests() {
         priorSpeaking = "",
         isFirstTimeSpeaker = true,
         materialLinks = "",
+        ownRole = "Panelist",
         statusType = "Draft",
         statusAt = savedAt,
         synced = synced,
@@ -226,7 +253,9 @@ class TalkSubmissionDaoTest : RobolectricTests() {
     ) = PanelistEntity(
         submissionId = submissionId,
         memberId = memberId,
+        role = "Panelist",
         status = "Pending",
+        expiresAt = null,
         position = position,
         pendingInviteKey = null,
         failedErrorType = null,

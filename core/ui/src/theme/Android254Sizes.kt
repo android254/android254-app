@@ -176,6 +176,24 @@ object Android254Sizes {
 
     /** Thickness of the divider above a rail footer (Figma: NavigationRail / Divider, 1dp). */
     val navigationRailDividerHeight = 1.dp
+
+    /** Height of the top app bar (Figma: TopAppBar, 64dp). */
+    val topBarHeight = 64.dp
+
+    /** Height of the step progress track (Figma: StepIndicator / Track, 4dp). */
+    val stepProgressHeight = 4.dp
+
+    /** Diameter of a SelectableCard's radio (Figma: OptionCard / Radio, 20dp). */
+    val selectableRadio = 20.dp
+
+    /** Stroke of a SelectableCard's radio ring (Figma: Radio, 2dp stroke). */
+    val selectableRadioBorder = 2.dp
+
+    /** Diameter of a SelectableCard's selected dot (Figma: Radio / Dot, 10dp). */
+    val selectableRadioDot = 10.dp
+
+    /** Stroke of a selected SelectableCard's outline (Figma: OptionCard selected, 2dp). Unselected uses outlineBorder. */
+    val selectedCardBorder = 2.dp
 }
 
 internal val LocalSizes = staticCompositionLocalOf { Android254Sizes }
