@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Tasks 1–28 done; the maintainer ran the on-device checks (2026-11-18). Device-test follow-ups added Tasks 29–35 (Talk details after submit, materials fix, Tracks on wide step 1, own row name, core/ui moves); My talks is GitHub #174. Next: Task 34, then 29 → 30 and 32; 31, 33, 35 are independent.
+- Tasks 1–28 and 31 done; the maintainer ran the on-device checks (2026-11-18). Device-test follow-ups Tasks 29–35: 31 (materials keep their fields) done. Next: Task 33, then 34 → 29 → 30, 32, 35. My talks is GitHub #174.
 - Heavy tasks (3+ new files or 6+ tests) go to a Sonnet implementer (docs/preferences.md).
 - Known issues: Figma MCP and REST API (images and nodes) are both rate-limited on the Starter plan until ~2026-11-22; the maintainer exports PNGs by hand to `~/Desktop/Figma exports` (zips; unzip with Python, names contain non-ASCII). All exported frames are in `~/Desktop/Figma exports/<page>/`; copies for agents in the session scratchpad `figma/adaptive/` (Task 19: `Submit-a-talk-Panel-Speakers-{Medium-600,Expanded-840,Foldable-673-841}.png`, `Panel-invite-Pending-{Medium-600,Expanded-840}.png`). Frames include an 80dp nav rail (app shell); subtract it when reading margins. Amper prints build errors as `ERROR:` blocks, not `e: ` lines; grep logs with `grep -n -A4 "ERROR"`. Unscoped `./kotlin test -m <module>` exits 1 on iOS/Xcode (and `core/local` iOS) errors; use `-p android`.
 
@@ -37,6 +37,7 @@
 - Task 26: `./kotlin build -p android -m impl`, `./kotlin test -p android --include-module=impl` (37 tests) and `scripts/lint.sh` pass; previews render the target step (AnimatedContent). On device: Continue slides in from the end edge, Back from the start edge, bars stay still, the progress bar animates, Submitted fades in; with reduce motion on, all snap.
 - Task 27: `./kotlin build -p android -m impl` and `scripts/lint.sh` pass; previews render the field's end state. On device: on step 3, "Yes, I have" expands and fades the field in, "Not yet" collapses it; with reduce motion on, it snaps.
 - Task 28: `./kotlin test -p android --include-module=impl` (39 tests) and `scripts/lint.sh` pass. On device: tapping Submit on step 4 shows Submitted with the "Talk submitted" toast; an invalid link shows its error and stays.
+- Task 31: `./kotlin test -p android --include-module=impl` (42 tests) and `scripts/lint.sh` pass. On device: fill only "Demo repo", Save draft, leave and reopen: the URL is back in Demo repo and Slide deck is empty.
 ## Changes by task
 
 ### Task 1: Update the talks contract
@@ -237,6 +238,12 @@ Phase 20 runs against the fake repository; the real endpoints below are not live
 - Bug since Task 12: the last step's "Submit" button sent `Continue`, and `continueStep()` returned silently with no next step. Found by the maintainer on device; ViewModel tests sent `Submit` directly, so none caught it.
 - The last step's primary now sends `Submit`; `continueStep()` delegates to `submit()` on the last step (which keeps its own saving/draft guards and link validation).
 - Tests: Continue on the last step of a complete draft gives `submitted` + Submitted toast; with an invalid link it shows `linkErrors` and stays on Materials.
+
+### Task 31: Materials keep their fields
+- Files: `feature/talks/impl/src/submit/SubmitTalkViewModel.kt`, `feature/talks/impl/test/submit/SubmitTalkViewModelTest.kt`.
+- Save writes `[slideDeck, demoRepo]` trimmed with `dropLastWhile { isEmpty }`: a leading blank is kept (`["", url]`), a trailing blank dropped; resume (`getOrElse(0/1)`) was already right. `core/data` unchanged: `"\nurl"` splits back to `["", url]`. Fixes the Task 13 deviation (demo repo URL resuming in the slide field).
+- Tests: demo-only, both filled, both blank, read back from the fake's stored draft (test helper gained a `talks` parameter).
+- NOTE: the backend may reject blank entries in `materialLinks` (open question, see design.md and #171).
 
 ## Deviations from spec
 

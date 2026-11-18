@@ -361,10 +361,10 @@ Device test follow-ups (2026-11-18):
 **Serves:** R7
 **Files:** `feature/talks/impl/src/submit/SubmitTalkViewModel.kt`, `SubmitTalkViewModelTest.kt` (and `core/data/src/talks/TalkMappers.kt` + test if Room drops an all-blank list)
 
-- [ ] Save sends `[slideDeck, demoRepo]` trimmed, keeping `""` for a blank slot; resume reads slot 0 and slot 1. An all-blank pair still round-trips.
-- [ ] Tests: only Demo repo filled → save → resume shows it in Demo repo with an empty slide deck; both filled round-trip.
-- [ ] Check: `./kotlin test -p android --include-module=impl` (and `--include-module=data` if touched).
-- [ ] Commit: `fix(talks): material links keep their fields`
+- [x] Save sends `[slideDeck, demoRepo]` trimmed, keeping `""` for a blank slot; resume reads slot 0 and slot 1. An all-blank pair still round-trips.
+- [x] Tests: only Demo repo filled → save → resume shows it in Demo repo with an empty slide deck; both filled round-trip.
+- [x] Check: `./kotlin test -p android --include-module=impl` (and `--include-module=data` if touched).
+- [x] Commit: `fix(talks): material links keep their fields`
 
 ### Task 32: Tracks on wide step 1 (revises Task 18)
 **Serves:** R10, R7, NF2

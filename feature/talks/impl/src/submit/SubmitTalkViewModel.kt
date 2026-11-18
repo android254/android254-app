@@ -451,7 +451,10 @@ private fun SubmitTalkUiState.stepErrors(
         }
     }
 
-/** The form fields written onto [base], the submission the draft started from. Blank takeaways and links are dropped. */
+/**
+ * The form fields written onto [base], the submission the draft started from. Blank takeaways are dropped. Material links keep
+ * their slot: slide deck is index 0 and demo repo index 1, so a blank slide deck stays blank (trailing blanks are dropped).
+ */
 private fun SubmitTalkUiState.toSubmission(base: TalkSubmission): TalkSubmission =
     base.copy(
         title = title.trim(),
@@ -463,7 +466,7 @@ private fun SubmitTalkUiState.toSubmission(base: TalkSubmission): TalkSubmission
         priorSpeaking = priorSpeaking.trim(),
         isFirstTimeSpeaker = isFirstTimeSpeaker,
         ownRole = ownRole,
-        materialLinks = listOf(slideDeckLink, demoRepoLink).map { it.trim() }.filter { it.isNotEmpty() },
+        materialLinks = listOf(slideDeckLink, demoRepoLink).map { it.trim() }.dropLastWhile { it.isEmpty() },
     )
 
 /** The form fields filled from a draft that was started or resumed. Takeaways come from the outline, one per line. */

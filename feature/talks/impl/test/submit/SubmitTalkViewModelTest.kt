@@ -6,6 +6,7 @@ import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.people.summary
 import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
 import ke.kotlinke.android254.core.domain.talks.PanelRole
@@ -75,6 +76,51 @@ class SubmitTalkViewModelTest {
             assertEquals(listOf(""), state.takeaways)
             assertTrue(state.isFirstTimeSpeaker)
             assertEquals(Fixtures.talkSubmissions.first().topics, state.selectedTopics)
+        }
+
+    @Test
+    fun `only the demo repo filled saves and resumes in the demo repo field`() =
+        runTest {
+            val draft = Fixtures.talkSubmissions.first().copy(materialLinks = emptyList())
+            val talks = FakeTalkSubmissionRepository(FakeSession(), submissions = listOf(draft))
+            val viewModel = viewModel(draft = draft, talks = talks)
+
+            viewModel.onEvent(SubmitTalkEvent.DemoRepoLinkChanged("https://github.com/amina/demo"))
+            viewModel.onEvent(SubmitTalkEvent.SaveDraft)
+            val resumed = viewModel(draft = talks.saved(draft)).state.value
+
+            assertEquals("", resumed.slideDeckLink)
+            assertEquals("https://github.com/amina/demo", resumed.demoRepoLink)
+        }
+
+    @Test
+    fun `both material links filled round-trip into their own fields`() =
+        runTest {
+            val draft = Fixtures.talkSubmissions.first().copy(materialLinks = emptyList())
+            val talks = FakeTalkSubmissionRepository(FakeSession(), submissions = listOf(draft))
+            val viewModel = viewModel(draft = draft, talks = talks)
+
+            viewModel.onEvent(SubmitTalkEvent.SlideDeckLinkChanged("https://speakerdeck.com/amina/zero-recomposition"))
+            viewModel.onEvent(SubmitTalkEvent.DemoRepoLinkChanged("https://github.com/amina/demo"))
+            viewModel.onEvent(SubmitTalkEvent.SaveDraft)
+            val resumed = viewModel(draft = talks.saved(draft)).state.value
+
+            assertEquals("https://speakerdeck.com/amina/zero-recomposition", resumed.slideDeckLink)
+            assertEquals("https://github.com/amina/demo", resumed.demoRepoLink)
+        }
+
+    @Test
+    fun `both material links blank round-trip as blank`() =
+        runTest {
+            val draft = Fixtures.talkSubmissions.first().copy(materialLinks = emptyList())
+            val talks = FakeTalkSubmissionRepository(FakeSession(), submissions = listOf(draft))
+            val viewModel = viewModel(draft = draft, talks = talks)
+
+            viewModel.onEvent(SubmitTalkEvent.SaveDraft)
+            val resumed = viewModel(draft = talks.saved(draft)).state.value
+
+            assertEquals("", resumed.slideDeckLink)
+            assertEquals("", resumed.demoRepoLink)
         }
 
     @Test
@@ -413,6 +459,9 @@ class SubmitTalkViewModelTest {
             topics = emptyList(),
         )
 
+    /** The draft as the repository holds it after a save. */
+    private suspend fun FakeTalkSubmissionRepository.saved(draft: TalkSubmission): TalkSubmission = (observeSubmission(draft.id).first() as DomainResult.Success).value
+
     private fun viewModel(
         draft: TalkSubmission,
         conditions: FakeConditions = FakeConditions(),
@@ -421,16 +470,17 @@ class SubmitTalkViewModelTest {
         members: List<Member> = Fixtures.members,
         queueSubmits: Boolean = false,
         submitError: DomainError? = null,
+        talks: FakeTalkSubmissionRepository =
+            FakeTalkSubmissionRepository(
+                session,
+                submissions = listOf(draft),
+                conditions = conditions,
+                queueSubmits = queueSubmits,
+                submitError = submitError,
+            ),
     ): SubmitTalkViewModel =
         SubmitTalkViewModel(
-            talks =
-                FakeTalkSubmissionRepository(
-                    session,
-                    submissions = listOf(draft),
-                    conditions = conditions,
-                    queueSubmits = queueSubmits,
-                    submitError = submitError,
-                ),
+            talks = talks,
             topics = FakeTopicRepository(session),
             members = FakeMemberRepository(session, members = members),
             analytics = analytics,
