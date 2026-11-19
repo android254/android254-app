@@ -17,6 +17,7 @@ import ke.kotlinke.android254.analytics.ScreenTracker
 import ke.kotlinke.android254.core.domain.analytics.Analytics
 import ke.kotlinke.android254.core.navigation.AppNavigator
 import ke.kotlinke.android254.core.navigation.BottomSheetSceneStrategy
+import ke.kotlinke.android254.core.navigation.LocalMultiPane
 import ke.kotlinke.android254.core.navigation.LocalNavigator
 import ke.kotlinke.android254.core.navigation.navigationEntryProvider
 import ke.kotlinke.android254.core.navigation.navigationMotionFor
@@ -71,7 +72,10 @@ fun AppNavigation() {
             listOf(sheetStrategy, listDetailStrategy, supportingPaneStrategy)
         }
 
-    CompositionLocalProvider(LocalNavigator provides navigator) {
+    CompositionLocalProvider(
+        LocalNavigator provides navigator,
+        LocalMultiPane provides (layout == NavigationLayout.Rail),
+    ) {
         AppShell(navigator = navigator, state = state) {
             NavDisplay(
                 entries = state.toDecoratedEntries(entryProvider = entryProvider),

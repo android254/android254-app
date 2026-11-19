@@ -3,7 +3,6 @@ package ke.kotlinke.android254.navigation
 import androidx.navigation3.runtime.NavKey
 import ke.kotlinke.android254.core.navigation.DetailPaneKey
 import ke.kotlinke.android254.core.navigation.ListPaneKey
-import ke.kotlinke.android254.core.navigation.MainPaneKey
 import ke.kotlinke.android254.core.navigation.NavKeyRegistration
 import ke.kotlinke.android254.core.navigation.SheetKey
 import ke.kotlinke.android254.core.navigation.SupportingPaneKey
@@ -26,7 +25,8 @@ sealed interface AppKey : NavKey
 
 @Serializable data object EventsRoot : AppKey, ListPaneKey
 
-@Serializable data object CommunityRoot : AppKey, MainPaneKey
+/** Community's root: the list pane of a list-detail scene, beside an open job's detail from 600dp. */
+@Serializable data object CommunityRoot : AppKey, ListPaneKey
 
 @Serializable data object ProfileRoot : AppKey
 

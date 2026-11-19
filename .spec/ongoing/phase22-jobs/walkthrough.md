@@ -16,7 +16,8 @@
 - Open (maintainer): the Featured-salary rule is only in contract.md (Open), requirements.md and `Job.kt`'s `init`, not in spec.md or design.md.
 - Device testing (maintainer) turned up: empty filter chips, a duplicated work mode in the company line, and off-centre initials on detail. All three are fixed. Chips and company line are confirmed on the phone, and the initials still need a re-check. Two requests: list-detail at Expanded, pulled into this phase (design.md revised), and a shared logo+title transition from board to detail, with the shared setup in core.
 - `Chip`, `Button` and `StatusBadge` are plain wrap-content rows with no weighted label (maintainer's direction, after the `LabelWidth` approach drew tiny circles with spilling labels on the phone). Waiting on a re-check on the phone. `SettingsRow` and `SponsorRow` still use a weighted label, but they're full-width, so the risk is low.
-- Next: list-detail, then the shared transition, then Task 13 (Maestro Jobs flow) once the maintainer re-tests. Don't run it on a device without the maintainer's OK.
+- List-detail is in: Community is the list pane and job detail the detail pane, from 600dp (rail). Needs a check on the unfolded Fold, including whether Community with no job selected fills the width or leaves the right half empty (Events works the same way).
+- Next: the shared transition, then Task 13 (Maestro Jobs flow) once the maintainer re-tests. Don't run it on a device without the maintainer's OK.
 
 ## How to verify
 
@@ -172,6 +173,13 @@ Not part of the API, but still open: `POST_A_ROLE_URL` is a guess and needs the 
 ### Fix: Avatar initials off-centre while an image loads or fails (device testing)
 - Job detail's header Avatar drew "SC" clipped at the circle's top-left. Coil 3.6.3's `SubcomposeAsyncImage` puts its loading and error slots in a Box with `propagateMinConstraints = true`, so the bare initials `Text` filled the whole circle and drew at its top-left. The Savanna and Pwani fixtures have fake logo URLs, so the request fails and the error slot shows.
 - Fix in `core/ui/src/components/Avatar.kt`: the slots wrap `AvatarFallback` in a private `AvatarFallbackSlot` (fillMaxSize, Center). The `model = null` path and the success path are unchanged. The Talks panel, invite and details screens use the same overload, so they get the fix too. There are new previews (`AvatarModelNullPreview`, `AvatarCoilSlotPreview`), and the README is updated.
+
+### Scope addition: Jobs list-detail
+- `CommunityRoot` changed from `MainPaneKey` to `ListPaneKey`, and `JobDetailKey` is now a `DetailPaneKey`. This reuses the list-detail strategy Events uses. The Community top bar and TabRow stay in the list pane, as in the 840 frame. Pushing a job replaces the open detail.
+- New `LocalMultiPane` (core/navigation, provided by `AppNavigation` as `layout == Rail`, the same condition that gives two partitions). `JobDetailRoute` passes `onBack = null` there, and `JobDetailContent.onBack` is nullable. GoBack and BrowseSimilar pop the detail in both layouts. New `JobDetailBesideBoardPreview`.
+- `shared/test/AppModuleTest.kt`: the entry-installer count goes from 12 to 13. It was already failing, because Task 6's jobs entry was never counted (the earlier task checks didn't run shared tests).
+- Not built: an empty-detail placeholder and a selected-card style (Figma has neither) and Share (design.md says no). The TopBar keeps its 48dp gap without a back arrow, so the title sits slightly right of Figma's.
+- NOTE: `PlaceholderSupporting` can't sit beside Community any more, and was already unreachable from the UI.
 
 ## Deviations from spec
 
