@@ -15,6 +15,7 @@ dependencies:
   - $compose.preview
   - $libs.androidx.paging.common
   - $libs.androidx.paging.compose
+  - $libs.kotlinx.datetime
   - $libs.koin.core
   - $libs.koin.compose
   - $libs.koin.compose.viewmodel

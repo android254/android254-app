@@ -6,6 +6,7 @@ import ke.kotlinke.android254.feature.community.api.CommunityTab
 import ke.kotlinke.android254.feature.jobs.api.JobDetailKey
 import ke.kotlinke.android254.feature.jobs.api.jobsKeyRegistration
 import ke.kotlinke.android254.feature.jobs.impl.board.JobBoardViewModel
+import ke.kotlinke.android254.feature.jobs.impl.detail.JobDetailViewModel
 import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModel
@@ -23,6 +24,8 @@ val jobsModule =
         singleOf(::JobBoardFilterRequests)
         // A lambda, because the defaulted clock parameter has no binding.
         viewModel { JobBoardViewModel(get(), get(), get(), get(), get()) }
+        // A lambda, because jobId arrives with parametersOf and the clock is defaulted.
+        viewModel { params -> JobDetailViewModel(params.get(), get(), get(), get()) }
         navigation<JobDetailKey> { JobDetailPlaceholder() }
         navKeys("jobs", jobsKeyRegistration)
     }

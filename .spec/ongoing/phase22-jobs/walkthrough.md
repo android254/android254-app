@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Tasks 1–9 done: the Job data path, `TabRow`, the `JobCard` additions, the Community root, the Jobs skeleton (`feature/jobs/jobs-{api,impl}`), the card mapping with the featured cap and promo slot, the board ViewModel, and the board screen with its states.
+- Tasks 1–10 done: the Job data path, `TabRow`, the `JobCard` additions, the Community root, the Jobs skeleton (`feature/jobs/jobs-{api,impl}`), the card mapping with the featured cap and promo slot, the board ViewModel and screen, and the detail ViewModel.
 - Decision (maintainer, 2026-11-19): feature module dirs are prefixed (`<feature>-api`, `<feature>-impl`) because Amper module names must be unique. Talks gets renamed to `talks-api`/`talks-impl` in its own commit before Task 6, and Jobs uses `jobs-api`/`jobs-impl`.
 - Open: the TabRow, JobCard, Community and job board previews haven't been rendered or compared with Figma.
 - Open (maintainer): Community's top bar is a private `CommunityTopBar`, because `TopBar` can't show the logo with no nav icon. A shared `AppTopBar` may suit Home, Events and Profile later. The placeholder's supporting-pane demo is no longer reachable from the UI.
@@ -11,13 +11,15 @@
 - Open (maintainer): confirm `POST_A_ROLE_URL` (currently a guess, `https://android254.com/jobs/post`, with a TODO).
 - Open: the work mode in the company line is capitalised ("Nairobi, Hybrid") where Figma has lowercase. The salary is KES only, and fractions truncate (8.5K shows as 8K), because `Money` has no currency.
 - Open: job cards show initials, not logos. `JobCard` takes only a `Painter`, and jobs-impl has no Coil. Showing logos needs a URL overload on `JobCard` in core/ui.
-- Open: no test resolves `JobBoardViewModel` through Koin, so a wiring break shows up only at runtime.
-- Next: Task 10 (job detail ViewModel).
+- Open: no test resolves `JobBoardViewModel` or `JobDetailViewModel` through Koin, so a wiring break shows up only at runtime.
+- For Task 11: the Route must send `JobDetailEvent.LabelsResolved(JobLabels)`, because the state stays Loading until it does. Pass `parametersOf(JobId(key.jobId))` as a `JobId`, not a String. The effects are `OpenUrl`, `GoBack`, `SignInToSave` and `SaveFailed`.
+- Next: Task 11 (job detail screen).
 
 ## How to verify
 
 - Task 1: `./kotlin test -p android --include-module=domain` and `--include-module=testing`; `./kotlin build -p android`.
 - Task 2: `./kotlin test -p android --include-module=network`, `--include-module=local`, `--include-module=data`.
+- Task 10: `./kotlin test -p android --include-module=jobs-impl` (52 tests, 13 in `JobDetailViewModelTest`).
 - Task 9: `./kotlin build -p android`. Compare the `JobBoardContent` previews (Default, For you no matches, Loading, No results, Error, Offline) with `~/Desktop/Figma exports/Jobs/Job board/`. On a device, Community → Jobs shows the board.
 - Task 8: `./kotlin test -p android --include-module=jobs-impl` (39 tests, including `JobBoardViewModelTest` and `BoardMessageTest`).
 - Task 7: `./kotlin test -p android --include-module=jobs-impl` (14 tests in `JobCardModelTest.kt`).
@@ -96,6 +98,13 @@
 - Content is one `LazyColumn`: `SearchField` (Filters scrolls the chip row to the start), 7 chips, For you, the "KENYA & REMOTE" header with the count, the cards with the `PromoCard` (Warning badge, as in Figma) after index 2, an append footer, and skeletons or a `StateMessage`. The previews use one `@PreviewParameter` provider that covers every listed state.
 - Figma's "Nairobi" city chip is left out, because it isn't in R6. Logos show as initials.
 - One fix round: `forYouItems` now takes only `forYou`, `myTopics` and `savedIds`.
+
+### Task 10: Job detail ViewModel
+- New `detail/JobDetailUiState.kt` (sealed Loading, Error, Loaded, plus `SponsorRow(name, websiteUrl)`), `detail/JobDetailViewModel.kt`, and `JobDetailViewModelTest` (13 tests). jobs-impl gained kotlinx.datetime.
+- Registered as `viewModel { params -> JobDetailViewModel(params.get(), get(), get(), get()) }`, with a comment (jobId comes from `parametersOf`, and the defaulted clock has no binding).
+- Like the board, it takes `LabelsResolved(JobLabels)`. `featured` is `placement is Featured`, with no cap of two, which is a board-only rule. `closedOn` is the `closesAt` date in Nairobi time, so a 21:00Z close shows the next day.
+- `job_opened` is logged once per ViewModel, on the first successful load, Retry included. A guest save emits `SignInToSave` and a failed save emits `SaveFailed`, and neither logs an event.
+- NOTE: optional tests not written: Loading holds until `LabelsResolved`, and a failed load followed by Retry.
 
 ## Deviations from spec
 

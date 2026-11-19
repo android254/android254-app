@@ -138,12 +138,12 @@ Heavy task (many tests): dispatch the implementer on Sonnet.
 **Serves:** R10, R11, R12, R13
 **Files:** `feature/jobs/impl/src/detail/JobDetailViewModel.kt`, `JobDetailUiState.kt` (new), the test, `JobsModule.kt`
 
-- [ ] `JobDetailUiState` is sealed: `Loading`, `Error`, and `Loaded(card: JobCardModel, seniority, description, responsibilities, topics, companyAbout, sponsor: SponsorRow?, closedOn: LocalDate?, closed, saved, applyUrl)`. It's built from `observeJob(id)` combined with `observeSavedJobIds()`, with the clock injected the way Talks does.
-- [ ] Intents: `ToggleSave`, `Apply` (when not closed: log `job_apply_tapped` and emit `OpenUrl`), `BrowseSimilar` (set `JobBoardFilterRequests.pending` to `JobFilters(topics = job's topic IDs)` and emit `GoBack`), and `Retry`. Log `job_opened` once, when the job first loads.
-- [ ] Tests: Loaded from a fixture; Error for an unknown ID; `closed` for the closed fixture and past `closesAt`, with `closedOn` set; Apply emits `OpenUrl` and logs the event when open, and emits nothing when closed; BrowseSimilar sets the pending filters and emits `GoBack`; save, and guest save; `job_opened` is logged exactly once.
-- [ ] Register with a lambda and a one-line comment explaining why (`jobId` arrives with `parametersOf`), as in `TalksModule`.
-- [ ] Check: `./kotlin test -p android --include-module=<jobs impl module>`
-- [ ] Commit: `feat(jobs): job detail ViewModel`
+- [x] `JobDetailUiState` is sealed: `Loading`, `Error`, and `Loaded(card: JobCardModel, seniority, description, responsibilities, topics, companyAbout, sponsor: SponsorRow?, closedOn: LocalDate?, closed, saved, applyUrl)`. It's built from `observeJob(id)` combined with `observeSavedJobIds()`, with the clock injected the way Talks does.
+- [x] Intents: `ToggleSave`, `Apply` (when not closed: log `job_apply_tapped` and emit `OpenUrl`), `BrowseSimilar` (set `JobBoardFilterRequests.pending` to `JobFilters(topics = job's topic IDs)` and emit `GoBack`), and `Retry`. Log `job_opened` once, when the job first loads.
+- [x] Tests: Loaded from a fixture; Error for an unknown ID; `closed` for the closed fixture and past `closesAt`, with `closedOn` set; Apply emits `OpenUrl` and logs the event when open, and emits nothing when closed; BrowseSimilar sets the pending filters and emits `GoBack`; save, and guest save; `job_opened` is logged exactly once.
+- [x] Register with a lambda and a one-line comment explaining why (`jobId` arrives with `parametersOf`), as in `TalksModule`.
+- [x] Check: `./kotlin test -p android --include-module=<jobs impl module>`
+- [x] Commit: `feat(jobs): job detail ViewModel`
 
 ### Task 11: Job detail screen
 **Serves:** R11, R12, NF1, NF3
