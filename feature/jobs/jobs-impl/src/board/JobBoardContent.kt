@@ -148,7 +148,7 @@ private val previewJobs =
         JobCardModel(
             id = JobId("kasha"),
             title = "Senior Android Engineer (KMP)",
-            companyLine = "Kasha Health · Nairobi, Hybrid",
+            companyLine = "Kasha Health · Nairobi, hybrid",
             tags = listOf("Hybrid", FULL_TIME, "KMP"),
             highlightedTag = null,
             salary = "KES 350K – 450K / MO",
@@ -162,7 +162,7 @@ private val previewJobs =
         JobCardModel(
             id = JobId("lead"),
             title = "Mobile tech lead",
-            companyLine = "Twiga Tech · Nairobi, On-site",
+            companyLine = "Twiga Tech · Nairobi, on-site",
             tags = listOf("On-site", FULL_TIME, "Architecture"),
             highlightedTag = null,
             salary = "COMPETITIVE",

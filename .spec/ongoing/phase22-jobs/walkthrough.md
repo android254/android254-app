@@ -9,7 +9,7 @@
 - Known environment issue: Xcode is uninstalled, so the module-scoped `-m` checks fail. Use `-p android --include-module=...` (`-p android -m ui` works).
 - Talks is renamed to `talks-api`/`talks-impl`. tasks.md and design.md still use the old names (`feature/jobs/api`, `impl`, `<jobs impl module>`): read them as `jobs-api`/`jobs-impl`.
 - Open (maintainer): confirm `POST_A_ROLE_URL` (currently a guess, `https://android254.com/jobs/post`, with a TODO).
-- Open: the work mode in the company line is capitalised ("Nairobi, Hybrid") where Figma has lowercase. The salary is KES only, and fractions truncate (8.5K shows as 8K), because `Money` has no currency.
+- Open: the salary is KES only, and fractions truncate (8.5K shows as 8K), because `Money` has no currency.
 - Open: board job cards show initials, not logos (the detail header loads `logoUrl` through `Avatar`). `JobCard` takes only a `Painter`, and jobs-impl has no Coil. Showing logos needs a URL overload on `JobCard` in core/ui.
 - Open: no test resolves `JobBoardViewModel` or `JobDetailViewModel` through Koin, so a wiring break shows up only at runtime.
 - Open (maintainer): the sponsor row's second line ("More roles, member offers and talks") is invented, because the model has no role count. Figma says "2 more roles…".
@@ -163,6 +163,11 @@ Not part of the API, but still open: `POST_A_ROLE_URL` is a guess and needs the 
 - Maintainer's direction: `Chip` is a plain wrap-content `Row` (padding, shape, border, background) with `animateContentSize(motion.spatial())`, which snaps under reduce motion. The selected check fades and scales, and the content-size animation drives the width. Colours animate on selection.
 - `Button`'s label isn't weighted any more. `StatusBadge` was already unweighted. `LabelWidth.kt` is deleted. `ChipSelectedPairPreview` is added, and the scrolling-row and IntrinsicSize previews are kept. The README is updated.
 - NOTE: a long label in a narrow bounded parent can now push a trailing element (the Chip count) out instead of truncating. The README says so.
+
+### Fix: company line duplicates the work mode (device testing)
+- "Pwani Labs · Remote, Kenya, Remote" now reads "Pwani Labs · Remote, Kenya". The work mode is skipped when the location already names it (lowercase, non-alphanumerics stripped). Otherwise it's appended in Figma's lowercase ("Nairobi, hybrid", "on-site") from three new strings (`jobs_company_line_*`) carried in `JobLabels`.
+- Detail uses the same company line. Tests in `JobCardModelTest`, and the previews are updated.
+- NOTE: it's a plain substring match, so a location such as "Remoteville" would hide the mode. No real location does this today. A word-boundary match would be stricter.
 
 ## Deviations from spec
 

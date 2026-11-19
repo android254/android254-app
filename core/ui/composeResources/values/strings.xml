@@ -214,6 +214,9 @@
     <string name="jobs_work_mode_remote">Remote</string>
     <string name="jobs_work_mode_hybrid">Hybrid</string>
     <string name="jobs_remote_ok">Remote OK</string>
+    <string name="jobs_company_line_onsite">on-site</string>
+    <string name="jobs_company_line_remote">remote</string>
+    <string name="jobs_company_line_hybrid">hybrid</string>
     <string name="jobs_employment_full_time">Full-time</string>
     <string name="jobs_employment_part_time">Part-time</string>
     <string name="jobs_employment_contract">Contract</string>

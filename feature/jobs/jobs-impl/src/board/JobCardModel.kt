@@ -19,7 +19,8 @@ private const val DAYS_PER_WEEK = 7
  *
  * @property id the job the card opens.
  * @property title the job title.
- * @property companyLine the company, location and work mode, such as "Kasha Health · Nairobi, Hybrid".
+ * @property companyLine the company, location and work mode, such as "Kasha Health · Nairobi, hybrid". The work mode is
+ *   left out when the location already names it, as in "Pwani Labs · Remote, Kenya".
  * @property tags the work mode, the employment type, then the first topic when there is one.
  * @property highlightedTag the tag drawn highlighted, or null when none is.
  * @property salary the salary text, or the competitive label when there is no range.
@@ -54,6 +55,10 @@ data class JobLabels(
     val remote: String,
     val hybrid: String,
     val remoteOk: String,
+    /** The work mode as the company line writes it, in lowercase: "on-site", "remote" or "hybrid". */
+    val onsiteInLine: String,
+    val remoteInLine: String,
+    val hybridInLine: String,
     val fullTime: String,
     val partTime: String,
     val contract: String,
@@ -88,11 +93,23 @@ fun Job.toCardModel(
             WorkMode.Remote -> labels.remote
             WorkMode.Hybrid -> labels.hybrid
         }
+    val modeInLine =
+        when (workMode) {
+            WorkMode.Onsite -> labels.onsiteInLine
+            WorkMode.Remote -> labels.remoteInLine
+            WorkMode.Hybrid -> labels.hybridInLine
+        }
     val remoteOk = labels.remoteOk.takeIf { workMode == WorkMode.Remote }
+    val companyLine =
+        if (location.namesMode(modeLabel)) {
+            "$company · $location"
+        } else {
+            "$company · $location, $modeInLine"
+        }
     return JobCardModel(
         id = id,
         title = title,
-        companyLine = "$company · $location, $modeLabel",
+        companyLine = companyLine,
         tags = listOfNotNull(remoteOk ?: modeLabel, employmentType.label(labels), topics.items.firstOrNull()?.name),
         highlightedTag = remoteOk,
         salary = salaryRange?.let { "$CURRENCY ${it.min.inThousands()}K – ${it.max.inThousands()}K / MO" } ?: labels.competitive,
@@ -104,6 +121,11 @@ fun Job.toCardModel(
         closed = jobStatus(this, now) == JobStatus.Closed,
     )
 }
+
+/** Whether this text already says [mode], ignoring case and punctuation, so "Remote, Kenya" names "Remote". */
+private fun String.namesMode(mode: String): Boolean = plainLetters().contains(mode.plainLetters())
+
+private fun String.plainLetters(): String = filter { it.isLetterOrDigit() }.lowercase()
 
 private fun Money.inThousands(): Long = cents / CENTS_PER_THOUSAND_SHILLINGS
 

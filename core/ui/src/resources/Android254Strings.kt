@@ -222,6 +222,9 @@ object Android254Strings {
     val JobsWorkModeRemote: StringResource get() = Res.string.jobs_work_mode_remote
     val JobsWorkModeHybrid: StringResource get() = Res.string.jobs_work_mode_hybrid
     val JobsRemoteOk: StringResource get() = Res.string.jobs_remote_ok
+    val JobsCompanyLineOnsite: StringResource get() = Res.string.jobs_company_line_onsite
+    val JobsCompanyLineRemote: StringResource get() = Res.string.jobs_company_line_remote
+    val JobsCompanyLineHybrid: StringResource get() = Res.string.jobs_company_line_hybrid
     val JobsEmploymentFullTime: StringResource get() = Res.string.jobs_employment_full_time
     val JobsEmploymentPartTime: StringResource get() = Res.string.jobs_employment_part_time
     val JobsEmploymentContract: StringResource get() = Res.string.jobs_employment_contract
