@@ -2,17 +2,17 @@
 
 ## Current state
 
-- All 13 tasks are done. Phase 22 is ready for `/donatello:phase-review`, then `/donatello:phase-archive`.
-- Built: the Job data path, `TabRow`, the `JobCard` additions, the Community root with contributed tabs, the Jobs board and detail (ViewModels and screens), list-detail at Expanded, the shared logo and title transition, "Pending real API" and the Maestro Jobs flow.
-- Feature module dirs are prefixed (`<feature>-api`/`-impl`). tasks.md and design.md still say `api`/`impl`, so read them as `jobs-api`/`jobs-impl`.
-- Open (maintainer): confirm `POST_A_ROLE_URL`, the Offline copy, the invented sponsor-row line, and where the Featured-salary rule lives (contract.md only). Decide on a shared `AppTopBar` (Community uses a private `CommunityTopBar`).
-- Open: previews aren't compared with Figma yet. Salary is KES only and truncates fractions. Board cards show initials, not logos (needs a URL overload on `JobCard`). No Koin resolution test for the Jobs ViewModels.
-- Device re-checks pending: the Chip, Button and StatusBadge wrap-content rows, initials centring on detail, list-detail on the unfolded Fold, the transition and Back on the folded Fold, and the board's auto-focus fix (reworked, confirmed folded and unfolded).
-- Maestro Jobs flow run on the folded Fold (2026-11-19, fresh install): all 4 combos pass with 6 shots each, in `build/screenshots/pr/jobs/` (contact sheet in `contact-sheets/jobs.jpg`). The board shows no caret on entry, and the detail initials are centred. The search field keeps a caret after "Clear search and filters" (seen in the dark saved-card shots). At 2.0 font, the nav label, Apply button and card lines truncate. The closed-job shot shows an open job until 2026-12-15. Unfolded (2026-11-19, `build/screenshots/pr-unfolded/`, after the scroll and focus fixes): all 4 combos pass with 6 shots each, with no keyboard and no caret in the search field at entry, after Clear, or beside detail. Folded rerun on the same build: all 4 combos pass, with no caret at entry or after Clear. Both shot sets are current.
+- Closed 2026-11-19, review approved (round 1). PR #177 closes #116–#118; epic #114 and #115 (backend contract) stay open.
+- Shipped: the Job data path (employment type, seniority, responsibilities, company about, `observeJobCount`), `TabRow`, the `JobCard` Featured label and Verified check, the Community container with contributed tabs, the job board and detail, list-detail from 600dp, the board-to-detail transition, and the Maestro `jobs` flow (passes folded and unfolded).
+- Not in this phase: the real Jobs API (stays on `FakeJobRepository`, switched on in hardening #130), a filter sheet, Share on detail, People (placeholder), and a Profile topics screen (Update topics selects Profile).
+- Open (maintainer): confirm `POST_A_ROLE_URL`, the Offline wording and the sponsor row's second line, and where the Featured-salary rule lives (contract only).
+- Open: previews not compared with Figma; salary is KES only and truncates fractions; board cards show initials, not logos (`JobCard` needs a URL overload); no Koin resolution test for the Jobs ViewModels; the closed fixture reads as open until 2026-12-15.
+- Carried over: none.
 - Known issues: Xcode is uninstalled, so module-scoped `-m` checks fail. Use `-p android --include-module=...` (`-p android -m ui` works).
 
 ## How to verify
 
+- Whole phase: `./kotlin build -p android`, `./kotlin test -p android` and `scripts/lint.sh`. On a device, `scripts/screenshots.sh -d <serial> --flow jobs` folded and unfolded (4 of 4 runs pass in each). Community shows Jobs · People; search, chips, For your topics, save, open, apply and Browse similar roles work on fakes.
 - Task 13: `maestro check-syntax .maestro/flows/jobs.yaml` and `.maestro/subflows/open-jobs.yaml`; `scripts/screenshots.sh -d dryrun --flow jobs --dry-run` (4 runs: light/dark × font scale 1.0/2.0). On a device, only with the maintainer's OK.
 - Task 1: `./kotlin test -p android --include-module=domain` and `--include-module=testing`; `./kotlin build -p android`.
 - Task 2: `./kotlin test -p android --include-module=network`, `--include-module=local`, `--include-module=data`.
