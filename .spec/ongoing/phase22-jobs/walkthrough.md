@@ -2,22 +2,23 @@
 
 ## Current state
 
-- Tasks 1–8 done: the Job data path, `TabRow`, the `JobCard` additions, the Community root, the Jobs skeleton (`feature/jobs/jobs-{api,impl}`), the card mapping with the featured cap and promo slot, and the board ViewModel.
+- Tasks 1–9 done: the Job data path, `TabRow`, the `JobCard` additions, the Community root, the Jobs skeleton (`feature/jobs/jobs-{api,impl}`), the card mapping with the featured cap and promo slot, the board ViewModel, and the board screen with its states.
 - Decision (maintainer, 2026-11-19): feature module dirs are prefixed (`<feature>-api`, `<feature>-impl`) because Amper module names must be unique. Talks gets renamed to `talks-api`/`talks-impl` in its own commit before Task 6, and Jobs uses `jobs-api`/`jobs-impl`.
-- Open: the TabRow, JobCard and Community previews haven't been rendered or compared with Figma.
+- Open: the TabRow, JobCard, Community and job board previews haven't been rendered or compared with Figma.
 - Open (maintainer): Community's top bar is a private `CommunityTopBar`, because `TopBar` can't show the logo with no nav icon. A shared `AppTopBar` may suit Home, Events and Profile later. The placeholder's supporting-pane demo is no longer reachable from the UI.
 - Known environment issue: Xcode is uninstalled, so the module-scoped `-m` checks fail. Use `-p android --include-module=...` (`-p android -m ui` works).
 - Talks is renamed to `talks-api`/`talks-impl`. tasks.md and design.md still use the old names (`feature/jobs/api`, `impl`, `<jobs impl module>`): read them as `jobs-api`/`jobs-impl`.
 - Open (maintainer): confirm `POST_A_ROLE_URL` (currently a guess, `https://android254.com/jobs/post`, with a TODO).
 - Open: the work mode in the company line is capitalised ("Nairobi, Hybrid") where Figma has lowercase. The salary is KES only, and fractions truncate (8.5K shows as 8K), because `Money` has no currency.
-- For Task 9: `JobBoardRoute` must send `JobBoardEvent.LabelsResolved(JobLabels)` from a `LaunchedEffect` keyed on the resolved labels. Until it does, `jobs` and For you stay empty. The age templates use a `{count}` token (`stringResource(res, "{count}")`). The Route calls `boardMessage(loadState.refresh, itemCount, state.query, state.filters, state.offline)` and turns `NoResultsTitle` into text.
+- Open: job cards show initials, not logos. `JobCard` takes only a `Painter`, and jobs-impl has no Coil. Showing logos needs a URL overload on `JobCard` in core/ui.
 - Open: no test resolves `JobBoardViewModel` through Koin, so a wiring break shows up only at runtime.
-- Next: Task 9 (job board screen and states).
+- Next: Task 10 (job detail ViewModel).
 
 ## How to verify
 
 - Task 1: `./kotlin test -p android --include-module=domain` and `--include-module=testing`; `./kotlin build -p android`.
 - Task 2: `./kotlin test -p android --include-module=network`, `--include-module=local`, `--include-module=data`.
+- Task 9: `./kotlin build -p android`. Compare the `JobBoardContent` previews (Default, For you no matches, Loading, No results, Error, Offline) with `~/Desktop/Figma exports/Jobs/Job board/`. On a device, Community → Jobs shows the board.
 - Task 8: `./kotlin test -p android --include-module=jobs-impl` (39 tests, including `JobBoardViewModelTest` and `BoardMessageTest`).
 - Task 7: `./kotlin test -p android --include-module=jobs-impl` (14 tests in `JobCardModelTest.kt`).
 - Task 6: `./kotlin build -p android`. Community shows the Jobs and People tabs, and Jobs shows a "coming soon" placeholder.
@@ -89,6 +90,14 @@
 - Registered with a lambda (comment: the defaulted `clock` has no binding), not `viewModelOf`, which would throw at runtime.
 - One fix round, for the Koin registration. The optional Koin resolution test was skipped.
 
+### Task 9: Job board screen and states
+- New `board/JobBoardRoute.kt`, `JobBoardContent.kt` and `JobBoardSections.kt`. `JobsCommunityTab` now shows `JobBoardRoute()`. jobs-impl gained `paging.compose`, and core/ui gained 27 `jobs_*` strings.
+- The Route sends `LabelsResolved` from a `LaunchedEffect`, calls `boardMessage`, and handles the effects: navigate to `JobDetailKey`, select the Profile tab, open a URL with `LocalUriHandler` (a toast if it throws), and the sign-in and save-failed toasts.
+- Content is one `LazyColumn`: `SearchField` (Filters scrolls the chip row to the start), 7 chips, For you, the "KENYA & REMOTE" header with the count, the cards with the `PromoCard` (Warning badge, as in Figma) after index 2, an append footer, and skeletons or a `StateMessage`. The previews use one `@PreviewParameter` provider that covers every listed state.
+- Figma's "Nairobi" city chip is left out, because it isn't in R6. Logos show as initials.
+- One fix round: `forYouItems` now takes only `forYou`, `myTopics` and `savedIds`.
+
 ## Deviations from spec
 
 - Module directories (R3): `feature/community/community-api` and `community-impl`, not `api`/`impl`, because Amper module names must be unique and Talks already uses `api`/`impl`. The maintainer chose prefixed names for every feature, and Talks is renamed to match.
+- Offline copy (R9): there's no Offline frame or spec copy, so the title and body ("You're offline / Reconnect to see the latest roles…") are the implementer's wording. Please confirm them.

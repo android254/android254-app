@@ -125,14 +125,14 @@ Heavy task (many tests): dispatch the implementer on Sonnet.
 **Serves:** R5, R6, R7, R8, R9, NF1, NF3
 **Files:** `feature/jobs/impl/src/board/JobBoardRoute.kt`, `JobBoardContent.kt` and section composables (new), `JobsCommunityTab.kt`, `core/ui` strings
 
-- [ ] Read every frame in `Jobs/Job board/` except `Expanded 840 · list-detail.png`.
-- [ ] `JobBoardRoute`: the ViewModel, its state, `collectAsLazyPagingItems()`, `CollectEffects` (navigate to `JobDetailKey`, select the Profile tab, open the URL via `LocalUriHandler`).
-- [ ] `JobBoardContent`, one `LazyColumn` with no scaffold of its own (it sits in the Community scaffold): `SearchField` and the chip row; the For you section (overline, `SectionHeader` "For your topics" with See all, up to 2 `JobCard`s, or `InlineNote` "No matches this week" and Update topics); the full-list header (overline "KENYA & REMOTE", "<n> open roles"); the job cards with the promo `PromoCard` after index 2; and the paging append footer. Loading shows `Skeleton` cards. No results, Error and Offline use `StateMessage` with Figma's copy (minus the alerts sentence).
-- [ ] Section composables take only the fields they need.
-- [ ] Replace `JobsCommunityTab`'s placeholder with `JobBoardRoute()`.
-- [ ] Previews at the bottom: the screen annotation with a `@PreviewParameter` provider for Default (featured, standard, one saved), For you no matches, Loading, No results, Error and Offline. Build `LazyPagingItems` from `flowOf(PagingData.from(...))`.
-- [ ] Check: `./kotlin build -p android`; compare the previews with the exports.
-- [ ] Commit: `feat(jobs): job board screen`
+- [x] Read every frame in `Jobs/Job board/` except `Expanded 840 · list-detail.png`.
+- [x] `JobBoardRoute`: the ViewModel, its state, `collectAsLazyPagingItems()`, `CollectEffects` (navigate to `JobDetailKey`, select the Profile tab, open the URL via `LocalUriHandler`).
+- [x] `JobBoardContent`, one `LazyColumn` with no scaffold of its own (it sits in the Community scaffold): `SearchField` and the chip row; the For you section (overline, `SectionHeader` "For your topics" with See all, up to 2 `JobCard`s, or `InlineNote` "No matches this week" and Update topics); the full-list header (overline "KENYA & REMOTE", "<n> open roles"); the job cards with the promo `PromoCard` after index 2; and the paging append footer. Loading shows `Skeleton` cards. No results, Error and Offline use `StateMessage` with Figma's copy (minus the alerts sentence).
+- [x] Section composables take only the fields they need.
+- [x] Replace `JobsCommunityTab`'s placeholder with `JobBoardRoute()`.
+- [x] Previews at the bottom: the screen annotation with a `@PreviewParameter` provider for Default (featured, standard, one saved), For you no matches, Loading, No results, Error and Offline. Build `LazyPagingItems` from `flowOf(PagingData.from(...))`.
+- [x] Check: `./kotlin build -p android`; compare the previews with the exports.
+- [x] Commit: `feat(jobs): job board screen`
 
 ### Task 10: Job detail ViewModel
 **Serves:** R10, R11, R12, R13

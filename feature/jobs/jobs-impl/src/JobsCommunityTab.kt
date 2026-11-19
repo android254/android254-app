@@ -1,15 +1,12 @@
 package ke.kotlinke.android254.feature.jobs.impl
 
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import ke.kotlinke.android254.core.ui.components.StateMessage
-import ke.kotlinke.android254.core.ui.components.StateMessageType
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.feature.community.api.CommunityTab
+import ke.kotlinke.android254.feature.jobs.impl.board.JobBoardRoute
 import org.jetbrains.compose.resources.stringResource
 
-/** The Jobs tab on the Community root. Its body is a placeholder until the Job board screen lands. */
+/** The Jobs tab on the Community root. Its body is the Job board. */
 internal class JobsCommunityTab : CommunityTab {
     override val order: Int = ORDER
 
@@ -18,12 +15,7 @@ internal class JobsCommunityTab : CommunityTab {
 
     @Composable
     override fun Content() {
-        StateMessage(
-            type = StateMessageType.Empty,
-            title = stringResource(Android254Strings.JobsSoonTitle),
-            body = stringResource(Android254Strings.JobsSoonBody),
-            modifier = Modifier.fillMaxSize(),
-        )
+        JobBoardRoute()
     }
 
     private companion object {
