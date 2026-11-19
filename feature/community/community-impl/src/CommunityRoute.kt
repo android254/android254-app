@@ -31,6 +31,6 @@ fun CommunityRoute() {
             savedIndex = it
             selection.select(it)
         },
-        content = { tabs[index].Content() },
+        pageContent = { tabs[it].Content() },
     )
 }
