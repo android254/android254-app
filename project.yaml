@@ -8,7 +8,11 @@ modules:
   - core/platform
   - core/testing
   - core/ui
-  - feature/talks/api
-  - feature/talks/impl
+  - feature/community/community-api
+  - feature/community/community-impl
+  - feature/jobs/jobs-api
+  - feature/jobs/jobs-impl
+  - feature/talks/talks-api
+  - feature/talks/talks-impl
   - iosApp
   - shared

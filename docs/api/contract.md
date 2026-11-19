@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-11-19):** `Job` gains `employmentType` (`FULL_TIME`, `PART_TIME`, `CONTRACT`, `INTERNSHIP`), `seniority` (nullable; `JUNIOR`, `MID`, `SENIOR`, `LEAD`), `responsibilities` and `companyAbout` (nullable). `GET /v1/jobs` accepts a repeatable `employmentType` and replies with `totalCount`, the number of jobs matching the search and filters.
 - **v0.1, draft (2026-11-17):** Talk formats are `LIGHTNING`, `FULL_SESSION`, `WORKSHOP` and `PANEL`, replacing `TALK`. `TalkSubmission.ownRole` and `PanelInvite.role` are `MODERATOR` or `PANELIST`, and `PanelInvite.expiresAt` is added. `POST …/panelists` takes `role`. Added `GET /v1/me/panel-invites/{submissionId}` and `POST /v1/me/panel-invites/{submissionId}/response`, and an open-questions list for the call for speakers.
 - **v0.1, draft (2026-11-12):** `Job.placement` FEATURED embeds the full `sponsor` instead of `sponsorId`, so the app can show a sponsor that no cached event lists.
 - **v0.1, draft (2026-11-01):** `PUT /v1/me` replaces the profile, so an omitted or `null` `headline` or `bio` clears it. `CheckInSummary.capacity` is nullable: `null` means no limit, and the app doesn't compute `stillToArrive` then.
@@ -422,7 +423,7 @@ A check-in that is not on the list, or is already checked in, returns `200` with
 
 ## Community
 
-Covers `JobRepository` and `ConnectionRepository` (R9, R11). Models: `Job`, `JobPlacement`, `SalaryRange`, `Connection`, `ConnectionState`, `JobFilters`.
+Covers `JobRepository` and `ConnectionRepository` (R9, R11). Models: `Job`, `JobResponsibility`, `JobPlacement`, `SalaryRange`, `Connection`, `ConnectionState`, `JobFilters`.
 
 Replies that return a `Connection` nest the full `Member` (the shape in People and topics → Models), so the app can store the member for offline profile reads. Requests stay ID-only.
 
@@ -430,13 +431,15 @@ Replies that return a `Connection` nest the full `Member` (the shape in People a
 
 | Method and path | Request | Response | Errors | Repository |
 | --- | --- | --- | --- | --- |
-| `GET /v1/jobs?q=&workMode=&topic=&featuredOnly=&cursor=&limit=` | **Public.** Query. `workMode` and `topic` may repeat. | Paginated `Job`; ordered by Featured first, then newest `postedAt` first | `VALIDATION_FAILED` (`field` `workMode` or `topic`) | `JobRepository.observeJobs(query, filters)`, `refresh()` |
+| `GET /v1/jobs?q=&workMode=&employmentType=&topic=&featuredOnly=&cursor=&limit=` | **Public.** Query. `workMode`, `employmentType` and `topic` may repeat. | Paginated `Job`, plus `totalCount` (the number of jobs matching the search and filters, across all pages); ordered by Featured first, then newest `postedAt` first | `VALIDATION_FAILED` (`field` `workMode`, `employmentType` or `topic`) | `JobRepository.observeJobs(query, filters)`, `observeJobCount(query, filters)`, `refresh()` |
 | `GET /v1/jobs/{id}` | **Public.** none | `Job` | `NOT_FOUND` | `JobRepository.observeJob(id)` |
 | `GET /v1/me/saved-jobs` | **Token.** none | `{ "items": [ "job_12" ] }` (job IDs); unordered | `UNAUTHORIZED` | `JobRepository.observeSavedJobIds()` |
 | `PUT /v1/me/saved-jobs/{id}` | **Token.** none | `204` | `NOT_FOUND` | `JobRepository.setSaved(id, true)` |
 | `DELETE /v1/me/saved-jobs/{id}` | **Token.** none | `204` | `NOT_FOUND` | `JobRepository.setSaved(id, false)` |
 
-`JobFilters` in the query: `workMode` takes `ONSITE`, `REMOTE` or `HYBRID`. `featuredOnly=true` returns only featured jobs.
+`JobFilters` in the query: `workMode` takes `ONSITE`, `REMOTE` or `HYBRID`. `employmentType` takes `FULL_TIME`, `PART_TIME`, `CONTRACT` or `INTERNSHIP`. `featuredOnly=true` returns only featured jobs.
+
+**Open:** the backend must accept the `employmentType` query parameter, return `totalCount` on `GET /v1/jobs`, and return `employmentType`, `seniority`, `responsibilities` and `companyAbout` on every `Job`.
 
 **Open:** `Job.placement` `FEATURED` requires `salaryRange`. The app rejects a featured job without one. Confirm the backend enforces the same rule.
 
@@ -475,11 +478,18 @@ Replies that return a `Connection` nest the full `Member` (the shape in People a
   "closesAt": null,
   "applyUrl": "https://kasha.example.com/careers/android",
   "description": "Build the Kasha patient app in Compose.",
-  "topicIds": ["top_compose"]
+  "topicIds": ["top_compose"],
+  "employmentType": "FULL_TIME",
+  "seniority": "SENIOR",
+  "responsibilities": [
+    { "title": "Own the Android app", "detail": "Ship the patient app in Compose." },
+    { "title": "Review pull requests", "detail": null }
+  ],
+  "companyAbout": "Kasha Health builds software for clinics."
 }
 ```
 
-`Job.workMode`: `ONSITE`, `REMOTE`, `HYBRID`. `Job.status`: `OPEN`, `CLOSED`.
+`Job.workMode`: `ONSITE`, `REMOTE`, `HYBRID`. `Job.status`: `OPEN`, `CLOSED`. `Job.employmentType`: `FULL_TIME`, `PART_TIME`, `CONTRACT`, `INTERNSHIP`. `Job.seniority`: `JUNIOR`, `MID`, `SENIOR`, `LEAD`, or `null`. `responsibilities` is an empty list when none were given; `detail` and `companyAbout` are `null` when not provided.
 
 `JobPlacement` cases: `{ "type": "STANDARD" }`, `{ "type": "FEATURED", "sponsor": Sponsor }`. `sponsor` uses the `Sponsor` model from Meetups.
 

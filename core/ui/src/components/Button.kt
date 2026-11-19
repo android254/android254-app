@@ -4,15 +4,19 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -267,7 +271,6 @@ fun Button(
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
         )
         if (trailingIcon != null) {
             Icon(
@@ -340,5 +343,33 @@ private fun ButtonPreview(
                     Modifier
                 },
         )
+    }
+}
+
+/** Buttons in a horizontally scrolling row, where the width is unbounded. Every label must still show. */
+@Android254ComponentPreviews
+@Composable
+private fun ButtonScrollingRowPreview() {
+    ComponentPreviewWrapper {
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8),
+        ) {
+            Button(text = "Register for event", onClick = {}, style = ButtonStyle.Filled, leadingIcon = Android254Icons.Add)
+            Button(text = "Save", onClick = {}, style = ButtonStyle.Tonal)
+            Button(text = "Share with a friend", onClick = {}, style = ButtonStyle.Outlined, trailingIcon = Android254Icons.Add)
+        }
+    }
+}
+
+/** Two Buttons in a Row with `height(IntrinsicSize.Min)`. Intrinsic measurement must not throw. */
+@Android254ComponentPreviews
+@Composable
+private fun ButtonIntrinsicSizePreview() {
+    ComponentPreviewWrapper {
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
+            Button(text = "Register", onClick = {}, style = ButtonStyle.Filled)
+            Button(text = "Share with a friend", onClick = {}, style = ButtonStyle.Outlined, trailingIcon = Android254Icons.Add)
+        }
     }
 }

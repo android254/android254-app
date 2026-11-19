@@ -132,6 +132,16 @@ Springs drive state changes, such as selection, press and enabled. Read them thr
 
 `MotionCatalog()` (`core/ui/src/theme/MotionCatalog.kt`) shows every motion token on its own track: the seven springs (including the bouncy spatial spring that moves the navigation selection pill), `toastSpring()`, and the `DURATION_SHORT_MILLIS` and `DURATION_MEDIUM_MILLIS` tweens. Each track moves a circle from point A to point B and back. Tap a track, or use Play all, to run it. Effects tracks also animate the circle's colour and alpha, so the lack of bounce is visible. The reduce-motion switch starts from the platform setting and shows the snap. The rows sit in a `LazyColumn` keyed by label, and Play all still runs every track, including ones scrolled off screen, because each track's progress and animation are held above the list. Its preview is `@Android254ComponentPreviews`, and it works in interactive mode.
 
+### Shared elements
+
+`Modifier.sharedMorph(key, kind)` (`ke.kotlinke.android254.core.ui.motion`, `SharedElement.kt`) morphs an element from one screen into the next: from a tapped card into the detail's header, and back on back.
+
+- Mark the element on both screens with the same `key`. `SharedMorphKind.Element` carries the same content (a photo). `Bounds` is for content that differs, such as a logo tile and an avatar: the two cross-fade inside the moving bounds. `Text` is for a title in two text styles: the bounds move and the text scales to fit, anchored at its start edge. The bounds move on `Android254Theme.motion.spatial()`.
+- It needs `LocalSharedTransitionScope` and `LocalSharedVisibilityScope`. The app's navigation host provides both (`SharedElementHost` and a per-entry decorator in `shared/navigation`). Everywhere else, such as previews and tests, they're null and the modifier returns the modifier unchanged.
+- It's also a no-op under reduce motion, and while the host shows two panes (the detail sits beside its list, so there's nothing to morph).
+- A key must match one source on screen. A list that can show the same item twice keys only the card that was opened. Jobs remembers the opened card (`openedCard` in `JobBoardContent`) and gives only that one the keys.
+- Talks and Events reuse it the same way: pass `Modifier.sharedMorph(...)` to the card's hook modifiers and apply the same key in the detail.
+
 ### Timelines
 
 For choreographed sequences such as the celebration, use `ke.kotlinke.android254.core.ui.motion` (`Timeline.kt`) instead of one animation per element. One clock runs from 0 to 1, and each element reads its own window of it. This mirrors Figma's keyframe tracks.
@@ -188,6 +198,7 @@ Every focusable control draws the same focus indicator through `Modifier.focusRi
 - **Outline:** the indicator follows the shape's outline, so pills and rounded corners get a matching ring. Only the area outside the shape is painted, so the control's fill, own border and content don't change, focused or not.
 - **Layout:** the indicator draws past the bounds and doesn't change the control's size or touch target. A parent that clips cuts it off.
 - **Fade:** the ring fades in and out on `effects(MotionSpeed.Fast)` as `focused` changes. Under reduce motion it snaps.
+- **Input mode:** the ring shows only when the user is navigating by keyboard or D-pad (`LocalInputModeManager.inputMode == InputMode.Keyboard`), like Material's focus-visible. Compose can give the first focusable focus on its own in touch mode (for example the Jobs search field on a large screen), and that shows no ring. Inspection mode (previews and screenshot tests) always draws it, so forced Focused samples render. A touch-focused text field still shows its caret and the IME.
 - **When:** nothing is drawn unless `focused` is true. Each control passes the `focused` flag from its interaction source. Controls with a disabled state (Button, IconButton, Chip) pass `showFocus`, which is `focused` and enabled, and Switch also requires `onCheckedChange` to be set, so disabled and non-focusable controls never show a ring. SegmentedButton and SearchField have no disabled state and pass `focused` directly.
 
 The indicator draws up to 5dp outside the control. A parent that clips to its bounds, or puts edge-to-edge controls flush against its edge, cuts it off. Give the parent room: use inner padding on a Card or container, and `contentPadding` on a `LazyColumn`, `LazyRow` or similar list, so that a control at the edge still has 5dp of clear space around it. Don't clip the parent to its exact bounds.
@@ -237,7 +248,7 @@ Styles (`ButtonStyle`):
 | `Text` | none | primary | none |
 | `Inverse` | inverseSurface | inverseOnSurface | none |
 
-Every style is at least 48dp tall, with a pill shape. `Text` uses 12dp horizontal padding, and the others use 24dp. The icon and label are centred in the pill, so a button wider than its content (for example `Modifier.fillMaxWidth()`) keeps its label in the middle. The label is single-line and truncates with an ellipsis (see [Single-line control labels](#single-line-control-labels)). Pressed draws a 10% state layer over the container. Focused draws the shared focus ring (see [Focus ring](#focus-ring)). Disabled draws the labels at onSurface 38%, and the Filled, Tonal and Inverse containers at onSurface 12%. Pressed and focused come from the interaction source, so the caller doesn't set them.
+Every style is at least 48dp tall, with a pill shape. `Text` uses 12dp horizontal padding, and the others use 24dp. The icon and label are centred in the pill, so a button wider than its content (for example `Modifier.fillMaxWidth()`) keeps its label in the middle. The label is single-line and truncates with an ellipsis (see [Single-line control labels](#single-line-control-labels)). The label has no weight, so the button's width follows its content, in a bounded or unbounded row alike (a `LazyRow` or `horizontalScroll` works, and so does an `IntrinsicSize` parent). A long label in a narrow bounded parent may push a trailing element instead of truncating. Pressed draws a 10% state layer over the container. Focused draws the shared focus ring (see [Focus ring](#focus-ring)). Disabled draws the labels at onSurface 38%, and the Filled, Tonal and Inverse containers at onSurface 12%. Pressed and focused come from the interaction source, so the caller doesn't set them.
 
 Overloads and parameters:
 
@@ -320,7 +331,7 @@ The count pill is surfaceContainerHighest when unselected and primary when selec
 
 Figma draws no Topic Disabled state and no selected Topic Pressed state. Those two are derived from the shared rules, so they are not from Figma yet. Topic Disabled uses an onSurface 12% container and onSurface 38% content, with no border. Topic selected Pressed uses the onPrimaryContainer overlay at 10%. Update both when Figma draws them.
 
-Pressed draws a 10% state layer, and focus draws the shared focus ring (see [Focus ring](#focus-ring)). Disabled draws the label at onSurface 38%. Filter's disabled selected state has an onSurface 12% container, as in Figma. A chip is 32dp tall, and its touch target is at least 48dp. The icon, check, label and count stay together as one group. The label is single-line and truncates with an ellipsis.
+Pressed draws a 10% state layer, and focus draws the shared focus ring (see [Focus ring](#focus-ring)). Disabled draws the label at onSurface 38%. Filter's disabled selected state has an onSurface 12% container, as in Figma. A chip is 32dp tall, and its touch target is at least 48dp. The icon, check, label and count stay together as one group. The label is single-line and truncates with an ellipsis when the parent bounds the chip. A chip is a plain wrap-content row with no weighted label, so its width follows its content in any parent (`LazyRow`, `horizontalScroll` and `IntrinsicSize` included). The width animates with `animateContentSize` on the spatial spring when the check appears or disappears, and the container, content and border colours fade on selection. Both snap under reduce motion. A long label in a narrow bounded parent may push a trailing element (the count) instead of truncating.
 
 Overloads and parameters:
 
@@ -373,6 +384,29 @@ SegmentedButton(
     options = listOf("Scan", "My code"),
     selectedIndex = view,
     onSelect = { view = it },
+)
+```
+
+### TabRow
+
+A row of two or more equal-width tabs, one selected, for switching between the top-level sections of a screen, such as Jobs and People in Community.
+
+- **Use when** a screen has two or more sections that sit side by side under one top bar, and exactly one is shown at a time.
+- **Don't use when** the views sit inside a screen's content (use `SegmentedButton`, such as Scan and My code), or when the choice is a filter (use `Chip`).
+
+Each tab is at least 48dp tall. Its label wraps, so at 200% font it grows instead of cutting off. The selected label is `primary` and the others are `onSurfaceVariant`. An indicator sits under the selected label, drawn in `primary` at `Sizes.tabIndicatorHeight` (3dp), with a 1dp `outlineVariant` divider under the row. Tabs are selectables with `Role.Tab`, so TalkBack announces each one and whether it is selected. Focus draws the shared focus ring (see [Focus ring](#focus-ring)) around the label.
+
+- `TabRow(tabs: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier)`. It requires at least two tabs, and `selectedIndex` must be within them. `onSelect` receives the index of the tapped tab, and the caller updates `selectedIndex`.
+- **Animation:** the indicator's offset and width move on the spatial default spring, following the selected label's measured position, so a label that is wider than its neighbours stretches the indicator. The label colour fades on the effects default spring. Under reduce motion, the indicator and colours snap.
+- **Previews:** `TabRowPreview` shows two and three tabs. `TabRowInteractivePreview` holds its own selection, so tapping a tab plays the animation. `TabRowReduceMotionPreview` is the same selection under `LocalReduceMotion`, where everything snaps.
+
+```kotlin
+var section by remember { mutableIntStateOf(0) }
+
+TabRow(
+    tabs = listOf("Jobs", "People"),
+    selectedIndex = section,
+    onSelect = { section = it },
 )
 ```
 
@@ -645,13 +679,16 @@ EventCardFeatured(
 
 A job listing from Figma (Cards, JobCard, `69:230`). It sits on `Android254Card` with a 24dp radius and is the whole card's button. Use it for each job in a job board list.
 
-- `JobCard(title, companyLine, tags, highlightedTag, salary, postedAge, saved, onToggleSave, onClick, modifier, logo: Painter? = null, logoInitials)`. The logo is a 48dp tile with `medium` corners: the `logo` cropped to fill it, or `logoInitials` on tertiaryContainer.
+- `JobCard(title, companyLine, tags, highlightedTag, salary, postedAge, saved, onToggleSave, onClick, modifier, logo: Painter? = null, logoInitials, featuredLabel: String? = null, verified: Boolean = false, logoModifier: Modifier = Modifier, titleModifier: Modifier = Modifier)`. The logo is a 48dp tile with `medium` corners: the `logo` cropped to fill it, or `logoInitials` on tertiaryContainer.
 - The title is `titleSmall`, the company line is `bodyMedium` and one line, and the salary and posted age are Mono/Meta. The tags are `StatusBadge`s with no icon, wrapped in a `FlowRow`. The tag equal to `highlightedTag` is Success, and the rest are Neutral (`jobTagTone`, pure and tested in `JobCardTest`).
 - The bookmark is an `IconButton` (Standard) in the top corner, with `saved` as its selected state. It's its own node, so TalkBack reaches it separately. Its icon is `BookmarkFilled` when saved. Its label is "Save job". TalkBack announces its state as selected or not selected, through the toggle semantics that `IconButton` gets from a non-null `selected`.
 - The rest of the card is one merged button node with the pressed overlay and the shared focus ring. `onClick` runs on tap.
 - **Animation:** the bookmark inherits its animation from `IconButton`: the colours fade and the icon bounces when it's saved. The card itself doesn't change.
 - **Previews:** `JobCardBookmarkInteractivePreview` holds its own saved state, so tapping the bookmark plays the animation. `JobCardBookmarkReduceMotionPreview` is the same toggle under `LocalReduceMotion`, where everything snaps.
-- Not built from Figma yet: the Featured label above the header and the Verified check after the company name. Both come from Figma's boolean variants but aren't in the API.
+- **Featured label:** with `featuredLabel` set, a star and the label sit above the header, in the primary Mono/Overline style. The caller passes the text in capitals, as with `EventCardFeatured`'s overline. The label stays clear of the bookmark.
+- **Verified check:** with `verified = true`, a 16dp check-circle sits after the company line, in primary. Its content description is "Verified company". The check stays in view when the company name is long, because the name is what gets truncated.
+- With the defaults, the card has neither, and it's the same as before.
+- **Hooks:** `logoModifier` goes on the 48dp logo tile and `titleModifier` on the title. They default to nothing. A caller uses them to mark the logo and title for a shared-element morph into a detail screen (`sharedMorph`, see Motion), so `JobCard` doesn't depend on it.
 
 ```kotlin
 JobCard(
@@ -821,6 +858,13 @@ StateMessage(
     onAction = onBrowse,
 )
 ```
+
+### DetailPlaceholder
+
+The detail pane's content while a list shows beside no open detail, in `components/DetailPlaceholder.kt`. It is `DetailPlaceholder(title, body, modifier = Modifier, icon = Android254Icons.Info)`: an `Android254Scaffold` with an Empty `StateMessage` centred in it, so it clears the system bars like any detail pane.
+
+- **Use when** a list-pane key registers `detailPlaceholder` and you own the copy. Say what to pick, such as "Pick a role".
+- **Don't use when** the screen is empty because it has no data. Use `StateMessage` for that.
 
 ### InlineNote
 
@@ -1125,7 +1169,7 @@ It shows a photo loaded by Coil 3 from a model, or the initials of `name`, or th
 - `Avatar(name: String, imageUrl: String, modifier: Modifier = Modifier, size: AvatarSize = AvatarSize.MD)`: the same, for a URL.
 - `Avatar(name: String, image: Painter, modifier: Modifier = Modifier, size: AvatarSize = AvatarSize.MD)`: draws the caller's `Painter` directly, without Coil.
 - The name is the accessible label (merged into one node), so TalkBack reads the name only. Don't label the avatar again in the caller. A blank name makes the avatar unlabelled.
-- Coil needs a singleton `ImageLoader` with a network fetcher. The app roots set it (`setSingletonImageLoaderFactory` in `MainActivity` and `ViewController`), with `KtorNetworkFetcherFactory`. Previews pass no model, so they show the fallback and never reach Coil.
+- Coil needs a singleton `ImageLoader` with a network fetcher. The app roots set it (`setSingletonImageLoaderFactory` in `MainActivity` and `ViewController`), with `KtorNetworkFetcherFactory`. Previews never reach Coil: they cover the name-only and `model = null` calls, and a stand-in for Coil's loading/error slot. That slot propagates min constraints, so the fallback sits in a full-size centred Box there; a bare Text would draw at the top-left.
 - Pure helpers, unit-tested in `AvatarTest`: `initialsOf(name)` (first and last word's initials, at most two, uppercased), `AvatarSize.diameter()` and `AvatarSize.placeholderIconSize()`.
 
 ```kotlin
@@ -1145,7 +1189,7 @@ A non-interactive status label as a pill, in five tones from Figma: `Primary`, `
 
 `StatusBadge(label: String, modifier: Modifier = Modifier, tone: StatusBadgeTone = StatusBadgeTone.Neutral, showIcon: Boolean = false)`.
 
-- The label is single-line and truncates with an ellipsis at 200% font, so the pill keeps its height.
+- The label is single-line and truncates with an ellipsis at 200% font, so the pill keeps its height. The label has no weight, so the badge's width follows its content, and it works in a `LazyRow`, `horizontalScroll` and `IntrinsicSize` parents.
 - `showIcon = true` draws the tone's fixed glyph before the label: Primary bolt, Success check_circle, Warning schedule, Error error, Neutral info. The glyph can't be changed, so a status is never shown by colour alone. It's decorative, because the label carries the meaning.
 - Tone colours come from `StatusBadgeTone.colors(colorScheme, extendedColors)`: Primary uses primaryContainer, Success and Warning use the extended container colours, Error uses errorContainer, and Neutral uses surfaceContainerHighest with onSurfaceVariant text.
 - Pure helpers, unit-tested in `StatusBadgeTest`: `colors`, `icon()` and `countLabel(count)`.
@@ -1289,6 +1333,7 @@ The action bar at the foot of a multi-step flow: an outlined secondary and a fil
 - **Use when** a flow step has one main action and one alternative, such as "Save draft" and "Continue". Keep the primary to one per bar.
 - **Layout:** surfaceContainer background, a 1dp outlineVariant rule (`sizes.outlineBorder`) along the top edge, and `spacing.screenMargin` padding on the sides and top and bottom. The buttons are separated by `spacing.stackGap`. The secondary is a `Button(style = Outlined)` that wraps its label, and the primary is a `Button(style = Filled, trailingIcon = ArrowForward)` that takes the rest of the width.
 - **Insets:** it pads for the navigation bar (`WindowInsets.navigationBars`), and its background covers that padding, as `Android254NavigationBar` does.
+- **Icons:** the two-action overload also takes `secondaryIcon: DrawableResource? = null` (a leading icon on the secondary) and `primaryTrailingIcon: DrawableResource? = ArrowForward` (`null` for none). Job detail uses a bookmark and an open-in-new icon.
 - **Disabled:** `primaryEnabled = false` disables the primary only. The secondary is always enabled.
 - **200% font:** both buttons keep their height and truncate their labels with an ellipsis (see [Single-line control labels](#single-line-control-labels)).
 - **Previews:** `BottomActionBarPreview` (`BottomActionBarPreviewProvider`) covers the default, a disabled primary, and long labels.

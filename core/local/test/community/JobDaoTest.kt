@@ -158,5 +158,9 @@ class JobDaoTest : RobolectricTests() {
         closesAt = null,
         applyUrl = "https://example.com/apply/$id",
         description = "Build the member app.",
+        employmentType = "FullTime",
+        seniority = "Senior",
+        responsibilities = "[]",
+        companyAbout = null,
     )
 }

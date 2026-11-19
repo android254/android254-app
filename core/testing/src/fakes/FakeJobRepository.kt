@@ -42,19 +42,19 @@ class FakeJobRepository(
         query: String,
         filters: JobFilters,
     ): Flow<PagingData<Job>> {
-        val needle = query.trim()
         val matches =
-            jobs
-                .filter { needle.isEmpty() || matches(it, needle) }
-                .filter { filters.workModes.isEmpty() || it.workMode in filters.workModes }
-                .filter { filters.topics.isEmpty() || it.topics.items.any { topic -> topic.id in filters.topics } }
-                .filter { !filters.featuredOnly || it.placement is JobPlacement.Featured }
+            matching(query, filters)
                 .sortedWith(
                     compareBy<Job> { it.placement !is JobPlacement.Featured }
                         .thenByDescending { it.postedAt },
                 )
         return conditions.pager(items = { matches })
     }
+
+    override fun observeJobCount(
+        query: String,
+        filters: JobFilters,
+    ): Flow<Int?> = flowOf(matching(query, filters).size)
 
     override fun observeJob(id: JobId): Flow<DomainResult<Job>> =
         conditions.read(
@@ -110,6 +110,19 @@ class FakeJobRepository(
             return ids.toList()
         }
         return emptyList()
+    }
+
+    private fun matching(
+        query: String,
+        filters: JobFilters,
+    ): List<Job> {
+        val needle = query.trim()
+        return jobs
+            .filter { needle.isEmpty() || matches(it, needle) }
+            .filter { filters.workModes.isEmpty() || it.workMode in filters.workModes }
+            .filter { filters.employmentTypes.isEmpty() || it.employmentType in filters.employmentTypes }
+            .filter { filters.topics.isEmpty() || it.topics.items.any { topic -> topic.id in filters.topics } }
+            .filter { !filters.featuredOnly || it.placement is JobPlacement.Featured }
     }
 
     private fun matches(

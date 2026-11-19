@@ -12,12 +12,14 @@ data class ItemsDto<T>(
 )
 
 /**
- * A paged reply: `{ "items": [...], "nextCursor": ... }`. [nextCursor] is null on the last page.
+ * A paged reply: `{ "items": [...], "nextCursor": ... }`. [nextCursor] is null on the last page. [totalCount] is the number of matches across all pages, sent by endpoints that
+ * report it (`GET /v1/jobs`), and null elsewhere.
  */
 @Serializable
 data class PageDto<T>(
     val items: List<T>,
     val nextCursor: String?,
+    val totalCount: Int? = null,
 )
 
 /** The error body the backend returns with a non-2xx reply. [code] is parsed but not used for mapping. */

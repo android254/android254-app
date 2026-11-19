@@ -1,6 +1,9 @@
 package ke.kotlinke.android254.core.testing.fakes
 
 import androidx.paging.testing.asSnapshot
+import ke.kotlinke.android254.core.domain.community.EmploymentType
+import ke.kotlinke.android254.core.domain.community.Seniority
+import ke.kotlinke.android254.core.domain.community.WorkMode
 import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.JobFilters
 import ke.kotlinke.android254.core.domain.result.DomainError
@@ -35,6 +38,73 @@ class FakeJobRepositoryTest {
 
             assertEquals(listOf(Fixtures.savannaJob, Fixtures.pwaniJob), jobs)
         }
+
+    @Test
+    fun `the employment type filter gives only jobs of those types`() =
+        runTest {
+            val repository = FakeJobRepository(FakeSession())
+
+            val jobs =
+                repository
+                    .observeJobs("", JobFilters(employmentTypes = setOf(EmploymentType.FullTime, EmploymentType.Contract)))
+                    .asSnapshot()
+
+            assertEquals(
+                listOf(Fixtures.savannaJob, Fixtures.pwaniJob, Fixtures.kilimaniJob, Fixtures.closedJob),
+                jobs,
+            )
+        }
+
+    @Test
+    fun `employment type and work mode filters combine`() =
+        runTest {
+            val repository = FakeJobRepository(FakeSession())
+            val filters =
+                JobFilters(
+                    employmentTypes = setOf(EmploymentType.FullTime, EmploymentType.Contract),
+                    workModes = setOf(WorkMode.Remote),
+                )
+
+            val jobs = repository.observeJobs("", filters).asSnapshot()
+
+            assertEquals(listOf(Fixtures.pwaniJob), jobs)
+        }
+
+    @Test
+    fun `observeJobCount equals the number of jobs a query matches`() =
+        runTest {
+            val repository = FakeJobRepository(FakeSession())
+
+            assertEquals(2, repository.observeJobCount("kilimani", JobFilters()).first())
+            assertEquals(Fixtures.jobs.size, repository.observeJobCount("", JobFilters()).first())
+        }
+
+    @Test
+    fun `observeJobCount equals the number of jobs the filters match`() =
+        runTest {
+            val repository = FakeJobRepository(FakeSession())
+            val filters = JobFilters(employmentTypes = setOf(EmploymentType.PartTime, EmploymentType.Internship))
+
+            assertEquals(2, repository.observeJobCount("", filters).first())
+            assertEquals(
+                repository.observeJobs("", filters).asSnapshot().size,
+                repository.observeJobCount("", filters).first(),
+            )
+        }
+
+    @Test
+    fun `the fixtures cover every employment type and seniority`() {
+        assertEquals(EmploymentType.entries.toSet(), Fixtures.jobs.map { it.employmentType }.toSet())
+        assertEquals(Seniority.entries.toSet(), Fixtures.jobs.mapNotNull { it.seniority }.toSet())
+    }
+
+    @Test
+    fun `exactly two fixture jobs have responsibilities and a company description`() {
+        val described = Fixtures.jobs.filter { it.responsibilities.isNotEmpty() && it.companyAbout != null }
+
+        assertEquals(listOf(Fixtures.savannaJob, Fixtures.pwaniJob), described)
+        assertEquals(2, Fixtures.jobs.count { it.responsibilities.isNotEmpty() || it.companyAbout != null })
+    }
 
     @Test
     fun `setSaved makes the job appear in observeSavedJobIds`() =

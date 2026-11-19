@@ -3,7 +3,8 @@ product:
   platforms: [ android, iosArm64, iosSimulatorArm64 ]
 
 dependencies:
-  - //feature/talks/api
+  - //feature/jobs/jobs-api
+  - //feature/community/community-api
   - //core/ui
   - //core/domain
   - //core/navigation
@@ -14,6 +15,7 @@ dependencies:
   - $compose.preview
   - $libs.androidx.paging.common
   - $libs.androidx.paging.compose
+  - $libs.kotlinx.datetime
   - $libs.koin.core
   - $libs.koin.compose
   - $libs.koin.compose.viewmodel
@@ -35,4 +37,4 @@ settings:
       - id: io.insert-koin.compiler.plugin
         dependency: $libs.koin.compiler.plugin
         options:
-          moduleId: ":feature:talks:impl"
+          moduleId: ":feature:jobs:jobs-impl"

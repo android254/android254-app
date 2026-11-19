@@ -10,6 +10,8 @@ import ke.kotlinke.android254.core.network.NetworkConfig
 import ke.kotlinke.android254.core.network.di.networkModule
 import ke.kotlinke.android254.core.platform.di.platformModule
 import ke.kotlinke.android254.core.platform.push.PushTokenRegistration
+import ke.kotlinke.android254.feature.community.impl.communityModule
+import ke.kotlinke.android254.feature.jobs.impl.jobsModule
 import ke.kotlinke.android254.feature.talks.impl.talksModule
 import ke.kotlinke.android254.navigation.DeepLinkInbox
 import ke.kotlinke.android254.navigation.appKeyRegistration
@@ -30,6 +32,8 @@ import org.koin.mp.KoinPlatformTools
 val appModule =
     module {
         includes(placeholderNavigationModule)
+        includes(communityModule)
+        includes(jobsModule)
         includes(talksModule)
         includes(networkModule, localModule, dataModule, platformModule())
         includes(repositoryModule)

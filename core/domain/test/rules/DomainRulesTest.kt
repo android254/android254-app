@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.core.domain.rules
 
 import ke.kotlinke.android254.core.domain.common.CappedList
+import ke.kotlinke.android254.core.domain.community.EmploymentType
 import ke.kotlinke.android254.core.domain.community.Job
 import ke.kotlinke.android254.core.domain.community.JobPlacement
 import ke.kotlinke.android254.core.domain.community.JobStatus
@@ -199,6 +200,10 @@ class DomainRulesTest {
         applyUrl = "https://example.com/apply",
         description = "Build the Android app.",
         topics = CappedList(items = emptyList<Topic>(), totalCount = 0),
+        employmentType = EmploymentType.FullTime,
+        seniority = null,
+        responsibilities = emptyList(),
+        companyAbout = null,
     )
 
     private fun twoDayEvent() = event(endsAt = Instant.parse("2027-01-23T14:00:00Z"))

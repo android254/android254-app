@@ -4,10 +4,13 @@ import ke.kotlinke.android254.core.data.events.toDomain
 import ke.kotlinke.android254.core.data.events.toEntity
 import ke.kotlinke.android254.core.data.people.toDomain
 import ke.kotlinke.android254.core.domain.common.CappedList
+import ke.kotlinke.android254.core.domain.community.EmploymentType
 import ke.kotlinke.android254.core.domain.community.Job
 import ke.kotlinke.android254.core.domain.community.JobPlacement
+import ke.kotlinke.android254.core.domain.community.JobResponsibility
 import ke.kotlinke.android254.core.domain.community.JobStatus
 import ke.kotlinke.android254.core.domain.community.SalaryRange
+import ke.kotlinke.android254.core.domain.community.Seniority
 import ke.kotlinke.android254.core.domain.community.WorkMode
 import ke.kotlinke.android254.core.domain.ids.JobId
 import ke.kotlinke.android254.core.domain.money.Money
@@ -20,12 +23,17 @@ import ke.kotlinke.android254.core.local.people.ChapterTopicDao
 import ke.kotlinke.android254.core.local.people.TopicEntity
 import ke.kotlinke.android254.core.network.community.JobDto
 import ke.kotlinke.android254.core.network.community.JobPlacementDto
+import ke.kotlinke.android254.core.network.community.JobResponsibilityDto
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+import ke.kotlinke.android254.core.network.community.EmploymentType as EmploymentTypeDto
 import ke.kotlinke.android254.core.network.community.JobStatus as JobStatusDto
+import ke.kotlinke.android254.core.network.community.Seniority as SeniorityDto
 import ke.kotlinke.android254.core.network.community.WorkMode as WorkModeDto
 
-// DTO → entity. Entities store the domain enum names (`Onsite`, `Open`) and the placement names (`STANDARD`, `FEATURED`),
+// DTO → entity. Entities store the domain enum names (`Onsite`, `Open`, `FullTime`, `Senior`) and the placement names (`STANDARD`, `FEATURED`),
 // which the read mapper parses back.
 
 /**
@@ -59,6 +67,10 @@ internal fun JobDto.toEntities(): JobGraph {
                 closesAt = closesAt,
                 applyUrl = applyUrl,
                 description = description,
+                employmentType = employmentType.toDomain().name,
+                seniority = seniority?.toDomain()?.name,
+                responsibilities = responsibilities.encode(),
+                companyAbout = companyAbout,
             ),
         topicRefs = topicIds.mapIndexed { index, topicId -> JobTopicCrossRef(jobId = id, topicId = topicId, position = index) },
         sponsor = featured?.sponsor?.toEntity(),
@@ -97,6 +109,10 @@ internal fun JobWithTopics.toDomain(
                 items = topicIds.mapNotNull { topics[it]?.toDomain() },
                 totalCount = topicIds.size,
             ),
+        employmentType = EmploymentType.valueOf(row.employmentType),
+        seniority = row.seniority?.let { Seniority.valueOf(it) },
+        responsibilities = row.responsibilities.decodeResponsibilities(),
+        companyAbout = row.companyAbout,
     )
 }
 
@@ -138,6 +154,39 @@ private fun JobEntity.salaryRange(): SalaryRange? {
         null
     }
 }
+
+/** The network employment type for a domain [EmploymentType], as the search filter sends it. */
+internal fun EmploymentType.toDto(): EmploymentTypeDto =
+    when (this) {
+        EmploymentType.FullTime -> EmploymentTypeDto.FULL_TIME
+        EmploymentType.PartTime -> EmploymentTypeDto.PART_TIME
+        EmploymentType.Contract -> EmploymentTypeDto.CONTRACT
+        EmploymentType.Internship -> EmploymentTypeDto.INTERNSHIP
+    }
+
+private fun EmploymentTypeDto.toDomain(): EmploymentType =
+    when (this) {
+        EmploymentTypeDto.FULL_TIME -> EmploymentType.FullTime
+        EmploymentTypeDto.PART_TIME -> EmploymentType.PartTime
+        EmploymentTypeDto.CONTRACT -> EmploymentType.Contract
+        EmploymentTypeDto.INTERNSHIP -> EmploymentType.Internship
+    }
+
+private fun SeniorityDto.toDomain(): Seniority =
+    when (this) {
+        SeniorityDto.JUNIOR -> Seniority.Junior
+        SeniorityDto.MID -> Seniority.Mid
+        SeniorityDto.SENIOR -> Seniority.Senior
+        SeniorityDto.LEAD -> Seniority.Lead
+    }
+
+/** Responsibilities are stored as one JSON array, because they are only ever read and written with their job. */
+private fun List<JobResponsibilityDto>.encode(): String = Json.encodeToString(ListSerializer(JobResponsibilityDto.serializer()), this)
+
+private fun String.decodeResponsibilities(): List<JobResponsibility> =
+    Json
+        .decodeFromString(ListSerializer(JobResponsibilityDto.serializer()), this)
+        .map { JobResponsibility(title = it.title, detail = it.detail) }
 
 /** The network work mode for a domain [WorkMode], as the search filter sends it. */
 internal fun WorkMode.toDto(): WorkModeDto =

@@ -1,9 +1,12 @@
 package ke.kotlinke.android254.core.data.community
 
 import ke.kotlinke.android254.core.domain.common.CappedList
+import ke.kotlinke.android254.core.domain.community.EmploymentType
 import ke.kotlinke.android254.core.domain.community.JobPlacement
+import ke.kotlinke.android254.core.domain.community.JobResponsibility
 import ke.kotlinke.android254.core.domain.community.JobStatus
 import ke.kotlinke.android254.core.domain.community.SalaryRange
+import ke.kotlinke.android254.core.domain.community.Seniority
 import ke.kotlinke.android254.core.domain.community.WorkMode
 import ke.kotlinke.android254.core.domain.events.Sponsor
 import ke.kotlinke.android254.core.domain.ids.SponsorId
@@ -17,6 +20,7 @@ import ke.kotlinke.android254.core.local.events.SponsorEntity
 import ke.kotlinke.android254.core.local.people.TopicEntity
 import ke.kotlinke.android254.core.network.community.JobDto
 import ke.kotlinke.android254.core.network.community.JobPlacementDto
+import ke.kotlinke.android254.core.network.community.JobResponsibilityDto
 import ke.kotlinke.android254.core.network.community.MoneyDto
 import ke.kotlinke.android254.core.network.community.SalaryRangeDto
 import ke.kotlinke.android254.core.network.events.SponsorDto
@@ -24,7 +28,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.time.Instant
+import ke.kotlinke.android254.core.network.community.EmploymentType as EmploymentTypeDto
 import ke.kotlinke.android254.core.network.community.JobStatus as JobStatusDto
+import ke.kotlinke.android254.core.network.community.Seniority as SeniorityDto
 import ke.kotlinke.android254.core.network.community.WorkMode as WorkModeDto
 
 class JobMappersTest {
@@ -60,6 +66,32 @@ class JobMappersTest {
         assertEquals(SalaryRange(Money(150_000_00), Money(200_000_00)), job.salaryRange)
         assertEquals(WorkMode.Hybrid, job.workMode)
         assertEquals(JobStatus.Closed, job.status)
+    }
+
+    @Test
+    fun theNewFieldsRoundTripFromDtoThroughTheEntityToTheDomainJob() {
+        val graph = featuredDto().toEntities()
+
+        val job = JobWithTopics(job = graph.job, topicRows = graph.topicRefs).toDomain(topics = emptyMap(), sponsor = graph.sponsor)
+
+        assertEquals(EmploymentType.PartTime, job.employmentType)
+        assertEquals(Seniority.Lead, job.seniority)
+        assertEquals(
+            listOf(JobResponsibility("Own the app", "Ship it."), JobResponsibility("Review", null)),
+            job.responsibilities,
+        )
+        assertEquals("Acme builds apps.", job.companyAbout)
+    }
+
+    @Test
+    fun aJobWithNoSeniorityResponsibilitiesOrAboutRoundTripsAsEmpty() {
+        val graph = standardDto().copy(seniority = null, responsibilities = emptyList(), companyAbout = null).toEntities()
+
+        val job = JobWithTopics(job = graph.job, topicRows = emptyList()).toDomain(topics = emptyMap(), sponsor = null)
+
+        assertEquals(null, job.seniority)
+        assertEquals(emptyList(), job.responsibilities)
+        assertEquals(null, job.companyAbout)
     }
 
     @Test
@@ -109,6 +141,10 @@ class JobMappersTest {
             applyUrl = "https://jobs.example.com/apply",
             description = "Build Android features.",
             topicIds = listOf("top_kotlin", "top_compose"),
+            employmentType = EmploymentTypeDto.PART_TIME,
+            seniority = SeniorityDto.LEAD,
+            responsibilities = listOf(JobResponsibilityDto("Own the app", "Ship it."), JobResponsibilityDto("Review", null)),
+            companyAbout = "Acme builds apps.",
         )
 
     private fun standardDto() = featuredDto().copy(placement = JobPlacementDto.Standard, salaryRange = null, topicIds = emptyList())
@@ -135,6 +171,10 @@ class JobMappersTest {
                     closesAt = null,
                     applyUrl = "https://jobs.example.com/apply",
                     description = "Build Android features.",
+                    employmentType = "FullTime",
+                    seniority = null,
+                    responsibilities = "[]",
+                    companyAbout = null,
                 ),
             topicRows = emptyList(),
         )

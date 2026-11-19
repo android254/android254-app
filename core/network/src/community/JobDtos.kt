@@ -23,6 +23,10 @@ import kotlin.time.Instant
  * @property applyUrl the link to apply on the company's site.
  * @property description the job description.
  * @property topicIds the IDs of the topics the job is tagged with.
+ * @property employmentType whether the job is full-time, part-time, a contract or an internship.
+ * @property seniority the level the job is pitched at, or null when it does not say.
+ * @property responsibilities what the role involves, in the poster's order; empty when none were given.
+ * @property companyAbout a short description of the company, or null when not provided.
  */
 @Serializable
 data class JobDto(
@@ -40,7 +44,41 @@ data class JobDto(
     val applyUrl: String,
     val description: String,
     val topicIds: List<String>,
+    val employmentType: EmploymentType,
+    val seniority: Seniority?,
+    val responsibilities: List<JobResponsibilityDto>,
+    val companyAbout: String?,
 )
+
+/**
+ * One responsibility of a job, from `docs/api/contract.md` → Community → Models.
+ *
+ * @property title the short heading.
+ * @property detail a sentence or two expanding on the title, or null when not provided.
+ */
+@Serializable
+data class JobResponsibilityDto(
+    val title: String,
+    val detail: String?,
+)
+
+/** The terms a job is offered on. The names are the contract's values. */
+@Serializable
+enum class EmploymentType {
+    FULL_TIME,
+    PART_TIME,
+    CONTRACT,
+    INTERNSHIP,
+}
+
+/** The level a job is pitched at. The names are the contract's values. */
+@Serializable
+enum class Seniority {
+    JUNIOR,
+    MID,
+    SENIOR,
+    LEAD,
+}
 
 /**
  * Where a job is done. The names are the contract's values.

@@ -22,13 +22,20 @@ typealias EntryInstaller = androidx.navigation3.runtime.EntryProviderScope<NavKe
  *
  * The entry gets the scene metadata of the marker [K] implements (see [ListPaneKey]); a key with no
  * marker gets none.
+ *
+ * [detailPlaceholder] applies when [K] is a [ListPaneKey]: it fills the detail pane while the list is shown beside
+ * no detail. It never shows at single-pane widths.
  */
-inline fun <reified K : NavKey> Module.navigation(noinline content: @Composable (K) -> Unit) {
+inline fun <reified K : NavKey> Module.navigation(
+    noinline detailPlaceholder: (@Composable () -> Unit)? = null,
+    noinline content: @Composable (K) -> Unit,
+) {
     val installer: EntryInstaller = {
+        val placeholderMetadata = detailPlaceholder?.let(::listPaneMetadataWith)
         addEntryProvider(
             K::class,
             { key: K -> key },
-            { key: K -> sceneMetadataOf(key) },
+            { key: K -> sceneMetadataOf(key, placeholderMetadata) },
             { key: K -> content(key) },
         )
     }

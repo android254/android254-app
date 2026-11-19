@@ -1,13 +1,17 @@
 package ke.kotlinke.android254.core.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -99,7 +103,6 @@ fun StatusBadge(
             color = colors.content,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
         )
     }
 }
@@ -206,6 +209,34 @@ private fun IndicatorPreview(
         Row(horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space12)) {
             DotIndicator()
             CountIndicator(count = count)
+        }
+    }
+}
+
+/** Badges in a horizontally scrolling row, where the width is unbounded. Every label must still show. */
+@Android254ComponentPreviews
+@Composable
+private fun StatusBadgeScrollingRowPreview() {
+    ComponentPreviewWrapper {
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8),
+        ) {
+            StatusBadge(label = "Registration open", tone = StatusBadgeTone.Success, showIcon = true)
+            StatusBadge(label = "Going", tone = StatusBadgeTone.Primary)
+            StatusBadge(label = "Closes Friday at 5pm", tone = StatusBadgeTone.Warning, showIcon = true)
+        }
+    }
+}
+
+/** Two StatusBadges in a Row with `height(IntrinsicSize.Min)`. Intrinsic measurement must not throw. */
+@Android254ComponentPreviews
+@Composable
+private fun StatusBadgeIntrinsicSizePreview() {
+    ComponentPreviewWrapper {
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
+            StatusBadge(label = "Going", tone = StatusBadgeTone.Primary)
+            StatusBadge(label = "Registration open", tone = StatusBadgeTone.Success, showIcon = true)
         }
     }
 }

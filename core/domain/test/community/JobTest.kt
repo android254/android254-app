@@ -67,5 +67,9 @@ class JobTest {
         applyUrl = "https://kasha.example.com/careers/android",
         description = "Build the Kasha patient app in Compose.",
         topics = CappedList(items = emptyList(), totalCount = 0),
+        employmentType = EmploymentType.FullTime,
+        seniority = null,
+        responsibilities = emptyList(),
+        companyAbout = null,
     )
 }

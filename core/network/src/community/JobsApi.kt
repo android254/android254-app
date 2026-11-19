@@ -18,14 +18,15 @@ import ke.kotlinke.android254.core.network.result.safeRequest
  */
 interface JobsApi {
     /**
-     * `GET /v1/jobs?q=&workMode=&topic=&featuredOnly=&cursor=&limit=`: jobs matching the filters, Featured first, then
+     * `GET /v1/jobs?q=&workMode=&employmentType=&topic=&featuredOnly=&cursor=&limit=`: jobs matching the filters, Featured first, then
      * newest first.
      *
-     * Filters that are null or empty are left out of the query. Each value of [workMode] and [topic] is sent as its
+     * Filters that are null or empty are left out of the query. Each value of [workMode], [employmentType] and [topic] is sent as its
      * own repeated parameter.
      *
      * @param query the search text, or null for no text filter.
      * @param workMode the work modes to include, or empty for all.
+     * @param employmentType the employment types to include, or empty for all.
      * @param topic the topic IDs to include, or empty for all.
      * @param featuredOnly true to return only featured jobs, or null to leave the filter out.
      * @param cursor the `nextCursor` from the previous page, or null for the first page.
@@ -34,6 +35,7 @@ interface JobsApi {
     suspend fun searchJobs(
         query: String?,
         workMode: List<WorkMode> = emptyList(),
+        employmentType: List<EmploymentType> = emptyList(),
         topic: List<String> = emptyList(),
         featuredOnly: Boolean?,
         cursor: String?,
@@ -72,6 +74,7 @@ internal class KtorJobsApi(
     override suspend fun searchJobs(
         query: String?,
         workMode: List<WorkMode>,
+        employmentType: List<EmploymentType>,
         topic: List<String>,
         featuredOnly: Boolean?,
         cursor: String?,
@@ -82,6 +85,7 @@ internal class KtorJobsApi(
                 client.get("jobs") {
                     query?.let { parameter("q", it) }
                     workMode.forEach { parameter("workMode", it.name) }
+                    employmentType.forEach { parameter("employmentType", it.name) }
                     topic.forEach { parameter("topic", it) }
                     featuredOnly?.let { parameter("featuredOnly", it.toString()) }
                     page(cursor, limit)

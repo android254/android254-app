@@ -2,10 +2,13 @@ package ke.kotlinke.android254.core.testing.fixtures
 
 import ke.kotlinke.android254.core.domain.common.CappedList
 import ke.kotlinke.android254.core.domain.community.Connection
+import ke.kotlinke.android254.core.domain.community.EmploymentType
 import ke.kotlinke.android254.core.domain.community.Job
 import ke.kotlinke.android254.core.domain.community.JobPlacement
+import ke.kotlinke.android254.core.domain.community.JobResponsibility
 import ke.kotlinke.android254.core.domain.community.JobStatus
 import ke.kotlinke.android254.core.domain.community.SalaryRange
+import ke.kotlinke.android254.core.domain.community.Seniority
 import ke.kotlinke.android254.core.domain.community.WorkMode
 import ke.kotlinke.android254.core.domain.ids.JobId
 import ke.kotlinke.android254.core.domain.ids.NotificationId
@@ -75,6 +78,14 @@ internal object CommunityFixtures {
             applyUrl = "https://jobs.example.com/savanna-cloud/android-lead",
             description = "Lead a small team shipping the Android app for a cloud-billing product.",
             topics = CappedList(items = listOf(compose, architecture), totalCount = 2),
+            employmentType = EmploymentType.FullTime,
+            seniority = Seniority.Lead,
+            responsibilities =
+                listOf(
+                    JobResponsibility("Lead the Android team", "Set the roadmap and review the team's work."),
+                    JobResponsibility("Own the billing screens", null),
+                ),
+            companyAbout = "Savanna Cloud builds billing software for African SaaS companies.",
         )
 
     /** A featured remote Kotlin Multiplatform role at Pwani Labs, with a salary range. */
@@ -94,6 +105,14 @@ internal object CommunityFixtures {
             applyUrl = "https://jobs.example.com/pwani-labs/kmp-engineer",
             description = "Share one codebase between Android and iOS for a logistics app.",
             topics = CappedList(items = listOf(kotlinMultiplatform, testing), totalCount = 2),
+            employmentType = EmploymentType.Contract,
+            seniority = Seniority.Senior,
+            responsibilities =
+                listOf(
+                    JobResponsibility("Share code across platforms", "Move logic into a Kotlin Multiplatform module."),
+                    JobResponsibility("Write tests for shared code", null),
+                ),
+            companyAbout = "Pwani Labs makes logistics tools for East African freight companies.",
         )
 
     /** A standard onsite Android role at Kilimani Health, with no salary given. */
@@ -113,6 +132,10 @@ internal object CommunityFixtures {
             applyUrl = "https://jobs.example.com/kilimani-health/android-developer",
             description = "Build the patient-booking app with a small team of five.",
             topics = CappedList(items = listOf(compose, kotlin), totalCount = 2),
+            employmentType = EmploymentType.FullTime,
+            seniority = Seniority.Mid,
+            responsibilities = emptyList(),
+            companyAbout = null,
         )
 
     /** A standard remote backend role at Dhow Analytics, written in Kotlin. */
@@ -132,6 +155,10 @@ internal object CommunityFixtures {
             applyUrl = "https://jobs.example.com/dhow-analytics/backend-kotlin",
             description = "Work on the ingestion services that feed the analytics dashboards.",
             topics = CappedList(items = listOf(kotlin, gradle), totalCount = 2),
+            employmentType = EmploymentType.PartTime,
+            seniority = null,
+            responsibilities = emptyList(),
+            companyAbout = null,
         )
 
     /** A standard hybrid build role in Mombasa, with a salary range. */
@@ -151,6 +178,10 @@ internal object CommunityFixtures {
             applyUrl = "https://jobs.example.com/mwanzo-fintech/build-engineer",
             description = "Keep the multi-module build fast and the CI pipeline green.",
             topics = CappedList(items = listOf(gradle, testing), totalCount = 2),
+            employmentType = EmploymentType.Internship,
+            seniority = Seniority.Junior,
+            responsibilities = emptyList(),
+            companyAbout = null,
         )
 
     /** A standard Compose role whose closing time passed before 2027, so it is closed. */
@@ -170,6 +201,10 @@ internal object CommunityFixtures {
             applyUrl = "https://jobs.example.com/kilimani-health/compose-engineer",
             description = "Build screens in Compose for the patient-booking app.",
             topics = CappedList(items = listOf(compose), totalCount = 1),
+            employmentType = EmploymentType.FullTime,
+            seniority = Seniority.Senior,
+            responsibilities = emptyList(),
+            companyAbout = null,
         )
 
     /** Every job, featured listings first, then standard ones. */

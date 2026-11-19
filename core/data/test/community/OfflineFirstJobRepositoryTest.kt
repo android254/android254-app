@@ -6,6 +6,7 @@ import ke.kotlinke.android254.core.data.support.FakeJobsApi
 import ke.kotlinke.android254.core.data.support.RobolectricTests
 import ke.kotlinke.android254.core.data.support.SearchJobsRequest
 import ke.kotlinke.android254.core.data.support.inMemoryDatabase
+import ke.kotlinke.android254.core.domain.community.EmploymentType
 import ke.kotlinke.android254.core.domain.community.JobPlacement
 import ke.kotlinke.android254.core.domain.community.JobStatus
 import ke.kotlinke.android254.core.domain.community.WorkMode
@@ -37,6 +38,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.time.Instant
+import ke.kotlinke.android254.core.network.community.EmploymentType as EmploymentTypeDto
 import ke.kotlinke.android254.core.network.community.JobStatus as JobStatusDto
 import ke.kotlinke.android254.core.network.community.WorkMode as WorkModeDto
 
@@ -189,6 +191,7 @@ class OfflineFirstJobRepositoryTest : RobolectricTests() {
                     filters =
                         JobFilters(
                             workModes = setOf(WorkMode.Remote),
+                            employmentTypes = setOf(EmploymentType.Contract),
                             topics = setOf(TopicId("top_kotlin")),
                             featuredOnly = true,
                         ),
@@ -198,6 +201,7 @@ class OfflineFirstJobRepositoryTest : RobolectricTests() {
                 SearchJobsRequest(
                     query = "kotlin",
                     workMode = listOf(WorkModeDto.REMOTE),
+                    employmentType = listOf(EmploymentTypeDto.CONTRACT),
                     topic = listOf("top_kotlin"),
                     featuredOnly = true,
                     cursor = null,
@@ -205,6 +209,33 @@ class OfflineFirstJobRepositoryTest : RobolectricTests() {
                 ),
                 jobsApi.searchJobsRequests.single().copy(limit = null),
             )
+        }
+
+    @Test
+    fun observeJobCountEmitsTheTotalCountOfTheFirstPage() =
+        runTest {
+            jobsApi.searchJobsReplies.enqueue(
+                NetworkResult.Success(PageDto(items = listOf(jobDto(id = "job_1")), nextCursor = "page-2", totalCount = 42)),
+            )
+
+            val count =
+                repository
+                    .observeJobCount(query = "kotlin", filters = JobFilters(employmentTypes = setOf(EmploymentType.Internship)))
+                    .first()
+
+            assertEquals(42, count)
+            val request = jobsApi.searchJobsRequests.single()
+            assertEquals("kotlin", request.query)
+            assertEquals(listOf(EmploymentTypeDto.INTERNSHIP), request.employmentType)
+            assertEquals(null, request.cursor)
+        }
+
+    @Test
+    fun observeJobCountEmitsNullWhenTheServerIsUnreachable() =
+        runTest {
+            jobsApi.searchJobsReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            assertEquals(null, repository.observeJobCount(query = "", filters = JobFilters()).first())
         }
 
     @Test
@@ -266,6 +297,10 @@ class OfflineFirstJobRepositoryTest : RobolectricTests() {
         closesAt = null,
         applyUrl = "https://jobs.example.com/apply",
         description = "Build Android features.",
+        employmentType = EmploymentType.FullTime.name,
+        seniority = null,
+        responsibilities = "[]",
+        companyAbout = null,
     )
 
     private fun jobDto(
@@ -293,6 +328,10 @@ class OfflineFirstJobRepositoryTest : RobolectricTests() {
         applyUrl = "https://jobs.example.com/apply",
         description = "Build Android features.",
         topicIds = topicIds,
+        employmentType = EmploymentTypeDto.FULL_TIME,
+        seniority = null,
+        responsibilities = emptyList(),
+        companyAbout = null,
     )
 
     private fun sponsorDto(

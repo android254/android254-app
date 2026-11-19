@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.core.domain.repository
 
 import androidx.paging.PagingData
+import ke.kotlinke.android254.core.domain.community.EmploymentType
 import ke.kotlinke.android254.core.domain.community.Job
 import ke.kotlinke.android254.core.domain.community.WorkMode
 import ke.kotlinke.android254.core.domain.ids.JobId
@@ -12,11 +13,13 @@ import kotlinx.coroutines.flow.Flow
  * The narrowing applied to a job search. An empty set or `false` leaves that dimension unfiltered.
  *
  * @property workModes the work modes to include; a job matches when its work mode is in the set.
+ * @property employmentTypes the employment types to include; a job matches when its type is in the set.
  * @property topics the topics to include; a job matches when it has at least one of them.
  * @property featuredOnly when true, only featured jobs match.
  */
 data class JobFilters(
     val workModes: Set<WorkMode> = emptySet(),
+    val employmentTypes: Set<EmploymentType> = emptySet(),
     val topics: Set<TopicId> = emptySet(),
     val featuredOnly: Boolean = false,
 )
@@ -28,19 +31,35 @@ interface JobRepository {
     /**
      * Open and closed job postings that match the search and filters, one page at a time.
      *
-     * Emits: pages come from the local cache, and more load from the network as the list is read. Failures arrive as
-     * `LoadState.Error` holding a `DomainException`. [refresh] updates the cache. Featured first, then newest
-     * `postedAt` first.
+     * Emits: pages come from the network, and each loaded job is stored in the local cache (see architecture.md,
+     * "Search reads from the network"). More pages load as the list is read. Failures arrive as `LoadState.Error`
+     * holding a `DomainException`. [refresh] updates the cache. Featured first, then newest `postedAt` first.
      *
      * Guest: allowed (public).
      *
      * @param query free text matched against titles and companies; blank means no text search.
-     * @param filters the work modes, topics and featured flag to narrow the list by.
+     * @param filters the work modes, employment types, topics and featured flag to narrow the list by.
      */
     fun observeJobs(
         query: String,
         filters: JobFilters,
     ): Flow<PagingData<Job>>
+
+    /**
+     * The total number of jobs that match the search and filters.
+     *
+     * Emits: the total number of jobs matching the search, or null while it is unknown or when it can't be read. Never
+     * fails.
+     *
+     * Guest: allowed (public).
+     *
+     * @param query free text matched against titles and companies; blank means no text search.
+     * @param filters the work modes, employment types, topics and featured flag to narrow the count by.
+     */
+    fun observeJobCount(
+        query: String,
+        filters: JobFilters,
+    ): Flow<Int?>
 
     /**
      * One job posting.

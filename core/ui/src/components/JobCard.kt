@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +45,7 @@ import ke.kotlinke.android254.core.ui.theme.Android254StateLayer
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.focusRing
 import ke.kotlinke.android254.core.ui.theme.stateLayer
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val REMOTE_OK_TAG = "Remote OK"
@@ -67,6 +69,12 @@ internal fun jobTagTone(
  * or not selected, through IconButton's toggle semantics. It's its own node, so it's separate from the card. The rest of the card is one button, and [onClick] runs when it's tapped. [logo] fills
  * the logo tile when there's one. Without it, [logoInitials] are drawn instead. The logo is decorative, because the
  * company name is in the text.
+ *
+ * [featuredLabel], when set, sits above the header in the primary mono overline style with a star. [verified] adds a
+ * check after the company line, described as "Verified company". With the defaults the card has neither.
+ *
+ * [logoModifier] goes on the logo tile and [titleModifier] on the title, so a caller can mark them (for example with
+ * `sharedMorph`) without this component knowing about it.
  */
 @Composable
 fun JobCard(
@@ -82,6 +90,10 @@ fun JobCard(
     modifier: Modifier = Modifier,
     logo: Painter? = null,
     logoInitials: String,
+    featuredLabel: String? = null,
+    verified: Boolean = false,
+    logoModifier: Modifier = Modifier,
+    titleModifier: Modifier = Modifier,
 ) {
     val spacing = Android254Theme.spacing
     val shapes = Android254Theme.shapes
@@ -108,8 +120,31 @@ fun JobCard(
                     ),
                 verticalArrangement = Arrangement.spacedBy(spacing.space12),
             ) {
+                if (featuredLabel != null) {
+                    Row(
+                        Modifier
+                            // Keeps the label clear of the bookmark in the top corner.
+                            .padding(end = Android254Sizes.touchMin),
+                        horizontalArrangement = Arrangement.spacedBy(spacing.space4),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            painter = painterResource(Android254Icons.Star),
+                            contentDescription = null,
+                            modifier = Modifier.size(Android254Sizes.iconSm),
+                            tint = colorScheme.primary,
+                        )
+                        Text(
+                            text = featuredLabel,
+                            style = mono.overline,
+                            color = colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.space12)) {
-                    JobLogoTile(logo = logo, initials = logoInitials)
+                    JobLogoTile(logo = logo, initials = logoInitials, modifier = logoModifier)
                     Column(
                         Modifier
                             .weight(1f)
@@ -121,14 +156,29 @@ fun JobCard(
                             text = title,
                             style = MaterialTheme.typography.titleSmall,
                             color = colorScheme.onSurface,
+                            modifier = titleModifier,
                         )
-                        Text(
-                            text = companyLine,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(spacing.space4),
+                        ) {
+                            Text(
+                                text = companyLine,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            if (verified) {
+                                Icon(
+                                    painter = painterResource(Android254Icons.CheckCircle),
+                                    contentDescription = stringResource(Android254Strings.JobVerified),
+                                    modifier = Modifier.size(Android254Sizes.iconSm),
+                                    tint = colorScheme.primary,
+                                )
+                            }
+                        }
                     }
                 }
                 FlowRow(
@@ -181,10 +231,11 @@ fun JobCard(
 private fun JobLogoTile(
     logo: Painter?,
     initials: String,
+    modifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Box(
-        Modifier
+        modifier
             .size(Android254Sizes.logoTile)
             .clip(MaterialTheme.shapes.medium)
             .background(colorScheme.tertiaryContainer),
@@ -258,6 +309,28 @@ private fun JobCardWithLogoPreview() {
             onClick = {},
             logo = ColorPainter(MaterialTheme.colorScheme.primary),
             logoInitials = "KH",
+        )
+    }
+}
+
+/** A featured job from a verified company: the star label above the header and the check after the company line. */
+@Android254ComponentPreviews
+@Composable
+private fun JobCardFeaturedVerifiedPreview() {
+    ComponentPreviewWrapper {
+        JobCard(
+            title = "Senior Android Engineer, KMP",
+            companyLine = "Kasha Health · Nairobi, hybrid",
+            tags = listOf("Hybrid", "Contract", "KMP"),
+            highlightedTag = null,
+            salary = "KES 350K – 450K / MO",
+            postedAge = "3D AGO",
+            saved = false,
+            onToggleSave = {},
+            onClick = {},
+            logoInitials = "KH",
+            featuredLabel = "FEATURED · COMMUNITY SPONSOR",
+            verified = true,
         )
     }
 }
