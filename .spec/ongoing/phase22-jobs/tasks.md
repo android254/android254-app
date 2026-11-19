@@ -50,13 +50,13 @@ Heavy task: dispatch the implementer on Sonnet.
 **Serves:** R1, NF1, NF2
 **Files:** `core/ui/src/components/` (new `TabRow.kt`), `core/ui/README.md`
 
-- [ ] Read `core/ui/README.md` (Components, Motion, Previews) and the tab row in `Community/Content tab/Default.png` and `Dark.png`.
-- [ ] Add `TabRow(tabs: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier)`: equal-width tabs at least 48dp tall, labels that wrap, an indicator under the selected label, and a divider under the row. Colours come from theme roles. Each tab has `Role.Tab` and `selected` semantics.
-- [ ] Animate the indicator's offset and width with `Android254Theme.motion.spatial()`.
-- [ ] Add previews at the bottom: the component annotation with 2 and 3 tabs, `TabRowInteractivePreview` and `TabRowReduceMotionPreview`.
-- [ ] Add a `### TabRow` README section: signature, use and don't use (use `SegmentedButton` for views inside a screen), animation, previews.
-- [ ] Check: `./kotlin build -p android -m ui`; previews.
-- [ ] Commit: `feat(core/ui): TabRow`
+- [x] Read `core/ui/README.md` (Components, Motion, Previews) and the tab row in `Community/Content tab/Default.png` and `Dark.png`.
+- [x] Add `TabRow(tabs: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier)`: equal-width tabs at least 48dp tall, labels that wrap, an indicator under the selected label, and a divider under the row. Colours come from theme roles. Each tab has `Role.Tab` and `selected` semantics.
+- [x] Animate the indicator's offset and width with `Android254Theme.motion.spatial()`.
+- [x] Add previews at the bottom: the component annotation with 2 and 3 tabs, `TabRowInteractivePreview` and `TabRowReduceMotionPreview`.
+- [x] Add a `### TabRow` README section: signature, use and don't use (use `SegmentedButton` for views inside a screen), animation, previews.
+- [x] Check: `./kotlin build -p android -m ui`; previews.
+- [x] Commit: `feat(core/ui): TabRow`
 
 ### Task 4: Featured label and Verified check on JobCard
 **Serves:** R2, NF2

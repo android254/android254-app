@@ -62,6 +62,9 @@ object Android254Sizes {
     /** Size of the check drawn on the selected segment (Figma: SegmentedButton / Check, 18dp). */
     val segmentedCheck = 18.dp
 
+    /** Thickness of the indicator under the selected tab in a TabRow (Figma: Community / Content tab, 3dp). */
+    val tabIndicatorHeight = 3.dp
+
     /** Minimum height of a single-line TextField field and of a SearchField (Figma: TextField / Single, SearchField). */
     val fieldMinHeight = 56.dp
 

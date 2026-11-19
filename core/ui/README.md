@@ -376,6 +376,29 @@ SegmentedButton(
 )
 ```
 
+### TabRow
+
+A row of two or more equal-width tabs, one selected, for switching between the top-level sections of a screen, such as Jobs and People in Community.
+
+- **Use when** a screen has two or more sections that sit side by side under one top bar, and exactly one is shown at a time.
+- **Don't use when** the views sit inside a screen's content (use `SegmentedButton`, such as Scan and My code), or when the choice is a filter (use `Chip`).
+
+Each tab is at least 48dp tall. Its label wraps, so at 200% font it grows instead of cutting off. The selected label is `primary` and the others are `onSurfaceVariant`. An indicator sits under the selected label, drawn in `primary` at `Sizes.tabIndicatorHeight` (3dp), with a 1dp `outlineVariant` divider under the row. Tabs are selectables with `Role.Tab`, so TalkBack announces each one and whether it is selected. Focus draws the shared focus ring (see [Focus ring](#focus-ring)) around the label.
+
+- `TabRow(tabs: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier)`. It requires at least two tabs, and `selectedIndex` must be within them. `onSelect` receives the index of the tapped tab, and the caller updates `selectedIndex`.
+- **Animation:** the indicator's offset and width move on the spatial default spring, following the selected label's measured position, so a label that is wider than its neighbours stretches the indicator. The label colour fades on the effects default spring. Under reduce motion, the indicator and colours snap.
+- **Previews:** `TabRowPreview` shows two and three tabs. `TabRowInteractivePreview` holds its own selection, so tapping a tab plays the animation. `TabRowReduceMotionPreview` is the same selection under `LocalReduceMotion`, where everything snaps.
+
+```kotlin
+var section by remember { mutableIntStateOf(0) }
+
+TabRow(
+    tabs = listOf("Jobs", "People"),
+    selectedIndex = section,
+    onSelect = { section = it },
+)
+```
+
 ### TextField
 
 A labelled text field for a form, single-line or multiline, from Figma's TextField. The label sits above the field, never as a placeholder.
