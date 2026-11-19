@@ -1,6 +1,5 @@
 package ke.kotlinke.android254.core.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -29,8 +28,7 @@ import ke.kotlinke.android254.core.ui.theme.Android254Theme
  * bar that handles its own navigation-bar inset in [bottomBar], as [BottomActionBar] does. [content] gets the system
  * insets on the sides, and on the top and bottom only when the matching bar is absent.
  *
- * [containerColor] is the app background (`colorScheme.background`), so a screen never paints its own. The [topBar] slot is
- * painted with that background too, status bar included, so content that scrolls under it via contentPadding is hidden.
+ * [containerColor] is the app background (`colorScheme.background`), so a screen never paints its own.
  */
 @Composable
 fun Android254Scaffold(
@@ -43,12 +41,7 @@ fun Android254Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
             // Always present, so Scaffold takes the status bar into account even when the screen has no top bar.
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.background)
-                    .windowInsetsPadding(WindowInsets.statusBars),
-            ) {
+            Box(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
                 topBar()
             }
         },
