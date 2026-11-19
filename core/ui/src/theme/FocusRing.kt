@@ -12,11 +12,16 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalInspectionMode
 
 /**
  * The shared focus indicator for every focusable control. Outside [shape]'s edge it draws a [Android254Sizes.focusGap]
  * surface gap, then a [Android254Sizes.focusRing] onSurface ring beyond the gap, so the ring's outer edge sits about
- * 5dp out. Nothing is drawn when [focused] is false.
+ * 5dp out. Nothing is drawn when [focused] is false, or when the user isn't navigating by keyboard or D-pad (touch
+ * mode). Compose can hand focus to the first focusable on its own, and that must not paint a ring nobody asked for.
+ * Previews and screenshot tests (inspection mode) always draw it, so forced Focused samples still render.
  *
  * The ring fades in and out on the effects fast spring when [focused] changes, and snaps under reduce motion.
  *
@@ -28,9 +33,11 @@ internal fun Modifier.focusRing(
     focused: Boolean,
     shape: Shape,
 ): Modifier {
+    val visible =
+        focused && (LocalInspectionMode.current || LocalInputModeManager.current.inputMode == InputMode.Keyboard)
     val progress by animateFloatAsState(
         targetValue =
-            if (focused) {
+            if (visible) {
                 1f
             } else {
                 0f

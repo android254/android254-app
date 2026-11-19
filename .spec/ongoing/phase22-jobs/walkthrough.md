@@ -200,6 +200,11 @@ Not part of the API, but still open: `POST_A_ROLE_URL` is a guess and needs the 
 - New `CommunitySelection`, an internal Koin `singleOf` holding the selected index as `mutableIntState`. `CommunityRoute` keeps its `rememberSaveable` index and writes it to the holder on change and on restore. `CommunityDetailPlaceholder` reads it. 4 tests in `CommunitySelectionTest`.
 - NOTE: after process death, the first tab's copy can show for about a frame. The holder is process-wide, which is fine while there's one Community root.
 
+### Fix: focus ring only for keyboard navigation (device testing)
+- On the Fold, the Jobs SearchField showed its focus ring with no user action. Compose gives the first focusable text field focus when the window gains focus, and `Modifier.focusRing` drew the ring for any focus.
+- Fix in `core/ui/src/theme/FocusRing.kt`: the ring draws only when `LocalInputModeManager.current.inputMode == InputMode.Keyboard`, or in `LocalInspectionMode`, so previews and screenshot tests that force focus still show it. That covers all 16 callers. It's Material's focus-visible behaviour, and TalkBack keeps its own highlight. The README Focus ring section has a new "Input mode" bullet.
+- Open: the search field still auto-focuses, so a caret can blink with no IME. If that matters, fix it in the Jobs screen (a focus group, or clear focus once), not in core/ui.
+
 ## Deviations from spec
 
 - Module directories (R3): `feature/community/community-api` and `community-impl`, not `api`/`impl`, because Amper module names must be unique and Talks already uses `api`/`impl`. The maintainer chose prefixed names for every feature, and Talks is renamed to match.
