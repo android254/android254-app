@@ -16,6 +16,9 @@ dependencies:
   - $libs.koin.core
   - $libs.koin.compose
 
+test-dependencies:
+  - //core/testing
+
 dependencies@android:
   - $compose.uiTooling
 

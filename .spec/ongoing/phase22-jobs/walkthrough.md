@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Tasks 1–6 done: the Job data path, `TabRow`, the `JobCard` additions, the Community root, and the Jobs skeleton (`feature/jobs/jobs-{api,impl}`, with a Jobs tab placeholder).
+- Tasks 1–7 done: the Job data path, `TabRow`, the `JobCard` additions, the Community root, the Jobs skeleton (`feature/jobs/jobs-{api,impl}`), and the card mapping with the featured cap and promo slot.
 - Decision (maintainer, 2026-11-19): feature module dirs are prefixed (`<feature>-api`, `<feature>-impl`) because Amper module names must be unique. Talks gets renamed to `talks-api`/`talks-impl` in its own commit before Task 6, and Jobs uses `jobs-api`/`jobs-impl`.
 - Open: `observeJobCount` emits once and doesn't refresh until it's collected again. Task 8 may need to re-collect it on Retry or a query change.
 - Open: the TabRow, JobCard and Community previews haven't been rendered or compared with Figma.
@@ -10,12 +10,14 @@
 - Known environment issue: Xcode is uninstalled, so the module-scoped `-m` checks fail. Use `-p android --include-module=...` (`-p android -m ui` works).
 - Talks is renamed to `talks-api`/`talks-impl`. tasks.md and design.md still use the old names (`feature/jobs/api`, `impl`, `<jobs impl module>`): read them as `jobs-api`/`jobs-impl`.
 - Open (maintainer): confirm `POST_A_ROLE_URL` (currently a guess, `https://android254.com/jobs/post`, with a TODO).
-- Next: Task 7 (card mapping, the featured cap and the promo slot).
+- Open: the work mode in the company line is capitalised ("Nairobi, Hybrid") where Figma has lowercase. The salary is KES only, and fractions truncate (8.5K shows as 8K), because `Money` has no currency.
+- Next: Task 8 (job board ViewModel). The posted-age templates in `JobLabels` use a `{count}` token, so the Route resolves them with `stringResource(res, "{count}")`.
 
 ## How to verify
 
 - Task 1: `./kotlin test -p android --include-module=domain` and `--include-module=testing`; `./kotlin build -p android`.
 - Task 2: `./kotlin test -p android --include-module=network`, `--include-module=local`, `--include-module=data`.
+- Task 7: `./kotlin test -p android --include-module=jobs-impl` (14 tests in `JobCardModelTest.kt`).
 - Task 6: `./kotlin build -p android`. Community shows the Jobs and People tabs, and Jobs shows a "coming soon" placeholder.
 - Task 5: `./kotlin test -p android --include-module=community-impl`; `./kotlin build -p android`. Check the `CommunityContent` previews (two tabs, one tab) against `Community/Content tab/Default.png`.
 - Task 4: `./kotlin build -p android -m ui`; `./kotlin test -p android --include-module=ui`. Check `JobCardFeaturedVerifiedPreview` against the Kasha Health card in `Jobs/Job board/Default · Full scroll.png`.
@@ -69,6 +71,13 @@
 - New core/ui strings: `JobsLabel`, `JobsSoonTitle`, `JobsSoonBody`.
 - `POST_A_ROLE_URL = "https://android254.com/jobs/post"` is a guess, marked with `// TODO(maintainer): confirm URL`.
 - NOTE: `JobsKeys.kt` suppresses detekt `MatchingDeclarationName` because it holds only one key. Its comment says "like TalksKeys.kt", which is misleading. Renaming the file to `JobDetailKey.kt` would remove the suppression.
+
+### Task 7: Card mapping, the featured cap and the promo slot
+- `feature/jobs/jobs-impl/src/board/JobCardModel.kt`: `JobCardModel`, `JobLabels`, `Job.toCardModel(now, featured, labels)`. `BoardItems.kt`: `featuredJobIds(max = 2)`, `PROMO_AFTER_INDEX = 2`, `shouldShowPromoAfter`. 14 tests (`JobCardModelTest`, `BoardItemsTest`). jobs-impl now has a test dependency on `core/testing`.
+- Posted age: under 1h shows TODAY, 1–23h nH AGO, under 7 days nD AGO, otherwise nW AGO. `JobLabels` carries the age templates with a `{count}` token. Initials are the first letters of the first two words.
+- Salary is built in code as "KES <min>K – <max>K / MO" (cents / 100,000). New core/ui strings cover the featured label, work modes, Remote OK, employment types, seniority (for Task 11), COMPETITIVE and the age templates.
+- NOTE (reviewer, compared with Figma): copy and tags match. Figma's company line has the work mode in lowercase ("Nairobi, hybrid"), but the mapping reuses the capitalised tag labels.
+- NOTE: `Money` has no currency, so Figma's "USD 6K – 8.5K" can't be produced, and fractional thousands truncate.
 
 ## Deviations from spec
 

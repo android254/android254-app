@@ -219,4 +219,22 @@ object Android254Strings {
     val JobsLabel: StringResource get() = Res.string.jobs_label
     val JobsSoonTitle: StringResource get() = Res.string.jobs_soon_title
     val JobsSoonBody: StringResource get() = Res.string.jobs_soon_body
+    val JobsFeaturedLabel: StringResource get() = Res.string.jobs_featured_label
+    val JobsWorkModeOnsite: StringResource get() = Res.string.jobs_work_mode_onsite
+    val JobsWorkModeRemote: StringResource get() = Res.string.jobs_work_mode_remote
+    val JobsWorkModeHybrid: StringResource get() = Res.string.jobs_work_mode_hybrid
+    val JobsRemoteOk: StringResource get() = Res.string.jobs_remote_ok
+    val JobsEmploymentFullTime: StringResource get() = Res.string.jobs_employment_full_time
+    val JobsEmploymentPartTime: StringResource get() = Res.string.jobs_employment_part_time
+    val JobsEmploymentContract: StringResource get() = Res.string.jobs_employment_contract
+    val JobsEmploymentInternship: StringResource get() = Res.string.jobs_employment_internship
+    val JobsSeniorityJunior: StringResource get() = Res.string.jobs_seniority_junior
+    val JobsSeniorityMid: StringResource get() = Res.string.jobs_seniority_mid
+    val JobsSenioritySenior: StringResource get() = Res.string.jobs_seniority_senior
+    val JobsSeniorityLead: StringResource get() = Res.string.jobs_seniority_lead
+    val JobsSalaryCompetitive: StringResource get() = Res.string.jobs_salary_competitive
+    val JobsPostedToday: StringResource get() = Res.string.jobs_posted_today
+    val JobsPostedHoursAgo: StringResource get() = Res.string.jobs_posted_hours_ago
+    val JobsPostedDaysAgo: StringResource get() = Res.string.jobs_posted_days_ago
+    val JobsPostedWeeksAgo: StringResource get() = Res.string.jobs_posted_weeks_ago
 }

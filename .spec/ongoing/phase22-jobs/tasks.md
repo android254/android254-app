@@ -97,13 +97,13 @@ Heavy task: dispatch the implementer on Sonnet.
 **Serves:** R5, R8
 **Files:** `feature/jobs/impl/src/board/JobCardModel.kt`, `BoardItems.kt` (new), their tests, `core/ui` strings
 
-- [ ] Read `Job board/Default · Full scroll.png` and `design.md` → Card copy fallbacks.
-- [ ] `data class JobCardModel(id, title, companyLine, tags, highlightedTag, salary, postedAge, logoUrl, logoInitials, featured, verified, closed)` and `fun Job.toCardModel(now: Instant, featured: Boolean, labels: JobLabels): JobCardModel`, where `JobLabels` carries the resolved strings (work mode, employment type, "Remote OK", "COMPETITIVE"), so mapping stays pure. Use `jobStatus(job, now)` for `closed`.
-- [ ] `fun featuredJobIds(jobs: List<Job>, max: Int = 2): Set<JobId>`, and `const val PROMO_AFTER_INDEX = 2`, with a pure `fun shouldShowPromoAfter(index: Int): Boolean`.
-- [ ] Add the strings (Featured label, work mode and employment type labels, "Remote OK", "COMPETITIVE", seniority labels) to `strings.xml` and `Android254Strings`.
-- [ ] Tests: company line; tags for Remote, Hybrid and On-site jobs; salary text and "COMPETITIVE"; posted age at 3 hours, the same day, 3 days and 2 weeks; initials; `closed` past `closesAt`; `verified` only for featured; exactly the first two of three featured jobs are in `featuredJobIds`; the promo shows after index 2 only.
-- [ ] Check: `./kotlin test -p android --include-module=<jobs impl module>`
-- [ ] Commit: `feat(jobs): job card mapping, featured cap and promo slot`
+- [x] Read `Job board/Default · Full scroll.png` and `design.md` → Card copy fallbacks.
+- [x] `data class JobCardModel(id, title, companyLine, tags, highlightedTag, salary, postedAge, logoUrl, logoInitials, featured, verified, closed)` and `fun Job.toCardModel(now: Instant, featured: Boolean, labels: JobLabels): JobCardModel`, where `JobLabels` carries the resolved strings (work mode, employment type, "Remote OK", "COMPETITIVE"), so mapping stays pure. Use `jobStatus(job, now)` for `closed`.
+- [x] `fun featuredJobIds(jobs: List<Job>, max: Int = 2): Set<JobId>`, and `const val PROMO_AFTER_INDEX = 2`, with a pure `fun shouldShowPromoAfter(index: Int): Boolean`.
+- [x] Add the strings (Featured label, work mode and employment type labels, "Remote OK", "COMPETITIVE", seniority labels) to `strings.xml` and `Android254Strings`.
+- [x] Tests: company line; tags for Remote, Hybrid and On-site jobs; salary text and "COMPETITIVE"; posted age at 3 hours, the same day, 3 days and 2 weeks; initials; `closed` past `closesAt`; `verified` only for featured; exactly the first two of three featured jobs are in `featuredJobIds`; the promo shows after index 2 only.
+- [x] Check: `./kotlin test -p android --include-module=<jobs impl module>`
+- [x] Commit: `feat(jobs): job card mapping, featured cap and promo slot`
 
 ### Task 8: Job board ViewModel
 **Serves:** R6, R7, R8, R9, R10, R13

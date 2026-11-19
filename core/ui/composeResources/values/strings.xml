@@ -211,4 +211,22 @@
     <string name="jobs_label">Jobs</string>
     <string name="jobs_soon_title">Jobs is coming soon</string>
     <string name="jobs_soon_body">Roles from the Android254 community will show up here.</string>
+    <string name="jobs_featured_label">Featured · Community sponsor</string>
+    <string name="jobs_work_mode_onsite">On-site</string>
+    <string name="jobs_work_mode_remote">Remote</string>
+    <string name="jobs_work_mode_hybrid">Hybrid</string>
+    <string name="jobs_remote_ok">Remote OK</string>
+    <string name="jobs_employment_full_time">Full-time</string>
+    <string name="jobs_employment_part_time">Part-time</string>
+    <string name="jobs_employment_contract">Contract</string>
+    <string name="jobs_employment_internship">Internship</string>
+    <string name="jobs_seniority_junior">Junior</string>
+    <string name="jobs_seniority_mid">Mid-level</string>
+    <string name="jobs_seniority_senior">Senior</string>
+    <string name="jobs_seniority_lead">Lead</string>
+    <string name="jobs_salary_competitive">COMPETITIVE</string>
+    <string name="jobs_posted_today">TODAY</string>
+    <string name="jobs_posted_hours_ago">%1$sH AGO</string>
+    <string name="jobs_posted_days_ago">%1$sD AGO</string>
+    <string name="jobs_posted_weeks_ago">%1$sW AGO</string>
 </resources>
