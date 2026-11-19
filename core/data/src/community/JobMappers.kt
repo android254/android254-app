@@ -4,6 +4,7 @@ import ke.kotlinke.android254.core.data.events.toDomain
 import ke.kotlinke.android254.core.data.events.toEntity
 import ke.kotlinke.android254.core.data.people.toDomain
 import ke.kotlinke.android254.core.domain.common.CappedList
+import ke.kotlinke.android254.core.domain.community.EmploymentType
 import ke.kotlinke.android254.core.domain.community.Job
 import ke.kotlinke.android254.core.domain.community.JobPlacement
 import ke.kotlinke.android254.core.domain.community.JobStatus
@@ -97,6 +98,11 @@ internal fun JobWithTopics.toDomain(
                 items = topicIds.mapNotNull { topics[it]?.toDomain() },
                 totalCount = topicIds.size,
             ),
+        // Placeholders until the entity and DTOs carry these fields (phase 22, task 2).
+        employmentType = EmploymentType.FullTime,
+        seniority = null,
+        responsibilities = emptyList(),
+        companyAbout = null,
     )
 }
 

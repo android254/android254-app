@@ -26,6 +26,7 @@ import ke.kotlinke.android254.core.network.result.NetworkResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /**
@@ -65,6 +66,12 @@ class OfflineFirstJobRepository(
                 onPage = { items -> storeJobPage(items) },
             )
         }.flow
+
+    // Placeholder until the jobs API returns totalCount (phase 22, task 2).
+    override fun observeJobCount(
+        query: String,
+        filters: JobFilters,
+    ): Flow<Int?> = flowOf(null)
 
     override fun observeJob(id: JobId): Flow<DomainResult<Job>> =
         cacheThenFetch(
