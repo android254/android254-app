@@ -171,8 +171,8 @@ Heavy task (many tests): dispatch the implementer on Sonnet.
 **Files:** `.maestro/flows/jobs.yaml` (new), `.maestro/subflows/` (open Community if needed), `scripts/screenshots.sh`, `docs/screenshots.md`
 **Skill:** device-screenshots
 
-- [ ] Follow the device-screenshots skill and the existing flows.
-- [ ] `jobs.yaml`: launch, Community → Jobs, then shots of the board, the Full-time chip on, a search with no results, a saved card, a job detail, and the closed fixture job's detail.
-- [ ] Register it in `scripts/screenshots.sh` and `docs/screenshots.md`.
-- [ ] Check: `maestro check-syntax .maestro/flows/jobs.yaml` and the script's `--dry-run`. Don't run it on a device or emulator without the maintainer's OK.
-- [ ] Commit: `test(maestro): screenshot flow for Jobs`
+- [x] Follow the device-screenshots skill and the existing flows.
+- [x] `jobs.yaml`: launch, Community → Jobs, then shots of the board, the Full-time chip on, a search with no results, a saved card, a job detail, and the closed fixture job's detail.
+- [x] Register it in `scripts/screenshots.sh` and `docs/screenshots.md`.
+- [x] Check: `maestro check-syntax .maestro/flows/jobs.yaml` and the script's `--dry-run`. Don't run it on a device or emulator without the maintainer's OK.
+- [x] Commit: `test(maestro): screenshot flow for Jobs`

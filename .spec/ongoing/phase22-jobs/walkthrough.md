@@ -2,26 +2,18 @@
 
 ## Current state
 
-- Tasks 1–12 done: the Job data path, `TabRow`, the `JobCard` additions, the Community root, the Jobs skeleton (`feature/jobs/jobs-{api,impl}`), the card mapping with the featured cap and promo slot, the board and detail ViewModels and screens, and the "Pending real API" section.
-- Decision (maintainer, 2026-11-19): feature module dirs are prefixed (`<feature>-api`, `<feature>-impl`) because Amper module names must be unique. Talks gets renamed to `talks-api`/`talks-impl` in its own commit before Task 6, and Jobs uses `jobs-api`/`jobs-impl`.
-- Open: the TabRow, JobCard, Community, job board and job detail previews haven't been rendered or compared with Figma.
-- Open (maintainer): Community's top bar is a private `CommunityTopBar`, because `TopBar` can't show the logo with no nav icon. A shared `AppTopBar` may suit Home, Events and Profile later. The placeholder's supporting-pane demo is no longer reachable from the UI.
-- Known environment issue: Xcode is uninstalled, so the module-scoped `-m` checks fail. Use `-p android --include-module=...` (`-p android -m ui` works).
-- Talks is renamed to `talks-api`/`talks-impl`. tasks.md and design.md still use the old names (`feature/jobs/api`, `impl`, `<jobs impl module>`): read them as `jobs-api`/`jobs-impl`.
-- Open (maintainer): confirm `POST_A_ROLE_URL` (currently a guess, `https://android254.com/jobs/post`, with a TODO).
-- Open: the salary is KES only, and fractions truncate (8.5K shows as 8K), because `Money` has no currency.
-- Open: board job cards show initials, not logos (the detail header loads `logoUrl` through `Avatar`). `JobCard` takes only a `Painter`, and jobs-impl has no Coil. Showing logos needs a URL overload on `JobCard` in core/ui.
-- Open: no test resolves `JobBoardViewModel` or `JobDetailViewModel` through Koin, so a wiring break shows up only at runtime.
-- Open (maintainer): the sponsor row's second line ("More roles, member offers and talks") is invented, because the model has no role count. Figma says "2 more roles…".
-- Open (maintainer): the Featured-salary rule is only in contract.md (Open), requirements.md and `Job.kt`'s `init`, not in spec.md or design.md.
-- Device testing (maintainer) turned up: empty filter chips, a duplicated work mode in the company line, and off-centre initials on detail. All three are fixed. Chips and company line are confirmed on the phone, and the initials still need a re-check. Two requests: list-detail at Expanded, pulled into this phase (design.md revised), and a shared logo+title transition from board to detail, with the shared setup in core.
-- `Chip`, `Button` and `StatusBadge` are plain wrap-content rows with no weighted label (maintainer's direction, after the `LabelWidth` approach drew tiny circles with spilling labels on the phone). Waiting on a re-check on the phone. `SettingsRow` and `SponsorRow` still use a weighted label, but they're full-width, so the risk is low.
-- List-detail is in: Community is the list pane and job detail the detail pane, from 600dp (rail). Detail has a back arrow at every width. The empty detail pane shows a centred placeholder whose copy follows the selected Community tab. Needs a check on the unfolded Fold.
-- The shared logo and title transition is in (single pane only). Needs a check on the folded Fold, including Back.
-- Next: Task 13 (Maestro Jobs flow) once the maintainer re-tests. Don't run it on a device without the maintainer's OK.
+- All 13 tasks are done. Phase 22 is ready for `/donatello:phase-review`, then `/donatello:phase-archive`.
+- Built: the Job data path, `TabRow`, the `JobCard` additions, the Community root with contributed tabs, the Jobs board and detail (ViewModels and screens), list-detail at Expanded, the shared logo and title transition, "Pending real API" and the Maestro Jobs flow.
+- Feature module dirs are prefixed (`<feature>-api`/`-impl`). tasks.md and design.md still say `api`/`impl`, so read them as `jobs-api`/`jobs-impl`.
+- Open (maintainer): confirm `POST_A_ROLE_URL`, the Offline copy, the invented sponsor-row line, and where the Featured-salary rule lives (contract.md only). Decide on a shared `AppTopBar` (Community uses a private `CommunityTopBar`).
+- Open: previews aren't compared with Figma yet. Salary is KES only and truncates fractions. Board cards show initials, not logos (needs a URL overload on `JobCard`). No Koin resolution test for the Jobs ViewModels.
+- Device re-checks pending: the Chip, Button and StatusBadge wrap-content rows, initials centring on detail, list-detail on the unfolded Fold, the transition and Back on the folded Fold, and the board's auto-focus fix.
+- Maestro Jobs flow not yet run on a device (needs the maintainer's OK). The closed-job shot shows an open job until the device date passes 2026-12-15.
+- Known issues: Xcode is uninstalled, so module-scoped `-m` checks fail. Use `-p android --include-module=...` (`-p android -m ui` works).
 
 ## How to verify
 
+- Task 13: `maestro check-syntax .maestro/flows/jobs.yaml` and `.maestro/subflows/open-jobs.yaml`; `scripts/screenshots.sh -d dryrun --flow jobs --dry-run` (4 runs: light/dark × font scale 1.0/2.0). On a device, only with the maintainer's OK.
 - Task 1: `./kotlin test -p android --include-module=domain` and `--include-module=testing`; `./kotlin build -p android`.
 - Task 2: `./kotlin test -p android --include-module=network`, `--include-module=local`, `--include-module=data`.
 - Task 12: read "Pending real API" below. `shared/src/di/RepositoryModule.kt:54` still binds `FakeJobRepository`.
@@ -209,6 +201,13 @@ Not part of the API, but still open: `POST_A_ROLE_URL` is a guess and needs the 
 - The search field showed a caret with nothing tapped. No app code requests focus, so Compose assigns it to the first text field, probably when the scene lays out the board. The mechanism isn't confirmed on a device. The maintainer chose a best-guess fix.
 - `JobBoardRoute`: `LaunchedEffect(Unit) { withFrameNanos {}; if (inputMode == Touch) focusManager.clearFocus() }`, once per route entry. Keyboard Tab and tap-to-focus are unaffected.
 - NOTE: `clearFocus` covers the whole window. If the board re-enters composition while the user types in the detail pane (e.g. a width change at Expanded), it would drop that focus. The caret may also show for one frame.
+
+### Task 13: Maestro Jobs flow
+- Written by the maintainer and committed before the run (02c8063, "test(screenshots): add the jobs Maestro flow", not the task's `test(maestro): screenshot flow for Jobs`). The implementer checked it against the task and changed nothing.
+- `.maestro/flows/jobs.yaml` (six shots: board, Full-time chip, no results for "zzzz", saved card, detail, closed detail) and `.maestro/subflows/open-jobs.yaml` (Community → Jobs). `docs/screenshots.md` and the device-screenshots skill list the flow.
+- `scripts/screenshots.sh` globs `.maestro/flows/*.yaml`, so registering it there needed no edit.
+- NOTE: the skill edits go beyond the task's file list, but they're small and match the flow.
+- NOTE: the closed-job shot shows an open job until the device date passes 2026-12-15. The flow asserts only the title.
 
 ## Deviations from spec
 
