@@ -11,6 +11,7 @@ import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import ke.kotlinke.android254.core.navigation.NavigationState
@@ -48,7 +49,8 @@ fun AppShell(
 
 /**
  * The stateless shell. [selectedTab] is shown as selected, and a tap on another tab calls [onTabClick]. [layout] picks
- * the bottom bar or the rail, and [showsNavigation] shows or hides it, animated unless reduce motion is on.
+ * the bottom bar or the rail, and [showsNavigation] shows or hides it, animated unless reduce motion is on. The content is
+ * clipped to its own bounds, so tab slides don't draw over the navigation.
  */
 @Composable
 fun AppShellContent(
@@ -123,7 +125,8 @@ fun AppShellContent(
             },
             navigationSuiteType = navigationSuiteType,
             state = navigationSuiteState,
-            content = content,
+            // Clip so tab slides don't draw over the rail.
+            content = { Box(Modifier.fillMaxSize().clipToBounds()) { content() } },
         )
     }
 }

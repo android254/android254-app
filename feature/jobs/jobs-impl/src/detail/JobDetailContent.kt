@@ -113,11 +113,11 @@ private fun JobDetailBody(
             card.postedAge
         }
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().padding(padding),
         contentPadding =
             PaddingValues(
-                top = padding.calculateTopPadding() + spacing.space16,
-                bottom = padding.calculateBottomPadding() + spacing.space24,
+                top = spacing.space16,
+                bottom = spacing.space24,
             ),
         verticalArrangement = Arrangement.spacedBy(spacing.sectionGap),
     ) {
