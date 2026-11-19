@@ -19,7 +19,7 @@ Members can browse jobs from community sponsors on the Community tab, see the ro
 ## Out of Scope
 
 - Switching to `OfflineFirstJobRepository` (after #115, in hardening #130).
-- The Content tab (#142), the drawer and hamburger (#147), and list-detail at Expanded (#147). The Expanded 840 frame is for reference only.
+- The Content tab (#142), and the drawer and hamburger (#147). (List-detail at Expanded was pulled into this phase on 2026-11-19. See design.md.)
 - The People tab's content and the Quick connect FAB (their phases).
 - A location filter (e.g. Nairobi), job alerts, a filter sheet, Share on job detail, a Saved jobs list, and role insights for posters.
 - Kiswahili strings (#139) and iOS checks (no Xcode).

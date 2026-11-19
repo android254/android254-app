@@ -5,10 +5,10 @@
 **Why:** The maintainer chose a dedicated module. The drawer and Content are post-MVP (#147, #142). Features never depend on each other.
 **Tradeoff:** One more module, and feature impls depend on `feature/community/api`. The Community-only placeholder supporting pane becomes unreachable. It stays registered.
 
-### Job detail is a single pane
-**Decision:** `JobDetailKey(jobId)` in `feature/jobs/api` has no scene marker, so it opens full screen and hides the bar or rail.
-**Why:** List-detail for Jobs is M2 (post-MVP #147), even though Figma has an Expanded 840 frame. Wide layouts wait for designs.
-**Tradeoff:** On a wide screen the detail stretches edge to edge until M2.
+### Job detail is a list-detail scene
+**Decision (revised 2026-11-19, maintainer):** The board and `JobDetailKey(jobId)` form a list-detail scene. At Expanded, the board stays in the list pane and the detail opens beside it, as in `Expanded 840 · list-detail.png`. At Compact, detail opens as a single pane, and the logo and title move across with a shared-element transition.
+**Why:** The maintainer pulled list-detail forward from M2 (#147), because the Expanded 840 frame already exists.
+**Was:** No scene marker, full screen at every width, list-detail deferred to M2.
 
 ### Stay on fakes
 **Decision:** Jobs stays bound to `FakeJobRepository`. The walkthrough lists the Jobs endpoints as pending.
