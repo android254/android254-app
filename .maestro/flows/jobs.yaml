@@ -65,10 +65,17 @@ appId: ke.kotlinke.android254
 - extendedWaitUntil:
     visible: "Search roles or skills"
     timeout: 20000
-- scrollUntilVisible:
-    element: ".*Jetpack Compose engineer.*"
-    direction: DOWN
-    timeout: 20000
+# Swipe on the left of the screen, not scrollUntilVisible: that swipes mid-screen, which is the
+# empty detail pane from 600dp, so the board never scrolls. 20% across is in the list at every width.
+- repeat:
+    while:
+      notVisible: ".*Jetpack Compose engineer.*"
+    times: 12
+    commands:
+      - swipe:
+          start: 20%, 75%
+          end: 20%, 35%
+          duration: 400
 - tapOn:
     text: ".*Jetpack Compose engineer.*"
     index: 0

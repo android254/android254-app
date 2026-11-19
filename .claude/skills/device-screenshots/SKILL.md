@@ -112,6 +112,7 @@ Whenever a run is going (when it starts, at every check-in or answer, when anyth
 - **Merged-semantics rows** expose one combined label (e.g. "Njeri Mwangi, Panelist, Accepted"), so match them with a regex (`.*Invited.*`). Text selectors are regexes: escape `?`, `(`, `)` and `.`.
 - **Uppercased text** (step headers, overlines) is matched as rendered, e.g. `.*STEP 1 OF 4.*`.
 - **At 2.0 font, rows, errors and counters fall below the fold.** Use `scrollUntilVisible` instead of `assertVisible` for anything not near the top.
+- **`scrollUntilVisible` swipes in the middle of the screen.** In a list-detail layout (unfolded Fold, from 600dp), that lands on the detail pane, so the list never scrolls. Use a `repeat` with `while: notVisible` around a `swipe` from `20%, 75%` to `20%, 35%`, which is inside the list at every width (jobs.yaml does this).
 - **Toasts are short-lived.** Wait for them with `extendedWaitUntil` straight after the action.
 
 ## App and demo-data facts that affect flows
