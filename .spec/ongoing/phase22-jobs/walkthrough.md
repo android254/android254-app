@@ -15,7 +15,7 @@
 - Open (maintainer): the sponsor row's second line ("More roles, member offers and talks") is invented, because the model has no role count. Figma says "2 more roles…".
 - Open (maintainer): the Featured-salary rule is only in contract.md (Open), requirements.md and `Job.kt`'s `init`, not in spec.md or design.md.
 - Device testing (maintainer) turned up: empty filter chips (fixed), off-centre initials on detail (in progress). Two requests: list-detail at Expanded, pulled into this phase (design.md revised), and a shared logo+title transition from board to detail, with the shared setup in core.
-- `Chip`, `Button` and `StatusBadge` labels now keep their natural width in scrolling rows, with no subcomposition, so they're safe under `IntrinsicSize`. `SettingsRow` and `SponsorRow` still use the old pattern, but they're full-width, so the risk is low.
+- `Chip`, `Button` and `StatusBadge` are plain wrap-content rows with no weighted label (maintainer's direction, after the `LabelWidth` approach drew tiny circles with spilling labels on the phone). Waiting on a re-check on the phone. `SettingsRow` and `SponsorRow` still use a weighted label, but they're full-width, so the risk is low.
 - Next: initials fix, then list-detail, then the shared transition, then Task 13 (Maestro Jobs flow) once the maintainer re-tests. Don't run it on a device without the maintainer's OK.
 
 ## How to verify
@@ -157,6 +157,12 @@ Not part of the API, but still open: `POST_A_ROLE_URL` is a guess and needs the 
 - The structure and modifiers match the pre-fix code apart from the label. There are new scrolling-row and `IntrinsicSize` previews for all three, and the README is updated.
 - NOTE: in a bounded Row where the icons use all the width, the label now spills at natural width instead of collapsing. That's rare.
 - NOTE: core/ui has no compose UI-test setup, so the previews are compiled but not rendered.
+
+### Fix: Chip and Button as plain wrap-content rows (device testing)
+- On the phone, 4ff9f97 drew each chip as a tiny circle with its label spilling across the next. `naturalWidthWhenUnbounded` measured the label at natural width but reported a clamped size of 0.
+- Maintainer's direction: `Chip` is a plain wrap-content `Row` (padding, shape, border, background) with `animateContentSize(motion.spatial())`, which snaps under reduce motion. The selected check fades and scales, and the content-size animation drives the width. Colours animate on selection.
+- `Button`'s label isn't weighted any more. `StatusBadge` was already unweighted. `LabelWidth.kt` is deleted. `ChipSelectedPairPreview` is added, and the scrolling-row and IntrinsicSize previews are kept. The README is updated.
+- NOTE: a long label in a narrow bounded parent can now push a trailing element (the Chip count) out instead of truncating. The README says so.
 
 ## Deviations from spec
 

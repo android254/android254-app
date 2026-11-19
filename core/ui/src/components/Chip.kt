@@ -2,12 +2,11 @@ package ke.kotlinke.android254.core.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -65,6 +64,7 @@ import ke.kotlinke.android254.core.ui.theme.stateLayer
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
+private const val FULL_TIME_LABEL = "Full-time"
 private const val COROUTINES_TALK_LABEL = "Kotlin coroutines and structured concurrency in practice"
 
 /** The Chip styles from Figma (Actions, node 64:110). */
@@ -326,6 +326,8 @@ fun Chip(
         Row(
             Modifier
                 .defaultMinSize(minHeight = sizes.chipHeight)
+                // Width follows the content. It animates when the check appears or disappears, and snaps under reduce motion.
+                .animateContentSize(motion.spatial<IntSize>())
                 .background(containerColor, shape)
                 .stateLayer(colors.pressedOverlay, active = enabled && pressed, shape)
                 .border(sizes.outlineBorder, borderColor, shape)
@@ -342,17 +344,15 @@ fun Chip(
                     tint = contentColor,
                 )
             }
-            // The check scales and fades in on the spatial spring. The label shifts with it as the width changes.
+            // The check scales and fades in on the spatial spring. The Row's animateContentSize animates the width.
             AnimatedVisibility(
                 visible = showCheck,
                 enter =
                     fadeIn(motion.spatial<Float>()) +
-                        scaleIn(motion.spatial<Float>(), initialScale = Android254MotionTokens.BADGE_POP_FROM_SCALE) +
-                        expandHorizontally(motion.spatial<IntSize>()),
+                        scaleIn(motion.spatial<Float>(), initialScale = Android254MotionTokens.BADGE_POP_FROM_SCALE),
                 exit =
                     fadeOut(motion.spatial<Float>()) +
-                        scaleOut(motion.spatial<Float>(), targetScale = Android254MotionTokens.BADGE_POP_FROM_SCALE) +
-                        shrinkHorizontally(motion.spatial<IntSize>()),
+                        scaleOut(motion.spatial<Float>(), targetScale = Android254MotionTokens.BADGE_POP_FROM_SCALE),
             ) {
                 Icon(
                     painter = painterResource(Android254Icons.Check),
@@ -368,7 +368,6 @@ fun Chip(
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false).naturalWidthWhenUnbounded(),
             )
             if (count != null && countTarget != null) {
                 Box(
@@ -525,6 +524,18 @@ private fun ChipEllipsisLabelPreview() {
     }
 }
 
+/** A selected and an unselected Filter chip side by side. The selected one draws the check and its container. */
+@Android254ComponentPreviews
+@Composable
+private fun ChipSelectedPairPreview() {
+    ComponentPreviewWrapper {
+        Row(horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
+            Chip(label = FULL_TIME_LABEL, onClick = {}, style = ChipStyle.Filter, selected = true)
+            Chip(label = FULL_TIME_LABEL, onClick = {}, style = ChipStyle.Filter)
+        }
+    }
+}
+
 /** Chips in a horizontally scrolling row, where the width is unbounded. Every label must still show. */
 @Android254ComponentPreviews
 @Composable
@@ -534,7 +545,7 @@ private fun ChipScrollingRowPreview() {
             modifier = Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8),
         ) {
-            Chip(label = "Full-time", onClick = {}, style = ChipStyle.Filter, selected = true)
+            Chip(label = FULL_TIME_LABEL, onClick = {}, style = ChipStyle.Filter, selected = true)
             Chip(label = "Part-time", onClick = {}, style = ChipStyle.Filter)
             Chip(label = "Remote", onClick = {}, style = ChipStyle.Topic, count = "12")
         }
@@ -611,7 +622,7 @@ private fun ChipReduceMotionPreview() {
 private fun ChipIntrinsicSizePreview() {
     ComponentPreviewWrapper {
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
-            Chip(label = "Full-time", onClick = {}, style = ChipStyle.Filter, selected = true)
+            Chip(label = FULL_TIME_LABEL, onClick = {}, style = ChipStyle.Filter, selected = true)
             Chip(label = "Remote", onClick = {}, style = ChipStyle.Topic, count = "12")
         }
     }
