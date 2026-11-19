@@ -1,0 +1,8 @@
+appId: ke.kotlinke.android254
+---
+- runFlow: launch-home.yaml
+- tapOn: "Community"
+- tapOn: "Jobs"
+- extendedWaitUntil:
+    visible: "Search roles or skills"
+    timeout: 20000

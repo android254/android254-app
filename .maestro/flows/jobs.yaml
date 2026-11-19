@@ -1,0 +1,79 @@
+appId: ke.kotlinke.android254
+---
+# Works at every width. At single pane a job opens full screen (with a shared-element morph), and
+# at 600dp and wider it opens beside the board. The back arrow exists in both, so the steps below
+# use it and wait for the detail's content instead of assuming a screen change.
+- runFlow: ../subflows/open-jobs.yaml
+
+# 01: the board. The featured fixture jobs lead, then the standard ones.
+- extendedWaitUntil:
+    visible: ".*Android lead.*"
+    timeout: 20000
+- takeScreenshot: 01-board
+
+# 02: the Full-time chip on. Chips sit above the cards, so index 0 is the chip, not a card tag.
+- tapOn:
+    text: "Full-time"
+    index: 0
+- extendedWaitUntil:
+    visible: ".*Android lead.*"
+    timeout: 20000
+- takeScreenshot: 02-full-time
+
+# 03: a search with no results. Turn the chip off first so the title names only the query.
+# Tapping the placeholder lands in the field. hideKeyboard is safe right after typing.
+- tapOn:
+    text: "Full-time"
+    index: 0
+- tapOn: "Search roles or skills"
+- inputText: "zzzz"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "No roles match.*"
+    timeout: 20000
+- assertVisible: "Clear search and filters"
+- takeScreenshot: 03-no-results
+
+# Back to the full board.
+- tapOn: "Clear search and filters"
+- extendedWaitUntil:
+    visible: ".*Android lead.*"
+    timeout: 20000
+
+# 04: a saved card. The demo user is signed in, so saving works. The first bookmark is the
+# top card's.
+- tapOn:
+    text: "Save job"
+    index: 0
+- assertNotVisible: "Sign in to save jobs"
+- assertNotVisible: "Couldn’t save the job\\. Try again\\."
+- takeScreenshot: 04-saved-card
+
+# 05: a job's detail. Wait for its content, which also covers the morph at single pane.
+- tapOn:
+    text: ".*Android lead.*"
+    index: 0
+- extendedWaitUntil:
+    visible: "About the role"
+    timeout: 20000
+- takeScreenshot: 05-detail
+
+# 06: the closed fixture job's detail. Back first, then find the card low in the list.
+# It shows "Applications closed" only once the device date is past the fixture's closing time
+# (2026-12-15), because the app uses the real clock, so this asserts the title, not the banner.
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "Search roles or skills"
+    timeout: 20000
+- scrollUntilVisible:
+    element: ".*Jetpack Compose engineer.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: ".*Jetpack Compose engineer.*"
+    index: 0
+- extendedWaitUntil:
+    visible: "About the role"
+    timeout: 20000
+- assertVisible: "Jetpack Compose engineer"
+- takeScreenshot: 06-closed-detail
