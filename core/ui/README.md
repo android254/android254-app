@@ -132,6 +132,16 @@ Springs drive state changes, such as selection, press and enabled. Read them thr
 
 `MotionCatalog()` (`core/ui/src/theme/MotionCatalog.kt`) shows every motion token on its own track: the seven springs (including the bouncy spatial spring that moves the navigation selection pill), `toastSpring()`, and the `DURATION_SHORT_MILLIS` and `DURATION_MEDIUM_MILLIS` tweens. Each track moves a circle from point A to point B and back. Tap a track, or use Play all, to run it. Effects tracks also animate the circle's colour and alpha, so the lack of bounce is visible. The reduce-motion switch starts from the platform setting and shows the snap. The rows sit in a `LazyColumn` keyed by label, and Play all still runs every track, including ones scrolled off screen, because each track's progress and animation are held above the list. Its preview is `@Android254ComponentPreviews`, and it works in interactive mode.
 
+### Shared elements
+
+`Modifier.sharedMorph(key, kind)` (`ke.kotlinke.android254.core.ui.motion`, `SharedElement.kt`) morphs an element from one screen into the next: from a tapped card into the detail's header, and back on back.
+
+- Mark the element on both screens with the same `key`. `SharedMorphKind.Element` carries the same content (a photo). `Bounds` is for content that differs, such as a logo tile and an avatar: the two cross-fade inside the moving bounds. `Text` is for a title in two text styles: the bounds move and the text scales to fit, anchored at its start edge. The bounds move on `Android254Theme.motion.spatial()`.
+- It needs `LocalSharedTransitionScope` and `LocalSharedVisibilityScope`. The app's navigation host provides both (`SharedElementHost` and a per-entry decorator in `shared/navigation`). Everywhere else, such as previews and tests, they're null and the modifier returns the modifier unchanged.
+- It's also a no-op under reduce motion, and while the host shows two panes (the detail sits beside its list, so there's nothing to morph).
+- A key must match one source on screen. A list that can show the same item twice keys only the card that was opened. Jobs remembers the opened card (`openedCard` in `JobBoardContent`) and gives only that one the keys.
+- Talks and Events reuse it the same way: pass `Modifier.sharedMorph(...)` to the card's hook modifiers and apply the same key in the detail.
+
 ### Timelines
 
 For choreographed sequences such as the celebration, use `ke.kotlinke.android254.core.ui.motion` (`Timeline.kt`) instead of one animation per element. One clock runs from 0 to 1, and each element reads its own window of it. This mirrors Figma's keyframe tracks.
@@ -668,7 +678,7 @@ EventCardFeatured(
 
 A job listing from Figma (Cards, JobCard, `69:230`). It sits on `Android254Card` with a 24dp radius and is the whole card's button. Use it for each job in a job board list.
 
-- `JobCard(title, companyLine, tags, highlightedTag, salary, postedAge, saved, onToggleSave, onClick, modifier, logo: Painter? = null, logoInitials, featuredLabel: String? = null, verified: Boolean = false)`. The logo is a 48dp tile with `medium` corners: the `logo` cropped to fill it, or `logoInitials` on tertiaryContainer.
+- `JobCard(title, companyLine, tags, highlightedTag, salary, postedAge, saved, onToggleSave, onClick, modifier, logo: Painter? = null, logoInitials, featuredLabel: String? = null, verified: Boolean = false, logoModifier: Modifier = Modifier, titleModifier: Modifier = Modifier)`. The logo is a 48dp tile with `medium` corners: the `logo` cropped to fill it, or `logoInitials` on tertiaryContainer.
 - The title is `titleSmall`, the company line is `bodyMedium` and one line, and the salary and posted age are Mono/Meta. The tags are `StatusBadge`s with no icon, wrapped in a `FlowRow`. The tag equal to `highlightedTag` is Success, and the rest are Neutral (`jobTagTone`, pure and tested in `JobCardTest`).
 - The bookmark is an `IconButton` (Standard) in the top corner, with `saved` as its selected state. It's its own node, so TalkBack reaches it separately. Its icon is `BookmarkFilled` when saved. Its label is "Save job". TalkBack announces its state as selected or not selected, through the toggle semantics that `IconButton` gets from a non-null `selected`.
 - The rest of the card is one merged button node with the pressed overlay and the shared focus ring. `onClick` runs on tap.
@@ -677,6 +687,7 @@ A job listing from Figma (Cards, JobCard, `69:230`). It sits on `Android254Card`
 - **Featured label:** with `featuredLabel` set, a star and the label sit above the header, in the primary Mono/Overline style. The caller passes the text in capitals, as with `EventCardFeatured`'s overline. The label stays clear of the bookmark.
 - **Verified check:** with `verified = true`, a 16dp check-circle sits after the company line, in primary. Its content description is "Verified company". The check stays in view when the company name is long, because the name is what gets truncated.
 - With the defaults, the card has neither, and it's the same as before.
+- **Hooks:** `logoModifier` goes on the 48dp logo tile and `titleModifier` on the title. They default to nothing. A caller uses them to mark the logo and title for a shared-element morph into a detail screen (`sharedMorph`, see Motion), so `JobCard` doesn't depend on it.
 
 ```kotlin
 JobCard(

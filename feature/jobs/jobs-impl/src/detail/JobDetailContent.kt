@@ -131,6 +131,7 @@ private fun JobDetailBody(
                 tags = card.tags.take(HEADER_TAGS) + listOfNotNull(seniority),
                 highlightedTag = card.highlightedTag,
                 metaLine = "${card.salary} · $metaTail",
+                jobId = card.id,
             )
         }
         if (state.closed) {

@@ -17,7 +17,8 @@
 - Device testing (maintainer) turned up: empty filter chips, a duplicated work mode in the company line, and off-centre initials on detail. All three are fixed. Chips and company line are confirmed on the phone, and the initials still need a re-check. Two requests: list-detail at Expanded, pulled into this phase (design.md revised), and a shared logo+title transition from board to detail, with the shared setup in core.
 - `Chip`, `Button` and `StatusBadge` are plain wrap-content rows with no weighted label (maintainer's direction, after the `LabelWidth` approach drew tiny circles with spilling labels on the phone). Waiting on a re-check on the phone. `SettingsRow` and `SponsorRow` still use a weighted label, but they're full-width, so the risk is low.
 - List-detail is in: Community is the list pane and job detail the detail pane, from 600dp (rail). Needs a check on the unfolded Fold, including whether Community with no job selected fills the width or leaves the right half empty (Events works the same way).
-- Next: the shared transition, then Task 13 (Maestro Jobs flow) once the maintainer re-tests. Don't run it on a device without the maintainer's OK.
+- The shared logo and title transition is in (single pane only). Needs a check on the folded Fold, including Back.
+- Next: Task 13 (Maestro Jobs flow) once the maintainer re-tests. Don't run it on a device without the maintainer's OK.
 
 ## How to verify
 
@@ -181,8 +182,15 @@ Not part of the API, but still open: `POST_A_ROLE_URL` is a guess and needs the 
 - Not built: an empty-detail placeholder and a selected-card style (Figma has neither) and Share (design.md says no). The TopBar keeps its 48dp gap without a back arrow, so the title sits slightly right of Figma's.
 - NOTE: `PlaceholderSupporting` can't sit beside Community any more, and was already unreachable from the UI.
 
+### Scope addition: shared logo and title transition
+- core/ui `motion/SharedElement.kt`: `Modifier.sharedMorph(key, kind)` plus `LocalSharedTransitionScope` and `LocalSharedVisibilityScope`. It's a no-op with no key, no scope (previews) or reduce motion, and it uses `motion.spatial()`. `shared/src/navigation/SharedElementHost.kt` wraps `NavDisplay` in a `SharedTransitionLayout`, with the scope null when `layout == Rail` (two panes). An entry decorator maps Nav3 1.2.0's `LocalNavAnimatedContentScope` and is added after the default decorators.
+- Keys: `job-logo-<id>` and `job-title-<id>`. `JobBoardContent` remembers the tapped card (`openedCard`, "for-you-<id>" or "list-<id>"), and only that card carries the keys, so a job shown in both sections can't clash and Back lands on the right card. Deep links get no morph. Test: `JobSharedKeysTest`.
+- The logo uses `sharedBounds` with a cross-fade (board rounded square to detail circle, with no custom shape clip). The title uses `sharedBounds` with `scaleToBounds`. `JobCard` gained `logoModifier` and `titleModifier`. The README covers JobCard and a new Motion "Shared elements" section.
+- NOTE: the two-pane gate covers the whole app. If Talks or Events want multi-pane morphs later, the gate needs to move to each use. `openedCard` is never cleared, which is harmless. Predictive back wasn't tested.
+
 ## Deviations from spec
 
 - Module directories (R3): `feature/community/community-api` and `community-impl`, not `api`/`impl`, because Amper module names must be unique and Talks already uses `api`/`impl`. The maintainer chose prefixed names for every feature, and Talks is renamed to match.
 - Offline copy (R9): there's no Offline frame or spec copy, so the title and body ("You're offline / Reconnect to see the latest roles…") are the implementer's wording. Please confirm them.
 - List-detail (R11, design.md): pulled forward from M2 (#147) by the maintainer on 2026-11-19. Job detail opens beside the board at Expanded and as a single pane with a shared-element transition at Compact.
+- Shared-element transition from board to detail (maintainer request, 2026-11-19). It wasn't in the spec.

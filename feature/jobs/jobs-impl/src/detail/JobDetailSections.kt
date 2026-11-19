@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import ke.kotlinke.android254.core.domain.community.JobResponsibility
+import ke.kotlinke.android254.core.domain.ids.JobId
 import ke.kotlinke.android254.core.domain.people.Topic
 import ke.kotlinke.android254.core.ui.components.Avatar
 import ke.kotlinke.android254.core.ui.components.AvatarSize
@@ -28,14 +29,21 @@ import ke.kotlinke.android254.core.ui.components.SectionHeader
 import ke.kotlinke.android254.core.ui.components.Skeleton
 import ke.kotlinke.android254.core.ui.components.StatusBadge
 import ke.kotlinke.android254.core.ui.components.StatusBadgeTone
+import ke.kotlinke.android254.core.ui.motion.SharedMorphKind
+import ke.kotlinke.android254.core.ui.motion.sharedMorph
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.feature.jobs.impl.jobLogoKey
+import ke.kotlinke.android254.feature.jobs.impl.jobTitleKey
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import ke.kotlinke.android254.core.ui.components.SponsorRow as SponsorRowItem
 
-/** The company logo, the title, the company line with the Verified check, the tags and the meta line. */
+/**
+ * The company logo, the title, the company line with the Verified check, the tags and the meta line. With [jobId], the
+ * logo and title take part in the shared-element morph from the board's card.
+ */
 @Composable
 internal fun JobDetailHeader(
     title: String,
@@ -47,14 +55,25 @@ internal fun JobDetailHeader(
     highlightedTag: String?,
     metaLine: String,
     modifier: Modifier = Modifier,
+    jobId: JobId? = null,
 ) {
     val spacing = Android254Theme.spacing
     Column(
         modifier = modifier.fillMaxWidth().padding(horizontal = spacing.screenMargin),
         verticalArrangement = Arrangement.spacedBy(spacing.space8),
     ) {
-        Avatar(name = company, size = AvatarSize.LG, model = logoUrl)
-        Text(text = title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+        Avatar(
+            name = company,
+            size = AvatarSize.LG,
+            model = logoUrl,
+            modifier = Modifier.sharedMorph(jobId?.let(::jobLogoKey), SharedMorphKind.Bounds),
+        )
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.sharedMorph(jobId?.let(::jobTitleKey), SharedMorphKind.Text),
+        )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.space4)) {
             Text(
                 text = companyLine,

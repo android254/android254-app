@@ -10,7 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
 import ke.kotlinke.android254.analytics.ScreenTracker
@@ -38,6 +40,9 @@ import org.koin.compose.koinInject
  * The scene strategies are tried in order: a bottom sheet for a [ke.kotlinke.android254.core.navigation.SheetKey], then
  * list-detail, then supporting pane, and a single pane otherwise. Both pane strategies use one directive, which has two
  * horizontal partitions on the rail's width and one below it.
+ *
+ * The display sits in a `SharedElementHost`, so a single-pane detail can morph from the tapped card (`sharedMorph`). With
+ * two panes visible there's nothing to morph, and the host switches it off.
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
@@ -77,19 +82,33 @@ fun AppNavigation() {
         LocalMultiPane provides (layout == NavigationLayout.Rail),
     ) {
         AppShell(navigator = navigator, state = state) {
-            NavDisplay(
-                entries = state.toDecoratedEntries(entryProvider = entryProvider),
-                onBack = { navigator.goBack() },
-                sceneStrategies = sceneStrategies,
-                transitionSpec = {
-                    navigationTransition(
-                        navigationMotionFor(initialState.tab(), targetState.tab(), isPop = false),
-                        reduceMotion,
-                    )
-                },
-                popTransitionSpec = { popTransition(reduceMotion) },
-                predictivePopTransitionSpec = { _ -> popTransition(reduceMotion) },
-            )
+            val sharedVisibilityDecorator = rememberSharedVisibilityEntryDecorator()
+            SharedElementHost(enabled = layout != NavigationLayout.Rail) { sharedTransitionScope ->
+                NavDisplay(
+                    entries =
+                        state.toDecoratedEntries(
+                            entryDecorators = {
+                                listOf(
+                                    rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
+                                    rememberViewModelStoreNavEntryDecorator<NavKey>(),
+                                    sharedVisibilityDecorator,
+                                )
+                            },
+                            entryProvider = entryProvider,
+                        ),
+                    onBack = { navigator.goBack() },
+                    sceneStrategies = sceneStrategies,
+                    sharedTransitionScope = sharedTransitionScope,
+                    transitionSpec = {
+                        navigationTransition(
+                            navigationMotionFor(initialState.tab(), targetState.tab(), isPop = false),
+                            reduceMotion,
+                        )
+                    },
+                    popTransitionSpec = { popTransition(reduceMotion) },
+                    predictivePopTransitionSpec = { _ -> popTransition(reduceMotion) },
+                )
+            }
         }
     }
 }

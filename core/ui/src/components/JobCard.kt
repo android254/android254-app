@@ -72,6 +72,9 @@ internal fun jobTagTone(
  *
  * [featuredLabel], when set, sits above the header in the primary mono overline style with a star. [verified] adds a
  * check after the company line, described as "Verified company". With the defaults the card has neither.
+ *
+ * [logoModifier] goes on the logo tile and [titleModifier] on the title, so a caller can mark them (for example with
+ * `sharedMorph`) without this component knowing about it.
  */
 @Composable
 fun JobCard(
@@ -89,6 +92,8 @@ fun JobCard(
     logoInitials: String,
     featuredLabel: String? = null,
     verified: Boolean = false,
+    logoModifier: Modifier = Modifier,
+    titleModifier: Modifier = Modifier,
 ) {
     val spacing = Android254Theme.spacing
     val shapes = Android254Theme.shapes
@@ -139,7 +144,7 @@ fun JobCard(
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.space12)) {
-                    JobLogoTile(logo = logo, initials = logoInitials)
+                    JobLogoTile(logo = logo, initials = logoInitials, modifier = logoModifier)
                     Column(
                         Modifier
                             .weight(1f)
@@ -151,6 +156,7 @@ fun JobCard(
                             text = title,
                             style = MaterialTheme.typography.titleSmall,
                             color = colorScheme.onSurface,
+                            modifier = titleModifier,
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -225,10 +231,11 @@ fun JobCard(
 private fun JobLogoTile(
     logo: Painter?,
     initials: String,
+    modifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Box(
-        Modifier
+        modifier
             .size(Android254Sizes.logoTile)
             .clip(MaterialTheme.shapes.medium)
             .background(colorScheme.tertiaryContainer),

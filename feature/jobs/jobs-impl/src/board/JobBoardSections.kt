@@ -38,9 +38,14 @@ import ke.kotlinke.android254.core.ui.components.StateMessage
 import ke.kotlinke.android254.core.ui.components.StateMessageType
 import ke.kotlinke.android254.core.ui.components.StatusBadge
 import ke.kotlinke.android254.core.ui.components.StatusBadgeTone
+import ke.kotlinke.android254.core.ui.motion.SharedMorphKind
+import ke.kotlinke.android254.core.ui.motion.sharedMorph
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.feature.jobs.impl.forYouCardKey
+import ke.kotlinke.android254.feature.jobs.impl.jobLogoKey
+import ke.kotlinke.android254.feature.jobs.impl.jobTitleKey
 import org.jetbrains.compose.resources.stringResource
 
 private const val SKELETON_CARDS = 3
@@ -122,6 +127,7 @@ internal fun LazyListScope.forYouItems(
     onSeeAll: () -> Unit,
     onUpdateTopics: () -> Unit,
     onToggleSave: (JobId) -> Unit,
+    openedCard: String?,
     onOpen: (JobId) -> Unit,
 ) {
     if (forYou == ForYouState.Hidden) {
@@ -143,9 +149,10 @@ internal fun LazyListScope.forYouItems(
         }
 
         is ForYouState.Jobs -> {
-            items(forYou.jobs, key = { "for-you-${it.id.value}" }) { card ->
+            items(forYou.jobs, key = { forYouCardKey(it.id) }) { card ->
                 JobCardItem(
                     card = card,
+                    shared = openedCard == forYouCardKey(card.id),
                     saved = card.id in savedIds,
                     onToggleSave = { onToggleSave(card.id) },
                     onOpen = { onOpen(card.id) },
@@ -204,12 +211,13 @@ internal fun JobListEntry(
     card: JobCardModel,
     saved: Boolean,
     promoAfter: Boolean,
+    shared: Boolean,
     onToggleSave: () -> Unit,
     onOpen: () -> Unit,
     onPostRole: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.stackGap)) {
-        JobCardItem(card = card, saved = saved, onToggleSave = onToggleSave, onOpen = onOpen)
+        JobCardItem(card = card, saved = saved, shared = shared, onToggleSave = onToggleSave, onOpen = onOpen)
         if (promoAfter) {
             PromoCard(
                 overline = stringResource(Android254Strings.JobsPromoOverline).uppercase(),
@@ -234,6 +242,7 @@ internal fun JobListEntry(
 private fun JobCardItem(
     card: JobCardModel,
     saved: Boolean,
+    shared: Boolean,
     onToggleSave: () -> Unit,
     onOpen: () -> Unit,
 ) {
@@ -256,6 +265,9 @@ private fun JobCardItem(
                 null
             },
         verified = card.verified,
+        // Only the card that was opened carries the keys: the same job can sit in both sections.
+        logoModifier = Modifier.sharedMorph(jobLogoKey(card.id).takeIf { shared }, SharedMorphKind.Bounds),
+        titleModifier = Modifier.sharedMorph(jobTitleKey(card.id).takeIf { shared }, SharedMorphKind.Text),
     )
 }
 

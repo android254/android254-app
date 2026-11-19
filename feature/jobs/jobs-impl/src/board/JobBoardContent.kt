@@ -7,7 +7,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -25,6 +29,8 @@ import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.feature.jobs.impl.forYouCardKey
+import ke.kotlinke.android254.feature.jobs.impl.listCardKey
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -50,6 +56,8 @@ internal fun JobBoardContent(
     val spacing = Android254Theme.spacing
     val chipsState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    // The card that was opened. Only it carries the shared-element keys, and it keeps them for the way back.
+    var openedCard by rememberSaveable { mutableStateOf<String?>(null) }
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = spacing.screenMargin, vertical = spacing.space16),
@@ -88,7 +96,11 @@ internal fun JobBoardContent(
                 onSeeAll = { onEvent(JobBoardEvent.SeeAllForYou) },
                 onUpdateTopics = { onEvent(JobBoardEvent.UpdateTopics) },
                 onToggleSave = { onEvent(JobBoardEvent.ToggleSave(it)) },
-                onOpen = { onEvent(JobBoardEvent.OpenJob(it)) },
+                openedCard = openedCard,
+                onOpen = {
+                    openedCard = forYouCardKey(it)
+                    onEvent(JobBoardEvent.OpenJob(it))
+                },
             )
             item(key = "list-header") {
                 OpenRolesHeader(count = state.openRolesCount)
@@ -100,8 +112,12 @@ internal fun JobBoardContent(
                         card = card,
                         saved = card.id in state.savedIds,
                         promoAfter = shouldShowPromoAfter(index),
+                        shared = openedCard == listCardKey(card.id),
                         onToggleSave = { onEvent(JobBoardEvent.ToggleSave(card.id)) },
-                        onOpen = { onEvent(JobBoardEvent.OpenJob(card.id)) },
+                        onOpen = {
+                            openedCard = listCardKey(card.id)
+                            onEvent(JobBoardEvent.OpenJob(card.id))
+                        },
                         onPostRole = { onEvent(JobBoardEvent.PostRole) },
                     )
                 }
