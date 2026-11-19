@@ -29,8 +29,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import ke.kotlinke.android254.core.network.community.EmploymentType as EmploymentTypeDto
-import ke.kotlinke.android254.core.network.community.Seniority as SeniorityDto
 import ke.kotlinke.android254.core.network.community.JobStatus as JobStatusDto
+import ke.kotlinke.android254.core.network.community.Seniority as SeniorityDto
 import ke.kotlinke.android254.core.network.community.WorkMode as WorkModeDto
 
 // DTO → entity. Entities store the domain enum names (`Onsite`, `Open`, `FullTime`, `Senior`) and the placement names (`STANDARD`, `FEATURED`),

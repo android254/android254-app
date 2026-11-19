@@ -24,7 +24,6 @@ import ke.kotlinke.android254.core.network.common.ItemsDto
 import ke.kotlinke.android254.core.network.common.PageDto
 import ke.kotlinke.android254.core.network.community.JobDto
 import ke.kotlinke.android254.core.network.community.JobPlacementDto
-import ke.kotlinke.android254.core.network.community.JobResponsibilityDto
 import ke.kotlinke.android254.core.network.community.MoneyDto
 import ke.kotlinke.android254.core.network.community.SalaryRangeDto
 import ke.kotlinke.android254.core.network.events.SponsorDto

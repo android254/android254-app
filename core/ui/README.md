@@ -668,13 +668,15 @@ EventCardFeatured(
 
 A job listing from Figma (Cards, JobCard, `69:230`). It sits on `Android254Card` with a 24dp radius and is the whole card's button. Use it for each job in a job board list.
 
-- `JobCard(title, companyLine, tags, highlightedTag, salary, postedAge, saved, onToggleSave, onClick, modifier, logo: Painter? = null, logoInitials)`. The logo is a 48dp tile with `medium` corners: the `logo` cropped to fill it, or `logoInitials` on tertiaryContainer.
+- `JobCard(title, companyLine, tags, highlightedTag, salary, postedAge, saved, onToggleSave, onClick, modifier, logo: Painter? = null, logoInitials, featuredLabel: String? = null, verified: Boolean = false)`. The logo is a 48dp tile with `medium` corners: the `logo` cropped to fill it, or `logoInitials` on tertiaryContainer.
 - The title is `titleSmall`, the company line is `bodyMedium` and one line, and the salary and posted age are Mono/Meta. The tags are `StatusBadge`s with no icon, wrapped in a `FlowRow`. The tag equal to `highlightedTag` is Success, and the rest are Neutral (`jobTagTone`, pure and tested in `JobCardTest`).
 - The bookmark is an `IconButton` (Standard) in the top corner, with `saved` as its selected state. It's its own node, so TalkBack reaches it separately. Its icon is `BookmarkFilled` when saved. Its label is "Save job". TalkBack announces its state as selected or not selected, through the toggle semantics that `IconButton` gets from a non-null `selected`.
 - The rest of the card is one merged button node with the pressed overlay and the shared focus ring. `onClick` runs on tap.
 - **Animation:** the bookmark inherits its animation from `IconButton`: the colours fade and the icon bounces when it's saved. The card itself doesn't change.
 - **Previews:** `JobCardBookmarkInteractivePreview` holds its own saved state, so tapping the bookmark plays the animation. `JobCardBookmarkReduceMotionPreview` is the same toggle under `LocalReduceMotion`, where everything snaps.
-- Not built from Figma yet: the Featured label above the header and the Verified check after the company name. Both come from Figma's boolean variants but aren't in the API.
+- **Featured label:** with `featuredLabel` set, a star and the label sit above the header, in the primary Mono/Overline style. The caller passes the text in capitals, as with `EventCardFeatured`'s overline. The label stays clear of the bookmark.
+- **Verified check:** with `verified = true`, a 16dp check-circle sits after the company line, in primary. Its content description is "Verified company". The check stays in view when the company name is long, because the name is what gets truncated.
+- With the defaults, the card has neither, and it's the same as before.
 
 ```kotlin
 JobCard(

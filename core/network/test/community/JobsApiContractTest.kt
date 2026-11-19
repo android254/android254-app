@@ -161,7 +161,13 @@ class JobsApiContractTest {
                 limit = null,
             )
 
-            assertEquals(listOf("CONTRACT", "INTERNSHIP"), sent.single().url.parameters.getAll("employmentType"))
+            assertEquals(
+                listOf("CONTRACT", "INTERNSHIP"),
+                sent
+                    .single()
+                    .url.parameters
+                    .getAll("employmentType"),
+            )
         }
 
     @Test

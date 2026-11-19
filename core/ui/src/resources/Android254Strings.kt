@@ -29,6 +29,7 @@ object Android254Strings {
     val SearchClear: StringResource get() = Res.string.search_clear
     val SearchFilters: StringResource get() = Res.string.search_filters
     val JobSave: StringResource get() = Res.string.job_save
+    val JobVerified: StringResource get() = Res.string.job_verified
     val ToastDismiss: StringResource get() = Res.string.toast_dismiss
     val SearchFiltersApplied: StringResource get() = Res.string.search_filters_applied
     val SponsorOverflow: StringResource get() = Res.string.sponsor_overflow

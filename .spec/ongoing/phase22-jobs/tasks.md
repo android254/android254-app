@@ -62,12 +62,12 @@ Heavy task: dispatch the implementer on Sonnet.
 **Serves:** R2, NF2
 **Files:** `core/ui/src/components/` (`JobCard.kt`), `core/ui/README.md`
 
-- [ ] Read `Jobs/Job board/Default · Full scroll.png` (the Kasha Health card).
-- [ ] Add `featuredLabel: String? = null` (shown above the header with an outlined star icon, in primary Mono overline style) and `verified: Boolean = false` (a check-badge icon after the company line, with the content description "Verified company").
-- [ ] Add previews with both set, next to the existing ones.
-- [ ] Update the JobCard README section: document both and remove them from "Not built from Figma yet".
-- [ ] Check: `./kotlin build -p android -m ui`; `./kotlin test -p android --include-module=ui`.
-- [ ] Commit: `feat(core/ui): Featured label and Verified check on JobCard`
+- [x] Read `Jobs/Job board/Default · Full scroll.png` (the Kasha Health card).
+- [x] Add `featuredLabel: String? = null` (shown above the header with an outlined star icon, in primary Mono overline style) and `verified: Boolean = false` (a check-badge icon after the company line, with the content description "Verified company").
+- [x] Add previews with both set, next to the existing ones.
+- [x] Update the JobCard README section: document both and remove them from "Not built from Figma yet".
+- [x] Check: `./kotlin build -p android -m ui`; `./kotlin test -p android --include-module=ui`.
+- [x] Commit: `feat(core/ui): Featured label and Verified check on JobCard`
 
 ### Task 5: feature/community and the Community root
 **Serves:** R3, NF3

@@ -21,9 +21,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -35,19 +37,17 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.zIndex
+import ke.kotlinke.android254.core.ui.motion.LocalReduceMotion
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
-import ke.kotlinke.android254.core.ui.motion.LocalReduceMotion
 import ke.kotlinke.android254.core.ui.theme.Android254StateLayer
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.focusRing
 import ke.kotlinke.android254.core.ui.theme.stateLayer
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import kotlin.math.roundToInt
 
 /** Where a tab's label sits, in root coordinates, and how wide it is. The indicator follows these. */
@@ -180,20 +180,24 @@ private fun TabRowTab(
                 style = MaterialTheme.typography.labelLarge,
                 color = content,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.onGloballyPositioned { coords ->
-                    onLabelPositioned(coords.positionInRoot().x, coords.size.width.toFloat())
-                },
+                modifier =
+                    Modifier.onGloballyPositioned { coords ->
+                        onLabelPositioned(coords.positionInRoot().x, coords.size.width.toFloat())
+                    },
             )
         }
     }
 }
 
+private const val JOBS_TAB = "Jobs"
+private const val PEOPLE_TAB = "People"
+
 /** A set of tab labels for previews. */
 class TabRowPreviewProvider : PreviewParameterProvider<List<String>> {
     override val values: Sequence<List<String>> =
         sequenceOf(
-            listOf("Jobs", "People"),
-            listOf("Content", "Jobs", "People"),
+            listOf(JOBS_TAB, PEOPLE_TAB),
+            listOf("Content", JOBS_TAB, PEOPLE_TAB),
         )
 }
 
@@ -216,7 +220,7 @@ private fun TabRowPreview(
 private fun TabRowToggleDemo() {
     var selectedIndex by remember { mutableStateOf(0) }
     TabRow(
-        tabs = listOf("Content", "Jobs", "People"),
+        tabs = listOf("Content", JOBS_TAB, PEOPLE_TAB),
         selectedIndex = selectedIndex,
         onSelect = { selectedIndex = it },
     )
