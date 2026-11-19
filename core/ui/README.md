@@ -1300,7 +1300,7 @@ The interactive preview is `Android254BottomSheetPlaygroundPreview`: Open sheet 
 The root of every screen, in `components/Scaffold.kt`. It wraps Material's `Scaffold` with the app background and the edge-to-edge insets. It is `Android254Scaffold(modifier, topBar = {}, bottomBar = {}, content: @Composable (PaddingValues) -> Unit)`.
 
 - **Use when** you build any screen or screen-level Content. Its root is always `Android254Scaffold`, never a `Column`. Put the `TopBar` in `topBar`, the `BottomActionBar` in `bottomBar`, and the scrolling content in `content`, which takes the padding it receives.
-- **Background:** `containerColor` is `colorScheme.background`, so the screen doesn't paint its own. `shared`'s `App()` paints the same background at the root.
+- **Background:** `containerColor` is `colorScheme.background`, so the screen doesn't paint its own. `shared`'s `App()` paints the same background at the root. The `topBar` slot is painted with that background too (status bar included), so content scrolling under it is hidden.
 - **Insets:** edge-to-edge is on. The `topBar` slot is padded for the status bar, so the bar's height includes it. Pass a `bottomBar` that pads for the navigation bar itself, as `BottomActionBar` does. Content gets the side insets, and the top and bottom insets only where a bar is absent.
 - **Previews:** `Android254ScaffoldPreview` (screen annotation) renders a `TopBar` and `BottomActionBar` through `ScreenPreviewWrapper`.
 
