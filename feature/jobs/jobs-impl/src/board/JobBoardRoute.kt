@@ -3,7 +3,6 @@ package ke.kotlinke.android254.feature.jobs.impl.board
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -34,11 +33,11 @@ internal fun JobBoardRoute() {
     LaunchedEffect(labels) {
         viewModel.onEvent(JobBoardEvent.LabelsResolved(labels))
     }
-    // Compose focuses the search field on its own at layout, so a touch user sees a caret with no tap; clear it once.
+    // The search field drops focus that Compose gives it on its own (clearTouchAutoFocus). A clear-all also drops
+    // focus, but only in touch mode, so keyboard users keep their focus and Tab order.
     val focusManager = LocalFocusManager.current
     val inputModeManager = LocalInputModeManager.current
-    LaunchedEffect(Unit) {
-        withFrameNanos { }
+    val clearTouchFocus = {
         if (inputModeManager.inputMode == InputMode.Touch) {
             focusManager.clearFocus()
         }
@@ -82,7 +81,12 @@ internal fun JobBoardRoute() {
         state = state,
         jobs = jobs,
         message = message,
-        onEvent = viewModel::onEvent,
+        onEvent = { event ->
+            if (event == JobBoardEvent.ClearSearchAndFilters) {
+                clearTouchFocus()
+            }
+            viewModel.onEvent(event)
+        },
     )
 }
 

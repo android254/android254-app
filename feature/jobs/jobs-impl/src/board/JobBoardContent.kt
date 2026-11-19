@@ -70,7 +70,7 @@ internal fun JobBoardContent(
                 placeholder = stringResource(Android254Strings.JobsSearchPlaceholder),
                 onFilters = { scope.launch { chipsState.animateScrollToItem(0) } },
                 appliedFilters = state.filterCount,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().clearTouchAutoFocus(),
             )
         }
         item(key = "chips") {
