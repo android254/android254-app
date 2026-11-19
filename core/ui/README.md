@@ -1150,7 +1150,7 @@ It shows a photo loaded by Coil 3 from a model, or the initials of `name`, or th
 - `Avatar(name: String, imageUrl: String, modifier: Modifier = Modifier, size: AvatarSize = AvatarSize.MD)`: the same, for a URL.
 - `Avatar(name: String, image: Painter, modifier: Modifier = Modifier, size: AvatarSize = AvatarSize.MD)`: draws the caller's `Painter` directly, without Coil.
 - The name is the accessible label (merged into one node), so TalkBack reads the name only. Don't label the avatar again in the caller. A blank name makes the avatar unlabelled.
-- Coil needs a singleton `ImageLoader` with a network fetcher. The app roots set it (`setSingletonImageLoaderFactory` in `MainActivity` and `ViewController`), with `KtorNetworkFetcherFactory`. Previews pass no model, so they show the fallback and never reach Coil.
+- Coil needs a singleton `ImageLoader` with a network fetcher. The app roots set it (`setSingletonImageLoaderFactory` in `MainActivity` and `ViewController`), with `KtorNetworkFetcherFactory`. Previews never reach Coil: they cover the name-only and `model = null` calls, and a stand-in for Coil's loading/error slot. That slot propagates min constraints, so the fallback sits in a full-size centred Box there; a bare Text would draw at the top-left.
 - Pure helpers, unit-tested in `AvatarTest`: `initialsOf(name)` (first and last word's initials, at most two, uppercased), `AvatarSize.diameter()` and `AvatarSize.placeholderIconSize()`.
 
 ```kotlin

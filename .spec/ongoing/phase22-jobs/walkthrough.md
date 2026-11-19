@@ -14,9 +14,9 @@
 - Open: no test resolves `JobBoardViewModel` or `JobDetailViewModel` through Koin, so a wiring break shows up only at runtime.
 - Open (maintainer): the sponsor row's second line ("More roles, member offers and talks") is invented, because the model has no role count. Figma says "2 more roles…".
 - Open (maintainer): the Featured-salary rule is only in contract.md (Open), requirements.md and `Job.kt`'s `init`, not in spec.md or design.md.
-- Device testing (maintainer) turned up: empty filter chips (fixed), off-centre initials on detail (in progress). Two requests: list-detail at Expanded, pulled into this phase (design.md revised), and a shared logo+title transition from board to detail, with the shared setup in core.
+- Device testing (maintainer) turned up: empty filter chips, a duplicated work mode in the company line, and off-centre initials on detail. All three are fixed. Chips and company line are confirmed on the phone, and the initials still need a re-check. Two requests: list-detail at Expanded, pulled into this phase (design.md revised), and a shared logo+title transition from board to detail, with the shared setup in core.
 - `Chip`, `Button` and `StatusBadge` are plain wrap-content rows with no weighted label (maintainer's direction, after the `LabelWidth` approach drew tiny circles with spilling labels on the phone). Waiting on a re-check on the phone. `SettingsRow` and `SponsorRow` still use a weighted label, but they're full-width, so the risk is low.
-- Next: initials fix, then list-detail, then the shared transition, then Task 13 (Maestro Jobs flow) once the maintainer re-tests. Don't run it on a device without the maintainer's OK.
+- Next: list-detail, then the shared transition, then Task 13 (Maestro Jobs flow) once the maintainer re-tests. Don't run it on a device without the maintainer's OK.
 
 ## How to verify
 
@@ -168,6 +168,10 @@ Not part of the API, but still open: `POST_A_ROLE_URL` is a guess and needs the 
 - "Pwani Labs · Remote, Kenya, Remote" now reads "Pwani Labs · Remote, Kenya". The work mode is skipped when the location already names it (lowercase, non-alphanumerics stripped). Otherwise it's appended in Figma's lowercase ("Nairobi, hybrid", "on-site") from three new strings (`jobs_company_line_*`) carried in `JobLabels`.
 - Detail uses the same company line. Tests in `JobCardModelTest`, and the previews are updated.
 - NOTE: it's a plain substring match, so a location such as "Remoteville" would hide the mode. No real location does this today. A word-boundary match would be stricter.
+
+### Fix: Avatar initials off-centre while an image loads or fails (device testing)
+- Job detail's header Avatar drew "SC" clipped at the circle's top-left. Coil 3.6.3's `SubcomposeAsyncImage` puts its loading and error slots in a Box with `propagateMinConstraints = true`, so the bare initials `Text` filled the whole circle and drew at its top-left. The Savanna and Pwani fixtures have fake logo URLs, so the request fails and the error slot shows.
+- Fix in `core/ui/src/components/Avatar.kt`: the slots wrap `AvatarFallback` in a private `AvatarFallbackSlot` (fillMaxSize, Center). The `model = null` path and the success path are unchanged. The Talks panel, invite and details screens use the same overload, so they get the fix too. There are new previews (`AvatarModelNullPreview`, `AvatarCoilSlotPreview`), and the README is updated.
 
 ## Deviations from spec
 

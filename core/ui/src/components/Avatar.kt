@@ -133,8 +133,8 @@ fun Avatar(
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
-                loading = { AvatarFallback(name, size) },
-                error = { AvatarFallback(name, size) },
+                loading = { AvatarFallbackSlot(name, size) },
+                error = { AvatarFallbackSlot(name, size) },
             )
         }
     }
@@ -205,6 +205,21 @@ private fun AvatarFrame(
     )
 }
 
+/**
+ * The fallback inside a Coil loading or error slot. Coil's slot Box propagates min constraints, so a bare Text
+ * is forced to the full circle and draws its glyphs at the top-left. This Box takes that full size and centres
+ * the fallback, so it sits exactly where the name-only Avatar puts it.
+ */
+@Composable
+private fun AvatarFallbackSlot(
+    name: String,
+    size: AvatarSize,
+) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        AvatarFallback(name, size)
+    }
+}
+
 /** The initials of [name] when it has any, otherwise the person placeholder icon. */
 @Composable
 private fun AvatarFallback(
@@ -267,6 +282,32 @@ private fun AvatarPreview(
         } else {
             // No model, so the initials or placeholder show. Coil isn't called in previews.
             Avatar(name = sample.name, size = sample.size)
+        }
+    }
+}
+
+@Android254ComponentPreviews
+@Composable
+private fun AvatarModelNullPreview(
+    @PreviewParameter(AvatarPreviewProvider::class) sample: AvatarSample,
+) {
+    ComponentPreviewWrapper {
+        // The model overload with a null model: it must look the same as the name-only Avatar above.
+        Avatar(name = sample.name, size = sample.size, model = null)
+    }
+}
+
+@Android254ComponentPreviews
+@Composable
+private fun AvatarCoilSlotPreview(
+    @PreviewParameter(AvatarPreviewProvider::class) sample: AvatarSample,
+) {
+    ComponentPreviewWrapper {
+        // Reproduces Coil's loading/error slot, which propagates min constraints: the fallback must stay centred.
+        AvatarFrame(sample.name, Modifier, sample.size, container = fallbackContainer(sample.name)) {
+            Box(Modifier.fillMaxSize(), propagateMinConstraints = true) {
+                AvatarFallbackSlot(sample.name, sample.size)
+            }
         }
     }
 }
