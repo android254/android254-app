@@ -7,8 +7,8 @@
 - Feature module dirs are prefixed (`<feature>-api`/`-impl`). tasks.md and design.md still say `api`/`impl`, so read them as `jobs-api`/`jobs-impl`.
 - Open (maintainer): confirm `POST_A_ROLE_URL`, the Offline copy, the invented sponsor-row line, and where the Featured-salary rule lives (contract.md only). Decide on a shared `AppTopBar` (Community uses a private `CommunityTopBar`).
 - Open: previews aren't compared with Figma yet. Salary is KES only and truncates fractions. Board cards show initials, not logos (needs a URL overload on `JobCard`). No Koin resolution test for the Jobs ViewModels.
-- Device re-checks pending: the Chip, Button and StatusBadge wrap-content rows, initials centring on detail, list-detail on the unfolded Fold, the transition and Back on the folded Fold, and the board's auto-focus fix.
-- Maestro Jobs flow not yet run on a device (needs the maintainer's OK). The closed-job shot shows an open job until the device date passes 2026-12-15.
+- Device re-checks pending: the Chip, Button and StatusBadge wrap-content rows, initials centring on detail, list-detail on the unfolded Fold, the transition and Back on the folded Fold, and the board's auto-focus fix (confirmed folded).
+- Maestro Jobs flow run on the folded Fold (2026-11-19, fresh install): all 4 combos pass with 6 shots each, in `build/screenshots/pr/jobs/` (contact sheet in `contact-sheets/jobs.jpg`). The board shows no caret on entry, and the detail initials are centred. The search field keeps a caret after "Clear search and filters" (seen in the dark saved-card shots). At 2.0 font, the nav label, Apply button and card lines truncate. The closed-job shot shows an open job until 2026-12-15. Unfolded posture not run.
 - Known issues: Xcode is uninstalled, so module-scoped `-m` checks fail. Use `-p android --include-module=...` (`-p android -m ui` works).
 
 ## How to verify
