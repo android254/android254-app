@@ -203,7 +203,12 @@ Not part of the API, but still open: `POST_A_ROLE_URL` is a guess and needs the 
 ### Fix: focus ring only for keyboard navigation (device testing)
 - On the Fold, the Jobs SearchField showed its focus ring with no user action. Compose gives the first focusable text field focus when the window gains focus, and `Modifier.focusRing` drew the ring for any focus.
 - Fix in `core/ui/src/theme/FocusRing.kt`: the ring draws only when `LocalInputModeManager.current.inputMode == InputMode.Keyboard`, or in `LocalInspectionMode`, so previews and screenshot tests that force focus still show it. That covers all 16 callers. It's Material's focus-visible behaviour, and TalkBack keeps its own highlight. The README Focus ring section has a new "Input mode" bullet.
-- Open: the search field still auto-focuses, so a caret can blink with no IME. If that matters, fix it in the Jobs screen (a focus group, or clear focus once), not in core/ui.
+- The search field's auto-focus caret has a best-guess fix (see the next entry), waiting on a check on the phone.
+
+### Fix: board clears auto-focus on touch (best guess, device testing)
+- The search field showed a caret with nothing tapped. No app code requests focus, so Compose assigns it to the first text field, probably when the scene lays out the board. The mechanism isn't confirmed on a device. The maintainer chose a best-guess fix.
+- `JobBoardRoute`: `LaunchedEffect(Unit) { withFrameNanos {}; if (inputMode == Touch) focusManager.clearFocus() }`, once per route entry. Keyboard Tab and tap-to-focus are unaffected.
+- NOTE: `clearFocus` covers the whole window. If the board re-enters composition while the user types in the detail pane (e.g. a width change at Expanded), it would drop that focus. The caret may also show for one frame.
 
 ## Deviations from spec
 

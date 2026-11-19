@@ -3,6 +3,10 @@ package ke.kotlinke.android254.feature.jobs.impl.board
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
@@ -29,6 +33,15 @@ internal fun JobBoardRoute() {
     val labels = rememberJobLabels()
     LaunchedEffect(labels) {
         viewModel.onEvent(JobBoardEvent.LabelsResolved(labels))
+    }
+    // Compose focuses the search field on its own at layout, so a touch user sees a caret with no tap; clear it once.
+    val focusManager = LocalFocusManager.current
+    val inputModeManager = LocalInputModeManager.current
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        if (inputModeManager.inputMode == InputMode.Touch) {
+            focusManager.clearFocus()
+        }
     }
     val navigator = LocalNavigator.current
     val uriHandler = LocalUriHandler.current
