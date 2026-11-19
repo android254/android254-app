@@ -15,7 +15,7 @@
 - Open (maintainer): the sponsor row's second line ("More roles, member offers and talks") is invented, because the model has no role count. Figma says "2 more roles…".
 - Open (maintainer): the Featured-salary rule is only in contract.md (Open), requirements.md and `Job.kt`'s `init`, not in spec.md or design.md.
 - Device testing (maintainer) turned up: empty filter chips (fixed), off-centre initials on detail (in progress). Two requests: list-detail at Expanded, pulled into this phase (design.md revised), and a shared logo+title transition from board to detail, with the shared setup in core.
-- Open: `Button`, `StatusBadge`, `SettingsRow` and `SponsorRow` use the same weighted-label pattern that blanked the chips. Their labels would collapse inside a horizontally scrolling row.
+- `Chip`, `Button` and `StatusBadge` labels now keep their natural width in scrolling rows, with no subcomposition, so they're safe under `IntrinsicSize`. `SettingsRow` and `SponsorRow` still use the old pattern, but they're full-width, so the risk is low.
 - Next: initials fix, then list-detail, then the shared transition, then Task 13 (Maestro Jobs flow) once the maintainer re-tests. Don't run it on a device without the maintainer's OK.
 
 ## How to verify
@@ -150,6 +150,13 @@ Not part of the API, but still open: `POST_A_ROLE_URL` is a guess and needs the 
 - Cause: the `Chip` label had `Modifier.weight(1f, fill = false)`. In a `LazyRow`, the parent width is unbounded, so the weighted label measured to zero width and the chips drew as empty pills.
 - Fix in `core/ui/src/components/Chip.kt`: `BoxWithConstraints` applies the weight only when the width is bounded, so the bounded and ellipsis behaviour is unchanged. The README Chip section is updated. New `ChipScrollingRowPreview`.
 - NOTE: `BoxWithConstraints` subcomposes each chip. A `Modifier.layout` check would be cheaper, if that ever matters.
+
+### Fix: label collapse in Button, StatusBadge and Chip, without subcomposition
+- The `BoxWithConstraints` from the first Chip fix (5383342) is gone. It's a `SubcomposeLayout`, so it would crash under `IntrinsicSize` (SelectableCard's StatusBadge inside PitchStep's `height(IntrinsicSize.Min)` Row).
+- New internal `Modifier.naturalWidthWhenUnbounded()` (`core/ui/src/components/LabelWidth.kt`) turns a max width of 0 into Infinity. A Row hands a weighted child a max of 0 when the Row's own width is unbounded (checked in foundation-layout 1.10.2 `RowColumnMeasurePolicy`). Button and Chip use it on their weighted label. StatusBadge's label isn't weighted any more, because it's the last child.
+- The structure and modifiers match the pre-fix code apart from the label. There are new scrolling-row and `IntrinsicSize` previews for all three, and the README is updated.
+- NOTE: in a bounded Row where the icons use all the width, the label now spills at natural width instead of collapsing. That's rare.
+- NOTE: core/ui has no compose UI-test setup, so the previews are compiled but not rendered.
 
 ## Deviations from spec
 
