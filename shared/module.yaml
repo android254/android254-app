@@ -11,6 +11,8 @@ dependencies:
   - //core/local
   - //core/data
   - //core/platform
+  - //feature/community/community-api
+  - //feature/community/community-impl
   - //feature/talks/api
   - //feature/talks/impl
   - $libs.material3.adaptive.navigation.suite

@@ -1,0 +1,10 @@
+product:
+  type: kmp/lib
+  platforms: [ android, iosArm64, iosSimulatorArm64 ]
+
+dependencies:
+  - $compose.runtime
+
+settings:
+  compose:
+    enabled: true

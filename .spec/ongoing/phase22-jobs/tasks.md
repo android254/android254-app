@@ -73,14 +73,14 @@ Heavy task: dispatch the implementer on Sonnet.
 **Serves:** R3, NF3
 **Files:** new `feature/community/api/` and `feature/community/impl/`, `shared/src/navigation/PlaceholderNavigation.kt`, `shared/src/di/AppModule.kt`, `shared` module.yaml, `project.yaml`, `core/ui` strings
 
-- [ ] Create `feature/community/api` and `feature/community/impl` modelled on `feature/talks/{api,impl}/module.yaml`, and add them to `project.yaml`.
-- [ ] In `api`: `interface CommunityTab { val order: Int; @Composable fun label(): String; @Composable fun Content() }`, with KDoc on contributing one (`singleOf(::X) { bind<CommunityTab>() }`).
-- [ ] In `impl`: the pure `orderedTabs(tabs: List<CommunityTab>): List<CommunityTab>` (stable sort by `order`); `PeoplePlaceholderTab` (order 20, "People", a `StateMessage` saying People is coming soon); `CommunityRoute` (`getAll<CommunityTab>()`, selected index in `rememberSaveable`); and the stateless `CommunityContent(tabLabels, selectedIndex, onSelect, content: @Composable () -> Unit)`: `Android254Scaffold` with a `TopBar` showing `AppLogo` and "Community" (no navigation icon), then the `TabRow`. Add `communityModule`.
-- [ ] In `shared`, register `navigation<CommunityRoot> { CommunityRoute() }` in place of the placeholder, and include `communityModule`.
-- [ ] Test: `orderedTabs` sorts by `order` and keeps the input order for ties.
-- [ ] Add `CommunityContent` previews with the screen annotation and two fake tabs.
-- [ ] Check: `./kotlin test -p android --include-module=<community impl module>`; `./kotlin build -p android`.
-- [ ] Commit: `feat(community): Community root with contributed tabs`
+- [x] Create `feature/community/api` and `feature/community/impl` modelled on `feature/talks/{api,impl}/module.yaml`, and add them to `project.yaml`.
+- [x] In `api`: `interface CommunityTab { val order: Int; @Composable fun label(): String; @Composable fun Content() }`, with KDoc on contributing one (`singleOf(::X) { bind<CommunityTab>() }`).
+- [x] In `impl`: the pure `orderedTabs(tabs: List<CommunityTab>): List<CommunityTab>` (stable sort by `order`); `PeoplePlaceholderTab` (order 20, "People", a `StateMessage` saying People is coming soon); `CommunityRoute` (`getAll<CommunityTab>()`, selected index in `rememberSaveable`); and the stateless `CommunityContent(tabLabels, selectedIndex, onSelect, content: @Composable () -> Unit)`: `Android254Scaffold` with a `TopBar` showing `AppLogo` and "Community" (no navigation icon), then the `TabRow`. Add `communityModule`.
+- [x] In `shared`, register `navigation<CommunityRoot> { CommunityRoute() }` in place of the placeholder, and include `communityModule`.
+- [x] Test: `orderedTabs` sorts by `order` and keeps the input order for ties.
+- [x] Add `CommunityContent` previews with the screen annotation and two fake tabs.
+- [x] Check: `./kotlin test -p android --include-module=<community impl module>`; `./kotlin build -p android`.
+- [x] Commit: `feat(community): Community root with contributed tabs`
 
 ### Task 6: feature/jobs skeleton
 **Serves:** R3, R11

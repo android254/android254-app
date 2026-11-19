@@ -213,4 +213,7 @@ object Android254Strings {
     val TalksDetailsLoadErrorTitle: StringResource get() = Res.string.talks_details_load_error_title
     val TalksDetailsLoadErrorBody: StringResource get() = Res.string.talks_details_load_error_body
     val TalksDetailsTryAgain: StringResource get() = Res.string.talks_details_try_again
+    val CommunityPeopleLabel: StringResource get() = Res.string.community_people_label
+    val CommunityPeopleSoonTitle: StringResource get() = Res.string.community_people_soon_title
+    val CommunityPeopleSoonBody: StringResource get() = Res.string.community_people_soon_body
 }

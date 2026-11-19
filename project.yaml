@@ -8,6 +8,8 @@ modules:
   - core/platform
   - core/testing
   - core/ui
+  - feature/community/community-api
+  - feature/community/community-impl
   - feature/talks/api
   - feature/talks/impl
   - iosApp

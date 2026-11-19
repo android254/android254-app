@@ -2,17 +2,19 @@
 
 ## Current state
 
-- Tasks 1–4 done: the Job data path (domain to data), `TabRow`, and `JobCard`'s Featured label and Verified check.
-- The tree is lint-clean as of Task 4. Implementers run `scripts/lint.sh --format`, then `scripts/lint.sh`.
+- Tasks 1–5 done: the Job data path, `TabRow`, the `JobCard` additions, and the Community root with contributed tabs (`feature/community/community-{api,impl}`).
+- Decision (maintainer, 2026-11-19): feature module dirs are prefixed (`<feature>-api`, `<feature>-impl`) because Amper module names must be unique. Talks gets renamed to `talks-api`/`talks-impl` in its own commit before Task 6, and Jobs uses `jobs-api`/`jobs-impl`.
 - Open: `observeJobCount` emits once and doesn't refresh until it's collected again. Task 8 may need to re-collect it on Retry or a query change.
-- Open: the TabRow and JobCard previews haven't been rendered or compared with Figma.
+- Open: the TabRow, JobCard and Community previews haven't been rendered or compared with Figma.
+- Open (maintainer): Community's top bar is a private `CommunityTopBar`, because `TopBar` can't show the logo with no nav icon. A shared `AppTopBar` may suit Home, Events and Profile later. The placeholder's supporting-pane demo is no longer reachable from the UI.
 - Known environment issue: Xcode is uninstalled, so the module-scoped `-m` checks fail. Use `-p android --include-module=...` (`-p android -m ui` works).
-- Next: Task 5 (feature/community and the Community root).
+- Next: the Talks module rename, then Task 6 (feature/jobs skeleton).
 
 ## How to verify
 
 - Task 1: `./kotlin test -p android --include-module=domain` and `--include-module=testing`; `./kotlin build -p android`.
 - Task 2: `./kotlin test -p android --include-module=network`, `--include-module=local`, `--include-module=data`.
+- Task 5: `./kotlin test -p android --include-module=community-impl`; `./kotlin build -p android`. Check the `CommunityContent` previews (two tabs, one tab) against `Community/Content tab/Default.png`.
 - Task 4: `./kotlin build -p android -m ui`; `./kotlin test -p android --include-module=ui`. Check `JobCardFeaturedVerifiedPreview` against the Kasha Health card in `Jobs/Job board/Default · Full scroll.png`.
 - Task 3: `./kotlin build -p android -m ui`. Check the TabRow previews (2 and 3 tabs, interactive, reduce motion) against `Community/Content tab/Default.png` and `Dark.png`.
 
@@ -47,6 +49,14 @@
 - NOTE: the task asks for a check-badge icon, but the code uses `Android254Icons.CheckCircle`, the closest icon the catalog has.
 - Needed one fix round, for lint findings left from Tasks 2–3.
 
+### Task 5: feature/community and the Community root
+- New `feature/community/community-api` (`CommunityTab` with KDoc) and `community-impl` (`orderedTabs`, `PeoplePlaceholderTab`, `CommunityRoute`, `CommunityContent`, `communityModule`). Test: `CommunityTabsTest` (2 tests).
+- `shared` registers `navigation<CommunityRoot> { CommunityRoute() }` and includes `communityModule`. There are three new People strings in core/ui.
+- `CommunityContent` shows the TabRow only with 2 or more tabs (TabRow needs at least 2). Until Task 6, only People is registered.
+- The top bar is a private `CommunityTopBar` (`AppLogo` plus a "Community" heading), because `TopBar` always reserves the nav-icon gap. It uses `screenMargin` padding where `TopBar` uses `space4`.
+- NOTE: the old Community placeholder's supporting-pane demo is no longer reachable from the UI. `PlaceholderSupporting` is still registered and tested. The debug menu is unaffected (it's on Profile).
+- NOTE: `CommunityRoute` would throw if no tabs were bound. People is always bound.
+
 ## Deviations from spec
 
-None.
+- Module directories (R3): `feature/community/community-api` and `community-impl`, not `api`/`impl`, because Amper module names must be unique and Talks already uses `api`/`impl`. The maintainer chose prefixed names for every feature, and Talks is renamed to match.
