@@ -39,12 +39,12 @@ Heavy task (crosses modules and adds 6+ tests): dispatch the implementer on Sonn
 
 Heavy task: dispatch the implementer on Sonnet.
 
-- [ ] Network: add the four fields and their enums to the Job DTO, the `employmentType` query parameter to `JobsApi`'s list call, and `totalCount` to its paged reply. Update the JSON fixtures to match the contract example.
-- [ ] Local: add the columns to the job entity. `responsibilities` is stored as a JSON string or a child table, following how `core/local` already stores lists. Room stays at version 1 (the app is unreleased), so update the exported schema in place if one is checked in.
-- [ ] Data: map the fields both ways, pass `employmentTypes` through to the network, and implement `observeJobCount` from the first page's `totalCount` for the same query and filters (null before it loads or on failure).
-- [ ] Tests: the DTO decodes the contract example; the mapper round-trips the new fields; `observeJobCount` emits the fixture's `totalCount` and null on a network failure; the list request carries `employmentType` when it's set.
-- [ ] Check: `./kotlin test -p android --include-module=network`, `--include-module=local`, `--include-module=data`.
-- [ ] Commit: `feat(core/data): job fields and count through network and local`
+- [x] Network: add the four fields and their enums to the Job DTO, the `employmentType` query parameter to `JobsApi`'s list call, and `totalCount` to its paged reply. Update the JSON fixtures to match the contract example.
+- [x] Local: add the columns to the job entity. `responsibilities` is stored as a JSON string or a child table, following how `core/local` already stores lists. Room stays at version 1 (the app is unreleased), so update the exported schema in place if one is checked in.
+- [x] Data: map the fields both ways, pass `employmentTypes` through to the network, and implement `observeJobCount` from the first page's `totalCount` for the same query and filters (null before it loads or on failure).
+- [x] Tests: the DTO decodes the contract example; the mapper round-trips the new fields; `observeJobCount` emits the fixture's `totalCount` and null on a network failure; the list request carries `employmentType` when it's set.
+- [x] Check: `./kotlin test -p android --include-module=network`, `--include-module=local`, `--include-module=data`.
+- [x] Commit: `feat(core/data): job fields and count through network and local`
 
 ### Task 3: TabRow component
 **Serves:** R1, NF1, NF2

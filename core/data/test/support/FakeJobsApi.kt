@@ -2,6 +2,7 @@ package ke.kotlinke.android254.core.data.support
 
 import ke.kotlinke.android254.core.network.common.ItemsDto
 import ke.kotlinke.android254.core.network.common.PageDto
+import ke.kotlinke.android254.core.network.community.EmploymentType
 import ke.kotlinke.android254.core.network.community.JobDto
 import ke.kotlinke.android254.core.network.community.JobsApi
 import ke.kotlinke.android254.core.network.community.WorkMode
@@ -24,12 +25,13 @@ class FakeJobsApi : JobsApi {
     override suspend fun searchJobs(
         query: String?,
         workMode: List<WorkMode>,
+        employmentType: List<EmploymentType>,
         topic: List<String>,
         featuredOnly: Boolean?,
         cursor: String?,
         limit: Int?,
     ): NetworkResult<PageDto<JobDto>> {
-        searchJobsRequests += SearchJobsRequest(query, workMode, topic, featuredOnly, cursor, limit)
+        searchJobsRequests += SearchJobsRequest(query, workMode, employmentType, topic, featuredOnly, cursor, limit)
         return searchJobsReplies.next()
     }
 
@@ -46,6 +48,7 @@ class FakeJobsApi : JobsApi {
 data class SearchJobsRequest(
     val query: String?,
     val workMode: List<WorkMode>,
+    val employmentType: List<EmploymentType>,
     val topic: List<String>,
     val featuredOnly: Boolean?,
     val cursor: String?,

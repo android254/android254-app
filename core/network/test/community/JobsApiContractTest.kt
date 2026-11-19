@@ -50,6 +50,14 @@ class JobsApiContractTest {
             applyUrl = "https://kasha.example.com/careers/android",
             description = "Build the Kasha patient app in Compose.",
             topicIds = listOf("top_compose"),
+            employmentType = EmploymentType.FULL_TIME,
+            seniority = Seniority.SENIOR,
+            responsibilities =
+                listOf(
+                    JobResponsibilityDto("Own the Android app", "Ship the patient app in Compose."),
+                    JobResponsibilityDto("Review pull requests", null),
+                ),
+            companyAbout = "Kasha Health builds software for clinics.",
         )
 
     @Test
@@ -72,7 +80,7 @@ class JobsApiContractTest {
                     limit = 20,
                 )
 
-            assertEquals(NetworkResult.Success(PageDto(listOf(expectedJob), nextCursor = "cur_2")), result)
+            assertEquals(NetworkResult.Success(PageDto(listOf(expectedJob), nextCursor = "cur_2", totalCount = 42)), result)
             val request = sent.single()
             assertEquals("GET", request.method.value)
             assertEquals("/v1/jobs", request.url.encodedPath)
@@ -102,6 +110,7 @@ class JobsApiContractTest {
             assertNull(parameters["cursor"])
             assertNull(parameters["limit"])
             assertEquals(emptyList(), parameters.getAll("workMode").orEmpty())
+            assertEquals(emptyList(), parameters.getAll("employmentType").orEmpty())
             assertEquals(emptyList(), parameters.getAll("topic").orEmpty())
         }
 
@@ -130,6 +139,42 @@ class JobsApiContractTest {
             assertEquals(listOf("REMOTE", "HYBRID"), parameters.getAll("workMode"))
             assertEquals(listOf("top_compose", "top_kmp"), parameters.getAll("topic"))
             assertNull(parameters["q"])
+        }
+
+    @Test
+    fun `search repeats employmentType once per value`() =
+        runTest {
+            val sent = mutableListOf<HttpRequestData>()
+            val api =
+                KtorJobsApi(
+                    mockClient { request ->
+                        sent += request
+                        respondJson(JOBS_PAGE_JSON)
+                    },
+                )
+
+            api.searchJobs(
+                query = null,
+                employmentType = listOf(EmploymentType.CONTRACT, EmploymentType.INTERNSHIP),
+                featuredOnly = null,
+                cursor = null,
+                limit = null,
+            )
+
+            assertEquals(listOf("CONTRACT", "INTERNSHIP"), sent.single().url.parameters.getAll("employmentType"))
+        }
+
+    @Test
+    fun `GET job decodes the standard job's null seniority and empty responsibilities`() =
+        runTest {
+            val api = KtorJobsApi(mockClient { respondJson(JOB_STANDARD_JSON) })
+
+            val job = (api.getJob("job_13") as NetworkResult.Success).value
+
+            assertEquals(EmploymentType.CONTRACT, job.employmentType)
+            assertNull(job.seniority)
+            assertEquals(emptyList(), job.responsibilities)
+            assertNull(job.companyAbout)
         }
 
     @Test

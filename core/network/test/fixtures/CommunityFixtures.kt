@@ -19,7 +19,14 @@ internal const val JOB_JSON = """
   "closesAt": null,
   "applyUrl": "https://kasha.example.com/careers/android",
   "description": "Build the Kasha patient app in Compose.",
-  "topicIds": ["top_compose"]
+  "topicIds": ["top_compose"],
+  "employmentType": "FULL_TIME",
+  "seniority": "SENIOR",
+  "responsibilities": [
+    { "title": "Own the Android app", "detail": "Ship the patient app in Compose." },
+    { "title": "Review pull requests", "detail": null }
+  ],
+  "companyAbout": "Kasha Health builds software for clinics."
 }
 """
 
@@ -39,7 +46,11 @@ internal const val JOB_STANDARD_JSON = """
   "closesAt": "2027-01-30T17:00:00Z",
   "applyUrl": "https://tembo.example.com/careers/analyst",
   "description": "Model product usage.",
-  "topicIds": []
+  "topicIds": [],
+  "employmentType": "CONTRACT",
+  "seniority": null,
+  "responsibilities": [],
+  "companyAbout": null
 }
 """
 
@@ -47,7 +58,8 @@ internal const val JOB_STANDARD_JSON = """
 internal const val JOBS_PAGE_JSON = """
 {
   "items": [ $JOB_JSON ],
-  "nextCursor": "cur_2"
+  "nextCursor": "cur_2",
+  "totalCount": 42
 }
 """
 

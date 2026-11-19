@@ -26,15 +26,16 @@ import ke.kotlinke.android254.core.network.result.NetworkResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 
 /**
  * The offline-first [JobRepository]. Reads come from the cache first, then from [JobsApi], and fresh replies are stored in
  * the cache that the observe functions read.
  *
- * Search ([observeJobs]) pages from the network, not the cache. Each loaded job, its topic links and its sponsor are
- * stored as their page loads, so their detail screens open from the cache later.
+ * Search ([observeJobs]) pages from the network, not the cache (architecture.md, "Search reads from the network"). Each
+ * loaded job, its topic links and its sponsor are stored as their page loads, so their detail screens open from the
+ * cache later. [observeJobCount] reads the first page's `totalCount` for the same query and filters, and stores nothing.
  *
  * [setSaved] is a Persistent write: the saved row changes only after the server confirms it. [refresh] re-reads the
  * first page of public postings and the saved IDs; a guest's `Unauthorized` on the saved IDs counts as success, since a
@@ -57,6 +58,7 @@ class OfflineFirstJobRepository(
                     jobsApi.searchJobs(
                         query = query.ifBlank { null },
                         workMode = filters.workModes.map { it.toDto() },
+                        employmentType = filters.employmentTypes.map { it.toDto() },
                         topic = filters.topics.map { it.value },
                         featuredOnly = filters.featuredOnly.takeIf { it },
                         cursor = cursor,
@@ -67,11 +69,24 @@ class OfflineFirstJobRepository(
             )
         }.flow
 
-    // Placeholder until the jobs API returns totalCount (phase 22, task 2).
     override fun observeJobCount(
         query: String,
         filters: JobFilters,
-    ): Flow<Int?> = flowOf(null)
+    ): Flow<Int?> =
+        flow {
+            // One item is enough: only the reply's totalCount is read, and the page isn't stored.
+            val result =
+                jobsApi.searchJobs(
+                    query = query.ifBlank { null },
+                    workMode = filters.workModes.map { it.toDto() },
+                    employmentType = filters.employmentTypes.map { it.toDto() },
+                    topic = filters.topics.map { it.value },
+                    featuredOnly = filters.featuredOnly.takeIf { it },
+                    cursor = null,
+                    limit = 1,
+                )
+            emit((result as? NetworkResult.Success)?.value?.totalCount)
+        }
 
     override fun observeJob(id: JobId): Flow<DomainResult<Job>> =
         cacheThenFetch(

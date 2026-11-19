@@ -28,6 +28,10 @@ import kotlin.time.Instant
  * @property closesAt when applications close, or null when there is no closing date.
  * @property applyUrl the link members follow to apply.
  * @property description what the job involves.
+ * @property employmentType the job's employment type name: `FullTime`, `PartTime`, `Contract` or `Internship`.
+ * @property seniority the job's seniority name (`Junior`, `Mid`, `Senior` or `Lead`), or null when not stated.
+ * @property responsibilities the responsibilities as a JSON array of `{ "title", "detail" }` objects, `[]` when none.
+ * @property companyAbout a short description of the company, or null when not provided.
  */
 @Entity(tableName = "jobs", indices = [Index(value = ["sponsorId"])])
 data class JobEntity(
@@ -47,4 +51,8 @@ data class JobEntity(
     val closesAt: Instant?,
     val applyUrl: String,
     val description: String,
+    val employmentType: String,
+    val seniority: String?,
+    val responsibilities: String,
+    val companyAbout: String?,
 )
