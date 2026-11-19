@@ -1,6 +1,9 @@
 package ke.kotlinke.android254.feature.jobs.impl
 
 import androidx.compose.runtime.Composable
+import ke.kotlinke.android254.core.ui.components.DetailPlaceholder
+import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
+import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.feature.community.api.CommunityTab
 import ke.kotlinke.android254.feature.jobs.impl.board.JobBoardRoute
@@ -18,7 +21,21 @@ internal class JobsCommunityTab : CommunityTab {
         JobBoardRoute()
     }
 
+    @Composable
+    override fun DetailPlaceholder() {
+        DetailPlaceholder(
+            title = stringResource(Android254Strings.JobsDetailPlaceholderTitle),
+            body = stringResource(Android254Strings.JobsDetailPlaceholderBody),
+        )
+    }
+
     private companion object {
         const val ORDER = 10
     }
+}
+
+@Android254ScreenPreviews
+@Composable
+private fun JobsDetailPlaceholderPreview() {
+    ScreenPreviewWrapper { JobsCommunityTab().DetailPlaceholder() }
 }

@@ -8,5 +8,6 @@ import org.koin.dsl.module
 /** The Community root's own tab. Feature modules contribute theirs with `bind<CommunityTab>()`. */
 val communityModule =
     module {
+        singleOf(::CommunitySelection)
         singleOf(::PeoplePlaceholderTab) { bind<CommunityTab>() }
     }

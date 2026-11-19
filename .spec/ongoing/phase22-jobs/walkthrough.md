@@ -16,7 +16,7 @@
 - Open (maintainer): the Featured-salary rule is only in contract.md (Open), requirements.md and `Job.kt`'s `init`, not in spec.md or design.md.
 - Device testing (maintainer) turned up: empty filter chips, a duplicated work mode in the company line, and off-centre initials on detail. All three are fixed. Chips and company line are confirmed on the phone, and the initials still need a re-check. Two requests: list-detail at Expanded, pulled into this phase (design.md revised), and a shared logo+title transition from board to detail, with the shared setup in core.
 - `Chip`, `Button` and `StatusBadge` are plain wrap-content rows with no weighted label (maintainer's direction, after the `LabelWidth` approach drew tiny circles with spilling labels on the phone). Waiting on a re-check on the phone. `SettingsRow` and `SponsorRow` still use a weighted label, but they're full-width, so the risk is low.
-- List-detail is in: Community is the list pane and job detail the detail pane, from 600dp (rail). Detail has a back arrow at every width, and the empty detail pane shows a generic placeholder. Needs a check on the unfolded Fold.
+- List-detail is in: Community is the list pane and job detail the detail pane, from 600dp (rail). Detail has a back arrow at every width. The empty detail pane shows a centred placeholder whose copy follows the selected Community tab. Needs a check on the unfolded Fold.
 - The shared logo and title transition is in (single pane only). Needs a check on the folded Fold, including Back.
 - Next: Task 13 (Maestro Jobs flow) once the maintainer re-tests. Don't run it on a device without the maintainer's OK.
 
@@ -193,6 +193,12 @@ Not part of the API, but still open: `POST_A_ROLE_URL` is a guess and needs the 
 - New `Module.navigation<K>(detailPlaceholder = …)` in core/navigation. For a `ListPaneKey` it maps to `ListDetailSceneStrategy.listPane(detailPlaceholder = …)`, so existing call sites are unchanged. It's wired for `CommunityRoot` only. Events can add one later.
 - `shared/src/navigation/DetailPlaceholder.kt` is a `StateMessage` with generic copy ("Nothing selected" / "Choose an item from the list to see the details here."). It's generic because Community holds both the Jobs and People tabs. The copy is an assumption, since there's no Figma frame. It shows only at two-pane width with no detail open.
 - NOTE: no test covers the `detailPlaceholder` metadata (`KoinNavigationTest` covers only plain registrations). Move `DetailPlaceholder` to core/ui once a second feature uses it.
+
+### Fix: placeholder centred and tab-aware (device testing)
+- The placeholder sat at the top of the pane under the status bar. It's now centred inside an `Android254Scaffold`. The maintainer found the generic copy too generic, so it now follows the tab: Jobs shows "Pick a role" / "Choose a job to see the role, its stack and how to apply.", and People shows "Pick a member" / "Choose someone to see their profile." The copy is an assumption, since there's no Figma frame.
+- The shell moved to core/ui as `DetailPlaceholder(title, body, icon)`, with a preview and a README section. The shared version and its generic strings are deleted. `CommunityTab` gained an abstract `DetailPlaceholder()`, which both tabs implement.
+- New `CommunitySelection`, an internal Koin `singleOf` holding the selected index as `mutableIntState`. `CommunityRoute` keeps its `rememberSaveable` index and writes it to the holder on change and on restore. `CommunityDetailPlaceholder` reads it. 4 tests in `CommunitySelectionTest`.
+- NOTE: after process death, the first tab's copy can show for about a frame. The holder is process-wide, which is fine while there's one Community root.
 
 ## Deviations from spec
 

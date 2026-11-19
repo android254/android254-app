@@ -15,6 +15,9 @@ private class FakeTab(
     @Composable
     override fun Content() = Unit
 
+    @Composable
+    override fun DetailPlaceholder() = Unit
+
     override fun toString(): String = name
 }
 

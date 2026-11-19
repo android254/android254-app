@@ -19,4 +19,11 @@ interface CommunityTab {
     /** The tab's body, shown under the tab row while the tab is selected. */
     @Composable
     fun Content()
+
+    /**
+     * The detail pane's content while this tab is selected and no detail is open at two-pane width. Say what to pick,
+     * for example with `DetailPlaceholder(title, body)` from core/ui.
+     */
+    @Composable
+    fun DetailPlaceholder()
 }

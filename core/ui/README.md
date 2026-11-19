@@ -858,6 +858,13 @@ StateMessage(
 )
 ```
 
+### DetailPlaceholder
+
+The detail pane's content while a list shows beside no open detail, in `components/DetailPlaceholder.kt`. It is `DetailPlaceholder(title, body, modifier = Modifier, icon = Android254Icons.Info)`: an `Android254Scaffold` with an Empty `StateMessage` centred in it, so it clears the system bars like any detail pane.
+
+- **Use when** a list-pane key registers `detailPlaceholder` and you own the copy. Say what to pick, such as "Pick a role".
+- **Don't use when** the screen is empty because it has no data. Use `StateMessage` for that.
+
 ### InlineNote
 
 A compact, non-interactive note with a tone icon, an optional title and body text. Use it sparingly, about one per screen.

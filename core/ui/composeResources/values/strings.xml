@@ -207,8 +207,12 @@
     <string name="talks_details_try_again">Try again</string>
     <string name="community_people_label">People</string>
     <string name="community_people_soon_title">People is coming soon</string>
+    <string name="community_people_detail_placeholder_title">Pick a member</string>
+    <string name="community_people_detail_placeholder_body">Choose someone to see their profile.</string>
     <string name="community_people_soon_body">Meet the Android254 community here once it opens.</string>
     <string name="jobs_label">Jobs</string>
+    <string name="jobs_detail_placeholder_title">Pick a role</string>
+    <string name="jobs_detail_placeholder_body">Choose a job to see the role, its stack and how to apply.</string>
     <string name="jobs_featured_label">Featured · Community sponsor</string>
     <string name="jobs_work_mode_onsite">On-site</string>
     <string name="jobs_work_mode_remote">Remote</string>
@@ -259,8 +263,6 @@
     <string name="jobs_save_failed">Couldn’t save the job. Try again.</string>
     <string name="jobs_open_link_failed">Couldn’t open the link.</string>
     <string name="jobs_detail_title">Job details</string>
-    <string name="detail_placeholder_title">Nothing selected</string>
-    <string name="detail_placeholder_body">Choose an item from the list to see the details here.</string>
     <string name="jobs_detail_about_role">About the role</string>
     <string name="jobs_detail_responsibilities">What you’ll do</string>
     <string name="jobs_detail_stack">Stack</string>

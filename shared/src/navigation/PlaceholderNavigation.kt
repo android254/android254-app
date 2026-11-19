@@ -3,6 +3,7 @@ package ke.kotlinke.android254.navigation
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.navigation.navigation
 import ke.kotlinke.android254.debug.DebugMenuRoute
+import ke.kotlinke.android254.feature.community.impl.CommunityDetailPlaceholder
 import ke.kotlinke.android254.feature.community.impl.CommunityRoute
 import org.koin.dsl.module
 
@@ -14,7 +15,7 @@ val placeholderNavigationModule =
     module {
         navigation<HomeRoot> { PlaceholderRootRoute(TopLevelDestination.Home) }
         navigation<EventsRoot> { PlaceholderListRoute() }
-        navigation<CommunityRoot>(detailPlaceholder = { DetailPlaceholder() }) { CommunityRoute() }
+        navigation<CommunityRoot>(detailPlaceholder = { CommunityDetailPlaceholder() }) { CommunityRoute() }
         navigation<ProfileRoot> { PlaceholderRootRoute(TopLevelDestination.Profile) }
         navigation<PlaceholderDetail> { PlaceholderDetailRoute(it) }
         navigation<PlaceholderItem> { PlaceholderItemRoute(it) }
