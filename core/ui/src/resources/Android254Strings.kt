@@ -267,6 +267,8 @@ object Android254Strings {
     val JobsSaveFailed: StringResource get() = Res.string.jobs_save_failed
     val JobsOpenLinkFailed: StringResource get() = Res.string.jobs_open_link_failed
     val JobsDetailTitle: StringResource get() = Res.string.jobs_detail_title
+    val DetailPlaceholderTitle: StringResource get() = Res.string.detail_placeholder_title
+    val DetailPlaceholderBody: StringResource get() = Res.string.detail_placeholder_body
     val JobsDetailAboutRole: StringResource get() = Res.string.jobs_detail_about_role
     val JobsDetailResponsibilities: StringResource get() = Res.string.jobs_detail_responsibilities
     val JobsDetailStack: StringResource get() = Res.string.jobs_detail_stack

@@ -14,7 +14,7 @@ val placeholderNavigationModule =
     module {
         navigation<HomeRoot> { PlaceholderRootRoute(TopLevelDestination.Home) }
         navigation<EventsRoot> { PlaceholderListRoute() }
-        navigation<CommunityRoot> { CommunityRoute() }
+        navigation<CommunityRoot>(detailPlaceholder = { DetailPlaceholder() }) { CommunityRoute() }
         navigation<ProfileRoot> { PlaceholderRootRoute(TopLevelDestination.Profile) }
         navigation<PlaceholderDetail> { PlaceholderDetailRoute(it) }
         navigation<PlaceholderItem> { PlaceholderItemRoute(it) }

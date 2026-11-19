@@ -3,6 +3,7 @@ package ke.kotlinke.android254.core.navigation
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.SupportingPaneSceneStrategy
+import androidx.compose.runtime.Composable
 import androidx.navigation3.runtime.NavKey
 
 /**
@@ -42,14 +43,22 @@ internal object SceneMetadata {
     val sheet: Map<String, Any> = mapOf(SHEET_METADATA_KEY to true)
 }
 
+/** List-pane metadata whose empty detail pane shows [placeholder]. Built once per registration. */
+@PublishedApi
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+internal fun listPaneMetadataWith(placeholder: @Composable () -> Unit): Map<String, Any> = ListDetailSceneStrategy.listPane(detailPlaceholder = { placeholder() })
+
 /**
  * The scene metadata for [key], taken from the first scene marker it implements. A key with no
  * marker gets empty metadata and the default single-pane scene.
  */
 @PublishedApi
-internal fun sceneMetadataOf(key: Any): Map<String, Any> =
+internal fun sceneMetadataOf(
+    key: Any,
+    listPaneMetadata: Map<String, Any>? = null,
+): Map<String, Any> =
     when (key) {
-        is ListPaneKey -> SceneMetadata.listPane
+        is ListPaneKey -> listPaneMetadata ?: SceneMetadata.listPane
         is DetailPaneKey -> SceneMetadata.detailPane
         is MainPaneKey -> SceneMetadata.mainPane
         is SupportingPaneKey -> SceneMetadata.supportingPane

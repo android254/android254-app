@@ -259,6 +259,8 @@
     <string name="jobs_save_failed">Couldn’t save the job. Try again.</string>
     <string name="jobs_open_link_failed">Couldn’t open the link.</string>
     <string name="jobs_detail_title">Job details</string>
+    <string name="detail_placeholder_title">Nothing selected</string>
+    <string name="detail_placeholder_body">Choose an item from the list to see the details here.</string>
     <string name="jobs_detail_about_role">About the role</string>
     <string name="jobs_detail_responsibilities">What you’ll do</string>
     <string name="jobs_detail_stack">Stack</string>

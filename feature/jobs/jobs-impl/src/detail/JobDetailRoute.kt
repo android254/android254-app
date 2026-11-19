@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ke.kotlinke.android254.core.domain.ids.JobId
-import ke.kotlinke.android254.core.navigation.LocalMultiPane
 import ke.kotlinke.android254.core.navigation.LocalNavigator
 import ke.kotlinke.android254.core.ui.components.ToastTone
 import ke.kotlinke.android254.core.ui.effects.CollectEffects
@@ -66,12 +65,7 @@ internal fun JobDetailRoute(jobId: JobId) {
     val sponsorUrl = (state as? JobDetailUiState.Loaded)?.sponsor?.websiteUrl
     JobDetailContent(
         state = state,
-        onBack =
-            if (LocalMultiPane.current) {
-                null
-            } else {
-                { navigator.goBack() }
-            },
+        onBack = { navigator.goBack() },
         onToggleSave = { viewModel.onEvent(JobDetailEvent.ToggleSave) },
         onApply = { viewModel.onEvent(JobDetailEvent.Apply) },
         onBrowseSimilar = { viewModel.onEvent(JobDetailEvent.BrowseSimilar) },

@@ -34,7 +34,7 @@ import org.jetbrains.compose.resources.stringResource
  * message, with the Save and Apply bar at the foot once the job has loaded. There is no Share action.
  *
  * @param state what to show.
- * @param onBack goes back to the board, or null beside the board, where no back arrow shows.
+ * @param onBack goes back to the board. Beside the board it closes the detail and leaves the board in place.
  * @param onToggleSave saves or unsaves the job.
  * @param onApply opens the company's application page.
  * @param onBrowseSimilar goes back to the board filtered to this job's topics.
@@ -44,7 +44,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun JobDetailContent(
     state: JobDetailUiState,
-    onBack: (() -> Unit)?,
+    onBack: () -> Unit,
     onToggleSave: () -> Unit,
     onApply: () -> Unit,
     onBrowseSimilar: () -> Unit,
@@ -279,23 +279,6 @@ private fun JobDetailContentPreview(
         JobDetailContent(
             state = state,
             onBack = {},
-            onToggleSave = {},
-            onApply = {},
-            onBrowseSimilar = {},
-            onRetry = {},
-            onOpenSponsor = {},
-        )
-    }
-}
-
-/** The detail beside the board (no back arrow), as at Expanded width. */
-@Android254ScreenPreviews
-@Composable
-private fun JobDetailBesideBoardPreview() {
-    ScreenPreviewWrapper {
-        JobDetailContent(
-            state = previewLoaded,
-            onBack = null,
             onToggleSave = {},
             onApply = {},
             onBrowseSimilar = {},
