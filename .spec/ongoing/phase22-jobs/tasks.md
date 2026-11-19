@@ -161,10 +161,10 @@ Heavy task (many tests): dispatch the implementer on Sonnet.
 **Serves:** R14
 **Files:** `.spec/ongoing/phase22-jobs/walkthrough.md`
 
-- [ ] Confirm `shared/src/di/RepositoryModule.kt` still binds `FakeJobRepository`.
-- [ ] Add "Pending real API" to the walkthrough: the five Jobs endpoints, and the contract changes from Task 1 (the new fields, the `employmentType` parameter, `totalCount`) for the backend team to accept under #115, plus the open Featured-salary rule.
-- [ ] Check: read the section.
-- [ ] Commit: `docs(jobs): list pending Jobs endpoints and contract changes`
+- [x] Confirm `shared/src/di/RepositoryModule.kt` still binds `FakeJobRepository`.
+- [x] Add "Pending real API" to the walkthrough: the five Jobs endpoints, and the contract changes from Task 1 (the new fields, the `employmentType` parameter, `totalCount`) for the backend team to accept under #115, plus the open Featured-salary rule.
+- [x] Check: read the section.
+- [x] Commit: `docs(jobs): list pending Jobs endpoints and contract changes`
 
 ### Task 13: Maestro Jobs flow
 **Serves:** R15

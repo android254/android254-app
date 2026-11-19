@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Tasks 1–11 done: the Job data path, `TabRow`, the `JobCard` additions, the Community root, the Jobs skeleton (`feature/jobs/jobs-{api,impl}`), the card mapping with the featured cap and promo slot, and the board and detail ViewModels and screens.
+- Tasks 1–12 done: the Job data path, `TabRow`, the `JobCard` additions, the Community root, the Jobs skeleton (`feature/jobs/jobs-{api,impl}`), the card mapping with the featured cap and promo slot, the board and detail ViewModels and screens, and the "Pending real API" section.
 - Decision (maintainer, 2026-11-19): feature module dirs are prefixed (`<feature>-api`, `<feature>-impl`) because Amper module names must be unique. Talks gets renamed to `talks-api`/`talks-impl` in its own commit before Task 6, and Jobs uses `jobs-api`/`jobs-impl`.
 - Open: the TabRow, JobCard, Community, job board and job detail previews haven't been rendered or compared with Figma.
 - Open (maintainer): Community's top bar is a private `CommunityTopBar`, because `TopBar` can't show the logo with no nav icon. A shared `AppTopBar` may suit Home, Events and Profile later. The placeholder's supporting-pane demo is no longer reachable from the UI.
@@ -13,12 +13,14 @@
 - Open: board job cards show initials, not logos (the detail header loads `logoUrl` through `Avatar`). `JobCard` takes only a `Painter`, and jobs-impl has no Coil. Showing logos needs a URL overload on `JobCard` in core/ui.
 - Open: no test resolves `JobBoardViewModel` or `JobDetailViewModel` through Koin, so a wiring break shows up only at runtime.
 - Open (maintainer): the sponsor row's second line ("More roles, member offers and talks") is invented, because the model has no role count. Figma says "2 more roles…".
-- Next: Task 12 (pending real API in the walkthrough).
+- Open (maintainer): the Featured-salary rule is only in contract.md (Open), requirements.md and `Job.kt`'s `init`, not in spec.md or design.md.
+- Next: Task 13 (Maestro Jobs flow). Don't run it on a device without the maintainer's OK.
 
 ## How to verify
 
 - Task 1: `./kotlin test -p android --include-module=domain` and `--include-module=testing`; `./kotlin build -p android`.
 - Task 2: `./kotlin test -p android --include-module=network`, `--include-module=local`, `--include-module=data`.
+- Task 12: read "Pending real API" below. `shared/src/di/RepositoryModule.kt:54` still binds `FakeJobRepository`.
 - Task 11: `./kotlin build -p android`; `./kotlin test -p android --include-module=jobs-impl --include-module=ui`. Compare the `JobDetailContent` previews (Default, Saved, Featured with sponsor, Applications closed, Loading, Error) with `~/Desktop/Figma exports/Jobs/Job detail/`. On a device, tapping a job opens its detail.
 - Task 10: `./kotlin test -p android --include-module=jobs-impl` (52 tests, 13 in `JobDetailViewModelTest`).
 - Task 9: `./kotlin build -p android`. Compare the `JobBoardContent` previews (Default, For you no matches, Loading, No results, Error, Offline) with `~/Desktop/Figma exports/Jobs/Job board/`. On a device, Community → Jobs shows the board.
@@ -28,6 +30,28 @@
 - Task 5: `./kotlin test -p android --include-module=community-impl`; `./kotlin build -p android`. Check the `CommunityContent` previews (two tabs, one tab) against `Community/Content tab/Default.png`.
 - Task 4: `./kotlin build -p android -m ui`; `./kotlin test -p android --include-module=ui`. Check `JobCardFeaturedVerifiedPreview` against the Kasha Health card in `Jobs/Job board/Default · Full scroll.png`.
 - Task 3: `./kotlin build -p android -m ui`. Check the TabRow previews (2 and 3 tabs, interactive, reduce motion) against `Community/Content tab/Default.png` and `Dark.png`.
+
+## Pending real API
+
+The app still reads Jobs from `FakeJobRepository` (`RepositoryModule` binds it). The real API is switched on in hardening (#130). The backend team has to confirm the endpoints and contract changes below under #115. Source: `docs/api/contract.md` → Jobs.
+
+Endpoints the real `JobRepository` needs:
+
+- `GET /v1/jobs?q=&workMode=&employmentType=&topic=&featuredOnly=&cursor=&limit=` (Public). Paginated `Job` plus `totalCount`, ordered Featured first, then newest `postedAt` first.
+- `GET /v1/jobs/{id}` (Public). Returns a `Job`. `NOT_FOUND` on a miss.
+- `GET /v1/me/saved-jobs` (Token). Returns `{ "items": [ "job_12" ] }`, unordered.
+- `PUT /v1/me/saved-jobs/{id}` (Token). Returns `204`. `NOT_FOUND` on a miss.
+- `DELETE /v1/me/saved-jobs/{id}` (Token). Returns `204`. `NOT_FOUND` on a miss.
+
+Contract changes from Task 1 (changelog 2026-11-19), which the backend must accept:
+
+- `GET /v1/jobs` takes `employmentType` as a repeatable query parameter: `FULL_TIME`, `PART_TIME`, `CONTRACT` or `INTERNSHIP`.
+- `GET /v1/jobs` replies with `totalCount`, the number of jobs matching the search and filters across all pages. `observeJobCount` reads it.
+- Every `Job` carries `employmentType` (required), `seniority` (nullable: `JUNIOR`, `MID`, `SENIOR`, `LEAD`), `responsibilities` (a list of `{ title, detail? }`) and `companyAbout` (nullable).
+
+Open rule (contract, Jobs): a `FEATURED` job must have a `salaryRange`, and the app rejects one without it (`Job` throws in its `init`). The backend must enforce the same rule. The open question is whether the backend does, and what it sends for a featured job with no salary. The spec and design docs don't record this rule, so the contract is the only source.
+
+Not part of the API, but still open: `POST_A_ROLE_URL` is a guess and needs the maintainer's confirmation (a TODO in `jobs-impl`).
 
 ## Changes by task
 
@@ -114,6 +138,11 @@
 - The sponsor label is "VERIFIED COMPANY · COMMUNITY SPONSOR" (R11). The second line's copy is invented. The header `Avatar` loads `logoUrl` and falls back to initials.
 - One fix round: dead strings removed, the sponsor label set to R11's wording, and the logo URL passed through.
 - NOTE: there's no `BottomActionBar` preview with the new params. The detail previews cover them indirectly.
+
+### Task 12: Pending real API
+- Added "Pending real API" to this walkthrough: the five Jobs endpoints, Task 1's contract changes (`employmentType`, `totalCount`, the four Job fields and enums) for the backend under #115, the open Featured-salary rule, and the `POST_A_ROLE_URL` guess (not part of the API).
+- Confirmed `RepositoryModule` still binds `FakeJobRepository`.
+- NOTE: the Featured-salary rule isn't recorded in spec.md or design.md. Its sources are contract.md (Open), requirements.md and the `require` in `Job.kt`.
 
 ## Deviations from spec
 
