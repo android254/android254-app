@@ -13,11 +13,16 @@ dependencies:
   - $compose.material3
   - $compose.ui
   - $compose.preview
+  - $libs.androidx.paging.common
   - $libs.koin.core
   - $libs.koin.compose
+  - $libs.koin.compose.viewmodel
+  - $libs.androidx.lifecycle.viewmodel.compose
 
 test-dependencies:
   - //core/testing
+  - $libs.kotlinx.coroutines.test
+  - $libs.androidx.paging.testing
 
 dependencies@android:
   - $compose.uiTooling

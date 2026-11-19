@@ -2,21 +2,23 @@
 
 ## Current state
 
-- Tasks 1–7 done: the Job data path, `TabRow`, the `JobCard` additions, the Community root, the Jobs skeleton (`feature/jobs/jobs-{api,impl}`), and the card mapping with the featured cap and promo slot.
+- Tasks 1–8 done: the Job data path, `TabRow`, the `JobCard` additions, the Community root, the Jobs skeleton (`feature/jobs/jobs-{api,impl}`), the card mapping with the featured cap and promo slot, and the board ViewModel.
 - Decision (maintainer, 2026-11-19): feature module dirs are prefixed (`<feature>-api`, `<feature>-impl`) because Amper module names must be unique. Talks gets renamed to `talks-api`/`talks-impl` in its own commit before Task 6, and Jobs uses `jobs-api`/`jobs-impl`.
-- Open: `observeJobCount` emits once and doesn't refresh until it's collected again. Task 8 may need to re-collect it on Retry or a query change.
 - Open: the TabRow, JobCard and Community previews haven't been rendered or compared with Figma.
 - Open (maintainer): Community's top bar is a private `CommunityTopBar`, because `TopBar` can't show the logo with no nav icon. A shared `AppTopBar` may suit Home, Events and Profile later. The placeholder's supporting-pane demo is no longer reachable from the UI.
 - Known environment issue: Xcode is uninstalled, so the module-scoped `-m` checks fail. Use `-p android --include-module=...` (`-p android -m ui` works).
 - Talks is renamed to `talks-api`/`talks-impl`. tasks.md and design.md still use the old names (`feature/jobs/api`, `impl`, `<jobs impl module>`): read them as `jobs-api`/`jobs-impl`.
 - Open (maintainer): confirm `POST_A_ROLE_URL` (currently a guess, `https://android254.com/jobs/post`, with a TODO).
 - Open: the work mode in the company line is capitalised ("Nairobi, Hybrid") where Figma has lowercase. The salary is KES only, and fractions truncate (8.5K shows as 8K), because `Money` has no currency.
-- Next: Task 8 (job board ViewModel). The posted-age templates in `JobLabels` use a `{count}` token, so the Route resolves them with `stringResource(res, "{count}")`.
+- For Task 9: `JobBoardRoute` must send `JobBoardEvent.LabelsResolved(JobLabels)` from a `LaunchedEffect` keyed on the resolved labels. Until it does, `jobs` and For you stay empty. The age templates use a `{count}` token (`stringResource(res, "{count}")`). The Route calls `boardMessage(loadState.refresh, itemCount, state.query, state.filters, state.offline)` and turns `NoResultsTitle` into text.
+- Open: no test resolves `JobBoardViewModel` through Koin, so a wiring break shows up only at runtime.
+- Next: Task 9 (job board screen and states).
 
 ## How to verify
 
 - Task 1: `./kotlin test -p android --include-module=domain` and `--include-module=testing`; `./kotlin build -p android`.
 - Task 2: `./kotlin test -p android --include-module=network`, `--include-module=local`, `--include-module=data`.
+- Task 8: `./kotlin test -p android --include-module=jobs-impl` (39 tests, including `JobBoardViewModelTest` and `BoardMessageTest`).
 - Task 7: `./kotlin test -p android --include-module=jobs-impl` (14 tests in `JobCardModelTest.kt`).
 - Task 6: `./kotlin build -p android`. Community shows the Jobs and People tabs, and Jobs shows a "coming soon" placeholder.
 - Task 5: `./kotlin test -p android --include-module=community-impl`; `./kotlin build -p android`. Check the `CommunityContent` previews (two tabs, one tab) against `Community/Content tab/Default.png`.
@@ -78,6 +80,14 @@
 - Salary is built in code as "KES <min>K – <max>K / MO" (cents / 100,000). New core/ui strings cover the featured label, work modes, Remote OK, employment types, seniority (for Task 11), COMPETITIVE and the age templates.
 - NOTE (reviewer, compared with Figma): copy and tags match. Figma's company line has the work mode in lowercase ("Nairobi, hybrid"), but the mapping reuses the capitalised tag labels.
 - NOTE: `Money` has no currency, so Figma's "USD 6K – 8.5K" can't be produced, and fractional thousands truncate.
+
+### Task 8: Job board ViewModel
+- New `board/JobBoardViewModel.kt`, `JobBoardUiState.kt`, `BoardMessage.kt`, and the tests `JobBoardViewModelTest` and `BoardMessageTest` (39 tests in jobs-impl). The module gained paging, Koin ViewModel, lifecycle and test dependencies.
+- The card strings come from the Route through `JobBoardEvent.LabelsResolved(JobLabels)`, since the ViewModel can't resolve resources. Offline comes from `ConnectivityMonitor`. `NoResults` carries a `NoResultsTitle` (TypeAndQuery, Query, Filters).
+- The count and For you re-collect on a debounced query change, a filter change and Retry, which closes Task 2's refresh gap. Retry also re-keys `jobs`. For you reads its first two jobs through `PagingDataPresenter`, uses the member's topics in place of the filter topics, and hides the section on a load error.
+- The featured cap is a counter per `PagingData`. It stays stable across rotation (`cachedIn`) and refresh (a new counter), as long as there's no prepend.
+- Registered with a lambda (comment: the defaulted `clock` has no binding), not `viewModelOf`, which would throw at runtime.
+- One fix round, for the Koin registration. The optional Koin resolution test was skipped.
 
 ## Deviations from spec
 

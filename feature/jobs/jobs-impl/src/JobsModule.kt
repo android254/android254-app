@@ -5,8 +5,10 @@ import ke.kotlinke.android254.core.navigation.navigation
 import ke.kotlinke.android254.feature.community.api.CommunityTab
 import ke.kotlinke.android254.feature.jobs.api.JobDetailKey
 import ke.kotlinke.android254.feature.jobs.api.jobsKeyRegistration
+import ke.kotlinke.android254.feature.jobs.impl.board.JobBoardViewModel
 import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.singleOf
+import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 // TODO(maintainer): confirm URL
@@ -19,6 +21,8 @@ val jobsModule =
     module {
         singleOf(::JobsCommunityTab) { bind<CommunityTab>() }
         singleOf(::JobBoardFilterRequests)
+        // A lambda, because the defaulted clock parameter has no binding.
+        viewModel { JobBoardViewModel(get(), get(), get(), get(), get()) }
         navigation<JobDetailKey> { JobDetailPlaceholder() }
         navKeys("jobs", jobsKeyRegistration)
     }

@@ -111,15 +111,15 @@ Heavy task: dispatch the implementer on Sonnet.
 
 Heavy task (many tests): dispatch the implementer on Sonnet.
 
-- [ ] Follow `core/ui/README.md` → "Screen ViewModels" and "Showing toasts from a screen", and copy the pattern of `feature/talks/impl/src/submit/SubmitTalkViewModel.kt`.
-- [ ] State: `query`, `filters`, `filterCount`, `savedIds`, `myTopics: List<Topic>` (from `TopicRepository.observeMyTopics()`, empty for a guest), `forYou: ForYouState` (`Hidden`, `Loading`, `Jobs(List<JobCardModel>)` with up to 2, `NoMatches`), `openRolesCount: Int?`. Separate flows: `jobs: Flow<PagingData<JobCardModel>>` for the full list, mapped with Task 7's functions and the featured cap.
-- [ ] Intents: `QueryChanged` (300ms debounce), `ToggleEmploymentType`, `ToggleWorkMode`, `ClearSearchAndFilters`, `SeeAllForYou` (adds `myTopics` to filters), `UpdateTopics` (an effect that selects the Profile tab), `ToggleSave(jobId)`, `OpenJob(jobId)`, `PostRole` (an effect that opens `POST_A_ROLE_URL` and logs `job_post_role_tapped`), and `Retry`. On start and on each emission, apply and clear `JobBoardFilterRequests.pending`.
-- [ ] Add a pure `boardMessage(refresh: LoadState, itemCount: Int, query: String, filters: JobFilters, offline: Boolean): BoardMessage?` returning `Loading`, `NoResults(title)`, `Error`, `Offline` or null.
-- [ ] Saving: as R10, logging `job_saved` and `job_unsaved` with `job_id` and `featured`.
-- [ ] Tests on `FakeJobRepository`, the fake topic repository, `FakeSession` and the fake `Analytics` (state and effects only): the query narrows the results; employment type and work mode chips narrow them and set `filterCount`; clear resets them; For you shows up to 2 matches for a member, `NoMatches` when there are none, and `Hidden` for a guest; See all adds the topics to the filters; a pending filter request is applied, then cleared; a member save, a guest save and a failed save; every `boardMessage` branch, including each No results title.
-- [ ] Register with `viewModelOf(::JobBoardViewModel)`.
-- [ ] Check: `./kotlin test -p android --include-module=<jobs impl module>`
-- [ ] Commit: `feat(jobs): job board ViewModel`
+- [x] Follow `core/ui/README.md` → "Screen ViewModels" and "Showing toasts from a screen", and copy the pattern of `feature/talks/impl/src/submit/SubmitTalkViewModel.kt`.
+- [x] State: `query`, `filters`, `filterCount`, `savedIds`, `myTopics: List<Topic>` (from `TopicRepository.observeMyTopics()`, empty for a guest), `forYou: ForYouState` (`Hidden`, `Loading`, `Jobs(List<JobCardModel>)` with up to 2, `NoMatches`), `openRolesCount: Int?`. Separate flows: `jobs: Flow<PagingData<JobCardModel>>` for the full list, mapped with Task 7's functions and the featured cap.
+- [x] Intents: `QueryChanged` (300ms debounce), `ToggleEmploymentType`, `ToggleWorkMode`, `ClearSearchAndFilters`, `SeeAllForYou` (adds `myTopics` to filters), `UpdateTopics` (an effect that selects the Profile tab), `ToggleSave(jobId)`, `OpenJob(jobId)`, `PostRole` (an effect that opens `POST_A_ROLE_URL` and logs `job_post_role_tapped`), and `Retry`. On start and on each emission, apply and clear `JobBoardFilterRequests.pending`.
+- [x] Add a pure `boardMessage(refresh: LoadState, itemCount: Int, query: String, filters: JobFilters, offline: Boolean): BoardMessage?` returning `Loading`, `NoResults(title)`, `Error`, `Offline` or null.
+- [x] Saving: as R10, logging `job_saved` and `job_unsaved` with `job_id` and `featured`.
+- [x] Tests on `FakeJobRepository`, the fake topic repository, `FakeSession` and the fake `Analytics` (state and effects only): the query narrows the results; employment type and work mode chips narrow them and set `filterCount`; clear resets them; For you shows up to 2 matches for a member, `NoMatches` when there are none, and `Hidden` for a guest; See all adds the topics to the filters; a pending filter request is applied, then cleared; a member save, a guest save and a failed save; every `boardMessage` branch, including each No results title.
+- [x] Register with `viewModelOf(::JobBoardViewModel)`.
+- [x] Check: `./kotlin test -p android --include-module=<jobs impl module>`
+- [x] Commit: `feat(jobs): job board ViewModel`
 
 ### Task 9: Job board screen and states
 **Serves:** R5, R6, R7, R8, R9, NF1, NF3
