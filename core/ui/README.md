@@ -320,7 +320,7 @@ The count pill is surfaceContainerHighest when unselected and primary when selec
 
 Figma draws no Topic Disabled state and no selected Topic Pressed state. Those two are derived from the shared rules, so they are not from Figma yet. Topic Disabled uses an onSurface 12% container and onSurface 38% content, with no border. Topic selected Pressed uses the onPrimaryContainer overlay at 10%. Update both when Figma draws them.
 
-Pressed draws a 10% state layer, and focus draws the shared focus ring (see [Focus ring](#focus-ring)). Disabled draws the label at onSurface 38%. Filter's disabled selected state has an onSurface 12% container, as in Figma. A chip is 32dp tall, and its touch target is at least 48dp. The icon, check, label and count stay together as one group. The label is single-line and truncates with an ellipsis.
+Pressed draws a 10% state layer, and focus draws the shared focus ring (see [Focus ring](#focus-ring)). Disabled draws the label at onSurface 38%. Filter's disabled selected state has an onSurface 12% container, as in Figma. A chip is 32dp tall, and its touch target is at least 48dp. The icon, check, label and count stay together as one group. The label is single-line and truncates with an ellipsis. In a row with unbounded width (a `LazyRow` or `horizontalScroll`) the label takes its natural width, because a weighted child would collapse to zero there.
 
 Overloads and parameters:
 

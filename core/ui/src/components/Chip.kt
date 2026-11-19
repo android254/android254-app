@@ -11,11 +11,13 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
@@ -313,12 +316,13 @@ fun Chip(
             )
         }
 
-    Box(
+    BoxWithConstraints(
         modifier
             .defaultMinSize(minHeight = sizes.touchMin)
             .then(touchModifier),
         contentAlignment = Alignment.Center,
     ) {
+        val boundedWidth = constraints.hasBoundedWidth
         Row(
             Modifier
                 .defaultMinSize(minHeight = sizes.chipHeight)
@@ -330,6 +334,14 @@ fun Chip(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(spacing.space8, Alignment.CenterHorizontally),
         ) {
+            // A weighted child gets zero width in a Row with unbounded width (a scrolling row of chips), so the label
+            // takes the weight only when the chip has a bounded width to truncate against.
+            val labelModifier =
+                if (boundedWidth) {
+                    Modifier.weight(1f, fill = false)
+                } else {
+                    Modifier
+                }
             if (leadingIcon != null) {
                 Icon(
                     painter = painterResource(leadingIcon),
@@ -364,7 +376,7 @@ fun Chip(
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
+                modifier = labelModifier,
             )
             if (count != null && countTarget != null) {
                 Box(
@@ -517,6 +529,22 @@ private fun ChipEllipsisLabelPreview() {
                 leadingIcon = Android254Icons.CalendarMonth,
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+    }
+}
+
+/** Chips in a horizontally scrolling row, where the width is unbounded. Every label must still show. */
+@Android254ComponentPreviews
+@Composable
+private fun ChipScrollingRowPreview() {
+    ComponentPreviewWrapper {
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8),
+        ) {
+            Chip(label = "Full-time", onClick = {}, style = ChipStyle.Filter, selected = true)
+            Chip(label = "Part-time", onClick = {}, style = ChipStyle.Filter)
+            Chip(label = "Remote", onClick = {}, style = ChipStyle.Topic, count = "12")
         }
     }
 }

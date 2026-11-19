@@ -14,7 +14,9 @@
 - Open: no test resolves `JobBoardViewModel` or `JobDetailViewModel` through Koin, so a wiring break shows up only at runtime.
 - Open (maintainer): the sponsor row's second line ("More roles, member offers and talks") is invented, because the model has no role count. Figma says "2 more roles…".
 - Open (maintainer): the Featured-salary rule is only in contract.md (Open), requirements.md and `Job.kt`'s `init`, not in spec.md or design.md.
-- Next: Task 13 (Maestro Jobs flow). Don't run it on a device without the maintainer's OK.
+- Device testing (maintainer) turned up: empty filter chips (fixed), off-centre initials on detail (in progress). Two requests: list-detail at Expanded, pulled into this phase (design.md revised), and a shared logo+title transition from board to detail, with the shared setup in core.
+- Open: `Button`, `StatusBadge`, `SettingsRow` and `SponsorRow` use the same weighted-label pattern that blanked the chips. Their labels would collapse inside a horizontally scrolling row.
+- Next: initials fix, then list-detail, then the shared transition, then Task 13 (Maestro Jobs flow) once the maintainer re-tests. Don't run it on a device without the maintainer's OK.
 
 ## How to verify
 
@@ -144,7 +146,13 @@ Not part of the API, but still open: `POST_A_ROLE_URL` is a guess and needs the 
 - Confirmed `RepositoryModule` still binds `FakeJobRepository`.
 - NOTE: the Featured-salary rule isn't recorded in spec.md or design.md. Its sources are contract.md (Open), requirements.md and the `require` in `Job.kt`.
 
+### Fix: empty filter chips (device testing)
+- Cause: the `Chip` label had `Modifier.weight(1f, fill = false)`. In a `LazyRow`, the parent width is unbounded, so the weighted label measured to zero width and the chips drew as empty pills.
+- Fix in `core/ui/src/components/Chip.kt`: `BoxWithConstraints` applies the weight only when the width is bounded, so the bounded and ellipsis behaviour is unchanged. The README Chip section is updated. New `ChipScrollingRowPreview`.
+- NOTE: `BoxWithConstraints` subcomposes each chip. A `Modifier.layout` check would be cheaper, if that ever matters.
+
 ## Deviations from spec
 
 - Module directories (R3): `feature/community/community-api` and `community-impl`, not `api`/`impl`, because Amper module names must be unique and Talks already uses `api`/`impl`. The maintainer chose prefixed names for every feature, and Talks is renamed to match.
 - Offline copy (R9): there's no Offline frame or spec copy, so the title and body ("You're offline / Reconnect to see the latest roles…") are the implementer's wording. Please confirm them.
+- List-detail (R11, design.md): pulled forward from M2 (#147) by the maintainer on 2026-11-19. Job detail opens beside the board at Expanded and as a single pane with a shared-element transition at Compact.
