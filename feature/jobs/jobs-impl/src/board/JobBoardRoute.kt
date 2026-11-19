@@ -75,7 +75,7 @@ internal fun JobBoardRoute() {
 
 /** The card strings, resolved from resources. The age templates carry [JobLabels.COUNT_TOKEN] for the number. */
 @Composable
-private fun rememberJobLabels(): JobLabels {
+internal fun rememberJobLabels(): JobLabels {
     val count = JobLabels.COUNT_TOKEN
     return JobLabels(
         onsite = stringResource(Android254Strings.JobsWorkModeOnsite),

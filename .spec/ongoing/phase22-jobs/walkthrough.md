@@ -2,23 +2,24 @@
 
 ## Current state
 
-- Tasks 1–10 done: the Job data path, `TabRow`, the `JobCard` additions, the Community root, the Jobs skeleton (`feature/jobs/jobs-{api,impl}`), the card mapping with the featured cap and promo slot, the board ViewModel and screen, and the detail ViewModel.
+- Tasks 1–11 done: the Job data path, `TabRow`, the `JobCard` additions, the Community root, the Jobs skeleton (`feature/jobs/jobs-{api,impl}`), the card mapping with the featured cap and promo slot, and the board and detail ViewModels and screens.
 - Decision (maintainer, 2026-11-19): feature module dirs are prefixed (`<feature>-api`, `<feature>-impl`) because Amper module names must be unique. Talks gets renamed to `talks-api`/`talks-impl` in its own commit before Task 6, and Jobs uses `jobs-api`/`jobs-impl`.
-- Open: the TabRow, JobCard, Community and job board previews haven't been rendered or compared with Figma.
+- Open: the TabRow, JobCard, Community, job board and job detail previews haven't been rendered or compared with Figma.
 - Open (maintainer): Community's top bar is a private `CommunityTopBar`, because `TopBar` can't show the logo with no nav icon. A shared `AppTopBar` may suit Home, Events and Profile later. The placeholder's supporting-pane demo is no longer reachable from the UI.
 - Known environment issue: Xcode is uninstalled, so the module-scoped `-m` checks fail. Use `-p android --include-module=...` (`-p android -m ui` works).
 - Talks is renamed to `talks-api`/`talks-impl`. tasks.md and design.md still use the old names (`feature/jobs/api`, `impl`, `<jobs impl module>`): read them as `jobs-api`/`jobs-impl`.
 - Open (maintainer): confirm `POST_A_ROLE_URL` (currently a guess, `https://android254.com/jobs/post`, with a TODO).
 - Open: the work mode in the company line is capitalised ("Nairobi, Hybrid") where Figma has lowercase. The salary is KES only, and fractions truncate (8.5K shows as 8K), because `Money` has no currency.
-- Open: job cards show initials, not logos. `JobCard` takes only a `Painter`, and jobs-impl has no Coil. Showing logos needs a URL overload on `JobCard` in core/ui.
+- Open: board job cards show initials, not logos (the detail header loads `logoUrl` through `Avatar`). `JobCard` takes only a `Painter`, and jobs-impl has no Coil. Showing logos needs a URL overload on `JobCard` in core/ui.
 - Open: no test resolves `JobBoardViewModel` or `JobDetailViewModel` through Koin, so a wiring break shows up only at runtime.
-- For Task 11: the Route must send `JobDetailEvent.LabelsResolved(JobLabels)`, because the state stays Loading until it does. Pass `parametersOf(JobId(key.jobId))` as a `JobId`, not a String. The effects are `OpenUrl`, `GoBack`, `SignInToSave` and `SaveFailed`.
-- Next: Task 11 (job detail screen).
+- Open (maintainer): the sponsor row's second line ("More roles, member offers and talks") is invented, because the model has no role count. Figma says "2 more roles…".
+- Next: Task 12 (pending real API in the walkthrough).
 
 ## How to verify
 
 - Task 1: `./kotlin test -p android --include-module=domain` and `--include-module=testing`; `./kotlin build -p android`.
 - Task 2: `./kotlin test -p android --include-module=network`, `--include-module=local`, `--include-module=data`.
+- Task 11: `./kotlin build -p android`; `./kotlin test -p android --include-module=jobs-impl --include-module=ui`. Compare the `JobDetailContent` previews (Default, Saved, Featured with sponsor, Applications closed, Loading, Error) with `~/Desktop/Figma exports/Jobs/Job detail/`. On a device, tapping a job opens its detail.
 - Task 10: `./kotlin test -p android --include-module=jobs-impl` (52 tests, 13 in `JobDetailViewModelTest`).
 - Task 9: `./kotlin build -p android`. Compare the `JobBoardContent` previews (Default, For you no matches, Loading, No results, Error, Offline) with `~/Desktop/Figma exports/Jobs/Job board/`. On a device, Community → Jobs shows the board.
 - Task 8: `./kotlin test -p android --include-module=jobs-impl` (39 tests, including `JobBoardViewModelTest` and `BoardMessageTest`).
@@ -105,6 +106,14 @@
 - Like the board, it takes `LabelsResolved(JobLabels)`. `featured` is `placement is Featured`, with no cap of two, which is a board-only rule. `closedOn` is the `closesAt` date in Nairobi time, so a 21:00Z close shows the next day.
 - `job_opened` is logged once per ViewModel, on the first successful load, Retry included. A guest save emits `SignInToSave` and a failed save emits `SaveFailed`, and neither logs an event.
 - NOTE: optional tests not written: Loading holds until `LabelsResolved`, and a failed load followed by Retry.
+
+### Task 11: Job detail screen
+- New `detail/JobDetailRoute.kt`, `JobDetailContent.kt` and `JobDetailSections.kt`. `navigation<JobDetailKey>` now opens `JobDetailRoute(JobId(key.jobId))`, and `JobDetailPlaceholder.kt` is deleted. `rememberJobLabels` in `JobBoardRoute.kt` is now internal and shared by both screens.
+- core/ui `BottomActionBar` (two-action) gained the optional `secondaryIcon` and `primaryTrailingIcon` (the defaults are unchanged, and the README is updated), for a bookmark on Save and open-in-new on Apply. There are 17 new `jobs_detail_*` strings, and the unused `jobs_soon_*` strings are removed.
+- There's no Share action, as design.md says. Header tags are the card's first two tags plus seniority, as in Figma. "CLOSED 28 JAN" uses the first three letters of the English month name. Content takes an extra `onOpenSponsor`, which opens the sponsor website.
+- The sponsor label is "VERIFIED COMPANY · COMMUNITY SPONSOR" (R11). The second line's copy is invented. The header `Avatar` loads `logoUrl` and falls back to initials.
+- One fix round: dead strings removed, the sponsor label set to R11's wording, and the logo URL passed through.
+- NOTE: there's no `BottomActionBar` preview with the new params. The detail previews cover them indirectly.
 
 ## Deviations from spec
 

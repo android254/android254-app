@@ -209,8 +209,6 @@
     <string name="community_people_soon_title">People is coming soon</string>
     <string name="community_people_soon_body">Meet the Android254 community here once it opens.</string>
     <string name="jobs_label">Jobs</string>
-    <string name="jobs_soon_title">Jobs is coming soon</string>
-    <string name="jobs_soon_body">Roles from the Android254 community will show up here.</string>
     <string name="jobs_featured_label">Featured · Community sponsor</string>
     <string name="jobs_work_mode_onsite">On-site</string>
     <string name="jobs_work_mode_remote">Remote</string>
@@ -257,4 +255,21 @@
     <string name="jobs_sign_in_to_save">Sign in to save jobs</string>
     <string name="jobs_save_failed">Couldn’t save the job. Try again.</string>
     <string name="jobs_open_link_failed">Couldn’t open the link.</string>
+    <string name="jobs_detail_title">Job details</string>
+    <string name="jobs_detail_about_role">About the role</string>
+    <string name="jobs_detail_responsibilities">What you’ll do</string>
+    <string name="jobs_detail_stack">Stack</string>
+    <string name="jobs_detail_about_company">About %1$s</string>
+    <string name="jobs_detail_sponsor_label">VERIFIED COMPANY · COMMUNITY SPONSOR</string>
+    <string name="jobs_detail_sponsor_role">More roles, member offers and talks</string>
+    <string name="jobs_detail_save">Save</string>
+    <string name="jobs_detail_saved">Saved</string>
+    <string name="jobs_detail_apply">Apply on company site</string>
+    <string name="jobs_detail_closed_action">Applications closed</string>
+    <string name="jobs_detail_closed_title">Applications closed</string>
+    <string name="jobs_detail_closed_body">%1$s isn’t taking applications for this role any more. Similar roles are on the job board.</string>
+    <string name="jobs_detail_browse_similar">Browse similar roles</string>
+    <string name="jobs_detail_closed_on">CLOSED %1$s</string>
+    <string name="jobs_detail_error_title">Couldn’t load this role</string>
+    <string name="jobs_detail_error_body">Check your connection and try again.</string>
 </resources>

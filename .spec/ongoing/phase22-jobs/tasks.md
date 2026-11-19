@@ -149,13 +149,13 @@ Heavy task (many tests): dispatch the implementer on Sonnet.
 **Serves:** R11, R12, NF1, NF3
 **Files:** `feature/jobs/impl/src/detail/JobDetailRoute.kt`, `JobDetailContent.kt` and section composables (new), `JobsModule.kt`, `core/ui` strings
 
-- [ ] Read every frame in `Jobs/Job detail/`. There's no Share action (design.md).
-- [ ] `JobDetailRoute(jobId)`: the ViewModel with `parametersOf`, and effects (`OpenUrl` via `LocalUriHandler` with a toast if it throws, `GoBack` via `LocalNavigator`).
-- [ ] `JobDetailContent(state, onBack, onToggleSave, onApply, onBrowseSimilar, onRetry)`: `Android254Scaffold`, `TopBar` "Job details" with back, a scrolling body (header, tags, Mono meta line, closed `InlineNote` and Browse similar roles, About the role, What you'll do, Stack, About <company>, sponsor row), and a `BottomActionBar` (Save/Saved, then Apply on company site or a disabled "Applications closed"). Loading uses `Skeleton`, and Error uses `StateMessage` with Try again.
-- [ ] Wire `navigation<JobDetailKey> { key -> JobDetailRoute(JobId(key.jobId)) }`.
-- [ ] Previews: the screen annotation with a `@PreviewParameter` provider for Default, Saved, Featured with sponsor, Applications closed, Loading and Error.
-- [ ] Check: `./kotlin build -p android`; compare with the exports.
-- [ ] Commit: `feat(jobs): job detail screen`
+- [x] Read every frame in `Jobs/Job detail/`. There's no Share action (design.md).
+- [x] `JobDetailRoute(jobId)`: the ViewModel with `parametersOf`, and effects (`OpenUrl` via `LocalUriHandler` with a toast if it throws, `GoBack` via `LocalNavigator`).
+- [x] `JobDetailContent(state, onBack, onToggleSave, onApply, onBrowseSimilar, onRetry)`: `Android254Scaffold`, `TopBar` "Job details" with back, a scrolling body (header, tags, Mono meta line, closed `InlineNote` and Browse similar roles, About the role, What you'll do, Stack, About <company>, sponsor row), and a `BottomActionBar` (Save/Saved, then Apply on company site or a disabled "Applications closed"). Loading uses `Skeleton`, and Error uses `StateMessage` with Try again.
+- [x] Wire `navigation<JobDetailKey> { key -> JobDetailRoute(JobId(key.jobId)) }`.
+- [x] Previews: the screen annotation with a `@PreviewParameter` provider for Default, Saved, Featured with sponsor, Applications closed, Loading and Error.
+- [x] Check: `./kotlin build -p android`; compare with the exports.
+- [x] Commit: `feat(jobs): job detail screen`
 
 ### Task 12: Pending real API
 **Serves:** R14

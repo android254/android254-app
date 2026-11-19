@@ -217,8 +217,6 @@ object Android254Strings {
     val CommunityPeopleSoonTitle: StringResource get() = Res.string.community_people_soon_title
     val CommunityPeopleSoonBody: StringResource get() = Res.string.community_people_soon_body
     val JobsLabel: StringResource get() = Res.string.jobs_label
-    val JobsSoonTitle: StringResource get() = Res.string.jobs_soon_title
-    val JobsSoonBody: StringResource get() = Res.string.jobs_soon_body
     val JobsFeaturedLabel: StringResource get() = Res.string.jobs_featured_label
     val JobsWorkModeOnsite: StringResource get() = Res.string.jobs_work_mode_onsite
     val JobsWorkModeRemote: StringResource get() = Res.string.jobs_work_mode_remote
@@ -265,4 +263,21 @@ object Android254Strings {
     val JobsSignInToSave: StringResource get() = Res.string.jobs_sign_in_to_save
     val JobsSaveFailed: StringResource get() = Res.string.jobs_save_failed
     val JobsOpenLinkFailed: StringResource get() = Res.string.jobs_open_link_failed
+    val JobsDetailTitle: StringResource get() = Res.string.jobs_detail_title
+    val JobsDetailAboutRole: StringResource get() = Res.string.jobs_detail_about_role
+    val JobsDetailResponsibilities: StringResource get() = Res.string.jobs_detail_responsibilities
+    val JobsDetailStack: StringResource get() = Res.string.jobs_detail_stack
+    val JobsDetailAboutCompany: StringResource get() = Res.string.jobs_detail_about_company
+    val JobsDetailSponsorLabel: StringResource get() = Res.string.jobs_detail_sponsor_label
+    val JobsDetailSponsorRole: StringResource get() = Res.string.jobs_detail_sponsor_role
+    val JobsDetailSave: StringResource get() = Res.string.jobs_detail_save
+    val JobsDetailSaved: StringResource get() = Res.string.jobs_detail_saved
+    val JobsDetailApply: StringResource get() = Res.string.jobs_detail_apply
+    val JobsDetailClosedAction: StringResource get() = Res.string.jobs_detail_closed_action
+    val JobsDetailClosedTitle: StringResource get() = Res.string.jobs_detail_closed_title
+    val JobsDetailClosedBody: StringResource get() = Res.string.jobs_detail_closed_body
+    val JobsDetailBrowseSimilar: StringResource get() = Res.string.jobs_detail_browse_similar
+    val JobsDetailClosedOn: StringResource get() = Res.string.jobs_detail_closed_on
+    val JobsDetailErrorTitle: StringResource get() = Res.string.jobs_detail_error_title
+    val JobsDetailErrorBody: StringResource get() = Res.string.jobs_detail_error_body
 }

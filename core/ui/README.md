@@ -1314,6 +1314,7 @@ The action bar at the foot of a multi-step flow: an outlined secondary and a fil
 - **Use when** a flow step has one main action and one alternative, such as "Save draft" and "Continue". Keep the primary to one per bar.
 - **Layout:** surfaceContainer background, a 1dp outlineVariant rule (`sizes.outlineBorder`) along the top edge, and `spacing.screenMargin` padding on the sides and top and bottom. The buttons are separated by `spacing.stackGap`. The secondary is a `Button(style = Outlined)` that wraps its label, and the primary is a `Button(style = Filled, trailingIcon = ArrowForward)` that takes the rest of the width.
 - **Insets:** it pads for the navigation bar (`WindowInsets.navigationBars`), and its background covers that padding, as `Android254NavigationBar` does.
+- **Icons:** the two-action overload also takes `secondaryIcon: DrawableResource? = null` (a leading icon on the secondary) and `primaryTrailingIcon: DrawableResource? = ArrowForward` (`null` for none). Job detail uses a bookmark and an open-in-new icon.
 - **Disabled:** `primaryEnabled = false` disables the primary only. The secondary is always enabled.
 - **200% font:** both buttons keep their height and truncate their labels with an ellipsis (see [Single-line control labels](#single-line-control-labels)).
 - **Previews:** `BottomActionBarPreview` (`BottomActionBarPreviewProvider`) covers the default, a disabled primary, and long labels.
