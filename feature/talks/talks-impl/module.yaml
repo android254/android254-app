@@ -3,7 +3,7 @@ product:
   platforms: [ android, iosArm64, iosSimulatorArm64 ]
 
 dependencies:
-  - //feature/talks/api
+  - //feature/talks/talks-api
   - //core/ui
   - //core/domain
   - //core/navigation
@@ -35,4 +35,4 @@ settings:
       - id: io.insert-koin.compiler.plugin
         dependency: $libs.koin.compiler.plugin
         options:
-          moduleId: ":feature:talks:impl"
+          moduleId: ":feature:talks:talks-impl"

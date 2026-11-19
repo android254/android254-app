@@ -8,7 +8,8 @@
 - Open: the TabRow, JobCard and Community previews haven't been rendered or compared with Figma.
 - Open (maintainer): Community's top bar is a private `CommunityTopBar`, because `TopBar` can't show the logo with no nav icon. A shared `AppTopBar` may suit Home, Events and Profile later. The placeholder's supporting-pane demo is no longer reachable from the UI.
 - Known environment issue: Xcode is uninstalled, so the module-scoped `-m` checks fail. Use `-p android --include-module=...` (`-p android -m ui` works).
-- Next: the Talks module rename, then Task 6 (feature/jobs skeleton).
+- Talks is renamed to `talks-api`/`talks-impl`. tasks.md and design.md still use the old names (`feature/jobs/api`, `impl`, `<jobs impl module>`): read them as `jobs-api`/`jobs-impl`.
+- Next: Task 6 (feature/jobs skeleton).
 
 ## How to verify
 
@@ -56,6 +57,10 @@
 - The top bar is a private `CommunityTopBar` (`AppLogo` plus a "Community" heading), because `TopBar` always reserves the nav-icon gap. It uses `screenMargin` padding where `TopBar` uses `space4`.
 - NOTE: the old Community placeholder's supporting-pane demo is no longer reachable from the UI. `PlaceholderSupporting` is still registered and tested. The debug menu is unaffected (it's on Profile).
 - NOTE: `CommunityRoute` would throw if no tabs were bound. People is always bound.
+
+### Talks module rename (outside the plan, maintainer decision)
+- `git mv` from `feature/talks/{api,impl}` to `feature/talks/talks-{api,impl}`. `project.yaml`, `shared/module.yaml`, and the moduleIds (`:feature:talks:talks-impl`, `:feature:community:community-impl`) are updated. `docs/architecture.md` documents the `<name>-api` and `<name>-impl` convention, and `docs/requirements.md` is updated.
+- Build, the talks-impl tests (51) and lint pass. Reviewed: no stale references outside `.spec/` and `articles/`.
 
 ## Deviations from spec
 

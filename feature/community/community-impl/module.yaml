@@ -24,4 +24,4 @@ settings:
       - id: io.insert-koin.compiler.plugin
         dependency: $libs.koin.compiler.plugin
         options:
-          moduleId: ":feature:community:impl"
+          moduleId: ":feature:community:community-impl"

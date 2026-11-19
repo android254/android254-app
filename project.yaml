@@ -10,7 +10,7 @@ modules:
   - core/ui
   - feature/community/community-api
   - feature/community/community-impl
-  - feature/talks/api
-  - feature/talks/impl
+  - feature/talks/talks-api
+  - feature/talks/talks-impl
   - iosApp
   - shared
