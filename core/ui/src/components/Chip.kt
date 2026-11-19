@@ -17,11 +17,12 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -316,13 +317,12 @@ fun Chip(
             )
         }
 
-    BoxWithConstraints(
+    Box(
         modifier
             .defaultMinSize(minHeight = sizes.touchMin)
             .then(touchModifier),
         contentAlignment = Alignment.Center,
     ) {
-        val boundedWidth = constraints.hasBoundedWidth
         Row(
             Modifier
                 .defaultMinSize(minHeight = sizes.chipHeight)
@@ -334,14 +334,6 @@ fun Chip(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(spacing.space8, Alignment.CenterHorizontally),
         ) {
-            // A weighted child gets zero width in a Row with unbounded width (a scrolling row of chips), so the label
-            // takes the weight only when the chip has a bounded width to truncate against.
-            val labelModifier =
-                if (boundedWidth) {
-                    Modifier.weight(1f, fill = false)
-                } else {
-                    Modifier
-                }
             if (leadingIcon != null) {
                 Icon(
                     painter = painterResource(leadingIcon),
@@ -376,7 +368,7 @@ fun Chip(
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = labelModifier,
+                modifier = Modifier.weight(1f, fill = false).naturalWidthWhenUnbounded(),
             )
             if (count != null && countTarget != null) {
                 Box(
@@ -609,6 +601,18 @@ private fun ChipReduceMotionPreview() {
     ComponentPreviewWrapper {
         CompositionLocalProvider(LocalReduceMotion provides true) {
             ChipToggleDemo()
+        }
+    }
+}
+
+/** Two Chips in a Row with `height(IntrinsicSize.Min)`. Intrinsic measurement must not throw. */
+@Android254ComponentPreviews
+@Composable
+private fun ChipIntrinsicSizePreview() {
+    ComponentPreviewWrapper {
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
+            Chip(label = "Full-time", onClick = {}, style = ChipStyle.Filter, selected = true)
+            Chip(label = "Remote", onClick = {}, style = ChipStyle.Topic, count = "12")
         }
     }
 }
