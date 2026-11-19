@@ -208,4 +208,7 @@
     <string name="community_people_label">People</string>
     <string name="community_people_soon_title">People is coming soon</string>
     <string name="community_people_soon_body">Meet the Android254 community here once it opens.</string>
+    <string name="jobs_label">Jobs</string>
+    <string name="jobs_soon_title">Jobs is coming soon</string>
+    <string name="jobs_soon_body">Roles from the Android254 community will show up here.</string>
 </resources>

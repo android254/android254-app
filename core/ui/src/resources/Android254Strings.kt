@@ -216,4 +216,7 @@ object Android254Strings {
     val CommunityPeopleLabel: StringResource get() = Res.string.community_people_label
     val CommunityPeopleSoonTitle: StringResource get() = Res.string.community_people_soon_title
     val CommunityPeopleSoonBody: StringResource get() = Res.string.community_people_soon_body
+    val JobsLabel: StringResource get() = Res.string.jobs_label
+    val JobsSoonTitle: StringResource get() = Res.string.jobs_soon_title
+    val JobsSoonBody: StringResource get() = Res.string.jobs_soon_body
 }

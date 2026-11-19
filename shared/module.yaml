@@ -13,6 +13,8 @@ dependencies:
   - //core/platform
   - //feature/community/community-api
   - //feature/community/community-impl
+  - //feature/jobs/jobs-api
+  - //feature/jobs/jobs-impl
   - //feature/talks/talks-api
   - //feature/talks/talks-impl
   - $libs.material3.adaptive.navigation.suite

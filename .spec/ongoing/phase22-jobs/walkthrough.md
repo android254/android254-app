@@ -2,19 +2,21 @@
 
 ## Current state
 
-- Tasks 1–5 done: the Job data path, `TabRow`, the `JobCard` additions, and the Community root with contributed tabs (`feature/community/community-{api,impl}`).
+- Tasks 1–6 done: the Job data path, `TabRow`, the `JobCard` additions, the Community root, and the Jobs skeleton (`feature/jobs/jobs-{api,impl}`, with a Jobs tab placeholder).
 - Decision (maintainer, 2026-11-19): feature module dirs are prefixed (`<feature>-api`, `<feature>-impl`) because Amper module names must be unique. Talks gets renamed to `talks-api`/`talks-impl` in its own commit before Task 6, and Jobs uses `jobs-api`/`jobs-impl`.
 - Open: `observeJobCount` emits once and doesn't refresh until it's collected again. Task 8 may need to re-collect it on Retry or a query change.
 - Open: the TabRow, JobCard and Community previews haven't been rendered or compared with Figma.
 - Open (maintainer): Community's top bar is a private `CommunityTopBar`, because `TopBar` can't show the logo with no nav icon. A shared `AppTopBar` may suit Home, Events and Profile later. The placeholder's supporting-pane demo is no longer reachable from the UI.
 - Known environment issue: Xcode is uninstalled, so the module-scoped `-m` checks fail. Use `-p android --include-module=...` (`-p android -m ui` works).
 - Talks is renamed to `talks-api`/`talks-impl`. tasks.md and design.md still use the old names (`feature/jobs/api`, `impl`, `<jobs impl module>`): read them as `jobs-api`/`jobs-impl`.
-- Next: Task 6 (feature/jobs skeleton).
+- Open (maintainer): confirm `POST_A_ROLE_URL` (currently a guess, `https://android254.com/jobs/post`, with a TODO).
+- Next: Task 7 (card mapping, the featured cap and the promo slot).
 
 ## How to verify
 
 - Task 1: `./kotlin test -p android --include-module=domain` and `--include-module=testing`; `./kotlin build -p android`.
 - Task 2: `./kotlin test -p android --include-module=network`, `--include-module=local`, `--include-module=data`.
+- Task 6: `./kotlin build -p android`. Community shows the Jobs and People tabs, and Jobs shows a "coming soon" placeholder.
 - Task 5: `./kotlin test -p android --include-module=community-impl`; `./kotlin build -p android`. Check the `CommunityContent` previews (two tabs, one tab) against `Community/Content tab/Default.png`.
 - Task 4: `./kotlin build -p android -m ui`; `./kotlin test -p android --include-module=ui`. Check `JobCardFeaturedVerifiedPreview` against the Kasha Health card in `Jobs/Job board/Default · Full scroll.png`.
 - Task 3: `./kotlin build -p android -m ui`. Check the TabRow previews (2 and 3 tabs, interactive, reduce motion) against `Community/Content tab/Default.png` and `Dark.png`.
@@ -61,6 +63,12 @@
 ### Talks module rename (outside the plan, maintainer decision)
 - `git mv` from `feature/talks/{api,impl}` to `feature/talks/talks-{api,impl}`. `project.yaml`, `shared/module.yaml`, and the moduleIds (`:feature:talks:talks-impl`, `:feature:community:community-impl`) are updated. `docs/architecture.md` documents the `<name>-api` and `<name>-impl` convention, and `docs/requirements.md` is updated.
 - Build, the talks-impl tests (51) and lint pass. Reviewed: no stale references outside `.spec/` and `articles/`.
+
+### Task 6: feature/jobs skeleton
+- New `feature/jobs/jobs-api` (`JobDetailKey`, `jobsKeyRegistration` in `JobsKeys.kt`) and `jobs-impl` (`JobsCommunityTab` order 10, `JobBoardFilterRequests`, `jobsModule`, an internal `JobDetailPlaceholder` for the placeholder `navigation<JobDetailKey>`). `appModule` includes `jobsModule`, and `shared/module.yaml` lists both modules.
+- New core/ui strings: `JobsLabel`, `JobsSoonTitle`, `JobsSoonBody`.
+- `POST_A_ROLE_URL = "https://android254.com/jobs/post"` is a guess, marked with `// TODO(maintainer): confirm URL`.
+- NOTE: `JobsKeys.kt` suppresses detekt `MatchingDeclarationName` because it holds only one key. Its comment says "like TalksKeys.kt", which is misleading. Renaming the file to `JobDetailKey.kt` would remove the suppression.
 
 ## Deviations from spec
 

@@ -86,12 +86,12 @@ Heavy task: dispatch the implementer on Sonnet.
 **Serves:** R3, R11
 **Files:** new `feature/jobs/api/` and `feature/jobs/impl/` (`module.yaml`, `JobsKeys.kt`, `JobsModule.kt`, `JobsCommunityTab.kt`, `JobBoardFilterRequests.kt`), `project.yaml`, `shared/src/di/AppModule.kt`
 
-- [ ] Create `feature/jobs/api` and `feature/jobs/impl` like `feature/talks`. `impl` also depends on `//feature/community/api`. Add both to `project.yaml`.
-- [ ] In `api`: `@Serializable data class JobDetailKey(val jobId: String) : NavKey` (no scene marker) and `jobsKeyRegistration`.
-- [ ] In `impl`: `JobsCommunityTab` (order 10, "Jobs", placeholder content until Task 9); `class JobBoardFilterRequests { val pending = MutableStateFlow<JobFilters?>(null) }`; and `jobsModule` with `singleOf(::JobsCommunityTab) { bind<CommunityTab>() }`, `singleOf(::JobBoardFilterRequests)`, a placeholder `navigation<JobDetailKey>`, and `navKeys("jobs", jobsKeyRegistration)`. Add the Post a role URL as `const val POST_A_ROLE_URL` with a `// TODO(maintainer): confirm URL` comment.
-- [ ] Include `jobsModule` in `appModule`.
-- [ ] Check: `./kotlin build -p android`.
-- [ ] Commit: `feat(jobs): jobs module and Jobs tab`
+- [x] Create `feature/jobs/api` and `feature/jobs/impl` like `feature/talks`. `impl` also depends on `//feature/community/api`. Add both to `project.yaml`.
+- [x] In `api`: `@Serializable data class JobDetailKey(val jobId: String) : NavKey` (no scene marker) and `jobsKeyRegistration`.
+- [x] In `impl`: `JobsCommunityTab` (order 10, "Jobs", placeholder content until Task 9); `class JobBoardFilterRequests { val pending = MutableStateFlow<JobFilters?>(null) }`; and `jobsModule` with `singleOf(::JobsCommunityTab) { bind<CommunityTab>() }`, `singleOf(::JobBoardFilterRequests)`, a placeholder `navigation<JobDetailKey>`, and `navKeys("jobs", jobsKeyRegistration)`. Add the Post a role URL as `const val POST_A_ROLE_URL` with a `// TODO(maintainer): confirm URL` comment.
+- [x] Include `jobsModule` in `appModule`.
+- [x] Check: `./kotlin build -p android`.
+- [x] Commit: `feat(jobs): jobs module and Jobs tab`
 
 ### Task 7: Card mapping, the featured cap and the promo slot
 **Serves:** R5, R8
