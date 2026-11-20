@@ -2,8 +2,9 @@
 
 ## Current state
 
-- Tasks 1 to 7 done (domain, fakes, network, local and data, share service, MemberCard, feature/people skeleton). `./kotlin build -p android` passes.
-- Next: Task 8 (presentation mapping and map layout), then 9 (network ViewModel).
+- Tasks 1 to 8 done (domain, fakes, network, local and data, share service, MemberCard, feature/people skeleton, member text and map layout). `./kotlin build -p android` passes.
+- Next: Task 9 (network ViewModel), then 10 (network screen).
+- Task 9/10: add `Android254Strings` accessors for the Task 8 `people_*` strings and a `rememberPeopleLabels()` in the route, as Jobs does with `JobLabels`; the strings are unreferenced until then.
 - Task 10: delete the `people_temporary_*` strings and `PeopleTemporaryMessage` when the real screen lands; add paging deps to `people-impl` (none yet). Task 13 replaces the `MemberProfileKey` entry's temporary content.
 - Open: MemberCard previews not yet eyeballed against the Figma crops at pixel level (overline size, spacing, outline radius).
 - Open: `core/testing` now depends on `core/platform` (for `FakeShareService`), while `core/platform` test-depends on `core/testing`. Amper accepts it; the maintainer may prefer moving `ShareService` to `core/domain`.
@@ -18,6 +19,7 @@
 - Task 4: `./kotlin test -p android --include-module=local --include-module=data`; `./kotlin build -p android`
 - Task 5: `./kotlin build -p android`; iOS actual unbuilt (no Xcode)
 - Task 7: `./kotlin build -p android`; `./kotlin test -p android --include-module=community-impl`
+- Task 8: `./kotlin test -p android --include-module=people-impl`
 - Task 6: `./kotlin build -p android`; render the `MemberCard` previews and compare with the Default and New member frames' "People you should meet" rows.
 
 ## Changes by task
@@ -69,6 +71,12 @@
 - Deleted `PeoplePlaceholderTab` and its binding; strings moved to a People namespace (`people_label`, `people_detail_placeholder_*` "Pick a member", `people_temporary_*`), `community_people_*` removed.
 - Wired into `project.yaml`, `shared/module.yaml` and `AppModule`. Escalated to Sonnet (heavy); one fix round (strings).
 - NOTE (reviewer): "People is coming soon" ships under `people_temporary_*` until Task 10.
+
+### Task 8: People presentation mapping and map layout
+- `PeopleText.kt`: `memberOverline`, `cardOverline`, `sharedTopicsLine`, `tagBadge`, `talkOverline` (EAT as fixed UTC+3; month from `Month.name.take(3)`, English-only), `talkMeta`; pure, with a trailing `PeopleLabels` like `JobLabels`. Fixed copy added as `people_*` strings.
+- `network/NetworkMapLayout.kt`: centre (0.5, 0.5), up to 8 nodes on a 0.38 circle from the top clockwise, weight clamped 1..6, links to unplaced nodes dropped. Keeps input order (R11: `Network.members` arrives most shared first).
+- Tests: `PeopleTextTest`, `NetworkMapLayoutTest` (17 tests). Escalated to Sonnet (heavy).
+- NOTE (reviewer): `people_*` strings have no `Android254Strings` accessors yet; add them with `rememberPeopleLabels()` in Task 9/10.
 
 ## Deviations from spec
 

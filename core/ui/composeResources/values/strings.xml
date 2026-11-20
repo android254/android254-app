@@ -212,6 +212,13 @@
     <string name="people_detail_placeholder_title">Pick a member</string>
     <string name="people_detail_placeholder_body">Choose someone to see their profile.</string>
     <string name="people_temporary_body">Meet the Android254 community here once it opens.</string>
+    <string name="people_open_to_work">OPEN TO WORK</string>
+    <string name="people_shared_count">{count} SHARED</string>
+    <string name="people_shared_topics_one">1 shared topic</string>
+    <string name="people_shared_topics_many">{count} shared topics</string>
+    <string name="people_talk_upcoming">UPCOMING</string>
+    <string name="people_talk_past">PAST</string>
+    <string name="people_talk_minutes">{count} min</string>
     <string name="jobs_label">Jobs</string>
     <string name="jobs_detail_placeholder_title">Pick a role</string>
     <string name="jobs_detail_placeholder_body">Choose a job to see the role, its stack and how to apply.</string>
