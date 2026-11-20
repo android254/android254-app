@@ -200,6 +200,24 @@ object Android254Sizes {
 
     /** Stroke of a selected SelectableCard's outline (Figma: OptionCard selected, 2dp). Unselected uses outlineBorder. */
     val selectedCardBorder = 2.dp
+
+    /** Stroke of the lightest network map spoke (1 shared topic; Figma: 1.5dp). */
+    val networkSpokeMin = 1.5.dp
+
+    /** Stroke of the heaviest network map spoke (6 or more shared topics; Figma: 4dp). */
+    val networkSpokeMax = 4.dp
+
+    /** Stroke of a dashed "Know each other" link in the network map. */
+    val networkLinkStroke = 1.dp
+
+    /** Length of a dash and of its gap in a network map link. */
+    val networkLinkDash = 4.dp
+
+    /** Ring around the viewer's avatar at the centre of the network map. */
+    val networkCentreRing = 3.dp
+
+    /** Length of a legend line sample in the network map. */
+    val networkLegendLine = 24.dp
 }
 
 internal val LocalSizes = staticCompositionLocalOf { Android254Sizes }

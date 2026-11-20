@@ -2,10 +2,10 @@
 
 ## Current state
 
-- Tasks 1 to 10 done (through the Developer network screen). `./kotlin build -p android` passes.
-- Next: Task 11 (network card and map, fills the empty network slot `Box` in `DeveloperNetworkContent`), then 12 and 13 (profile).
+- Tasks 1 to 11 done (through the network card and map). `./kotlin build -p android` passes.
+- Next: Task 12 (profile ViewModel), then 13 (profile screen), 14 (pending API), 15 (Maestro).
 - Task 13: replace the `MemberProfileKey` entry (currently the "Pick a member" `DetailPlaceholder`). If it needs a selected-row style, move `MemberRow`'s ad hoc style into core/ui `ListItem` as `selected` (with README).
-- Open: `core/testing` ↔ `core/platform` test-scoped cycle (Task 5); MemberCard and Developer network previews not yet rendered against the crops (Tasks 6, 10); `tagChipLabel` maps any non-mentor tag ID to Speakers.
+- Open: `core/testing` ↔ `core/platform` test-scoped cycle (Task 5); MemberCard and Developer network previews not yet rendered against the crops (Tasks 6, 10, 11; map stroke widths are estimates); map centre shows "You" initials, not the viewer's avatar (R11); `tagChipLabel` maps any non-mentor tag ID to Speakers.
 - Known issues: module names differ from paths (`domain`, `testing`, `network`, `local`, `data`, `people-impl`, `community-impl`); get exact names from `./kotlin show modules`. Implementers hit the 25-turn limit on heavy tasks; tell them to run builds in the foreground with quiet logs.
 
 ## How to verify
@@ -18,6 +18,7 @@
 - Task 7: `./kotlin build -p android`; `./kotlin test -p android --include-module=community-impl`
 - Task 8: `./kotlin test -p android --include-module=people-impl`
 - Task 9: `./kotlin test -p android --include-module=people-impl`
+- Task 11: `./kotlin build -p android`; render the `NetworkCard`/`NetworkMap` previews and compare with the Default, Map expanded and New member frames (stroke widths, colours, label style).
 - Task 10: `./kotlin build -p android`; render the `DeveloperNetworkContent` previews (Default, New member, selected row, Loading, No results ×2, Error, Offline, Guest) and compare with the Developer network frames.
 - Task 6: `./kotlin build -p android`; render the `MemberCard` previews and compare with the Default and New member frames' "People you should meet" rows.
 
@@ -90,6 +91,13 @@
 - Previews built, not rendered. Escalated to Sonnet (heavy).
 - NOTE (reviewer): `tagChipLabel` maps every non-mentor tag ID to Speakers; safe while `chips` is fixed.
 
+### Task 11: Your network card and map
+- `NetworkCard` (`Android254Card`, counts, overlapping SM avatars, "Show map"/"Hide map" toggle with button role, state descriptions and 48dp target; `AnimatedVisibility` with motion tokens) and `NetworkMap` (Canvas spokes weighted by tokens, dashed links, avatars and first names at layout points, "You" centre with brand ring, legend; one semantics node). New-member `InlineNote` with hub icon. Wired into `DeveloperNetworkContent`.
+- core/ui: 6 `Android254Sizes` map tokens (spoke 1.5dp–4dp, link, dash, centre ring, legend line; estimated from the crop) and an optional `icon` on `InlineNote`; README updated. 15 `people_network_*` strings.
+- Previews: map, card (collapsed, expanded 6 + 2 links, 8+ nodes, new member), two new screen samples. Not rendered. Escalated to Sonnet (heavy).
+- NOTE (reviewer): R11's viewer avatar could come from `memberRepository.observeMember(viewerId)` via a `viewerAvatarUrl` on `NetworkMapModel` (ViewModel change).
+
 ## Deviations from spec
 
+- R11: the map's centre shows "You" initials with the brand ring, not the viewer's avatar; `NetworkMapModel` carries no viewer avatar yet.
 - R1: member summaries cached with events (`member_summaries`) carry no tags, so event attendees and speakers show no tags offline. Members from the People endpoints keep theirs.

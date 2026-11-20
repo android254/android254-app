@@ -311,4 +311,19 @@
     <string name="jobs_detail_closed_on">CLOSED %1$s</string>
     <string name="jobs_detail_error_title">Couldn’t load this role</string>
     <string name="jobs_detail_error_body">Check your connection and try again.</string>
+    <string name="people_network_title">Your network</string>
+    <string name="people_network_summary">%1$s · %2$s</string>
+    <string name="people_network_connections_one">1 connection</string>
+    <string name="people_network_connections_many">%1$d connections</string>
+    <string name="people_network_topics_one">1 shared topic</string>
+    <string name="people_network_topics_many">%1$d shared topics</string>
+    <string name="people_network_show_map">Show map</string>
+    <string name="people_network_hide_map">Hide map</string>
+    <string name="people_network_map_description">Network map: %1$d connections</string>
+    <string name="people_network_you">You</string>
+    <string name="people_network_know_each_other">Know each other</string>
+    <string name="people_network_new_title">Your network map starts here</string>
+    <string name="people_network_new_body">Connect with someone above or scan a member’s code at the next meetup. Your map appears after your first connection.</string>
+    <string name="people_network_state_expanded">Expanded</string>
+    <string name="people_network_state_collapsed">Collapsed</string>
 </resources>

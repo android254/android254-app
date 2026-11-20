@@ -319,4 +319,19 @@ object Android254Strings {
     val JobsDetailClosedOn: StringResource get() = Res.string.jobs_detail_closed_on
     val JobsDetailErrorTitle: StringResource get() = Res.string.jobs_detail_error_title
     val JobsDetailErrorBody: StringResource get() = Res.string.jobs_detail_error_body
+    val PeopleNetworkTitle: StringResource get() = Res.string.people_network_title
+    val PeopleNetworkSummary: StringResource get() = Res.string.people_network_summary
+    val PeopleNetworkConnectionsOne: StringResource get() = Res.string.people_network_connections_one
+    val PeopleNetworkConnectionsMany: StringResource get() = Res.string.people_network_connections_many
+    val PeopleNetworkTopicsOne: StringResource get() = Res.string.people_network_topics_one
+    val PeopleNetworkTopicsMany: StringResource get() = Res.string.people_network_topics_many
+    val PeopleNetworkShowMap: StringResource get() = Res.string.people_network_show_map
+    val PeopleNetworkHideMap: StringResource get() = Res.string.people_network_hide_map
+    val PeopleNetworkMapDescription: StringResource get() = Res.string.people_network_map_description
+    val PeopleNetworkYou: StringResource get() = Res.string.people_network_you
+    val PeopleNetworkKnowEachOther: StringResource get() = Res.string.people_network_know_each_other
+    val PeopleNetworkNewTitle: StringResource get() = Res.string.people_network_new_title
+    val PeopleNetworkNewBody: StringResource get() = Res.string.people_network_new_body
+    val PeopleNetworkStateExpanded: StringResource get() = Res.string.people_network_state_expanded
+    val PeopleNetworkStateCollapsed: StringResource get() = Res.string.people_network_state_collapsed
 }

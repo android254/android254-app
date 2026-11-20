@@ -159,14 +159,14 @@ Heavy task (many tests): dispatch the implementer on Sonnet.
 **Files:** `feature/people/people-impl/src/network/NetworkCard.kt` (new), `feature/people/people-impl/src/network/NetworkMap.kt` (new), `feature/people/people-impl/src/network/DeveloperNetworkContent.kt` (edit), `core/ui/composeResources/values/strings.xml` (edit)
 **Pattern:** `core/ui/src/components/Card.kt` (`Android254Card`)
 
-- [ ] Crop the Default, Map expanded and New member frames' network area.
-- [ ] `NetworkCard(connectionCount, sharedTopicCount, avatars, map, expanded, onToggle)`: an `Android254Card` with "Your network", "<n> connections · <m> shared topics", overlapping `Avatar`s (SM) and a text toggle "Show map" ⌄ / "Hide map" ⌃ (a 48dp target, announced as a button with expanded or collapsed state). Expanding uses `AnimatedVisibility` with the motion tokens, and snaps under reduce motion.
-- [ ] `NetworkMap(layout, ...)`: a fixed-aspect `Box`. A `Canvas` draws the spokes, with stroke width scaled by weight from token values, and the dashed links (`PathEffect.dashPathEffect`). `Avatar`s and first names sit at the layout's positions. The centre is "You", with the brand gradient ring. Below it is the legend (solid thin "1 shared topic", solid thick "6 shared topics", dashed "Know each other"). Colours come from theme roles. The whole map is one semantics node: "Network map: <n> connections".
-- [ ] New member: `InlineNote` with the hub icon and the R11 copy.
-- [ ] Put both into Task 10's network slot.
-- [ ] Previews at the bottom (component annotation): collapsed, expanded with 6 connections and 2 links, expanded with 8+, and new member.
-- [ ] Check: `./kotlin build -p android`; compare the previews with the crops.
-- [ ] Commit: `feat(people): your network card and map`
+- [x] Crop the Default, Map expanded and New member frames' network area.
+- [x] `NetworkCard(connectionCount, sharedTopicCount, avatars, map, expanded, onToggle)`: an `Android254Card` with "Your network", "<n> connections · <m> shared topics", overlapping `Avatar`s (SM) and a text toggle "Show map" ⌄ / "Hide map" ⌃ (a 48dp target, announced as a button with expanded or collapsed state). Expanding uses `AnimatedVisibility` with the motion tokens, and snaps under reduce motion.
+- [x] `NetworkMap(layout, ...)`: a fixed-aspect `Box`. A `Canvas` draws the spokes, with stroke width scaled by weight from token values, and the dashed links (`PathEffect.dashPathEffect`). `Avatar`s and first names sit at the layout's positions. The centre is "You", with the brand gradient ring. Below it is the legend (solid thin "1 shared topic", solid thick "6 shared topics", dashed "Know each other"). Colours come from theme roles. The whole map is one semantics node: "Network map: <n> connections".
+- [x] New member: `InlineNote` with the hub icon and the R11 copy.
+- [x] Put both into Task 10's network slot.
+- [x] Previews at the bottom (component annotation): collapsed, expanded with 6 connections and 2 links, expanded with 8+, and new member.
+- [x] Check: `./kotlin build -p android`; compare the previews with the crops.
+- [x] Commit: `feat(people): your network card and map`
 
 ### Task 12: Member profile ViewModel
 **Serves:** R15, R16, R17, R19, R7

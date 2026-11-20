@@ -1,7 +1,6 @@
 package ke.kotlinke.android254.feature.people.impl.network
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -67,8 +66,29 @@ internal fun DeveloperNetworkContent(
             )
         } else {
             if (state.showDefaultSections && state.network != NetworkSection.Hidden) {
-                // Task 11 puts the network card and the map here.
-                item(key = "network") { Box(Modifier.fillMaxWidth()) }
+                item(key = "network") {
+                    val network = state.network
+                    val cardModifier = Modifier.padding(horizontal = spacing.screenMargin)
+                    when (network) {
+                        is NetworkSection.Card -> {
+                            NetworkCard(
+                                connectionCount = network.connectionCount,
+                                sharedTopicCount = network.sharedTopicCount,
+                                avatars = network.avatars,
+                                map = network.map,
+                                expanded = network.expanded,
+                                onToggle = { onEvent(DeveloperNetworkEvent.ToggleMap) },
+                                modifier = cardModifier,
+                            )
+                        }
+
+                        NetworkSection.NewMember -> {
+                            NetworkNewMemberNote(cardModifier)
+                        }
+
+                        else -> {}
+                    }
+                }
             }
             if (state.showDefaultSections) {
                 suggestionItems(
@@ -131,9 +151,20 @@ private val previewSuggestions =
 
 private val defaultState = DeveloperNetworkUiState(network = NetworkSection.Hidden, suggestions = previewSuggestions)
 
+private fun previewCard(expanded: Boolean) =
+    NetworkSection.Card(
+        connectionCount = 6,
+        sharedTopicCount = 18,
+        avatars = List(6) { null },
+        map = previewMap(6, listOf(0 to 5, 2 to 5)),
+        expanded = expanded,
+    )
+
 private class DeveloperNetworkPreviewProvider : PreviewParameterProvider<DeveloperNetworkSample> {
     override val values =
         sequenceOf(
+            DeveloperNetworkSample(defaultState.copy(network = previewCard(expanded = false)), previewMembers, null),
+            DeveloperNetworkSample(defaultState.copy(network = previewCard(expanded = true)), previewMembers, null),
             DeveloperNetworkSample(defaultState, previewMembers, null),
             DeveloperNetworkSample(defaultState.copy(network = NetworkSection.NewMember), previewMembers, null),
             DeveloperNetworkSample(defaultState.copy(selectedMemberId = "amani"), previewMembers, null),

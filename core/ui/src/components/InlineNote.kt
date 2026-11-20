@@ -109,6 +109,7 @@ fun InlineNote(
     tone: InlineNoteTone = InlineNoteTone.Neutral,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    icon: DrawableResource? = null,
 ) {
     val spacing = Android254Theme.spacing
     val sizes = Android254Theme.sizes
@@ -122,7 +123,7 @@ fun InlineNote(
         verticalAlignment = Alignment.Top,
     ) {
         TextLineIcon(
-            icon = tone.icon(),
+            icon = icon ?: tone.icon(),
             tint = colors.icon,
             lineStyle =
                 if (title != null) {
