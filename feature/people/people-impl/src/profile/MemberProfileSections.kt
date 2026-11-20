@@ -141,7 +141,12 @@ internal fun InCommonSection(
     Column(modifier.fillMaxWidth().padding(horizontal = spacing.screenMargin), verticalArrangement = Arrangement.spacedBy(spacing.space12)) {
         SectionHeader(
             title = stringResource(Android254Strings.PeopleProfileInCommon),
-            overline = stringResource(Android254Strings.PeopleProfileTopicsOverline, topics.size),
+            overline =
+                if (topics.size == 1) {
+                    stringResource(Android254Strings.PeopleProfileTopicsOverlineOne)
+                } else {
+                    stringResource(Android254Strings.PeopleProfileTopicsOverlineMany, topics.size)
+                },
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.space8)) {
             topics.forEach { Chip(label = it, onClick = {}, style = ChipStyle.Topic) }

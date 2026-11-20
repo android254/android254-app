@@ -337,7 +337,8 @@ object Android254Strings {
     val PeopleProfileTitle: StringResource get() = Res.string.people_profile_title
     val PeopleProfileShare: StringResource get() = Res.string.people_profile_share
     val PeopleProfileInCommon: StringResource get() = Res.string.people_profile_in_common
-    val PeopleProfileTopicsOverline: StringResource get() = Res.string.people_profile_topics_overline
+    val PeopleProfileTopicsOverlineOne: StringResource get() = Res.string.people_profile_topics_overline_one
+    val PeopleProfileTopicsOverlineMany: StringResource get() = Res.string.people_profile_topics_overline_many
     val PeopleProfileTalks: StringResource get() = Res.string.people_profile_talks
     val PeopleProfileOpenLink: StringResource get() = Res.string.people_profile_open_link
     val PeopleProfileMentorTitle: StringResource get() = Res.string.people_profile_mentor_title

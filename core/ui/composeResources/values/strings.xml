@@ -329,7 +329,8 @@
     <string name="people_profile_title">Member</string>
     <string name="people_profile_share">Share profile</string>
     <string name="people_profile_in_common">In common</string>
-    <string name="people_profile_topics_overline">%1$d TOPICS</string>
+    <string name="people_profile_topics_overline_one">1 TOPIC</string>
+    <string name="people_profile_topics_overline_many">%1$d TOPICS</string>
     <string name="people_profile_talks">Talks</string>
     <string name="people_profile_open_link">Open %1$s</string>
     <string name="people_profile_mentor_title">Mentors first-time speakers</string>

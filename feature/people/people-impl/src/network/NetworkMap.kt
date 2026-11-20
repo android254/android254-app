@@ -9,10 +9,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,11 +29,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ke.kotlinke.android254.core.domain.community.NetworkLink
 import ke.kotlinke.android254.core.domain.community.NetworkMember
@@ -164,7 +167,7 @@ private fun NetworkMapCanvas(
                 url = map.avatarUrls[id],
                 modifier =
                     Modifier
-                        .offset(w * node.point.x - NODE_WIDTH / 2, h * node.point.y - sizes.avatarSm / 2)
+                        .keepInside(w * node.point.x - NODE_WIDTH / 2, h * node.point.y - sizes.avatarSm / 2, h)
                         .graphicsLayer {
                             val progress = reveal.nodes[index].value
                             alpha = progress
@@ -181,7 +184,7 @@ private fun NetworkMapCanvas(
                     scaleX = REVEAL_FROM_SCALE + (1f - REVEAL_FROM_SCALE) * reveal.centre.value
                     scaleY = scaleX
                 }.width(NODE_WIDTH)
-                .offset(w * layout.centre.x - NODE_WIDTH / 2, h * layout.centre.y - sizes.avatarLg / 2 - ring),
+                .keepInside(w * layout.centre.x - NODE_WIDTH / 2, h * layout.centre.y - sizes.avatarLg / 2 - ring, h),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
@@ -189,10 +192,23 @@ private fun NetworkMapCanvas(
             ) {
                 Avatar(name = stringResource(Android254Strings.PeopleNetworkYou), size = AvatarSize.LG, model = map.viewerAvatarUrl)
             }
+            Spacer(Modifier.height(Android254Theme.spacing.space4))
             MapLabel(stringResource(Android254Strings.PeopleNetworkYou))
         }
     }
 }
+
+/** Places the node at [x], [y] but slides it up if its label would fall below the map's [mapHeight]. */
+private fun Modifier.keepInside(
+    x: Dp,
+    y: Dp,
+    mapHeight: Dp,
+): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        val top = y.roundToPx().coerceAtMost(mapHeight.roundToPx() - placeable.height)
+        layout(placeable.width, placeable.height) { placeable.place(x.roundToPx(), top) }
+    }
 
 @Composable
 private fun MapPerson(
@@ -202,6 +218,7 @@ private fun MapPerson(
 ) {
     Column(modifier.width(NODE_WIDTH), horizontalAlignment = Alignment.CenterHorizontally) {
         Avatar(name = name, size = AvatarSize.SM, model = url)
+        Spacer(Modifier.height(Android254Theme.spacing.space4))
         MapLabel(name)
     }
 }
@@ -215,7 +232,6 @@ private fun MapLabel(text: String) {
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         textAlign = TextAlign.Center,
-        modifier = Modifier.padding(top = Android254Theme.spacing.space2),
     )
 }
 

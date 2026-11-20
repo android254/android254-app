@@ -148,6 +148,10 @@
 - Open: Nyati Bank's dark mark is low-contrast on the dark plate (Figma's plate check wants a light or Mono plate; no plate logic yet). The job detail sponsor row (no logo field) and event sponsors (`Sponsor.logoUrl` unrendered) still show initials.
 - NOTE (reviewer): `JobCard` has no preview with a `logoUrl` (Coil doesn't load in previews).
 
+### Fix: topic plural and map label spacing
+- Profile "In common" overline reads "1 TOPIC" / "<n> TOPICS"; network-map labels (and "You") sit below their avatars. people-impl tests and lint pass.
+- Committed at the maintainer's request without the device check or a review pass; check the map labels and Achieng's "1 TOPIC" on a device.
+
 ## Deviations from spec
 
 - Network map nodes reveal one by one, then the dashed links, then the legend (maintainer's request; R11 only asked for an animated expand). Reduce motion collapses the stagger.
