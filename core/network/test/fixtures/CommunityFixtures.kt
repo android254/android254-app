@@ -100,3 +100,22 @@ internal const val CONNECTION_STATE_NOT_CONNECTED_JSON = """
 internal const val CONNECTION_CODE_JSON = """
 { "qrPayload": "A254:mem_01:code_7c1e" }
 """
+
+/** A `Network` from the contract's Community → Connections, with one link between two connections. */
+internal const val NETWORK_JSON = """
+{
+  "connectionCount": 2,
+  "sharedTopicCount": 5,
+  "members": [
+    {
+      "member": { "id": "mem_07", "displayName": "Amina Yusuf", "githubHandle": "amina", "avatarUrl": null, "tags": [ { "id": "speaker", "label": "Speaker" } ] },
+      "sharedTopics": 3
+    },
+    {
+      "member": { "id": "mem_09", "displayName": "Brian Kiptoo", "githubHandle": "brian", "avatarUrl": "https://cdn.example.com/brian.png" },
+      "sharedTopics": 2
+    }
+  ],
+  "links": [ { "a": "mem_07", "b": "mem_09" } ]
+}
+"""

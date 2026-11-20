@@ -2,16 +2,18 @@
 
 ## Current state
 
-- Tasks 1 (domain and contract) and 2 (fakes and fixtures) done.
-- Next: Task 3 (network), then Task 4 (local and data); Tasks 5 and 6 are independent.
-- Open: `tags` and `acceptsMentees` have no defaults, so modules outside `domain` and `testing` don't compile until Tasks 3 and 4 land. Run module-scoped checks only until then.
+- Tasks 1 (domain and contract), 2 (fakes and fixtures) and 3 (network) done.
+- Next: Task 4 (local and data, heavy: Sonnet); Tasks 5 and 6 are independent.
+- Open: `tags` and `acceptsMentees` have no defaults, so modules outside `domain`, `testing` and `network` don't compile until Task 4 lands. Run module-scoped checks only until then.
+- Task 4: map `ConnectionsApi.connectToMember(memberId, key)` to `ConnectionRepository.connect(memberId)`.
 - `FakeMemberRepository` takes `connectedIds: () -> Set<MemberId>`; wire it to `FakeConnectionRepository` where suggestions must follow `connect` (Task 9 tests).
-- Known issues: module names differ from paths (`domain`, `testing`); get exact names from `./kotlin show modules`.
+- Known issues: module names differ from paths (`domain`, `testing`, `network`); get exact names from `./kotlin show modules`.
 
 ## How to verify
 
 - Task 1: `./kotlin test -p android --include-module=domain`
 - Task 2: `./kotlin test -p android --include-module=testing`
+- Task 3: `./kotlin test -p android --include-module=network`
 
 ## Changes by task
 
@@ -30,6 +32,12 @@
 - Changed one existing search test ("achieng" now matches two members, so it searches "faith ach").
 - NOTE (reviewer): the task's "Njeri Wambui Speaker" has no fixture; `me` (Njeri Mwangi) is the untagged member.
 - NOTE (reviewer): no tests outside `testing` depend on the count or order of `Fixtures.events`.
+
+### Task 3: People network layer
+- DTOs: `TagDto` and `tags` on `MemberDto`/`MemberSummaryDto` (default empty), `acceptsMentees` on `MemberDto` only (default false), `MemberTalkDto`, `NetworkDto`/`NetworkMemberDto`/`NetworkLinkDto` (shape from the contract's endpoint row).
+- `MembersApi`: `getDirectory` (always sends `q`; `tag` and `openToWork=true` only when set), `getSuggestions`, `getTalks` (both `ItemsDto`), `requestMentorship` (201, no body). `ConnectionsApi`: `connectToMember(memberId, idempotencyKey)` (named so because `connect(code, key)` exists) and `getNetwork`.
+- Contract tests for each call's method, path and query, sample decoding, and absent-field defaults.
+- NOTE (reviewer): `core/network/README.md` doesn't list member or connection endpoints, so it wasn't updated.
 
 ## Deviations from spec
 

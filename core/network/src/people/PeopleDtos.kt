@@ -2,6 +2,7 @@ package ke.kotlinke.android254.core.network.people
 
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
+import kotlin.time.Instant
 
 /**
  * A member, from `docs/api/contract.md` → People and topics → Models. Returned by `GET /v1/me`, `GET /v1/members/{id}`,
@@ -17,6 +18,8 @@ import kotlinx.serialization.Serializable
  * @property followedChapterIds the IDs of the chapters the member follows.
  * @property topicIds the IDs of the topics the member picked.
  * @property links the profile links.
+ * @property tags the server-defined tags, in display order. Empty when the payload has none.
+ * @property acceptsMentees whether the member accepts mentees. False when the payload omits it.
  * @property openToWork whether the member shows as open to work.
  * @property joinedOn the date the member joined.
  */
@@ -32,6 +35,8 @@ data class MemberDto(
     val followedChapterIds: List<String>,
     val topicIds: List<String>,
     val links: List<ProfileLinkDto>,
+    val tags: List<TagDto> = emptyList(),
+    val acceptsMentees: Boolean = false,
     val openToWork: Boolean,
     val joinedOn: LocalDate,
 )
@@ -44,6 +49,7 @@ data class MemberDto(
  * @property displayName the name shown in the app.
  * @property githubHandle the GitHub login.
  * @property avatarUrl the avatar image URL, or null when the member has none.
+ * @property tags the server-defined tags, in display order. Empty when the payload has none.
  */
 @Serializable
 data class MemberSummaryDto(
@@ -51,6 +57,40 @@ data class MemberSummaryDto(
     val displayName: String,
     val githubHandle: String,
     val avatarUrl: String?,
+    val tags: List<TagDto> = emptyList(),
+)
+
+/**
+ * A server-defined member tag, such as Mentor or Writer. The app shows [label] and never switches on [id].
+ *
+ * @property id the tag's ID, for example `mentor`. Used as the `tag` filter value.
+ * @property label the name shown in the app.
+ */
+@Serializable
+data class TagDto(
+    val id: String,
+    val label: String,
+)
+
+/**
+ * A talk a member gave, from `docs/api/contract.md` → People and topics → Models. Returned inside
+ * `GET /v1/members/{id}/talks`.
+ *
+ * @property sessionId the session's ID.
+ * @property eventId the event's ID.
+ * @property title the talk's title.
+ * @property eventTitle the event's title.
+ * @property startsAt when the session starts.
+ * @property minutes the talk's length in minutes.
+ */
+@Serializable
+data class MemberTalkDto(
+    val sessionId: String,
+    val eventId: String,
+    val title: String,
+    val eventTitle: String,
+    val startsAt: Instant,
+    val minutes: Int,
 )
 
 /**

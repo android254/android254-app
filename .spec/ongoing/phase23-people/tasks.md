@@ -56,11 +56,11 @@ Heavy task: dispatch the implementer on Sonnet.
 **Files:** `core/network/src/people/PeopleDtos.kt` (edit), `core/network/src/people/MembersApi.kt` (edit), `core/network/src/community/ConnectionDtos.kt` (edit), `core/network/src/community/ConnectionsApi.kt` (edit), and their tests under `core/network/test/`
 **Pattern:** `core/network/src/community/ConnectionsApi.kt`
 
-- [ ] DTOs: `tags` (`TagDto(id, label)`) on the member DTOs and `acceptsMentees` on `MemberDto`, both defaulting when absent, plus `MemberTalkDto`, `NetworkDto`, `NetworkMemberDto` and `NetworkLinkDto` matching the contract from Task 1.
-- [ ] `MembersApi`: `getDirectory(q, tag, openToWork, cursor, limit)`, `getSuggestions()`, `getTalks(id)` and `requestMentorship(id)`. `ConnectionsApi`: `connect(memberId)` (with the idempotency header, as `POST /v1/me/connections` has) and `getNetwork()`. Use the paths in the contract.
-- [ ] Tests with the existing mock-engine setup: each call's method, path and query, the decoding of a sample payload, and a payload without `tags` or `acceptsMentees` decoding to the defaults.
-- [ ] Check: `./kotlin test -p android --include-module=<core network module>`
-- [ ] Commit: `feat(network): people directory, network, talks and connect endpoints`
+- [x] DTOs: `tags` (`TagDto(id, label)`) on the member DTOs and `acceptsMentees` on `MemberDto`, both defaulting when absent, plus `MemberTalkDto`, `NetworkDto`, `NetworkMemberDto` and `NetworkLinkDto` matching the contract from Task 1.
+- [x] `MembersApi`: `getDirectory(q, tag, openToWork, cursor, limit)`, `getSuggestions()`, `getTalks(id)` and `requestMentorship(id)`. `ConnectionsApi`: `connect(memberId)` (with the idempotency header, as `POST /v1/me/connections` has) and `getNetwork()`. Use the paths in the contract.
+- [x] Tests with the existing mock-engine setup: each call's method, path and query, the decoding of a sample payload, and a payload without `tags` or `acceptsMentees` decoding to the defaults.
+- [x] Check: `./kotlin test -p android --include-module=<core network module>`
+- [x] Commit: `feat(network): people directory, network, talks and connect endpoints`
 
 ### Task 4: People local and data
 **Serves:** R1, R2, R3, R4, R5, R6

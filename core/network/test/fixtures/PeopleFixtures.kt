@@ -20,6 +20,46 @@ internal const val MEMBER_JSON = """
 }
 """
 
+/** A `Member` with server tags and `acceptsMentees`, from the contract's People and topics → Models. */
+internal const val MEMBER_TAGGED_JSON = """
+{
+  "id": "mem_01",
+  "displayName": "Zawadi Otieno",
+  "githubHandle": "zawadi",
+  "avatarUrl": null,
+  "headline": "Android engineer",
+  "bio": null,
+  "homeChapterId": "chp_nairobi",
+  "followedChapterIds": ["chp_nairobi", "chp_online"],
+  "topicIds": ["top_compose", "top_kmp"],
+  "links": [
+    { "type": "GITHUB", "url": "https://github.com/zawadi" }
+  ],
+  "tags": [
+    { "id": "mentor", "label": "Mentor" }
+  ],
+  "acceptsMentees": true,
+  "openToWork": false,
+  "joinedOn": "2026-03-14"
+}
+"""
+
+/** A `{ "items": [ MemberTalk ] }` reply from `GET /v1/members/{id}/talks`. */
+internal const val MEMBER_TALKS_JSON = """
+{
+  "items": [
+    {
+      "sessionId": "ses_01",
+      "eventId": "evt_01",
+      "title": "Compose in production",
+      "eventTitle": "Nairobi meetup",
+      "startsAt": "2027-01-23T10:00:00Z",
+      "minutes": 30
+    }
+  ]
+}
+"""
+
 /** A paged `Member` reply from `GET /v1/members`, with a next cursor. */
 internal const val MEMBERS_PAGE_JSON = """
 {
