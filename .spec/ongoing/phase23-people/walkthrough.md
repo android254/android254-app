@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Tasks 1 to 13 done (through the profile screen). `./kotlin build -p android` passes.
-- Next: Task 14 (pending API in walkthrough), then 15 (Maestro flow).
+- Tasks 1 to 14 done (through the pending API list). `./kotlin build -p android` passes.
+- Next: Task 15 (Maestro People flow); a device run needs the maintainer's OK.
 - Open for the maintainer: Task 13's device check (open a profile folded and unfolded, with the row highlighted).
 - Task 13: replace the `MemberProfileKey` entry (currently the "Pick a member" `DetailPlaceholder`). If it needs a selected-row style, move `MemberRow`'s ad hoc style into core/ui `ListItem` as `selected` (with README).
 - Open: `core/testing` ↔ `core/platform` test-scoped cycle (Task 5); MemberCard and Developer network previews not yet rendered against the crops (Tasks 6, 10, 11, 13; map stroke widths are estimates); `PROFILE_BASE_URL` is the placeholder `https://android254.dev/members` (maintainer's call; no public profile page or deep links yet); map centre shows "You" initials, not the viewer's avatar (R11); `tagChipLabel` maps any non-mentor tag ID to Speakers.
@@ -20,6 +20,7 @@
 - Task 8: `./kotlin test -p android --include-module=people-impl`
 - Task 9: `./kotlin test -p android --include-module=people-impl`
 - Task 13: `./kotlin build -p android`; render the `MemberProfileContent` previews against the Member profile frames; on a device, open a profile folded (single pane) and unfolded (beside the list, row highlighted).
+- Task 14: read "Pending real API" below against `docs/api/contract.md`.
 - Task 12: `./kotlin test -p android --include-module=people-impl`
 - Task 11: `./kotlin build -p android`; render the `NetworkCard`/`NetworkMap` previews and compare with the Default, Map expanded and New member frames (stroke widths, colours, label style).
 - Task 10: `./kotlin build -p android`; render the `DeveloperNetworkContent` previews (Default, New member, selected row, Loading, No results ×2, Error, Offline, Guest) and compare with the Developer network frames.
@@ -112,7 +113,31 @@
 - Moved the placeholder KDoc onto `PROFILE_BASE_URL`. Previews built, not rendered; 840 right-pane crop unused. Device check left for the maintainer. Escalated to Sonnet (heavy).
 - NOTE (reviewer): `MentorshipAlready` fills a `{name}` token with `replace` in the Route because effects aren't resolved in the ViewModel.
 
+### Task 14: Pending real API
+- Added "Pending real API" below: six Pending endpoints with their repository methods, and the `tags`/`acceptsMentees` payload changes. `RepositoryModule` still binds the fakes.
+- Flags an open question: the contract's planned-areas row lists `POST /v1/mentorship/requests` vs the Pending `POST /v1/members/{id}/mentorship-requests`.
+- NOTE (reviewer): `POST /v1/me/connections/{memberId}` also takes an `Idempotency-Key` header (not listed).
+
 ## Deviations from spec
 
 - R11: the map's centre shows "You" initials with the brand ring, not the viewer's avatar; `NetworkMapModel` carries no viewer avatar yet.
 - R1: member summaries cached with events (`member_summaries`) carry no tags, so event attendees and speakers show no tags offline. Members from the People endpoints keep theirs.
+
+## Pending real API
+
+For the backend team (#120). Source: `docs/api/contract.md`, changelog v0.1 (2026-11-20). Every endpoint below is marked **Pending** in the contract. `RepositoryModule` still binds `FakeMemberRepository` and `FakeConnectionRepository`, so none of these is called yet.
+
+| Method and path | Repository method it serves |
+|---|---|
+| `GET /v1/members/directory?q=&tag=&openToWork=&cursor=&limit=` | `MemberRepository.observeDirectory(query, tag, openToWork)` |
+| `GET /v1/me/suggested-members` | `MemberRepository.observeSuggestions()` |
+| `GET /v1/members/{id}/talks` | `MemberRepository.observeTalks(id)` |
+| `POST /v1/members/{id}/mentorship-requests` | `MemberRepository.requestMentorship(id)` |
+| `GET /v1/me/network` | `ConnectionRepository.observeNetwork()` |
+| `POST /v1/me/connections/{memberId}` | `ConnectionRepository.connect(memberId)` |
+
+Payload changes (not endpoints):
+- `Member` and `MemberSummary` gain `tags`: `[ { "id", "label" } ]`, server-defined and in display order. The app shows `label` and never switches on `id`.
+- `Member` gains `acceptsMentees` (boolean; `false` when absent). The Mentor tag follows it.
+
+Open for the backend: the mentorship request path. The Pending endpoint above is `POST /v1/members/{id}/mentorship-requests`, but the planned-areas table in `docs/api/contract.md` lists `POST /v1/mentorship/requests`. Confirm which one ships.

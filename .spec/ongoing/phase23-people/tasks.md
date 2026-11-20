@@ -199,10 +199,10 @@ Heavy task (many tests): dispatch the implementer on Sonnet.
 **Serves:** R20
 **Files:** `.spec/ongoing/phase23-people/walkthrough.md` (edit)
 
-- [ ] Confirm `shared/src/di/RepositoryModule.kt` still binds `FakeMemberRepository` and `FakeConnectionRepository`.
-- [ ] Add a "Pending real API" section listing each endpoint (method and path) from Task 1's contract changes, the `tags` and `acceptsMentees` payload changes, and the repository method each one serves, all for the backend team on #120.
-- [ ] Check: read the section against `docs/api/contract.md`.
-- [ ] Commit: `docs: list pending People endpoints`
+- [x] Confirm `shared/src/di/RepositoryModule.kt` still binds `FakeMemberRepository` and `FakeConnectionRepository`.
+- [x] Add a "Pending real API" section listing each endpoint (method and path) from Task 1's contract changes, the `tags` and `acceptsMentees` payload changes, and the repository method each one serves, all for the backend team on #120.
+- [x] Check: read the section against `docs/api/contract.md`.
+- [x] Commit: `docs: list pending People endpoints`
 
 ### Task 15: Maestro People flow
 **Serves:** R21
