@@ -61,7 +61,15 @@ implementation, change its line there. The other bindings stay as they are.
 - `Fixtures.brian`: a Nairobi member who is looking for work.
 - `Fixtures.faith`: a Mombasa member.
 - `Fixtures.kevin`: a Kisumu member.
-- `Fixtures.zawadi`: an online member.
+- `Fixtures.zawadi`: an online member with no tags.
+- `Fixtures.amani`: a Nairobi GDE and mentor (accepts mentees), sharing Compose and KMP with `me`.
+- `Fixtures.wanjiku`: a Nairobi KMP specialist.
+- `Fixtures.mercy`: a Nairobi writer.
+- `Fixtures.achieng`: a Mombasa mentor (accepts mentees).
+- `Fixtures.kevinMutua`: a Kisumu speaker.
+- `Fixtures.gdeTag`, `mentorTag`, `speakerTag`, `kmpSpecialistTag`, `writerTag`: the member tags. `brian` and `faith` are speakers, and `faith` is also a mentor.
+- `Fixtures.amaniUpcomingTalk` and `Fixtures.amaniPastTalk`: Amani's talks at the January 2027 meetup and in October 2026. `Fixtures.memberTalks` holds them by member ID.
+- `Fixtures.networkLinks`: which members know each other. The brian-kevin link only shows once both are connected.
 - `Fixtures.techHub`: the Westlands Tech Hub venue, with guest Wi-Fi.
 - `Fixtures.mombasaHall`: the Nyali Community Hall venue.
 - `Fixtures.lakesideRoom`: the Kisumu lakeside room venue.
@@ -134,6 +142,10 @@ implementation, change its line there. The other bindings stay as they are.
 - `FakeMemberRepository.searchMembers(query)`: members whose name or handle contains the query, ignoring case, A to Z, as paged data.
 - `FakeMemberRepository.updateProfile(update)`: saves the editable profile fields of the signed-in member and returns the result.
 - `FakeMemberRepository.refresh()`: `Success` for the signed-in member, `Unauthorized` for a guest.
+- `FakeMemberRepository.observeDirectory(query, tag, openToWork)`: everyone but the viewer as paged data, filtered by name, handle or topic name (case-insensitive), tag ID and open to work, most shared topics first, then name. A guest gets a load error holding `Unauthorized`.
+- `FakeMemberRepository.observeSuggestions()`: up to 10 members who aren't connected, read through the injected `connectedIds` (defaults to the fixture connections). Empty for a guest.
+- `FakeMemberRepository.observeTalks(id)`: the member's talks from `talks` (defaults to `Fixtures.memberTalks`), newest first. Empty for a guest.
+- `FakeMemberRepository.requestMentorship(id)`: `NotFound`, `Validation` (doesn't accept mentees), `Conflict` (already requested) or `Unauthorized` for a guest, otherwise `Success` and the request is remembered.
 - `ke.kotlinke.android254.core.testing.fakes.FakeChapterRepository`: the in-memory chapter repository, which follows the shared `FakeSession`.
 - `FakeChapterRepository.observeChapters()`: every chapter, sorted by name.
 - `FakeChapterRepository.observeHomeChapter()`: the home chapter, `Unauthorized` for a guest and `NotFound` when none is set.
@@ -171,6 +183,8 @@ implementation, change its line there. The other bindings stay as they are.
 - `FakeConnectionRepository.observeConnectionState(memberId)`: `Connected` or `NotConnected`, `NotFound` for an unknown member and `Unauthorized` for a guest.
 - `FakeConnectionRepository.connectByCode(qrPayload)`: connects to the member whose current code matches. `NotFound` for an unknown code, `Validation` for a malformed or own code, `Conflict` when already connected and `Unauthorized` for a guest.
 - `FakeConnectionRepository.removeConnection(memberId)`: removes the connection, `NotFound` when there is none.
+- `FakeConnectionRepository.connect(memberId)`: connects by ID. `NotFound`, `Validation` for the viewer's own ID, `Conflict` when already connected and `Unauthorized` for a guest. `observeConnectionState` then emits `Connected`.
+- `FakeConnectionRepository.observeNetwork()`: counts, members (most shared topics first) and links derived from the current connections. Links whose ends aren't both connected are left out. `Unauthorized` for a guest.
 - `FakeConnectionRepository.observeMyCode()` and `resetMyCode()`: the viewer's code. A reset replaces it, and the old code stops matching anyone.
 - `ke.kotlinke.android254.core.testing.fakes.FakeTalkSubmissionRepository`: the in-memory talk and panel repository, which follows the shared `FakeSession`. Since a submission has no author, the paged list holds every seeded submission, and a guest gets a load error holding `Unauthorized`.
 - `FakeTalkSubmissionRepository.observeSubmission(id)`: the submission, `NotFound` for an unknown ID and `Unauthorized` for a guest.

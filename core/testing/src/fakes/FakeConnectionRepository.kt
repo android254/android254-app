@@ -3,8 +3,12 @@ package ke.kotlinke.android254.core.testing.fakes
 import androidx.paging.PagingData
 import ke.kotlinke.android254.core.domain.community.Connection
 import ke.kotlinke.android254.core.domain.community.ConnectionState
+import ke.kotlinke.android254.core.domain.community.Network
+import ke.kotlinke.android254.core.domain.community.NetworkLink
+import ke.kotlinke.android254.core.domain.community.NetworkMember
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.people.Member
+import ke.kotlinke.android254.core.domain.people.sharedTopics
 import ke.kotlinke.android254.core.domain.people.summary
 import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.ConnectionRepository
@@ -36,6 +40,8 @@ import kotlin.time.Instant
  * @param connections the signed-in member's connections to start with. Defaults to [Fixtures.connections].
  * @param memberCodes the current connection code for each member, by member ID. Defaults to [Fixtures.memberCodes].
  * @param conditions the conditions the reads and writes honour. Defaults to a fast, healthy, online server.
+ * @param links the pairs of members who know each other. Defaults to [Fixtures.networkLinks]. The network keeps only
+ * the pairs whose ends are both connections.
  */
 class FakeConnectionRepository(
     private val session: FakeSession,
@@ -43,6 +49,7 @@ class FakeConnectionRepository(
     connections: List<Connection> = Fixtures.connections,
     memberCodes: Map<MemberId, String> = Fixtures.memberCodes,
     private val conditions: FakeConditions = FakeConditions(),
+    private val links: List<NetworkLink> = Fixtures.networkLinks,
 ) : ConnectionRepository {
     private val connectionList = MutableStateFlow(connections)
     private val codes = MutableStateFlow(memberCodes)
@@ -85,6 +92,22 @@ class FakeConnectionRepository(
                                     ?: ConnectionState.NotConnected,
                             )
                         }
+                    }
+                },
+        )
+
+    override suspend fun connect(memberId: MemberId): DomainResult<Connection> = conditions.call { connectToMember(memberId) }
+
+    override fun observeNetwork(): Flow<DomainResult<Network>> =
+        conditions.read(
+            whenFailed = { DomainResult.Failure(it) },
+            source =
+                combine(session.state, connectionList) { state, all ->
+                    val viewer = (state as? AuthState.SignedIn)?.memberId?.let { id -> members.firstOrNull { it.id == id } }
+                    if (viewer == null) {
+                        DomainResult.Failure(DomainError.Unauthorized)
+                    } else {
+                        DomainResult.Success(buildNetwork(viewer, all))
                     }
                 },
         )
@@ -134,6 +157,46 @@ class FakeConnectionRepository(
         val connection = Connection(member = owner.summary(), connectedAt = CONNECTED_AT)
         connectionList.update { it + connection }
         return DomainResult.Success(connection)
+    }
+
+    private fun connectToMember(memberId: MemberId): DomainResult<Connection> {
+        val viewerId = session.signedInMemberId ?: return DomainResult.Failure(DomainError.Unauthorized)
+        if (memberId == viewerId) {
+            return DomainResult.Failure(
+                DomainError.Validation(field = "memberId", reason = "You cannot connect with yourself"),
+            )
+        }
+        val target = members.firstOrNull { it.id == memberId } ?: return DomainResult.Failure(DomainError.NotFound)
+        if (connectionList.value.any { it.member.id == memberId }) {
+            return DomainResult.Failure(DomainError.Conflict(reason = "You are already connected"))
+        }
+        val connection = Connection(member = target.summary(), connectedAt = CONNECTED_AT)
+        connectionList.update { it + connection }
+        return DomainResult.Success(connection)
+    }
+
+    private fun buildNetwork(
+        viewer: Member,
+        all: List<Connection>,
+    ): Network {
+        val myTopics = viewer.topics.items
+        val byId = members.associateBy { it.id }
+        val networkMembers =
+            all
+                .map { connection ->
+                    val shared = byId[connection.member.id]?.let { sharedTopics(it, myTopics) }.orEmpty()
+                    NetworkMember(member = connection.member, sharedTopics = shared.size) to shared.map { it.id }
+                }
+        val connectedIds = all.mapTo(HashSet()) { it.member.id }
+        return Network(
+            connectionCount = all.size,
+            sharedTopicCount = networkMembers.flatMap { it.second }.toSet().size,
+            members =
+                networkMembers
+                    .map { it.first }
+                    .sortedWith(compareByDescending<NetworkMember> { it.sharedTopics }.thenBy { it.member.displayName.lowercase() }),
+            links = links.filter { it.a in connectedIds && it.b in connectedIds },
+        )
     }
 
     private fun removeIfAllowed(memberId: MemberId): DomainResult<Unit> {

@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 
 class FakeMemberRepositoryTest {
     @Test
@@ -76,7 +77,7 @@ class FakeMemberRepositoryTest {
         runTest {
             val repository = FakeMemberRepository(FakeSession())
 
-            val results = repository.searchMembers("achieng").asSnapshot()
+            val results = repository.searchMembers("faith ach").asSnapshot()
 
             assertEquals(listOf(Fixtures.faith), results)
         }
@@ -166,4 +167,170 @@ class FakeMemberRepositoryTest {
             links = emptyList(),
             openToWork = true,
         )
+
+    @Test
+    fun `observeDirectory excludes the viewer and sorts by shared topics then name`() =
+        runTest {
+            val repository = FakeMemberRepository(FakeSession())
+
+            val names = repository.observeDirectory("", null, false).asSnapshot().map { it.displayName }
+
+            assertEquals(
+                listOf(
+                    "Amani Kimani",
+                    "Achieng Odhiambo",
+                    "Faith Achieng",
+                    "Kevin Kipkemboi",
+                    "Mercy Chelangat",
+                    "Wanjiku Njeri",
+                    "Zawadi Hassan",
+                    "Brian Otieno",
+                    "Kevin Mutua",
+                ),
+                names,
+            )
+        }
+
+    @Test
+    fun `observeDirectory filters by name, handle or topic name ignoring case`() =
+        runTest {
+            val repository = FakeMemberRepository(FakeSession())
+
+            fun ids(query: String) = repository.observeDirectory(query, null, false)
+
+            assertEquals(listOf(Fixtures.amani.id), ids("AMANI K").asSnapshot().map { it.id })
+            assertEquals(listOf(Fixtures.wanjiku.id), ids("wanjiku-nj").asSnapshot().map { it.id })
+            assertEquals(
+                listOf(Fixtures.kevin.id, Fixtures.kevinMutua.id),
+                ids("android tv").asSnapshot().map { it.id },
+            )
+        }
+
+    @Test
+    fun `observeDirectory filters by tag`() =
+        runTest {
+            val repository = FakeMemberRepository(FakeSession())
+
+            val mentors = repository.observeDirectory("", Fixtures.mentorTag.id, false).asSnapshot().map { it.id }
+
+            assertEquals(listOf(Fixtures.amani.id, Fixtures.achieng.id, Fixtures.faith.id), mentors)
+        }
+
+    @Test
+    fun `observeDirectory filters by open to work`() =
+        runTest {
+            val repository = FakeMemberRepository(FakeSession())
+
+            val open = repository.observeDirectory("", null, true).asSnapshot().map { it.id }
+
+            assertEquals(listOf(Fixtures.kevin.id, Fixtures.brian.id), open)
+        }
+
+    @Test
+    fun `observeDirectory fails its first load with Unauthorized for a guest`() =
+        runTest {
+            val repository = FakeMemberRepository(FakeSession(AuthState.Guest))
+
+            val failure =
+                assertFailsWith<DomainException> {
+                    repository.observeDirectory("", null, false).asSnapshot()
+                }
+            assertEquals(DomainError.Unauthorized, failure.error)
+        }
+
+    @Test
+    fun `observeSuggestions excludes the viewer and connections`() =
+        runTest {
+            val repository = FakeMemberRepository(FakeSession())
+
+            val ids = repository.observeSuggestions().first().map { it.id }
+
+            val excluded = setOf(Fixtures.me.id) + Fixtures.connections.map { it.member.id }
+            assertEquals(Fixtures.members.map { it.id }.filterNot { it in excluded }, ids)
+        }
+
+    @Test
+    fun `observeSuggestions follows the injected connections and caps at ten`() =
+        runTest {
+            val extra =
+                (1..12).map { Fixtures.zawadi.copy(id = MemberId("extra-$it")) }
+            val repository =
+                FakeMemberRepository(FakeSession(), members = Fixtures.members + extra, connectedIds = { setOf(Fixtures.brian.id) })
+
+            val ids = repository.observeSuggestions().first().map { it.id }
+
+            assertEquals(10, ids.size)
+            assertEquals(Fixtures.faith.id, ids.first())
+        }
+
+    @Test
+    fun `observeSuggestions is empty for a guest`() =
+        runTest {
+            val repository = FakeMemberRepository(FakeSession(AuthState.Guest))
+
+            assertEquals(emptyList(), repository.observeSuggestions().first())
+        }
+
+    @Test
+    fun `observeTalks emits a member's talks newest first`() =
+        runTest {
+            val repository = FakeMemberRepository(FakeSession())
+
+            assertEquals(
+                listOf(Fixtures.amaniUpcomingTalk, Fixtures.amaniPastTalk),
+                repository.observeTalks(Fixtures.amani.id).first(),
+            )
+        }
+
+    @Test
+    fun `observeTalks is empty for a member with none and for a guest`() =
+        runTest {
+            assertEquals(emptyList(), FakeMemberRepository(FakeSession()).observeTalks(Fixtures.brian.id).first())
+            assertEquals(
+                emptyList(),
+                FakeMemberRepository(FakeSession(AuthState.Guest)).observeTalks(Fixtures.amani.id).first(),
+            )
+        }
+
+    @Test
+    fun `requestMentorship succeeds for a member who accepts mentees`() =
+        runTest {
+            val repository = FakeMemberRepository(FakeSession())
+
+            assertEquals(DomainResult.Success(Unit), repository.requestMentorship(Fixtures.amani.id))
+        }
+
+    @Test
+    fun `requestMentorship fails with Conflict when already requested`() =
+        runTest {
+            val repository = FakeMemberRepository(FakeSession())
+            repository.requestMentorship(Fixtures.amani.id)
+
+            val result = repository.requestMentorship(Fixtures.amani.id)
+
+            assertIs<DomainError.Conflict>(assertIs<DomainResult.Failure>(result).error)
+        }
+
+    @Test
+    fun `requestMentorship fails with Validation when the member does not accept mentees`() =
+        runTest {
+            val repository = FakeMemberRepository(FakeSession())
+
+            val result = repository.requestMentorship(Fixtures.brian.id)
+
+            assertIs<DomainError.Validation>(assertIs<DomainResult.Failure>(result).error)
+        }
+
+    @Test
+    fun `requestMentorship fails with NotFound for an unknown member and Unauthorized for a guest`() =
+        runTest {
+            assertEquals(
+                DomainResult.Failure(DomainError.NotFound),
+                FakeMemberRepository(FakeSession()).requestMentorship(MemberId("nobody")),
+            )
+            assertEquals(
+                DomainResult.Failure(DomainError.Unauthorized),
+                FakeMemberRepository(FakeSession(AuthState.Guest)).requestMentorship(Fixtures.amani.id),
+            )
+        }
 }

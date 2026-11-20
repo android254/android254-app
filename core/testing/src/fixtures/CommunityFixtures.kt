@@ -7,6 +7,7 @@ import ke.kotlinke.android254.core.domain.community.Job
 import ke.kotlinke.android254.core.domain.community.JobPlacement
 import ke.kotlinke.android254.core.domain.community.JobResponsibility
 import ke.kotlinke.android254.core.domain.community.JobStatus
+import ke.kotlinke.android254.core.domain.community.NetworkLink
 import ke.kotlinke.android254.core.domain.community.SalaryRange
 import ke.kotlinke.android254.core.domain.community.Seniority
 import ke.kotlinke.android254.core.domain.community.WorkMode
@@ -32,6 +33,7 @@ import ke.kotlinke.android254.core.testing.fixtures.EventFixtures.meetup
 import ke.kotlinke.android254.core.testing.fixtures.EventFixtures.pwaniLabs
 import ke.kotlinke.android254.core.testing.fixtures.EventFixtures.savannaCloud
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.aiOnDevice
+import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.amani
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.architecture
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.brian
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.compose
@@ -217,6 +219,18 @@ internal object CommunityFixtures {
         listOf(
             Connection(member = brian.summary(), connectedAt = Instant.parse("2026-09-14T17:30:00Z")),
             Connection(member = faith.summary(), connectedAt = Instant.parse("2026-10-03T10:12:00Z")),
+            Connection(member = amani.summary(), connectedAt = Instant.parse("2026-10-20T08:00:00Z")),
+        )
+
+    /**
+     * Who knows whom among the members. Brian and Kevin aren't both connections of Njeri, so that link is one the
+     * network leaves out until both ends are connected.
+     */
+    val networkLinks: List<NetworkLink> =
+        listOf(
+            NetworkLink(brian.id, faith.id),
+            NetworkLink(faith.id, amani.id),
+            NetworkLink(brian.id, kevin.id),
         )
 
     // Talks

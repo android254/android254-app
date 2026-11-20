@@ -28,15 +28,30 @@ object Fixtures {
     val topics = PeopleFixtures.topics
     val trendingTopics = PeopleFixtures.trendingTopics
 
+    // Tags
+    val gdeTag = PeopleFixtures.gdeTag
+    val mentorTag = PeopleFixtures.mentorTag
+    val speakerTag = PeopleFixtures.speakerTag
+    val kmpSpecialistTag = PeopleFixtures.kmpSpecialistTag
+    val writerTag = PeopleFixtures.writerTag
+
     // Members
     val me = PeopleFixtures.me
     val brian = PeopleFixtures.brian
     val faith = PeopleFixtures.faith
     val kevin = PeopleFixtures.kevin
     val zawadi = PeopleFixtures.zawadi
+    val amani = PeopleFixtures.amani
+    val wanjiku = PeopleFixtures.wanjiku
+    val mercy = PeopleFixtures.mercy
+    val achieng = PeopleFixtures.achieng
+    val kevinMutua = PeopleFixtures.kevinMutua
     val members = PeopleFixtures.members
     val meCode = PeopleFixtures.meCode
     val memberCodes = PeopleFixtures.memberCodes
+    val amaniUpcomingTalk = PeopleFixtures.amaniUpcomingTalk
+    val amaniPastTalk = PeopleFixtures.amaniPastTalk
+    val memberTalks = PeopleFixtures.memberTalks
 
     // Venues
     val techHub = EventFixtures.techHub
@@ -87,6 +102,7 @@ object Fixtures {
 
     // Community
     val connections = CommunityFixtures.connections
+    val networkLinks = CommunityFixtures.networkLinks
 
     // Clock
     val fixedNow = CommunityFixtures.fixedNow

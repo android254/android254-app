@@ -2,16 +2,22 @@ package ke.kotlinke.android254.core.testing.fixtures
 
 import ke.kotlinke.android254.core.domain.common.CappedList
 import ke.kotlinke.android254.core.domain.ids.ChapterId
+import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.MemberId
+import ke.kotlinke.android254.core.domain.ids.SessionId
+import ke.kotlinke.android254.core.domain.ids.TagId
 import ke.kotlinke.android254.core.domain.ids.TopicId
 import ke.kotlinke.android254.core.domain.people.Chapter
 import ke.kotlinke.android254.core.domain.people.ChapterKind
 import ke.kotlinke.android254.core.domain.people.Member
+import ke.kotlinke.android254.core.domain.people.MemberTag
+import ke.kotlinke.android254.core.domain.people.MemberTalk
 import ke.kotlinke.android254.core.domain.people.ProfileLink
 import ke.kotlinke.android254.core.domain.people.ProfileLinkType
 import ke.kotlinke.android254.core.domain.people.Topic
 import ke.kotlinke.android254.core.domain.people.TrendingTopic
 import kotlinx.datetime.LocalDate
+import kotlin.time.Instant
 
 /**
  * Sample people: chapters, topics and members, plus the QR codes that identify each member. The lists are the full
@@ -114,6 +120,23 @@ internal object PeopleFixtures {
             TrendingTopic(gradle, 12),
         )
 
+    // Tags
+
+    /** The Google Developer Expert tag. */
+    val gdeTag = MemberTag(TagId("gde"), "GDE")
+
+    /** The Mentor tag, held by members who accept mentees. */
+    val mentorTag = MemberTag(TagId("mentor"), "Mentor")
+
+    /** The Speaker tag. */
+    val speakerTag = MemberTag(TagId("speaker"), "Speaker")
+
+    /** The KMP specialist tag. */
+    val kmpSpecialistTag = MemberTag(TagId("kmp-specialist"), "KMP specialist")
+
+    /** The Writer tag. */
+    val writerTag = MemberTag(TagId("writer"), "Writer")
+
     // Members
 
     /** The signed-in member. Home chapter Nairobi, two followed chapters and three topics. */
@@ -129,6 +152,8 @@ internal object PeopleFixtures {
             followedChapters = CappedList(items = listOf(nairobi, online), totalCount = 2),
             topics = CappedList(items = listOf(compose, kotlinMultiplatform, testing), totalCount = 3),
             links = listOf(ProfileLink(ProfileLinkType.GitHub, "https://github.com/njeri-mwangi")),
+            tags = emptyList(),
+            acceptsMentees = false,
             openToWork = false,
             joinedOn = LocalDate(2024, 3, 9),
         )
@@ -146,6 +171,8 @@ internal object PeopleFixtures {
             followedChapters = CappedList(items = listOf(nairobi), totalCount = 1),
             topics = CappedList(items = listOf(kotlin, gradle), totalCount = 2),
             links = emptyList(),
+            tags = listOf(speakerTag),
+            acceptsMentees = false,
             openToWork = true,
             joinedOn = LocalDate(2024, 7, 21),
         )
@@ -167,6 +194,8 @@ internal object PeopleFixtures {
                     ProfileLink(ProfileLinkType.GitHub, "https://github.com/faith-achieng"),
                     ProfileLink(ProfileLinkType.LinkedIn, "https://www.linkedin.com/in/faith-achieng"),
                 ),
+            tags = listOf(speakerTag, mentorTag),
+            acceptsMentees = true,
             openToWork = false,
             joinedOn = LocalDate(2023, 11, 2),
         )
@@ -184,6 +213,8 @@ internal object PeopleFixtures {
             followedChapters = CappedList(items = listOf(kisumu), totalCount = 1),
             topics = CappedList(items = listOf(androidTv, testing, aiOnDevice), totalCount = 3),
             links = listOf(ProfileLink(ProfileLinkType.Website, "https://kevin.example.com")),
+            tags = emptyList(),
+            acceptsMentees = false,
             openToWork = true,
             joinedOn = LocalDate(2025, 1, 14),
         )
@@ -201,12 +232,136 @@ internal object PeopleFixtures {
             followedChapters = CappedList(items = listOf(online), totalCount = 1),
             topics = CappedList(items = listOf(compose, aiOnDevice), totalCount = 2),
             links = emptyList(),
+            tags = emptyList(),
+            acceptsMentees = false,
             openToWork = false,
             joinedOn = LocalDate(2025, 5, 30),
         )
 
+    /** A Nairobi GDE and mentor, who shares three topics with [me]. */
+    val amani =
+        Member(
+            id = MemberId("member-amani"),
+            displayName = "Amani Kimani",
+            githubHandle = "amani-kimani",
+            avatarUrl = null,
+            headline = "Android GDE",
+            bio = "Mentors engineers moving from Java to Compose.",
+            homeChapter = nairobi,
+            followedChapters = CappedList(items = listOf(nairobi), totalCount = 1),
+            topics = CappedList(items = listOf(compose, kotlinMultiplatform, architecture), totalCount = 3),
+            links = emptyList(),
+            tags = listOf(gdeTag, mentorTag),
+            acceptsMentees = true,
+            openToWork = false,
+            joinedOn = LocalDate(2023, 2, 11),
+        )
+
+    /** A Nairobi member who specialises in Kotlin Multiplatform. */
+    val wanjiku =
+        Member(
+            id = MemberId("member-wanjiku"),
+            displayName = "Wanjiku Njeri",
+            githubHandle = "wanjiku-njeri",
+            avatarUrl = null,
+            headline = "KMP engineer",
+            bio = null,
+            homeChapter = nairobi,
+            followedChapters = CappedList(items = listOf(nairobi), totalCount = 1),
+            topics = CappedList(items = listOf(kotlinMultiplatform, kotlin), totalCount = 2),
+            links = emptyList(),
+            tags = listOf(kmpSpecialistTag),
+            acceptsMentees = false,
+            openToWork = false,
+            joinedOn = LocalDate(2024, 5, 3),
+        )
+
+    /** A Nairobi member who writes for the community publication. */
+    val mercy =
+        Member(
+            id = MemberId("member-mercy"),
+            displayName = "Mercy Chelangat",
+            githubHandle = "mercy-chelangat",
+            avatarUrl = null,
+            headline = "Developer advocate",
+            bio = null,
+            homeChapter = nairobi,
+            followedChapters = CappedList(items = listOf(nairobi), totalCount = 1),
+            topics = CappedList(items = listOf(compose, kotlin), totalCount = 2),
+            links = emptyList(),
+            tags = listOf(writerTag),
+            acceptsMentees = false,
+            openToWork = false,
+            joinedOn = LocalDate(2024, 9, 17),
+        )
+
+    /** A Mombasa mentor who has no shared topics with [me] except testing. */
+    val achieng =
+        Member(
+            id = MemberId("member-achieng"),
+            displayName = "Achieng Odhiambo",
+            githubHandle = "achieng-odhiambo",
+            avatarUrl = null,
+            headline = "QA lead",
+            bio = null,
+            homeChapter = mombasa,
+            followedChapters = CappedList(items = listOf(mombasa), totalCount = 1),
+            topics = CappedList(items = listOf(gradle, testing), totalCount = 2),
+            links = emptyList(),
+            tags = listOf(mentorTag),
+            acceptsMentees = true,
+            openToWork = false,
+            joinedOn = LocalDate(2025, 2, 8),
+        )
+
+    /** A Kisumu speaker. */
+    val kevinMutua =
+        Member(
+            id = MemberId("member-kevin-mutua"),
+            displayName = "Kevin Mutua",
+            githubHandle = "kevin-mutua",
+            avatarUrl = null,
+            headline = "Android developer",
+            bio = null,
+            homeChapter = kisumu,
+            followedChapters = CappedList(items = listOf(kisumu), totalCount = 1),
+            topics = CappedList(items = listOf(androidTv), totalCount = 1),
+            links = emptyList(),
+            tags = listOf(speakerTag),
+            acceptsMentees = false,
+            openToWork = false,
+            joinedOn = LocalDate(2025, 6, 21),
+        )
+
     /** Every member, with [me] first. */
-    val members: List<Member> = listOf(me, brian, faith, kevin, zawadi)
+    val members: List<Member> = listOf(me, brian, faith, kevin, zawadi, amani, wanjiku, mercy, achieng, kevinMutua)
+
+    // Talks
+
+    /** Amani's upcoming talk at the 23 January 2027 meetup. */
+    val amaniUpcomingTalk =
+        MemberTalk(
+            sessionId = SessionId("session-meetup-opening-talk"),
+            eventId = EventId("event-nairobi-2027-01"),
+            title = "Compose previews that earn their place",
+            eventTitle = "Nairobi meetup: January 2027",
+            startsAt = Instant.parse("2027-01-23T06:15:00Z"),
+            minutes = 30,
+        )
+
+    /** Amani's past talk, from October 2026. */
+    val amaniPastTalk =
+        MemberTalk(
+            sessionId = SessionId("session-nairobi-2026-10-architecture"),
+            eventId = EventId("event-nairobi-2026-10"),
+            title = "Architecture you can delete",
+            eventTitle = "Nairobi meetup: October 2026",
+            startsAt = Instant.parse("2026-10-24T06:15:00Z"),
+            minutes = 25,
+        )
+
+    /** Each member's accepted talks, keyed by member ID, in no particular order. */
+    val memberTalks: Map<MemberId, List<MemberTalk>> = mapOf(amani.id to listOf(amaniPastTalk, amaniUpcomingTalk))
 
     // Member codes
 
