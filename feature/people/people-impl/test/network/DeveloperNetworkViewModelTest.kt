@@ -124,6 +124,38 @@ class DeveloperNetworkViewModelTest {
         }
 
     @Test
+    fun `retry after a failed read brings the network and the directory back`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(readFailure = DomainError.Network))
+            val viewModel = viewModel(conditions = conditions)
+            assertEquals(NetworkSection.Hidden, viewModel.state.value.network)
+
+            conditions.set(FakeConditionsState())
+            viewModel.onEvent(DeveloperNetworkEvent.Retry)
+
+            assertIs<NetworkSection.Card>(viewModel.state.value.network)
+            assertEquals(Fixtures.members.size - 1, viewModel.names().size)
+        }
+
+    @Test
+    fun `clearing the search resets the query and filter and restores the directory`() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.onEvent(DeveloperNetworkEvent.FilterSelected(PeopleFilter.OpenToWork))
+            viewModel.onEvent(DeveloperNetworkEvent.QueryChanged("faith"))
+            advanceTimeBy(301)
+            assertEquals(false, viewModel.state.value.showDefaultSections)
+
+            viewModel.onEvent(DeveloperNetworkEvent.ClearSearch)
+            advanceTimeBy(301)
+
+            assertEquals("", viewModel.state.value.query)
+            assertEquals(PeopleFilter.Everyone, viewModel.state.value.filter)
+            assertTrue(viewModel.state.value.showDefaultSections)
+            assertEquals(Fixtures.members.size - 1, viewModel.names().size)
+        }
+
+    @Test
     fun `the network card counts connections and shared topics and lists up to six avatars`() =
         runTest {
             val session = FakeSession()

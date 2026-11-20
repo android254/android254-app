@@ -206,6 +206,35 @@ class MemberProfileViewModelTest {
         }
 
     @Test
+    fun `requesting mentorship does nothing for a member who does not accept mentees`() =
+        runTest {
+            val analytics = RecordingAnalytics()
+            val viewModel = viewModel(Fixtures.kevin, analytics = analytics)
+
+            viewModel.onEvent(MemberProfileEvent.RequestMentorship)
+            viewModel.onEvent(MemberProfileEvent.OpenLink("https://kevin.example.com"))
+
+            assertEquals(MemberProfileEffect.OpenUrl("https://kevin.example.com"), viewModel.effects.flow.first())
+            assertTrue(analytics.events.none { it.event == "mentorship_requested" })
+            assertFalse(viewModel.loaded().requestingMentorship)
+        }
+
+    @Test
+    fun `requesting mentorship does nothing on the viewer's own profile`() =
+        runTest {
+            val analytics = RecordingAnalytics()
+            val mentoring = Fixtures.me.copy(acceptsMentees = true)
+            val everyone = Fixtures.members.filterNot { it.id == mentoring.id } + mentoring
+            val viewModel = viewModel(mentoring, analytics = analytics, members = everyone)
+
+            viewModel.onEvent(MemberProfileEvent.RequestMentorship)
+            viewModel.onEvent(MemberProfileEvent.OpenLink("https://me.example.com"))
+
+            assertEquals(MemberProfileEffect.OpenUrl("https://me.example.com"), viewModel.effects.flow.first())
+            assertTrue(analytics.events.none { it.event == "mentorship_requested" })
+        }
+
+    @Test
     fun `a failed mentorship request says so`() =
         runTest {
             val conditions = FakeConditions()

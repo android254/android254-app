@@ -214,7 +214,7 @@ class MemberProfileViewModel(
 
     private fun requestMentorship() {
         val current = loaded() ?: return
-        if (requestingMentorship.value) {
+        if (!current.mentorshipVisible || current.isMe || requestingMentorship.value) {
             return
         }
         viewModelScope.launch {
