@@ -134,7 +134,9 @@ internal class KtorMembersApi(
                 client.get("members/directory") {
                     parameter("q", q)
                     tag?.let { parameter("tag", it) }
-                    if (openToWork) parameter("openToWork", true)
+                    if (openToWork) {
+                        parameter("openToWork", true)
+                    }
                     page(cursor, limit)
                 }
             },

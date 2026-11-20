@@ -107,12 +107,15 @@ network models by field, not by import.
 - `ChapterTopicDao.clearMine()`: deletes the followed topics, keeping cached topics and chapters.
 - `MemberEntity`: cached member profile (table `members`), with a nullable `homeChapterId`.
 - `MemberLinkEntity`: a profile link with its `position` (table `member_links`); deleting the member deletes its links.
+- `MemberTagEntity`: a tag with its `position` (table `member_tags`); deleting the member deletes its tags.
+- `MemberTalkEntity`: a cached talk keyed by member and session (table `member_talks`), with no foreign key to `members`.
 - `MemberChapterCrossRef`: a followed chapter with its `position` (table `member_chapters`); deleting the member deletes its rows.
 - `MemberTopicCrossRef`: a topic on a profile with its `position` (table `member_topics`); deleting the member deletes its rows.
-- `MemberWithRelations`: a member read with their links, followed chapters and topics. `links`, `chapterIds` and `topicIds` sort them by position.
+- `MemberDao.observeTalks(memberId)` / `replaceTalks(memberId, talks)`: a member's cached talks, newest `startsAt` first; replacing one member's talks leaves others alone.
+- `MemberWithRelations`: a member read with their links, tags, followed chapters and topics. `links`, `tags`, `chapterIds` and `topicIds` sort them by position.
 - `ViewerEntity`: the signed-in member, held in one row at `slot` 0 (table `viewer`). There is no foreign key to `members`.
 - `MemberDao.observeMember(id)`: emits a cached member with their relations, or `null` when it isn't cached, and re-emits on change.
-- `MemberDao.upsertMember(member, links, chapterIds, topicIds)`: replaces one member's profile, links, followed chapters and topics in one transaction.
+- `MemberDao.upsertMember(member, links, tags, chapterIds, topicIds)`: replaces one member's profile, links, tags, followed chapters and topics in one transaction.
 - `MemberDao.upsertSummaries(list)`: inserts or replaces cached member previews.
 - `MemberDao.summary(id)`: returns a cached member preview, or `null` when it isn't cached.
 - `MemberDao.setViewer(memberId)`: makes a member the signed-in member, replacing any earlier one.

@@ -334,7 +334,7 @@ private fun previewSpeaker(
     name: String,
     role: PanelRole,
     status: PanelInviteStatus,
-) = PanelSpeaker(MemberSummary(MemberId(id), name, id, null), role, status)
+) = PanelSpeaker(MemberSummary(MemberId(id), name, id, null, tags = emptyList()), role, status)
 
 private fun previewLoaded(
     format: TalkFormat = TalkFormat.FullSession,

@@ -39,6 +39,8 @@ import ke.kotlinke.android254.core.local.people.MemberChapterCrossRef
 import ke.kotlinke.android254.core.local.people.MemberDao
 import ke.kotlinke.android254.core.local.people.MemberEntity
 import ke.kotlinke.android254.core.local.people.MemberLinkEntity
+import ke.kotlinke.android254.core.local.people.MemberTagEntity
+import ke.kotlinke.android254.core.local.people.MemberTalkEntity
 import ke.kotlinke.android254.core.local.people.MemberTopicCrossRef
 import ke.kotlinke.android254.core.local.people.MyTopicEntity
 import ke.kotlinke.android254.core.local.people.TopicEntity
@@ -76,6 +78,8 @@ import ke.kotlinke.android254.core.local.talks.TalkTopicCrossRef
         TrendingTopicEntity::class,
         MemberEntity::class,
         MemberLinkEntity::class,
+        MemberTagEntity::class,
+        MemberTalkEntity::class,
         MemberChapterCrossRef::class,
         MemberTopicCrossRef::class,
         ViewerEntity::class,

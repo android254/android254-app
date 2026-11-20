@@ -10,6 +10,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Instant
 
 class MemberDaoTest : RobolectricTests() {
     private val database: Android254Database = inMemoryDatabase()
@@ -25,6 +26,7 @@ class MemberDaoTest : RobolectricTests() {
             bio = null,
             homeChapterId = "chapter-nbo",
             openToWork = true,
+            acceptsMentees = false,
             joinedOn = "2024-03-01",
         )
 
@@ -45,6 +47,7 @@ class MemberDaoTest : RobolectricTests() {
             dao.upsertMember(
                 zawadi,
                 links,
+                emptyList(),
                 chapterIds = listOf("chapter-mba", "chapter-nbo"),
                 topicIds = listOf("topic-kotlin", "topic-compose"),
             )
@@ -61,11 +64,12 @@ class MemberDaoTest : RobolectricTests() {
     @Test
     fun secondUpsertWithFewerLinksRemovesTheExtraOnes() =
         runTest {
-            dao.upsertMember(zawadi, links, chapterIds = listOf("chapter-nbo"), topicIds = listOf("topic-kotlin"))
+            dao.upsertMember(zawadi, links, emptyList(), chapterIds = listOf("chapter-nbo"), topicIds = listOf("topic-kotlin"))
 
             dao.upsertMember(
                 zawadi,
                 listOf(MemberLinkEntity(zawadi.id, position = 0, type = "GITHUB", url = "https://github.com/zawadi")),
+                emptyList(),
                 chapterIds = emptyList(),
                 topicIds = emptyList(),
             )
@@ -78,6 +82,54 @@ class MemberDaoTest : RobolectricTests() {
         }
 
     @Test
+    fun tagsRoundTripInOrderAndAreReplacedOnUpsert() =
+        runTest {
+            val tags =
+                listOf(
+                    MemberTagEntity(zawadi.id, position = 2, tagId = "writer", label = "Writer"),
+                    MemberTagEntity(zawadi.id, position = 0, tagId = "mentor", label = "Mentor"),
+                    MemberTagEntity(zawadi.id, position = 1, tagId = "gde", label = "GDE"),
+                )
+            dao.upsertMember(zawadi.copy(acceptsMentees = true), links, tags, chapterIds = emptyList(), topicIds = emptyList())
+
+            val member = dao.observeMember(zawadi.id).first()
+
+            assertEquals(listOf("mentor", "gde", "writer"), member?.tags?.map { it.tagId })
+            assertEquals(listOf("Mentor", "GDE", "Writer"), member?.tags?.map { it.label })
+            assertEquals(true, member?.member?.acceptsMentees)
+
+            dao.upsertMember(zawadi, links, tags.take(1), chapterIds = emptyList(), topicIds = emptyList())
+
+            assertEquals(
+                1,
+                dao
+                    .observeMember(zawadi.id)
+                    .first()
+                    ?.tags
+                    ?.size,
+            )
+        }
+
+    @Test
+    fun talksAreReplacedPerMemberAndReadNewestFirst() =
+        runTest {
+            fun talk(
+                memberId: String,
+                sessionId: String,
+                startsAt: String,
+            ) = MemberTalkEntity(memberId, sessionId, "evt_01", "Talk $sessionId", "DevFest", Instant.parse(startsAt), 30)
+            dao.replaceTalks(zawadi.id, listOf(talk(zawadi.id, "ses_old", "2026-01-01T09:00:00Z"), talk(zawadi.id, "ses_new", "2026-06-01T09:00:00Z")))
+            dao.replaceTalks("mem-other", listOf(talk("mem-other", "ses_x", "2026-02-01T09:00:00Z")))
+
+            assertEquals(listOf("ses_new", "ses_old"), dao.observeTalks(zawadi.id).first().map { it.sessionId })
+
+            dao.replaceTalks(zawadi.id, listOf(talk(zawadi.id, "ses_only", "2026-03-01T09:00:00Z")))
+
+            assertEquals(listOf("ses_only"), dao.observeTalks(zawadi.id).first().map { it.sessionId })
+            assertEquals(listOf("ses_x"), dao.observeTalks("mem-other").first().map { it.sessionId })
+        }
+
+    @Test
     fun observeMemberEmitsNullForUnknownMember() =
         runTest {
             assertNull(dao.observeMember("mem-unknown").first())
@@ -86,7 +138,7 @@ class MemberDaoTest : RobolectricTests() {
     @Test
     fun setViewerThenObserveViewerEmitsThatMember() =
         runTest {
-            dao.upsertMember(zawadi, links, chapterIds = emptyList(), topicIds = emptyList())
+            dao.upsertMember(zawadi, links, emptyList(), chapterIds = emptyList(), topicIds = emptyList())
 
             dao.setViewer(zawadi.id)
 
@@ -96,7 +148,7 @@ class MemberDaoTest : RobolectricTests() {
     @Test
     fun clearViewerMakesObserveViewerEmitNull() =
         runTest {
-            dao.upsertMember(zawadi, links, chapterIds = emptyList(), topicIds = emptyList())
+            dao.upsertMember(zawadi, links, emptyList(), chapterIds = emptyList(), topicIds = emptyList())
             dao.setViewer(zawadi.id)
 
             dao.clearViewer()

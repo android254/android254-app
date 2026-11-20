@@ -74,6 +74,10 @@ interface ConnectionsApi {
     suspend fun resetMyCode(): NetworkResult<ConnectionCodeDto>
 }
 
+private const val CONNECTIONS_PATH = "me/connections"
+
+private fun connectionPath(memberId: String) = "$CONNECTIONS_PATH/$memberId"
+
 /** The Ktor-backed [ConnectionsApi]. Paths resolve under `/v1/` through the client's default request. */
 internal class KtorConnectionsApi(
     private val client: HttpClient,
@@ -84,7 +88,7 @@ internal class KtorConnectionsApi(
     ): NetworkResult<PageDto<ConnectionDto>> =
         safeRequest(
             block = {
-                client.get("me/connections") {
+                client.get(CONNECTIONS_PATH) {
                     page(cursor, limit)
                 }
             },
@@ -93,7 +97,7 @@ internal class KtorConnectionsApi(
 
     override suspend fun getConnection(memberId: String): NetworkResult<ConnectionStateDto> =
         safeRequest(
-            block = { client.get("me/connections/$memberId") },
+            block = { client.get(connectionPath(memberId)) },
             decode = { response -> response.body<ConnectionStateDto>() },
         )
 
@@ -103,7 +107,7 @@ internal class KtorConnectionsApi(
     ): NetworkResult<ConnectionDto> =
         safeRequest(
             block = {
-                client.post("me/connections") {
+                client.post(CONNECTIONS_PATH) {
                     idempotencyKey(idempotencyKey)
                     setBody(ConnectRequestDto(code))
                 }
@@ -117,7 +121,7 @@ internal class KtorConnectionsApi(
     ): NetworkResult<ConnectionDto> =
         safeRequest(
             block = {
-                client.post("me/connections/$memberId") {
+                client.post(connectionPath(memberId)) {
                     idempotencyKey(idempotencyKey)
                 }
             },
@@ -132,7 +136,7 @@ internal class KtorConnectionsApi(
 
     override suspend fun removeConnection(memberId: String): NetworkResult<Unit> =
         safeRequest(
-            block = { client.delete("me/connections/$memberId") },
+            block = { client.delete(connectionPath(memberId)) },
         )
 
     override suspend fun getMyCode(): NetworkResult<ConnectionCodeDto> =

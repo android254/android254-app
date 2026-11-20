@@ -6,6 +6,7 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
 import ke.kotlinke.android254.core.data.error.toDomainError
+import ke.kotlinke.android254.core.data.error.toDomainResult
 import ke.kotlinke.android254.core.data.paging.CursorRemoteMediator
 import ke.kotlinke.android254.core.data.paging.RefreshInvalidatedSources
 import ke.kotlinke.android254.core.data.people.MemberGraph
@@ -15,6 +16,7 @@ import ke.kotlinke.android254.core.data.write.toDomainResult
 import ke.kotlinke.android254.core.data.write.write
 import ke.kotlinke.android254.core.domain.community.Connection
 import ke.kotlinke.android254.core.domain.community.ConnectionState
+import ke.kotlinke.android254.core.domain.community.Network
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.repository.ConnectionRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
@@ -38,6 +40,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.time.Instant
@@ -54,7 +57,8 @@ import kotlin.uuid.Uuid
  * is deleted. It does not use `cacheThenFetch`, because a fetched `NotConnected` deletes the cached row, and the cache
  * then has nothing to emit. The fresh state is sent explicitly, with the same failure rules as `cacheThenFetch`.
  *
- * [connectByCode] and [removeConnection] are Persistent writes: the cache changes only after the server confirms them.
+ * [connectByCode], [connect] and [removeConnection] are Persistent writes: the cache changes only after the server confirms
+ * them. [observeNetwork] reads from the network with no cache.
  * [observeMyCode] is cache-then-fetch over the stored code, and [resetMyCode] stores the new code on success.
  */
 class OfflineFirstConnectionRepository(
@@ -106,9 +110,22 @@ class OfflineFirstConnectionRepository(
      */
     override suspend fun connectByCode(qrPayload: String): DomainResult<Connection> {
         val idempotencyKey = Uuid.random().toString()
-        return write(
+        return connectWith { connectionsApi.connect(qrPayload, idempotencyKey) }
+    }
+
+    /** Connects to [memberId] with the same rules as [connectByCode], under one idempotency key for every attempt. */
+    override suspend fun connect(memberId: MemberId): DomainResult<Connection> {
+        val idempotencyKey = Uuid.random().toString()
+        return connectWith { connectionsApi.connectToMember(memberId.value, idempotencyKey) }
+    }
+
+    /** Emits the network once, read from the backend. Nothing is cached this phase. */
+    override fun observeNetwork(): Flow<DomainResult<Network>> = flow { emit(connectionsApi.getNetwork().toDomainResult { it.toDomain() }) }
+
+    private suspend fun connectWith(push: suspend () -> NetworkResult<ConnectionDto>): DomainResult<Connection> =
+        write(
             strategy = WriteStrategy.Persistent,
-            remotePush = { connectionsApi.connect(qrPayload, idempotencyKey) },
+            remotePush = push,
             onSynced = { dto ->
                 val graph = dto.toEntities()
                 transactionRunner.inTransaction {
@@ -119,7 +136,6 @@ class OfflineFirstConnectionRepository(
             },
             onNeedsAttention = {},
         ).toDomainResult().map { it.toConnection() }
-    }
 
     /** Removes the connection under the Persistent rules. The cached connection is deleted once the server confirms it. */
     override suspend fun removeConnection(memberId: MemberId): DomainResult<Unit> =
@@ -227,7 +243,7 @@ class OfflineFirstConnectionRepository(
     }
 
     private suspend fun storeMember(graph: MemberGraph) {
-        memberDao.upsertMember(graph.member, graph.links, graph.chapterIds, graph.topicIds)
+        memberDao.upsertMember(graph.member, graph.links, graph.tags, graph.chapterIds, graph.topicIds)
     }
 
     /** The summary a cached profile gives: the same fields the connection list shows. */

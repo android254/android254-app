@@ -191,7 +191,8 @@ private fun SpeakerEntity.toDomain(): Speaker =
         memberId = memberId?.let(::MemberId),
     )
 
-private fun MemberSummaryEntity.toDomain(): MemberSummary = MemberSummary(MemberId(id), displayName, githubHandle, avatarUrl)
+// tags aren't cached on summaries
+private fun MemberSummaryEntity.toDomain(): MemberSummary = MemberSummary(MemberId(id), displayName, githubHandle, avatarUrl, tags = emptyList())
 
 private fun EventStatusDto.toDomain(): EventStatus =
     when (this) {

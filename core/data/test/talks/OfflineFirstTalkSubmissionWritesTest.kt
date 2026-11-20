@@ -279,7 +279,7 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             joinedOn = LocalDate(2026, 1, 1),
         )
 
-    private fun memberSummary(id: String): MemberSummary = MemberSummary(id = MemberId(id), displayName = "Member $id", githubHandle = "gh-$id", avatarUrl = null)
+    private fun memberSummary(id: String): MemberSummary = MemberSummary(id = MemberId(id), displayName = "Member $id", githubHandle = "gh-$id", avatarUrl = null, tags = emptyList())
 
     private suspend fun seedTopic() {
         database.chapterTopicDao().replaceTopics(listOf(TopicEntity(id = TOPIC_ID, name = "Compose")))

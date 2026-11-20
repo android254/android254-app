@@ -5,6 +5,7 @@ import ke.kotlinke.android254.core.network.community.ConnectionCodeDto
 import ke.kotlinke.android254.core.network.community.ConnectionDto
 import ke.kotlinke.android254.core.network.community.ConnectionStateDto
 import ke.kotlinke.android254.core.network.community.ConnectionsApi
+import ke.kotlinke.android254.core.network.community.NetworkDto
 import ke.kotlinke.android254.core.network.result.NetworkResult
 
 /**
@@ -21,6 +22,11 @@ class FakeConnectionsApi : ConnectionsApi {
 
     /** The idempotency key of every connect request received, in call order, so a test can check retries reuse it. */
     val connectKeys = mutableListOf<String>()
+    val connectToMemberReplies = Replies<ConnectionDto>("connectToMember")
+    val getNetworkReplies = Replies<NetworkDto>("getNetwork")
+
+    /** The member ID of every connect-by-member request received, in call order. */
+    val connectToMemberIds = mutableListOf<String>()
     val removeConnectionReplies = Replies<Unit>("removeConnection")
     val getMyCodeReplies = Replies<ConnectionCodeDto>("getMyCode")
     val resetMyCodeReplies = Replies<ConnectionCodeDto>("resetMyCode")
@@ -42,6 +48,17 @@ class FakeConnectionsApi : ConnectionsApi {
         connectKeys += idempotencyKey
         return connectReplies.next()
     }
+
+    override suspend fun connectToMember(
+        memberId: String,
+        idempotencyKey: String,
+    ): NetworkResult<ConnectionDto> {
+        connectToMemberIds += memberId
+        connectKeys += idempotencyKey
+        return connectToMemberReplies.next()
+    }
+
+    override suspend fun getNetwork(): NetworkResult<NetworkDto> = getNetworkReplies.next()
 
     override suspend fun removeConnection(memberId: String): NetworkResult<Unit> = removeConnectionReplies.next()
 

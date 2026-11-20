@@ -69,13 +69,13 @@ Heavy task: dispatch the implementer on Sonnet.
 
 Heavy task: dispatch the implementer on Sonnet.
 
-- [ ] Room: a `member_tags` table (member ID, tag ID, label, position), following `MemberLinkEntity`'s ordered-list pattern, an `acceptsMentees` column on the member entity, and a `member_talks` table keyed by member and session. The database stays at version 1, since it's unreleased; edit it in place as earlier phases did.
-- [ ] Mappers: tags (in order) and `acceptsMentees` in both directions; talks; network.
-- [ ] `OfflineFirstMemberRepository`: `observeDirectory` reads from the network through a `PagingSource`, as `searchMembers` does, and stores the members it reads. `observeSuggestions` returns network results, falling back to an empty list. `observeTalks` reads from Room and refreshes from the network. `requestMentorship` is online-only.
-- [ ] `OfflineFirstConnectionRepository`: `connect` stores the returned connection and member, as `connectByCode` does. `observeNetwork` reads from the network (no cache this phase), mapping errors to `DomainError`.
-- [ ] Tests on the existing fake APIs and in-memory database: tags round-trip in order; talks are cached and read back; `connect` success stores the connection, and a conflict returns `Conflict`; network error mapping.
-- [ ] Check: `./kotlin test -p android --include-module=<core local module>` and `--include-module=<core data module>`
-- [ ] Commit: `feat(data): people directory, network, talks and connect`
+- [x] Room: a `member_tags` table (member ID, tag ID, label, position), following `MemberLinkEntity`'s ordered-list pattern, an `acceptsMentees` column on the member entity, and a `member_talks` table keyed by member and session. The database stays at version 1, since it's unreleased; edit it in place as earlier phases did.
+- [x] Mappers: tags (in order) and `acceptsMentees` in both directions; talks; network.
+- [x] `OfflineFirstMemberRepository`: `observeDirectory` reads from the network through a `PagingSource`, as `searchMembers` does, and stores the members it reads. `observeSuggestions` returns network results, falling back to an empty list. `observeTalks` reads from Room and refreshes from the network. `requestMentorship` is online-only.
+- [x] `OfflineFirstConnectionRepository`: `connect` stores the returned connection and member, as `connectByCode` does. `observeNetwork` reads from the network (no cache this phase), mapping errors to `DomainError`.
+- [x] Tests on the existing fake APIs and in-memory database: tags round-trip in order; talks are cached and read back; `connect` success stores the connection, and a conflict returns `Conflict`; network error mapping.
+- [x] Check: `./kotlin test -p android --include-module=<core local module>` and `--include-module=<core data module>`
+- [x] Commit: `feat(data): people directory, network, talks and connect`
 
 ### Task 5: Share service
 **Serves:** R7

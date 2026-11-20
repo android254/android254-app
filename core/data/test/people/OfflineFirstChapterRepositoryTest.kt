@@ -141,7 +141,7 @@ class OfflineFirstChapterRepositoryTest : RobolectricTests() {
 
     private suspend fun seedViewer(dto: MemberDto) {
         val graph = dto.toEntities()
-        memberDao.upsertMember(graph.member, graph.links, graph.chapterIds, graph.topicIds)
+        memberDao.upsertMember(graph.member, graph.links, graph.tags, graph.chapterIds, graph.topicIds)
         memberDao.setViewer(dto.id)
     }
 

@@ -2,18 +2,17 @@
 
 ## Current state
 
-- Tasks 1 (domain and contract), 2 (fakes and fixtures) and 3 (network) done.
-- Next: Task 4 (local and data, heavy: Sonnet); Tasks 5 and 6 are independent.
-- Open: `tags` and `acceptsMentees` have no defaults, so modules outside `domain`, `testing` and `network` don't compile until Task 4 lands. Run module-scoped checks only until then.
-- Task 4: map `ConnectionsApi.connectToMember(memberId, key)` to `ConnectionRepository.connect(memberId)`.
+- Tasks 1 to 4 done (domain, fakes, network, local and data). `./kotlin build -p android` passes again.
+- Next: Task 5 (share service), then 6 (MemberCard), 7 (feature/people skeleton).
 - `FakeMemberRepository` takes `connectedIds: () -> Set<MemberId>`; wire it to `FakeConnectionRepository` where suggestions must follow `connect` (Task 9 tests).
-- Known issues: module names differ from paths (`domain`, `testing`, `network`); get exact names from `./kotlin show modules`.
+- Known issues: module names differ from paths (`domain`, `testing`, `network`, `local`, `data`); get exact names from `./kotlin show modules`. Implementers on heavy tasks can hit the turn limit; keep builds quiet and few.
 
 ## How to verify
 
 - Task 1: `./kotlin test -p android --include-module=domain`
 - Task 2: `./kotlin test -p android --include-module=testing`
 - Task 3: `./kotlin test -p android --include-module=network`
+- Task 4: `./kotlin test -p android --include-module=local --include-module=data`; `./kotlin build -p android`
 
 ## Changes by task
 
@@ -39,6 +38,14 @@
 - Contract tests for each call's method, path and query, sample decoding, and absent-field defaults.
 - NOTE (reviewer): `core/network/README.md` doesn't list member or connection endpoints, so it wasn't updated.
 
+### Task 4: People local and data
+- Room: `MemberTagEntity` (`member_tags`, ordered), `MemberTalkEntity` (`member_talks`), `acceptsMentees` column; database stays at version 1. DAO, relations and `core/local/README.md` updated.
+- Mappers for tags (in order), `acceptsMentees`, talks and network. `OfflineFirstMemberRepository`: directory (paged from network, stored), suggestions (empty on failure), talks (Room + refresh), mentorship (online-only). `OfflineFirstConnectionRepository`: `connect` via `ConnectionsApi.connectToMember`, `observeNetwork` from network.
+- Fixed remaining `tags` compile breaks in `core/data` (EventMappers, TalkMappers) and talks-impl previews (TalkDetailsContent, InviteSpeakerSheet, PanelInviteContent, PanelSpeakersStep).
+- Lint fixes, including Task 3's `ConnectionsApi` (`CONNECTIONS_PATH` const) and `MembersApi` (braces).
+- First implementer hit its turn limit; a fresh one finished, plus one fix round. Escalated to Sonnet (heavy task from the start).
+- NOTE (reviewer): event attendees and speakers come from `member_summaries`, which has no tags column, so they map with empty tags.
+
 ## Deviations from spec
 
-None
+- R1: member summaries cached with events (`member_summaries`) carry no tags, so event attendees and speakers show no tags offline. Members from the People endpoints keep theirs.

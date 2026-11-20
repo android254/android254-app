@@ -1,7 +1,9 @@
 package ke.kotlinke.android254.core.data.support
 
+import ke.kotlinke.android254.core.network.common.ItemsDto
 import ke.kotlinke.android254.core.network.common.PageDto
 import ke.kotlinke.android254.core.network.people.MemberDto
+import ke.kotlinke.android254.core.network.people.MemberTalkDto
 import ke.kotlinke.android254.core.network.people.MembersApi
 import ke.kotlinke.android254.core.network.people.ProfileUpdateDto
 import ke.kotlinke.android254.core.network.result.NetworkResult
@@ -15,6 +17,14 @@ class FakeMembersApi : MembersApi {
     val getMemberReplies = Replies<MemberDto>("getMember")
     val searchReplies = Replies<PageDto<MemberDto>>("searchMembers")
     val updateMeReplies = Replies<MemberDto>("updateMe")
+
+    val directoryReplies = Replies<PageDto<MemberDto>>("getDirectory")
+    val suggestionsReplies = Replies<ItemsDto<MemberDto>>("getSuggestions")
+    val talksReplies = Replies<ItemsDto<MemberTalkDto>>("getTalks")
+    val mentorshipReplies = Replies<Unit>("requestMentorship")
+
+    /** The filters of each `getDirectory` call as `(q, tag, openToWork)`, in call order. */
+    val directoryRequests = mutableListOf<Triple<String, String?, Boolean>>()
 
     /** The body of each `updateMe` call, in call order. */
     val updateBodies = mutableListOf<ProfileUpdateDto>()
@@ -33,4 +43,21 @@ class FakeMembersApi : MembersApi {
         updateBodies += body
         return updateMeReplies.next()
     }
+
+    override suspend fun getDirectory(
+        q: String,
+        tag: String?,
+        openToWork: Boolean,
+        cursor: String?,
+        limit: Int?,
+    ): NetworkResult<PageDto<MemberDto>> {
+        directoryRequests += Triple(q, tag, openToWork)
+        return directoryReplies.next()
+    }
+
+    override suspend fun getSuggestions(): NetworkResult<ItemsDto<MemberDto>> = suggestionsReplies.next()
+
+    override suspend fun getTalks(id: String): NetworkResult<ItemsDto<MemberTalkDto>> = talksReplies.next()
+
+    override suspend fun requestMentorship(id: String): NetworkResult<Unit> = mentorshipReplies.next()
 }

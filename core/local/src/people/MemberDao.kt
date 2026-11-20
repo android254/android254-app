@@ -26,21 +26,24 @@ abstract class MemberDao {
     abstract fun observeViewer(): Flow<MemberWithRelations?>
 
     /**
-     * Replaces [member]'s profile with the given fields, links and IDs in one transaction.
+     * Replaces [member]'s profile with the given fields, links, tags and IDs in one transaction.
      *
-     * Existing links and followed chapters and topics for [member] are removed first. [chapterIds] and [topicIds] keep
+     * Existing links, tags and followed chapters and topics for [member] are removed first. [chapterIds] and [topicIds] keep
      * their list order as their positions.
      */
     @Transaction
     open suspend fun upsertMember(
         member: MemberEntity,
         links: List<MemberLinkEntity>,
+        tags: List<MemberTagEntity>,
         chapterIds: List<String>,
         topicIds: List<String>,
     ) {
         insertMember(member)
         deleteLinks(member.id)
         insertLinks(links)
+        deleteTags(member.id)
+        insertTags(tags)
         deleteChapters(member.id)
         insertChapters(
             chapterIds.mapIndexed { index, chapterId ->
@@ -54,6 +57,28 @@ abstract class MemberDao {
             },
         )
     }
+
+    /** Emits a member's cached talks, newest `startsAt` first. Re-emits on change. */
+    @Query("SELECT * FROM member_talks WHERE memberId = :memberId ORDER BY startsAt DESC, sessionId")
+    abstract fun observeTalks(memberId: String): Flow<List<MemberTalkEntity>>
+
+    /** Replaces [memberId]'s cached talks with [talks] in one transaction. */
+    @Transaction
+    open suspend fun replaceTalks(
+        memberId: String,
+        talks: List<MemberTalkEntity>,
+    ) {
+        deleteTalks(memberId)
+        insertTalks(talks)
+    }
+
+    /** Deletes a member's cached talks. Used by [replaceTalks]. */
+    @Query("DELETE FROM member_talks WHERE memberId = :memberId")
+    protected abstract suspend fun deleteTalks(memberId: String)
+
+    /** Inserts or replaces talk rows. Used by [replaceTalks]. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    protected abstract suspend fun insertTalks(talks: List<MemberTalkEntity>)
 
     /** Makes [memberId] the signed-in member, replacing any earlier viewer. */
     @Query("INSERT OR REPLACE INTO viewer (slot, memberId) VALUES (0, :memberId)")
@@ -82,6 +107,14 @@ abstract class MemberDao {
     /** Inserts or replaces link rows. Used by [upsertMember]. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     protected abstract suspend fun insertLinks(links: List<MemberLinkEntity>)
+
+    /** Deletes a member's tags. Used by [upsertMember]. */
+    @Query("DELETE FROM member_tags WHERE memberId = :memberId")
+    protected abstract suspend fun deleteTags(memberId: String)
+
+    /** Inserts or replaces tag rows. Used by [upsertMember]. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    protected abstract suspend fun insertTags(tags: List<MemberTagEntity>)
 
     /** Deletes a member's followed-chapter rows. Used by [upsertMember]. */
     @Query("DELETE FROM member_chapters WHERE memberId = :memberId")
