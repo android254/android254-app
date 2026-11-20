@@ -20,6 +20,7 @@ import ke.kotlinke.android254.core.local.database.Android254Database
 import ke.kotlinke.android254.core.local.people.ChapterEntity
 import ke.kotlinke.android254.core.network.people.ChapterDto
 import ke.kotlinke.android254.core.network.people.MemberDto
+import ke.kotlinke.android254.core.network.people.MemberSummaryDto
 import ke.kotlinke.android254.core.network.people.ProfileLinkDto
 import ke.kotlinke.android254.core.network.people.TagDto
 import ke.kotlinke.android254.core.network.people.TopicDto
@@ -186,4 +187,22 @@ class PeopleMappersTest : RobolectricTests() {
             openToWork = true,
             joinedOn = LocalDate(2026, 3, 1),
         )
+
+    @Test
+    fun summaryPayloadTagsReadBackInOrderAsTheDomainSummary() =
+        runTest {
+            val dto =
+                MemberSummaryDto(
+                    id = "mem_1",
+                    displayName = "Zawadi",
+                    githubHandle = "zawadi",
+                    avatarUrl = null,
+                    tags = listOf(TagDto("mentor", "Mentor"), TagDto("gde", "GDE")),
+                )
+
+            memberDao.upsertSummaries(listOf(dto.toSummaryEntity()))
+
+            assertEquals(dto.toDomain(), memberDao.summary("mem_1")?.toDomain())
+            assertEquals(listOf(MemberTag(TagId("mentor"), "Mentor"), MemberTag(TagId("gde"), "GDE")), memberDao.summary("mem_1")?.toDomain()?.tags)
+        }
 }

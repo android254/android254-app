@@ -19,8 +19,10 @@ import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.ids.SpeakerId
 import ke.kotlinke.android254.core.domain.ids.SponsorId
+import ke.kotlinke.android254.core.domain.ids.TagId
 import ke.kotlinke.android254.core.domain.ids.VenueId
 import ke.kotlinke.android254.core.domain.people.MemberSummary
+import ke.kotlinke.android254.core.domain.people.MemberTag
 import ke.kotlinke.android254.core.local.events.EventEntity
 import ke.kotlinke.android254.core.local.events.EventGraph
 import ke.kotlinke.android254.core.local.events.EventWithDetails
@@ -191,8 +193,7 @@ private fun SpeakerEntity.toDomain(): Speaker =
         memberId = memberId?.let(::MemberId),
     )
 
-// tags aren't cached on summaries
-private fun MemberSummaryEntity.toDomain(): MemberSummary = MemberSummary(MemberId(id), displayName, githubHandle, avatarUrl, tags = emptyList())
+private fun MemberSummaryEntity.toDomain(): MemberSummary = MemberSummary(MemberId(id), displayName, githubHandle, avatarUrl, tags = tags.map { MemberTag(TagId(it.tagId), it.label) })
 
 private fun EventStatusDto.toDomain(): EventStatus =
     when (this) {

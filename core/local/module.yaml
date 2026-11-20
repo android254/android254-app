@@ -12,6 +12,7 @@ dependencies:
   - $libs.kotlinx.datetime
   - $libs.androidx.paging.common
   - $libs.koin.core
+  - $libs.kotlinx.serialization.json
 
 test-dependencies:
   - $libs.kotlinx.coroutines.test
@@ -26,6 +27,10 @@ test-dependencies@android:
 settings:
   junit: junit-4
   kotlin:
+    serialization:
+      enabled: true
+      format: json
+      version: 1.12.0 # keep in sync with kotlinx-serialization in libs.versions.toml
     compilerPlugins:
       - id: io.insert-koin.compiler.plugin
         dependency: $libs.koin.compiler.plugin

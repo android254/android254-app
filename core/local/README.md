@@ -28,7 +28,7 @@ network models by field, not by import.
 - `VenueDao.observe(id)`: emits the cached venue for an ID, or `null` when there is none.
 - `EventEntity`: cached event (table `events`), with its venue referenced by `venueId` and indexed by `chapterId`.
 - `SponsorEntity`: cached sponsor (table `sponsors`).
-- `MemberSummaryEntity`: cached attendee preview (table `member_summaries`).
+- `MemberSummaryEntity`: cached attendee preview with its tags in display order (table `member_summaries`). Tags are stored on the row as `MemberSummaryTag`s through `MemberSummaryTagsConverter` (a JSON array; an unreadable value reads as no tags), separate from `member_tags`: a summary write never changes a full profile's tags, and a profile write never changes a summary's.
 - `EventSponsorCrossRef`: link between an event and a sponsor, with the sponsor's `role` and `position` (table `event_sponsors`).
 - `EventAttendeeCrossRef`: link between an event and an attendee preview, with `position` (table `event_attendees`).
 - `EventGraph`: everything one event write needs: the event, its optional venue, sponsors with roles, and attendee previews.

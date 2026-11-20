@@ -57,7 +57,7 @@
 - Fixed remaining `tags` compile breaks in `core/data` (EventMappers, TalkMappers) and talks-impl previews (TalkDetailsContent, InviteSpeakerSheet, PanelInviteContent, PanelSpeakersStep).
 - Lint fixes, including Task 3's `ConnectionsApi` (`CONNECTIONS_PATH` const) and `MembersApi` (braces).
 - First implementer hit its turn limit; a fresh one finished, plus one fix round. Escalated to Sonnet (heavy task from the start).
-- NOTE (reviewer): event attendees and speakers come from `member_summaries`, which has no tags column, so they map with empty tags.
+- NOTE (reviewer): event attendees and speakers came from `member_summaries`, which had no tags column, so they mapped with empty tags (fixed after Task 15).
 
 ### Task 5: Share service
 - `ShareService` in `core/platform/src/share`; `AndroidShareService` (ACTION_SEND chooser, application context, `FLAG_ACTIVITY_NEW_TASK`) and `IosShareService` (key window's root view controller; anchors the iPad popover to the root view to avoid a crash).
@@ -123,10 +123,15 @@
 - `.maestro/subflows/open-people.yaml` and `.maestro/flows/people.yaml` (01-network to 06-connected; opens Zawadi Hassan; left-side swipes in list-detail as `jobs.yaml`). `scripts/screenshots.sh` already globs flows, so no edit; `docs/screenshots.md` and the device-screenshots skill (5 flows, 20 runs) updated.
 - Fix round after review: profile Connect/Connected scoped with `below: "Designer who codes Compose"` so list cards can't match at 600dp+. Syntax-checked only; no device run.
 
+### Follow-up: tags on cached member summaries
+- `member_summaries` gained a `tags` column (`List<MemberSummaryTag>`, JSON via `MemberSummaryTagsConverter`; unreadable values read as empty). `member_tags` couldn't be reused (FK to `members`; attendees have no members row). DB stays at version 1; core/local now uses kotlinx.serialization (1.12.0, as core/data).
+- Summary tags and full-member tags are independent; neither write touches the other. Mappers carry tags both ways, including the connection repo's profile-to-summary copy.
+- Tests: DAO order round-trip and independence, `EventDao` attendees with tags, DTO → Room → domain, converter edge cases (separators, quotes, commas, malformed and legacy values). Sonnet; one fix round (separator encoding → JSON).
+- NOTE (reviewer): the converter uses the default `Json`; add `ignoreUnknownKeys` if `MemberSummaryTag` gains fields.
+
 ## Deviations from spec
 
 - R11: the map's centre shows "You" initials with the brand ring, not the viewer's avatar; `NetworkMapModel` carries no viewer avatar yet.
-- R1: member summaries cached with events (`member_summaries`) carry no tags, so event attendees and speakers show no tags offline. Members from the People endpoints keep theirs.
 
 ## Pending real API
 

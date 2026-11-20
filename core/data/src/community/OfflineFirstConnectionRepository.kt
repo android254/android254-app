@@ -27,9 +27,11 @@ import ke.kotlinke.android254.core.local.community.ConnectionEntity
 import ke.kotlinke.android254.core.local.community.ConnectionWithMember
 import ke.kotlinke.android254.core.local.database.DatabaseTransactionRunner
 import ke.kotlinke.android254.core.local.events.MemberSummaryEntity
+import ke.kotlinke.android254.core.local.events.MemberSummaryTag
 import ke.kotlinke.android254.core.local.paging.RemoteKeyDao
 import ke.kotlinke.android254.core.local.people.MemberDao
 import ke.kotlinke.android254.core.local.people.MemberEntity
+import ke.kotlinke.android254.core.local.people.MemberTagEntity
 import ke.kotlinke.android254.core.network.community.ConnectionDto
 import ke.kotlinke.android254.core.network.community.ConnectionStateDto
 import ke.kotlinke.android254.core.network.community.ConnectionsApi
@@ -216,8 +218,8 @@ class OfflineFirstConnectionRepository(
             return
         }
         transactionRunner.inTransaction {
-            memberDao.observeMember(memberId).first()?.member?.let { member ->
-                memberDao.upsertSummaries(listOf(member.toSummaryEntity()))
+            memberDao.observeMember(memberId).first()?.let { cached ->
+                memberDao.upsertSummaries(listOf(cached.member.toSummaryEntity(cached.tags)))
             }
             connectionDao.insertAtTop(ConnectionEntity(memberId = memberId, connectedAt = since, position = 0))
         }
@@ -247,12 +249,13 @@ class OfflineFirstConnectionRepository(
     }
 
     /** The summary a cached profile gives: the same fields the connection list shows. */
-    private fun MemberEntity.toSummaryEntity(): MemberSummaryEntity =
+    private fun MemberEntity.toSummaryEntity(tags: List<MemberTagEntity>): MemberSummaryEntity =
         MemberSummaryEntity(
             id = id,
             displayName = displayName,
             githubHandle = githubHandle,
             avatarUrl = avatarUrl,
+            tags = tags.map { MemberSummaryTag(tagId = it.tagId, label = it.label) },
         )
 
     private companion object {

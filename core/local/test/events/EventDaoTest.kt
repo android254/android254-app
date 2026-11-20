@@ -65,6 +65,17 @@ class EventDaoTest : RobolectricTests() {
     }
 
     @Test
+    fun attendeesReadBackWithTheirTagsInOrder() =
+        runTest {
+            val tagged = alice.copy(tags = listOf(MemberSummaryTag("mentor", "Mentor"), MemberSummaryTag("gde", "GDE")))
+            dao.upsertEvent(inPersonGraph.copy(attendees = listOf(tagged, bob)))
+
+            val details = dao.observeEvent(inPerson.id).first()
+
+            assertEquals(listOf(tagged, bob), details?.attendees)
+        }
+
+    @Test
     fun upsertedGraphReadsBackWithVenueSponsorsAndAttendees() =
         runTest {
             dao.upsertEvent(inPersonGraph)

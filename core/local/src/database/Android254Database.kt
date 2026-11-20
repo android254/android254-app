@@ -22,6 +22,7 @@ import ke.kotlinke.android254.core.local.events.EventEntity
 import ke.kotlinke.android254.core.local.events.EventRemoteKeyEntity
 import ke.kotlinke.android254.core.local.events.EventSponsorCrossRef
 import ke.kotlinke.android254.core.local.events.MemberSummaryEntity
+import ke.kotlinke.android254.core.local.events.MemberSummaryTagsConverter
 import ke.kotlinke.android254.core.local.events.SessionDao
 import ke.kotlinke.android254.core.local.events.SessionEntity
 import ke.kotlinke.android254.core.local.events.SessionSpeakerCrossRef
@@ -96,7 +97,7 @@ import ke.kotlinke.android254.core.local.talks.TalkTopicCrossRef
     version = 1,
     exportSchema = false,
 )
-@TypeConverters(InstantConverter::class)
+@TypeConverters(InstantConverter::class, MemberSummaryTagsConverter::class)
 @ConstructedBy(Android254DatabaseConstructor::class)
 abstract class Android254Database : RoomDatabase() {
     /** The DAO for cached venues. */

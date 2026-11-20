@@ -19,6 +19,7 @@ import ke.kotlinke.android254.core.domain.people.ProfileUpdate
 import ke.kotlinke.android254.core.domain.people.Topic
 import ke.kotlinke.android254.core.domain.people.TrendingTopic
 import ke.kotlinke.android254.core.local.events.MemberSummaryEntity
+import ke.kotlinke.android254.core.local.events.MemberSummaryTag
 import ke.kotlinke.android254.core.local.people.ChapterEntity
 import ke.kotlinke.android254.core.local.people.ChapterTopicDao
 import ke.kotlinke.android254.core.local.people.MemberEntity
@@ -114,6 +115,17 @@ internal fun MemberDto.toSummaryEntity(): MemberSummaryEntity =
         displayName = displayName,
         githubHandle = githubHandle,
         avatarUrl = avatarUrl,
+        tags = tags.map { MemberSummaryTag(tagId = it.id, label = it.label) },
+    )
+
+/** Maps a member reference payload to the preview cached with events, keeping its tags in order. */
+internal fun MemberSummaryDto.toSummaryEntity(): MemberSummaryEntity =
+    MemberSummaryEntity(
+        id = id,
+        displayName = displayName,
+        githubHandle = githubHandle,
+        avatarUrl = avatarUrl,
+        tags = tags.map { MemberSummaryTag(tagId = it.id, label = it.label) },
     )
 
 /** Maps a talk payload to [memberId]'s cached talk row. */
@@ -185,14 +197,14 @@ internal fun MemberWithRelations.toDomain(
         joinedOn = LocalDate.parse(member.joinedOn),
     )
 
-/** Maps a cached member preview to the domain [MemberSummary]. Cached previews carry no tags, so [MemberSummary.tags] is empty. */
+/** Maps a cached member preview to the domain [MemberSummary], keeping its tags in order. */
 internal fun MemberSummaryEntity.toDomain(): MemberSummary =
     MemberSummary(
         id = MemberId(id),
         displayName = displayName,
         githubHandle = githubHandle,
         avatarUrl = avatarUrl,
-        tags = emptyList(),
+        tags = tags.map { MemberTag(id = TagId(it.tagId), label = it.label) },
     )
 
 /** Maps a cached talk to the domain [MemberTalk]. */

@@ -2,6 +2,7 @@ package ke.kotlinke.android254.core.local.people
 
 import ke.kotlinke.android254.core.local.database.Android254Database
 import ke.kotlinke.android254.core.local.events.MemberSummaryEntity
+import ke.kotlinke.android254.core.local.events.MemberSummaryTag
 import ke.kotlinke.android254.core.local.support.RobolectricTests
 import ke.kotlinke.android254.core.local.support.inMemoryDatabase
 import kotlinx.coroutines.flow.first
@@ -165,5 +166,30 @@ class MemberDaoTest : RobolectricTests() {
 
             assertEquals(summary, dao.summary(zawadi.id))
             assertNull(dao.summary("mem-unknown"))
+        }
+
+    @Test
+    fun summaryTagsRoundTripInOrder() =
+        runTest {
+            val tags = listOf(MemberSummaryTag("mentor", "Mentor"), MemberSummaryTag("gde", "G, D\u0027E"), MemberSummaryTag("writer", "Writer"))
+            val summary = MemberSummaryEntity(zawadi.id, zawadi.displayName, zawadi.githubHandle, null, tags)
+
+            dao.upsertSummaries(listOf(summary))
+
+            assertEquals(tags, dao.summary(zawadi.id)?.tags)
+        }
+
+    @Test
+    fun summaryWriteLeavesFullMemberTagsAndProfileWriteLeavesSummaryTags() =
+        runTest {
+            val summaryTags = listOf(MemberSummaryTag("mentor", "Mentor"))
+            val profileTags = listOf(MemberTagEntity(zawadi.id, position = 0, tagId = "gde", label = "GDE"))
+            dao.upsertMember(zawadi, links, profileTags, chapterIds = emptyList(), topicIds = emptyList())
+
+            dao.upsertSummaries(listOf(MemberSummaryEntity(zawadi.id, zawadi.displayName, zawadi.githubHandle, null, summaryTags)))
+            assertEquals(profileTags, dao.observeMember(zawadi.id).first()?.tags)
+
+            dao.upsertMember(zawadi, links, emptyList(), chapterIds = emptyList(), topicIds = emptyList())
+            assertEquals(summaryTags, dao.summary(zawadi.id)?.tags)
         }
 }
