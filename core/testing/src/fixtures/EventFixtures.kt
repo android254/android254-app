@@ -87,7 +87,7 @@ internal object EventFixtures {
             name = "Amina Yusuf",
             headline = "Staff engineer",
             company = SAVANNA_CLOUD,
-            avatarUrl = null,
+            avatarUrl = avatarUrl("kendi"),
             bio = "Works on Compose tooling for large apps.",
             memberId = null,
         )
@@ -99,7 +99,7 @@ internal object EventFixtures {
             name = faith.displayName,
             headline = faith.headline,
             company = PWANI_LABS,
-            avatarUrl = null,
+            avatarUrl = avatarUrl("fatuma"),
             bio = faith.bio,
             memberId = faith.id,
         )
@@ -111,7 +111,7 @@ internal object EventFixtures {
             name = "Joseph Mutua",
             headline = null,
             company = null,
-            avatarUrl = null,
+            avatarUrl = avatarUrl("abdi"),
             bio = null,
             memberId = null,
         )

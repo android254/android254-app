@@ -6,7 +6,7 @@
 - Maintainer checks still open: render previews against Figma (Tasks 6, 10, 11, 13); device check of the profile folded/unfolded (Task 13); first device run of the `people` Maestro flow (confirm the `below:` selectors at 600dp+).
 - Open for the maintainer: Task 13's device check (open a profile folded and unfolded, with the row highlighted).
 - Task 13: replace the `MemberProfileKey` entry (currently the "Pick a member" `DetailPlaceholder`). If it needs a selected-row style, move `MemberRow`'s ad hoc style into core/ui `ListItem` as `selected` (with README).
-- Open: `core/testing` ↔ `core/platform` test-scoped cycle (Task 5); MemberCard and Developer network previews not yet rendered against the crops (Tasks 6, 10, 11, 13; map stroke widths are estimates); `PROFILE_BASE_URL` is the placeholder `https://android254.dev/members` (maintainer's call; no public profile page or deep links yet); map centre shows "You" initials, not the viewer's avatar (R11); `tagChipLabel` maps any non-mentor tag ID to Speakers.
+- Open: `core/testing` ↔ `core/platform` test-scoped cycle (Task 5); MemberCard and Developer network previews not yet rendered against the crops (Tasks 6, 10, 11, 13; map stroke widths are estimates); `PROFILE_BASE_URL` is the placeholder `https://android254.dev/members` (maintainer's call; no public profile page or deep links yet); `tagChipLabel` maps any non-mentor tag ID to Speakers.
 - Known issues: module names differ from paths (`domain`, `testing`, `network`, `local`, `data`, `people-impl`, `community-impl`); get exact names from `./kotlin show modules`. Implementers hit the 25-turn limit on heavy tasks; tell them to run builds in the foreground with quiet logs.
 
 ## How to verify
@@ -135,9 +135,15 @@
 - Verified on the Pixel Fold: People tab and a profile open with no crash; cards are level.
 - NOTE (reviewer): `MemberCardFixedHeightPreview` hard-codes `8.dp`.
 
+### Change: staggered map, viewer avatar, Figma portraits
+- `NetworkMap`: centre, then nodes one by one, then links, then the legend fade in, keyed on reveal and reduce motion; replays on re-expand.
+- Map centre shows the viewer's avatar from `memberRepository.observeMe()` (initials for a guest or on error), resolving the R11 deviation; ViewModel test added.
+- Fixtures use the 17 fictional portraits from the maintainer's Figma "Placeholder media" sheet, bundled in core/testing `composeResources/files/avatars/` via `avatarUrl(name)` (`Res.getUri`, with a `runCatching` fallback for JVM tests). Mapping: Amani→amani, Wanjiku→wanjiru, Achieng→achieng, Zawadi→zawadi, Mercy→mercy, Brian→brian, me→wambui, Faith (member and speaker)→fatuma, Kevin Kipkemboi→kiprop, Kevin Mutua→otieno, Amina Yusuf→kendi, Joseph Mutua→abdi. Crops are 122px upscaled to 256; replace with 384px exports when available.
+- First implementer hit its turn limit; a fresh one did the portraits. Verified on the Pixel Fold: portraits load on the map, cards and centre; no crash. With 3 connections the reveal finishes too fast to catch in a screenshot.
+
 ## Deviations from spec
 
-- R11: the map's centre shows "You" initials with the brand ring, not the viewer's avatar; `NetworkMapModel` carries no viewer avatar yet.
+- Network map nodes reveal one by one, then the dashed links, then the legend (maintainer's request; R11 only asked for an animated expand). Reduce motion collapses the stagger.
 
 ## Pending real API
 

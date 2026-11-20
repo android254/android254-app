@@ -30,11 +30,12 @@ sealed interface PeopleFilter {
     }
 }
 
-/** The map as the screen draws it: the node layout, with each connection's first name and avatar. */
+/** The map as the screen draws it: the node layout, with each connection's first name and avatar, and the viewer's own avatar for the centre. */
 data class NetworkMapModel(
     val layout: NetworkMapLayout,
     val firstNames: Map<MemberId, String>,
     val avatarUrls: Map<MemberId, String?>,
+    val viewerAvatarUrl: String? = null,
 )
 
 /** The "Your network" slot above the lists. */

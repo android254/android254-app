@@ -30,6 +30,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -138,6 +139,15 @@ class DeveloperNetworkViewModelTest {
             assertEquals("Amani", card.map.firstNames[Fixtures.amani.id])
             assertEquals(false, card.expanded)
             assertEquals(false, viewModel.state.value.isNewMember)
+        }
+
+    @Test
+    fun `the viewer's avatar reaches the map model`() =
+        runTest {
+            val card = assertIs<NetworkSection.Card>(viewModel().state.value.network)
+
+            assertEquals(Fixtures.me.avatarUrl, card.map.viewerAvatarUrl)
+            assertNotNull(card.map.viewerAvatarUrl)
         }
 
     @Test

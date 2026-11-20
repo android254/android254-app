@@ -69,6 +69,7 @@ class DeveloperNetworkViewModel(
     private val labels = MutableStateFlow<PeopleLabels?>(null)
     private val retries = MutableStateFlow(0)
     private val mapExpanded = MutableStateFlow(false)
+    private val viewerAvatarUrl = MutableStateFlow<String?>(null)
     private val appliedFilter = state.map { it.filter }.distinctUntilChanged()
 
     /** The suggestions as the repository sent them, and the ones connected from here, which stay on screen. */
@@ -107,7 +108,11 @@ class DeveloperNetworkViewModel(
             retries
                 .flatMapLatest { connections.observeNetwork().map<DomainResult<Network>, NetworkSection> { it.toSection() }.onStart { emit(NetworkSection.Loading) } }
                 .combine(mapExpanded) { network, expanded -> network.withExpanded(expanded) }
+                .combine(viewerAvatarUrl) { network, avatar -> network.withViewerAvatar(avatar) }
                 .collect { network -> setState { copy(network = network) } }
+        }
+        viewModelScope.launch {
+            memberRepository.observeMe().collect { me -> viewerAvatarUrl.value = (me as? DomainResult.Success)?.value?.avatarUrl }
         }
         viewModelScope.launch {
             retries.flatMapLatest { memberRepository.observeSuggestions() }.collect { suggested.value = it }
@@ -271,6 +276,13 @@ private fun DomainResult<Network>.toSection(): NetworkSection =
 private fun NetworkSection.withExpanded(expanded: Boolean): NetworkSection =
     if (this is NetworkSection.Card) {
         copy(expanded = expanded)
+    } else {
+        this
+    }
+
+private fun NetworkSection.withViewerAvatar(url: String?): NetworkSection =
+    if (this is NetworkSection.Card) {
+        copy(map = map.copy(viewerAvatarUrl = url))
     } else {
         this
     }
