@@ -5,11 +5,14 @@ import ke.kotlinke.android254.core.domain.notifications.PushTokenRegistrar
 import ke.kotlinke.android254.core.domain.sync.SyncManager
 import ke.kotlinke.android254.core.navigation.EntryInstaller
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
+import ke.kotlinke.android254.core.navigation.navigationEntryProvider
 import ke.kotlinke.android254.core.navigation.navigationSavedStateConfiguration
 import ke.kotlinke.android254.core.platform.push.NoPushTokenSource
 import ke.kotlinke.android254.core.platform.push.PushTokenRegistration
 import ke.kotlinke.android254.core.platform.push.PushTokenSource
 import ke.kotlinke.android254.core.testing.fakes.FakePushTokenRegistrar
+import ke.kotlinke.android254.feature.jobs.api.JobDetailKey
+import ke.kotlinke.android254.feature.people.api.MemberProfileKey
 import ke.kotlinke.android254.navigation.DeepLinkInbox
 import ke.kotlinke.android254.navigation.PlaceholderDetail
 import kotlinx.coroutines.flow.first
@@ -23,6 +26,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 
@@ -41,8 +45,10 @@ class AppModuleTest {
     @Test
     fun `app modules give one entry installer per root and placeholder key`() {
         initKoin()
-        val installers = KoinPlatformTools.defaultContext().get().getAll<EntryInstaller>()
-        assertEquals(13, installers.size)
+        val koin = KoinPlatformTools.defaultContext().get()
+        assertEquals(14, koin.getAll<EntryInstaller>().size)
+        val provider = koin.navigationEntryProvider()
+        assertNotEquals(provider(MemberProfileKey("member-1")).contentKey, provider(JobDetailKey("job-1")).contentKey)
     }
 
     @Test
