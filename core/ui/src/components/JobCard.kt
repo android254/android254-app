@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import coil3.compose.SubcomposeAsyncImage
 import ke.kotlinke.android254.core.ui.motion.LocalReduceMotion
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
@@ -67,7 +68,7 @@ internal fun jobTagTone(
  *
  * The bookmark is an IconButton in the top corner, with [saved] as its selected state. TalkBack announces it as selected
  * or not selected, through IconButton's toggle semantics. It's its own node, so it's separate from the card. The rest of the card is one button, and [onClick] runs when it's tapped. [logo] fills
- * the logo tile when there's one. Without it, [logoInitials] are drawn instead. The logo is decorative, because the
+ * the logo tile when there's one, else Coil loads [logoUrl] into it. Without either, or while the URL loads or if it fails, [logoInitials] are drawn instead. The logo is decorative, because the
  * company name is in the text.
  *
  * [featuredLabel], when set, sits above the header in the primary mono overline style with a star. [verified] adds a
@@ -89,6 +90,7 @@ fun JobCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     logo: Painter? = null,
+    logoUrl: String? = null,
     logoInitials: String,
     featuredLabel: String? = null,
     verified: Boolean = false,
@@ -144,7 +146,7 @@ fun JobCard(
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.space12)) {
-                    JobLogoTile(logo = logo, initials = logoInitials, modifier = logoModifier)
+                    JobLogoTile(logo = logo, logoUrl = logoUrl, initials = logoInitials, modifier = logoModifier)
                     Column(
                         Modifier
                             .weight(1f)
@@ -230,6 +232,7 @@ fun JobCard(
 @Composable
 private fun JobLogoTile(
     logo: Painter?,
+    logoUrl: String?,
     initials: String,
     modifier: Modifier = Modifier,
 ) {
@@ -241,20 +244,38 @@ private fun JobLogoTile(
             .background(colorScheme.tertiaryContainer),
         contentAlignment = Alignment.Center,
     ) {
-        if (logo != null) {
-            Image(
-                painter = logo,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-            )
-        } else {
+        val initialsText = @Composable {
             Text(
                 text = initials,
                 style = MaterialTheme.typography.titleMedium,
                 color = colorScheme.onTertiaryContainer,
                 maxLines = 1,
             )
+        }
+        when {
+            logo != null -> {
+                Image(
+                    painter = logo,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                )
+            }
+
+            logoUrl != null -> {
+                SubcomposeAsyncImage(
+                    model = logoUrl,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                    loading = { Box(Modifier.fillMaxSize(), Alignment.Center) { initialsText() } },
+                    error = { Box(Modifier.fillMaxSize(), Alignment.Center) { initialsText() } },
+                )
+            }
+
+            else -> {
+                initialsText()
+            }
         }
     }
 }

@@ -55,21 +55,21 @@ import kotlin.time.Instant
 internal object CommunityFixtures {
     private const val NAIROBI = "Nairobi"
     private const val MOMBASA = "Mombasa"
-    private const val SAVANNA_CLOUD = "Savanna Cloud"
-    private const val PWANI_LABS = "Pwani Labs"
+    private const val TWIGA_CLOUD = "Twiga Cloud Services"
+    private const val PWANI_STUDIO = "Pwani Studio"
 
     /** The fixed "now" the fakes and fixtures are written against. Invitations below are dated from it. */
     val fixedNow: Instant = Instant.parse("2026-11-02T09:00:00Z")
 
     // Jobs
 
-    /** A featured hybrid Android lead role at Savanna Cloud, with a salary range. */
+    /** A featured hybrid Android lead role at Twiga Cloud Services, with a salary range. */
     val savannaJob =
         Job(
             id = JobId("job-savanna-android-lead"),
             title = "Android lead",
-            company = SAVANNA_CLOUD,
-            companyLogoUrl = "https://logos.example.com/savanna-cloud.png",
+            company = TWIGA_CLOUD,
+            companyLogoUrl = logoUrl("twiga"),
             location = NAIROBI,
             workMode = WorkMode.Hybrid,
             placement = JobPlacement.Featured(savannaCloud),
@@ -87,16 +87,16 @@ internal object CommunityFixtures {
                     JobResponsibility("Lead the Android team", "Set the roadmap and review the team's work."),
                     JobResponsibility("Own the billing screens", null),
                 ),
-            companyAbout = "Savanna Cloud builds billing software for African SaaS companies.",
+            companyAbout = "Twiga Cloud Services builds billing software for African SaaS companies.",
         )
 
-    /** A featured remote Kotlin Multiplatform role at Pwani Labs, with a salary range. */
+    /** A featured remote Kotlin Multiplatform role at Pwani Studio, with a salary range. */
     val pwaniJob =
         Job(
             id = JobId("job-pwani-kmp-engineer"),
             title = "Kotlin Multiplatform engineer",
-            company = PWANI_LABS,
-            companyLogoUrl = "https://logos.example.com/pwani-labs.png",
+            company = PWANI_STUDIO,
+            companyLogoUrl = logoUrl("pwani"),
             location = "Remote, Kenya",
             workMode = WorkMode.Remote,
             placement = JobPlacement.Featured(pwaniLabs),
@@ -114,16 +114,16 @@ internal object CommunityFixtures {
                     JobResponsibility("Share code across platforms", "Move logic into a Kotlin Multiplatform module."),
                     JobResponsibility("Write tests for shared code", null),
                 ),
-            companyAbout = "Pwani Labs makes logistics tools for East African freight companies.",
+            companyAbout = "Pwani Studio makes logistics tools for East African freight companies.",
         )
 
-    /** A standard onsite Android role at Kilimani Health, with no salary given. */
+    /** A standard onsite Android role at Kasha Health, with no salary given. */
     val kilimaniJob =
         Job(
             id = JobId("job-kilimani-android-developer"),
             title = "Android developer",
-            company = "Kilimani Health",
-            companyLogoUrl = null,
+            company = "Kasha Health",
+            companyLogoUrl = logoUrl("kasha"),
             location = NAIROBI,
             workMode = WorkMode.Onsite,
             placement = JobPlacement.Standard,
@@ -140,13 +140,13 @@ internal object CommunityFixtures {
             companyAbout = null,
         )
 
-    /** A standard remote backend role at Dhow Analytics, written in Kotlin. */
+    /** A standard remote backend role at Tambua Labs, written in Kotlin. */
     val dhowJob =
         Job(
             id = JobId("job-dhow-backend-kotlin"),
             title = "Backend Kotlin developer",
-            company = "Dhow Analytics",
-            companyLogoUrl = null,
+            company = "Tambua Labs",
+            companyLogoUrl = logoUrl("tambua"),
             location = "Remote, East Africa",
             workMode = WorkMode.Remote,
             placement = JobPlacement.Standard,
@@ -168,8 +168,8 @@ internal object CommunityFixtures {
         Job(
             id = JobId("job-mwanzo-build-engineer"),
             title = "Gradle and build engineer",
-            company = "Mwanzo Fintech",
-            companyLogoUrl = null,
+            company = "Nyati Bank",
+            companyLogoUrl = logoUrl("nyati"),
             location = MOMBASA,
             workMode = WorkMode.Hybrid,
             placement = JobPlacement.Standard,
@@ -191,8 +191,8 @@ internal object CommunityFixtures {
         Job(
             id = JobId("job-kilimani-compose-engineer"),
             title = "Jetpack Compose engineer",
-            company = "Kilimani Health",
-            companyLogoUrl = null,
+            company = "Kasha Health",
+            companyLogoUrl = logoUrl("kasha"),
             location = NAIROBI,
             workMode = WorkMode.Onsite,
             placement = JobPlacement.Standard,

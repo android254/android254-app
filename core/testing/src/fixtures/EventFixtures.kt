@@ -36,8 +36,8 @@ import kotlin.time.Instant
  * Sample events: venues, speakers, sponsors, events, sessions and tickets. Tests reach these through [Fixtures].
  */
 internal object EventFixtures {
-    private const val SAVANNA_CLOUD = "Savanna Cloud"
-    private const val PWANI_LABS = "Pwani Labs"
+    private const val TWIGA_CLOUD = "Twiga Cloud Services"
+    private const val PWANI_STUDIO = "Pwani Studio"
     private const val HALL_A = "Hall A"
 
     // Venues
@@ -86,7 +86,7 @@ internal object EventFixtures {
             id = SpeakerId("speaker-amina"),
             name = "Amina Yusuf",
             headline = "Staff engineer",
-            company = SAVANNA_CLOUD,
+            company = TWIGA_CLOUD,
             avatarUrl = avatarUrl("kendi"),
             bio = "Works on Compose tooling for large apps.",
             memberId = null,
@@ -98,7 +98,7 @@ internal object EventFixtures {
             id = SpeakerId("speaker-faith"),
             name = faith.displayName,
             headline = faith.headline,
-            company = PWANI_LABS,
+            company = PWANI_STUDIO,
             avatarUrl = avatarUrl("fatuma"),
             bio = faith.bio,
             memberId = faith.id,
@@ -125,8 +125,8 @@ internal object EventFixtures {
     val savannaCloud =
         Sponsor(
             id = SponsorId("sponsor-savanna-cloud"),
-            name = SAVANNA_CLOUD,
-            logoUrl = "https://logos.example.com/savanna-cloud.png",
+            name = TWIGA_CLOUD,
+            logoUrl = logoUrl("twiga"),
             websiteUrl = "https://savanna.example.com",
             description = "Hosts the meetup venue and streams the talks.",
         )
@@ -135,8 +135,8 @@ internal object EventFixtures {
     val pwaniLabs =
         Sponsor(
             id = SponsorId("sponsor-pwani-labs"),
-            name = PWANI_LABS,
-            logoUrl = "https://logos.example.com/pwani-labs.png",
+            name = PWANI_STUDIO,
+            logoUrl = logoUrl("pwani"),
             websiteUrl = null,
             description = null,
         )

@@ -20,7 +20,7 @@ private const val DAYS_PER_WEEK = 7
  * @property id the job the card opens.
  * @property title the job title.
  * @property companyLine the company, location and work mode, such as "Kasha Health · Nairobi, hybrid". The work mode is
- *   left out when the location already names it, as in "Pwani Labs · Remote, Kenya".
+ *   left out when the location already names it, as in "Pwani Studio · Remote, Kenya".
  * @property tags the work mode, the employment type, then the first topic when there is one.
  * @property highlightedTag the tag drawn highlighted, or null when none is.
  * @property salary the salary text, or the competitive label when there is no range.

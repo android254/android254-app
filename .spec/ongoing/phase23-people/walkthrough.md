@@ -141,6 +141,13 @@
 - Fixtures use the 17 fictional portraits from the maintainer's Figma "Placeholder media" sheet, bundled in core/testing `composeResources/files/avatars/` via `avatarUrl(name)` (`Res.getUri`, with a `runCatching` fallback for JVM tests). Mapping: Amani→amani, Wanjiku→wanjiru, Achieng→achieng, Zawadi→zawadi, Mercy→mercy, Brian→brian, me→wambui, Faith (member and speaker)→fatuma, Kevin Kipkemboi→kiprop, Kevin Mutua→otieno, Amina Yusuf→kendi, Joseph Mutua→abdi. Crops are 122px upscaled to 256; replace with 384px exports when available.
 - First implementer hit its turn limit; a fresh one did the portraits. Verified on the Pixel Fold: portraits load on the map, cards and centre; no crash. With 3 connections the reveal finishes too fast to catch in a screenshot.
 
+### Change: placeholder logos for sponsors and companies
+- 12 logos (square + long for Kasha Health, Twiga Cloud Services, Pesa, Tambua Labs, Nyati Bank, Pwani Studio) cropped from the maintainer's Figma "Placeholder media" sheet into core/testing `composeResources/files/logos/`, via `logoUrl(name)`. Fixture organisations renamed to the Figma brands (ids unchanged); Pesa unused.
+- core/ui `JobCard` gained `logoUrl: String? = null`, loaded through Coil (`SubcomposeAsyncImage`) with initials while loading, on error or when null; the job board passes it. README updated. No bundled-file handling in UI code: images stay on the Coil URL path for real data.
+- Verified on the Pixel Fold: job card logos load; no crash.
+- Open: Nyati Bank's dark mark is low-contrast on the dark plate (Figma's plate check wants a light or Mono plate; no plate logic yet). The job detail sponsor row (no logo field) and event sponsors (`Sponsor.logoUrl` unrendered) still show initials.
+- NOTE (reviewer): `JobCard` has no preview with a `logoUrl` (Coil doesn't load in previews).
+
 ## Deviations from spec
 
 - Network map nodes reveal one by one, then the dashed links, then the legend (maintainer's request; R11 only asked for an animated expand). Reduce motion collapses the stagger.

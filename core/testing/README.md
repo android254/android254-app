@@ -96,8 +96,8 @@ implementation, change its line there. The other bindings stay as they are.
 - `Fixtures.meTicket`: the signed-in member's ticket for the January meetup.
 - `Fixtures.brianTicket`: Brian's ticket for the January meetup.
 - `Fixtures.tickets`: every ticket.
-- `Fixtures.savannaJob`: a featured hybrid Android lead role at Savanna Cloud, with a salary range.
-- `Fixtures.pwaniJob`: a featured remote Kotlin Multiplatform role at Pwani Labs, with a salary range.
+- `Fixtures.savannaJob`: a featured hybrid Android lead role at Twiga Cloud Services, with a salary range.
+- `Fixtures.pwaniJob`: a featured remote Kotlin Multiplatform role at Pwani Studio, with a salary range.
 - `Fixtures.kilimaniJob`: a standard onsite Android role, with no salary given.
 - `Fixtures.dhowJob`: a standard remote backend role written in Kotlin.
 - `Fixtures.mwanzoJob`: a standard hybrid build role in Mombasa, with a salary range.

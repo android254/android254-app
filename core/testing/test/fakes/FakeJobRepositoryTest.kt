@@ -24,7 +24,7 @@ class FakeJobRepositoryTest {
         runTest {
             val repository = FakeJobRepository(FakeSession())
 
-            val jobs = repository.observeJobs("savanna cloud", JobFilters()).asSnapshot()
+            val jobs = repository.observeJobs("twiga cloud", JobFilters()).asSnapshot()
 
             assertEquals(listOf(Fixtures.savannaJob), jobs)
         }
@@ -75,7 +75,7 @@ class FakeJobRepositoryTest {
         runTest {
             val repository = FakeJobRepository(FakeSession())
 
-            assertEquals(2, repository.observeJobCount("kilimani", JobFilters()).first())
+            assertEquals(2, repository.observeJobCount("kasha", JobFilters()).first())
             assertEquals(Fixtures.jobs.size, repository.observeJobCount("", JobFilters()).first())
         }
 

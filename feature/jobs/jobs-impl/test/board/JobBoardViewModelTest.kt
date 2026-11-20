@@ -51,11 +51,11 @@ class JobBoardViewModelTest {
         runTest {
             val viewModel = viewModel()
 
-            viewModel.onEvent(JobBoardEvent.QueryChanged("savanna"))
+            viewModel.onEvent(JobBoardEvent.QueryChanged("twiga"))
             assertEquals(Fixtures.jobs.size, viewModel.titles().size)
             advanceTimeBy(301)
 
-            assertEquals("savanna", viewModel.state.value.query)
+            assertEquals("twiga", viewModel.state.value.query)
             assertEquals(listOf(Fixtures.savannaJob.title), viewModel.titles())
             assertEquals(1, viewModel.state.value.openRolesCount)
         }
@@ -82,7 +82,7 @@ class JobBoardViewModelTest {
     fun `clearing resets the query and the filters`() =
         runTest {
             val viewModel = viewModel()
-            viewModel.onEvent(JobBoardEvent.QueryChanged("savanna"))
+            viewModel.onEvent(JobBoardEvent.QueryChanged("twiga"))
             viewModel.onEvent(JobBoardEvent.ToggleWorkMode(WorkMode.Remote))
             advanceTimeBy(301)
 
