@@ -2,14 +2,11 @@
 
 ## Current state
 
-- Tasks 1 to 8 done (domain, fakes, network, local and data, share service, MemberCard, feature/people skeleton, member text and map layout). `./kotlin build -p android` passes.
-- Next: Task 9 (network ViewModel), then 10 (network screen).
-- Task 9/10: add `Android254Strings` accessors for the Task 8 `people_*` strings and a `rememberPeopleLabels()` in the route, as Jobs does with `JobLabels`; the strings are unreferenced until then.
-- Task 10: delete the `people_temporary_*` strings and `PeopleTemporaryMessage` when the real screen lands; add paging deps to `people-impl` (none yet). Task 13 replaces the `MemberProfileKey` entry's temporary content.
-- Open: MemberCard previews not yet eyeballed against the Figma crops at pixel level (overline size, spacing, outline radius).
-- Open: `core/testing` now depends on `core/platform` (for `FakeShareService`), while `core/platform` test-depends on `core/testing`. Amper accepts it; the maintainer may prefer moving `ShareService` to `core/domain`.
-- `FakeMemberRepository` takes `connectedIds: () -> Set<MemberId>`; wire it to `FakeConnectionRepository` where suggestions must follow `connect` (Task 9 tests).
-- Known issues: module names differ from paths (`domain`, `testing`, `network`, `local`, `data`); get exact names from `./kotlin show modules`. Implementers on heavy tasks can hit the turn limit; keep builds quiet and few.
+- Tasks 1 to 9 done (through the Developer network ViewModel). `./kotlin build -p android` passes.
+- Next: Task 10 (network screen), then 11 (network card and map), 12 and 13 (profile).
+- Task 10: the Route must send `LabelsResolved` (suggestions and members stay empty until it does); chip labels "Mentors"/"Speakers" are hard-coded in `PeopleFilter.chips`, so move them to strings; delete `people_temporary_*` and `PeopleTemporaryMessage`.
+- Open: `core/testing` ↔ `core/platform` test-scoped cycle (Task 5); MemberCard previews not eyeballed at pixel level (Task 6).
+- Known issues: module names differ from paths (`domain`, `testing`, `network`, `local`, `data`, `people-impl`, `community-impl`); get exact names from `./kotlin show modules`. Implementers hit the 25-turn limit on heavy tasks; tell them to run builds in the foreground with quiet logs.
 
 ## How to verify
 
@@ -20,6 +17,7 @@
 - Task 5: `./kotlin build -p android`; iOS actual unbuilt (no Xcode)
 - Task 7: `./kotlin build -p android`; `./kotlin test -p android --include-module=community-impl`
 - Task 8: `./kotlin test -p android --include-module=people-impl`
+- Task 9: `./kotlin test -p android --include-module=people-impl`
 - Task 6: `./kotlin build -p android`; render the `MemberCard` previews and compare with the Default and New member frames' "People you should meet" rows.
 
 ## Changes by task
@@ -77,6 +75,12 @@
 - `network/NetworkMapLayout.kt`: centre (0.5, 0.5), up to 8 nodes on a 0.38 circle from the top clockwise, weight clamped 1..6, links to unplaced nodes dropped. Keeps input order (R11: `Network.members` arrives most shared first).
 - Tests: `PeopleTextTest`, `NetworkMapLayoutTest` (17 tests). Escalated to Sonnet (heavy).
 - NOTE (reviewer): `people_*` strings have no `Android254Strings` accessors yet; add them with `rememberPeopleLabels()` in Task 9/10.
+
+### Task 9: Developer network ViewModel
+- `DeveloperNetworkUiState.kt` (state, `PeopleFilter`, `NetworkSection`, row and suggestion models, pure `networkMessage`) and `DeveloperNetworkViewModel.kt` (intents incl. `LabelsResolved`, 300ms query debounce, connect toasts, analytics), registered with `viewModelOf`.
+- 15 ViewModel tests on the fakes (suggestions wired to `connect`). `people-impl` gained paging deps; 7 People accessors in `Android254Strings`.
+- First implementer hit its turn limit (with a long background build) after doing the work; a fresh Sonnet one verified it. Escalated to Sonnet (heavy).
+- NOTE (reviewer): chip labels "Mentors"/"Speakers" are hard-coded per the task text; `Retry` and `ClearSearch` have no dedicated tests (not required).
 
 ## Deviations from spec
 

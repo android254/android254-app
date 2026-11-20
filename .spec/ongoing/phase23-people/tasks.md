@@ -132,14 +132,14 @@ Heavy task: dispatch the implementer on Sonnet.
 
 Heavy task (many tests): dispatch the implementer on Sonnet.
 
-- [ ] Follow `core/ui/README.md` → "Screen ViewModels" and "Showing toasts from a screen".
-- [ ] State: `query`, `filter: PeopleFilter` (a sealed type: `Everyone`, `OpenToWork`, `Tag(id: TagId, label)`; the chip list is `Everyone`, `Tag(mentor, Mentors)`, `Tag(speaker, Speakers)`, `OpenToWork`), `showDefaultSections` (empty query and Everyone), `network: NetworkSection` (`Hidden`, `Loading`, `NewMember`, `Card(connectionCount, sharedTopicCount, avatars: up to 6, map: NetworkMapLayout plus first names and avatars, expanded: Boolean)`), `suggestions: List<SuggestionModel>` (id, name, avatarUrl, overline, sharedTopicsLine, connected, connecting), `isNewMember`, `selectedMemberId: String?`. Separate flow `members: Flow<PagingData<MemberRowModel>>` (id, name, avatarUrl, overline, headline), mapped with Task 8's functions and the viewer's topics from `TopicRepository.observeMyTopics()`.
-- [ ] Intents: `QueryChanged` (300ms debounce), `FilterSelected` (logs `people_filter_selected`), `ClearSearch` (query "" and Everyone), `ToggleMap`, `Connect(memberId)` (R12 toasts; logs `member_connected` with `source` `suggestion`), `OpenMember(memberId)` (an effect that navigates to `MemberProfileKey` and sets `selectedMemberId`), and `Retry`.
-- [ ] Add a pure `networkMessage(refresh: LoadState, itemCount: Int, query: String, filter, offline: Boolean, guest: Boolean): NetworkMessage?` returning `Loading`, `NoResults(query)` / `NoResultsForFilter`, `Error`, `Offline`, `Guest` or null.
-- [ ] Tests on the fakes (`FakeMemberRepository`, `FakeConnectionRepository`, the topic fake, `FakeSession`, the fake `Analytics`), asserting state, effects and recorded events: the query and filter reach the directory (assert the paged rows); the default sections hide with a query or a filter; network card counts; new member; map toggle; connect success marks the card connected; guest and failure toasts; open member effect; every `networkMessage` branch.
-- [ ] Register with `viewModelOf(::DeveloperNetworkViewModel)`.
-- [ ] Check: `./kotlin test -p android --include-module=<people impl module>`
-- [ ] Commit: `feat(people): developer network ViewModel`
+- [x] Follow `core/ui/README.md` → "Screen ViewModels" and "Showing toasts from a screen".
+- [x] State: `query`, `filter: PeopleFilter` (a sealed type: `Everyone`, `OpenToWork`, `Tag(id: TagId, label)`; the chip list is `Everyone`, `Tag(mentor, Mentors)`, `Tag(speaker, Speakers)`, `OpenToWork`), `showDefaultSections` (empty query and Everyone), `network: NetworkSection` (`Hidden`, `Loading`, `NewMember`, `Card(connectionCount, sharedTopicCount, avatars: up to 6, map: NetworkMapLayout plus first names and avatars, expanded: Boolean)`), `suggestions: List<SuggestionModel>` (id, name, avatarUrl, overline, sharedTopicsLine, connected, connecting), `isNewMember`, `selectedMemberId: String?`. Separate flow `members: Flow<PagingData<MemberRowModel>>` (id, name, avatarUrl, overline, headline), mapped with Task 8's functions and the viewer's topics from `TopicRepository.observeMyTopics()`.
+- [x] Intents: `QueryChanged` (300ms debounce), `FilterSelected` (logs `people_filter_selected`), `ClearSearch` (query "" and Everyone), `ToggleMap`, `Connect(memberId)` (R12 toasts; logs `member_connected` with `source` `suggestion`), `OpenMember(memberId)` (an effect that navigates to `MemberProfileKey` and sets `selectedMemberId`), and `Retry`.
+- [x] Add a pure `networkMessage(refresh: LoadState, itemCount: Int, query: String, filter, offline: Boolean, guest: Boolean): NetworkMessage?` returning `Loading`, `NoResults(query)` / `NoResultsForFilter`, `Error`, `Offline`, `Guest` or null.
+- [x] Tests on the fakes (`FakeMemberRepository`, `FakeConnectionRepository`, the topic fake, `FakeSession`, the fake `Analytics`), asserting state, effects and recorded events: the query and filter reach the directory (assert the paged rows); the default sections hide with a query or a filter; network card counts; new member; map toggle; connect success marks the card connected; guest and failure toasts; open member effect; every `networkMessage` branch.
+- [x] Register with `viewModelOf(::DeveloperNetworkViewModel)`.
+- [x] Check: `./kotlin test -p android --include-module=<people impl module>`
+- [x] Commit: `feat(people): developer network ViewModel`
 
 ### Task 10: Developer network screen and states
 **Serves:** R10, R12, R13, R14, R18, NF1, NF3

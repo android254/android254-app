@@ -220,6 +220,13 @@ object Android254Strings {
     val PeopleDetailPlaceholderBody: StringResource get() = Res.string.people_detail_placeholder_body
     val PeopleTemporaryTitle: StringResource get() = Res.string.people_temporary_title
     val PeopleTemporaryBody: StringResource get() = Res.string.people_temporary_body
+    val PeopleOpenToWork: StringResource get() = Res.string.people_open_to_work
+    val PeopleSharedCount: StringResource get() = Res.string.people_shared_count
+    val PeopleSharedTopicsOne: StringResource get() = Res.string.people_shared_topics_one
+    val PeopleSharedTopicsMany: StringResource get() = Res.string.people_shared_topics_many
+    val PeopleTalkUpcoming: StringResource get() = Res.string.people_talk_upcoming
+    val PeopleTalkPast: StringResource get() = Res.string.people_talk_past
+    val PeopleTalkMinutes: StringResource get() = Res.string.people_talk_minutes
     val JobsLabel: StringResource get() = Res.string.jobs_label
     val JobsDetailPlaceholderTitle: StringResource get() = Res.string.jobs_detail_placeholder_title
     val JobsDetailPlaceholderBody: StringResource get() = Res.string.jobs_detail_placeholder_body
