@@ -715,9 +715,9 @@ A member in the People you should meet row, from Figma (People tab, Developer ne
 - The avatar is `AvatarSize.MD`. The overline is the mono overline style in primary (the caller passes the first tag, or null to hide it). The name is `titleSmall` over up to two lines, and the shared-topics line is `bodyMedium` over up to two.
 - The Connect button is a full-width `Tonal` `Button`. When `connected` it reads "Connected", shows a check and is disabled. `onConnect` is the only action.
 - The name, overline and shared-topics text merge into one TalkBack item, separate from the button.
-- The card's height follows its content, so a caller that lays cards out in a row sets the row's height (for example `Modifier.height(IntrinsicSize.Max)`) to keep them level.
+- The card's height follows its content. To keep cards level, put them in a non-lazy `Row` (with `Modifier.horizontalScroll(rememberScrollState())` if it overflows) with `Modifier.height(IntrinsicSize.Max)`, and pass `fillHeight = true` to each card, which stretches it and pins the Connect button to the bottom. Only use `fillHeight` in a parent with a fixed or intrinsic height: in a merely bounded parent the card expands to fill it. Don't use a `LazyRow` for this: lazy layouts can't be asked for intrinsic sizes and crash. Keep such rows short (People suggestions cap at 10).
 - `MemberCardLayout` (internal) takes the avatar as a slot. The previews use it with a flat Painter for the photo case, since they never reach Coil.
-- **Previews:** `MemberCardPreview` takes `MemberCardPreviewProvider` and renders four samples: a photo, initials, connected, and a long name that wraps to two lines.
+- **Previews:** `MemberCardPreview` takes `MemberCardPreviewProvider` and renders four samples: a photo, initials, connected, and a long name that wraps to two lines. `MemberCardFixedHeightPreview` shows two cards with `fillHeight` in an `IntrinsicSize.Max` row.
 
 ```kotlin
 MemberCard(

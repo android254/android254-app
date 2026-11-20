@@ -3,6 +3,7 @@ package ke.kotlinke.android254.feature.people.impl.network
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -120,18 +122,23 @@ internal fun LazyListScope.suggestionItems(
         )
     }
     item(key = "suggestions") {
-        LazyRow(
-            modifier = Modifier.height(IntrinsicSize.Max),
-            contentPadding = PaddingValues(horizontal = Android254Theme.spacing.screenMargin),
+        // A plain Row, not a LazyRow: lazy layouts can't be asked for intrinsic sizes. Suggestions are capped at 10.
+        Row(
+            modifier =
+                Modifier
+                    .horizontalScroll(rememberScrollState())
+                    .height(IntrinsicSize.Max)
+                    .padding(horizontal = Android254Theme.spacing.screenMargin),
             horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.inlineGap),
         ) {
-            items(suggestions, key = { it.id.value }) { card ->
+            suggestions.forEach { card ->
                 MemberCard(
                     name = card.name,
                     overline = card.overline,
                     sharedTopics = card.sharedTopicsLine.orEmpty(),
                     connected = card.connected,
                     onConnect = { onConnect(card) },
+                    fillHeight = true,
                     avatarUrl = card.avatarUrl,
                 )
             }

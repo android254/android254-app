@@ -129,6 +129,12 @@
 - Tests: DAO order round-trip and independence, `EventDao` attendees with tags, DTO → Room → domain, converter edge cases (separators, quotes, commas, malformed and legacy values). Sonnet; one fix round (separator encoding → JSON).
 - NOTE (reviewer): the converter uses the default `Json`; add `ignoreUnknownKeys` if `MemberSummaryTag` gains fields.
 
+### Fix: People tab crash
+- The app crashed on Community → People: the suggestions `LazyRow` had `height(IntrinsicSize.Max)`, and lazy layouts can't answer intrinsics. Now a plain `Row` with `horizontalScroll` and `IntrinsicSize.Max` (suggestions are capped at 10).
+- `MemberCard` gained `fillHeight: Boolean = false` (fills the row and keeps Connect at the bottom with `SpaceBetween`); it wraps content otherwise. KDoc, README and a fixed-height preview warn against intrinsics on lazy rows. One fix round after review.
+- Verified on the Pixel Fold: People tab and a profile open with no crash; cards are level.
+- NOTE (reviewer): `MemberCardFixedHeightPreview` hard-codes `8.dp`.
+
 ## Deviations from spec
 
 - R11: the map's centre shows "You" initials with the brand ring, not the viewer's avatar; `NetworkMapModel` carries no viewer avatar yet.

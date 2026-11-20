@@ -2,7 +2,11 @@ package ke.kotlinke.android254.core.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -13,6 +17,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.dp
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
@@ -29,8 +34,10 @@ import org.jetbrains.compose.resources.stringResource
  * check and is disabled. [onConnect] runs when Connect is tapped.
  *
  * The name, overline and shared-topics text merge into one TalkBack item, separate from the button. The row is a
- * fixed width, so a caller that lays cards out in a row sets the row's height (for example `IntrinsicSize.Max`) to keep
- * the cards level.
+ * fixed width. By default the card wraps its content. To keep cards level, a caller puts them in a non-lazy `Row` with
+ * `Modifier.height(IntrinsicSize.Max)` and sets [fillHeight], which stretches the card and pins the button to the
+ * bottom. Only set [fillHeight] when the parent's height is fixed or intrinsic: in a parent that's merely bounded, the
+ * card expands to fill it. Don't use a lazy row for this: lazy layouts can't be asked for intrinsic sizes and crash.
  */
 @Composable
 fun MemberCard(
@@ -41,6 +48,7 @@ fun MemberCard(
     onConnect: () -> Unit,
     modifier: Modifier = Modifier,
     avatarUrl: String? = null,
+    fillHeight: Boolean = false,
 ) {
     MemberCardLayout(
         name = name,
@@ -49,6 +57,7 @@ fun MemberCard(
         connected = connected,
         onConnect = onConnect,
         modifier = modifier,
+        fillHeight = fillHeight,
         avatar = { Avatar(name = name, model = avatarUrl, size = AvatarSize.MD) },
     )
 }
@@ -65,14 +74,29 @@ internal fun MemberCardLayout(
     connected: Boolean,
     onConnect: () -> Unit,
     modifier: Modifier,
+    fillHeight: Boolean = false,
     avatar: @Composable () -> Unit,
 ) {
     val spacing = Android254Theme.spacing
     val colorScheme = MaterialTheme.colorScheme
     val mono = Android254Theme.monoTypography
 
-    Android254Card(modifier.width(Android254Theme.sizes.memberCardWidth)) {
-        Column(verticalArrangement = Arrangement.spacedBy(spacing.space12)) {
+    val heightModifier =
+        if (fillHeight) {
+            Modifier.fillMaxHeight()
+        } else {
+            Modifier
+        }
+    Android254Card(modifier.width(Android254Theme.sizes.memberCardWidth).then(heightModifier)) {
+        Column(
+            heightModifier,
+            verticalArrangement =
+                if (fillHeight) {
+                    Arrangement.SpaceBetween
+                } else {
+                    Arrangement.spacedBy(spacing.space12)
+                },
+        ) {
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -171,6 +195,17 @@ class MemberCardPreviewProvider : PreviewParameterProvider<MemberCardSample> {
                 hasPhoto = false,
             ),
         )
+}
+
+@Android254ComponentPreviews
+@Composable
+private fun MemberCardFixedHeightPreview() {
+    ComponentPreviewWrapper {
+        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MemberCard("Kevin Mutua", "SPEAKER", "3 shared topics", false, {}, fillHeight = true)
+            MemberCard("Nyambura Wanjiku Kamau-Mbugua Njoroge", "GDE · MENTOR", "12 shared topics · Compose, KMP, Ktor", false, {}, fillHeight = true)
+        }
+    }
 }
 
 @Android254ComponentPreviews
