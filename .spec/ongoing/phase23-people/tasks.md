@@ -210,8 +210,8 @@ Heavy task (many tests): dispatch the implementer on Sonnet.
 **Pattern:** `.maestro/flows/jobs.yaml`
 **Skill:** device-screenshots
 
-- [ ] `open-people`: Community, then the People tab.
-- [ ] `people`: `01-network` (assert "Your network"), `02-map` (Show map, assert "Know each other"), `03-no-results` (type "Flutter", assert "No members with"), `04-profile` (clear, open a not-connected member, assert "Connect"), `05-remove-confirm` (connect, tap Connected, assert the dialog title), `06-connected` (cancel, assert "Connected"). Like `jobs`, scroll on the left of the screen in list-detail.
-- [ ] Add `people` to the script's default flows and to `docs/screenshots.md`.
-- [ ] Check: `maestro check-syntax .maestro/flows/people.yaml`. A device run happens only with the maintainer's OK.
-- [ ] Commit: `test(maestro): screenshot flow for People`
+- [x] `open-people`: Community, then the People tab.
+- [x] `people`: `01-network` (assert "Your network"), `02-map` (Show map, assert "Know each other"), `03-no-results` (type "Flutter", assert "No members with"), `04-profile` (clear, open a not-connected member, assert "Connect"), `05-remove-confirm` (connect, tap Connected, assert the dialog title), `06-connected` (cancel, assert "Connected"). Like `jobs`, scroll on the left of the screen in list-detail.
+- [x] Add `people` to the script's default flows and to `docs/screenshots.md`.
+- [x] Check: `maestro check-syntax .maestro/flows/people.yaml`. A device run happens only with the maintainer's OK.
+- [x] Commit: `test(maestro): screenshot flow for People`

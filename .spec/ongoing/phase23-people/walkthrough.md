@@ -2,8 +2,8 @@
 
 ## Current state
 
-- Tasks 1 to 14 done (through the pending API list). `./kotlin build -p android` passes.
-- Next: Task 15 (Maestro People flow); a device run needs the maintainer's OK.
+- All 15 tasks done. `./kotlin build -p android` passes. Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
+- Maintainer checks still open: render previews against Figma (Tasks 6, 10, 11, 13); device check of the profile folded/unfolded (Task 13); first device run of the `people` Maestro flow (confirm the `below:` selectors at 600dp+).
 - Open for the maintainer: Task 13's device check (open a profile folded and unfolded, with the row highlighted).
 - Task 13: replace the `MemberProfileKey` entry (currently the "Pick a member" `DetailPlaceholder`). If it needs a selected-row style, move `MemberRow`'s ad hoc style into core/ui `ListItem` as `selected` (with README).
 - Open: `core/testing` ↔ `core/platform` test-scoped cycle (Task 5); MemberCard and Developer network previews not yet rendered against the crops (Tasks 6, 10, 11, 13; map stroke widths are estimates); `PROFILE_BASE_URL` is the placeholder `https://android254.dev/members` (maintainer's call; no public profile page or deep links yet); map centre shows "You" initials, not the viewer's avatar (R11); `tagChipLabel` maps any non-mentor tag ID to Speakers.
@@ -20,6 +20,7 @@
 - Task 8: `./kotlin test -p android --include-module=people-impl`
 - Task 9: `./kotlin test -p android --include-module=people-impl`
 - Task 13: `./kotlin build -p android`; render the `MemberProfileContent` previews against the Member profile frames; on a device, open a profile folded (single pane) and unfolded (beside the list, row highlighted).
+- Task 15: `maestro check-syntax .maestro/flows/people.yaml` and `.maestro/subflows/open-people.yaml`; device run via `scripts/screenshots.sh --flow people` with the maintainer's OK.
 - Task 14: read "Pending real API" below against `docs/api/contract.md`.
 - Task 12: `./kotlin test -p android --include-module=people-impl`
 - Task 11: `./kotlin build -p android`; render the `NetworkCard`/`NetworkMap` previews and compare with the Default, Map expanded and New member frames (stroke widths, colours, label style).
@@ -117,6 +118,10 @@
 - Added "Pending real API" below: six Pending endpoints with their repository methods, and the `tags`/`acceptsMentees` payload changes. `RepositoryModule` still binds the fakes.
 - Flags an open question: the contract's planned-areas row lists `POST /v1/mentorship/requests` vs the Pending `POST /v1/members/{id}/mentorship-requests`.
 - NOTE (reviewer): `POST /v1/me/connections/{memberId}` also takes an `Idempotency-Key` header (not listed).
+
+### Task 15: Maestro People flow
+- `.maestro/subflows/open-people.yaml` and `.maestro/flows/people.yaml` (01-network to 06-connected; opens Zawadi Hassan; left-side swipes in list-detail as `jobs.yaml`). `scripts/screenshots.sh` already globs flows, so no edit; `docs/screenshots.md` and the device-screenshots skill (5 flows, 20 runs) updated.
+- Fix round after review: profile Connect/Connected scoped with `below: "Designer who codes Compose"` so list cards can't match at 600dp+. Syntax-checked only; no device run.
 
 ## Deviations from spec
 

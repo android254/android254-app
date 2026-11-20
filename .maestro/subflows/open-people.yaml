@@ -1,0 +1,8 @@
+appId: ke.kotlinke.android254
+---
+- runFlow: launch-home.yaml
+- tapOn: "Community"
+- tapOn: "People"
+- extendedWaitUntil:
+    visible: "Your network"
+    timeout: 20000

@@ -5,7 +5,7 @@ description: Run the Maestro screenshot flows on a real phone with scripts/scree
 
 # Device screenshots
 
-`scripts/screenshots.sh` runs `.maestro/flows/*.yaml` for every theme (light, dark) × font scale (1.0, 2.0), which is 16 runs for 4 flows. It collects the PNGs into `<out>/<flow>/<theme>-<font>/` and Maestro's output into `<out>/logs/`. `docs/screenshots.md` covers setup and how to add a flow. This skill is the agent's source for the lessons below; add new ones here. (`articles/screenshot-learnings.md` is a human-only write-up of them; agents don't use `articles/`.) This skill covers running it from a Claude session, and everything learned from the first real-device runs (phase 21, Pixel Fold, 2026-11-18).
+`scripts/screenshots.sh` runs `.maestro/flows/*.yaml` for every theme (light, dark) × font scale (1.0, 2.0), which is 20 runs for 5 flows. It collects the PNGs into `<out>/<flow>/<theme>-<font>/` and Maestro's output into `<out>/logs/`. `docs/screenshots.md` covers setup and how to add a flow. This skill is the agent's source for the lessons below; add new ones here. (`articles/screenshot-learnings.md` is a human-only write-up of them; agents don't use `articles/`.) This skill covers running it from a Claude session, and everything learned from the first real-device runs (phase 21, Pixel Fold, 2026-11-18).
 
 ## Rules
 
@@ -61,7 +61,7 @@ Wrap any change you make outside the script in a `trap … EXIT` that restores i
 ## Running
 
 - **Run in the background**, with output going to a scratchpad log, e.g. `scripts/screenshots.sh -d <serial> --out build/screenshots/pr > <scratchpad>/run.log 2>&1`.
-- **Quick check first:** `--theme light --font 1.0` runs all flows once, in about 5 minutes. Run the full set (about 30 minutes, roughly 2 minutes per run) only after it passes.
+- **Quick check first:** `--theme light --font 1.0` runs all flows once, in about 5 minutes. Run the full set (about 40 minutes, roughly 2 minutes per run) only after it passes.
 - **Fill gaps** with `--flow X --flow Y`, `--theme` and `--font` into the same `--out`.
 - **To stop a run:** run `pkill -TERM -f "scripts/screenshots.sh -d <serial>"` *and* `pkill -TERM -f "maestro.*test"`. Bash defers the restore trap until the running maestro java process exits. Then check that the phone was restored.
 - **Direct probes** (`maestro test` on a scratch flow, or `maestro hierarchy`) bypass the script. Wake the phone first (`input keyevent KEYCODE_WAKEUP`). If a probe needs stay-awake or DND, set it yourself and restore it in a trap. Probes are the fastest way to test a selector fix: drive to the screen with a scratch flow that runs the real subflows by absolute path.

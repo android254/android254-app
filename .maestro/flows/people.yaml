@@ -1,0 +1,77 @@
+appId: ke.kotlinke.android254
+---
+# Works at every width. At single pane a profile opens full screen, and at 600dp and wider it opens
+# beside the list. The demo user is signed in and already connected to Brian Otieno, Faith Achieng
+# and Amani Kimani; Zawadi Hassan is not connected.
+- runFlow: ../subflows/open-people.yaml
+
+# 01: the network card at the top of the directory.
+- assertVisible: "Your network"
+- takeScreenshot: 01-network
+
+# 02: the map expanded.
+- tapOn: "Show map"
+- extendedWaitUntil:
+    visible: "Know each other"
+    timeout: 20000
+- takeScreenshot: 02-map
+
+# 03: a search with no results. Collapse the map first so the field is on screen.
+- tapOn: "Hide map"
+- tapOn: "Search by skill or name"
+- inputText: "Flutter"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "No members with.*"
+    timeout: 20000
+- takeScreenshot: 03-no-results
+
+# 04: a not-connected member's profile. Clear the search, then find the row. Swipe on the left of
+# the screen, not scrollUntilVisible: that swipes mid-screen, which is the detail pane from 600dp.
+- tapOn: "Clear search"
+- extendedWaitUntil:
+    visible: "Members"
+    timeout: 20000
+- repeat:
+    while:
+      notVisible: ".*Zawadi Hassan.*"
+    times: 12
+    commands:
+      - swipe:
+          start: 20%, 75%
+          end: 20%, 35%
+          duration: 400
+- tapOn:
+    text: ".*Zawadi Hassan.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      text: "Connect"
+      below: "Designer who codes Compose"
+    timeout: 20000
+- assertVisible:
+    text: "Connect"
+    below: "Designer who codes Compose"
+- takeScreenshot: 04-profile
+
+# 05: connect, then tap Connected to open the remove dialog.
+- tapOn:
+    text: "Connect"
+    below: "Designer who codes Compose"
+- extendedWaitUntil:
+    visible: "Connected"
+    timeout: 20000
+- tapOn:
+    text: "Connected"
+    below: "Designer who codes Compose"
+- extendedWaitUntil:
+    visible: "Remove connection\\?"
+    timeout: 20000
+- takeScreenshot: 05-remove-confirm
+
+# 06: cancel and stay connected.
+- tapOn: "Cancel"
+- assertVisible:
+    text: "Connected"
+    below: "Designer who codes Compose"
+- takeScreenshot: 06-connected
