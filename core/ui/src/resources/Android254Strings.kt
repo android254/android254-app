@@ -215,11 +215,11 @@ object Android254Strings {
     val TalksDetailsLoadErrorTitle: StringResource get() = Res.string.talks_details_load_error_title
     val TalksDetailsLoadErrorBody: StringResource get() = Res.string.talks_details_load_error_body
     val TalksDetailsTryAgain: StringResource get() = Res.string.talks_details_try_again
-    val CommunityPeopleLabel: StringResource get() = Res.string.community_people_label
-    val CommunityPeopleDetailPlaceholderTitle: StringResource get() = Res.string.community_people_detail_placeholder_title
-    val CommunityPeopleDetailPlaceholderBody: StringResource get() = Res.string.community_people_detail_placeholder_body
-    val CommunityPeopleSoonTitle: StringResource get() = Res.string.community_people_soon_title
-    val CommunityPeopleSoonBody: StringResource get() = Res.string.community_people_soon_body
+    val PeopleLabel: StringResource get() = Res.string.people_label
+    val PeopleDetailPlaceholderTitle: StringResource get() = Res.string.people_detail_placeholder_title
+    val PeopleDetailPlaceholderBody: StringResource get() = Res.string.people_detail_placeholder_body
+    val PeopleTemporaryTitle: StringResource get() = Res.string.people_temporary_title
+    val PeopleTemporaryBody: StringResource get() = Res.string.people_temporary_body
     val JobsLabel: StringResource get() = Res.string.jobs_label
     val JobsDetailPlaceholderTitle: StringResource get() = Res.string.jobs_detail_placeholder_title
     val JobsDetailPlaceholderBody: StringResource get() = Res.string.jobs_detail_placeholder_body

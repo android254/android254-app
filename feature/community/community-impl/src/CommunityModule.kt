@@ -1,7 +1,5 @@
 package ke.kotlinke.android254.feature.community.impl
 
-import ke.kotlinke.android254.feature.community.api.CommunityTab
-import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
@@ -9,5 +7,4 @@ import org.koin.dsl.module
 val communityModule =
     module {
         singleOf(::CommunitySelection)
-        singleOf(::PeoplePlaceholderTab) { bind<CommunityTab>() }
     }

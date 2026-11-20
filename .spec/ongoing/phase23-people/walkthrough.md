@@ -2,8 +2,9 @@
 
 ## Current state
 
-- Tasks 1 to 6 done (domain, fakes, network, local and data, share service, MemberCard). `./kotlin build -p android` passes.
-- Next: Task 7 (feature/people skeleton), then 8 (presentation mapping and map layout).
+- Tasks 1 to 7 done (domain, fakes, network, local and data, share service, MemberCard, feature/people skeleton). `./kotlin build -p android` passes.
+- Next: Task 8 (presentation mapping and map layout), then 9 (network ViewModel).
+- Task 10: delete the `people_temporary_*` strings and `PeopleTemporaryMessage` when the real screen lands; add paging deps to `people-impl` (none yet). Task 13 replaces the `MemberProfileKey` entry's temporary content.
 - Open: MemberCard previews not yet eyeballed against the Figma crops at pixel level (overline size, spacing, outline radius).
 - Open: `core/testing` now depends on `core/platform` (for `FakeShareService`), while `core/platform` test-depends on `core/testing`. Amper accepts it; the maintainer may prefer moving `ShareService` to `core/domain`.
 - `FakeMemberRepository` takes `connectedIds: () -> Set<MemberId>`; wire it to `FakeConnectionRepository` where suggestions must follow `connect` (Task 9 tests).
@@ -16,6 +17,7 @@
 - Task 3: `./kotlin test -p android --include-module=network`
 - Task 4: `./kotlin test -p android --include-module=local --include-module=data`; `./kotlin build -p android`
 - Task 5: `./kotlin build -p android`; iOS actual unbuilt (no Xcode)
+- Task 7: `./kotlin build -p android`; `./kotlin test -p android --include-module=community-impl`
 - Task 6: `./kotlin build -p android`; render the `MemberCard` previews and compare with the Default and New member frames' "People you should meet" rows.
 
 ## Changes by task
@@ -61,6 +63,12 @@
 - Strings via `Android254Strings`; `core/ui/README.md` entry; four previews (photo via flat painter, initials, connected, long name).
 - First implementer (Haiku) hit its turn limit with the work done; escalated to Sonnet to finish (lint braces only).
 - NOTE (reviewer): compared with Figma by structure only; pixel checks (overline size, spacing, outline radius) need a render.
+
+### Task 7: feature/people skeleton
+- New `people-api` (`MemberProfileKey`, `peopleKeyRegistration`) and `people-impl` (`PeopleModule`, `PeopleCommunityTab` order 20, temporary `PeopleTemporaryMessage` body and `MemberProfileKey` entry registered in `peopleModule`, as Jobs does).
+- Deleted `PeoplePlaceholderTab` and its binding; strings moved to a People namespace (`people_label`, `people_detail_placeholder_*` "Pick a member", `people_temporary_*`), `community_people_*` removed.
+- Wired into `project.yaml`, `shared/module.yaml` and `AppModule`. Escalated to Sonnet (heavy); one fix round (strings).
+- NOTE (reviewer): "People is coming soon" ships under `people_temporary_*` until Task 10.
 
 ## Deviations from spec
 

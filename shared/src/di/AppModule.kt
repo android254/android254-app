@@ -12,6 +12,7 @@ import ke.kotlinke.android254.core.platform.di.platformModule
 import ke.kotlinke.android254.core.platform.push.PushTokenRegistration
 import ke.kotlinke.android254.feature.community.impl.communityModule
 import ke.kotlinke.android254.feature.jobs.impl.jobsModule
+import ke.kotlinke.android254.feature.people.impl.peopleModule
 import ke.kotlinke.android254.feature.talks.impl.talksModule
 import ke.kotlinke.android254.navigation.DeepLinkInbox
 import ke.kotlinke.android254.navigation.appKeyRegistration
@@ -34,6 +35,7 @@ val appModule =
         includes(placeholderNavigationModule)
         includes(communityModule)
         includes(jobsModule)
+        includes(peopleModule)
         includes(talksModule)
         includes(networkModule, localModule, dataModule, platformModule())
         includes(repositoryModule)

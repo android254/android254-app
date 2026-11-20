@@ -106,12 +106,12 @@ Heavy task: dispatch the implementer on Sonnet.
 **Files:** `feature/people/people-api/module.yaml` (new), `feature/people/people-api/src/PeopleKeys.kt` (new), `feature/people/people-impl/module.yaml` (new), `feature/people/people-impl/src/PeopleModule.kt` (new), `feature/people/people-impl/src/PeopleCommunityTab.kt` (new), `feature/community/community-impl/src/PeoplePlaceholderTab.kt` (delete), `feature/community/community-impl/src/CommunityModule.kt` (edit), `core/ui/composeResources/values/strings.xml` (edit), `project.yaml` (edit), `shared/module.yaml` (edit), `shared/src/di/AppModule.kt` (edit), the navigation registration where `jobsKeyRegistration` is used
 **Pattern:** `feature/jobs/jobs-api/src/JobsKeys.kt`, `feature/jobs/jobs-impl/src/JobsCommunityTab.kt`, `feature/jobs/jobs-impl/module.yaml`
 
-- [ ] `MemberProfileKey(memberId: String) : NavKey, DetailPaneKey` and `peopleKeyRegistration`, as Jobs has them.
-- [ ] `PeopleCommunityTab` (order 20): `label()` "People", `Content()` a temporary `StateMessage` until Task 10, and `DetailPlaceholder()` "Pick a member" with a body in the style of the Jobs placeholder's. Bind it in `peopleModule` with `singleOf(::PeopleCommunityTab) { bind<CommunityTab>() }`, and contribute the key registration as `jobsModule` does.
-- [ ] Delete `PeoplePlaceholderTab`, its binding and its now-unused strings (`CommunityPeopleSoon*`, `CommunityPeopleDetailPlaceholder*`). Keep `CommunityPeopleLabel` only if still used; otherwise move the label to a People string.
-- [ ] Add both modules to `project.yaml`, add `people-impl` to `shared`, and include `peopleModule` in `AppModule`. Add an entry provider for `MemberProfileKey` that shows a temporary placeholder until Task 13, registered where Jobs registers `JobDetailKey`'s.
-- [ ] Check: `./kotlin build -p android` and `./kotlin test -p android --include-module=<community impl module>` (the tab-order test).
-- [ ] Commit: `feat(people): feature module and People tab`
+- [x] `MemberProfileKey(memberId: String) : NavKey, DetailPaneKey` and `peopleKeyRegistration`, as Jobs has them.
+- [x] `PeopleCommunityTab` (order 20): `label()` "People", `Content()` a temporary `StateMessage` until Task 10, and `DetailPlaceholder()` "Pick a member" with a body in the style of the Jobs placeholder's. Bind it in `peopleModule` with `singleOf(::PeopleCommunityTab) { bind<CommunityTab>() }`, and contribute the key registration as `jobsModule` does.
+- [x] Delete `PeoplePlaceholderTab`, its binding and its now-unused strings (`CommunityPeopleSoon*`, `CommunityPeopleDetailPlaceholder*`). Keep `CommunityPeopleLabel` only if still used; otherwise move the label to a People string.
+- [x] Add both modules to `project.yaml`, add `people-impl` to `shared`, and include `peopleModule` in `AppModule`. Add an entry provider for `MemberProfileKey` that shows a temporary placeholder until Task 13, registered where Jobs registers `JobDetailKey`'s.
+- [x] Check: `./kotlin build -p android` and `./kotlin test -p android --include-module=<community impl module>` (the tab-order test).
+- [x] Commit: `feat(people): feature module and People tab`
 
 ### Task 8: People presentation mapping and map layout
 **Serves:** R11, R13, R17

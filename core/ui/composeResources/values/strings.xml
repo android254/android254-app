@@ -207,11 +207,11 @@
     <string name="talks_details_load_error_title">Couldn’t load this talk</string>
     <string name="talks_details_load_error_body">Check your connection and try again.</string>
     <string name="talks_details_try_again">Try again</string>
-    <string name="community_people_label">People</string>
-    <string name="community_people_soon_title">People is coming soon</string>
-    <string name="community_people_detail_placeholder_title">Pick a member</string>
-    <string name="community_people_detail_placeholder_body">Choose someone to see their profile.</string>
-    <string name="community_people_soon_body">Meet the Android254 community here once it opens.</string>
+    <string name="people_label">People</string>
+    <string name="people_temporary_title">People is coming soon</string>
+    <string name="people_detail_placeholder_title">Pick a member</string>
+    <string name="people_detail_placeholder_body">Choose someone to see their profile.</string>
+    <string name="people_temporary_body">Meet the Android254 community here once it opens.</string>
     <string name="jobs_label">Jobs</string>
     <string name="jobs_detail_placeholder_title">Pick a role</string>
     <string name="jobs_detail_placeholder_body">Choose a job to see the role, its stack and how to apply.</string>
