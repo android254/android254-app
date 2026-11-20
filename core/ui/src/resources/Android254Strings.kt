@@ -334,4 +334,27 @@ object Android254Strings {
     val PeopleNetworkNewBody: StringResource get() = Res.string.people_network_new_body
     val PeopleNetworkStateExpanded: StringResource get() = Res.string.people_network_state_expanded
     val PeopleNetworkStateCollapsed: StringResource get() = Res.string.people_network_state_collapsed
+    val PeopleProfileTitle: StringResource get() = Res.string.people_profile_title
+    val PeopleProfileShare: StringResource get() = Res.string.people_profile_share
+    val PeopleProfileInCommon: StringResource get() = Res.string.people_profile_in_common
+    val PeopleProfileTopicsOverline: StringResource get() = Res.string.people_profile_topics_overline
+    val PeopleProfileTalks: StringResource get() = Res.string.people_profile_talks
+    val PeopleProfileOpenLink: StringResource get() = Res.string.people_profile_open_link
+    val PeopleProfileMentorTitle: StringResource get() = Res.string.people_profile_mentor_title
+    val PeopleProfileMentorBody: StringResource get() = Res.string.people_profile_mentor_body
+    val PeopleProfileRequestMentorship: StringResource get() = Res.string.people_profile_request_mentorship
+    val PeopleProfileRemoveTitle: StringResource get() = Res.string.people_profile_remove_title
+    val PeopleProfileRemoveBody: StringResource get() = Res.string.people_profile_remove_body
+    val PeopleProfileRemoveConfirm: StringResource get() = Res.string.people_profile_remove_confirm
+    val PeopleProfileRemoveCancel: StringResource get() = Res.string.people_profile_remove_cancel
+    val PeopleProfileErrorTitle: StringResource get() = Res.string.people_profile_error_title
+    val PeopleProfileErrorBody: StringResource get() = Res.string.people_profile_error_body
+    val PeopleToastRemoveFailed: StringResource get() = Res.string.people_toast_remove_failed
+    val PeopleToastMentorshipSent: StringResource get() = Res.string.people_toast_mentorship_sent
+    val PeopleToastMentorshipAlready: StringResource get() = Res.string.people_toast_mentorship_already
+    val PeopleToastMentorshipFailed: StringResource get() = Res.string.people_toast_mentorship_failed
+    val PeopleToastOpenLinkFailed: StringResource get() = Res.string.people_toast_open_link_failed
+    val PeopleLinkGithub: StringResource get() = Res.string.people_link_github
+    val PeopleLinkLinkedin: StringResource get() = Res.string.people_link_linkedin
+    val PeopleLinkX: StringResource get() = Res.string.people_link_x
 }

@@ -187,13 +187,13 @@ Heavy task (many tests): dispatch the implementer on Sonnet.
 **Files:** `feature/people/people-impl/src/profile/MemberProfileRoute.kt` (new), `feature/people/people-impl/src/profile/MemberProfileContent.kt` (new), `feature/people/people-impl/src/profile/MemberProfileSections.kt` (new), `feature/people/people-impl/src/PeopleModule.kt` or the entry provider from Task 7 (edit), `core/ui/composeResources/values/strings.xml` (edit)
 **Pattern:** `feature/jobs/jobs-impl/src/detail/JobDetailContent.kt`
 
-- [ ] Crop and read every Member profile frame and the 840 frame's right pane. Figma draws a chevron on talk rows; leave it out (design.md: rows don't navigate yet).
-- [ ] `MemberProfileRoute`: the ViewModel, `CollectEffects` (open the link with `LocalUriHandler`), and Back. Replace Task 7's temporary entry content with it.
-- [ ] `MemberProfileContent` in `Android254Scaffold`: a top bar "Member" with Back and a Share `IconButton`. Then the header (`Avatar` LG, name, headline, a `StatusBadge`-style tag badge with the bolt icon, link `Chip`s of type Assist with the GitHub brand or open-in-new icon), and Connect (Filled) or Connected (Outlined, with the check) as in the frames. Then In common (overline "<n> TOPICS", `SectionHeader`, Topic chips in a `FlowRow`), Talks (`ListItem` rows with a mic `ListItemIcon`, no chevron), and the mentorship `InlineNote` with the school icon and a Tonal "Request mentorship". Hide empty sections. Remove connection is a destructive `ConfirmDialog` with the R16 copy. Loading and Error follow their frames.
-- [ ] Section composables take only the fields they need.
-- [ ] Previews at the bottom: the screen annotation with a `@PreviewParameter` provider for Not connected, Connected, Full scroll (talks and mentorship), Remove connection dialog, Loading and Error.
-- [ ] Check: `./kotlin build -p android`; compare the previews with the exports; on a device, open a profile folded (single pane) and unfolded (beside the list, with the row highlighted).
-- [ ] Commit: `feat(people): member profile screen`
+- [x] Crop and read every Member profile frame and the 840 frame's right pane. Figma draws a chevron on talk rows; leave it out (design.md: rows don't navigate yet).
+- [x] `MemberProfileRoute`: the ViewModel, `CollectEffects` (open the link with `LocalUriHandler`), and Back. Replace Task 7's temporary entry content with it.
+- [x] `MemberProfileContent` in `Android254Scaffold`: a top bar "Member" with Back and a Share `IconButton`. Then the header (`Avatar` LG, name, headline, a `StatusBadge`-style tag badge with the bolt icon, link `Chip`s of type Assist with the GitHub brand or open-in-new icon), and Connect (Filled) or Connected (Outlined, with the check) as in the frames. Then In common (overline "<n> TOPICS", `SectionHeader`, Topic chips in a `FlowRow`), Talks (`ListItem` rows with a mic `ListItemIcon`, no chevron), and the mentorship `InlineNote` with the school icon and a Tonal "Request mentorship". Hide empty sections. Remove connection is a destructive `ConfirmDialog` with the R16 copy. Loading and Error follow their frames.
+- [x] Section composables take only the fields they need.
+- [x] Previews at the bottom: the screen annotation with a `@PreviewParameter` provider for Not connected, Connected, Full scroll (talks and mentorship), Remove connection dialog, Loading and Error.
+- [x] Check: `./kotlin build -p android`; compare the previews with the exports; on a device, open a profile folded (single pane) and unfolded (beside the list, with the row highlighted).
+- [x] Commit: `feat(people): member profile screen`
 
 ### Task 14: Pending real API
 **Serves:** R20

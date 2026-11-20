@@ -2,11 +2,11 @@
 
 ## Current state
 
-- Tasks 1 to 12 done (through the profile ViewModel). `./kotlin build -p android` passes.
-- Next: Task 13 (profile screen), then 14 (pending API), 15 (Maestro).
-- Task 13: Route gets the VM with `koinViewModel { parametersOf(MemberId(key.memberId)) }` and must send `LabelsResolved`; toasts and `OpenUrl` are effects. Move the misplaced placeholder KDoc in `MemberProfileViewModel.kt` from `MEMBER_ID` to `PROFILE_BASE_URL`.
+- Tasks 1 to 13 done (through the profile screen). `./kotlin build -p android` passes.
+- Next: Task 14 (pending API in walkthrough), then 15 (Maestro flow).
+- Open for the maintainer: Task 13's device check (open a profile folded and unfolded, with the row highlighted).
 - Task 13: replace the `MemberProfileKey` entry (currently the "Pick a member" `DetailPlaceholder`). If it needs a selected-row style, move `MemberRow`'s ad hoc style into core/ui `ListItem` as `selected` (with README).
-- Open: `core/testing` ↔ `core/platform` test-scoped cycle (Task 5); MemberCard and Developer network previews not yet rendered against the crops (Tasks 6, 10, 11; map stroke widths are estimates); `PROFILE_BASE_URL` is the placeholder `https://android254.dev/members` (maintainer's call; no public profile page or deep links yet); map centre shows "You" initials, not the viewer's avatar (R11); `tagChipLabel` maps any non-mentor tag ID to Speakers.
+- Open: `core/testing` ↔ `core/platform` test-scoped cycle (Task 5); MemberCard and Developer network previews not yet rendered against the crops (Tasks 6, 10, 11, 13; map stroke widths are estimates); `PROFILE_BASE_URL` is the placeholder `https://android254.dev/members` (maintainer's call; no public profile page or deep links yet); map centre shows "You" initials, not the viewer's avatar (R11); `tagChipLabel` maps any non-mentor tag ID to Speakers.
 - Known issues: module names differ from paths (`domain`, `testing`, `network`, `local`, `data`, `people-impl`, `community-impl`); get exact names from `./kotlin show modules`. Implementers hit the 25-turn limit on heavy tasks; tell them to run builds in the foreground with quiet logs.
 
 ## How to verify
@@ -19,6 +19,7 @@
 - Task 7: `./kotlin build -p android`; `./kotlin test -p android --include-module=community-impl`
 - Task 8: `./kotlin test -p android --include-module=people-impl`
 - Task 9: `./kotlin test -p android --include-module=people-impl`
+- Task 13: `./kotlin build -p android`; render the `MemberProfileContent` previews against the Member profile frames; on a device, open a profile folded (single pane) and unfolded (beside the list, row highlighted).
 - Task 12: `./kotlin test -p android --include-module=people-impl`
 - Task 11: `./kotlin build -p android`; render the `NetworkCard`/`NetworkMap` previews and compare with the Default, Map expanded and New member frames (stroke widths, colours, label style).
 - Task 10: `./kotlin build -p android`; render the `DeveloperNetworkContent` previews (Default, New member, selected row, Loading, No results ×2, Error, Offline, Guest) and compare with the Developer network frames.
@@ -104,6 +105,12 @@
 - Koin: `viewModel { params -> ... }` with a comment (member-ID param and defaulted `Clock`), as `JobDetailViewModel`. `people-impl` now depends on `core/platform` for `ShareService`.
 - `PROFILE_BASE_URL` is a placeholder (`https://android254.dev/members`), per the maintainer. `LinkModel.label` is the URL without scheme; a failed connection-state read counts as NotConnected; any member failure shows Error. Escalated to Sonnet (heavy).
 - NOTE (reviewer): `requestMentorship()` doesn't guard `mentorshipVisible`/`isMe`; the UI hides the button then.
+
+### Task 13: Member profile screen
+- `MemberProfileRoute` (keyed `koinViewModel` with `parametersOf`, sends `LabelsResolved`, effects to toasts, links via `LocalUriHandler`), `MemberProfileContent` (`Android254Scaffold`, "Member" top bar with Back and Share) and `MemberProfileSections` (header, badge, link chips, Connect/Connected, In common, Talks without chevron, mentorship note, destructive remove `ConfirmDialog`, loading and error). Replaces the temporary `MemberProfileKey` entry. 23 strings.
+- core/ui `TopBar` gained an `actions` slot (README and a Share-action preview) for the Share button; fix round after review also dropped `heading()` from the loading skeleton.
+- Moved the placeholder KDoc onto `PROFILE_BASE_URL`. Previews built, not rendered; 840 right-pane crop unused. Device check left for the maintainer. Escalated to Sonnet (heavy).
+- NOTE (reviewer): `MentorshipAlready` fills a `{name}` token with `replace` in the Route because effects aren't resolved in the ViewModel.
 
 ## Deviations from spec
 

@@ -326,4 +326,27 @@
     <string name="people_network_new_body">Connect with someone above or scan a member’s code at the next meetup. Your map appears after your first connection.</string>
     <string name="people_network_state_expanded">Expanded</string>
     <string name="people_network_state_collapsed">Collapsed</string>
+    <string name="people_profile_title">Member</string>
+    <string name="people_profile_share">Share profile</string>
+    <string name="people_profile_in_common">In common</string>
+    <string name="people_profile_topics_overline">%1$d TOPICS</string>
+    <string name="people_profile_talks">Talks</string>
+    <string name="people_profile_open_link">Open %1$s</string>
+    <string name="people_profile_mentor_title">Mentors first-time speakers</string>
+    <string name="people_profile_mentor_body">Ask to be paired with %1$s when you submit a talk.</string>
+    <string name="people_profile_request_mentorship">Request mentorship</string>
+    <string name="people_profile_remove_title">Remove connection?</string>
+    <string name="people_profile_remove_body">You and %1$s will no longer see each other in your connections. You can connect again any time.</string>
+    <string name="people_profile_remove_confirm">Remove</string>
+    <string name="people_profile_remove_cancel">Cancel</string>
+    <string name="people_profile_error_title">Couldn’t load this profile</string>
+    <string name="people_profile_error_body">Check your connection and try again.</string>
+    <string name="people_toast_remove_failed">Couldn’t remove the connection. Try again.</string>
+    <string name="people_toast_mentorship_sent">Mentorship requested</string>
+    <string name="people_toast_mentorship_already">You’ve already asked %1$s</string>
+    <string name="people_toast_mentorship_failed">Couldn’t send the request. Try again.</string>
+    <string name="people_toast_open_link_failed">Couldn’t open the link.</string>
+    <string name="people_link_github">GitHub</string>
+    <string name="people_link_linkedin">LinkedIn</string>
+    <string name="people_link_x">X</string>
 </resources>

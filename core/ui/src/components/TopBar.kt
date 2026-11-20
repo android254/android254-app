@@ -2,6 +2,7 @@ package ke.kotlinke.android254.core.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +34,8 @@ import org.jetbrains.compose.resources.stringResource
  *
  * A screen that ends a flow rather than going back can swap the arrow for another icon with [navigationIcon] and
  * [navigationDescription], such as [Android254Icons.Close] with "Close". Both still run [onBack].
+ *
+ * [actions] adds trailing buttons (such as an [IconButton]) after the title.
  */
 @Composable
 fun TopBar(
@@ -41,6 +44,7 @@ fun TopBar(
     modifier: Modifier = Modifier,
     navigationIcon: DrawableResource = Android254Icons.ArrowBack,
     navigationDescription: String = stringResource(Android254Strings.TopBarBack),
+    actions: @Composable RowScope.() -> Unit = {},
 ) {
     val spacing = Android254Theme.spacing
     val sizes = Android254Theme.sizes
@@ -70,6 +74,7 @@ fun TopBar(
                     .weight(1f)
                     .semantics { heading() },
         )
+        actions()
     }
 }
 
@@ -78,6 +83,7 @@ data class TopBarSample(
     val title: String,
     val showBack: Boolean,
     val showClose: Boolean = false,
+    val showAction: Boolean = false,
 )
 
 class TopBarPreviewProvider : PreviewParameterProvider<TopBarSample> {
@@ -86,6 +92,7 @@ class TopBarPreviewProvider : PreviewParameterProvider<TopBarSample> {
             TopBarSample(title = "Submit a talk", showBack = true),
             TopBarSample(title = "Submit a talk", showBack = false),
             TopBarSample(title = "Your talk", showBack = true, showClose = true),
+            TopBarSample(title = "Profile", showBack = true, showAction = true),
             TopBarSample(
                 title = "Submit a talk with a much longer title that wraps when the font is large",
                 showBack = true,
@@ -119,6 +126,11 @@ private fun TopBarPreview(
                 } else {
                     stringResource(Android254Strings.TopBarBack)
                 },
+            actions = {
+                if (sample.showAction) {
+                    IconButton(icon = Android254Icons.Share, contentDescription = "Share", onClick = {})
+                }
+            },
         )
     }
 }

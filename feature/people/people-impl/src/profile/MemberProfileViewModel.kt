@@ -30,8 +30,9 @@ import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlinx.coroutines.Job as CoroutineJob
 
-/** A placeholder until a public profile page (and possibly deep links) exists. */
 private const val MEMBER_ID = "member_id"
+
+/** A placeholder until a public profile page (and possibly deep links) exists. */
 private const val PROFILE_BASE_URL = "https://android254.dev/members"
 
 /**

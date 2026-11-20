@@ -1331,14 +1331,15 @@ The root of every screen, in `components/Scaffold.kt`. It wraps Material's `Scaf
 
 ### TopBar
 
-The top app bar for a screen that isn't a tab (Figma: TopAppBar, 112:690), in `components/TopBar.kt`. It is `TopBar(title: String, onBack: (() -> Unit)?, modifier, navigationIcon, navigationDescription)`.
+The top app bar for a screen that isn't a tab (Figma: TopAppBar, 112:690), in `components/TopBar.kt`. It is `TopBar(title: String, onBack: (() -> Unit)?, modifier, navigationIcon, navigationDescription, actions)`.
 
 - **Use when** a screen or step needs a back arrow and a title. Use the navigation bar for the top-level tabs, not this.
 - **Layout:** a surface-coloured row, `sizes.topBarHeight` (64dp) tall, with `spacing.space4` side padding. The back arrow is an `IconButton` (`ArrowBack`) in a 48dp target, `spacing.inlineGap` from the title. The title is `titleLarge` in onSurface and a TalkBack heading.
 - **Back:** the arrow shows only when `onBack` is set. Without it, a 48dp gap keeps the title where it is on a screen with an arrow. The arrow's description is "Back" (`Android254Strings.TopBarBack`).
 - **Close instead of back:** a screen that ends a flow passes `navigationIcon = Android254Icons.Close` and `navigationDescription = stringResource(Android254Strings.TopBarClose)`. The icon still runs `onBack`. The defaults are the arrow and "Back".
+- **Actions:** `actions` is a `RowScope` slot after the title for trailing buttons, such as a Share `IconButton`. Empty by default.
 - **200% font:** the row grows to fit a wrapped title, instead of clipping it.
-- **Previews:** `TopBarPreview` (`TopBarPreviewProvider`) covers a title with and without the arrow, with the close icon, and a long title.
+- **Previews:** `TopBarPreview` (`TopBarPreviewProvider`) covers a title with and without the arrow, with the close icon, with a trailing action, and a long title.
 
 ### StepProgressHeader
 
