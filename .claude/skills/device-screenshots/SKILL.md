@@ -100,6 +100,8 @@ Whenever a run is going (when it starts, at every check-in or answer, when anyth
   4. Test the fix with a scratch-flow probe before handing it to an agent.
 - **Count the shots:** each `<flow>/<combo>/` should hold that flow's full set (submit-talk 8, panel-talk 6, panel-invite 4, jobs 6), with no `FAILED-*` files left.
 
+Assertion-only feature tests live apart in `.maestro/tests/` (run with `maestro test .maestro/tests`, not by `scripts/screenshots.sh`). The quirks below apply to them too.
+
 ## Maestro quirks (learned on the device)
 
 - **Tapping a label doesn't focus its field.** The field is a separate node between its label and the element below it. Use `subflows/clear-field.yaml` (FIELD_LABEL, FIELD_BELOW) or `subflows/type-in-field.yaml` (plus TEXT).

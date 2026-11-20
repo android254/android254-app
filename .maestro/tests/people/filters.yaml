@@ -1,0 +1,49 @@
+appId: ke.kotlinke.android254
+name: People filters
+---
+# Relies on the tags in core/testing PeopleFixtures:
+#   Mentor:        Faith Achieng, Amani Kimani, Achieng Odhiambo
+#   Speaker:       Brian Otieno, Faith Achieng, Kevin Mutua
+#   Open to work:  Brian Otieno, Kevin Kipkemboi
+# Brian and Amani are connected, so they appear only in Members and not in the suggestions row.
+# Chips sit above the cards, so index 0 is the chip (as in flows/jobs.yaml).
+- runFlow: ../../subflows/open-people.yaml
+
+# After each chip tap, wait for the filtered state first: the network card and suggestions row
+# hide under any filter. Then assert on a member who sorts near the top unfiltered (shared
+# topics desc, then name: Amani, Achieng Odhiambo, Faith, Kevin Kipkemboi, Mercy, Wanjiku) and
+# who the filter excludes.
+- tapOn:
+    text: "Mentors"
+    index: 0
+- extendedWaitUntil:
+    notVisible: "Your network|People you should meet"
+    timeout: 20000
+- assertVisible: ".*Amani Kimani.*"
+- assertNotVisible: ".*Kevin Kipkemboi.*"
+
+- tapOn:
+    text: "Speakers"
+    index: 0
+# Amani (a mentor, not a speaker) leaving the list marks the Speakers filter as applied.
+- extendedWaitUntil:
+    notVisible: ".*Amani Kimani.*"
+    timeout: 20000
+- assertVisible: ".*Faith Achieng.*"
+
+# Faith is a Speaker who is not open to work, so she leaves the list.
+- tapOn:
+    text: "Open to work"
+    index: 0
+- extendedWaitUntil:
+    notVisible: ".*Faith Achieng.*"
+    timeout: 20000
+- assertVisible: ".*Brian Otieno.*"
+
+# Everyone restores the full list, with the network card back.
+- tapOn:
+    text: "Everyone"
+    index: 0
+- extendedWaitUntil:
+    visible: "Your network|People you should meet"
+    timeout: 20000

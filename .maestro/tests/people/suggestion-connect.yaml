@@ -1,0 +1,30 @@
+appId: ke.kotlinke.android254
+name: People suggestion connect
+---
+# Relies on the suggestions being the not-connected members (Kevin Kipkemboi first, then Zawadi
+# Hassan and others), so the row has Connect buttons and no Connected ones. Brian, Faith and Amani
+# are connected, so they never appear in the row. The checks are scoped between the "People you
+# should meet" title and the "Members" title, so the Members list can't match.
+- runFlow: ../../subflows/open-people.yaml
+
+- assertVisible: "People you should meet"
+- assertVisible:
+    text: "Connect"
+    below: "People you should meet"
+    above: "Members"
+- assertNotVisible:
+    text: "Connected"
+    below: "People you should meet"
+    above: "Members"
+
+- tapOn:
+    text: "Connect"
+    index: 0
+    below: "People you should meet"
+    above: "Members"
+- extendedWaitUntil:
+    visible:
+      text: "Connected"
+      below: "People you should meet"
+      above: "Members"
+    timeout: 20000

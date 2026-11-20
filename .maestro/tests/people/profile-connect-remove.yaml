@@ -1,0 +1,58 @@
+appId: ke.kotlinke.android254
+name: People profile connect and remove
+---
+# Relies on Zawadi Hassan (headline "Designer who codes Compose") not being connected.
+# Profile buttons are scoped below the headline, as flows/people.yaml does, so list cards can't
+# match at 600dp and wider, where the profile opens beside the list.
+# Note: "Designer who codes Compose" can also be on Zawadi's list card at 600dp and wider, so
+# `below:` may resolve to the card there. No profile-only text anchors the buttons more tightly.
+- runFlow: ../../subflows/open-people.yaml
+- runFlow:
+    file: ../../subflows/open-member.yaml
+    env:
+      MEMBER: ".*Zawadi Hassan.*"
+- extendedWaitUntil:
+    visible:
+      text: "Connect"
+      below: "Designer who codes Compose"
+    timeout: 20000
+
+# Connect.
+- tapOn:
+    text: "Connect"
+    below: "Designer who codes Compose"
+- extendedWaitUntil:
+    visible:
+      text: "Connected"
+      below: "Designer who codes Compose"
+    timeout: 20000
+
+# Connected opens the dialog. Cancel keeps the connection.
+- tapOn:
+    text: "Connected"
+    below: "Designer who codes Compose"
+- extendedWaitUntil:
+    visible: "Remove connection\\?"
+    timeout: 20000
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible:
+      text: "Connected"
+      below: "Designer who codes Compose"
+    timeout: 20000
+- assertNotVisible: "Remove connection\\?"
+
+# Again, then Remove: the profile offers Connect.
+- tapOn:
+    text: "Connected"
+    below: "Designer who codes Compose"
+- extendedWaitUntil:
+    visible: "Remove connection\\?"
+    timeout: 20000
+- tapOn: "Remove"
+- extendedWaitUntil:
+    visible:
+      text: "Connect"
+      below: "Designer who codes Compose"
+    timeout: 20000
+- assertNotVisible: "Remove connection\\?"

@@ -1,0 +1,29 @@
+appId: ke.kotlinke.android254
+name: People profile navigation
+---
+# Works at every width. At single pane a profile opens full screen, and at 600dp and wider it
+# opens beside the list, so the steps wait for the profile's content and leave with the Back arrow,
+# which exists at both (as in flows/jobs.yaml). Relies on Zawadi Hassan, headline
+# "Designer who codes Compose".
+# Note: "Designer who codes Compose" can also be on Zawadi's list card at 600dp and wider, so
+# `below:` may resolve to the card there. No profile-only text anchors the buttons more tightly.
+- runFlow: ../../subflows/open-people.yaml
+- runFlow:
+    file: ../../subflows/open-member.yaml
+    env:
+      MEMBER: ".*Zawadi Hassan.*"
+- extendedWaitUntil:
+    visible:
+      text: "Connect"
+      below: "Designer who codes Compose"
+    timeout: 20000
+- assertVisible: "Share profile"
+
+- tapOn: "Back"
+# At 600dp and wider the list is already on screen, so also wait for the profile to close.
+- extendedWaitUntil:
+    notVisible: "Share profile"
+    timeout: 20000
+- assertNotVisible: "Share profile"
+- assertVisible: "Search by skill or name"
+- assertVisible: "Your network"

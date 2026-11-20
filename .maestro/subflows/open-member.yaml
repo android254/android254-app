@@ -1,0 +1,21 @@
+# Scrolls the People directory until a member's card shows, then taps it.
+#
+# Why: scrollUntilVisible swipes mid-screen, which is the detail pane from 600dp. Swiping on the
+# left of the screen is in the list at every width (same approach as flows/jobs.yaml).
+#
+# Parameters (env):
+#   MEMBER  regex of the member's card text, e.g. ".*Zawadi Hassan.*".
+appId: ke.kotlinke.android254
+---
+- repeat:
+    while:
+      notVisible: ${MEMBER}
+    times: 12
+    commands:
+      - swipe:
+          start: 20%, 75%
+          end: 20%, 35%
+          duration: 400
+- tapOn:
+    text: ${MEMBER}
+    index: 0
