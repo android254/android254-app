@@ -13,10 +13,9 @@ sealed interface PeopleFilter {
     /** Members who are open to work. */
     data object OpenToWork : PeopleFilter
 
-    /** Members who carry the tag [id]. [label] is the chip's text. */
+    /** Members who carry the tag [id]. The chip's text comes from the screen's strings. */
     data class Tag(
         val id: TagId,
-        val label: String,
     ) : PeopleFilter
 
     companion object {
@@ -24,8 +23,8 @@ sealed interface PeopleFilter {
         val chips: List<PeopleFilter> =
             listOf(
                 Everyone,
-                Tag(TagId("mentor"), "Mentors"),
-                Tag(TagId("speaker"), "Speakers"),
+                Tag(TagId("mentor")),
+                Tag(TagId("speaker")),
                 OpenToWork,
             )
     }

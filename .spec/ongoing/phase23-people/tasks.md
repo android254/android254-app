@@ -146,13 +146,13 @@ Heavy task (many tests): dispatch the implementer on Sonnet.
 **Files:** `feature/people/people-impl/src/network/DeveloperNetworkRoute.kt` (new), `feature/people/people-impl/src/network/DeveloperNetworkContent.kt` (new), `feature/people/people-impl/src/network/DeveloperNetworkSections.kt` (new), `feature/people/people-impl/src/PeopleCommunityTab.kt` (edit), `core/ui/composeResources/values/strings.xml` (edit)
 **Pattern:** `feature/jobs/jobs-impl/src/board/JobBoardContent.kt`
 
-- [ ] Crop and read every Developer network frame except Map expanded.
-- [ ] `DeveloperNetworkRoute`: the ViewModel, its state, `collectAsLazyPagingItems()`, and `CollectEffects` (navigate to `MemberProfileKey`).
-- [ ] `DeveloperNetworkContent`: one `LazyColumn` with no scaffold of its own. It holds the `SearchField` "Search by skill or name" (with no scan button, per design.md), the chip row, a slot for the network section (a placeholder `Box` until Task 11), People you should meet (overline, `SectionHeader`, a `LazyRow` of `MemberCard`s), "SORTED BY SHARED TOPICS" / "Members", member `ListItem`s (with the selected style when `selectedMemberId` matches, per the 840 frame) and the paging append footer. Loading uses `Skeleton` as in the Loading frame. No results, Error, Offline and Guest use `StateMessage` with the R14 and design.md copy.
-- [ ] Section composables take only the fields they need. Replace `PeopleCommunityTab.Content()` with `DeveloperNetworkRoute()`.
-- [ ] Previews at the bottom: the screen annotation with a `@PreviewParameter` provider for Default, New member, a selected row, Loading, No results (query), No results (filter), Error, Offline and Guest. Build `LazyPagingItems` from `flowOf(PagingData.from(...))`.
-- [ ] Check: `./kotlin build -p android`; compare the previews with the crops.
-- [ ] Commit: `feat(people): developer network screen`
+- [x] Crop and read every Developer network frame except Map expanded.
+- [x] `DeveloperNetworkRoute`: the ViewModel, its state, `collectAsLazyPagingItems()`, and `CollectEffects` (navigate to `MemberProfileKey`).
+- [x] `DeveloperNetworkContent`: one `LazyColumn` with no scaffold of its own. It holds the `SearchField` "Search by skill or name" (with no scan button, per design.md), the chip row, a slot for the network section (a placeholder `Box` until Task 11), People you should meet (overline, `SectionHeader`, a `LazyRow` of `MemberCard`s), "SORTED BY SHARED TOPICS" / "Members", member `ListItem`s (with the selected style when `selectedMemberId` matches, per the 840 frame) and the paging append footer. Loading uses `Skeleton` as in the Loading frame. No results, Error, Offline and Guest use `StateMessage` with the R14 and design.md copy.
+- [x] Section composables take only the fields they need. Replace `PeopleCommunityTab.Content()` with `DeveloperNetworkRoute()`.
+- [x] Previews at the bottom: the screen annotation with a `@PreviewParameter` provider for Default, New member, a selected row, Loading, No results (query), No results (filter), Error, Offline and Guest. Build `LazyPagingItems` from `flowOf(PagingData.from(...))`.
+- [x] Check: `./kotlin build -p android`; compare the previews with the crops.
+- [x] Commit: `feat(people): developer network screen`
 
 ### Task 11: Your network card and map
 **Serves:** R11, NF1

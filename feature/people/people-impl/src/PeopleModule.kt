@@ -2,10 +2,13 @@ package ke.kotlinke.android254.feature.people.impl
 
 import ke.kotlinke.android254.core.navigation.navKeys
 import ke.kotlinke.android254.core.navigation.navigation
+import ke.kotlinke.android254.core.ui.components.DetailPlaceholder
+import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.feature.community.api.CommunityTab
 import ke.kotlinke.android254.feature.people.api.MemberProfileKey
 import ke.kotlinke.android254.feature.people.api.peopleKeyRegistration
 import ke.kotlinke.android254.feature.people.impl.network.DeveloperNetworkViewModel
+import org.jetbrains.compose.resources.stringResource
 import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModelOf
@@ -17,6 +20,11 @@ val peopleModule =
         singleOf(::PeopleCommunityTab) { bind<CommunityTab>() }
         viewModelOf(::DeveloperNetworkViewModel)
         // Temporary until the member profile screen lands.
-        navigation<MemberProfileKey> { PeopleTemporaryMessage() }
+        navigation<MemberProfileKey> {
+            DetailPlaceholder(
+                title = stringResource(Android254Strings.PeopleDetailPlaceholderTitle),
+                body = stringResource(Android254Strings.PeopleDetailPlaceholderBody),
+            )
+        }
         navKeys("people", peopleKeyRegistration)
     }

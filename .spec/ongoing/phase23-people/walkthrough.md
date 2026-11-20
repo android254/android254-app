@@ -2,10 +2,10 @@
 
 ## Current state
 
-- Tasks 1 to 9 done (through the Developer network ViewModel). `./kotlin build -p android` passes.
-- Next: Task 10 (network screen), then 11 (network card and map), 12 and 13 (profile).
-- Task 10: the Route must send `LabelsResolved` (suggestions and members stay empty until it does); chip labels "Mentors"/"Speakers" are hard-coded in `PeopleFilter.chips`, so move them to strings; delete `people_temporary_*` and `PeopleTemporaryMessage`.
-- Open: `core/testing` ↔ `core/platform` test-scoped cycle (Task 5); MemberCard previews not eyeballed at pixel level (Task 6).
+- Tasks 1 to 10 done (through the Developer network screen). `./kotlin build -p android` passes.
+- Next: Task 11 (network card and map, fills the empty network slot `Box` in `DeveloperNetworkContent`), then 12 and 13 (profile).
+- Task 13: replace the `MemberProfileKey` entry (currently the "Pick a member" `DetailPlaceholder`). If it needs a selected-row style, move `MemberRow`'s ad hoc style into core/ui `ListItem` as `selected` (with README).
+- Open: `core/testing` ↔ `core/platform` test-scoped cycle (Task 5); MemberCard and Developer network previews not yet rendered against the crops (Tasks 6, 10); `tagChipLabel` maps any non-mentor tag ID to Speakers.
 - Known issues: module names differ from paths (`domain`, `testing`, `network`, `local`, `data`, `people-impl`, `community-impl`); get exact names from `./kotlin show modules`. Implementers hit the 25-turn limit on heavy tasks; tell them to run builds in the foreground with quiet logs.
 
 ## How to verify
@@ -18,6 +18,7 @@
 - Task 7: `./kotlin build -p android`; `./kotlin test -p android --include-module=community-impl`
 - Task 8: `./kotlin test -p android --include-module=people-impl`
 - Task 9: `./kotlin test -p android --include-module=people-impl`
+- Task 10: `./kotlin build -p android`; render the `DeveloperNetworkContent` previews (Default, New member, selected row, Loading, No results ×2, Error, Offline, Guest) and compare with the Developer network frames.
 - Task 6: `./kotlin build -p android`; render the `MemberCard` previews and compare with the Default and New member frames' "People you should meet" rows.
 
 ## Changes by task
@@ -81,6 +82,13 @@
 - 15 ViewModel tests on the fakes (suggestions wired to `connect`). `people-impl` gained paging deps; 7 People accessors in `Android254Strings`.
 - First implementer hit its turn limit (with a long background build) after doing the work; a fresh Sonnet one verified it. Escalated to Sonnet (heavy).
 - NOTE (reviewer): chip labels "Mentors"/"Speakers" are hard-coded per the task text; `Retry` and `ClearSearch` have no dedicated tests (not required).
+
+### Task 10: Developer network screen and states
+- `DeveloperNetworkRoute` (sends `LabelsResolved`, collects paging, navigates to `MemberProfileKey`), `DeveloperNetworkContent` (one `LazyColumn`: search, chips, network slot `Box`, suggestions `LazyRow` of `MemberCard`s, Members list, append footer, skeleton loading, `StateMessage` states) and `DeveloperNetworkSections`. `PeopleCommunityTab.Content()` now shows the route.
+- Chip labels moved to strings (`PeopleFilter.Tag` lost `label`; the screen maps tag IDs). `people_temporary_*` and `PeopleTemporaryMessage` deleted; the `MemberProfileKey` entry shows the "Pick a member" placeholder until Task 13.
+- Selected row: `MemberRow` adds a primaryContainer background and 2dp primary border (core/ui `ListItem` has no selected state). No scan button (design.md); no "See all" (no destination, not in spec).
+- Previews built, not rendered. Escalated to Sonnet (heavy).
+- NOTE (reviewer): `tagChipLabel` maps every non-mentor tag ID to Speakers; safe while `chips` is fixed.
 
 ## Deviations from spec
 
