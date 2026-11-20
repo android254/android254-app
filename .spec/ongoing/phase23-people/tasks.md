@@ -94,12 +94,12 @@ Heavy task: dispatch the implementer on Sonnet.
 **Files:** `core/ui/src/components/MemberCard.kt` (new), `core/ui/composeResources/values/strings.xml` (edit), `core/ui/README.md` (edit)
 **Pattern:** `core/ui/src/components/JobCard.kt`
 
-- [ ] Crop the Default frame's "People you should meet" row and the New member frame's (initials) row at full resolution.
-- [ ] `MemberCard(name: String, overline: String?, sharedTopics: String, connected: Boolean, onConnect: () -> Unit, modifier: Modifier = Modifier, avatarUrl: String? = null)`. It has an `Avatar` (MD), the overline in the brand colour Mono label style, the name in Title style wrapping to 2 lines, the shared-topics line, and a full-width Tonal `Button` "Connect", or "Connected" with the check icon, disabled. It's a fixed width from a size token, and the outline and shape match the frame. Use theme roles and tokens only.
-- [ ] Previews at the bottom, using the component annotation and wrapper: with a photo (a flat painter, as Avatar's previews do), initials, connected, and a long name.
-- [ ] `core/ui/README.md`: a MemberCard entry (use when, don't use when, parameters, previews).
-- [ ] Check: `./kotlin build -p android`; compare the previews with the crops.
-- [ ] Commit: `feat(ui): MemberCard`
+- [x] Crop the Default frame's "People you should meet" row and the New member frame's (initials) row at full resolution.
+- [x] `MemberCard(name: String, overline: String?, sharedTopics: String, connected: Boolean, onConnect: () -> Unit, modifier: Modifier = Modifier, avatarUrl: String? = null)`. It has an `Avatar` (MD), the overline in the brand colour Mono label style, the name in Title style wrapping to 2 lines, the shared-topics line, and a full-width Tonal `Button` "Connect", or "Connected" with the check icon, disabled. It's a fixed width from a size token, and the outline and shape match the frame. Use theme roles and tokens only.
+- [x] Previews at the bottom, using the component annotation and wrapper: with a photo (a flat painter, as Avatar's previews do), initials, connected, and a long name.
+- [x] `core/ui/README.md`: a MemberCard entry (use when, don't use when, parameters, previews).
+- [x] Check: `./kotlin build -p android`; compare the previews with the crops.
+- [x] Commit: `feat(ui): MemberCard`
 
 ### Task 7: feature/people skeleton
 **Serves:** R9, NF3

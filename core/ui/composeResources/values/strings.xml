@@ -22,6 +22,8 @@
     <string name="search_filters">Filters</string>
     <string name="job_save">Save job</string>
     <string name="job_verified">Verified company</string>
+    <string name="member_connect">Connect</string>
+    <string name="member_connected">Connected</string>
     <string name="toast_dismiss">Dismiss</string>
     <string name="search_filters_applied">%1$d applied</string>
     <string name="sponsor_overflow">%1$d more sponsors</string>

@@ -705,6 +705,31 @@ JobCard(
 )
 ```
 
+### MemberCard
+
+A member in the People you should meet row, from Figma (People tab, Developer network, the Default and New member frames). It sits on `Android254Card` at a fixed `Android254Sizes.memberCardWidth` (152dp).
+
+- **Use when** a member is offered as a connection: one card in a horizontal row of suggestions. Use `Avatar` inside a list row for a member in a plain list.
+- **Don't use when** the item is a job, a talk or a session (use `JobCard`, `EventCard` or `TicketCard`), or the row is a full-width list item (use `ListItem`).
+- `MemberCard(name: String, overline: String?, sharedTopics: String, connected: Boolean, onConnect: () -> Unit, modifier: Modifier = Modifier, avatarUrl: String? = null)`. `avatarUrl` goes to Coil through `Avatar`, and without it the card shows the initials of `name`.
+- The avatar is `AvatarSize.MD`. The overline is the mono overline style in primary (the caller passes the first tag, or null to hide it). The name is `titleSmall` over up to two lines, and the shared-topics line is `bodyMedium` over up to two.
+- The Connect button is a full-width `Tonal` `Button`. When `connected` it reads "Connected", shows a check and is disabled. `onConnect` is the only action.
+- The name, overline and shared-topics text merge into one TalkBack item, separate from the button.
+- The card's height follows its content, so a caller that lays cards out in a row sets the row's height (for example `Modifier.height(IntrinsicSize.Max)`) to keep them level.
+- `MemberCardLayout` (internal) takes the avatar as a slot. The previews use it with a flat Painter for the photo case, since they never reach Coil.
+- **Previews:** `MemberCardPreview` takes `MemberCardPreviewProvider` and renders four samples: a photo, initials, connected, and a long name that wraps to two lines.
+
+```kotlin
+MemberCard(
+    name = member.displayName,
+    overline = member.tags.firstOrNull()?.label?.uppercase(),
+    sharedTopics = sharedTopicsLine,
+    connected = member.id in connectedIds,
+    onConnect = { onConnect(member.id) },
+    avatarUrl = member.photoUrl,
+)
+```
+
 ### SponsorRow and SponsorLogoRow
 
 Sponsor attribution from Figma (Indicators & identity, SponsorRow, `193:780`). Both take the overline as `label`, which is "Supported by" or "Hosted by". Always label them.

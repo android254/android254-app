@@ -105,6 +105,9 @@ object Android254Sizes {
     /** Maximum width of an Android254Card, so a card on a tablet stays readable (Figma: Card, 560dp). */
     val cardMaxWidth = 560.dp
 
+    /** Fixed width of a MemberCard in the People you should meet row (Figma: MemberCard, 152dp). */
+    val memberCardWidth = 152.dp
+
     /** Minimum height of a ShortcutTile (Figma: ShortcutTile, min 56dp). */
     val shortcutTileMinHeight = 56.dp
 

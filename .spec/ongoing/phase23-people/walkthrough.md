@@ -2,8 +2,9 @@
 
 ## Current state
 
-- Tasks 1 to 5 done (domain, fakes, network, local and data, share service). `./kotlin build -p android` passes.
-- Next: Task 6 (MemberCard), then 7 (feature/people skeleton).
+- Tasks 1 to 6 done (domain, fakes, network, local and data, share service, MemberCard). `./kotlin build -p android` passes.
+- Next: Task 7 (feature/people skeleton), then 8 (presentation mapping and map layout).
+- Open: MemberCard previews not yet eyeballed against the Figma crops at pixel level (overline size, spacing, outline radius).
 - Open: `core/testing` now depends on `core/platform` (for `FakeShareService`), while `core/platform` test-depends on `core/testing`. Amper accepts it; the maintainer may prefer moving `ShareService` to `core/domain`.
 - `FakeMemberRepository` takes `connectedIds: () -> Set<MemberId>`; wire it to `FakeConnectionRepository` where suggestions must follow `connect` (Task 9 tests).
 - Known issues: module names differ from paths (`domain`, `testing`, `network`, `local`, `data`); get exact names from `./kotlin show modules`. Implementers on heavy tasks can hit the turn limit; keep builds quiet and few.
@@ -15,6 +16,7 @@
 - Task 3: `./kotlin test -p android --include-module=network`
 - Task 4: `./kotlin test -p android --include-module=local --include-module=data`; `./kotlin build -p android`
 - Task 5: `./kotlin build -p android`; iOS actual unbuilt (no Xcode)
+- Task 6: `./kotlin build -p android`; render the `MemberCard` previews and compare with the Default and New member frames' "People you should meet" rows.
 
 ## Changes by task
 
@@ -53,6 +55,12 @@
 - Bound via expect/actual `shareModule()` (`singleOf(::X) { bind<ShareService>() }`), included from `platformModule()`. README Share section.
 - `FakeShareService` in `core/testing`, which now depends on `core/platform`.
 - NOTE (reviewer): that makes a test-scoped cycle (`core/platform` test-depends on `core/testing`). `FakePushTokenRegistrar` avoids it by keeping its interface in `core/domain`; moving `ShareService` there would too. Not blocking.
+
+### Task 6: MemberCard
+- `core/ui/src/components/MemberCard.kt`: MD `Avatar`, brand Mono overline, 2-line Title name, shared-topics line, full-width Tonal Connect / disabled Connected with check. Width from new `Android254Sizes.memberCardWidth` (152dp, from Figma).
+- Strings via `Android254Strings`; `core/ui/README.md` entry; four previews (photo via flat painter, initials, connected, long name).
+- First implementer (Haiku) hit its turn limit with the work done; escalated to Sonnet to finish (lint braces only).
+- NOTE (reviewer): compared with Figma by structure only; pixel checks (overline size, spacing, outline radius) need a render.
 
 ## Deviations from spec
 
