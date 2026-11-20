@@ -7,6 +7,7 @@ dependencies:
   - //feature/community/community-api
   - //core/ui
   - //core/domain
+  - //core/platform
   - //core/navigation
   - $compose.runtime
   - $compose.foundation

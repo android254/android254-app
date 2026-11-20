@@ -2,10 +2,11 @@
 
 ## Current state
 
-- Tasks 1 to 11 done (through the network card and map). `./kotlin build -p android` passes.
-- Next: Task 12 (profile ViewModel), then 13 (profile screen), 14 (pending API), 15 (Maestro).
+- Tasks 1 to 12 done (through the profile ViewModel). `./kotlin build -p android` passes.
+- Next: Task 13 (profile screen), then 14 (pending API), 15 (Maestro).
+- Task 13: Route gets the VM with `koinViewModel { parametersOf(MemberId(key.memberId)) }` and must send `LabelsResolved`; toasts and `OpenUrl` are effects. Move the misplaced placeholder KDoc in `MemberProfileViewModel.kt` from `MEMBER_ID` to `PROFILE_BASE_URL`.
 - Task 13: replace the `MemberProfileKey` entry (currently the "Pick a member" `DetailPlaceholder`). If it needs a selected-row style, move `MemberRow`'s ad hoc style into core/ui `ListItem` as `selected` (with README).
-- Open: `core/testing` ↔ `core/platform` test-scoped cycle (Task 5); MemberCard and Developer network previews not yet rendered against the crops (Tasks 6, 10, 11; map stroke widths are estimates); map centre shows "You" initials, not the viewer's avatar (R11); `tagChipLabel` maps any non-mentor tag ID to Speakers.
+- Open: `core/testing` ↔ `core/platform` test-scoped cycle (Task 5); MemberCard and Developer network previews not yet rendered against the crops (Tasks 6, 10, 11; map stroke widths are estimates); `PROFILE_BASE_URL` is the placeholder `https://android254.dev/members` (maintainer's call; no public profile page or deep links yet); map centre shows "You" initials, not the viewer's avatar (R11); `tagChipLabel` maps any non-mentor tag ID to Speakers.
 - Known issues: module names differ from paths (`domain`, `testing`, `network`, `local`, `data`, `people-impl`, `community-impl`); get exact names from `./kotlin show modules`. Implementers hit the 25-turn limit on heavy tasks; tell them to run builds in the foreground with quiet logs.
 
 ## How to verify
@@ -18,6 +19,7 @@
 - Task 7: `./kotlin build -p android`; `./kotlin test -p android --include-module=community-impl`
 - Task 8: `./kotlin test -p android --include-module=people-impl`
 - Task 9: `./kotlin test -p android --include-module=people-impl`
+- Task 12: `./kotlin test -p android --include-module=people-impl`
 - Task 11: `./kotlin build -p android`; render the `NetworkCard`/`NetworkMap` previews and compare with the Default, Map expanded and New member frames (stroke widths, colours, label style).
 - Task 10: `./kotlin build -p android`; render the `DeveloperNetworkContent` previews (Default, New member, selected row, Loading, No results ×2, Error, Offline, Guest) and compare with the Developer network frames.
 - Task 6: `./kotlin build -p android`; render the `MemberCard` previews and compare with the Default and New member frames' "People you should meet" rows.
@@ -96,6 +98,12 @@
 - core/ui: 6 `Android254Sizes` map tokens (spoke 1.5dp–4dp, link, dash, centre ring, legend line; estimated from the crop) and an optional `icon` on `InlineNote`; README updated. 15 `people_network_*` strings.
 - Previews: map, card (collapsed, expanded 6 + 2 links, 8+ nodes, new member), two new screen samples. Not rendered. Escalated to Sonnet (heavy).
 - NOTE (reviewer): R11's viewer avatar could come from `memberRepository.observeMember(viewerId)` via a `viewerAvatarUrl` on `NetworkMapModel` (ViewModel change).
+
+### Task 12: Member profile ViewModel
+- `MemberProfileUiState` (Loading / Error / Loaded with badge, links, connection, confirmingRemove, inCommon, talks, mentorship) and `MemberProfileViewModel` (combines member, connection state, talks and my topics; intents for connect, remove confirm/cancel, mentorship, share, open link, retry, `LabelsResolved`; analytics with `member_profile_opened` once). 16 tests on the fakes, `FakeShareService` and fake `Analytics`.
+- Koin: `viewModel { params -> ... }` with a comment (member-ID param and defaulted `Clock`), as `JobDetailViewModel`. `people-impl` now depends on `core/platform` for `ShareService`.
+- `PROFILE_BASE_URL` is a placeholder (`https://android254.dev/members`), per the maintainer. `LinkModel.label` is the URL without scheme; a failed connection-state read counts as NotConnected; any member failure shows Error. Escalated to Sonnet (heavy).
+- NOTE (reviewer): `requestMentorship()` doesn't guard `mentorshipVisible`/`isMe`; the UI hides the button then.
 
 ## Deviations from spec
 
