@@ -102,3 +102,25 @@ Push plumbing is split in two so the token source can change without touching re
   registers the service, so nothing starts without a config. Don't add the google-services plugin: the config is in code.
 - **Tests:** `PushTokenRegistrationTest` (common) uses `FakePushTokenRegistrar` from `core/testing`, which records accepted
   tokens and can be set to fail.
+
+## Share
+
+`ShareService` (`share/ShareService.kt`) opens the system share sheet with plain text: `shareText(text: String)`. It returns
+without waiting for the user's choice.
+
+- **Android:** `AndroidShareService` starts an `ACTION_SEND` chooser with `text/plain` from the application context, with
+  `FLAG_ACTIVITY_NEW_TASK`.
+- **iOS:** `IosShareService` presents a `UIActivityViewController` from the key window's root view controller, anchored to
+  its centre on iPad. Unverified: iOS builds are deferred.
+- **Koin:** `platformModule` includes `shareModule()`, which binds the platform's implementation as `ShareService`. Inject
+  the interface in features.
+- **Usage:**
+
+```kotlin
+class InviteViewModel(private val shareService: ShareService) : ViewModel() {
+    fun onShareClicked(link: String) = shareService.shareText("Join me at Android254: $link")
+}
+```
+
+- **Tests:** `FakeShareService` (in `core/testing`) records each text in `shared`. Feature ViewModel tests assert on
+  `shared`; the platform share sheet itself is checked by hand on a device.

@@ -82,12 +82,12 @@ Heavy task: dispatch the implementer on Sonnet.
 **Files:** `core/platform/src/share/ShareService.kt` (new), its `android`/`ios` actuals next to the other platform services, the platform Koin module, `core/testing` or `core/platform` fake (`FakeShareService`, wherever the other platform fakes live), `core/platform/README.md` (edit)
 **Pattern:** the QR or camera-permission service in `core/platform/src` (see `core/platform/README.md` → QR)
 
-- [ ] `interface ShareService { fun shareText(text: String) }`. On Android, start an `ACTION_SEND` chooser with `text/plain` from the application context (`FLAG_ACTIVITY_NEW_TASK`). On iOS, present a `UIActivityViewController` from the key window's root view controller.
-- [ ] Bind it in the platform Koin module, using the constructor-reference style.
-- [ ] A `FakeShareService` records `shared: List<String>`.
-- [ ] `core/platform/README.md`: a "Share" section with usage.
-- [ ] Check: `./kotlin build -p android`
-- [ ] Commit: `feat(platform): share plain text`
+- [x] `interface ShareService { fun shareText(text: String) }`. On Android, start an `ACTION_SEND` chooser with `text/plain` from the application context (`FLAG_ACTIVITY_NEW_TASK`). On iOS, present a `UIActivityViewController` from the key window's root view controller.
+- [x] Bind it in the platform Koin module, using the constructor-reference style.
+- [x] A `FakeShareService` records `shared: List<String>`.
+- [x] `core/platform/README.md`: a "Share" section with usage.
+- [x] Check: `./kotlin build -p android`
+- [x] Commit: `feat(platform): share plain text`
 
 ### Task 6: MemberCard
 **Serves:** R8, NF1, NF2

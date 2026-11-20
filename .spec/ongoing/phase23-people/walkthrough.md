@@ -2,8 +2,9 @@
 
 ## Current state
 
-- Tasks 1 to 4 done (domain, fakes, network, local and data). `./kotlin build -p android` passes again.
-- Next: Task 5 (share service), then 6 (MemberCard), 7 (feature/people skeleton).
+- Tasks 1 to 5 done (domain, fakes, network, local and data, share service). `./kotlin build -p android` passes.
+- Next: Task 6 (MemberCard), then 7 (feature/people skeleton).
+- Open: `core/testing` now depends on `core/platform` (for `FakeShareService`), while `core/platform` test-depends on `core/testing`. Amper accepts it; the maintainer may prefer moving `ShareService` to `core/domain`.
 - `FakeMemberRepository` takes `connectedIds: () -> Set<MemberId>`; wire it to `FakeConnectionRepository` where suggestions must follow `connect` (Task 9 tests).
 - Known issues: module names differ from paths (`domain`, `testing`, `network`, `local`, `data`); get exact names from `./kotlin show modules`. Implementers on heavy tasks can hit the turn limit; keep builds quiet and few.
 
@@ -13,6 +14,7 @@
 - Task 2: `./kotlin test -p android --include-module=testing`
 - Task 3: `./kotlin test -p android --include-module=network`
 - Task 4: `./kotlin test -p android --include-module=local --include-module=data`; `./kotlin build -p android`
+- Task 5: `./kotlin build -p android`; iOS actual unbuilt (no Xcode)
 
 ## Changes by task
 
@@ -45,6 +47,12 @@
 - Lint fixes, including Task 3's `ConnectionsApi` (`CONNECTIONS_PATH` const) and `MembersApi` (braces).
 - First implementer hit its turn limit; a fresh one finished, plus one fix round. Escalated to Sonnet (heavy task from the start).
 - NOTE (reviewer): event attendees and speakers come from `member_summaries`, which has no tags column, so they map with empty tags.
+
+### Task 5: Share service
+- `ShareService` in `core/platform/src/share`; `AndroidShareService` (ACTION_SEND chooser, application context, `FLAG_ACTIVITY_NEW_TASK`) and `IosShareService` (key window's root view controller; anchors the iPad popover to the root view to avoid a crash).
+- Bound via expect/actual `shareModule()` (`singleOf(::X) { bind<ShareService>() }`), included from `platformModule()`. README Share section.
+- `FakeShareService` in `core/testing`, which now depends on `core/platform`.
+- NOTE (reviewer): that makes a test-scoped cycle (`core/platform` test-depends on `core/testing`). `FakePushTokenRegistrar` avoids it by keeping its interface in `core/domain`; moving `ShareService` there would too. Not blocking.
 
 ## Deviations from spec
 

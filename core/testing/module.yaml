@@ -4,6 +4,7 @@ product:
 
 dependencies:
   - //core/domain
+  - //core/platform
   - $libs.kotlinx.coroutines.core
   - $libs.kotlinx.datetime
   - $libs.androidx.paging.common
