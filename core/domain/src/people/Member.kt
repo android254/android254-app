@@ -19,6 +19,8 @@ import kotlinx.datetime.LocalDate
  * @property followedChapters the chapters the member follows, including the home chapter if followed.
  * @property topics the topics the member lists as interests.
  * @property links the member's external profile links.
+ * @property tags the member's tags, in display order. See [MemberTag].
+ * @property acceptsMentees whether the member takes mentorship requests.
  * @property openToWork whether the member is looking for work, which shows on their profile.
  * @property joinedOn the date the member joined, in EAT.
  */
@@ -33,6 +35,8 @@ data class Member(
     val followedChapters: CappedList<Chapter>,
     val topics: CappedList<Topic>,
     val links: List<ProfileLink>,
+    val tags: List<MemberTag>,
+    val acceptsMentees: Boolean,
     val openToWork: Boolean,
     val joinedOn: LocalDate,
 )
@@ -73,6 +77,7 @@ fun Member.summary(): MemberSummary =
         displayName = displayName,
         githubHandle = githubHandle,
         avatarUrl = avatarUrl,
+        tags = tags,
     )
 
 /**

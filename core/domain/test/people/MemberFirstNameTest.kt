@@ -34,6 +34,8 @@ class MemberFirstNameTest {
             followedChapters = CappedList(items = emptyList(), totalCount = 0),
             topics = CappedList(items = emptyList(), totalCount = 0),
             links = emptyList(),
+            tags = emptyList(),
+            acceptsMentees = false,
             openToWork = false,
             joinedOn = LocalDate(2026, 1, 1),
         )

@@ -26,15 +26,15 @@ Module names end in `-api` / `-impl` (e.g. `feature/jobs/jobs-impl`). Get each m
 
 Heavy task: dispatch the implementer on Sonnet.
 
-- [ ] Add `TagId` (a `@JvmInline value class` over `String`, like the other IDs) and `data class MemberTag(id: TagId, label: String)`, with KDoc saying tags are an open, server-defined set (no enum, and no behaviour keyed on a tag). Add `tags: List<MemberTag>` on `Member` and `MemberSummary`, and `acceptsMentees: Boolean` on `Member`. `Member.summary()` carries the tags. Fix the callers the compiler flags in `core/domain` only. Tasks 2 to 4 fix the other modules.
-- [ ] Add `MemberTalk(sessionId: SessionId, eventId: EventId, title: String, eventTitle: String, startsAt: Instant, minutes: Int)`, plus `Network(connectionCount: Int, sharedTopicCount: Int, members: List<NetworkMember>, links: List<NetworkLink>)`, `NetworkMember(member: MemberSummary, sharedTopics: Int)` and `NetworkLink(a: MemberId, b: MemberId)`, each with KDoc.
-- [ ] Add `fun sharedTopics(member: Member, myTopics: List<Topic>): List<Topic>`, which returns the member's topics whose ID is in `myTopics`, in the member's order.
-- [ ] `MemberRepository`: add `observeDirectory(query: String, tag: TagId?, openToWork: Boolean): Flow<PagingData<Member>>`, `observeSuggestions(): Flow<List<Member>>`, `observeTalks(id: MemberId): Flow<List<MemberTalk>>` and `suspend requestMentorship(id: MemberId): DomainResult<Unit>`. `ConnectionRepository`: add `suspend connect(memberId: MemberId): DomainResult<Connection>` and `observeNetwork(): Flow<DomainResult<Network>>`. Write the KDoc in the style of the existing functions, covering what each emits or returns, its errors, its order and guest access, as spec R2 to R6 state.
-- [ ] `docs/api/contract.md`: add `tags` (`{ id, label }`, server-defined, in display order) to the `Member` and `MemberSummary` payloads and `acceptsMentees` to `Member` (the Mentor tag follows it), and add the endpoints from R2 to R6 to People and topics and to Community → Connections, each marked **Pending** with its repository method. Add one changelog entry dated 2026-11-20.
-- [ ] `core/domain/README.md`: one line for each new declaration.
-- [ ] Test `sharedTopics`: some shared (asserts the member's order), none shared, and empty `myTopics`.
-- [ ] Check: `./kotlin test -p android --include-module=<core domain module>`
-- [ ] Commit: `feat(domain): member tags, directory, network, talks and mentorship`
+- [x] Add `TagId` (a `@JvmInline value class` over `String`, like the other IDs) and `data class MemberTag(id: TagId, label: String)`, with KDoc saying tags are an open, server-defined set (no enum, and no behaviour keyed on a tag). Add `tags: List<MemberTag>` on `Member` and `MemberSummary`, and `acceptsMentees: Boolean` on `Member`. `Member.summary()` carries the tags. Fix the callers the compiler flags in `core/domain` only. Tasks 2 to 4 fix the other modules.
+- [x] Add `MemberTalk(sessionId: SessionId, eventId: EventId, title: String, eventTitle: String, startsAt: Instant, minutes: Int)`, plus `Network(connectionCount: Int, sharedTopicCount: Int, members: List<NetworkMember>, links: List<NetworkLink>)`, `NetworkMember(member: MemberSummary, sharedTopics: Int)` and `NetworkLink(a: MemberId, b: MemberId)`, each with KDoc.
+- [x] Add `fun sharedTopics(member: Member, myTopics: List<Topic>): List<Topic>`, which returns the member's topics whose ID is in `myTopics`, in the member's order.
+- [x] `MemberRepository`: add `observeDirectory(query: String, tag: TagId?, openToWork: Boolean): Flow<PagingData<Member>>`, `observeSuggestions(): Flow<List<Member>>`, `observeTalks(id: MemberId): Flow<List<MemberTalk>>` and `suspend requestMentorship(id: MemberId): DomainResult<Unit>`. `ConnectionRepository`: add `suspend connect(memberId: MemberId): DomainResult<Connection>` and `observeNetwork(): Flow<DomainResult<Network>>`. Write the KDoc in the style of the existing functions, covering what each emits or returns, its errors, its order and guest access, as spec R2 to R6 state.
+- [x] `docs/api/contract.md`: add `tags` (`{ id, label }`, server-defined, in display order) to the `Member` and `MemberSummary` payloads and `acceptsMentees` to `Member` (the Mentor tag follows it), and add the endpoints from R2 to R6 to People and topics and to Community → Connections, each marked **Pending** with its repository method. Add one changelog entry dated 2026-11-20.
+- [x] `core/domain/README.md`: one line for each new declaration.
+- [x] Test `sharedTopics`: some shared (asserts the member's order), none shared, and empty `myTopics`.
+- [x] Check: `./kotlin test -p android --include-module=<core domain module>`
+- [x] Commit: `feat(domain): member tags, directory, network, talks and mentorship`
 
 ### Task 2: People fakes and fixtures
 **Serves:** R1, R2, R3, R4, R5, R6

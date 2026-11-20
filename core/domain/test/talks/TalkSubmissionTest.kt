@@ -212,7 +212,7 @@ class TalkSubmissionTest {
         role: PanelRole = PanelRole.Panelist,
         id: String = "mem_invitee",
     ) = PanelInvite(
-        member = MemberSummary(id = MemberId(id), displayName = "Invitee", githubHandle = "invitee", avatarUrl = null),
+        member = MemberSummary(id = MemberId(id), displayName = "Invitee", githubHandle = "invitee", avatarUrl = null, tags = emptyList()),
         status = status,
         role = role,
         expiresAt = Instant.parse("2027-01-17T09:00:00Z"),

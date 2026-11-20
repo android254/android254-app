@@ -19,7 +19,7 @@ Packages, all under `ke.kotlinke.android254.core.domain`: `ids`, `time`, `money`
 
 Each ID is a `@JvmInline value class` wrapping a `String`, so an `EventId` can't be passed where a `MemberId` is expected.
 
-- `MemberId`, `ChapterId`, `TopicId`, `EventId`, `SessionId`, `SpeakerId`, `VenueId`, `SponsorId`, `TicketId`, `JobId`, `TalkSubmissionId`, `NotificationId`.
+- `MemberId`, `ChapterId`, `TopicId`, `EventId`, `SessionId`, `SpeakerId`, `VenueId`, `SponsorId`, `TicketId`, `JobId`, `TagId`, `TalkSubmissionId`, `NotificationId`.
 
 ## Time (`time`)
 
@@ -52,10 +52,13 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 
 ## People (`people`)
 
-- `Member`: a person in the community, with `id`, `displayName`, `githubHandle`, `avatarUrl?`, `headline?`, `bio?`, `homeChapter` (`Chapter?`, null until a home chapter is set), `followedChapters` (`CappedList<Chapter>`), `topics` (`CappedList<Topic>`), `links`, `openToWork`, and `joinedOn` (`LocalDate`, EAT).
-- `MemberSummary`: the part of a `Member` that lists need, with `id`, `displayName`, `githubHandle` and `avatarUrl?`.
+- `Member`: a person in the community, with `id`, `displayName`, `githubHandle`, `avatarUrl?`, `headline?`, `bio?`, `homeChapter` (`Chapter?`, null until a home chapter is set), `followedChapters` (`CappedList<Chapter>`), `topics` (`CappedList<Topic>`), `links`, `tags` (`List<MemberTag>`), `acceptsMentees`, `openToWork`, and `joinedOn` (`LocalDate`, EAT).
+- `MemberSummary`: the part of a `Member` that lists need, with `id`, `displayName`, `githubHandle`, `avatarUrl?` and `tags`.
 - `ProfileUpdate`: the editable profile fields, with `displayName`, `headline?`, `bio?`, `links` and `openToWork`.
 - `ProfileLink`: a link on a profile, with `type` and `url`.
+- `MemberTag`: an open, server-defined label on a member, with `id` (`TagId`) and `label`. Not an enum.
+- `MemberTalk`: an accepted talk a member gives, with `sessionId`, `eventId`, `title`, `eventTitle`, `startsAt` and `minutes`.
+- `sharedTopics(member, myTopics)`: the member's topics whose ID is in `myTopics`, in the member's order.
 - `ProfileLinkType`: `GitHub`, `LinkedIn`, `X`, `Website` or `Other`.
 - `Chapter`: a city or online community, with `id`, `name`, `city?` (null for online chapters), `kind` and `memberCount`.
 - `ChapterKind`: `City` or `Online`.
@@ -95,6 +98,9 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 - `SalaryRange`: `min` and `max` as `Money`. A `min` above `max` throws.
 - `Connection`: a connected member, with `member` (`MemberSummary`) and `connectedAt`.
 - `ConnectionState`: sealed, `NotConnected` or `Connected(since)`.
+- `Network`: the viewer's developer network, with `connectionCount`, `sharedTopicCount`, `members` (`NetworkMember`, most shared first) and `links` (`NetworkLink`).
+- `NetworkMember`: a connection in the network, with `member` (`MemberSummary`) and `sharedTopics`.
+- `NetworkLink`: two connections who know each other, with `a` and `b` (`MemberId`).
 
 ## Talks (`talks`)
 
@@ -120,7 +126,7 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 
 - `AuthRepository`: sign-in and sign-out. Exposes `authState`, `gitHubSignInUrl()`, `completeGitHubSignIn(code)`, `continueAsGuest()` and `signOut()`.
 - `AuthState`: sealed, `SignedOut`, `Guest` or `SignedIn(memberId)`.
-- `MemberRepository`: the signed-in member and other members. `observeMe()`, `observeMember(id)`, `searchMembers(query)` (paged), `updateProfile(update)` and `refresh()`.
+- `MemberRepository`: the signed-in member and other members. `observeMe()`, `observeMember(id)`, `searchMembers(query)` (paged), `observeDirectory(query, tag, openToWork)` (paged), `observeSuggestions()`, `observeTalks(id)`, `requestMentorship(id)`, `updateProfile(update)` and `refresh()`.
 - `ChapterRepository`: chapters and the viewer's home and followed chapters. `observeChapters()`, `observeHomeChapter()`, `setHomeChapter(id)`, `followChapter(id)`, `unfollowChapter(id)` and `refresh()`.
 - `TopicRepository`: topics and trending topics. `observeTopics()`, `observeMyTopics()`, `observeTrending(chapterId)` and `setMyTopics(ids)`.
 - Paged reads (`observeEvents`, `observeRecentCheckIns`, `searchMembers`, and the community, talks and notifications lists) return `Flow<PagingData<T>>`. Their failures arrive as `LoadState.Error` holding a `DomainException`. Other list reads return `Flow<List<T>>`, and their KDoc says why they aren't paged.
@@ -129,7 +135,7 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 - `CheckInRepository`: door check-in for organisers. `checkIn(eventId, qrPayloadOrCode)`, `undoLastCheckIn(eventId)`, `observeSummary(eventId)` and `observeRecentCheckIns(eventId)` (paged).
 - `JobRepository`: job postings and saved jobs. `observeJobs(query, filters)`, `observeJob(id)`, `observeSavedJobIds()`, `setSaved(id, saved)` and `refresh()`.
 - `JobFilters`: the work modes, topics and featured flag a job search is narrowed by.
-- `ConnectionRepository`: the viewer's connections and own connection code. `observeConnections()`, `observeConnectionState(memberId)`, `connectByCode(qrPayload)`, `removeConnection(memberId)`, `observeMyCode()` and `resetMyCode()`.
+- `ConnectionRepository`: the viewer's connections and own connection code. `observeConnections()`, `observeConnectionState(memberId)`, `connectByCode(qrPayload)`, `connect(memberId)`, `observeNetwork()`, `removeConnection(memberId)`, `observeMyCode()` and `resetMyCode()`.
 - `TalkSubmissionRepository`: talk and panel proposals. `observeMySubmissions()`, `observeSubmission(id)`, `saveDraft(submission)`, `submit(id)`, `invitePanelist(id, memberId)` and `leavePanel(id)`.
 - `NotificationRepository`: the viewer's notifications. `observeNotifications()`, `observeUnreadCount()`, `markRead(id)`, `markAllRead()` and `refresh()`.
 

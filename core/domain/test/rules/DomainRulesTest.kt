@@ -68,7 +68,7 @@ class DomainRulesTest {
 
     @Test
     fun `seats left come from the going count and not the loaded attendees`() {
-        val loaded = List(3) { MemberSummary(MemberId("mem_$it"), "Member $it", "member$it", null) }
+        val loaded = List(3) { MemberSummary(MemberId("mem_$it"), "Member $it", "member$it", null, emptyList()) }
 
         assertEquals(SeatStatus.Available(15), seatStatus(event(capacity = 100, goingCount = 85, loaded = loaded)))
     }
