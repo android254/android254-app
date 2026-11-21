@@ -1,6 +1,6 @@
 package ke.kotlinke.android254.core.data.auth
 
-import ke.kotlinke.android254.core.local.secure.SecureStorage
+import ke.kotlinke.android254.core.data.support.InMemorySecureStorage
 import ke.kotlinke.android254.core.network.auth.models.AuthTokensDto
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -93,21 +93,4 @@ class SecureTokenStoreTest {
 
             assertNull(store.tokens.value)
         }
-
-    private class InMemorySecureStorage : SecureStorage {
-        private val values = mutableMapOf<String, String>()
-
-        override suspend fun get(key: String): String? = values[key]
-
-        override suspend fun put(
-            key: String,
-            value: String,
-        ) {
-            values[key] = value
-        }
-
-        override suspend fun remove(key: String) {
-            values.remove(key)
-        }
-    }
 }

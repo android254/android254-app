@@ -1,10 +1,10 @@
 package ke.kotlinke.android254.core.testing.fakes
 
 import androidx.paging.testing.asSnapshot
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.community.EmploymentType
 import ke.kotlinke.android254.core.domain.community.Seniority
 import ke.kotlinke.android254.core.domain.community.WorkMode
-import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.JobFilters
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
@@ -119,7 +119,7 @@ class FakeJobRepositoryTest {
     @Test
     fun `setSaved fails with Unauthorized for a guest`() =
         runTest {
-            val repository = FakeJobRepository(FakeSession(AuthState.Guest))
+            val repository = FakeJobRepository(FakeSession(AuthDomain.Guest))
 
             assertEquals(
                 DomainResult.Failure(DomainError.Unauthorized),
@@ -130,7 +130,7 @@ class FakeJobRepositoryTest {
     @Test
     fun `observeSavedJobIds is empty for a guest`() =
         runTest {
-            val repository = FakeJobRepository(FakeSession(AuthState.Guest), savedIds = setOf(Fixtures.kilimaniJob.id))
+            val repository = FakeJobRepository(FakeSession(AuthDomain.Guest), savedIds = setOf(Fixtures.kilimaniJob.id))
 
             assertEquals(emptyList(), repository.observeSavedJobIds().first())
         }

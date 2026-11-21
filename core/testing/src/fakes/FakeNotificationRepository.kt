@@ -1,9 +1,9 @@
 package ke.kotlinke.android254.core.testing.fakes
 
 import androidx.paging.PagingData
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.ids.NotificationId
 import ke.kotlinke.android254.core.domain.notifications.Notification
-import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.NotificationRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
@@ -41,7 +41,7 @@ class FakeNotificationRepository(
             .flatMapLatest { (state, all) ->
                 conditions.pager(
                     gate = {
-                        if (state !is AuthState.SignedIn) {
+                        if (state !is AuthDomain.SignedIn) {
                             DomainError.Unauthorized
                         } else {
                             null
@@ -56,7 +56,7 @@ class FakeNotificationRepository(
             whenFailed = { 0 },
             source =
                 combine(session.state, list) { state, all ->
-                    if (state is AuthState.SignedIn) {
+                    if (state is AuthDomain.SignedIn) {
                         all.count { !it.isRead }
                     } else {
                         0

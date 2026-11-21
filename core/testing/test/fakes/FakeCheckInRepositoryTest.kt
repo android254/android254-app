@@ -2,7 +2,7 @@ package ke.kotlinke.android254.core.testing.fakes
 
 import androidx.paging.testing.asSnapshot
 import ke.kotlinke.android254.core.domain.attendance.CheckInResult
-import ke.kotlinke.android254.core.domain.repository.AuthState
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
@@ -73,7 +73,7 @@ class FakeCheckInRepositoryTest {
     @Test
     fun `observeSummary fails with Forbidden for a non-organiser`() =
         runTest {
-            val repository = FakeCheckInRepository(FakeSession(AuthState.SignedIn(Fixtures.brian.id)))
+            val repository = FakeCheckInRepository(FakeSession(AuthDomain.SignedIn(Fixtures.brian.id)))
 
             assertEquals(
                 DomainResult.Failure(DomainError.Forbidden),
@@ -97,7 +97,7 @@ class FakeCheckInRepositoryTest {
     @Test
     fun `a non-organiser gets Forbidden`() =
         runTest {
-            val repository = FakeCheckInRepository(FakeSession(AuthState.SignedIn(Fixtures.brian.id)))
+            val repository = FakeCheckInRepository(FakeSession(AuthDomain.SignedIn(Fixtures.brian.id)))
 
             assertEquals(
                 DomainResult.Failure(DomainError.Forbidden),
@@ -108,7 +108,7 @@ class FakeCheckInRepositoryTest {
     @Test
     fun `a guest gets Unauthorized`() =
         runTest {
-            val repository = FakeCheckInRepository(FakeSession(AuthState.Guest))
+            val repository = FakeCheckInRepository(FakeSession(AuthDomain.Guest))
 
             assertEquals(
                 DomainResult.Failure(DomainError.Unauthorized),

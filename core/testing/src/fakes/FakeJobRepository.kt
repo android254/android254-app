@@ -1,10 +1,10 @@
 package ke.kotlinke.android254.core.testing.fakes
 
 import androidx.paging.PagingData
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.community.Job
 import ke.kotlinke.android254.core.domain.community.JobPlacement
 import ke.kotlinke.android254.core.domain.ids.JobId
-import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.JobFilters
 import ke.kotlinke.android254.core.domain.repository.JobRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
@@ -103,10 +103,10 @@ class FakeJobRepository(
     }
 
     private fun savedIdsFor(
-        state: AuthState,
+        state: AuthDomain,
         ids: Set<JobId>,
     ): List<JobId> {
-        if (state is AuthState.SignedIn) {
+        if (state is AuthDomain.SignedIn) {
             return ids.toList()
         }
         return emptyList()

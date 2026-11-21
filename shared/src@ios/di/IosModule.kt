@@ -12,7 +12,6 @@ internal val iosModule: Module =
         singleOf(::BundleSupabaseConfigSource) { bind<SupabaseConfigSource>() }
     }
 
-/** Starts Koin with the iOS bindings. iosApp calls only this, so it doesn't need to see Koin. */
 fun initKoinForIos() {
     initKoin(listOf(iosModule))
 }

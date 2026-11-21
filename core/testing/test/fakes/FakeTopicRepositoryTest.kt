@@ -1,8 +1,8 @@
 package ke.kotlinke.android254.core.testing.fakes
 
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.TopicId
-import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
@@ -48,7 +48,7 @@ class FakeTopicRepositoryTest {
     @Test
     fun `observeMyTopics emits an empty list for a guest`() =
         runTest {
-            val repository = FakeTopicRepository(FakeSession(AuthState.Guest))
+            val repository = FakeTopicRepository(FakeSession(AuthDomain.Guest))
 
             assertEquals(emptyList(), repository.observeMyTopics().first())
         }
@@ -70,7 +70,7 @@ class FakeTopicRepositoryTest {
     @Test
     fun `setMyTopics fails with Unauthorized for a guest`() =
         runTest {
-            val repository = FakeTopicRepository(FakeSession(AuthState.Guest))
+            val repository = FakeTopicRepository(FakeSession(AuthDomain.Guest))
 
             val result = repository.setMyTopics(listOf(Fixtures.kotlin.id))
 

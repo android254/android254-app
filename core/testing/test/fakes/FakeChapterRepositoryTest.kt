@@ -1,7 +1,7 @@
 package ke.kotlinke.android254.core.testing.fakes
 
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.ids.ChapterId
-import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
@@ -36,7 +36,7 @@ class FakeChapterRepositoryTest {
     @Test
     fun `observeHomeChapter fails with Unauthorized for a guest`() =
         runTest {
-            val repository = FakeChapterRepository(FakeSession(AuthState.Guest))
+            val repository = FakeChapterRepository(FakeSession(AuthDomain.Guest))
 
             assertEquals(DomainResult.Failure(DomainError.Unauthorized), repository.observeHomeChapter().first())
         }
@@ -74,7 +74,7 @@ class FakeChapterRepositoryTest {
     @Test
     fun `setHomeChapter fails with Unauthorized for a guest`() =
         runTest {
-            val repository = FakeChapterRepository(FakeSession(AuthState.Guest))
+            val repository = FakeChapterRepository(FakeSession(AuthDomain.Guest))
 
             val result = repository.setHomeChapter(Fixtures.mombasa.id)
 
@@ -104,7 +104,7 @@ class FakeChapterRepositoryTest {
     @Test
     fun `followChapter fails with Unauthorized for a guest`() =
         runTest {
-            val repository = FakeChapterRepository(FakeSession(AuthState.Guest))
+            val repository = FakeChapterRepository(FakeSession(AuthDomain.Guest))
 
             assertEquals(
                 DomainResult.Failure(DomainError.Unauthorized),
@@ -115,7 +115,7 @@ class FakeChapterRepositoryTest {
     @Test
     fun `refresh succeeds`() =
         runTest {
-            val repository = FakeChapterRepository(FakeSession(AuthState.Guest))
+            val repository = FakeChapterRepository(FakeSession(AuthDomain.Guest))
 
             assertEquals(DomainResult.Success(Unit), repository.refresh())
         }

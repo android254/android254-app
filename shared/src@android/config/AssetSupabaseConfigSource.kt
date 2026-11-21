@@ -16,7 +16,6 @@ internal class AssetSupabaseConfigSource(
                 .bufferedReader()
                 .use { it.readText() }
         } catch (error: IOException) {
-            // Builds without scripts/supabase-key.sh have no asset.
             null
         }
 }

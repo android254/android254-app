@@ -1,9 +1,9 @@
 package ke.kotlinke.android254.di
 
 import ke.kotlinke.android254.core.data.connectivity.PlatformConnectivityMonitor
+import ke.kotlinke.android254.core.domain.auth.AuthRepository
 import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
 import ke.kotlinke.android254.core.domain.notifications.PushTokenRegistrar
-import ke.kotlinke.android254.core.domain.repository.AuthRepository
 import ke.kotlinke.android254.core.domain.repository.ChapterRepository
 import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.repository.ConnectionRepository

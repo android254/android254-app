@@ -10,7 +10,6 @@ import platform.Foundation.stringWithContentsOfFile
 internal class BundleSupabaseConfigSource : SupabaseConfigSource {
     override fun load(): SupabaseConfig? = SupabaseProperties.parse(readResource())
 
-    // Builds without scripts/supabase-key.sh have no resource, so the path is null.
     @OptIn(ExperimentalForeignApi::class)
     private fun readResource(): String? {
         val name = SupabaseProperties.FILE_NAME

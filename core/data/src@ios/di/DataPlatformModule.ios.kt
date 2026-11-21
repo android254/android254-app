@@ -1,5 +1,7 @@
 package ke.kotlinke.android254.core.data.di
 
+import ke.kotlinke.android254.core.data.auth.pkce.IosPkceCrypto
+import ke.kotlinke.android254.core.data.auth.pkce.PkceCrypto
 import ke.kotlinke.android254.core.data.connectivity.PlatformConnectivityMonitor
 import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
 import org.koin.core.module.Module
@@ -15,4 +17,5 @@ import org.koin.dsl.module
 actual val dataPlatformModule: Module =
     module {
         singleOf(::PlatformConnectivityMonitor) { bind<ConnectivityMonitor>() }
+        singleOf(::IosPkceCrypto) { bind<PkceCrypto>() }
     }
