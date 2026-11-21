@@ -51,7 +51,10 @@ class AuthRepositoryImplTest {
         runTest {
             val url = repository.githubSignInUrl()
 
-            assertEquals("https://auth.test/authorize?redirect_to=android254://auth/callback&challenge=challenge-1", url)
+            assertEquals(
+                DomainResult.Success("https://auth.test/authorize?redirect_to=android254://auth/callback&challenge=challenge-1"),
+                url,
+            )
         }
 
     @Test
@@ -62,7 +65,7 @@ class AuthRepositoryImplTest {
 
             val result = repository.completeGithubSignIn("code-1")
 
-            assertEquals(DomainResult.Success(Unit), result)
+            assertEquals(DomainResult.Success(true), result)
             assertEquals(listOf("code-1" to "verifier-1"), api.exchanges)
             assertEquals(AuthDomain.SignedIn(MemberId("member-1")), repository.auth.first())
         }
@@ -106,7 +109,7 @@ class AuthRepositoryImplTest {
             assertEquals(DomainResult.Failure(DomainError.Network), repository.completeGithubSignIn("code-1"))
 
             api.exchangeResult = NetworkResult.Success(memberTokens)
-            assertEquals(DomainResult.Success(Unit), repository.completeGithubSignIn("code-1"))
+            assertEquals(DomainResult.Success(true), repository.completeGithubSignIn("code-1"))
             assertEquals(AuthDomain.SignedIn(MemberId("member-1")), repository.auth.first())
         }
 
@@ -115,7 +118,7 @@ class AuthRepositoryImplTest {
         runTest {
             api.anonymousResult = NetworkResult.Success(guestTokens)
 
-            assertEquals(DomainResult.Success(Unit), repository.continueAsGuest())
+            assertEquals(DomainResult.Success(true), repository.continueAsGuest())
             assertEquals(AuthDomain.Guest, repository.auth.first())
         }
 
@@ -133,7 +136,7 @@ class AuthRepositoryImplTest {
         runTest {
             tokenStore.save(memberTokens)
 
-            assertEquals(DomainResult.Success(Unit), repository.signOut())
+            assertEquals(DomainResult.Success(true), repository.signOut())
             assertEquals(listOf("access-member-1"), api.signedOutTokens)
             assertEquals(AuthDomain.SignedOut, repository.auth.first())
             assertEquals(1, cleaner.clears)
@@ -156,18 +159,18 @@ class AuthRepositoryImplTest {
             tokenStore.save(guestTokens)
             api.signOutResult = NetworkResult.Failure(NetworkError.Unauthorized)
 
-            assertEquals(DomainResult.Success(Unit), repository.signOut())
+            assertEquals(DomainResult.Success(true), repository.signOut())
             assertEquals(AuthDomain.SignedOut, repository.auth.first())
         }
 
     @Test
     fun `signing out while signed out calls nothing`() =
         runTest {
-            assertEquals(DomainResult.Success(Unit), repository.signOut())
+            assertEquals(DomainResult.Success(true), repository.signOut())
             assertTrue(api.signedOutTokens.isEmpty())
         }
 
-    private fun assertCodeRejected(result: DomainResult<Unit>) {
+    private fun assertCodeRejected(result: DomainResult<Boolean>) {
         val failure = assertIs<DomainResult.Failure>(result)
         assertEquals(SIGN_IN_CODE_FIELD, assertIs<DomainError.Validation>(failure.error).field)
     }
@@ -204,7 +207,7 @@ class AuthRepositoryImplTest {
 
         override val getGithubSignInUrl =
             GetGithubSignInUrl { redirectTo, codeChallenge ->
-                "https://auth.test/authorize?redirect_to=$redirectTo&challenge=$codeChallenge"
+                NetworkResult.Success("https://auth.test/authorize?redirect_to=$redirectTo&challenge=$codeChallenge")
             }
         override val exchangeCode =
             ExchangeCode { authCode, codeVerifier ->

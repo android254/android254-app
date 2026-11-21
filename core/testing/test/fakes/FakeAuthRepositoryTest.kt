@@ -22,7 +22,7 @@ class FakeAuthRepositoryTest {
 
             val result = repository.completeGithubSignIn("abc")
 
-            assertEquals(DomainResult.Success(Unit), result)
+            assertEquals(DomainResult.Success(true), result)
             assertEquals(AuthDomain.SignedIn(Fixtures.me.id), repository.auth.first())
         }
 
@@ -44,7 +44,7 @@ class FakeAuthRepositoryTest {
 
             val result = repository.signOut()
 
-            assertEquals(DomainResult.Success(Unit), result)
+            assertEquals(DomainResult.Success(true), result)
             assertEquals(AuthDomain.SignedOut, repository.auth.first())
         }
 

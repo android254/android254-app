@@ -7,11 +7,11 @@ import kotlinx.coroutines.flow.Flow
 interface AuthRepository {
     val auth: Flow<AuthDomain>
 
-    suspend fun githubSignInUrl(): String
+    suspend fun githubSignInUrl(): DomainResult<String>
 
-    suspend fun completeGithubSignIn(code: String): DomainResult<Unit>
+    suspend fun completeGithubSignIn(code: String): DomainResult<Boolean>
 
-    suspend fun continueAsGuest(): DomainResult<Unit>
+    suspend fun continueAsGuest(): DomainResult<Boolean>
 
-    suspend fun signOut(): DomainResult<Unit>
+    suspend fun signOut(): DomainResult<Boolean>
 }

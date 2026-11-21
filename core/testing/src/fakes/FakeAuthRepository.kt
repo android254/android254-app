@@ -27,31 +27,31 @@ class FakeAuthRepository(
     override val auth: Flow<AuthDomain>
         get() = session.state
 
-    override suspend fun githubSignInUrl(): String = SIGN_IN_URL
+    override suspend fun githubSignInUrl(): DomainResult<String> = conditions.call { DomainResult.Success(SIGN_IN_URL) }
 
-    override suspend fun completeGithubSignIn(code: String): DomainResult<Unit> = conditions.call { signInWith(code) }
+    override suspend fun completeGithubSignIn(code: String): DomainResult<Boolean> = conditions.call { signInWith(code) }
 
-    override suspend fun continueAsGuest(): DomainResult<Unit> =
+    override suspend fun continueAsGuest(): DomainResult<Boolean> =
         conditions.call {
             session.set(AuthDomain.Guest)
-            DomainResult.Success(Unit)
+            DomainResult.Success(true)
         }
 
-    override suspend fun signOut(): DomainResult<Unit> =
+    override suspend fun signOut(): DomainResult<Boolean> =
         conditions.call {
             session.set(AuthDomain.SignedOut)
-            DomainResult.Success(Unit)
+            DomainResult.Success(true)
         }
 
-    private fun signInWith(code: String): DomainResult<Unit> {
+    private fun signInWith(code: String): DomainResult<Boolean> {
         if (code.isBlank()) {
             return DomainResult.Failure(DomainError.Validation(field = "code", reason = "The sign-in code is blank."))
         }
         session.set(AuthDomain.SignedIn(Fixtures.me.id))
-        return DomainResult.Success(Unit)
+        return DomainResult.Success(true)
     }
 
-    private companion object {
+    companion object {
         const val SIGN_IN_URL = "https://github.com/login/oauth/authorize?client_id=fake-client&state=fake-state"
     }
 }

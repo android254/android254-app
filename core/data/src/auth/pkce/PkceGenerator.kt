@@ -1,5 +1,7 @@
 package ke.kotlinke.android254.core.data.auth.pkce
 
+import ke.kotlinke.android254.core.data.cryptography.SecureRandomGenerator
+import ke.kotlinke.android254.core.data.cryptography.Sha256Hasher
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
@@ -14,11 +16,12 @@ internal interface PkceGenerator {
 
 @OptIn(ExperimentalEncodingApi::class)
 internal class PkceGeneratorImpl(
-    private val crypto: PkceCrypto,
+    private val random: SecureRandomGenerator,
+    private val hasher: Sha256Hasher,
 ) : PkceGenerator {
     override fun generate(): Pkce {
-        val verifier = base64Url.encode(crypto.randomBytes(VERIFIER_BYTES))
-        val challenge = base64Url.encode(crypto.sha256(verifier.encodeToByteArray()))
+        val verifier = base64Url.encode(random.nextBytes(VERIFIER_BYTES))
+        val challenge = base64Url.encode(hasher.hash(verifier.encodeToByteArray()))
         return Pkce(verifier = verifier, challenge = challenge)
     }
 

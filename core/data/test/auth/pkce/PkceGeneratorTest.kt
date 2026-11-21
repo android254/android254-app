@@ -1,5 +1,7 @@
 package ke.kotlinke.android254.core.data.auth.pkce
 
+import ke.kotlinke.android254.core.data.cryptography.SecureRandomGenerator
+import ke.kotlinke.android254.core.data.cryptography.Sha256Hasher
 import ke.kotlinke.android254.core.data.di.dataPlatformModule
 import org.koin.dsl.koinApplication
 import kotlin.test.AfterTest
@@ -10,7 +12,8 @@ import kotlin.test.assertTrue
 
 class PkceGeneratorTest {
     private val app = koinApplication { modules(dataPlatformModule) }
-    private val platformCrypto: PkceCrypto = app.koin.get()
+    private val random: SecureRandomGenerator = app.koin.get()
+    private val hasher: Sha256Hasher = app.koin.get()
 
     @AfterTest
     fun tearDown() {
@@ -54,14 +57,12 @@ class PkceGeneratorTest {
                 141,
                 121,
             ).map { it.toByte() }.toByteArray()
-        val crypto =
-            object : PkceCrypto {
-                override fun randomBytes(size: Int): ByteArray = rfcBytes.copyOf(size)
-
-                override fun sha256(input: ByteArray): ByteArray = platformCrypto.sha256(input)
+        val rfcRandom =
+            object : SecureRandomGenerator {
+                override fun nextBytes(size: Int): ByteArray = rfcBytes.copyOf(size)
             }
 
-        val pkce = PkceGeneratorImpl(crypto).generate()
+        val pkce = PkceGeneratorImpl(rfcRandom, hasher).generate()
 
         assertEquals("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk", pkce.verifier)
         assertEquals("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", pkce.challenge)
@@ -69,7 +70,7 @@ class PkceGeneratorTest {
 
     @Test
     fun `each generated verifier is new and 43 url-safe characters`() {
-        val generator = PkceGeneratorImpl(platformCrypto)
+        val generator = PkceGeneratorImpl(random, hasher)
 
         val first = generator.generate()
         val second = generator.generate()

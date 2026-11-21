@@ -29,13 +29,15 @@ internal class AuthRepositoryImpl(
             .map { it.toAuthDomain() }
             .distinctUntilChanged()
 
-    override suspend fun githubSignInUrl(): String {
+    override suspend fun githubSignInUrl(): DomainResult<String> {
         val pkce = pkceGenerator.generate()
         secureStorage.put(VERIFIER_KEY, pkce.verifier)
-        return authApi.getGithubSignInUrl(redirectTo = REDIRECT_URL, codeChallenge = pkce.challenge)
+        return authApi
+            .getGithubSignInUrl(redirectTo = REDIRECT_URL, codeChallenge = pkce.challenge)
+            .toDomainResult { it }
     }
 
-    override suspend fun completeGithubSignIn(code: String): DomainResult<Unit> {
+    override suspend fun completeGithubSignIn(code: String): DomainResult<Boolean> {
         if (code.isBlank()) {
             return DomainResult.Failure(invalidSignInCode("The sign-in code is blank."))
         }
@@ -47,7 +49,7 @@ internal class AuthRepositoryImpl(
             is NetworkResult.Success -> {
                 secureStorage.remove(VERIFIER_KEY)
                 tokenStore.save(result.value)
-                DomainResult.Success(Unit)
+                DomainResult.Success(true)
             }
 
             is NetworkResult.Failure -> {
@@ -59,9 +61,19 @@ internal class AuthRepositoryImpl(
         }
     }
 
-    override suspend fun continueAsGuest(): DomainResult<Unit> = authApi.signInAnonymously().toDomainResult { tokenStore.save(it) }
+    override suspend fun continueAsGuest(): DomainResult<Boolean> =
+        when (val result = authApi.signInAnonymously()) {
+            is NetworkResult.Success -> {
+                tokenStore.save(result.value)
+                DomainResult.Success(true)
+            }
 
-    override suspend fun signOut(): DomainResult<Unit> {
+            is NetworkResult.Failure -> {
+                DomainResult.Failure(result.error.toDomainError())
+            }
+        }
+
+    override suspend fun signOut(): DomainResult<Boolean> {
         tokenStore.awaitLoaded()
         val result = tokenStore.tokens.value?.let { authApi.signOut(it.accessToken) }
         tokenStore.clear()
@@ -73,7 +85,7 @@ internal class AuthRepositoryImpl(
             }
 
             else -> {
-                DomainResult.Success(Unit)
+                DomainResult.Success(true)
             }
         }
     }

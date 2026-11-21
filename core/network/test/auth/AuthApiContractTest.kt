@@ -45,8 +45,10 @@ class AuthApiContractTest {
             )
 
         assertEquals(
-            "https://auth.test/auth/v1/authorize?provider=github&redirect_to=android254%3A%2F%2Fauth%2Fcallback" +
-                "&code_challenge=chal-123&code_challenge_method=s256",
+            NetworkResult.Success(
+                "https://auth.test/auth/v1/authorize?provider=github&redirect_to=android254%3A%2F%2Fauth%2Fcallback" +
+                    "&code_challenge=chal-123&code_challenge_method=s256",
+            ),
             url,
         )
     }
