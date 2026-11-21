@@ -1,0 +1,2 @@
+-- Local test data, loaded by `supabase start` and `supabase db reset`. Never runs against production.
+-- Add rows here as tables land in migrations/ (chapters, topics, …).
