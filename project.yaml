@@ -12,6 +12,8 @@ modules:
   - feature/community/community-impl
   - feature/jobs/jobs-api
   - feature/jobs/jobs-impl
+  - feature/onboarding/onboarding-api
+  - feature/onboarding/onboarding-impl
   - feature/talks/talks-api
   - feature/talks/talks-impl
   - iosApp

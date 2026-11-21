@@ -17,9 +17,12 @@ dependencies:
   - //feature/jobs/jobs-impl
   - //feature/talks/talks-api
   - //feature/talks/talks-impl
+  - //feature/onboarding/onboarding-api
+  - //feature/onboarding/onboarding-impl
   - $libs.material3.adaptive.navigation.suite
   - $libs.koin.core
   - $libs.koin.compose
+  - $libs.koin.compose.viewmodel
   - $compose.runtime
   - $compose.foundation
   - $compose.material3

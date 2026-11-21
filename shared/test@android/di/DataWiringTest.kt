@@ -3,9 +3,11 @@ package ke.kotlinke.android254.di
 import ke.kotlinke.android254.core.data.attendance.NetworkCheckInRepository
 import ke.kotlinke.android254.core.data.attendance.OfflineFirstRsvpRepository
 import ke.kotlinke.android254.core.data.events.OfflineFirstEventRepository
+import ke.kotlinke.android254.core.domain.auth.AuthRepository
 import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeAuthRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeCheckInRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository
@@ -19,6 +21,7 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 
 @RunWith(RobolectricTestRunner::class)
@@ -39,6 +42,12 @@ class DataWiringTest {
         assertIs<FakeEventRepository>(koin.get<EventRepository>())
         assertIs<FakeRsvpRepository>(koin.get<RsvpRepository>())
         assertIs<FakeCheckInRepository>(koin.get<CheckInRepository>())
+    }
+
+    @Test
+    fun `auth is bound to the real repository`() {
+        val koin = startWith()
+        assertFalse(koin.get<AuthRepository>() is FakeAuthRepository)
     }
 
     @Test

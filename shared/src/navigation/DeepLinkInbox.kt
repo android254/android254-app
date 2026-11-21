@@ -2,6 +2,7 @@ package ke.kotlinke.android254.navigation
 
 import ke.kotlinke.android254.core.ui.effects.EffectFlow
 import ke.kotlinke.android254.core.ui.effects.Effects
+import ke.kotlinke.android254.feature.onboarding.api.AuthCallbackInbox
 import org.koin.mp.KoinPlatformTools
 
 /**
@@ -17,11 +18,14 @@ class DeepLinkInbox {
     fun send(uri: String) = mutableEffects.send(uri)
 }
 
-/** Passes a raw deep link URI from the platform to the [DeepLinkInbox] in Koin. Call after `initKoin()`. */
+/**
+ * Passes a raw deep link URI from the platform into Koin. A sign-in callback goes to the [AuthCallbackInbox], which
+ * Welcome reads even while the navigation UI isn't composed; every other URI goes to the [DeepLinkInbox]. Call after
+ * `initKoin()`.
+ */
 fun handleDeepLink(uri: String) {
-    KoinPlatformTools
-        .defaultContext()
-        .get()
-        .get<DeepLinkInbox>()
-        .send(uri)
+    val koin = KoinPlatformTools.defaultContext().get()
+    if (!koin.get<AuthCallbackInbox>().handle(uri)) {
+        koin.get<DeepLinkInbox>().send(uri)
+    }
 }

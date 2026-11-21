@@ -1,7 +1,6 @@
 package ke.kotlinke.android254.di
 
 import ke.kotlinke.android254.core.data.connectivity.PlatformConnectivityMonitor
-import ke.kotlinke.android254.core.domain.auth.AuthRepository
 import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
 import ke.kotlinke.android254.core.domain.notifications.PushTokenRegistrar
 import ke.kotlinke.android254.core.domain.repository.ChapterRepository
@@ -16,7 +15,6 @@ import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
 import ke.kotlinke.android254.core.domain.repository.TopicRepository
 import ke.kotlinke.android254.core.platform.push.PushTokenRegistration
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
-import ke.kotlinke.android254.core.testing.fakes.FakeAuthRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeChapterRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeCheckInRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeConnectionRepository
@@ -46,7 +44,6 @@ val repositoryModule =
         single { FakeSession() }
         // Lambda: FakeConditions has a defaulted parameter, so no reference resolves it. Every fake shares it.
         single { FakeConditions() }
-        single<AuthRepository> { FakeAuthRepository(get(), conditions = get()) }
         single<ChapterRepository> { FakeChapterRepository(get(), conditions = get()) }
         single<CheckInRepository> { FakeCheckInRepository(get(), conditions = get()) }
         single<ConnectionRepository> { FakeConnectionRepository(get(), conditions = get()) }

@@ -6,9 +6,11 @@ import ke.kotlinke.android254.monitoring.initSentry
 import ke.kotlinke.android254.monitoring.sentryRelease
 import platform.Foundation.NSBundle
 import platform.UIKit.UIViewController
+import kotlin.experimental.ExperimentalNativeApi
 import kotlin.native.Platform
 import ke.kotlinke.android254.navigation.handleDeepLink as routeDeepLink
 
+@OptIn(ExperimentalNativeApi::class)
 fun viewController(): UIViewController {
     val bundle = NSBundle.mainBundle
     val versionName = (bundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String).orEmpty()

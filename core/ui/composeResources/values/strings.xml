@@ -279,4 +279,21 @@
     <string name="jobs_detail_closed_on">CLOSED %1$s</string>
     <string name="jobs_detail_error_title">Couldn’t load this role</string>
     <string name="jobs_detail_error_body">Check your connection and try again.</string>
+    <string name="onboarding_welcome_overline">ANDROID · KOTLIN · KENYA</string>
+    <string name="onboarding_welcome_title">Karibu to Android254</string>
+    <string name="onboarding_welcome_intro">East Africa’s Android and Kotlin community. Meet up, learn together and share the stage.</string>
+    <string name="onboarding_welcome_developers_title">4,000+ developers</string>
+    <string name="onboarding_welcome_developers_body">Across Nairobi, Kampala and beyond</string>
+    <string name="onboarding_welcome_meetups_title">Monthly meetups</string>
+    <string name="onboarding_welcome_meetups_body">Talks, labs and networking</string>
+    <string name="onboarding_welcome_speak_title">Speak on stage</string>
+    <string name="onboarding_welcome_speak_body">Mentors help first-time speakers</string>
+    <string name="onboarding_welcome_github">Continue with GitHub</string>
+    <string name="onboarding_welcome_guest">Explore as a guest</string>
+    <string name="onboarding_welcome_legal">By continuing you agree to the Android254 %1$s and %2$s.</string>
+    <string name="onboarding_welcome_code_of_conduct">Code of Conduct</string>
+    <string name="onboarding_welcome_terms">Terms</string>
+    <string name="onboarding_welcome_github_failed">Couldn’t connect to GitHub. Check your connection.</string>
+    <string name="onboarding_welcome_guest_failed">Couldn’t start a guest session. Check your connection.</string>
+    <string name="onboarding_welcome_retry">Retry</string>
 </resources>
