@@ -7,10 +7,7 @@ package ke.kotlinke.android254.di
 object BackendConfig {
     const val BASE_URL = "https://api.example.com"
 
-    /**
-     * Placeholder Supabase project, unused while `AuthRepository` is bound to its fake. The next step reads the real URL
-     * and publishable key from `androidApp/assets/supabase.properties` instead.
-     */
+    /** Used when `supabase.properties` is missing (no `scripts/supabase-key.sh` run, or iOS for now). */
     const val SUPABASE_URL = "https://example.supabase.co"
     const val SUPABASE_PUBLISHABLE_KEY = ""
 

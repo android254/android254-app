@@ -1,6 +1,8 @@
 package ke.kotlinke.android254.di
 
 import ke.kotlinke.android254.analytics.NoOpAnalytics
+import ke.kotlinke.android254.config.EmptySupabaseConfigSource
+import ke.kotlinke.android254.config.SupabaseConfigSource
 import ke.kotlinke.android254.core.data.di.dataModule
 import ke.kotlinke.android254.core.domain.analytics.Analytics
 import ke.kotlinke.android254.core.domain.sync.SyncManager
@@ -40,8 +42,13 @@ val appModule =
         includes(repositoryModule)
         // Lambda: the base URL is a constant, not a graph type, so no reference can supply it.
         single { NetworkConfig(baseUrl = BackendConfig.BASE_URL) }
-        // Lambda: constants, not graph types.
-        single { SupabaseConfig(url = BackendConfig.SUPABASE_URL, publishableKey = BackendConfig.SUPABASE_PUBLISHABLE_KEY) }
+        // Platform modules override this with one that reads supabase.properties.
+        singleOf(::EmptySupabaseConfigSource) { bind<SupabaseConfigSource>() }
+        // Lambda: falls back to constants when the source has no config.
+        single {
+            get<SupabaseConfigSource>().load()
+                ?: SupabaseConfig(url = BackendConfig.SUPABASE_URL, publishableKey = BackendConfig.SUPABASE_PUBLISHABLE_KEY)
+        }
         single(named("appName")) { "Android254" }
         single { DeepLinkInbox() }
         // Lambda: a constant, so no reference can supply it. Platform modules override it with the real flag.
