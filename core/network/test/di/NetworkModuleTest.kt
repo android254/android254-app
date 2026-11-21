@@ -7,6 +7,7 @@ import ke.kotlinke.android254.core.network.attendance.RsvpApi
 import ke.kotlinke.android254.core.network.auth.AuthApi
 import ke.kotlinke.android254.core.network.auth.InMemoryTokenStore
 import ke.kotlinke.android254.core.network.auth.TokenStore
+import ke.kotlinke.android254.core.network.auth.models.SupabaseConfig
 import ke.kotlinke.android254.core.network.community.ConnectionsApi
 import ke.kotlinke.android254.core.network.community.JobsApi
 import ke.kotlinke.android254.core.network.events.EventsApi
@@ -26,6 +27,7 @@ class NetworkModuleTest {
     private val testModule =
         module {
             single { NetworkConfig("https://example.test") }
+            single { SupabaseConfig("https://auth.example.test", "test-publishable-key") }
             single<TokenStore> { InMemoryTokenStore() }
         }
 

@@ -1,7 +1,7 @@
 package ke.kotlinke.android254.core.data.auth
 
 import ke.kotlinke.android254.core.local.secure.SecureStorage
-import ke.kotlinke.android254.core.network.auth.AuthTokensDto
+import ke.kotlinke.android254.core.network.auth.models.AuthTokensDto
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

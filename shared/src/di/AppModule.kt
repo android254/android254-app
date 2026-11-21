@@ -7,6 +7,7 @@ import ke.kotlinke.android254.core.domain.sync.SyncManager
 import ke.kotlinke.android254.core.local.di.localModule
 import ke.kotlinke.android254.core.navigation.navKeys
 import ke.kotlinke.android254.core.network.NetworkConfig
+import ke.kotlinke.android254.core.network.auth.models.SupabaseConfig
 import ke.kotlinke.android254.core.network.di.networkModule
 import ke.kotlinke.android254.core.platform.di.platformModule
 import ke.kotlinke.android254.core.platform.push.PushTokenRegistration
@@ -39,6 +40,8 @@ val appModule =
         includes(repositoryModule)
         // Lambda: the base URL is a constant, not a graph type, so no reference can supply it.
         single { NetworkConfig(baseUrl = BackendConfig.BASE_URL) }
+        // Lambda: constants, not graph types.
+        single { SupabaseConfig(url = BackendConfig.SUPABASE_URL, publishableKey = BackendConfig.SUPABASE_PUBLISHABLE_KEY) }
         single(named("appName")) { "Android254" }
         single { DeepLinkInbox() }
         // Lambda: a constant, so no reference can supply it. Platform modules override it with the real flag.
