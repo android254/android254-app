@@ -1,7 +1,6 @@
 package ke.kotlinke.android254.di
 
 import ke.kotlinke.android254.analytics.NoOpAnalytics
-import ke.kotlinke.android254.config.EmptySupabaseConfigSource
 import ke.kotlinke.android254.config.SupabaseConfigSource
 import ke.kotlinke.android254.core.data.di.dataModule
 import ke.kotlinke.android254.core.domain.analytics.Analytics
@@ -42,11 +41,9 @@ val appModule =
         includes(repositoryModule)
         // Lambda: the base URL is a constant, not a graph type, so no reference can supply it.
         single { NetworkConfig(baseUrl = BackendConfig.BASE_URL) }
-        // Platform modules override this with one that reads supabase.properties.
-        singleOf(::EmptySupabaseConfigSource) { bind<SupabaseConfigSource>() }
-        // Lambda: falls back to constants when the source has no config.
+        // Lambda: platform modules bind the source; with none, or no file, it falls back to constants.
         single {
-            get<SupabaseConfigSource>().load()
+            getOrNull<SupabaseConfigSource>()?.load()
                 ?: SupabaseConfig(url = BackendConfig.SUPABASE_URL, publishableKey = BackendConfig.SUPABASE_PUBLISHABLE_KEY)
         }
         single(named("appName")) { "Android254" }

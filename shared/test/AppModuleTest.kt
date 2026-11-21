@@ -6,6 +6,7 @@ import ke.kotlinke.android254.core.domain.sync.SyncManager
 import ke.kotlinke.android254.core.navigation.EntryInstaller
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.navigation.navigationSavedStateConfiguration
+import ke.kotlinke.android254.core.network.auth.models.SupabaseConfig
 import ke.kotlinke.android254.core.platform.push.NoPushTokenSource
 import ke.kotlinke.android254.core.platform.push.PushTokenRegistration
 import ke.kotlinke.android254.core.platform.push.PushTokenSource
@@ -36,6 +37,15 @@ class AppModuleTest {
     fun `app name binding resolves after initKoin`() {
         initKoin()
         assertEquals("Android254", KoinPlatformTools.defaultContext().get().get<String>(named("appName")))
+    }
+
+    @Test
+    fun `without a platform config source the Supabase config is the placeholder`() {
+        initKoin()
+        assertEquals(
+            SupabaseConfig(BackendConfig.SUPABASE_URL, BackendConfig.SUPABASE_PUBLISHABLE_KEY),
+            KoinPlatformTools.defaultContext().get().get<SupabaseConfig>(),
+        )
     }
 
     @Test

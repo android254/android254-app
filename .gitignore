@@ -26,3 +26,4 @@ androidApp/assets/posthog.properties
 
 # Supabase project URL and publishable key (local only, never committed)
 androidApp/assets/supabase.properties
+iosApp/src/supabase.properties

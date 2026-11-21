@@ -21,7 +21,7 @@ class SupabasePropertiesTest {
     }
 
     @Test
-    fun `a missing file, key or value gives null`() {
+    fun `a missing file or key or value gives null`() {
         assertNull(SupabaseProperties.parse(null))
         assertNull(SupabaseProperties.parse(""))
         assertNull(SupabaseProperties.parse("supabase.url=https://abc.supabase.co"))
