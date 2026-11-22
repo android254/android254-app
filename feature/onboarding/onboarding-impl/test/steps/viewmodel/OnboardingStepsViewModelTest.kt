@@ -1,0 +1,147 @@
+package ke.kotlinke.android254.feature.onboarding.impl.steps.viewmodel
+
+import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
+import ke.kotlinke.android254.core.testing.fakes.FakeChapterRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
+import ke.kotlinke.android254.core.testing.fixtures.Fixtures
+import ke.kotlinke.android254.core.testing.session.FakeSession
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class OnboardingStepsViewModelTest {
+    private val session = FakeSession()
+    private val conditions = FakeConditions()
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun chapterRepository(hasHomeChapter: Boolean = true) =
+        when (hasHomeChapter) {
+            true -> FakeChapterRepository(session, conditions = conditions)
+            false -> FakeChapterRepository(session, homeChapterId = null, conditions = conditions)
+        }
+
+    private fun viewModel(chapters: FakeChapterRepository = chapterRepository()) = OnboardingStepsViewModel(chapters, FakeMemberRepository(session, conditions = conditions))
+
+    @Test
+    fun `the chapter step lists city chapters by size and the online chapter last`() {
+        val viewModel = viewModel()
+
+        assertEquals(
+            listOf(Fixtures.nairobi, Fixtures.kampala, Fixtures.mombasa, Fixtures.kisumu, Fixtures.online),
+            viewModel.state.value.chapters,
+        )
+    }
+
+    @Test
+    fun `the title greets the member by first name`() {
+        val viewModel = viewModel()
+
+        assertEquals(Fixtures.me.displayName.substringBefore(' '), viewModel.state.value.firstName)
+    }
+
+    @Test
+    fun `the member's home chapter starts selected`() {
+        val viewModel = viewModel()
+
+        assertEquals(Fixtures.nairobi.id, viewModel.state.value.selectedChapterId)
+        assertTrue(viewModel.state.value.canContinue)
+    }
+
+    @Test
+    fun `with no home chapter nothing is selected and Continue is disabled`() {
+        val viewModel = viewModel(chapterRepository(hasHomeChapter = false))
+
+        assertNull(viewModel.state.value.selectedChapterId)
+        assertFalse(viewModel.state.value.canContinue)
+    }
+
+    @Test
+    fun `continue saves the selected chapter as home and moves to the stack step`() =
+        runTest {
+            val chapters = chapterRepository()
+            val viewModel = viewModel(chapters)
+
+            viewModel.onEvent(OnboardingStepsEvent.ChapterSelected(Fixtures.mombasa.id))
+            viewModel.onEvent(OnboardingStepsEvent.Continue)
+
+            assertEquals(OnboardingStep.Stack, viewModel.state.value.step)
+            assertEquals(2, viewModel.state.value.stepNumber)
+            assertEquals(DomainResult.Success(Fixtures.mombasa), chapters.observeHomeChapter().first())
+        }
+
+    @Test
+    fun `a failed save shows the error and stays on the chapter step`() =
+        runTest {
+            val viewModel = viewModel()
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Network))
+
+            viewModel.onEvent(OnboardingStepsEvent.ChapterSelected(Fixtures.mombasa.id))
+            viewModel.onEvent(OnboardingStepsEvent.Continue)
+
+            assertEquals(
+                OnboardingStepsEffect.ShowError(OnboardingStepsMessage.ChapterSaveFailed),
+                viewModel.effects.flow.first(),
+            )
+            assertEquals(OnboardingStep.Chapter, viewModel.state.value.step)
+            assertFalse(viewModel.state.value.saving)
+        }
+
+    @Test
+    fun `skip moves to the stack step without changing the home chapter`() =
+        runTest {
+            val chapters = chapterRepository()
+            val viewModel = viewModel(chapters)
+
+            viewModel.onEvent(OnboardingStepsEvent.ChapterSelected(Fixtures.mombasa.id))
+            viewModel.onEvent(OnboardingStepsEvent.Skip)
+
+            assertEquals(OnboardingStep.Stack, viewModel.state.value.step)
+            assertEquals(DomainResult.Success(Fixtures.nairobi), chapters.observeHomeChapter().first())
+        }
+
+    @Test
+    fun `back returns to the previous step and does nothing on the first step`() {
+        val viewModel = viewModel()
+
+        viewModel.onEvent(OnboardingStepsEvent.Back)
+        assertEquals(OnboardingStep.Chapter, viewModel.state.value.step)
+        assertTrue(viewModel.state.value.isFirstStep)
+
+        viewModel.onEvent(OnboardingStepsEvent.Skip)
+        viewModel.onEvent(OnboardingStepsEvent.Back)
+
+        assertEquals(OnboardingStep.Chapter, viewModel.state.value.step)
+    }
+
+    @Test
+    fun `the progress header counts four steps`() {
+        val viewModel = viewModel()
+
+        assertEquals(1, viewModel.state.value.stepNumber)
+        assertEquals(4, viewModel.state.value.stepCount)
+    }
+}

@@ -304,4 +304,17 @@ object Android254Strings {
     val OnboardingWelcomeGithubFailed: StringResource get() = Res.string.onboarding_welcome_github_failed
     val OnboardingWelcomeGuestFailed: StringResource get() = Res.string.onboarding_welcome_guest_failed
     val OnboardingWelcomeRetry: StringResource get() = Res.string.onboarding_welcome_retry
+    val OnboardingStepsTitle: StringResource get() = Res.string.onboarding_steps_title
+    val OnboardingStepsSkip: StringResource get() = Res.string.onboarding_steps_skip
+    val OnboardingStepsContinue: StringResource get() = Res.string.onboarding_steps_continue
+    val OnboardingStepChapterLabel: StringResource get() = Res.string.onboarding_step_chapter_label
+    val OnboardingStepStackLabel: StringResource get() = Res.string.onboarding_step_stack_label
+    val OnboardingStepArchitectureLabel: StringResource get() = Res.string.onboarding_step_architecture_label
+    val OnboardingStepEmergingLabel: StringResource get() = Res.string.onboarding_step_emerging_label
+    val OnboardingChapterTitle: StringResource get() = Res.string.onboarding_chapter_title
+    val OnboardingChapterTitleNamed: StringResource get() = Res.string.onboarding_chapter_title_named
+    val OnboardingChapterIntro: StringResource get() = Res.string.onboarding_chapter_intro
+    val OnboardingChapterHeading: StringResource get() = Res.string.onboarding_chapter_heading
+    val OnboardingChapterMembers: StringResource get() = Res.string.onboarding_chapter_members
+    val OnboardingChapterSaveFailed: StringResource get() = Res.string.onboarding_chapter_save_failed
 }
