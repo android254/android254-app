@@ -3,6 +3,7 @@ package ke.kotlinke.android254.feature.onboarding.impl.steps.viewmodel
 import androidx.lifecycle.viewModelScope
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.TopicId
+import ke.kotlinke.android254.core.domain.onboarding.OnboardingRepository
 import ke.kotlinke.android254.core.domain.people.Chapter
 import ke.kotlinke.android254.core.domain.people.ChapterKind
 import ke.kotlinke.android254.core.domain.repository.ChapterRepository
@@ -18,6 +19,7 @@ class OnboardingStepsViewModel(
     private val chapterRepository: ChapterRepository,
     private val memberRepository: MemberRepository,
     private val topicRepository: TopicRepository,
+    private val onboardingRepository: OnboardingRepository,
 ) : Android254ViewModel<OnboardingStepsUiState, OnboardingStepsEvent, OnboardingStepsEffect>(OnboardingStepsUiState()) {
     private var topicsTouched = false
 
@@ -64,6 +66,21 @@ class OnboardingStepsViewModel(
             OnboardingStepsEvent.Continue -> onContinue()
             OnboardingStepsEvent.Skip -> onSkip()
             OnboardingStepsEvent.Back -> moveBy(-1)
+            OnboardingStepsEvent.GoHome -> completeOnboarding()
+        }
+    }
+
+    private fun completeOnboarding() {
+        val current = state.value
+        if (!current.topicsSaved || current.saving) {
+            return
+        }
+        viewModelScope.launch {
+            setState { copy(saving = true) }
+            onboardingRepository
+                .completeOnboarding()
+                .onFailure { sendEffect(OnboardingStepsEffect.ShowError(OnboardingStepsMessage.CompleteFailed)) }
+            setState { copy(saving = false) }
         }
     }
 

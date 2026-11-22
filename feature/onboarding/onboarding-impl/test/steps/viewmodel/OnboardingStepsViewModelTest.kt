@@ -8,6 +8,7 @@ import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fakes.FakeChapterRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeOnboardingRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeTopicRepository
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
@@ -30,6 +31,7 @@ import kotlin.test.assertTrue
 class OnboardingStepsViewModelTest {
     private val session = FakeSession()
     private val conditions = FakeConditions()
+    private val onboarding = FakeOnboardingRepository(conditions = conditions)
 
     @BeforeTest
     fun setUp() {
@@ -50,7 +52,7 @@ class OnboardingStepsViewModelTest {
     private fun viewModel(
         chapters: FakeChapterRepository = chapterRepository(),
         topics: FakeTopicRepository = FakeTopicRepository(session, conditions = conditions),
-    ) = OnboardingStepsViewModel(chapters, FakeMemberRepository(session, conditions = conditions), topics)
+    ) = OnboardingStepsViewModel(chapters, FakeMemberRepository(session, conditions = conditions), topics, onboarding)
 
     private fun topicRepository(myTopicIds: List<TopicId> = emptyList()) = FakeTopicRepository(session, myTopicIds = myTopicIds, conditions = conditions)
 
@@ -113,6 +115,50 @@ class OnboardingStepsViewModelTest {
 
             assertEquals(listOf(Fixtures.testing), topics.observeMyTopics().first())
             assertTrue(viewModel.state.value.topicsSaved)
+        }
+
+    private fun withTopicsSaved(): OnboardingStepsViewModel {
+        val viewModel = onStep(OnboardingStep.Emerging, topicRepository(listOf(Fixtures.compose.id)))
+        viewModel.onEvent(OnboardingStepsEvent.TopicToggled(Fixtures.aiOnDevice.id))
+        viewModel.onEvent(OnboardingStepsEvent.Continue)
+        return viewModel
+    }
+
+    @Test
+    fun `go to home after saving the topics finishes onboarding`() =
+        runTest {
+            val viewModel = withTopicsSaved()
+            assertEquals(2, viewModel.state.value.savedTopicIds.size)
+
+            viewModel.onEvent(OnboardingStepsEvent.GoHome)
+
+            assertTrue(onboarding.onboardingDone.first())
+        }
+
+    @Test
+    fun `go to home before the topics are saved does not finish onboarding`() =
+        runTest {
+            val viewModel = onStep(OnboardingStep.Emerging)
+
+            viewModel.onEvent(OnboardingStepsEvent.GoHome)
+
+            assertFalse(onboarding.onboardingDone.first())
+        }
+
+    @Test
+    fun `a failed finish shows the error and leaves onboarding unfinished`() =
+        runTest {
+            val viewModel = withTopicsSaved()
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Network))
+
+            viewModel.onEvent(OnboardingStepsEvent.GoHome)
+
+            assertEquals(
+                OnboardingStepsEffect.ShowError(OnboardingStepsMessage.CompleteFailed),
+                viewModel.effects.flow.first(),
+            )
+            assertFalse(onboarding.onboardingDone.first())
+            assertFalse(viewModel.state.value.saving)
         }
 
     @Test

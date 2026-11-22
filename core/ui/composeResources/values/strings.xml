@@ -307,7 +307,10 @@
     <string name="onboarding_chapter_title_named">Where do you meet up, %1$s?</string>
     <string name="onboarding_chapter_intro">Pick your home chapter. You can follow others later.</string>
     <string name="onboarding_chapter_heading">Home chapter</string>
-    <string name="onboarding_chapter_members">%1$s members</string>
+    <plurals name="onboarding_chapter_members">
+        <item quantity="one">%1$s member</item>
+        <item quantity="other">%1$s members</item>
+    </plurals>
     <string name="onboarding_chapter_save_failed">Couldn’t save your chapter. Check your connection.</string>
     <string name="onboarding_stack_title">What’s your stack?</string>
     <string name="onboarding_stack_title_named">Hi %1$s, what’s your stack?</string>
@@ -321,4 +324,12 @@
     <string name="onboarding_emerging_intro">Pick what you’re excited to explore. You can change this any time in Profile.</string>
     <string name="onboarding_steps_enter_community">Enter community</string>
     <string name="onboarding_topics_save_failed">Couldn’t save your topics. Check your connection.</string>
+    <string name="onboarding_complete_title">Karibu!</string>
+    <string name="onboarding_complete_title_named">Karibu, %1$s!</string>
+    <plurals name="onboarding_complete_body">
+        <item quantity="one">Your feed is ready with %1$d topic.</item>
+        <item quantity="other">Your feed is ready with %1$d topics.</item>
+    </plurals>
+    <string name="onboarding_complete_go_home">Go to Home</string>
+    <string name="onboarding_complete_failed">Couldn’t finish setting up. Try again.</string>
 </resources>

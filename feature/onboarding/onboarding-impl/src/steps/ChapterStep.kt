@@ -20,6 +20,7 @@ import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -63,7 +64,7 @@ internal fun ChapterStep(
                 SelectableCard(
                     selected = chapter.id == selectedChapterId,
                     title = chapter.name,
-                    description = stringResource(Android254Strings.OnboardingChapterMembers, chapter.memberCount.grouped()),
+                    description = pluralStringResource(Android254Strings.OnboardingChapterMembers, chapter.memberCount, chapter.memberCount.grouped()),
                     onClick = { onChapterSelect(chapter.id) },
                     modifier = Modifier.fillMaxWidth(),
                 )
