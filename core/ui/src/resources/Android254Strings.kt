@@ -317,4 +317,16 @@ object Android254Strings {
     val OnboardingChapterHeading: StringResource get() = Res.string.onboarding_chapter_heading
     val OnboardingChapterMembers: StringResource get() = Res.string.onboarding_chapter_members
     val OnboardingChapterSaveFailed: StringResource get() = Res.string.onboarding_chapter_save_failed
+    val OnboardingStackTitle: StringResource get() = Res.string.onboarding_stack_title
+    val OnboardingStackTitleNamed: StringResource get() = Res.string.onboarding_stack_title_named
+    val OnboardingStackIntro: StringResource get() = Res.string.onboarding_stack_intro
+    val OnboardingTopicsSelected: StringResource get() = Res.string.onboarding_topics_selected
+    val OnboardingTopicsPickOne: StringResource get() = Res.string.onboarding_topics_pick_one
+    val OnboardingArchitectureTitle: StringResource get() = Res.string.onboarding_architecture_title
+    val OnboardingArchitectureIntro: StringResource get() = Res.string.onboarding_architecture_intro
+    val OnboardingEmergingTitle: StringResource get() = Res.string.onboarding_emerging_title
+    val OnboardingEmergingTitleNamed: StringResource get() = Res.string.onboarding_emerging_title_named
+    val OnboardingEmergingIntro: StringResource get() = Res.string.onboarding_emerging_intro
+    val OnboardingStepsEnterCommunity: StringResource get() = Res.string.onboarding_steps_enter_community
+    val OnboardingTopicsSaveFailed: StringResource get() = Res.string.onboarding_topics_save_failed
 }

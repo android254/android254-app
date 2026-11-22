@@ -21,7 +21,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class TopicsApiContractTest {
-    private val expectedTopic = TopicDto(id = "top_compose", name = "Jetpack Compose", category = "STACK")
+    private val expectedTopic =
+        TopicDto(id = "top_compose", name = "Jetpack Compose", category = "STACK", description = "Declarative UI for Android")
 
     private val expectedMember =
         MemberDto(

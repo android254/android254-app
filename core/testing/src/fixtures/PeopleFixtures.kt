@@ -80,19 +80,20 @@ internal object PeopleFixtures {
     // Topics: the onboarding options from Figma (Variant B), grouped by category.
 
     /** The Jetpack Compose topic. */
-    val compose = Topic(TopicId("topic-compose"), "Jetpack Compose", TopicCategoryDomain.Stack)
+    val compose = Topic(TopicId("topic-compose"), "Jetpack Compose", TopicCategoryDomain.Stack, "Declarative UI for Android")
 
     /** The Kotlin language topic. */
-    val kotlin = Topic(TopicId("topic-kotlin"), "Kotlin 2.0+", TopicCategoryDomain.Stack)
+    val kotlin = Topic(TopicId("topic-kotlin"), "Kotlin 2.0+", TopicCategoryDomain.Stack, "The K2 compiler and new language features")
 
     /** The coroutines and Flow topic. */
-    val coroutines = Topic(TopicId("topic-coroutines"), "Coroutines & Flow", TopicCategoryDomain.Stack)
+    val coroutines = Topic(TopicId("topic-coroutines"), "Coroutines & Flow", TopicCategoryDomain.Stack, "Async work and reactive streams")
 
     /** The Kotlin Multiplatform topic. */
-    val kotlinMultiplatform = Topic(TopicId("topic-kmp"), "Kotlin Multiplatform", TopicCategoryDomain.Stack)
+    val kotlinMultiplatform =
+        Topic(TopicId("topic-kmp"), "Kotlin Multiplatform", TopicCategoryDomain.Stack, "Share code across Android, iOS and web")
 
     /** The Compose Multiplatform topic. */
-    val composeMultiplatform = Topic(TopicId("topic-cmp"), "Compose Multiplatform", TopicCategoryDomain.Stack)
+    val composeMultiplatform = Topic(TopicId("topic-cmp"), "Compose Multiplatform", TopicCategoryDomain.Stack, "Compose UI beyond Android")
 
     /** The app architecture topic. */
     val architecture = Topic(TopicId("topic-architecture"), "Modern architecture", TopicCategoryDomain.Architecture)

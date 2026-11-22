@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-11-22):** `Topic` gains a nullable `description`, a one-line summary the onboarding steps show under each topic's name.
 - **v0.1, draft (2026-11-21):** Sign-in moves to Supabase Auth (GitHub with PKCE, and anonymous sign-in for guests). The `/v1/auth/*` endpoints are removed. The API accepts the Supabase access token as the bearer, verified with the project's JWT keys, and `memberId` is the Supabase `user.id`. `Topic` gains a nullable `category` (`STACK`, `ARCHITECTURE`, `EMERGING`), and `GET /v1/topics` takes an optional `?category=` filter.
 - **v0.1, draft (2026-11-19):** `Job` gains `employmentType` (`FULL_TIME`, `PART_TIME`, `CONTRACT`, `INTERNSHIP`), `seniority` (nullable; `JUNIOR`, `MID`, `SENIOR`, `LEAD`), `responsibilities` and `companyAbout` (nullable). `GET /v1/jobs` accepts a repeatable `employmentType` and replies with `totalCount`, the number of jobs matching the search and filters.
 - **v0.1, draft (2026-11-17):** Talk formats are `LIGHTNING`, `FULL_SESSION`, `WORKSHOP` and `PANEL`, replacing `TALK`. `TalkSubmission.ownRole` and `PanelInvite.role` are `MODERATOR` or `PANELIST`, and `PanelInvite.expiresAt` is added. `POST …/panelists` takes `role`. Added `GET /v1/me/panel-invites/{submissionId}` and `POST /v1/me/panel-invites/{submissionId}/response`, and an open-questions list for the call for speakers.
@@ -213,7 +214,7 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
 `Topic` and `TrendingTopic`:
 
 ```json
-{ "id": "top_compose", "name": "Jetpack Compose", "category": "STACK" }
+{ "id": "top_compose", "name": "Jetpack Compose", "category": "STACK", "description": "Declarative UI for Android" }
 ```
 
 ```json
@@ -221,6 +222,8 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
 ```
 
 `Topic.category`: `STACK`, `ARCHITECTURE`, `EMERGING`, the onboarding step a topic is offered in. It can be `null` for a topic that isn't an onboarding option, and the app treats `null` or an unknown value as no category.
+
+`Topic.description`: a one-line summary shown under the topic's name, such as "Declarative UI for Android". It can be `null`, and the app then shows the name alone.
 
 **Open:** Whether the backend stores `category` on topics. If it doesn't, the app groups topics itself behind the same field.
 

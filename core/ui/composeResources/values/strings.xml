@@ -309,4 +309,16 @@
     <string name="onboarding_chapter_heading">Home chapter</string>
     <string name="onboarding_chapter_members">%1$s members</string>
     <string name="onboarding_chapter_save_failed">Couldn’t save your chapter. Check your connection.</string>
+    <string name="onboarding_stack_title">What’s your stack?</string>
+    <string name="onboarding_stack_title_named">Hi %1$s, what’s your stack?</string>
+    <string name="onboarding_stack_intro">What do you use day to day? We’ll tune events and articles to match.</string>
+    <string name="onboarding_topics_selected">%1$d selected · pick at least 1</string>
+    <string name="onboarding_topics_pick_one">Pick at least 1 topic to continue</string>
+    <string name="onboarding_architecture_title">Nice. How do you build?</string>
+    <string name="onboarding_architecture_intro">Choose the architecture and practices you care about.</string>
+    <string name="onboarding_emerging_title">Last one. What’s next for you?</string>
+    <string name="onboarding_emerging_title_named">Last one, %1$s. What’s next for you?</string>
+    <string name="onboarding_emerging_intro">Pick what you’re excited to explore. You can change this any time in Profile.</string>
+    <string name="onboarding_steps_enter_community">Enter community</string>
+    <string name="onboarding_topics_save_failed">Couldn’t save your topics. Check your connection.</string>
 </resources>

@@ -48,7 +48,7 @@ internal fun ChapterDto.toEntity(): ChapterEntity =
     )
 
 /** Maps a topic payload to its cached row. */
-internal fun TopicDto.toEntity(): TopicEntity = TopicEntity(id = id, name = name, category = category)
+internal fun TopicDto.toEntity(): TopicEntity = TopicEntity(id = id, name = name, category = category, description = description)
 
 /** Maps a trending entry to its row in [chapterId]'s trending list at [position]. */
 internal fun TrendingTopicDto.toEntity(
@@ -115,7 +115,7 @@ internal fun ChapterEntity.toDomain(): Chapter =
     )
 
 /** Maps a cached topic to the domain [Topic]. */
-internal fun TopicEntity.toDomain(): Topic = Topic(id = TopicId(id), name = name, category = category.toTopicCategoryDomain())
+internal fun TopicEntity.toDomain(): Topic = Topic(id = TopicId(id), name = name, category = category.toTopicCategoryDomain(), description = description)
 
 /** Maps the contract's category value to [TopicCategoryDomain]. A null or unknown value is [TopicCategoryDomain.Other]. */
 internal fun String?.toTopicCategoryDomain(): TopicCategoryDomain =

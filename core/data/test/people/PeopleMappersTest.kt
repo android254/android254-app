@@ -162,6 +162,17 @@ class PeopleMappersTest : RobolectricTests() {
         }
 
     @Test
+    fun cachedTopicKeepsItsDescription() =
+        runTest {
+            val dto = TopicDto(id = "top_compose", name = "Jetpack Compose", description = "Declarative UI for Android")
+            chapterTopicDao.replaceTopics(listOf(dto.toEntity()))
+
+            val topics = chapterTopicDao.observeTopics().first().map { it.toDomain() }
+
+            assertEquals("Declarative UI for Android", topics.single().description)
+        }
+
+    @Test
     fun profileUpdateMapsToTheRequestBody() {
         val update =
             ProfileUpdate(
