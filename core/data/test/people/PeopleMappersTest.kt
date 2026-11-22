@@ -13,6 +13,7 @@ import ke.kotlinke.android254.core.domain.people.ProfileLink
 import ke.kotlinke.android254.core.domain.people.ProfileLinkType
 import ke.kotlinke.android254.core.domain.people.ProfileUpdate
 import ke.kotlinke.android254.core.domain.people.Topic
+import ke.kotlinke.android254.core.domain.people.TopicCategoryDomain
 import ke.kotlinke.android254.core.domain.people.TrendingTopic
 import ke.kotlinke.android254.core.local.database.Android254Database
 import ke.kotlinke.android254.core.local.people.ChapterEntity
@@ -130,6 +131,35 @@ class PeopleMappersTest : RobolectricTests() {
 
         assertFails { entity.toDomain() }
     }
+
+    @Test
+    fun eachContractCategoryMapsToItsDomainCategory() {
+        val categories =
+            listOf("STACK", "ARCHITECTURE", "EMERGING").map { value ->
+                TopicDto(id = "top_$value", name = value, category = value).toEntity().toDomain().category
+            }
+
+        assertEquals(listOf(TopicCategoryDomain.Stack, TopicCategoryDomain.Architecture, TopicCategoryDomain.Emerging), categories)
+    }
+
+    @Test
+    fun missingOrUnknownCategoryMapsToOther() {
+        val missing = TopicDto(id = "top_none", name = "None").toEntity().toDomain()
+        val unknown = TopicDto(id = "top_unknown", name = "Unknown", category = "WHATEVER").toEntity().toDomain()
+
+        assertEquals(TopicCategoryDomain.Other, missing.category)
+        assertEquals(TopicCategoryDomain.Other, unknown.category)
+    }
+
+    @Test
+    fun cachedTopicKeepsItsCategory() =
+        runTest {
+            chapterTopicDao.replaceTopics(listOf(TopicDto(id = "top_compose", name = "Jetpack Compose", category = "STACK").toEntity()))
+
+            val topics = chapterTopicDao.observeTopics().first().map { it.toDomain() }
+
+            assertEquals(listOf(Topic(TopicId("top_compose"), "Jetpack Compose", TopicCategoryDomain.Stack)), topics)
+        }
 
     @Test
     fun profileUpdateMapsToTheRequestBody() {

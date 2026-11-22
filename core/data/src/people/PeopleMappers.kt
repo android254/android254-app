@@ -12,6 +12,7 @@ import ke.kotlinke.android254.core.domain.people.ProfileLink
 import ke.kotlinke.android254.core.domain.people.ProfileLinkType
 import ke.kotlinke.android254.core.domain.people.ProfileUpdate
 import ke.kotlinke.android254.core.domain.people.Topic
+import ke.kotlinke.android254.core.domain.people.TopicCategoryDomain
 import ke.kotlinke.android254.core.domain.people.TrendingTopic
 import ke.kotlinke.android254.core.local.events.MemberSummaryEntity
 import ke.kotlinke.android254.core.local.people.ChapterEntity
@@ -47,7 +48,7 @@ internal fun ChapterDto.toEntity(): ChapterEntity =
     )
 
 /** Maps a topic payload to its cached row. */
-internal fun TopicDto.toEntity(): TopicEntity = TopicEntity(id = id, name = name)
+internal fun TopicDto.toEntity(): TopicEntity = TopicEntity(id = id, name = name, category = category)
 
 /** Maps a trending entry to its row in [chapterId]'s trending list at [position]. */
 internal fun TrendingTopicDto.toEntity(
@@ -114,7 +115,16 @@ internal fun ChapterEntity.toDomain(): Chapter =
     )
 
 /** Maps a cached topic to the domain [Topic]. */
-internal fun TopicEntity.toDomain(): Topic = Topic(id = TopicId(id), name = name)
+internal fun TopicEntity.toDomain(): Topic = Topic(id = TopicId(id), name = name, category = category.toTopicCategoryDomain())
+
+/** Maps the contract's category value to [TopicCategoryDomain]. A null or unknown value is [TopicCategoryDomain.Other]. */
+internal fun String?.toTopicCategoryDomain(): TopicCategoryDomain =
+    when (this) {
+        "STACK" -> TopicCategoryDomain.Stack
+        "ARCHITECTURE" -> TopicCategoryDomain.Architecture
+        "EMERGING" -> TopicCategoryDomain.Emerging
+        else -> TopicCategoryDomain.Other
+    }
 
 /**
  * Maps a trending row to the domain [TrendingTopic]. Returns null when the topic isn't cached yet, because the domain

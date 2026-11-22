@@ -8,9 +8,11 @@ import androidx.room.PrimaryKey
  *
  * @property id the topic's identifier.
  * @property name the topic's display name.
+ * @property category the contract's category value as the backend sent it, or null.
  */
 @Entity(tableName = "topics")
 data class TopicEntity(
     @PrimaryKey val id: String,
     val name: String,
+    val category: String? = null,
 )

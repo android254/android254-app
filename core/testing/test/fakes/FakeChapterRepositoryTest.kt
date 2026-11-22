@@ -20,7 +20,7 @@ class FakeChapterRepositoryTest {
             val repository = FakeChapterRepository(FakeSession())
 
             assertEquals(
-                listOf(Fixtures.kisumu, Fixtures.mombasa, Fixtures.nairobi, Fixtures.online),
+                listOf(Fixtures.kampala, Fixtures.kisumu, Fixtures.mombasa, Fixtures.nairobi, Fixtures.online),
                 repository.observeChapters().first(),
             )
         }
