@@ -1,4 +1,4 @@
-package ke.kotlinke.android254.analytics
+package ke.kotlinke.android254.core.testing.analytics
 
 import ke.kotlinke.android254.core.domain.analytics.Analytics
 

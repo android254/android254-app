@@ -4,6 +4,8 @@ import ke.kotlinke.android254.core.domain.ids.TopicId
 import ke.kotlinke.android254.core.domain.people.TopicCategoryDomain
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.testing.analytics.RecordingAnalytics
+import ke.kotlinke.android254.core.testing.analytics.RecordingAnalytics.Call
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fakes.FakeChapterRepository
@@ -32,6 +34,7 @@ class OnboardingStepsViewModelTest {
     private val session = FakeSession()
     private val conditions = FakeConditions()
     private val onboarding = FakeOnboardingRepository(conditions = conditions)
+    private val analytics = RecordingAnalytics()
 
     @BeforeTest
     fun setUp() {
@@ -52,7 +55,58 @@ class OnboardingStepsViewModelTest {
     private fun viewModel(
         chapters: FakeChapterRepository = chapterRepository(),
         topics: FakeTopicRepository = FakeTopicRepository(session, conditions = conditions),
-    ) = OnboardingStepsViewModel(chapters, FakeMemberRepository(session, conditions = conditions), topics, onboarding)
+    ) = OnboardingStepsViewModel(chapters, FakeMemberRepository(session, conditions = conditions), topics, onboarding, analytics)
+
+    private fun tracked(event: String) =
+        analytics.calls
+            .filterIsInstance<Call.Track>()
+            .filter { it.event == event }
+            .map { it.properties }
+
+    @Test
+    fun `each step shown is tracked as viewed, and skipping tracks the step skipped`() {
+        val viewModel = viewModel()
+
+        viewModel.onEvent(OnboardingStepsEvent.Skip)
+
+        assertEquals(
+            listOf(
+                Call.Track("onboarding_viewed", mapOf("variant" to "B", "step" to "chapter")),
+                Call.Track("onboarding_skipped", mapOf("variant" to "B", "step" to "chapter")),
+                Call.Track("onboarding_viewed", mapOf("variant" to "B", "step" to "stack")),
+            ),
+            analytics.calls,
+        )
+    }
+
+    @Test
+    fun `selecting a topic is tracked, unselecting it is not`() {
+        val viewModel = onStackStep()
+
+        viewModel.onEvent(OnboardingStepsEvent.TopicToggled(Fixtures.compose.id))
+        viewModel.onEvent(OnboardingStepsEvent.TopicToggled(Fixtures.compose.id))
+
+        assertEquals(listOf(mapOf("variant" to "B", "topic" to Fixtures.compose.id.value)), tracked("interest_selected"))
+    }
+
+    @Test
+    fun `finishing onboarding is tracked with the topic count`() {
+        val viewModel = withTopicsSaved()
+
+        viewModel.onEvent(OnboardingStepsEvent.GoHome)
+
+        assertEquals(listOf(mapOf("variant" to "B", "topics" to 2, "signed_in" to true)), tracked("onboarding_completed"))
+    }
+
+    @Test
+    fun `a failed finish is not tracked as completed`() {
+        val viewModel = withTopicsSaved()
+        conditions.set(FakeConditionsState(writeFailure = DomainError.Network))
+
+        viewModel.onEvent(OnboardingStepsEvent.GoHome)
+
+        assertEquals(emptyList(), tracked("onboarding_completed"))
+    }
 
     private fun topicRepository(myTopicIds: List<TopicId> = emptyList()) = FakeTopicRepository(session, myTopicIds = myTopicIds, conditions = conditions)
 

@@ -2,6 +2,8 @@ package ke.kotlinke.android254.feature.onboarding.impl.welcome.viewmodel
 
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.testing.analytics.RecordingAnalytics
+import ke.kotlinke.android254.core.testing.analytics.RecordingAnalytics.Call
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fakes.FakeAuthRepository
@@ -39,7 +41,65 @@ class WelcomeViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = WelcomeViewModel(repository, inbox)
+    private val analytics = RecordingAnalytics()
+
+    private fun viewModel() = WelcomeViewModel(repository, inbox, analytics)
+
+    private val github = mapOf("variant" to "B", "provider" to "github")
+
+    @Test
+    fun `a GitHub sign-in is tracked from start to success`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.onEvent(WelcomeEvent.ContinueWithGithub)
+            viewModel.effects.flow.first()
+            inbox.handle("android254://auth/callback?code=abc")
+
+            assertEquals(
+                listOf(Call.Track("sign_in_started", github), Call.Track("sign_in_succeeded", github)),
+                analytics.calls,
+            )
+        }
+
+    @Test
+    fun `a GitHub sign-in that cannot start is tracked as failed`() =
+        runTest {
+            conditions.set(FakeConditionsState(offline = true))
+            val viewModel = viewModel()
+
+            viewModel.onEvent(WelcomeEvent.ContinueWithGithub)
+            viewModel.effects.flow.first()
+
+            assertEquals(
+                listOf(Call.Track("sign_in_started", github), Call.Track("sign_in_failed", github)),
+                analytics.calls,
+            )
+        }
+
+    @Test
+    fun `a GitHub error from the browser is tracked as failed`() =
+        runTest {
+            val viewModel = viewModel()
+
+            inbox.handle("android254://auth/callback?error=access_denied")
+            viewModel.effects.flow.first()
+
+            assertEquals(listOf(Call.Track("sign_in_failed", github)), analytics.calls)
+        }
+
+    @Test
+    fun `continuing as a guest is tracked, a failed guest session is not`() =
+        runTest {
+            viewModel().onEvent(WelcomeEvent.ExploreAsGuest)
+            assertEquals(listOf(Call.Track("guest_continued", mapOf("variant" to "B"))), analytics.calls)
+
+            session.set(AuthDomain.SignedOut)
+            conditions.set(FakeConditionsState(offline = true))
+            viewModel().onEvent(WelcomeEvent.ExploreAsGuest)
+
+            assertEquals(1, analytics.calls.size)
+        }
 
     @Test
     fun `continue with GitHub opens the sign-in url`() =
