@@ -50,20 +50,29 @@ val repositoryModule =
         single { FakeConditions() }
         singleOf(::DemoModeSwitch)
         single<ChapterRepository> {
-            if (get<DemoModeSwitch>().enabled) FakeChapterRepository(get(), conditions = get()) else get<OfflineFirstChapterRepository>()
+            when {
+                get<DemoModeSwitch>().enabled -> FakeChapterRepository(get(), conditions = get())
+                else -> get<OfflineFirstChapterRepository>()
+            }
         }
         single<CheckInRepository> { FakeCheckInRepository(get(), conditions = get()) }
         single<ConnectionRepository> { FakeConnectionRepository(get(), conditions = get()) }
         single<EventRepository> { FakeEventRepository(conditions = get()) }
         single<JobRepository> { FakeJobRepository(get(), conditions = get()) }
         single<MemberRepository> {
-            if (get<DemoModeSwitch>().enabled) FakeMemberRepository(get(), conditions = get()) else get<OfflineFirstMemberRepository>()
+            when {
+                get<DemoModeSwitch>().enabled -> FakeMemberRepository(get(), conditions = get())
+                else -> get<OfflineFirstMemberRepository>()
+            }
         }
         single<NotificationRepository> { FakeNotificationRepository(get(), conditions = get()) }
         single<RsvpRepository> { FakeRsvpRepository(get(), conditions = get()) }
         single<TalkSubmissionRepository> { FakeTalkSubmissionRepository(get(), conditions = get()) }
         single<TopicRepository> {
-            if (get<DemoModeSwitch>().enabled) FakeTopicRepository(get(), conditions = get()) else get<OfflineFirstTopicRepository>()
+            when {
+                get<DemoModeSwitch>().enabled -> FakeTopicRepository(get(), conditions = get())
+                else -> get<OfflineFirstTopicRepository>()
+            }
         }
         singleOf(::FakePushTokenRegistrar) { bind<PushTokenRegistrar>() }
         factoryOf(::PushTokenRegistration)
