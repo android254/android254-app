@@ -10,6 +10,8 @@ The app's Supabase project: auth, and later database tables and policies, as a [
 backend/supabase/
   config.toml       local stack config; auth mirrors production (GitHub + anonymous, email off)
   migrations/       schema, functions and RLS policies, as timestamped SQL files
+  functions/        the /v1 API as Edge Functions (see "The /v1 API" below)
+  tests/            database tests (pgTAP), run with `supabase test db`
   seed.sql          local test data (never runs in production)
   .env.example      template for the local GitHub OAuth secrets; copy to .env (gitignored)
 ```
@@ -63,6 +65,43 @@ Local endpoints:
 | API (from the Android emulator) | `http://10.0.2.2:54321` |
 | Studio | `http://127.0.0.1:54323` |
 | Email testing (Inbucket) | `http://127.0.0.1:54324` |
+
+## The `/v1` API (Edge Functions)
+
+The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/functions/`. The app's base URL is `https://<project>.supabase.co/functions`, so a request to `/v1/me/topics` reaches the function **`me`**, which routes `/me/topics` to its handler. A function's folder name is the first segment of its URL, so renaming a folder changes the API. The handler names say what each endpoint does.
+
+| Function | Endpoint | Handler | What it does |
+|---|---|---|---|
+| `me` | `GET /v1/me` | `getMyProfile` | The signed-in member's profile, created from their GitHub profile on first sign-in |
+| `me` | `PUT /v1/me` | `updateMyProfile` | Replaces the name, headline, bio, links and open-to-work flag |
+| `me` | `PUT /v1/me/home-chapter` | `setMyHomeChapter` | Sets the home chapter (city chapters only) |
+| `me` | `PUT /v1/me/chapters/{id}/follow` | `followChapter` | Follows a chapter |
+| `me` | `DELETE /v1/me/chapters/{id}/follow` | `unfollowChapter` | Unfollows a chapter |
+| `me` | `GET /v1/me/topics` | `listMyTopics` | The topics the member picked |
+| `me` | `PUT /v1/me/topics` | `replaceMyTopics` | Replaces the member's topics in one go (onboarding saves here) |
+| `me` | `PUT /v1/me/onboarding` | `markOnboardingComplete` | Records when the member finished onboarding (keeps the first time) |
+| `members` | `GET /v1/members/{id}` | `getMemberProfile` | Another member's profile |
+| `members` | `GET /v1/members?q=` | `searchMembers` | Searches members by name or GitHub handle, paged |
+| `chapters` | `GET /v1/chapters` | `listChaptersWithMemberCounts` | Every chapter, with how many members call it home |
+| `chapters` | `GET /v1/chapters/{id}/trending-topics` | `listTrendingTopicsInChapter` | The topics most picked by a chapter's members |
+| `topics` | `GET /v1/topics` | `listTopics` | Every topic, optionally one category |
+
+- `chapters` and `topics` are **Public**; `me` and `members` need a GitHub member's token (a guest gets `401`).
+- Each function sets `verify_jwt = false` in `config.toml` and checks the token itself, so Public endpoints work without one.
+- Shared code lives in `functions/_shared/`: `router.ts` (matches the method and path to a handler), `http.ts` (JSON replies and the contract's error body), `supabase.ts` (a client that acts as the caller, so row-level security applies) and `people.ts` (the `Member` and `Topic` JSON shapes).
+
+**Data** (`migrations/20261122120000_people.sql`): `members` (one per GitHub account, made by a trigger on `auth.users`), `chapters`, `topics`, `member_topics` and `member_followed_chapters`, each with RLS. The chapter and topic list is in `migrations/20261122120100_people_reference_data.sql`; change it with a new migration.
+
+**Testing locally:**
+
+```sh
+supabase start -x studio,imgproxy,realtime,storage-api,logflare,vector,supavisor,mailpit,postgres-meta
+supabase test db             # database tests in supabase/tests/
+supabase functions serve     # in a second terminal
+scripts/smoke.sh             # calls every endpoint as a guest and as a member
+```
+
+**Deploying** (with the team's OK): `supabase db push`, then `supabase functions deploy me members chapters topics`. Afterwards, `scripts/smoke.sh --public-only https://tzrxirfqqifvoglskouh.supabase.co` checks the Public endpoints.
 
 ## Making a change
 
