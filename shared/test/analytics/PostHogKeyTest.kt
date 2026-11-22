@@ -16,7 +16,7 @@ class PostHogKeyTest {
     }
 
     @Test
-    fun `no key is returned when the input is null, empty or has no key`() {
+    fun `no key is returned when the input is null or empty or has no key`() {
         assertNull(posthogApiKey(null))
         assertNull(posthogApiKey(""))
         assertNull(posthogApiKey("other=x"))

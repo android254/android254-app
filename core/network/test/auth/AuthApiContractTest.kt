@@ -1,16 +1,20 @@
 package ke.kotlinke.android254.core.network.auth
 
+import io.ktor.client.engine.mock.MockRequestHandler
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
-import ke.kotlinke.android254.core.network.NetworkConfig
-import ke.kotlinke.android254.core.network.fixtures.AUTH_TOKENS_JSON
+import ke.kotlinke.android254.core.network.auth.models.AuthTokensDto
+import ke.kotlinke.android254.core.network.auth.models.SupabaseSessionDto
+import ke.kotlinke.android254.core.network.fixtures.ANONYMOUS_SESSION_JSON
+import ke.kotlinke.android254.core.network.fixtures.GITHUB_SESSION_JSON
 import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
-import ke.kotlinke.android254.core.network.support.mockClient
+import ke.kotlinke.android254.core.network.support.mockAuthClient
 import ke.kotlinke.android254.core.network.support.respondJson
+import ke.kotlinke.android254.core.network.support.testSupabaseConfig
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -18,106 +22,146 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.time.Instant
 
 class AuthApiContractTest {
-    private val config = NetworkConfig("https://api.test")
+    private val sent = mutableListOf<HttpRequestData>()
+    private val json = Json { ignoreUnknownKeys = true }
 
-    private val expectedTokens =
-        AuthTokensDto(
-            accessToken = "eyJhbGciOi...",
-            refreshToken = "rt_8f2c...",
-            expiresAt = Instant.parse("2027-01-22T18:15:00Z"),
-            memberId = "mem_01",
-        )
+    private fun recording(reply: MockRequestHandler): MockRequestHandler =
+        { request ->
+            sent += request
+            reply(request)
+        }
 
     @Test
-    fun `the authorize URL encodes the redirect URI and state`() {
-        val api = KtorAuthApi(mockClient { error("no request expected") }, config)
-
-        val url = api.gitHubAuthorizeUrl(redirectUri = "android254://auth/callback", state = "s-123")
+    fun `the GitHub sign-in URL names the provider, redirect and S256 challenge`() {
+        val url =
+            GetGithubSignInUrlImpl(testSupabaseConfig)(
+                redirectTo = "android254://auth/callback",
+                codeChallenge = "chal-123",
+            )
 
         assertEquals(
-            "https://api.test/v1/auth/github/authorize?redirectUri=android254%3A%2F%2Fauth%2Fcallback&state=s-123",
+            NetworkResult.Success(
+                "https://auth.test/auth/v1/authorize?provider=github&redirect_to=android254%3A%2F%2Fauth%2Fcallback" +
+                    "&code_challenge=chal-123&code_challenge_method=s256",
+            ),
             url,
         )
     }
 
     @Test
-    fun `the token exchange posts the code and decodes the tokens`() =
+    fun `the PKCE exchange posts the code and verifier and maps the session`() =
         runTest {
-            val sent = mutableListOf<HttpRequestData>()
-            val api =
-                KtorAuthApi(
-                    mockClient { request ->
-                        sent += request
-                        respondJson(AUTH_TOKENS_JSON)
-                    },
-                    config,
-                )
+            val exchangeCode =
+                ExchangeCodeImpl(mockAuthClient(recording { respondJson(GITHUB_SESSION_JSON) }))
 
-            val result = api.exchangeGitHubCode(code = "gh-code", redirectUri = "android254://auth/callback")
+            val result = exchangeCode(authCode = "gh-code", codeVerifier = "verifier-1")
 
-            assertEquals(NetworkResult.Success(expectedTokens), result)
+            assertEquals(
+                NetworkResult.Success(
+                    AuthTokensDto(
+                        accessToken = "eyJhbGciOi...",
+                        refreshToken = "rt_8f2c",
+                        expiresAt = Instant.fromEpochSeconds(1_800_000_000),
+                        memberId = "6f1c2a9e-0b7d-4c1e-9a52-3e0d5b8f7a11",
+                        isAnonymous = false,
+                    ),
+                ),
+                result,
+            )
             val request = sent.single()
             assertEquals("POST", request.method.value)
-            assertEquals("/v1/auth/github/token", request.url.encodedPath)
+            assertEquals("/auth/v1/token", request.url.encodedPath)
+            assertEquals("pkce", request.url.parameters["grant_type"])
+            assertEquals("test-publishable-key", request.headers["apikey"])
+            assertNull(request.headers[HttpHeaders.Authorization])
             assertEquals(
                 buildJsonObject {
-                    put("code", "gh-code")
-                    put("redirectUri", "android254://auth/callback")
+                    put("auth_code", "gh-code")
+                    put("code_verifier", "verifier-1")
                 },
                 request.jsonBody(),
             )
-            assertNull(request.headers[HttpHeaders.Authorization])
         }
 
     @Test
-    fun `sign-out posts the refresh token and a 204 gives Success Unit`() =
+    fun `anonymous sign-in posts an empty sign-up and gives an anonymous session`() =
         runTest {
-            val sent = mutableListOf<HttpRequestData>()
-            val api =
-                KtorAuthApi(
-                    mockClient { request ->
-                        sent += request
-                        respond("", HttpStatusCode.NoContent)
-                    },
-                    config,
-                )
+            val signIn =
+                SignInAnonymouslyImpl(mockAuthClient(recording { respondJson(ANONYMOUS_SESSION_JSON) }))
 
-            val result = api.signOut(refreshToken = "rt_8f2c")
+            val tokens = assertIs<NetworkResult.Success<AuthTokensDto>>(signIn()).value
 
-            assertEquals(NetworkResult.Success(Unit), result)
+            assertEquals("0b9e7d3c-5a41-4f2e-8c6d-1a2b3c4d5e6f", tokens.memberId)
+            assertEquals(true, tokens.isAnonymous)
             val request = sent.single()
-            assertEquals("POST", request.method.value)
-            assertEquals("/v1/auth/sign-out", request.url.encodedPath)
-            assertEquals(buildJsonObject { put("refreshToken", "rt_8f2c") }, request.jsonBody())
+            assertEquals("/auth/v1/signup", request.url.encodedPath)
+            assertEquals(buildJsonObject { }, request.jsonBody())
         }
 
     @Test
-    fun `a VALIDATION_FAILED reply to the exchange gives Validation with its field and message`() =
+    fun `refresh posts the refresh token with the refresh grant`() =
         runTest {
-            val api =
-                KtorAuthApi(
-                    mockClient {
+            val refresh =
+                RefreshSessionImpl(mockAuthClient(recording { respondJson(GITHUB_SESSION_JSON) }))
+
+            assertIs<NetworkResult.Success<AuthTokensDto>>(refresh("rt_old"))
+
+            val request = sent.single()
+            assertEquals("/auth/v1/token", request.url.encodedPath)
+            assertEquals("refresh_token", request.url.parameters["grant_type"])
+            assertEquals(buildJsonObject { put("refresh_token", "rt_old") }, request.jsonBody())
+        }
+
+    @Test
+    fun `sign-out posts logout with the access token and a 204 gives Success true`() =
+        runTest {
+            val signOut =
+                SignOutImpl(mockAuthClient(recording { respond("", HttpStatusCode.NoContent) }))
+
+            val result = signOut(accessToken = "access-1")
+
+            assertEquals(NetworkResult.Success(true), result)
+            val request = sent.single()
+            assertEquals("/auth/v1/logout", request.url.encodedPath)
+            assertEquals("Bearer access-1", request.headers[HttpHeaders.Authorization])
+        }
+
+    @Test
+    fun `a rejected exchange fails without throwing`() =
+        runTest {
+            val exchangeCode =
+                ExchangeCodeImpl(
+                    mockAuthClient {
                         respondJson(
-                            """{"code":"VALIDATION_FAILED","message":"Code expired or already used.","field":"code"}""",
-                            HttpStatusCode.UnprocessableEntity,
+                            """{"code":400,"error_code":"bad_code_verifier","msg":"code challenge does not match"}""",
+                            HttpStatusCode.BadRequest,
                         )
                     },
-                    config,
                 )
 
-            val result = api.exchangeGitHubCode(code = "gh-code", redirectUri = "android254://auth/callback")
+            val result = exchangeCode(authCode = "gh-code", codeVerifier = "wrong")
 
-            assertEquals(
-                NetworkResult.Failure(NetworkError.Validation(field = "code", message = "Code expired or already used.")),
-                result,
-            )
+            assertEquals(NetworkResult.Failure(NetworkError.Unknown(status = 400, message = null)), result)
         }
 
-    /** The request body as parsed JSON, so key order and whitespace don't matter. */
+    @Test
+    fun `a session without expires_at expires expires_in seconds from now`() {
+        val session =
+            json.decodeFromString<SupabaseSessionDto>(
+                """{"access_token":"a","refresh_token":"r","expires_in":3600,"user":{"id":"u1"}}""",
+            )
+
+        val tokens = session.toAuthTokens(now = Instant.fromEpochSeconds(1_000))
+
+        assertEquals(Instant.fromEpochSeconds(4_600), tokens.expiresAt)
+        assertEquals(false, tokens.isAnonymous)
+    }
+
     private fun HttpRequestData.jsonBody(): JsonElement {
         val content = body as OutgoingContent.ByteArrayContent
         return Json.parseToJsonElement(content.bytes().decodeToString())

@@ -1,6 +1,5 @@
 package ke.kotlinke.android254.di
 
-import ke.kotlinke.android254.core.domain.repository.AuthRepository
 import ke.kotlinke.android254.core.domain.repository.ChapterRepository
 import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.repository.ConnectionRepository
@@ -15,7 +14,6 @@ import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
-import ke.kotlinke.android254.core.testing.fakes.FakeAuthRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeChapterRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeCheckInRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeConnectionRepository
@@ -43,10 +41,9 @@ class RepositoryModuleTest {
     }
 
     @Test
-    fun `each repository interface resolves to its fake`() {
+    fun `every repository interface except auth resolves to its fake`() {
         initKoin()
         val koin = KoinPlatformTools.defaultContext().get()
-        assertIs<FakeAuthRepository>(koin.get<AuthRepository>())
         assertIs<FakeChapterRepository>(koin.get<ChapterRepository>())
         assertIs<FakeCheckInRepository>(koin.get<CheckInRepository>())
         assertIs<FakeConnectionRepository>(koin.get<ConnectionRepository>())

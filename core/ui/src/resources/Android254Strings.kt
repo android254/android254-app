@@ -287,4 +287,21 @@ object Android254Strings {
     val JobsDetailClosedOn: StringResource get() = Res.string.jobs_detail_closed_on
     val JobsDetailErrorTitle: StringResource get() = Res.string.jobs_detail_error_title
     val JobsDetailErrorBody: StringResource get() = Res.string.jobs_detail_error_body
+    val OnboardingWelcomeOverline: StringResource get() = Res.string.onboarding_welcome_overline
+    val OnboardingWelcomeTitle: StringResource get() = Res.string.onboarding_welcome_title
+    val OnboardingWelcomeIntro: StringResource get() = Res.string.onboarding_welcome_intro
+    val OnboardingWelcomeDevelopersTitle: StringResource get() = Res.string.onboarding_welcome_developers_title
+    val OnboardingWelcomeDevelopersBody: StringResource get() = Res.string.onboarding_welcome_developers_body
+    val OnboardingWelcomeMeetupsTitle: StringResource get() = Res.string.onboarding_welcome_meetups_title
+    val OnboardingWelcomeMeetupsBody: StringResource get() = Res.string.onboarding_welcome_meetups_body
+    val OnboardingWelcomeSpeakTitle: StringResource get() = Res.string.onboarding_welcome_speak_title
+    val OnboardingWelcomeSpeakBody: StringResource get() = Res.string.onboarding_welcome_speak_body
+    val OnboardingWelcomeGithub: StringResource get() = Res.string.onboarding_welcome_github
+    val OnboardingWelcomeGuest: StringResource get() = Res.string.onboarding_welcome_guest
+    val OnboardingWelcomeLegal: StringResource get() = Res.string.onboarding_welcome_legal
+    val OnboardingWelcomeCodeOfConduct: StringResource get() = Res.string.onboarding_welcome_code_of_conduct
+    val OnboardingWelcomeTerms: StringResource get() = Res.string.onboarding_welcome_terms
+    val OnboardingWelcomeGithubFailed: StringResource get() = Res.string.onboarding_welcome_github_failed
+    val OnboardingWelcomeGuestFailed: StringResource get() = Res.string.onboarding_welcome_guest_failed
+    val OnboardingWelcomeRetry: StringResource get() = Res.string.onboarding_welcome_retry
 }

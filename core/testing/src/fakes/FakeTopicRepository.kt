@@ -1,10 +1,10 @@
 package ke.kotlinke.android254.core.testing.fakes
 
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.TopicId
 import ke.kotlinke.android254.core.domain.people.Topic
 import ke.kotlinke.android254.core.domain.people.TrendingTopic
-import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.TopicRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
@@ -54,7 +54,7 @@ class FakeTopicRepository(
             whenFailed = { emptyList() },
             source =
                 combine(session.state, mySelection, topicList) { state, ids, all ->
-                    if (state !is AuthState.SignedIn) {
+                    if (state !is AuthDomain.SignedIn) {
                         emptyList()
                     } else {
                         ids.mapNotNull { id -> all.firstOrNull { it.id == id } }

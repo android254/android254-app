@@ -1,21 +1,25 @@
 package ke.kotlinke.android254.di
 
 import ke.kotlinke.android254.analytics.NoOpAnalytics
+import ke.kotlinke.android254.config.SupabaseConfigSource
 import ke.kotlinke.android254.core.data.di.dataModule
 import ke.kotlinke.android254.core.domain.analytics.Analytics
 import ke.kotlinke.android254.core.domain.sync.SyncManager
 import ke.kotlinke.android254.core.local.di.localModule
 import ke.kotlinke.android254.core.navigation.navKeys
 import ke.kotlinke.android254.core.network.NetworkConfig
+import ke.kotlinke.android254.core.network.auth.models.SupabaseConfig
 import ke.kotlinke.android254.core.network.di.networkModule
 import ke.kotlinke.android254.core.platform.di.platformModule
 import ke.kotlinke.android254.core.platform.push.PushTokenRegistration
 import ke.kotlinke.android254.feature.community.impl.communityModule
 import ke.kotlinke.android254.feature.jobs.impl.jobsModule
+import ke.kotlinke.android254.feature.onboarding.impl.onboardingModule
 import ke.kotlinke.android254.feature.talks.impl.talksModule
 import ke.kotlinke.android254.navigation.DeepLinkInbox
 import ke.kotlinke.android254.navigation.appKeyRegistration
 import ke.kotlinke.android254.navigation.placeholderNavigationModule
+import ke.kotlinke.android254.navigation.root.viewmodel.RootGateViewModel
 import ke.kotlinke.android254.sync.NoOpSyncManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +29,7 @@ import org.koin.core.context.startKoin
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.singleOf
+import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatformTools
@@ -35,12 +40,19 @@ val appModule =
         includes(communityModule)
         includes(jobsModule)
         includes(talksModule)
+        includes(onboardingModule)
         includes(networkModule, localModule, dataModule, platformModule())
         includes(repositoryModule)
         // Lambda: the base URL is a constant, not a graph type, so no reference can supply it.
         single { NetworkConfig(baseUrl = BackendConfig.BASE_URL) }
+        // Lambda: platform modules bind the source; with none, or no file, it falls back to constants.
+        single {
+            getOrNull<SupabaseConfigSource>()?.load()
+                ?: SupabaseConfig(url = BackendConfig.SUPABASE_URL, publishableKey = BackendConfig.SUPABASE_PUBLISHABLE_KEY)
+        }
         single(named("appName")) { "Android254" }
         single { DeepLinkInbox() }
+        viewModelOf(::RootGateViewModel)
         // Lambda: a constant, so no reference can supply it. Platform modules override it with the real flag.
         single { BuildFlags(isDebug = false) }
         // No-op until a platform module overrides it with the real implementation.

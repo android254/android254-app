@@ -1,8 +1,8 @@
 package ke.kotlinke.android254.core.testing.fakes
 
 import androidx.paging.testing.asSnapshot
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.community.Connection
-import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
@@ -68,7 +68,7 @@ class FakeConnectionRepositoryTest {
     @Test
     fun `connectByCode fails with Unauthorized for a guest`() =
         runTest {
-            val repository = FakeConnectionRepository(FakeSession(AuthState.Guest))
+            val repository = FakeConnectionRepository(FakeSession(AuthDomain.Guest))
 
             assertEquals(
                 DomainResult.Failure(DomainError.Unauthorized),

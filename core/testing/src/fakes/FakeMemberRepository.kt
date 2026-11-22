@@ -1,10 +1,10 @@
 package ke.kotlinke.android254.core.testing.fakes
 
 import androidx.paging.PagingData
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.people.ProfileUpdate
-import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
@@ -40,7 +40,7 @@ class FakeMemberRepository(
             source =
                 combine(session.state, memberList) { state, all ->
                     when (state) {
-                        is AuthState.SignedIn -> findMember(all, state.memberId)
+                        is AuthDomain.SignedIn -> findMember(all, state.memberId)
                         else -> DomainResult.Failure(DomainError.Unauthorized)
                     }
                 },
@@ -52,7 +52,7 @@ class FakeMemberRepository(
             source =
                 combine(session.state, memberList) { state, all ->
                     when (state) {
-                        is AuthState.SignedIn -> findMember(all, id)
+                        is AuthDomain.SignedIn -> findMember(all, id)
                         else -> DomainResult.Failure(DomainError.Unauthorized)
                     }
                 },

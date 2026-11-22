@@ -1,7 +1,7 @@
 package ke.kotlinke.android254.core.testing.fakes
 
 import androidx.paging.testing.asSnapshot
-import ke.kotlinke.android254.core.domain.repository.AuthState
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
@@ -46,7 +46,7 @@ class FakeNotificationRepositoryTest {
     @Test
     fun `observeUnreadCount is zero for a guest`() =
         runTest {
-            val repository = FakeNotificationRepository(FakeSession(AuthState.Guest))
+            val repository = FakeNotificationRepository(FakeSession(AuthDomain.Guest))
 
             assertEquals(0, repository.observeUnreadCount().first())
         }
@@ -54,7 +54,7 @@ class FakeNotificationRepositoryTest {
     @Test
     fun `markRead fails with Unauthorized for a guest`() =
         runTest {
-            val repository = FakeNotificationRepository(FakeSession(AuthState.Guest))
+            val repository = FakeNotificationRepository(FakeSession(AuthDomain.Guest))
 
             assertEquals(
                 DomainResult.Failure(DomainError.Unauthorized),

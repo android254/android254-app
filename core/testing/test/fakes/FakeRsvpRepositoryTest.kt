@@ -1,7 +1,7 @@
 package ke.kotlinke.android254.core.testing.fakes
 
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
-import ke.kotlinke.android254.core.domain.repository.AuthState
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.map
@@ -39,7 +39,7 @@ class FakeRsvpRepositoryTest {
     @Test
     fun `rsvp fails with Unauthorized for a guest`() =
         runTest {
-            val repository = FakeRsvpRepository(FakeSession(AuthState.Guest))
+            val repository = FakeRsvpRepository(FakeSession(AuthDomain.Guest))
 
             assertEquals(
                 DomainResult.Failure(DomainError.Unauthorized),

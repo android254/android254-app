@@ -3,8 +3,8 @@ package ke.kotlinke.android254.core.network
 import io.ktor.client.request.get
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import ke.kotlinke.android254.core.network.auth.AuthTokensDto
 import ke.kotlinke.android254.core.network.auth.InMemoryTokenStore
+import ke.kotlinke.android254.core.network.auth.models.AuthTokensDto
 import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import ke.kotlinke.android254.core.network.result.safeRequest
@@ -32,15 +32,17 @@ class TokenRefreshTest {
         AuthTokensDto(
             accessToken = "access-2",
             refreshToken = "refresh-2",
-            expiresAt = Instant.parse("2027-01-22T19:15:00Z"),
+            expiresAt = Instant.fromEpochSeconds(1_800_000_000),
             memberId = "mem_01",
         )
 
+    /** A Supabase refresh reply: the rotated session. */
     private val refreshedBody =
-        """{"accessToken":"access-2","refreshToken":"refresh-2","expiresAt":"2027-01-22T19:15:00Z","memberId":"mem_01"}"""
+        """{"access_token":"access-2","refresh_token":"refresh-2","expires_in":3600,"expires_at":1800000000,""" +
+            """"user":{"id":"mem_01","is_anonymous":false}}"""
 
     private val me = "/v1/me"
-    private val refresh = "/v1/auth/refresh"
+    private val refresh = "/auth/v1/token"
 
     @Test
     fun `a 401 refreshes once and retries with the new access token`() =

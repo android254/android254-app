@@ -4,13 +4,13 @@ import ke.kotlinke.android254.core.domain.attendance.EntryType
 import ke.kotlinke.android254.core.domain.attendance.Rsvp
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.attendance.Ticket
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventLocation
 import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.ids.TicketId
-import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
@@ -64,7 +64,7 @@ class FakeRsvpRepository(
             source =
                 combine(session.state, rsvpMap) { state, all ->
                     val rsvp = all[eventId]
-                    if (state is AuthState.SignedIn && rsvp != null) {
+                    if (state is AuthDomain.SignedIn && rsvp != null) {
                         rsvp
                     } else {
                         notResponded(eventId)
@@ -83,7 +83,7 @@ class FakeRsvpRepository(
                 combine(session.state, rsvpMap, ticketMap) { state, all, ticketsById ->
                     val event = events.firstOrNull { it.id == eventId }
                     when {
-                        state !is AuthState.SignedIn -> {
+                        state !is AuthDomain.SignedIn -> {
                             DomainResult.Failure(DomainError.Unauthorized)
                         }
 

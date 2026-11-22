@@ -2,12 +2,10 @@ package ke.kotlinke.android254.core.network
 
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.get
-import io.ktor.client.request.post
-import io.ktor.client.request.setBody
 import io.ktor.http.HttpHeaders
-import ke.kotlinke.android254.core.network.auth.AuthTokensDto
 import ke.kotlinke.android254.core.network.auth.InMemoryTokenStore
 import ke.kotlinke.android254.core.network.auth.TokenStore
+import ke.kotlinke.android254.core.network.auth.models.AuthTokensDto
 import ke.kotlinke.android254.core.network.support.mockClient
 import ke.kotlinke.android254.core.network.support.respondJson
 import kotlinx.coroutines.CompletableDeferred
@@ -103,24 +101,6 @@ class HttpClientTest {
             client.get("me")
 
             assertNull(sent.single().headers[HttpHeaders.Authorization])
-        }
-
-    @Test
-    fun `an auth-flow call never carries the bearer header, even with tokens`() =
-        runTest {
-            val sent = mutableListOf<HttpRequestData>()
-            val client =
-                mockClient(InMemoryTokenStore(tokens)) { request ->
-                    sent += request
-                    respondJson("{}")
-                }
-
-            client.post("auth/github/token") {
-                setBody("{}")
-            }
-
-            assertNull(sent.single().headers[HttpHeaders.Authorization])
-            assertEquals("https://api.test/v1/auth/github/token", sent.single().url.toString())
         }
 
     @Test

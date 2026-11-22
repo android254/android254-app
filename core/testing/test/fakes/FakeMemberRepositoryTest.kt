@@ -1,9 +1,9 @@
 package ke.kotlinke.android254.core.testing.fakes
 
 import androidx.paging.testing.asSnapshot
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.people.ProfileUpdate
-import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainException
 import ke.kotlinke.android254.core.domain.result.DomainResult
@@ -29,7 +29,7 @@ class FakeMemberRepositoryTest {
     @Test
     fun `observeMe fails with Unauthorized for a guest`() =
         runTest {
-            val repository = FakeMemberRepository(FakeSession(AuthState.Guest))
+            val repository = FakeMemberRepository(FakeSession(AuthDomain.Guest))
 
             assertEquals(DomainResult.Failure(DomainError.Unauthorized), repository.observeMe().first())
         }
@@ -84,7 +84,7 @@ class FakeMemberRepositoryTest {
     @Test
     fun `updateProfile fails with Unauthorized for a guest`() =
         runTest {
-            val repository = FakeMemberRepository(FakeSession(AuthState.Guest))
+            val repository = FakeMemberRepository(FakeSession(AuthDomain.Guest))
             val update =
                 ProfileUpdate(
                     displayName = "Njeri M.",
@@ -100,7 +100,7 @@ class FakeMemberRepositoryTest {
     @Test
     fun `refresh fails with Unauthorized for a guest`() =
         runTest {
-            val repository = FakeMemberRepository(FakeSession(AuthState.Guest))
+            val repository = FakeMemberRepository(FakeSession(AuthDomain.Guest))
 
             assertEquals(DomainResult.Failure(DomainError.Unauthorized), repository.refresh())
         }
@@ -108,7 +108,7 @@ class FakeMemberRepositoryTest {
     @Test
     fun `searchMembers first load fails with Unauthorized for a guest`() =
         runTest {
-            val repository = FakeMemberRepository(FakeSession(AuthState.Guest))
+            val repository = FakeMemberRepository(FakeSession(AuthDomain.Guest))
 
             val error =
                 assertFailsWith<DomainException> {

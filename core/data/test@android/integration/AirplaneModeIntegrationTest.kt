@@ -2,7 +2,7 @@ package ke.kotlinke.android254.core.data.integration
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import io.ktor.client.HttpClient
+import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.ContentType
@@ -33,10 +33,10 @@ import ke.kotlinke.android254.core.local.events.SessionDao
 import ke.kotlinke.android254.core.local.preferences.AppPreferences
 import ke.kotlinke.android254.core.network.NetworkConfig
 import ke.kotlinke.android254.core.network.attendance.RsvpApi
-import ke.kotlinke.android254.core.network.auth.AuthTokensDto
 import ke.kotlinke.android254.core.network.auth.InMemoryTokenStore
 import ke.kotlinke.android254.core.network.auth.TokenStore
-import ke.kotlinke.android254.core.network.createHttpClient
+import ke.kotlinke.android254.core.network.auth.models.AuthTokensDto
+import ke.kotlinke.android254.core.network.auth.models.SupabaseConfig
 import ke.kotlinke.android254.core.network.di.networkModule
 import ke.kotlinke.android254.core.network.events.EventsApi
 import kotlinx.coroutines.flow.Flow
@@ -102,6 +102,7 @@ class AirplaneModeIntegrationTest : RobolectricTests() {
                 module {
                     single<Context> { ApplicationProvider.getApplicationContext() }
                     single { NetworkConfig(BASE_URL) }
+                    single { SupabaseConfig("https://auth.example.test", "test-publishable-key") }
                 },
                 localModule,
                 networkModule,
@@ -110,8 +111,8 @@ class AirplaneModeIntegrationTest : RobolectricTests() {
                 module {
                     single<Android254Database> { database }
                     single<TokenStore> { InMemoryTokenStore(SIGNED_IN_TOKENS) }
-                    // Lambda: the engine is an argument, which Koin can't resolve from the graph.
-                    single<HttpClient> { createHttpClient(get(), get(), engine) }
+                    // Lambda: a test property, not a graph type. Both network clients pick up this engine.
+                    single<HttpClientEngine> { engine }
                 },
             )
         }.koin
