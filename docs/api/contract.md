@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-11-22):** Added a Home section. It maps each part of Home to the endpoint and repository it reads, and marks each as live (greeting, chapters, trending topics), pending (next meetup, RSVP, opening session, job and member counts, the challenge card) or app-defined (the Call for Speakers close date). Home's promo slot is the sponsored challenge card, hidden until `GET /v1/challenges/current` lands. **Open:** the source of the member count on the People shortcut.
 - **v0.1, draft (2026-11-22):** People and topics are live, served by the Supabase project's Edge Functions: the API origin is `https://<project>.supabase.co/functions`, so `GET /v1/me` is `https://<project>.supabase.co/functions/v1/me`. `Member` gains a nullable `onboardingCompletedAt`, and `PUT /v1/me/onboarding` sets it. `Chapter.city` is `null` for Online chapters (the **Open:** is closed). Validation errors use status `422`.
 - **v0.1, draft (2026-11-22):** `Topic` gains a nullable `description`, a one-line summary the onboarding steps show under each topic's name.
 - **v0.1, draft (2026-11-21):** Sign-in moves to Supabase Auth (GitHub with PKCE, and anonymous sign-in for guests). The `/v1/auth/*` endpoints are removed. The API accepts the Supabase access token as the bearer, verified with the project's JWT keys, and `memberId` is the Supabase `user.id`. `Topic` gains a nullable `category` (`STACK`, `ARCHITECTURE`, `EMERGING`), and `GET /v1/topics` takes an optional `?category=` filter.
@@ -694,6 +695,32 @@ A `409` reply (invite expired or already answered) uses the error body:
 - **CFP close date:** the call for speakers closes on 10 Feb 2027 at 23:59 EAT. The app hard-codes this date (`CallForSpeakers.closesAt`) and the contract does not send it. Confirm whether the backend should send it later.
 - **Takeaways:** a submission's takeaways are stored in `outline`, one per line. The app joins them with newlines, and the backend stores the string as it is.
 - **Submission ID:** who issues the ID for a new draft (see the `PUT` row above). The app assumes it generates the ID.
+
+---
+
+## Home
+
+Home has no endpoints of its own. It reads the endpoints below through the domain repositories, for the member's home chapter (or the chapter picked in the switcher). **Live** means served by the Supabase Edge Functions today. **Pending** means the app reads fakes until the endpoint lands.
+
+| Home section | Endpoint | Repository | Status |
+| --- | --- | --- | --- |
+| Greeting | `GET /v1/me` (`displayName`) | `MemberRepository.observeMe()` | Live |
+| Chapter switcher | `GET /v1/chapters`, `GET /v1/me` (`homeChapterId`) | `ChapterRepository.observeChapters()`, `observeHomeChapter()` | Live |
+| Your next meetup | `GET /v1/chapters/{chapterId}/events` (the first `SCHEDULED` event that hasn't ended) | `EventRepository.observeEvents(chapterId)` | Pending |
+| RSVP badge on the meetup | `GET /v1/events/{eventId}/rsvp` | `RsvpRepository.observeRsvp(eventId)` | Pending |
+| Going count and sessions | `Event.goingCount`, `Event.sessionCount` | (from the event) | Pending, with the event |
+| Opening session (Expanded width only) | `GET /v1/events/{eventId}/sessions` (the first by `startsAt`) | `EventRepository.observeSessions(eventId)` | Pending |
+| Trending topics | `GET /v1/chapters/{chapterId}/trending-topics` | `TopicRepository.observeTrending(chapterId)` | Live |
+| Jobs shortcut meta ("48 open roles") | `GET /v1/jobs?limit=1` (`totalCount`) | `JobRepository.observeJobCount(query, filters)` | Pending |
+| People shortcut meta ("184 members") | none yet (see **Open:** below) | none | Pending |
+| Submit a talk shortcut meta ("Closes 10 Feb") | none: `CallForSpeakers.closesAt` in the app (see Open questions, Call for Speakers) | none | App-defined |
+| Challenge card (the promo slot) | `GET /v1/challenges/current` (see Planned areas) | none yet | Pending; hidden until it lands |
+
+- **Next meetup:** the app picks the first event in `startsAt` order whose `status` is `SCHEDULED` and whose `endsAt` is still ahead. A chapter with none shows the Home empty state.
+- **Attendee avatars** on the featured event card have no source yet (see **Open:** on `GET /v1/events/{eventId}/attendees` under Meetups). Until that's settled, the card shows the going count without avatars.
+- **Challenge card:** Figma's promo slot is a sponsored challenge: a "CHALLENGE" overline, a deadline badge ("12 days left"), a title, a body, "Presented by <sponsor>" and a "See challenge" action. It's the Home part of the planned Sponsored challenges area. Home shows nothing in that slot until `GET /v1/challenges/current` exists, and shows it only when a challenge is current.
+
+**Open:** where "184 members" on the People shortcut comes from: either `totalCount` on `GET /v1/members` (as `GET /v1/jobs` has) or a community stats endpoint. The shortcut shows no meta line until it's settled.
 
 ---
 
