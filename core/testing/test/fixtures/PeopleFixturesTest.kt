@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.core.testing.fixtures
 
 import ke.kotlinke.android254.core.domain.people.ChapterKind
+import ke.kotlinke.android254.core.domain.people.TopicCategoryDomain
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -55,6 +56,20 @@ class PeopleFixturesTest {
             member.topics.items.forEach { assertTrue(it.id in topicIds, "${member.id} topic") }
         }
         Fixtures.trendingTopics.forEach { assertTrue(it.topic.id in topicIds, "trending topic") }
+    }
+
+    @Test
+    fun `every onboarding category has at least one topic`() {
+        val categories = Fixtures.topics.map { it.category }.toSet()
+
+        assertTrue(
+            categories.containsAll(listOf(TopicCategoryDomain.Stack, TopicCategoryDomain.Architecture, TopicCategoryDomain.Emerging)),
+        )
+    }
+
+    @Test
+    fun `the Kampala chapter is listed`() {
+        assertTrue(Fixtures.kampala in Fixtures.chapters)
     }
 
     @Test

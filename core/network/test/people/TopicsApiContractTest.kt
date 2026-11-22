@@ -21,7 +21,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class TopicsApiContractTest {
-    private val expectedTopic = TopicDto(id = "top_compose", name = "Jetpack Compose")
+    private val expectedTopic = TopicDto(id = "top_compose", name = "Jetpack Compose", category = "STACK")
 
     private val expectedMember =
         MemberDto(
@@ -57,6 +57,16 @@ class TopicsApiContractTest {
             val request = sent.single()
             assertEquals("GET", request.method.value)
             assertEquals("/v1/topics", request.url.encodedPath)
+        }
+
+    @Test
+    fun `a topic without a category decodes with a null category`() =
+        runTest {
+            val api = KtorTopicsApi(mockClient { respondJson("""{ "items": [ { "id": "top_kmp", "name": "Kotlin Multiplatform" } ] }""") })
+
+            val result = api.getTopics()
+
+            assertEquals(NetworkResult.Success(ItemsDto(listOf(TopicDto(id = "top_kmp", name = "Kotlin Multiplatform")))), result)
         }
 
     @Test

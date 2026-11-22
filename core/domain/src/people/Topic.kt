@@ -7,10 +7,12 @@ import ke.kotlinke.android254.core.domain.ids.TopicId
  *
  * @property id the topic's identifier.
  * @property name the display name of the topic.
+ * @property category the onboarding group the topic belongs to. [TopicCategoryDomain.Other] when the backend sends none.
  */
 data class Topic(
     val id: TopicId,
     val name: String,
+    val category: TopicCategoryDomain = TopicCategoryDomain.Other,
 )
 
 /**
