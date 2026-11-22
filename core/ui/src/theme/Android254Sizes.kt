@@ -197,6 +197,12 @@ object Android254Sizes {
 
     /** Stroke of a selected SelectableCard's outline (Figma: OptionCard selected, 2dp). Unselected uses outlineBorder. */
     val selectedCardBorder = 2.dp
+
+    /** Side of a checkbox SelectableCard's box (Figma: OptionCard / Checkbox, 18dp). */
+    val selectableCheckbox = 18.dp
+
+    /** Side of the check drawn in a checked SelectableCard checkbox (Figma: Checkbox / Check, 14dp). */
+    val selectableCheck = 14.dp
 }
 
 internal val LocalSizes = staticCompositionLocalOf { Android254Sizes }

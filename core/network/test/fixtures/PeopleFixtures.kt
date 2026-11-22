@@ -47,7 +47,8 @@ internal const val CHAPTERS_JSON = """
 """
 
 /** `Topic` from the contract's People and topics → Models. */
-internal const val TOPIC_JSON = """{ "id": "top_compose", "name": "Jetpack Compose", "category": "STACK" }"""
+internal const val TOPIC_JSON =
+    """{ "id": "top_compose", "name": "Jetpack Compose", "category": "STACK", "description": "Declarative UI for Android" }"""
 
 /** A `{ "items": [ Topic ] }` reply from `GET /v1/topics` or `GET /v1/me/topics`. */
 internal const val TOPICS_JSON = """

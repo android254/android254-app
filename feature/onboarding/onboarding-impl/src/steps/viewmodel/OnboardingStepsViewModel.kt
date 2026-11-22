@@ -2,10 +2,12 @@ package ke.kotlinke.android254.feature.onboarding.impl.steps.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import ke.kotlinke.android254.core.domain.ids.ChapterId
+import ke.kotlinke.android254.core.domain.ids.TopicId
 import ke.kotlinke.android254.core.domain.people.Chapter
 import ke.kotlinke.android254.core.domain.people.ChapterKind
 import ke.kotlinke.android254.core.domain.repository.ChapterRepository
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
+import ke.kotlinke.android254.core.domain.repository.TopicRepository
 import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
@@ -15,8 +17,21 @@ import kotlinx.coroutines.launch
 class OnboardingStepsViewModel(
     private val chapterRepository: ChapterRepository,
     private val memberRepository: MemberRepository,
+    private val topicRepository: TopicRepository,
 ) : Android254ViewModel<OnboardingStepsUiState, OnboardingStepsEvent, OnboardingStepsEffect>(OnboardingStepsUiState()) {
+    private var topicsTouched = false
+
     init {
+        viewModelScope.launch {
+            topicRepository.observeTopics().collect { topics -> setState { copy(topics = topics) } }
+        }
+        viewModelScope.launch {
+            topicRepository.observeMyTopics().collect { mine ->
+                if (!topicsTouched) {
+                    setState { copy(selectedTopicIds = mine.map { it.id }.toSet()) }
+                }
+            }
+        }
         viewModelScope.launch {
             chapterRepository.observeChapters().collect { chapters ->
                 setState { copy(chapters = chapters.inPickerOrder()) }
@@ -45,8 +60,9 @@ class OnboardingStepsViewModel(
     override fun onEvent(event: OnboardingStepsEvent) {
         when (event) {
             is OnboardingStepsEvent.ChapterSelected -> setState { copy(selectedChapterId = event.id) }
+            is OnboardingStepsEvent.TopicToggled -> toggleTopic(event.id)
             OnboardingStepsEvent.Continue -> onContinue()
-            OnboardingStepsEvent.Skip -> moveBy(1)
+            OnboardingStepsEvent.Skip -> onSkip()
             OnboardingStepsEvent.Back -> moveBy(-1)
         }
     }
@@ -56,9 +72,31 @@ class OnboardingStepsViewModel(
         if (!current.canContinue) {
             return
         }
-        when (current.step) {
-            OnboardingStep.Chapter -> current.selectedChapterId?.let(::saveChapter)
+        when {
+            current.step == OnboardingStep.Chapter -> current.selectedChapterId?.let(::saveChapter)
+            current.isLastStep -> saveTopics()
             else -> moveBy(1)
+        }
+    }
+
+    private fun onSkip() {
+        when (state.value.isLastStep) {
+            true -> saveTopics()
+            false -> moveBy(1)
+        }
+    }
+
+    private fun saveTopics() {
+        if (state.value.saving) {
+            return
+        }
+        viewModelScope.launch {
+            setState { copy(saving = true) }
+            topicRepository
+                .setMyTopics(state.value.savedTopicIds)
+                .onSuccess { setState { copy(topicsSaved = true) } }
+                .onFailure { sendEffect(OnboardingStepsEffect.ShowError(OnboardingStepsMessage.TopicsSaveFailed)) }
+            setState { copy(saving = false) }
         }
     }
 
@@ -70,6 +108,19 @@ class OnboardingStepsViewModel(
                 .onSuccess { moveBy(1) }
                 .onFailure { sendEffect(OnboardingStepsEffect.ShowError(OnboardingStepsMessage.ChapterSaveFailed)) }
             setState { copy(saving = false) }
+        }
+    }
+
+    private fun toggleTopic(id: TopicId) {
+        topicsTouched = true
+        setState {
+            copy(
+                selectedTopicIds =
+                    when (id in selectedTopicIds) {
+                        true -> selectedTopicIds - id
+                        false -> selectedTopicIds + id
+                    },
+            )
         }
     }
 

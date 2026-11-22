@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import ke.kotlinke.android254.core.domain.ids.ChapterId
+import ke.kotlinke.android254.core.domain.people.TopicCategoryDomain
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.BottomActionBar
 import ke.kotlinke.android254.core.ui.components.StepProgressHeader
@@ -79,7 +80,11 @@ internal fun OnboardingStepsContent(
             BottomActionBar(
                 secondaryLabel = stringResource(Android254Strings.OnboardingStepsSkip),
                 onSecondary = { onEvent(OnboardingStepsEvent.Skip) },
-                primaryLabel = stringResource(Android254Strings.OnboardingStepsContinue),
+                primaryLabel =
+                    when (state.isLastStep) {
+                        true -> stringResource(Android254Strings.OnboardingStepsEnterCommunity)
+                        false -> stringResource(Android254Strings.OnboardingStepsContinue)
+                    },
                 onPrimary = { onEvent(OnboardingStepsEvent.Continue) },
                 primaryEnabled = state.canContinue,
             )
@@ -124,7 +129,31 @@ private fun OnboardingStepTransition(
                     )
                 }
 
-                OnboardingStep.Stack, OnboardingStep.Architecture, OnboardingStep.Emerging -> {}
+                OnboardingStep.Stack -> {
+                    StackStep(
+                        firstName = state.firstName,
+                        topics = state.topicsIn(TopicCategoryDomain.Stack),
+                        selectedTopicIds = state.selectedTopicIds,
+                        onTopicToggle = { onEvent(OnboardingStepsEvent.TopicToggled(it)) },
+                    )
+                }
+
+                OnboardingStep.Architecture -> {
+                    ArchitectureStep(
+                        topics = state.topicsIn(TopicCategoryDomain.Architecture),
+                        selectedTopicIds = state.selectedTopicIds,
+                        onTopicToggle = { onEvent(OnboardingStepsEvent.TopicToggled(it)) },
+                    )
+                }
+
+                OnboardingStep.Emerging -> {
+                    EmergingStep(
+                        firstName = state.firstName,
+                        topics = state.topicsIn(TopicCategoryDomain.Emerging),
+                        selectedTopicIds = state.selectedTopicIds,
+                        onTopicToggle = { onEvent(OnboardingStepsEvent.TopicToggled(it)) },
+                    )
+                }
             }
         }
     }
@@ -179,6 +208,8 @@ private val previewState =
         firstName = "Zawadi",
         chapters = previewChapters,
         selectedChapterId = ChapterId("chapter-nairobi"),
+        topics = previewStackTopics + previewArchitectureTopics + previewEmergingTopics,
+        selectedTopicIds = (previewStackTopics.take(3) + previewArchitectureTopics.take(1)).map { it.id }.toSet(),
     )
 
 private class OnboardingStepsPreviewProvider : PreviewParameterProvider<OnboardingStepsUiState> {
@@ -187,6 +218,10 @@ private class OnboardingStepsPreviewProvider : PreviewParameterProvider<Onboardi
             previewState,
             previewState.copy(firstName = null, selectedChapterId = null),
             previewState.copy(saving = true),
+            previewState.copy(step = OnboardingStep.Stack),
+            previewState.copy(step = OnboardingStep.Stack, selectedTopicIds = emptySet()),
+            previewState.copy(step = OnboardingStep.Architecture),
+            previewState.copy(step = OnboardingStep.Emerging),
         )
 }
 

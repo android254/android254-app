@@ -35,12 +35,14 @@ enum class ChapterKind {
  * @property name the topic's name.
  * @property category `STACK`, `ARCHITECTURE` or `EMERGING`, or null when the backend sends none. Kept as a string so
  * an unknown value doesn't fail decoding.
+ * @property description the topic's one-line summary, or null when the backend sends none.
  */
 @Serializable
 data class TopicDto(
     val id: String,
     val name: String,
     val category: String? = null,
+    val description: String? = null,
 )
 
 /**

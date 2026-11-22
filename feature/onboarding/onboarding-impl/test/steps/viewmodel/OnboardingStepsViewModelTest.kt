@@ -1,11 +1,14 @@
 package ke.kotlinke.android254.feature.onboarding.impl.steps.viewmodel
 
+import ke.kotlinke.android254.core.domain.ids.TopicId
+import ke.kotlinke.android254.core.domain.people.TopicCategoryDomain
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fakes.FakeChapterRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeTopicRepository
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.Dispatchers
@@ -44,7 +47,143 @@ class OnboardingStepsViewModelTest {
             false -> FakeChapterRepository(session, homeChapterId = null, conditions = conditions)
         }
 
-    private fun viewModel(chapters: FakeChapterRepository = chapterRepository()) = OnboardingStepsViewModel(chapters, FakeMemberRepository(session, conditions = conditions))
+    private fun viewModel(
+        chapters: FakeChapterRepository = chapterRepository(),
+        topics: FakeTopicRepository = FakeTopicRepository(session, conditions = conditions),
+    ) = OnboardingStepsViewModel(chapters, FakeMemberRepository(session, conditions = conditions), topics)
+
+    private fun topicRepository(myTopicIds: List<TopicId> = emptyList()) = FakeTopicRepository(session, myTopicIds = myTopicIds, conditions = conditions)
+
+    private fun onStep(
+        step: OnboardingStep,
+        topics: FakeTopicRepository = topicRepository(),
+    ): OnboardingStepsViewModel {
+        val viewModel = viewModel(topics = topics)
+        repeat(step.ordinal) { viewModel.onEvent(OnboardingStepsEvent.Skip) }
+        return viewModel
+    }
+
+    private fun onStackStep(myTopicIds: List<TopicId> = emptyList()) = onStep(OnboardingStep.Stack, topicRepository(myTopicIds))
+
+    @Test
+    fun `the architecture step offers only architecture topics and needs one picked`() {
+        val viewModel = onStep(OnboardingStep.Architecture, topicRepository(listOf(Fixtures.compose.id)))
+
+        assertEquals(
+            Fixtures.topics.filter { it.category == TopicCategoryDomain.Architecture }.toSet(),
+            viewModel.state.value
+                .topicsIn(TopicCategoryDomain.Architecture)
+                .toSet(),
+        )
+        assertFalse(viewModel.state.value.canContinue)
+
+        viewModel.onEvent(OnboardingStepsEvent.TopicToggled(Fixtures.testing.id))
+        viewModel.onEvent(OnboardingStepsEvent.Continue)
+
+        assertEquals(OnboardingStep.Emerging, viewModel.state.value.step)
+        assertTrue(viewModel.state.value.isLastStep)
+    }
+
+    @Test
+    fun `enter community saves the picks from every step at once`() =
+        runTest {
+            val topics = topicRepository(listOf(Fixtures.compose.id))
+            val viewModel = onStep(OnboardingStep.Emerging, topics)
+
+            viewModel.onEvent(OnboardingStepsEvent.TopicToggled(Fixtures.testing.id))
+            viewModel.onEvent(OnboardingStepsEvent.TopicToggled(Fixtures.aiOnDevice.id))
+            viewModel.onEvent(OnboardingStepsEvent.Continue)
+
+            assertEquals(
+                setOf(Fixtures.compose, Fixtures.testing, Fixtures.aiOnDevice),
+                topics.observeMyTopics().first().toSet(),
+            )
+            assertTrue(viewModel.state.value.topicsSaved)
+        }
+
+    @Test
+    fun `skipping the last step still saves the earlier picks`() =
+        runTest {
+            val topics = topicRepository()
+            val viewModel = onStep(OnboardingStep.Architecture, topics)
+
+            viewModel.onEvent(OnboardingStepsEvent.TopicToggled(Fixtures.testing.id))
+            viewModel.onEvent(OnboardingStepsEvent.Continue)
+            viewModel.onEvent(OnboardingStepsEvent.Skip)
+
+            assertEquals(listOf(Fixtures.testing), topics.observeMyTopics().first())
+            assertTrue(viewModel.state.value.topicsSaved)
+        }
+
+    @Test
+    fun `a failed topic save shows the error and stays on the last step`() =
+        runTest {
+            val viewModel = onStep(OnboardingStep.Emerging, topicRepository())
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Network))
+
+            viewModel.onEvent(OnboardingStepsEvent.TopicToggled(Fixtures.aiOnDevice.id))
+            viewModel.onEvent(OnboardingStepsEvent.Continue)
+
+            assertEquals(
+                OnboardingStepsEffect.ShowError(OnboardingStepsMessage.TopicsSaveFailed),
+                viewModel.effects.flow.first(),
+            )
+            assertEquals(OnboardingStep.Emerging, viewModel.state.value.step)
+            assertFalse(viewModel.state.value.topicsSaved)
+            assertFalse(viewModel.state.value.saving)
+        }
+
+    @Test
+    fun `the stack step offers only the stack topics`() {
+        val viewModel = onStackStep()
+
+        assertEquals(
+            Fixtures.topics.filter { it.category == TopicCategoryDomain.Stack }.toSet(),
+            viewModel.state.value
+                .topicsIn(TopicCategoryDomain.Stack)
+                .toSet(),
+        )
+    }
+
+    @Test
+    fun `the member's saved topics start selected`() {
+        val viewModel = onStackStep(myTopicIds = listOf(Fixtures.compose.id, Fixtures.testing.id))
+
+        assertEquals(setOf(Fixtures.compose.id, Fixtures.testing.id), viewModel.state.value.selectedTopicIds)
+        assertEquals(1, viewModel.state.value.selectedCountIn(TopicCategoryDomain.Stack))
+    }
+
+    @Test
+    fun `with no stack topic selected Continue is disabled and does not move on`() {
+        val viewModel = onStackStep(myTopicIds = listOf(Fixtures.testing.id))
+
+        assertFalse(viewModel.state.value.canContinue)
+        viewModel.onEvent(OnboardingStepsEvent.Continue)
+
+        assertEquals(OnboardingStep.Stack, viewModel.state.value.step)
+    }
+
+    @Test
+    fun `picking a stack topic enables Continue, which moves to the architecture step`() {
+        val viewModel = onStackStep()
+
+        viewModel.onEvent(OnboardingStepsEvent.TopicToggled(Fixtures.kotlin.id))
+        assertTrue(viewModel.state.value.canContinue)
+        viewModel.onEvent(OnboardingStepsEvent.Continue)
+
+        assertEquals(OnboardingStep.Architecture, viewModel.state.value.step)
+        assertEquals(setOf(Fixtures.kotlin.id), viewModel.state.value.selectedTopicIds)
+    }
+
+    @Test
+    fun `toggling a selected topic again deselects it`() {
+        val viewModel = onStackStep(myTopicIds = listOf(Fixtures.compose.id))
+
+        viewModel.onEvent(OnboardingStepsEvent.TopicToggled(Fixtures.compose.id))
+
+        assertEquals(emptySet(), viewModel.state.value.selectedTopicIds)
+        assertFalse(viewModel.state.value.canContinue)
+    }
 
     @Test
     fun `the chapter step lists city chapters by size and the online chapter last`() {
