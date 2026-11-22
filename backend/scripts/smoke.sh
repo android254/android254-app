@@ -71,6 +71,20 @@ call GET /chapters/chp_nope/trending-topics ""
 expect "GET trending topics for an unknown chapter is not found" 404 '.code == "NOT_FOUND"'
 call GET /me ""
 expect "GET /me without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /chapters/chp_nairobi/events ""
+expect "GET chapter events lists events in start order" 200 '(.items | type == "array") and ([.items[].startsAt] == ([.items[].startsAt] | sort))'
+call GET /chapters/chp_nope/events ""
+expect "GET events for an unknown chapter is not found" 404 '.code == "NOT_FOUND"'
+call GET "/chapters/chp_nairobi/events?limit=0" ""
+expect "GET chapter events with limit 0 is rejected" 422 '.field == "limit"'
+call GET /events/evt_nope ""
+expect "GET an unknown event is not found" 404 '.code == "NOT_FOUND"'
+call GET /events/evt_nope/sessions ""
+expect "GET sessions of an unknown event is not found" 404 '.code == "NOT_FOUND"'
+call GET /sessions/ses_nope ""
+expect "GET an unknown session is not found" 404 '.code == "NOT_FOUND"'
+call GET /events/evt_nope/rsvp ""
+expect "GET an RSVP without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
 
 if [[ "$PUBLIC_ONLY" == yes ]]; then
   echo "$PASSED passed, $FAILED failed"
@@ -149,6 +163,54 @@ call GET /chapters ""
 expect "GET /chapters counts the new home member" 200 '.items[] | select(.id == "chp_nairobi") | .memberCount >= 1'
 call GET /chapters/chp_nairobi/trending-topics ""
 expect "GET trending topics includes the member's topics" 200 '[.items[].topic.id] | index("top_compose") != null'
+
+call GET "/chapters/chp_nairobi/events?limit=1" ""
+expect "GET chapter events pages with a cursor" 200 '(.items | length) == 1 and .nextCursor != null'
+call GET "/chapters/chp_nairobi/events?limit=1&cursor=$(jq -r '.nextCursor' <<<"$BODY")" ""
+expect "GET chapter events follows the cursor" 200 '(.items | length) == 1'
+call GET /events/evt_nairobi_next ""
+expect "GET /events/{id} returns the event" 200 \
+  '.chapterId == "chp_nairobi" and .location.type == "IN_PERSON" and .location.venue.wifi.network == "Android254" and .sessionCount == 4 and .sponsors[0].role == "HOST"'
+GOING_BEFORE="$(jq -r '.goingCount' <<<"$BODY")"
+call GET /events/evt_online_next ""
+expect "GET an online event has a join link" 200 '.location.type == "ONLINE" and (.location.joinUrl | startswith("https://")) and .capacity == null'
+call GET /events/evt_nairobi_next/sessions ""
+expect "GET sessions lists them in start order" 200 \
+  '(.items | length) == 4 and .items[0].id == "ses_next_opening" and .items[0].speakers[0].name == "Wanjiru Kamau"'
+call GET /sessions/ses_next_panel ""
+expect "GET /sessions/{id} returns the session with its poll" 200 '.format == "PANEL" and (.speakers | length) == 2 and .poll.isOpen == true'
+
+call GET /events/evt_nairobi_next/rsvp "$GUEST_TOKEN"
+expect "GET an RSVP as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call POST /events/evt_nairobi_next/rsvp "$GUEST_TOKEN"
+expect "POST an RSVP as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /events/evt_nairobi_next/rsvp "$TOKEN"
+expect "GET an RSVP before responding is NOT_RESPONDED" 200 '.status.type == "NOT_RESPONDED" and .updatedAt != null'
+call POST /events/evt_nairobi_next/rsvp "$TOKEN"
+expect "POST an RSVP makes the member GOING" 200 '.status.type == "GOING"'
+call POST /events/evt_nairobi_next/rsvp "$TOKEN"
+expect "POST an RSVP twice is a conflict" 409 '.code == "CONFLICT"'
+call GET /events/evt_nairobi_next ""
+expect "GET the event counts the new RSVP" 200 ".goingCount == $((GOING_BEFORE + 1))"
+call POST /events/evt_nairobi_cancelled/rsvp "$TOKEN"
+expect "POST an RSVP to a cancelled event is rejected" 422 '.code == "VALIDATION_FAILED"'
+call POST /events/evt_nope/rsvp "$TOKEN"
+expect "POST an RSVP to an unknown event is not found" 404 '.code == "NOT_FOUND"'
+
+KEY="smoke-$SUFFIX"
+idempotent_call() {
+  local method="$1" path="$2"
+  STATUS="$(curl -s -o /tmp/android254-smoke-body -w '%{http_code}' -X "$method" "$BASE$path" \
+    -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $KEY")"
+  BODY="$(cat /tmp/android254-smoke-body)"
+}
+call DELETE /events/evt_nairobi_next/rsvp "$TOKEN"
+expect "DELETE an RSVP cancels it" 200 '.status.type == "CANCELLED"'
+idempotent_call POST /events/evt_nairobi_next/rsvp
+expect "POST an RSVP again after cancelling makes the member GOING" 200 '.status.type == "GOING"'
+FIRST_RSVP="$BODY"
+idempotent_call POST /events/evt_nairobi_next/rsvp
+expect "POST again with the same Idempotency-Key replays the first response, not a conflict" 200 ". == $FIRST_RSVP"
 
 echo "$PASSED passed, $FAILED failed"
 [[ "$FAILED" == 0 ]]

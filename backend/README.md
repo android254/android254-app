@@ -85,12 +85,34 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `chapters` | `GET /v1/chapters` | `listChaptersWithMemberCounts` | Every chapter, with how many members call it home |
 | `chapters` | `GET /v1/chapters/{id}/trending-topics` | `listTrendingTopicsInChapter` | The topics most picked by a chapter's members |
 | `topics` | `GET /v1/topics` | `listTopics` | Every topic, optionally one category |
+| `chapters` | `GET /v1/chapters/{id}/events` | `listChapterEvents` | A chapter's events, earliest first, paged |
+| `events` | `GET /v1/events/{id}` | `getEvent` | One event, with its venue or join link, sponsors, going count and session count |
+| `events` | `GET /v1/events/{id}/sessions` | `listEventSessions` | An event's sessions, earliest first, with speakers and poll |
+| `events` | `GET /v1/events/{id}/rsvp` | `getMyRsvp` | The member's RSVP (`NOT_RESPONDED` when there's none; a waitlist position when waitlisted) |
+| `events` | `POST /v1/events/{id}/rsvp` | `rsvpToEvent` | RSVPs as going, or waitlisted when the event is full |
+| `events` | `DELETE /v1/events/{id}/rsvp` | `cancelMyRsvp` | Cancels the RSVP; a freed seat goes to the first waitlisted member |
+| `sessions` | `GET /v1/sessions/{id}` | `getSession` | One session |
 
-- `chapters` and `topics` are **Public**; `me` and `members` need a GitHub member's token (a guest gets `401`).
+- `chapters`, `topics`, `sessions` and the event reads are **Public**. `me`, `members` and the RSVP endpoints need a GitHub member's token (a guest gets `401`).
 - Each function sets `verify_jwt = false` in `config.toml` and checks the token itself, so Public endpoints work without one.
-- Shared code lives in `functions/_shared/`: `router.ts` (matches the method and path to a handler), `http.ts` (JSON replies and the contract's error body), `supabase.ts` (a client that acts as the caller, so row-level security applies) and `people.ts` (the `Member` and `Topic` JSON shapes).
+- `POST` and `DELETE …/rsvp` honour the contract's `Idempotency-Key` header: a repeated key gets the first response back, stored in `idempotency_keys`.
+- Shared code lives in `functions/_shared/`:
+  - `router.ts` matches the method and path to a handler.
+  - `http.ts` holds JSON replies and the contract's error body.
+  - `supabase.ts` gives a client that acts as the caller, so row-level security applies.
+  - `people.ts` holds the `Member` and `Topic` JSON shapes.
+  - `events.ts` holds the `Event`, `Session` and `Rsvp` shapes.
+  - `paging.ts` reads `cursor` and `limit`.
+  - `idempotency.ts` replays repeated writes.
 
-**Data** (`migrations/20261122120000_people.sql`): `members` (one per GitHub account, made by a trigger on `auth.users`), `chapters`, `topics`, `member_topics` and `member_followed_chapters`, each with RLS. The chapter and topic list is in `migrations/20261122120100_people_reference_data.sql`; change it with a new migration.
+**Data:**
+- `migrations/20261122120000_people.sql`: `members` (one per GitHub account, made by a trigger on `auth.users`), `chapters`, `topics`, `member_topics` and `member_followed_chapters`, each with RLS.
+- The chapter and topic list is in `migrations/20261122120100_people_reference_data.sql`. Change it with a new migration.
+- `migrations/20261122150000_events.sql` adds `venues`, `sponsors`, `events`, `event_sponsors`, `speakers`, `sessions`, `session_speakers`, `rsvps` and `idempotency_keys`:
+  - Everything but `rsvps` and `idempotency_keys` is publicly readable.
+  - A member reads only their own RSVP.
+  - RSVPs change only through `rsvp_to_event` and `cancel_rsvp`, which handle capacity and the waitlist.
+- Production has no events yet. Add a real meetup with a data migration, reviewed in a PR. `seed.sql` holds local sample events.
 
 **Files:** Supabase Storage isn't used. Images and other uploads will go to Cloudflare (R2 or Cloudflare Images), with only their URLs in the database. See `docs/architecture.md` → Decisions.
 
@@ -103,7 +125,7 @@ supabase functions serve     # in a second terminal
 scripts/smoke.sh             # calls every endpoint as a guest and as a member
 ```
 
-**Deploying** (with the team's OK): `supabase db push`, then `supabase functions deploy me members chapters topics`. Afterwards, `scripts/smoke.sh --public-only https://tzrxirfqqifvoglskouh.supabase.co` checks the Public endpoints.
+**Deploying** (with the team's OK): `supabase db push`, then `supabase functions deploy me members chapters topics events sessions`. Afterwards, `scripts/smoke.sh --public-only https://tzrxirfqqifvoglskouh.supabase.co` checks the Public endpoints.
 
 ## Making a change
 
