@@ -18,16 +18,20 @@ import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
 import ke.kotlinke.android254.core.domain.repository.TopicRepository
 import ke.kotlinke.android254.core.platform.push.PushTokenRegistration
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.testing.fakes.FakeChapterRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeCheckInRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeConnectionRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeJobRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeNotificationRepository
 import ke.kotlinke.android254.core.testing.fakes.FakePushTokenRegistrar
 import ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeTalkSubmissionRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeTopicRepository
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import ke.kotlinke.android254.debug.DebugConnectivityMonitor
+import ke.kotlinke.android254.demo.DemoModeSwitch
 import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
@@ -44,16 +48,32 @@ val repositoryModule =
         single { FakeSession() }
         // Lambda: FakeConditions has a defaulted parameter, so no reference resolves it. Every fake shares it.
         single { FakeConditions() }
-        single<ChapterRepository> { get<OfflineFirstChapterRepository>() }
+        singleOf(::DemoModeSwitch)
+        single<ChapterRepository> {
+            when {
+                get<DemoModeSwitch>().enabled -> FakeChapterRepository(get(), conditions = get())
+                else -> get<OfflineFirstChapterRepository>()
+            }
+        }
         single<CheckInRepository> { FakeCheckInRepository(get(), conditions = get()) }
         single<ConnectionRepository> { FakeConnectionRepository(get(), conditions = get()) }
         single<EventRepository> { FakeEventRepository(conditions = get()) }
         single<JobRepository> { FakeJobRepository(get(), conditions = get()) }
-        single<MemberRepository> { get<OfflineFirstMemberRepository>() }
+        single<MemberRepository> {
+            when {
+                get<DemoModeSwitch>().enabled -> FakeMemberRepository(get(), conditions = get())
+                else -> get<OfflineFirstMemberRepository>()
+            }
+        }
         single<NotificationRepository> { FakeNotificationRepository(get(), conditions = get()) }
         single<RsvpRepository> { FakeRsvpRepository(get(), conditions = get()) }
         single<TalkSubmissionRepository> { FakeTalkSubmissionRepository(get(), conditions = get()) }
-        single<TopicRepository> { get<OfflineFirstTopicRepository>() }
+        single<TopicRepository> {
+            when {
+                get<DemoModeSwitch>().enabled -> FakeTopicRepository(get(), conditions = get())
+                else -> get<OfflineFirstTopicRepository>()
+            }
+        }
         singleOf(::FakePushTokenRegistrar) { bind<PushTokenRegistrar>() }
         factoryOf(::PushTokenRegistration)
         // Lambda: forwards to the class dataPlatformModule binds, which is registered only as ConnectivityMonitor.
