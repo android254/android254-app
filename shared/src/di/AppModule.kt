@@ -43,8 +43,8 @@ val appModule =
         includes(onboardingModule)
         includes(networkModule, localModule, dataModule, platformModule())
         includes(repositoryModule)
-        // Lambda: the base URL is a constant, not a graph type, so no reference can supply it.
-        single { NetworkConfig(baseUrl = BackendConfig.BASE_URL) }
+        // Lambda: the base URL is derived from the Supabase URL, which no constructor reference can do.
+        single { NetworkConfig(baseUrl = BackendConfig.functionsUrl(get<SupabaseConfig>().url)) }
         // Lambda: platform modules bind the source; with none, or no file, it falls back to constants.
         single {
             getOrNull<SupabaseConfigSource>()?.load()

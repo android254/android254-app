@@ -2,7 +2,6 @@ package ke.kotlinke.android254.core.local.preferences
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
@@ -30,8 +29,8 @@ class AppPreferences(
     /** Emits the chapter the member chose as home, or `null` while none is set. */
     val homeChapterId: Flow<String?> = dataStore.data.map { preferences -> preferences[HOME_CHAPTER_ID_KEY] }
 
-    /** Emits whether onboarding has been finished. Defaults to `false`. */
-    val onboardingDone: Flow<Boolean> = dataStore.data.map { preferences -> preferences[ONBOARDING_DONE_KEY] ?: false }
+    /** Emits the ID of the member who finished onboarding on this device, or `null` while none has. */
+    val onboardedMemberId: Flow<String?> = dataStore.data.map { preferences -> preferences[ONBOARDED_MEMBER_ID_KEY] }
 
     /** Stores the theme choice. */
     suspend fun setTheme(theme: ThemePreference) {
@@ -49,9 +48,9 @@ class AppPreferences(
         }
     }
 
-    /** Stores whether onboarding has been finished. */
-    suspend fun setOnboardingDone(done: Boolean) {
-        dataStore.edit { preferences -> preferences[ONBOARDING_DONE_KEY] = done }
+    /** Stores the member who finished onboarding, so a different account on the same device still sees it. */
+    suspend fun setOnboardedMemberId(id: String) {
+        dataStore.edit { preferences -> preferences[ONBOARDED_MEMBER_ID_KEY] = id }
     }
 
     /** Removes every stored setting, so each reads as its default again. */
@@ -62,6 +61,6 @@ class AppPreferences(
     internal companion object {
         internal val THEME_KEY = stringPreferencesKey("theme")
         private val HOME_CHAPTER_ID_KEY = stringPreferencesKey("home_chapter_id")
-        private val ONBOARDING_DONE_KEY = booleanPreferencesKey("onboarding_done")
+        private val ONBOARDED_MEMBER_ID_KEY = stringPreferencesKey("onboarded_member_id")
     }
 }

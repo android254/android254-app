@@ -15,6 +15,7 @@ class FakeMembersApi : MembersApi {
     val getMemberReplies = Replies<MemberDto>("getMember")
     val searchReplies = Replies<PageDto<MemberDto>>("searchMembers")
     val updateMeReplies = Replies<MemberDto>("updateMe")
+    val completeOnboardingReplies = Replies<MemberDto>("completeOnboarding")
 
     /** The body of each `updateMe` call, in call order. */
     val updateBodies = mutableListOf<ProfileUpdateDto>()
@@ -33,4 +34,6 @@ class FakeMembersApi : MembersApi {
         updateBodies += body
         return updateMeReplies.next()
     }
+
+    override suspend fun completeOnboarding(): NetworkResult<MemberDto> = completeOnboardingReplies.next()
 }
