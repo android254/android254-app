@@ -1,6 +1,6 @@
-package ke.kotlinke.android254.analytics
+package ke.kotlinke.android254.core.testing.analytics
 
-import ke.kotlinke.android254.analytics.RecordingAnalytics.Call
+import ke.kotlinke.android254.core.testing.analytics.RecordingAnalytics.Call
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

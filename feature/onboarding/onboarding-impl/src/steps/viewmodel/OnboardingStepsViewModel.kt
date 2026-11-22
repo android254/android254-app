@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.feature.onboarding.impl.steps.viewmodel
 
 import androidx.lifecycle.viewModelScope
+import ke.kotlinke.android254.core.domain.analytics.Analytics
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.TopicId
 import ke.kotlinke.android254.core.domain.onboarding.OnboardingRepository
@@ -13,6 +14,8 @@ import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
+import ke.kotlinke.android254.feature.onboarding.impl.analytics.OnboardingEvents
+import ke.kotlinke.android254.feature.onboarding.impl.analytics.trackOnboarding
 import kotlinx.coroutines.launch
 
 class OnboardingStepsViewModel(
@@ -20,10 +23,12 @@ class OnboardingStepsViewModel(
     private val memberRepository: MemberRepository,
     private val topicRepository: TopicRepository,
     private val onboardingRepository: OnboardingRepository,
+    private val analytics: Analytics,
 ) : Android254ViewModel<OnboardingStepsUiState, OnboardingStepsEvent, OnboardingStepsEffect>(OnboardingStepsUiState()) {
     private var topicsTouched = false
 
     init {
+        trackViewed(state.value.step)
         viewModelScope.launch {
             topicRepository.observeTopics().collect { topics -> setState { copy(topics = topics) } }
         }
@@ -79,7 +84,13 @@ class OnboardingStepsViewModel(
             setState { copy(saving = true) }
             onboardingRepository
                 .completeOnboarding()
-                .onFailure { sendEffect(OnboardingStepsEffect.ShowError(OnboardingStepsMessage.CompleteFailed)) }
+                .onSuccess {
+                    analytics.trackOnboarding(
+                        OnboardingEvents.ONBOARDING_COMPLETED,
+                        OnboardingEvents.TOPICS to current.savedTopicIds.size,
+                        OnboardingEvents.SIGNED_IN to true,
+                    )
+                }.onFailure { sendEffect(OnboardingStepsEffect.ShowError(OnboardingStepsMessage.CompleteFailed)) }
             setState { copy(saving = false) }
         }
     }
@@ -97,6 +108,7 @@ class OnboardingStepsViewModel(
     }
 
     private fun onSkip() {
+        analytics.trackOnboarding(OnboardingEvents.ONBOARDING_SKIPPED, OnboardingEvents.STEP to state.value.step.analyticsName)
         when (state.value.isLastStep) {
             true -> saveTopics()
             false -> moveBy(1)
@@ -130,6 +142,9 @@ class OnboardingStepsViewModel(
 
     private fun toggleTopic(id: TopicId) {
         topicsTouched = true
+        if (id !in state.value.selectedTopicIds) {
+            analytics.trackOnboarding(OnboardingEvents.INTEREST_SELECTED, OnboardingEvents.TOPIC to id.value)
+        }
         setState {
             copy(
                 selectedTopicIds =
@@ -145,7 +160,14 @@ class OnboardingStepsViewModel(
         val steps = OnboardingStep.entries
         val target = steps.getOrNull(state.value.step.ordinal + offset) ?: return
         setState { copy(step = target) }
+        trackViewed(target)
     }
+
+    private fun trackViewed(step: OnboardingStep) {
+        analytics.trackOnboarding(OnboardingEvents.ONBOARDING_VIEWED, OnboardingEvents.STEP to step.analyticsName)
+    }
+
+    private val OnboardingStep.analyticsName: String get() = name.lowercase()
 
     private fun List<Chapter>.inPickerOrder(): List<Chapter> = sortedWith(compareBy<Chapter> { it.kind == ChapterKind.Online }.thenByDescending { it.memberCount })
 }

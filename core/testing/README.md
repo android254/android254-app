@@ -115,6 +115,11 @@ implementation, change its line there. The other bindings stay as they are.
 - `FakeSession.signedInMemberId`: the signed-in member's ID, or null when signed out or a guest.
 - `FakeSession.set(state)`: replaces the viewer's `AuthDomain`.
 
+## analytics
+
+- `ke.kotlinke.android254.core.testing.analytics.RecordingAnalytics`: an `Analytics` that keeps every call in order, so ViewModel tests assert on the events they log.
+- `RecordingAnalytics.calls`: every `Call.Track(event, properties)` and `Call.Screen(name, properties)` so far, oldest first.
+
 ## connectivity
 
 - `ke.kotlinke.android254.core.testing.connectivity.FakeConnectivityMonitor(initial = true)`: an in-memory `ConnectivityMonitor`. `isOnline` emits the current state on collect, then each change, and `set(online)` changes it. Setting the same value twice emits once.

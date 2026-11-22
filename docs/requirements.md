@@ -289,7 +289,7 @@ What the app does today. This file describes current behaviour and is updated as
 - Notifications store every domain field, page by `createdAt` newest first, and count unread rows. Writes mark one or all as read.
 - Each cursor-paged list has a refresh write that replaces its rows and cursor in one transaction, and an append write.
 - A talk submission row holds every `TalkSubmission` field plus `synced`, `pendingOp` (`SAVE`, `SUBMIT`, `SAVE_SUBMIT` or null), `idempotencyKey`, the last server-confirmed status, failure columns that rebuild a `DomainError`, and `position`. Topic IDs are stored in order, and panelists are rows with member ID, status, `position` and the `pendingInviteKey` of an unsent invite. Submissions page unsynced rows first, then by `position`. Server writes skip rows whose `synced` is false, and a query returns every unsynced submission with its panelists. Submissions store `ownRole`, and panelist rows store `role` and `expiresAt` (database version 1, no migration).
-- `AppPreferences` stores theme (`System`, `Light` or `Dark`; defaults to `System`, and an unknown stored value reads as `System`), home chapter (defaults to `null`) and onboarding done (defaults to `false`), with a setter for each and `clear()`, in `android254.preferences_pb`.
+- `AppPreferences` stores theme (`System`, `Light` or `Dark`; defaults to `System`, and an unknown stored value reads as `System`), home chapter (defaults to `null`) and the onboarded member's ID (defaults to `null`), with a setter for each and `clear()`, in `android254.preferences_pb`.
 - `SecureStorage` (`get`, `put`, `remove` on string keys): on Android, AES-256/GCM ciphertext in `android254.secure.preferences_pb` under the Keystore key `android254.secure`, encrypting the same value differently each time and never storing plaintext, and a tampered value or one encrypted under another key fails to decrypt; on iOS, one Keychain generic-password item per key (service `ke.kotlinke.android254.secure`).
 - `localModule` binds the database, each DAO, `AppPreferences` and `SecureStorage`. The app must bind an Android `Context` before loading it, and `Android254Application` does. `App()` relies on Koin already running; only its preview starts a `KoinApplication`.
 - `core/local/README.md` lists every public declaration by package and explains how to add an entity.
@@ -377,6 +377,16 @@ What the app does today. This file describes current behaviour and is updated as
 - Closed (`jobStatus` is `Closed`): the meta line reads "CLOSED <d MMM>" ("CLOSED" with no `closesAt`), an "Applications closed" note offers Browse similar roles, which goes back to the board filtered by the job's topics, and the Apply button is disabled and reads "Applications closed". Save still works.
 - Layout: below 600dp, detail opens as a single pane and the logo and title move across in a shared-element transition. From 600dp, it opens beside the board.
 - Analytics: `job_opened` (once, when the job first loads), `job_saved`, `job_unsaved` and `job_apply_tapped`, each with `job_id` and `featured`, and `job_post_role_tapped`.
+
+## Onboarding (`feature/onboarding`)
+
+- Analytics, each with `variant` `B`:
+  - Sign-in: `sign_in_started`, `sign_in_succeeded` and `sign_in_failed`, each with `provider` (`github`), and `guest_continued`.
+  - Steps:
+    - `onboarding_viewed` (`step`: `chapter`, `stack`, `architecture` or `emerging`) each time a step shows
+    - `onboarding_skipped` (`step`) on Skip for now
+    - `interest_selected` (`topic`, the topic ID) when a topic is ticked; unticking isn't tracked
+    - `onboarding_completed` (`topics`, the number saved, and `signed_in`) once Go to Home succeeds
 
 ## Screenshots (Maestro)
 
