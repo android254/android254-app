@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.ui.resources
 
+import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
 
 /**
@@ -315,7 +316,7 @@ object Android254Strings {
     val OnboardingChapterTitleNamed: StringResource get() = Res.string.onboarding_chapter_title_named
     val OnboardingChapterIntro: StringResource get() = Res.string.onboarding_chapter_intro
     val OnboardingChapterHeading: StringResource get() = Res.string.onboarding_chapter_heading
-    val OnboardingChapterMembers: StringResource get() = Res.string.onboarding_chapter_members
+    val OnboardingChapterMembers: PluralStringResource get() = Res.plurals.onboarding_chapter_members
     val OnboardingChapterSaveFailed: StringResource get() = Res.string.onboarding_chapter_save_failed
     val OnboardingStackTitle: StringResource get() = Res.string.onboarding_stack_title
     val OnboardingStackTitleNamed: StringResource get() = Res.string.onboarding_stack_title_named
@@ -329,4 +330,9 @@ object Android254Strings {
     val OnboardingEmergingIntro: StringResource get() = Res.string.onboarding_emerging_intro
     val OnboardingStepsEnterCommunity: StringResource get() = Res.string.onboarding_steps_enter_community
     val OnboardingTopicsSaveFailed: StringResource get() = Res.string.onboarding_topics_save_failed
+    val OnboardingCompleteTitle: StringResource get() = Res.string.onboarding_complete_title
+    val OnboardingCompleteTitleNamed: StringResource get() = Res.string.onboarding_complete_title_named
+    val OnboardingCompleteBody: PluralStringResource get() = Res.plurals.onboarding_complete_body
+    val OnboardingCompleteGoHome: StringResource get() = Res.string.onboarding_complete_go_home
+    val OnboardingCompleteFailed: StringResource get() = Res.string.onboarding_complete_failed
 }

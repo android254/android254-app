@@ -62,6 +62,8 @@ sealed interface OnboardingStepsEvent {
     data object Skip : OnboardingStepsEvent
 
     data object Back : OnboardingStepsEvent
+
+    data object GoHome : OnboardingStepsEvent
 }
 
 sealed interface OnboardingStepsEffect {
@@ -73,4 +75,5 @@ sealed interface OnboardingStepsEffect {
 enum class OnboardingStepsMessage {
     ChapterSaveFailed,
     TopicsSaveFailed,
+    CompleteFailed,
 }

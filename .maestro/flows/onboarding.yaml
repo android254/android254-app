@@ -1,0 +1,66 @@
+appId: ke.kotlinke.android254
+---
+# Sign-in uses the phone's browser: it must already be signed in to GitHub with the
+# Android254 app authorised, so GitHub redirects straight back to the app.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Continue with GitHub"
+    timeout: 20000
+- tapOn: "Continue with GitHub"
+
+# 01: the chapter step, with the member's home chapter selected.
+- extendedWaitUntil:
+    visible: ".*STEP 1 OF 4.*"
+    timeout: 60000
+- takeScreenshot: 01-chapter
+- tapOn: "Continue"
+
+# 02: the stack step, with the member's saved stack topics checked.
+- extendedWaitUntil:
+    visible: ".*STEP 2 OF 4.*"
+    timeout: 10000
+- assertVisible: ".*what’s your stack\\?"
+- takeScreenshot: 02-stack
+- tapOn: "Continue"
+
+# 03: the architecture step.
+- extendedWaitUntil:
+    visible: ".*STEP 3 OF 4.*"
+    timeout: 10000
+- assertVisible: "Nice. How do you build\\?"
+- takeScreenshot: 03-architecture
+- tapOn: "Continue"
+
+# 04: the last step. Nothing is picked yet, so pick one before entering.
+- extendedWaitUntil:
+    visible: ".*STEP 4 OF 4.*"
+    timeout: 10000
+- assertVisible: "Pick at least 1 topic to continue"
+- scrollUntilVisible:
+    element: "AI & Gemini Nano"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "AI & Gemini Nano"
+- assertVisible: "1 selected · pick at least 1"
+- takeScreenshot: 04-emerging
+- tapOn: "Enter community"
+
+# 05: the All set sheet, counting the topics from every step.
+- extendedWaitUntil:
+    visible: "Karibu.*!"
+    timeout: 10000
+- assertVisible: "Your feed is ready with \\d+ topics?\\."
+- takeScreenshot: 05-complete
+- tapOn: "Go to Home"
+
+# 06: Home. Onboarding is done, so relaunching goes straight here.
+- extendedWaitUntil:
+    visible: "Call for Speakers"
+    timeout: 20000
+- takeScreenshot: 06-home
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Call for Speakers"
+    timeout: 20000

@@ -92,6 +92,13 @@ internal fun OnboardingStepsContent(
     ) { padding ->
         OnboardingStepTransition(state = state, margin = margin, padding = padding, onEvent = onEvent)
     }
+    if (state.topicsSaved) {
+        CompleteSheet(
+            firstName = state.firstName,
+            topicCount = state.savedTopicIds.size,
+            onGoHome = { onEvent(OnboardingStepsEvent.GoHome) },
+        )
+    }
 }
 
 @Composable
