@@ -296,4 +296,17 @@
     <string name="onboarding_welcome_github_failed">Couldn’t connect to GitHub. Check your connection.</string>
     <string name="onboarding_welcome_guest_failed">Couldn’t start a guest session. Check your connection.</string>
     <string name="onboarding_welcome_retry">Retry</string>
+    <string name="onboarding_steps_title">Set up your feed</string>
+    <string name="onboarding_steps_skip">Skip for now</string>
+    <string name="onboarding_steps_continue">Continue</string>
+    <string name="onboarding_step_chapter_label">Your chapter</string>
+    <string name="onboarding_step_stack_label">Your stack</string>
+    <string name="onboarding_step_architecture_label">Architecture</string>
+    <string name="onboarding_step_emerging_label">Emerging tech</string>
+    <string name="onboarding_chapter_title">Where do you meet up?</string>
+    <string name="onboarding_chapter_title_named">Where do you meet up, %1$s?</string>
+    <string name="onboarding_chapter_intro">Pick your home chapter. You can follow others later.</string>
+    <string name="onboarding_chapter_heading">Home chapter</string>
+    <string name="onboarding_chapter_members">%1$s members</string>
+    <string name="onboarding_chapter_save_failed">Couldn’t save your chapter. Check your connection.</string>
 </resources>
