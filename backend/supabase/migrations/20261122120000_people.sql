@@ -49,6 +49,12 @@ create table public.member_topics (
 
 create index member_topics_topic_id_idx on public.member_topics (topic_id);
 
+alter table public.chapters enable row level security;
+alter table public.topics enable row level security;
+alter table public.members enable row level security;
+alter table public.member_followed_chapters enable row level security;
+alter table public.member_topics enable row level security;
+
 create function public.touch_updated_at()
 returns trigger
 language plpgsql
