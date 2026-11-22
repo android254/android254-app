@@ -98,22 +98,14 @@ fun SelectableCard(
                 indication = null,
                 role = Role.RadioButton,
                 onClick = onClick,
-            ).padding(
-                start = spacing.space4,
-                top = spacing.space4,
-                end = spacing.space16,
-                bottom = spacing.space16,
-            ),
-        verticalAlignment = Alignment.Top,
+            ).padding(start = spacing.space4, end = spacing.space16),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioControl(
-            selected = selected,
-            modifier = Modifier.align(Alignment.CenterVertically),
-        )
+        RadioControl(selected = selected)
         Column(
             Modifier
                 .weight(1f)
-                .padding(start = spacing.space12),
+                .padding(start = spacing.space12, top = spacing.space16, bottom = spacing.space16),
             verticalArrangement = Arrangement.spacedBy(spacing.space2),
         ) {
             Text(
@@ -133,7 +125,7 @@ fun SelectableCard(
                 modifier =
                     Modifier
                         .align(Alignment.Top)
-                        .padding(start = spacing.space12),
+                        .padding(start = spacing.space12, top = spacing.space16),
                 tone = StatusBadgeTone.Neutral,
             )
         }

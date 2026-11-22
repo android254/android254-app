@@ -1347,7 +1347,7 @@ A radio-style option card for choosing one of several options, such as a talk fo
 
 - **Use when** a question has a few options, each with a short description. Use a `Chip` for filters and a `SegmentedButton` for a view switch.
 - **Radio:** the whole card is one `selectable` with `Role.RadioButton` and the selected state, so TalkBack reads it as a radio button. The 20dp radio sits in a 48dp touch slot at the leading edge.
-- **Layout:** a `shapes.tile` (16dp) card. The title is `titleSmall` in onSurface, the description is `bodySmall` in onSurfaceVariant, with `spacing.space2` between them. The optional `trailingBadge` is a neutral `StatusBadge`.
+- **Layout:** a `shapes.tile` (16dp) card. The title is `titleSmall` in onSurface, the description is `bodySmall` in onSurfaceVariant, with `spacing.space2` between them. The text has `spacing.space16` above and below, and the radio and text are centred vertically, so the card is as tall as its text plus 32dp. The optional `trailingBadge` is a neutral `StatusBadge` at the top edge.
 - **Selected:** a primaryContainer fill, a `sizes.selectedCardBorder` (2dp) primary outline, and a 10dp primary dot in the radio. **Unselected:** a surfaceContainerLowest fill, a `sizes.outlineBorder` (1dp) outline, and an empty radio.
 - **Width:** the card hugs its content, capped at `sizes.cardMaxWidth`. Pass `Modifier.fillMaxWidth()` for a full-width option.
 - **Pressed and focus:** a 10% state layer while pressed, and the shared focus ring (see [Focus ring](#focus-ring)).
