@@ -168,9 +168,93 @@ UI PRs attach light and dark screenshots from `scripts/screenshots.sh` run on a 
 
 ## Home (#73–#77)
 
-- **Scope:** chapter switcher, greeting, next meetup, shortcuts, promo slot and trending topics, with all states.
-- **Change:** replaces the Home placeholder root.
-- **Data:** reads `EventRepository`, `ChapterRepository` and `TopicRepository`.
+### Decisions (2026-11-22)
+
+- **Next meetup:** a new `EventRepository.observeNextEvent(chapterId): Flow<DomainResult<Event?>>` returns the first `Scheduled` event, in `startsAt` order, whose `endsAt` is still ahead. Home doesn't page.
+- **Data:** which parts are live and which are pending is in [API contract → Home](api/contract.md#home). Pending parts read fakes.
+- **Top bar:** only the logo and "Android254". The menu (the drawer is post-MVP) and the bell (Notifications) come back with their features.
+- **Promo slot:** it's the sponsored challenge card, and it stays hidden until `GET /v1/challenges/current` lands. Call for Speakers is reached through the Submit a talk shortcut.
+- **People shortcut:** shows no meta line until the member count's source is settled.
+- **Module:** `HomeRoot` moves out of `shared` into `feature/home/home-api` as `HomeKey`, the way a tab's root does when its feature arrives.
+- **Work:** one PR per sub-issue on a `<type>/<short-description>` branch.
+
+### Designs
+
+- Exports: `Home.png` and `Chapter switcher.png` (Figma [Home section](https://www.figma.com/design/DsYW3jrxkn1IyYGIQKwstT/Kotlin-Kenya-app?node-id=109-3636)).
+- **Default:** the chapter switcher overline ("NAIROBI CHAPTER ⌄"), a greeting ("Good morning, Zawadi"), "Your next meetup" with All events, the featured `EventCard` with the RSVP badge, "+42 going" and "4 SESSIONS", then shortcut tiles (Jobs "48 open roles", People, Quick connect "Scan a code", Submit a talk "Closes 10 Feb"), and "Trending topics" chips with counts.
+- **Medium (600):** the same column next to the rail.
+- **Expanded (840):** the meetup card on the left, with "Opening session" and a `SessionCard`-style row under it. On the right, the shortcuts in one column, then trending topics.
+- **Chapter switcher:** a Chapters sheet with "YOUR HOME CHAPTER" radio rows ("1,240 members · Next meetup Sat 24 Jan") and "ALSO FOLLOW" rows with Follow / Following. A footer says Home shows your home chapter. With one chapter, the sheet shows that chapter, a "Nairobi is our only chapter for now" line and "Start a chapter in your city ↗".
+- **Empty (new member):** "Karibu, Zawadi" with a welcome line, then "No meetup on your calendar yet" with Browse events, then the shortcuts.
+- **Loading:** a skeleton card, then skeleton rows.
+- **Error:** "Couldn't load your home feed", "Check your connection and try again. Your RSVPs are saved on this device.", Try again.
+- **200% font:** a single column, and the shortcut labels truncate.
+
+### Behaviour
+
+- **Chapter:** the chapter is the switcher's pick, or else the member's home chapter. A guest, or a member with no home chapter, gets the first chapter by name.
+- **Greeting:** "Good morning", "Good afternoon" or "Good evening" by local hour (before 12, before 17, after). The member's first name follows when there is one. A guest sees the greeting alone.
+- **Next meetup:** taken from `observeNextEvent`, with:
+  - the overline "UPCOMING MEETUP · <date>"
+  - the venue line, or "Online" for an online event
+  - "You're RSVP'd" when `observeRsvp` is `Going`, and "Waitlist #n" when waitlisted
+  - attendee avatars from `attendees`, "+N going" from the capped list's remainder, and "N SESSIONS"
+
+  View event & sessions and the card both open the event. Until Events has a detail key, that selects the Events tab.
+- **Shortcuts:**
+  - Jobs opens Community on the Jobs tab, with meta "N open roles" from `observeJobCount`.
+  - People opens Community.
+  - Quick connect opens Community until its screen exists.
+  - Submit a talk pushes `SubmitTalkKey`, with meta "Closes <date>" while the call is open.
+- **Trending topics:** `observeTrending(chapterId)` shown as `Topic` chips with counts, in the order they arrive. The section is hidden when the list is empty.
+- **States:**
+  - Loading until the first emission of the chapter and the next meetup.
+  - Error when the home chapter or the next meetup fails and nothing is cached, with Try again calling `refresh`.
+  - Empty when there is no next meetup. The greeting turns to "Karibu" for a member whose onboarding finished in the last 7 days.
+- **Switching chapter:** picking a radio row calls `setHomeChapter` and closes the sheet. Follow / Following calls `followChapter` / `unfollowChapter`. A failure shows an error toast and keeps the old selection.
+
+### Tasks
+
+**1. Default screen (#75)**
+- **Domain:** add `observeNextEvent` to `EventRepository`, with its implementation in `core/data` and `FakeEventRepository` in `core/testing`.
+- **Modules:**
+  - `feature/home/home-api` (`HomeKey` and its registration) and `home-impl` (screen, ViewModel, `homeModule`).
+  - Register them in `project.yaml`, `shared/module.yaml`, `AppModule.kt` and `screenName()`.
+  - Remove `HomeRoot` and the Home branch of the placeholder root (its Call for Speakers and panel invite links).
+- **Community:** `community-api` gains a way to open a given tab, so the Jobs shortcut lands on Jobs.
+- **Screen:** `home/HomeRoute.kt`, `HomeContent.kt` and sections, with `home/viewmodel/HomeViewModel.kt` and `HomeUiState.kt` on `Android254ViewModel`.
+- **Top bar:** a top bar with the logo and title. Add it to `core/ui` if nothing there fits, and update the README.
+- **Layout:** Compact, Medium and Expanded through `WideLayout`.
+- **Tests:** ViewModel tests on fakes for greeting, next meetup, RSVP badge, shortcut meta and trending.
+
+**2. Chapter switcher (#76)**
+- The switcher overline opens a `ChaptersKey` sheet (`SheetKey`) with its own ViewModel.
+- Home chapter rows reuse `SelectableCard`'s radio and Also follow rows use `Button` styles; extend `core/ui` only if a row doesn't fit.
+- Each row's "Next meetup" line comes from `observeNextEvent`, with "Next meetup TBC" when there is none.
+- Single-chapter variant, with "Start a chapter in your city" opening the community site through `LocalUriHandler`.
+- Tests: switching, following, failure toast and single chapter.
+
+**3. States (#77)**
+- Empty, Loading, Error and 200% font, built from `StateMessage` and `Skeleton`.
+- Previews for every state through `@PreviewParameter`, in light, dark and 200% font, at Compact, Medium and Expanded.
+- A Maestro flow, `.maestro/flows/home.yaml`, and Home's shots in `scripts/screenshots.sh`.
+
+### Verification
+
+Every PR passes:
+- `./kotlin test -p android`
+- `./kotlin build -m androidApp -p android`
+- `./kotlin build -m shared -p iosSimulatorArm64`
+- `scripts/lint.sh`
+
+UI PRs attach light and dark screenshots from a real phone.
+
+### Open questions
+
+- **Designer:**
+  - Analytics events for Home, since Figma's annotations name none yet.
+  - When "Karibu" replaces the time-of-day greeting.
+- **Backend:** the member count's source for the People shortcut, as in the contract's **Open:**.
 
 ## Profile + Settings (#78–#85)
 
