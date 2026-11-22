@@ -92,6 +92,8 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 
 **Data** (`migrations/20261122120000_people.sql`): `members` (one per GitHub account, made by a trigger on `auth.users`), `chapters`, `topics`, `member_topics` and `member_followed_chapters`, each with RLS. The chapter and topic list is in `migrations/20261122120100_people_reference_data.sql`; change it with a new migration.
 
+**Files:** Supabase Storage isn't used. Images and other uploads will go to Cloudflare (R2 or Cloudflare Images), with only their URLs in the database. See `docs/architecture.md` → Decisions.
+
 **Testing locally:**
 
 ```sh
