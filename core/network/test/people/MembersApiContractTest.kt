@@ -5,6 +5,7 @@ import io.ktor.http.content.OutgoingContent
 import ke.kotlinke.android254.core.network.common.PageDto
 import ke.kotlinke.android254.core.network.fixtures.MEMBERS_PAGE_JSON
 import ke.kotlinke.android254.core.network.fixtures.MEMBER_JSON
+import ke.kotlinke.android254.core.network.fixtures.ONBOARDED_MEMBER_JSON
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import ke.kotlinke.android254.core.network.support.mockClient
 import ke.kotlinke.android254.core.network.support.respondJson
@@ -18,6 +19,7 @@ import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Instant
 
 class MembersApiContractTest {
     private val expectedMember =
@@ -54,6 +56,29 @@ class MembersApiContractTest {
             val request = sent.single()
             assertEquals("GET", request.method.value)
             assertEquals("/v1/me", request.url.encodedPath)
+        }
+
+    @Test
+    fun `PUT me onboarding decodes the member with the time onboarding finished`() =
+        runTest {
+            val sent = mutableListOf<HttpRequestData>()
+            val api =
+                KtorMembersApi(
+                    mockClient { request ->
+                        sent += request
+                        respondJson(ONBOARDED_MEMBER_JSON)
+                    },
+                )
+
+            val result = api.completeOnboarding()
+
+            assertEquals(
+                NetworkResult.Success(expectedMember.copy(onboardingCompletedAt = Instant.parse("2026-11-22T08:40:00.123Z"))),
+                result,
+            )
+            val request = sent.single()
+            assertEquals("PUT", request.method.value)
+            assertEquals("/v1/me/onboarding", request.url.encodedPath)
         }
 
     @Test

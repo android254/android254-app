@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-11-22):** People and topics are live, served by the Supabase project's Edge Functions: the API origin is `https://<project>.supabase.co/functions`, so `GET /v1/me` is `https://<project>.supabase.co/functions/v1/me`. `Member` gains a nullable `onboardingCompletedAt`, and `PUT /v1/me/onboarding` sets it. `Chapter.city` is `null` for Online chapters (the **Open:** is closed). Validation errors use status `422`.
 - **v0.1, draft (2026-11-22):** `Topic` gains a nullable `description`, a one-line summary the onboarding steps show under each topic's name.
 - **v0.1, draft (2026-11-21):** Sign-in moves to Supabase Auth (GitHub with PKCE, and anonymous sign-in for guests). The `/v1/auth/*` endpoints are removed. The API accepts the Supabase access token as the bearer, verified with the project's JWT keys, and `memberId` is the Supabase `user.id`. `Topic` gains a nullable `category` (`STACK`, `ARCHITECTURE`, `EMERGING`), and `GET /v1/topics` takes an optional `?category=` filter.
 - **v0.1, draft (2026-11-19):** `Job` gains `employmentType` (`FULL_TIME`, `PART_TIME`, `CONTRACT`, `INTERNSHIP`), `seniority` (nullable; `JUNIOR`, `MID`, `SENIOR`, `LEAD`), `responsibilities` and `companyAbout` (nullable). `GET /v1/jobs` accepts a repeatable `employmentType` and replies with `totalCount`, the number of jobs matching the search and filters.
@@ -163,6 +164,7 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
 | `GET /v1/chapters` | **Public.** none | `{ "items": [ Chapter ] }`; ordered by `name`, A to Z | none | `ChapterRepository.observeChapters()`, `refresh()` |
 | `GET /v1/topics` | **Public.** Query: optional `category` (`STACK`, `ARCHITECTURE` or `EMERGING`) to return only that category's topics | `{ "items": [ Topic ] }`; ordered by `name`, A to Z | `VALIDATION_FAILED` (unknown `category`, `field` `category`) | `TopicRepository.observeTopics()` (reads every topic and groups them by category) |
 | `GET /v1/chapters/{chapterId}/trending-topics` | **Public.** none | `{ "items": [ TrendingTopic ] }`; ordered by `count`, highest first | `NOT_FOUND` | `TopicRepository.observeTrending(chapterId)` |
+| `PUT /v1/me/onboarding` | **Token.** none | `Member`, with `onboardingCompletedAt` set. Calling it again keeps the first time. | `UNAUTHORIZED` | `OnboardingRepository.completeOnboarding()` |
 | `GET /v1/me/topics` | **Token.** none | `{ "items": [ Topic ] }`; unordered | `UNAUTHORIZED` | `TopicRepository.observeMyTopics()` |
 | `PUT /v1/me/topics` | **Token.** `{ "topicIds": [ "top_compose" ] }` | `Member` | `VALIDATION_FAILED` (unknown topic ID, `field` `topicIds`) | `TopicRepository.setMyTopics(ids)` |
 
@@ -170,7 +172,9 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
 
 `observeHomeChapter()` reads `homeChapterId` from `GET /v1/me`. It has no endpoint of its own.
 
-**Open:** `Chapter.city` is nullable (Online chapters have no city). Confirm the backend sends `null` for Online chapters.
+`Chapter.city` is `null` for Online chapters. Only a `CITY` chapter can be a home chapter.
+
+`OnboardingRepository.onboardingDone` reads `onboardingCompletedAt` from `GET /v1/me`, so onboarding follows the member across devices.
 
 ### Models
 
@@ -191,9 +195,12 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
     { "type": "GITHUB", "url": "https://github.com/zawadi" }
   ],
   "openToWork": false,
-  "joinedOn": "2026-03-14"
+  "joinedOn": "2026-03-14",
+  "onboardingCompletedAt": "2026-03-14T09:12:00Z"
 }
 ```
+
+`Member.onboardingCompletedAt`: when the member finished onboarding, or `null` while they haven't.
 
 `ProfileLink.type`: `GITHUB`, `LINKEDIN`, `X`, `WEBSITE`, `OTHER`.
 

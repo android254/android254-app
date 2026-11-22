@@ -42,6 +42,9 @@ interface MembersApi {
      * @param body the new profile fields.
      */
     suspend fun updateMe(body: ProfileUpdateDto): NetworkResult<MemberDto>
+
+    /** `PUT /v1/me/onboarding`: marks onboarding finished for the signed-in member. Calling it again keeps the first time. */
+    suspend fun completeOnboarding(): NetworkResult<MemberDto>
 }
 
 /** The Ktor-backed [MembersApi]. Paths resolve under `/v1/` through the client's default request. */
@@ -82,6 +85,12 @@ internal class KtorMembersApi(
                     setBody(body)
                 }
             },
+            decode = { response -> response.body<MemberDto>() },
+        )
+
+    override suspend fun completeOnboarding(): NetworkResult<MemberDto> =
+        safeRequest(
+            block = { client.put("me/onboarding") },
             decode = { response -> response.body<MemberDto>() },
         )
 }

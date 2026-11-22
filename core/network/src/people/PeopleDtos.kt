@@ -2,6 +2,7 @@ package ke.kotlinke.android254.core.network.people
 
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
+import kotlin.time.Instant
 
 /**
  * A member, from `docs/api/contract.md` → People and topics → Models. Returned by `GET /v1/me`, `GET /v1/members/{id}`,
@@ -19,6 +20,7 @@ import kotlinx.serialization.Serializable
  * @property links the profile links.
  * @property openToWork whether the member shows as open to work.
  * @property joinedOn the date the member joined.
+ * @property onboardingCompletedAt when the member finished onboarding, or null while they haven't.
  */
 @Serializable
 data class MemberDto(
@@ -34,6 +36,7 @@ data class MemberDto(
     val links: List<ProfileLinkDto>,
     val openToWork: Boolean,
     val joinedOn: LocalDate,
+    val onboardingCompletedAt: Instant? = null,
 )
 
 /**

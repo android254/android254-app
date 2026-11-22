@@ -9,18 +9,30 @@ appId: ke.kotlinke.android254
     timeout: 20000
 - tapOn: "Continue with GitHub"
 
-# 01: the chapter step, with the member's home chapter selected.
+# The account must not have finished onboarding yet (members.onboarding_completed_at is null).
+# A new member has nothing saved, so each step picks one option; a saved pick is left as it is.
+
+# 01: the chapter step. Nairobi becomes the home chapter.
 - extendedWaitUntil:
     visible: ".*STEP 1 OF 4.*"
     timeout: 60000
+- extendedWaitUntil:
+    visible: "Nairobi"
+    timeout: 20000
+- tapOn: "Nairobi"
 - takeScreenshot: 01-chapter
 - tapOn: "Continue"
 
-# 02: the stack step, with the member's saved stack topics checked.
+# 02: the stack step.
 - extendedWaitUntil:
     visible: ".*STEP 2 OF 4.*"
-    timeout: 10000
+    timeout: 20000
 - assertVisible: ".*what’s your stack\\?"
+- runFlow:
+    when:
+      visible: "Pick at least 1 topic to continue"
+    commands:
+      - tapOn: "Jetpack Compose"
 - takeScreenshot: 02-stack
 - tapOn: "Continue"
 
@@ -29,20 +41,28 @@ appId: ke.kotlinke.android254
     visible: ".*STEP 3 OF 4.*"
     timeout: 10000
 - assertVisible: "Nice. How do you build\\?"
+- runFlow:
+    when:
+      visible: "Pick at least 1 topic to continue"
+    commands:
+      - tapOn: "Testing & CI/CD"
 - takeScreenshot: 03-architecture
 - tapOn: "Continue"
 
-# 04: the last step. Nothing is picked yet, so pick one before entering.
+# 04: the last step.
 - extendedWaitUntil:
     visible: ".*STEP 4 OF 4.*"
     timeout: 10000
-- assertVisible: "Pick at least 1 topic to continue"
-- scrollUntilVisible:
-    element: "AI & Gemini Nano"
-    direction: DOWN
-    timeout: 20000
-- tapOn: "AI & Gemini Nano"
-- assertVisible: "1 selected · pick at least 1"
+- runFlow:
+    when:
+      visible: "Pick at least 1 topic to continue"
+    commands:
+      - scrollUntilVisible:
+          element: "AI & Gemini Nano"
+          direction: DOWN
+          timeout: 20000
+      - tapOn: "AI & Gemini Nano"
+- assertVisible: "\\d+ selected · pick at least 1"
 - takeScreenshot: 04-emerging
 - tapOn: "Enter community"
 
