@@ -64,7 +64,7 @@ fun PlaceholderRootRoute(tab: TopLevelDestination) {
         title = title,
         showSupporting = state.showSupporting,
         showDebugMenu = state.showDebugMenu,
-        showTalkLinks = state.showTalkLinks,
+        showPanelInviteDemo = state.showPanelInviteDemo,
         onEvent = viewModel::onEvent,
     )
 }
@@ -123,15 +123,15 @@ fun PlaceholderSheetRoute(key: PlaceholderSheet) {
 
 /**
  * The stateless root screen. [title] is the tab's name. The supporting pane action shows only when [showSupporting] is
- * true, the debug menu action only when [showDebugMenu] is true, and the talk links only when [showTalkLinks] is true.
- * Every action goes to [onEvent].
+ * true, the debug menu action only when [showDebugMenu] is true, and the panel invite demo only when [showPanelInviteDemo]
+ * is true. Every action goes to [onEvent].
  */
 @Composable
 fun PlaceholderRootContent(
     title: String,
     showSupporting: Boolean,
     showDebugMenu: Boolean,
-    showTalkLinks: Boolean,
+    showPanelInviteDemo: Boolean,
     onEvent: (PlaceholderRootEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -177,11 +177,7 @@ fun PlaceholderRootContent(
                 onClick = { onEvent(PlaceholderRootEvent.SayHelloClicked) },
                 style = ButtonStyle.Text,
             )
-            if (showTalkLinks) {
-                Button(
-                    text = stringResource(Android254Strings.HomeCallForSpeakers),
-                    onClick = { onEvent(PlaceholderRootEvent.CallForSpeakersClicked) },
-                )
+            if (showPanelInviteDemo) {
                 Button(
                     text = stringResource(Android254Strings.HomePanelInviteDemo),
                     onClick = { onEvent(PlaceholderRootEvent.PanelInviteDemoClicked) },
@@ -364,21 +360,7 @@ private fun PlaceholderRootContentPreview(
             title = "Community",
             showSupporting = withSupporting,
             showDebugMenu = false,
-            showTalkLinks = false,
-            onEvent = {},
-        )
-    }
-}
-
-@Android254ScreenPreviews
-@Composable
-private fun PlaceholderHomeContentPreview() {
-    ScreenPreviewWrapper {
-        PlaceholderRootContent(
-            title = "Home",
-            showSupporting = false,
-            showDebugMenu = false,
-            showTalkLinks = true,
+            showPanelInviteDemo = false,
             onEvent = {},
         )
     }
@@ -392,7 +374,7 @@ private fun PlaceholderRootDebugMenuContentPreview() {
             title = "Profile",
             showSupporting = false,
             showDebugMenu = true,
-            showTalkLinks = false,
+            showPanelInviteDemo = true,
             onEvent = {},
         )
     }

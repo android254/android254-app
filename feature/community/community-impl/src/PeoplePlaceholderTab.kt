@@ -10,11 +10,12 @@ import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.feature.community.api.CommunityTab
+import ke.kotlinke.android254.feature.community.api.CommunityTabOrder
 import org.jetbrains.compose.resources.stringResource
 
 /** The People tab until the real one exists. It says People is coming soon. */
 internal class PeoplePlaceholderTab : CommunityTab {
-    override val order: Int = ORDER
+    override val order: Int = CommunityTabOrder.PEOPLE
 
     @Composable
     override fun label(): String = stringResource(Android254Strings.CommunityPeopleLabel)
@@ -35,10 +36,6 @@ internal class PeoplePlaceholderTab : CommunityTab {
             title = stringResource(Android254Strings.CommunityPeopleDetailPlaceholderTitle),
             body = stringResource(Android254Strings.CommunityPeopleDetailPlaceholderBody),
         )
-    }
-
-    private companion object {
-        const val ORDER = 20
     }
 }
 

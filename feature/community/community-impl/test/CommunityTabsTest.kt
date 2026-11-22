@@ -39,4 +39,12 @@ class CommunityTabsTest {
         assertEquals(listOf(c, a, b), orderedTabs(listOf(a, b, c)))
         assertEquals(listOf(c, b, a), orderedTabs(listOf(b, a, c)))
     }
+
+    @Test
+    fun findsTheIndexOfTheTabWithAnOrder() {
+        val tabs = orderedTabs(listOf(FakeTab("People", 20), FakeTab("Jobs", 10)))
+
+        assertEquals(1, tabIndexForOrder(tabs, 20))
+        assertEquals(null, tabIndexForOrder(tabs, 30))
+    }
 }

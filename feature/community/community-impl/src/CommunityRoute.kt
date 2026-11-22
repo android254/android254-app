@@ -22,6 +22,13 @@ fun CommunityRoute() {
     val tabs = remember { orderedTabs(koin.getAll<CommunityTab>()) }
     var savedIndex by rememberSaveable { mutableIntStateOf(selection.index) }
     LaunchedEffect(savedIndex) { selection.select(savedIndex) }
+    val requestedOrder = selection.requestedOrder
+    LaunchedEffect(requestedOrder) {
+        if (requestedOrder != null) {
+            tabIndexForOrder(tabs, requestedOrder)?.let { savedIndex = it }
+            selection.clearRequest()
+        }
+    }
     val index = savedIndex.coerceIn(0, tabs.lastIndex)
     val labels = tabs.map { it.label() }
     CommunityContent(

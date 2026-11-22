@@ -1315,6 +1315,15 @@ The top app bar for a screen that isn't a tab (Figma: TopAppBar, 112:690), in `c
 - **200% font:** the row grows to fit a wrapped title, instead of clipping it.
 - **Previews:** `TopBarPreview` (`TopBarPreviewProvider`) covers a title with and without the arrow, with the close icon, and a long title.
 
+### LogoTopBar
+
+The top bar of a tab's root: the app logo and a title, with no navigation icon, in `components/LogoTopBar.kt`. It is `LogoTopBar(title: String, modifier)`.
+
+- **Use when** a tab's root screen needs its bar, such as Home ("Android254") or Community ("Community").
+- **Don't use when** the screen can go back. Use `TopBar` for that.
+- **Layout:** a row at least `sizes.topBarHeight` (64dp) tall, with `spacing.screenMargin` side padding. It holds a 36dp `AppLogo`, then, `spacing.inlineGap` away, the title in `titleLarge` and onSurface. The title is a TalkBack heading, and the logo is decorative.
+- **Previews:** `LogoTopBarPreview`.
+
 ### StepProgressHeader
 
 The header of a multi-step flow: a mono overline and a determinate progress bar (Figma: StepIndicator, 112:717), in `components/StepProgressHeader.kt`. It is `StepProgressHeader(step: Int, total: Int, label: String, modifier)`.

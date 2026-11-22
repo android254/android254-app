@@ -13,7 +13,6 @@ import org.koin.dsl.module
  */
 val placeholderNavigationModule =
     module {
-        navigation<HomeRoot> { PlaceholderRootRoute(TopLevelDestination.Home) }
         navigation<EventsRoot> { PlaceholderListRoute() }
         navigation<CommunityRoot>(detailPlaceholder = { CommunityDetailPlaceholder() }) { CommunityRoute() }
         navigation<ProfileRoot> { PlaceholderRootRoute(TopLevelDestination.Profile) }

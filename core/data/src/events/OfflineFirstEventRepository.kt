@@ -31,6 +31,7 @@ import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -104,6 +105,29 @@ class OfflineFirstEventRepository(
                             }
                         }
                     }
+                }
+            }
+        }.distinctUntilChanged()
+
+    override fun observeNextEvent(chapterId: ChapterId): Flow<DomainResult<Event?>> =
+        channelFlow {
+            val now = Clock.System.now()
+            val refreshSucceeded = MutableStateFlow(false)
+            launch {
+                eventDao.observeNextEvent(chapterId.value, now).collect { row ->
+                    if (row != null || refreshSucceeded.value) {
+                        send(DomainResult.Success(row?.toDomain()))
+                    }
+                }
+            }
+            launch {
+                val result = refresh(chapterId)
+                refreshSucceeded.value = result is DomainResult.Success
+                val cached = eventDao.observeNextEvent(chapterId.value, now).first()
+                if (result is DomainResult.Failure && cached == null) {
+                    send(DomainResult.Failure(result.error))
+                } else {
+                    send(DomainResult.Success(cached?.toDomain()))
                 }
             }
         }.distinctUntilChanged()

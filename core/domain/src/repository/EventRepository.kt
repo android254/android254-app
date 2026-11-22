@@ -41,6 +41,8 @@ interface EventRepository : Syncable {
      */
     fun observeEvent(id: EventId): Flow<DomainResult<Event>>
 
+    fun observeNextEvent(chapterId: ChapterId): Flow<DomainResult<Event?>>
+
     /**
      * The sessions of an event.
      *

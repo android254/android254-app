@@ -44,3 +44,8 @@ These rules come from review feedback on Track 1. Follow them in all new and rew
 
 ## Comments
 - Don't add comments or KDoc to files you create. Existing files keep theirs.
+- Code added to an existing file gets no comments or KDoc either, even when the code around it has some.
+- The exceptions:
+  - `@param` lines, for a parameter added to an existing KDoc block.
+  - Editing an existing comment so it stays true after a change.
+  - A comment that is truly necessary, where the code can't say it (e.g. why a Koin binding needs a lambda).

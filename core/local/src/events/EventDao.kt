@@ -51,6 +51,19 @@ abstract class EventDao {
     )
     abstract fun pagingSource(chapterId: String): PagingSource<Int, EventWithDetails>
 
+    @Transaction
+    @Query(
+        "SELECT events.* FROM events " +
+            "INNER JOIN chapter_event_list ON chapter_event_list.eventId = events.id " +
+            "WHERE chapter_event_list.chapterId = :chapterId " +
+            "AND events.status = 'Scheduled' AND events.endsAt > :now " +
+            "ORDER BY events.startsAt ASC LIMIT 1",
+    )
+    abstract fun observeNextEvent(
+        chapterId: String,
+        now: Instant,
+    ): Flow<EventWithDetails?>
+
     /** Deletes the event with [id]. Its sponsor, attendee and chapter list links are removed with it. */
     @Query("DELETE FROM events WHERE id = :id")
     abstract suspend fun deleteEvent(id: String)

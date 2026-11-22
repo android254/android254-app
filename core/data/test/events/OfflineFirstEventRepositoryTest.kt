@@ -44,7 +44,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import ke.kotlinke.android254.core.network.events.EventStatus as NetworkEventStatus
 import ke.kotlinke.android254.core.network.events.SponsorRole as SponsorRoleDto
 
 class OfflineFirstEventRepositoryTest : RobolectricTests() {
@@ -366,6 +368,90 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
             )
         }
 
+    @Test
+    fun nextEventIsTheEarliestScheduledOneThatHasNotEnded() =
+        runTest {
+            api.chapterEvents.enqueue(
+                NetworkResult.Success(
+                    PageDto(
+                        items =
+                            listOf(
+                                eventDto("evt_past", "Past", startsAt = Instant.parse("2020-01-01T17:00:00Z")),
+                                eventDto("evt_later", "Later", startsAt = Instant.parse("2027-03-01T17:00:00Z")),
+                                eventDto("evt_cancelled", "Cancelled", status = NetworkEventStatus.CANCELLED),
+                                eventDto("evt_next", "Next", startsAt = Instant.parse("2027-02-01T17:00:00Z")),
+                            ),
+                        nextCursor = null,
+                    ),
+                ),
+            )
+            repeat(4) { api.sessions.enqueue(NetworkResult.Success(ItemsDto(emptyList()))) }
+
+            val seen = collect(repository.observeNextEvent(ChapterId("chp_nairobi")))
+
+            awaitUntil(describe = { describeWait(nextLabels(seen)) }) { nextLabels(seen) == listOf("Success(Next)") }
+            assertEquals(listOf("Success(Next)"), nextLabels(seen))
+        }
+
+    @Test
+    fun cachedNextEventIsEmittedBeforeTheRefreshedOne() =
+        runTest {
+            cacheChapterList(listOf(eventDto("evt_1", "Cached")))
+            val gate = CompletableDeferred<Unit>()
+            api.chapterEvents.enqueue(NetworkResult.Success(PageDto(items = listOf(eventDto("evt_1", "Fresh")), nextCursor = null)), gate)
+            api.sessions.enqueue(NetworkResult.Success(ItemsDto(emptyList())))
+
+            val seen = collect(repository.observeNextEvent(ChapterId("chp_nairobi")))
+            awaitUntil(describe = { describeWait(nextLabels(seen)) }) { nextLabels(seen) == listOf("Success(Cached)") }
+
+            gate.complete(Unit)
+            awaitUntil(describe = { describeWait(nextLabels(seen)) }) { nextLabels(seen) == listOf("Success(Cached)", "Success(Fresh)") }
+            assertEquals(listOf("Success(Cached)", "Success(Fresh)"), nextLabels(seen))
+        }
+
+    @Test
+    fun nextEventIsNullWhenTheChapterHasNoUpcomingEvent() =
+        runTest {
+            api.chapterEvents.enqueue(NetworkResult.Success(PageDto(items = emptyList(), nextCursor = null)))
+
+            val seen = collect(repository.observeNextEvent(ChapterId("chp_nairobi")))
+
+            awaitUntil(describe = { describeWait(nextLabels(seen)) }) { nextLabels(seen) == listOf("Success(null)") }
+            assertEquals(listOf("Success(null)"), nextLabels(seen))
+        }
+
+    @Test
+    fun nextEventFailsWhenUnreachableWithNothingCached() =
+        runTest {
+            api.chapterEvents.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            val seen = collect(repository.observeNextEvent(ChapterId("chp_nairobi")))
+
+            awaitUntil(describe = { describeWait(nextLabels(seen)) }) { nextLabels(seen) == listOf("Failure(Network)") }
+            assertEquals(listOf("Failure(Network)"), nextLabels(seen))
+        }
+
+    @Test
+    fun nextEventKeepsTheCacheWhenUnreachable() =
+        runTest {
+            cacheChapterList(listOf(eventDto("evt_1", "Cached")))
+            api.chapterEvents.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            val seen = collect(repository.observeNextEvent(ChapterId("chp_nairobi")))
+
+            awaitUntil(describe = { describeWait(nextLabels(seen)) }) { api.chapterEvents.received == 1 && nextLabels(seen).isNotEmpty() }
+            quietPeriod()
+            assertEquals(listOf("Success(Cached)"), nextLabels(seen))
+        }
+
+    private fun nextLabels(results: List<DomainResult<Event?>>): List<String> =
+        results.map {
+            when (it) {
+                is DomainResult.Success -> "Success(${it.value?.title})"
+                is DomainResult.Failure -> "Failure(${it.error})"
+            }
+        }
+
     /** Stores [events] as the cached list of the chapter the tests use. */
     private suspend fun cacheChapterList(events: List<EventDto>) {
         eventDao.upsertEvents(events.map { it.toGraph() })
@@ -376,19 +462,21 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
         id: String,
         title: String = "Kotlin Night",
         sponsors: List<EventSponsorDto> = emptyList(),
+        startsAt: Instant = Instant.parse("2027-01-22T17:00:00Z"),
+        status: NetworkEventStatus = NetworkEventStatus.SCHEDULED,
     ) = EventDto(
         id = id,
         chapterId = "chp_nairobi",
         title = title,
         description = "Talks and pizza",
-        startsAt = Instant.parse("2027-01-22T17:00:00Z"),
-        endsAt = Instant.parse("2027-01-22T19:30:00Z"),
-        doorsOpenAt = Instant.parse("2027-01-22T16:30:00Z"),
+        startsAt = startsAt,
+        endsAt = startsAt + 150.minutes,
+        doorsOpenAt = startsAt - 30.minutes,
         location = EventLocationDto.Online(joinUrl = "https://meet.example.com/$id"),
         capacity = null,
         goingCount = 0,
         sessionCount = 0,
-        status = ke.kotlinke.android254.core.network.events.EventStatus.SCHEDULED,
+        status = status,
         sponsors = sponsors,
         coverImageUrl = null,
     )
