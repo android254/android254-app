@@ -172,7 +172,7 @@ fun SelectableCard(
  * decorative, because the card carries the radio role and state.
  */
 @Composable
-private fun RadioControl(
+internal fun RadioControl(
     selected: Boolean,
     modifier: Modifier = Modifier,
 ) {

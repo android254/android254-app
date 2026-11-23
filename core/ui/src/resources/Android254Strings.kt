@@ -357,4 +357,19 @@ object Android254Strings {
     val HomeSubmitTalkMeta: StringResource get() = Res.string.home_submit_talk_meta
     val HomeOpeningSession: StringResource get() = Res.string.home_opening_session
     val HomeTrendingTopics: StringResource get() = Res.string.home_trending_topics
+    val HomeChapterSwitcherDescription: StringResource get() = Res.string.home_chapter_switcher_description
+    val HomeChaptersTitle: StringResource get() = Res.string.home_chapters_title
+    val HomeChaptersHomeHeading: StringResource get() = Res.string.home_chapters_home_heading
+    val HomeChaptersFollowHeading: StringResource get() = Res.string.home_chapters_follow_heading
+    val HomeChaptersFooter: StringResource get() = Res.string.home_chapters_footer
+    val HomeChaptersFollow: StringResource get() = Res.string.home_chapters_follow
+    val HomeChaptersFollowing: StringResource get() = Res.string.home_chapters_following
+    val HomeChapterMembers: PluralStringResource get() = Res.plurals.home_chapter_members
+    val HomeChapterNextMeetup: StringResource get() = Res.string.home_chapter_next_meetup
+    val HomeChapterNextMeetupTbc: StringResource get() = Res.string.home_chapter_next_meetup_tbc
+    val HomeChapterDetails: StringResource get() = Res.string.home_chapter_details
+    val HomeChaptersSingleNote: StringResource get() = Res.string.home_chapters_single_note
+    val HomeChaptersStart: StringResource get() = Res.string.home_chapters_start
+    val HomeChaptersError: StringResource get() = Res.string.home_chapters_error
+    val HomeOpenLinkFailed: StringResource get() = Res.string.home_open_link_failed
 }

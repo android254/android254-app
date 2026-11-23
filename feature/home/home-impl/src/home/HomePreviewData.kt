@@ -1,6 +1,9 @@
 package ke.kotlinke.android254.feature.home.impl.home
 
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
+import ke.kotlinke.android254.feature.home.impl.home.viewmodel.HomeChapterOption
+import ke.kotlinke.android254.feature.home.impl.home.viewmodel.HomeChapterSheet
+import ke.kotlinke.android254.feature.home.impl.home.viewmodel.HomeFollowOption
 import ke.kotlinke.android254.feature.home.impl.home.viewmodel.HomeGreeting
 import ke.kotlinke.android254.feature.home.impl.home.viewmodel.HomeMeetup
 import ke.kotlinke.android254.feature.home.impl.home.viewmodel.HomeSession
@@ -52,5 +55,29 @@ internal object HomePreviewData {
             openRoles = 48,
             callForSpeakersClosesAt = callClosesAt,
             trendingTopics = topics,
+        )
+
+    val chapterSheet =
+        HomeChapterSheet(
+            homeChapters =
+                listOf(
+                    HomeChapterOption("chp_nairobi", "Nairobi", 1240, Instant.parse("2027-01-24T06:30:00Z"), selected = true),
+                    HomeChapterOption("chp_mombasa", "Mombasa", 310, Instant.parse("2027-02-07T06:30:00Z"), selected = false),
+                    HomeChapterOption("chp_kisumu", "Kisumu", 140, nextMeetupAt = null, selected = false),
+                ),
+            followChapters =
+                listOf(
+                    HomeFollowOption("chp_kampala", "Kampala", 520, following = true),
+                    HomeFollowOption("chp_kigali", "Kigali", 210, following = false),
+                    HomeFollowOption("chp_online", "Online only", 1, following = false),
+                ),
+            single = false,
+        )
+
+    val singleChapterSheet =
+        HomeChapterSheet(
+            homeChapters = chapterSheet.homeChapters.take(1),
+            followChapters = emptyList(),
+            single = true,
         )
 }

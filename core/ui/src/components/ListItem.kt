@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -121,6 +122,11 @@ internal data class ListItemToggle(
     val onCheckedChange: (Boolean) -> Unit,
 )
 
+internal data class ListItemSelection(
+    val selected: Boolean,
+    val onSelect: () -> Unit,
+)
+
 /**
  * The shared row behind [ListItem] and SettingsRow. It takes the headline's [headlineStyle] and [headlineColor],
  * and a [toggle] that makes the whole row a Switch. When [mergeRow] is true (the default), the row is one TalkBack
@@ -143,6 +149,7 @@ internal fun ListItemBase(
     mergeRow: Boolean = true,
     overlineColor: Color? = null,
     supportingStyle: TextStyle? = null,
+    selection: ListItemSelection? = null,
 ) {
     val spacing = Android254Theme.spacing
     val colorScheme = MaterialTheme.colorScheme
@@ -150,10 +157,20 @@ internal fun ListItemBase(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val focused by interactionSource.collectIsFocusedAsState()
-    val interactive = onClick != null || toggle != null
+    val interactive = onClick != null || toggle != null || selection != null
     val overlay = colorScheme.onSurface.copy(alpha = Android254StateLayer.PRESSED_OPACITY)
     val interaction =
         when {
+            selection != null -> {
+                Modifier.selectable(
+                    selected = selection.selected,
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.RadioButton,
+                    onClick = selection.onSelect,
+                )
+            }
+
             toggle != null -> {
                 Modifier.toggleable(
                     value = toggle.checked,
@@ -259,6 +276,46 @@ fun ListItem(
         trailing = trailing,
         onClick = onClick,
     )
+}
+
+@Composable
+fun RadioListItem(
+    headline: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    supporting: String? = null,
+) {
+    ListItemBase(
+        headline = headline,
+        headlineStyle = MaterialTheme.typography.bodyLarge,
+        headlineColor = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier,
+        supporting = supporting,
+        leading = { RadioControl(selected = selected) },
+        selection = ListItemSelection(selected = selected, onSelect = onClick),
+    )
+}
+
+@Android254ComponentPreviews
+@Composable
+private fun RadioListItemPreview() {
+    ComponentPreviewWrapper {
+        Column {
+            RadioListItem(
+                headline = "Nairobi",
+                supporting = "1,240 members · Next meetup Sat 24 Jan",
+                selected = true,
+                onClick = {},
+            )
+            RadioListItem(
+                headline = "Mombasa",
+                supporting = "310 members · Next meetup TBC",
+                selected = false,
+                onClick = {},
+            )
+        }
+    }
 }
 
 /** One ListItem sample for previews: its line count, a leading avatar or icon, and a trailing meta or chevron. */

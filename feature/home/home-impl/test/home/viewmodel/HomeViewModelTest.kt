@@ -3,6 +3,8 @@ package ke.kotlinke.android254.feature.home.impl.home.viewmodel
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.events.Event
+import ke.kotlinke.android254.core.domain.people.Chapter
+import ke.kotlinke.android254.core.domain.people.ChapterKind
 import ke.kotlinke.android254.core.domain.people.firstName
 import ke.kotlinke.android254.core.domain.repository.JobFilters
 import ke.kotlinke.android254.core.domain.result.DomainError
@@ -35,6 +37,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -197,9 +200,138 @@ class HomeViewModelTest {
             )
         }
 
+    @Test
+    fun `the chapter sheet stays closed until the switcher is tapped`() {
+        val viewModel = viewModel()
+
+        assertNull(viewModel.state.value.chapterSheet)
+
+        viewModel.onEvent(HomeEvent.ChapterSwitcherClicked)
+
+        assertNotNull(viewModel.state.value.chapterSheet)
+    }
+
+    @Test
+    fun `the sheet lists city chapters by name with the home chapter selected`() {
+        val sheet = openSheet(viewModel())
+        val cities = Fixtures.chapters.filter { it.kind == ChapterKind.City }.sortedBy { it.name }
+
+        assertEquals(cities.map { it.name }, sheet.homeChapters.map { it.name })
+        assertEquals(listOf(Fixtures.nairobi.name), sheet.homeChapters.filter { it.selected }.map { it.name })
+        assertEquals(cities.map { it.memberCount }, sheet.homeChapters.map { it.memberCount })
+        assertFalse(sheet.single)
+    }
+
+    @Test
+    fun `each home chapter shows its next meetup, or none`() {
+        val sheet = openSheet(viewModel())
+
+        assertEquals(Fixtures.meetup.startsAt, sheet.homeChapters.first { it.id == Fixtures.nairobi.id.value }.nextMeetupAt)
+        assertNull(openSheet(viewModel(events = emptyList())).homeChapters.first().nextMeetupAt)
+    }
+
+    @Test
+    fun `also follow lists every chapter but the home chapter, marking the followed ones`() {
+        val sheet = openSheet(viewModel())
+        val followed =
+            Fixtures.me.followedChapters.items
+                .map { it.id.value }
+                .toSet()
+        val others = Fixtures.chapters.filter { it.id != Fixtures.nairobi.id }.sortedBy { it.name }
+
+        assertEquals(others.map { it.id.value }, sheet.followChapters.map { it.id })
+        assertEquals(others.map { it.id.value in followed }, sheet.followChapters.map { it.following })
+    }
+
+    @Test
+    fun `picking a chapter makes it home, and Home moves to it`() {
+        val viewModel = viewModel()
+        openSheet(viewModel)
+
+        viewModel.onEvent(HomeEvent.HomeChapterPicked(Fixtures.mombasa.id.value))
+
+        val state = viewModel.state.value
+        assertEquals(Fixtures.mombasa.name, state.chapterName)
+        assertEquals(
+            listOf(Fixtures.mombasa.id.value),
+            state.chapterSheet
+                ?.homeChapters
+                ?.filter { it.selected }
+                ?.map { it.id },
+        )
+    }
+
+    @Test
+    fun `follow and unfollow flip the button`() {
+        val viewModel = viewModel()
+        openSheet(viewModel)
+        val kampala = Fixtures.kampala.id.value
+
+        viewModel.onEvent(HomeEvent.FollowToggled(kampala))
+        assertTrue(followingOf(viewModel, kampala))
+
+        viewModel.onEvent(HomeEvent.FollowToggled(kampala))
+        assertFalse(followingOf(viewModel, kampala))
+    }
+
+    @Test
+    fun `a failed chapter change keeps the choice and shows a toast`() =
+        runTest {
+            val viewModel = viewModel(session = FakeSession(AuthDomain.Guest))
+            openSheet(viewModel)
+
+            viewModel.onEvent(HomeEvent.FollowToggled(Fixtures.kampala.id.value))
+
+            assertEquals(HomeEffect.ShowToast(HomeMessage.ChaptersFailed), viewModel.effects.flow.first())
+            assertFalse(followingOf(viewModel, Fixtures.kampala.id.value))
+        }
+
+    @Test
+    fun `one city chapter shows the single variant`() {
+        val sheet = openSheet(viewModel(chapters = listOf(Fixtures.nairobi, Fixtures.online)))
+
+        assertTrue(sheet.single)
+        assertEquals(listOf(Fixtures.nairobi.name), sheet.homeChapters.map { it.name })
+    }
+
+    @Test
+    fun `start a chapter opens the new chapter form`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.onEvent(HomeEvent.StartChapterClicked)
+
+            assertEquals(HomeEffect.OpenUrl(START_CHAPTER_URL), viewModel.effects.flow.first())
+        }
+
+    @Test
+    fun `dismissing the sheet closes it`() {
+        val viewModel = viewModel()
+        openSheet(viewModel)
+
+        viewModel.onEvent(HomeEvent.ChapterSheetDismissed)
+
+        assertNull(viewModel.state.value.chapterSheet)
+    }
+
+    private fun openSheet(viewModel: HomeViewModel): HomeChapterSheet {
+        viewModel.onEvent(HomeEvent.ChapterSwitcherClicked)
+        return assertNotNull(viewModel.state.value.chapterSheet)
+    }
+
+    private fun followingOf(
+        viewModel: HomeViewModel,
+        chapterId: String,
+    ): Boolean =
+        viewModel.state.value.chapterSheet
+            ?.followChapters
+            ?.first { it.id == chapterId }
+            ?.following == true
+
     private fun viewModel(
         session: FakeSession = FakeSession(),
         events: List<Event> = Fixtures.events,
+        chapters: List<Chapter> = Fixtures.chapters,
         conditions: FakeConditions = FakeConditions(),
         openCommunityTab: OpenCommunityTab = OpenCommunityTab {},
         now: Instant = MORNING_IN_NAIROBI,
@@ -210,7 +342,7 @@ class HomeViewModelTest {
             }
         return HomeViewModel(
             memberRepository = FakeMemberRepository(session, conditions = conditions),
-            chapterRepository = FakeChapterRepository(session, conditions = conditions),
+            chapterRepository = FakeChapterRepository(session, chapters = chapters, conditions = conditions),
             eventRepository = FakeEventRepository(events = events, conditions = conditions, clock = clock),
             rsvpRepository = FakeRsvpRepository(session, conditions = conditions),
             topicRepository = FakeTopicRepository(session, conditions = conditions),

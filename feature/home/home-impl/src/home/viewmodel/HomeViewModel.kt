@@ -5,6 +5,7 @@ import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.people.Chapter
+import ke.kotlinke.android254.core.domain.people.ChapterKind
 import ke.kotlinke.android254.core.domain.people.firstName
 import ke.kotlinke.android254.core.domain.repository.ChapterRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
@@ -31,13 +32,20 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 private const val AFTERNOON_STARTS_AT = 12
 private const val EVENING_STARTS_AT = 17
+
+const val START_CHAPTER_URL = "https://github.com/android254/android254-app/issues/new?title=New%20chapter%3A%20"
 
 class HomeViewModel(
     private val memberRepository: MemberRepository,
@@ -51,6 +59,8 @@ class HomeViewModel(
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
 ) : Android254ViewModel<HomeUiState, HomeEvent, HomeEffect>(HomeUiState()) {
     private val attempts = MutableStateFlow(0)
+    private val sheetOpen = MutableStateFlow(false)
+    private val followOverrides = MutableStateFlow<Map<ChapterId, Boolean>>(emptyMap())
 
     init {
         setState {
@@ -62,6 +72,7 @@ class HomeViewModel(
         observeGreeting()
         observeOpenRoles()
         observeChapterFeed()
+        observeChapterSheet()
     }
 
     override fun onEvent(event: HomeEvent) {
@@ -73,8 +84,105 @@ class HomeViewModel(
             HomeEvent.QuickConnectClicked -> sendEffect(HomeEffect.OpenTab(TopLevelDestination.Community))
             HomeEvent.SubmitTalkClicked -> sendEffect(HomeEffect.Navigate(SubmitTalkKey))
             HomeEvent.RetryClicked -> retry()
+            HomeEvent.ChapterSwitcherClicked -> sheetOpen.value = true
+            HomeEvent.ChapterSheetDismissed -> sheetOpen.value = false
+            is HomeEvent.HomeChapterPicked -> pickHomeChapter(ChapterId(event.chapterId))
+            is HomeEvent.FollowToggled -> toggleFollow(ChapterId(event.chapterId))
+            HomeEvent.StartChapterClicked -> sendEffect(HomeEffect.OpenUrl(START_CHAPTER_URL))
         }
     }
+
+    private fun pickHomeChapter(id: ChapterId) {
+        viewModelScope.launch {
+            chapterRepository.setHomeChapter(id).onFailure { sendEffect(HomeEffect.ShowToast(HomeMessage.ChaptersFailed)) }
+        }
+    }
+
+    private fun toggleFollow(id: ChapterId) {
+        val following =
+            state.value.chapterSheet
+                ?.followChapters
+                ?.firstOrNull { it.id == id.value }
+                ?.following ?: return
+        viewModelScope.launch {
+            val result =
+                when {
+                    following -> chapterRepository.unfollowChapter(id)
+                    else -> chapterRepository.followChapter(id)
+                }
+            result
+                .onSuccess { followOverrides.update { it + (id to !following) } }
+                .onFailure { sendEffect(HomeEffect.ShowToast(HomeMessage.ChaptersFailed)) }
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeChapterSheet() {
+        viewModelScope.launch {
+            sheetOpen
+                .flatMapLatest { open ->
+                    when {
+                        open -> chapterSheet()
+                        else -> flowOf(null)
+                    }
+                }.collect { sheet -> setState { copy(chapterSheet = sheet) } }
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun chapterSheet(): Flow<HomeChapterSheet> {
+        val chapters = chapterRepository.observeChapters()
+        val nextMeetups =
+            chapters
+                .map { list -> list.filter { it.kind == ChapterKind.City }.map { it.id } }
+                .distinctUntilChanged()
+                .flatMapLatest { ids -> nextMeetupTimes(ids) }
+        return combine(
+            chapters,
+            chapterRepository.observeHomeChapter(),
+            memberRepository.observeMe(),
+            followOverrides,
+            nextMeetups,
+        ) { all, home, me, overrides, meetups ->
+            val homeId = home.getOrNull()?.id
+            val followed =
+                me
+                    .getOrNull()
+                    ?.followedChapters
+                    ?.items
+                    ?.map { it.id }
+                    .orEmpty()
+                    .toSet()
+            val sorted = all.sortedBy { it.name }
+            val cities = sorted.filter { it.kind == ChapterKind.City }
+            HomeChapterSheet(
+                homeChapters = cities.map { it.toHomeChapterOption(meetups[it.id], selected = it.id == homeId) },
+                followChapters =
+                    sorted
+                        .filter { it.id != homeId }
+                        .map { it.toHomeFollowOption(following = overrides[it.id] ?: (it.id in followed)) },
+                single = cities.size == 1,
+            )
+        }
+    }
+
+    private fun nextMeetupTimes(ids: List<ChapterId>): Flow<Map<ChapterId, Instant?>> =
+        when {
+            ids.isEmpty() -> {
+                flowOf(emptyMap())
+            }
+
+            else -> {
+                combine(
+                    ids.map { id ->
+                        eventRepository
+                            .observeNextEvent(id)
+                            .map { result -> id to result.getOrNull()?.startsAt }
+                            .onStart { emit(id to null) }
+                    },
+                ) { pairs -> pairs.toMap() }
+            }
+        }
 
     private fun openCommunity(order: Int) {
         openCommunityTab(order)

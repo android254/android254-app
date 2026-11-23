@@ -1,16 +1,26 @@
 package ke.kotlinke.android254.feature.home.impl.home
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -33,6 +43,7 @@ import ke.kotlinke.android254.feature.home.impl.home.viewmodel.HomeMeetup
 import ke.kotlinke.android254.feature.home.impl.home.viewmodel.HomeSession
 import ke.kotlinke.android254.feature.home.impl.home.viewmodel.HomeTopic
 import ke.kotlinke.android254.feature.home.impl.home.viewmodel.TimeOfDay
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
@@ -41,21 +52,52 @@ import kotlin.time.Instant
 internal fun HomeHeaderSection(
     chapterName: String?,
     greeting: HomeGreeting,
+    onChapterSwitcherClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier) {
         if (chapterName != null) {
-            Text(
-                text = stringResource(Android254Strings.HomeChapterOverline, chapterName).uppercase(),
-                style = Android254Theme.monoTypography.overline,
-                color = MaterialTheme.colorScheme.primary,
-            )
+            ChapterSwitcher(chapterName = chapterName, onClick = onChapterSwitcherClick)
         }
         Text(
             text = greetingText(greeting),
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.semantics { heading() },
+        )
+    }
+}
+
+@Composable
+private fun ChapterSwitcher(
+    chapterName: String,
+    onClick: () -> Unit,
+) {
+    val overline = stringResource(Android254Strings.HomeChapterOverline, chapterName)
+    val description = stringResource(Android254Strings.HomeChapterSwitcherDescription)
+    Row(
+        modifier =
+            Modifier
+                .defaultMinSize(minHeight = Android254Theme.sizes.touchMin)
+                .clip(Android254Theme.shapes.pill)
+                .clickable(role = Role.Button, onClick = onClick)
+                .clearAndSetSemantics {
+                    contentDescription = "$description, $overline"
+                    role = Role.Button
+                },
+        horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space4),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = overline.uppercase(),
+            style = Android254Theme.monoTypography.overline,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Icon(
+            painter = painterResource(Android254Icons.ExpandMore),
+            contentDescription = null,
+            modifier = Modifier.size(Android254Theme.sizes.iconSm),
+            tint = MaterialTheme.colorScheme.primary,
         )
     }
 }
@@ -242,7 +284,11 @@ private class HomeMeetupPreviewProvider : PreviewParameterProvider<HomeMeetup> {
 @Composable
 private fun HomeHeaderSectionPreview() {
     ComponentPreviewWrapper {
-        HomeHeaderSection(chapterName = "Nairobi", greeting = HomeGreeting(TimeOfDay.Morning, "Zawadi"))
+        HomeHeaderSection(
+            chapterName = "Nairobi",
+            greeting = HomeGreeting(TimeOfDay.Morning, "Zawadi"),
+            onChapterSwitcherClick = {},
+        )
     }
 }
 

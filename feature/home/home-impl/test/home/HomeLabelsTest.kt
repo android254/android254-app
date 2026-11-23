@@ -32,4 +32,17 @@ class HomeLabelsTest {
             sessionTimeLabel(Instant.parse("2027-01-24T06:45:00Z"), Instant.parse("2027-01-24T07:30:00Z")),
         )
     }
+
+    @Test
+    fun `a next meetup date reads weekday, day and month in nairobi`() {
+        assertEquals("Sun 24 Jan", weekdayDateLabel(Instant.parse("2027-01-24T06:30:00Z")))
+        assertEquals("Sat 6 Feb", weekdayDateLabel(Instant.parse("2027-02-05T21:30:00Z")))
+    }
+
+    @Test
+    fun `member counts group thousands with commas`() {
+        assertEquals("140", memberCountLabel(140))
+        assertEquals("1,240", memberCountLabel(1240))
+        assertEquals("1,000,000", memberCountLabel(1_000_000))
+    }
 }
