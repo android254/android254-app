@@ -7,5 +7,5 @@ appId: ke.kotlinke.android254
     arguments:
       demo: true
 - extendedWaitUntil:
-    visible: "Submit a talk.*"
+    visible: "Change chapter, .*"
     timeout: 20000
