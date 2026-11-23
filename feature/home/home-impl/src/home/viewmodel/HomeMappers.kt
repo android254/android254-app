@@ -4,7 +4,9 @@ import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventLocation
 import ke.kotlinke.android254.core.domain.events.Session
+import ke.kotlinke.android254.core.domain.people.Chapter
 import ke.kotlinke.android254.core.domain.people.TrendingTopic
+import kotlin.time.Instant
 
 internal fun Event.toHomeMeetup(rsvp: RsvpStatus): HomeMeetup =
     HomeMeetup(
@@ -29,3 +31,17 @@ internal fun Session.toHomeSession(): HomeSession =
     )
 
 internal fun TrendingTopic.toHomeTopic(): HomeTopic = HomeTopic(name = topic.name, count = count)
+
+internal fun Chapter.toHomeChapterOption(
+    nextMeetupAt: Instant?,
+    selected: Boolean,
+): HomeChapterOption =
+    HomeChapterOption(
+        id = id.value,
+        name = name,
+        memberCount = memberCount,
+        nextMeetupAt = nextMeetupAt,
+        selected = selected,
+    )
+
+internal fun Chapter.toHomeFollowOption(following: Boolean): HomeFollowOption = HomeFollowOption(id = id.value, name = name, memberCount = memberCount, following = following)

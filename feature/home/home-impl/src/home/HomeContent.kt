@@ -49,13 +49,26 @@ internal fun HomeContent(
                 .padding(PaddingValues(horizontal = wideLayout.sideMargin(), vertical = spacing.space16)),
             verticalArrangement = Arrangement.spacedBy(spacing.sectionGap),
         ) {
-            HomeHeaderSection(chapterName = state.chapterName, greeting = state.greeting)
+            HomeHeaderSection(
+                chapterName = state.chapterName,
+                greeting = state.greeting,
+                onChapterSwitcherClick = { onEvent(HomeEvent.ChapterSwitcherClicked) },
+            )
             if (wideLayout == WideLayout.Expanded) {
                 ExpandedHomeBody(state, onEvent)
             } else {
                 CompactHomeBody(state, onEvent)
             }
         }
+    }
+    state.chapterSheet?.let { sheet ->
+        HomeChapterSheet(
+            sheet = sheet,
+            onDismissRequest = { onEvent(HomeEvent.ChapterSheetDismissed) },
+            onHomeChapterPick = { onEvent(HomeEvent.HomeChapterPicked(it)) },
+            onFollowToggle = { onEvent(HomeEvent.FollowToggled(it)) },
+            onStartChapterClick = { onEvent(HomeEvent.StartChapterClicked) },
+        )
     }
 }
 

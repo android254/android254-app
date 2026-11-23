@@ -19,6 +19,21 @@ internal fun shortDateLabel(instant: Instant): String {
     return "${date.day} ${MONTHS[date.month.ordinal]}"
 }
 
+private val WEEKDAYS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+internal fun weekdayDateLabel(instant: Instant): String {
+    val date = instant.toEatDateTime().date
+    return "${WEEKDAYS[date.dayOfWeek.ordinal]} ${date.day} ${MONTHS[date.month.ordinal]}"
+}
+
+internal fun memberCountLabel(count: Int): String =
+    count
+        .toString()
+        .reversed()
+        .chunked(3)
+        .joinToString(",")
+        .reversed()
+
 internal fun sessionTimeLabel(
     startsAt: Instant,
     endsAt: Instant,

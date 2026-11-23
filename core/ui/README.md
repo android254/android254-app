@@ -545,6 +545,26 @@ ListItem(
 )
 ```
 
+### RadioListItem
+
+A list row that is one choice out of several (Figma: the chapters sheet's home-chapter rows). A radio sits on the leading edge, with a headline and optional supporting text.
+
+- **Use when** a list offers one choice, such as picking a home chapter in a sheet.
+- **Don't use when** the choice is a card-sized option (use `SelectableCard`).
+- `RadioListItem(headline: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, supporting: String? = null)`.
+- The whole row is one radio button for TalkBack, with its selected state (`Role.RadioButton`). It has the 10% pressed state and the shared focus ring.
+- The radio is the same 20dp ring and 10dp dot as `SelectableCard`'s, in a 48dp slot. The headline is `bodyLarge` (as in `SettingsRow`), and the row follows `ListItem`'s heights and padding.
+- Preview: `RadioListItemPreview` shows a selected and an unselected row, in light, dark and at 200%.
+
+```kotlin
+RadioListItem(
+    headline = "Nairobi",
+    supporting = "1,240 members · Next meetup Sat 24 Jan",
+    selected = homeChapterId == "chp_nairobi",
+    onClick = { onPick("chp_nairobi") },
+)
+```
+
 ### ListItemIcon
 
 The 40dp leading tile for a `ListItem`: a 20dp icon on a primaryContainer tile with 12dp corners and an onPrimaryContainer icon, as in Figma.
@@ -561,11 +581,11 @@ A settings list row: a title with optional supporting text, an optional leading 
 - **Don't use when** the row is a list entry such as a person, event or job (use `ListItem`), or the control has more than one choice (use `SegmentedButton` or a sheet).
 
 - `SettingsRow(title: String, modifier: Modifier = Modifier, subtitle: String? = null, icon: DrawableResource? = null, trailing: SettingsRowTrailing = SettingsRowTrailing.Chevron, onClick: (() -> Unit)? = null)`.
-- `SettingsRowTrailing` is a sealed interface: `Switch(checked, onCheckedChange)`, `Chevron`, `Value(text)`, `External`, `Destructive` and `Action(label, onClick)`.
+- `SettingsRowTrailing` is a sealed interface: `Switch(checked, onCheckedChange)`, `Chevron`, `Value(text)`, `External`, `Destructive` and `Action(label, onClick, style = ButtonStyle.Text, leadingIcon = null)`. `Action`'s `style` and `leadingIcon` go to its `Button`. For example, a Follow toggle is `Outlined` "Follow" and `Tonal` "Following" with `Android254Icons.Check`.
 - Figma's leading icon is a bare 24dp glyph, not a `ListItemIcon` tile. `icon` comes from `Android254Icons`, and its colour is onSurfaceVariant (Destructive uses `error`). The onSurfaceVariant colour is assumed from the Figma render, because the icon colour isn't a Figma variable.
 - The title uses `bodyLarge` (Inter Regular 16/24), in onSurface. Destructive uses `error`, from the pure `SettingsRowTrailing.titleColor(colorScheme)`, which is unit-tested in `SettingsRowTest`. The subtitle uses `bodyMedium` in onSurfaceVariant, as in Figma.
 - `Switch` makes the whole row the toggle (`Role.Switch`, one TalkBack node with its checked state), so `onClick` is ignored. The switch inside is display-only. `Value` and `External` use a chevron or an external-link icon in the trailing slot, with no interaction of their own.
-- `Action` is a `Button` in the `Text` style, a 48dp touch target. It stays a separate TalkBack node, so the row doesn't merge it. The button is the row's only interactive element, so `onClick` is ignored.
+- `Action` is a `Button` (in the `Text` style by default), a 48dp touch target. It stays a separate TalkBack node, so the row doesn't merge it. The button is the row's only interactive element, so `onClick` is ignored.
 - The `Value` text is single-line and truncates with an ellipsis at 200% font, so the row keeps its height.
 - `SettingsRow` is built on an internal base shared with `ListItem`, which takes the headline style and colour. `ListItem` keeps its own API and look.
 

@@ -15,7 +15,31 @@ data class HomeUiState(
     val openRoles: Int? = null,
     val callForSpeakersClosesAt: Instant? = null,
     val trendingTopics: List<HomeTopic> = emptyList(),
+    val chapterSheet: HomeChapterSheet? = null,
 )
+
+data class HomeChapterSheet(
+    val homeChapters: List<HomeChapterOption>,
+    val followChapters: List<HomeFollowOption>,
+    val single: Boolean,
+)
+
+data class HomeChapterOption(
+    val id: String,
+    val name: String,
+    val memberCount: Int,
+    val nextMeetupAt: Instant?,
+    val selected: Boolean,
+)
+
+data class HomeFollowOption(
+    val id: String,
+    val name: String,
+    val memberCount: Int,
+    val following: Boolean,
+)
+
+enum class HomeMessage { ChaptersFailed }
 
 data class HomeGreeting(
     val timeOfDay: TimeOfDay,
@@ -63,6 +87,20 @@ sealed interface HomeEvent {
     data object SubmitTalkClicked : HomeEvent
 
     data object RetryClicked : HomeEvent
+
+    data object ChapterSwitcherClicked : HomeEvent
+
+    data object ChapterSheetDismissed : HomeEvent
+
+    data class HomeChapterPicked(
+        val chapterId: String,
+    ) : HomeEvent
+
+    data class FollowToggled(
+        val chapterId: String,
+    ) : HomeEvent
+
+    data object StartChapterClicked : HomeEvent
 }
 
 sealed interface HomeEffect {
@@ -72,5 +110,13 @@ sealed interface HomeEffect {
 
     data class OpenTab(
         val tab: TopLevelDestination,
+    ) : HomeEffect
+
+    data class OpenUrl(
+        val url: String,
+    ) : HomeEffect
+
+    data class ShowToast(
+        val message: HomeMessage,
     ) : HomeEffect
 }

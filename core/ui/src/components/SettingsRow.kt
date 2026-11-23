@@ -30,7 +30,8 @@ import org.jetbrains.compose.resources.painterResource
  * - [Value]: the current choice in primary, with a chevron, such as "Theme: System".
  * - [External]: the row opens a browser.
  * - [Destructive]: the title is `error` and the row opens a confirmation dialog.
- * - [Action]: its own text button, such as "Revoke". It's announced separately from the row.
+ * - [Action]: its own button, such as "Revoke", in the Text style unless it sets another. It's announced separately
+ *   from the row.
  */
 sealed interface SettingsRowTrailing {
     data class Switch(
@@ -51,6 +52,8 @@ sealed interface SettingsRowTrailing {
     data class Action(
         val label: String,
         val onClick: () -> Unit,
+        val style: ButtonStyle = ButtonStyle.Text,
+        val leadingIcon: DrawableResource? = null,
     ) : SettingsRowTrailing
 }
 
@@ -166,7 +169,8 @@ private fun SettingsRowTrailingContent(trailing: SettingsRowTrailing) {
             Button(
                 text = trailing.label,
                 onClick = trailing.onClick,
-                style = ButtonStyle.Text,
+                style = trailing.style,
+                leadingIcon = trailing.leadingIcon,
             )
         }
     }
@@ -193,6 +197,13 @@ class SettingsRowTrailingPreviewProvider : PreviewParameterProvider<SettingsRowT
             SettingsRowTrailing.External,
             SettingsRowTrailing.Destructive,
             SettingsRowTrailing.Action(label = "Revoke", onClick = {}),
+            SettingsRowTrailing.Action(label = "Follow", onClick = {}, style = ButtonStyle.Outlined),
+            SettingsRowTrailing.Action(
+                label = "Following",
+                onClick = {},
+                style = ButtonStyle.Tonal,
+                leadingIcon = Android254Icons.Check,
+            ),
         )
 }
 

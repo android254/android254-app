@@ -360,4 +360,22 @@
     <string name="home_submit_talk_meta">Closes %1$s</string>
     <string name="home_opening_session">Opening session</string>
     <string name="home_trending_topics">Trending topics</string>
+    <string name="home_chapter_switcher_description">Change chapter</string>
+    <string name="home_chapters_title">Chapters</string>
+    <string name="home_chapters_home_heading">Your home chapter</string>
+    <string name="home_chapters_follow_heading">Also follow</string>
+    <string name="home_chapters_footer">Home shows your home chapter. Events from chapters you follow appear in Events → My chapters.</string>
+    <string name="home_chapters_follow">Follow</string>
+    <string name="home_chapters_following">Following</string>
+    <plurals name="home_chapter_members">
+        <item quantity="one">%1$s member</item>
+        <item quantity="other">%1$s members</item>
+    </plurals>
+    <string name="home_chapter_next_meetup">Next meetup %1$s</string>
+    <string name="home_chapter_next_meetup_tbc">Next meetup TBC</string>
+    <string name="home_chapter_details">%1$s · %2$s</string>
+    <string name="home_chapters_single_note">%1$s is our only chapter for now. More are in the works.</string>
+    <string name="home_chapters_start">Start a chapter in your city</string>
+    <string name="home_chapters_error">Couldn’t update your chapters. Try again.</string>
+    <string name="home_open_link_failed">Couldn’t open the link. Try again.</string>
 </resources>
