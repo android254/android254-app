@@ -44,6 +44,7 @@ enum class HomeMessage { ChaptersFailed }
 data class HomeGreeting(
     val timeOfDay: TimeOfDay,
     val firstName: String?,
+    val newMember: Boolean = false,
 )
 
 enum class TimeOfDay { Morning, Afternoon, Evening }

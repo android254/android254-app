@@ -32,6 +32,8 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.atStartOfDayIn
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -41,6 +43,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 private val MORNING_IN_NAIROBI = Instant.parse("2026-12-01T05:00:00Z")
@@ -63,6 +66,29 @@ class HomeViewModelTest {
         val state = viewModel().state.value
 
         assertEquals(HomeGreeting(TimeOfDay.Morning, Fixtures.me.firstName), state.greeting)
+    }
+
+    @Test
+    fun `a member in their first week is greeted as new`() {
+        val twoDaysIn = Fixtures.me.joinedOn.atStartOfDayIn(Eat) + 2.days
+
+        assertTrue(
+            viewModel(now = twoDaysIn)
+                .state.value.greeting.newMember,
+        )
+        assertFalse(
+            viewModel()
+                .state.value.greeting.newMember,
+        )
+    }
+
+    @Test
+    fun `new means joined within the last seven days`() {
+        val joined = LocalDate(2026, 12, 1)
+
+        assertTrue(isNewMember(joined, LocalDate(2026, 12, 1)))
+        assertTrue(isNewMember(joined, LocalDate(2026, 12, 7)))
+        assertFalse(isNewMember(joined, LocalDate(2026, 12, 8)))
     }
 
     @Test
