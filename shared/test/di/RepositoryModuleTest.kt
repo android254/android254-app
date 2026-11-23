@@ -19,6 +19,7 @@ import ke.kotlinke.android254.core.testing.fakes.FakeNotificationRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeTalkSubmissionRepository
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
+import ke.kotlinke.android254.demo.DemoModeSwitch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.koin.core.context.stopKoin
@@ -40,11 +41,18 @@ class RepositoryModuleTest {
         val koin = KoinPlatformTools.defaultContext().get()
         assertIs<FakeCheckInRepository>(koin.get<CheckInRepository>())
         assertIs<FakeConnectionRepository>(koin.get<ConnectionRepository>())
-        assertIs<FakeEventRepository>(koin.get<EventRepository>())
         assertIs<FakeJobRepository>(koin.get<JobRepository>())
         assertIs<FakeNotificationRepository>(koin.get<NotificationRepository>())
-        assertIs<FakeRsvpRepository>(koin.get<RsvpRepository>())
         assertIs<FakeTalkSubmissionRepository>(koin.get<TalkSubmissionRepository>())
+    }
+
+    @Test
+    fun `demo mode keeps events and RSVPs on their fakes`() {
+        initKoin()
+        val koin = KoinPlatformTools.defaultContext().get()
+        koin.get<DemoModeSwitch>().enable()
+        assertIs<FakeEventRepository>(koin.get<EventRepository>())
+        assertIs<FakeRsvpRepository>(koin.get<RsvpRepository>())
     }
 
     @Test
@@ -53,10 +61,11 @@ class RepositoryModuleTest {
     }
 
     @Test
-    fun `a read failure on the bound conditions reaches the event reads`() =
+    fun `in demo mode a read failure on the bound conditions reaches the event reads`() =
         runTest {
             initKoin()
             val koin = KoinPlatformTools.defaultContext().get()
+            koin.get<DemoModeSwitch>().enable()
             koin.get<FakeConditions>().set(FakeConditionsState(readFailure = DomainError.Network))
             val event = koin.get<EventRepository>().observeEvent(Fixtures.events.first().id).first()
             assertEquals(DomainResult.Failure(DomainError.Network), event)

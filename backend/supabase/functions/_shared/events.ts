@@ -1,0 +1,222 @@
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.49.4";
+import { ApiError, invalid, notFound } from "./http.ts";
+import { failOn } from "./supabase.ts";
+
+const sponsorColumns = "id, name, logo_url, website_url, description";
+
+export const eventColumns =
+  "id, chapter_id, title, description, starts_at, ends_at, doors_open_at, location_type, join_url, capacity, status, " +
+  "cover_image_url, venue:venues(id, name, address, directions, wifi_network, wifi_password, map_url), " +
+  `event_sponsors(role, sponsor:sponsors(${sponsorColumns}))`;
+
+export const sessionColumns =
+  "id, event_id, title, description, format, starts_at, ends_at, room, poll_open, " +
+  `poll_sponsor:sponsors(${sponsorColumns}), ` +
+  "session_speakers(position, speaker:speakers(id, name, headline, company, avatar_url, bio, member_id))";
+
+type SponsorRow = { id: string; name: string; logo_url: string; website_url: string | null; description: string | null };
+
+type VenueRow = {
+  id: string;
+  name: string;
+  address: string;
+  directions: string | null;
+  wifi_network: string | null;
+  wifi_password: string | null;
+  map_url: string | null;
+};
+
+export type EventRow = {
+  id: string;
+  chapter_id: string;
+  title: string;
+  description: string;
+  starts_at: string;
+  ends_at: string;
+  doors_open_at: string;
+  location_type: "IN_PERSON" | "ONLINE";
+  join_url: string | null;
+  capacity: number | null;
+  status: string;
+  cover_image_url: string | null;
+  venue: VenueRow | null;
+  event_sponsors: { role: string; sponsor: SponsorRow }[];
+};
+
+type SpeakerRow = {
+  id: string;
+  name: string;
+  headline: string | null;
+  company: string | null;
+  avatar_url: string | null;
+  bio: string | null;
+  member_id: string | null;
+};
+
+type SessionRow = {
+  id: string;
+  event_id: string;
+  title: string;
+  description: string;
+  format: string;
+  starts_at: string;
+  ends_at: string;
+  room: string | null;
+  poll_open: boolean | null;
+  poll_sponsor: SponsorRow | null;
+  session_speakers: { position: number; speaker: SpeakerRow }[];
+};
+
+type Counts = { going_count: number; session_count: number };
+
+const instant = (value: string) => new Date(value).toISOString().replace(/\.\d{3}Z$/, "Z");
+
+function sponsorJson(row: SponsorRow) {
+  return {
+    id: row.id,
+    name: row.name,
+    logoUrl: row.logo_url,
+    websiteUrl: row.website_url,
+    description: row.description,
+  };
+}
+
+function locationJson(row: EventRow) {
+  if (row.location_type === "ONLINE" || !row.venue) {
+    return { type: "ONLINE", joinUrl: row.join_url };
+  }
+  const venue = row.venue;
+  return {
+    type: "IN_PERSON",
+    venue: {
+      id: venue.id,
+      name: venue.name,
+      address: venue.address,
+      directions: venue.directions,
+      wifi: venue.wifi_network && venue.wifi_password ? { network: venue.wifi_network, password: venue.wifi_password } : null,
+      mapUrl: venue.map_url,
+    },
+  };
+}
+
+function eventJson(row: EventRow, counts: Counts | undefined) {
+  return {
+    id: row.id,
+    chapterId: row.chapter_id,
+    title: row.title,
+    description: row.description,
+    startsAt: instant(row.starts_at),
+    endsAt: instant(row.ends_at),
+    doorsOpenAt: instant(row.doors_open_at),
+    location: locationJson(row),
+    capacity: row.capacity,
+    goingCount: counts?.going_count ?? 0,
+    sessionCount: counts?.session_count ?? 0,
+    status: row.status,
+    sponsors: [...row.event_sponsors]
+      .sort((a, b) => a.sponsor.name.localeCompare(b.sponsor.name))
+      .map((it) => ({ sponsor: sponsorJson(it.sponsor), role: it.role })),
+    coverImageUrl: row.cover_image_url,
+  };
+}
+
+function sessionJson(row: SessionRow) {
+  return {
+    id: row.id,
+    eventId: row.event_id,
+    title: row.title,
+    description: row.description,
+    format: row.format,
+    startsAt: instant(row.starts_at),
+    endsAt: instant(row.ends_at),
+    speakers: [...row.session_speakers]
+      .sort((a, b) => a.position - b.position)
+      .map(({ speaker }) => ({
+        id: speaker.id,
+        name: speaker.name,
+        headline: speaker.headline,
+        company: speaker.company,
+        avatarUrl: speaker.avatar_url,
+        bio: speaker.bio,
+        memberId: speaker.member_id,
+      })),
+    room: row.room,
+    poll: row.poll_open === null ? null : { sponsor: row.poll_sponsor ? sponsorJson(row.poll_sponsor) : null, isOpen: row.poll_open },
+  };
+}
+
+export async function eventsJson(client: SupabaseClient, rows: EventRow[]) {
+  if (rows.length === 0) {
+    return [];
+  }
+  const { data, error } = await client.rpc("event_counts", { p_event_ids: rows.map((row) => row.id) });
+  failOn(error);
+  const counts = new Map(((data ?? []) as ({ event_id: string } & Counts)[]).map((it) => [it.event_id, it]));
+  return rows.map((row) => eventJson(row, counts.get(row.id)));
+}
+
+export async function loadEvent(client: SupabaseClient, id: string) {
+  const { data, error } = await client.from("events").select(eventColumns).eq("id", id).maybeSingle();
+  failOn(error);
+  if (!data) {
+    throw notFound("No event with that ID.");
+  }
+  return (await eventsJson(client, [data as unknown as EventRow]))[0];
+}
+
+export async function eventExists(client: SupabaseClient, id: string): Promise<boolean> {
+  const { data, error } = await client.from("events").select("id").eq("id", id).maybeSingle();
+  failOn(error);
+  return data !== null;
+}
+
+export async function loadSessions(client: SupabaseClient, eventId: string) {
+  const { data, error } = await client
+    .from("sessions")
+    .select(sessionColumns)
+    .eq("event_id", eventId)
+    .order("starts_at")
+    .order("id");
+  failOn(error);
+  return ((data ?? []) as unknown as SessionRow[]).map(sessionJson);
+}
+
+export async function loadSession(client: SupabaseClient, id: string) {
+  const { data, error } = await client.from("sessions").select(sessionColumns).eq("id", id).maybeSingle();
+  failOn(error);
+  if (!data) {
+    throw notFound("No session with that ID.");
+  }
+  return sessionJson(data as unknown as SessionRow);
+}
+
+type RsvpRow = { event_id: string; status: string; waitlist_position: number | null; updated_at: string };
+
+function rsvpStatusJson(row: RsvpRow) {
+  return row.status === "WAITLISTED" ? { type: "WAITLISTED", position: row.waitlist_position ?? 1 } : { type: row.status };
+}
+
+export async function loadMyRsvp(client: SupabaseClient, eventId: string) {
+  const { data, error } = await client.rpc("my_rsvp", { p_event_id: eventId });
+  failOnRsvp(error);
+  const row = ((data ?? []) as RsvpRow[])[0];
+  return { eventId: row.event_id, status: rsvpStatusJson(row), updatedAt: instant(row.updated_at) };
+}
+
+export function failOnRsvp(error: { code?: string; message: string } | null) {
+  if (!error) {
+    return;
+  }
+  switch (error.code) {
+    case "P0002":
+      throw notFound(error.message);
+    case "22023":
+      throw invalid(null, error.message);
+    case "23505":
+      throw new ApiError("CONFLICT", error.message);
+    case "42501":
+      throw new ApiError("UNAUTHORIZED", "Guests cannot do this. Sign in with GitHub.");
+    default:
+      throw new Error(error.message);
+  }
+}
