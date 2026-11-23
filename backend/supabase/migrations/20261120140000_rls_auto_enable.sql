@@ -5,8 +5,8 @@
 -- `supabase db push`, mark it as applied there instead of re-running it:
 --   supabase migration repair --status applied 20261120140000
 --
--- `CREATE TABLE AS` is not in the tag filter: production's Postgres rejected it. Tables made that way need
--- `alter table … enable row level security;` by hand.
+-- `CREATE TABLE AS` is not in the tag filter: production's Postgres rejected it. Migration 20261123120000
+-- replaces this trigger with an unfiltered one that also covers `CREATE TABLE AS`.
 
 create or replace function public.rls_auto_enable()
 returns event_trigger
