@@ -130,6 +130,8 @@ scripts/smoke.sh             # calls every endpoint as a guest and as a member
 ## Making a change
 
 1. `supabase migration new <what>` and write the SQL, including RLS policies for any new table (RLS is on by default, so a table with no policies blocks all API access).
+   - **RLS:** the `ensure_rls` event trigger turns it on for every new `public` table, whether it's made with `CREATE TABLE`, `CREATE TABLE AS` or `SELECT INTO`, locally and in production. `supabase/tests/rls_auto_enable_test.sql` checks this.
+   - **Grants:** the local stack grants `anon` and `authenticated` access to new tables automatically, but production doesn't. Grant what each role needs explicitly (`grant select on public.x to anon, authenticated;`), and `revoke` what it mustn't have. Without the grant, production returns 500 (`42501`) while every local test passes.
 2. `supabase db reset`, then test it: in Studio, and from the app pointed at the local API.
 3. Open a PR with the migration. Another developer reviews it.
 4. After merge, and with the team's OK, push to production:
