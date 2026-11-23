@@ -44,7 +44,6 @@
     <string name="top_bar_close">Close</string>
     <string name="step_progress_label">Step %1$d of %2$d · %3$s</string>
     <string name="step_progress_description">Step %1$d of %2$d, %3$s</string>
-    <string name="home_call_for_speakers">Call for Speakers</string>
     <string name="home_panel_invite_demo">Panel invite (demo)</string>
     <string name="talks_submit_title">Submit a talk</string>
     <string name="talks_submit_save_draft">Save draft</string>
@@ -332,4 +331,33 @@
     </plurals>
     <string name="onboarding_complete_go_home">Go to Home</string>
     <string name="onboarding_complete_failed">Couldn’t finish setting up. Try again.</string>
+    <string name="home_title">Android254</string>
+    <string name="home_chapter_overline">%1$s chapter</string>
+    <string name="home_greeting_morning">Good morning</string>
+    <string name="home_greeting_morning_named">Good morning, %1$s</string>
+    <string name="home_greeting_afternoon">Good afternoon</string>
+    <string name="home_greeting_afternoon_named">Good afternoon, %1$s</string>
+    <string name="home_greeting_evening">Good evening</string>
+    <string name="home_greeting_evening_named">Good evening, %1$s</string>
+    <string name="home_next_meetup">Your next meetup</string>
+    <string name="home_all_events">All events</string>
+    <string name="home_meetup_overline">Upcoming meetup · %1$s</string>
+    <string name="home_meetup_venue">%1$s · %2$s</string>
+    <string name="home_meetup_online">Online</string>
+    <string name="home_meetup_rsvp_going">You’re RSVP’d</string>
+    <string name="home_meetup_rsvp_waitlisted">Waitlist #%1$d</string>
+    <plurals name="home_meetup_sessions">
+        <item quantity="one">%1$d session</item>
+        <item quantity="other">%1$d sessions</item>
+    </plurals>
+    <string name="home_meetup_action">View event &amp; sessions</string>
+    <plurals name="home_jobs_meta">
+        <item quantity="one">%1$d open role</item>
+        <item quantity="other">%1$d open roles</item>
+    </plurals>
+    <string name="home_quick_connect">Quick connect</string>
+    <string name="home_quick_connect_meta">Scan a code</string>
+    <string name="home_submit_talk_meta">Closes %1$s</string>
+    <string name="home_opening_session">Opening session</string>
+    <string name="home_trending_topics">Trending topics</string>
 </resources>

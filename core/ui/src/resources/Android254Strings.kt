@@ -53,7 +53,6 @@ object Android254Strings {
     val TopBarClose: StringResource get() = Res.string.top_bar_close
     val StepProgressLabel: StringResource get() = Res.string.step_progress_label
     val StepProgressDescription: StringResource get() = Res.string.step_progress_description
-    val HomeCallForSpeakers: StringResource get() = Res.string.home_call_for_speakers
     val HomePanelInviteDemo: StringResource get() = Res.string.home_panel_invite_demo
     val TalksSubmitTitle: StringResource get() = Res.string.talks_submit_title
     val TalksSubmitSaveDraft: StringResource get() = Res.string.talks_submit_save_draft
@@ -335,4 +334,27 @@ object Android254Strings {
     val OnboardingCompleteBody: PluralStringResource get() = Res.plurals.onboarding_complete_body
     val OnboardingCompleteGoHome: StringResource get() = Res.string.onboarding_complete_go_home
     val OnboardingCompleteFailed: StringResource get() = Res.string.onboarding_complete_failed
+    val HomeTitle: StringResource get() = Res.string.home_title
+    val HomeChapterOverline: StringResource get() = Res.string.home_chapter_overline
+    val HomeGreetingMorning: StringResource get() = Res.string.home_greeting_morning
+    val HomeGreetingMorningNamed: StringResource get() = Res.string.home_greeting_morning_named
+    val HomeGreetingAfternoon: StringResource get() = Res.string.home_greeting_afternoon
+    val HomeGreetingAfternoonNamed: StringResource get() = Res.string.home_greeting_afternoon_named
+    val HomeGreetingEvening: StringResource get() = Res.string.home_greeting_evening
+    val HomeGreetingEveningNamed: StringResource get() = Res.string.home_greeting_evening_named
+    val HomeNextMeetup: StringResource get() = Res.string.home_next_meetup
+    val HomeAllEvents: StringResource get() = Res.string.home_all_events
+    val HomeMeetupOverline: StringResource get() = Res.string.home_meetup_overline
+    val HomeMeetupVenue: StringResource get() = Res.string.home_meetup_venue
+    val HomeMeetupOnline: StringResource get() = Res.string.home_meetup_online
+    val HomeMeetupRsvpGoing: StringResource get() = Res.string.home_meetup_rsvp_going
+    val HomeMeetupRsvpWaitlisted: StringResource get() = Res.string.home_meetup_rsvp_waitlisted
+    val HomeMeetupSessions: PluralStringResource get() = Res.plurals.home_meetup_sessions
+    val HomeMeetupAction: StringResource get() = Res.string.home_meetup_action
+    val HomeJobsMeta: PluralStringResource get() = Res.plurals.home_jobs_meta
+    val HomeQuickConnect: StringResource get() = Res.string.home_quick_connect
+    val HomeQuickConnectMeta: StringResource get() = Res.string.home_quick_connect_meta
+    val HomeSubmitTalkMeta: StringResource get() = Res.string.home_submit_talk_meta
+    val HomeOpeningSession: StringResource get() = Res.string.home_opening_session
+    val HomeTrendingTopics: StringResource get() = Res.string.home_trending_topics
 }

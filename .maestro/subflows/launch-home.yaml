@@ -7,5 +7,5 @@ appId: ke.kotlinke.android254
     arguments:
       demo: true
 - extendedWaitUntil:
-    visible: "Call for Speakers"
+    visible: "Submit a talk.*"
     timeout: 20000

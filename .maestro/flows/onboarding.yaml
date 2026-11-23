@@ -76,11 +76,11 @@ appId: ke.kotlinke.android254
 
 # 06: Home. Onboarding is done, so relaunching goes straight here.
 - extendedWaitUntil:
-    visible: "Call for Speakers"
+    visible: "Submit a talk.*"
     timeout: 20000
 - takeScreenshot: 06-home
 - stopApp
 - launchApp
 - extendedWaitUntil:
-    visible: "Call for Speakers"
+    visible: "Submit a talk.*"
     timeout: 20000

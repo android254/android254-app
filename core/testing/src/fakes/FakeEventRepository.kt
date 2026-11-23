@@ -2,6 +2,7 @@ package ke.kotlinke.android254.core.testing.fakes
 
 import androidx.paging.PagingData
 import ke.kotlinke.android254.core.domain.events.Event
+import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
@@ -18,6 +19,7 @@ import ke.kotlinke.android254.core.testing.conditions.read
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlin.time.Clock
 
 /**
  * An in-memory [EventRepository]. Every read is public, so a guest sees the same events as a member.
@@ -26,12 +28,14 @@ import kotlinx.coroutines.flow.flowOf
  * @param sessions the sessions to start with, across all events. Defaults to [Fixtures.meetupSessions].
  * @param chapters the chapters that [refresh] accepts. Defaults to [Fixtures.chapters].
  * @param conditions the conditions the reads and [refresh] honour. Defaults to a fast, healthy, online server.
+ * @param clock the clock [observeNextEvent] compares event end times with. Defaults to the system clock.
  */
 class FakeEventRepository(
     private val events: List<Event> = Fixtures.events,
     private val sessions: List<Session> = Fixtures.meetupSessions,
     private val chapters: List<Chapter> = Fixtures.chapters,
     private val conditions: FakeConditions = FakeConditions(),
+    private val clock: Clock = Clock.System,
 ) : EventRepository {
     override fun observeEvents(chapterId: ChapterId): Flow<PagingData<Event>> =
         conditions.pager(
@@ -51,6 +55,19 @@ class FakeEventRepository(
                         .firstOrNull { it.id == id }
                         ?.let { DomainResult.Success(it) }
                         ?: DomainResult.Failure(DomainError.NotFound),
+                ),
+        )
+
+    override fun observeNextEvent(chapterId: ChapterId): Flow<DomainResult<Event?>> =
+        conditions.read(
+            whenFailed = { DomainResult.Failure(it) },
+            source =
+                flowOf(
+                    DomainResult.Success(
+                        events
+                            .filter { it.chapterId == chapterId && it.status == EventStatus.Scheduled && it.endsAt > clock.now() }
+                            .minByOrNull { it.startsAt },
+                    ),
                 ),
         )
 

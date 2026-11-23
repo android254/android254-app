@@ -10,6 +10,8 @@ modules:
   - core/ui
   - feature/community/community-api
   - feature/community/community-impl
+  - feature/home/home-api
+  - feature/home/home-impl
   - feature/jobs/jobs-api
   - feature/jobs/jobs-impl
   - feature/onboarding/onboarding-api

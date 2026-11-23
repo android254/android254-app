@@ -15,7 +15,6 @@ class AppKeysSavedStateTest {
     private val serializer = PolymorphicSerializer(NavKey::class)
     private val keys: List<NavKey> =
         listOf(
-            HomeRoot,
             EventsRoot,
             CommunityRoot,
             ProfileRoot,
