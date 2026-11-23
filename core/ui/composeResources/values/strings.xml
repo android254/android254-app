@@ -378,4 +378,12 @@
     <string name="home_chapters_start">Start a chapter in your city</string>
     <string name="home_chapters_error">Couldn’t update your chapters. Try again.</string>
     <string name="home_open_link_failed">Couldn’t open the link. Try again.</string>
+    <string name="home_greeting_new">Karibu, %1$s</string>
+    <string name="home_greeting_new_body">Welcome to Android254. Start by RSVPing to a meetup or following a few topics.</string>
+    <string name="home_no_meetup_title">No meetup on your calendar yet</string>
+    <string name="home_no_meetup_body">RSVP to the next Android254 meetup and it’ll show up here.</string>
+    <string name="home_browse_events">Browse events</string>
+    <string name="home_error_title">Couldn’t load your home feed</string>
+    <string name="home_error_body">Check your connection and try again. Your RSVPs are saved on this device.</string>
+    <string name="home_try_again">Try again</string>
 </resources>

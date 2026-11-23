@@ -383,6 +383,12 @@ What the app does today. This file describes current behaviour and is updated as
 - From 840dp, the meetup's earliest session shows under it as Opening session.
 - Trending topics are the chapter's `observeTrending` list as Topic chips with counts, hidden when empty.
 - A failed chapter or next-meetup read with nothing to show sets `failed`; Try again reloads the feed.
+- States (`HomeStates.kt`):
+  - **Loading**, while `loading` with no chapter or meetup shown yet: a skeleton meetup card and three `SkeletonListItem`s, with no header.
+  - **Error**, when `failed` with no meetup to show: a centred `StateMessage(Error)` "Couldn’t load your home feed", "Check your connection and try again. Your RSVPs are saved on this device." and Try again.
+  - **Empty**, when loaded with no next meetup: "Your next meetup" with All events, then `StateMessage(Empty)` "No meetup on your calendar yet", "RSVP to the next Android254 meetup and it’ll show up here." and Browse events, which opens Events.
+- A member who joined in the last 7 days (`joinedOn`, in EAT) is greeted "Karibu, <name>" with "Welcome to Android254. Start by RSVPing to a meetup or following a few topics."
+- At 200% font the meetup card's overline, venue and sessions label wrap rather than truncate.
 
 ## Jobs (`feature/jobs`)
 

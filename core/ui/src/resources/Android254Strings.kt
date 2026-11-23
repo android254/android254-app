@@ -372,4 +372,12 @@ object Android254Strings {
     val HomeChaptersStart: StringResource get() = Res.string.home_chapters_start
     val HomeChaptersError: StringResource get() = Res.string.home_chapters_error
     val HomeOpenLinkFailed: StringResource get() = Res.string.home_open_link_failed
+    val HomeGreetingNew: StringResource get() = Res.string.home_greeting_new
+    val HomeGreetingNewBody: StringResource get() = Res.string.home_greeting_new_body
+    val HomeNoMeetupTitle: StringResource get() = Res.string.home_no_meetup_title
+    val HomeNoMeetupBody: StringResource get() = Res.string.home_no_meetup_body
+    val HomeBrowseEvents: StringResource get() = Res.string.home_browse_events
+    val HomeErrorTitle: StringResource get() = Res.string.home_error_title
+    val HomeErrorBody: StringResource get() = Res.string.home_error_body
+    val HomeTryAgain: StringResource get() = Res.string.home_try_again
 }

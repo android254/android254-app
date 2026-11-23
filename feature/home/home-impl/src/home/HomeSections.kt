@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +66,14 @@ internal fun HomeHeaderSection(
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.semantics { heading() },
         )
+        if (greeting.newMember) {
+            Text(
+                text = stringResource(Android254Strings.HomeGreetingNewBody),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = Android254Theme.spacing.space4),
+            )
+        }
     }
 }
 
@@ -105,6 +114,9 @@ private fun ChapterSwitcher(
 @Composable
 private fun greetingText(greeting: HomeGreeting): String {
     val name = greeting.firstName
+    if (greeting.newMember && name != null) {
+        return stringResource(Android254Strings.HomeGreetingNew, name)
+    }
     return when (greeting.timeOfDay) {
         TimeOfDay.Morning -> name?.let { stringResource(Android254Strings.HomeGreetingMorningNamed, it) } ?: stringResource(Android254Strings.HomeGreetingMorning)
         TimeOfDay.Afternoon -> name?.let { stringResource(Android254Strings.HomeGreetingAfternoonNamed, it) } ?: stringResource(Android254Strings.HomeGreetingAfternoon)

@@ -41,6 +41,25 @@ internal fun HomeContent(
         topBar = { LogoTopBar(title = stringResource(Android254Strings.HomeTitle)) },
     ) { padding ->
         val spacing = Android254Theme.spacing
+        val nothingShown = state.chapterName == null && state.nextMeetup == null
+        when {
+            state.failed && state.nextMeetup == null -> {
+                HomeError(
+                    onRetry = { onEvent(HomeEvent.RetryClicked) },
+                    modifier = Modifier.padding(padding).padding(horizontal = wideLayout.sideMargin()),
+                )
+                return@Android254Scaffold
+            }
+
+            state.loading && nothingShown -> {
+                HomeLoading(
+                    Modifier
+                        .padding(padding)
+                        .padding(PaddingValues(horizontal = wideLayout.sideMargin(), vertical = spacing.space16)),
+                )
+                return@Android254Scaffold
+            }
+        }
         Column(
             Modifier
                 .fillMaxSize()
@@ -77,13 +96,7 @@ private fun CompactHomeBody(
     state: HomeUiState,
     onEvent: (HomeEvent) -> Unit,
 ) {
-    state.nextMeetup?.let { meetup ->
-        NextMeetupSection(
-            meetup = meetup,
-            onMeetupClick = { onEvent(HomeEvent.MeetupClicked) },
-            onAllEventsClick = { onEvent(HomeEvent.AllEventsClicked) },
-        )
-    }
+    MeetupOrEmpty(state, onEvent)
     HomeShortcuts(state, onEvent, columns = 2)
     if (state.trendingTopics.isNotEmpty()) {
         TrendingTopicsSection(topics = state.trendingTopics)
@@ -98,13 +111,7 @@ private fun ExpandedHomeBody(
     val spacing = Android254Theme.spacing
     Row(horizontalArrangement = Arrangement.spacedBy(spacing.space24)) {
         Column(Modifier.weight(EXPANDED_MAIN_WEIGHT), verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)) {
-            state.nextMeetup?.let { meetup ->
-                NextMeetupSection(
-                    meetup = meetup,
-                    onMeetupClick = { onEvent(HomeEvent.MeetupClicked) },
-                    onAllEventsClick = { onEvent(HomeEvent.AllEventsClicked) },
-                )
-            }
+            MeetupOrEmpty(state, onEvent)
             state.openingSession?.let { session ->
                 OpeningSessionSection(session = session, onClick = { onEvent(HomeEvent.MeetupClicked) })
             }
@@ -113,6 +120,30 @@ private fun ExpandedHomeBody(
             }
         }
         HomeShortcuts(state, onEvent, columns = 1, modifier = Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun MeetupOrEmpty(
+    state: HomeUiState,
+    onEvent: (HomeEvent) -> Unit,
+) {
+    val meetup = state.nextMeetup
+    when {
+        meetup != null -> {
+            NextMeetupSection(
+                meetup = meetup,
+                onMeetupClick = { onEvent(HomeEvent.MeetupClicked) },
+                onAllEventsClick = { onEvent(HomeEvent.AllEventsClicked) },
+            )
+        }
+
+        !state.loading -> {
+            NoMeetupSection(
+                onBrowseEventsClick = { onEvent(HomeEvent.AllEventsClicked) },
+                onAllEventsClick = { onEvent(HomeEvent.AllEventsClicked) },
+            )
+        }
     }
 }
 
@@ -140,6 +171,12 @@ private class HomeStatePreviewProvider : PreviewParameterProvider<HomeUiState> {
         sequenceOf(
             HomePreviewData.state,
             HomePreviewData.state.copy(trendingTopics = emptyList(), openRoles = null, callForSpeakersClosesAt = null),
+            HomePreviewData.state.copy(
+                nextMeetup = null,
+                greeting = HomePreviewData.state.greeting.copy(newMember = true),
+            ),
+            HomeUiState(),
+            HomeUiState(loading = false, failed = true),
         )
 }
 

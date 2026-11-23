@@ -19,6 +19,7 @@ import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
 import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
+import ke.kotlinke.android254.core.domain.time.toEatDate
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import ke.kotlinke.android254.feature.community.api.CommunityTabOrder
@@ -37,7 +38,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -46,6 +49,13 @@ private const val AFTERNOON_STARTS_AT = 12
 private const val EVENING_STARTS_AT = 17
 
 const val START_CHAPTER_URL = "https://github.com/android254/android254-app/issues/new?title=New%20chapter%3A%20"
+
+private const val NEW_MEMBER_DAYS = 7
+
+internal fun isNewMember(
+    joinedOn: LocalDate,
+    today: LocalDate,
+): Boolean = joinedOn.daysUntil(today) in 0 until NEW_MEMBER_DAYS
 
 class HomeViewModel(
     private val memberRepository: MemberRepository,
@@ -206,8 +216,10 @@ class HomeViewModel(
     private fun observeGreeting() {
         viewModelScope.launch {
             memberRepository.observeMe().collect { result ->
-                val firstName = result.getOrNull()?.firstName?.takeIf { it.isNotBlank() }
-                setState { copy(greeting = greeting.copy(firstName = firstName)) }
+                val member = result.getOrNull()
+                val firstName = member?.firstName?.takeIf { it.isNotBlank() }
+                val newMember = member?.let { isNewMember(it.joinedOn, clock.now().toEatDate()) } == true
+                setState { copy(greeting = greeting.copy(firstName = firstName, newMember = newMember)) }
             }
         }
     }
