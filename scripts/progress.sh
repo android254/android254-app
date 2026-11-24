@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
-# Writes a job's progress to ~/.claude-progress/<project>--<id>.json, which the job-progress Claude
-# Code mod draws above the prompt (state, bar, count) in every session of every project.
+# Writes a job's progress to ~/.claude-progress/<project>--<id>.json, which the Claude Code status
+# line shows under the prompt in every session of every project: blue in progress, yellow needs
+# attention (paused), green done (passed), red failed or interrupted.
 # Long-running scripts (Maestro runs) and agents (Donatello phase tasks) call it as they go;
 # without the mod the file is just ignored.
 #
 #   scripts/progress.sh <id> --title "<title>" --total <n> [--done <n>] [--failed <n>]
-#                       [--current "<what's running>"] [--state running|paused|passed|failed]
+#                       [--current "<what's running>"] [--state running|paused|passed|failed|interrupted]
 #   scripts/progress.sh <id> --clear
 #
 # Every call writes the whole file, so pass all the fields each time. --state defaults to running;
-# use paused while the job waits on a person (fold the phone, reconnect it, answer a question).
-# Finished jobs (passed or failed) stay on screen for 3 minutes; a running job with no update
-# for 10 minutes shows as stale.
+# use paused while the job waits on a person (fold the phone, reconnect it, answer a question), and
+# interrupted when it was stopped (Ctrl-C). Finished jobs stay on screen for 3 minutes; a running
+# job with no update for 10 minutes shows as interrupted.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -35,7 +36,7 @@ while [[ $# -gt 0 ]]; do
     *) echo "progress: unknown argument: $1" >&2; exit 2 ;;
   esac
 done
-case "$STATE" in running|paused|passed|failed) ;; *) echo "progress: bad state: $STATE" >&2; exit 2 ;; esac
+case "$STATE" in running|paused|passed|failed|interrupted) ;; *) echo "progress: bad state: $STATE" >&2; exit 2 ;; esac
 
 # JSON-escape backslashes and quotes in the free-text fields.
 esc() { local s="${1//\\/\\\\}"; printf '%s' "${s//\"/\\\"}"; }

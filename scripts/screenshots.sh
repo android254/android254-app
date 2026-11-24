@@ -276,7 +276,7 @@ run_flow() {
 PASSED=()
 FAILED=()
 
-# Progress for the job-progress Claude Code mod (~/.claude-progress/<project>--screenshots.json).
+# Progress for the Claude Code status line (~/.claude-progress/<project>--screenshots.json).
 PROGRESS_TOTAL=$(( ${#THEMES[@]} * ${#FONTS[@]} * ${#FLOWS[@]} ))
 if [[ ${#FLOWS[@]} -le 2 ]]; then PROGRESS_TITLE="Maestro screenshots · ${FLOWS[*]}"; else PROGRESS_TITLE="Maestro screenshots · ${#FLOWS[@]} flows"; fi
 POSTURE="$(adb -s "$SERIAL" shell cmd device_state state 2>/dev/null | tr -d '\r' | sed -n "s/.*Committed state:.*name='\([A-Z_]*\)'.*/\1/p" | head -1 || true)"
@@ -287,8 +287,8 @@ progress() {
 }
 
 trap restore_device EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
+trap 'progress "stopped" interrupted; exit 130' INT
+trap 'progress "stopped" interrupted; exit 143' TERM
 
 preflight
 mkdir -p "$OUT"

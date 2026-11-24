@@ -86,7 +86,7 @@ adb_shell() {
   adb -s "$SERIAL" shell "$@" | tr -d '\r'
 }
 
-# Progress for the job-progress Claude Code mod (~/.claude-progress/<project>--feature-tests.json).
+# Progress for the Claude Code status line (~/.claude-progress/<project>--feature-tests.json).
 PROGRESS_TOTAL=$(( ${#SIZES[@]} * ${#FONTS[@]} ))
 PROGRESS_DONE=0
 progress() {
@@ -172,8 +172,8 @@ restore_device() {
 }
 
 trap restore_device EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
+trap 'progress "stopped" interrupted; exit 130' INT
+trap 'progress "stopped" interrupted; exit 143' TERM
 
 {
   adb_shell settings put global window_animation_scale 0

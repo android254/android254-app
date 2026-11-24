@@ -60,7 +60,7 @@ Wrap any change you make outside the script in a `trap … EXIT` that restores i
 
 ## Running
 
-- **Progress line:** `scripts/screenshots.sh` and `scripts/feature-tests.sh` report each run to `~/.claude-progress/` through `scripts/progress.sh`; the user's job-progress mod shows it under the prompt (in progress, paused while waiting on them, passed, failed). Still show the progress grid in replies.
+- **Progress line:** `scripts/screenshots.sh` and `scripts/feature-tests.sh` report each run to `~/.claude-progress/` through `scripts/progress.sh`; the user's status line shows it under the prompt (blue in progress, yellow needs attention while paused for them, green done, red failed or interrupted). Still show the progress grid in replies.
 - **Run in the background**, with output going to a scratchpad log, e.g. `scripts/screenshots.sh -d <serial> --out build/screenshots/pr > <scratchpad>/run.log 2>&1`.
 - **First run is the contact-sheet run:** every screenshot run, including the first, is the full set a contact sheet needs: all themes and fonts (light/dark × 1.0/2.0), in both postures on a foldable (folded, then ask the user to unfold), each posture in its own `--out`. Then build the sheets with `scripts/contact-sheets.sh` straight away. Don't do a `--theme light --font 1.0` quick check first: the user wants no separate check-then-rerun pass. Fill any failed gaps afterwards with `--flow`/`--theme`/`--font` into the same `--out`, and rebuild the sheet.
 - **Fill gaps** with `--flow X --flow Y`, `--theme` and `--font` into the same `--out`.
