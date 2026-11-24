@@ -1,0 +1,72 @@
+name: Feature tests
+
+# Release candidates only: too slow for every PR.
+on:
+  push:
+    tags: ['v*-rc*']
+  workflow_dispatch:
+    inputs:
+      sizes:
+        description: 'Display sizes, space separated (phone foldable tablet desktop)'
+        default: 'phone foldable tablet'
+  # Lets release.yml run these first with `uses: ./.github/workflows/feature-tests.yml`.
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  maestro:
+    name: Maestro (resizable emulator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SIZES: ${{ inputs.sizes || 'phone foldable tablet' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Kotlin Toolchain
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/JetBrains/Kotlin
+            build/ic-cache
+          key: kotlin-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml', 'project.yaml') }}
+          restore-keys: kotlin-${{ runner.os }}-
+
+      - name: Build debug APK
+        run: ./kotlin build -m androidApp -p android
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Run feature tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: resizable
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: scripts/feature-tests.sh $(printf -- '--size %s ' $SIZES)
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: feature-test-results
+          path: build/maestro/
+          if-no-files-found: ignore
