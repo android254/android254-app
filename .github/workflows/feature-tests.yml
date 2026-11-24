@@ -4,8 +4,6 @@ name: Feature tests
 on:
   push:
     tags: ['v*-rc*']
-    # TEMPORARY: runs the workflow on this branch before it reaches main. Remove before merge.
-    branches: [ci/feature-tests]
   workflow_dispatch:
     inputs:
       sizes:
