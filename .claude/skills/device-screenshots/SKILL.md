@@ -100,7 +100,7 @@ Whenever a run is going (when it starts, at every check-in or answer, when anyth
   4. Test the fix with a scratch-flow probe before handing it to an agent.
 - **Count the shots:** each `<flow>/<combo>/` should hold that flow's full set (submit-talk 8, panel-talk 6, panel-invite 4, jobs 6), with no `FAILED-*` files left.
 
-Assertion-only feature tests live apart in `.maestro/tests/` (run with `maestro test .maestro/tests`, not by `scripts/screenshots.sh`). The quirks below apply to them too. In CI they run only for release candidates (`v*-rc*` tags or a manual run of `.github/workflows/feature-tests.yml`), on emulator.wtf `Pixel7` and `Tablet10` devices in parallel (adb-connected via `emulator-wtf/actions/use-emulator`, token in the `EMULATOR_WTF_KEY` secret), so flows must pass in both the phone and the two-pane layout.
+Assertion-only feature tests live apart in `.maestro/tests/` (run with `maestro test .maestro/tests`, not by `scripts/screenshots.sh`). The quirks below apply to them too. In CI they run only for release candidates (`v*-rc*` tags or a manual run of `.github/workflows/feature-tests.yml`) through `scripts/feature-tests.sh`, which resizes one resizable emulator to phone, foldable and tablet (`adb emu resize-display 0|1|2`) and runs the suite at each size, so flows must pass at every width.
 
 ## Maestro quirks (learned on the device)
 
