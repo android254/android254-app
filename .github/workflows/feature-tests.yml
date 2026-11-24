@@ -7,10 +7,6 @@ on:
     # TEMPORARY: runs the workflow on this branch before it reaches main. Remove before merge.
     branches: [ci/feature-tests]
   workflow_dispatch:
-    inputs:
-      sizes:
-        description: 'Display sizes, space separated (phone foldable tablet desktop)'
-        default: 'phone foldable tablet'
   # Lets release.yml run these first with `uses: ./.github/workflows/feature-tests.yml`.
   workflow_call:
 
@@ -22,12 +18,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  maestro:
-    name: Maestro (resizable emulator)
+  build:
+    name: Build debug APK
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env:
-      SIZES: ${{ inputs.sizes || 'phone foldable tablet' }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -43,40 +37,66 @@ jobs:
       - name: Build debug APK
         run: ./kotlin build -m androidApp -p android
 
-      # The build leaves ~4 GB free; the emulator's userdata partition needs more.
-      - name: Free disk space
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/node_modules /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL
-          df -h /
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debug-apk
+          path: build/tasks/_androidApp_buildAndroidDebug/gradle-project-debug.apk
+          if-no-files-found: error
 
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
+  maestro:
+    name: Maestro (${{ matrix.size }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # emulator.wtf has no foldable or resizable device; these cover the phone and two-pane layouts.
+          - size: phone
+            device: model=Pixel7,version=34
+          - size: tablet
+            device: model=Tablet10,version=34
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: debug-apk
+          path: build/apk
 
       - name: Install Maestro
         run: |
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
-      - name: Run feature tests
-        uses: reactivecircus/android-emulator-runner@v2
+      # Starts an emulator.wtf session and connects it to the runner's adb.
+      - name: Start emulator
+        uses: emulator-wtf/actions/use-emulator@v1.0.0
         with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          profile: resizable
-          # The resizable profile defaults to a 12 GB userdata partition; the tests need far less.
-          disk-size: 4096M
-          disable-animations: true
-          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: scripts/feature-tests.sh $(printf -- '--size %s ' $SIZES)
+          api-token: ${{ secrets.EMULATOR_WTF_KEY }}
+          devices: ${{ matrix.device }}
+          max-time-limit: 30m
+
+      - name: Run feature tests
+        run: |
+          adb devices
+          adb shell wm size
+          adb install -r build/apk/gradle-project-debug.apk
+          mkdir -p build/maestro/${{ matrix.size }}
+          maestro test .maestro/tests \
+            --format junit --output build/maestro/${{ matrix.size }}/report.xml \
+            --debug-output build/maestro/${{ matrix.size }}/debug
+
+      # Sessions otherwise run until max-time-limit.
+      - name: Stop emulator session
+        if: always()
+        run: pkill -f ew-cli || true
 
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: feature-test-results
+          name: feature-test-results-${{ matrix.size }}
           path: build/maestro/
           if-no-files-found: ignore
