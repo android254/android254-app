@@ -276,6 +276,16 @@ run_flow() {
 PASSED=()
 FAILED=()
 
+# Progress for the job-progress Claude Code mod (~/.claude-progress/<project>--screenshots.json).
+PROGRESS_TOTAL=$(( ${#THEMES[@]} * ${#FONTS[@]} * ${#FLOWS[@]} ))
+if [[ ${#FLOWS[@]} -le 2 ]]; then PROGRESS_TITLE="Maestro screenshots · ${FLOWS[*]}"; else PROGRESS_TITLE="Maestro screenshots · ${#FLOWS[@]} flows"; fi
+POSTURE="$(adb -s "$SERIAL" shell cmd device_state state 2>/dev/null | tr -d '\r' | sed -n "s/.*Committed state:.*name='\([A-Z_]*\)'.*/\1/p" | head -1 || true)"
+case "$POSTURE" in OPENED) PROGRESS_TITLE+=" (unfolded)" ;; CLOSED) PROGRESS_TITLE+=" (folded)" ;; esac
+progress() {
+  "$ROOT/scripts/progress.sh" screenshots --title "$PROGRESS_TITLE" --total "$PROGRESS_TOTAL" \
+    --done $(( ${#PASSED[@]} + ${#FAILED[@]} )) --failed "${#FAILED[@]}" --current "$1" --state "${2:-running}" || true
+}
+
 trap restore_device EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
@@ -295,6 +305,7 @@ for theme in "${THEMES[@]}"; do
     for flow in "${FLOWS[@]}"; do
       label="$flow $theme-$font"
       log="$OUT/logs/$flow-$theme-$font.log"
+      progress "$flow $theme-$font"
       wake_device
       collapse_shade
       if run_flow "$flow" "$OUT/$flow/$theme-$font" "$log"; then
@@ -319,4 +330,5 @@ if [[ ${#FAILED[@]} -gt 0 ]]; then
 fi
 echo "Output: $OUT"
 
+if [[ ${#FAILED[@]} -eq 0 ]]; then progress "all runs passed" passed; else progress "failed: ${FAILED[*]}" failed; fi
 [[ ${#FAILED[@]} -eq 0 ]]

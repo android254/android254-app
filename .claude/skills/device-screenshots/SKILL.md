@@ -60,8 +60,9 @@ Wrap any change you make outside the script in a `trap … EXIT` that restores i
 
 ## Running
 
+- **Progress line:** `scripts/screenshots.sh` and `scripts/feature-tests.sh` report each run to `~/.claude-progress/` through `scripts/progress.sh`; the user's job-progress mod shows it under the prompt (in progress, paused while waiting on them, passed, failed). Still show the progress grid in replies.
 - **Run in the background**, with output going to a scratchpad log, e.g. `scripts/screenshots.sh -d <serial> --out build/screenshots/pr > <scratchpad>/run.log 2>&1`.
-- **Quick check first:** `--theme light --font 1.0` runs all flows once, in about 5 minutes. Run the full set (about 40 minutes, roughly 2 minutes per run) only after it passes.
+- **First run is the contact-sheet run:** every screenshot run, including the first, is the full set a contact sheet needs: all themes and fonts (light/dark × 1.0/2.0), in both postures on a foldable (folded, then ask the user to unfold), each posture in its own `--out`. Then build the sheets with `scripts/contact-sheets.sh` straight away. Don't do a `--theme light --font 1.0` quick check first: the user wants no separate check-then-rerun pass. Fill any failed gaps afterwards with `--flow`/`--theme`/`--font` into the same `--out`, and rebuild the sheet.
 - **Fill gaps** with `--flow X --flow Y`, `--theme` and `--font` into the same `--out`.
 - **To stop a run:** run `pkill -TERM -f "scripts/screenshots.sh -d <serial>"` *and* `pkill -TERM -f "maestro.*test"`. Bash defers the restore trap until the running maestro java process exits. Then check that the phone was restored.
 - **Direct probes** (`maestro test` on a scratch flow, or `maestro hierarchy`) bypass the script. Wake the phone first (`input keyevent KEYCODE_WAKEUP`). If a probe needs stay-awake or DND, set it yourself and restore it in a trap. Probes are the fastest way to test a selector fix: drive to the screen with a scratch flow that runs the real subflows by absolute path.
@@ -129,6 +130,6 @@ Assertion-only feature tests live apart in `.maestro/tests/` (run with `maestro 
 ## Privacy and sharing
 
 - **Look at every shot before sharing.** Heads-up notifications showed real people's names and messages before DND was added. Reshoot any affected frame. Status-bar icons are fine.
-- **Contact sheets:** build one JPEG per flow, with rows for theme-font and columns for steps, using Pillow in a scratchpad venv and keeping each under about 2 MB. For example, `build/screenshots/pr/contact-sheets/<flow>.jpg`.
+- **Contact sheets (the standard for every feature PR):** build them with `scripts/contact-sheets.sh --in <screenshots out> --device "Pixel Fold, folded (phone)"` (and again with the unfolded `--out` folder and `"Pixel Fold, unfolded"`). One JPEG per flow, under 2 MB: the title is "<Flow> · <device>", columns are steps ("4 · Saved card", from `04-saved-card.png`; override one with `--label "4=…"` alongside `--flow`), rows are light 1.0, dark 1.0, light 2.0, dark 2.0, and `--note` adds footnotes. Sheets land in `<out>/contact-sheets/<flow>.jpg`. Pillow comes from a cached venv outside the repo; don't hand-roll Pillow code. In the PR, put the sheets under "📱 Screenshots / recordings", one bold heading per flow and posture, each with a `<!-- drag <file> here -->` placeholder.
 - **`gh` can't upload images.** Open the folder in Finder (`open <dir>`) so the user can drag the sheets into the PR description or comment. Put `<!-- drag <file> here -->` placeholders in the PR body.
 - **This branch stacks on another PR,** so check `git log origin/main..HEAD` before opening one and target the parent branch if needed.

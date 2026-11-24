@@ -86,11 +86,21 @@ adb_shell() {
   adb -s "$SERIAL" shell "$@" | tr -d '\r'
 }
 
+# Progress for the job-progress Claude Code mod (~/.claude-progress/<project>--feature-tests.json).
+PROGRESS_TOTAL=$(( ${#SIZES[@]} * ${#FONTS[@]} ))
+PROGRESS_DONE=0
+progress() {
+  "$ROOT/scripts/progress.sh" feature-tests --title "Maestro feature tests" --total "$PROGRESS_TOTAL" \
+    --done "$PROGRESS_DONE" --failed "${#failed[@]}" --current "$1" --state "${2:-running}" || true
+}
+failed=()
+
 # ensure_connected <seconds>: if the device dropped off adb (a bumped cable, say), asks for it
 # back and waits up to <seconds>.
 ensure_connected() {
   local waited=0
   [[ "$(adb -s "$SERIAL" get-state 2>/dev/null)" == "device" ]] && return 0
+  progress "waiting: reconnect $SERIAL" paused
   echo "feature-tests: >>> $SERIAL is disconnected. Plug it back in and unlock it; waiting up to $(($1 / 60)) minutes..." >&2
   while [[ "$(adb -s "$SERIAL" get-state 2>/dev/null)" != "device" ]]; do
     if (( waited >= $1 )); then
@@ -183,6 +193,7 @@ posture() {
 wait_for_posture() {
   local want="$1" waited=0
   [[ "$(posture)" == "$want" ]] && return 0
+  progress "waiting: $2" paused
   echo "feature-tests: >>> $2, then unlock it if needed. Waiting up to $((POSTURE_TIMEOUT / 60)) minutes..." >&2
   while [[ "$(posture)" != "$want" ]]; do
     if (( waited >= POSTURE_TIMEOUT )); then
@@ -225,19 +236,21 @@ if [[ "$INSTALL" == "1" ]]; then
   adb -s "$SERIAL" install -r "$APK" || exit 1
 fi
 
-failed=()
 for size in "${SIZES[@]}"; do
   if [[ "$size" == "phone" ]]; then exclude=two-pane; else exclude=single-pane; fi
   if ! apply_size "$size"; then
     failed+=("$size (not set up)")
+    PROGRESS_DONE=$((PROGRESS_DONE + ${#FONTS[@]}))
     continue
   fi
   for font in "${FONTS[@]}"; do
     run="$size-$font"
     [[ -n "${GITHUB_ACTIONS:-}" ]] && echo "::group::Feature tests ($run)"
     echo "feature-tests: $run"
+    progress "$run"
     if ! ensure_connected 300; then
       failed+=("$run (disconnected)")
+      PROGRESS_DONE=$((PROGRESS_DONE + 1))
       continue
     fi
     adb_shell settings put system font_scale "$font" >/dev/null
@@ -249,12 +262,15 @@ for size in "${SIZES[@]}"; do
         --debug-output "$OUT/$run/debug"; then
       failed+=("$run")
     fi
+    PROGRESS_DONE=$((PROGRESS_DONE + 1))
     [[ -n "${GITHUB_ACTIONS:-}" ]] && echo "::endgroup::"
   done
 done
 
 if [[ ${#failed[@]} -gt 0 ]]; then
+  progress "failed: ${failed[*]}" failed
   echo "feature-tests: failed: ${failed[*]}" >&2
   exit 1
 fi
+progress "all runs passed" passed
 echo "feature-tests: all runs passed"
