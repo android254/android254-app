@@ -227,12 +227,13 @@ fun EventCardCompact(
     title: String,
     metaLine: String,
     modifier: Modifier = Modifier,
+    rsvpBadge: (@Composable () -> Unit)? = null,
     spotsBadge: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val spacing = Android254Theme.spacing
     val colorScheme = MaterialTheme.colorScheme
-    Android254Card(modifier.fillMaxWidth(), onClick = onClick) {
+    Android254Card(modifier.fillMaxWidth(), onClick = onClick, elevated = false) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(spacing.space16),
@@ -265,6 +266,7 @@ fun EventCardCompact(
                     )
                 }
                 spotsBadge?.invoke()
+                rsvpBadge?.invoke()
             }
             Icon(
                 painter = painterResource(Android254Icons.ChevronRight),
