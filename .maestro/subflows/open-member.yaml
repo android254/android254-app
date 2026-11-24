@@ -1,21 +1,15 @@
-# Scrolls the People directory until a member's card shows, then taps it.
+# Scrolls the People directory until a member's list row shows, then taps it.
 #
-# Why: scrollUntilVisible swipes mid-screen, which is the detail pane from 600dp. Swiping on the
-# left of the screen is in the list at every width (same approach as flows/jobs.yaml).
+# Why the headline, not the name: a member's name is also on their "People you should meet"
+# card, which has no tap target, so tapping the name can hit the card and open nothing. The
+# headline is only on the list row (and on the profile once it's open).
 #
 # Parameters (env):
-#   MEMBER  regex of the member's card text, e.g. ".*Zawadi Hassan.*".
+#   HEADLINE  the member's headline, e.g. "Designer who codes Compose".
 appId: ke.kotlinke.android254
 ---
-- repeat:
-    while:
-      notVisible: ${MEMBER}
-    times: 12
-    commands:
-      - swipe:
-          start: 20%, 75%
-          end: 20%, 35%
-          duration: 400
-- tapOn:
-    text: ${MEMBER}
-    index: 0
+- runFlow:
+    file: scroll-list-to.yaml
+    env:
+      TARGET: ${HEADLINE}
+- tapOn: ${HEADLINE}

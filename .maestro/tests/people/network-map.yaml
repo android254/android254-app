@@ -3,21 +3,23 @@ name: People network map
 ---
 # Relies on the demo user being connected to Brian Otieno, Faith Achieng and Amani Kimani
 # (core/testing CommunityFixtures.connections), so the summary reads "3 connections".
+# The map draws its labels on a canvas, so Maestro sees only its accessibility summary,
+# "Network map: 3 connections" (what TalkBack reads). That marks the map as open.
 - runFlow: ../../subflows/open-people.yaml
 
 - assertVisible: "Your network"
 - assertVisible: "3 connections.*"
 - assertVisible: "Show map"
-- assertNotVisible: "Know each other"
+- assertNotVisible: "Network map: 3 connections"
 
 - tapOn: "Show map"
 - extendedWaitUntil:
-    visible: "Know each other"
+    visible: "Network map: 3 connections"
     timeout: 20000
 - assertVisible: "Hide map"
 
 - tapOn: "Hide map"
 - extendedWaitUntil:
-    notVisible: "Know each other"
+    notVisible: "Network map: 3 connections"
     timeout: 20000
 - assertVisible: "Show map"

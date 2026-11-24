@@ -31,7 +31,26 @@ name: People filters
     timeout: 20000
 - assertVisible: ".*Faith Achieng.*"
 
-# Faith is a Speaker who is not open to work, so she leaves the list.
+# Everyone restores the full list, with the network card back. It comes before Open to work so
+# the chip row is never swiped right: past the row's start, that swipe flips the pager to Jobs.
+- tapOn:
+    text: "Everyone"
+    index: 0
+- extendedWaitUntil:
+    visible: "Your network|People you should meet"
+    timeout: 20000
+
+# Faith is not open to work, so she leaves the list; Brian is, so he stays.
+# At 2.0 font the chip row is wider than the screen, so swipe it left until the chip shows.
+# Swiping left past the row's end is harmless: People is the last tab.
+- repeat:
+    while:
+      notVisible: "Open to work"
+    times: 4
+    commands:
+      - swipe:
+          from: "Speakers"
+          direction: LEFT
 - tapOn:
     text: "Open to work"
     index: 0
@@ -39,11 +58,3 @@ name: People filters
     notVisible: ".*Faith Achieng.*"
     timeout: 20000
 - assertVisible: ".*Brian Otieno.*"
-
-# Everyone restores the full list, with the network card back.
-- tapOn:
-    text: "Everyone"
-    index: 0
-- extendedWaitUntil:
-    visible: "Your network|People you should meet"
-    timeout: 20000
