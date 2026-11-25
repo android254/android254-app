@@ -19,6 +19,9 @@ iosApp/KotlinMultiplatformLinkedPackage/
 .claude/scheduled_tasks.lock
 .idea/
 
+# Local Codex guidance and workspace metadata
+/.codex/
+
 # Claude Code worktrees
 .claude/worktrees/
 

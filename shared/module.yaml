@@ -13,6 +13,8 @@ dependencies:
   - //core/platform
   - //feature/community/community-api
   - //feature/community/community-impl
+  - //feature/events/events-api
+  - //feature/events/events-impl
   - //feature/home/home-api
   - //feature/home/home-impl
   - //feature/jobs/jobs-api

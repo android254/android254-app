@@ -234,6 +234,7 @@ fun ChipStyle.insets(
  * A pill of 32dp visual height inside a touch target of at least 48dp. [selected] is `null` for a plain chip, and
  * `true` or `false` for a toggle. Pressed and focused come from the interaction source. Focus draws the shared focus
  * ring. The count shows only when both [count] and [countColors] are set.
+ * Set [animateSelection] to false to update the check and content width immediately.
  */
 @Composable
 fun Chip(
@@ -249,6 +250,7 @@ fun Chip(
     count: String? = null,
     countColors: ChipCountColors? = null,
     enabled: Boolean = true,
+    animateSelection: Boolean = true,
 ) {
     val sizes = Android254Theme.sizes
     val spacing = Android254Theme.spacing
@@ -326,9 +328,13 @@ fun Chip(
         Row(
             Modifier
                 .defaultMinSize(minHeight = sizes.chipHeight)
-                // Width follows the content. It animates when the check appears or disappears, and snaps under reduce motion.
-                .animateContentSize(motion.spatial<IntSize>())
-                .background(containerColor, shape)
+                .then(
+                    if (animateSelection) {
+                        Modifier.animateContentSize(motion.spatial<IntSize>())
+                    } else {
+                        Modifier
+                    },
+                ).background(containerColor, shape)
                 .stateLayer(colors.pressedOverlay, active = enabled && pressed, shape)
                 .border(sizes.outlineBorder, borderColor, shape)
                 .focusRing(showFocus, shape)
@@ -345,15 +351,24 @@ fun Chip(
                 )
             }
             // The check scales and fades in on the spatial spring. The Row's animateContentSize animates the width.
-            AnimatedVisibility(
-                visible = showCheck,
-                enter =
-                    fadeIn(motion.spatial<Float>()) +
-                        scaleIn(motion.spatial<Float>(), initialScale = Android254MotionTokens.BADGE_POP_FROM_SCALE),
-                exit =
-                    fadeOut(motion.spatial<Float>()) +
-                        scaleOut(motion.spatial<Float>(), targetScale = Android254MotionTokens.BADGE_POP_FROM_SCALE),
-            ) {
+            if (animateSelection) {
+                AnimatedVisibility(
+                    visible = showCheck,
+                    enter =
+                        fadeIn(motion.spatial<Float>()) +
+                            scaleIn(motion.spatial<Float>(), initialScale = Android254MotionTokens.BADGE_POP_FROM_SCALE),
+                    exit =
+                        fadeOut(motion.spatial<Float>()) +
+                            scaleOut(motion.spatial<Float>(), targetScale = Android254MotionTokens.BADGE_POP_FROM_SCALE),
+                ) {
+                    Icon(
+                        painter = painterResource(Android254Icons.Check),
+                        contentDescription = null,
+                        modifier = Modifier.size(sizes.iconMd),
+                        tint = contentColor,
+                    )
+                }
+            } else if (showCheck) {
                 Icon(
                     painter = painterResource(Android254Icons.Check),
                     contentDescription = null,
@@ -405,6 +420,7 @@ fun Chip(
     enabled: Boolean = true,
     leadingIcon: DrawableResource? = null,
     count: String? = null,
+    animateSelection: Boolean = true,
 ) {
     val scheme = MaterialTheme.colorScheme
     Chip(
@@ -425,6 +441,7 @@ fun Chip(
         count = count.takeIf { style.showsCount() },
         countColors = style.countColors(selected, scheme),
         enabled = enabled,
+        animateSelection = animateSelection,
     )
 }
 

@@ -2,6 +2,27 @@
 <resources>
     <string name="tab_home">Home</string>
     <string name="tab_events">Events</string>
+    <string name="events_title">Events</string>
+    <string name="events_notifications">Notifications</string>
+    <string name="events_my_chapter">My chapters</string>
+    <string name="events_upcoming">Upcoming</string>
+    <string name="events_past">Past</string>
+    <string name="events_month">Month</string>
+    <string name="events_week">Week</string>
+    <string name="events_previous">Previous</string>
+    <string name="events_next">Next</string>
+    <string name="events_meetup_legend">Meetup</string>
+    <string name="events_workshop_legend">Workshop</string>
+    <string name="events_no_events">No events</string>
+    <string name="events_count">%1$d events</string>
+    <string name="events_error_title">Couldn’t load events</string>
+    <string name="events_error_body">Check your connection and try again. Events you’ve RSVP’d to are saved on this device.</string>
+    <string name="events_try_again">Try again</string>
+    <string name="events_offline_note">Check your connection and try again. Events you’ve RSVP’d to are saved on this device.</string>
+    <string name="events_empty_title">Nothing on this day</string>
+    <string name="events_empty_body">Days marked in the calendar have meetups or workshops.%1$s</string>
+    <string name="events_empty_next">The next one is %1$s.</string>
+    <string name="events_show_upcoming">Show all upcoming</string>
     <string name="tab_community">Community</string>
     <string name="tab_profile">Profile</string>
     <string name="placeholder_root_body">%1$s is coming soon.</string>

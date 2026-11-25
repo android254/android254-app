@@ -13,6 +13,7 @@ import ke.kotlinke.android254.core.network.di.networkModule
 import ke.kotlinke.android254.core.platform.di.platformModule
 import ke.kotlinke.android254.core.platform.push.PushTokenRegistration
 import ke.kotlinke.android254.feature.community.impl.communityModule
+import ke.kotlinke.android254.feature.events.impl.eventsModule
 import ke.kotlinke.android254.feature.home.impl.homeModule
 import ke.kotlinke.android254.feature.jobs.impl.jobsModule
 import ke.kotlinke.android254.feature.onboarding.impl.onboardingModule
@@ -40,6 +41,7 @@ val appModule =
         includes(placeholderNavigationModule)
         includes(homeModule)
         includes(communityModule)
+        includes(eventsModule)
         includes(jobsModule)
         includes(talksModule)
         includes(onboardingModule)

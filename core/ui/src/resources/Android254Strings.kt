@@ -11,6 +11,27 @@ import org.jetbrains.compose.resources.StringResource
 object Android254Strings {
     val TabHome: StringResource get() = Res.string.tab_home
     val TabEvents: StringResource get() = Res.string.tab_events
+    val EventsTitle: StringResource get() = Res.string.events_title
+    val EventsNotifications: StringResource get() = Res.string.events_notifications
+    val EventsMyChapter: StringResource get() = Res.string.events_my_chapter
+    val EventsUpcoming: StringResource get() = Res.string.events_upcoming
+    val EventsPast: StringResource get() = Res.string.events_past
+    val EventsMonth: StringResource get() = Res.string.events_month
+    val EventsWeek: StringResource get() = Res.string.events_week
+    val EventsPrevious: StringResource get() = Res.string.events_previous
+    val EventsNext: StringResource get() = Res.string.events_next
+    val EventsMeetupLegend: StringResource get() = Res.string.events_meetup_legend
+    val EventsWorkshopLegend: StringResource get() = Res.string.events_workshop_legend
+    val EventsNoEvents: StringResource get() = Res.string.events_no_events
+    val EventsCount: StringResource get() = Res.string.events_count
+    val EventsErrorTitle: StringResource get() = Res.string.events_error_title
+    val EventsErrorBody: StringResource get() = Res.string.events_error_body
+    val EventsTryAgain: StringResource get() = Res.string.events_try_again
+    val EventsOfflineNote: StringResource get() = Res.string.events_offline_note
+    val EventsEmptyTitle: StringResource get() = Res.string.events_empty_title
+    val EventsEmptyBody: StringResource get() = Res.string.events_empty_body
+    val EventsEmptyNext: StringResource get() = Res.string.events_empty_next
+    val EventsShowUpcoming: StringResource get() = Res.string.events_show_upcoming
     val TabCommunity: StringResource get() = Res.string.tab_community
     val TabProfile: StringResource get() = Res.string.tab_profile
     val PlaceholderRootBody: StringResource get() = Res.string.placeholder_root_body
