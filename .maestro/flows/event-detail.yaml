@@ -1,0 +1,45 @@
+appId: ke.kotlinke.android254
+---
+# Open the seeded January meetup through the real Events list. Advancing by visible month name
+# avoids depending on the phone's current month while keeping the journey entirely in the app.
+- runFlow: ../subflows/launch-home.yaml
+- tapOn: "Events"
+- extendedWaitUntil:
+    visible: "Upcoming"
+    timeout: 20000
+- tapOn: "Month"
+- repeat:
+    while:
+      notVisible: "January 2027"
+    commands:
+      - tapOn: "Next"
+- tapOn: "2027-01-23, 1 events"
+- extendedWaitUntil:
+    visible: "Nairobi meetup: January 2027"
+    timeout: 20000
+- tapOn: "Nairobi meetup: January 2027"
+- extendedWaitUntil:
+    visible: "Westlands Tech Hub"
+    timeout: 20000
+- assertVisible: "Savanna Cloud"
+- assertVisible: "Event details"
+- assertVisible: "Westlands Tech Hub"
+- takeScreenshot: 01-event-detail-top
+
+- scrollUntilVisible:
+    element: "Compose previews that earn their place"
+    direction: DOWN
+    timeout: 20000
+- assertVisible: "Compose previews that earn their place"
+- assertVisible: "Amina Yusuf"
+- assertVisible: "Event details"
+- takeScreenshot: 02-event-detail-agenda
+
+- scrollUntilVisible:
+    element: "Getting there"
+    direction: DOWN
+    timeout: 20000
+- assertVisible: "Getting there"
+- assertVisible: "Wi-Fi"
+- assertVisible: "Event details"
+- takeScreenshot: 03-event-detail-venue
