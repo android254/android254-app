@@ -33,7 +33,17 @@ data class FakeConditionsState(
     val writeFailure: DomainError? = null,
     val offline: Boolean = false,
     val pageSize: Int = 50,
+    val rsvpScenario: RsvpScenario? = null,
 )
+
+enum class RsvpScenario {
+    Going,
+    Waitlisted,
+    Failure,
+    TimeoutWithSuccess,
+    TimeoutWithoutSuccess,
+    UnresolvedStatus,
+}
 
 /**
  * The shared switchboard for the fake repositories. Every fake reads its [state] on each call, so one instance can

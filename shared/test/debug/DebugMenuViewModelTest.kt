@@ -3,6 +3,7 @@ package ke.kotlinke.android254.debug
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
+import ke.kotlinke.android254.core.testing.conditions.RsvpScenario
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
@@ -15,6 +16,7 @@ class DebugMenuViewModelTest {
             writeFailure = DebugFailure.None,
             offline = false,
             smallPages = false,
+            rsvpScenario = RsvpScenario.Going,
         )
 
     @Test
@@ -94,6 +96,22 @@ class DebugMenuViewModelTest {
     }
 
     @Test
+    fun `rsvp scenario selection is exposed and reset restores going`() {
+        val conditions = FakeConditions()
+        val viewModel = DebugMenuViewModel(conditions)
+
+        viewModel.onEvent(DebugMenuEvent.RsvpScenarioSelected(RsvpScenario.TimeoutWithSuccess))
+
+        assertEquals(RsvpScenario.TimeoutWithSuccess, viewModel.state.value.rsvpScenario)
+        assertEquals(RsvpScenario.TimeoutWithSuccess, conditions.state.value.rsvpScenario)
+
+        viewModel.onEvent(DebugMenuEvent.ResetClicked)
+
+        assertEquals(RsvpScenario.Going, viewModel.state.value.rsvpScenario)
+        assertEquals(null, conditions.state.value.rsvpScenario)
+    }
+
+    @Test
     fun `a view model built on changed conditions shows them`() {
         val conditions =
             FakeConditions(
@@ -103,6 +121,7 @@ class DebugMenuViewModelTest {
                     writeFailure = DomainError.Unknown(null),
                     offline = true,
                     pageSize = 2,
+                    rsvpScenario = RsvpScenario.Waitlisted,
                 ),
             )
 
@@ -115,6 +134,7 @@ class DebugMenuViewModelTest {
                 writeFailure = DebugFailure.Unknown,
                 offline = true,
                 smallPages = true,
+                rsvpScenario = RsvpScenario.Waitlisted,
             ),
             viewModel.state.value,
         )

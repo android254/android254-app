@@ -3,6 +3,7 @@ package ke.kotlinke.android254.debug
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
+import ke.kotlinke.android254.core.testing.conditions.RsvpScenario
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -34,6 +35,7 @@ data class DebugMenuUiState(
     val writeFailure: DebugFailure,
     val offline: Boolean,
     val smallPages: Boolean,
+    val rsvpScenario: RsvpScenario,
 )
 
 /** What the debug menu sends in. */
@@ -57,6 +59,8 @@ sealed interface DebugMenuEvent {
     data class SmallPagesChanged(
         val enabled: Boolean,
     ) : DebugMenuEvent
+
+    data class RsvpScenarioSelected(val scenario: RsvpScenario) : DebugMenuEvent
 
     data object ResetClicked : DebugMenuEvent
 }
@@ -101,6 +105,8 @@ class DebugMenuViewModel(
                 change { copy(pageSize = pageSizeFor(event.enabled)) }
             }
 
+            is DebugMenuEvent.RsvpScenarioSelected -> change { copy(rsvpScenario = event.scenario) }
+
             DebugMenuEvent.ResetClicked -> {
                 change { FakeConditionsState() }
             }
@@ -124,4 +130,5 @@ private fun FakeConditionsState.toMenuState(): DebugMenuUiState =
         writeFailure = DebugFailure.entries.firstOrNull { it.error == writeFailure } ?: DebugFailure.None,
         offline = offline,
         smallPages = pageSize == SMALL_PAGE_SIZE,
+        rsvpScenario = rsvpScenario ?: RsvpScenario.Going,
     )

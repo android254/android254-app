@@ -18,11 +18,13 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.testing.conditions.RsvpScenario
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.Button
 import ke.kotlinke.android254.core.ui.components.ButtonStyle
 import ke.kotlinke.android254.core.ui.components.SectionHeader
 import ke.kotlinke.android254.core.ui.components.SegmentedButton
+import ke.kotlinke.android254.core.ui.components.SelectableCard
 import ke.kotlinke.android254.core.ui.components.SettingsRow
 import ke.kotlinke.android254.core.ui.components.SettingsRowTrailing
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
@@ -124,6 +126,21 @@ fun DebugMenuContent(
                         onCheckedChange = { onEvent(DebugMenuEvent.SmallPagesChanged(it)) },
                     ),
             )
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
+                SectionHeader(title = stringResource(Android254Strings.DebugMenuRsvpScenario))
+                val scenarios = RsvpScenario.entries
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
+                    scenarios.forEach { scenario ->
+                        SelectableCard(
+                            selected = scenario == state.rsvpScenario,
+                            title = stringResource(scenario.label()),
+                            description = null,
+                            onClick = { onEvent(DebugMenuEvent.RsvpScenarioSelected(scenario)) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
             Button(
                 text = stringResource(Android254Strings.DebugMenuReset),
                 onClick = { onEvent(DebugMenuEvent.ResetClicked) },
@@ -143,6 +160,7 @@ class DebugMenuPreviewProvider : PreviewParameterProvider<DebugMenuUiState> {
                 writeFailure = DebugFailure.None,
                 offline = false,
                 smallPages = false,
+                rsvpScenario = RsvpScenario.Going,
             ),
             DebugMenuUiState(
                 latency = DebugLatency.Long,
@@ -150,6 +168,7 @@ class DebugMenuPreviewProvider : PreviewParameterProvider<DebugMenuUiState> {
                 writeFailure = DebugFailure.Forbidden,
                 offline = false,
                 smallPages = true,
+                rsvpScenario = RsvpScenario.Failure,
             ),
             DebugMenuUiState(
                 latency = DebugLatency.Short,
@@ -157,9 +176,21 @@ class DebugMenuPreviewProvider : PreviewParameterProvider<DebugMenuUiState> {
                 writeFailure = DebugFailure.None,
                 offline = true,
                 smallPages = false,
+                rsvpScenario = RsvpScenario.TimeoutWithSuccess,
             ),
         )
 }
+
+@Composable
+private fun RsvpScenario.label() =
+    when (this) {
+        RsvpScenario.Going -> Android254Strings.DebugMenuRsvpGoing
+        RsvpScenario.Waitlisted -> Android254Strings.DebugMenuRsvpWaitlisted
+        RsvpScenario.Failure -> Android254Strings.DebugMenuRsvpFailure
+        RsvpScenario.TimeoutWithSuccess -> Android254Strings.DebugMenuRsvpTimeoutSuccess
+        RsvpScenario.TimeoutWithoutSuccess -> Android254Strings.DebugMenuRsvpTimeoutNoSuccess
+        RsvpScenario.UnresolvedStatus -> Android254Strings.DebugMenuRsvpUnresolved
+    }
 
 @Android254ComponentPreviews
 @Composable

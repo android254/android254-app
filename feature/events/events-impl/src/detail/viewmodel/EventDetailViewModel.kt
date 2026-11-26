@@ -1,11 +1,18 @@
 package ke.kotlinke.android254.feature.events.impl.detail.viewmodel
 
 import androidx.lifecycle.viewModelScope
+import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
+import ke.kotlinke.android254.core.domain.attendance.Rsvp
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventLocation
+import ke.kotlinke.android254.core.domain.events.EventStatus
+import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.repository.EventRepository
+import ke.kotlinke.android254.core.domain.repository.RsvpRepository
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.result.onFailure
+import ke.kotlinke.android254.core.domain.result.onSuccess
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,17 +23,26 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EventDetailViewModel(
     private val eventRepository: EventRepository,
+    private val rsvpRepository: RsvpRepository,
     eventId: EventId,
 ) : Android254ViewModel<EventDetailUiState, EventDetailEvent, EventDetailEffect>(EventDetailUiState.Loading) {
     private data class Request(val eventId: EventId, val attempt: Int)
 
     private val request = MutableStateFlow(Request(eventId, 0))
     private val visibleEvent = MutableStateFlow<Event?>(null)
+    private val visibleRsvp = MutableStateFlow<Rsvp?>(null)
     private val visibleSessions = MutableStateFlow(emptyList<ke.kotlinke.android254.core.domain.events.Session>())
+    private var refreshQueued = false
+    private var actionSequence = 0L
+    private var confirmedWriteSequence = 0L
 
     init {
         viewModelScope.launch {
@@ -63,6 +79,16 @@ class EventDetailViewModel(
             }
         }
         viewModelScope.launch {
+            request.flatMapLatest { current -> rsvpRepository.observeRsvp(current.eventId) }
+                .collect { rsvp ->
+                    val latest = visibleRsvp.value
+                    if (latest == null || rsvp.updatedAt >= latest.updatedAt) {
+                        visibleRsvp.value = rsvp
+                        updateContent { copy(rsvp = rsvp.status) }
+                    }
+                }
+        }
+        viewModelScope.launch {
             request.flatMapLatest { current ->
                 eventRepository.observeSessions(current.eventId)
                     .catch { emit(emptyList()) }
@@ -75,7 +101,7 @@ class EventDetailViewModel(
                 visibleSessions.value = sorted
                 val content = state.value as? EventDetailUiState.Content
                 if (content != null && content.event.id == current) {
-                    setState { EventDetailUiState.Content(content.event, sorted) }
+                    setState { content.copy(sessions = sorted) }
                 }
             }
         }
@@ -84,9 +110,20 @@ class EventDetailViewModel(
     override fun onEvent(event: EventDetailEvent) {
         when (event) {
             EventDetailEvent.Retry -> request.value = request.value.copy(attempt = request.value.attempt + 1)
+            EventDetailEvent.RsvpClicked -> writeRsvp(PendingAction.Rsvp)
+            EventDetailEvent.CancelClicked -> updateContent { copy(cancelDialog = true) }
+            EventDetailEvent.KeepRsvpClicked -> updateContent { copy(cancelDialog = false) }
+            EventDetailEvent.ConfirmCancelClicked -> {
+                updateContent { copy(cancelDialog = false) }
+                writeRsvp(PendingAction.Cancel)
+            }
+            EventDetailEvent.CheckStatusClicked -> viewModelScope.launch { reconcileUnknown() }
+            EventDetailEvent.RefreshPulled -> refresh()
+            EventDetailEvent.ConfirmationDismissed -> updateContent { copy(confirmationSheet = false) }
             is EventDetailEvent.EventChanged -> {
                 if (event.eventId != request.value.eventId) {
                     visibleEvent.value = null
+                    visibleRsvp.value = null
                     visibleSessions.value = emptyList()
                     setState { EventDetailUiState.Loading }
                     request.value = Request(event.eventId, request.value.attempt + 1)
@@ -97,8 +134,143 @@ class EventDetailViewModel(
 
     private fun stateFor(event: Event): EventDetailUiState =
         when (event.location) {
-            is EventLocation.InPerson -> EventDetailUiState.Content(event, visibleSessions.value)
+            is EventLocation.InPerson -> {
+                val old = state.value as? EventDetailUiState.Content
+                EventDetailUiState.Content(
+                    event = event,
+                    sessions = visibleSessions.value,
+                    rsvp = old?.rsvp ?: visibleRsvp.value?.status ?: RsvpStatus.NotResponded,
+                    pendingAction = old?.pendingAction,
+                    checkingStatus = old?.checkingStatus ?: false,
+                    cancelDialog = old?.cancelDialog ?: false,
+                    confirmationSheet = old?.confirmationSheet ?: false,
+                    unresolved = old?.unresolved ?: false,
+                    unresolvedAction = old?.unresolvedAction,
+                    actionError = old?.actionError ?: false,
+                    refreshing = old?.refreshing ?: false,
+                    refreshError = old?.refreshError ?: false,
+                )
+            }
             is EventLocation.Online -> EventDetailUiState.UnsupportedOnline
         }
+
+    private fun updateContent(reduce: EventDetailUiState.Content.() -> EventDetailUiState.Content) {
+        setState { (this as? EventDetailUiState.Content)?.reduce() ?: this }
+    }
+
+    private fun writeRsvp(action: PendingAction) {
+        val initial = state.value as? EventDetailUiState.Content ?: return
+        if (initial.pendingAction != null || initial.checkingStatus || initial.unresolved || initial.event.status == EventStatus.Cancelled) return
+        viewModelScope.launch {
+            updateContent { copy(pendingAction = action, actionError = false) }
+            val result = withTimeoutOrNull(10.seconds) {
+                if (action == PendingAction.Rsvp) rsvpRepository.rsvp(initial.event.id) else rsvpRepository.cancelRsvp(initial.event.id)
+            }
+            if (result == null) {
+                updateContent { copy(checkingStatus = true, unresolvedAction = action) }
+                reconcileStatus(action)
+            } else {
+                when (result) {
+                    is DomainResult.Success -> applyRsvp(result.value, action)
+                    is DomainResult.Failure -> {
+                        if (result.error is ke.kotlinke.android254.core.domain.result.DomainError.Validation && action == PendingAction.Rsvp) {
+                            refreshEventForCancellation(initial.event.chapterId)
+                        }
+                        if ((state.value as? EventDetailUiState.Content)?.event?.status != EventStatus.Cancelled) {
+                            updateContent { copy(pendingAction = null, actionError = true) }
+                        }
+                    }
+                }
+            }
+            finishWrite()
+        }
+    }
+
+    private suspend fun reconcileUnknown() {
+        val current = state.value as? EventDetailUiState.Content ?: return
+        if (!current.unresolved || current.checkingStatus || current.pendingAction != null) return
+        updateContent { copy(checkingStatus = true, unresolved = false) }
+        reconcileStatus(current.unresolvedAction ?: PendingAction.Rsvp)
+        finishWrite()
+    }
+
+    private suspend fun reconcileStatus(action: PendingAction) {
+        val result = withTimeoutOrNull(3.seconds) { rsvpRepository.refreshRsvp(request.value.eventId) }
+        when (result) {
+            is DomainResult.Success -> {
+                val notCompleted = action == PendingAction.Rsvp && result.value.status == RsvpStatus.NotResponded
+                applyRsvp(result.value, action, actionError = notCompleted)
+            }
+            is DomainResult.Failure, null -> updateContent { copy(pendingAction = null, checkingStatus = false, unresolved = true) }
+        }
+    }
+
+    private fun applyRsvp(rsvp: Rsvp, action: PendingAction, actionError: Boolean = false) {
+        val status = rsvp.status
+        visibleRsvp.value = rsvp
+        confirmedWriteSequence += 1
+        updateContent {
+            copy(
+                rsvp = status,
+                pendingAction = null,
+                checkingStatus = false,
+                unresolved = false,
+                unresolvedAction = null,
+                actionError = actionError,
+                confirmationSheet = status == RsvpStatus.Going && action == PendingAction.Rsvp,
+            )
+        }
+        if (status == RsvpStatus.Going && action == PendingAction.Rsvp) {
+            actionSequence += 1
+            sendEffect(EventDetailEffect.PlayCelebration(actionSequence))
+        }
+    }
+
+    private suspend fun finishWrite() {
+        if (refreshQueued) {
+            refreshQueued = false
+            refreshNow()
+        }
+    }
+
+    private fun refresh() {
+        val current = state.value as? EventDetailUiState.Content ?: return
+        if (current.pendingAction != null || current.checkingStatus) {
+            refreshQueued = true
+            return
+        }
+        viewModelScope.launch { refreshNow() }
+    }
+
+    private suspend fun refreshNow() {
+        val current = state.value as? EventDetailUiState.Content ?: return
+        val startingWriteSequence = confirmedWriteSequence
+        updateContent { copy(refreshing = true, refreshError = false) }
+        val result = withTimeoutOrNull(3.seconds) {
+            coroutineScope {
+                val events = async { eventRepository.refresh(current.event.chapterId) }
+                val rsvp = async { rsvpRepository.refreshRsvp(current.event.id) }
+                events.await() to rsvp.await()
+            }
+        }
+        if (result == null) {
+            updateContent { copy(refreshing = false, refreshError = true) }
+        } else {
+            val (eventResult, rsvpResult) = result
+            rsvpResult.onSuccess {
+                if (confirmedWriteSequence == startingWriteSequence) {
+                    visibleRsvp.value = it
+                    updateContent { copy(rsvp = it.status, unresolved = false, unresolvedAction = null) }
+                }
+            }
+            updateContent {
+                copy(refreshing = false, refreshError = eventResult is DomainResult.Failure || rsvpResult is DomainResult.Failure)
+            }
+        }
+    }
+
+    private suspend fun refreshEventForCancellation(chapterId: ChapterId) {
+        withTimeoutOrNull(3.seconds) { eventRepository.refresh(chapterId) }
+    }
 
 }
