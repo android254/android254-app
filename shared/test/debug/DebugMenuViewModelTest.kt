@@ -112,6 +112,22 @@ class DebugMenuViewModelTest {
     }
 
     @Test
+    fun `cancelled event race scenario is selectable and reset clears its event`() {
+        val conditions = FakeConditions()
+        val viewModel = DebugMenuViewModel(conditions)
+
+        viewModel.onEvent(DebugMenuEvent.RsvpScenarioSelected(RsvpScenario.CancelledEventRace))
+
+        assertEquals(RsvpScenario.CancelledEventRace, viewModel.state.value.rsvpScenario)
+        assertEquals(RsvpScenario.CancelledEventRace, conditions.state.value.rsvpScenario)
+
+        viewModel.onEvent(DebugMenuEvent.ResetClicked)
+
+        assertEquals(null, conditions.state.value.eventCancelledDuringWrite)
+        assertEquals(null, conditions.state.value.rsvpScenario)
+    }
+
+    @Test
     fun `a view model built on changed conditions shows them`() {
         val conditions =
             FakeConditions(

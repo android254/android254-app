@@ -66,16 +66,14 @@ class EventDetailViewModel(
                     }
                 }
             }.collectLatest { result ->
-                when (result) {
-                    is DomainResult.Success -> {
-                        visibleEvent.value = result.value
-                        setState { stateFor(result.value) }
+                result
+                    .onSuccess {
+                        visibleEvent.value = it
+                        setState { stateFor(it) }
                     }
-
-                    is DomainResult.Failure -> {
+                    .onFailure {
                         if (visibleEvent.value == null) setState { EventDetailUiState.Error }
                     }
-                }
             }
         }
         viewModelScope.launch {
@@ -170,17 +168,21 @@ class EventDetailViewModel(
                 updateContent { copy(checkingStatus = true, unresolvedAction = action) }
                 reconcileStatus(action)
             } else {
-                when (result) {
-                    is DomainResult.Success -> applyRsvp(result.value, action)
-                    is DomainResult.Failure -> {
-                        if (result.error is ke.kotlinke.android254.core.domain.result.DomainError.Validation && action == PendingAction.Rsvp) {
-                            refreshEventForCancellation(initial.event.chapterId)
-                        }
-                        if ((state.value as? EventDetailUiState.Content)?.event?.status != EventStatus.Cancelled) {
-                            updateContent { copy(pendingAction = null, actionError = true) }
-                        }
+                var eventCancellationReported = false
+                var actionFailed = false
+                result
+                    .onSuccess { applyRsvp(it, action) }
+                    .onFailure { error ->
+                        actionFailed = true
+                        eventCancellationReported = error is ke.kotlinke.android254.core.domain.result.DomainError.Validation
                     }
+                if (eventCancellationReported && action == PendingAction.Rsvp) {
+                    refreshEventForCancellation(initial.event.chapterId)
                 }
+                val eventCancelled = (state.value as? EventDetailUiState.Content)?.event?.status == EventStatus.Cancelled
+                if (actionFailed) {
+                    updateContent { copy(pendingAction = null, checkingStatus = false, actionError = !eventCancelled) }
+                    }
             }
             finishWrite()
         }
@@ -196,12 +198,17 @@ class EventDetailViewModel(
 
     private suspend fun reconcileStatus(action: PendingAction) {
         val result = withTimeoutOrNull(3.seconds) { rsvpRepository.refreshRsvp(request.value.eventId) }
-        when (result) {
-            is DomainResult.Success -> {
-                val notCompleted = action == PendingAction.Rsvp && result.value.status == RsvpStatus.NotResponded
-                applyRsvp(result.value, action, actionError = notCompleted)
-            }
-            is DomainResult.Failure, null -> updateContent { copy(pendingAction = null, checkingStatus = false, unresolved = true) }
+        if (result == null) {
+            updateContent { copy(pendingAction = null, checkingStatus = false, unresolved = true) }
+        } else {
+            result
+                .onSuccess {
+                    val notCompleted = action == PendingAction.Rsvp && it.status == RsvpStatus.NotResponded
+                    applyRsvp(it, action, actionError = notCompleted)
+                }
+                .onFailure {
+                    updateContent { copy(pendingAction = null, checkingStatus = false, unresolved = true) }
+                }
         }
     }
 
@@ -257,15 +264,16 @@ class EventDetailViewModel(
             updateContent { copy(refreshing = false, refreshError = true) }
         } else {
             val (eventResult, rsvpResult) = result
+            var refreshError = false
+            eventResult.onFailure { refreshError = true }
+            rsvpResult.onFailure { refreshError = true }
             rsvpResult.onSuccess {
                 if (confirmedWriteSequence == startingWriteSequence) {
                     visibleRsvp.value = it
                     updateContent { copy(rsvp = it.status, unresolved = false, unresolvedAction = null) }
                 }
             }
-            updateContent {
-                copy(refreshing = false, refreshError = eventResult is DomainResult.Failure || rsvpResult is DomainResult.Failure)
-            }
+            updateContent { copy(refreshing = false, refreshError = refreshError) }
         }
     }
 

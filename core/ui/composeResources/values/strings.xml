@@ -79,6 +79,7 @@
     <string name="debug_menu_rsvp_timeout_success">Timeout · success</string>
     <string name="debug_menu_rsvp_timeout_no_success">Timeout · no RSVP</string>
     <string name="debug_menu_rsvp_unresolved">Unresolved status</string>
+    <string name="debug_menu_rsvp_cancelled_event_race">Event cancelled during RSVP</string>
     <string name="tab_community">Community</string>
     <string name="tab_profile">Profile</string>
     <string name="placeholder_root_body">%1$s is coming soon.</string>

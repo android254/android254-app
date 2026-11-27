@@ -606,6 +606,7 @@ private class EventDetailPreviewProvider : PreviewParameterProvider<EventDetailP
         EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going, confirmationSheet = true)),
         EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going, cancelDialog = true)),
         EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Waitlisted(2))),
+        EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, actionError = true)),
         EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, unresolved = true)),
         EventDetailPreview(EventDetailUiState.Content(sampleEvent.copy(status = EventStatus.Cancelled), sampleSessions, rsvp = RsvpStatus.Going)),
         EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, refreshing = true)),

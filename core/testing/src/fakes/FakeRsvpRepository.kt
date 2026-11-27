@@ -119,6 +119,11 @@ class FakeRsvpRepository(
                 delay(11_000)
                 DomainResult.Failure(DomainError.Network)
             }
+            RsvpScenario.CancelledEventRace -> {
+                conditions.set(current.copy(eventCancelledDuringWrite = eventId))
+                delay(500)
+                DomainResult.Failure(DomainError.Validation(field = null, reason = "The event is cancelled"))
+            }
             RsvpScenario.Waitlisted -> rsvpAs(eventId, RsvpStatus.Waitlisted(position = 1))
             RsvpScenario.Going, null -> conditions.call { rsvpIfAllowed(eventId) }
         }

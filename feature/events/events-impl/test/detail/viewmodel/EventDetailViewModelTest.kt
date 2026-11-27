@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -208,10 +210,29 @@ class EventDetailViewModelTest {
     }
 
     @Test
+    fun `confirmed going celebrates once and refresh does not replay it`() = runTest {
+        val repository = FakeRsvpRepository(FakeSession(), events = listOf(Fixtures.openEvent), rsvps = emptyMap(), tickets = emptyMap())
+        val viewModel = viewModel(FakeEventRepository(events = listOf(Fixtures.openEvent)), Fixtures.openEvent.id, repository)
+        val effects = mutableListOf<EventDetailEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+        runCurrent()
+
+        viewModel.onEvent(EventDetailEvent.RsvpClicked)
+        runCurrent()
+        assertEquals(listOf<EventDetailEffect>(EventDetailEffect.PlayCelebration(1L)), effects)
+
+        viewModel.onEvent(EventDetailEvent.RefreshPulled)
+        runCurrent()
+        assertEquals(listOf<EventDetailEffect>(EventDetailEffect.PlayCelebration(1L)), effects)
+    }
+
+    @Test
     fun `waitlisted RSVP does not open the going confirmation`() = runTest {
         val conditions = FakeConditions(FakeConditionsState(rsvpScenario = RsvpScenario.Waitlisted))
         val repository = FakeRsvpRepository(FakeSession(), events = listOf(Fixtures.openEvent), rsvps = emptyMap(), tickets = emptyMap(), conditions = conditions)
         val viewModel = viewModel(FakeEventRepository(events = listOf(Fixtures.openEvent)), Fixtures.openEvent.id, repository)
+        val effects = mutableListOf<EventDetailEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
         runCurrent()
 
         viewModel.onEvent(EventDetailEvent.RsvpClicked)
@@ -220,6 +241,7 @@ class EventDetailViewModelTest {
         val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
         assertEquals(ke.kotlinke.android254.core.domain.attendance.RsvpStatus.Waitlisted(1), content.rsvp)
         assertEquals(false, content.confirmationSheet)
+        assertEquals(emptyList<EventDetailEffect>(), effects)
     }
 
     @Test
@@ -242,6 +264,8 @@ class EventDetailViewModelTest {
         val conditions = FakeConditions(FakeConditionsState(latency = 1.seconds, rsvpScenario = RsvpScenario.TimeoutWithSuccess))
         val repository = FakeRsvpRepository(FakeSession(), events = listOf(Fixtures.openEvent), rsvps = emptyMap(), tickets = emptyMap(), conditions = conditions)
         val viewModel = viewModel(FakeEventRepository(events = listOf(Fixtures.openEvent)), Fixtures.openEvent.id, repository)
+        val effects = mutableListOf<EventDetailEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
         runCurrent()
 
         viewModel.onEvent(EventDetailEvent.RsvpClicked)
@@ -262,6 +286,11 @@ class EventDetailViewModelTest {
         assertEquals(null, content.pendingAction)
         assertEquals(false, content.checkingStatus)
         assertEquals(true, content.confirmationSheet)
+        assertEquals(listOf<EventDetailEffect>(EventDetailEffect.PlayCelebration(1L)), effects)
+
+        viewModel.onEvent(EventDetailEvent.RefreshPulled)
+        runCurrent()
+        assertEquals(listOf<EventDetailEffect>(EventDetailEffect.PlayCelebration(1L)), effects)
     }
 
     @Test
@@ -298,6 +327,8 @@ class EventDetailViewModelTest {
         val conditions = FakeConditions(FakeConditionsState(rsvpScenario = RsvpScenario.UnresolvedStatus))
         val repository = FakeRsvpRepository(FakeSession(), events = listOf(Fixtures.openEvent), rsvps = emptyMap(), tickets = emptyMap(), conditions = conditions)
         val viewModel = viewModel(FakeEventRepository(events = listOf(Fixtures.openEvent)), Fixtures.openEvent.id, repository)
+        val effects = mutableListOf<EventDetailEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
         runCurrent()
 
         viewModel.onEvent(EventDetailEvent.RsvpClicked)
@@ -307,6 +338,57 @@ class EventDetailViewModelTest {
         val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
         assertEquals(false, content.checkingStatus)
         assertEquals(true, content.unresolved)
+        assertEquals(emptyList<EventDetailEffect>(), effects)
+
+        viewModel.onEvent(EventDetailEvent.CheckStatusClicked)
+        runCurrent()
+        assertEquals(emptyList<EventDetailEffect>(), effects)
+    }
+
+    @Test
+    fun `cancel followed by a new going RSVP celebrates each new action once`() = runTest {
+        val repository = FakeRsvpRepository(FakeSession(), events = listOf(Fixtures.openEvent), rsvps = emptyMap(), tickets = emptyMap())
+        val viewModel = viewModel(FakeEventRepository(events = listOf(Fixtures.openEvent)), Fixtures.openEvent.id, repository)
+        val effects = mutableListOf<EventDetailEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+        runCurrent()
+
+        viewModel.onEvent(EventDetailEvent.RsvpClicked)
+        runCurrent()
+        assertEquals(listOf<EventDetailEffect>(EventDetailEffect.PlayCelebration(1L)), effects)
+        viewModel.onEvent(EventDetailEvent.ConfirmationDismissed)
+        viewModel.onEvent(EventDetailEvent.CancelClicked)
+        viewModel.onEvent(EventDetailEvent.ConfirmCancelClicked)
+        runCurrent()
+        viewModel.onEvent(EventDetailEvent.RsvpClicked)
+        runCurrent()
+
+        assertEquals(listOf<EventDetailEffect>(EventDetailEffect.PlayCelebration(1L), EventDetailEffect.PlayCelebration(2L)), effects)
+        viewModel.onEvent(EventDetailEvent.ConfirmationDismissed)
+        viewModel.onEvent(EventDetailEvent.CancelClicked)
+        viewModel.onEvent(EventDetailEvent.KeepRsvpClicked)
+        viewModel.onEvent(EventDetailEvent.RefreshPulled)
+        runCurrent()
+        assertEquals(listOf<EventDetailEffect>(EventDetailEffect.PlayCelebration(1L), EventDetailEffect.PlayCelebration(2L)), effects)
+    }
+
+    @Test
+    fun `event cancellation during RSVP write settles to the cancelled event state`() = runTest {
+        val conditions = FakeConditions(FakeConditionsState(rsvpScenario = RsvpScenario.CancelledEventRace))
+        val events = FakeEventRepository(events = listOf(Fixtures.openEvent), conditions = conditions)
+        val rsvps = FakeRsvpRepository(FakeSession(), events = listOf(Fixtures.openEvent), rsvps = emptyMap(), tickets = emptyMap(), conditions = conditions)
+        val viewModel = viewModel(events, Fixtures.openEvent.id, rsvps)
+        runCurrent()
+
+        viewModel.onEvent(EventDetailEvent.RsvpClicked)
+        runCurrent()
+        advanceTimeBy(500)
+        runCurrent()
+
+        val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+        assertEquals(ke.kotlinke.android254.core.domain.events.EventStatus.Cancelled, content.event.status)
+        assertEquals(null, content.pendingAction)
+        assertEquals(false, content.actionError)
     }
 
     @Test

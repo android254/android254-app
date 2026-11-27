@@ -107,6 +107,19 @@ class FakeRsvpRepositoryTest {
         }
 
     @Test
+    fun `cancelled event race reports validation and marks the event as cancelled`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(rsvpScenario = RsvpScenario.CancelledEventRace))
+            val repository = FakeRsvpRepository(FakeSession(), conditions = conditions)
+
+            assertEquals(
+                DomainResult.Failure(DomainError.Validation(field = null, reason = "The event is cancelled")),
+                repository.rsvp(Fixtures.openEvent.id),
+            )
+            assertEquals(Fixtures.openEvent.id, conditions.state.value.eventCancelledDuringWrite)
+        }
+
+    @Test
     fun `rsvp succeeds again after the viewer cancelled`() =
         runTest {
             val repository = FakeRsvpRepository(FakeSession())

@@ -190,6 +190,7 @@ private fun RsvpScenario.label() =
         RsvpScenario.TimeoutWithSuccess -> Android254Strings.DebugMenuRsvpTimeoutSuccess
         RsvpScenario.TimeoutWithoutSuccess -> Android254Strings.DebugMenuRsvpTimeoutNoSuccess
         RsvpScenario.UnresolvedStatus -> Android254Strings.DebugMenuRsvpUnresolved
+        RsvpScenario.CancelledEventRace -> Android254Strings.DebugMenuRsvpCancelledEventRace
     }
 
 @Android254ComponentPreviews
