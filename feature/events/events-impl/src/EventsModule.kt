@@ -16,7 +16,7 @@ val eventsModule =
     module {
         navigation<EventPlaceholderKey> { key -> EventDetailRoute(key.eventId) }
         single<Clock> { Clock.System }
-        viewModel { params -> EventDetailViewModel(get(), params.get()) }
+        viewModel { params -> EventDetailViewModel(get(), get(), params.get()) }
         viewModelOf(::EventsViewModel)
         navKeys("events", eventsKeyRegistration)
     }

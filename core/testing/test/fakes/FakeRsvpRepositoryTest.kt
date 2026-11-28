@@ -7,10 +7,13 @@ import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.map
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
+import ke.kotlinke.android254.core.testing.conditions.RsvpScenario
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -34,6 +37,40 @@ class FakeRsvpRepositoryTest {
             repository.cancelRsvp(Fixtures.meetup.id)
 
             assertEquals(RsvpStatus.Cancelled, repository.observeRsvp(Fixtures.meetup.id).first().status)
+        }
+
+    @Test
+    fun `refreshRsvp returns the current server status`() =
+        runTest {
+            val repository = FakeRsvpRepository(FakeSession())
+
+            assertEquals(DomainResult.Success(repository.observeRsvp(Fixtures.meetup.id).first()), repository.refreshRsvp(Fixtures.meetup.id))
+        }
+
+    @Test
+    fun `timeout with success commits going before the delayed response`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(rsvpScenario = ke.kotlinke.android254.core.testing.conditions.RsvpScenario.TimeoutWithSuccess))
+            val repository = FakeRsvpRepository(FakeSession(), conditions = conditions)
+            val job = backgroundScope.launch { repository.rsvp(Fixtures.openEvent.id) }
+            runCurrent()
+            testScheduler.advanceTimeBy(10_001)
+
+            assertEquals(RsvpStatus.NotResponded, repository.observeRsvp(Fixtures.openEvent.id).first().status)
+            assertEquals(RsvpStatus.Going, repository.refreshRsvp(Fixtures.openEvent.id).let { (it as DomainResult.Success).value.status })
+            assertEquals(RsvpStatus.Going, repository.observeRsvp(Fixtures.openEvent.id).first().status)
+            job.cancel()
+        }
+
+    @Test
+    fun `unresolved status refresh fails without changing the cached RSVP`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(rsvpScenario = RsvpScenario.UnresolvedStatus))
+            val repository = FakeRsvpRepository(FakeSession(), conditions = conditions)
+
+            assertEquals(DomainResult.Failure(DomainError.Network), repository.refreshRsvp(Fixtures.meetup.id))
+            conditions.set(FakeConditionsState())
+            assertEquals(RsvpStatus.Going, repository.observeRsvp(Fixtures.meetup.id).first().status)
         }
 
     @Test
@@ -67,6 +104,19 @@ class FakeRsvpRepositoryTest {
                 DomainResult.Failure(DomainError.Validation(field = null, reason = "The event is cancelled")),
                 repository.rsvp(Fixtures.cancelledEvent.id),
             )
+        }
+
+    @Test
+    fun `cancelled event race reports validation and marks the event as cancelled`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(rsvpScenario = RsvpScenario.CancelledEventRace))
+            val repository = FakeRsvpRepository(FakeSession(), conditions = conditions)
+
+            assertEquals(
+                DomainResult.Failure(DomainError.Validation(field = null, reason = "The event is cancelled")),
+                repository.rsvp(Fixtures.openEvent.id),
+            )
+            assertEquals(Fixtures.openEvent.id, conditions.state.value.eventCancelledDuringWrite)
         }
 
     @Test

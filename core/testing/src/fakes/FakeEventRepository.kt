@@ -19,6 +19,7 @@ import ke.kotlinke.android254.core.testing.conditions.read
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
 
 /**
@@ -49,13 +50,16 @@ class FakeEventRepository(
     override fun observeEvent(id: EventId): Flow<DomainResult<Event>> =
         conditions.read(
             whenFailed = { DomainResult.Failure(it) },
-            source =
-                flowOf(
-                    events
-                        .firstOrNull { it.id == id }
-                        ?.let { DomainResult.Success(it) }
-                        ?: DomainResult.Failure(DomainError.NotFound),
-                ),
+            source = conditions.state.map { conditionsState ->
+                events
+                    .firstOrNull { it.id == id }
+                    ?.let { event ->
+                        DomainResult.Success(
+                            if (conditionsState.eventCancelledDuringWrite == id) event.copy(status = EventStatus.Cancelled) else event,
+                        )
+                    }
+                    ?: DomainResult.Failure(DomainError.NotFound)
+            },
         )
 
     override fun observeNextEvent(chapterId: ChapterId): Flow<DomainResult<Event?>> =

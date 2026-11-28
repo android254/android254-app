@@ -2,6 +2,7 @@ package ke.kotlinke.android254.feature.events.impl.detail.viewmodel
 
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.Session
+import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.ids.EventId
 
 sealed interface EventDetailUiState {
@@ -10,6 +11,16 @@ sealed interface EventDetailUiState {
     data class Content(
         val event: Event,
         val sessions: List<Session> = emptyList(),
+        val rsvp: RsvpStatus = RsvpStatus.NotResponded,
+        val pendingAction: PendingAction? = null,
+        val checkingStatus: Boolean = false,
+        val cancelDialog: Boolean = false,
+        val confirmationSheet: Boolean = false,
+        val unresolved: Boolean = false,
+        val unresolvedAction: PendingAction? = null,
+        val actionError: Boolean = false,
+        val refreshing: Boolean = false,
+        val refreshError: Boolean = false,
     ) : EventDetailUiState
 
     data object Error : EventDetailUiState
@@ -20,6 +31,17 @@ sealed interface EventDetailUiState {
 sealed interface EventDetailEvent {
     data object Retry : EventDetailEvent
     data class EventChanged(val eventId: EventId) : EventDetailEvent
+    data object RsvpClicked : EventDetailEvent
+    data object CancelClicked : EventDetailEvent
+    data object KeepRsvpClicked : EventDetailEvent
+    data object ConfirmCancelClicked : EventDetailEvent
+    data object CheckStatusClicked : EventDetailEvent
+    data object RefreshPulled : EventDetailEvent
+    data object ConfirmationDismissed : EventDetailEvent
 }
 
-sealed interface EventDetailEffect
+enum class PendingAction { Rsvp, Cancel }
+
+sealed interface EventDetailEffect {
+    data class PlayCelebration(val actionId: Long) : EventDetailEffect
+}

@@ -2,6 +2,7 @@ package ke.kotlinke.android254.core.testing.conditions
 
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.ids.EventId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -33,7 +34,19 @@ data class FakeConditionsState(
     val writeFailure: DomainError? = null,
     val offline: Boolean = false,
     val pageSize: Int = 50,
+    val rsvpScenario: RsvpScenario? = null,
+    val eventCancelledDuringWrite: EventId? = null,
 )
+
+enum class RsvpScenario {
+    Going,
+    Waitlisted,
+    Failure,
+    TimeoutWithSuccess,
+    TimeoutWithoutSuccess,
+    UnresolvedStatus,
+    CancelledEventRace,
+}
 
 /**
  * The shared switchboard for the fake repositories. Every fake reads its [state] on each call, so one instance can
