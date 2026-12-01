@@ -36,8 +36,8 @@ import kotlin.time.Instant
  * Sample events: venues, speakers, sponsors, events, sessions and tickets. Tests reach these through [Fixtures].
  */
 internal object EventFixtures {
-    private const val SAVANNA_CLOUD = "Savanna Cloud"
-    private const val PWANI_LABS = "Pwani Labs"
+    private const val TWIGA_CLOUD = "Twiga Cloud Services"
+    private const val PWANI_STUDIO = "Pwani Studio"
     private const val HALL_A = "Hall A"
 
     // Venues
@@ -86,8 +86,8 @@ internal object EventFixtures {
             id = SpeakerId("speaker-amina"),
             name = "Amina Yusuf",
             headline = "Staff engineer",
-            company = SAVANNA_CLOUD,
-            avatarUrl = null,
+            company = TWIGA_CLOUD,
+            avatarUrl = avatarUrl("kendi"),
             bio = "Works on Compose tooling for large apps.",
             memberId = null,
         )
@@ -98,8 +98,8 @@ internal object EventFixtures {
             id = SpeakerId("speaker-faith"),
             name = faith.displayName,
             headline = faith.headline,
-            company = PWANI_LABS,
-            avatarUrl = null,
+            company = PWANI_STUDIO,
+            avatarUrl = avatarUrl("fatuma"),
             bio = faith.bio,
             memberId = faith.id,
         )
@@ -111,7 +111,7 @@ internal object EventFixtures {
             name = "Joseph Mutua",
             headline = null,
             company = null,
-            avatarUrl = null,
+            avatarUrl = avatarUrl("abdi"),
             bio = null,
             memberId = null,
         )
@@ -125,8 +125,8 @@ internal object EventFixtures {
     val savannaCloud =
         Sponsor(
             id = SponsorId("sponsor-savanna-cloud"),
-            name = SAVANNA_CLOUD,
-            logoUrl = "https://logos.example.com/savanna-cloud.png",
+            name = TWIGA_CLOUD,
+            logoUrl = logoUrl("twiga"),
             websiteUrl = "https://savanna.example.com",
             description = "Hosts the meetup venue and streams the talks.",
         )
@@ -135,8 +135,8 @@ internal object EventFixtures {
     val pwaniLabs =
         Sponsor(
             id = SponsorId("sponsor-pwani-labs"),
-            name = PWANI_LABS,
-            logoUrl = "https://logos.example.com/pwani-labs.png",
+            name = PWANI_STUDIO,
+            logoUrl = logoUrl("pwani"),
             websiteUrl = null,
             description = null,
         )
@@ -245,6 +245,25 @@ internal object EventFixtures {
             coverImageUrl = null,
         )
 
+    /** The October 2026 Nairobi meetup, which ended before the November meetup. */
+    val octoberEvent =
+        Event(
+            id = EventId("event-nairobi-2026-10"),
+            chapterId = nairobi.id,
+            title = "Nairobi meetup: October 2026",
+            description = "The October meetup, with a talk on architecture you can delete.",
+            startsAt = Instant.parse("2026-10-24T06:00:00Z"),
+            endsAt = Instant.parse("2026-10-24T09:00:00Z"),
+            doorsOpenAt = Instant.parse("2026-10-24T05:30:00Z"),
+            location = EventLocation.InPerson(techHub),
+            capacity = 100,
+            attendees = CappedList(items = emptyList(), totalCount = 70),
+            sessionCount = 1,
+            status = EventStatus.Scheduled,
+            sponsors = emptyList(),
+            coverImageUrl = null,
+        )
+
     /** The February 2027 Nairobi meetup, which was cancelled. */
     val cancelledEvent =
         Event(
@@ -265,7 +284,7 @@ internal object EventFixtures {
         )
 
     /** Every event. */
-    val events: List<Event> = listOf(meetup, fullEvent, openEvent, onlineEvent, pastEvent, cancelledEvent)
+    val events: List<Event> = listOf(meetup, fullEvent, openEvent, onlineEvent, pastEvent, octoberEvent, cancelledEvent)
 
     // Sessions
 
@@ -331,6 +350,21 @@ internal object EventFixtures {
 
     /** The schedule of the January meetup, in start order. */
     val meetupSessions: List<Session> = listOf(openingTalk, teaBreak, testingPanel, onDeviceTalk)
+
+    /** The one talk at the October 2026 meetup. Kept out of [meetupSessions], which is the January schedule. */
+    val octoberTalk =
+        Session(
+            id = SessionId("session-nairobi-2026-10-architecture"),
+            eventId = octoberEvent.id,
+            title = "Architecture you can delete",
+            description = "Keeping an architecture small enough to remove its parts.",
+            format = SessionFormat.Talk,
+            startsAt = Instant.parse("2026-10-24T06:15:00Z"),
+            endsAt = Instant.parse("2026-10-24T06:40:00Z"),
+            speakers = emptyList(),
+            room = HALL_A,
+            poll = null,
+        )
 
     // Tickets
 

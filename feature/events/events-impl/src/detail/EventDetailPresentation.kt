@@ -3,8 +3,8 @@ package ke.kotlinke.android254.feature.events.impl.detail
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventLocation
 import ke.kotlinke.android254.core.domain.events.EventSponsor
-import ke.kotlinke.android254.core.domain.events.SponsorRole
 import ke.kotlinke.android254.core.domain.events.Speaker
+import ke.kotlinke.android254.core.domain.events.SponsorRole
 import ke.kotlinke.android254.core.domain.events.Venue
 import ke.kotlinke.android254.core.domain.time.toEatDateTime
 import kotlinx.datetime.Month
@@ -68,34 +68,83 @@ internal fun speakerSubtitle(speaker: Speaker): String? =
         .takeIf { it.isNotEmpty() }
         ?.joinToString(", ")
 
-internal fun sponsorFallbackLabel(name: String, logoUrl: String?, logoUnavailable: Boolean): String? =
-    name.takeIf { it.isNotBlank() && (logoUnavailable || logoUrl.isNullOrBlank()) }
+internal fun sponsorFallbackLabel(
+    name: String,
+    logoUrl: String?,
+    logoUnavailable: Boolean,
+): String? = name.takeIf { it.isNotBlank() && (logoUnavailable || logoUrl.isNullOrBlank()) }
 
-internal data class EatDateTime(val date: String, val time: String)
+internal data class EatDateTime(
+    val date: String,
+    val time: String,
+)
 
-internal fun formatEatDateTime(startsAt: Instant, endsAt: Instant): EatDateTime {
+internal fun formatEatDateTime(
+    startsAt: Instant,
+    endsAt: Instant,
+): EatDateTime {
     val start = startsAt.toEatDateTime()
     val end = endsAt.toEatDateTime()
-    val startHour = (start.hour % 12).let { if (it == 0) 12 else it }
-    val endHour = (end.hour % 12).let { if (it == 0) 12 else it }
-    val startPeriod = if (start.hour < 12) "AM" else "PM"
-    val endPeriod = if (end.hour < 12) "AM" else "PM"
+    val startHour =
+        (start.hour % 12).let {
+            if (it == 0) {
+                12
+            } else {
+                it
+            }
+        }
+    val endHour =
+        (end.hour % 12).let {
+            if (it == 0) {
+                12
+            } else {
+                it
+            }
+        }
+    val startPeriod =
+        if (start.hour < 12) {
+            "AM"
+        } else {
+            "PM"
+        }
+    val endPeriod =
+        if (end.hour < 12) {
+            "AM"
+        } else {
+            "PM"
+        }
     val sameDate = start.date == end.date
-    val endDate = if (sameDate) "" else "${weekday(end.date.dayOfWeek.isoDayNumber)}, ${end.date.day} ${month(end.date.month)} ${end.date.year} · "
+    val endDate =
+        if (sameDate) {
+            ""
+        } else {
+            "${weekday(end.date.dayOfWeek.isoDayNumber)}, ${end.date.day} ${month(end.date.month)} ${end.date.year} · "
+        }
     return EatDateTime(
         date = "${weekday(start.date.dayOfWeek.isoDayNumber)}, ${start.date.day} ${month(start.date.month)} ${start.date.year}",
-        time = "$endDate${startHour}:${start.minute.toString().padStart(2, '0')} $startPeriod – ${endHour}:${end.minute.toString().padStart(2, '0')} $endPeriod EAT",
+        time = "$endDate$startHour:${start.minute.toString().padStart(2, '0')} $startPeriod – $endHour:${end.minute.toString().padStart(2, '0')} $endPeriod EAT",
     )
 }
 
 internal fun formatEatTime(instant: Instant): String {
     val value = instant.toEatDateTime()
-    val hour = (value.hour % 12).let { if (it == 0) 12 else it }
-    val period = if (value.hour < 12) "AM" else "PM"
+    val hour =
+        (value.hour % 12).let {
+            if (it == 0) {
+                12
+            } else {
+                it
+            }
+        }
+    val period =
+        if (value.hour < 12) {
+            "AM"
+        } else {
+            "PM"
+        }
     return "$hour:${value.minute.toString().padStart(2, '0')} $period"
 }
 
 private fun weekday(day: Int): String = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").getOrElse(day - 1) { "" }
 
-private fun month(month: Month): String =
-    listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec").getOrElse(month.ordinal) { "" }
+private fun month(month: Month): String = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec").getOrElse(month.ordinal) { "" }

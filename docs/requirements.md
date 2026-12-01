@@ -423,6 +423,12 @@ What the app does today. This file describes current behaviour and is updated as
 - Before running it checks for `adb`, `maestro`, the device and the installed app. It saves night mode, font scale, animation scales, stay-awake and Do Not Disturb, sets them per run (animations 0, stay-awake on, DND on), wakes the screen and closes the notification shade before each flow, and restores everything on exit, failure or Ctrl-C. It prints passed and failed runs and exits non-zero on any failure. `--dry-run` touches no device.
 - `docs/screenshots.md` covers installing Maestro and Oh My Android, running the script, and adding a flow; `CONTRIBUTING.md` links it for PR screenshots.
 
+## Maestro feature tests
+
+- `.maestro/tests/people/` holds one assertion-only test per People behaviour (no screenshots): `search`, `filters`, `network-map`, `suggestion-connect`, `profile-connect-remove`, `mentorship` and `profile-navigation`. Each starts from a fresh launch through the `open-people` subflow and uses the visible English copy and `core/testing` fixture names. They work at single pane and at 600dp and wider.
+- Run them all with `maestro test .maestro/tests`, or one with `maestro test .maestro/tests/people/search.yaml`. `.maestro/tests/config.yaml` picks up `people/*.yaml`; the top-level `.maestro/config.yaml` still runs only `flows/*.yaml`, so `scripts/screenshots.sh` never runs them.
+- They aren't in CI and need a device or emulator with the app installed. The `open-member` subflow scrolls the directory to a member and taps it.
+
 ## Crash reporting
 
 - Debug builds report environment `development` and release builds `production`. The release string is `ke.kotlinke.android254@<versionName>+<versionCode>`. Traces are sampled at 1.0 in development and 0.2 in production.

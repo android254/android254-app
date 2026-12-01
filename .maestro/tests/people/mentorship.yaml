@@ -1,0 +1,21 @@
+appId: ke.kotlinke.android254
+name: People mentorship request
+---
+# Relies on Faith Achieng (acceptsMentees = true, connected, headline "Mobile lead, KMP"). Brian
+# Otieno and Zawadi Hassan don't accept mentees, so they have no Request mentorship button.
+# The toast is drawn by the app's own Android254ToastHost, so it is in the view hierarchy and
+# Maestro can see it. It is short-lived, so wait for it straight after the tap.
+- runFlow: ../../subflows/open-people.yaml
+- runFlow:
+    file: ../../subflows/open-member.yaml
+    env:
+      HEADLINE: "Mobile lead, KMP"
+- extendedWaitUntil:
+    visible: "Request mentorship"
+    timeout: 20000
+- assertVisible: "Mentors first-time speakers"
+
+- tapOn: "Request mentorship"
+- extendedWaitUntil:
+    visible: "Mentorship requested"
+    timeout: 20000

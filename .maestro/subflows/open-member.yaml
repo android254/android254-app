@@ -1,0 +1,15 @@
+# Scrolls the People directory until a member's list row shows, then taps it.
+#
+# Why the headline, not the name: a member's name is also on their "People you should meet"
+# card, which has no tap target, so tapping the name can hit the card and open nothing. The
+# headline is only on the list row (and on the profile once it's open).
+#
+# Parameters (env):
+#   HEADLINE  the member's headline, e.g. "Designer who codes Compose".
+appId: ke.kotlinke.android254
+---
+- runFlow:
+    file: scroll-list-to.yaml
+    env:
+      TARGET: ${HEADLINE}
+- tapOn: ${HEADLINE}

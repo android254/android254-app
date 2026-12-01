@@ -322,9 +322,9 @@ private fun previewLoaded(
 ): PanelInviteUiState.Loaded {
     val speakers =
         listOf(
-            PanelSpeaker(MemberSummary(MemberId("njeri"), "Njeri Wambui", "njeri", null), PanelRole.Moderator, PanelInviteStatus.Accepted),
-            PanelSpeaker(MemberSummary(MemberId("brian"), "Brian Kimani", "brian", null), PanelRole.Panelist, PanelInviteStatus.Accepted),
-            PanelSpeaker(MemberSummary(MemberId("asha"), "Asha Mohamed", "asha", null), PanelRole.Panelist, myStatus),
+            PanelSpeaker(MemberSummary(MemberId("njeri"), "Njeri Wambui", "njeri", null, tags = emptyList()), PanelRole.Moderator, PanelInviteStatus.Accepted),
+            PanelSpeaker(MemberSummary(MemberId("brian"), "Brian Kimani", "brian", null, tags = emptyList()), PanelRole.Panelist, PanelInviteStatus.Accepted),
+            PanelSpeaker(MemberSummary(MemberId("asha"), "Asha Mohamed", "asha", null, tags = emptyList()), PanelRole.Panelist, myStatus),
         )
     return PanelInviteUiState.Loaded(
         invitation =
@@ -333,7 +333,7 @@ private fun previewLoaded(
                 title = "Scaling Compose for East African fintech",
                 format = TalkFormat.Panel,
                 topics = listOf(Topic(TopicId("compose"), "Compose"), Topic(TopicId("adaptive"), "Adaptive")),
-                invitedBy = MemberSummary(MemberId("amina"), "Amina Otieno", "amina", null),
+                invitedBy = MemberSummary(MemberId("amina"), "Amina Otieno", "amina", null, tags = emptyList()),
                 expiresAt = previewExpiry,
                 myStatus = myStatus,
                 myRole = PanelRole.Panelist,

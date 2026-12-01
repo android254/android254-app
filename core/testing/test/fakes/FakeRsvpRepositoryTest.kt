@@ -12,8 +12,8 @@ import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

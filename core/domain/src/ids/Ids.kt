@@ -73,3 +73,9 @@ value class TalkSubmissionId(
 value class NotificationId(
     val value: String,
 )
+
+/** Identifies a [MemberTag]. */
+@JvmInline
+value class TagId(
+    val value: String,
+)

@@ -28,7 +28,7 @@ network models by field, not by import.
 - `VenueDao.observe(id)`: emits the cached venue for an ID, or `null` when there is none.
 - `EventEntity`: cached event (table `events`), with its venue referenced by `venueId` and indexed by `chapterId`.
 - `SponsorEntity`: cached sponsor (table `sponsors`).
-- `MemberSummaryEntity`: cached attendee preview (table `member_summaries`).
+- `MemberSummaryEntity`: cached attendee preview with its tags in display order (table `member_summaries`). Tags are stored on the row as `MemberSummaryTag`s through `MemberSummaryTagsConverter` (a JSON array; an unreadable value reads as no tags), separate from `member_tags`: a summary write never changes a full profile's tags, and a profile write never changes a summary's.
 - `EventSponsorCrossRef`: link between an event and a sponsor, with the sponsor's `role` and `position` (table `event_sponsors`).
 - `EventAttendeeCrossRef`: link between an event and an attendee preview, with `position` (table `event_attendees`).
 - `EventGraph`: everything one event write needs: the event, its optional venue, sponsors with roles, and attendee previews.
@@ -107,12 +107,15 @@ network models by field, not by import.
 - `ChapterTopicDao.clearMine()`: deletes the followed topics, keeping cached topics and chapters.
 - `MemberEntity`: cached member profile (table `members`), with a nullable `homeChapterId`.
 - `MemberLinkEntity`: a profile link with its `position` (table `member_links`); deleting the member deletes its links.
+- `MemberTagEntity`: a tag with its `position` (table `member_tags`); deleting the member deletes its tags.
+- `MemberTalkEntity`: a cached talk keyed by member and session (table `member_talks`), with no foreign key to `members`.
 - `MemberChapterCrossRef`: a followed chapter with its `position` (table `member_chapters`); deleting the member deletes its rows.
 - `MemberTopicCrossRef`: a topic on a profile with its `position` (table `member_topics`); deleting the member deletes its rows.
-- `MemberWithRelations`: a member read with their links, followed chapters and topics. `links`, `chapterIds` and `topicIds` sort them by position.
+- `MemberDao.observeTalks(memberId)` / `replaceTalks(memberId, talks)`: a member's cached talks, newest `startsAt` first; replacing one member's talks leaves others alone.
+- `MemberWithRelations`: a member read with their links, tags, followed chapters and topics. `links`, `tags`, `chapterIds` and `topicIds` sort them by position.
 - `ViewerEntity`: the signed-in member, held in one row at `slot` 0 (table `viewer`). There is no foreign key to `members`.
 - `MemberDao.observeMember(id)`: emits a cached member with their relations, or `null` when it isn't cached, and re-emits on change.
-- `MemberDao.upsertMember(member, links, chapterIds, topicIds)`: replaces one member's profile, links, followed chapters and topics in one transaction.
+- `MemberDao.upsertMember(member, links, tags, chapterIds, topicIds)`: replaces one member's profile, links, tags, followed chapters and topics in one transaction.
 - `MemberDao.upsertSummaries(list)`: inserts or replaces cached member previews.
 - `MemberDao.summary(id)`: returns a cached member preview, or `null` when it isn't cached.
 - `MemberDao.setViewer(memberId)`: makes a member the signed-in member, replacing any earlier one.

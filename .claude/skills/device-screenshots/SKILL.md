@@ -5,7 +5,7 @@ description: Run the Maestro screenshot flows on a real phone with scripts/scree
 
 # Device screenshots
 
-`scripts/screenshots.sh` runs `.maestro/flows/*.yaml` for every theme (light, dark) × font scale (1.0, 2.0), which is 16 runs for 4 flows. It collects the PNGs into `<out>/<flow>/<theme>-<font>/` and Maestro's output into `<out>/logs/`. `docs/screenshots.md` covers setup and how to add a flow. This skill is the agent's source for the lessons below; add new ones here. (`articles/screenshot-learnings.md` is a human-only write-up of them; agents don't use `articles/`.) This skill covers running it from a Claude session, and everything learned from the first real-device runs (phase 21, Pixel Fold, 2026-11-18).
+`scripts/screenshots.sh` runs `.maestro/flows/*.yaml` for every theme (light, dark) × font scale (1.0, 2.0), which is 20 runs for 5 flows. It collects the PNGs into `<out>/<flow>/<theme>-<font>/` and Maestro's output into `<out>/logs/`. `docs/screenshots.md` covers setup and how to add a flow. This skill is the agent's source for the lessons below; add new ones here. (`articles/screenshot-learnings.md` is a human-only write-up of them; agents don't use `articles/`.) This skill covers running it from a Claude session, and everything learned from the first real-device runs (phase 21, Pixel Fold, 2026-11-18).
 
 ## Rules
 
@@ -60,8 +60,9 @@ Wrap any change you make outside the script in a `trap … EXIT` that restores i
 
 ## Running
 
+- **Progress line:** `scripts/screenshots.sh` and `scripts/feature-tests.sh` report each run to `~/.claude-progress/` through `scripts/progress.sh`; the user's status line shows it under the prompt (blue in progress, yellow needs attention while paused for them, green done, red failed or interrupted). Still show the progress grid in replies.
 - **Run in the background**, with output going to a scratchpad log, e.g. `scripts/screenshots.sh -d <serial> --out build/screenshots/pr > <scratchpad>/run.log 2>&1`.
-- **Quick check first:** `--theme light --font 1.0` runs all flows once, in about 5 minutes. Run the full set (about 30 minutes, roughly 2 minutes per run) only after it passes.
+- **First run is the contact-sheet run:** every screenshot run, including the first, is the full set a contact sheet needs: all themes and fonts (light/dark × 1.0/2.0), in both postures on a foldable (folded, then ask the user to unfold), each posture in its own `--out`. Then build the sheets with `scripts/contact-sheets.sh` straight away. Don't do a `--theme light --font 1.0` quick check first: the user wants no separate check-then-rerun pass. Fill any failed gaps afterwards with `--flow`/`--theme`/`--font` into the same `--out`, and rebuild the sheet.
 - **Fill gaps** with `--flow X --flow Y`, `--theme` and `--font` into the same `--out`.
 - **To stop a run:** run `pkill -TERM -f "scripts/screenshots.sh -d <serial>"` *and* `pkill -TERM -f "maestro.*test"`. Bash defers the restore trap until the running maestro java process exits. Then check that the phone was restored.
 - **Direct probes** (`maestro test` on a scratch flow, or `maestro hierarchy`) bypass the script. Wake the phone first (`input keyevent KEYCODE_WAKEUP`). If a probe needs stay-awake or DND, set it yourself and restore it in a trap. Probes are the fastest way to test a selector fix: drive to the screen with a scratch flow that runs the real subflows by absolute path.
@@ -100,6 +101,8 @@ Whenever a run is going (when it starts, at every check-in or answer, when anyth
   4. Test the fix with a scratch-flow probe before handing it to an agent.
 - **Count the shots:** each `<flow>/<combo>/` should hold that flow's full set (submit-talk 8, panel-talk 6, panel-invite 4, jobs 6), with no `FAILED-*` files left.
 
+Assertion-only feature tests live apart in `.maestro/tests/` (run with `maestro test .maestro/tests`, not by `scripts/screenshots.sh`). The quirks below apply to them too. Run them with `scripts/feature-tests.sh [-d <serial>] [--size phone|foldable|tablet|desktop]... [--font 1.0|2.0]... [--no-install]` (defaults: phone and foldable, each at font 1.0 and 2.0). It turns on Do Not Disturb, keeps the screen awake, turns animations off and collapses the shade, and restores all of it (plus font scale and any `wm` override) on exit. On a Pixel Fold, phone is the folded posture and foldable the unfolded one: the script prints "Fold/Unfold the phone" and waits for the hinge. **Never force the posture with `adb shell cmd device_state state`**: on a physically folded Fold it left the cover screen black until the phone was unfolded and refolded. When running it for the user, ask them to fold or unfold before each posture's run. On an emulator from the `resizable` profile it uses `adb emu resize-display`; on other phones, foldable, tablet and desktop are `wm size`/`wm density` overrides. Flows tagged `single-pane` run only at phone size and flows tagged `two-pane` only at the others; untagged flows must pass at every width and font. Select profile buttons with `rightOf: "Back"` (the profile's Back arrow), and open a member by their headline via `subflows/open-member.yaml`: their name is also on their suggestion card, which opens nothing. In CI the same script runs only for release candidates (`v*-rc*` tags or a manual run of `.github/workflows/feature-tests.yml`).
+
 ## Maestro quirks (learned on the device)
 
 - **Tapping a label doesn't focus its field.** The field is a separate node between its label and the element below it. Use `subflows/clear-field.yaml` (FIELD_LABEL, FIELD_BELOW) or `subflows/type-in-field.yaml` (plus TEXT).
@@ -129,6 +132,6 @@ Whenever a run is going (when it starts, at every check-in or answer, when anyth
 ## Privacy and sharing
 
 - **Look at every shot before sharing.** Heads-up notifications showed real people's names and messages before DND was added. Reshoot any affected frame. Status-bar icons are fine.
-- **Contact sheets:** build one JPEG per flow, with rows for theme-font and columns for steps, using Pillow in a scratchpad venv and keeping each under about 2 MB. For example, `build/screenshots/pr/contact-sheets/<flow>.jpg`.
+- **Contact sheets (the standard for every feature PR):** build them with `scripts/contact-sheets.sh --in <screenshots out> --device "Pixel Fold, folded (phone)"` (and again with the unfolded `--out` folder and `"Pixel Fold, unfolded"`). One JPEG per flow, under 2 MB: the title is "<Flow> · <device>", columns are steps ("4 · Saved card", from `04-saved-card.png`; override one with `--label "4=…"` alongside `--flow`), rows are light 1.0, dark 1.0, light 2.0, dark 2.0, and `--note` adds footnotes. Sheets land in `<out>/contact-sheets/<flow>.jpg`. Pillow comes from a cached venv outside the repo; don't hand-roll Pillow code. In the PR, put the sheets under "📱 Screenshots / recordings", one bold heading per flow and posture, each with a `<!-- drag <file> here -->` placeholder.
 - **`gh` can't upload images.** Open the folder in Finder (`open <dir>`) so the user can drag the sheets into the PR description or comment. Put `<!-- drag <file> here -->` placeholders in the PR body.
 - **This branch stacks on another PR,** so check `git log origin/main..HEAD` before opening one and target the parent branch if needed.

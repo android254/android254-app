@@ -1,7 +1,7 @@
 package ke.kotlinke.android254.feature.events.impl.detail
 
-import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.domain.events.EventLocation
+import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -21,17 +21,19 @@ class EventDetailPresentationTest {
 
     @Test
     fun `EAT formatting is stable across UTC date boundaries`() {
-        val sameDay = formatEatDateTime(
-            kotlin.time.Instant.parse("2027-01-23T06:30:00Z"),
-            kotlin.time.Instant.parse("2027-01-23T10:30:00Z"),
-        )
+        val sameDay =
+            formatEatDateTime(
+                kotlin.time.Instant.parse("2027-01-23T06:30:00Z"),
+                kotlin.time.Instant.parse("2027-01-23T10:30:00Z"),
+            )
         assertEquals("Sat, 23 Jan 2027", sameDay.date)
         assertEquals("9:30 AM – 1:30 PM EAT", sameDay.time)
 
-        val crossesEATDate = formatEatDateTime(
-            kotlin.time.Instant.parse("2027-01-23T20:30:00Z"),
-            kotlin.time.Instant.parse("2027-01-23T22:00:00Z"),
-        )
+        val crossesEATDate =
+            formatEatDateTime(
+                kotlin.time.Instant.parse("2027-01-23T20:30:00Z"),
+                kotlin.time.Instant.parse("2027-01-23T22:00:00Z"),
+            )
         assertEquals("Sat, 23 Jan 2027", crossesEATDate.date)
         assertEquals("Sun, 24 Jan 2027 · 11:30 PM – 1:00 AM EAT", crossesEATDate.time)
     }

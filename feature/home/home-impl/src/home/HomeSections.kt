@@ -226,7 +226,7 @@ internal fun ShortcutsSection(
             },
             { tileModifier ->
                 ShortcutTile(
-                    label = stringResource(Android254Strings.CommunityPeopleLabel),
+                    label = stringResource(Android254Strings.PeopleLabel),
                     icon = Android254Icons.Groups,
                     onClick = onPeopleClick,
                     modifier = tileModifier,

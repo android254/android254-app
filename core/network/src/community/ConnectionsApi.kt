@@ -47,6 +47,20 @@ interface ConnectionsApi {
     ): NetworkResult<ConnectionDto>
 
     /**
+     * `POST /v1/me/connections/{memberId}`: connects the signed-in member to a member by ID.
+     *
+     * @param memberId the member to connect to.
+     * @param idempotencyKey an app-generated UUID, created once per user action and reused on retries.
+     */
+    suspend fun connectToMember(
+        memberId: String,
+        idempotencyKey: String,
+    ): NetworkResult<ConnectionDto>
+
+    /** `GET /v1/me/network`: the connections, the shared topic counts and the links between connections. */
+    suspend fun getNetwork(): NetworkResult<NetworkDto>
+
+    /**
      * `DELETE /v1/me/connections/{memberId}`: removes a connection.
      *
      * @param memberId the member to disconnect from.
@@ -60,6 +74,10 @@ interface ConnectionsApi {
     suspend fun resetMyCode(): NetworkResult<ConnectionCodeDto>
 }
 
+private const val CONNECTIONS_PATH = "me/connections"
+
+private fun connectionPath(memberId: String) = "$CONNECTIONS_PATH/$memberId"
+
 /** The Ktor-backed [ConnectionsApi]. Paths resolve under `/v1/` through the client's default request. */
 internal class KtorConnectionsApi(
     private val client: HttpClient,
@@ -70,7 +88,7 @@ internal class KtorConnectionsApi(
     ): NetworkResult<PageDto<ConnectionDto>> =
         safeRequest(
             block = {
-                client.get("me/connections") {
+                client.get(CONNECTIONS_PATH) {
                     page(cursor, limit)
                 }
             },
@@ -79,7 +97,7 @@ internal class KtorConnectionsApi(
 
     override suspend fun getConnection(memberId: String): NetworkResult<ConnectionStateDto> =
         safeRequest(
-            block = { client.get("me/connections/$memberId") },
+            block = { client.get(connectionPath(memberId)) },
             decode = { response -> response.body<ConnectionStateDto>() },
         )
 
@@ -89,7 +107,7 @@ internal class KtorConnectionsApi(
     ): NetworkResult<ConnectionDto> =
         safeRequest(
             block = {
-                client.post("me/connections") {
+                client.post(CONNECTIONS_PATH) {
                     idempotencyKey(idempotencyKey)
                     setBody(ConnectRequestDto(code))
                 }
@@ -97,9 +115,28 @@ internal class KtorConnectionsApi(
             decode = { response -> response.body<ConnectionDto>() },
         )
 
+    override suspend fun connectToMember(
+        memberId: String,
+        idempotencyKey: String,
+    ): NetworkResult<ConnectionDto> =
+        safeRequest(
+            block = {
+                client.post(connectionPath(memberId)) {
+                    idempotencyKey(idempotencyKey)
+                }
+            },
+            decode = { response -> response.body<ConnectionDto>() },
+        )
+
+    override suspend fun getNetwork(): NetworkResult<NetworkDto> =
+        safeRequest(
+            block = { client.get("me/network") },
+            decode = { response -> response.body<NetworkDto>() },
+        )
+
     override suspend fun removeConnection(memberId: String): NetworkResult<Unit> =
         safeRequest(
-            block = { client.delete("me/connections/$memberId") },
+            block = { client.delete(connectionPath(memberId)) },
         )
 
     override suspend fun getMyCode(): NetworkResult<ConnectionCodeDto> =

@@ -257,7 +257,7 @@ private fun previewInvite(
     role: PanelRole = PanelRole.Panelist,
     sync: SyncStatus = SyncStatus.Synced,
 ) = PanelInvite(
-    member = MemberSummary(MemberId(id), name, id, null),
+    member = MemberSummary(MemberId(id), name, id, null, tags = emptyList()),
     status = status,
     role = role,
     expiresAt = previewExpiry,

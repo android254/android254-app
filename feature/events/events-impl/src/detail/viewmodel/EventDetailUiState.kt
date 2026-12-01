@@ -1,8 +1,8 @@
 package ke.kotlinke.android254.feature.events.impl.detail.viewmodel
 
+import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.Session
-import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.ids.EventId
 
 sealed interface EventDetailUiState {
@@ -30,18 +30,30 @@ sealed interface EventDetailUiState {
 
 sealed interface EventDetailEvent {
     data object Retry : EventDetailEvent
-    data class EventChanged(val eventId: EventId) : EventDetailEvent
+
+    data class EventChanged(
+        val eventId: EventId,
+    ) : EventDetailEvent
+
     data object RsvpClicked : EventDetailEvent
+
     data object CancelClicked : EventDetailEvent
+
     data object KeepRsvpClicked : EventDetailEvent
+
     data object ConfirmCancelClicked : EventDetailEvent
+
     data object CheckStatusClicked : EventDetailEvent
+
     data object RefreshPulled : EventDetailEvent
+
     data object ConfirmationDismissed : EventDetailEvent
 }
 
 enum class PendingAction { Rsvp, Cancel }
 
 sealed interface EventDetailEffect {
-    data class PlayCelebration(val actionId: Long) : EventDetailEffect
+    data class PlayCelebration(
+        val actionId: Long,
+    ) : EventDetailEffect
 }

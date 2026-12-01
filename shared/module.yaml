@@ -19,6 +19,8 @@ dependencies:
   - //feature/home/home-impl
   - //feature/jobs/jobs-api
   - //feature/jobs/jobs-impl
+  - //feature/people/people-api
+  - //feature/people/people-impl
   - //feature/talks/talks-api
   - //feature/talks/talks-impl
   - //feature/onboarding/onboarding-api

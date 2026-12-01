@@ -5,10 +5,15 @@ import ke.kotlinke.android254.core.data.people.toEntities
 import ke.kotlinke.android254.core.data.people.toSummaryEntity
 import ke.kotlinke.android254.core.domain.community.Connection
 import ke.kotlinke.android254.core.domain.community.ConnectionState
+import ke.kotlinke.android254.core.domain.community.Network
+import ke.kotlinke.android254.core.domain.community.NetworkLink
+import ke.kotlinke.android254.core.domain.community.NetworkMember
+import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.local.community.ConnectionEntity
 import ke.kotlinke.android254.core.local.community.ConnectionWithMember
 import ke.kotlinke.android254.core.network.community.ConnectionDto
 import ke.kotlinke.android254.core.network.community.ConnectionStateDto
+import ke.kotlinke.android254.core.network.community.NetworkDto
 
 // DTO → entity.
 
@@ -37,7 +42,7 @@ internal fun ConnectionWithMember.toDomain(): Connection =
 /** Maps a connection payload to the domain [Connection], with the member as a summary. */
 internal fun ConnectionDto.toConnection(): Connection =
     Connection(
-        member = member.toSummaryEntity().toDomain(),
+        member = member.toSummaryEntity().toDomain().copy(tags = member.tags.map { it.toDomain() }),
         connectedAt = connectedAt,
     )
 
@@ -47,3 +52,12 @@ internal fun ConnectionStateDto.toDomain(): ConnectionState =
         ConnectionStateDto.NotConnected -> ConnectionState.NotConnected
         is ConnectionStateDto.Connected -> ConnectionState.Connected(since)
     }
+
+/** Maps the network payload to the domain [Network], keeping the server's order. */
+internal fun NetworkDto.toDomain(): Network =
+    Network(
+        connectionCount = connectionCount,
+        sharedTopicCount = sharedTopicCount,
+        members = members.map { NetworkMember(member = it.member.toDomain(), sharedTopics = it.sharedTopics) },
+        links = links.map { NetworkLink(a = MemberId(it.a), b = MemberId(it.b)) },
+    )

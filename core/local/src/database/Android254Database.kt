@@ -22,6 +22,7 @@ import ke.kotlinke.android254.core.local.events.EventEntity
 import ke.kotlinke.android254.core.local.events.EventRemoteKeyEntity
 import ke.kotlinke.android254.core.local.events.EventSponsorCrossRef
 import ke.kotlinke.android254.core.local.events.MemberSummaryEntity
+import ke.kotlinke.android254.core.local.events.MemberSummaryTagsConverter
 import ke.kotlinke.android254.core.local.events.SessionDao
 import ke.kotlinke.android254.core.local.events.SessionEntity
 import ke.kotlinke.android254.core.local.events.SessionSpeakerCrossRef
@@ -39,6 +40,8 @@ import ke.kotlinke.android254.core.local.people.MemberChapterCrossRef
 import ke.kotlinke.android254.core.local.people.MemberDao
 import ke.kotlinke.android254.core.local.people.MemberEntity
 import ke.kotlinke.android254.core.local.people.MemberLinkEntity
+import ke.kotlinke.android254.core.local.people.MemberTagEntity
+import ke.kotlinke.android254.core.local.people.MemberTalkEntity
 import ke.kotlinke.android254.core.local.people.MemberTopicCrossRef
 import ke.kotlinke.android254.core.local.people.MyTopicEntity
 import ke.kotlinke.android254.core.local.people.TopicEntity
@@ -76,6 +79,8 @@ import ke.kotlinke.android254.core.local.talks.TalkTopicCrossRef
         TrendingTopicEntity::class,
         MemberEntity::class,
         MemberLinkEntity::class,
+        MemberTagEntity::class,
+        MemberTalkEntity::class,
         MemberChapterCrossRef::class,
         MemberTopicCrossRef::class,
         ViewerEntity::class,
@@ -92,7 +97,7 @@ import ke.kotlinke.android254.core.local.talks.TalkTopicCrossRef
     version = 3,
     exportSchema = false,
 )
-@TypeConverters(InstantConverter::class)
+@TypeConverters(InstantConverter::class, MemberSummaryTagsConverter::class)
 @ConstructedBy(Android254DatabaseConstructor::class)
 abstract class Android254Database : RoomDatabase() {
     /** The DAO for cached venues. */

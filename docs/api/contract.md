@@ -22,6 +22,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 - **v0.1, draft (2026-11-22):** People and topics are live, served by the Supabase project's Edge Functions: the API origin is `https://<project>.supabase.co/functions`, so `GET /v1/me` is `https://<project>.supabase.co/functions/v1/me`. `Member` gains a nullable `onboardingCompletedAt`, and `PUT /v1/me/onboarding` sets it. `Chapter.city` is `null` for Online chapters (the **Open:** is closed). Validation errors use status `422`.
 - **v0.1, draft (2026-11-22):** `Topic` gains a nullable `description`, a one-line summary the onboarding steps show under each topic's name.
 - **v0.1, draft (2026-11-21):** Sign-in moves to Supabase Auth (GitHub with PKCE, and anonymous sign-in for guests). The `/v1/auth/*` endpoints are removed. The API accepts the Supabase access token as the bearer, verified with the project's JWT keys, and `memberId` is the Supabase `user.id`. `Topic` gains a nullable `category` (`STACK`, `ARCHITECTURE`, `EMERGING`), and `GET /v1/topics` takes an optional `?category=` filter.
+- **v0.1, draft (2026-11-20):** `Member` and `MemberSummary` gain `tags` (`{ id, label }`, server-defined, in display order), and `Member` gains `acceptsMentees` (the Mentor tag follows it). Added **Pending** endpoints: `GET /v1/members/directory`, `GET /v1/me/suggested-members`, `GET /v1/members/{id}/talks`, `POST /v1/members/{id}/mentorship-requests`, `GET /v1/me/network` and `POST /v1/me/connections/{memberId}`.
 - **v0.1, draft (2026-11-19):** `Job` gains `employmentType` (`FULL_TIME`, `PART_TIME`, `CONTRACT`, `INTERNSHIP`), `seniority` (nullable; `JUNIOR`, `MID`, `SENIOR`, `LEAD`), `responsibilities` and `companyAbout` (nullable). `GET /v1/jobs` accepts a repeatable `employmentType` and replies with `totalCount`, the number of jobs matching the search and filters.
 - **v0.1, draft (2026-11-17):** Talk formats are `LIGHTNING`, `FULL_SESSION`, `WORKSHOP` and `PANEL`, replacing `TALK`. `TalkSubmission.ownRole` and `PanelInvite.role` are `MODERATOR` or `PANELIST`, and `PanelInvite.expiresAt` is added. `POST …/panelists` takes `role`. Added `GET /v1/me/panel-invites/{submissionId}` and `POST /v1/me/panel-invites/{submissionId}/response`, and an open-questions list for the call for speakers.
 - **v0.1, draft (2026-11-12):** `Job.placement` FEATURED embeds the full `sponsor` instead of `sponsorId`, so the app can show a sponsor that no cached event lists.
@@ -166,6 +167,10 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
 | `GET /v1/me` | **Token.** none | `Member` | `UNAUTHORIZED` | `MemberRepository.observeMe()`, `refresh()` |
 | `GET /v1/members/{id}` | **Token.** none | `Member` | `NOT_FOUND`, `UNAUTHORIZED` | `MemberRepository.observeMember(id)` |
 | `GET /v1/members?q=<query>&cursor=&limit=` | **Token.** none | Paginated `Member`; ordered by `displayName`, A to Z | `VALIDATION_FAILED` (query too short) | `MemberRepository.searchMembers(query)` (a paged `Flow`) |
+| `GET /v1/members/directory?q=&tag=&openToWork=&cursor=&limit=` | **Token.** none | Paginated `Member`, not the viewer; ordered by shared topics with the viewer (most first), then `displayName` | `UNAUTHORIZED` | `MemberRepository.observeDirectory(query, tag, openToWork)` (a paged `Flow`). **Pending.** |
+| `GET /v1/me/suggested-members` | **Token.** none | `{ "items": [ Member ] }`, at most 10 members the viewer isn't connected to | `UNAUTHORIZED` | `MemberRepository.observeSuggestions()`. **Pending.** |
+| `GET /v1/members/{id}/talks` | **Token.** none | `{ "items": [ MemberTalk ] }`; newest `startsAt` first | `NOT_FOUND`, `UNAUTHORIZED` | `MemberRepository.observeTalks(id)`. **Pending.** |
+| `POST /v1/members/{id}/mentorship-requests` | **Token.** none | `201` | `NOT_FOUND`, `VALIDATION_FAILED` (member doesn't accept mentees), `CONFLICT` (already requested), `UNAUTHORIZED` | `MemberRepository.requestMentorship(id)`. **Pending.** |
 | `PUT /v1/me` | **Token.** `ProfileUpdate`: `displayName`, `headline`, `bio`, `links`, `openToWork` | `Member` | `VALIDATION_FAILED` (for example a bad link URL, with `field` set to `links`) | `MemberRepository.updateProfile(update)` |
 | `PUT /v1/me/home-chapter` | **Token.** `{ "chapterId": "chp_nairobi" }` | `Member` | `NOT_FOUND` (chapter), `VALIDATION_FAILED` (chapter cannot be a home chapter) | `ChapterRepository.setHomeChapter(id)` |
 | `PUT /v1/me/chapters/{chapterId}/follow` | **Token.** none | `Member` | `NOT_FOUND` | `ChapterRepository.followChapter(id)` |
@@ -203,9 +208,28 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
   "links": [
     { "type": "GITHUB", "url": "https://github.com/zawadi" }
   ],
+  "tags": [
+    { "id": "mentor", "label": "Mentor" }
+  ],
+  "acceptsMentees": true,
   "openToWork": false,
   "joinedOn": "2026-03-14",
   "onboardingCompletedAt": "2026-03-14T09:12:00Z"
+}
+```
+
+`tags` is in display order and its set is defined by the server, so the app shows `label` and never switches on `id`. `acceptsMentees` is `false` when absent. `MemberSummary` (`id`, `displayName`, `githubHandle`, `avatarUrl`) also carries `tags`.
+
+`MemberTalk`:
+
+```json
+{
+  "sessionId": "ses_01",
+  "eventId": "evt_01",
+  "title": "Compose in production",
+  "eventTitle": "Nairobi meetup",
+  "startsAt": "2027-01-23T10:00:00Z",
+  "minutes": 30
 }
 ```
 
@@ -478,6 +502,8 @@ Replies that return a `Connection` nest the full `Member` (the shape in People a
 | `GET /v1/me/connections?cursor=&limit=` | **Token.** none | Paginated `Connection`; ordered by newest `connectedAt` first | `UNAUTHORIZED` | `ConnectionRepository.observeConnections()` |
 | `GET /v1/me/connections/{memberId}` | **Token.** none | `ConnectionState` | `NOT_FOUND` (member) | `ConnectionRepository.observeConnectionState(memberId)` **Open:** a `Flow` of `ConnectionState`, with `NOT_FOUND` handled as an error. |
 | `POST /v1/me/connections` | **Token.** `{ "qrPayload": "..." }` | `201` with `Connection` | `NOT_FOUND` (not a member code), `VALIDATION_FAILED` (malformed payload or own code), `CONFLICT` (already connected) | `ConnectionRepository.connectByCode(qrPayload)` |
+| `POST /v1/me/connections/{memberId}` | **Token.** none (sent with an `Idempotency-Key`) | `201` with `Connection` | `NOT_FOUND` (member), `VALIDATION_FAILED` (own ID), `CONFLICT` (already connected), `UNAUTHORIZED` | `ConnectionRepository.connect(memberId)`. **Pending.** |
+| `GET /v1/me/network` | **Token.** none | `Network`: `{ "connectionCount", "sharedTopicCount", "members": [ { "member": MemberSummary, "sharedTopics" } ], "links": [ { "a", "b" } ] }`; `members` ordered by `sharedTopics`, most first | `UNAUTHORIZED` | `ConnectionRepository.observeNetwork()`. **Pending.** |
 | `DELETE /v1/me/connections/{memberId}` | **Token.** none | `204` | `NOT_FOUND` | `ConnectionRepository.removeConnection(memberId)` |
 | `GET /v1/me/connection-code` | **Token.** none | `{ "qrPayload": "..." }` | `UNAUTHORIZED` | `ConnectionRepository.observeMyCode()` **Open:** no model in `core/domain` yet, so this payload shape is proposed here. |
 | `POST /v1/me/connection-code/reset` | **Token.** none | `{ "qrPayload": "..." }` (new code; the old one stops working) | `UNAUTHORIZED` | `ConnectionRepository.resetMyCode()` |

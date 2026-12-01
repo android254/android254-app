@@ -1,0 +1,57 @@
+appId: ke.kotlinke.android254
+name: People profile connect and remove
+---
+# Relies on Zawadi Hassan (headline "Designer who codes Compose") not being connected.
+# Profile buttons are matched right of the profile's Back arrow. At 600dp and wider the list
+# has no Back arrow and its suggestion cards (the only other Connect buttons) sit left of it;
+# at single pane the profile fills the screen.
+- runFlow: ../../subflows/open-people.yaml
+- runFlow:
+    file: ../../subflows/open-member.yaml
+    env:
+      HEADLINE: "Designer who codes Compose"
+- extendedWaitUntil:
+    visible:
+      text: "Connect"
+      rightOf: "Back"
+    timeout: 20000
+
+# Connect.
+- tapOn:
+    text: "Connect"
+    rightOf: "Back"
+- extendedWaitUntil:
+    visible:
+      text: "Connected"
+      rightOf: "Back"
+    timeout: 20000
+
+# Connected opens the dialog. Cancel keeps the connection.
+- tapOn:
+    text: "Connected"
+    rightOf: "Back"
+- extendedWaitUntil:
+    visible: "Remove connection\\?"
+    timeout: 20000
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible:
+      text: "Connected"
+      rightOf: "Back"
+    timeout: 20000
+- assertNotVisible: "Remove connection\\?"
+
+# Again, then Remove: the profile offers Connect.
+- tapOn:
+    text: "Connected"
+    rightOf: "Back"
+- extendedWaitUntil:
+    visible: "Remove connection\\?"
+    timeout: 20000
+- tapOn: "Remove"
+- extendedWaitUntil:
+    visible:
+      text: "Connect"
+      rightOf: "Back"
+    timeout: 20000
+- assertNotVisible: "Remove connection\\?"

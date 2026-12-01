@@ -46,27 +46,27 @@ private fun Job.postedAgo(age: kotlin.time.Duration) = copy(postedAt = now - age
 class JobCardModelTest {
     @Test
     fun companyLineJoinsCompanyLocationAndWorkModeInFigmaCasing() {
-        assertEquals("Kilimani Health · Nairobi, on-site", Fixtures.kilimaniJob.map().companyLine)
-        assertEquals("Savanna Cloud · Nairobi, hybrid", Fixtures.savannaJob.map().companyLine)
+        assertEquals("Kasha Health · Nairobi, on-site", Fixtures.kilimaniJob.map().companyLine)
+        assertEquals("Twiga Cloud Services · Nairobi, hybrid", Fixtures.savannaJob.map().companyLine)
     }
 
     @Test
     fun remoteLocationThatNamesRemoteDoesNotRepeatWorkMode() {
-        assertEquals("Pwani Labs · Remote, Kenya", Fixtures.pwaniJob.map().companyLine)
+        assertEquals("Pwani Studio · Remote, Kenya", Fixtures.pwaniJob.map().companyLine)
     }
 
     @Test
     fun remoteJobWhoseLocationDoesNotNameRemoteAddsLowercaseRemote() {
         val job = Fixtures.pwaniJob.copy(location = "Nairobi")
 
-        assertEquals("Pwani Labs · Nairobi, remote", job.map().companyLine)
+        assertEquals("Pwani Studio · Nairobi, remote", job.map().companyLine)
     }
 
     @Test
     fun locationThatNamesTheModeIgnoresCaseAndPunctuation() {
         val job = Fixtures.kilimaniJob.copy(location = "NAIROBI (on site)")
 
-        assertEquals("Kilimani Health · NAIROBI (on site)", job.map().companyLine)
+        assertEquals("Kasha Health · NAIROBI (on site)", job.map().companyLine)
     }
 
     @Test

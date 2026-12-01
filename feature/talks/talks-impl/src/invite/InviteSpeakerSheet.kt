@@ -325,7 +325,7 @@ private fun previewInvite(
     id: String,
     status: PanelInviteStatus,
 ) = PanelInvite(
-    member = MemberSummary(MemberId(id), id, id, null),
+    member = MemberSummary(MemberId(id), id, id, null, tags = emptyList()),
     status = status,
     role = PanelRole.Panelist,
     expiresAt = previewExpiry,

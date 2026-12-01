@@ -60,7 +60,9 @@ sealed interface DebugMenuEvent {
         val enabled: Boolean,
     ) : DebugMenuEvent
 
-    data class RsvpScenarioSelected(val scenario: RsvpScenario) : DebugMenuEvent
+    data class RsvpScenarioSelected(
+        val scenario: RsvpScenario,
+    ) : DebugMenuEvent
 
     data object ResetClicked : DebugMenuEvent
 }
@@ -105,7 +107,9 @@ class DebugMenuViewModel(
                 change { copy(pageSize = pageSizeFor(event.enabled)) }
             }
 
-            is DebugMenuEvent.RsvpScenarioSelected -> change { copy(rsvpScenario = event.scenario) }
+            is DebugMenuEvent.RsvpScenarioSelected -> {
+                change { copy(rsvpScenario = event.scenario) }
+            }
 
             DebugMenuEvent.ResetClicked -> {
                 change { FakeConditionsState() }

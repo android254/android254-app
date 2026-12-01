@@ -4,10 +4,18 @@ product:
 
 dependencies:
   - //core/domain
+  - //core/platform
   - $libs.kotlinx.coroutines.core
   - $libs.kotlinx.datetime
   - $libs.androidx.paging.common
+  - $compose.components.resources
 
 test-dependencies:
   - $libs.kotlinx.coroutines.test
   - $libs.androidx.paging.testing
+
+settings:
+  compose:
+    enabled: true
+    resources:
+      packageName: ke.kotlinke.android254.core.testing.resources

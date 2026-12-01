@@ -17,6 +17,7 @@ import ke.kotlinke.android254.feature.events.impl.eventsModule
 import ke.kotlinke.android254.feature.home.impl.homeModule
 import ke.kotlinke.android254.feature.jobs.impl.jobsModule
 import ke.kotlinke.android254.feature.onboarding.impl.onboardingModule
+import ke.kotlinke.android254.feature.people.impl.peopleModule
 import ke.kotlinke.android254.feature.talks.impl.talksModule
 import ke.kotlinke.android254.navigation.DeepLinkInbox
 import ke.kotlinke.android254.navigation.appKeyRegistration
@@ -43,6 +44,7 @@ val appModule =
         includes(communityModule)
         includes(eventsModule)
         includes(jobsModule)
+        includes(peopleModule)
         includes(talksModule)
         includes(onboardingModule)
         includes(networkModule, localModule, dataModule, platformModule())

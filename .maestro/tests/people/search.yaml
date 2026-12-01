@@ -1,0 +1,47 @@
+appId: ke.kotlinke.android254
+name: People search
+---
+# Relies on: Brian Otieno (Kotlin, Gradle), Amani Kimani (Compose, KMP, Architecture) and Zawadi
+# Hassan (Compose, AI on device). Brian and Amani are connected, so they show only in Members and
+# never in the suggestions row, which keeps the assertNotVisible checks unambiguous.
+- runFlow: ../../subflows/open-people.yaml
+
+# A name narrows Members.
+- tapOn: "Search by skill or name"
+- inputText: "Brian"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: ".*Brian Otieno.*"
+    timeout: 20000
+- assertNotVisible: ".*Amani Kimani.*"
+
+# A topic narrows Members too: Gradle matches Brian but not Amani.
+- tapOn: "Clear search"
+- tapOn: "Search by skill or name"
+- inputText: "Gradle"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: ".*Brian Otieno.*"
+    timeout: 20000
+- assertNotVisible: ".*Amani Kimani.*"
+
+# No matches shows the empty state.
+- tapOn: "Clear search"
+- tapOn: "Search by skill or name"
+- inputText: "Flutter"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "No members with.*"
+    timeout: 20000
+- assertVisible: "Switch to Everyone.*|Try a related skill.*"
+
+# Clear search restores the list. Two nodes read "Clear search" (the field's and the empty
+# state's action); the first one clears the query either way.
+- tapOn:
+    text: "Clear search"
+    index: 0
+# The network card is hidden while a query is active, so it coming back marks the restore.
+- extendedWaitUntil:
+    visible: "Your network|People you should meet"
+    timeout: 20000
+- assertNotVisible: "No members with.*"

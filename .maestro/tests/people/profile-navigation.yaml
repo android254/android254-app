@@ -1,0 +1,30 @@
+appId: ke.kotlinke.android254
+name: People profile navigation
+---
+# Works at every width. At single pane a profile opens full screen, and at 600dp and wider it
+# opens beside the list, so the steps wait for the profile's content and leave with the Back arrow,
+# which exists at both (as in flows/jobs.yaml). Relies on Zawadi Hassan, headline
+# "Designer who codes Compose".
+# Profile buttons are matched right of the profile's Back arrow. At 600dp and wider the list
+# has no Back arrow and its suggestion cards (the only other Connect buttons) sit left of it;
+# at single pane the profile fills the screen.
+- runFlow: ../../subflows/open-people.yaml
+- runFlow:
+    file: ../../subflows/open-member.yaml
+    env:
+      HEADLINE: "Designer who codes Compose"
+- extendedWaitUntil:
+    visible:
+      text: "Connect"
+      rightOf: "Back"
+    timeout: 20000
+- assertVisible: "Share profile"
+
+- tapOn: "Back"
+# At 600dp and wider the list is already on screen, so also wait for the profile to close.
+- extendedWaitUntil:
+    notVisible: "Share profile"
+    timeout: 20000
+- assertNotVisible: "Share profile"
+# The list keeps its scroll position, so check Zawadi's row, not the search box at the top.
+- assertVisible: "Designer who codes Compose"

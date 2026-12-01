@@ -38,7 +38,7 @@ Read the tokens like this:
 | Material shapes | `MaterialTheme.shapes` | `.small`, `.medium`, `.large` |
 | Semantic shapes | `Android254Theme.shapes` | `.card` (24dp), `.tile` (16dp), `.iconTile` (10dp), `.mark` (6dp), `.checkbox` (2dp), `.sheet` (top corners 24dp), `.toast`, `.button`, `.pill` |
 | Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
-| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin`, `.logoTile`, `.sponsorMark`, `.sponsorMarkWide`, `.sponsorOverflowWidth`, `.topBarHeight`, `.stepProgressHeight`, `.selectableRadio`, `.selectableRadioBorder`, `.selectableRadioDot`, `.selectedCardBorder`, `.selectableCheckbox`, `.selectableCheck` |
+| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin`, `.logoTile`, `.sponsorMark`, `.sponsorMarkWide`, `.sponsorOverflowWidth`, `.topBarHeight`, `.stepProgressHeight`, `.selectableRadio`, `.selectableRadioBorder`, `.selectableRadioDot`, `.selectedCardBorder`, `.selectableCheckbox`, `.selectableCheck`, `.networkSpokeMin`, `.networkSpokeMax`, `.networkLinkStroke`, `.networkLinkDash`, `.networkCentreRing`, `.networkLegendLine` |
 | Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
 | Motion tokens | `Android254Theme.motion` | `.DURATION_SHORT_MILLIS` (150), `.DURATION_MEDIUM_MILLIS` (300), `.STAGGER_STEP_MILLIS` (40), `.toastTravel` (24dp), `.BADGE_POP_FROM_SCALE`, `.swipeDismissDistance`, `.TOAST_TIMEOUT_MILLIS`, `.LONG_TOAST_TIMEOUT_MILLIS`, `.toastSpring()`, `.spatial(speed)`, `.effects(speed)` (springs, see Motion) |
 | Logo backdrop | `Android254Theme.logoBackdrop` | `.MIN_CONTRAST_RATIO` (3f), `.SAMPLE_SIZE` (32 px), `.ALPHA_THRESHOLD` (128): the wide sponsor logo's plate choice |
@@ -699,7 +699,7 @@ EventCardFeatured(
 
 A job listing from Figma (Cards, JobCard, `69:230`). It sits on `Android254Card` with a 24dp radius and is the whole card's button. Use it for each job in a job board list.
 
-- `JobCard(title, companyLine, tags, highlightedTag, salary, postedAge, saved, onToggleSave, onClick, modifier, logo: Painter? = null, logoInitials, featuredLabel: String? = null, verified: Boolean = false, logoModifier: Modifier = Modifier, titleModifier: Modifier = Modifier)`. The logo is a 48dp tile with `medium` corners: the `logo` cropped to fill it, or `logoInitials` on tertiaryContainer.
+- `JobCard(title, companyLine, tags, highlightedTag, salary, postedAge, saved, onToggleSave, onClick, modifier, logo: Painter? = null, logoUrl: String? = null, logoInitials, featuredLabel: String? = null, verified: Boolean = false, logoModifier: Modifier = Modifier, titleModifier: Modifier = Modifier)`. The logo is a 48dp tile with `medium` corners: the `logo` cropped to fill it, else the `logoUrl` that Coil loads, or `logoInitials` on tertiaryContainer (also shown while the URL loads or if it fails).
 - The title is `titleSmall`, the company line is `bodyMedium` and one line, and the salary and posted age are Mono/Meta. The tags are `StatusBadge`s with no icon, wrapped in a `FlowRow`. The tag equal to `highlightedTag` is Success, and the rest are Neutral (`jobTagTone`, pure and tested in `JobCardTest`).
 - The bookmark is an `IconButton` (Standard) in the top corner, with `saved` as its selected state. It's its own node, so TalkBack reaches it separately. Its icon is `BookmarkFilled` when saved. Its label is "Save job". TalkBack announces its state as selected or not selected, through the toggle semantics that `IconButton` gets from a non-null `selected`.
 - The rest of the card is one merged button node with the pressed overlay and the shared focus ring. `onClick` runs on tap.
@@ -722,6 +722,31 @@ JobCard(
     onToggleSave = onToggleSave,
     onClick = onOpenJob,
     logoInitials = "SF",
+)
+```
+
+### MemberCard
+
+A member in the People you should meet row, from Figma (People tab, Developer network, the Default and New member frames). It sits on `Android254Card` at a fixed `Android254Sizes.memberCardWidth` (152dp).
+
+- **Use when** a member is offered as a connection: one card in a horizontal row of suggestions. Use `Avatar` inside a list row for a member in a plain list.
+- **Don't use when** the item is a job, a talk or a session (use `JobCard`, `EventCard` or `TicketCard`), or the row is a full-width list item (use `ListItem`).
+- `MemberCard(name: String, overline: String?, sharedTopics: String, connected: Boolean, onConnect: () -> Unit, modifier: Modifier = Modifier, avatarUrl: String? = null)`. `avatarUrl` goes to Coil through `Avatar`, and without it the card shows the initials of `name`.
+- The avatar is `AvatarSize.MD`. The overline is the mono overline style in primary (the caller passes the first tag, or null to hide it). The name is `titleSmall` over up to two lines, and the shared-topics line is `bodyMedium` over up to two.
+- The Connect button is a full-width `Tonal` `Button`. When `connected` it reads "Connected", shows a check and is disabled. `onConnect` is the only action.
+- The name, overline and shared-topics text merge into one TalkBack item, separate from the button.
+- The card's height follows its content. To keep cards level, put them in a non-lazy `Row` (with `Modifier.horizontalScroll(rememberScrollState())` if it overflows) with `Modifier.height(IntrinsicSize.Max)`, and pass `fillHeight = true` to each card, which stretches it and pins the Connect button to the bottom. Only use `fillHeight` in a parent with a fixed or intrinsic height: in a merely bounded parent the card expands to fill it. Don't use a `LazyRow` for this: lazy layouts can't be asked for intrinsic sizes and crash. Keep such rows short (People suggestions cap at 10).
+- `MemberCardLayout` (internal) takes the avatar as a slot. The previews use it with a flat Painter for the photo case, since they never reach Coil.
+- **Previews:** `MemberCardPreview` takes `MemberCardPreviewProvider` and renders four samples: a photo, initials, connected, and a long name that wraps to two lines. `MemberCardFixedHeightPreview` shows two cards with `fillHeight` in an `IntrinsicSize.Max` row.
+
+```kotlin
+MemberCard(
+    name = member.displayName,
+    overline = member.tags.firstOrNull()?.label?.uppercase(),
+    sharedTopics = sharedTopicsLine,
+    connected = member.id in connectedIds,
+    onConnect = { onConnect(member.id) },
+    avatarUrl = member.photoUrl,
 )
 ```
 
@@ -907,7 +932,7 @@ Neutral follows Figma. The other tones reuse the same layout, and Figma doesn't 
 
 Overload and parameters:
 
-- `InlineNote(text: String, modifier: Modifier = Modifier, title: String? = null, tone: InlineNoteTone = InlineNoteTone.Neutral, actionLabel: String? = null, onAction: (() -> Unit)? = null)`.
+- `InlineNote(text: String, modifier: Modifier = Modifier, title: String? = null, tone: InlineNoteTone = InlineNoteTone.Neutral, actionLabel: String? = null, onAction: (() -> Unit)? = null, icon: DrawableResource? = null)`. `icon` replaces the tone's icon, for example `Android254Icons.Hub`.
 - The icon centres on the first line of text and scales with the system font size, through `TextLineIcon`.
 - The action shows only when both `actionLabel` and `onAction` are set, with a 48dp touch target.
 
@@ -1326,14 +1351,15 @@ The root of every screen, in `components/Scaffold.kt`. It wraps Material's `Scaf
 
 ### TopBar
 
-The top app bar for a screen that isn't a tab (Figma: TopAppBar, 112:690), in `components/TopBar.kt`. It is `TopBar(title: String, onBack: (() -> Unit)?, modifier, navigationIcon, navigationDescription)`.
+The top app bar for a screen that isn't a tab (Figma: TopAppBar, 112:690), in `components/TopBar.kt`. It is `TopBar(title: String, onBack: (() -> Unit)?, modifier, navigationIcon, navigationDescription, actions)`.
 
 - **Use when** a screen or step needs a back arrow and a title. Use the navigation bar for the top-level tabs, not this.
 - **Layout:** a surface-coloured row, `sizes.topBarHeight` (64dp) tall, with `spacing.space4` side padding. The back arrow is an `IconButton` (`ArrowBack`) in a 48dp target, `spacing.inlineGap` from the title. The title is `titleLarge` in onSurface and a TalkBack heading.
 - **Back:** the arrow shows only when `onBack` is set. Without it, a 48dp gap keeps the title where it is on a screen with an arrow. The arrow's description is "Back" (`Android254Strings.TopBarBack`).
 - **Close instead of back:** a screen that ends a flow passes `navigationIcon = Android254Icons.Close` and `navigationDescription = stringResource(Android254Strings.TopBarClose)`. The icon still runs `onBack`. The defaults are the arrow and "Back".
+- **Actions:** `actions` is a `RowScope` slot after the title for trailing buttons, such as a Share `IconButton`. Empty by default.
 - **200% font:** the row grows to fit a wrapped title, instead of clipping it.
-- **Previews:** `TopBarPreview` (`TopBarPreviewProvider`) covers a title with and without the arrow, with the close icon, and a long title.
+- **Previews:** `TopBarPreview` (`TopBarPreviewProvider`) covers a title with and without the arrow, with the close icon, with a trailing action, and a long title.
 
 ### LogoTopBar
 

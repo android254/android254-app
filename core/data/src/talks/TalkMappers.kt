@@ -375,7 +375,7 @@ internal fun PanelInvitationDto.toDomain(topics: Map<String, TopicEntity>): Pane
 private fun PanelSpeakerDto.toDomain(): PanelSpeaker = PanelSpeaker(member = member.toDomain(), role = role.toDomain(), status = status.toDomain())
 
 /** Maps a member's preview from a payload to the domain [MemberSummary]. */
-internal fun MemberSummaryDto.toDomain(): MemberSummary = MemberSummary(id = MemberId(id), displayName = displayName, githubHandle = githubHandle, avatarUrl = avatarUrl)
+internal fun MemberSummaryDto.toDomain(): MemberSummary = MemberSummary(id = MemberId(id), displayName = displayName, githubHandle = githubHandle, avatarUrl = avatarUrl, tags = tags.map { it.toDomain() })
 
 internal fun PanelInviteStatusDto.toDomain(): PanelInviteStatus =
     when (this) {

@@ -46,9 +46,11 @@ class ViewerDataCleanerImplTest : RobolectricTests() {
                         bio = null,
                         homeChapterId = null,
                         openToWork = false,
+                        acceptsMentees = false,
                         joinedOn = "2026-01-01",
                     ),
                 links = emptyList(),
+                tags = emptyList(),
                 chapterIds = emptyList(),
                 topicIds = emptyList(),
             )

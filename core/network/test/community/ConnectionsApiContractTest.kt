@@ -9,9 +9,12 @@ import ke.kotlinke.android254.core.network.fixtures.CONNECTION_CODE_JSON
 import ke.kotlinke.android254.core.network.fixtures.CONNECTION_JSON
 import ke.kotlinke.android254.core.network.fixtures.CONNECTION_STATE_CONNECTED_JSON
 import ke.kotlinke.android254.core.network.fixtures.CONNECTION_STATE_NOT_CONNECTED_JSON
+import ke.kotlinke.android254.core.network.fixtures.NETWORK_JSON
 import ke.kotlinke.android254.core.network.people.MemberDto
+import ke.kotlinke.android254.core.network.people.MemberSummaryDto
 import ke.kotlinke.android254.core.network.people.ProfileLinkDto
 import ke.kotlinke.android254.core.network.people.ProfileLinkType
+import ke.kotlinke.android254.core.network.people.TagDto
 import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import ke.kotlinke.android254.core.network.support.mockClient
@@ -217,6 +220,94 @@ class ConnectionsApiContractTest {
             val request = sent.single()
             assertEquals("POST", request.method.value)
             assertEquals("/v1/me/connection-code/reset", request.url.encodedPath)
+        }
+
+    @Test
+    fun `POST connections by member sends the idempotency key and no body, and decodes the connection`() =
+        runTest {
+            val sent = mutableListOf<HttpRequestData>()
+            val api =
+                KtorConnectionsApi(
+                    mockClient { request ->
+                        sent += request
+                        respondJson(CONNECTION_JSON, HttpStatusCode.Created)
+                    },
+                )
+
+            val result = api.connectToMember(memberId = "mem_01", idempotencyKey = "key-connect-2")
+
+            assertEquals(NetworkResult.Success(expectedConnection), result)
+            val request = sent.single()
+            assertEquals("POST", request.method.value)
+            assertEquals("/v1/me/connections/mem_01", request.url.encodedPath)
+            assertEquals("key-connect-2", request.headers["Idempotency-Key"])
+        }
+
+    @Test
+    fun `POST connections by member for a conflict gives Conflict`() =
+        runTest {
+            val api =
+                KtorConnectionsApi(
+                    mockClient { respondJson("""{"code":"CONFLICT"}""", HttpStatusCode.Conflict) },
+                )
+
+            assertEquals(
+                NetworkResult.Failure(NetworkError.Conflict(message = null)),
+                api.connectToMember(memberId = "mem_01", idempotencyKey = "key-connect-3"),
+            )
+        }
+
+    @Test
+    fun `GET network sends the request and decodes the counts, members and links`() =
+        runTest {
+            val sent = mutableListOf<HttpRequestData>()
+            val api =
+                KtorConnectionsApi(
+                    mockClient { request ->
+                        sent += request
+                        respondJson(NETWORK_JSON)
+                    },
+                )
+
+            val result = api.getNetwork()
+
+            assertEquals(
+                NetworkResult.Success(
+                    NetworkDto(
+                        connectionCount = 2,
+                        sharedTopicCount = 5,
+                        members =
+                            listOf(
+                                NetworkMemberDto(
+                                    member =
+                                        MemberSummaryDto(
+                                            id = "mem_07",
+                                            displayName = "Amina Yusuf",
+                                            githubHandle = "amina",
+                                            avatarUrl = null,
+                                            tags = listOf(TagDto(id = "speaker", label = "Speaker")),
+                                        ),
+                                    sharedTopics = 3,
+                                ),
+                                NetworkMemberDto(
+                                    member =
+                                        MemberSummaryDto(
+                                            id = "mem_09",
+                                            displayName = "Brian Kiptoo",
+                                            githubHandle = "brian",
+                                            avatarUrl = "https://cdn.example.com/brian.png",
+                                        ),
+                                    sharedTopics = 2,
+                                ),
+                            ),
+                        links = listOf(NetworkLinkDto(a = "mem_07", b = "mem_09")),
+                    ),
+                ),
+                result,
+            )
+            val request = sent.single()
+            assertEquals("GET", request.method.value)
+            assertEquals("/v1/me/network", request.url.encodedPath)
         }
 
     /** The request body as parsed JSON, so key order and whitespace don't matter. */

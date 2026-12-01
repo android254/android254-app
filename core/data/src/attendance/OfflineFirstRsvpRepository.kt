@@ -63,7 +63,10 @@ class OfflineFirstRsvpRepository(
                 attendanceDao.upsertRsvp(entity)
                 DomainResult.Success(rsvp)
             }
-            is NetworkResult.Failure -> DomainResult.Failure(result.error.toDomainError())
+
+            is NetworkResult.Failure -> {
+                DomainResult.Failure(result.error.toDomainError())
+            }
         }
 
     /** Sends the RSVP under the Persistent rules, with one idempotency key for every attempt. */

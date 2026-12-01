@@ -3,6 +3,7 @@ package ke.kotlinke.android254.core.domain.repository
 import androidx.paging.PagingData
 import ke.kotlinke.android254.core.domain.community.Connection
 import ke.kotlinke.android254.core.domain.community.ConnectionState
+import ke.kotlinke.android254.core.domain.community.Network
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import kotlinx.coroutines.flow.Flow
@@ -73,4 +74,28 @@ interface ConnectionRepository {
      * Guest: `Failure(Unauthorized)`.
      */
     suspend fun resetMyCode(): DomainResult<String>
+
+    /**
+     * Connects the viewer to a member from their profile or the directory, without a code.
+     *
+     * Returns: `Success` with the new connection. `Failure` with `NotFound` (no such member), `Validation` (the
+     * viewer's own ID), `Conflict` (already connected), `Unauthorized` or `Network`. After it succeeds,
+     * [observeConnectionState] emits `Connected` for [memberId].
+     *
+     * Guest: `Failure(Unauthorized)`.
+     *
+     * @param memberId the member to connect with.
+     */
+    suspend fun connect(memberId: MemberId): DomainResult<Connection>
+
+    /**
+     * The viewer's developer network: counts, connections and the links between them.
+     *
+     * Emits: the fresh network from the backend. It is not cached or paged, since it is read whole to draw the map.
+     * `Network.members` is ordered by shared topics, most first. Emits `Failure(Network)` when the backend cannot be
+     * reached, and `Failure(Unauthorized)` when nobody is signed in.
+     *
+     * Guest: `Failure(Unauthorized)`.
+     */
+    fun observeNetwork(): Flow<DomainResult<Network>>
 }

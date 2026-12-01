@@ -14,6 +14,7 @@ import androidx.room.PrimaryKey
  * @property bio the member's longer bio, or null when they have none.
  * @property homeChapterId the member's home chapter, or null when they haven't set one.
  * @property openToWork whether the member is open to work.
+ * @property acceptsMentees whether the member takes mentorship requests.
  * @property joinedOn the date the member joined, as ISO `LocalDate` text.
  */
 @Entity(tableName = "members")
@@ -26,5 +27,6 @@ data class MemberEntity(
     val bio: String?,
     val homeChapterId: String?,
     val openToWork: Boolean,
+    val acceptsMentees: Boolean,
     val joinedOn: String,
 )

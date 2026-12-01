@@ -1,0 +1,21 @@
+appId: ke.kotlinke.android254
+name: People suggestion connect
+---
+# Relies on the suggestions being the not-connected members (Kevin Kipkemboi first, then Zawadi
+# Hassan and others), so the row has Connect buttons and no Connected ones. Brian, Faith and Amani
+# are connected, so they never appear in the row.
+# No profile is open and member rows show no Connect or Connected text, so the suggestion cards are
+# the only matches. No section anchors: at 2.0 font or in a short two-pane list they scroll away.
+- runFlow: ../../subflows/open-people.yaml
+- runFlow:
+    file: ../../subflows/scroll-list-to.yaml
+    env:
+      TARGET: "Connect"
+
+- assertNotVisible: "Connected"
+- tapOn:
+    text: "Connect"
+    index: 0
+- extendedWaitUntil:
+    visible: "Connected"
+    timeout: 20000

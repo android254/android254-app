@@ -79,7 +79,14 @@ class OfflineFirstRsvpRepositoryTest : RobolectricTests() {
             val result = repository.refreshRsvp(eventId)
 
             assertEquals(DomainResult.Success(Rsvp(eventId, RsvpStatus.Going, updatedAt)), result)
-            assertEquals(RsvpStatus.Going, attendanceDao.observeRsvp(eventId.value).first()?.toDomain()?.status)
+            assertEquals(
+                RsvpStatus.Going,
+                attendanceDao
+                    .observeRsvp(eventId.value)
+                    .first()
+                    ?.toDomain()
+                    ?.status,
+            )
         }
 
     @Test
@@ -91,7 +98,14 @@ class OfflineFirstRsvpRepositoryTest : RobolectricTests() {
             val result = repository.refreshRsvp(eventId)
 
             assertEquals(DomainResult.Failure(DomainError.Network), result)
-            assertEquals(RsvpStatus.Going, attendanceDao.observeRsvp(eventId.value).first()?.toDomain()?.status)
+            assertEquals(
+                RsvpStatus.Going,
+                attendanceDao
+                    .observeRsvp(eventId.value)
+                    .first()
+                    ?.toDomain()
+                    ?.status,
+            )
         }
 
     @Test
@@ -119,7 +133,14 @@ class OfflineFirstRsvpRepositoryTest : RobolectricTests() {
             statuses.forEach { (dtoStatus, domainStatus) ->
                 api.getRsvpReplies.enqueue(NetworkResult.Success(rsvpDto(dtoStatus)))
                 assertEquals(DomainResult.Success(Rsvp(eventId, domainStatus, updatedAt)), repository.refreshRsvp(eventId))
-                assertEquals(domainStatus, attendanceDao.observeRsvp(eventId.value).first()?.toDomain()?.status)
+                assertEquals(
+                    domainStatus,
+                    attendanceDao
+                        .observeRsvp(eventId.value)
+                        .first()
+                        ?.toDomain()
+                        ?.status,
+                )
             }
         }
 
@@ -130,7 +151,14 @@ class OfflineFirstRsvpRepositoryTest : RobolectricTests() {
             api.getRsvpReplies.enqueue(NetworkResult.Failure(NetworkError.Unauthorized))
 
             assertEquals(DomainResult.Failure(DomainError.Unauthorized), repository.refreshRsvp(eventId))
-            assertEquals(RsvpStatus.Waitlisted(4), attendanceDao.observeRsvp(eventId.value).first()?.toDomain()?.status)
+            assertEquals(
+                RsvpStatus.Waitlisted(4),
+                attendanceDao
+                    .observeRsvp(eventId.value)
+                    .first()
+                    ?.toDomain()
+                    ?.status,
+            )
         }
 
     @Test

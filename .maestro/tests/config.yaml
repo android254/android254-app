@@ -1,0 +1,4 @@
+# Feature tests: `maestro test .maestro/tests` runs these. They assert and take no screenshots.
+# scripts/screenshots.sh and the top-level config.yaml run only flows/*.yaml, so these never run there.
+flows:
+  - people/*.yaml

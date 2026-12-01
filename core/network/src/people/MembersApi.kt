@@ -4,8 +4,10 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
+import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
+import ke.kotlinke.android254.core.network.common.ItemsDto
 import ke.kotlinke.android254.core.network.common.PageDto
 import ke.kotlinke.android254.core.network.common.page
 import ke.kotlinke.android254.core.network.result.NetworkResult
@@ -42,6 +44,41 @@ interface MembersApi {
      * @param body the new profile fields.
      */
     suspend fun updateMe(body: ProfileUpdateDto): NetworkResult<MemberDto>
+
+    /**
+     * `GET /v1/members/directory?q=&tag=&openToWork=&cursor=&limit=`: members other than the viewer, ordered by shared
+     * topics with the viewer (most first), then by display name.
+     *
+     * @param q the search text. An empty string is allowed.
+     * @param tag the tag ID to keep, or null for every member.
+     * @param openToWork true to keep only members open to work. False sends no filter.
+     * @param cursor the `nextCursor` from the previous page, or null for the first page.
+     * @param limit the page size, or null for the backend default.
+     */
+    suspend fun getDirectory(
+        q: String,
+        tag: String?,
+        openToWork: Boolean,
+        cursor: String?,
+        limit: Int?,
+    ): NetworkResult<PageDto<MemberDto>>
+
+    /** `GET /v1/me/suggested-members`: at most 10 members the viewer isn't connected to. */
+    suspend fun getSuggestions(): NetworkResult<ItemsDto<MemberDto>>
+
+    /**
+     * `GET /v1/members/{id}/talks`: the member's accepted talks, newest `startsAt` first.
+     *
+     * @param id the member's ID.
+     */
+    suspend fun getTalks(id: String): NetworkResult<ItemsDto<MemberTalkDto>>
+
+    /**
+     * `POST /v1/members/{id}/mentorship-requests`: asks a member to mentor the viewer.
+     *
+     * @param id the member's ID.
+     */
+    suspend fun requestMentorship(id: String): NetworkResult<Unit>
 
     /** `PUT /v1/me/onboarding`: marks onboarding finished for the signed-in member. Calling it again keeps the first time. */
     suspend fun completeOnboarding(): NetworkResult<MemberDto>
@@ -86,6 +123,44 @@ internal class KtorMembersApi(
                 }
             },
             decode = { response -> response.body<MemberDto>() },
+        )
+
+    override suspend fun getDirectory(
+        q: String,
+        tag: String?,
+        openToWork: Boolean,
+        cursor: String?,
+        limit: Int?,
+    ): NetworkResult<PageDto<MemberDto>> =
+        safeRequest(
+            block = {
+                client.get("members/directory") {
+                    parameter("q", q)
+                    tag?.let { parameter("tag", it) }
+                    if (openToWork) {
+                        parameter("openToWork", true)
+                    }
+                    page(cursor, limit)
+                }
+            },
+            decode = { response -> response.body<PageDto<MemberDto>>() },
+        )
+
+    override suspend fun getSuggestions(): NetworkResult<ItemsDto<MemberDto>> =
+        safeRequest(
+            block = { client.get("me/suggested-members") },
+            decode = { response -> response.body<ItemsDto<MemberDto>>() },
+        )
+
+    override suspend fun getTalks(id: String): NetworkResult<ItemsDto<MemberTalkDto>> =
+        safeRequest(
+            block = { client.get("members/$id/talks") },
+            decode = { response -> response.body<ItemsDto<MemberTalkDto>>() },
+        )
+
+    override suspend fun requestMentorship(id: String): NetworkResult<Unit> =
+        safeRequest(
+            block = { client.post("members/$id/mentorship-requests") },
         )
 
     override suspend fun completeOnboarding(): NetworkResult<MemberDto> =

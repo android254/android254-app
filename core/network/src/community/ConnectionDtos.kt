@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.core.network.community
 
 import ke.kotlinke.android254.core.network.people.MemberDto
+import ke.kotlinke.android254.core.network.people.MemberSummaryDto
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
@@ -61,4 +62,45 @@ data class ConnectRequestDto(
 @Serializable
 data class ConnectionCodeDto(
     val qrPayload: String,
+)
+
+/**
+ * The signed-in member's network, from `docs/api/contract.md` → Community → Connections. Returned by
+ * `GET /v1/me/network`.
+ *
+ * @property connectionCount the number of connections.
+ * @property sharedTopicCount the number of topics shared across the network.
+ * @property members the connections, most shared topics first.
+ * @property links the pairs of connections who know each other.
+ */
+@Serializable
+data class NetworkDto(
+    val connectionCount: Int,
+    val sharedTopicCount: Int,
+    val members: List<NetworkMemberDto>,
+    val links: List<NetworkLinkDto>,
+)
+
+/**
+ * One connection in a [NetworkDto].
+ *
+ * @property member the connected member as a short reference.
+ * @property sharedTopics the number of topics the member shares with the viewer.
+ */
+@Serializable
+data class NetworkMemberDto(
+    val member: MemberSummaryDto,
+    val sharedTopics: Int,
+)
+
+/**
+ * A link between two connections who know each other, in a [NetworkDto].
+ *
+ * @property a the ID of one member.
+ * @property b the ID of the other member.
+ */
+@Serializable
+data class NetworkLinkDto(
+    val a: String,
+    val b: String,
 )

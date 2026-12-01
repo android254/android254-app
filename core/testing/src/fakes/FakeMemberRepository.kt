@@ -3,8 +3,11 @@ package ke.kotlinke.android254.core.testing.fakes
 import androidx.paging.PagingData
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.ids.MemberId
+import ke.kotlinke.android254.core.domain.ids.TagId
 import ke.kotlinke.android254.core.domain.people.Member
+import ke.kotlinke.android254.core.domain.people.MemberTalk
 import ke.kotlinke.android254.core.domain.people.ProfileUpdate
+import ke.kotlinke.android254.core.domain.people.sharedTopics
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
@@ -17,6 +20,7 @@ import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
 /**
@@ -26,13 +30,19 @@ import kotlinx.coroutines.flow.update
  * @param session the viewer's session, which decides who is signed in.
  * @param members the members to start with. Defaults to [Fixtures.members].
  * @param conditions the conditions the reads, paged search and writes honour. Defaults to a fast, healthy, online server.
+ * @param talks each member's accepted talks, by member ID. Defaults to [Fixtures.memberTalks].
+ * @param connectedIds the IDs of the members the viewer is connected to, read each time suggestions are built. Defaults
+ * to the members in [Fixtures.connections]. Pass a function over a [FakeConnectionRepository]'s state to keep the two in step.
  */
 class FakeMemberRepository(
     private val session: FakeSession,
     members: List<Member> = Fixtures.members,
     private val conditions: FakeConditions = FakeConditions(),
+    private val talks: Map<MemberId, List<MemberTalk>> = Fixtures.memberTalks,
+    private val connectedIds: () -> Set<MemberId> = { Fixtures.connections.mapTo(HashSet()) { it.member.id } },
 ) : MemberRepository {
     private val memberList = MutableStateFlow(members)
+    private val mentorshipRequests = MutableStateFlow<Set<MemberId>>(emptySet())
 
     override fun observeMe(): Flow<DomainResult<Member>> =
         conditions.read(
@@ -76,6 +86,67 @@ class FakeMemberRepository(
         )
     }
 
+    override fun observeDirectory(
+        query: String,
+        tag: TagId?,
+        openToWork: Boolean,
+    ): Flow<PagingData<Member>> {
+        val needle = query.trim()
+        return conditions.pager(
+            gate = {
+                if (session.signedInMemberId == null) {
+                    DomainError.Unauthorized
+                } else {
+                    null
+                }
+            },
+            items = {
+                val all = memberList.value
+                val viewer = all.firstOrNull { it.id == session.signedInMemberId }
+                val myTopics = viewer?.topics?.items.orEmpty()
+                all
+                    .filter { it.id != viewer?.id }
+                    .filter { needle.isEmpty() || matches(it, needle) || it.topics.items.any { topic -> topic.name.contains(needle, ignoreCase = true) } }
+                    .filter { tag == null || it.tags.any { memberTag -> memberTag.id == tag } }
+                    .filter { !openToWork || it.openToWork }
+                    .sortedWith(
+                        compareByDescending<Member> { sharedTopics(it, myTopics).size }
+                            .thenBy { it.displayName.lowercase() },
+                    )
+            },
+        )
+    }
+
+    override fun observeSuggestions(): Flow<List<Member>> =
+        conditions.read(
+            whenFailed = { emptyList() },
+            source =
+                combine(session.state, memberList) { state, all ->
+                    val viewerId = (state as? AuthDomain.SignedIn)?.memberId
+                    if (viewerId == null) {
+                        emptyList()
+                    } else {
+                        val connected = connectedIds()
+                        all.filter { it.id != viewerId && it.id !in connected }.take(SUGGESTION_LIMIT)
+                    }
+                },
+        )
+
+    override fun observeTalks(id: MemberId): Flow<List<MemberTalk>> =
+        conditions.read(
+            whenFailed = { emptyList() },
+            source =
+                session.state.map { state ->
+                    if (state is AuthDomain.SignedIn) {
+                        talks[id].orEmpty().sortedByDescending { it.startsAt }
+                    } else {
+                        emptyList()
+                    }
+                },
+        )
+
+    override suspend fun requestMentorship(id: MemberId): DomainResult<Unit> = conditions.call { requestIfAllowed(id) }
+
     override suspend fun updateProfile(update: ProfileUpdate): DomainResult<Member> = conditions.call { updateIfAllowed(update) }
 
     override suspend fun refresh(): DomainResult<Unit> =
@@ -86,6 +157,23 @@ class FakeMemberRepository(
                 DomainResult.Success(Unit)
             }
         }
+
+    private fun requestIfAllowed(id: MemberId): DomainResult<Unit> {
+        if (session.signedInMemberId == null) {
+            return DomainResult.Failure(DomainError.Unauthorized)
+        }
+        val member = memberList.value.firstOrNull { it.id == id } ?: return DomainResult.Failure(DomainError.NotFound)
+        if (!member.acceptsMentees) {
+            return DomainResult.Failure(
+                DomainError.Validation(field = "id", reason = "This member does not accept mentees"),
+            )
+        }
+        if (id in mentorshipRequests.value) {
+            return DomainResult.Failure(DomainError.Conflict(reason = "You have already asked this member"))
+        }
+        mentorshipRequests.update { it + id }
+        return DomainResult.Success(Unit)
+    }
 
     private fun updateIfAllowed(update: ProfileUpdate): DomainResult<Member> {
         val memberId = session.signedInMemberId ?: return DomainResult.Failure(DomainError.Unauthorized)
@@ -126,4 +214,8 @@ class FakeMemberRepository(
     ): Boolean =
         member.displayName.contains(needle, ignoreCase = true) ||
             member.githubHandle.contains(needle, ignoreCase = true)
+
+    private companion object {
+        const val SUGGESTION_LIMIT = 10
+    }
 }

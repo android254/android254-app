@@ -315,7 +315,7 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
             joinedOn = LocalDate(2026, 1, 1),
         )
 
-    private fun memberSummary(id: String): MemberSummary = MemberSummary(id = MemberId(id), displayName = "Member $id", githubHandle = "gh-$id", avatarUrl = null)
+    private fun memberSummary(id: String): MemberSummary = MemberSummary(id = MemberId(id), displayName = "Member $id", githubHandle = "gh-$id", avatarUrl = null, tags = emptyList())
 
     private fun localRow(
         id: String,

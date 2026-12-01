@@ -50,16 +50,21 @@ class FakeEventRepository(
     override fun observeEvent(id: EventId): Flow<DomainResult<Event>> =
         conditions.read(
             whenFailed = { DomainResult.Failure(it) },
-            source = conditions.state.map { conditionsState ->
-                events
-                    .firstOrNull { it.id == id }
-                    ?.let { event ->
-                        DomainResult.Success(
-                            if (conditionsState.eventCancelledDuringWrite == id) event.copy(status = EventStatus.Cancelled) else event,
-                        )
-                    }
-                    ?: DomainResult.Failure(DomainError.NotFound)
-            },
+            source =
+                conditions.state.map { conditionsState ->
+                    events
+                        .firstOrNull { it.id == id }
+                        ?.let { event ->
+                            DomainResult.Success(
+                                if (conditionsState.eventCancelledDuringWrite == id) {
+                                    event.copy(status = EventStatus.Cancelled)
+                                } else {
+                                    event
+                                },
+                            )
+                        }
+                        ?: DomainResult.Failure(DomainError.NotFound)
+                },
         )
 
     override fun observeNextEvent(chapterId: ChapterId): Flow<DomainResult<Event?>> =

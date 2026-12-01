@@ -1,0 +1,28 @@
+appId: ke.kotlinke.android254
+name: People single-pane profile
+tags:
+  - single-pane
+---
+# Below 600dp (folded Fold, phone): there's no empty detail pane, and the profile replaces the list.
+# Relies on Zawadi Hassan, headline "Designer who codes Compose". With her profile open the headline
+# shows once, on the profile, because her list row is off screen.
+- runFlow: ../../subflows/open-people.yaml
+- assertNotVisible: "Pick a member"
+
+- runFlow:
+    file: ../../subflows/open-member.yaml
+    env:
+      HEADLINE: "Designer who codes Compose"
+- extendedWaitUntil:
+    visible: "Share profile"
+    timeout: 20000
+- assertNotVisible:
+    text: "Designer who codes Compose"
+    index: 1
+
+# Back returns to the list.
+- tapOn: "Back"
+- extendedWaitUntil:
+    notVisible: "Share profile"
+    timeout: 20000
+- assertVisible: "Designer who codes Compose"

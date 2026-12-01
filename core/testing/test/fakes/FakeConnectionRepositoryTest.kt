@@ -3,6 +3,10 @@ package ke.kotlinke.android254.core.testing.fakes
 import androidx.paging.testing.asSnapshot
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.community.Connection
+import ke.kotlinke.android254.core.domain.community.ConnectionState
+import ke.kotlinke.android254.core.domain.community.Network
+import ke.kotlinke.android254.core.domain.community.NetworkLink
+import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
@@ -120,5 +124,107 @@ class FakeConnectionRepositoryTest {
 
             assertEquals(unsplit, split)
             assertEquals(Fixtures.connections.size, split.size)
+        }
+
+    @Test
+    fun `connect adds the member and observeConnectionState emits Connected`() =
+        runTest {
+            val repository = FakeConnectionRepository(FakeSession())
+
+            val result = repository.connect(Fixtures.kevin.id)
+
+            val connection = assertIs<DomainResult.Success<Connection>>(result).value
+            assertEquals(Fixtures.kevin.id, connection.member.id)
+            assertContains(repository.observeConnections().asSnapshot(), connection)
+            val state = assertIs<DomainResult.Success<ConnectionState>>(repository.observeConnectionState(Fixtures.kevin.id).first())
+            assertIs<ConnectionState.Connected>(state.value)
+        }
+
+    @Test
+    fun `connect fails with Conflict when already connected`() =
+        runTest {
+            val repository = FakeConnectionRepository(FakeSession())
+
+            assertIs<DomainError.Conflict>(assertIs<DomainResult.Failure>(repository.connect(Fixtures.brian.id)).error)
+        }
+
+    @Test
+    fun `connect fails with Validation for the viewer's own ID`() =
+        runTest {
+            val repository = FakeConnectionRepository(FakeSession())
+
+            assertIs<DomainError.Validation>(assertIs<DomainResult.Failure>(repository.connect(Fixtures.me.id)).error)
+        }
+
+    @Test
+    fun `connect fails with NotFound for an unknown member`() =
+        runTest {
+            val repository = FakeConnectionRepository(FakeSession())
+
+            assertEquals(DomainResult.Failure(DomainError.NotFound), repository.connect(MemberId("nobody")))
+        }
+
+    @Test
+    fun `connect fails with Unauthorized for a guest`() =
+        runTest {
+            val repository = FakeConnectionRepository(FakeSession(AuthDomain.Guest))
+
+            assertEquals(DomainResult.Failure(DomainError.Unauthorized), repository.connect(Fixtures.kevin.id))
+        }
+
+    @Test
+    fun `observeNetwork counts the connections and the topics they share`() =
+        runTest {
+            val repository = FakeConnectionRepository(FakeSession())
+
+            val network = assertIs<DomainResult.Success<Network>>(repository.observeNetwork().first()).value
+
+            // Brian shares none, Faith shares KMP, Amani shares Compose, KMP.
+            assertEquals(3, network.connectionCount)
+            assertEquals(2, network.sharedTopicCount)
+            assertEquals(
+                listOf(Fixtures.amani.id to 2, Fixtures.faith.id to 1, Fixtures.brian.id to 0),
+                network.members.map { it.member.id to it.sharedTopics },
+            )
+        }
+
+    @Test
+    fun `observeNetwork counts follow connect and remove`() =
+        runTest {
+            val repository = FakeConnectionRepository(FakeSession())
+
+            repository.connect(Fixtures.kevin.id)
+            val afterConnect = assertIs<DomainResult.Success<Network>>(repository.observeNetwork().first()).value
+            repository.removeConnection(Fixtures.amani.id)
+            val afterRemove = assertIs<DomainResult.Success<Network>>(repository.observeNetwork().first()).value
+
+            assertEquals(4, afterConnect.connectionCount)
+            assertEquals(3, afterConnect.sharedTopicCount)
+            assertEquals(3, afterRemove.connectionCount)
+            assertEquals(2, afterRemove.sharedTopicCount)
+        }
+
+    @Test
+    fun `observeNetwork keeps only links between current connections`() =
+        runTest {
+            val repository = FakeConnectionRepository(FakeSession())
+
+            val before = assertIs<DomainResult.Success<Network>>(repository.observeNetwork().first()).value
+            repository.connect(Fixtures.kevin.id)
+            val afterConnect = assertIs<DomainResult.Success<Network>>(repository.observeNetwork().first()).value
+            repository.removeConnection(Fixtures.faith.id)
+            val afterRemove = assertIs<DomainResult.Success<Network>>(repository.observeNetwork().first()).value
+
+            assertEquals(listOf(NetworkLink(Fixtures.brian.id, Fixtures.faith.id), NetworkLink(Fixtures.faith.id, Fixtures.amani.id)), before.links)
+            assertEquals(3, afterConnect.links.size)
+            assertEquals(listOf(NetworkLink(Fixtures.brian.id, Fixtures.kevin.id)), afterRemove.links)
+        }
+
+    @Test
+    fun `observeNetwork fails with Unauthorized for a guest`() =
+        runTest {
+            val repository = FakeConnectionRepository(FakeSession(AuthDomain.Guest))
+
+            assertEquals(DomainResult.Failure(DomainError.Unauthorized), repository.observeNetwork().first())
         }
 }

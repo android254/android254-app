@@ -1,0 +1,25 @@
+appId: ke.kotlinke.android254
+name: People network map
+---
+# Relies on the demo user being connected to Brian Otieno, Faith Achieng and Amani Kimani
+# (core/testing CommunityFixtures.connections), so the summary reads "3 connections".
+# The map draws its labels on a canvas, so Maestro sees only its accessibility summary,
+# "Network map: 3 connections" (what TalkBack reads). That marks the map as open.
+- runFlow: ../../subflows/open-people.yaml
+
+- assertVisible: "Your network"
+- assertVisible: "3 connections.*"
+- assertVisible: "Show map"
+- assertNotVisible: "Network map: 3 connections"
+
+- tapOn: "Show map"
+- extendedWaitUntil:
+    visible: "Network map: 3 connections"
+    timeout: 20000
+- assertVisible: "Hide map"
+
+- tapOn: "Hide map"
+- extendedWaitUntil:
+    notVisible: "Network map: 3 connections"
+    timeout: 20000
+- assertVisible: "Show map"

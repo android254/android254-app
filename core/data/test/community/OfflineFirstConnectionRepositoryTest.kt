@@ -20,7 +20,12 @@ import ke.kotlinke.android254.core.network.common.PageDto
 import ke.kotlinke.android254.core.network.community.ConnectionCodeDto
 import ke.kotlinke.android254.core.network.community.ConnectionDto
 import ke.kotlinke.android254.core.network.community.ConnectionStateDto
+import ke.kotlinke.android254.core.network.community.NetworkDto
+import ke.kotlinke.android254.core.network.community.NetworkLinkDto
+import ke.kotlinke.android254.core.network.community.NetworkMemberDto
 import ke.kotlinke.android254.core.network.people.MemberDto
+import ke.kotlinke.android254.core.network.people.MemberSummaryDto
+import ke.kotlinke.android254.core.network.people.TagDto
 import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import kotlinx.coroutines.flow.first
@@ -116,7 +121,7 @@ class OfflineFirstConnectionRepositoryTest : RobolectricTests() {
     fun aNewConnectionWithACachedMemberShowsInTheListAfterTheFetch() =
         runTest {
             val graph = memberDto("mem_ada", "Ada Lovelace").toEntities()
-            database.memberDao().upsertMember(graph.member, graph.links, graph.chapterIds, graph.topicIds)
+            database.memberDao().upsertMember(graph.member, graph.links, graph.tags, graph.chapterIds, graph.topicIds)
             connectionsApi.getConnectionReplies.enqueue(
                 NetworkResult.Success(ConnectionStateDto.Connected(Instant.parse("2026-02-01T00:00:00Z"))),
             )
@@ -168,6 +173,82 @@ class OfflineFirstConnectionRepositoryTest : RobolectricTests() {
             assertEquals(DomainResult.Failure(DomainError.Conflict(null)), result)
             assertEquals(emptyList(), listedMemberIds())
             assertEquals(null, database.memberDao().observeMember("mem_ada").first())
+        }
+
+    @Test
+    fun connectByMemberSuccessStoresTheConnectionAndMakesTheStateConnected() =
+        runTest {
+            connectionsApi.connectToMemberReplies.enqueue(NetworkResult.Success(connectionDto("mem_ada", "2026-03-03T00:00:00Z")))
+            connectionsApi.getConnectionReplies.enqueue(NetworkResult.Success(ConnectionStateDto.Connected(Instant.parse("2026-03-03T00:00:00Z"))))
+
+            val result = repository.connect(MemberId("mem_ada"))
+
+            assertEquals(
+                "mem_ada",
+                (result as DomainResult.Success)
+                    .value.member.id.value,
+            )
+            assertEquals(listOf("mem_ada"), connectionsApi.connectToMemberIds)
+            assertEquals(listOf("mem_ada"), listedMemberIds())
+            assertEquals(
+                DomainResult.Success(ConnectionState.Connected(Instant.parse("2026-03-03T00:00:00Z"))),
+                repository.observeConnectionState(MemberId("mem_ada")).first(),
+            )
+        }
+
+    @Test
+    fun connectByMemberConflictReturnsConflictAndStoresNothing() =
+        runTest {
+            connectionsApi.connectToMemberReplies.enqueue(NetworkResult.Failure(NetworkError.Conflict(null)))
+
+            val result = repository.connect(MemberId("mem_ada"))
+
+            assertEquals(DomainResult.Failure(DomainError.Conflict(null)), result)
+            assertEquals(emptyList(), listedMemberIds())
+        }
+
+    @Test
+    fun networkIsMappedInTheServersOrderWithTags() =
+        runTest {
+            connectionsApi.getNetworkReplies.enqueue(
+                NetworkResult.Success(
+                    NetworkDto(
+                        connectionCount = 2,
+                        sharedTopicCount = 3,
+                        members =
+                            listOf(
+                                NetworkMemberDto(MemberSummaryDto("mem_ada", "Ada", "ada", null, listOf(TagDto("mentor", "Mentor"))), 3),
+                                NetworkMemberDto(MemberSummaryDto("mem_grace", "Grace", "grace", null), 1),
+                            ),
+                        links = listOf(NetworkLinkDto("mem_ada", "mem_grace")),
+                    ),
+                ),
+            )
+
+            val network = (repository.observeNetwork().first() as DomainResult.Success).value
+
+            assertEquals(2, network.connectionCount)
+            assertEquals(3, network.sharedTopicCount)
+            assertEquals(listOf("mem_ada", "mem_grace"), network.members.map { it.member.id.value })
+            assertEquals(
+                listOf("mentor"),
+                network.members
+                    .first()
+                    .member.tags
+                    .map { it.id.value },
+            )
+            assertEquals(listOf(3, 1), network.members.map { it.sharedTopics })
+            assertEquals(listOf("mem_ada" to "mem_grace"), network.links.map { it.a.value to it.b.value })
+        }
+
+    @Test
+    fun networkErrorsMapToDomainErrors() =
+        runTest {
+            connectionsApi.getNetworkReplies.enqueue(NetworkResult.Failure(NetworkError.Unauthorized))
+            connectionsApi.getNetworkReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            assertEquals(DomainResult.Failure(DomainError.Unauthorized), repository.observeNetwork().first())
+            assertIs<DomainResult.Failure>(repository.observeNetwork().first())
         }
 
     @Test
@@ -243,7 +324,7 @@ class OfflineFirstConnectionRepositoryTest : RobolectricTests() {
     ) {
         val dto = memberDto(id, id.removePrefix("mem_").replaceFirstChar { it.uppercase() })
         val graph = dto.toEntities()
-        database.memberDao().upsertMember(graph.member, graph.links, graph.chapterIds, graph.topicIds)
+        database.memberDao().upsertMember(graph.member, graph.links, graph.tags, graph.chapterIds, graph.topicIds)
         database.memberDao().upsertSummaries(listOf(dto.toSummaryEntity()))
         database.connectionDao().insertAtTop(ConnectionEntity(id, Instant.parse(connectedAt), 0))
     }
@@ -276,7 +357,9 @@ class OfflineFirstConnectionRepositoryTest : RobolectricTests() {
         followedChapterIds = emptyList(),
         topicIds = emptyList(),
         links = emptyList(),
+        tags = emptyList(),
         openToWork = false,
+        acceptsMentees = false,
         joinedOn = LocalDate(2026, 3, 1),
     )
 }

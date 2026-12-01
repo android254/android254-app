@@ -5,10 +5,12 @@ import ke.kotlinke.android254.core.data.support.inMemoryDatabase
 import ke.kotlinke.android254.core.domain.common.CappedList
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.MemberId
+import ke.kotlinke.android254.core.domain.ids.TagId
 import ke.kotlinke.android254.core.domain.ids.TopicId
 import ke.kotlinke.android254.core.domain.people.Chapter
 import ke.kotlinke.android254.core.domain.people.ChapterKind
 import ke.kotlinke.android254.core.domain.people.Member
+import ke.kotlinke.android254.core.domain.people.MemberTag
 import ke.kotlinke.android254.core.domain.people.ProfileLink
 import ke.kotlinke.android254.core.domain.people.ProfileLinkType
 import ke.kotlinke.android254.core.domain.people.ProfileUpdate
@@ -19,7 +21,9 @@ import ke.kotlinke.android254.core.local.database.Android254Database
 import ke.kotlinke.android254.core.local.people.ChapterEntity
 import ke.kotlinke.android254.core.network.people.ChapterDto
 import ke.kotlinke.android254.core.network.people.MemberDto
+import ke.kotlinke.android254.core.network.people.MemberSummaryDto
 import ke.kotlinke.android254.core.network.people.ProfileLinkDto
+import ke.kotlinke.android254.core.network.people.TagDto
 import ke.kotlinke.android254.core.network.people.TopicDto
 import ke.kotlinke.android254.core.network.people.TrendingTopicDto
 import kotlinx.coroutines.flow.first
@@ -59,7 +63,7 @@ class PeopleMappersTest : RobolectricTests() {
             chapterTopicDao.replaceChapters(listOf(nairobiDto.toEntity(), onlineDto.toEntity()))
             chapterTopicDao.replaceTopics(listOf(composeDto.toEntity(), kotlinDto.toEntity()))
             val graph = memberDto(homeChapterId = "chp_nairobi", followed = listOf("chp_nairobi", "chp_online")).toEntities()
-            memberDao.upsertMember(graph.member, graph.links, graph.chapterIds, graph.topicIds)
+            memberDao.upsertMember(graph.member, graph.links, graph.tags, graph.chapterIds, graph.topicIds)
 
             val expected =
                 Member(
@@ -77,6 +81,8 @@ class PeopleMappersTest : RobolectricTests() {
                             ProfileLink(ProfileLinkType.GitHub, "https://github.com/ada"),
                             ProfileLink(ProfileLinkType.Website, "https://ada.example.com"),
                         ),
+                    tags = listOf(MemberTag(TagId("tag_gde"), "GDE"), MemberTag(TagId("tag_mentor"), "Mentor")),
+                    acceptsMentees = true,
                     openToWork = true,
                     joinedOn = LocalDate(2026, 3, 1),
                 )
@@ -88,7 +94,7 @@ class PeopleMappersTest : RobolectricTests() {
         runTest {
             chapterTopicDao.replaceChapters(listOf(nairobiDto.toEntity()))
             val graph = memberDto(homeChapterId = "chp_gone", followed = listOf("chp_nairobi", "chp_online")).toEntities()
-            memberDao.upsertMember(graph.member, graph.links, graph.chapterIds, graph.topicIds)
+            memberDao.upsertMember(graph.member, graph.links, graph.tags, graph.chapterIds, graph.topicIds)
 
             val member = observeMember("mem_01")!!
 
@@ -101,7 +107,7 @@ class PeopleMappersTest : RobolectricTests() {
         runTest {
             chapterTopicDao.replaceTopics(listOf(composeDto.toEntity()))
             val graph = memberDto(homeChapterId = null, followed = emptyList(), topicIds = listOf("top_compose", "top_kotlin")).toEntities()
-            memberDao.upsertMember(graph.member, graph.links, graph.chapterIds, graph.topicIds)
+            memberDao.upsertMember(graph.member, graph.links, graph.tags, graph.chapterIds, graph.topicIds)
 
             val member = observeMember("mem_01")!!
 
@@ -217,7 +223,27 @@ class PeopleMappersTest : RobolectricTests() {
                     ProfileLinkDto(ProfileLinkTypeDto.GITHUB, "https://github.com/ada"),
                     ProfileLinkDto(ProfileLinkTypeDto.WEBSITE, "https://ada.example.com"),
                 ),
+            tags = listOf(TagDto("tag_gde", "GDE"), TagDto("tag_mentor", "Mentor")),
+            acceptsMentees = true,
             openToWork = true,
             joinedOn = LocalDate(2026, 3, 1),
         )
+
+    @Test
+    fun summaryPayloadTagsReadBackInOrderAsTheDomainSummary() =
+        runTest {
+            val dto =
+                MemberSummaryDto(
+                    id = "mem_1",
+                    displayName = "Zawadi",
+                    githubHandle = "zawadi",
+                    avatarUrl = null,
+                    tags = listOf(TagDto("mentor", "Mentor"), TagDto("gde", "GDE")),
+                )
+
+            memberDao.upsertSummaries(listOf(dto.toSummaryEntity()))
+
+            assertEquals(dto.toDomain(), memberDao.summary("mem_1")?.toDomain())
+            assertEquals(listOf(MemberTag(TagId("mentor"), "Mentor"), MemberTag(TagId("gde"), "GDE")), memberDao.summary("mem_1")?.toDomain()?.tags)
+        }
 }

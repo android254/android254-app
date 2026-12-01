@@ -1,8 +1,8 @@
 package ke.kotlinke.android254.feature.events.impl.detail.viewmodel
 
 import androidx.lifecycle.viewModelScope
-import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.attendance.Rsvp
+import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventLocation
 import ke.kotlinke.android254.core.domain.events.EventStatus
@@ -10,22 +10,21 @@ import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
-import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -34,7 +33,10 @@ class EventDetailViewModel(
     private val rsvpRepository: RsvpRepository,
     eventId: EventId,
 ) : Android254ViewModel<EventDetailUiState, EventDetailEvent, EventDetailEffect>(EventDetailUiState.Loading) {
-    private data class Request(val eventId: EventId, val attempt: Int)
+    private data class Request(
+        val eventId: EventId,
+        val attempt: Int,
+    )
 
     private val request = MutableStateFlow(Request(eventId, 0))
     private val visibleEvent = MutableStateFlow<Event?>(null)
@@ -46,38 +48,43 @@ class EventDetailViewModel(
 
     init {
         viewModelScope.launch {
-            request.flatMapLatest { current ->
-                eventRepository.observeEvent(current.eventId).onStart {
-                    if (visibleEvent.value?.id != current.eventId) {
-                        visibleEvent.value = null
-                        visibleSessions.value = emptyList()
-                        setState { EventDetailUiState.Loading }
-                    }
-                }.catch {
-                    val cached = visibleEvent.value?.takeIf { it.id == current.eventId }
-                    if (cached != null) {
-                        setState { stateFor(cached) }
-                    } else {
-                        setState { EventDetailUiState.Error }
-                    }
-                }.onCompletion { cause ->
-                    if (cause == null && visibleEvent.value?.id != current.eventId && request.value == current) {
-                        setState { EventDetailUiState.Error }
-                    }
+            request
+                .flatMapLatest { current ->
+                    eventRepository
+                        .observeEvent(current.eventId)
+                        .onStart {
+                            if (visibleEvent.value?.id != current.eventId) {
+                                visibleEvent.value = null
+                                visibleSessions.value = emptyList()
+                                setState { EventDetailUiState.Loading }
+                            }
+                        }.catch {
+                            val cached = visibleEvent.value?.takeIf { it.id == current.eventId }
+                            if (cached != null) {
+                                setState { stateFor(cached) }
+                            } else {
+                                setState { EventDetailUiState.Error }
+                            }
+                        }.onCompletion { cause ->
+                            if (cause == null && visibleEvent.value?.id != current.eventId && request.value == current) {
+                                setState { EventDetailUiState.Error }
+                            }
+                        }
+                }.collectLatest { result ->
+                    result
+                        .onSuccess {
+                            visibleEvent.value = it
+                            setState { stateFor(it) }
+                        }.onFailure {
+                            if (visibleEvent.value == null) {
+                                setState { EventDetailUiState.Error }
+                            }
+                        }
                 }
-            }.collectLatest { result ->
-                result
-                    .onSuccess {
-                        visibleEvent.value = it
-                        setState { stateFor(it) }
-                    }
-                    .onFailure {
-                        if (visibleEvent.value == null) setState { EventDetailUiState.Error }
-                    }
-            }
         }
         viewModelScope.launch {
-            request.flatMapLatest { current -> rsvpRepository.observeRsvp(current.eventId) }
+            request
+                .flatMapLatest { current -> rsvpRepository.observeRsvp(current.eventId) }
                 .collect { rsvp ->
                     val latest = visibleRsvp.value
                     if (latest == null || rsvp.updatedAt >= latest.updatedAt) {
@@ -87,37 +94,63 @@ class EventDetailViewModel(
                 }
         }
         viewModelScope.launch {
-            request.flatMapLatest { current ->
-                eventRepository.observeSessions(current.eventId)
-                    .catch { emit(emptyList()) }
-                    .onStart { visibleSessions.value = emptyList() }
-                    .map { current.eventId to it }
-            }.collect { (eventId, sessions) ->
-                val current = request.value.eventId
-                if (eventId != current) return@collect
-                val sorted = sessions.sortedBy { it.startsAt }
-                visibleSessions.value = sorted
-                val content = state.value as? EventDetailUiState.Content
-                if (content != null && content.event.id == current) {
-                    setState { content.copy(sessions = sorted) }
+            request
+                .flatMapLatest { current ->
+                    eventRepository
+                        .observeSessions(current.eventId)
+                        .catch { emit(emptyList()) }
+                        .onStart { visibleSessions.value = emptyList() }
+                        .map { current.eventId to it }
+                }.collect { (eventId, sessions) ->
+                    val current = request.value.eventId
+                    if (eventId != current) {
+                        return@collect
+                    }
+                    val sorted = sessions.sortedBy { it.startsAt }
+                    visibleSessions.value = sorted
+                    val content = state.value as? EventDetailUiState.Content
+                    if (content != null && content.event.id == current) {
+                        setState { content.copy(sessions = sorted) }
+                    }
                 }
-            }
         }
     }
 
     override fun onEvent(event: EventDetailEvent) {
         when (event) {
-            EventDetailEvent.Retry -> request.value = request.value.copy(attempt = request.value.attempt + 1)
-            EventDetailEvent.RsvpClicked -> writeRsvp(PendingAction.Rsvp)
-            EventDetailEvent.CancelClicked -> updateContent { copy(cancelDialog = true) }
-            EventDetailEvent.KeepRsvpClicked -> updateContent { copy(cancelDialog = false) }
+            EventDetailEvent.Retry -> {
+                request.value = request.value.copy(attempt = request.value.attempt + 1)
+            }
+
+            EventDetailEvent.RsvpClicked -> {
+                writeRsvp(PendingAction.Rsvp)
+            }
+
+            EventDetailEvent.CancelClicked -> {
+                updateContent { copy(cancelDialog = true) }
+            }
+
+            EventDetailEvent.KeepRsvpClicked -> {
+                updateContent { copy(cancelDialog = false) }
+            }
+
             EventDetailEvent.ConfirmCancelClicked -> {
                 updateContent { copy(cancelDialog = false) }
                 writeRsvp(PendingAction.Cancel)
             }
-            EventDetailEvent.CheckStatusClicked -> viewModelScope.launch { reconcileUnknown() }
-            EventDetailEvent.RefreshPulled -> refresh()
-            EventDetailEvent.ConfirmationDismissed -> updateContent { copy(confirmationSheet = false) }
+
+            EventDetailEvent.CheckStatusClicked -> {
+                viewModelScope.launch { reconcileUnknown() }
+            }
+
+            EventDetailEvent.RefreshPulled -> {
+                refresh()
+            }
+
+            EventDetailEvent.ConfirmationDismissed -> {
+                updateContent { copy(confirmationSheet = false) }
+            }
+
             is EventDetailEvent.EventChanged -> {
                 if (event.eventId != request.value.eventId) {
                     visibleEvent.value = null
@@ -149,7 +182,10 @@ class EventDetailViewModel(
                     refreshError = old?.refreshError ?: false,
                 )
             }
-            is EventLocation.Online -> EventDetailUiState.UnsupportedOnline
+
+            is EventLocation.Online -> {
+                EventDetailUiState.UnsupportedOnline
+            }
         }
 
     private fun updateContent(reduce: EventDetailUiState.Content.() -> EventDetailUiState.Content) {
@@ -158,12 +194,19 @@ class EventDetailViewModel(
 
     private fun writeRsvp(action: PendingAction) {
         val initial = state.value as? EventDetailUiState.Content ?: return
-        if (initial.pendingAction != null || initial.checkingStatus || initial.unresolved || initial.event.status == EventStatus.Cancelled) return
+        if (initial.pendingAction != null || initial.checkingStatus || initial.unresolved || initial.event.status == EventStatus.Cancelled) {
+            return
+        }
         viewModelScope.launch {
             updateContent { copy(pendingAction = action, actionError = false) }
-            val result = withTimeoutOrNull(10.seconds) {
-                if (action == PendingAction.Rsvp) rsvpRepository.rsvp(initial.event.id) else rsvpRepository.cancelRsvp(initial.event.id)
-            }
+            val result =
+                withTimeoutOrNull(10.seconds) {
+                    if (action == PendingAction.Rsvp) {
+                        rsvpRepository.rsvp(initial.event.id)
+                    } else {
+                        rsvpRepository.cancelRsvp(initial.event.id)
+                    }
+                }
             if (result == null) {
                 updateContent { copy(checkingStatus = true, unresolvedAction = action) }
                 reconcileStatus(action)
@@ -182,7 +225,7 @@ class EventDetailViewModel(
                 val eventCancelled = (state.value as? EventDetailUiState.Content)?.event?.status == EventStatus.Cancelled
                 if (actionFailed) {
                     updateContent { copy(pendingAction = null, checkingStatus = false, actionError = !eventCancelled) }
-                    }
+                }
             }
             finishWrite()
         }
@@ -190,7 +233,9 @@ class EventDetailViewModel(
 
     private suspend fun reconcileUnknown() {
         val current = state.value as? EventDetailUiState.Content ?: return
-        if (!current.unresolved || current.checkingStatus || current.pendingAction != null) return
+        if (!current.unresolved || current.checkingStatus || current.pendingAction != null) {
+            return
+        }
         updateContent { copy(checkingStatus = true, unresolved = false) }
         reconcileStatus(current.unresolvedAction ?: PendingAction.Rsvp)
         finishWrite()
@@ -205,14 +250,17 @@ class EventDetailViewModel(
                 .onSuccess {
                     val notCompleted = action == PendingAction.Rsvp && it.status == RsvpStatus.NotResponded
                     applyRsvp(it, action, actionError = notCompleted)
-                }
-                .onFailure {
+                }.onFailure {
                     updateContent { copy(pendingAction = null, checkingStatus = false, unresolved = true) }
                 }
         }
     }
 
-    private fun applyRsvp(rsvp: Rsvp, action: PendingAction, actionError: Boolean = false) {
+    private fun applyRsvp(
+        rsvp: Rsvp,
+        action: PendingAction,
+        actionError: Boolean = false,
+    ) {
         val status = rsvp.status
         visibleRsvp.value = rsvp
         confirmedWriteSequence += 1
@@ -253,13 +301,14 @@ class EventDetailViewModel(
         val current = state.value as? EventDetailUiState.Content ?: return
         val startingWriteSequence = confirmedWriteSequence
         updateContent { copy(refreshing = true, refreshError = false) }
-        val result = withTimeoutOrNull(3.seconds) {
-            coroutineScope {
-                val events = async { eventRepository.refresh(current.event.chapterId) }
-                val rsvp = async { rsvpRepository.refreshRsvp(current.event.id) }
-                events.await() to rsvp.await()
+        val result =
+            withTimeoutOrNull(3.seconds) {
+                coroutineScope {
+                    val events = async { eventRepository.refresh(current.event.chapterId) }
+                    val rsvp = async { rsvpRepository.refreshRsvp(current.event.id) }
+                    events.await() to rsvp.await()
+                }
             }
-        }
         if (result == null) {
             updateContent { copy(refreshing = false, refreshError = true) }
         } else {
@@ -280,5 +329,4 @@ class EventDetailViewModel(
     private suspend fun refreshEventForCancellation(chapterId: ChapterId) {
         withTimeoutOrNull(3.seconds) { eventRepository.refresh(chapterId) }
     }
-
 }

@@ -256,7 +256,7 @@ private fun JobCardItem(
         saved = saved,
         onToggleSave = onToggleSave,
         onClick = onOpen,
-        // Logos aren't loaded yet, so the initials show.
+        logoUrl = card.logoUrl,
         logoInitials = card.logoInitials,
         featuredLabel =
             if (card.featured) {

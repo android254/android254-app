@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.feature.events.impl.detail
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -8,43 +9,41 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.unit.Velocity
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.foundation.BorderStroke
-import coil3.compose.SubcomposeAsyncImage
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import org.jetbrains.compose.resources.painterResource
-import ke.kotlinke.android254.core.domain.events.SponsorRole
+import androidx.compose.ui.unit.Velocity
+import coil3.compose.SubcomposeAsyncImage
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
+import ke.kotlinke.android254.core.domain.common.CappedList
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventLocation
 import ke.kotlinke.android254.core.domain.events.EventSponsor
@@ -53,23 +52,23 @@ import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.events.SessionFormat
 import ke.kotlinke.android254.core.domain.events.Speaker
 import ke.kotlinke.android254.core.domain.events.Sponsor
+import ke.kotlinke.android254.core.domain.events.SponsorRole
 import ke.kotlinke.android254.core.domain.events.Venue
-import ke.kotlinke.android254.core.domain.common.CappedList
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.ids.SpeakerId
 import ke.kotlinke.android254.core.domain.ids.SponsorId
 import ke.kotlinke.android254.core.domain.ids.VenueId
-import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.Android254BottomSheet
+import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.BottomSheetAction
 import ke.kotlinke.android254.core.ui.components.Button
 import ke.kotlinke.android254.core.ui.components.ButtonStyle
-import ke.kotlinke.android254.core.ui.components.colors
+import ke.kotlinke.android254.core.ui.components.CelebrationSection
 import ke.kotlinke.android254.core.ui.components.ConfirmDialog
-import ke.kotlinke.android254.core.ui.components.ListItemIcon
 import ke.kotlinke.android254.core.ui.components.IconButton
+import ke.kotlinke.android254.core.ui.components.ListItemIcon
 import ke.kotlinke.android254.core.ui.components.Skeleton
 import ke.kotlinke.android254.core.ui.components.StatTile
 import ke.kotlinke.android254.core.ui.components.StatTileTone
@@ -77,17 +76,18 @@ import ke.kotlinke.android254.core.ui.components.StateMessage
 import ke.kotlinke.android254.core.ui.components.StateMessageType
 import ke.kotlinke.android254.core.ui.components.StatusBadge
 import ke.kotlinke.android254.core.ui.components.StatusBadgeTone
-import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
-import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
-import ke.kotlinke.android254.core.ui.resources.Android254Strings
-import ke.kotlinke.android254.core.ui.resources.Android254Icons
-import ke.kotlinke.android254.core.ui.theme.Android254Theme
-import ke.kotlinke.android254.core.ui.components.CelebrationSection
+import ke.kotlinke.android254.core.ui.components.colors
 import ke.kotlinke.android254.core.ui.components.rememberCelebrationPlayback
 import ke.kotlinke.android254.core.ui.motion.TimelinePlayback
-import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailUiState
+import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
+import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
+import ke.kotlinke.android254.core.ui.resources.Android254Icons
+import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailEvent
+import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailUiState
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.PendingAction
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
 
@@ -103,8 +103,11 @@ internal fun EventDetailContent(
         topBar = { EventDetailTopBar(onBack) },
     ) { insets ->
         when (state) {
-            EventDetailUiState.Loading -> EventDetailLoading(Modifier.fillMaxSize().padding(insets))
-            EventDetailUiState.Error ->
+            EventDetailUiState.Loading -> {
+                EventDetailLoading(Modifier.fillMaxSize().padding(insets))
+            }
+
+            EventDetailUiState.Error -> {
                 Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.Center) {
                     StateMessage(
                         type = StateMessageType.Error,
@@ -114,7 +117,9 @@ internal fun EventDetailContent(
                         onAction = onRetry,
                     )
                 }
-            EventDetailUiState.UnsupportedOnline ->
+            }
+
+            EventDetailUiState.UnsupportedOnline -> {
                 Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.Center) {
                     Text(
                         stringResource(Android254Strings.EventDetailOnlineUnsupported),
@@ -124,12 +129,16 @@ internal fun EventDetailContent(
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     )
                 }
-            is EventDetailUiState.Content -> EventDetailBody(
-                state,
-                Modifier.fillMaxSize().padding(insets),
-                onEvent,
-                celebrationActionId,
-            )
+            }
+
+            is EventDetailUiState.Content -> {
+                EventDetailBody(
+                    state,
+                    Modifier.fillMaxSize().padding(insets),
+                    onEvent,
+                    celebrationActionId,
+                )
+            }
         }
     }
 }
@@ -148,128 +157,162 @@ private fun EventDetailBody(
     val sponsors = sponsorAttributions(event.sponsors)
     var pullDistance by remember { mutableFloatStateOf(0f) }
     val refreshThreshold = with(androidx.compose.ui.platform.LocalDensity.current) { Android254Theme.spacing.sectionGap.toPx() }
-    val pullConnection = remember(onEvent, state.refreshing) {
-        object : NestedScrollConnection {
-            override fun onPostScroll(consumed: androidx.compose.ui.geometry.Offset, available: androidx.compose.ui.geometry.Offset, source: NestedScrollSource): androidx.compose.ui.geometry.Offset {
-                if (available.y > 0f && !state.refreshing) pullDistance = (pullDistance + available.y).coerceAtMost(refreshThreshold * 2)
-                if (available.y < 0f) pullDistance = (pullDistance + available.y).coerceAtLeast(0f)
-                return androidx.compose.ui.geometry.Offset.Zero
-            }
+    val pullConnection =
+        remember(onEvent, state.refreshing) {
+            object : NestedScrollConnection {
+                override fun onPostScroll(
+                    consumed: androidx.compose.ui.geometry.Offset,
+                    available: androidx.compose.ui.geometry.Offset,
+                    source: NestedScrollSource,
+                ): androidx.compose.ui.geometry.Offset {
+                    if (available.y > 0f && !state.refreshing) {
+                        pullDistance = (pullDistance + available.y).coerceAtMost(refreshThreshold * 2)
+                    }
+                    if (available.y < 0f) {
+                        pullDistance = (pullDistance + available.y).coerceAtLeast(0f)
+                    }
+                    return androidx.compose.ui.geometry.Offset.Zero
+                }
 
-            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                if (pullDistance >= refreshThreshold) onEvent(EventDetailEvent.RefreshPulled)
-                pullDistance = 0f
-                return Velocity.Zero
+                override suspend fun onPostFling(
+                    consumed: Velocity,
+                    available: Velocity,
+                ): Velocity {
+                    if (pullDistance >= refreshThreshold) {
+                        onEvent(EventDetailEvent.RefreshPulled)
+                    }
+                    pullDistance = 0f
+                    return Velocity.Zero
+                }
             }
         }
-    }
     Box(modifier.nestedScroll(pullConnection)) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Android254Theme.spacing.screenMargin)
-            .padding(top = Android254Theme.spacing.space8, bottom = Android254Theme.spacing.space32),
-        verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.sectionGap),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space16)) {
-            Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space12)) {
-                when {
-                    event.status == EventStatus.Cancelled -> StatusBadge(stringResource(Android254Strings.EventDetailEventCancelled), tone = StatusBadgeTone.Error, showIcon = true)
-                    state.rsvp == RsvpStatus.Going -> StatusBadge(stringResource(Android254Strings.EventDetailRsvpd), tone = StatusBadgeTone.Success, showIcon = true)
-                    state.rsvp is RsvpStatus.Waitlisted -> StatusBadge(stringResource(Android254Strings.EventDetailWaitlisted), tone = StatusBadgeTone.Warning, showIcon = true)
-                    else -> StatusBadge(stringResource(Android254Strings.EventDetailStatusOpen), tone = StatusBadgeTone.Success, showIcon = true)
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
-                    Text(stringResource(Android254Strings.EventDetailInPerson), style = Android254Theme.monoTypography.overline, color = MaterialTheme.colorScheme.primary)
-                    Text(event.title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
-                    Text(event.description, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Android254Theme.spacing.screenMargin)
+                .padding(top = Android254Theme.spacing.space8, bottom = Android254Theme.spacing.space32),
+            verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.sectionGap),
+        ) {
             Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space16)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space16), verticalAlignment = Alignment.CenterVertically) {
-                    ListItemIcon(Android254Icons.CalendarMonth)
-                    Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space4)) {
-                        Text(dateTime.date, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                        Text(dateTime.time, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space12)) {
+                    when {
+                        event.status == EventStatus.Cancelled -> StatusBadge(stringResource(Android254Strings.EventDetailEventCancelled), tone = StatusBadgeTone.Error, showIcon = true)
+                        state.rsvp == RsvpStatus.Going -> StatusBadge(stringResource(Android254Strings.EventDetailRsvpd), tone = StatusBadgeTone.Success, showIcon = true)
+                        state.rsvp is RsvpStatus.Waitlisted -> StatusBadge(stringResource(Android254Strings.EventDetailWaitlisted), tone = StatusBadgeTone.Warning, showIcon = true)
+                        else -> StatusBadge(stringResource(Android254Strings.EventDetailStatusOpen), tone = StatusBadgeTone.Success, showIcon = true)
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
+                        Text(stringResource(Android254Strings.EventDetailInPerson), style = Android254Theme.monoTypography.overline, color = MaterialTheme.colorScheme.primary)
+                        Text(event.title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
+                        Text(event.description, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                venue?.let { detailVenue ->
+                Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space16)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space16), verticalAlignment = Alignment.CenterVertically) {
-                        ListItemIcon(Android254Icons.LocationOn)
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space4)) {
-                            Text(detailVenue.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                            Text(detailVenue.address, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        ListItemIcon(Android254Icons.CalendarMonth)
+                        Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space4)) {
+                            Text(dateTime.date, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                            Text(dateTime.time, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Icon(painterResource(Android254Icons.ChevronRight), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    venue?.let { detailVenue ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space16), verticalAlignment = Alignment.CenterVertically) {
+                            ListItemIcon(Android254Icons.LocationOn)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space4)) {
+                                Text(detailVenue.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                                Text(detailVenue.address, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Icon(painterResource(Android254Icons.ChevronRight), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
             }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
-            Text(
-                stats.capacity?.let { stringResource(Android254Strings.EventDetailCapacity, it) } ?: stringResource(Android254Strings.EventDetailOpenCapacity),
-                style = Android254Theme.monoTypography.overline,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Text(stringResource(Android254Strings.EventDetailSeats), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
-            val statTiles: @Composable (Modifier) -> Unit = { tileModifier ->
-                StatTile(stats.going, stringResource(Android254Strings.EventDetailGoing), tileModifier, StatTileTone.Primary)
-                StatTile(stats.seatsLeft, stringResource(Android254Strings.EventDetailSeatsLeft), tileModifier)
-                StatTile(stats.sessions, stringResource(Android254Strings.EventDetailSessions), tileModifier)
-            }
-            if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f) {
-                Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
-                    statTiles(Modifier.fillMaxWidth())
-                }
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
-                    statTiles(Modifier.weight(1f))
-                }
-            }
-            EventRsvpActions(state, onEvent)
-        }
-        if (sponsors.isNotEmpty()) {
-            EventSponsorStrip(sponsors)
-        }
-        if (state.sessions.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space12)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
                 Text(
-                    stringResource(Android254Strings.EventDetailSessionCount, event.sessionCount),
+                    stats.capacity?.let { stringResource(Android254Strings.EventDetailCapacity, it) } ?: stringResource(Android254Strings.EventDetailOpenCapacity),
                     style = Android254Theme.monoTypography.overline,
                     color = MaterialTheme.colorScheme.primary,
                 )
-                Text(stringResource(Android254Strings.EventDetailAgenda), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
-                state.sessions.sortedBy { it.startsAt }.forEach { session ->
-                    EventAgendaCard(session)
+                Text(stringResource(Android254Strings.EventDetailSeats), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
+                val statTiles: @Composable (Modifier) -> Unit = { tileModifier ->
+                    StatTile(stats.going, stringResource(Android254Strings.EventDetailGoing), tileModifier, StatTileTone.Primary)
+                    StatTile(stats.seatsLeft, stringResource(Android254Strings.EventDetailSeatsLeft), tileModifier)
+                    StatTile(stats.sessions, stringResource(Android254Strings.EventDetailSessions), tileModifier)
+                }
+                if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
+                        statTiles(Modifier.fillMaxWidth())
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
+                        statTiles(Modifier.weight(1f))
+                    }
+                }
+                EventRsvpActions(state, onEvent)
+            }
+            if (sponsors.isNotEmpty()) {
+                EventSponsorStrip(sponsors)
+            }
+            if (state.sessions.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space12)) {
+                    Text(
+                        stringResource(Android254Strings.EventDetailSessionCount, event.sessionCount),
+                        style = Android254Theme.monoTypography.overline,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(stringResource(Android254Strings.EventDetailAgenda), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
+                    state.sessions.sortedBy { it.startsAt }.forEach { session ->
+                        EventAgendaCard(session)
+                    }
+                }
+            }
+            venue?.let { detailVenue ->
+                Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space12)) {
+                    Text(stringResource(Android254Strings.EventDetailGettingThere), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
+                    Text(
+                        buildString {
+                            append(stringResource(Android254Strings.EventDetailDoorsOpen, formatEatTime(event.doorsOpenAt)))
+                            detailVenue.directions?.let {
+                                append(" ")
+                                append(it)
+                            }
+                            detailVenue.wifiNetwork?.let {
+                                append(" ")
+                                append(stringResource(Android254Strings.EventDetailWifi))
+                                append(": ")
+                                append(it)
+                            }
+                            detailVenue.wifiPassword?.let {
+                                append(" ")
+                                append(stringResource(Android254Strings.EventDetailWifiPassword))
+                                append(": ")
+                                append(it)
+                            }
+                        },
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
-        venue?.let { detailVenue ->
-            Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space12)) {
-                Text(stringResource(Android254Strings.EventDetailGettingThere), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
-                Text(
-                    buildString {
-                        append(stringResource(Android254Strings.EventDetailDoorsOpen, formatEatTime(event.doorsOpenAt)))
-                        detailVenue.directions?.let { append(" "); append(it) }
-                        detailVenue.wifiNetwork?.let { append(" "); append(stringResource(Android254Strings.EventDetailWifi)); append(": "); append(it) }
-                        detailVenue.wifiPassword?.let { append(" "); append(stringResource(Android254Strings.EventDetailWifiPassword)); append(": "); append(it) }
-                    },
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        if (pullDistance > 0f || state.refreshing) {
+            val refreshDescription = stringResource(Android254Strings.EventDetailRefreshStatus)
+            val maxIndicatorOffset = with(androidx.compose.ui.platform.LocalDensity.current) { Android254Theme.spacing.space24.toPx() }
+            CircularProgressIndicator(
+                modifier =
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = Android254Theme.spacing.space8)
+                        .size(Android254Theme.sizes.iconLg)
+                        .graphicsLayer {
+                            rotationZ = pullDistance * 2f
+                            translationY = (pullDistance / refreshThreshold).coerceIn(0f, 1f) * maxIndicatorOffset
+                        }.semantics { contentDescription = refreshDescription },
+                strokeWidth = Android254Theme.sizes.outlineBorder,
+            )
         }
-    }
-    if (pullDistance > 0f || state.refreshing) {
-        val refreshDescription = stringResource(Android254Strings.EventDetailRefreshStatus)
-        val maxIndicatorOffset = with(androidx.compose.ui.platform.LocalDensity.current) { Android254Theme.spacing.space24.toPx() }
-        CircularProgressIndicator(
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = Android254Theme.spacing.space8)
-                .size(Android254Theme.sizes.iconLg).graphicsLayer {
-                    rotationZ = pullDistance * 2f
-                    translationY = (pullDistance / refreshThreshold).coerceIn(0f, 1f) * maxIndicatorOffset
-                }.semantics { contentDescription = refreshDescription },
-            strokeWidth = Android254Theme.sizes.outlineBorder,
-        )
-    }
     }
     if (state.cancelDialog) {
         ConfirmDialog(
@@ -282,12 +325,19 @@ private fun EventDetailBody(
             destructive = true,
         )
     }
-    if (state.confirmationSheet) ConfirmationSheet(state, celebrationActionId, onEvent)
+    if (state.confirmationSheet) {
+        ConfirmationSheet(state, celebrationActionId, onEvent)
+    }
 }
 
 @Composable
-private fun EventRsvpActions(state: EventDetailUiState.Content, onEvent: (EventDetailEvent) -> Unit) {
-    if (state.event.status == EventStatus.Cancelled) return
+private fun EventRsvpActions(
+    state: EventDetailUiState.Content,
+    onEvent: (EventDetailEvent) -> Unit,
+) {
+    if (state.event.status == EventStatus.Cancelled) {
+        return
+    }
     val actionPending = state.pendingAction
     val checkingLabel = stringResource(Android254Strings.EventDetailCheckingRsvp)
     when (state.rsvp) {
@@ -303,7 +353,12 @@ private fun EventRsvpActions(state: EventDetailUiState.Content, onEvent: (EventD
             Button(text = stringResource(Android254Strings.EventDetailAddCalendar), onClick = {}, modifier = Modifier.fillMaxWidth(), style = ButtonStyle.Tonal)
             RsvpActionButton(
                 text = stringResource(Android254Strings.EventDetailCancelRsvp),
-                pendingText = if (state.checkingStatus) checkingLabel else stringResource(Android254Strings.EventDetailCancelPending),
+                pendingText =
+                    if (state.checkingStatus) {
+                        checkingLabel
+                    } else {
+                        stringResource(Android254Strings.EventDetailCancelPending)
+                    },
                 pending = actionPending == PendingAction.Cancel,
                 onClick = { onEvent(EventDetailEvent.CancelClicked) },
                 modifier = Modifier.fillMaxWidth(),
@@ -311,10 +366,16 @@ private fun EventRsvpActions(state: EventDetailUiState.Content, onEvent: (EventD
                 enabled = actionPending != PendingAction.Cancel && !state.checkingStatus && !state.unresolved,
             )
         }
+
         RsvpStatus.NotResponded, RsvpStatus.Cancelled -> {
             RsvpActionButton(
                 text = stringResource(Android254Strings.EventDetailRsvp),
-                pendingText = if (state.checkingStatus) checkingLabel else stringResource(Android254Strings.EventDetailRsvpPending),
+                pendingText =
+                    if (state.checkingStatus) {
+                        checkingLabel
+                    } else {
+                        stringResource(Android254Strings.EventDetailRsvpPending)
+                    },
                 pending = actionPending == PendingAction.Rsvp,
                 onClick = { onEvent(EventDetailEvent.RsvpClicked) },
                 modifier = Modifier.fillMaxWidth(),
@@ -322,8 +383,12 @@ private fun EventRsvpActions(state: EventDetailUiState.Content, onEvent: (EventD
             )
         }
     }
-    if (state.checkingStatus && actionPending == null) PendingRsvpProgress(checking = true)
-    if (state.actionError) Text(stringResource(Android254Strings.EventDetailRsvpFailed), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+    if (state.checkingStatus && actionPending == null) {
+        PendingRsvpProgress(checking = true)
+    }
+    if (state.actionError) {
+        Text(stringResource(Android254Strings.EventDetailRsvpFailed), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+    }
     if (state.unresolved) {
         Text(stringResource(Android254Strings.EventDetailRsvpUnresolved), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
     }
@@ -342,17 +407,38 @@ private fun RsvpActionButton(
     val spacing = Android254Theme.spacing
     val scheme = MaterialTheme.colorScheme
     val styleColors = style.colors(scheme)
-    val colors = styleColors.copy(
-        disabledContainer = if (style == ButtonStyle.Filled) scheme.surfaceContainerHigh else styleColors.disabledContainer,
-        disabledContent = scheme.onSurfaceVariant,
-        disabledBorder = if (style == ButtonStyle.Filled) scheme.outlineVariant else styleColors.disabledBorder,
-    )
+    val colors =
+        styleColors.copy(
+            disabledContainer =
+                if (style == ButtonStyle.Filled) {
+                    scheme.surfaceContainerHigh
+                } else {
+                    styleColors.disabledContainer
+                },
+            disabledContent = scheme.onSurfaceVariant,
+            disabledBorder =
+                if (style == ButtonStyle.Filled) {
+                    scheme.outlineVariant
+                } else {
+                    styleColors.disabledBorder
+                },
+        )
     Box(modifier.fillMaxWidth()) {
         Button(
-            text = if (pending) pendingText else text,
+            text =
+                if (pending) {
+                    pendingText
+                } else {
+                    text
+                },
             onClick = onClick,
             colors = colors,
-            horizontalPadding = if (style == ButtonStyle.Text) spacing.space12 else spacing.space24,
+            horizontalPadding =
+                if (style == ButtonStyle.Text) {
+                    spacing.space12
+                } else {
+                    spacing.space24
+                },
             modifier = Modifier.fillMaxWidth(),
             enabled = enabled,
             glow = style == ButtonStyle.Filled && enabled,
@@ -368,7 +454,10 @@ private fun RsvpActionButton(
 }
 
 @Composable
-private fun PendingRsvpProgress(checking: Boolean = false, cancel: Boolean = false) {
+private fun PendingRsvpProgress(
+    checking: Boolean = false,
+    cancel: Boolean = false,
+) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8), verticalAlignment = Alignment.CenterVertically) {
         CircularProgressIndicator(Modifier.size(Android254Theme.sizes.iconSm), strokeWidth = Android254Theme.sizes.outlineBorder)
         Text(
@@ -392,7 +481,12 @@ private fun ConfirmationSheet(
     actionId: Long?,
     onEvent: (EventDetailEvent) -> Unit,
 ) {
-    val playback = if (actionId == null) TimelinePlayback({ 1f }) else rememberCelebrationPlayback(actionId)
+    val playback =
+        if (actionId == null) {
+            TimelinePlayback({ 1f })
+        } else {
+            rememberCelebrationPlayback(actionId)
+        }
     val venue = inPersonVenue(state.event.location)?.name.orEmpty()
     val date = formatEatDateTime(state.event.startsAt, state.event.endsAt).date
     val body = stringResource(Android254Strings.EventDetailConfirmationBody, venue, date, formatEatTime(state.event.startsAt))
@@ -415,11 +509,12 @@ private fun ConfirmationSheet(
 private fun EventSponsorStrip(sponsors: List<SponsorAttribution>) {
     val hosts = sponsors.filter { it.role == SponsorRole.Host }.joinToString(" + ") { it.name }
     val hasSupporters = sponsors.any { it.role == SponsorRole.Support }
-    val label = when {
-        hosts.isNotBlank() && hasSupporters -> stringResource(Android254Strings.EventDetailHostedBy, hosts) + " · " + stringResource(Android254Strings.EventDetailSupportedBy)
-        hosts.isNotBlank() -> stringResource(Android254Strings.EventDetailHostedBy, hosts)
-        else -> stringResource(Android254Strings.EventDetailSupportedBy)
-    }
+    val label =
+        when {
+            hosts.isNotBlank() && hasSupporters -> stringResource(Android254Strings.EventDetailHostedBy, hosts) + " · " + stringResource(Android254Strings.EventDetailSupportedBy)
+            hosts.isNotBlank() -> stringResource(Android254Strings.EventDetailHostedBy, hosts)
+            else -> stringResource(Android254Strings.EventDetailSupportedBy)
+        }
     Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
         Text(label, style = Android254Theme.monoTypography.overline, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(
@@ -432,7 +527,10 @@ private fun EventSponsorStrip(sponsors: List<SponsorAttribution>) {
 }
 
 @Composable
-private fun SponsorLogoCard(name: String, logoUrl: String?) {
+private fun SponsorLogoCard(
+    name: String,
+    logoUrl: String?,
+) {
     val sizes = Android254Theme.sizes
     Surface(
         modifier = Modifier.width(sizes.logoTile * 3).height(sizes.logoTile),
@@ -455,7 +553,10 @@ private fun SponsorLogoCard(name: String, logoUrl: String?) {
 }
 
 @Composable
-private fun SponsorFallback(name: String, logoUrl: String?) {
+private fun SponsorFallback(
+    name: String,
+    logoUrl: String?,
+) {
     val fallbackName = sponsorFallbackLabel(name, logoUrl, logoUnavailable = true) ?: return
     Box(Modifier.fillMaxSize().padding(horizontal = Android254Theme.spacing.space8), contentAlignment = Alignment.Center) {
         Text(fallbackName, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelMedium, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -466,7 +567,9 @@ private fun SponsorFallback(name: String, logoUrl: String?) {
 private fun EventAgendaCard(session: Session) {
     val duration = (session.endsAt - session.startsAt).inWholeMinutes
     Column(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLowest, Android254Theme.shapes.card)
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest, Android254Theme.shapes.card)
             .border(Android254Theme.sizes.outlineBorder, MaterialTheme.colorScheme.outlineVariant, Android254Theme.shapes.card)
             .padding(Android254Theme.spacing.cardPadding),
         verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space16),
@@ -503,10 +606,15 @@ private fun EventAgendaCard(session: Session) {
                 }
             }
         }
-        val details = listOfNotNull(
-            session.format.takeIf { it != SessionFormat.Break }?.name?.lowercase()?.replaceFirstChar(Char::uppercase),
-            session.room?.takeIf(String::isNotBlank),
-        )
+        val details =
+            listOfNotNull(
+                session.format
+                    .takeIf { it != SessionFormat.Break }
+                    ?.name
+                    ?.lowercase()
+                    ?.replaceFirstChar(Char::uppercase),
+                session.room?.takeIf(String::isNotBlank),
+            )
         if (details.isNotEmpty()) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
                 details.forEach { label ->
@@ -567,7 +675,9 @@ private fun EventDetailLoading(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(spacing.space16),
     ) {
         Column(
-            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, Android254Theme.shapes.card)
+            Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceContainerLow, Android254Theme.shapes.card)
                 .padding(spacing.cardPadding),
             verticalArrangement = Arrangement.spacedBy(spacing.space8),
         ) {
@@ -580,7 +690,9 @@ private fun EventDetailLoading(modifier: Modifier = Modifier) {
         }
         repeat(2) {
             Column(
-                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, Android254Theme.shapes.card)
+                Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow, Android254Theme.shapes.card)
                     .padding(spacing.cardPadding),
                 verticalArrangement = Arrangement.spacedBy(spacing.space8),
             ) {
@@ -591,58 +703,66 @@ private fun EventDetailLoading(modifier: Modifier = Modifier) {
     }
 }
 
-private data class EventDetailPreview(val state: EventDetailUiState)
+private data class EventDetailPreview(
+    val state: EventDetailUiState,
+)
 
 private class EventDetailPreviewProvider : PreviewParameterProvider<EventDetailPreview> {
-    override val values = sequenceOf(
-        EventDetailPreview(EventDetailUiState.Loading),
-        EventDetailPreview(EventDetailUiState.Error),
-        EventDetailPreview(EventDetailUiState.UnsupportedOnline),
-        EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions)),
-        EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going)),
-        EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, pendingAction = PendingAction.Rsvp)),
-        EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, pendingAction = PendingAction.Rsvp, checkingStatus = true)),
-        EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going, pendingAction = PendingAction.Cancel)),
-        EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going, confirmationSheet = true)),
-        EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going, cancelDialog = true)),
-        EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Waitlisted(2))),
-        EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, actionError = true)),
-        EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, unresolved = true)),
-        EventDetailPreview(EventDetailUiState.Content(sampleEvent.copy(status = EventStatus.Cancelled), sampleSessions, rsvp = RsvpStatus.Going)),
-        EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, refreshing = true)),
-        EventDetailPreview(EventDetailUiState.Content(sampleEvent.copy(location = EventLocation.InPerson(sampleVenue.copy(directions = null, wifi = null, mapUrl = null)), sponsors = emptyList(), capacity = null, sessionCount = 0), emptyList())),
-    )
+    override val values =
+        sequenceOf(
+            EventDetailPreview(EventDetailUiState.Loading),
+            EventDetailPreview(EventDetailUiState.Error),
+            EventDetailPreview(EventDetailUiState.UnsupportedOnline),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, pendingAction = PendingAction.Rsvp)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, pendingAction = PendingAction.Rsvp, checkingStatus = true)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going, pendingAction = PendingAction.Cancel)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going, confirmationSheet = true)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going, cancelDialog = true)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Waitlisted(2))),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, actionError = true)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, unresolved = true)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent.copy(status = EventStatus.Cancelled), sampleSessions, rsvp = RsvpStatus.Going)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, refreshing = true)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent.copy(location = EventLocation.InPerson(sampleVenue.copy(directions = null, wifi = null, mapUrl = null)), sponsors = emptyList(), capacity = null, sessionCount = 0), emptyList())),
+        )
 }
 
 @Android254ScreenPreviews
 @Composable
-private fun EventDetailScreenPreview(@PreviewParameter(EventDetailPreviewProvider::class) sample: EventDetailPreview) =
-    ScreenPreviewWrapper { EventDetailContent(sample.state, {}, {}) }
+private fun EventDetailScreenPreview(
+    @PreviewParameter(EventDetailPreviewProvider::class) sample: EventDetailPreview,
+) = ScreenPreviewWrapper { EventDetailContent(sample.state, {}, {}) }
 
 private val sampleVenue = Venue(VenueId("venue-demo"), "iHub Nairobi", "6th Floor, Senteu Plaza, Kilimani", "Take the lift to the 6th floor.", null, null)
 private val sampleSponsor = Sponsor(SponsorId("sponsor-demo"), "Savanna Cloud", "", null, null)
-private val sampleEvent = Event(
-    id = EventId("event-detail-preview"),
-    chapterId = ChapterId("nairobi"),
-    title = "January Android254 & Kotlin Meetup",
-    description = "Kick off 2027 with deep dives into Compose for large screens, coroutines in production and KMP architecture.",
-    startsAt = Instant.parse("2027-01-24T06:30:00Z"),
-    endsAt = Instant.parse("2027-01-24T10:30:00Z"),
-    doorsOpenAt = Instant.parse("2027-01-24T06:00:00Z"),
-    location = EventLocation.InPerson(sampleVenue),
-    capacity = 280,
-    attendees = CappedList(emptyList(), 240),
-    sessionCount = 4,
-    status = EventStatus.Scheduled,
-    sponsors = listOf(EventSponsor(sampleSponsor, SponsorRole.Host)),
-    coverImageUrl = null,
-)
+private val sampleEvent =
+    Event(
+        id = EventId("event-detail-preview"),
+        chapterId = ChapterId("nairobi"),
+        title = "January Android254 & Kotlin Meetup",
+        description = "Kick off 2027 with deep dives into Compose for large screens, coroutines in production and KMP architecture.",
+        startsAt = Instant.parse("2027-01-24T06:30:00Z"),
+        endsAt = Instant.parse("2027-01-24T10:30:00Z"),
+        doorsOpenAt = Instant.parse("2027-01-24T06:00:00Z"),
+        location = EventLocation.InPerson(sampleVenue),
+        capacity = 280,
+        attendees = CappedList(emptyList(), 240),
+        sessionCount = 4,
+        status = EventStatus.Scheduled,
+        sponsors = listOf(EventSponsor(sampleSponsor, SponsorRole.Host)),
+        coverImageUrl = null,
+    )
 private val sampleSpeaker = Speaker(SpeakerId("speaker-demo"), "Amina Otieno", "Android Engineer", "Savanna Cloud", null, null, null)
 private val sampleFaith = Speaker(SpeakerId("speaker-faith"), "Faith Achieng", "Mobile lead, KMP", "Pwani Labs", null, "Shares one codebase between Android and iOS, and writes about what breaks.", null)
 private val sampleJoseph = Speaker(SpeakerId("speaker-joseph"), "Joseph Mutua", null, null, null, null, null)
-private val sampleSessions = listOf(
-    Session(SessionId("session-opening"), sampleEvent.id, "Compose previews that earn their place", "Which previews to write, and which ones to leave out.", SessionFormat.Talk, Instant.parse("2027-01-24T06:15:00Z"), Instant.parse("2027-01-24T06:45:00Z"), listOf(sampleSpeaker.copy(name = "Amina Yusuf", headline = "Staff engineer")), "Hall A", null),
-    Session(SessionId("session-break"), sampleEvent.id, "Tea and networking", "Tea, samosas and time to meet people.", SessionFormat.Break, Instant.parse("2027-01-24T06:45:00Z"), Instant.parse("2027-01-24T07:00:00Z"), emptyList(), null, null),
-    Session(SessionId("session-panel"), sampleEvent.id, "Testing shared Kotlin code", "Two people who test shared code on Android and iOS, and what breaks.", SessionFormat.Panel, Instant.parse("2027-01-24T07:00:00Z"), Instant.parse("2027-01-24T07:45:00Z"), listOf(sampleFaith, sampleJoseph), "Hall A", null),
-    Session(SessionId("session-on-device"), sampleEvent.id, "Running models on the phone", "What fits on a phone, what does not, and how to tell the difference.", SessionFormat.Talk, Instant.parse("2027-01-24T07:45:00Z"), Instant.parse("2027-01-24T08:15:00Z"), listOf(sampleJoseph), "Hall A", null),
-)
+private const val SAMPLE_HALL_A = "Hall A"
+
+private val sampleSessions =
+    listOf(
+        Session(SessionId("session-opening"), sampleEvent.id, "Compose previews that earn their place", "Which previews to write, and which ones to leave out.", SessionFormat.Talk, Instant.parse("2027-01-24T06:15:00Z"), Instant.parse("2027-01-24T06:45:00Z"), listOf(sampleSpeaker.copy(name = "Amina Yusuf", headline = "Staff engineer")), SAMPLE_HALL_A, null),
+        Session(SessionId("session-break"), sampleEvent.id, "Tea and networking", "Tea, samosas and time to meet people.", SessionFormat.Break, Instant.parse("2027-01-24T06:45:00Z"), Instant.parse("2027-01-24T07:00:00Z"), emptyList(), null, null),
+        Session(SessionId("session-panel"), sampleEvent.id, "Testing shared Kotlin code", "Two people who test shared code on Android and iOS, and what breaks.", SessionFormat.Panel, Instant.parse("2027-01-24T07:00:00Z"), Instant.parse("2027-01-24T07:45:00Z"), listOf(sampleFaith, sampleJoseph), SAMPLE_HALL_A, null),
+        Session(SessionId("session-on-device"), sampleEvent.id, "Running models on the phone", "What fits on a phone, what does not, and how to tell the difference.", SessionFormat.Talk, Instant.parse("2027-01-24T07:45:00Z"), Instant.parse("2027-01-24T08:15:00Z"), listOf(sampleJoseph), SAMPLE_HALL_A, null),
+    )

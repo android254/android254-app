@@ -467,7 +467,7 @@ class OfflineFirstTalkSubmissionRepository(
         val status = dto.status.toDomain().name
         val role = dto.role.toDomain().name
         transactionRunner.inTransaction {
-            memberDao.upsertMember(member.member, member.links, member.chapterIds, member.topicIds)
+            memberDao.upsertMember(member.member, member.links, member.tags, member.chapterIds, member.topicIds)
             memberDao.upsertSummaries(listOf(summary))
             val panelists =
                 stored.panelists.map { it.panelist }.map { panelist ->
@@ -660,7 +660,7 @@ class OfflineFirstTalkSubmissionRepository(
     private suspend fun storeMembers(rows: List<TalkSubmissionRows>) {
         rows.forEach { row ->
             row.members.forEach { graph ->
-                memberDao.upsertMember(graph.member, graph.links, graph.chapterIds, graph.topicIds)
+                memberDao.upsertMember(graph.member, graph.links, graph.tags, graph.chapterIds, graph.topicIds)
             }
         }
         val summaries = rows.flatMap { it.summaries }
