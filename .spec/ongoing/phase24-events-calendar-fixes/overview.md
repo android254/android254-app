@@ -11,6 +11,7 @@ Make the Events calendar read a date window straight from Room instead of paging
 - `EventsViewModel` rebuilt on the date window: no `PagingData`, no `PagesChanged`, no paging logic in `EventsRoute`.
 - Calendar dots that follow the Upcoming/Past filter.
 - Calendar and day-list composables that take only the fields they need, with user-visible text in `Android254Strings`, a `LazyColumn` day list and kotlinx-datetime date arithmetic.
+- An animated switch between week and month mode, where the selected week slides into its place in the month and stays on screen the whole time.
 
 ## Changes From Current Behaviour
 
@@ -24,6 +25,7 @@ Make the Events calendar read a date window straight from Room instead of paging
 | Empty-day "next event" hint | Picks the next event from whatever pages happened to be loaded. | Picks the next matching event in the loaded window (up to the end of next month). An event later than that isn't suggested. |
 | Workshop square for past events | Each visible event's sessions were fetched from the network when missing. | Unchanged: sessions are still observed per event, but only for events in the window. |
 | Day list | A scrolling `Column`. | A `LazyColumn`; scroll resets when the date or filter changes, as today. |
+| Week ↔ month switch | The calendar jumps between one row and the full month. | The calendar's height animates; the selected week slides from the top row to its place in the month while the rows above and below it are revealed, and the reverse happens on collapse. It never disappears or jumps. |
 | Text | Weekday letters, accessibility labels, "You're RSVP'd", "Online" and "Open menu" are hard-coded English. | They come from `Android254Strings`; the visible English wording stays the same. |
 
 ## Out of Scope
@@ -41,6 +43,7 @@ Make the Events calendar read a date window straight from Room instead of paging
 - `EventsRoute` contains no paging code, and `EventsViewModel` has no `PagingData`, `cachedIn` or `PagesChanged`.
 - After a refresh of a chapter with more than one page of events, every event is still in the chapter list (test in `core/data`).
 - The Events previews show dots only for days with events that match the filter.
+- Switching between week and month mode animates, with the selected week visible and moving smoothly the whole time (maintainer check on a device).
 - On a device, with the network off after a sync, the calendar shows the same events as with it on (maintainer check).
 
 ## Related Docs
