@@ -2,12 +2,11 @@
 
 ## Current state
 
-- All 15 tasks done. `./kotlin build -p android` passes. Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
-- Maintainer checks still open: render previews against Figma (Tasks 6, 10, 11, 13); device check of the profile folded/unfolded (Task 13); first device run of the `people` Maestro flow (confirm the `below:` selectors at 600dp+).
-- Open for the maintainer: Task 13's device check (open a profile folded and unfolded, with the row highlighted).
-- Task 13: replace the `MemberProfileKey` entry (currently the "Pick a member" `DetailPlaceholder`). If it needs a selected-row style, move `MemberRow`'s ad hoc style into core/ui `ListItem` as `selected` (with README).
-- Open: `core/testing` ↔ `core/platform` test-scoped cycle (Task 5); MemberCard and Developer network previews not yet rendered against the crops (Tasks 6, 10, 11, 13; map stroke widths are estimates); `PROFILE_BASE_URL` is the placeholder `https://android254.dev/members` (maintainer's call; no public profile page or deep links yet); `tagChipLabel` maps any non-mentor tag ID to Speakers.
-- Known issues: module names differ from paths (`domain`, `testing`, `network`, `local`, `data`, `people-impl`, `community-impl`); get exact names from `./kotlin show modules`. Implementers hit the 25-turn limit on heavy tasks; tell them to run builds in the foreground with quiet logs.
+- Shipped (squash-merged in #182): the People tab under Community, with Developer network (search, tag chips, the network card and map, suggestions, the Members list, every state) and Member profile (connect and remove, talks, mentorship, Share, list-detail from 600dp). Also member tags and `acceptsMentees`, the new member and connection reads and writes on fakes, the `core/platform` share service, `MemberCard`, analytics, the `people` Maestro flow and the People Maestro tests. Review 1: approved.
+- People still runs on the fakes. The endpoints are Pending (see "Pending real API"), including the open question of which mentorship request path ships.
+- Open: previews not yet compared with Figma (Tasks 6, 10, 11, 13; the map's stroke widths are estimates); the profile not checked on a device, folded and unfolded; the first device run of the `people` flow; the `core/testing` ↔ `core/platform` test-scoped cycle; `PROFILE_BASE_URL` is a placeholder; `tagChipLabel` maps every tag that isn't Mentor to Speakers.
+- Deferred (overview Out of Scope): the real repositories (#130), Quick connect (#123), See all and opening a talk's session, the drawer and the Content tab (#147, #142), Kiswahili (#139) and iOS checks.
+- Carried over: none.
 
 ## How to verify
 
