@@ -9,6 +9,7 @@ import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.sync.Syncable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.LocalDate
 
 /**
  * Reads meetups and their sessions. Reads come from the local cache first, then refresh from the backend.
@@ -28,6 +29,25 @@ interface EventRepository : Syncable {
      * @param chapterId the chapter whose events to list.
      */
     fun observeEvents(chapterId: ChapterId): Flow<PagingData<Event>>
+
+    /**
+     * The events of a chapter that start between two dates.
+     *
+     * Emits: the cached events whose start falls on an EAT date from [from] to [to], both included, and again when the
+     * cache changes. Ordered by `startsAt`, earliest first, then by ID. Reads the cache only and never fails; emits an
+     * empty list when nothing is cached for the window. [refresh] updates the cache.
+     *
+     * Guest: allowed (public).
+     *
+     * @param chapterId the chapter whose events to list.
+     * @param from the first date of the window.
+     * @param to the last date of the window.
+     */
+    fun observeEvents(
+        chapterId: ChapterId,
+        from: LocalDate,
+        to: LocalDate,
+    ): Flow<List<Event>>
 
     /**
      * One event.

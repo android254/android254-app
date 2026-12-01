@@ -20,6 +20,7 @@ import ke.kotlinke.android254.core.domain.result.DomainException
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.sync.Syncable
 import ke.kotlinke.android254.core.domain.sync.Synchronizer
+import ke.kotlinke.android254.core.domain.time.Eat
 import ke.kotlinke.android254.core.local.database.DatabaseTransactionRunner
 import ke.kotlinke.android254.core.local.events.EventDao
 import ke.kotlinke.android254.core.local.events.EventWithDetails
@@ -38,6 +39,10 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
 import kotlin.time.Clock
 
 /** Events per page. Shared by the paging config and by [OfflineFirstEventRepository.refresh], so both store the same first page. */
@@ -70,6 +75,18 @@ class OfflineFirstEventRepository(
             pagingSourceFactory = sources::newSource,
         ).flow.map { pages -> pages.map(EventWithDetails::toDomain) }
     }
+
+    override fun observeEvents(
+        chapterId: ChapterId,
+        from: LocalDate,
+        to: LocalDate,
+    ): Flow<List<Event>> =
+        eventDao
+            .observeChapterEventsBetween(
+                chapterId = chapterId.value,
+                fromInclusive = from.atStartOfDayIn(Eat),
+                toExclusive = to.plus(DatePeriod(days = 1)).atStartOfDayIn(Eat),
+            ).map { rows -> rows.map(EventWithDetails::toDomain) }
 
     override fun observeEvent(id: EventId): Flow<DomainResult<Event>> =
         channelFlow {

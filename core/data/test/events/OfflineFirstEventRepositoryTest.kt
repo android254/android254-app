@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import okio.FileSystem
 import kotlin.random.Random
 import kotlin.test.AfterTest
@@ -63,6 +64,30 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
         database.close()
         FileSystem.SYSTEM.delete(preferencesPath, mustExist = false)
     }
+
+    @Test
+    fun observeEventsByDatesEmitsEventsFromTheFirstMinuteOfFromToTheLastMinuteOfTo() =
+        runTest {
+            val events =
+                listOf(
+                    eventDto("before", startsAt = Instant.parse("2027-01-19T20:59:00Z")),
+                    eventDto("at-from", startsAt = Instant.parse("2027-01-19T21:00:00Z")),
+                    eventDto("at-to", startsAt = Instant.parse("2027-01-21T20:59:00Z")),
+                    eventDto("after", startsAt = Instant.parse("2027-01-21T21:00:00Z")),
+                    eventDto("other-chapter", chapterId = "chp_mombasa", startsAt = Instant.parse("2027-01-20T09:00:00Z")),
+                )
+            eventDao.upsertEvents(events.map { it.toGraph() })
+            val syncedAt = Instant.parse("2027-01-01T00:00:00Z")
+            eventDao.replaceChapterList("chp_nairobi", listOf("before", "at-from", "at-to", "after"), null, syncedAt)
+            eventDao.replaceChapterList("chp_mombasa", listOf("other-chapter"), null, syncedAt)
+
+            val result =
+                repository
+                    .observeEvents(ChapterId("chp_nairobi"), LocalDate(2027, 1, 20), LocalDate(2027, 1, 21))
+                    .first()
+
+            assertEquals(listOf("at-from", "at-to"), result.map { it.id.value })
+        }
 
     @Test
     fun cachedEventIsEmittedBeforeTheFreshOne() =
@@ -461,12 +486,13 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
     private fun eventDto(
         id: String,
         title: String = "Kotlin Night",
+        chapterId: String = "chp_nairobi",
         sponsors: List<EventSponsorDto> = emptyList(),
         startsAt: Instant = Instant.parse("2027-01-22T17:00:00Z"),
         status: NetworkEventStatus = NetworkEventStatus.SCHEDULED,
     ) = EventDto(
         id = id,
-        chapterId = "chp_nairobi",
+        chapterId = chapterId,
         title = title,
         description = "Talks and pizza",
         startsAt = startsAt,

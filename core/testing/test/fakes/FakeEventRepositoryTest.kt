@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.core.testing.fakes
 
 import androidx.paging.testing.asSnapshot
+import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
@@ -15,10 +16,13 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 
 class FakeEventRepositoryTest {
     @Test
@@ -30,6 +34,44 @@ class FakeEventRepositoryTest {
 
             assertContains(results, Fixtures.meetup)
             assertTrue(results.all { it.chapterId == Fixtures.nairobi.id })
+        }
+
+    private fun Event.startingAt(
+        newId: String,
+        start: Instant,
+        newChapterId: ChapterId = chapterId,
+    ) = copy(id = EventId(newId), chapterId = newChapterId, doorsOpenAt = start, startsAt = start, endsAt = start + 2.hours)
+
+    @Test
+    fun `observeEvents by dates includes the first and last minute of the window and excludes a minute outside`() =
+        runTest {
+            val base = Fixtures.meetup
+            val chapter = base.chapterId
+            val before = base.startingAt("before", Instant.parse("2027-01-19T20:59:00Z"))
+            val atFrom = base.startingAt("at-from", Instant.parse("2027-01-19T21:00:00Z"))
+            val atTo = base.startingAt("at-to", Instant.parse("2027-01-21T20:59:00Z"))
+            val after = base.startingAt("after", Instant.parse("2027-01-21T21:00:00Z"))
+            val other = base.startingAt("other", Instant.parse("2027-01-20T09:00:00Z"), ChapterId("other-chapter"))
+            val repository = FakeEventRepository(events = listOf(after, other, atTo, before, atFrom))
+
+            val result = repository.observeEvents(chapter, LocalDate(2027, 1, 20), LocalDate(2027, 1, 21)).first()
+
+            assertEquals(listOf(atFrom.id, atTo.id), result.map { it.id })
+        }
+
+    @Test
+    fun `observeEvents by dates orders by start then ID`() =
+        runTest {
+            val base = Fixtures.meetup
+            val start = Instant.parse("2027-01-20T09:00:00Z")
+            val late = base.startingAt("a-late", start + 1.hours)
+            val tieB = base.startingAt("b", start)
+            val tieA = base.startingAt("a", start)
+            val repository = FakeEventRepository(events = listOf(late, tieB, tieA))
+
+            val result = repository.observeEvents(base.chapterId, LocalDate(2027, 1, 20), LocalDate(2027, 1, 20)).first()
+
+            assertEquals(listOf(tieA.id, tieB.id, late.id), result.map { it.id })
         }
 
     @Test

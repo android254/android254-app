@@ -12,6 +12,7 @@ import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.sync.Synchronizer
+import ke.kotlinke.android254.core.domain.time.Eat
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.call
 import ke.kotlinke.android254.core.testing.conditions.pager
@@ -20,6 +21,10 @@ import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
 import kotlin.time.Clock
 
 /**
@@ -46,6 +51,24 @@ class FakeEventRepository(
                     .sortedBy { it.startsAt }
             },
         )
+
+    override fun observeEvents(
+        chapterId: ChapterId,
+        from: LocalDate,
+        to: LocalDate,
+    ): Flow<List<Event>> {
+        val fromInclusive = from.atStartOfDayIn(Eat)
+        val toExclusive = to.plus(DatePeriod(days = 1)).atStartOfDayIn(Eat)
+        return conditions.read(
+            whenFailed = { emptyList() },
+            source =
+                flowOf(
+                    events
+                        .filter { it.chapterId == chapterId && it.startsAt >= fromInclusive && it.startsAt < toExclusive }
+                        .sortedWith(compareBy({ it.startsAt }, { it.id.value })),
+                ),
+        )
+    }
 
     override fun observeEvent(id: EventId): Flow<DomainResult<Event>> =
         conditions.read(

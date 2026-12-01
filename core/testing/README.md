@@ -164,6 +164,7 @@ implementation, change its line there. The other bindings stay as they are.
 
 - `ke.kotlinke.android254.core.testing.fakes.FakeEventRepository`: the in-memory event repository. Every read is public.
 - `FakeEventRepository.observeEvents(chapterId)`: the chapter's events in start order, as paged data.
+- `FakeEventRepository.observeEvents(chapterId, from, to)`: the chapter's events that start on an EAT date from `from` to `to` inclusive, ordered by start then ID. Empty for none or on a read failure.
 - `FakeEventRepository.observeEvent(id)` and `observeSession(id)`: the event or session, `NotFound` for an unknown ID.
 - `FakeEventRepository.observeSessions(eventId)`: the event's sessions in start order, empty for none.
 - `FakeEventRepository.refresh(chapterId)`: `Success` for a known chapter, `NotFound` for one the repository does not know (the `chapters` parameter, defaulting to `Fixtures.chapters`).

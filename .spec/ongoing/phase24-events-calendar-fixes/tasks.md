@@ -31,13 +31,13 @@ Module names differ from paths (e.g. `local`, `data`, `domain`, `testing`, `even
 
 Heavy task: dispatch the implementer on Sonnet.
 
-- [ ] Add `fun observeEvents(chapterId: ChapterId, from: LocalDate, to: LocalDate): Flow<List<Event>>` to `EventRepository` with KDoc in the file's format: emits the chapter's cached events whose start falls on an EAT date from `from` to `to` inclusive, ordered by `startsAt` then ID; reads the cache only; never fails; empty when nothing is cached; Guest: allowed (public).
-- [ ] Implement in `OfflineFirstEventRepository`: convert `from` to the instant of 00:00 EAT on `from` and `to` to 00:00 EAT on the day after `to` (use `core/domain/src/time/Eat.kt`'s zone), call `eventDao.observeChapterEventsBetween`, map with `EventWithDetails::toDomain`.
-- [ ] Implement in `FakeEventRepository` over its in-memory events, same bounds and order, emitting again when its events change. Add the function to `core/testing/README.md`'s list.
-- [ ] Tests (data, with the existing test setup): an event at 00:00 EAT on `from` and one at 23:59 EAT on `to` are emitted; events one minute outside are not; another chapter's event is not.
-- [ ] Tests (fake): the same bounds, and the emitted order.
-- [ ] Check: `./kotlin test -p android --include-module=<core data module>` and `--include-module=<core testing module>`
-- [ ] Commit: `feat(data): observe a chapter's events between two dates`
+- [x] Add `fun observeEvents(chapterId: ChapterId, from: LocalDate, to: LocalDate): Flow<List<Event>>` to `EventRepository` with KDoc in the file's format: emits the chapter's cached events whose start falls on an EAT date from `from` to `to` inclusive, ordered by `startsAt` then ID; reads the cache only; never fails; empty when nothing is cached; Guest: allowed (public).
+- [x] Implement in `OfflineFirstEventRepository`: convert `from` to the instant of 00:00 EAT on `from` and `to` to 00:00 EAT on the day after `to` (use `core/domain/src/time/Eat.kt`'s zone), call `eventDao.observeChapterEventsBetween`, map with `EventWithDetails::toDomain`.
+- [x] Implement in `FakeEventRepository` over its in-memory events, same bounds and order, emitting again when its events change. Add the function to `core/testing/README.md`'s list.
+- [x] Tests (data, with the existing test setup): an event at 00:00 EAT on `from` and one at 23:59 EAT on `to` are emitted; events one minute outside are not; another chapter's event is not.
+- [x] Tests (fake): the same bounds, and the emitted order.
+- [x] Check: `./kotlin test -p android --include-module=<core data module>` and `--include-module=<core testing module>`
+- [x] Commit: `feat(data): observe a chapter's events between two dates`
 
 ### Task 3: `refresh` and the mediator keep the full chapter list
 **Serves:** R2
