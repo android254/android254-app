@@ -19,11 +19,11 @@ Module names differ from paths (e.g. `local`, `data`, `domain`, `testing`, `even
 **Serves:** R1
 **Files:** `core/local/src/events/EventDao.kt`, `core/local/test/events/EventDaoWindowTest.kt` (new; use `test/support/InMemoryDatabase.kt`)
 
-- [ ] Add `@Transaction @Query` `observeChapterEventsBetween(chapterId: String, fromInclusive: Instant, toExclusive: Instant): Flow<List<EventWithDetails>>`: events joined to `chapter_event_list` for `chapterId`, with `startsAt >= fromInclusive AND startsAt < toExclusive`, ordered by `startsAt ASC, id ASC`. KDoc like the neighbouring queries (existing file).
-- [ ] Test: seed two chapters' lists; assert the query returns only the chapter's events inside the bounds, in order; an event exactly at `fromInclusive` is in, exactly at `toExclusive` is out.
-- [ ] Test: upserting a new in-range event into the chapter list makes it appear in the next emission.
-- [ ] Check: `./kotlin test -p android --include-module=<core local module>`
-- [ ] Commit: `feat(local): query a chapter's events by start time window`
+- [x] Add `@Transaction @Query` `observeChapterEventsBetween(chapterId: String, fromInclusive: Instant, toExclusive: Instant): Flow<List<EventWithDetails>>`: events joined to `chapter_event_list` for `chapterId`, with `startsAt >= fromInclusive AND startsAt < toExclusive`, ordered by `startsAt ASC, id ASC`. KDoc like the neighbouring queries (existing file).
+- [x] Test: seed two chapters' lists; assert the query returns only the chapter's events inside the bounds, in order; an event exactly at `fromInclusive` is in, exactly at `toExclusive` is out.
+- [x] Test: upserting a new in-range event into the chapter list makes it appear in the next emission.
+- [x] Check: `./kotlin test -p android --include-module=<core local module>`
+- [x] Commit: `feat(local): query a chapter's events by start time window`
 
 ### Task 2: `observeEvents(chapterId, from, to)` in domain, data and fake
 **Serves:** R1

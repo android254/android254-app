@@ -64,6 +64,24 @@ abstract class EventDao {
         now: Instant,
     ): Flow<EventWithDetails?>
 
+    /**
+     * Emits the events in [chapterId]'s event list whose `startsAt` is at or after [fromInclusive] and before
+     * [toExclusive], ordered by `startsAt` then ID, and re-emits on change. Emits an empty list when none match.
+     */
+    @Transaction
+    @Query(
+        "SELECT events.* FROM events " +
+            "INNER JOIN chapter_event_list ON chapter_event_list.eventId = events.id " +
+            "WHERE chapter_event_list.chapterId = :chapterId " +
+            "AND events.startsAt >= :fromInclusive AND events.startsAt < :toExclusive " +
+            "ORDER BY events.startsAt ASC, events.id ASC",
+    )
+    abstract fun observeChapterEventsBetween(
+        chapterId: String,
+        fromInclusive: Instant,
+        toExclusive: Instant,
+    ): Flow<List<EventWithDetails>>
+
     /** Deletes the event with [id]. Its sponsor, attendee and chapter list links are removed with it. */
     @Query("DELETE FROM events WHERE id = :id")
     abstract suspend fun deleteEvent(id: String)
