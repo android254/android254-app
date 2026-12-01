@@ -2,35 +2,34 @@ appId: ke.kotlinke.android254
 name: People profile connect and remove
 ---
 # Relies on Zawadi Hassan (headline "Designer who codes Compose") not being connected.
-# Profile buttons are scoped below the headline, as flows/people.yaml does, so list cards can't
-# match at 600dp and wider, where the profile opens beside the list.
-# Note: "Designer who codes Compose" can also be on Zawadi's list card at 600dp and wider, so
-# `below:` may resolve to the card there. No profile-only text anchors the buttons more tightly.
+# Profile buttons are matched right of the profile's Back arrow. At 600dp and wider the list
+# has no Back arrow and its suggestion cards (the only other Connect buttons) sit left of it;
+# at single pane the profile fills the screen.
 - runFlow: ../../subflows/open-people.yaml
 - runFlow:
     file: ../../subflows/open-member.yaml
     env:
-      MEMBER: ".*Zawadi Hassan.*"
+      HEADLINE: "Designer who codes Compose"
 - extendedWaitUntil:
     visible:
       text: "Connect"
-      below: "Designer who codes Compose"
+      rightOf: "Back"
     timeout: 20000
 
 # Connect.
 - tapOn:
     text: "Connect"
-    below: "Designer who codes Compose"
+    rightOf: "Back"
 - extendedWaitUntil:
     visible:
       text: "Connected"
-      below: "Designer who codes Compose"
+      rightOf: "Back"
     timeout: 20000
 
 # Connected opens the dialog. Cancel keeps the connection.
 - tapOn:
     text: "Connected"
-    below: "Designer who codes Compose"
+    rightOf: "Back"
 - extendedWaitUntil:
     visible: "Remove connection\\?"
     timeout: 20000
@@ -38,14 +37,14 @@ name: People profile connect and remove
 - extendedWaitUntil:
     visible:
       text: "Connected"
-      below: "Designer who codes Compose"
+      rightOf: "Back"
     timeout: 20000
 - assertNotVisible: "Remove connection\\?"
 
 # Again, then Remove: the profile offers Connect.
 - tapOn:
     text: "Connected"
-    below: "Designer who codes Compose"
+    rightOf: "Back"
 - extendedWaitUntil:
     visible: "Remove connection\\?"
     timeout: 20000
@@ -53,6 +52,6 @@ name: People profile connect and remove
 - extendedWaitUntil:
     visible:
       text: "Connect"
-      below: "Designer who codes Compose"
+      rightOf: "Back"
     timeout: 20000
 - assertNotVisible: "Remove connection\\?"

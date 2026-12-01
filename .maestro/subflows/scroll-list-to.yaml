@@ -1,0 +1,18 @@
+# Scrolls the list pane until TARGET shows.
+#
+# Why a manual swipe: scrollUntilVisible swipes mid-screen, which is the detail pane from 600dp.
+# Swiping on the left of the screen is in the list at every width (same approach as flows/jobs.yaml).
+#
+# Parameters (env):
+#   TARGET  text (or regex) to bring on screen.
+appId: ke.kotlinke.android254
+---
+- repeat:
+    while:
+      notVisible: ${TARGET}
+    times: 12
+    commands:
+      - swipe:
+          start: 20%, 75%
+          end: 20%, 35%
+          duration: 400

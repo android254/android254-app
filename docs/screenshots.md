@@ -74,6 +74,21 @@ With the default `--out`, a run writes to `build/screenshots/<YYYYMMDD-HHMMSS>/`
 - Each run's maestro output goes to `<out>/logs/<flow>-<theme>-<font>.log`. Read it when a run fails.
 - The script ends by printing the passed and failed runs and the output path. It exits 1 if any run failed.
 
+### Contact sheets
+
+Every feature PR shows its flows as contact sheets: one JPEG per flow and posture, with a column per screenshot step and a row per theme and font (light 1.0, dark 1.0, light 2.0, dark 2.0).
+
+```sh
+scripts/contact-sheets.sh --in build/screenshots/<pr> --device "Pixel Fold, folded (phone)"
+scripts/contact-sheets.sh --in build/screenshots/<pr>-unfolded --device "Pixel Fold, unfolded"
+```
+
+- Sheets land in `<in>/contact-sheets/<flow>.jpg`, each under 2 MB so GitHub accepts it.
+- Step headers come from the screenshot names (`04-saved-card.png` becomes "4 · Saved card"). With `--flow <name>`, `--label "4=Saved job"` overrides one.
+- `--note "…"` adds a footnote, for example a fixture caveat.
+- The first run installs Pillow into a cached venv outside the repo (`~/.cache/android254-contact-sheets`).
+- Drag the sheets into the PR's "📱 Screenshots / recordings" section, one heading per flow and posture.
+
 ### Add a flow
 
 Flows live in `.maestro/flows/`, and reusable steps live in `.maestro/subflows/`. Maestro runs only the top-level flows, because `.maestro/config.yaml` lists `flows/*.yaml`. Subflows run only when a flow calls them with `runFlow`.

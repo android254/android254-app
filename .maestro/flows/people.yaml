@@ -11,8 +11,9 @@ appId: ke.kotlinke.android254
 
 # 02: the map expanded.
 - tapOn: "Show map"
+# The map's labels are drawn on a canvas; Maestro sees its accessibility summary instead.
 - extendedWaitUntil:
-    visible: "Know each other"
+    visible: "Network map: 3 connections"
     timeout: 20000
 - takeScreenshot: 02-map
 
@@ -26,44 +27,34 @@ appId: ke.kotlinke.android254
     timeout: 20000
 - takeScreenshot: 03-no-results
 
-# 04: a not-connected member's profile. Clear the search, then find the row. Swipe on the left of
-# the screen, not scrollUntilVisible: that swipes mid-screen, which is the detail pane from 600dp.
+# 04: a not-connected member's profile. Clear the search, then open Zawadi from her list row
+# (subflows/open-member.yaml: by headline, since her name is also on her suggestion card).
+# Profile buttons are matched right of the profile's Back arrow, which the list doesn't have.
 - tapOn: "Clear search"
 - extendedWaitUntil:
-    visible: "Members"
+    visible: "Your network"
     timeout: 20000
-- repeat:
-    while:
-      notVisible: ".*Zawadi Hassan.*"
-    times: 12
-    commands:
-      - swipe:
-          start: 20%, 75%
-          end: 20%, 35%
-          duration: 400
-- tapOn:
-    text: ".*Zawadi Hassan.*"
-    index: 0
+- runFlow:
+    file: ../subflows/open-member.yaml
+    env:
+      HEADLINE: "Designer who codes Compose"
 - extendedWaitUntil:
     visible:
       text: "Connect"
-      below: "Designer who codes Compose"
+      rightOf: "Back"
     timeout: 20000
-- assertVisible:
-    text: "Connect"
-    below: "Designer who codes Compose"
 - takeScreenshot: 04-profile
 
 # 05: connect, then tap Connected to open the remove dialog.
 - tapOn:
     text: "Connect"
-    below: "Designer who codes Compose"
+    rightOf: "Back"
 - extendedWaitUntil:
     visible: "Connected"
     timeout: 20000
 - tapOn:
     text: "Connected"
-    below: "Designer who codes Compose"
+    rightOf: "Back"
 - extendedWaitUntil:
     visible: "Remove connection\\?"
     timeout: 20000
@@ -73,5 +64,5 @@ appId: ke.kotlinke.android254
 - tapOn: "Cancel"
 - assertVisible:
     text: "Connected"
-    below: "Designer who codes Compose"
+    rightOf: "Back"
 - takeScreenshot: 06-connected

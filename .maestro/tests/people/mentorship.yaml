@@ -9,7 +9,7 @@ name: People mentorship request
 - runFlow:
     file: ../../subflows/open-member.yaml
     env:
-      MEMBER: ".*Faith Achieng.*"
+      HEADLINE: "Mobile lead, KMP"
 - extendedWaitUntil:
     visible: "Request mentorship"
     timeout: 20000

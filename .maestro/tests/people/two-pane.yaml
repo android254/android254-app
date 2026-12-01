@@ -1,0 +1,30 @@
+appId: ke.kotlinke.android254
+name: People two-pane profile
+tags:
+  - two-pane
+---
+# From 600dp (unfolded Fold, tablet): the profile opens beside the list, and the list stays.
+# Relies on Zawadi Hassan, headline "Designer who codes Compose". With her profile open the headline
+# shows twice, on her list row and on the profile, so a second match means the list is still there.
+- runFlow: ../../subflows/open-people.yaml
+- assertVisible: "Pick a member"
+
+- runFlow:
+    file: ../../subflows/open-member.yaml
+    env:
+      HEADLINE: "Designer who codes Compose"
+- extendedWaitUntil:
+    visible: "Share profile"
+    timeout: 20000
+- assertNotVisible: "Pick a member"
+- assertVisible:
+    text: "Designer who codes Compose"
+    index: 1
+
+# Back closes the profile and brings back the empty pane; the list row is still there.
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "Pick a member"
+    timeout: 20000
+- assertNotVisible: "Share profile"
+- assertVisible: "Designer who codes Compose"
