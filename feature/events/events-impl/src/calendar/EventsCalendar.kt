@@ -3,12 +3,14 @@ package ke.kotlinke.android254.feature.events.impl.calendar
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.events.SessionFormat
+import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.time.toEatDate
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
+import kotlin.time.Instant
 
 enum class EventsCalendarMode {
     Week,
@@ -86,71 +88,63 @@ fun visibleCalendarDates(
         }
     }
 
-fun visibleDateRange(
-    selectedDate: LocalDate,
-    mode: EventsCalendarMode,
-): EventsDateRange {
-    val dates = visibleCalendarDates(selectedDate, mode)
-    return EventsDateRange(dates.first(), dates.last())
+fun loadWindow(selectedDate: LocalDate): EventsDateRange {
+    val start = selectedDate.moveMonth(-1).let { LocalDate(it.year, it.month, 1) }
+    val end = selectedDate.moveMonth(1).let { LocalDate(it.year, it.month, it.daysInMonth()) }
+    return EventsDateRange(start, end)
 }
 
-fun eventStartsInRange(
-    event: Event,
-    range: EventsDateRange,
-): Boolean = event.startsAt.toEatDate() in range.start..range.endInclusive
+data class EventsDaySummary(
+    val eventCount: Int,
+    val hasWorkshop: Boolean,
+)
 
-fun visibleRangeCoverage(
+fun daySummaries(
     events: List<Event>,
-    range: EventsDateRange,
-    endOfPaginationReached: Boolean,
-): Boolean = events.any { it.startsAt.toEatDate() > range.endInclusive } || endOfPaginationReached
+    workshopEventIds: Set<EventId>,
+    filter: EventsTimeFilter,
+    now: Instant,
+): Map<LocalDate, EventsDaySummary> =
+    events
+        .filter { it.matches(filter, now) }
+        .groupBy { it.startsAt.toEatDate() }
+        .mapValues { (_, dayEvents) ->
+            EventsDaySummary(
+                eventCount = dayEvents.size,
+                hasWorkshop = dayEvents.any { it.id in workshopEventIds },
+            )
+        }
 
-sealed interface EventsPageCoverageDecision {
-    data object Covered : EventsPageCoverageDecision
-
-    data object Waiting : EventsPageCoverageDecision
-
-    data object Blocked : EventsPageCoverageDecision
-
-    data class LoadNext(
-        val index: Int,
-    ) : EventsPageCoverageDecision
-}
-
-fun nextPageCoverageDecision(
+fun nextEventDate(
     events: List<Event>,
-    range: EventsDateRange,
-    refreshLoading: Boolean,
-    refreshError: Boolean,
-    appendLoading: Boolean,
-    appendError: Boolean,
-    endOfPaginationReached: Boolean,
-): EventsPageCoverageDecision =
-    when {
-        refreshError || appendError -> EventsPageCoverageDecision.Blocked
-        refreshLoading || appendLoading -> EventsPageCoverageDecision.Waiting
-        visibleRangeCoverage(events, range, endOfPaginationReached) -> EventsPageCoverageDecision.Covered
-        else -> EventsPageCoverageDecision.LoadNext(events.size)
+    after: LocalDate,
+    filter: EventsTimeFilter,
+    now: Instant,
+): LocalDate? =
+    events
+        .filter { it.matches(filter, now) }
+        .map { it.startsAt.toEatDate() }
+        .filter { it > after }
+        .minOrNull()
+
+private fun Event.matches(
+    filter: EventsTimeFilter,
+    now: Instant,
+): Boolean =
+    when (filter) {
+        EventsTimeFilter.Upcoming -> endsAt >= now
+        EventsTimeFilter.Past -> endsAt < now
     }
 
 fun filteredEvents(
     events: List<Event>,
     selectedDate: LocalDate,
     filter: EventsTimeFilter,
-    now: kotlin.time.Instant,
-): List<Event> =
-    events.filter { event ->
-        val matchesDate = event.startsAt.toEatDate() == selectedDate
-        val matchesTime =
-            when (filter) {
-                EventsTimeFilter.Upcoming -> event.endsAt >= now
-                EventsTimeFilter.Past -> event.endsAt < now
-            }
-        matchesDate && matchesTime
-    }
+    now: Instant,
+): List<Event> = events.filter { it.startsAt.toEatDate() == selectedDate && it.matches(filter, now) }
 
 fun workshopEventIds(
-    sessionsByEvent: Map<ke.kotlinke.android254.core.domain.ids.EventId, List<Session>>,
-): Set<ke.kotlinke.android254.core.domain.ids.EventId> = sessionsByEvent.filterValues { sessions -> sessions.any { it.format == SessionFormat.Workshop } }.keys
+    sessionsByEvent: Map<EventId, List<Session>>,
+): Set<EventId> = sessionsByEvent.filterValues { sessions -> sessions.any { it.format == SessionFormat.Workshop } }.keys
 
 private fun isLeapYear(year: Int): Boolean = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)

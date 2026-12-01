@@ -2,7 +2,8 @@
 
 ## Current state
 
-- Tasks 1–3 done: the Room date-window query, `observeEvents(chapterId, from, to)` in data and in the fake, and `refresh` and the mediator keeping the full list. Next: Task 4 (ViewModel and Route on the window; heavy, Sonnet).
+- Tasks 1–4 done: the Room window query, `observeEvents(chapterId, from, to)`, `refresh` keeping the full list, and the ViewModel and Route on the window (no paging). Next: Task 5 (calendar and day-list UI).
+- Open: Retry does nothing when the home chapter itself failed to load (R4 has no re-collect hook). `now` refreshes only when window events emit, so it goes stale after midnight. Both are for the maintainer to decide.
 - Follow-up: `EventRemoteMediator.load(REFRESH)` still stores only the first page if paging triggers an explicit refresh. R2 doesn't cover it, and the paged reader has no callers after this phase.
 - Module names differ from paths: core/local is `local`, core/data is `data`, core/testing is `testing`. Get the others from `./kotlin show modules`. Use `-p android --include-module=<name>` (no Xcode).
 - Agents must not search outside the repo (a `find /` in Task 1 set off macOS folder prompts). Gradle's log gives the test counts.
@@ -15,6 +16,7 @@
 - Task 1: `./kotlin test -p android --include-module=local`
 - Task 2: `./kotlin test -p android --include-module=data --include-module=testing`
 - Task 3: `./kotlin test -p android --include-module=data`
+- Task 4: `./kotlin test -p android --include-module=events-impl`; `grep -rn "Paging\|pagingItems\|PagesChanged" feature/events/events-impl/src/list` prints nothing
 
 ## Changes by task
 
@@ -32,6 +34,11 @@
 - `EventRemoteMediator.initialize()` returns SKIP once `lastSyncedAt` is set and LAUNCH before that. The KDoc is updated.
 - Tests: 45 events in pages of 20 are all stored in order; a failed page leaves the old list; `initialize()` both ways. The existing `observeEventsWhenUnreachableStillReturnsTheCachedEvents` now asserts cached events with no fetch.
 - Reviewer NOTE: that test's name no longer fits (rename it to e.g. `observeEventsReturnsTheCachedEventsWithoutFetching`). Its `remaining == 1` check tests that no fetch happened rather than a result.
+### Task 4: EventsViewModel and EventsRoute on the date window
+- `EventsCalendar.kt`: `loadWindow`, `daySummaries` and `EventsDaySummary`, and `nextEventDate`. It also removed `visibleDateRange`, `eventStartsInRange`, `visibleRangeCoverage`, `nextPageCoverageDecision` and `EventsPageCoverageDecision` and their tests, so that part of Task 6 is already done.
+- `EventsUiState` and `EventsViewModel` work on `windowEvents` with `refreshing` and `refreshFailed`, and one RSVP/sessions pipeline. `refresh` runs on a chapter change and on Retry (only when a chapter is loaded). The Route only collects. `EventsContent` was changed just enough to compile: dots use `daySummaries`, and the append skeletons are gone.
+- Tests: `EventsCalendarTest` covers the window, summaries and next date. `EventsViewModelTest` builds its events from the home chapter's id (`Fixtures.me.homeChapter` is Mombasa), and drives failure and recovery through `FakeConditionsState(offline = …)`. 52 tests pass.
+- Reviewer NOTES: a Retry after a home-chapter failure is a visible no-op, and `now` goes stale after midnight without an emission.
 
 ## Deviations from spec
 

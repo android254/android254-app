@@ -110,7 +110,7 @@ internal fun EventsContent(
                         onAction = onRetry,
                     )
                 }
-                if (state.isLoading || (state.events.isEmpty() && !state.rangeCovered)) {
+                if (state.isLoading) {
                     Column(Modifier.weight(1f)) {
                         SelectedDayHeading(state.selectedDate)
                         EventSkeletons(Modifier.weight(1f))
@@ -239,7 +239,8 @@ private fun CalendarGrid(
         dates.chunked(7).forEach { week ->
             Row(Modifier.fillMaxWidth()) {
                 week.forEach { date ->
-                    val count = state.events.count { it.startsAt.toEatDate() == date }
+                    val summary = state.daySummaries[date]
+                    val count = summary?.eventCount ?: 0
                     val isSelected = state.selectedDate == date
                     val isToday = date == today
                     Column(
@@ -263,12 +264,7 @@ private fun CalendarGrid(
                                         } else {
                                             ""
                                         }
-                                    contentDescription =
-                                        if (state.rangeCovered) {
-                                            "$date$todayDescription, $count events$selectedDescription"
-                                        } else {
-                                            "$date$todayDescription$selectedDescription"
-                                        }
+                                    contentDescription = "$date$todayDescription, $count events$selectedDescription"
                                     stateDescription =
                                         when {
                                             isToday && isSelected -> "Today, selected"
@@ -309,7 +305,7 @@ private fun CalendarGrid(
                             if (count > 0) {
                                 Box(Modifier.size(Android254Theme.sizes.badgeDot).background(MaterialTheme.colorScheme.primary, CircleShape))
                             }
-                            if (state.events.any { it.startsAt.toEatDate() == date && it.id in state.workshopEventIds }) {
+                            if (summary?.hasWorkshop == true) {
                                 Box(Modifier.size(Android254Theme.sizes.badgeDot).background(Android254Theme.extendedColors.success, MaterialTheme.shapes.extraSmall))
                             }
                         }
@@ -377,11 +373,7 @@ private fun SelectedDayList(
         Text(dayHeading(date), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
         when {
             state.isEmptyDay -> {
-                val nextDate =
-                    state.events
-                        .map { it.startsAt.toEatDate() }
-                        .filter { it > date }
-                        .minOrNull()
+                val nextDate = state.nextEventDate
                 val suffix = nextDate?.let { " ${stringResource(Android254Strings.EventsEmptyNext, dayHeading(it))}" } ?: ""
                 StateMessage(type = StateMessageType.Empty, title = stringResource(Android254Strings.EventsEmptyTitle), body = stringResource(Android254Strings.EventsEmptyBody, suffix), actionLabel = stringResource(Android254Strings.EventsShowUpcoming), onAction = { onEvent(EventsEvent.SetTimeFilter(EventsTimeFilter.Upcoming)) })
             }
@@ -419,9 +411,6 @@ private fun SelectedDayList(
                     )
                 }
             }
-        }
-        if (state.appendLoading && !state.rangeCovered) {
-            repeat(2) { SkeletonListItem() }
         }
     }
 }
@@ -475,15 +464,15 @@ private class EventsPreviewProvider : PreviewParameterProvider<EventsUiState> {
         sequenceOf(
             previewState(),
             previewState().copy(calendarMode = EventsCalendarMode.Month),
-            previewState().copy(events = listOf(previewEvent(kotlin.time.Instant.parse("2027-02-06T06:30:00Z"))), refreshLoading = false, rangeCovered = true),
-            previewState().copy(events = emptyList(), refreshLoading = false, refreshError = false, rangeCovered = true, endOfPaginationReached = true),
-            previewState().copy(events = emptyList(), refreshLoading = false, refreshError = true),
-            previewState().copy(events = emptyList(), refreshLoading = true),
-            previewState().copy(events = listOf(previewEvent()), refreshLoading = false, refreshError = true, rangeCovered = true),
+            previewState().copy(windowEvents = listOf(previewEvent(kotlin.time.Instant.parse("2027-02-06T06:30:00Z")))),
+            previewState().copy(windowEvents = emptyList()),
+            previewState().copy(windowEvents = emptyList(), refreshFailed = true),
+            previewState().copy(windowEvents = emptyList(), refreshing = true),
+            previewState().copy(refreshFailed = true),
         )
 }
 
-private fun previewState() = EventsUiState(selectedDate = LocalDate(2027, 1, 24), now = kotlin.time.Instant.parse("2027-01-01T08:00:00Z"), events = listOf(previewEvent()), workshopEventIds = setOf(previewEvent().id), rangeCovered = true, refreshLoading = false, homeChapterLoading = false)
+private fun previewState() = EventsUiState(selectedDate = LocalDate(2027, 1, 24), now = kotlin.time.Instant.parse("2027-01-01T08:00:00Z"), windowEvents = listOf(previewEvent()), workshopEventIds = setOf(previewEvent().id), homeChapterLoading = false)
 
 private fun previewEvent(startsAt: kotlin.time.Instant = kotlin.time.Instant.parse("2027-01-24T06:30:00Z")) = Event(EventId("preview-event"), ChapterId("nairobi"), "January Android254 & Kotlin Meetup", "", startsAt, startsAt + kotlin.time.Duration.parse("90m"), startsAt - kotlin.time.Duration.parse("30m"), EventLocation.Online("https://example.org"), null, CappedList(emptyList(), 0), 1, EventStatus.Scheduled, emptyList(), null)
 

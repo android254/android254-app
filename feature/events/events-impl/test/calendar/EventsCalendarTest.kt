@@ -9,7 +9,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
@@ -45,79 +45,58 @@ class EventsCalendarTest {
     }
 
     @Test
-    fun `range is covered only after a later EAT date or successful end of pagination`() {
-        val range = EventsDateRange(LocalDate(2027, Month.JANUARY, 24), LocalDate(2027, Month.JANUARY, 30))
-        val inRange = eventAt(Fixtures.meetup, Instant.parse("2027-01-30T20:59:00Z"))
-        val nextDay = eventAt(Fixtures.openEvent, Instant.parse("2027-01-30T21:00:00Z"))
+    fun `window spans the previous month to the next month for a mid-year date`() {
+        val window = loadWindow(LocalDate(2027, Month.JUNE, 15))
 
-        assertFalse(visibleRangeCoverage(listOf(inRange), range, endOfPaginationReached = false))
-        assertTrue(visibleRangeCoverage(listOf(inRange), range, endOfPaginationReached = true))
-        assertTrue(visibleRangeCoverage(listOf(inRange, nextDay), range, endOfPaginationReached = false))
+        assertEquals(LocalDate(2027, Month.MAY, 1), window.start)
+        assertEquals(LocalDate(2027, Month.JULY, 31), window.endInclusive)
     }
 
     @Test
-    fun `page coverage requests every page through the last in-range event and stops at the next date`() {
-        val range = EventsDateRange(LocalDate(2027, Month.JANUARY, 24), LocalDate(2027, Month.JANUARY, 30))
-        val firstPage = listOf(eventAt(Fixtures.meetup, Instant.parse("2027-01-24T09:00:00Z")))
-        val secondPage =
-            listOf(
-                eventAt(Fixtures.openEvent, Instant.parse("2027-01-30T09:00:00Z")),
-                eventAt(Fixtures.meetup.copy(id = EventId("same-day-second")), Instant.parse("2027-01-30T20:59:00Z")),
-            )
-        val boundaryPage = listOf(eventAt(Fixtures.pastEvent, Instant.parse("2027-01-30T21:00:00Z")))
-        var loaded = firstPage
-        var loads = 0
-        var decision = nextPageCoverageDecision(loaded, range, false, false, false, false, false)
+    fun `window crosses back over the year boundary in January`() {
+        val window = loadWindow(LocalDate(2027, Month.JANUARY, 10))
 
-        while (decision is EventsPageCoverageDecision.LoadNext) {
-            loads++
-            loaded =
-                loaded +
-                if (loads == 1) {
-                    secondPage
-                } else {
-                    boundaryPage
-                }
-            decision = nextPageCoverageDecision(loaded, range, false, false, false, false, false)
-        }
-
-        assertEquals(2, loads)
-        assertEquals(EventsPageCoverageDecision.Covered, decision)
-        assertEquals(firstPage + secondPage + boundaryPage, loaded)
-        assertEquals(3, loaded.count { it.startsAt.toEatDate() in range.start..range.endInclusive })
+        assertEquals(LocalDate(2026, Month.DECEMBER, 1), window.start)
+        assertEquals(LocalDate(2027, Month.FEBRUARY, 28), window.endInclusive)
     }
 
     @Test
-    fun `page coverage waits during loads and blocks empty claims after errors`() {
-        val range = EventsDateRange(LocalDate(2027, Month.JANUARY, 24), LocalDate(2027, Month.JANUARY, 30))
+    fun `window crosses forward over the year boundary in December`() {
+        val window = loadWindow(LocalDate(2027, Month.DECEMBER, 20))
 
-        assertEquals(
-            EventsPageCoverageDecision.Waiting,
-            nextPageCoverageDecision(emptyList(), range, false, false, true, false, false),
-        )
-        assertEquals(
-            EventsPageCoverageDecision.Blocked,
-            nextPageCoverageDecision(emptyList(), range, false, false, false, true, false),
-        )
-        assertEquals(
-            EventsPageCoverageDecision.Covered,
-            nextPageCoverageDecision(emptyList(), range, false, false, false, false, true),
-        )
+        assertEquals(LocalDate(2027, Month.NOVEMBER, 1), window.start)
+        assertEquals(LocalDate(2028, Month.JANUARY, 31), window.endInclusive)
     }
 
     @Test
-    fun `an active or failed append blocks a cached boundary from proving empty`() {
-        val range = EventsDateRange(LocalDate(2027, Month.JANUARY, 24), LocalDate(2027, Month.JANUARY, 30))
-        val boundary = eventAt(Fixtures.openEvent, Instant.parse("2027-01-30T21:00:00Z"))
+    fun `day summaries count only events matching the filter`() {
+        val now = Instant.parse("2027-01-24T10:00:00Z")
+        val past = eventAt(Fixtures.meetup, Instant.parse("2027-01-24T05:00:00Z"))
+        val upcoming = eventAt(Fixtures.openEvent, Instant.parse("2027-01-24T12:00:00Z"))
+        val workshopIds = setOf(upcoming.id)
+        val date = LocalDate(2027, Month.JANUARY, 24)
+
+        val upcomingSummary = daySummaries(listOf(past, upcoming), workshopIds, EventsTimeFilter.Upcoming, now)
+        val pastSummary = daySummaries(listOf(past, upcoming), workshopIds, EventsTimeFilter.Past, now)
+
+        assertEquals(mapOf(date to EventsDaySummary(eventCount = 1, hasWorkshop = true)), upcomingSummary)
+        assertEquals(mapOf(date to EventsDaySummary(eventCount = 1, hasWorkshop = false)), pastSummary)
+    }
+
+    @Test
+    fun `next event date is the earliest later date with a matching event`() {
+        val now = Instant.parse("2027-01-24T10:00:00Z")
+        val later = eventAt(Fixtures.meetup, Instant.parse("2027-02-03T09:00:00Z"))
+        val latest = eventAt(Fixtures.openEvent, Instant.parse("2027-02-20T09:00:00Z"))
+        val earlier = eventAt(Fixtures.pastEvent, Instant.parse("2027-01-20T09:00:00Z"))
+        val date = LocalDate(2027, Month.JANUARY, 24)
 
         assertEquals(
-            EventsPageCoverageDecision.Waiting,
-            nextPageCoverageDecision(listOf(boundary), range, false, false, true, false, false),
+            LocalDate(2027, Month.FEBRUARY, 3),
+            nextEventDate(listOf(latest, later, earlier), date, EventsTimeFilter.Upcoming, now),
         )
-        assertEquals(
-            EventsPageCoverageDecision.Blocked,
-            nextPageCoverageDecision(listOf(boundary), range, false, false, false, true, false),
-        )
+        assertNull(nextEventDate(listOf(earlier), date, EventsTimeFilter.Upcoming, now))
+        assertNull(nextEventDate(listOf(later), date, EventsTimeFilter.Past, now))
     }
 
     @Test
