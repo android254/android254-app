@@ -184,8 +184,8 @@ network models by field, not by import.
 - `preferencesPath(context, name)` (Android) and `preferencesPath(name)` (iOS): resolve a preferences file under `filesDir` or the documents directory. The app file is `android254.preferences_pb`.
 - `AppPreferencesDataStore`: wrapper around the preferences DataStore, bound in Koin by type so `AppPreferences` gets this one and not the secure DataStore. Built by the platform module; the app does not construct it.
 - `createAppPreferences(path)`: creates a real `AppPreferences` stored at an okio path, for tests in other modules. App code still resolves `AppPreferences` through Koin.
-- `AppPreferences(store)`: small on-device settings over an `AppPreferencesDataStore`. `theme` (default `System`, an unknown stored name reads as `System`), `homeChapterId` (default `null`), `onboardingDone` (default `false`).
-- `AppPreferences.setTheme(theme)`, `setHomeChapterId(id)` (`null` removes it), `setOnboardingDone(done)`: store a setting.
+- `AppPreferences(store)`: small on-device settings over an `AppPreferencesDataStore`. `theme` (default `System`, an unknown stored name reads as `System`), `homeChapterId` (default `null`), `onboardedMemberId` (the member who finished onboarding on this device, default `null`).
+- `AppPreferences.setTheme(theme)`, `setHomeChapterId(id)` (`null` removes it), `setOnboardedMemberId(id)`: store a setting.
 - `AppPreferences.clear()`: removes every setting, so each reads as its default.
 
 ### secure

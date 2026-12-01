@@ -1,8 +1,8 @@
 package ke.kotlinke.android254.core.testing.fakes
 
 import androidx.paging.testing.asSnapshot
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
-import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.talks.PanelInvitation
@@ -72,7 +72,7 @@ class FakeTalkSubmissionRepositoryTest {
     @Test
     fun `submit fails with Unauthorized for a guest`() =
         runTest {
-            val repository = FakeTalkSubmissionRepository(FakeSession(AuthState.Guest))
+            val repository = FakeTalkSubmissionRepository(FakeSession(AuthDomain.Guest))
 
             assertEquals(
                 DomainResult.Failure(DomainError.Unauthorized),
@@ -83,7 +83,7 @@ class FakeTalkSubmissionRepositoryTest {
     @Test
     fun `saveDraft fails with Unauthorized for a guest`() =
         runTest {
-            val repository = FakeTalkSubmissionRepository(FakeSession(AuthState.Guest))
+            val repository = FakeTalkSubmissionRepository(FakeSession(AuthDomain.Guest))
 
             assertEquals(
                 DomainResult.Failure(DomainError.Unauthorized),
@@ -165,7 +165,7 @@ class FakeTalkSubmissionRepositoryTest {
     @Test
     fun `startSubmission fails with Unauthorized for a guest`() =
         runTest {
-            val repository = FakeTalkSubmissionRepository(FakeSession(AuthState.Guest))
+            val repository = FakeTalkSubmissionRepository(FakeSession(AuthDomain.Guest))
 
             assertEquals(DomainResult.Failure(DomainError.Unauthorized), repository.startSubmission())
         }

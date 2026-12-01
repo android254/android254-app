@@ -1,0 +1,84 @@
+package ke.kotlinke.android254.feature.onboarding.impl.welcome.viewmodel
+
+import androidx.lifecycle.viewModelScope
+import ke.kotlinke.android254.core.domain.analytics.Analytics
+import ke.kotlinke.android254.core.domain.auth.AuthRepository
+import ke.kotlinke.android254.core.domain.result.onFailure
+import ke.kotlinke.android254.core.domain.result.onSuccess
+import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
+import ke.kotlinke.android254.feature.onboarding.api.AuthCallback
+import ke.kotlinke.android254.feature.onboarding.api.AuthCallbackInbox
+import ke.kotlinke.android254.feature.onboarding.impl.analytics.OnboardingEvents
+import ke.kotlinke.android254.feature.onboarding.impl.analytics.trackOnboarding
+import kotlinx.coroutines.launch
+
+class WelcomeViewModel(
+    private val authRepository: AuthRepository,
+    private val callbackInbox: AuthCallbackInbox,
+    private val analytics: Analytics,
+) : Android254ViewModel<WelcomeUiState, WelcomeEvent, WelcomeEffect>(WelcomeUiState()) {
+    init {
+        viewModelScope.launch {
+            callbackInbox.callbacks.collect(::onCallback)
+        }
+    }
+
+    override fun onEvent(event: WelcomeEvent) {
+        when (event) {
+            WelcomeEvent.ContinueWithGithub -> startGithubSignIn()
+            WelcomeEvent.ExploreAsGuest -> continueAsGuest()
+        }
+    }
+
+    private fun startGithubSignIn() {
+        if (state.value.busy) {
+            return
+        }
+        trackGithub(OnboardingEvents.SIGN_IN_STARTED)
+        viewModelScope.launch {
+            authRepository
+                .githubSignInUrl()
+                .onSuccess { url -> sendEffect(WelcomeEffect.OpenSignIn(url)) }
+                .onFailure { failGithubSignIn() }
+        }
+    }
+
+    private suspend fun onCallback(callback: AuthCallback) {
+        when (callback) {
+            is AuthCallback.Code -> completeGithubSignIn(callback.code)
+            is AuthCallback.Error -> failGithubSignIn()
+        }
+    }
+
+    private suspend fun completeGithubSignIn(code: String) {
+        setState { copy(signingIn = true) }
+        authRepository
+            .completeGithubSignIn(code)
+            .onSuccess { trackGithub(OnboardingEvents.SIGN_IN_SUCCEEDED) }
+            .onFailure { failGithubSignIn() }
+        setState { copy(signingIn = false) }
+    }
+
+    private fun failGithubSignIn() {
+        trackGithub(OnboardingEvents.SIGN_IN_FAILED)
+        sendEffect(WelcomeEffect.ShowError(WelcomeMessage.GithubFailed))
+    }
+
+    private fun trackGithub(event: String) {
+        analytics.trackOnboarding(event, OnboardingEvents.PROVIDER to OnboardingEvents.PROVIDER_GITHUB)
+    }
+
+    private fun continueAsGuest() {
+        if (state.value.busy) {
+            return
+        }
+        viewModelScope.launch {
+            setState { copy(continuingAsGuest = true) }
+            authRepository
+                .continueAsGuest()
+                .onSuccess { analytics.trackOnboarding(OnboardingEvents.GUEST_CONTINUED) }
+                .onFailure { sendEffect(WelcomeEffect.ShowError(WelcomeMessage.GuestFailed)) }
+            setState { copy(continuingAsGuest = false) }
+        }
+    }
+}

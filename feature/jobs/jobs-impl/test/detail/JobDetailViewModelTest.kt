@@ -1,10 +1,10 @@
 package ke.kotlinke.android254.feature.jobs.impl.detail
 
 import ke.kotlinke.android254.core.domain.analytics.Analytics
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.community.Job
 import ke.kotlinke.android254.core.domain.community.JobStatus
 import ke.kotlinke.android254.core.domain.ids.JobId
-import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.JobFilters
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
@@ -181,7 +181,7 @@ class JobDetailViewModelTest {
     fun `a guest who saves is asked to sign in and nothing changes`() =
         runTest {
             val analytics = RecordingAnalytics()
-            val viewModel = viewModel(Fixtures.savannaJob.id, session = FakeSession(AuthState.Guest), analytics = analytics)
+            val viewModel = viewModel(Fixtures.savannaJob.id, session = FakeSession(AuthDomain.Guest), analytics = analytics)
 
             viewModel.onEvent(JobDetailEvent.ToggleSave)
 

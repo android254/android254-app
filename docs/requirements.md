@@ -184,7 +184,7 @@ What the app does today. This file describes current behaviour and is updated as
 - `jobStatus(job, now)`: `Closed` when the job is Closed or `now` is at or after `closesAt`, otherwise `Open`.
 
 ### Repositories
-- `AuthRepository`, `MemberRepository`, `ChapterRepository`, `TopicRepository`, `EventRepository`, `RsvpRepository`, `CheckInRepository`, `JobRepository`, `ConnectionRepository`, `TalkSubmissionRepository` and `NotificationRepository`. Each has an in-memory fake in `core/testing`. Every repository except `AuthRepository` also has a real implementation in `core/data`, which the app doesn't bind yet.
+- `AuthRepository`, `MemberRepository`, `ChapterRepository`, `TopicRepository`, `EventRepository`, `RsvpRepository`, `CheckInRepository`, `JobRepository`, `ConnectionRepository`, `TalkSubmissionRepository` and `NotificationRepository`. Each has an in-memory fake in `core/testing`. Every repository except `AuthRepository` also has a real implementation in `core/data`. The app binds the real member, chapter, topic, event and RSVP repositories, and the fakes for the rest.
 - Reads return `Flow`; a read of one item returns `Flow<DomainResult<T>>`, so a missing item is `NotFound`. Writes and `refresh()` are `suspend` and return `DomainResult`.
 - Events, member search, recent check-ins, jobs, connections, my talk submissions and notifications are paged (`Flow<PagingData<T>>`) and fail through `LoadState.Error(DomainException)`. Chapters, topics, trending topics, an event's sessions and saved job IDs are plain lists.
 - `JobRepository.observeJobCount(query, filters)` emits the number of jobs matching a search, or null while it's unknown or can't be read. It never fails and works for a guest.
@@ -244,7 +244,7 @@ What the app does today. This file describes current behaviour and is updated as
 - `appModule` includes `networkModule`, `localModule`, `dataModule` and `platformModule()`, and binds `NetworkConfig`. `BackendConfig.BASE_URL` is a placeholder, so it must be replaced before any repository switches to real.
 - `App()` resolves its dependencies with `koinInject`, not from globals. `appName` ("Android254") is provided as a named `String`.
 - `core/domain` and `core/ui` stay free of Koin.
-- `repositoryModule` in `shared/src/di/RepositoryModule.kt` binds one `FakeSession` and one `FakeConditions`, each of the 11 repository interfaces to its fake with both, one line per repository, and `ConnectivityMonitor` to `DebugConnectivityMonitor` over the platform monitor. That monitor emits `false` while `offline` is on, and the real value otherwise. `appModule` includes it. It also binds `PushTokenRegistrar` to `FakePushTokenRegistrar` and provides `PushTokenRegistration`; the call to `initKoin` that starts Koin launches registration once on a process-wide scope. The app runs on fakes with no other configuration. Changing one line switches `EventRepository`, `RsvpRepository` or `CheckInRepository` to real.
+- `repositoryModule` in `shared/src/di/RepositoryModule.kt` binds one `FakeSession` and one `FakeConditions`, each of the 11 repository interfaces to its fake with both, one line per repository, and `ConnectivityMonitor` to `DebugConnectivityMonitor` over the platform monitor. That monitor emits `false` while `offline` is on, and the real value otherwise. `appModule` includes it. It also binds `PushTokenRegistrar` to `FakePushTokenRegistrar` and provides `PushTokenRegistration`; the call to `initKoin` that starts Koin launches registration once on a process-wide scope. `MemberRepository`, `ChapterRepository`, `TopicRepository`, `EventRepository` and `RsvpRepository` are real, unless demo mode is on (`DemoModeSwitch`), which keeps their fakes. Changing one line switches `CheckInRepository` or another remaining fake to real.
 
 ## API contract
 
@@ -289,7 +289,7 @@ What the app does today. This file describes current behaviour and is updated as
 - Notifications store every domain field, page by `createdAt` newest first, and count unread rows. Writes mark one or all as read.
 - Each cursor-paged list has a refresh write that replaces its rows and cursor in one transaction, and an append write.
 - A talk submission row holds every `TalkSubmission` field plus `synced`, `pendingOp` (`SAVE`, `SUBMIT`, `SAVE_SUBMIT` or null), `idempotencyKey`, the last server-confirmed status, failure columns that rebuild a `DomainError`, and `position`. Topic IDs are stored in order, and panelists are rows with member ID, status, `position` and the `pendingInviteKey` of an unsent invite. Submissions page unsynced rows first, then by `position`. Server writes skip rows whose `synced` is false, and a query returns every unsynced submission with its panelists. Submissions store `ownRole`, and panelist rows store `role` and `expiresAt` (database version 1, no migration).
-- `AppPreferences` stores theme (`System`, `Light` or `Dark`; defaults to `System`, and an unknown stored value reads as `System`), home chapter (defaults to `null`) and onboarding done (defaults to `false`), with a setter for each and `clear()`, in `android254.preferences_pb`.
+- `AppPreferences` stores theme (`System`, `Light` or `Dark`; defaults to `System`, and an unknown stored value reads as `System`), home chapter (defaults to `null`) and the onboarded member's ID (defaults to `null`), with a setter for each and `clear()`, in `android254.preferences_pb`.
 - `SecureStorage` (`get`, `put`, `remove` on string keys): on Android, AES-256/GCM ciphertext in `android254.secure.preferences_pb` under the Keystore key `android254.secure`, encrypting the same value differently each time and never storing plaintext, and a tampered value or one encrypted under another key fails to decrypt; on iOS, one Keychain generic-password item per key (service `ke.kotlinke.android254.secure`).
 - `localModule` binds the database, each DAO, `AppPreferences` and `SecureStorage`. The app must bind an Android `Context` before loading it, and `Android254Application` does. `App()` relies on Koin already running; only its preview starts a `KoinApplication`.
 - `core/local/README.md` lists every public declaration by package and explains how to add an entity.
@@ -301,7 +301,7 @@ What the app does today. This file describes current behaviour and is updated as
 - `SecureTokenStore` writes tokens to `SecureStorage` as JSON under one key and loads them once on `awaitLoaded()`. `clear` removes the key. A stored value that isn't valid JSON reads as signed out and is removed.
 - `NetworkError.toDomainError()`: `Unreachable` → `Network`; `Unauthorized`, `Forbidden`, `NotFound` and `Conflict` → the same case; `Validation(field, message)` → `Validation(field, message ?: "")`; `Server` and `Unknown` → `Unknown(message ?: "HTTP <status>")`, or `Unknown(null)` when both are null.
 - `ConnectivityMonitor.isOnline` emits the current state on collect, then each change, without repeats. Android is online when the active network has internet capability, iOS when `NWPathMonitor` reports a satisfied path.
-- `OfflineFirstEventRepository` emits the cached value first when there is one, then the fresh one after a fetch started on collect. A failed fetch with a cache emits nothing more. With no cache, `observeEvent` and `observeSession` emit the mapped failure, and `observeSessions` emits an empty list. A 404 for a cached event or session deletes it and emits `Failure(NotFound)`.
+- `OfflineFirstEventRepository` emits the cached value first when there is one, then the fresh one after a fetch started on collect. A failed fetch with a cache emits nothing more. With no cache, `observeEvent` and `observeSession` emit the mapped failure, and `observeSessions` emits an empty list. A 404 for a cached event or session deletes it and emits `Failure(NotFound)`. `observeNextEvent` emits the cached next event (the first `Scheduled` one in the chapter's list, by `startsAt`, that ends after now), then the result after `refresh`: `Success(null)` when there is none, or the failure when the refresh fails with nothing cached.
 - A session read whose parent event isn't cached makes one extra `getEvent` call and stores the event first. If that call fails, nothing is stored, even though the session fetch succeeded.
 - `refresh(chapterId)` replaces the chapter's first page and each of those events' sessions, and returns the first failure mapped.
 - `observeEvents(chapterId)` pages through a `RemoteMediator`. Refresh replaces only that chapter's membership and cursor, and append adds after the last position. A `null` cursor ends pagination. An event already in the list keeps its earlier position, its row is still updated and the new cursor stored. A failed load returns `MediatorResult.Error(DomainException)`, and cached pages stay.
@@ -346,7 +346,7 @@ What the app does today. This file describes current behaviour and is updated as
 
 ## Call for Speakers (`feature/talks`)
 
-- `:feature:talks:talks-api` holds `SubmitTalkKey`, `PanelInviteKey(submissionId)` and `TalkDetailsKey(submissionId)`; `:feature:talks:talks-impl` holds the screens, ViewModels and `talksModule`. Screen names are SubmitTalk, PanelInvite and TalkDetails. The fake Home shows "Call for Speakers" and "Panel invite (demo)".
+- `:feature:talks:talks-api` holds `SubmitTalkKey`, `PanelInviteKey(submissionId)` and `TalkDetailsKey(submissionId)`; `:feature:talks:talks-impl` holds the screens, ViewModels and `talksModule`. Screen names are SubmitTalk, PanelInvite and TalkDetails. Home's Submit a talk shortcut opens Call for Speakers, and the Profile placeholder shows "Panel invite (demo)".
 - Submit a talk opens with `startSubmission()`: Loading, then step 1, or Error with Retry. The steps are The pitch, Content, Experience and Materials; a Panel runs The pitch, Panel speakers, Content and Materials.
 - The pitch: an "Open · Closes Wed, 10 Feb" badge from `CallForSpeakers.closesAt`, a title (max 65, with a counter), format cards with their minutes, and for a returning speaker a note titled "Welcome back, <first name>" ("speaker" when signed out). Content: the abstract (max 600), 1 to 3 takeaways, level (Filter chips) and 1 to 3 topics. At Expanded width the topics move to step 1 as "Tracks" with a Blind review note. Once 3 topics are picked, the other chips are disabled and TalkBack reads "Maximum 3 tracks selected". Experience: "Not yet" or "Yes, I have", which reveals the optional where-and-when field. Materials: "Slide deck link" and "Demo repo", each an `http(s)` URL typed on the URL keyboard with autocorrect off; a resumed draft puts each link back in its own field.
 - Continue validates the step's fields, saves the draft and advances; Back goes to the previous step and leaves from step 1. Save draft shows "Draft saved"; a failed save keeps the edits and shows an error toast. The last step's primary action is Submit.
@@ -354,7 +354,7 @@ What the app does today. This file describes current behaviour and is updated as
 - Steps slide in the direction of travel while the bars stay still, the progress bar animates, and the experience field expands and collapses. All of it snaps with reduce motion.
 - Panel speakers lists the submitter (name, "You · <role>" and a role picker) and each invite with role and status: Invited, Accepted, Declined, Expired, Sending…, or Invite failed with Retry. Continue is blocked with the rule's message until the panel rule holds. The invite sheet searches members and starts with an empty search each time it opens; each result shows its status above the name, and a row tap invites with the chosen role ("Invite <name> as <role>" in TalkBack). At most 4 invites are active.
 - Talk details is read-only: a status badge (Submitted · Reply by Wed, 10 Feb, or Sending… while queued), the format and minutes, title, topics, panel speakers with roles and status, About this talk, What attendees will learn, and Resources that open in the browser. Empty sections are hidden. A My talks list is GitHub #174.
-- Panel invite shows "Panel invite · Expires in N days", who invited, the talk, the speakers, and Decline / Accept invite. Accepted offers Leave panel, behind a confirm dialog, which returns to Home with "You left the panel" (also when the panel is known only through the invitation). Declined and Expired have no actions. Answering needs a connection; a failure shows an error toast and keeps the buttons.
+- Panel invite shows "Panel invite · Expires in N days", who invited, the talk, the speakers, and Decline / Accept invite. Accepted offers Leave panel, behind a confirm dialog, which goes back to the previous screen with "You left the panel" (also when the panel is known only through the invitation). Declined and Expired have no actions. Answering needs a connection; a failure shows an error toast and keeps the buttons.
 - Every talks screen follows the Medium (600), Expanded (840) and Foldable (673) frames, keeps its bottom bar visible at 200% font, and has previews for each state at phone and wide sizes.
 - Analytics: `talk_draft_saved`, `talk_submitted` (`format`), `panelist_invited` (`role`, `result`) and `panel_invite_answered` (`accepted`).
 
@@ -363,6 +363,32 @@ What the app does today. This file describes current behaviour and is updated as
 - Tapping Community shows `CommunityRoute`: the app logo and "Community" in the top bar (no navigation icon), a `TabRow`, then the selected tab's content. The selected tab survives rotation and process death.
 - The tabs are every `CommunityTab` in Koin, sorted by `order`, with ties kept in input order: Jobs (10), then People (20). People is a "coming soon" placeholder owned by `feature/community`.
 - From 600dp, Community is the list pane of a list-detail scene. With nothing open, the detail pane shows a centred placeholder whose copy follows the selected tab ("Pick a role" on Jobs).
+- `community-api` holds `CommunityTabOrder` (`JOBS` 10, `PEOPLE` 20) and `OpenCommunityTab`. Calling it with an order selects that tab the next time Community shows; an order no tab has changes nothing.
+
+## Home (`feature/home`)
+
+- `:feature:home:home-api` holds `HomeKey`, Home's tab root; `:feature:home:home-impl` holds the screen, `HomeViewModel` and `homeModule`. The screen name is Home.
+- The top bar shows the logo and "Android254" (`LogoTopBar`), with no menu or bell.
+- The chapter is the member's home chapter, or the first chapter by name for a guest or a member with none. Its name shows as the overline ("NAIROBI CHAPTER ⌄"). The overline is a button that opens the Chapters sheet. TalkBack reads it as "Change chapter, Nairobi chapter".
+- Chapters sheet (`HomeChapterSheet`):
+  - **Your home chapter** lists the city chapters by name as `RadioListItem`s ("1,240 members · Next meetup Sat 24 Jan", or "Next meetup TBC" from each chapter's `observeNextEvent`), with the home chapter selected. Picking one calls `setHomeChapter`, and Home moves to it.
+  - **Also follow** lists every other chapter with "N members" and an Outlined Follow or Tonal ✓ Following button (`followChapter` / `unfollowChapter`).
+  - A footer explains the difference: "Home shows your home chapter. Events from chapters you follow appear in Events → My chapters."
+  - A failed change shows "Couldn’t update your chapters. Try again." and keeps the old choice. Guests always get it, because the backend needs a member.
+  - With one city chapter, the sheet shows only that chapter, "<name> is our only chapter for now. More are in the works." and "Start a chapter in your city ↗". The link opens `START_CHAPTER_URL`, a prefilled GitHub new-issue form.
+  - The sheet's chapter data is observed only while the sheet is open.
+- The greeting is "Good morning", "Good afternoon" (from 12:00) or "Good evening" (from 17:00) in local time, followed by the member's first name when there is one.
+- Your next meetup comes from `observeNextEvent` as an `EventCardFeatured`: "UPCOMING MEETUP · JAN 23, 2027", the venue (or Online) and time in EAT, "You’re RSVP’d" when going or "Waitlist #n" when waitlisted, up to three attendee avatars with "+N going", and "N SESSIONS". The card and View event & sessions open Events until it has a detail key. All events opens Events. The section is hidden when there is no next meetup.
+- Shortcuts: Jobs ("N open roles" from `observeJobCount`) opens Community on Jobs; People opens Community on People; Quick connect ("Scan a code") opens Community; Submit a talk ("Closes 10 Feb" until `CallForSpeakers.closesAt`) opens the talk form. Two columns below 840dp, one column beside the meetup from 840dp.
+- From 840dp, the meetup's earliest session shows under it as Opening session.
+- Trending topics are the chapter's `observeTrending` list as Topic chips with counts, hidden when empty.
+- A failed chapter or next-meetup read with nothing to show sets `failed`; Try again reloads the feed.
+- States (`HomeStates.kt`):
+  - **Loading**, while `loading` with no chapter or meetup shown yet: a skeleton meetup card and three `SkeletonListItem`s, with no header.
+  - **Error**, when `failed` with no meetup to show: a centred `StateMessage(Error)` "Couldn’t load your home feed", "Check your connection and try again. Your RSVPs are saved on this device." and Try again.
+  - **Empty**, when loaded with no next meetup: "Your next meetup" with All events, then `StateMessage(Empty)` "No meetup on your calendar yet", "RSVP to the next Android254 meetup and it’ll show up here." and Browse events, which opens Events.
+- A member who joined in the last 7 days (`joinedOn`, in EAT) is greeted "Karibu, <name>" with "Welcome to Android254. Start by RSVPing to a meetup or following a few topics."
+- At 200% font the meetup card's overline, venue and sessions label wrap rather than truncate.
 
 ## Jobs (`feature/jobs`)
 
@@ -378,10 +404,21 @@ What the app does today. This file describes current behaviour and is updated as
 - Layout: below 600dp, detail opens as a single pane and the logo and title move across in a shared-element transition. From 600dp, it opens beside the board.
 - Analytics: `job_opened` (once, when the job first loads), `job_saved`, `job_unsaved` and `job_apply_tapped`, each with `job_id` and `featured`, and `job_post_role_tapped`.
 
+## Onboarding (`feature/onboarding`)
+
+- Analytics, each with `variant` `B`:
+  - Sign-in: `sign_in_started`, `sign_in_succeeded` and `sign_in_failed`, each with `provider` (`github`), and `guest_continued`.
+  - Steps:
+    - `onboarding_viewed` (`step`: `chapter`, `stack`, `architecture` or `emerging`) each time a step shows
+    - `onboarding_skipped` (`step`) on Skip for now
+    - `interest_selected` (`topic`, the topic ID) when a topic is ticked; unticking isn't tracked
+    - `onboarding_completed` (`topics`, the number saved, and `signed_in`) once Go to Home succeeds
+
 ## Screenshots (Maestro)
 
 - `.maestro/` holds one flow per journey for `ke.kotlinke.android254`, each starting from a fresh launch: `submit-talk` (8 shots, from the returning speaker's draft through Talk details), `panel-talk` (6: panel speakers, the panel rule, the invite sheet, a moderator and two panelists), `panel-invite` (4: pending, accepted, leave confirm, left) and `jobs` (6: the board, the Full-time chip, a search with no results, a saved card, a job detail and the closed job's detail). In list-detail, `jobs` scrolls the board by swiping on the left of the screen. Shots are named in order (`01-pitch`…) and taken after asserting the state's key text.
 - Subflows: `launch-home`, `open-call-for-speakers`, `open-jobs` (Community, then Jobs), `clear-field` (tap the field, cursor to the end, erase) and `type-in-field` (clear, type, hide the keyboard).
+- `launch-home` clears state and launches with the argument `demo: true`. In a debug build that turns on demo mode (`enableDemoMode()` in `shared/src/demo/`): auth, onboarding, members, chapters and topics use their fakes, so the app opens on Home signed in as `Fixtures.me` with onboarding done, offline and without creating Supabase users. A release build ignores the argument. `onboarding` still signs in for real.
 - `scripts/screenshots.sh -d <serial> [--flow]… [--theme light|dark]… [--font 1.0|2.0]… [--out <dir>] [--dry-run] [--help]` runs every flow × theme × font (16 runs by default) into `<out>/<flow>/<theme>-<font>/`, with Maestro logs and `FAILED-*.png` shots under `<out>/logs/` and the run folder. The default `<out>` is `build/screenshots/<timestamp>/`.
 - Before running it checks for `adb`, `maestro`, the device and the installed app. It saves night mode, font scale, animation scales, stay-awake and Do Not Disturb, sets them per run (animations 0, stay-awake on, DND on), wakes the screen and closes the notification shade before each flow, and restores everything on exit, failure or Ctrl-C. It prints passed and failed runs and exits non-zero on any failure. `--dry-run` touches no device.
 - `docs/screenshots.md` covers installing Maestro and Oh My Android, running the script, and adding a flow; `CONTRIBUTING.md` links it for PR screenshots.

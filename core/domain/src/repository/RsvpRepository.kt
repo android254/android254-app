@@ -20,6 +20,8 @@ interface RsvpRepository {
      */
     fun observeRsvp(eventId: EventId): Flow<Rsvp>
 
+    suspend fun refreshRsvp(eventId: EventId): DomainResult<Rsvp>
+
     /**
      * RSVPs to an event. The backend puts the viewer on the list as going, or on the waiting list when the event is
      * full.

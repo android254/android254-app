@@ -3,7 +3,6 @@ package ke.kotlinke.android254.navigation
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.feature.talks.api.PanelInviteKey
-import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -140,28 +139,15 @@ class PlaceholderRootViewModelTest {
         }
 
     @Test
-    fun `home shows the talk links and community does not`() {
-        assertTrue(PlaceholderRootViewModel(TopLevelDestination.Home).state.value.showTalkLinks)
-        assertFalse(PlaceholderRootViewModel(TopLevelDestination.Community).state.value.showTalkLinks)
+    fun `profile shows the panel invite demo and community does not`() {
+        assertTrue(PlaceholderRootViewModel(TopLevelDestination.Profile).state.value.showPanelInviteDemo)
+        assertFalse(PlaceholderRootViewModel(TopLevelDestination.Community).state.value.showPanelInviteDemo)
     }
 
     @Test
-    fun `call for speakers navigates to submit a talk on home`() =
+    fun `panel invite demo navigates to the fixture invitation on profile`() =
         runTest {
-            val viewModel = PlaceholderRootViewModel(TopLevelDestination.Home)
-
-            viewModel.onEvent(PlaceholderRootEvent.CallForSpeakersClicked)
-
-            assertEquals(
-                PlaceholderRootEffect.Navigate(SubmitTalkKey),
-                viewModel.effects.flow.first(),
-            )
-        }
-
-    @Test
-    fun `panel invite demo navigates to the fixture invitation on home`() =
-        runTest {
-            val viewModel = PlaceholderRootViewModel(TopLevelDestination.Home)
+            val viewModel = PlaceholderRootViewModel(TopLevelDestination.Profile)
 
             viewModel.onEvent(PlaceholderRootEvent.PanelInviteDemoClicked)
 
@@ -172,11 +158,10 @@ class PlaceholderRootViewModelTest {
         }
 
     @Test
-    fun `talk links send nothing on other tabs`() =
+    fun `panel invite demo sends nothing on other tabs`() =
         runTest {
             val viewModel = PlaceholderRootViewModel(TopLevelDestination.Events)
 
-            viewModel.onEvent(PlaceholderRootEvent.CallForSpeakersClicked)
             viewModel.onEvent(PlaceholderRootEvent.PanelInviteDemoClicked)
             viewModel.onEvent(PlaceholderRootEvent.OpenSheetClicked)
 

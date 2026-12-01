@@ -2,11 +2,11 @@ package ke.kotlinke.android254.feature.jobs.impl.board
 
 import androidx.paging.testing.asSnapshot
 import ke.kotlinke.android254.core.domain.analytics.Analytics
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.community.EmploymentType
 import ke.kotlinke.android254.core.domain.community.Job
 import ke.kotlinke.android254.core.domain.community.WorkMode
 import ke.kotlinke.android254.core.domain.ids.TopicId
-import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.JobFilters
 import ke.kotlinke.android254.core.domain.repository.JobRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
@@ -130,7 +130,7 @@ class JobBoardViewModelTest {
     @Test
     fun `for you is hidden for a guest`() =
         runTest {
-            val viewModel = viewModel(session = FakeSession(AuthState.Guest))
+            val viewModel = viewModel(session = FakeSession(AuthDomain.Guest))
 
             assertEquals(ForYouState.Hidden, viewModel.state.value.forYou)
             assertEquals(emptyList(), viewModel.state.value.myTopics)
@@ -219,7 +219,7 @@ class JobBoardViewModelTest {
     fun `a guest saving a job is asked to sign in and nothing is saved or logged`() =
         runTest {
             val analytics = RecordingAnalytics()
-            val viewModel = viewModel(session = FakeSession(AuthState.Guest), analytics = analytics)
+            val viewModel = viewModel(session = FakeSession(AuthDomain.Guest), analytics = analytics)
 
             viewModel.onEvent(JobBoardEvent.ToggleSave(Fixtures.savannaJob.id))
 

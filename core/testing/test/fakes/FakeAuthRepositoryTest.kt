@@ -1,6 +1,6 @@
 package ke.kotlinke.android254.core.testing.fakes
 
-import ke.kotlinke.android254.core.domain.repository.AuthState
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
@@ -17,21 +17,21 @@ class FakeAuthRepositoryTest {
     @Test
     fun `signing in with a code makes the viewer Fixtures me`() =
         runTest {
-            val session = FakeSession(AuthState.SignedOut)
+            val session = FakeSession(AuthDomain.SignedOut)
             val repository = FakeAuthRepository(session)
 
-            val result = repository.completeGitHubSignIn("abc")
+            val result = repository.completeGithubSignIn("abc")
 
-            assertEquals(DomainResult.Success(Unit), result)
-            assertEquals(AuthState.SignedIn(Fixtures.me.id), repository.authState.first())
+            assertEquals(DomainResult.Success(true), result)
+            assertEquals(AuthDomain.SignedIn(Fixtures.me.id), repository.auth.first())
         }
 
     @Test
     fun `a blank sign-in code fails with a validation error`() =
         runTest {
-            val repository = FakeAuthRepository(FakeSession(AuthState.SignedOut))
+            val repository = FakeAuthRepository(FakeSession(AuthDomain.SignedOut))
 
-            val result = repository.completeGitHubSignIn("  ")
+            val result = repository.completeGithubSignIn("  ")
 
             val failure = assertIs<DomainResult.Failure>(result)
             assertIs<DomainError.Validation>(failure.error)
@@ -44,18 +44,18 @@ class FakeAuthRepositoryTest {
 
             val result = repository.signOut()
 
-            assertEquals(DomainResult.Success(Unit), result)
-            assertEquals(AuthState.SignedOut, repository.authState.first())
+            assertEquals(DomainResult.Success(true), result)
+            assertEquals(AuthDomain.SignedOut, repository.auth.first())
         }
 
     @Test
-    fun `completeGitHubSignIn fails with the write failure and leaves the session unchanged`() =
+    fun `completeGithubSignIn fails with the write failure and leaves the session unchanged`() =
         runTest {
             val conditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.Forbidden))
-            val repository = FakeAuthRepository(FakeSession(AuthState.SignedOut), conditions)
+            val repository = FakeAuthRepository(FakeSession(AuthDomain.SignedOut), conditions)
 
-            assertEquals(DomainResult.Failure(DomainError.Forbidden), repository.completeGitHubSignIn("abc"))
-            assertEquals(AuthState.SignedOut, repository.authState.first())
+            assertEquals(DomainResult.Failure(DomainError.Forbidden), repository.completeGithubSignIn("abc"))
+            assertEquals(AuthDomain.SignedOut, repository.auth.first())
         }
 
     @Test
@@ -65,6 +65,6 @@ class FakeAuthRepositoryTest {
             val repository = FakeAuthRepository(FakeSession(), conditions)
 
             assertEquals(DomainResult.Failure(DomainError.Network), repository.signOut())
-            assertEquals(AuthState.SignedIn(Fixtures.me.id), repository.authState.first())
+            assertEquals(AuthDomain.SignedIn(Fixtures.me.id), repository.auth.first())
         }
 }

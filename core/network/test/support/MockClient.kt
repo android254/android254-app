@@ -11,16 +11,33 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import ke.kotlinke.android254.core.network.NetworkConfig
 import ke.kotlinke.android254.core.network.auth.InMemoryTokenStore
+import ke.kotlinke.android254.core.network.auth.RefreshSessionImpl
 import ke.kotlinke.android254.core.network.auth.TokenStore
-import ke.kotlinke.android254.core.network.createHttpClient
+import ke.kotlinke.android254.core.network.auth.models.SupabaseConfig
+import ke.kotlinke.android254.core.network.client.AuthClient
+import ke.kotlinke.android254.core.network.client.AuthClientImpl
+import ke.kotlinke.android254.core.network.client.BackendClientImpl
+import ke.kotlinke.android254.core.network.client.HttpClientBuilderImpl
 
-/** A client on `https://api.test` whose engine answers with [handler]. */
+val testSupabaseConfig = SupabaseConfig(url = "https://auth.test", publishableKey = "test-publishable-key")
+
+// Backend client on https://api.test; its token refreshes go to https://auth.test. Both answer with [handler].
 fun mockClient(
     tokenStore: TokenStore = InMemoryTokenStore(),
     handler: MockRequestHandler,
-): HttpClient = createHttpClient(NetworkConfig("https://api.test"), tokenStore, MockEngine(handler))
+): HttpClient {
+    val builder = HttpClientBuilderImpl(MockEngine(handler))
+    val authClient = AuthClientImpl(testSupabaseConfig, builder)
+    return BackendClientImpl(
+        config = NetworkConfig("https://api.test"),
+        tokenStore = tokenStore,
+        refreshSession = RefreshSessionImpl(authClient),
+        builder = builder,
+    ).httpClient
+}
 
-/** Replies with a JSON body. */
+internal fun mockAuthClient(handler: MockRequestHandler): AuthClient = AuthClientImpl(testSupabaseConfig, HttpClientBuilderImpl(MockEngine(handler)))
+
 fun MockRequestHandleScope.respondJson(
     body: String,
     status: HttpStatusCode = HttpStatusCode.OK,

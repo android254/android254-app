@@ -10,6 +10,18 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-11-23):** Meetups and RSVPs have Edge Functions in `backend/`:
+  - `GET /v1/chapters/{chapterId}/events`, `GET /v1/events/{id}`, `GET /v1/events/{eventId}/sessions`, `GET /v1/sessions/{id}`;
+  - `GET`, `POST` and `DELETE /v1/events/{eventId}/rsvp`, where `POST` and `DELETE` honour `Idempotency-Key`.
+
+  The app reads them through `OfflineFirstEventRepository` and `OfflineFirstRsvpRepository`. On Home, this changes next meetup, RSVP badge, going count and sessions, and opening session from Pending to Live.
+  - An RSVP to a cancelled event returns `VALIDATION_FAILED` (`422`), the first option in the **Open:** under Attendance.
+  - Cancelling a `GOING` RSVP gives the seat to the first waitlisted member.
+  - Tickets, check-ins and `…/attendees` are still not served.
+- **v0.1, draft (2026-11-22):** Added a Home section. It maps each part of Home to the endpoint and repository it reads, and marks each as live (greeting, chapters, trending topics), pending (next meetup, RSVP, opening session, job and member counts, the challenge card) or app-defined (the Call for Speakers close date). Home's promo slot is the sponsored challenge card, hidden until `GET /v1/challenges/current` lands. **Open:** the source of the member count on the People shortcut.
+- **v0.1, draft (2026-11-22):** People and topics are live, served by the Supabase project's Edge Functions: the API origin is `https://<project>.supabase.co/functions`, so `GET /v1/me` is `https://<project>.supabase.co/functions/v1/me`. `Member` gains a nullable `onboardingCompletedAt`, and `PUT /v1/me/onboarding` sets it. `Chapter.city` is `null` for Online chapters (the **Open:** is closed). Validation errors use status `422`.
+- **v0.1, draft (2026-11-22):** `Topic` gains a nullable `description`, a one-line summary the onboarding steps show under each topic's name.
+- **v0.1, draft (2026-11-21):** Sign-in moves to Supabase Auth (GitHub with PKCE, and anonymous sign-in for guests). The `/v1/auth/*` endpoints are removed. The API accepts the Supabase access token as the bearer, verified with the project's JWT keys, and `memberId` is the Supabase `user.id`. `Topic` gains a nullable `category` (`STACK`, `ARCHITECTURE`, `EMERGING`), and `GET /v1/topics` takes an optional `?category=` filter.
 - **v0.1, draft (2026-11-20):** `Member` and `MemberSummary` gain `tags` (`{ id, label }`, server-defined, in display order), and `Member` gains `acceptsMentees` (the Mentor tag follows it). Added **Pending** endpoints: `GET /v1/members/directory`, `GET /v1/me/suggested-members`, `GET /v1/members/{id}/talks`, `POST /v1/members/{id}/mentorship-requests`, `GET /v1/me/network` and `POST /v1/me/connections/{memberId}`.
 - **v0.1, draft (2026-11-19):** `Job` gains `employmentType` (`FULL_TIME`, `PART_TIME`, `CONTRACT`, `INTERNSHIP`), `seniority` (nullable; `JUNIOR`, `MID`, `SENIOR`, `LEAD`), `responsibilities` and `companyAbout` (nullable). `GET /v1/jobs` accepts a repeatable `employmentType` and replies with `totalCount`, the number of jobs matching the search and filters.
 - **v0.1, draft (2026-11-17):** Talk formats are `LIGHTNING`, `FULL_SESSION`, `WORKSHOP` and `PANEL`, replacing `TALK`. `TalkSubmission.ownRole` and `PanelInvite.role` are `MODERATOR` or `PANELIST`, and `PanelInvite.expiresAt` is added. `POST …/panelists` takes `role`. Added `GET /v1/me/panel-invites/{submissionId}` and `POST /v1/me/panel-invites/{submissionId}/response`, and an open-questions list for the call for speakers.
@@ -38,7 +50,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 | Topic | Rule |
 | --- | --- |
 | Base path | `/v1`, for example `GET /v1/me`. |
-| Auth | `Authorization: Bearer <accessToken>` on every **Token** endpoint. The auth flow and **Public** endpoints do not need it. A guest can call **Public** endpoints only; every other endpoint fails with `UNAUTHORIZED` for a guest. |
+| Auth | `Authorization: Bearer <accessToken>` on every **Token** endpoint, where the token is a Supabase access token (see Auth). **Public** endpoints do not need it. A guest can call **Public** endpoints only; every other endpoint fails with `UNAUTHORIZED` for a guest. |
 | Content type | `application/json; charset=utf-8`. |
 | Instants | ISO-8601 UTC strings with a `Z` suffix, for example `"2027-01-22T18:00:00Z"`. The app converts to EAT for display. |
 | Dates | ISO-8601 calendar dates, `"YYYY-MM-DD"`, for date-only fields such as `joinedOn`. |
@@ -84,7 +96,7 @@ Every non-2xx response has this body:
 | 5xx | `INTERNAL` | `Unknown(message)` |
 | Any other status, or a body the app cannot parse | (any) | `Unknown(message)`, with `message` null if the body is unreadable |
 
-A `401` on an authenticated call triggers one `POST /v1/auth/refresh`, then one retry. If the refresh also fails, the app signs out and the call fails with `Unauthorized`.
+A `401` on an authenticated call triggers one Supabase refresh (`POST /auth/v1/token?grant_type=refresh_token`, see Auth), then one retry. If the refresh also fails, the app signs out and the call fails with `Unauthorized`.
 
 ### Idempotency
 
@@ -98,45 +110,49 @@ Endpoints that take the header: `POST /v1/events/{eventId}/check-ins`, `POST /v1
 
 ## Auth
 
-The app signs in with GitHub through the backend. The app never holds a GitHub secret and never calls GitHub's token endpoint.
+Sign-in uses Supabase Auth, not the API. The providers are GitHub and anonymous ("Explore as a guest"); email sign-in is off. The app calls Supabase Auth's REST endpoints directly, under `<supabaseUrl>/auth/v1/`, and every call sends the project's publishable key as an `apikey` header. The app never holds a GitHub secret. Project setup is in `backend/README.md`.
 
 ### Flow
 
-1. The app builds the sign-in URL from its configured backend base URL. The URL points at `GET /v1/auth/github/authorize` with `redirectUri` set to the app's custom-scheme callback (for example `android254://auth/callback`) and a `state` value the app generates.
-2. The app opens that URL in a browser (Custom Tab or `ASWebAuthenticationSession`).
-3. The backend redirects to GitHub, GitHub redirects back to the backend, and the backend redirects to `redirectUri` with `?code=<code>&state=<state>`.
-4. The app checks `state`, then calls `POST /v1/auth/github/token` with the code.
-5. The backend returns tokens. The app stores them and treats the user as signed in.
+1. The app makes a PKCE pair: a random `code_verifier`, and its SHA-256 `code_challenge`. It keeps the verifier for a short time.
+2. The app opens `GET /auth/v1/authorize?provider=github&redirect_to=android254://auth/callback&code_challenge=<challenge>&code_challenge_method=s256` in a browser (Custom Tab or `ASWebAuthenticationSession`).
+3. Supabase sends the user through GitHub and redirects to `android254://auth/callback?code=<code>`, or with `?error=…` if sign-in failed.
+4. The app calls `POST /auth/v1/token?grant_type=pkce` with the code and the verifier. The verifier replaces a `state` check.
+5. Supabase returns a session. The app stores the tokens and treats the user as signed in.
 
-**Open:** Whether `state` is checked by the app only, or the backend also validates it. The contract assumes the app validates it and the backend checks the GitHub callback.
-
-**Open:** Whether `redirectUri` must be on an allowlist on the backend.
+**Open:** Whether `android254://auth/callback` is on the Supabase project's redirect allowlist.
 
 ### Endpoints
 
 | Method and path | Request | Response | Errors | Repository |
 | --- | --- | --- | --- | --- |
-| `GET /v1/auth/github/authorize` | **Public** (auth flow). Query: `redirectUri`, `state` | `302` to GitHub (opened in a browser, not called by the app's HTTP client) | `VALIDATION_FAILED` (`redirectUri` not allowed) | `AuthRepository.gitHubSignInUrl()` (builds the URL, no request) |
-| `POST /v1/auth/github/token` | **Public** (auth flow). `{ "code": "...", "redirectUri": "..." }` | `AuthTokens` | `VALIDATION_FAILED` (code expired or already used), `UNAUTHORIZED` | `AuthRepository.completeGitHubSignIn(code)` |
-| `POST /v1/auth/refresh` | **Public** (auth flow). `{ "refreshToken": "..." }` | `AuthTokens` | `UNAUTHORIZED` (refresh token revoked or expired) | Used by the HTTP layer, not a repository function |
-| `POST /v1/auth/sign-out` | **Public** (auth flow). `{ "refreshToken": "..." }` | `204` | `UNAUTHORIZED` (the app clears local tokens either way) | `AuthRepository.signOut()` |
+| `GET /auth/v1/authorize` | Query: `provider=github`, `redirect_to`, `code_challenge`, `code_challenge_method=s256` | A redirect to GitHub (opened in a browser, not called by the app's HTTP client) | Redirect with `?error=` | `AuthRepository.githubSignInUrl()` (builds the URL, no request) |
+| `POST /auth/v1/token?grant_type=pkce` | `{ "auth_code": "...", "code_verifier": "..." }` | `Session` | `400` (code expired, already used, or verifier mismatch) | `AuthRepository.completeGithubSignIn(code)` |
+| `POST /auth/v1/signup` | `{}` (anonymous sign-in) | `Session`, with `user.is_anonymous: true` | `4xx` (anonymous sign-in disabled or rate limited) | `AuthRepository.continueAsGuest()` |
+| `POST /auth/v1/token?grant_type=refresh_token` | `{ "refresh_token": "..." }` | `Session` | `400` or `401` (refresh token revoked or expired): the app clears its tokens | Used by the HTTP layer, not a repository function |
+| `POST /auth/v1/logout` | `Authorization: Bearer <accessToken>` | `204` | Any error: the app clears local tokens either way | `AuthRepository.signOut()` |
 
-`AuthRepository.continueAsGuest()` makes no request. It sets the local `AuthState` to `Guest`.
-
-`AuthTokens`:
+`Session` (the fields the app reads):
 
 ```json
 {
-  "accessToken": "eyJhbGciOi...",
-  "refreshToken": "rt_8f2c...",
-  "expiresAt": "2027-01-22T18:15:00Z",
-  "memberId": "mem_01"
+  "access_token": "eyJhbGciOi...",
+  "refresh_token": "v1.8f2c...",
+  "expires_in": 3600,
+  "expires_at": 1795291516,
+  "user": { "id": "2b7c1e4a-...", "is_anonymous": false }
 }
 ```
 
-**Open:** Whether `refresh` rotates the refresh token. The contract assumes it does, so the response always includes a new `refreshToken`.
+A session from anonymous sign-in is a real session, but the app reports `AuthState.Guest`, and guests may call only **Public** endpoints.
 
-**Open:** Whether `expiresAt` is the access token's expiry (assumed) or a session expiry.
+### Calling the API
+
+- The API accepts the Supabase access token as `Authorization: Bearer <accessToken>`, and verifies it with the Supabase project's JWT signing keys.
+- `memberId` is the Supabase `user.id`.
+- A token from an anonymous user (`is_anonymous: true` in the JWT) is a guest: **Token** endpoints fail with `UNAUTHORIZED` for it.
+
+**Open:** Whether Supabase rotates the refresh token on every refresh. The app assumes it does, and stores the new `refresh_token` each time.
 
 ---
 
@@ -160,8 +176,9 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
 | `PUT /v1/me/chapters/{chapterId}/follow` | **Token.** none | `Member` | `NOT_FOUND` | `ChapterRepository.followChapter(id)` |
 | `DELETE /v1/me/chapters/{chapterId}/follow` | **Token.** none | `Member` | `NOT_FOUND` | `ChapterRepository.unfollowChapter(id)` |
 | `GET /v1/chapters` | **Public.** none | `{ "items": [ Chapter ] }`; ordered by `name`, A to Z | none | `ChapterRepository.observeChapters()`, `refresh()` |
-| `GET /v1/topics` | **Public.** none | `{ "items": [ Topic ] }`; ordered by `name`, A to Z | none | `TopicRepository.observeTopics()` |
+| `GET /v1/topics` | **Public.** Query: optional `category` (`STACK`, `ARCHITECTURE` or `EMERGING`) to return only that category's topics | `{ "items": [ Topic ] }`; ordered by `name`, A to Z | `VALIDATION_FAILED` (unknown `category`, `field` `category`) | `TopicRepository.observeTopics()` (reads every topic and groups them by category) |
 | `GET /v1/chapters/{chapterId}/trending-topics` | **Public.** none | `{ "items": [ TrendingTopic ] }`; ordered by `count`, highest first | `NOT_FOUND` | `TopicRepository.observeTrending(chapterId)` |
+| `PUT /v1/me/onboarding` | **Token.** none | `Member`, with `onboardingCompletedAt` set. Calling it again keeps the first time. | `UNAUTHORIZED` | `OnboardingRepository.completeOnboarding()` |
 | `GET /v1/me/topics` | **Token.** none | `{ "items": [ Topic ] }`; unordered | `UNAUTHORIZED` | `TopicRepository.observeMyTopics()` |
 | `PUT /v1/me/topics` | **Token.** `{ "topicIds": [ "top_compose" ] }` | `Member` | `VALIDATION_FAILED` (unknown topic ID, `field` `topicIds`) | `TopicRepository.setMyTopics(ids)` |
 
@@ -169,7 +186,9 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
 
 `observeHomeChapter()` reads `homeChapterId` from `GET /v1/me`. It has no endpoint of its own.
 
-**Open:** `Chapter.city` is nullable (Online chapters have no city). Confirm the backend sends `null` for Online chapters.
+`Chapter.city` is `null` for Online chapters. Only a `CITY` chapter can be a home chapter.
+
+`OnboardingRepository.onboardingDone` reads `onboardingCompletedAt` from `GET /v1/me`, so onboarding follows the member across devices.
 
 ### Models
 
@@ -194,7 +213,8 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
   ],
   "acceptsMentees": true,
   "openToWork": false,
-  "joinedOn": "2026-03-14"
+  "joinedOn": "2026-03-14",
+  "onboardingCompletedAt": "2026-03-14T09:12:00Z"
 }
 ```
 
@@ -212,6 +232,8 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
   "minutes": 30
 }
 ```
+
+`Member.onboardingCompletedAt`: when the member finished onboarding, or `null` while they haven't.
 
 `ProfileLink.type`: `GITHUB`, `LINKEDIN`, `X`, `WEBSITE`, `OTHER`.
 
@@ -232,12 +254,18 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
 `Topic` and `TrendingTopic`:
 
 ```json
-{ "id": "top_compose", "name": "Jetpack Compose" }
+{ "id": "top_compose", "name": "Jetpack Compose", "category": "STACK", "description": "Declarative UI for Android" }
 ```
 
 ```json
-{ "topic": { "id": "top_compose", "name": "Jetpack Compose" }, "count": 42 }
+{ "topic": { "id": "top_compose", "name": "Jetpack Compose", "category": "STACK" }, "count": 42 }
 ```
+
+`Topic.category`: `STACK`, `ARCHITECTURE`, `EMERGING`, the onboarding step a topic is offered in. It can be `null` for a topic that isn't an onboarding option, and the app treats `null` or an unknown value as no category.
+
+`Topic.description`: a one-line summary shown under the topic's name, such as "Declarative UI for Android". It can be `null`, and the app then shows the name alone.
+
+**Open:** Whether the backend stores `category` on topics. If it doesn't, the app groups topics itself behind the same field.
 
 ---
 
@@ -701,6 +729,32 @@ A `409` reply (invite expired or already answered) uses the error body:
 - **CFP close date:** the call for speakers closes on 10 Feb 2027 at 23:59 EAT. The app hard-codes this date (`CallForSpeakers.closesAt`) and the contract does not send it. Confirm whether the backend should send it later.
 - **Takeaways:** a submission's takeaways are stored in `outline`, one per line. The app joins them with newlines, and the backend stores the string as it is.
 - **Submission ID:** who issues the ID for a new draft (see the `PUT` row above). The app assumes it generates the ID.
+
+---
+
+## Home
+
+Home has no endpoints of its own. It reads the endpoints below through the domain repositories, for the member's home chapter (or the chapter picked in the switcher). **Live** means served by the Supabase Edge Functions today. **Pending** means the app reads fakes until the endpoint lands.
+
+| Home section | Endpoint | Repository | Status |
+| --- | --- | --- | --- |
+| Greeting | `GET /v1/me` (`displayName`) | `MemberRepository.observeMe()` | Live |
+| Chapter switcher | `GET /v1/chapters`, `GET /v1/me` (`homeChapterId`) | `ChapterRepository.observeChapters()`, `observeHomeChapter()` | Live |
+| Your next meetup | `GET /v1/chapters/{chapterId}/events` (the first `SCHEDULED` event that hasn't ended) | `EventRepository.observeEvents(chapterId)` | Live |
+| RSVP badge on the meetup | `GET /v1/events/{eventId}/rsvp` | `RsvpRepository.observeRsvp(eventId)` | Live |
+| Going count and sessions | `Event.goingCount`, `Event.sessionCount` | (from the event) | Live, with the event |
+| Opening session (Expanded width only) | `GET /v1/events/{eventId}/sessions` (the first by `startsAt`) | `EventRepository.observeSessions(eventId)` | Live |
+| Trending topics | `GET /v1/chapters/{chapterId}/trending-topics` | `TopicRepository.observeTrending(chapterId)` | Live |
+| Jobs shortcut meta ("48 open roles") | `GET /v1/jobs?limit=1` (`totalCount`) | `JobRepository.observeJobCount(query, filters)` | Pending |
+| People shortcut meta ("184 members") | none yet (see **Open:** below) | none | Pending |
+| Submit a talk shortcut meta ("Closes 10 Feb") | none: `CallForSpeakers.closesAt` in the app (see Open questions, Call for Speakers) | none | App-defined |
+| Challenge card (the promo slot) | `GET /v1/challenges/current` (see Planned areas) | none yet | Pending; hidden until it lands |
+
+- **Next meetup:** the app picks the first event in `startsAt` order whose `status` is `SCHEDULED` and whose `endsAt` is still ahead. A chapter with none shows the Home empty state.
+- **Attendee avatars** on the featured event card have no source yet (see **Open:** on `GET /v1/events/{eventId}/attendees` under Meetups). Until that's settled, the card shows the going count without avatars.
+- **Challenge card:** Figma's promo slot is a sponsored challenge: a "CHALLENGE" overline, a deadline badge ("12 days left"), a title, a body, "Presented by <sponsor>" and a "See challenge" action. It's the Home part of the planned Sponsored challenges area. Home shows nothing in that slot until `GET /v1/challenges/current` exists, and shows it only when a challenge is current.
+
+**Open:** where "184 members" on the People shortcut comes from: either `totalCount` on `GET /v1/members` (as `GET /v1/jobs` has) or a community stats endpoint. The shortcut shows no meta line until it's settled.
 
 ---
 

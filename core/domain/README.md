@@ -122,10 +122,13 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 
 - `ConnectivityMonitor`: whether the device is online. `isOnline: Flow<Boolean>` emits the current state on collect, then each change, without repeats.
 
+## Auth (`auth`)
+
+- `AuthRepository`: sign-in and sign-out. Exposes `auth`, `githubSignInUrl()`, `completeGithubSignIn(code)`, `continueAsGuest()` and `signOut()`. GitHub sign-in uses PKCE; a guest is an anonymous Supabase session.
+- `models/AuthDomain`: sealed, `SignedOut`, `Guest` or `SignedIn(memberId)`.
+
 ## Repositories (`repository`)
 
-- `AuthRepository`: sign-in and sign-out. Exposes `authState`, `gitHubSignInUrl()`, `completeGitHubSignIn(code)`, `continueAsGuest()` and `signOut()`.
-- `AuthState`: sealed, `SignedOut`, `Guest` or `SignedIn(memberId)`.
 - `MemberRepository`: the signed-in member and other members. `observeMe()`, `observeMember(id)`, `searchMembers(query)` (paged), `observeDirectory(query, tag, openToWork)` (paged), `observeSuggestions()`, `observeTalks(id)`, `requestMentorship(id)`, `updateProfile(update)` and `refresh()`.
 - `ChapterRepository`: chapters and the viewer's home and followed chapters. `observeChapters()`, `observeHomeChapter()`, `setHomeChapter(id)`, `followChapter(id)`, `unfollowChapter(id)` and `refresh()`.
 - `TopicRepository`: topics and trending topics. `observeTopics()`, `observeMyTopics()`, `observeTrending(chapterId)` and `setMyTopics(ids)`.

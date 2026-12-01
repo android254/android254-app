@@ -1,7 +1,11 @@
 appId: ke.kotlinke.android254
 ---
+# Demo mode (debug builds only) swaps auth, onboarding, members, chapters and topics for
+# the fakes, so the app opens on Home signed in as the demo member, Njeri.
 - launchApp:
     clearState: true
+    arguments:
+      demo: true
 - extendedWaitUntil:
-    visible: "Call for Speakers"
+    visible: "Change chapter, .*"
     timeout: 20000

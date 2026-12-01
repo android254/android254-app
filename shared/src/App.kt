@@ -12,7 +12,7 @@ import ke.kotlinke.android254.core.ui.effects.ToastProvider
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.di.appModule
 import ke.kotlinke.android254.monitoring.reportError
-import ke.kotlinke.android254.navigation.AppNavigation
+import ke.kotlinke.android254.navigation.root.RootGate
 import org.jetbrains.compose.reload.DevelopmentEntryPoint
 import org.koin.compose.KoinApplication
 import org.koin.dsl.koinConfiguration
@@ -24,7 +24,7 @@ fun App() {
     Android254Theme {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             ToastProvider(onActionError = ::reportError) {
-                AppNavigation()
+                RootGate()
             }
         }
     }

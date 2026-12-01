@@ -1,12 +1,12 @@
 package ke.kotlinke.android254.core.testing.fakes
 
 import androidx.paging.PagingData
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.common.SyncStatus
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.people.summary
-import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
@@ -76,7 +76,7 @@ class FakeTalkSubmissionRepository(
             .flatMapLatest { (state, all) ->
                 conditions.pager(
                     gate = {
-                        if (state !is AuthState.SignedIn) {
+                        if (state !is AuthDomain.SignedIn) {
                             DomainError.Unauthorized
                         } else {
                             null

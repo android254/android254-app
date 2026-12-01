@@ -1,8 +1,8 @@
 package ke.kotlinke.android254.core.data.auth
 
 import ke.kotlinke.android254.core.local.secure.SecureStorage
-import ke.kotlinke.android254.core.network.auth.AuthTokensDto
 import ke.kotlinke.android254.core.network.auth.TokenStore
+import ke.kotlinke.android254.core.network.auth.models.AuthTokensDto
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

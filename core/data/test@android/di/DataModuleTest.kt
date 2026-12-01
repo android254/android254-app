@@ -23,6 +23,7 @@ import ke.kotlinke.android254.core.local.database.Android254Database
 import ke.kotlinke.android254.core.local.di.localModule
 import ke.kotlinke.android254.core.network.NetworkConfig
 import ke.kotlinke.android254.core.network.auth.TokenStore
+import ke.kotlinke.android254.core.network.auth.models.SupabaseConfig
 import ke.kotlinke.android254.core.network.di.networkModule
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
@@ -44,6 +45,7 @@ class DataModuleTest : RobolectricTests() {
                 module {
                     single<Context> { ApplicationProvider.getApplicationContext() }
                     single { NetworkConfig("https://example.test") }
+                    single { SupabaseConfig("https://auth.example.test", "test-publishable-key") }
                 },
                 localModule,
                 // Declared after localModule so it overrides the file-backed database. The DAOs read from it.

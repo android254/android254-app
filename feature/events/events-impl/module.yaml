@@ -1,0 +1,39 @@
+product:
+  type: kmp/lib
+  platforms: [ android, iosArm64, iosSimulatorArm64 ]
+
+dependencies:
+  - //feature/events/events-api
+  - //core/ui
+  - //core/domain
+  - //core/navigation
+  - $compose.runtime
+  - $compose.foundation
+  - $compose.material3
+  - $compose.ui
+  - $compose.preview
+  - $libs.androidx.paging.common
+  - $libs.androidx.paging.compose
+  - $libs.kotlinx.datetime
+  - $libs.koin.core
+  - $libs.koin.compose
+  - $libs.koin.compose.viewmodel
+  - $libs.androidx.lifecycle.viewmodel.compose
+
+test-dependencies:
+  - //core/testing
+  - $libs.kotlinx.coroutines.test
+  - $libs.androidx.paging.testing
+
+dependencies@android:
+  - $compose.uiTooling
+
+settings:
+  compose:
+    enabled: true
+  kotlin:
+    compilerPlugins:
+      - id: io.insert-koin.compiler.plugin
+        dependency: $libs.koin.compiler.plugin
+        options:
+          moduleId: ":feature:events:events-impl"

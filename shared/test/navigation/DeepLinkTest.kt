@@ -3,6 +3,7 @@ package ke.kotlinke.android254.navigation
 import androidx.navigation3.runtime.NavKey
 import ke.kotlinke.android254.core.navigation.DeepLink
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
+import ke.kotlinke.android254.feature.home.api.HomeKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -78,7 +79,7 @@ class DeepLinkTest {
     @Test
     fun `a trailing slash is accepted`() {
         assertEquals(
-            DeepLink(TopLevelDestination.Home, listOf(HomeRoot)),
+            DeepLink(TopLevelDestination.Home, listOf(HomeKey)),
             parseDeepLink("android254://home/"),
         )
         assertEquals(

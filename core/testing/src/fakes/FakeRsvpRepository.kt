@@ -4,23 +4,25 @@ import ke.kotlinke.android254.core.domain.attendance.EntryType
 import ke.kotlinke.android254.core.domain.attendance.Rsvp
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.attendance.Ticket
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventLocation
 import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.ids.TicketId
-import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.rules.SeatStatus
 import ke.kotlinke.android254.core.domain.rules.seatStatus
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.testing.conditions.RsvpScenario
 import ke.kotlinke.android254.core.testing.conditions.call
 import ke.kotlinke.android254.core.testing.conditions.read
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -57,14 +59,18 @@ class FakeRsvpRepository(
 ) : RsvpRepository {
     private val rsvpMap = MutableStateFlow(rsvps)
     private val ticketMap = MutableStateFlow(tickets)
+    private val serverRsvpMap = rsvps.toMutableMap()
+    private val changedDuringScenario = mutableSetOf<EventId>()
 
     override fun observeRsvp(eventId: EventId): Flow<Rsvp> =
         conditions.read(
             whenFailed = { notResponded(eventId) },
             source =
-                combine(session.state, rsvpMap) { state, all ->
+                combine(session.state, rsvpMap, conditions.state) { state, all, conditionsState ->
                     val rsvp = all[eventId]
-                    if (state is AuthState.SignedIn && rsvp != null) {
+                    if (state is AuthDomain.SignedIn && rsvp != null &&
+                        (conditionsState.rsvpScenario == null || eventId in changedDuringScenario)
+                    ) {
                         rsvp
                     } else {
                         notResponded(eventId)
@@ -72,9 +78,91 @@ class FakeRsvpRepository(
                 },
         )
 
-    override suspend fun rsvp(eventId: EventId): DomainResult<Rsvp> = conditions.call { rsvpIfAllowed(eventId) }
+    override suspend fun refreshRsvp(eventId: EventId): DomainResult<Rsvp> {
+        val currentConditions = conditions.state.value
+        delay(currentConditions.latency)
+        val latestConditions = conditions.state.value
+        if (latestConditions.offline) {
+            return DomainResult.Failure(DomainError.Network)
+        }
+        if (latestConditions.readFailure != null) {
+            return DomainResult.Failure(latestConditions.readFailure)
+        }
+        if (latestConditions.rsvpScenario == RsvpScenario.UnresolvedStatus) {
+            return DomainResult.Failure(DomainError.Network)
+        }
+        val current =
+            when (latestConditions.rsvpScenario) {
+                RsvpScenario.TimeoutWithSuccess -> {
+                    serverRsvpMap[eventId]
+                }
 
-    override suspend fun cancelRsvp(eventId: EventId): DomainResult<Rsvp> = conditions.call { cancelIfAllowed(eventId) }
+                RsvpScenario.TimeoutWithoutSuccess -> {
+                    null
+                }
+
+                else -> {
+                    rsvpMap.value[eventId].takeIf {
+                        latestConditions.rsvpScenario == null || eventId in changedDuringScenario
+                    }
+                }
+            }
+        return if (session.signedInMemberId == null) {
+            DomainResult.Failure(DomainError.Unauthorized)
+        } else {
+            val fresh = current ?: notResponded(eventId)
+            publish(fresh)
+            DomainResult.Success(fresh)
+        }
+    }
+
+    override suspend fun rsvp(eventId: EventId): DomainResult<Rsvp> {
+        val current = conditions.state.value
+        if (current.offline) {
+            return DomainResult.Failure(DomainError.Network)
+        }
+        if (current.writeFailure != null) {
+            return DomainResult.Failure(current.writeFailure)
+        }
+        val scenario = current.rsvpScenario
+        return when (scenario) {
+            RsvpScenario.Failure -> {
+                DomainResult.Failure(DomainError.Network)
+            }
+
+            RsvpScenario.TimeoutWithSuccess -> {
+                val result = rsvpAs(eventId, RsvpStatus.Going, publishImmediately = false)
+                delay(11_000)
+                result
+            }
+
+            RsvpScenario.TimeoutWithoutSuccess, RsvpScenario.UnresolvedStatus -> {
+                delay(11_000)
+                DomainResult.Failure(DomainError.Network)
+            }
+
+            RsvpScenario.CancelledEventRace -> {
+                conditions.set(current.copy(eventCancelledDuringWrite = eventId))
+                delay(500)
+                cancelledFailure()
+            }
+
+            RsvpScenario.Waitlisted -> {
+                rsvpAs(eventId, RsvpStatus.Waitlisted(position = 1))
+            }
+
+            RsvpScenario.Going, null -> {
+                conditions.call { rsvpIfAllowed(eventId) }
+            }
+        }
+    }
+
+    override suspend fun cancelRsvp(eventId: EventId): DomainResult<Rsvp> {
+        if (conditions.state.value.rsvpScenario == RsvpScenario.Failure) {
+            return DomainResult.Failure(DomainError.Network)
+        }
+        return conditions.call { cancelIfAllowed(eventId) }
+    }
 
     override fun observeTicket(eventId: EventId): Flow<DomainResult<Ticket>> =
         conditions.read(
@@ -83,7 +171,7 @@ class FakeRsvpRepository(
                 combine(session.state, rsvpMap, ticketMap) { state, all, ticketsById ->
                     val event = events.firstOrNull { it.id == eventId }
                     when {
-                        state !is AuthState.SignedIn -> {
+                        state !is AuthDomain.SignedIn -> {
                             DomainResult.Failure(DomainError.Unauthorized)
                         }
 
@@ -108,9 +196,12 @@ class FakeRsvpRepository(
         val memberId = session.signedInMemberId ?: return DomainResult.Failure(DomainError.Unauthorized)
         val event = events.firstOrNull { it.id == eventId } ?: return DomainResult.Failure(DomainError.NotFound)
         if (event.status == EventStatus.Cancelled) {
-            return DomainResult.Failure(DomainError.Validation(field = null, reason = "The event is cancelled"))
+            return cancelledFailure()
         }
-        val existing = rsvpMap.value[eventId]?.status
+        val existing =
+            rsvpMap.value[eventId]?.status.takeIf {
+                conditions.state.value.rsvpScenario == null || eventId in changedDuringScenario
+            }
         if (existing != null && existing != RsvpStatus.NotResponded && existing != RsvpStatus.Cancelled) {
             return DomainResult.Failure(DomainError.Conflict(reason = "The viewer has already RSVP'd"))
         }
@@ -119,6 +210,21 @@ class FakeRsvpRepository(
         }
         issueTicket(event, memberId)
         return DomainResult.Success(record(eventId, RsvpStatus.Going))
+    }
+
+    private fun rsvpAs(
+        eventId: EventId,
+        status: RsvpStatus,
+        publishImmediately: Boolean = true,
+    ): DomainResult<Rsvp> {
+        if (session.signedInMemberId == null) {
+            return DomainResult.Failure(DomainError.Unauthorized)
+        }
+        val event = events.firstOrNull { it.id == eventId } ?: return DomainResult.Failure(DomainError.NotFound)
+        if (event.status == EventStatus.Cancelled) {
+            return cancelledFailure()
+        }
+        return DomainResult.Success(record(eventId, status, publishImmediately))
     }
 
     private fun cancelIfAllowed(eventId: EventId): DomainResult<Rsvp> {
@@ -134,10 +240,19 @@ class FakeRsvpRepository(
     private fun record(
         eventId: EventId,
         status: RsvpStatus,
+        publishImmediately: Boolean = true,
     ): Rsvp {
         val updated = Rsvp(eventId = eventId, status = status, updatedAt = CHANGED_AT)
-        rsvpMap.update { it + (eventId to updated) }
+        serverRsvpMap[eventId] = updated
+        if (publishImmediately) {
+            publish(updated)
+        }
         return updated
+    }
+
+    private fun publish(rsvp: Rsvp) {
+        changedDuringScenario += rsvp.eventId
+        rsvpMap.update { it + (rsvp.eventId to rsvp) }
     }
 
     /** Gives the viewer a ticket for an in-person event they are going to, keeping any ticket already seeded. */
@@ -167,6 +282,8 @@ class FakeRsvpRepository(
     }
 
     private fun notResponded(eventId: EventId): Rsvp = Rsvp(eventId = eventId, status = RsvpStatus.NotResponded, updatedAt = CHANGED_AT)
+
+    private fun cancelledFailure(): DomainResult.Failure = DomainResult.Failure(DomainError.Validation(field = null, reason = "The event is cancelled"))
 
     private companion object {
         /** The fake's clock: every RSVP change is stamped with this instant, so results are deterministic. */

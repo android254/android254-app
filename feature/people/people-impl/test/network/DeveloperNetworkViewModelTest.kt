@@ -3,8 +3,8 @@ package ke.kotlinke.android254.feature.people.impl.network
 import androidx.paging.LoadState
 import androidx.paging.testing.asSnapshot
 import ke.kotlinke.android254.core.domain.analytics.Analytics
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.community.Connection
-import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.ConnectionRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
@@ -205,7 +205,7 @@ class DeveloperNetworkViewModelTest {
     @Test
     fun `a guest has no card and no suggestions`() =
         runTest {
-            val viewModel = viewModel(session = FakeSession(AuthState.Guest))
+            val viewModel = viewModel(session = FakeSession(AuthDomain.Guest))
 
             assertEquals(NetworkSection.Hidden, viewModel.state.value.network)
             assertEquals(emptyList(), viewModel.state.value.suggestions)
@@ -259,7 +259,7 @@ class DeveloperNetworkViewModelTest {
     fun `a guest connecting is asked to sign in and nothing is logged`() =
         runTest {
             val analytics = RecordingAnalytics()
-            val viewModel = viewModel(session = FakeSession(AuthState.Guest), analytics = analytics)
+            val viewModel = viewModel(session = FakeSession(AuthDomain.Guest), analytics = analytics)
 
             viewModel.onEvent(DeveloperNetworkEvent.Connect(Fixtures.kevin.id))
 

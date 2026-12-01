@@ -44,6 +44,9 @@ object Android254ShapeTokens {
 
     /** Corner radius of a sponsor's monogram mark (Figma: SponsorLogo / Mark, 6dp). */
     val mark: Shape = RoundedCornerShape(6.dp)
+
+    /** Corner radius of a SelectableCard checkbox (Figma: Checkbox, 2dp). */
+    val checkbox: Shape = RoundedCornerShape(2.dp)
 }
 
 internal val LocalShapeTokens = staticCompositionLocalOf { Android254ShapeTokens }

@@ -1,0 +1,298 @@
+package ke.kotlinke.android254.feature.home.impl.home.viewmodel
+
+import androidx.lifecycle.viewModelScope
+import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
+import ke.kotlinke.android254.core.domain.events.Event
+import ke.kotlinke.android254.core.domain.ids.ChapterId
+import ke.kotlinke.android254.core.domain.people.Chapter
+import ke.kotlinke.android254.core.domain.people.ChapterKind
+import ke.kotlinke.android254.core.domain.people.firstName
+import ke.kotlinke.android254.core.domain.repository.ChapterRepository
+import ke.kotlinke.android254.core.domain.repository.EventRepository
+import ke.kotlinke.android254.core.domain.repository.JobFilters
+import ke.kotlinke.android254.core.domain.repository.JobRepository
+import ke.kotlinke.android254.core.domain.repository.MemberRepository
+import ke.kotlinke.android254.core.domain.repository.RsvpRepository
+import ke.kotlinke.android254.core.domain.repository.TopicRepository
+import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.result.getOrNull
+import ke.kotlinke.android254.core.domain.result.onFailure
+import ke.kotlinke.android254.core.domain.result.onSuccess
+import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
+import ke.kotlinke.android254.core.domain.time.toEatDate
+import ke.kotlinke.android254.core.navigation.TopLevelDestination
+import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
+import ke.kotlinke.android254.feature.community.api.CommunityTabOrder
+import ke.kotlinke.android254.feature.community.api.OpenCommunityTab
+import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+private const val AFTERNOON_STARTS_AT = 12
+private const val EVENING_STARTS_AT = 17
+
+const val START_CHAPTER_URL = "https://github.com/android254/android254-app/issues/new?title=New%20chapter%3A%20"
+
+private const val NEW_MEMBER_DAYS = 7
+
+internal fun isNewMember(
+    joinedOn: LocalDate,
+    today: LocalDate,
+): Boolean = joinedOn.daysUntil(today) in 0 until NEW_MEMBER_DAYS
+
+class HomeViewModel(
+    private val memberRepository: MemberRepository,
+    private val chapterRepository: ChapterRepository,
+    private val eventRepository: EventRepository,
+    private val rsvpRepository: RsvpRepository,
+    private val topicRepository: TopicRepository,
+    private val jobRepository: JobRepository,
+    private val openCommunityTab: OpenCommunityTab,
+    private val clock: Clock = Clock.System,
+    private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
+) : Android254ViewModel<HomeUiState, HomeEvent, HomeEffect>(HomeUiState()) {
+    private val attempts = MutableStateFlow(0)
+    private val sheetOpen = MutableStateFlow(false)
+    private val followOverrides = MutableStateFlow<Map<ChapterId, Boolean>>(emptyMap())
+
+    init {
+        setState {
+            copy(
+                greeting = HomeGreeting(timeOfDay(), firstName = null),
+                callForSpeakersClosesAt = CallForSpeakers.closesAt.takeIf { it > clock.now() },
+            )
+        }
+        observeGreeting()
+        observeOpenRoles()
+        observeChapterFeed()
+        observeChapterSheet()
+    }
+
+    override fun onEvent(event: HomeEvent) {
+        when (event) {
+            HomeEvent.MeetupClicked -> sendEffect(HomeEffect.OpenTab(TopLevelDestination.Events))
+            HomeEvent.AllEventsClicked -> sendEffect(HomeEffect.OpenTab(TopLevelDestination.Events))
+            HomeEvent.JobsClicked -> openCommunity(CommunityTabOrder.JOBS)
+            HomeEvent.PeopleClicked -> openCommunity(CommunityTabOrder.PEOPLE)
+            HomeEvent.QuickConnectClicked -> sendEffect(HomeEffect.OpenTab(TopLevelDestination.Community))
+            HomeEvent.SubmitTalkClicked -> sendEffect(HomeEffect.Navigate(SubmitTalkKey))
+            HomeEvent.RetryClicked -> retry()
+            HomeEvent.ChapterSwitcherClicked -> sheetOpen.value = true
+            HomeEvent.ChapterSheetDismissed -> sheetOpen.value = false
+            is HomeEvent.HomeChapterPicked -> pickHomeChapter(ChapterId(event.chapterId))
+            is HomeEvent.FollowToggled -> toggleFollow(ChapterId(event.chapterId))
+            HomeEvent.StartChapterClicked -> sendEffect(HomeEffect.OpenUrl(START_CHAPTER_URL))
+        }
+    }
+
+    private fun pickHomeChapter(id: ChapterId) {
+        viewModelScope.launch {
+            chapterRepository.setHomeChapter(id).onFailure { sendEffect(HomeEffect.ShowToast(HomeMessage.ChaptersFailed)) }
+        }
+    }
+
+    private fun toggleFollow(id: ChapterId) {
+        val following =
+            state.value.chapterSheet
+                ?.followChapters
+                ?.firstOrNull { it.id == id.value }
+                ?.following ?: return
+        viewModelScope.launch {
+            val result =
+                when {
+                    following -> chapterRepository.unfollowChapter(id)
+                    else -> chapterRepository.followChapter(id)
+                }
+            result
+                .onSuccess { followOverrides.update { it + (id to !following) } }
+                .onFailure { sendEffect(HomeEffect.ShowToast(HomeMessage.ChaptersFailed)) }
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeChapterSheet() {
+        viewModelScope.launch {
+            sheetOpen
+                .flatMapLatest { open ->
+                    when {
+                        open -> chapterSheet()
+                        else -> flowOf(null)
+                    }
+                }.collect { sheet -> setState { copy(chapterSheet = sheet) } }
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun chapterSheet(): Flow<HomeChapterSheet> {
+        val chapters = chapterRepository.observeChapters()
+        val nextMeetups =
+            chapters
+                .map { list -> list.filter { it.kind == ChapterKind.City }.map { it.id } }
+                .distinctUntilChanged()
+                .flatMapLatest { ids -> nextMeetupTimes(ids) }
+        return combine(
+            chapters,
+            chapterRepository.observeHomeChapter(),
+            memberRepository.observeMe(),
+            followOverrides,
+            nextMeetups,
+        ) { all, home, me, overrides, meetups ->
+            val homeId = home.getOrNull()?.id
+            val followed =
+                me
+                    .getOrNull()
+                    ?.followedChapters
+                    ?.items
+                    ?.map { it.id }
+                    .orEmpty()
+                    .toSet()
+            val sorted = all.sortedBy { it.name }
+            val cities = sorted.filter { it.kind == ChapterKind.City }
+            HomeChapterSheet(
+                homeChapters = cities.map { it.toHomeChapterOption(meetups[it.id], selected = it.id == homeId) },
+                followChapters =
+                    sorted
+                        .filter { it.id != homeId }
+                        .map { it.toHomeFollowOption(following = overrides[it.id] ?: (it.id in followed)) },
+                single = cities.size == 1,
+            )
+        }
+    }
+
+    private fun nextMeetupTimes(ids: List<ChapterId>): Flow<Map<ChapterId, Instant?>> =
+        when {
+            ids.isEmpty() -> {
+                flowOf(emptyMap())
+            }
+
+            else -> {
+                combine(
+                    ids.map { id ->
+                        eventRepository
+                            .observeNextEvent(id)
+                            .map { result -> id to result.getOrNull()?.startsAt }
+                            .onStart { emit(id to null) }
+                    },
+                ) { pairs -> pairs.toMap() }
+            }
+        }
+
+    private fun openCommunity(order: Int) {
+        openCommunityTab(order)
+        sendEffect(HomeEffect.OpenTab(TopLevelDestination.Community))
+    }
+
+    private fun retry() {
+        setState { copy(loading = true, failed = false) }
+        attempts.value += 1
+    }
+
+    private fun timeOfDay(): TimeOfDay {
+        val hour = clock.now().toLocalDateTime(timeZone).hour
+        return when {
+            hour < AFTERNOON_STARTS_AT -> TimeOfDay.Morning
+            hour < EVENING_STARTS_AT -> TimeOfDay.Afternoon
+            else -> TimeOfDay.Evening
+        }
+    }
+
+    private fun observeGreeting() {
+        viewModelScope.launch {
+            memberRepository.observeMe().collect { result ->
+                val member = result.getOrNull()
+                val firstName = member?.firstName?.takeIf { it.isNotBlank() }
+                val newMember = member?.let { isNewMember(it.joinedOn, clock.now().toEatDate()) } == true
+                setState { copy(greeting = greeting.copy(firstName = firstName, newMember = newMember)) }
+            }
+        }
+    }
+
+    private fun observeOpenRoles() {
+        viewModelScope.launch {
+            jobRepository.observeJobCount(query = "", filters = JobFilters()).collect { count ->
+                setState { copy(openRoles = count) }
+            }
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeChapterFeed() {
+        viewModelScope.launch {
+            attempts.flatMapLatest { shownChapter() }.collectLatest { chapter ->
+                chapter.onSuccess { showChapter(it) }
+                chapter.onFailure { setState { copy(loading = false, failed = true) } }
+                chapter.getOrNull()?.let { observeChapter(it.id) }
+            }
+        }
+    }
+
+    private fun showChapter(chapter: Chapter) {
+        setState { copy(chapterName = chapter.name) }
+    }
+
+    private fun shownChapter(): Flow<DomainResult<Chapter>> =
+        combine(chapterRepository.observeHomeChapter(), chapterRepository.observeChapters()) { home, chapters ->
+            home.getOrNull()?.let { DomainResult.Success(it) }
+                ?: chapters.minByOrNull { it.name }?.let { DomainResult.Success(it) }
+                ?: home
+        }.distinctUntilChanged()
+
+    private suspend fun observeChapter(chapterId: ChapterId) =
+        coroutineScope {
+            launch {
+                topicRepository.observeTrending(chapterId).collect { topics ->
+                    setState { copy(trendingTopics = topics.map { it.toHomeTopic() }) }
+                }
+            }
+            launch { observeNextMeetup(chapterId) }
+        }
+
+    private fun HomeUiState.rsvpFor(event: Event): RsvpStatus = nextMeetup?.takeIf { it.eventId == event.id.value }?.rsvp ?: RsvpStatus.NotResponded
+
+    private suspend fun observeNextMeetup(chapterId: ChapterId) {
+        eventRepository.observeNextEvent(chapterId).collectLatest { result ->
+            result.onFailure { setState { copy(loading = false, failed = true) } }
+            result.onSuccess { event ->
+                setState {
+                    copy(
+                        loading = false,
+                        failed = false,
+                        nextMeetup = event?.toHomeMeetup(rsvpFor(event)),
+                        openingSession = openingSession?.takeIf { it.eventId == event?.id?.value },
+                    )
+                }
+            }
+            result.getOrNull()?.let { event ->
+                coroutineScope {
+                    launch {
+                        rsvpRepository.observeRsvp(event.id).collect { rsvp ->
+                            setState { copy(nextMeetup = nextMeetup?.copy(rsvp = rsvp.status)) }
+                        }
+                    }
+                    launch {
+                        eventRepository.observeSessions(event.id).collect { sessions ->
+                            setState { copy(openingSession = sessions.minByOrNull { it.startsAt }?.toHomeSession()) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

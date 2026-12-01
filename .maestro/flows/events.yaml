@@ -1,0 +1,22 @@
+appId: ke.kotlinke.android254
+---
+# Capture the real Events screen; no debug state picker or synthetic EventsUiState.
+- runFlow: ../subflows/launch-home.yaml
+- tapOn: "Events"
+- extendedWaitUntil:
+    visible: "Upcoming"
+    timeout: 20000
+- assertVisible: "Events"
+- takeScreenshot: 01-events-week
+
+# The compact calendar toggle expands to Month and then returns to Week.
+- tapOn: "Month"
+- assertVisible: "Week"
+- takeScreenshot: 02-events-month
+- tapOn: "Week"
+- assertVisible: "Month"
+
+# Capture the actual Past-filter result for the selected date.
+- tapOn: "Past"
+- assertVisible: "Past"
+- takeScreenshot: 03-events-past

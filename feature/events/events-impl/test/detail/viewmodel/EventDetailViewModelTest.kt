@@ -1,0 +1,517 @@
+package ke.kotlinke.android254.feature.events.impl.detail.viewmodel
+
+import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.repository.EventRepository
+import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
+import ke.kotlinke.android254.core.testing.conditions.RsvpScenario
+import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository
+import ke.kotlinke.android254.core.testing.fixtures.Fixtures
+import ke.kotlinke.android254.core.testing.session.FakeSession
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.time.Duration.Companion.seconds
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class EventDetailViewModelTest {
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `seeded event loads ordered sessions and populated content`() =
+        runTest {
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.meetup.id)
+            runCurrent()
+
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(Fixtures.meetup, content.event)
+            assertEquals(Fixtures.meetupSessions.sortedBy { it.startsAt }, content.sessions)
+        }
+
+    @Test
+    fun `no sessions is successful content`() =
+        runTest {
+            val viewModel = viewModel(FakeEventRepository(events = listOf(Fixtures.openEvent), sessions = emptyList()), Fixtures.openEvent.id)
+            runCurrent()
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(emptyList(), content.sessions)
+        }
+
+    @Test
+    fun `online event reaches its distinct unsupported state`() =
+        runTest {
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.onlineEvent.id)
+            runCurrent()
+            assertEquals(EventDetailUiState.UnsupportedOnline, viewModel.state.value)
+        }
+
+    @Test
+    fun `no cache failure reaches recoverable error and retry remains recoverable`() =
+        runTest {
+            val missingId = EventId("missing")
+            val viewModel = viewModel(FakeEventRepository(), missingId)
+            runCurrent()
+            assertEquals(EventDetailUiState.Error, viewModel.state.value)
+
+            viewModel.onEvent(EventDetailEvent.Retry)
+            runCurrent()
+            assertEquals(EventDetailUiState.Error, viewModel.state.value)
+        }
+
+    @Test
+    fun `retry can recover from an error`() =
+        runTest {
+            var succeeds = false
+            val repository =
+                object : EventRepository by FakeEventRepository() {
+                    override fun observeEvent(id: EventId): Flow<DomainResult<ke.kotlinke.android254.core.domain.events.Event>> =
+                        flowOf(
+                            if (succeeds) {
+                                DomainResult.Success(Fixtures.meetup)
+                            } else {
+                                DomainResult.Failure(DomainError.Network)
+                            },
+                        )
+                }
+            val viewModel = viewModel(repository, Fixtures.meetup.id)
+            runCurrent()
+            assertEquals(EventDetailUiState.Error, viewModel.state.value)
+
+            succeeds = true
+            viewModel.onEvent(EventDetailEvent.Retry)
+            runCurrent()
+            assertEquals(Fixtures.meetup, assertIs<EventDetailUiState.Content>(viewModel.state.value).event)
+        }
+
+    @Test
+    fun `cached event stays visible after refresh failure`() =
+        runTest {
+            val repository =
+                object : EventRepository by FakeEventRepository(events = listOf(Fixtures.meetup)) {
+                    override fun observeEvent(id: EventId): Flow<DomainResult<ke.kotlinke.android254.core.domain.events.Event>> = flowOf(DomainResult.Success(Fixtures.meetup), DomainResult.Failure(DomainError.Network))
+                }
+            val viewModel = viewModel(repository, Fixtures.meetup.id)
+            runCurrent()
+
+            assertEquals(Fixtures.meetup, assertIs<EventDetailUiState.Content>(viewModel.state.value).event)
+        }
+
+    @Test
+    fun `successful refresh replaces the cached event content`() =
+        runTest {
+            val refreshedEvent = Fixtures.meetup.copy(title = "Refreshed meetup title")
+            val refreshes = MutableSharedFlow<DomainResult<ke.kotlinke.android254.core.domain.events.Event>>()
+            val repository =
+                object : EventRepository by FakeEventRepository(events = listOf(Fixtures.meetup)) {
+                    override fun observeEvent(id: EventId): Flow<DomainResult<ke.kotlinke.android254.core.domain.events.Event>> =
+                        flow {
+                            emit(DomainResult.Success(Fixtures.meetup))
+                            refreshes.collect { emit(it) }
+                        }
+                }
+            val viewModel = viewModel(repository, Fixtures.meetup.id)
+            runCurrent()
+            assertEquals(Fixtures.meetup.title, assertIs<EventDetailUiState.Content>(viewModel.state.value).event.title)
+
+            refreshes.emit(DomainResult.Success(refreshedEvent))
+            runCurrent()
+
+            assertEquals(refreshedEvent, assertIs<EventDetailUiState.Content>(viewModel.state.value).event)
+        }
+
+    @Test
+    fun `changing event identity clears old content while the next event loads`() =
+        runTest {
+            val secondEvent = MutableSharedFlow<DomainResult<ke.kotlinke.android254.core.domain.events.Event>>()
+            val repository =
+                object : EventRepository by FakeEventRepository(events = listOf(Fixtures.meetup, Fixtures.openEvent)) {
+                    override fun observeEvent(id: EventId): Flow<DomainResult<ke.kotlinke.android254.core.domain.events.Event>> =
+                        if (id == Fixtures.meetup.id) {
+                            flowOf(DomainResult.Success(Fixtures.meetup))
+                        } else {
+                            secondEvent
+                        }
+                }
+            val viewModel = viewModel(repository, Fixtures.meetup.id)
+            runCurrent()
+            assertEquals(Fixtures.meetup, assertIs<EventDetailUiState.Content>(viewModel.state.value).event)
+
+            viewModel.onEvent(EventDetailEvent.EventChanged(Fixtures.openEvent.id))
+            runCurrent()
+            assertEquals(EventDetailUiState.Loading, viewModel.state.value)
+            secondEvent.emit(DomainResult.Success(Fixtures.openEvent))
+            runCurrent()
+            assertEquals(Fixtures.openEvent, assertIs<EventDetailUiState.Content>(viewModel.state.value).event)
+        }
+
+    @Test
+    fun `late emission from the previous event cannot replace the selected event`() =
+        runTest {
+            val lateEventA = MutableSharedFlow<DomainResult<ke.kotlinke.android254.core.domain.events.Event>>()
+            val eventB = MutableSharedFlow<DomainResult<ke.kotlinke.android254.core.domain.events.Event>>()
+            val repository =
+                object : EventRepository by FakeEventRepository(events = listOf(Fixtures.meetup, Fixtures.openEvent)) {
+                    override fun observeEvent(id: EventId): Flow<DomainResult<ke.kotlinke.android254.core.domain.events.Event>> =
+                        when (id) {
+                            Fixtures.meetup.id -> {
+                                flow {
+                                    emit(DomainResult.Success(Fixtures.meetup))
+                                    lateEventA.collect { emit(it) }
+                                }
+                            }
+
+                            Fixtures.openEvent.id -> {
+                                eventB
+                            }
+
+                            else -> {
+                                emptyFlow()
+                            }
+                        }
+                }
+            val viewModel = viewModel(repository, Fixtures.meetup.id)
+            runCurrent()
+            assertEquals(Fixtures.meetup, assertIs<EventDetailUiState.Content>(viewModel.state.value).event)
+
+            viewModel.onEvent(EventDetailEvent.EventChanged(Fixtures.openEvent.id))
+            runCurrent()
+            eventB.emit(DomainResult.Success(Fixtures.openEvent))
+            runCurrent()
+            lateEventA.emit(DomainResult.Success(Fixtures.meetup.copy(title = "Late event A")))
+            runCurrent()
+
+            assertEquals(Fixtures.openEvent, assertIs<EventDetailUiState.Content>(viewModel.state.value).event)
+        }
+
+    @Test
+    fun `unexpected empty or throwing event flows reach error instead of remaining loading`() =
+        runTest {
+            val emptyRepository =
+                object : EventRepository by FakeEventRepository() {
+                    override fun observeEvent(id: EventId): Flow<DomainResult<ke.kotlinke.android254.core.domain.events.Event>> = emptyFlow()
+                }
+            val emptyViewModel = viewModel(emptyRepository, Fixtures.meetup.id)
+            runCurrent()
+            assertEquals(EventDetailUiState.Error, emptyViewModel.state.value)
+
+            val throwingRepository =
+                object : EventRepository by FakeEventRepository() {
+                    override fun observeEvent(id: EventId): Flow<DomainResult<ke.kotlinke.android254.core.domain.events.Event>> = flow { throw IllegalStateException("not exposed") }
+                }
+            val throwingViewModel = viewModel(throwingRepository, Fixtures.meetup.id)
+            runCurrent()
+            assertEquals(EventDetailUiState.Error, throwingViewModel.state.value)
+        }
+
+    @Test
+    fun `confirmed going opens the confirmation sheet`() =
+        runTest {
+            val conditions = FakeConditions()
+            val repository = FakeRsvpRepository(FakeSession(), events = listOf(Fixtures.openEvent), rsvps = emptyMap(), tickets = emptyMap(), conditions = conditions)
+            val viewModel = viewModel(FakeEventRepository(events = listOf(Fixtures.openEvent)), Fixtures.openEvent.id, repository)
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            runCurrent()
+
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(ke.kotlinke.android254.core.domain.attendance.RsvpStatus.Going, content.rsvp)
+            assertEquals(true, content.confirmationSheet)
+        }
+
+    @Test
+    fun `confirmed going celebrates once and refresh does not replay it`() =
+        runTest {
+            val repository = FakeRsvpRepository(FakeSession(), events = listOf(Fixtures.openEvent), rsvps = emptyMap(), tickets = emptyMap())
+            val viewModel = viewModel(FakeEventRepository(events = listOf(Fixtures.openEvent)), Fixtures.openEvent.id, repository)
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            runCurrent()
+            assertEquals(listOf<EventDetailEffect>(EventDetailEffect.PlayCelebration(1L)), effects)
+
+            viewModel.onEvent(EventDetailEvent.RefreshPulled)
+            runCurrent()
+            assertEquals(listOf<EventDetailEffect>(EventDetailEffect.PlayCelebration(1L)), effects)
+        }
+
+    @Test
+    fun `waitlisted RSVP does not open the going confirmation`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(rsvpScenario = RsvpScenario.Waitlisted))
+            val repository = FakeRsvpRepository(FakeSession(), events = listOf(Fixtures.openEvent), rsvps = emptyMap(), tickets = emptyMap(), conditions = conditions)
+            val viewModel = viewModel(FakeEventRepository(events = listOf(Fixtures.openEvent)), Fixtures.openEvent.id, repository)
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            runCurrent()
+
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(
+                ke.kotlinke.android254.core.domain.attendance.RsvpStatus
+                    .Waitlisted(1),
+                content.rsvp,
+            )
+            assertEquals(false, content.confirmationSheet)
+            assertEquals(emptyList<EventDetailEffect>(), effects)
+        }
+
+    @Test
+    fun `known RSVP failure leaves the confirmed not responded state and shows an error`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(rsvpScenario = RsvpScenario.Failure))
+            val repository = FakeRsvpRepository(FakeSession(), events = listOf(Fixtures.openEvent), rsvps = emptyMap(), tickets = emptyMap(), conditions = conditions)
+            val viewModel = viewModel(FakeEventRepository(events = listOf(Fixtures.openEvent)), Fixtures.openEvent.id, repository)
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            runCurrent()
+
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(ke.kotlinke.android254.core.domain.attendance.RsvpStatus.NotResponded, content.rsvp)
+            assertEquals(true, content.actionError)
+        }
+
+    @Test
+    fun `timeout reconciliation confirms a committed going RSVP`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(latency = 1.seconds, rsvpScenario = RsvpScenario.TimeoutWithSuccess))
+            val repository = FakeRsvpRepository(FakeSession(), events = listOf(Fixtures.openEvent), rsvps = emptyMap(), tickets = emptyMap(), conditions = conditions)
+            val viewModel = viewModel(FakeEventRepository(events = listOf(Fixtures.openEvent)), Fixtures.openEvent.id, repository)
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            runCurrent()
+            advanceTimeBy(10_001)
+            runCurrent()
+
+            val checking = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(ke.kotlinke.android254.core.domain.attendance.RsvpStatus.NotResponded, checking.rsvp)
+            assertEquals(PendingAction.Rsvp, checking.pendingAction)
+            assertEquals(true, checking.checkingStatus)
+            assertEquals(false, checking.confirmationSheet)
+
+            advanceTimeBy(1_001)
+            runCurrent()
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(ke.kotlinke.android254.core.domain.attendance.RsvpStatus.Going, content.rsvp)
+            assertEquals(null, content.pendingAction)
+            assertEquals(false, content.checkingStatus)
+            assertEquals(true, content.confirmationSheet)
+            assertEquals(listOf<EventDetailEffect>(EventDetailEffect.PlayCelebration(1L)), effects)
+
+            viewModel.onEvent(EventDetailEvent.RefreshPulled)
+            runCurrent()
+            assertEquals(listOf<EventDetailEffect>(EventDetailEffect.PlayCelebration(1L)), effects)
+        }
+
+    @Test
+    fun `timeout without server RSVP settles to not responded`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(latency = 1.seconds, rsvpScenario = RsvpScenario.TimeoutWithoutSuccess))
+            val repository = FakeRsvpRepository(FakeSession(), events = listOf(Fixtures.openEvent), rsvps = emptyMap(), tickets = emptyMap(), conditions = conditions)
+            val viewModel = viewModel(FakeEventRepository(events = listOf(Fixtures.openEvent)), Fixtures.openEvent.id, repository)
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            runCurrent()
+            advanceTimeBy(10_001)
+            runCurrent()
+
+            val checking = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(ke.kotlinke.android254.core.domain.attendance.RsvpStatus.NotResponded, checking.rsvp)
+            assertEquals(PendingAction.Rsvp, checking.pendingAction)
+            assertEquals(true, checking.checkingStatus)
+            assertEquals(false, checking.actionError)
+
+            advanceTimeBy(1_001)
+            runCurrent()
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(ke.kotlinke.android254.core.domain.attendance.RsvpStatus.NotResponded, content.rsvp)
+            assertEquals(null, content.pendingAction)
+            assertEquals(false, content.checkingStatus)
+            assertEquals(false, content.unresolved)
+            assertEquals(false, content.confirmationSheet)
+            assertEquals(true, content.actionError)
+        }
+
+    @Test
+    fun `timeout with failed status check exits progress as unresolved`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(rsvpScenario = RsvpScenario.UnresolvedStatus))
+            val repository = FakeRsvpRepository(FakeSession(), events = listOf(Fixtures.openEvent), rsvps = emptyMap(), tickets = emptyMap(), conditions = conditions)
+            val viewModel = viewModel(FakeEventRepository(events = listOf(Fixtures.openEvent)), Fixtures.openEvent.id, repository)
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            advanceTimeBy(10_001)
+            runCurrent()
+
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(false, content.checkingStatus)
+            assertEquals(true, content.unresolved)
+            assertEquals(emptyList<EventDetailEffect>(), effects)
+
+            viewModel.onEvent(EventDetailEvent.CheckStatusClicked)
+            runCurrent()
+            assertEquals(emptyList<EventDetailEffect>(), effects)
+        }
+
+    @Test
+    fun `cancel followed by a new going RSVP celebrates each new action once`() =
+        runTest {
+            val repository = FakeRsvpRepository(FakeSession(), events = listOf(Fixtures.openEvent), rsvps = emptyMap(), tickets = emptyMap())
+            val viewModel = viewModel(FakeEventRepository(events = listOf(Fixtures.openEvent)), Fixtures.openEvent.id, repository)
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            runCurrent()
+            assertEquals(listOf<EventDetailEffect>(EventDetailEffect.PlayCelebration(1L)), effects)
+            viewModel.onEvent(EventDetailEvent.ConfirmationDismissed)
+            viewModel.onEvent(EventDetailEvent.CancelClicked)
+            viewModel.onEvent(EventDetailEvent.ConfirmCancelClicked)
+            runCurrent()
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            runCurrent()
+
+            assertEquals(listOf<EventDetailEffect>(EventDetailEffect.PlayCelebration(1L), EventDetailEffect.PlayCelebration(2L)), effects)
+            viewModel.onEvent(EventDetailEvent.ConfirmationDismissed)
+            viewModel.onEvent(EventDetailEvent.CancelClicked)
+            viewModel.onEvent(EventDetailEvent.KeepRsvpClicked)
+            viewModel.onEvent(EventDetailEvent.RefreshPulled)
+            runCurrent()
+            assertEquals(listOf<EventDetailEffect>(EventDetailEffect.PlayCelebration(1L), EventDetailEffect.PlayCelebration(2L)), effects)
+        }
+
+    @Test
+    fun `event cancellation during RSVP write settles to the cancelled event state`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(rsvpScenario = RsvpScenario.CancelledEventRace))
+            val events = FakeEventRepository(events = listOf(Fixtures.openEvent), conditions = conditions)
+            val rsvps = FakeRsvpRepository(FakeSession(), events = listOf(Fixtures.openEvent), rsvps = emptyMap(), tickets = emptyMap(), conditions = conditions)
+            val viewModel = viewModel(events, Fixtures.openEvent.id, rsvps)
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            runCurrent()
+            advanceTimeBy(500)
+            runCurrent()
+
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(ke.kotlinke.android254.core.domain.events.EventStatus.Cancelled, content.event.status)
+            assertEquals(null, content.pendingAction)
+            assertEquals(false, content.actionError)
+        }
+
+    @Test
+    fun `keeping RSVP closes cancellation dialog and preserves going`() =
+        runTest {
+            val repository = FakeRsvpRepository(FakeSession())
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.meetup.id, repository)
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.CancelClicked)
+            viewModel.onEvent(EventDetailEvent.KeepRsvpClicked)
+
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(false, content.cancelDialog)
+            assertEquals(ke.kotlinke.android254.core.domain.attendance.RsvpStatus.Going, content.rsvp)
+        }
+
+    @Test
+    fun `confirmed cancellation returns to RSVP action`() =
+        runTest {
+            val repository = FakeRsvpRepository(FakeSession())
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.meetup.id, repository)
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.CancelClicked)
+            viewModel.onEvent(EventDetailEvent.ConfirmCancelClicked)
+            runCurrent()
+
+            assertEquals(
+                ke.kotlinke.android254.core.domain.attendance.RsvpStatus.Cancelled,
+                assertIs<EventDetailUiState.Content>(viewModel.state.value).rsvp,
+            )
+        }
+
+    @Test
+    fun `known cancellation failure restores going and shows an error`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.Network))
+            val repository = FakeRsvpRepository(FakeSession(), conditions = conditions)
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.meetup.id, repository)
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.CancelClicked)
+            viewModel.onEvent(EventDetailEvent.ConfirmCancelClicked)
+            runCurrent()
+
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(ke.kotlinke.android254.core.domain.attendance.RsvpStatus.Going, content.rsvp)
+            assertEquals(true, content.actionError)
+        }
+
+    @Test
+    fun `refresh requested during a write runs after timeout reconciliation`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(rsvpScenario = RsvpScenario.TimeoutWithSuccess))
+            val repository = FakeRsvpRepository(FakeSession(), events = listOf(Fixtures.openEvent), rsvps = emptyMap(), tickets = emptyMap(), conditions = conditions)
+            val viewModel = viewModel(FakeEventRepository(events = listOf(Fixtures.openEvent)), Fixtures.openEvent.id, repository)
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            viewModel.onEvent(EventDetailEvent.RefreshPulled)
+            advanceTimeBy(10_001)
+            runCurrent()
+
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(ke.kotlinke.android254.core.domain.attendance.RsvpStatus.Going, content.rsvp)
+            assertEquals(false, content.refreshing)
+            assertEquals(false, content.refreshError)
+        }
+
+    private fun viewModel(
+        events: EventRepository,
+        eventId: EventId,
+        rsvps: FakeRsvpRepository = FakeRsvpRepository(FakeSession(), rsvps = emptyMap(), tickets = emptyMap()),
+    ) = EventDetailViewModel(events, rsvps, eventId)
+}

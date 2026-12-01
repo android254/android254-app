@@ -1,10 +1,10 @@
 package ke.kotlinke.android254.feature.talks.impl.submit
 
 import ke.kotlinke.android254.core.domain.analytics.Analytics
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.common.SyncStatus
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.people.summary
-import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
@@ -60,7 +60,7 @@ class SubmitTalkViewModelTest {
     @Test
     fun `a guest is greeted anonymously`() =
         runTest {
-            val viewModel = viewModel(draft = Fixtures.talkSubmissions.first(), session = FakeSession(AuthState.Guest))
+            val viewModel = viewModel(draft = Fixtures.talkSubmissions.first(), session = FakeSession(AuthDomain.Guest))
 
             assertEquals(Greeting.Anonymous, viewModel.state.value.greeting)
         }

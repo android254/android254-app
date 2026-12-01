@@ -3,12 +3,20 @@ package ke.kotlinke.android254.di
 import ke.kotlinke.android254.core.data.attendance.NetworkCheckInRepository
 import ke.kotlinke.android254.core.data.attendance.OfflineFirstRsvpRepository
 import ke.kotlinke.android254.core.data.events.OfflineFirstEventRepository
+import ke.kotlinke.android254.core.data.people.OfflineFirstChapterRepository
+import ke.kotlinke.android254.core.data.people.OfflineFirstMemberRepository
+import ke.kotlinke.android254.core.data.people.OfflineFirstTopicRepository
+import ke.kotlinke.android254.core.domain.auth.AuthRepository
+import ke.kotlinke.android254.core.domain.repository.ChapterRepository
 import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
+import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
+import ke.kotlinke.android254.core.domain.repository.TopicRepository
+import ke.kotlinke.android254.core.network.NetworkConfig
+import ke.kotlinke.android254.core.network.auth.models.SupabaseConfig
+import ke.kotlinke.android254.core.testing.fakes.FakeAuthRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeCheckInRepository
-import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
-import ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,6 +27,8 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 
 @RunWith(RobolectricTestRunner::class)
@@ -34,23 +44,26 @@ class DataWiringTest {
         }.koin
 
     @Test
-    fun `default app module keeps the three repositories on their fakes`() {
+    fun `default app module keeps check-ins on their fake`() {
         val koin = startWith()
-        assertIs<FakeEventRepository>(koin.get<EventRepository>())
-        assertIs<FakeRsvpRepository>(koin.get<RsvpRepository>())
         assertIs<FakeCheckInRepository>(koin.get<CheckInRepository>())
     }
 
     @Test
-    fun `event switch line binds the real event repository`() {
-        val koin = startWith(module { single<EventRepository> { get<OfflineFirstEventRepository>() } })
+    fun `member, chapter, topic, event and rsvp data come from the real repositories and the functions API`() {
+        val koin = startWith()
+        assertIs<OfflineFirstMemberRepository>(koin.get<MemberRepository>())
+        assertIs<OfflineFirstChapterRepository>(koin.get<ChapterRepository>())
+        assertIs<OfflineFirstTopicRepository>(koin.get<TopicRepository>())
         assertIs<OfflineFirstEventRepository>(koin.get<EventRepository>())
+        assertIs<OfflineFirstRsvpRepository>(koin.get<RsvpRepository>())
+        assertEquals(BackendConfig.functionsUrl(koin.get<SupabaseConfig>().url), koin.get<NetworkConfig>().baseUrl)
     }
 
     @Test
-    fun `rsvp switch line binds the real rsvp repository`() {
-        val koin = startWith(module { single<RsvpRepository> { get<OfflineFirstRsvpRepository>() } })
-        assertIs<OfflineFirstRsvpRepository>(koin.get<RsvpRepository>())
+    fun `auth is bound to the real repository`() {
+        val koin = startWith()
+        assertFalse(koin.get<AuthRepository>() is FakeAuthRepository)
     }
 
     @Test

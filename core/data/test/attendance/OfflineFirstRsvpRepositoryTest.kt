@@ -72,6 +72,96 @@ class OfflineFirstRsvpRepositoryTest : RobolectricTests() {
         }
 
     @Test
+    fun refreshRsvpStoresAndReturnsTheFreshGoingStatus() =
+        runTest {
+            api.getRsvpReplies.enqueue(NetworkResult.Success(rsvpDto(RsvpStatusDto.Going)))
+
+            val result = repository.refreshRsvp(eventId)
+
+            assertEquals(DomainResult.Success(Rsvp(eventId, RsvpStatus.Going, updatedAt)), result)
+            assertEquals(
+                RsvpStatus.Going,
+                attendanceDao
+                    .observeRsvp(eventId.value)
+                    .first()
+                    ?.toDomain()
+                    ?.status,
+            )
+        }
+
+    @Test
+    fun refreshRsvpFailurePreservesCachedGoingStatus() =
+        runTest {
+            attendanceDao.upsertRsvp(rsvpDto(RsvpStatusDto.Going).toEntity())
+            api.getRsvpReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            val result = repository.refreshRsvp(eventId)
+
+            assertEquals(DomainResult.Failure(DomainError.Network), result)
+            assertEquals(
+                RsvpStatus.Going,
+                attendanceDao
+                    .observeRsvp(eventId.value)
+                    .first()
+                    ?.toDomain()
+                    ?.status,
+            )
+        }
+
+    @Test
+    fun refreshRsvpFailureWithNoCacheDoesNotStoreNotResponded() =
+        runTest {
+            api.getRsvpReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            val result = repository.refreshRsvp(eventId)
+
+            assertEquals(DomainResult.Failure(DomainError.Network), result)
+            assertEquals(null, attendanceDao.observeRsvp(eventId.value).first())
+        }
+
+    @Test
+    fun refreshRsvpReturnsAndCachesEachContractStatus() =
+        runTest {
+            val statuses =
+                listOf(
+                    RsvpStatusDto.Going to RsvpStatus.Going,
+                    RsvpStatusDto.Waitlisted(position = 4) to RsvpStatus.Waitlisted(position = 4),
+                    RsvpStatusDto.NotResponded to RsvpStatus.NotResponded,
+                    RsvpStatusDto.Cancelled to RsvpStatus.Cancelled,
+                )
+
+            statuses.forEach { (dtoStatus, domainStatus) ->
+                api.getRsvpReplies.enqueue(NetworkResult.Success(rsvpDto(dtoStatus)))
+                assertEquals(DomainResult.Success(Rsvp(eventId, domainStatus, updatedAt)), repository.refreshRsvp(eventId))
+                assertEquals(
+                    domainStatus,
+                    attendanceDao
+                        .observeRsvp(eventId.value)
+                        .first()
+                        ?.toDomain()
+                        ?.status,
+                )
+            }
+        }
+
+    @Test
+    fun refreshRsvpServerFailurePreservesCachedWaitlistPosition() =
+        runTest {
+            attendanceDao.upsertRsvp(rsvpDto(RsvpStatusDto.Waitlisted(position = 4)).toEntity())
+            api.getRsvpReplies.enqueue(NetworkResult.Failure(NetworkError.Unauthorized))
+
+            assertEquals(DomainResult.Failure(DomainError.Unauthorized), repository.refreshRsvp(eventId))
+            assertEquals(
+                RsvpStatus.Waitlisted(4),
+                attendanceDao
+                    .observeRsvp(eventId.value)
+                    .first()
+                    ?.toDomain()
+                    ?.status,
+            )
+        }
+
+    @Test
     fun rsvpReturnsConflictWhenAlreadyRsvpd() =
         runTest {
             api.rsvpReplies.enqueue(NetworkResult.Failure(NetworkError.Conflict(message = "Already RSVP'd")))

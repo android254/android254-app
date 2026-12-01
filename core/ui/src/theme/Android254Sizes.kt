@@ -218,6 +218,12 @@ object Android254Sizes {
 
     /** Length of a legend line sample in the network map. */
     val networkLegendLine = 24.dp
+
+    /** Side of a checkbox SelectableCard's box (Figma: OptionCard / Checkbox, 18dp). */
+    val selectableCheckbox = 18.dp
+
+    /** Side of the check drawn in a checked SelectableCard checkbox (Figma: Checkbox / Check, 14dp). */
+    val selectableCheck = 14.dp
 }
 
 internal val LocalSizes = staticCompositionLocalOf { Android254Sizes }

@@ -1,0 +1,11 @@
+# Supabase
+.branches
+.temp
+
+# Local secrets (GitHub OAuth dev app); copy .env.example to .env
+.env
+
+# dotenvx
+.env.keys
+.env.local
+.env.*.local

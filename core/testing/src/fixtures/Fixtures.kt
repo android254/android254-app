@@ -13,6 +13,7 @@ object Fixtures {
     val nairobi = PeopleFixtures.nairobi
     val mombasa = PeopleFixtures.mombasa
     val kisumu = PeopleFixtures.kisumu
+    val kampala = PeopleFixtures.kampala
     val online = PeopleFixtures.online
     val chapters = PeopleFixtures.chapters
 
@@ -20,11 +21,18 @@ object Fixtures {
     val compose = PeopleFixtures.compose
     val kotlinMultiplatform = PeopleFixtures.kotlinMultiplatform
     val kotlin = PeopleFixtures.kotlin
+    val coroutines = PeopleFixtures.coroutines
+    val composeMultiplatform = PeopleFixtures.composeMultiplatform
     val testing = PeopleFixtures.testing
     val architecture = PeopleFixtures.architecture
+    val roomAndSqlDelight = PeopleFixtures.roomAndSqlDelight
+    val ktorAndNetworking = PeopleFixtures.ktorAndNetworking
+    val dependencyInjection = PeopleFixtures.dependencyInjection
     val androidTv = PeopleFixtures.androidTv
     val gradle = PeopleFixtures.gradle
     val aiOnDevice = PeopleFixtures.aiOnDevice
+    val performance = PeopleFixtures.performance
+    val wearOsAndFoldables = PeopleFixtures.wearOsAndFoldables
     val topics = PeopleFixtures.topics
     val trendingTopics = PeopleFixtures.trendingTopics
 

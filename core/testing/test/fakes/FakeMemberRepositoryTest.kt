@@ -1,9 +1,9 @@
 package ke.kotlinke.android254.core.testing.fakes
 
 import androidx.paging.testing.asSnapshot
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.people.ProfileUpdate
-import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainException
 import ke.kotlinke.android254.core.domain.result.DomainResult
@@ -30,7 +30,7 @@ class FakeMemberRepositoryTest {
     @Test
     fun `observeMe fails with Unauthorized for a guest`() =
         runTest {
-            val repository = FakeMemberRepository(FakeSession(AuthState.Guest))
+            val repository = FakeMemberRepository(FakeSession(AuthDomain.Guest))
 
             assertEquals(DomainResult.Failure(DomainError.Unauthorized), repository.observeMe().first())
         }
@@ -85,7 +85,7 @@ class FakeMemberRepositoryTest {
     @Test
     fun `updateProfile fails with Unauthorized for a guest`() =
         runTest {
-            val repository = FakeMemberRepository(FakeSession(AuthState.Guest))
+            val repository = FakeMemberRepository(FakeSession(AuthDomain.Guest))
             val update =
                 ProfileUpdate(
                     displayName = "Njeri M.",
@@ -101,7 +101,7 @@ class FakeMemberRepositoryTest {
     @Test
     fun `refresh fails with Unauthorized for a guest`() =
         runTest {
-            val repository = FakeMemberRepository(FakeSession(AuthState.Guest))
+            val repository = FakeMemberRepository(FakeSession(AuthDomain.Guest))
 
             assertEquals(DomainResult.Failure(DomainError.Unauthorized), repository.refresh())
         }
@@ -109,7 +109,7 @@ class FakeMemberRepositoryTest {
     @Test
     fun `searchMembers first load fails with Unauthorized for a guest`() =
         runTest {
-            val repository = FakeMemberRepository(FakeSession(AuthState.Guest))
+            val repository = FakeMemberRepository(FakeSession(AuthDomain.Guest))
 
             val error =
                 assertFailsWith<DomainException> {
@@ -229,7 +229,7 @@ class FakeMemberRepositoryTest {
     @Test
     fun `observeDirectory fails its first load with Unauthorized for a guest`() =
         runTest {
-            val repository = FakeMemberRepository(FakeSession(AuthState.Guest))
+            val repository = FakeMemberRepository(FakeSession(AuthDomain.Guest))
 
             val failure =
                 assertFailsWith<DomainException> {
@@ -266,7 +266,7 @@ class FakeMemberRepositoryTest {
     @Test
     fun `observeSuggestions is empty for a guest`() =
         runTest {
-            val repository = FakeMemberRepository(FakeSession(AuthState.Guest))
+            val repository = FakeMemberRepository(FakeSession(AuthDomain.Guest))
 
             assertEquals(emptyList(), repository.observeSuggestions().first())
         }
@@ -288,7 +288,7 @@ class FakeMemberRepositoryTest {
             assertEquals(emptyList(), FakeMemberRepository(FakeSession()).observeTalks(Fixtures.brian.id).first())
             assertEquals(
                 emptyList(),
-                FakeMemberRepository(FakeSession(AuthState.Guest)).observeTalks(Fixtures.amani.id).first(),
+                FakeMemberRepository(FakeSession(AuthDomain.Guest)).observeTalks(Fixtures.amani.id).first(),
             )
         }
 
@@ -330,7 +330,7 @@ class FakeMemberRepositoryTest {
             )
             assertEquals(
                 DomainResult.Failure(DomainError.Unauthorized),
-                FakeMemberRepository(FakeSession(AuthState.Guest)).requestMentorship(Fixtures.amani.id),
+                FakeMemberRepository(FakeSession(AuthDomain.Guest)).requestMentorship(Fixtures.amani.id),
             )
         }
 }

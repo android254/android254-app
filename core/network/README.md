@@ -24,16 +24,21 @@ It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-dateti
 - `ItemsDto<T>`: list reply envelope, `{ "items": [...] }`.
 - `PageDto<T>`: paged reply envelope, `{ "items": [...], "nextCursor": ... }`.
 - `NetworkConfig(baseUrl)`: the backend origin, without `/v1`.
-- `createHttpClient(config, tokenStore, engine)`: builds the Ktor client; every path is under `/v1/`, with a bearer header from the token store.
-- `networkModule`: Koin `Module` binding one `HttpClient` and each of the 11 `*Api` interfaces. The app must bind `NetworkConfig` and `TokenStore`.
-- `AuthTokensDto(accessToken, refreshToken, expiresAt, memberId)`: the token pair the backend issues.
-- `RefreshRequestDto(refreshToken)`: the body of `POST auth/refresh`.
-- `GitHubTokenRequestDto(code, redirectUri)`: the body of `POST auth/github/token`.
-- `SignOutRequestDto(refreshToken)`: the body of `POST auth/sign-out`.
-- `AuthApi` (interface): the auth-flow endpoints, with no bearer token.
-- `AuthApi.gitHubAuthorizeUrl(redirectUri, state)`: builds the GitHub sign-in URL, with no request.
-- `AuthApi.exchangeGitHubCode(code, redirectUri)`: `POST auth/github/token`, giving `AuthTokensDto`.
-- `AuthApi.signOut(refreshToken)`: `POST auth/sign-out`, giving `Unit`.
+- `client/HttpClientBuilder` (internal): the one place the engine and shared plugins (JSON, default content type, base URL) are set. Each client adds its own plugins on top.
+- `client/BackendClient` (internal): the backend client, built by `HttpClientBuilder`. Every path is under `/v1/`, with a bearer header from the token store; an expired access token is refreshed through `RefreshSession`. A 400/401 (or unreadable) refresh clears the store; an unreachable server or 5xx keeps it.
+- `networkModule`: Koin `Module` binding the platform engine, `HttpClientBuilder`, `BackendClient` (also exposed as `HttpClient` for the `Ktor*Api` classes), each of the 11 `*Api` interfaces, and `auth/di/authNetworkModule`. The app must bind `NetworkConfig`, `SupabaseConfig` and `TokenStore`.
+- `client/AuthClient` (internal): the Supabase Auth client, built by `HttpClientBuilder`, on `<url>/auth/v1/` with the `apikey` header and no bearer token.
+- `auth/models/SupabaseConfig(url, publishableKey)`: the Supabase project.
+- `auth/models/AuthTokensDto(accessToken, refreshToken, expiresAt, memberId, isAnonymous)`: the session the app stores; `memberId` is the Supabase user id.
+- `auth/models/SupabaseSessionDto(...)` and `SupabaseUserDto(id, isAnonymous)`: a Supabase Auth session; `toAuthTokens()` turns it into `AuthTokensDto`.
+- `auth/models/PkceTokenRequestDto(authCode, codeVerifier)` and `RefreshTokenRequestDto(refreshToken)`: the bodies of `POST /auth/v1/token`.
+- `auth/AuthApi`: groups the auth calls, each a `fun interface` in its own file with an internal Supabase-backed `…Impl`:
+  - `GetGithubSignInUrl(redirectTo, codeChallenge)`: the Github (PKCE, S256) sign-in URL, with no request.
+  - `ExchangeCode(authCode, codeVerifier)`: `POST /auth/v1/token?grant_type=pkce`, giving `AuthTokensDto`.
+  - `SignInAnonymously()`: `POST /auth/v1/signup` with an empty body, giving a guest `AuthTokensDto`.
+  - `SignOut(accessToken)`: `POST /auth/v1/logout`, giving `Unit`.
+- `auth/RefreshSession` (internal): `POST /auth/v1/token?grant_type=refresh_token`. Only `BackendClient` uses it, so token refreshes can't race.
+- `auth/di/authNetworkModule` (internal): binds `AuthClient`, `AuthApi` and its calls, and `RefreshSession`; included by `networkModule`.
 - `TokenStore`: the signed-in tokens (`tokens`, `save`, `clear`). `awaitLoaded()` suspends until a persistent store has loaded its tokens; the client calls it before each request reads them, and the default returns at once.
 - `InMemoryTokenStore(initial)`: a `TokenStore` that keeps tokens in memory only.
 - `MemberDto(...)`: a member's profile, from the contract's `Member` model.

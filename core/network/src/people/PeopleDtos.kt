@@ -22,6 +22,7 @@ import kotlin.time.Instant
  * @property acceptsMentees whether the member accepts mentees. False when the payload omits it.
  * @property openToWork whether the member shows as open to work.
  * @property joinedOn the date the member joined.
+ * @property onboardingCompletedAt when the member finished onboarding, or null while they haven't.
  */
 @Serializable
 data class MemberDto(
@@ -39,6 +40,7 @@ data class MemberDto(
     val acceptsMentees: Boolean = false,
     val openToWork: Boolean,
     val joinedOn: LocalDate,
+    val onboardingCompletedAt: Instant? = null,
 )
 
 /**

@@ -60,6 +60,27 @@ internal const val MEMBER_TALKS_JSON = """
 }
 """
 
+/** The signed-in member after finishing onboarding, from `PUT /v1/me/onboarding`. */
+internal const val ONBOARDED_MEMBER_JSON = """
+{
+  "id": "mem_01",
+  "displayName": "Zawadi Otieno",
+  "githubHandle": "zawadi",
+  "avatarUrl": null,
+  "headline": "Android engineer",
+  "bio": null,
+  "homeChapterId": "chp_nairobi",
+  "followedChapterIds": ["chp_nairobi", "chp_online"],
+  "topicIds": ["top_compose", "top_kmp"],
+  "links": [
+    { "type": "GITHUB", "url": "https://github.com/zawadi" }
+  ],
+  "openToWork": false,
+  "joinedOn": "2026-03-14",
+  "onboardingCompletedAt": "2026-11-22T08:40:00.123Z"
+}
+"""
+
 /** A paged `Member` reply from `GET /v1/members`, with a next cursor. */
 internal const val MEMBERS_PAGE_JSON = """
 {
@@ -87,7 +108,8 @@ internal const val CHAPTERS_JSON = """
 """
 
 /** `Topic` from the contract's People and topics → Models. */
-internal const val TOPIC_JSON = """{ "id": "top_compose", "name": "Jetpack Compose" }"""
+internal const val TOPIC_JSON =
+    """{ "id": "top_compose", "name": "Jetpack Compose", "category": "STACK", "description": "Declarative UI for Android" }"""
 
 /** A `{ "items": [ Topic ] }` reply from `GET /v1/topics` or `GET /v1/me/topics`. */
 internal const val TOPICS_JSON = """

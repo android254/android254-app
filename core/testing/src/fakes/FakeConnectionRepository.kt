@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.core.testing.fakes
 
 import androidx.paging.PagingData
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.community.Connection
 import ke.kotlinke.android254.core.domain.community.ConnectionState
 import ke.kotlinke.android254.core.domain.community.Network
@@ -10,7 +11,6 @@ import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.people.sharedTopics
 import ke.kotlinke.android254.core.domain.people.summary
-import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.ConnectionRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
@@ -61,7 +61,7 @@ class FakeConnectionRepository(
             .flatMapLatest { (state, all) ->
                 conditions.pager(
                     gate = {
-                        if (state !is AuthState.SignedIn) {
+                        if (state !is AuthDomain.SignedIn) {
                             DomainError.Unauthorized
                         } else {
                             null
@@ -77,7 +77,7 @@ class FakeConnectionRepository(
             source =
                 combine(session.state, connectionList) { state, all ->
                     when {
-                        state !is AuthState.SignedIn -> {
+                        state !is AuthDomain.SignedIn -> {
                             DomainResult.Failure(DomainError.Unauthorized)
                         }
 
@@ -103,7 +103,7 @@ class FakeConnectionRepository(
             whenFailed = { DomainResult.Failure(it) },
             source =
                 combine(session.state, connectionList) { state, all ->
-                    val viewer = (state as? AuthState.SignedIn)?.memberId?.let { id -> members.firstOrNull { it.id == id } }
+                    val viewer = (state as? AuthDomain.SignedIn)?.memberId?.let { id -> members.firstOrNull { it.id == id } }
                     if (viewer == null) {
                         DomainResult.Failure(DomainError.Unauthorized)
                     } else {
@@ -121,7 +121,7 @@ class FakeConnectionRepository(
             whenFailed = { DomainResult.Failure(it) },
             source =
                 combine(session.state, codes) { state, all ->
-                    val viewerId = (state as? AuthState.SignedIn)?.memberId
+                    val viewerId = (state as? AuthDomain.SignedIn)?.memberId
                     val code = viewerId?.let { all[it] }
                     when {
                         viewerId == null -> DomainResult.Failure(DomainError.Unauthorized)

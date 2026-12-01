@@ -1,0 +1,15 @@
+appId: ke.kotlinke.android254
+---
+- runFlow: ../subflows/launch-home.yaml
+
+# 01: the top of Home: chapter, greeting and the next meetup.
+- extendedWaitUntil:
+    visible: "Your next meetup"
+    timeout: 20000
+- takeScreenshot: 01-home
+
+# 02: scrolled to the shortcuts and trending topics.
+- scrollUntilVisible:
+    element: "Trending topics"
+    direction: DOWN
+- takeScreenshot: 02-home-scrolled

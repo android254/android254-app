@@ -5,14 +5,14 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.map
 import ke.kotlinke.android254.core.domain.analytics.Analytics
+import ke.kotlinke.android254.core.domain.auth.AuthRepository
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.community.Network
 import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.people.Topic
 import ke.kotlinke.android254.core.domain.people.sharedTopics
-import ke.kotlinke.android254.core.domain.repository.AuthRepository
-import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.ConnectionRepository
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.repository.TopicRepository
@@ -102,7 +102,7 @@ class DeveloperNetworkViewModel(
             connectivity.isOnline.collect { online -> setState { copy(offline = !online) } }
         }
         viewModelScope.launch {
-            auth.authState.collect { auth -> setState { copy(guest = auth !is AuthState.SignedIn) } }
+            auth.auth.collect { auth -> setState { copy(guest = auth !is AuthDomain.SignedIn) } }
         }
         viewModelScope.launch {
             retries
