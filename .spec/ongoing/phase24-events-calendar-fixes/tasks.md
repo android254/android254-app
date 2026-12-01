@@ -43,12 +43,12 @@ Heavy task: dispatch the implementer on Sonnet.
 **Serves:** R2
 **Files:** `core/data/src/events/OfflineFirstEventRepository.kt`, `core/data/src/events/EventRemoteMediator.kt`, `core/data/test/events/OfflineFirstEventRepositoryTest.kt`, `core/data/test/events/EventRemoteMediatorTest.kt`
 
-- [ ] Change `refresh(chapterId)` to fetch every page (`fetchAllChapterEvents`) and store them as the chapter's full list in one transaction, the way `syncChapter` does (reuse its code path rather than copy it). Keep the return contract in the KDoc; update the KDoc text if it describes only the first page.
-- [ ] In `EventRemoteMediator.initialize()`, return `SKIP_INITIAL_REFRESH` when `eventDao.remoteKey(chapterId)?.lastSyncedAt` is not null, otherwise `LAUNCH_INITIAL_REFRESH`. Update the class KDoc to say so.
-- [ ] Test: with 45 events served in pages of 20, after `refresh` `eventDao.chapterEventIds` holds all 45 IDs in `startsAt` order, and a failed page leaves the previous list unchanged.
-- [ ] Test: `initialize()` returns `LAUNCH_INITIAL_REFRESH` with no remote key and `SKIP_INITIAL_REFRESH` after a stored sync.
-- [ ] Check: `./kotlin test -p android --include-module=<core data module>`
-- [ ] Commit: `fix(data): keep a chapter's full event list on refresh`
+- [x] Change `refresh(chapterId)` to fetch every page (`fetchAllChapterEvents`) and store them as the chapter's full list in one transaction, the way `syncChapter` does (reuse its code path rather than copy it). Keep the return contract in the KDoc; update the KDoc text if it describes only the first page.
+- [x] In `EventRemoteMediator.initialize()`, return `SKIP_INITIAL_REFRESH` when `eventDao.remoteKey(chapterId)?.lastSyncedAt` is not null, otherwise `LAUNCH_INITIAL_REFRESH`. Update the class KDoc to say so.
+- [x] Test: with 45 events served in pages of 20, after `refresh` `eventDao.chapterEventIds` holds all 45 IDs in `startsAt` order, and a failed page leaves the previous list unchanged.
+- [x] Test: `initialize()` returns `LAUNCH_INITIAL_REFRESH` with no remote key and `SKIP_INITIAL_REFRESH` after a stored sync.
+- [x] Check: `./kotlin test -p android --include-module=<core data module>`
+- [x] Commit: `fix(data): keep a chapter's full event list on refresh`
 
 ### Task 4: EventsViewModel and EventsRoute on the date window
 **Serves:** R3, R4, R5, R6, R7

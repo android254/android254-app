@@ -21,6 +21,9 @@ import kotlin.time.Instant
 /**
  * Pages one chapter's events from [EventsApi] into the cache that `EventDao.pagingSource` reads.
  *
+ * [initialize] skips the initial REFRESH when the chapter's list has been synced before (its remote key has a
+ * `lastSyncedAt`), and launches it otherwise.
+ *
  * A REFRESH loads the first page and replaces the chapter's list. An APPEND loads the page after the stored cursor and
  * adds its events after the last position, skipping events the list already holds. A PREPEND has nothing to load, so it
  * ends at once. A failed load writes nothing and returns [RemoteMediator.MediatorResult.Error].
@@ -37,7 +40,12 @@ internal class EventRemoteMediator(
     private val clock: Clock = Clock.System,
     private val onRefreshStored: () -> Unit = {},
 ) : RemoteMediator<Int, EventWithDetails>() {
-    override suspend fun initialize(): InitializeAction = InitializeAction.LAUNCH_INITIAL_REFRESH
+    override suspend fun initialize(): InitializeAction =
+        if (eventDao.remoteKey(chapterId.value)?.lastSyncedAt != null) {
+            InitializeAction.SKIP_INITIAL_REFRESH
+        } else {
+            InitializeAction.LAUNCH_INITIAL_REFRESH
+        }
 
     override suspend fun load(
         loadType: LoadType,

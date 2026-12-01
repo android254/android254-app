@@ -349,11 +349,11 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
 
             val shown =
                 repository.observeEvents(ChapterId("chp_nairobi")).awaitPresented {
-                    it.refresh is LoadState.Error && it.items.isNotEmpty()
+                    it.refresh is LoadState.NotLoading && it.items.isNotEmpty()
                 }
 
-            assertIs<LoadState.Error>(shown.refresh)
             assertEquals(listOf("evt_2", "evt_1"), shown.items.map { it.id.value })
+            assertEquals(1, api.chapterEvents.remaining)
         }
 
     @Test
@@ -372,6 +372,36 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
             assertNotNull(eventDao.observeEvent("evt_2").first())
             assertEquals(listOf("ses_1"), sessionDao.observeSessions("evt_1").first().map { it.session.id })
             assertEquals(listOf("ses_2"), sessionDao.observeSessions("evt_2").first().map { it.session.id })
+        }
+
+    @Test
+    fun refreshStoresEveryPageAsTheChapterListInStartsAtOrder() =
+        runTest {
+            val events = (1..45).map { eventDto("evt_${it.toString().padStart(2, '0')}", startsAt = Instant.parse("2027-01-22T17:00:00Z") + it.minutes) }
+            val pages = events.chunked(20)
+            pages.forEachIndexed { index, chunk ->
+                val nextCursor = "c${index + 1}".takeIf { index < pages.lastIndex }
+                api.chapterEvents.enqueue(NetworkResult.Success(PageDto(items = chunk, nextCursor = nextCursor)))
+            }
+            repeat(events.size) { api.sessions.enqueue(NetworkResult.Success(ItemsDto(emptyList()))) }
+
+            val result = repository.refresh(ChapterId("chp_nairobi"))
+
+            assertIs<DomainResult.Success<Unit>>(result)
+            assertEquals(events.map { it.id }, eventDao.chapterEventIds("chp_nairobi"))
+        }
+
+    @Test
+    fun refreshWithAFailedPageKeepsThePreviousChapterList() =
+        runTest {
+            cacheChapterList(listOf(eventDto("evt_old")))
+            api.chapterEvents.enqueue(NetworkResult.Success(PageDto(items = listOf(eventDto("evt_1")), nextCursor = "c1")))
+            api.chapterEvents.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            val result = repository.refresh(ChapterId("chp_nairobi"))
+
+            assertEquals(DomainError.Network, assertIs<DomainResult.Failure>(result).error)
+            assertEquals(listOf("evt_old"), eventDao.chapterEventIds("chp_nairobi"))
         }
 
     @Test

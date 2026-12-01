@@ -60,6 +60,21 @@ class EventRemoteMediatorTest : RobolectricTests() {
     }
 
     @Test
+    fun initializeLaunchesTheInitialRefreshBeforeAnySync() =
+        runTest {
+            assertEquals(RemoteMediator.InitializeAction.LAUNCH_INITIAL_REFRESH, mediator.initialize())
+        }
+
+    @Test
+    fun initializeSkipsTheInitialRefreshAfterASync() =
+        runTest {
+            api.chapterEvents.enqueue(page(listOf("evt_1"), nextCursor = null))
+            mediator.load(LoadType.REFRESH, emptyState())
+
+            assertEquals(RemoteMediator.InitializeAction.SKIP_INITIAL_REFRESH, mediator.initialize())
+        }
+
+    @Test
     fun refreshStoresThePageInServerOrderAndItsCursor() =
         runTest {
             api.chapterEvents.enqueue(page(listOf("evt_1", "evt_2", "evt_3"), nextCursor = "c2"))

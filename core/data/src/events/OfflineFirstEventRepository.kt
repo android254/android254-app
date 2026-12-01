@@ -216,19 +216,21 @@ class OfflineFirstEventRepository(
         }.distinctUntilChanged()
 
     /**
-     * Fetches the first page of [chapterId]'s events and stores it the way the paged list's REFRESH does, then fetches and
-     * stores each event's sessions. Returns the first failure, mapped. A page that was fetched stays cached either way.
+     * Fetches every page of [chapterId]'s events and stores them as the chapter's full list, the way the background sync
+     * does, then fetches and stores each event's sessions. Returns the first failure, mapped. When a page fails nothing is
+     * stored, so the previous list stays. The sessions fetched before a failure stay cached either way.
      */
     override suspend fun refresh(chapterId: ChapterId): DomainResult<Unit> {
-        val page =
-            when (val result = eventsApi.getChapterEvents(chapterId.value, cursor = null, limit = EVENT_PAGE_SIZE)) {
-                is NetworkResult.Failure -> return DomainResult.Failure(result.error.toDomainError())
-                is NetworkResult.Success -> result.value
+        val events =
+            try {
+                fetchAllChapterEvents(chapterId.value)
+            } catch (exception: DomainException) {
+                return DomainResult.Failure(exception.error)
             }
-        storeFirstPage(transactionRunner, eventDao, chapterId.value, page, Clock.System.now())
+        storeChapterList(chapterId.value, events)
 
         var firstError: NetworkError? = null
-        for (event in page.items) {
+        for (event in events) {
             when (val result = eventsApi.getSessions(event.id)) {
                 is NetworkResult.Success -> sessionDao.upsertSessions(event.id, result.value.items.map { it.toEntities() })
                 is NetworkResult.Failure -> firstError = firstError ?: result.error
@@ -263,10 +265,7 @@ class OfflineFirstEventRepository(
                 snapshotFetcher = { fetchAllChapterEvents(chapterId).also { fetchedEvents = it } },
                 localIdReader = { eventDao.chapterEventIds(chapterId) },
                 idSelector = { it.id },
-                modelUpdater = { events ->
-                    eventDao.upsertEvents(events.map { it.toGraph() })
-                    eventDao.replaceChapterList(chapterId, events.map { it.id }.distinct(), null, Clock.System.now())
-                },
+                modelUpdater = { events -> storeChapterList(chapterId, events) },
                 modelDeleter = { staleIds ->
                     val stillListed = eventDao.listedEventIds(staleIds).toSet()
                     val orphaned = staleIds.filterNot { it in stillListed }
@@ -279,6 +278,17 @@ class OfflineFirstEventRepository(
             return false
         }
         return suspendRunCatching { syncUpcomingSessions(fetchedEvents) }.getOrDefault(false)
+    }
+
+    /** Stores [events] and makes them [chapterId]'s whole list, in one transaction. */
+    private suspend fun storeChapterList(
+        chapterId: String,
+        events: List<EventDto>,
+    ) {
+        transactionRunner.inTransaction {
+            eventDao.upsertEvents(events.map { it.toGraph() })
+            eventDao.replaceChapterList(chapterId, events.map { it.id }.distinct(), null, Clock.System.now())
+        }
     }
 
     /**
