@@ -8,7 +8,8 @@ Module names differ from paths (e.g. `local`, `data`, `domain`, `testing`, `even
          └─> 4. EventsViewModel and EventsRoute on the window
                └─> 5. Calendar and day-list UI
                      └─> 7. Animate week ↔ month
-                           └─> 6. Cleanup and full checks
+                           └─> 8. Remove the side drawer
+                                 └─> 6. Cleanup and full checks
 3. refresh and mediator keep the full list
    (independent of 1–2; must land before 4 is checked on a device)
 ```
@@ -102,3 +103,14 @@ Read `core/ui/README.md` first; if it lists motion tokens or an animation helper
 - [ ] Tests, `EventsCalendarTest`: `selectedWeekRow` for a date in the first row, a middle row, and the last row of a six-row month.
 - [ ] Check: `./kotlin test -p android --include-module=<events impl module>` and `./kotlin build -p android`; render the Events week and month previews and confirm they look as they did after Task 5. The motion itself is the maintainer's device check (no emulator or device without permission).
 - [ ] Commit: `feat(events): animate the calendar between week and month`
+
+### Task 8: Remove the side drawer
+**Serves:** R11
+**Files:** `shared/src/navigation/AppShell.kt`, `core/navigation/src/LocalAppMenu.kt` (delete), `feature/events/events-impl/src/list/EventsRoute.kt`, `feature/events/events-impl/src/list/EventsContent.kt`, `core/ui/composeResources/values/strings.xml`, `core/ui/src/resources/Android254Strings.kt`
+
+- [ ] In `AppShell.kt`, remove the `ModalNavigationDrawer`, `drawerState`, `ModalDrawerSheet` and the `LocalOpenAppMenu` provider; the shell renders its content and bottom bar or rail directly. Keep `AppShellPreviewProvider`'s cases.
+- [ ] Delete `core/navigation/src/LocalAppMenu.kt`. Remove `onOpenMenu` from `EventsRoute`, `EventsContent` and `EventsHeader`, and the menu `IconButton`; the rest of the header keeps its place. Update the Events previews.
+- [ ] Delete `events_open_menu` and `EventsOpenMenu`, and any import or helper left with no callers.
+- [ ] Add to the walkthrough's Task 8 entry a line starting `PR note:` saying that the side drawer was removed because it only repeated the bottom bar's tabs and isn't needed yet.
+- [ ] Check: the R11 grep prints nothing; `./kotlin build -p android`; `./kotlin test -p android --include-module=<shared module>`.
+- [ ] Commit: `refactor(navigation): remove the unused side drawer`

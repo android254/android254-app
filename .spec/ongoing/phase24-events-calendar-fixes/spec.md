@@ -58,6 +58,12 @@
 - The implementer picks the duration and easing from the Material 3 motion tokens. No other calendar animation is added, though moving between months with five and six rows may animate the height too.
 - **Check:** `EventsCalendarTest` on the selected date's row index in the month grid (first row, middle row, last row of a six-row month); the week and month previews render the same as before the change; read the semantics in week mode; the maintainer watches the switch both ways on a device.
 
+### R11. No side drawer
+- The app shell has no navigation drawer, and the Events header has no menu button. Every tab stays reachable from the bottom bar or rail.
+- `LocalOpenAppMenu` and the `events_open_menu` string are deleted, along with anything else left with no callers.
+- The PR description says the drawer was removed because it only repeated the bottom bar's tabs and there's no need for it yet (the docs already list it as post-MVP).
+- **Check:** `grep -rn "ModalNavigationDrawer\|LocalOpenAppMenu\|events_open_menu\|EventsOpenMenu" shared core feature` prints nothing; `./kotlin build -p android`; `./kotlin test -p android --include-module=<shared module>`; the walkthrough has the PR note.
+
 ## Non-Functional Requirements
 
 - **NF1. Accessibility unchanged:** each day still reads as a radio button with date, today, event count and selected state; the count is always known now that the window is local. Checked by reading the semantics block and on the maintainer's TalkBack pass.

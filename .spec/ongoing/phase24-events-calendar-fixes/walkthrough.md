@@ -2,14 +2,12 @@
 
 ## Current state
 
-- Tasks 1–5 done: the Room window query, `observeEvents(chapterId, from, to)`, `refresh` keeping the full list, and the ViewModel and Route on the window (no paging). Task 5 done too: calendar and day-list UI. Next: Task 7 (animate week ↔ month), then Task 6 (cleanup and full checks).
-- Open: Retry does nothing when the home chapter itself failed to load (R4 has no re-collect hook). `now` refreshes only when window events emit, so it goes stale after midnight. Both are for the maintainer to decide.
-- Follow-up: `EventRemoteMediator.load(REFRESH)` still stores only the first page if paging triggers an explicit refresh. R2 doesn't cover it, and the paged reader has no callers after this phase.
-- Module names differ from paths: core/local is `local`, core/data is `data`, core/testing is `testing`. Get the others from `./kotlin show modules`. Use `-p android --include-module=<name>` (no Xcode).
-- Agents must not search outside the repo (a `find /` in Task 1 set off macOS folder prompts). Gradle's log gives the test counts.
-- Known lint failures from Task 1: ktlint in `core/local/test/events/EventDaoWindowTest.kt:46,63`, and detekt TooManyFunctions on `EventDao.kt`. These are open, to fix before Task 6's lint check.
-- `scripts/lint.sh --format` also touches files outside the task. Revert those.
-- Open: the R10 week ↔ month animation (Task 7) runs after Task 5.
+- Tasks 1–5 done (window query, `observeEvents(chapterId, from, to)`, full-list refresh, ViewModel and Route on the window, calendar and day-list UI). Next session: Task 7 (animate week ↔ month), then Task 8 (remove the side drawer, R11, with a `PR note:`), then Task 6 (cleanup and full checks).
+- Module names differ from paths: core/local is `local`, core/data is `data`, core/testing is `testing`, the events module is `events-impl`. Get the others from `./kotlin show modules`. Use `-p android --include-module=<name>` (no Xcode).
+- Agents must not search outside the repo (a `find /` in Task 1 set off macOS folder prompts). `scripts/lint.sh --format` also touches files outside the task; revert those.
+- Known lint failures from Task 1: ktlint in `core/local/test/events/EventDaoWindowTest.kt:46,63`, and detekt TooManyFunctions on `EventDao.kt`. Task 6 must clear them. How to handle the detekt one (suppress, threshold or split) is the maintainer's call.
+- Open for the maintainer: Retry does nothing when the home chapter failed to load; `now` goes stale after midnight; the Events previews haven't been rendered (no render task); the online and offline device check.
+- Follow-up: `EventRemoteMediator.load(REFRESH)` still stores only the first page on an explicit paging refresh (outside R2).
 
 ## How to verify
 
