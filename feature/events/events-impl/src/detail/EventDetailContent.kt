@@ -87,6 +87,7 @@ import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailEvent
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailUiState
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.PendingAction
+import ke.kotlinke.android254.feature.events.impl.formatEatTime
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant

@@ -71,13 +71,13 @@ Heavy task: dispatch the implementer on Sonnet.
 
 Read `core/ui/README.md` first and reuse existing components.
 
-- [ ] Change `CalendarPanel(selectedDate, calendarMode, onEvent)`, `CalendarGrid(dates, selectedDate, today, daySummaries, onEvent)` and the day list (`selectedDate`, `events`, `rsvpedEventIds`, `isEmptyDay`, `nextEventDate`, callbacks) to take only these fields. Dots and the workshop mark read `daySummaries[date]`.
-- [ ] Move `formatEatTime` and the month and weekday helpers from `EventDetailPresentation.kt` into `EventDates.kt` (internal) and use them for the list's time line and the week, month and day labels; delete the list's own AM/PM code and `TimeZone.of("Africa/Nairobi")`.
-- [ ] Add strings for the weekday letters, the day's accessibility label and states ("today", "selected", "%d events", "Today, selected", "Today", "Selected", "Not selected"), "You're RSVP'd", "Online" and "Open menu", and use them; the visible English stays the same.
-- [ ] Make the day list a `LazyColumn` whose state is keyed on the selected date and filter.
-- [ ] Update `EventsPreviewProvider`: week, month, Past filter with an upcoming-only day (no dot), empty day with and without a next date, loading, error, offline. Keep `@Android254ScreenPreviews`, `@Android254WidePreviews` and `ScreenPreviewWrapper`.
-- [ ] Check: `./kotlin build -p android`; render the Events previews and confirm the Past preview shows no dot on the upcoming-only day.
-- [ ] Commit: `fix(events): pass calendar components only what they use`
+- [x] Change `CalendarPanel(selectedDate, calendarMode, onEvent)`, `CalendarGrid(dates, selectedDate, today, daySummaries, onEvent)` and the day list (`selectedDate`, `events`, `rsvpedEventIds`, `isEmptyDay`, `nextEventDate`, callbacks) to take only these fields. Dots and the workshop mark read `daySummaries[date]`.
+- [x] Move `formatEatTime` and the month and weekday helpers from `EventDetailPresentation.kt` into `EventDates.kt` (internal) and use them for the list's time line and the week, month and day labels; delete the list's own AM/PM code and `TimeZone.of("Africa/Nairobi")`.
+- [x] Add strings for the weekday letters, the day's accessibility label and states ("today", "selected", "%d events", "Today, selected", "Today", "Selected", "Not selected"), "You're RSVP'd", "Online" and "Open menu", and use them; the visible English stays the same.
+- [x] Make the day list a `LazyColumn` whose state is keyed on the selected date and filter.
+- [x] Update `EventsPreviewProvider`: week, month, Past filter with an upcoming-only day (no dot), empty day with and without a next date, loading, error, offline. Keep `@Android254ScreenPreviews`, `@Android254WidePreviews` and `ScreenPreviewWrapper`.
+- [x] Check: `./kotlin build -p android`; render the Events previews and confirm the Past preview shows no dot on the upcoming-only day.
+- [x] Commit: `fix(events): pass calendar components only what they use`
 
 ### Task 6: Cleanup and full checks
 **Serves:** R9, NF2

@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Tasks 1–4 done: the Room window query, `observeEvents(chapterId, from, to)`, `refresh` keeping the full list, and the ViewModel and Route on the window (no paging). Next: Task 5 (calendar and day-list UI).
+- Tasks 1–5 done: the Room window query, `observeEvents(chapterId, from, to)`, `refresh` keeping the full list, and the ViewModel and Route on the window (no paging). Task 5 done too: calendar and day-list UI. Next: Task 7 (animate week ↔ month), then Task 6 (cleanup and full checks).
 - Open: Retry does nothing when the home chapter itself failed to load (R4 has no re-collect hook). `now` refreshes only when window events emit, so it goes stale after midnight. Both are for the maintainer to decide.
 - Follow-up: `EventRemoteMediator.load(REFRESH)` still stores only the first page if paging triggers an explicit refresh. R2 doesn't cover it, and the paged reader has no callers after this phase.
 - Module names differ from paths: core/local is `local`, core/data is `data`, core/testing is `testing`. Get the others from `./kotlin show modules`. Use `-p android --include-module=<name>` (no Xcode).
@@ -16,6 +16,7 @@
 - Task 1: `./kotlin test -p android --include-module=local`
 - Task 2: `./kotlin test -p android --include-module=data --include-module=testing`
 - Task 3: `./kotlin test -p android --include-module=data`
+- Task 5: `./kotlin build -p android`; maintainer renders the Events previews (no preview render task) and confirms the Past preview has no dot on the upcoming-only day.
 - Task 4: `./kotlin test -p android --include-module=events-impl`; `grep -rn "Paging\|pagingItems\|PagesChanged" feature/events/events-impl/src/list` prints nothing
 
 ## Changes by task
@@ -39,6 +40,12 @@
 - `EventsUiState` and `EventsViewModel` work on `windowEvents` with `refreshing` and `refreshFailed`, and one RSVP/sessions pipeline. `refresh` runs on a chapter change and on Retry (only when a chapter is loaded). The Route only collects. `EventsContent` was changed just enough to compile: dots use `daySummaries`, and the append skeletons are gone.
 - Tests: `EventsCalendarTest` covers the window, summaries and next date. `EventsViewModelTest` builds its events from the home chapter's id (`Fixtures.me.homeChapter` is Mombasa), and drives failure and recovery through `FakeConditionsState(offline = …)`. 52 tests pass.
 - Reviewer NOTES: a Retry after a home-chapter failure is a visible no-op, and `now` goes stale after midnight without an emission.
+### Task 5: Calendar and day-list UI
+- `EventsContent.kt`: `CalendarPanel` (also takes `today` and `daySummaries` to pass down), `CalendarGrid` and `SelectedDayList` take only the fields they use. The day list is a `LazyColumn` inside `key(selectedDate, timeFilter)`. `Filters` takes only `timeFilter`.
+- `EventDates.kt` (new): `formatEatTime`, `weekday`, `month` and a new `fullMonth`, moved from `EventDetailPresentation.kt`, with one import change in `EventDetailContent.kt`. The list's own AM/PM code and `TimeZone.of` are gone.
+- 22 strings in `core/ui` (`strings.xml`, `Android254Strings`): weekday letters, day and state labels, "You're RSVP'd", "Online", "Open menu". The README is unchanged, since no component changed.
+- Previews: week, month, Past with an upcoming-only day, empty day with and without a next date, loading, error, offline.
+- Reviewer NOTES: `IconButtonLabel`, `startOfWeek` and `Week || Month` are left for Task 6. The previews were judged from the provider, not rendered.
 
 ## Deviations from spec
 
