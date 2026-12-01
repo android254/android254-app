@@ -1,8 +1,8 @@
 package ke.kotlinke.android254.core.testing.fakes
 
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.people.Chapter
-import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.ChapterRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
@@ -53,7 +53,7 @@ class FakeChapterRepository(
             source =
                 combine(session.state, chapterList, homeId) { state, all, id ->
                     when {
-                        state !is AuthState.SignedIn -> {
+                        state !is AuthDomain.SignedIn -> {
                             DomainResult.Failure(DomainError.Unauthorized)
                         }
 

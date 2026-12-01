@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -119,8 +118,6 @@ fun EventCardFeatured(
                         text = overline,
                         style = mono.overline,
                         color = colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = title,
@@ -138,8 +135,6 @@ fun EventCardFeatured(
                             text = venueLine,
                             style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -167,16 +162,13 @@ fun EventCardFeatured(
                                 ),
                         )
                     }
-                    Spacer(Modifier.weight(1f))
-                    if (sessionsLabel != null) {
-                        Text(
-                            text = sessionsLabel,
-                            style = mono.meta,
-                            color = colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    Text(
+                        text = sessionsLabel.orEmpty(),
+                        style = mono.meta,
+                        color = colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
             Button(
@@ -235,12 +227,13 @@ fun EventCardCompact(
     title: String,
     metaLine: String,
     modifier: Modifier = Modifier,
+    rsvpBadge: (@Composable () -> Unit)? = null,
     spotsBadge: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val spacing = Android254Theme.spacing
     val colorScheme = MaterialTheme.colorScheme
-    Android254Card(modifier.fillMaxWidth(), onClick = onClick) {
+    Android254Card(modifier.fillMaxWidth(), onClick = onClick, elevated = false) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(spacing.space16),
@@ -273,6 +266,7 @@ fun EventCardCompact(
                     )
                 }
                 spotsBadge?.invoke()
+                rsvpBadge?.invoke()
             }
             Icon(
                 painter = painterResource(Android254Icons.ChevronRight),

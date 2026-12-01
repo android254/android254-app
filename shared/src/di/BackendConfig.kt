@@ -1,11 +1,16 @@
 package ke.kotlinke.android254.di
 
 /**
- * The backend origin the app talks to, without `/v1`. A placeholder until the real host is set: `docs/api/contract.md`
- * names no host, only the `/v1` base path.
+ * Where the backend lives. The `/v1` API is served by the Supabase project's Edge Functions, so its origin is
+ * [functionsUrl] of the project URL, and `NetworkConfig` adds `/v1`.
  */
 object BackendConfig {
-    const val BASE_URL = "https://api.example.com"
+    /** The API origin for a Supabase project URL: `https://<ref>.supabase.co` → `https://<ref>.supabase.co/functions`. */
+    fun functionsUrl(supabaseUrl: String): String = "${supabaseUrl.trimEnd('/')}/functions"
+
+    /** Used when `supabase.properties` is missing, i.e. `scripts/supabase-key.sh` wasn't run. */
+    const val SUPABASE_URL = "https://example.supabase.co"
+    const val SUPABASE_PUBLISHABLE_KEY = ""
 
     /**
      * Whether background sync and resend are scheduled. Off while repositories still read fakes, so no work runs against

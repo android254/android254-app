@@ -2,14 +2,14 @@ package ke.kotlinke.android254.feature.people.impl.profile
 
 import androidx.lifecycle.viewModelScope
 import ke.kotlinke.android254.core.domain.analytics.Analytics
+import ke.kotlinke.android254.core.domain.auth.AuthRepository
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.community.ConnectionState
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.people.MemberTalk
 import ke.kotlinke.android254.core.domain.people.Topic
 import ke.kotlinke.android254.core.domain.people.sharedTopics
-import ke.kotlinke.android254.core.domain.repository.AuthRepository
-import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.ConnectionRepository
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.repository.TopicRepository
@@ -124,7 +124,7 @@ class MemberProfileViewModel(
                         connections.observeConnectionState(memberId),
                         members.observeTalks(memberId),
                         topics.observeMyTopics(),
-                        auth.authState,
+                        auth.auth,
                     ) { member, connection, talks, mine, authState -> Sources(member, connection, talks, mine, authState) }
                 labels
                     .filterNotNull()
@@ -148,7 +148,7 @@ class MemberProfileViewModel(
         requesting: Boolean,
     ): MemberProfileUiState {
         val member = (member as? DomainResult.Success)?.value ?: return MemberProfileUiState.Error
-        val isMe = (authState as? AuthState.SignedIn)?.memberId == member.id
+        val isMe = (authState as? AuthDomain.SignedIn)?.memberId == member.id
         val status =
             when {
                 busy -> ConnectionStatus.Busy
@@ -260,7 +260,7 @@ class MemberProfileViewModel(
         val connection: DomainResult<ConnectionState>,
         val talks: List<MemberTalk>,
         val mine: List<Topic>,
-        val authState: AuthState,
+        val authState: AuthDomain,
     )
 }
 

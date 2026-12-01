@@ -2,17 +2,25 @@ package ke.kotlinke.android254.core.data.di
 
 import ke.kotlinke.android254.core.data.attendance.NetworkCheckInRepository
 import ke.kotlinke.android254.core.data.attendance.OfflineFirstRsvpRepository
+import ke.kotlinke.android254.core.data.auth.AuthRepositoryImpl
 import ke.kotlinke.android254.core.data.auth.SecureTokenStore
+import ke.kotlinke.android254.core.data.auth.ViewerDataCleaner
+import ke.kotlinke.android254.core.data.auth.ViewerDataCleanerImpl
+import ke.kotlinke.android254.core.data.auth.pkce.PkceGenerator
+import ke.kotlinke.android254.core.data.auth.pkce.PkceGeneratorImpl
 import ke.kotlinke.android254.core.data.community.OfflineFirstConnectionRepository
 import ke.kotlinke.android254.core.data.community.OfflineFirstJobRepository
 import ke.kotlinke.android254.core.data.events.OfflineFirstEventRepository
 import ke.kotlinke.android254.core.data.notifications.OfflineFirstNotificationRepository
+import ke.kotlinke.android254.core.data.onboarding.OnboardingRepositoryImpl
 import ke.kotlinke.android254.core.data.people.OfflineFirstChapterRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstMemberRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstTopicRepository
 import ke.kotlinke.android254.core.data.sync.ResendRunner
 import ke.kotlinke.android254.core.data.sync.Resendable
 import ke.kotlinke.android254.core.data.talks.OfflineFirstTalkSubmissionRepository
+import ke.kotlinke.android254.core.domain.auth.AuthRepository
+import ke.kotlinke.android254.core.domain.onboarding.OnboardingRepository
 import ke.kotlinke.android254.core.network.auth.TokenStore
 import ke.kotlinke.android254.core.network.di.networkModule
 import org.koin.core.module.Module
@@ -39,6 +47,10 @@ val dataModule: Module =
         includes(dataPlatformModule, networkModule)
 
         singleOf(::SecureTokenStore) { bind<TokenStore>() }
+        singleOf(::PkceGeneratorImpl) { bind<PkceGenerator>() }
+        singleOf(::ViewerDataCleanerImpl) { bind<ViewerDataCleaner>() }
+        singleOf(::AuthRepositoryImpl) { bind<AuthRepository>() }
+        singleOf(::OnboardingRepositoryImpl) { bind<OnboardingRepository>() }
         singleOf(::OfflineFirstEventRepository)
         singleOf(::OfflineFirstRsvpRepository)
         singleOf(::NetworkCheckInRepository)

@@ -1,10 +1,10 @@
 package ke.kotlinke.android254.feature.people.impl.profile
 
 import ke.kotlinke.android254.core.domain.analytics.Analytics
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.people.ProfileLinkType
-import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
@@ -106,7 +106,7 @@ class MemberProfileViewModelTest {
         runTest {
             val session = FakeSession()
             val viewModel = viewModel(Fixtures.kevin, session = session)
-            session.set(AuthState.Guest)
+            session.set(AuthDomain.Guest)
 
             viewModel.onEvent(MemberProfileEvent.Connect)
 

@@ -36,9 +36,9 @@ Read the tokens like this:
 | Type | `MaterialTheme.typography` | `MaterialTheme.typography.bodyLarge` |
 | Mono type | `Android254Theme.monoTypography` | `.meta`, `.overline`, `.code` |
 | Material shapes | `MaterialTheme.shapes` | `.small`, `.medium`, `.large` |
-| Semantic shapes | `Android254Theme.shapes` | `.card` (24dp), `.tile` (16dp), `.iconTile` (10dp), `.mark` (6dp), `.sheet` (top corners 24dp), `.toast`, `.button`, `.pill` |
+| Semantic shapes | `Android254Theme.shapes` | `.card` (24dp), `.tile` (16dp), `.iconTile` (10dp), `.mark` (6dp), `.checkbox` (2dp), `.sheet` (top corners 24dp), `.toast`, `.button`, `.pill` |
 | Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
-| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin`, `.logoTile`, `.sponsorMark`, `.sponsorMarkWide`, `.sponsorOverflowWidth`, `.topBarHeight`, `.stepProgressHeight`, `.selectableRadio`, `.selectableRadioBorder`, `.selectableRadioDot`, `.selectedCardBorder`, `.networkSpokeMin`, `.networkSpokeMax`, `.networkLinkStroke`, `.networkLinkDash`, `.networkCentreRing`, `.networkLegendLine` |
+| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin`, `.logoTile`, `.sponsorMark`, `.sponsorMarkWide`, `.sponsorOverflowWidth`, `.topBarHeight`, `.stepProgressHeight`, `.selectableRadio`, `.selectableRadioBorder`, `.selectableRadioDot`, `.selectedCardBorder`, `.selectableCheckbox`, `.selectableCheck`, `.networkSpokeMin`, `.networkSpokeMax`, `.networkLinkStroke`, `.networkLinkDash`, `.networkCentreRing`, `.networkLegendLine` |
 | Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
 | Motion tokens | `Android254Theme.motion` | `.DURATION_SHORT_MILLIS` (150), `.DURATION_MEDIUM_MILLIS` (300), `.STAGGER_STEP_MILLIS` (40), `.toastTravel` (24dp), `.BADGE_POP_FROM_SCALE`, `.swipeDismissDistance`, `.TOAST_TIMEOUT_MILLIS`, `.LONG_TOAST_TIMEOUT_MILLIS`, `.toastSpring()`, `.spatial(speed)`, `.effects(speed)` (springs, see Motion) |
 | Logo backdrop | `Android254Theme.logoBackdrop` | `.MIN_CONTRAST_RATIO` (3f), `.SAMPLE_SIZE` (32 px), `.ALPHA_THRESHOLD` (128): the wide sponsor logo's plate choice |
@@ -545,6 +545,26 @@ ListItem(
 )
 ```
 
+### RadioListItem
+
+A list row that is one choice out of several (Figma: the chapters sheet's home-chapter rows). A radio sits on the leading edge, with a headline and optional supporting text.
+
+- **Use when** a list offers one choice, such as picking a home chapter in a sheet.
+- **Don't use when** the choice is a card-sized option (use `SelectableCard`).
+- `RadioListItem(headline: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, supporting: String? = null)`.
+- The whole row is one radio button for TalkBack, with its selected state (`Role.RadioButton`). It has the 10% pressed state and the shared focus ring.
+- The radio is the same 20dp ring and 10dp dot as `SelectableCard`'s, in a 48dp slot. The headline is `bodyLarge` (as in `SettingsRow`), and the row follows `ListItem`'s heights and padding.
+- Preview: `RadioListItemPreview` shows a selected and an unselected row, in light, dark and at 200%.
+
+```kotlin
+RadioListItem(
+    headline = "Nairobi",
+    supporting = "1,240 members · Next meetup Sat 24 Jan",
+    selected = homeChapterId == "chp_nairobi",
+    onClick = { onPick("chp_nairobi") },
+)
+```
+
 ### ListItemIcon
 
 The 40dp leading tile for a `ListItem`: a 20dp icon on a primaryContainer tile with 12dp corners and an onPrimaryContainer icon, as in Figma.
@@ -561,11 +581,11 @@ A settings list row: a title with optional supporting text, an optional leading 
 - **Don't use when** the row is a list entry such as a person, event or job (use `ListItem`), or the control has more than one choice (use `SegmentedButton` or a sheet).
 
 - `SettingsRow(title: String, modifier: Modifier = Modifier, subtitle: String? = null, icon: DrawableResource? = null, trailing: SettingsRowTrailing = SettingsRowTrailing.Chevron, onClick: (() -> Unit)? = null)`.
-- `SettingsRowTrailing` is a sealed interface: `Switch(checked, onCheckedChange)`, `Chevron`, `Value(text)`, `External`, `Destructive` and `Action(label, onClick)`.
+- `SettingsRowTrailing` is a sealed interface: `Switch(checked, onCheckedChange)`, `Chevron`, `Value(text)`, `External`, `Destructive` and `Action(label, onClick, style = ButtonStyle.Text, leadingIcon = null)`. `Action`'s `style` and `leadingIcon` go to its `Button`. For example, a Follow toggle is `Outlined` "Follow" and `Tonal` "Following" with `Android254Icons.Check`.
 - Figma's leading icon is a bare 24dp glyph, not a `ListItemIcon` tile. `icon` comes from `Android254Icons`, and its colour is onSurfaceVariant (Destructive uses `error`). The onSurfaceVariant colour is assumed from the Figma render, because the icon colour isn't a Figma variable.
 - The title uses `bodyLarge` (Inter Regular 16/24), in onSurface. Destructive uses `error`, from the pure `SettingsRowTrailing.titleColor(colorScheme)`, which is unit-tested in `SettingsRowTest`. The subtitle uses `bodyMedium` in onSurfaceVariant, as in Figma.
 - `Switch` makes the whole row the toggle (`Role.Switch`, one TalkBack node with its checked state), so `onClick` is ignored. The switch inside is display-only. `Value` and `External` use a chevron or an external-link icon in the trailing slot, with no interaction of their own.
-- `Action` is a `Button` in the `Text` style, a 48dp touch target. It stays a separate TalkBack node, so the row doesn't merge it. The button is the row's only interactive element, so `onClick` is ignored.
+- `Action` is a `Button` (in the `Text` style by default), a 48dp touch target. It stays a separate TalkBack node, so the row doesn't merge it. The button is the row's only interactive element, so `onClick` is ignored.
 - The `Value` text is single-line and truncates with an ellipsis at 200% font, so the row keeps its height.
 - `SettingsRow` is built on an internal base shared with `ListItem`, which takes the headline style and colour. `ListItem` keeps its own API and look.
 
@@ -653,7 +673,7 @@ Two event cards from Figma (Cards, Event). `EventCardFeatured` is the hero card 
 - **Use when** an event needs a card: Featured for the one upcoming event to highlight, and Compact in a list of events.
 - **Don't use when** the item is a job, a session or a talk (use `JobCard` or `SessionCard` when they exist), or a ticket (use `TicketCard`).
 
-- `EventCardFeatured(overline, title, venueLine, modifier, rsvpBadge: (@Composable () -> Unit)? = null, attendees: List<String> = emptyList(), extraAttendees: Int = 0, sessionsLabel: String? = null, actionLabel: String, onAction: () -> Unit, onClick: () -> Unit)`. The overline is Mono/Overline in primary, the title is `headlineSmall`, and the venue line is `bodySmall` with a 16dp location icon. `rsvpBadge` is a `StatusBadge`, usually with `Success` and `showIcon`.
+- `EventCardFeatured(overline, title, venueLine, modifier, rsvpBadge: (@Composable () -> Unit)? = null, attendees: List<String> = emptyList(), extraAttendees: Int = 0, sessionsLabel: String? = null, actionLabel: String, onAction: () -> Unit, onClick: () -> Unit)`. The overline is Mono/Overline in primary, the title is `headlineSmall`, and the venue line is `bodySmall` with a 16dp location icon. `rsvpBadge` is a `StatusBadge`, usually with `Success` and `showIcon`. The overline, venue line and sessions label wrap rather than truncate, so at 200% font the card grows taller (Figma: Home / Font scale 200%). The sessions label takes the width left after the avatars and "+N going", end-aligned.
 - The Featured card has a 4dp brand strip along its top edge (`Android254Theme.brand.kotlinGradient`), clipped to the card's corners. The strip is decorative.
 - The information above the button is one button node: TalkBack reads the overline, title, venue, RSVP state, and "+N going" with the button role, and `onClick` runs on tap. The primary button is its own node, so TalkBack reaches it separately. The card's 16dp padding isn't part of that target.
 - The attendee stack shows at most three avatars (`avatarStack`), 32dp, overlapping by 8dp, each with a 2dp `surfaceCard` ring. The avatars are decorative and cleared from TalkBack. `extraAttendees` and any names past three make up the "+N going" label, which carries the meaning. `sessionsLabel` is Mono/Meta on the right.
@@ -1341,6 +1361,15 @@ The top app bar for a screen that isn't a tab (Figma: TopAppBar, 112:690), in `c
 - **200% font:** the row grows to fit a wrapped title, instead of clipping it.
 - **Previews:** `TopBarPreview` (`TopBarPreviewProvider`) covers a title with and without the arrow, with the close icon, with a trailing action, and a long title.
 
+### LogoTopBar
+
+The top bar of a tab's root: the app logo and a title, with no navigation icon, in `components/LogoTopBar.kt`. It is `LogoTopBar(title: String, modifier)`.
+
+- **Use when** a tab's root screen needs its bar, such as Home ("Android254") or Community ("Community").
+- **Don't use when** the screen can go back. Use `TopBar` for that.
+- **Layout:** a row at least `sizes.topBarHeight` (64dp) tall, with `spacing.screenMargin` side padding. It holds a 36dp `AppLogo`, then, `spacing.inlineGap` away, the title in `titleLarge` and onSurface. The title is a TalkBack heading, and the logo is decorative.
+- **Previews:** `LogoTopBarPreview`.
+
 ### StepProgressHeader
 
 The header of a multi-step flow: a mono overline and a determinate progress bar (Figma: StepIndicator, 112:717), in `components/StepProgressHeader.kt`. It is `StepProgressHeader(step: Int, total: Int, label: String, modifier)`.
@@ -1369,16 +1398,17 @@ The action bar at the foot of a multi-step flow: an outlined secondary and a fil
 
 ### SelectableCard
 
-A radio-style option card for choosing one of several options, such as a talk format or a speaking experience (Figma: OptionCard, 112:689 and 257:2048), in `components/SelectableCard.kt`. It is `SelectableCard(selected, title, description, onClick, modifier, trailingBadge: String? = null)`.
+An option card for a choice, such as a talk format, a speaking experience or a topic (Figma: OptionCard, 112:689 and 257:2048), in `components/SelectableCard.kt`. It is `SelectableCard(selected, title, description: String?, onClick, modifier, trailingBadge: String? = null, control: SelectableCardControl = Radio)`.
 
 - **Use when** a question has a few options, each with a short description. Use a `Chip` for filters and a `SegmentedButton` for a view switch.
-- **Radio:** the whole card is one `selectable` with `Role.RadioButton` and the selected state, so TalkBack reads it as a radio button. The 20dp radio sits in a 48dp touch slot at the leading edge.
-- **Layout:** a `shapes.tile` (16dp) card. The title is `titleSmall` in onSurface, the description is `bodySmall` in onSurfaceVariant, with `spacing.space2` between them. The optional `trailingBadge` is a neutral `StatusBadge`.
-- **Selected:** a primaryContainer fill, a `sizes.selectedCardBorder` (2dp) primary outline, and a 10dp primary dot in the radio. **Unselected:** a surfaceContainerLowest fill, a `sizes.outlineBorder` (1dp) outline, and an empty radio.
+- **Radio (`SelectableCardControl.Radio`, the default):** for one choice out of several. The whole card is one `selectable` with `Role.RadioButton` and the selected state, so TalkBack reads it as a radio button. The 20dp radio sits in a 48dp touch slot at the leading edge.
+- **Checkbox (`SelectableCardControl.Checkbox`):** for picking any number of options, such as onboarding topics. The whole card is one `toggleable` with `Role.Checkbox`, and `onClick` runs on each toggle. The `sizes.selectableCheckbox` (18dp) box has `shapes.checkbox` (2dp) corners and sits in the same 48dp slot. Checked is a primary fill with a `sizes.selectableCheck` (14dp) `Check` icon in onPrimary. Unchecked is a 2dp onSurfaceVariant outline.
+- **Layout:** a `shapes.tile` (16dp) card. The title is `titleSmall` in onSurface, the optional description is `bodySmall` in onSurfaceVariant, with `spacing.space2` between them. With no description, the title sits alone. The text has `spacing.space16` above and below, and the radio and text are centred vertically, so the card is as tall as its text plus 32dp. The optional `trailingBadge` is a neutral `StatusBadge` at the top edge.
+- **Selected:** a primaryContainer fill, a `sizes.selectedCardBorder` (2dp) primary outline, and a 10dp primary dot in the radio or a checked box. **Unselected:** a surfaceContainerLowest fill, a `sizes.outlineBorder` (1dp) outline, and an empty radio or box.
 - **Width:** the card hugs its content, capped at `sizes.cardMaxWidth`. Pass `Modifier.fillMaxWidth()` for a full-width option.
 - **Pressed and focus:** a 10% state layer while pressed, and the shared focus ring (see [Focus ring](#focus-ring)).
 - **200% font:** the card grows to fit wrapped text. The badge keeps its single-line label.
-- **Previews:** `SelectableCardPreview` (`SelectableCardPreviewProvider`) covers unselected and selected, with and without a badge, and a long title.
+- **Previews:** `SelectableCardPreview` (`SelectableCardPreviewProvider`) covers unselected and selected, with and without a badge, a long title, and a checked and an unchecked checkbox, one without a description.
 
 ### ConfirmDialog
 

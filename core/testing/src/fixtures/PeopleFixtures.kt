@@ -15,6 +15,7 @@ import ke.kotlinke.android254.core.domain.people.MemberTalk
 import ke.kotlinke.android254.core.domain.people.ProfileLink
 import ke.kotlinke.android254.core.domain.people.ProfileLinkType
 import ke.kotlinke.android254.core.domain.people.Topic
+import ke.kotlinke.android254.core.domain.people.TopicCategoryDomain
 import ke.kotlinke.android254.core.domain.people.TrendingTopic
 import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
@@ -36,7 +37,7 @@ internal object PeopleFixtures {
             name = NAIROBI,
             city = NAIROBI,
             kind = ChapterKind.City,
-            memberCount = 412,
+            memberCount = 1240,
         )
 
     /** The Mombasa chapter, which meets on the coast. */
@@ -46,7 +47,7 @@ internal object PeopleFixtures {
             name = MOMBASA,
             city = MOMBASA,
             kind = ChapterKind.City,
-            memberCount = 96,
+            memberCount = 310,
         )
 
     /** The Kisumu chapter, which meets by the lake. */
@@ -56,7 +57,17 @@ internal object PeopleFixtures {
             name = "Kisumu",
             city = "Kisumu",
             kind = ChapterKind.City,
-            memberCount = 58,
+            memberCount = 140,
+        )
+
+    /** The Kampala chapter, run with the Kotlin Uganda partner community. */
+    val kampala =
+        Chapter(
+            id = ChapterId("chapter-kampala"),
+            name = "Kampala",
+            city = "Kampala",
+            kind = ChapterKind.City,
+            memberCount = 520,
         )
 
     /** The online chapter. It has no city, so its [Chapter.city] is null. */
@@ -70,45 +81,74 @@ internal object PeopleFixtures {
         )
 
     /** Every chapter, in the order the app lists them. */
-    val chapters: List<Chapter> = listOf(nairobi, mombasa, kisumu, online)
+    val chapters: List<Chapter> = listOf(nairobi, mombasa, kisumu, kampala, online)
 
-    // Topics
+    // Topics: the onboarding options from Figma (Variant B), grouped by category.
 
     /** The Jetpack Compose topic. */
-    val compose = Topic(TopicId("topic-compose"), "Jetpack Compose")
-
-    /** The Kotlin Multiplatform topic. */
-    val kotlinMultiplatform = Topic(TopicId("topic-kmp"), "Kotlin Multiplatform")
+    val compose = Topic(TopicId("topic-compose"), "Jetpack Compose", TopicCategoryDomain.Stack, "Declarative UI for Android")
 
     /** The Kotlin language topic. */
-    val kotlin = Topic(TopicId("topic-kotlin"), "Kotlin")
+    val kotlin = Topic(TopicId("topic-kotlin"), "Kotlin 2.0+", TopicCategoryDomain.Stack, "The K2 compiler and new language features")
 
-    /** The testing topic. */
-    val testing = Topic(TopicId("topic-testing"), "Testing")
+    /** The coroutines and Flow topic. */
+    val coroutines = Topic(TopicId("topic-coroutines"), "Coroutines & Flow", TopicCategoryDomain.Stack, "Async work and reactive streams")
+
+    /** The Kotlin Multiplatform topic. */
+    val kotlinMultiplatform =
+        Topic(TopicId("topic-kmp"), "Kotlin Multiplatform", TopicCategoryDomain.Stack, "Share code across Android, iOS and web")
+
+    /** The Compose Multiplatform topic. */
+    val composeMultiplatform = Topic(TopicId("topic-cmp"), "Compose Multiplatform", TopicCategoryDomain.Stack, "Compose UI beyond Android")
 
     /** The app architecture topic. */
-    val architecture = Topic(TopicId("topic-architecture"), "Architecture")
+    val architecture = Topic(TopicId("topic-architecture"), "Modern architecture", TopicCategoryDomain.Architecture)
 
-    /** The Android TV topic. */
-    val androidTv = Topic(TopicId("topic-android-tv"), "Android TV")
+    /** The local database topic. */
+    val roomAndSqlDelight = Topic(TopicId("topic-room-sqldelight"), "Room & SQLDelight", TopicCategoryDomain.Architecture)
 
-    /** The Gradle build topic. */
-    val gradle = Topic(TopicId("topic-gradle"), "Gradle")
+    /** The networking topic. */
+    val ktorAndNetworking = Topic(TopicId("topic-ktor"), "Ktor & networking", TopicCategoryDomain.Architecture)
+
+    /** The testing topic. */
+    val testing = Topic(TopicId("topic-testing"), "Testing & CI/CD", TopicCategoryDomain.Architecture)
+
+    /** The dependency injection topic. */
+    val dependencyInjection = Topic(TopicId("topic-di"), "Dependency injection", TopicCategoryDomain.Architecture)
 
     /** The on-device AI topic. */
-    val aiOnDevice = Topic(TopicId("topic-ai-on-device"), "AI on device")
+    val aiOnDevice = Topic(TopicId("topic-ai-on-device"), "AI & Gemini Nano", TopicCategoryDomain.Emerging)
+
+    /** The performance topic. */
+    val performance = Topic(TopicId("topic-performance"), "Performance & benchmarks", TopicCategoryDomain.Emerging)
+
+    /** The Gradle build topic. */
+    val gradle = Topic(TopicId("topic-gradle"), "Gradle builds", TopicCategoryDomain.Emerging)
+
+    /** The Wear OS and foldables topic. */
+    val wearOsAndFoldables = Topic(TopicId("topic-wear-foldables"), "Wear OS & foldables", TopicCategoryDomain.Emerging)
+
+    /** The Android TV topic. It isn't an onboarding option, so it has no category. */
+    val androidTv = Topic(TopicId("topic-android-tv"), "Android TV", TopicCategoryDomain.Other)
 
     /** Every topic, in the order the app lists them. */
     val topics: List<Topic> =
         listOf(
             compose,
-            kotlinMultiplatform,
             kotlin,
-            testing,
+            coroutines,
+            kotlinMultiplatform,
+            composeMultiplatform,
             architecture,
-            androidTv,
-            gradle,
+            roomAndSqlDelight,
+            ktorAndNetworking,
+            testing,
+            dependencyInjection,
             aiOnDevice,
+            performance,
+            gradle,
+            wearOsAndFoldables,
+            androidTv,
         )
 
     /** Topics trending in the Nairobi chapter, most talked about first. */

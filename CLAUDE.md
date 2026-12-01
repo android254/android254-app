@@ -13,6 +13,11 @@
 - Update `core/ui/README.md` in the same commit as any component change, and `core/platform/README.md` in the same commit as any change to `core/platform`'s public API.
 - This applies to every agent and subagent working in this repo.
 
+## Supabase (`backend/`)
+- Local first: write every change as a migration, run and test it on the local stack in Docker (`supabase test db`, `scripts/smoke.sh`), and push to production only after the PR merges and with the team's OK. Never edit the production schema in the dashboard.
+- Before touching `backend/`, read `backend/README.md`, especially "Making a change" (RLS is automatic, but grants must be explicit, because production doesn't add them for you).
+- This applies to every agent and subagent working in this repo.
+
 <!-- donatello:start -->
 ## Articles and skills
 - `articles/` is for humans only: write-ups and learnings for people to read.

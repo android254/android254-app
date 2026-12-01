@@ -1,0 +1,384 @@
+appId: ke.kotlinke.android254
+---
+# Set the RSVP fake through the existing debug menu, then exercise the seeded meetup in the app.
+- runFlow: ../subflows/launch-home.yaml
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element: "Debug menu"
+    direction: DOWN
+- tapOn: "Debug menu"
+- extendedWaitUntil:
+    visible: "RSVP scenario"
+    timeout: 10000
+- tapOn: "Going"
+- tapOn: "Close"
+- tapOn: "Events"
+- extendedWaitUntil:
+    visible: "Upcoming"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Month"
+    commands:
+      - tapOn: "Month"
+- repeat:
+    while:
+      notVisible: "January 2027"
+    commands:
+      - tapOn: "Next"
+- tapOn: "2027-01-23, 1 events.*"
+- tapOn: "Nairobi meetup: January 2027"
+- extendedWaitUntil:
+    visible: "Westlands Tech Hub"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "RSVP for free"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "RSVP for free"
+- extendedWaitUntil:
+    visible: "RSVP confirmed"
+    timeout: 10000
+- assertVisible: "You’re in!"
+- assertVisible: "Done"
+- takeScreenshot: rsvp-going-confirmation
+- tapOn: "Done"
+- assertVisible: "You’re RSVP’d"
+- assertVisible: "Show my ticket"
+- assertVisible: "Cancel RSVP"
+
+# Keep RSVP dismisses the dialog without changing the confirmed RSVP; confirming returns to no RSVP.
+- tapOn: "Cancel RSVP"
+- assertVisible: "Cancel your RSVP?"
+- tapOn: "Keep RSVP"
+- assertVisible: "You’re RSVP’d"
+- tapOn: "Cancel RSVP"
+- assertVisible: "Cancel your RSVP?"
+- tapOn: "Cancel RSVP"
+- extendedWaitUntil:
+    visible: "RSVP for free"
+    timeout: 10000
+- assertNotVisible: "You’re RSVP’d"
+
+# A failed cancel restores the last confirmed Going state and shows retry guidance.
+- tapOn: "RSVP for free"
+- extendedWaitUntil:
+    visible: "RSVP confirmed"
+    timeout: 10000
+- tapOn: "Done"
+- assertVisible: "You’re RSVP’d"
+- tapOn: "Back"
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element: "Debug menu"
+    direction: DOWN
+- tapOn: "Debug menu"
+- extendedWaitUntil:
+    visible: "RSVP scenario"
+    timeout: 10000
+- tapOn: "Failure"
+- tapOn: "Close"
+- tapOn: "Events"
+- extendedWaitUntil:
+    visible: "Upcoming"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Month"
+    commands:
+      - tapOn: "Month"
+- repeat:
+    while:
+      notVisible: "January 2027"
+    commands:
+      - tapOn: "Next"
+- tapOn: "2027-01-23, 1 events.*"
+- tapOn: "Nairobi meetup: January 2027"
+- extendedWaitUntil:
+    visible: "Westlands Tech Hub"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Cancel RSVP"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Cancel RSVP"
+- assertVisible: "Cancel your RSVP?"
+- tapOn: "Cancel RSVP"
+- extendedWaitUntil:
+    visible: "Your RSVP wasn’t completed. Try again."
+    timeout: 10000
+- assertVisible: "You’re RSVP’d"
+- assertVisible: "Cancel RSVP"
+
+# Change to the Waitlisted response; it must not show the Going sheet or ticket action.
+- runFlow: ../subflows/launch-home.yaml
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element: "Debug menu"
+    direction: DOWN
+- tapOn: "Debug menu"
+- extendedWaitUntil:
+    visible: "RSVP scenario"
+    timeout: 10000
+- tapOn: "Waitlisted"
+- tapOn: "Close"
+- tapOn: "Events"
+- extendedWaitUntil:
+    visible: "Upcoming"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Month"
+    commands:
+      - tapOn: "Month"
+- repeat:
+    while:
+      notVisible: "January 2027"
+    commands:
+      - tapOn: "Next"
+- tapOn: "2027-01-23, 1 events.*"
+- tapOn: "Nairobi meetup: January 2027"
+- extendedWaitUntil:
+    visible: "Westlands Tech Hub"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "RSVP for free"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "RSVP for free"
+- extendedWaitUntil:
+    visible: "You’re on the waitlist"
+    timeout: 10000
+- assertNotVisible: "RSVP confirmed"
+- assertNotVisible: "Show my ticket"
+
+# Known RSVP failure leaves a retryable action and concise feedback.
+- runFlow: ../subflows/launch-home.yaml
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element: "Debug menu"
+    direction: DOWN
+- tapOn: "Debug menu"
+- extendedWaitUntil:
+    visible: "RSVP scenario"
+    timeout: 10000
+- tapOn: "Failure"
+- tapOn: "Close"
+- tapOn: "Events"
+- extendedWaitUntil:
+    visible: "Upcoming"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Month"
+    commands:
+      - tapOn: "Month"
+- repeat:
+    while:
+      notVisible: "January 2027"
+    commands:
+      - tapOn: "Next"
+- tapOn: "2027-01-23, 1 events.*"
+- tapOn: "Nairobi meetup: January 2027"
+- extendedWaitUntil:
+    visible: "Westlands Tech Hub"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "RSVP for free"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "RSVP for free"
+- extendedWaitUntil:
+    visible: "Your RSVP wasn’t completed. Try again."
+    timeout: 10000
+- assertVisible: "RSVP for free"
+- assertNotVisible: "RSVP confirmed"
+
+# Timeout reconciliation confirms Going, shows the confirmation once, and settles to the RSVP’d state.
+- runFlow: ../subflows/launch-home.yaml
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element: "Debug menu"
+    direction: DOWN
+- tapOn: "Debug menu"
+- extendedWaitUntil:
+    visible: "RSVP scenario"
+    timeout: 10000
+- tapOn: "Timeout · success"
+- tapOn: "Close"
+- tapOn: "Events"
+- extendedWaitUntil:
+    visible: "Upcoming"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Month"
+    commands:
+      - tapOn: "Month"
+- repeat:
+    while:
+      notVisible: "January 2027"
+    commands:
+      - tapOn: "Next"
+- tapOn: "2027-01-23, 1 events.*"
+- tapOn: "Nairobi meetup: January 2027"
+- extendedWaitUntil:
+    visible: "Westlands Tech Hub"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "RSVP for free"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "RSVP for free"
+- extendedWaitUntil:
+    visible: "Sending your RSVP.*"
+    timeout: 2000
+- extendedWaitUntil:
+    visible: "RSVP confirmed"
+    timeout: 18000
+- assertVisible: "You’re in!"
+- takeScreenshot: rsvp-timeout-confirmed
+
+# Timed-out NotResponded restores a retryable action without a false success.
+- runFlow: ../subflows/launch-home.yaml
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element: "Debug menu"
+    direction: DOWN
+- tapOn: "Debug menu"
+- extendedWaitUntil:
+    visible: "RSVP scenario"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Timeout · no RSVP"
+    direction: DOWN
+- tapOn: "Timeout · no RSVP"
+- tapOn: "Close"
+- tapOn: "Events"
+- extendedWaitUntil:
+    visible: "Upcoming"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Month"
+    commands:
+      - tapOn: "Month"
+- repeat:
+    while:
+      notVisible: "January 2027"
+    commands:
+      - tapOn: "Next"
+- tapOn: "2027-01-23, 1 events.*"
+- tapOn: "Nairobi meetup: January 2027"
+- extendedWaitUntil:
+    visible: "Westlands Tech Hub"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "RSVP for free"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "RSVP for free"
+- extendedWaitUntil:
+    visible: "Sending your RSVP.*"
+    timeout: 2000
+- extendedWaitUntil:
+    visible: "Your RSVP wasn’t completed. Try again."
+    timeout: 18000
+- assertVisible: "RSVP for free"
+- assertNotVisible: "RSVP confirmed"
+
+# An unresolved timeout ends progress, shows guidance and does not submit another RSVP.
+- runFlow: ../subflows/launch-home.yaml
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element: "Debug menu"
+    direction: DOWN
+- tapOn: "Debug menu"
+- extendedWaitUntil:
+    visible: "RSVP scenario"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Unresolved status"
+    direction: DOWN
+- tapOn: "Unresolved status"
+- tapOn: "Close"
+- tapOn: "Events"
+- extendedWaitUntil:
+    visible: "Upcoming"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Month"
+    commands:
+      - tapOn: "Month"
+- repeat:
+    while:
+      notVisible: "January 2027"
+    commands:
+      - tapOn: "Next"
+- tapOn: "2027-01-23, 1 events.*"
+- tapOn: "Nairobi meetup: January 2027"
+- extendedWaitUntil:
+    visible: "Westlands Tech Hub"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "RSVP for free"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "RSVP for free"
+- extendedWaitUntil:
+    visible: "Sending your RSVP.*"
+    timeout: 2000
+- extendedWaitUntil:
+    visible: "RSVP status is unknown. Pull to refresh."
+    timeout: 18000
+- assertNotVisible: "Sending your RSVP.*"
+- assertNotVisible: "RSVP confirmed"
+- assertVisible: "RSVP for free"
+
+# Offline pull-to-refresh retains event detail and shows retryable feedback.
+- runFlow: ../subflows/launch-home.yaml
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element: "Debug menu"
+    direction: DOWN
+- tapOn: "Debug menu"
+- extendedWaitUntil:
+    visible: "RSVP scenario"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Reset"
+    direction: DOWN
+- tapOn: "Reset"
+- scrollUntilVisible:
+    element: "Offline"
+    direction: UP
+- tapOn: "Offline"
+- tapOn: "Close"
+- tapOn: "Events"
+- extendedWaitUntil:
+    visible: "Upcoming"
+    timeout: 20000
+- tapOn: "Month"
+- repeat:
+    while:
+      notVisible: "January 2027"
+    commands:
+      - tapOn: "Next"
+- tapOn: "2027-01-23, 1 events"
+- extendedWaitUntil:
+    visible: "Nairobi meetup: January 2027"
+    timeout: 20000
+- tapOn: "Nairobi meetup: January 2027"
+- extendedWaitUntil:
+    visible: "Westlands Tech Hub"
+    timeout: 20000
+- swipe:
+    start: 50%, 25%
+    end: 50%, 85%
+    duration: 800
+- extendedWaitUntil:
+    visible: "Couldn’t refresh this event. Try again."
+    timeout: 10000
+- assertVisible: "Nairobi meetup: January 2027"
+- assertVisible: "Westlands Tech Hub"

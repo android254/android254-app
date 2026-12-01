@@ -1,8 +1,8 @@
 package ke.kotlinke.android254.di
 
 import ke.kotlinke.android254.analytics.NoOpAnalytics
-import ke.kotlinke.android254.analytics.RecordingAnalytics
 import ke.kotlinke.android254.core.domain.analytics.Analytics
+import ke.kotlinke.android254.core.testing.analytics.RecordingAnalytics
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatformTools

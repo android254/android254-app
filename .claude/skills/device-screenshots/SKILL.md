@@ -120,6 +120,8 @@ Assertion-only feature tests live apart in `.maestro/tests/` (run with `maestro 
 
 ## App and demo-data facts that affect flows
 
+- **Demo mode:** since #183 a cleared app opens on Welcome, not Home. `launch-home.yaml` launches with `arguments: {demo: true}`, which makes a debug build swap auth, onboarding, members, chapters and topics for the fakes (`enableDemoMode()` in `shared/src/demo/DemoMode.kt`: it turns on `DemoModeSwitch`, which `repositoryModule` reads for members, chapters and topics, and overrides auth and onboarding. A second `single<MemberRepository>` anywhere in `shared` fails the iOS compile, because the Koin compiler plugin's generated helpers clash on Kotlin/Native), so it opens on Home as Njeri, offline. A flow that skips `launch-home` needs the same argument. A release build ignores it. Only `onboarding.yaml` signs in for real, and it needs a GitHub account that hasn't onboarded yet.
+
 - The demo user is **Njeri, a returning speaker with a saved draft**. Call for Speakers opens prefilled with the title "Previews that earn their place", Full session, the abstract and the Jetpack Compose track. The experience step still shows, even though her note says it was skipped (a known copy mismatch). submit-talk has 8 shots, not 9.
 - **Toasts sent just before navigating** must use `showAppScoped`, or they die with the screen. Two were fixed: "You left the panel" and "submitted".
 - **Gboard autocorrect adds a space after "."** in plain text fields. URL fields need the URI keyboard (`TextField(keyboardOptions = …)`), as the Materials links now have.

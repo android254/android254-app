@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import okio.FileSystem
+import okio.SYSTEM
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -48,10 +49,10 @@ class AppPreferencesTest {
         }
 
     @Test
-    fun onboardingDoneReadsBackAfterSet() =
+    fun onboardedMemberIdReadsBackAfterSet() =
         runTest {
-            preferences.setOnboardingDone(true)
-            assertEquals(true, preferences.onboardingDone.first())
+            preferences.setOnboardedMemberId("member-1")
+            assertEquals("member-1", preferences.onboardedMemberId.first())
         }
 
     @Test
@@ -67,7 +68,7 @@ class AppPreferencesTest {
         runTest {
             preferences.setTheme(ThemePreference.Light)
             preferences.setHomeChapterId("nairobi")
-            preferences.setOnboardingDone(true)
+            preferences.setOnboardedMemberId("member-1")
             preferences.clear()
             assertDefaults()
         }
@@ -75,7 +76,7 @@ class AppPreferencesTest {
     private suspend fun assertDefaults() {
         assertEquals(ThemePreference.System, preferences.theme.first())
         assertNull(preferences.homeChapterId.first())
-        assertEquals(false, preferences.onboardingDone.first())
+        assertNull(preferences.onboardedMemberId.first())
     }
 
     private object Counter {

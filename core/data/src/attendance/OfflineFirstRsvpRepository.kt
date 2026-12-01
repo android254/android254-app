@@ -55,6 +55,20 @@ class OfflineFirstRsvpRepository(
             }
         }.distinctUntilChanged()
 
+    override suspend fun refreshRsvp(eventId: EventId): DomainResult<Rsvp> =
+        when (val result = rsvpApi.getRsvp(eventId.value)) {
+            is NetworkResult.Success -> {
+                val entity = result.value.toEntity()
+                val rsvp = entity.toDomain()
+                attendanceDao.upsertRsvp(entity)
+                DomainResult.Success(rsvp)
+            }
+
+            is NetworkResult.Failure -> {
+                DomainResult.Failure(result.error.toDomainError())
+            }
+        }
+
     /** Sends the RSVP under the Persistent rules, with one idempotency key for every attempt. */
     override suspend fun rsvp(eventId: EventId): DomainResult<Rsvp> {
         val idempotencyKey = Uuid.random().toString()

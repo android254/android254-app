@@ -25,7 +25,7 @@ class SentryOptionsTest {
     }
 
     @Test
-    fun `release string combines app id, version name and version code`() {
+    fun `release string combines app id and version name and version code`() {
         assertEquals("ke.kotlinke.android254@0.1.0+1", sentryRelease("0.1.0", "1"))
     }
 }

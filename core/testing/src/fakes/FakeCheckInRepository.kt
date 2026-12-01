@@ -4,11 +4,11 @@ import androidx.paging.PagingData
 import ke.kotlinke.android254.core.domain.attendance.CheckInResult
 import ke.kotlinke.android254.core.domain.attendance.CheckInSummary
 import ke.kotlinke.android254.core.domain.attendance.Ticket
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventLocation
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.MemberId
-import ke.kotlinke.android254.core.domain.repository.AuthState
 import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
@@ -168,7 +168,7 @@ class FakeCheckInRepository(
     }
 
     /** The failure a check-in list reports to this state, or null for an organiser. */
-    private fun accessFailure(state: AuthState): DomainError? {
+    private fun accessFailure(state: AuthDomain): DomainError? {
         val viewerId = viewerId(state)
         return when {
             viewerId == null -> DomainError.Unauthorized
@@ -177,7 +177,7 @@ class FakeCheckInRepository(
         }
     }
 
-    private fun viewerId(state: AuthState): MemberId? = (state as? AuthState.SignedIn)?.memberId
+    private fun viewerId(state: AuthDomain): MemberId? = (state as? AuthDomain.SignedIn)?.memberId
 
     private fun findEvent(eventId: EventId): Event? = events.firstOrNull { it.id == eventId }
 

@@ -2,6 +2,7 @@ package ke.kotlinke.android254.feature.community.impl
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /**
@@ -18,6 +19,17 @@ internal class CommunitySelection {
 
     fun select(index: Int) {
         this.index = index
+    }
+
+    var requestedOrder: Int? by mutableStateOf(null)
+        private set
+
+    fun request(order: Int) {
+        requestedOrder = order
+    }
+
+    fun clearRequest() {
+        requestedOrder = null
     }
 
     /** [index] kept inside `0 until count`, so a tab that has gone doesn't leave a stale selection. */

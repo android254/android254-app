@@ -31,7 +31,8 @@ import ke.kotlinke.android254.core.ui.theme.stateLayer
 
 /**
  * The shared card container: a surfaceCard fill, a 1dp outlineVariant border, the card shape, the card padding and
- * elevation level 1. It holds [content] in a column and is at most 560dp wide. Pass `Modifier.fillMaxWidth()` for a
+ * elevation level 1 by default. Set [elevated] to false for components whose design has a flat surface. It holds
+ * [content] in a column and is at most 560dp wide. Pass `Modifier.fillMaxWidth()` for a
  * full-width card, since the card hugs its content otherwise.
  *
  * When [onClick] is set, the whole card is one button: it's one merged TalkBack node with Role.Button, it has a 10%
@@ -41,6 +42,7 @@ import ke.kotlinke.android254.core.ui.theme.stateLayer
 fun Android254Card(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    elevated: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val spacing = Android254Theme.spacing
@@ -65,11 +67,15 @@ fun Android254Card(
             Modifier
         }
 
+    val baseModifier = modifier.widthIn(max = sizes.cardMaxWidth)
     Column(
-        modifier
-            .widthIn(max = sizes.cardMaxWidth)
-            .elevation(Android254Theme.elevation.level1, shapes.card)
-            .background(Android254Theme.extendedColors.surfaceCard, shapes.card)
+        (
+            if (elevated) {
+                baseModifier.elevation(Android254Theme.elevation.level1, shapes.card)
+            } else {
+                baseModifier
+            }
+        ).background(Android254Theme.extendedColors.surfaceCard, shapes.card)
             .stateLayer(overlay, active = onClick != null && pressed, shapes.card)
             .border(sizes.outlineBorder, colorScheme.outlineVariant, shapes.card)
             .focusRing(onClick != null && focused, shapes.card)

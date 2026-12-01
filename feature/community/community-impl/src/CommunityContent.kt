@@ -1,30 +1,22 @@
 package ke.kotlinke.android254.feature.community.impl
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
-import ke.kotlinke.android254.core.ui.components.AppLogo
+import ke.kotlinke.android254.core.ui.components.LogoTopBar
 import ke.kotlinke.android254.core.ui.components.StateMessage
 import ke.kotlinke.android254.core.ui.components.StateMessageType
 import ke.kotlinke.android254.core.ui.components.TabRow
@@ -80,7 +72,7 @@ internal fun CommunityContent(
 
     Android254Scaffold(
         modifier = modifier,
-        topBar = { CommunityTopBar() },
+        topBar = { LogoTopBar(title = stringResource(Android254Strings.TabCommunity)) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (tabLabels.size >= 2) {
@@ -96,28 +88,6 @@ internal fun CommunityContent(
                 }
             }
         }
-    }
-}
-
-/** The app logo and the Community title, with no navigation icon. */
-@Composable
-private fun CommunityTopBar() {
-    val spacing = Android254Theme.spacing
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = Android254Theme.sizes.topBarHeight)
-            .padding(horizontal = spacing.screenMargin),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.inlineGap),
-    ) {
-        AppLogo()
-        Text(
-            text = stringResource(Android254Strings.TabCommunity),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.semantics { heading() },
-        )
     }
 }
 

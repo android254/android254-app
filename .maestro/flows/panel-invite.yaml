@@ -2,7 +2,9 @@ appId: ke.kotlinke.android254
 ---
 - runFlow: ../subflows/launch-home.yaml
 
-# 01: the demo invite, pending. Wait for the expiry header before shooting.
+# 01: the demo invite, pending, opened from the Profile placeholder. Wait for the expiry
+# header before shooting.
+- tapOn: "Profile"
 - tapOn: "Panel invite \\(demo\\)"
 - extendedWaitUntil:
     visible: ".*expires in.*"
@@ -22,12 +24,12 @@ appId: ke.kotlinke.android254
 - assertVisible: "Leave this panel\\?"
 - takeScreenshot: 03-leave-confirm
 
-# 04: confirm leaving, then Home and the "You left the panel" toast. With the dialog open,
-# the hierarchy holds only the dialog's nodes, so "Leave panel" matches the dialog's
-# confirm button alone (not the action-bar button or the member rows).
+# 04: confirm leaving, then back on Profile with the "You left the panel" toast. With the
+# dialog open, the hierarchy holds only the dialog's nodes, so "Leave panel" matches the
+# dialog's confirm button alone (not the action-bar button or the member rows).
 - tapOn: "Leave panel"
 - extendedWaitUntil:
-    visible: "Call for Speakers"
+    visible: "Panel invite \\(demo\\)"
     timeout: 20000
 - extendedWaitUntil:
     visible: "You left the panel"

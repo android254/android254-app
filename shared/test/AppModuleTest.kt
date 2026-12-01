@@ -7,6 +7,7 @@ import ke.kotlinke.android254.core.navigation.EntryInstaller
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.navigation.navigationEntryProvider
 import ke.kotlinke.android254.core.navigation.navigationSavedStateConfiguration
+import ke.kotlinke.android254.core.network.auth.models.SupabaseConfig
 import ke.kotlinke.android254.core.platform.push.NoPushTokenSource
 import ke.kotlinke.android254.core.platform.push.PushTokenRegistration
 import ke.kotlinke.android254.core.platform.push.PushTokenSource
@@ -43,10 +44,19 @@ class AppModuleTest {
     }
 
     @Test
+    fun `without a platform config source the Supabase config is the placeholder`() {
+        initKoin()
+        assertEquals(
+            SupabaseConfig(BackendConfig.SUPABASE_URL, BackendConfig.SUPABASE_PUBLISHABLE_KEY),
+            KoinPlatformTools.defaultContext().get().get<SupabaseConfig>(),
+        )
+    }
+
+    @Test
     fun `app modules give one entry installer per root and placeholder key`() {
         initKoin()
         val koin = KoinPlatformTools.defaultContext().get()
-        assertEquals(14, koin.getAll<EntryInstaller>().size)
+        assertEquals(16, koin.getAll<EntryInstaller>().size)
         val provider = koin.navigationEntryProvider()
         assertNotEquals(provider(MemberProfileKey("member-1")).contentKey, provider(JobDetailKey("job-1")).contentKey)
     }

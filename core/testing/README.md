@@ -13,7 +13,7 @@ Compose or other test library goes in `dependencies`, so tests, previews and app
 ## Seeding a fake
 
 Every fake takes its starting data as constructor parameters, defaulting to `Fixtures`. Pass your own lists to test an
-edge case, or pass `FakeSession(AuthState.Guest)` to test guest behaviour.
+edge case, or pass `FakeSession(AuthDomain.Guest)` to test guest behaviour.
 
 ## Simulating conditions
 
@@ -119,9 +119,14 @@ implementation, change its line there. The other bindings stay as they are.
 ## session
 
 - `ke.kotlinke.android254.core.testing.session.FakeSession`: the viewer's session, shared by the fakes that have guest rules.
-- `FakeSession.state`: the current `AuthState`, as a `StateFlow`.
+- `FakeSession.state`: the current `AuthDomain`, as a `StateFlow`.
 - `FakeSession.signedInMemberId`: the signed-in member's ID, or null when signed out or a guest.
-- `FakeSession.set(state)`: replaces the viewer's `AuthState`.
+- `FakeSession.set(state)`: replaces the viewer's `AuthDomain`.
+
+## analytics
+
+- `ke.kotlinke.android254.core.testing.analytics.RecordingAnalytics`: an `Analytics` that keeps every call in order, so ViewModel tests assert on the events they log.
+- `RecordingAnalytics.calls`: every `Call.Track(event, properties)` and `Call.Screen(name, properties)` so far, oldest first.
 
 ## connectivity
 
@@ -131,9 +136,9 @@ implementation, change its line there. The other bindings stay as they are.
 
 - `ke.kotlinke.android254.core.testing.fakes.FakeSyncManager(initialSyncing = false)`: an in-memory `SyncManager`. `isSyncing` emits the current state on collect, then each change, and `set(syncing)` changes it. `syncRequests` counts the `requestSync()` calls.
 - `ke.kotlinke.android254.core.testing.fakes.FakeAuthRepository`: the in-memory auth repository, which moves the shared `FakeSession`.
-- `FakeAuthRepository.authState`: the viewer's `AuthState`, mirrored from `FakeSession`.
-- `FakeAuthRepository.gitHubSignInUrl()`: a fixed GitHub sign-in URL.
-- `FakeAuthRepository.completeGitHubSignIn(code)`: signs in as `Fixtures.me` for a non-blank code, and fails with `Validation` for a blank one.
+- `FakeAuthRepository.auth`: the viewer's `AuthDomain`, mirrored from `FakeSession`.
+- `FakeAuthRepository.githubSignInUrl()`: a fixed GitHub sign-in URL.
+- `FakeAuthRepository.completeGithubSignIn(code)`: signs in as `Fixtures.me` for a non-blank code, and fails with `Validation` for a blank one.
 - `FakeAuthRepository.continueAsGuest()`: sets the viewer to `Guest`.
 - `FakeAuthRepository.signOut()`: sets the viewer to `SignedOut`.
 - `ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository`: the in-memory member repository, which follows the shared `FakeSession`.

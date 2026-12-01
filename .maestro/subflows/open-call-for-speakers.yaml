@@ -1,7 +1,10 @@
 appId: ke.kotlinke.android254
 ---
 - runFlow: launch-home.yaml
-- tapOn: "Call for Speakers"
+- scrollUntilVisible:
+    element: "Submit a talk.*"
+    direction: DOWN
+- tapOn: "Submit a talk.*"
 - extendedWaitUntil:
     visible: ".*STEP 1 OF 4.*"
     timeout: 20000

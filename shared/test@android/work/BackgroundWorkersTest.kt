@@ -2,12 +2,12 @@ package ke.kotlinke.android254.work
 
 import dev.brewkits.kmpworkmanager.background.domain.WorkerEnvironment
 import dev.brewkits.kmpworkmanager.background.domain.WorkerResult
-import ke.kotlinke.android254.analytics.RecordingAnalytics
 import ke.kotlinke.android254.core.data.sync.ResendRunner
 import ke.kotlinke.android254.core.data.sync.Resendable
 import ke.kotlinke.android254.core.domain.sync.Syncable
 import ke.kotlinke.android254.core.domain.sync.Synchronizer
 import ke.kotlinke.android254.core.local.database.DatabaseTransactionRunner
+import ke.kotlinke.android254.core.testing.analytics.RecordingAnalytics
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -1,0 +1,86 @@
+appId: ke.kotlinke.android254
+---
+# Sign-in uses the phone's browser: it must already be signed in to GitHub with the
+# Android254 app authorised, so GitHub redirects straight back to the app.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Continue with GitHub"
+    timeout: 20000
+- tapOn: "Continue with GitHub"
+
+# The account must not have finished onboarding yet (members.onboarding_completed_at is null).
+# A new member has nothing saved, so each step picks one option; a saved pick is left as it is.
+
+# 01: the chapter step. Nairobi becomes the home chapter.
+- extendedWaitUntil:
+    visible: ".*STEP 1 OF 4.*"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: "Nairobi"
+    timeout: 20000
+- tapOn: "Nairobi"
+- takeScreenshot: 01-chapter
+- tapOn: "Continue"
+
+# 02: the stack step.
+- extendedWaitUntil:
+    visible: ".*STEP 2 OF 4.*"
+    timeout: 20000
+- assertVisible: ".*what’s your stack\\?"
+- runFlow:
+    when:
+      visible: "Pick at least 1 topic to continue"
+    commands:
+      - tapOn: "Jetpack Compose"
+- takeScreenshot: 02-stack
+- tapOn: "Continue"
+
+# 03: the architecture step.
+- extendedWaitUntil:
+    visible: ".*STEP 3 OF 4.*"
+    timeout: 10000
+- assertVisible: "Nice. How do you build\\?"
+- runFlow:
+    when:
+      visible: "Pick at least 1 topic to continue"
+    commands:
+      - tapOn: "Testing & CI/CD"
+- takeScreenshot: 03-architecture
+- tapOn: "Continue"
+
+# 04: the last step.
+- extendedWaitUntil:
+    visible: ".*STEP 4 OF 4.*"
+    timeout: 10000
+- runFlow:
+    when:
+      visible: "Pick at least 1 topic to continue"
+    commands:
+      - scrollUntilVisible:
+          element: "AI & Gemini Nano"
+          direction: DOWN
+          timeout: 20000
+      - tapOn: "AI & Gemini Nano"
+- assertVisible: "\\d+ selected · pick at least 1"
+- takeScreenshot: 04-emerging
+- tapOn: "Enter community"
+
+# 05: the All set sheet, counting the topics from every step.
+- extendedWaitUntil:
+    visible: "Karibu.*!"
+    timeout: 10000
+- assertVisible: "Your feed is ready with \\d+ topics?\\."
+- takeScreenshot: 05-complete
+- tapOn: "Go to Home"
+
+# 06: Home. Onboarding is done, so relaunching goes straight here.
+- extendedWaitUntil:
+    visible: "Submit a talk.*"
+    timeout: 20000
+- takeScreenshot: 06-home
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Submit a talk.*"
+    timeout: 20000

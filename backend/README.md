@@ -1,0 +1,148 @@
+# Backend (Supabase)
+
+The app's Supabase project: auth, and later database tables and policies, as a [Supabase CLI](https://supabase.com/docs/guides/local-development) project in `supabase/`.
+
+**Rule: local first.** Every change is written here as a migration, run and tested on the local stack in Docker, and only then pushed to production, with the team's OK. Nobody edits the production schema in the dashboard.
+
+## What's here
+
+```
+backend/supabase/
+  config.toml       local stack config; auth mirrors production (GitHub + anonymous, email off)
+  migrations/       schema, functions and RLS policies, as timestamped SQL files
+  functions/        the /v1 API as Edge Functions (see "The /v1 API" below)
+  tests/            database tests (pgTAP), run with `supabase test db`
+  seed.sql          local test data (never runs in production)
+  .env.example      template for the local GitHub OAuth secrets; copy to .env (gitignored)
+```
+
+## Production project
+
+| | |
+|---|---|
+| Organization | Android254 App (Free plan) |
+| Project | Android254 App, ref `tzrxirfqqifvoglskouh`, region Europe |
+| URL | `https://tzrxirfqqifvoglskouh.supabase.co` |
+| Auth | GitHub (OAuth app owned by the `android254` GitHub org), anonymous sign-ins, manual linking. Email off. |
+| Redirect URL | `android254://auth/callback` (also the Site URL) |
+| RLS | Enabled automatically on new `public` tables (`migrations/20261120140000_rls_auto_enable.sql`) |
+
+The app reads the URL and publishable key from `androidApp/assets/supabase.properties` (gitignored). The `service_role` key, the database password and the GitHub client secret never go in the repo or the app.
+
+## Prerequisites
+
+- Docker Desktop, running.
+- Supabase CLI: `brew install supabase/tap/supabase`.
+- The local stack runs about 10 containers. On an 8 GB machine, close the Android emulator and Android Studio while it runs, and keep 15 GB or more of disk free.
+
+## Local GitHub sign-in (one-time)
+
+Production's OAuth app calls back to the hosted project, so local sign-in needs its own **dev** OAuth app:
+
+1. GitHub → the `android254` org → Settings → Developer settings → OAuth Apps → New OAuth App.
+2. Name `Android254 (local dev)`, Homepage `https://github.com/android254/android254-app`, Authorization callback URL `http://127.0.0.1:54321/auth/v1/callback`.
+3. Generate a client secret. Copy `supabase/.env.example` to `supabase/.env` and fill in the client ID and secret.
+
+Anonymous sign-in works locally without this.
+
+## Daily use
+
+Run these from `backend/`:
+
+```sh
+supabase start          # start the stack (first run downloads several GB of images)
+supabase status         # URLs and local keys
+supabase stop           # stop it; data is kept
+supabase db reset       # rebuild the local DB from migrations/ and seed.sql
+supabase migration new <name>   # new empty migration in migrations/
+```
+
+Local endpoints:
+
+| | URL |
+|---|---|
+| API (from the Mac) | `http://127.0.0.1:54321` |
+| API (from the Android emulator) | `http://10.0.2.2:54321` |
+| Studio | `http://127.0.0.1:54323` |
+| Email testing (Inbucket) | `http://127.0.0.1:54324` |
+
+## The `/v1` API (Edge Functions)
+
+The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/functions/`. The app's base URL is `https://<project>.supabase.co/functions`, so a request to `/v1/me/topics` reaches the function **`me`**, which routes `/me/topics` to its handler. A function's folder name is the first segment of its URL, so renaming a folder changes the API. The handler names say what each endpoint does.
+
+| Function | Endpoint | Handler | What it does |
+|---|---|---|---|
+| `me` | `GET /v1/me` | `getMyProfile` | The signed-in member's profile, created from their GitHub profile on first sign-in |
+| `me` | `PUT /v1/me` | `updateMyProfile` | Replaces the name, headline, bio, links and open-to-work flag |
+| `me` | `PUT /v1/me/home-chapter` | `setMyHomeChapter` | Sets the home chapter (city chapters only) |
+| `me` | `PUT /v1/me/chapters/{id}/follow` | `followChapter` | Follows a chapter |
+| `me` | `DELETE /v1/me/chapters/{id}/follow` | `unfollowChapter` | Unfollows a chapter |
+| `me` | `GET /v1/me/topics` | `listMyTopics` | The topics the member picked |
+| `me` | `PUT /v1/me/topics` | `replaceMyTopics` | Replaces the member's topics in one go (onboarding saves here) |
+| `me` | `PUT /v1/me/onboarding` | `markOnboardingComplete` | Records when the member finished onboarding (keeps the first time) |
+| `members` | `GET /v1/members/{id}` | `getMemberProfile` | Another member's profile |
+| `members` | `GET /v1/members?q=` | `searchMembers` | Searches members by name or GitHub handle, paged |
+| `chapters` | `GET /v1/chapters` | `listChaptersWithMemberCounts` | Every chapter, with how many members call it home |
+| `chapters` | `GET /v1/chapters/{id}/trending-topics` | `listTrendingTopicsInChapter` | The topics most picked by a chapter's members |
+| `topics` | `GET /v1/topics` | `listTopics` | Every topic, optionally one category |
+| `chapters` | `GET /v1/chapters/{id}/events` | `listChapterEvents` | A chapter's events, earliest first, paged |
+| `events` | `GET /v1/events/{id}` | `getEvent` | One event, with its venue or join link, sponsors, going count and session count |
+| `events` | `GET /v1/events/{id}/sessions` | `listEventSessions` | An event's sessions, earliest first, with speakers and poll |
+| `events` | `GET /v1/events/{id}/rsvp` | `getMyRsvp` | The member's RSVP (`NOT_RESPONDED` when there's none; a waitlist position when waitlisted) |
+| `events` | `POST /v1/events/{id}/rsvp` | `rsvpToEvent` | RSVPs as going, or waitlisted when the event is full |
+| `events` | `DELETE /v1/events/{id}/rsvp` | `cancelMyRsvp` | Cancels the RSVP; a freed seat goes to the first waitlisted member |
+| `sessions` | `GET /v1/sessions/{id}` | `getSession` | One session |
+
+- `chapters`, `topics`, `sessions` and the event reads are **Public**. `me`, `members` and the RSVP endpoints need a GitHub member's token (a guest gets `401`).
+- Each function sets `verify_jwt = false` in `config.toml` and checks the token itself, so Public endpoints work without one.
+- `POST` and `DELETE …/rsvp` honour the contract's `Idempotency-Key` header: a repeated key gets the first response back, stored in `idempotency_keys`.
+- Shared code lives in `functions/_shared/`:
+  - `router.ts` matches the method and path to a handler.
+  - `http.ts` holds JSON replies and the contract's error body.
+  - `supabase.ts` gives a client that acts as the caller, so row-level security applies.
+  - `people.ts` holds the `Member` and `Topic` JSON shapes.
+  - `events.ts` holds the `Event`, `Session` and `Rsvp` shapes.
+  - `paging.ts` reads `cursor` and `limit`.
+  - `idempotency.ts` replays repeated writes.
+
+**Data:**
+- `migrations/20261122120000_people.sql`: `members` (one per GitHub account, made by a trigger on `auth.users`), `chapters`, `topics`, `member_topics` and `member_followed_chapters`, each with RLS.
+- The chapter and topic list is in `migrations/20261122120100_people_reference_data.sql`. Change it with a new migration.
+- `migrations/20261122150000_events.sql` adds `venues`, `sponsors`, `events`, `event_sponsors`, `speakers`, `sessions`, `session_speakers`, `rsvps` and `idempotency_keys`:
+  - Everything but `rsvps` and `idempotency_keys` is publicly readable.
+  - A member reads only their own RSVP.
+  - RSVPs change only through `rsvp_to_event` and `cancel_rsvp`, which handle capacity and the waitlist.
+- Production has no events yet. Add a real meetup with a data migration, reviewed in a PR. `seed.sql` holds local sample events.
+
+**Files:** Supabase Storage isn't used. Images and other uploads will go to Cloudflare (R2 or Cloudflare Images), with only their URLs in the database. See `docs/architecture.md` → Decisions.
+
+**Testing locally:**
+
+```sh
+supabase start -x studio,imgproxy,realtime,storage-api,logflare,vector,supavisor,mailpit,postgres-meta
+supabase test db             # database tests in supabase/tests/
+supabase functions serve     # in a second terminal
+scripts/smoke.sh             # calls every endpoint as a guest and as a member
+```
+
+**Deploying** (with the team's OK): `supabase db push`, then `supabase functions deploy me members chapters topics events sessions`. Afterwards, `scripts/smoke.sh --public-only https://tzrxirfqqifvoglskouh.supabase.co` checks the Public endpoints.
+
+## Making a change
+
+1. `supabase migration new <what>` and write the SQL, including RLS policies for any new table (RLS is on by default, so a table with no policies blocks all API access).
+   - **RLS:** the `ensure_rls` event trigger turns it on for every new `public` table, whether it's made with `CREATE TABLE`, `CREATE TABLE AS` or `SELECT INTO`, locally and in production. `supabase/tests/rls_auto_enable_test.sql` checks this.
+   - **Grants:** the local stack grants `anon` and `authenticated` access to new tables automatically, but production doesn't. Grant what each role needs explicitly (`grant select on public.x to anon, authenticated;`), and `revoke` what it mustn't have. Without the grant, production returns 500 (`42501`) while every local test passes.
+2. `supabase db reset`, then test it: in Studio, and from the app pointed at the local API.
+3. Open a PR with the migration. Another developer reviews it.
+4. After merge, and with the team's OK, push to production:
+   ```sh
+   supabase link --project-ref tzrxirfqqifvoglskouh
+   supabase db push --dry-run   # check what will run
+   supabase db push
+   ```
+
+Before the very first push, mark the auto-RLS migration as applied in production (it was run there by hand): `supabase migration repair --status applied 20261120140000`.
+
+## Before release
+
+- Add a CAPTCHA to anonymous sign-ins (Authentication → Attack Protection), so scripted guests can't inflate monthly active users.

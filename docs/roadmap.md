@@ -211,6 +211,8 @@ This replaces the earlier phase 1 plan (foundation and app shell), whose tasks b
 
 Each feature is a Donatello phase and a `feature/<x>` module. Each developer owns one track.
 
+- **Track 1 · Member journey:** detailed plan in [track-1-member-journey.md](track-1-member-journey.md). Sign-in uses Supabase Auth (GitHub and anonymous); the Supabase project lives in [`backend/`](../backend/README.md).
+
 ```mermaid
 gantt
     title Features, Nov 23 – Jan 3
