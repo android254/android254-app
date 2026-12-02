@@ -1,5 +1,8 @@
 package ke.kotlinke.android254.feature.events.impl.list
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -23,18 +26,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.Constraints
 import ke.kotlinke.android254.core.domain.common.CappedList
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventLocation
@@ -61,10 +69,12 @@ import ke.kotlinke.android254.core.ui.preview.Android254WidePreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.theme.Android254MotionTokens
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.events.impl.calendar.EventsCalendarMode
 import ke.kotlinke.android254.feature.events.impl.calendar.EventsDaySummary
 import ke.kotlinke.android254.feature.events.impl.calendar.EventsTimeFilter
+import ke.kotlinke.android254.feature.events.impl.calendar.selectedWeekRow
 import ke.kotlinke.android254.feature.events.impl.calendar.startOfSundayWeek
 import ke.kotlinke.android254.feature.events.impl.calendar.visibleCalendarDates
 import ke.kotlinke.android254.feature.events.impl.formatEatTime
@@ -80,6 +90,7 @@ import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
 import kotlin.time.Instant
 
 @Composable
@@ -246,15 +257,13 @@ private fun CalendarPanel(
                 )
             }
         }
-        if (calendarMode == EventsCalendarMode.Week || calendarMode == EventsCalendarMode.Month) {
-            CalendarGrid(
-                dates = visibleCalendarDates(selectedDate, calendarMode),
-                selectedDate = selectedDate,
-                today = today,
-                daySummaries = daySummaries,
-                onEvent = onEvent,
-            )
-        }
+        CalendarGrid(
+            selectedDate = selectedDate,
+            calendarMode = calendarMode,
+            today = today,
+            daySummaries = daySummaries,
+            onEvent = onEvent,
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(spacing.space16), verticalAlignment = Alignment.CenterVertically) {
             LegendDot(color = MaterialTheme.colorScheme.primary, label = stringResource(Android254Strings.EventsMeetupLegend), square = false)
             LegendDot(color = Android254Theme.extendedColors.success, label = stringResource(Android254Strings.EventsWorkshopLegend), square = true)
@@ -264,8 +273,8 @@ private fun CalendarPanel(
 
 @Composable
 private fun CalendarGrid(
-    dates: List<LocalDate>,
     selectedDate: LocalDate,
+    calendarMode: EventsCalendarMode,
     today: LocalDate,
     daySummaries: Map<LocalDate, EventsDaySummary>,
     onEvent: (EventsEvent) -> Unit,
@@ -280,83 +289,143 @@ private fun CalendarGrid(
             Android254Strings.EventsWeekdayFri,
             Android254Strings.EventsWeekdaySat,
         )
-    val todayText = stringResource(Android254Strings.EventsDayToday)
-    val selectedText = stringResource(Android254Strings.EventsDaySelected)
-    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space4)) {
+    val progress by animateFloatAsState(
+        targetValue = if (calendarMode == EventsCalendarMode.Month) 1f else 0f,
+        animationSpec =
+            if (Android254Theme.reduceMotion) {
+                snap<Float>()
+            } else {
+                tween<Float>(
+                    durationMillis = Android254MotionTokens.DURATION_MEDIUM_MILLIS,
+                    easing = Android254MotionTokens.emphasizedDecelerate,
+                )
+            },
+    )
+    val weeks = visibleCalendarDates(selectedDate, EventsCalendarMode.Month).chunked(7)
+    val selectedRow = selectedWeekRow(selectedDate)
+    Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space4)) {
         Row(Modifier.fillMaxWidth()) {
             weekdayLetters.forEach { Text(stringResource(it), Modifier.weight(1f), textAlign = TextAlign.Center, style = Android254Theme.monoTypography.meta, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
-        dates.chunked(7).forEach { week ->
-            Row(Modifier.fillMaxWidth()) {
-                week.forEach { date ->
-                    val summary = daySummaries[date]
-                    val count = summary?.eventCount ?: 0
-                    val isSelected = selectedDate == date
-                    val isToday = date == today
-                    val dayDescription =
-                        listOfNotNull(
-                            date.toString(),
-                            todayText.takeIf { isToday },
-                            stringResource(Android254Strings.EventsCount, count),
-                            selectedText.takeIf { isSelected },
-                        ).joinToString(", ")
-                    val stateText =
-                        stringResource(
-                            when {
-                                isToday && isSelected -> Android254Strings.EventsStateTodaySelected
-                                isToday -> Android254Strings.EventsStateToday
-                                isSelected -> Android254Strings.EventsStateSelected
-                                else -> Android254Strings.EventsStateNotSelected
-                            },
-                        )
-                    Column(
-                        Modifier.weight(1f).padding(vertical = Android254Theme.spacing.space2),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Box(
-                            Modifier
-                                .size(Android254Theme.sizes.touchMin)
-                                .clip(CircleShape)
-                                .semantics {
-                                    contentDescription = dayDescription
-                                    stateDescription = stateText
-                                }.selectable(selected = isSelected, role = Role.RadioButton) { onEvent(EventsEvent.SelectDate(date)) },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Box(
+        CalendarWeeksLayout(progress = progress, selectedRow = selectedRow) {
+            weeks.forEachIndexed { index, week ->
+                CalendarWeekRow(
+                    week = week,
+                    selectedDate = selectedDate,
+                    today = today,
+                    daySummaries = daySummaries,
+                    interactive = calendarMode == EventsCalendarMode.Month || index == selectedRow,
+                    onEvent = onEvent,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CalendarWeeksLayout(
+    progress: Float,
+    selectedRow: Int,
+    content: @Composable () -> Unit,
+) {
+    Layout(content = content, modifier = Modifier.selectableGroup().clipToBounds()) { measurables, constraints ->
+        val rowConstraints = Constraints(minWidth = constraints.maxWidth, maxWidth = constraints.maxWidth)
+        val rows = measurables.map { it.measure(rowConstraints) }
+        val rowHeight = rows.maxOfOrNull { it.height } ?: 0
+        val fullHeight = rowHeight * rows.size
+        val visibleHeight = rowHeight + ((fullHeight - rowHeight) * progress).roundToInt()
+        val offset = (selectedRow * rowHeight * (1f - progress)).roundToInt()
+        layout(constraints.maxWidth, visibleHeight) {
+            rows.forEachIndexed { index, row -> row.placeRelative(0, index * rowHeight - offset) }
+        }
+    }
+}
+
+@Composable
+private fun CalendarWeekRow(
+    week: List<LocalDate>,
+    selectedDate: LocalDate,
+    today: LocalDate,
+    daySummaries: Map<LocalDate, EventsDaySummary>,
+    interactive: Boolean,
+    onEvent: (EventsEvent) -> Unit,
+) {
+    val todayText = stringResource(Android254Strings.EventsDayToday)
+    val selectedText = stringResource(Android254Strings.EventsDaySelected)
+    Row(Modifier.fillMaxWidth().then(if (interactive) Modifier else Modifier.clearAndSetSemantics {})) {
+        week.forEach { date ->
+            val summary = daySummaries[date]
+            val count = summary?.eventCount ?: 0
+            val isSelected = selectedDate == date
+            val isToday = date == today
+            val dayDescription =
+                listOfNotNull(
+                    date.toString(),
+                    todayText.takeIf { isToday },
+                    stringResource(Android254Strings.EventsCount, count),
+                    selectedText.takeIf { isSelected },
+                ).joinToString(", ")
+            val stateText =
+                stringResource(
+                    when {
+                        isToday && isSelected -> Android254Strings.EventsStateTodaySelected
+                        isToday -> Android254Strings.EventsStateToday
+                        isSelected -> Android254Strings.EventsStateSelected
+                        else -> Android254Strings.EventsStateNotSelected
+                    },
+                )
+            Column(
+                Modifier.weight(1f).padding(vertical = Android254Theme.spacing.space2),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    Modifier
+                        .size(Android254Theme.sizes.touchMin)
+                        .clip(CircleShape)
+                        .semantics {
+                            contentDescription = dayDescription
+                            stateDescription = stateText
+                        }.then(
+                            if (interactive) {
+                                Modifier.selectable(selected = isSelected, role = Role.RadioButton) { onEvent(EventsEvent.SelectDate(date)) }
+                            } else {
                                 Modifier
-                                    .size(Android254Theme.sizes.chipHeight)
-                                    .background(
-                                        when {
-                                            isSelected -> MaterialTheme.colorScheme.primary
-                                            isToday -> MaterialTheme.colorScheme.secondaryContainer
-                                            else -> MaterialTheme.colorScheme.surface
-                                        },
-                                        CircleShape,
-                                    ),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    date.day.toString(),
-                                    color =
-                                        when {
-                                            isSelected -> MaterialTheme.colorScheme.onPrimary
-                                            isToday -> MaterialTheme.colorScheme.onSecondaryContainer
-                                            date.month != selectedDate.month || date.year != selectedDate.year -> MaterialTheme.colorScheme.onSurfaceVariant
-                                            else -> MaterialTheme.colorScheme.onSurface
-                                        },
-                                    style = MaterialTheme.typography.labelLarge,
-                                )
-                            }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space2), modifier = Modifier.padding(top = Android254Theme.spacing.space2)) {
-                            if (count > 0) {
-                                Box(Modifier.size(Android254Theme.sizes.badgeDot).background(MaterialTheme.colorScheme.primary, CircleShape))
-                            }
-                            if (summary?.hasWorkshop == true) {
-                                Box(Modifier.size(Android254Theme.sizes.badgeDot).background(Android254Theme.extendedColors.success, MaterialTheme.shapes.extraSmall))
-                            }
-                        }
+                            },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        Modifier
+                            .size(Android254Theme.sizes.chipHeight)
+                            .background(
+                                when {
+                                    isSelected -> MaterialTheme.colorScheme.primary
+                                    isToday -> MaterialTheme.colorScheme.secondaryContainer
+                                    else -> MaterialTheme.colorScheme.surface
+                                },
+                                CircleShape,
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            date.day.toString(),
+                            color =
+                                when {
+                                    isSelected -> MaterialTheme.colorScheme.onPrimary
+                                    isToday -> MaterialTheme.colorScheme.onSecondaryContainer
+                                    date.month != selectedDate.month || date.year != selectedDate.year -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    else -> MaterialTheme.colorScheme.onSurface
+                                },
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space2), modifier = Modifier.padding(top = Android254Theme.spacing.space2)) {
+                    if (count > 0) {
+                        Box(Modifier.size(Android254Theme.sizes.badgeDot).background(MaterialTheme.colorScheme.primary, CircleShape))
+                    }
+                    if (summary?.hasWorkshop == true) {
+                        Box(Modifier.size(Android254Theme.sizes.badgeDot).background(Android254Theme.extendedColors.success, MaterialTheme.shapes.extraSmall))
                     }
                 }
             }

@@ -96,13 +96,13 @@ Read `core/ui/README.md` first and reuse existing components.
 
 Read `core/ui/README.md` first; if it lists motion tokens or an animation helper, use it.
 
-- [ ] In `EventsCalendar.kt` add `selectedWeekRow(selectedDate): Int`, the 0-based row of `selectedDate` in its month grid (the same rows `CalendarGrid` draws in month mode).
-- [ ] Make `CalendarGrid` always lay out the selected month's rows. Animate one progress value between week (0) and month (1) on `calendarMode`, with duration and easing taken from the Material 3 motion tokens. At 0 the visible height is one row and the content is offset up by `selectedWeekRow` rows, so the selected row sits where the week row is today; at 1 the height is the full month and the offset is 0. Interpolate both with the same progress, so the selected row slides down to its month position while the rows above appear from under the header and the rows below appear as the height grows. Clip to the visible height. No animation on first composition.
-- [ ] Keep the selected week's cells identical at both ends (same composables, dates, dots and selection), so nothing jumps or redraws. If week mode's seven dates don't match the selected row in month mode (e.g. the month grid blanks other months' days), stop and report it as a deviation rather than hiding it.
-- [ ] In week mode (and while collapsed), keep the hidden rows out of clicks and semantics (e.g. `clearAndSetSemantics {}` plus no click handler on rows outside the clip), so TalkBack reads seven days as it does today.
-- [ ] Tests, `EventsCalendarTest`: `selectedWeekRow` for a date in the first row, a middle row, and the last row of a six-row month.
-- [ ] Check: `./kotlin test -p android --include-module=<events impl module>` and `./kotlin build -p android`; render the Events week and month previews and confirm they look as they did after Task 5. The motion itself is the maintainer's device check (no emulator or device without permission).
-- [ ] Commit: `feat(events): animate the calendar between week and month`
+- [x] In `EventsCalendar.kt` add `selectedWeekRow(selectedDate): Int`, the 0-based row of `selectedDate` in its month grid (the same rows `CalendarGrid` draws in month mode).
+- [x] Make `CalendarGrid` always lay out the selected month's rows. Animate one progress value between week (0) and month (1) on `calendarMode`, with duration and easing taken from the Material 3 motion tokens. At 0 the visible height is one row and the content is offset up by `selectedWeekRow` rows, so the selected row sits where the week row is today; at 1 the height is the full month and the offset is 0. Interpolate both with the same progress, so the selected row slides down to its month position while the rows above appear from under the header and the rows below appear as the height grows. Clip to the visible height. No animation on first composition.
+- [x] Keep the selected week's cells identical at both ends (same composables, dates, dots and selection), so nothing jumps or redraws. If week mode's seven dates don't match the selected row in month mode (e.g. the month grid blanks other months' days), stop and report it as a deviation rather than hiding it.
+- [x] In week mode (and while collapsed), keep the hidden rows out of clicks and semantics (e.g. `clearAndSetSemantics {}` plus no click handler on rows outside the clip), so TalkBack reads seven days as it does today.
+- [x] Tests, `EventsCalendarTest`: `selectedWeekRow` for a date in the first row, a middle row, and the last row of a six-row month.
+- [x] Check: `./kotlin test -p android --include-module=<events impl module>` and `./kotlin build -p android`; render the Events week and month previews and confirm they look as they did after Task 5. The motion itself is the maintainer's device check (no emulator or device without permission).
+- [x] Commit: `feat(events): animate the calendar between week and month`
 
 ### Task 8: Remove the side drawer
 **Serves:** R11

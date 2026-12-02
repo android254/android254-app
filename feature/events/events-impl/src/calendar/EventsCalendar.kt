@@ -88,6 +88,12 @@ fun visibleCalendarDates(
         }
     }
 
+fun selectedWeekRow(selectedDate: LocalDate): Int {
+    val firstOfMonth = LocalDate(selectedDate.year, selectedDate.month, 1)
+    val firstDayOffset = (firstOfMonth.dayOfWeek.ordinal + 1) % 7
+    return (firstDayOffset + selectedDate.day - 1) / 7
+}
+
 fun loadWindow(selectedDate: LocalDate): EventsDateRange {
     val start = selectedDate.moveMonth(-1).let { LocalDate(it.year, it.month, 1) }
     val end = selectedDate.moveMonth(1).let { LocalDate(it.year, it.month, it.daysInMonth()) }

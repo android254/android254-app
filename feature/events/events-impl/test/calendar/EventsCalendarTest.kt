@@ -15,6 +15,21 @@ import kotlin.time.Instant
 
 class EventsCalendarTest {
     @Test
+    fun `selected week row is the first row for a date in the first week`() {
+        assertEquals(0, selectedWeekRow(LocalDate(2026, Month.AUGUST, 1)))
+    }
+
+    @Test
+    fun `selected week row is a middle row for a date in the middle of a six-row month`() {
+        assertEquals(3, selectedWeekRow(LocalDate(2026, Month.AUGUST, 20)))
+    }
+
+    @Test
+    fun `selected week row is the last row for a date in the last week of a six-row month`() {
+        assertEquals(5, selectedWeekRow(LocalDate(2026, Month.AUGUST, 31)))
+    }
+
+    @Test
     fun `week begins on Sunday and includes seven dates`() {
         val dates = visibleCalendarDates(LocalDate(2027, Month.JANUARY, 24), EventsCalendarMode.Week)
 

@@ -2,11 +2,11 @@
 
 ## Current state
 
-- Tasks 1–5 done (window query, `observeEvents(chapterId, from, to)`, full-list refresh, ViewModel and Route on the window, calendar and day-list UI). Next session: Task 7 (animate week ↔ month), then Task 8 (remove the side drawer, R11, with a `PR note:`), then Task 6 (cleanup and full checks).
+- Tasks 1–5 and 7 done (window query, `observeEvents(chapterId, from, to)`, full-list refresh, ViewModel and Route on the window, calendar and day-list UI, week ↔ month animation). Next: Task 8 (remove the side drawer, R11, with a `PR note:`), then Task 6 (cleanup and full checks).
 - Module names differ from paths: core/local is `local`, core/data is `data`, core/testing is `testing`, the events module is `events-impl`. Get the others from `./kotlin show modules`. Use `-p android --include-module=<name>` (no Xcode).
 - Agents must not search outside the repo (a `find /` in Task 1 set off macOS folder prompts). `scripts/lint.sh --format` also touches files outside the task; revert those.
 - Known lint failures from Task 1: ktlint in `core/local/test/events/EventDaoWindowTest.kt:46,63`, and detekt TooManyFunctions on `EventDao.kt`. Task 6 must clear them. How to handle the detekt one (suppress, threshold or split) is the maintainer's call.
-- Open for the maintainer: Retry does nothing when the home chapter failed to load; `now` goes stale after midnight; the Events previews haven't been rendered (no render task); the online and offline device check.
+- Open for the maintainer: Retry does nothing when the home chapter failed to load; `now` goes stale after midnight; the Events previews haven't been rendered (no render task); the online and offline device check; the week ↔ month motion on a device.
 - Follow-up: `EventRemoteMediator.load(REFRESH)` still stores only the first page on an explicit paging refresh (outside R2).
 
 ## How to verify
@@ -16,6 +16,7 @@
 - Task 3: `./kotlin test -p android --include-module=data`
 - Task 5: `./kotlin build -p android`; maintainer renders the Events previews (no preview render task) and confirms the Past preview has no dot on the upcoming-only day.
 - Task 4: `./kotlin test -p android --include-module=events-impl`; `grep -rn "Paging\|pagingItems\|PagesChanged" feature/events/events-impl/src/list` prints nothing
+- Task 7: `./kotlin test -p android --include-module=events-impl` and `./kotlin build -p android`; maintainer renders the Events week and month previews (should look as after Task 5) and checks the motion on a device.
 
 ## Changes by task
 
@@ -48,3 +49,8 @@
 ## Deviations from spec
 
 None.
+### Task 7: Animate between week and month mode
+- `EventsCalendar.kt`: `selectedWeekRow(selectedDate)`, tested on August 2026 (six rows): 1 Aug → 0, 20 Aug → 3, 31 Aug → 5.
+- `EventsContent.kt`: `CalendarGrid` always lays out the month's rows in a clipped `CalendarWeeksLayout`; one `animateFloatAsState` progress (`DURATION_MEDIUM_MILLIS`, `emphasizedDecelerate`) drives height and offset, snaps under reduce motion, and doesn't animate on first composition.
+- Week and month share one `CalendarWeekRow`; week mode's seven dates match the month's selected row, so no deviation. In week mode the other rows get `clearAndSetSemantics {}` and no `selectable`.
+- Reviewer NOTE: preview rendering and the device motion check remain the maintainer's.
