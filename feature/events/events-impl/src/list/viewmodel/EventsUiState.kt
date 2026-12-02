@@ -4,9 +4,11 @@ import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.people.Chapter
 import ke.kotlinke.android254.feature.events.impl.calendar.EventsCalendarMode
+import ke.kotlinke.android254.feature.events.impl.calendar.EventsDaySummary
 import ke.kotlinke.android254.feature.events.impl.calendar.EventsTimeFilter
+import ke.kotlinke.android254.feature.events.impl.calendar.daySummaries
 import ke.kotlinke.android254.feature.events.impl.calendar.filteredEvents
-import ke.kotlinke.android254.feature.events.impl.calendar.visibleDateRange
+import ke.kotlinke.android254.feature.events.impl.calendar.nextEventDate
 import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
 
@@ -17,33 +19,26 @@ data class EventsUiState(
     val homeChapter: Chapter? = null,
     val homeChapterLoading: Boolean = true,
     val homeChapterError: Boolean = false,
-    val events: List<Event> = emptyList(),
+    val windowEvents: List<Event> = emptyList(),
     val workshopEventIds: Set<EventId> = emptySet(),
     val rsvpedEventIds: Set<EventId> = emptySet(),
-    val sessionsReady: Boolean = false,
-    val refreshLoading: Boolean = true,
-    val refreshError: Boolean = false,
-    val appendLoading: Boolean = false,
-    val appendError: Boolean = false,
-    val endOfPaginationReached: Boolean = false,
-    val rangeCovered: Boolean = false,
+    val refreshing: Boolean = false,
+    val refreshFailed: Boolean = false,
     val now: Instant,
 ) {
-    val visibleRange get() = visibleDateRange(selectedDate, calendarMode)
+    val daySummaries: Map<LocalDate, EventsDaySummary>
+        get() = daySummaries(windowEvents, workshopEventIds, timeFilter, now)
 
     val selectedEvents: List<Event>
-        get() =
-            filteredEvents(
-                events = events,
-                selectedDate = selectedDate,
-                filter = timeFilter,
-                now = now,
-            )
+        get() = filteredEvents(windowEvents, selectedDate, timeFilter, now)
 
-    val isLoading get() = homeChapterLoading || (events.isEmpty() && refreshLoading)
-    val isOffline get() = (refreshError || appendError) && events.isNotEmpty()
-    val isError get() = homeChapterError || ((refreshError || appendError) && events.isEmpty())
-    val isEmptyDay get() = !isLoading && !isError && !isOffline && rangeCovered && selectedEvents.isEmpty()
+    val nextEventDate: LocalDate?
+        get() = nextEventDate(windowEvents, selectedDate, timeFilter, now)
+
+    val isLoading get() = homeChapterLoading || (windowEvents.isEmpty() && refreshing)
+    val isOffline get() = refreshFailed && windowEvents.isNotEmpty()
+    val isError get() = homeChapterError || (refreshFailed && windowEvents.isEmpty())
+    val isEmptyDay get() = !isLoading && !isError && selectedEvents.isEmpty()
 }
 
 sealed interface EventsEvent {
@@ -68,21 +63,10 @@ sealed interface EventsEvent {
     ) : EventsEvent
 
     data object Retry : EventsEvent
-
-    data class PagesChanged(
-        val events: List<Event>,
-        val refreshLoading: Boolean,
-        val refreshError: Boolean,
-        val appendLoading: Boolean,
-        val appendError: Boolean,
-        val endOfPaginationReached: Boolean,
-    ) : EventsEvent
 }
 
 sealed interface EventsEffect {
     data class OpenEvent(
         val eventId: EventId,
     ) : EventsEffect
-
-    data object Retry : EventsEffect
 }

@@ -51,6 +51,19 @@
 - No inline fully qualified names, one-line wrapper composables, always-true conditions or functions left unused by the paging removal (`nextPageCoverageDecision`, `visibleRangeCoverage`, `eventStartsInRange`, `EventsPageCoverageDecision`).
 - **Check:** `EventsCalendarTest` (31 Jan 2027 → 28 Feb 2027; 31 Jan 2028 → 29 Feb 2028; Dec → Jan crosses the year); `scripts/lint.sh` passes.
 
+### R10. Week and month mode animate between each other
+- Switching from week to month mode animates the calendar's height from one row to the month's rows. At the same time, the row holding the selected date slides from the top of the grid down to its place in the month: the rows before it are revealed from under the weekday header, and the rows after it as the height grows. Switching back reverses this.
+- The selected week stays on screen for the whole animation and moves continuously. Its cells are the same at both ends (same dates, dots and selection), so the selected day never jumps, disappears or redraws.
+- In week mode, the hidden rows are not shown, can't be tapped and aren't in the accessibility tree; TalkBack reads seven days, as it does today.
+- The implementer picks the duration and easing from the Material 3 motion tokens. No other calendar animation is added, though moving between months with five and six rows may animate the height too.
+- **Check:** `EventsCalendarTest` on the selected date's row index in the month grid (first row, middle row, last row of a six-row month); the week and month previews render the same as before the change; read the semantics in week mode; the maintainer watches the switch both ways on a device.
+
+### R11. No side drawer
+- The app shell has no navigation drawer, and the Events header has no menu button. Every tab stays reachable from the bottom bar or rail.
+- `LocalOpenAppMenu` and the `events_open_menu` string are deleted, along with anything else left with no callers.
+- The PR description says the drawer was removed because it only repeated the bottom bar's tabs and there's no need for it yet (the docs already list it as post-MVP).
+- **Check:** `grep -rn "ModalNavigationDrawer\|LocalOpenAppMenu\|events_open_menu\|EventsOpenMenu" shared core feature` prints nothing; `./kotlin build -p android`; `./kotlin test -p android --include-module=<shared module>`; the walkthrough has the PR note.
+
 ## Non-Functional Requirements
 
 - **NF1. Accessibility unchanged:** each day still reads as a radio button with date, today, event count and selected state; the count is always known now that the window is local. Checked by reading the semantics block and on the maintainer's TalkBack pass.

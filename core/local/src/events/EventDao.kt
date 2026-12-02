@@ -1,6 +1,5 @@
 package ke.kotlinke.android254.core.local.events
 
-import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
@@ -10,8 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlin.time.Instant
 
 /**
- * Reads and writes events with their venue, sponsors and attendee previews, and the per-chapter event lists that page
- * them.
+ * Reads and writes events with their venue, sponsors and attendee previews, and the per-chapter event lists.
  *
  * Write through [upsertEvent] or [upsertEvents] so an event's venue, sponsors and attendees change together. The
  * row-level functions below them are their building blocks.
@@ -27,7 +25,7 @@ abstract class EventDao {
         writeGraph(graph)
     }
 
-    /** Writes every graph in [graphs] in one transaction, so a paging source is invalidated once. */
+    /** Writes every graph in [graphs] in one transaction. */
     @Transaction
     open suspend fun upsertEvents(graphs: List<EventGraph>) {
         graphs.forEach { writeGraph(it) }
@@ -37,19 +35,6 @@ abstract class EventDao {
     @Transaction
     @Query("SELECT * FROM events WHERE id = :id")
     abstract fun observeEvent(id: String): Flow<EventWithDetails?>
-
-    /**
-     * Pages the events of [chapterId] with their details, in the order of the chapter's event list (its `position`).
-     * Events are not sorted by their start time here.
-     */
-    @Transaction
-    @Query(
-        "SELECT events.* FROM events " +
-            "INNER JOIN chapter_event_list ON chapter_event_list.eventId = events.id " +
-            "WHERE chapter_event_list.chapterId = :chapterId " +
-            "ORDER BY chapter_event_list.position ASC",
-    )
-    abstract fun pagingSource(chapterId: String): PagingSource<Int, EventWithDetails>
 
     @Transaction
     @Query(
@@ -63,6 +48,24 @@ abstract class EventDao {
         chapterId: String,
         now: Instant,
     ): Flow<EventWithDetails?>
+
+    /**
+     * Emits the events in [chapterId]'s event list whose `startsAt` is at or after [fromInclusive] and before
+     * [toExclusive], ordered by `startsAt` then ID, and re-emits on change. Emits an empty list when none match.
+     */
+    @Transaction
+    @Query(
+        "SELECT events.* FROM events " +
+            "INNER JOIN chapter_event_list ON chapter_event_list.eventId = events.id " +
+            "WHERE chapter_event_list.chapterId = :chapterId " +
+            "AND events.startsAt >= :fromInclusive AND events.startsAt < :toExclusive " +
+            "ORDER BY events.startsAt ASC, events.id ASC",
+    )
+    abstract fun observeChapterEventsBetween(
+        chapterId: String,
+        fromInclusive: Instant,
+        toExclusive: Instant,
+    ): Flow<List<EventWithDetails>>
 
     /** Deletes the event with [id]. Its sponsor, attendee and chapter list links are removed with it. */
     @Query("DELETE FROM events WHERE id = :id")
@@ -114,31 +117,6 @@ abstract class EventDao {
             },
         )
         upsertRemoteKey(EventRemoteKeyEntity(chapterId = chapterId, nextCursor = nextCursor, lastSyncedAt = syncedAt))
-    }
-
-    /**
-     * Appends [eventIds] to the end of [chapterId]'s event list in one transaction, continuing after the current last
-     * position, and stores [nextCursor] as the chapter's cursor. The key's `lastSyncedAt` is kept.
-     */
-    @Transaction
-    open suspend fun appendToChapterList(
-        chapterId: String,
-        eventIds: List<String>,
-        nextCursor: String?,
-    ) {
-        val start = (maxChapterPosition(chapterId) ?: -1) + 1
-        insertChapterEvents(
-            eventIds.mapIndexed { index, eventId ->
-                ChapterEventListEntity(chapterId = chapterId, eventId = eventId, position = start + index)
-            },
-        )
-        upsertRemoteKey(
-            EventRemoteKeyEntity(
-                chapterId = chapterId,
-                nextCursor = nextCursor,
-                lastSyncedAt = remoteKey(chapterId)?.lastSyncedAt,
-            ),
-        )
     }
 
     /** Returns the remote key of [chapterId], or `null` when the chapter's list has never been synced. */
@@ -215,15 +193,11 @@ abstract class EventDao {
     @Insert
     protected abstract suspend fun insertAttendeeLinks(links: List<EventAttendeeCrossRef>)
 
-    /** Inserts chapter list memberships. Used by [replaceChapterList] and [appendToChapterList]. */
+    /** Inserts chapter list memberships. Used by [replaceChapterList]. */
     @Insert
     protected abstract suspend fun insertChapterEvents(events: List<ChapterEventListEntity>)
 
-    /** Returns the highest position in [chapterId]'s list, or `null` when the list is empty. */
-    @Query("SELECT MAX(position) FROM chapter_event_list WHERE chapterId = :chapterId")
-    protected abstract suspend fun maxChapterPosition(chapterId: String): Int?
-
-    /** Inserts or replaces the remote key. Used by [replaceChapterList] and [appendToChapterList]. */
+    /** Inserts or replaces the remote key. Used by [replaceChapterList]. */
     @Upsert
     protected abstract suspend fun upsertRemoteKey(key: EventRemoteKeyEntity)
 

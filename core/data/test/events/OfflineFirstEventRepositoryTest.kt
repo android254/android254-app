@@ -1,11 +1,8 @@
 package ke.kotlinke.android254.core.data.events
 
-import androidx.paging.LoadState
 import ke.kotlinke.android254.core.data.support.DirectTransactionRunner
 import ke.kotlinke.android254.core.data.support.FakeEventsApi
 import ke.kotlinke.android254.core.data.support.RobolectricTests
-import ke.kotlinke.android254.core.data.support.awaitItems
-import ke.kotlinke.android254.core.data.support.awaitPresented
 import ke.kotlinke.android254.core.data.support.awaitUntil
 import ke.kotlinke.android254.core.data.support.inMemoryDatabase
 import ke.kotlinke.android254.core.data.support.quietPeriod
@@ -36,6 +33,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import okio.FileSystem
 import kotlin.random.Random
 import kotlin.test.AfterTest
@@ -63,6 +61,30 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
         database.close()
         FileSystem.SYSTEM.delete(preferencesPath, mustExist = false)
     }
+
+    @Test
+    fun observeEventsByDatesEmitsEventsFromTheFirstMinuteOfFromToTheLastMinuteOfTo() =
+        runTest {
+            val events =
+                listOf(
+                    eventDto("before", startsAt = Instant.parse("2027-01-19T20:59:00Z")),
+                    eventDto("at-from", startsAt = Instant.parse("2027-01-19T21:00:00Z")),
+                    eventDto("at-to", startsAt = Instant.parse("2027-01-21T20:59:00Z")),
+                    eventDto("after", startsAt = Instant.parse("2027-01-21T21:00:00Z")),
+                    eventDto("other-chapter", chapterId = "chp_mombasa", startsAt = Instant.parse("2027-01-20T09:00:00Z")),
+                )
+            eventDao.upsertEvents(events.map { it.toGraph() })
+            val syncedAt = Instant.parse("2027-01-01T00:00:00Z")
+            eventDao.replaceChapterList("chp_nairobi", listOf("before", "at-from", "at-to", "after"), null, syncedAt)
+            eventDao.replaceChapterList("chp_mombasa", listOf("other-chapter"), null, syncedAt)
+
+            val result =
+                repository
+                    .observeEvents(ChapterId("chp_nairobi"), LocalDate(2027, 1, 20), LocalDate(2027, 1, 21))
+                    .first()
+
+            assertEquals(listOf("at-from", "at-to"), result.map { it.id.value })
+        }
 
     @Test
     fun cachedEventIsEmittedBeforeTheFreshOne() =
@@ -304,34 +326,6 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
         }
 
     @Test
-    fun observeEventsReturnsTheChapterEventsInServerOrder() =
-        runTest {
-            api.chapterEvents.enqueue(
-                NetworkResult.Success(PageDto(items = listOf(eventDto("evt_2", "Second"), eventDto("evt_1", "First")), nextCursor = null)),
-            )
-
-            val events = repository.observeEvents(ChapterId("chp_nairobi")).awaitItems(2)
-
-            assertEquals(listOf("evt_2", "evt_1"), events.map { it.id.value })
-            assertEquals(listOf("Second", "First"), events.map { it.title })
-        }
-
-    @Test
-    fun observeEventsWhenUnreachableStillReturnsTheCachedEvents() =
-        runTest {
-            cacheChapterList(listOf(eventDto("evt_2", "Second"), eventDto("evt_1", "First")))
-            api.chapterEvents.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
-
-            val shown =
-                repository.observeEvents(ChapterId("chp_nairobi")).awaitPresented {
-                    it.refresh is LoadState.Error && it.items.isNotEmpty()
-                }
-
-            assertIs<LoadState.Error>(shown.refresh)
-            assertEquals(listOf("evt_2", "evt_1"), shown.items.map { it.id.value })
-        }
-
-    @Test
     fun refreshStoresThePageAndEachEventsSessions() =
         runTest {
             api.chapterEvents.enqueue(
@@ -350,6 +344,36 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
         }
 
     @Test
+    fun refreshStoresEveryPageAsTheChapterListInStartsAtOrder() =
+        runTest {
+            val events = (1..45).map { eventDto("evt_${it.toString().padStart(2, '0')}", startsAt = Instant.parse("2027-01-22T17:00:00Z") + it.minutes) }
+            val pages = events.chunked(20)
+            pages.forEachIndexed { index, chunk ->
+                val nextCursor = "c${index + 1}".takeIf { index < pages.lastIndex }
+                api.chapterEvents.enqueue(NetworkResult.Success(PageDto(items = chunk, nextCursor = nextCursor)))
+            }
+            repeat(events.size) { api.sessions.enqueue(NetworkResult.Success(ItemsDto(emptyList()))) }
+
+            val result = repository.refresh(ChapterId("chp_nairobi"))
+
+            assertIs<DomainResult.Success<Unit>>(result)
+            assertEquals(events.map { it.id }, eventDao.chapterEventIds("chp_nairobi"))
+        }
+
+    @Test
+    fun refreshWithAFailedPageKeepsThePreviousChapterList() =
+        runTest {
+            cacheChapterList(listOf(eventDto("evt_old")))
+            api.chapterEvents.enqueue(NetworkResult.Success(PageDto(items = listOf(eventDto("evt_1")), nextCursor = "c1")))
+            api.chapterEvents.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            val result = repository.refresh(ChapterId("chp_nairobi"))
+
+            assertEquals(DomainError.Network, assertIs<DomainResult.Failure>(result).error)
+            assertEquals(listOf("evt_old"), eventDao.chapterEventIds("chp_nairobi"))
+        }
+
+    @Test
     fun refreshWhenUnreachableReturnsNetworkAndLeavesTheCache() =
         runTest {
             cacheChapterList(listOf(eventDto("evt_1", "Cached")))
@@ -358,6 +382,83 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
             val result = repository.refresh(ChapterId("chp_nairobi"))
 
             assertEquals(DomainError.Network, assertIs<DomainResult.Failure>(result).error)
+            assertEquals(
+                "Cached",
+                eventDao
+                    .observeEvent("evt_1")
+                    .first()
+                    ?.event
+                    ?.title,
+            )
+        }
+
+    @Test
+    fun refreshEventStoresTheFreshEventAndItsSessions() =
+        runTest {
+            eventDao.upsertEvent(eventDto("evt_1", "Old title").toGraph())
+            api.event.enqueue(NetworkResult.Success(eventDto("evt_1", "New title")))
+            api.sessions.enqueue(NetworkResult.Success(ItemsDto(listOf(sessionDto("ses_1", eventId = "evt_1")))))
+
+            val result = repository.refreshEvent(EventId("evt_1"))
+
+            assertEquals(DomainResult.Success(true), result)
+            assertEquals(
+                "New title",
+                eventDao
+                    .observeEvent("evt_1")
+                    .first()
+                    ?.event
+                    ?.title,
+            )
+            assertEquals(listOf("ses_1"), sessionDao.observeSessions("evt_1").first().map { it.session.id })
+        }
+
+    @Test
+    fun refreshEventWhenTheEventIsGoneDeletesItAndReturnsNotFound() =
+        runTest {
+            eventDao.upsertEvent(eventDto("evt_1").toGraph())
+            api.event.enqueue(NetworkResult.Failure(NetworkError.NotFound))
+
+            val result = repository.refreshEvent(EventId("evt_1"))
+
+            assertEquals(DomainResult.Failure(DomainError.NotFound), result)
+            assertNull(eventDao.observeEvent("evt_1").first())
+        }
+
+    @Test
+    fun refreshEventWhenSessionsFailStoresTheFreshEventAndKeepsTheCachedSessions() =
+        runTest {
+            eventDao.upsertEvent(eventDto("evt_1", "Old title").toGraph())
+            sessionDao.upsertSessions("evt_1", listOf(sessionDto("ses_1", title = "Cached").toEntities()))
+            api.event.enqueue(NetworkResult.Success(eventDto("evt_1", "New title")))
+            api.sessions.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            val result = repository.refreshEvent(EventId("evt_1"))
+
+            assertEquals(DomainResult.Failure(DomainError.Network), result)
+            assertEquals(
+                "New title",
+                eventDao
+                    .observeEvent("evt_1")
+                    .first()
+                    ?.event
+                    ?.title,
+            )
+            assertEquals(
+                listOf("Cached"),
+                sessionDao.observeSessions("evt_1").first().map { it.session.title },
+            )
+        }
+
+    @Test
+    fun refreshEventWhenUnreachableReturnsNetworkAndLeavesTheCache() =
+        runTest {
+            eventDao.upsertEvent(eventDto("evt_1", "Cached").toGraph())
+            api.event.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            val result = repository.refreshEvent(EventId("evt_1"))
+
+            assertEquals(DomainResult.Failure(DomainError.Network), result)
             assertEquals(
                 "Cached",
                 eventDao
@@ -461,12 +562,13 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
     private fun eventDto(
         id: String,
         title: String = "Kotlin Night",
+        chapterId: String = "chp_nairobi",
         sponsors: List<EventSponsorDto> = emptyList(),
         startsAt: Instant = Instant.parse("2027-01-22T17:00:00Z"),
         status: NetworkEventStatus = NetworkEventStatus.SCHEDULED,
     ) = EventDto(
         id = id,
-        chapterId = "chp_nairobi",
+        chapterId = chapterId,
         title = title,
         description = "Talks and pizza",
         startsAt = startsAt,

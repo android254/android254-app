@@ -1,6 +1,5 @@
 package ke.kotlinke.android254.core.testing.fakes
 
-import androidx.paging.PagingData
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.events.Session
@@ -12,14 +11,20 @@ import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.sync.Synchronizer
+import ke.kotlinke.android254.core.domain.time.Eat
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.call
-import ke.kotlinke.android254.core.testing.conditions.pager
 import ke.kotlinke.android254.core.testing.conditions.read
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
 import kotlin.time.Clock
 
 /**
@@ -38,22 +43,37 @@ class FakeEventRepository(
     private val conditions: FakeConditions = FakeConditions(),
     private val clock: Clock = Clock.System,
 ) : EventRepository {
-    override fun observeEvents(chapterId: ChapterId): Flow<PagingData<Event>> =
-        conditions.pager(
-            items = {
-                events
-                    .filter { it.chapterId == chapterId }
-                    .sortedBy { it.startsAt }
-            },
+    private val removedEventIds = MutableStateFlow(emptySet<EventId>())
+
+    fun removeEvent(id: EventId) {
+        removedEventIds.update { it + id }
+    }
+
+    override fun observeEvents(
+        chapterId: ChapterId,
+        from: LocalDate,
+        to: LocalDate,
+    ): Flow<List<Event>> {
+        val fromInclusive = from.atStartOfDayIn(Eat)
+        val toExclusive = to.plus(DatePeriod(days = 1)).atStartOfDayIn(Eat)
+        return conditions.read(
+            whenFailed = { emptyList() },
+            source =
+                flowOf(
+                    events
+                        .filter { it.chapterId == chapterId && it.startsAt >= fromInclusive && it.startsAt < toExclusive }
+                        .sortedWith(compareBy({ it.startsAt }, { it.id.value })),
+                ),
         )
+    }
 
     override fun observeEvent(id: EventId): Flow<DomainResult<Event>> =
         conditions.read(
             whenFailed = { DomainResult.Failure(it) },
             source =
-                conditions.state.map { conditionsState ->
+                combine(conditions.state, removedEventIds) { conditionsState, removed ->
                     events
-                        .firstOrNull { it.id == id }
+                        .firstOrNull { it.id == id && it.id !in removed }
                         ?.let { event ->
                             DomainResult.Success(
                                 if (conditionsState.eventCancelledDuringWrite == id) {
@@ -107,6 +127,15 @@ class FakeEventRepository(
         conditions.call {
             if (chapters.any { it.id == chapterId }) {
                 DomainResult.Success(Unit)
+            } else {
+                DomainResult.Failure(DomainError.NotFound)
+            }
+        }
+
+    override suspend fun refreshEvent(id: EventId): DomainResult<Boolean> =
+        conditions.call {
+            if (events.any { it.id == id && it.id !in removedEventIds.value }) {
+                DomainResult.Success(true)
             } else {
                 DomainResult.Failure(DomainError.NotFound)
             }

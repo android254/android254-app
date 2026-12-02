@@ -56,7 +56,7 @@ class AppModuleTest {
     fun `app modules give one entry installer per root and placeholder key`() {
         initKoin()
         val koin = KoinPlatformTools.defaultContext().get()
-        assertEquals(16, koin.getAll<EntryInstaller>().size)
+        assertEquals(15, koin.getAll<EntryInstaller>().size)
         val provider = koin.navigationEntryProvider()
         assertNotEquals(provider(MemberProfileKey("member-1")).contentKey, provider(JobDetailKey("job-1")).contentKey)
     }

@@ -1,14 +1,13 @@
 package ke.kotlinke.android254.navigation
 
 import androidx.navigation3.runtime.NavKey
-import ke.kotlinke.android254.core.navigation.DetailPaneKey
 import ke.kotlinke.android254.core.navigation.ListPaneKey
 import ke.kotlinke.android254.core.navigation.NavKeyRegistration
 import ke.kotlinke.android254.core.navigation.SheetKey
 import ke.kotlinke.android254.core.navigation.SupportingPaneKey
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.navigation.savedStateConfigurationOf
-import ke.kotlinke.android254.feature.events.api.EventPlaceholderKey
+import ke.kotlinke.android254.feature.events.api.EventDetailKey
 import ke.kotlinke.android254.feature.home.api.HomeKey
 import ke.kotlinke.android254.feature.talks.api.PanelInviteKey
 import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
@@ -37,13 +36,6 @@ sealed interface AppKey : NavKey
     val tab: TopLevelDestination,
     val depth: Int,
 ) : AppKey
-
-/** An item in Events' list, shown beside the list when the window is wide enough. */
-@Serializable data class PlaceholderItem(
-    val tab: TopLevelDestination,
-    val id: Int,
-) : AppKey,
-    DetailPaneKey
 
 /** A supporting pane beside a tab's root. */
 @Serializable data class PlaceholderSupporting(
@@ -81,7 +73,6 @@ val appKeyRegistration =
         subclass(ProfileRoot::class, ProfileRoot.serializer())
         subclass(NotificationsKey::class, NotificationsKey.serializer())
         subclass(PlaceholderDetail::class, PlaceholderDetail.serializer())
-        subclass(PlaceholderItem::class, PlaceholderItem.serializer())
         subclass(PlaceholderSupporting::class, PlaceholderSupporting.serializer())
         subclass(PlaceholderSheet::class, PlaceholderSheet.serializer())
         subclass(DebugMenuKey::class, DebugMenuKey.serializer())
@@ -104,13 +95,12 @@ fun screenName(key: NavKey): String =
         ProfileRoot -> "Profile"
         NotificationsKey -> "Notifications"
         is PlaceholderDetail -> "${key.tab.name}Detail"
-        is PlaceholderItem -> "${key.tab.name}Item"
         is PlaceholderSupporting -> "${key.tab.name}Supporting"
         is PlaceholderSheet -> "${key.tab.name}Sheet"
         DebugMenuKey -> "DebugMenu"
         SubmitTalkKey -> "SubmitTalk"
         is PanelInviteKey -> "PanelInvite"
         is TalkDetailsKey -> "TalkDetails"
-        is EventPlaceholderKey -> "EventDetail"
+        is EventDetailKey -> "EventDetail"
         else -> UNKNOWN_SCREEN_NAME
     }

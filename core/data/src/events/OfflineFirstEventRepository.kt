@@ -1,12 +1,6 @@
 package ke.kotlinke.android254.core.data.events
 
-import androidx.paging.ExperimentalPagingApi
-import androidx.paging.Pager
-import androidx.paging.PagingConfig
-import androidx.paging.PagingData
-import androidx.paging.map
 import ke.kotlinke.android254.core.data.error.toDomainError
-import ke.kotlinke.android254.core.data.paging.RefreshInvalidatedSources
 import ke.kotlinke.android254.core.data.sync.snapshotSync
 import ke.kotlinke.android254.core.data.sync.suspendRunCatching
 import ke.kotlinke.android254.core.domain.events.Event
@@ -20,6 +14,7 @@ import ke.kotlinke.android254.core.domain.result.DomainException
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.sync.Syncable
 import ke.kotlinke.android254.core.domain.sync.Synchronizer
+import ke.kotlinke.android254.core.domain.time.Eat
 import ke.kotlinke.android254.core.local.database.DatabaseTransactionRunner
 import ke.kotlinke.android254.core.local.events.EventDao
 import ke.kotlinke.android254.core.local.events.EventWithDetails
@@ -38,9 +33,13 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
 import kotlin.time.Clock
 
-/** Events per page. Shared by the paging config and by [OfflineFirstEventRepository.refresh], so both store the same first page. */
+/** Events per request when the sync and [OfflineFirstEventRepository.refresh] walk a chapter's event list. */
 private const val EVENT_PAGE_SIZE = 20
 
 /**
@@ -54,22 +53,17 @@ class OfflineFirstEventRepository(
     private val transactionRunner: DatabaseTransactionRunner,
     private val appPreferences: AppPreferences,
 ) : EventRepository {
-    @OptIn(ExperimentalPagingApi::class)
-    override fun observeEvents(chapterId: ChapterId): Flow<PagingData<Event>> {
-        val sources = RefreshInvalidatedSources { eventDao.pagingSource(chapterId.value) }
-        return Pager(
-            config = PagingConfig(pageSize = EVENT_PAGE_SIZE),
-            remoteMediator =
-                EventRemoteMediator(
-                    chapterId = chapterId,
-                    eventsApi = eventsApi,
-                    eventDao = eventDao,
-                    transactionRunner = transactionRunner,
-                    onRefreshStored = sources::invalidate,
-                ),
-            pagingSourceFactory = sources::newSource,
-        ).flow.map { pages -> pages.map(EventWithDetails::toDomain) }
-    }
+    override fun observeEvents(
+        chapterId: ChapterId,
+        from: LocalDate,
+        to: LocalDate,
+    ): Flow<List<Event>> =
+        eventDao
+            .observeChapterEventsBetween(
+                chapterId = chapterId.value,
+                fromInclusive = from.atStartOfDayIn(Eat),
+                toExclusive = to.plus(DatePeriod(days = 1)).atStartOfDayIn(Eat),
+            ).map { rows -> rows.map(EventWithDetails::toDomain) }
 
     override fun observeEvent(id: EventId): Flow<DomainResult<Event>> =
         channelFlow {
@@ -86,23 +80,16 @@ class OfflineFirstEventRepository(
             launch {
                 cacheRead.await()
                 val hadCache = eventDao.observeEvent(id.value).first() != null
-                when (val result = eventsApi.getEvent(id.value)) {
-                    is NetworkResult.Success -> {
-                        eventDao.upsertEvent(result.value.toGraph())
+                when (val error = fetchAndStoreEvent(id.value)) {
+                    null -> {}
+
+                    NetworkError.NotFound -> {
+                        send(DomainResult.Failure(DomainError.NotFound))
                     }
 
-                    is NetworkResult.Failure -> {
-                        when (val error = result.error) {
-                            NetworkError.NotFound -> {
-                                eventDao.deleteEvent(id.value)
-                                send(DomainResult.Failure(DomainError.NotFound))
-                            }
-
-                            else -> {
-                                if (!hadCache) {
-                                    send(DomainResult.Failure(error.toDomainError()))
-                                }
-                            }
+                    else -> {
+                        if (!hadCache) {
+                            send(DomainResult.Failure(error.toDomainError()))
                         }
                     }
                 }
@@ -199,25 +186,41 @@ class OfflineFirstEventRepository(
         }.distinctUntilChanged()
 
     /**
-     * Fetches the first page of [chapterId]'s events and stores it the way the paged list's REFRESH does, then fetches and
-     * stores each event's sessions. Returns the first failure, mapped. A page that was fetched stays cached either way.
+     * Fetches every page of [chapterId]'s events and stores them as the chapter's full list, the way the background sync
+     * does, then fetches and stores each event's sessions. Returns the first failure, mapped. When a page fails nothing is
+     * stored, so the previous list stays. The sessions fetched before a failure stay cached either way.
      */
     override suspend fun refresh(chapterId: ChapterId): DomainResult<Unit> {
-        val page =
-            when (val result = eventsApi.getChapterEvents(chapterId.value, cursor = null, limit = EVENT_PAGE_SIZE)) {
-                is NetworkResult.Failure -> return DomainResult.Failure(result.error.toDomainError())
-                is NetworkResult.Success -> result.value
+        val events =
+            try {
+                fetchAllChapterEvents(chapterId.value)
+            } catch (exception: DomainException) {
+                return DomainResult.Failure(exception.error)
             }
-        storeFirstPage(transactionRunner, eventDao, chapterId.value, page, Clock.System.now())
+        storeChapterList(chapterId.value, events)
 
         var firstError: NetworkError? = null
-        for (event in page.items) {
+        for (event in events) {
             when (val result = eventsApi.getSessions(event.id)) {
                 is NetworkResult.Success -> sessionDao.upsertSessions(event.id, result.value.items.map { it.toEntities() })
                 is NetworkResult.Failure -> firstError = firstError ?: result.error
             }
         }
         return firstError?.let { DomainResult.Failure(it.toDomainError()) } ?: DomainResult.Success(Unit)
+    }
+
+    override suspend fun refreshEvent(id: EventId): DomainResult<Boolean> {
+        fetchAndStoreEvent(id.value)?.let { return DomainResult.Failure(it.toDomainError()) }
+        return when (val result = eventsApi.getSessions(id.value)) {
+            is NetworkResult.Success -> {
+                sessionDao.upsertSessions(id.value, result.value.items.map { it.toEntities() })
+                DomainResult.Success(true)
+            }
+
+            is NetworkResult.Failure -> {
+                DomainResult.Failure(result.error.toDomainError())
+            }
+        }
     }
 
     /**
@@ -246,10 +249,7 @@ class OfflineFirstEventRepository(
                 snapshotFetcher = { fetchAllChapterEvents(chapterId).also { fetchedEvents = it } },
                 localIdReader = { eventDao.chapterEventIds(chapterId) },
                 idSelector = { it.id },
-                modelUpdater = { events ->
-                    eventDao.upsertEvents(events.map { it.toGraph() })
-                    eventDao.replaceChapterList(chapterId, events.map { it.id }.distinct(), null, Clock.System.now())
-                },
+                modelUpdater = { events -> storeChapterList(chapterId, events) },
                 modelDeleter = { staleIds ->
                     val stillListed = eventDao.listedEventIds(staleIds).toSet()
                     val orphaned = staleIds.filterNot { it in stillListed }
@@ -262,6 +262,17 @@ class OfflineFirstEventRepository(
             return false
         }
         return suspendRunCatching { syncUpcomingSessions(fetchedEvents) }.getOrDefault(false)
+    }
+
+    /** Stores [events] and makes them [chapterId]'s whole list, in one transaction. */
+    private suspend fun storeChapterList(
+        chapterId: String,
+        events: List<EventDto>,
+    ) {
+        transactionRunner.inTransaction {
+            eventDao.upsertEvents(events.map { it.toGraph() })
+            eventDao.replaceChapterList(chapterId, events.map { it.id }.distinct(), null, Clock.System.now())
+        }
     }
 
     /**
@@ -295,6 +306,22 @@ class OfflineFirstEventRepository(
         } while (cursor != null)
         return events
     }
+
+    /** Fetches [eventId] and stores it. A 404 deletes the cached event. Returns the fetch error, or null on success. */
+    private suspend fun fetchAndStoreEvent(eventId: String): NetworkError? =
+        when (val result = eventsApi.getEvent(eventId)) {
+            is NetworkResult.Success -> {
+                eventDao.upsertEvent(result.value.toGraph())
+                null
+            }
+
+            is NetworkResult.Failure -> {
+                if (result.error == NetworkError.NotFound) {
+                    eventDao.deleteEvent(eventId)
+                }
+                result.error
+            }
+        }
 
     /**
      * Fetches [eventId]'s sessions and stores them after the event. The event is fetched first when it isn't cached.

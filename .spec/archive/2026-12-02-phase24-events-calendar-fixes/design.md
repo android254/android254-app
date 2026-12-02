@@ -30,6 +30,16 @@
 **Why:** The window holds few events, and `observeSessions` still fetches sessions for past events that sync skipped, which keeps today's workshop marks.
 **Tradeoff:** One stream per event in the window; acceptable at meetup volumes.
 
+### Week ↔ month switch slides the selected week into place (2026-12-01)
+**Decision:** Add R10. The grid always lays out the selected month's rows. Week mode is that grid clipped to the selected date's row, and the switch animates the clip and offset, so the selected week slides to its month row while the other rows are revealed around it. The implementer picks the duration and easing from the Material 3 motion tokens (maintainer, 2026-12-01).
+**Why:** You can follow the selected day through the change, as in most calendar apps. A plain `animateContentSize` would make the selected week jump from the top row to its place in the month as the animation starts. The week can't stay fixed on screen, since the weekday header above the grid doesn't move, so it slides instead.
+**Tradeoff:** This goes past the phase goal (data loading and the UI rules). It's included because Task 5 already rewrites `CalendarGrid`. The grid composes a whole month even in week mode, so the hidden rows have to be kept out of semantics and clicks by hand.
+
+### Remove the side drawer (2026-12-01)
+**Decision:** Add R11. Delete the app shell's `ModalNavigationDrawer`, `LocalOpenAppMenu` and the Events menu button and its string. Say so in the PR (maintainer, 2026-12-01).
+**Why:** The drawer only repeats the four tabs that are already on the bottom bar or rail, only Events opens it, and the docs list it as post-MVP. There's no need for it now.
+**Tradeoff:** If a drawer comes back later (Settings or other non-tab destinations), it's rebuilt from scratch. This goes past the phase goal; it's included because it touches the Events header that this phase already rewrites.
+
 ### Date and time labels stay in `events-impl`
 **Decision:** The list reuses `formatEatTime` and the month and weekday helpers already in `events-impl` (`EventDetailPresentation.kt`), moved to one internal file. Sharing them with Home or `core/ui` is left for later.
 **Why:** Keeps the phase on the calendar; Home has its own copies (`HomeLabels.kt`).

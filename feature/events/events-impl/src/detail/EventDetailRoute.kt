@@ -16,7 +16,6 @@ import ke.kotlinke.android254.core.ui.effects.rememberToastController
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailEffect
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailEvent
-import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailUiState
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailViewModel
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -30,18 +29,14 @@ internal fun EventDetailRoute(eventId: String) {
     val navigator = LocalNavigator.current
     val toasts = rememberToastController()
     var celebrationActionId by remember { mutableLongStateOf(0L) }
-    val refreshFailed = (state as? EventDetailUiState.Content)?.refreshError == true
     val refreshFailedMessage = stringResource(Android254Strings.EventDetailRefreshFailed)
 
     LaunchedEffect(id) { viewModel.onEvent(EventDetailEvent.EventChanged(id)) }
-    LaunchedEffect(refreshFailed, refreshFailedMessage) {
-        if (refreshFailed) {
-            toasts.show(ToastMessage(refreshFailedMessage, tone = ToastTone.Error))
-        }
-    }
     CollectEffects(viewModel.effects) { effect ->
         if (effect is EventDetailEffect.PlayCelebration) {
             celebrationActionId = effect.actionId
+        } else if (effect == EventDetailEffect.RefreshFailed) {
+            toasts.show(ToastMessage(refreshFailedMessage, tone = ToastTone.Error))
         }
     }
 

@@ -8,9 +8,4 @@ class Android254StringsTest {
     fun `plain accessor is wired to its string key`() {
         assertEquals(Res.string.tab_home, Android254Strings.TabHome)
     }
-
-    @Test
-    fun `formatted accessor is wired to its string key`() {
-        assertEquals(Res.string.placeholder_item_title, Android254Strings.PlaceholderItemTitle)
-    }
 }

@@ -1,13 +1,10 @@
 package ke.kotlinke.android254.navigation
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,8 +22,6 @@ import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.Button
 import ke.kotlinke.android254.core.ui.components.ButtonStyle
 import ke.kotlinke.android254.core.ui.components.IconButton
-import ke.kotlinke.android254.core.ui.components.ListItem
-import ke.kotlinke.android254.core.ui.components.ListItemIcon
 import ke.kotlinke.android254.core.ui.components.SectionHeader
 import ke.kotlinke.android254.core.ui.effects.CollectEffects
 import ke.kotlinke.android254.core.ui.effects.ToastMessage
@@ -69,23 +64,6 @@ fun PlaceholderRootRoute(tab: TopLevelDestination) {
     )
 }
 
-/** Events' root: a list of placeholder items. Tapping one pushes its [PlaceholderItem]. */
-@Composable
-fun PlaceholderListRoute() {
-    val viewModel: PlaceholderListViewModel = viewModel { PlaceholderListViewModel() }
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    val navigator = LocalNavigator.current
-    CollectEffects(viewModel.effects) { effect ->
-        when (effect) {
-            is PlaceholderListEffect.Navigate -> navigator.push(effect.key)
-        }
-    }
-    PlaceholderListContent(
-        items = state.items,
-        onEvent = viewModel::onEvent,
-    )
-}
-
 /** A placeholder detail screen. Pushes the next depth and goes back through the navigator. */
 @Composable
 fun PlaceholderDetailRoute(key: PlaceholderDetail) {
@@ -95,13 +73,6 @@ fun PlaceholderDetailRoute(key: PlaceholderDetail) {
         onOpenDetail = { navigator.push(PlaceholderDetail(key.tab, key.depth + 1)) },
         onBack = { navigator.goBack() },
     )
-}
-
-/** A placeholder item, shown as Events' detail. Goes back through the navigator. */
-@Composable
-fun PlaceholderItemRoute(key: PlaceholderItem) {
-    val navigator = LocalNavigator.current
-    PlaceholderItemContent(id = key.id, onBack = { navigator.goBack() })
 }
 
 /** The placeholder supporting pane beside Community's root. Goes back through the navigator. */
@@ -193,54 +164,6 @@ fun PlaceholderRootContent(
             }
         }
     }
-}
-
-/** The stateless list root: an "Open sheet" action, then one row per item. Every action goes to [onEvent]. */
-@Composable
-fun PlaceholderListContent(
-    items: List<Int>,
-    onEvent: (PlaceholderListEvent) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val spacing = Android254Theme.spacing
-    Android254Scaffold(modifier = modifier) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding)) {
-            item(key = "open_sheet") {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = spacing.screenMargin, vertical = spacing.stackGap),
-                ) {
-                    Button(
-                        text = stringResource(Android254Strings.PlaceholderOpenSheet),
-                        onClick = { onEvent(PlaceholderListEvent.OpenSheetClicked) },
-                        style = ButtonStyle.Outlined,
-                    )
-                }
-            }
-            items(items = items, key = { it }) { id ->
-                ListItem(
-                    headline = stringResource(Android254Strings.PlaceholderItemTitle, id),
-                    leading = { ListItemIcon(icon = Android254Icons.Event) },
-                    onClick = { onEvent(PlaceholderListEvent.ItemClicked(id)) },
-                )
-            }
-        }
-    }
-}
-
-/** The stateless item detail: the item's number, and a back button. */
-@Composable
-fun PlaceholderItemContent(
-    id: Int,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    PlaceholderPaneContent(
-        title = stringResource(Android254Strings.PlaceholderItemTitle, id),
-        onBack = onBack,
-        modifier = modifier,
-    )
 }
 
 /** The stateless supporting pane: its title, and a back button. */
@@ -382,30 +305,11 @@ private fun PlaceholderRootDebugMenuContentPreview() {
 
 @Android254ScreenPreviews
 @Composable
-private fun PlaceholderListContentPreview() {
-    ScreenPreviewWrapper {
-        PlaceholderListContent(
-            items = (1..PLACEHOLDER_ITEM_COUNT).toList(),
-            onEvent = {},
-        )
-    }
-}
-
-@Android254ScreenPreviews
-@Composable
 private fun PlaceholderDetailContentPreview(
     @PreviewParameter(PlaceholderDepthPreviewProvider::class) depth: Int,
 ) {
     ScreenPreviewWrapper {
         PlaceholderDetailContent(depth = depth, onOpenDetail = {}, onBack = {})
-    }
-}
-
-@Android254ScreenPreviews
-@Composable
-private fun PlaceholderItemContentPreview() {
-    ScreenPreviewWrapper {
-        PlaceholderItemContent(id = 3, onBack = {})
     }
 }
 

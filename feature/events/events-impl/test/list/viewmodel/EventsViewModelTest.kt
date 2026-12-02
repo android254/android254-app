@@ -1,7 +1,15 @@
 package ke.kotlinke.android254.feature.events.impl.list.viewmodel
 
+import ke.kotlinke.android254.core.domain.attendance.Rsvp
+import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
+import ke.kotlinke.android254.core.domain.events.Event
+import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.events.SessionFormat
+import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.time.toEatDate
+import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fakes.FakeChapterRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository
@@ -11,11 +19,12 @@ import ke.kotlinke.android254.feature.events.impl.calendar.EventsCalendarMode
 import ke.kotlinke.android254.feature.events.impl.calendar.EventsTimeFilter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlinx.datetime.plus
+import kotlinx.datetime.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -23,9 +32,45 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 class EventsViewModelTest {
+    private val homeChapter = checkNotNull(Fixtures.me.homeChapter)
+    private val otherChapter = Fixtures.chapters.first { it.id != homeChapter.id }
+    private val januaryEvent = Fixtures.meetup.copy(chapterId = homeChapter.id)
+    private val marchEvent =
+        Fixtures.meetup.copy(
+            id = EventId("event-home-2027-03"),
+            chapterId = homeChapter.id,
+            startsAt = Instant.parse("2027-03-10T06:00:00Z"),
+            endsAt = Instant.parse("2027-03-10T09:00:00Z"),
+            doorsOpenAt = Instant.parse("2027-03-10T05:30:00Z"),
+        )
+    private val otherChapterEvent =
+        Fixtures.openEvent.copy(
+            id = EventId("event-other-2027-03"),
+            chapterId = otherChapter.id,
+            startsAt = Instant.parse("2027-03-11T06:00:00Z"),
+            endsAt = Instant.parse("2027-03-11T09:00:00Z"),
+            doorsOpenAt = Instant.parse("2027-03-11T05:30:00Z"),
+        )
+    private val laterJanuaryEvent =
+        Fixtures.meetup.copy(
+            id = EventId("event-home-2027-01-27"),
+            chapterId = homeChapter.id,
+            startsAt = Instant.parse("2027-01-27T06:00:00Z"),
+            endsAt = Instant.parse("2027-01-27T09:00:00Z"),
+            doorsOpenAt = Instant.parse("2027-01-27T05:30:00Z"),
+        )
+    private val outsideWindowEvent =
+        Fixtures.pastEvent.copy(
+            chapterId = homeChapter.id,
+            startsAt = Instant.parse("2026-11-21T06:00:00Z"),
+            endsAt = Instant.parse("2026-11-21T09:00:00Z"),
+            doorsOpenAt = Instant.parse("2026-11-21T05:30:00Z"),
+        )
+
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -45,102 +90,155 @@ class EventsViewModelTest {
 
             assertEquals(FixedClock.now().toEatDate(), viewModel.state.value.selectedDate)
             assertEquals(EventsCalendarMode.Week, viewModel.state.value.calendarMode)
-            assertEquals(Fixtures.me.homeChapter, viewModel.state.value.homeChapter)
+            assertEquals(homeChapter, viewModel.state.value.homeChapter)
         }
 
     @Test
     fun `date navigation preserves mode and selected date through month boundaries`() =
         runTest {
             val viewModel = viewModel()
-            viewModel.onEvent(EventsEvent.SelectDate(kotlinx.datetime.LocalDate(2027, 1, 31)))
+            viewModel.onEvent(EventsEvent.SelectDate(LocalDate(2027, 1, 31)))
             viewModel.onEvent(EventsEvent.SetCalendarMode(EventsCalendarMode.Month))
             viewModel.onEvent(EventsEvent.Next)
 
-            assertEquals(kotlinx.datetime.LocalDate(2027, 2, 28), viewModel.state.value.selectedDate)
+            assertEquals(LocalDate(2027, 2, 28), viewModel.state.value.selectedDate)
             assertEquals(EventsCalendarMode.Month, viewModel.state.value.calendarMode)
             assertEquals(EventsTimeFilter.Upcoming, viewModel.state.value.timeFilter)
         }
 
     @Test
-    fun `filter selection updates selected day immediately without stale events`() =
+    fun `shows loading while the first refresh runs and the window is empty, then the events`() =
         runTest {
-            val viewModel = viewModel()
-            val firstDate = Fixtures.meetup.startsAt.toEatDate()
-            viewModel.onEvent(EventsEvent.PagesChanged(listOf(Fixtures.meetup), false, false, false, false, true))
-            viewModel.onEvent(EventsEvent.SelectDate(firstDate.plus(kotlinx.datetime.DatePeriod(days = 1))))
-            viewModel.onEvent(EventsEvent.SetTimeFilter(EventsTimeFilter.Past))
+            val conditions = FakeConditions(FakeConditionsState(latency = 1.seconds))
+            val viewModel = viewModel(FakeEventRepository(events = listOf(januaryEvent), sessions = emptyList(), conditions = conditions))
 
-            assertTrue(
-                viewModel.state.value.selectedEvents
-                    .isEmpty(),
-            )
-            assertEquals(EventsTimeFilter.Past, viewModel.state.value.timeFilter)
+            runCurrent()
+            assertTrue(viewModel.state.value.isLoading)
+            assertFalse(viewModel.state.value.isError)
+
+            advanceUntilIdle()
+            assertFalse(viewModel.state.value.isLoading)
+            assertFalse(viewModel.state.value.isError)
+            assertEquals(listOf(januaryEvent), viewModel.state.value.windowEvents)
         }
 
     @Test
-    fun `successful end of pagination makes an event-free day empty`() =
+    fun `moving to March shows March events`() =
         runTest {
-            val viewModel = viewModel()
-            viewModel.onEvent(EventsEvent.PagesChanged(emptyList(), false, false, false, false, false))
+            val viewModel = viewModel(FakeEventRepository(events = listOf(januaryEvent, marchEvent), sessions = emptyList()))
+            runCurrent()
+            assertEquals(listOf(januaryEvent), viewModel.state.value.windowEvents)
+
+            viewModel.onEvent(EventsEvent.SelectDate(LocalDate(2027, 3, 10)))
+            runCurrent()
+
+            assertEquals(listOf(marchEvent), viewModel.state.value.windowEvents)
+            assertEquals(listOf(marchEvent), viewModel.state.value.selectedEvents)
+        }
+
+    @Test
+    fun `a failed refresh with cached window events shows the offline note`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(offline = true))
+            val viewModel = viewModel(FakeEventRepository(events = listOf(januaryEvent), sessions = emptyList(), conditions = conditions))
+
+            runCurrent()
+
+            assertTrue(viewModel.state.value.isOffline)
+            assertFalse(viewModel.state.value.isError)
+            assertFalse(viewModel.state.value.isLoading)
+            assertEquals(listOf(januaryEvent), viewModel.state.value.windowEvents)
+        }
+
+    @Test
+    fun `a failed refresh with no cached window events shows the error`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(offline = true))
+            val viewModel = viewModel(FakeEventRepository(events = emptyList(), sessions = emptyList(), conditions = conditions))
+
+            runCurrent()
+
+            assertTrue(viewModel.state.value.isError)
+            assertFalse(viewModel.state.value.isOffline)
             assertFalse(viewModel.state.value.isEmptyDay)
+        }
 
-            viewModel.onEvent(EventsEvent.PagesChanged(emptyList(), false, false, false, false, true))
+    @Test
+    fun `retry after a failed refresh clears the failure`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(offline = true))
+            val viewModel = viewModel(FakeEventRepository(events = emptyList(), sessions = emptyList(), conditions = conditions))
+            runCurrent()
+            assertTrue(viewModel.state.value.isError)
 
-            assertTrue(viewModel.state.value.rangeCovered)
+            conditions.set(FakeConditionsState())
+            viewModel.onEvent(EventsEvent.Retry)
+            runCurrent()
+
+            assertFalse(viewModel.state.value.isError)
+            assertFalse(viewModel.state.value.isLoading)
             assertTrue(viewModel.state.value.isEmptyDay)
         }
 
     @Test
-    fun `refresh failure retains cached items and no cache failure shows error`() =
+    fun `offline with window events and none on the selected day is an empty day`() =
         runTest {
-            val viewModel = viewModel()
-            viewModel.onEvent(EventsEvent.PagesChanged(listOf(Fixtures.meetup), false, true, false, false, false))
-            assertTrue(viewModel.state.value.isOffline)
-            assertFalse(viewModel.state.value.isError)
-            assertEquals(listOf(Fixtures.meetup), viewModel.state.value.events)
-
-            viewModel.onEvent(EventsEvent.PagesChanged(emptyList(), false, true, false, false, false))
-            assertTrue(viewModel.state.value.isError)
-            assertFalse(viewModel.state.value.isEmptyDay)
-        }
-
-    @Test
-    fun `page failure does not claim an empty selected day and a later successful page recovers`() =
-        runTest {
-            val viewModel = viewModel()
-            viewModel.onEvent(EventsEvent.PagesChanged(emptyList(), false, false, false, true, false))
-
-            assertFalse(viewModel.state.value.isEmptyDay)
-            assertTrue(viewModel.state.value.isError)
-
-            viewModel.onEvent(EventsEvent.PagesChanged(listOf(Fixtures.meetup), false, false, false, false, true))
-
-            assertFalse(viewModel.state.value.isError)
-            assertTrue(viewModel.state.value.rangeCovered)
-        }
-
-    @Test
-    fun `workshop marker appears only when repository emits workshop session`() =
-        runTest {
-            val workshop = Fixtures.openingTalk.copy(format = SessionFormat.Workshop)
-            val repository = FakeEventRepository(events = listOf(Fixtures.meetup), sessions = listOf(workshop))
-            val viewModel = viewModel(repository)
-            viewModel.onEvent(EventsEvent.PagesChanged(listOf(Fixtures.meetup), false, false, false, false, true))
-            viewModel.onEvent(EventsEvent.SelectDate(Fixtures.meetup.startsAt.toEatDate()))
+            val conditions = FakeConditions(FakeConditionsState(offline = true))
+            val viewModel = viewModel(FakeEventRepository(events = listOf(laterJanuaryEvent), sessions = emptyList(), conditions = conditions))
 
             runCurrent()
 
-            assertEquals(setOf(Fixtures.meetup.id), viewModel.state.value.workshopEventIds)
-            assertTrue(viewModel.state.value.sessionsReady)
+            assertTrue(viewModel.state.value.isOffline)
+            assertTrue(viewModel.state.value.isEmptyDay)
+            assertEquals(LocalDate(2027, 1, 27), viewModel.state.value.nextEventDate)
         }
 
     @Test
-    fun `event without workshop sessions keeps only the meetup marker`() =
+    fun `selecting the next event date from an offline empty day shows that day's events`() =
         runTest {
-            val repository = FakeEventRepository(events = listOf(Fixtures.meetup), sessions = emptyList())
-            val viewModel = viewModel(repository)
-            viewModel.onEvent(EventsEvent.PagesChanged(listOf(Fixtures.meetup), false, false, false, false, true))
-            viewModel.onEvent(EventsEvent.SelectDate(Fixtures.meetup.startsAt.toEatDate()))
+            val conditions = FakeConditions(FakeConditionsState(offline = true))
+            val viewModel = viewModel(FakeEventRepository(events = listOf(laterJanuaryEvent), sessions = emptyList(), conditions = conditions))
+            runCurrent()
+
+            viewModel.onEvent(EventsEvent.SelectDate(viewModel.state.value.nextEventDate!!))
+            runCurrent()
+
+            assertEquals(listOf(laterJanuaryEvent), viewModel.state.value.selectedEvents)
+            assertFalse(viewModel.state.value.isEmptyDay)
+        }
+
+    @Test
+    fun `a home chapter that fails to load shows the error`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(readFailure = DomainError.Network))
+            val viewModel = viewModel(chapterConditions = conditions)
+
+            runCurrent()
+
+            assertTrue(viewModel.state.value.isError)
+            assertTrue(
+                viewModel.state.value.windowEvents
+                    .isEmpty(),
+            )
+        }
+
+    @Test
+    fun `rsvp and workshop marks appear for an in-window event`() =
+        runTest {
+            val workshop = Fixtures.openingTalk.copy(eventId = januaryEvent.id, format = SessionFormat.Workshop)
+            val viewModel = viewModel(FakeEventRepository(events = listOf(januaryEvent), sessions = listOf(workshop)), rsvps = mapOf(januaryEvent.id to going(januaryEvent)))
+
+            runCurrent()
+
+            assertEquals(setOf(januaryEvent.id), viewModel.state.value.rsvpedEventIds)
+            assertEquals(setOf(januaryEvent.id), viewModel.state.value.workshopEventIds)
+        }
+
+    @Test
+    fun `an event without a workshop session has no workshop mark`() =
+        runTest {
+            val talk: Session = Fixtures.openingTalk.copy(eventId = januaryEvent.id, format = SessionFormat.Talk)
+            val viewModel = viewModel(FakeEventRepository(events = listOf(januaryEvent), sessions = listOf(talk)))
 
             runCurrent()
 
@@ -148,19 +246,63 @@ class EventsViewModelTest {
                 viewModel.state.value.workshopEventIds
                     .isEmpty(),
             )
-            assertTrue(viewModel.state.value.sessionsReady)
-            assertEquals(listOf(Fixtures.meetup), viewModel.state.value.events)
         }
 
-    private fun viewModel(repository: FakeEventRepository = FakeEventRepository()): EventsViewModel {
-        val session = FakeSession()
-        return EventsViewModel(
+    @Test
+    fun `an rsvp to an event outside the window does not appear`() =
+        runTest {
+            val viewModel =
+                viewModel(
+                    FakeEventRepository(events = listOf(januaryEvent, outsideWindowEvent), sessions = emptyList()),
+                    rsvps = mapOf(outsideWindowEvent.id to going(outsideWindowEvent)),
+                )
+
+            runCurrent()
+
+            assertEquals(listOf(januaryEvent), viewModel.state.value.windowEvents)
+            assertTrue(
+                viewModel.state.value.rsvpedEventIds
+                    .isEmpty(),
+            )
+        }
+
+    @Test
+    fun `changing the home chapter replaces the events`() =
+        runTest {
+            val session = FakeSession()
+            val chapterRepository = FakeChapterRepository(session)
+            val viewModel =
+                viewModel(
+                    FakeEventRepository(events = listOf(marchEvent, otherChapterEvent), sessions = emptyList()),
+                    session = session,
+                    chapterRepository = chapterRepository,
+                )
+            viewModel.onEvent(EventsEvent.SelectDate(LocalDate(2027, 3, 10)))
+            runCurrent()
+            assertEquals(listOf(marchEvent), viewModel.state.value.windowEvents)
+
+            chapterRepository.setHomeChapter(otherChapter.id)
+            runCurrent()
+
+            assertEquals(otherChapter, viewModel.state.value.homeChapter)
+            assertEquals(listOf(otherChapterEvent), viewModel.state.value.windowEvents)
+        }
+
+    private fun going(event: Event) = Rsvp(eventId = event.id, status = RsvpStatus.Going, updatedAt = FixedClock.now())
+
+    private fun viewModel(
+        repository: FakeEventRepository = FakeEventRepository(events = listOf(januaryEvent), sessions = emptyList()),
+        rsvps: Map<EventId, Rsvp> = emptyMap(),
+        session: FakeSession = FakeSession(),
+        chapterConditions: FakeConditions = FakeConditions(),
+        chapterRepository: FakeChapterRepository = FakeChapterRepository(session, conditions = chapterConditions),
+    ): EventsViewModel =
+        EventsViewModel(
             eventsRepository = repository,
-            rsvpRepository = FakeRsvpRepository(session),
-            chapters = FakeChapterRepository(session),
+            rsvpRepository = FakeRsvpRepository(session, rsvps = rsvps),
+            chapters = chapterRepository,
             clock = FixedClock,
         )
-    }
 }
 
 private object FixedClock : Clock {
