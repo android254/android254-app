@@ -179,7 +179,6 @@ class EventDetailViewModel(
                     unresolvedAction = old?.unresolvedAction,
                     actionError = old?.actionError ?: false,
                     refreshing = old?.refreshing ?: false,
-                    refreshError = old?.refreshError ?: false,
                 )
             }
 
@@ -300,29 +299,33 @@ class EventDetailViewModel(
     private suspend fun refreshNow() {
         val current = state.value as? EventDetailUiState.Content ?: return
         val startingWriteSequence = confirmedWriteSequence
-        updateContent { copy(refreshing = true, refreshError = false) }
+        updateContent { copy(refreshing = true) }
         val result =
             withTimeoutOrNull(3.seconds) {
                 coroutineScope {
-                    val events = async { eventRepository.refresh(current.event.chapterId) }
+                    val event = async { eventRepository.refreshEvent(current.event.id) }
                     val rsvp = async { rsvpRepository.refreshRsvp(current.event.id) }
-                    events.await() to rsvp.await()
+                    event.await() to rsvp.await()
                 }
             }
         if (result == null) {
-            updateContent { copy(refreshing = false, refreshError = true) }
+            updateContent { copy(refreshing = false) }
+            sendEffect(EventDetailEffect.RefreshFailed)
         } else {
             val (eventResult, rsvpResult) = result
-            var refreshError = false
-            eventResult.onFailure { refreshError = true }
-            rsvpResult.onFailure { refreshError = true }
+            var refreshFailed = false
+            eventResult.onFailure { refreshFailed = true }
+            rsvpResult.onFailure { refreshFailed = true }
             rsvpResult.onSuccess {
                 if (confirmedWriteSequence == startingWriteSequence) {
                     visibleRsvp.value = it
                     updateContent { copy(rsvp = it.status, unresolved = false, unresolvedAction = null) }
                 }
             }
-            updateContent { copy(refreshing = false, refreshError = refreshError) }
+            updateContent { copy(refreshing = false) }
+            if (refreshFailed) {
+                sendEffect(EventDetailEffect.RefreshFailed)
+            }
         }
     }
 

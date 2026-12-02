@@ -30,18 +30,14 @@ internal fun EventDetailRoute(eventId: String) {
     val navigator = LocalNavigator.current
     val toasts = rememberToastController()
     var celebrationActionId by remember { mutableLongStateOf(0L) }
-    val refreshFailed = (state as? EventDetailUiState.Content)?.refreshError == true
     val refreshFailedMessage = stringResource(Android254Strings.EventDetailRefreshFailed)
 
     LaunchedEffect(id) { viewModel.onEvent(EventDetailEvent.EventChanged(id)) }
-    LaunchedEffect(refreshFailed, refreshFailedMessage) {
-        if (refreshFailed) {
-            toasts.show(ToastMessage(refreshFailedMessage, tone = ToastTone.Error))
-        }
-    }
     CollectEffects(viewModel.effects) { effect ->
         if (effect is EventDetailEffect.PlayCelebration) {
             celebrationActionId = effect.actionId
+        } else if (effect == EventDetailEffect.RefreshFailed) {
+            toasts.show(ToastMessage(refreshFailedMessage, tone = ToastTone.Error))
         }
     }
 

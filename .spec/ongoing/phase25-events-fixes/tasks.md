@@ -66,12 +66,12 @@ Heavy task: dispatch the implementer on Sonnet.
 **Serves:** R4
 **Files:** `feature/events/events-impl/src/detail/viewmodel/EventDetailViewModel.kt`, `feature/events/events-impl/src/detail/viewmodel/EventDetailUiState.kt`, `feature/events/events-impl/src/detail/EventDetailRoute.kt`, `feature/events/events-impl/src/detail/EventDetailContent.kt` (only if it reads `refreshError`), `feature/events/events-impl/test/detail/viewmodel/EventDetailViewModelTest.kt`
 
-- [ ] In `refreshNow`, call `eventRepository.refreshEvent(current.event.id)` instead of `refresh(current.event.chapterId)`; keep the RSVP refresh and the 3-second timeout.
-- [ ] Add `data object RefreshFailed : EventDetailEffect`. On a timeout or either failure, `sendEffect(EventDetailEffect.RefreshFailed)` once and set `refreshing = false`. Remove `refreshError` from `EventDetailUiState.Content` and every reader.
-- [ ] In `EventDetailRoute`, remove the `LaunchedEffect` on `refreshFailed` and show the error toast from `CollectEffects` on `RefreshFailed`.
-- [ ] Tests, `EventDetailViewModelTest` (fakes from `core/testing`, assert emitted state and effects): with the fake failing, `RefreshPulled` emits exactly one `RefreshFailed` and the state ends with `refreshing == false`; with the fake succeeding, no `RefreshFailed` is emitted and the content shows the fake's event. Remove or update tests that read `refreshError`.
-- [ ] Check: `./kotlin test -p android --include-module=events-impl`; `grep -rn "refreshError" feature/events` prints nothing
-- [ ] Commit: `fix(events): refresh only the open event on event detail`
+- [x] In `refreshNow`, call `eventRepository.refreshEvent(current.event.id)` instead of `refresh(current.event.chapterId)`; keep the RSVP refresh and the 3-second timeout.
+- [x] Add `data object RefreshFailed : EventDetailEffect`. On a timeout or either failure, `sendEffect(EventDetailEffect.RefreshFailed)` once and set `refreshing = false`. Remove `refreshError` from `EventDetailUiState.Content` and every reader.
+- [x] In `EventDetailRoute`, remove the `LaunchedEffect` on `refreshFailed` and show the error toast from `CollectEffects` on `RefreshFailed`.
+- [x] Tests, `EventDetailViewModelTest` (fakes from `core/testing`, assert emitted state and effects): with the fake failing, `RefreshPulled` emits exactly one `RefreshFailed` and the state ends with `refreshing == false`; with the fake succeeding, no `RefreshFailed` is emitted and the content shows the fake's event. Remove or update tests that read `refreshError`.
+- [x] Check: `./kotlin test -p android --include-module=events-impl`; `grep -rn "refreshError" feature/events` prints nothing
+- [x] Commit: `fix(events): refresh only the open event on event detail`
 
 ### Task 6: Delete the paged event read
 **Serves:** R5

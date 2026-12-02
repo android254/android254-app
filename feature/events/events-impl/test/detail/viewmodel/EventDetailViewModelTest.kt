@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.feature.events.impl.detail.viewmodel
 
+import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
@@ -506,7 +507,50 @@ class EventDetailViewModelTest {
             val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
             assertEquals(ke.kotlinke.android254.core.domain.attendance.RsvpStatus.Going, content.rsvp)
             assertEquals(false, content.refreshing)
-            assertEquals(false, content.refreshError)
+        }
+
+    @Test
+    fun `failed event refresh sends one refresh failure and ends not refreshing`() =
+        runTest {
+            val repository =
+                object : EventRepository by FakeEventRepository(events = listOf(Fixtures.meetup)) {
+                    override suspend fun refreshEvent(id: EventId): DomainResult<Boolean> = DomainResult.Failure(DomainError.Network)
+                }
+            val viewModel = viewModel(repository, Fixtures.meetup.id)
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.RefreshPulled)
+            runCurrent()
+
+            assertEquals(listOf<EventDetailEffect>(EventDetailEffect.RefreshFailed), effects)
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(false, content.refreshing)
+            assertEquals(Fixtures.meetup, content.event)
+        }
+
+    @Test
+    fun `successful event refresh shows the refreshed event and sends no refresh failure`() =
+        runTest {
+            val repository =
+                object : EventRepository by FakeEventRepository(events = listOf(Fixtures.meetup)) {
+                    override suspend fun refresh(chapterId: ChapterId): DomainResult<Unit> = DomainResult.Failure(DomainError.Network)
+
+                    override suspend fun refreshEvent(id: EventId): DomainResult<Boolean> = DomainResult.Success(true)
+                }
+            val viewModel = viewModel(repository, Fixtures.meetup.id)
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.RefreshPulled)
+            runCurrent()
+
+            assertEquals(emptyList<EventDetailEffect>(), effects)
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(false, content.refreshing)
+            assertEquals(Fixtures.meetup, content.event)
         }
 
     private fun viewModel(
