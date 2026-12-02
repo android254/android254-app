@@ -91,7 +91,9 @@ interface EventRepository : Syncable {
      * read.
      *
      * Returns: `Success(true)` when both are stored. `Failure` with the first error mapped: `NotFound` (the event; the
-     * cached event is deleted), `Unauthorized`, `Network` or `Unknown`. A failure keeps what is cached.
+     * cached event is deleted), `Unauthorized`, `Network` or `Unknown`. When the event fetch fails with anything
+     * other than `NotFound`, nothing changes. When only the sessions fetch fails, the fresh event is stored, the cached
+     * sessions are kept, and the failure is returned.
      *
      * Guest: allowed (public).
      *

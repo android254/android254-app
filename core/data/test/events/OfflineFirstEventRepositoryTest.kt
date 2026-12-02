@@ -426,6 +426,31 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
         }
 
     @Test
+    fun refreshEventWhenSessionsFailStoresTheFreshEventAndKeepsTheCachedSessions() =
+        runTest {
+            eventDao.upsertEvent(eventDto("evt_1", "Old title").toGraph())
+            sessionDao.upsertSessions("evt_1", listOf(sessionDto("ses_1", title = "Cached").toEntities()))
+            api.event.enqueue(NetworkResult.Success(eventDto("evt_1", "New title")))
+            api.sessions.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            val result = repository.refreshEvent(EventId("evt_1"))
+
+            assertEquals(DomainResult.Failure(DomainError.Network), result)
+            assertEquals(
+                "New title",
+                eventDao
+                    .observeEvent("evt_1")
+                    .first()
+                    ?.event
+                    ?.title,
+            )
+            assertEquals(
+                listOf("Cached"),
+                sessionDao.observeSessions("evt_1").first().map { it.session.title },
+            )
+        }
+
+    @Test
     fun refreshEventWhenUnreachableReturnsNetworkAndLeavesTheCache() =
         runTest {
             eventDao.upsertEvent(eventDto("evt_1", "Cached").toGraph())
