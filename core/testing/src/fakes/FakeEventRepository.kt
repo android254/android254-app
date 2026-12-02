@@ -17,8 +17,10 @@ import ke.kotlinke.android254.core.testing.conditions.call
 import ke.kotlinke.android254.core.testing.conditions.read
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.atStartOfDayIn
@@ -41,6 +43,12 @@ class FakeEventRepository(
     private val conditions: FakeConditions = FakeConditions(),
     private val clock: Clock = Clock.System,
 ) : EventRepository {
+    private val removedEventIds = MutableStateFlow(emptySet<EventId>())
+
+    fun removeEvent(id: EventId) {
+        removedEventIds.update { it + id }
+    }
+
     override fun observeEvents(
         chapterId: ChapterId,
         from: LocalDate,
@@ -63,9 +71,9 @@ class FakeEventRepository(
         conditions.read(
             whenFailed = { DomainResult.Failure(it) },
             source =
-                conditions.state.map { conditionsState ->
+                combine(conditions.state, removedEventIds) { conditionsState, removed ->
                     events
-                        .firstOrNull { it.id == id }
+                        .firstOrNull { it.id == id && it.id !in removed }
                         ?.let { event ->
                             DomainResult.Success(
                                 if (conditionsState.eventCancelledDuringWrite == id) {
@@ -126,7 +134,7 @@ class FakeEventRepository(
 
     override suspend fun refreshEvent(id: EventId): DomainResult<Boolean> =
         conditions.call {
-            if (events.any { it.id == id }) {
+            if (events.any { it.id == id && it.id !in removedEventIds.value }) {
                 DomainResult.Success(true)
             } else {
                 DomainResult.Failure(DomainError.NotFound)

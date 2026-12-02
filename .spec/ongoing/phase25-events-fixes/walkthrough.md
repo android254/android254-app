@@ -2,11 +2,9 @@
 
 ## Current state
 
-- Branch `fix/events-followups`, stacked on `fix/events-calendar` (PR #204). All 7 tasks are done and reviewed.
+- Branch `fix/events-followups`, stacked on `fix/events-calendar` (PR #204), PR #205. All 7 tasks are done and reviewed, plus two follow-ups (below).
 - Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
-- Open follow-ups:
-  - When a refresh gets a 404, the event detail screen keeps showing the deleted event with only the generic toast (Task 5).
-  - No test covers an event fetch that succeeds followed by a sessions fetch that fails in `refreshEvent`. Its KDoc says "a failure keeps what is cached" (Task 4).
+- A deleted event on refresh shows the generic `Error` state, the same one shown when opening a missing event. If "no longer exists" needs its own copy, that's a design decision for later.
 - iOS tests are edited but not run, because Xcode is uninstalled.
 
 ## How to verify
@@ -58,6 +56,10 @@
 ### Task 7: Delete EventDao's paging queries; full checks
 - Removed `EventDao.pagingSource`, `appendToChapterList` and the now-unused `maxChapterPosition`. `remoteKey`, `replaceChapterList` and `event_remote_keys` stay. `EventDaoPagingTest.kt` is deleted. Its chapter-list and remote-key cases moved to a new `EventDaoChapterListTest.kt`, and its `deleteEvent` cases moved to `EventDaoDeleteTest.kt`. `EventDaoWindowTest` is now seeded with `replaceChapterList`. `core/local/README.md` is updated.
 - Lint-only fixes outside the task's file list: `OfflineFirstEventRepository.kt` (`null -> {}` after the formatter added braces), `OfflineFirstEventRepositoryTest.kt` (chain continuation), `DeepLinks.kt` (if/else braces) and `EventDetailRoute.kt` (an unused import).
+
+### Follow-ups (after Task 7, at the user's request)
+- `refreshEvent` when only the sessions fetch fails: the behavior is kept. The fresh event is stored, the cached sessions are kept, and the failure is returned. The `EventRepository.refreshEvent` KDoc and `core/data/README.md` now say this. A new data test covers the case.
+- A deleted event on event detail: when a refresh gets `NotFound`, the screen clears the visible event and shows the `Error` state, the same one shown when opening a missing event, with no `RefreshFailed` toast. Other failures and timeouts are unchanged. `FakeEventRepository.removeEvent(id)` was added and documented in `core/testing/README.md`. New ViewModel test. Implementer ran on Sonnet.
 
 ## Deviations from spec
 

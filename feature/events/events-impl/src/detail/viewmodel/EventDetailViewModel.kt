@@ -10,6 +10,7 @@ import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
+import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
@@ -314,7 +315,20 @@ class EventDetailViewModel(
         } else {
             val (eventResult, rsvpResult) = result
             var refreshFailed = false
-            eventResult.onFailure { refreshFailed = true }
+            var eventGone = false
+            eventResult.onFailure {
+                if (it is DomainError.NotFound) {
+                    eventGone = true
+                } else {
+                    refreshFailed = true
+                }
+            }
+            if (eventGone) {
+                visibleEvent.value = null
+                visibleSessions.value = emptyList()
+                setState { EventDetailUiState.Error }
+                return
+            }
             rsvpResult.onFailure { refreshFailed = true }
             rsvpResult.onSuccess {
                 if (confirmedWriteSequence == startingWriteSequence) {

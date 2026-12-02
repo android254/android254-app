@@ -553,6 +553,24 @@ class EventDetailViewModelTest {
             assertEquals(Fixtures.meetup, content.event)
         }
 
+    @Test
+    fun `refresh of an event the organisers deleted shows the error state and sends no refresh failure`() =
+        runTest {
+            val repository = FakeEventRepository(events = listOf(Fixtures.meetup))
+            val viewModel = viewModel(repository, Fixtures.meetup.id)
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+            assertIs<EventDetailUiState.Content>(viewModel.state.value)
+
+            repository.removeEvent(Fixtures.meetup.id)
+            viewModel.onEvent(EventDetailEvent.RefreshPulled)
+            runCurrent()
+
+            assertEquals(EventDetailUiState.Error, viewModel.state.value)
+            assertEquals(emptyList<EventDetailEffect>(), effects)
+        }
+
     private fun viewModel(
         events: EventRepository,
         eventId: EventId,
