@@ -2,22 +2,21 @@
 
 ## Current state
 
-- All 8 tasks done and committed. Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
-- Module names differ from paths: core/local is `local`, core/data is `data`, core/testing is `testing`, the events module is `events-impl`. Use `-p android --include-module=<name>` (no Xcode).
-- `scripts/lint.sh` fails on one item only: detekt TooManyFunctions on `core/local/src/events/EventDao.kt:20` (30 functions, threshold 30). Suppress, raise the threshold or split it: the maintainer's call. ktlint is clean.
-- Open for the maintainer: the detekt item above; Retry does nothing when the home chapter failed to load; `now` goes stale after midnight; the Events previews haven't been rendered (no render task); the online and offline device check; the week ↔ month motion on a device; the `events` Maestro flow (needs OK to use a device).
-- Follow-ups: `EventRemoteMediator.load(REFRESH)` still stores only the first page on an explicit paging refresh (outside R2); `core/navigation/src/LocalAppMenu.kt` now holds only `LocalOpenNotifications` and could be renamed.
+- Shipped: the Events calendar reads a month-either-side date window from Room (`observeEvents(chapterId, from, to)`); `refresh(chapterId)` keeps the full chapter list and the mediator skips its initial refresh once synced; `EventsViewModel` and `EventsRoute` have no paging; dots follow the Upcoming/Past filter; calendar components take only what they use, with strings in `Android254Strings`; week ↔ month animates; the side drawer is gone; month arithmetic uses kotlinx-datetime.
+- Deferred (overview): API date window, swiping between weeks and months, removing the paged `observeEvents(chapterId)` and `EventRemoteMediator`, sharing date labels with Home or `core/ui`, the "My chapter" chip.
+- Open: `scripts/lint.sh` fails only on detekt TooManyFunctions in `EventDao.kt` (deleting the dead paging queries should clear it); Retry does nothing when the home chapter failed to load; `now` goes stale after midnight.
+- Not yet checked by the maintainer: Events previews rendered, week ↔ month motion and online/offline on a device, the `events` Maestro flow.
+- Next phase (events fixes, planned from the post-phase audit): rename `EventPlaceholderKey` to `EventDetailKey` and fix the `events/item/<id>` deep link; "Show upcoming" and offline empty-day bugs; detail refresh scope and repeating toast; delete the dead paging code.
+- `core/navigation/src/LocalAppMenu.kt` now holds only `LocalOpenNotifications` and could be renamed.
 
 ## How to verify
 
-- Task 1: `./kotlin test -p android --include-module=local`
-- Task 2: `./kotlin test -p android --include-module=data --include-module=testing`
-- Task 3: `./kotlin test -p android --include-module=data`
-- Task 5: `./kotlin build -p android`; maintainer renders the Events previews (no preview render task) and confirms the Past preview has no dot on the upcoming-only day.
-- Task 4: `./kotlin test -p android --include-module=events-impl`; `grep -rn "Paging\|pagingItems\|PagesChanged" feature/events/events-impl/src/list` prints nothing
-- Task 7: `./kotlin test -p android --include-module=events-impl` and `./kotlin build -p android`; maintainer renders the Events week and month previews (should look as after Task 5) and checks the motion on a device.
-- Task 8: the R11 grep prints nothing; `./kotlin build -p android`; `./kotlin test -p android --include-module=shared`
-- Task 6: `scripts/lint.sh` (only the known detekt item); `./kotlin build -p android`; `git diff --stat main -- backend docs/api` prints nothing. The `events` Maestro flow needs the maintainer's OK.
+- Tests: `./kotlin test -p android --include-module=local --include-module=data --include-module=testing --include-module=events-impl --include-module=shared`
+- Build: `./kotlin build -p android`
+- Lint: `scripts/lint.sh` (only the known detekt item on `EventDao.kt`)
+- Greps print nothing: `grep -rn "Paging\|pagingItems\|PagesChanged" feature/events/events-impl/src/list`; `grep -rn "ModalNavigationDrawer\|LocalOpenAppMenu\|events_open_menu\|EventsOpenMenu" shared core feature`
+- No backend or contract change: `git diff --stat main -- backend docs/api` prints nothing.
+- Maintainer: render the Events previews (the Past preview has no dot on the upcoming-only day; week and month look right); on a device, watch week ↔ month both ways, compare the calendar online and offline after a sync, and run the `events` Maestro flow.
 
 ## Changes by task
 
