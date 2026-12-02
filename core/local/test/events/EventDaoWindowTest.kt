@@ -43,8 +43,7 @@ class EventDaoWindowTest : RobolectricTests() {
         coverImageUrl = null,
     )
 
-    private fun graph(event: EventEntity) =
-        EventGraph(event, venue = null, sponsors = emptyList(), attendees = listOf(member))
+    private fun graph(event: EventEntity) = EventGraph(event, venue = null, sponsors = emptyList(), attendees = listOf(member))
 
     private suspend fun windowIds(chapterId: String = "nairobi"): List<String> =
         dao
@@ -60,14 +59,15 @@ class EventDaoWindowTest : RobolectricTests() {
     @Test
     fun returnsOnlyTheChaptersEventsInsideTheBoundsInStartOrder() =
         runTest {
-            val inside = listOf(
-                event("first", startsAt = windowStart),
-                event("middle", startsAt = Instant.fromEpochMilliseconds(1_774_040_000_000L)),
-                event("last", startsAt = Instant.fromEpochMilliseconds(1_774_085_000_000L)),
-                event("boundary-end", startsAt = windowEnd),
-                event("before", startsAt = Instant.fromEpochMilliseconds(1_773_999_999_000L)),
-                event("other-chapter", chapterId = "mombasa", startsAt = windowStart),
-            )
+            val inside =
+                listOf(
+                    event("first", startsAt = windowStart),
+                    event("middle", startsAt = Instant.fromEpochMilliseconds(1_774_040_000_000L)),
+                    event("last", startsAt = Instant.fromEpochMilliseconds(1_774_085_000_000L)),
+                    event("boundary-end", startsAt = windowEnd),
+                    event("before", startsAt = Instant.fromEpochMilliseconds(1_773_999_999_000L)),
+                    event("other-chapter", chapterId = "mombasa", startsAt = windowStart),
+                )
             dao.upsertEvents(inside.map { graph(it) })
             dao.replaceChapterList(
                 "nairobi",

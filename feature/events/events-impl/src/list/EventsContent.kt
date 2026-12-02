@@ -87,10 +87,10 @@ import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.plus
-import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 @Composable
@@ -195,7 +195,7 @@ private fun CalendarPanel(
     val spacing = Android254Theme.spacing
     Column(Modifier.fillMaxWidth().padding(vertical = spacing.space12), verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButtonLabel(Android254Icons.ChevronLeft, stringResource(Android254Strings.EventsPrevious), { onEvent(EventsEvent.Previous) })
+            IconButton(icon = Android254Icons.ChevronLeft, contentDescription = stringResource(Android254Strings.EventsPrevious), onClick = { onEvent(EventsEvent.Previous) })
             Text(
                 if (calendarMode == EventsCalendarMode.Week) {
                     weekLabel(selectedDate)
@@ -207,7 +207,7 @@ private fun CalendarPanel(
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            IconButtonLabel(Android254Icons.ChevronRight, stringResource(Android254Strings.EventsNext), { onEvent(EventsEvent.Next) })
+            IconButton(icon = Android254Icons.ChevronRight, contentDescription = stringResource(Android254Strings.EventsNext), onClick = { onEvent(EventsEvent.Next) })
             val currentMode =
                 stringResource(
                     if (calendarMode == EventsCalendarMode.Week) {
@@ -287,7 +287,12 @@ private fun CalendarGrid(
             Android254Strings.EventsWeekdaySat,
         )
     val progress by animateFloatAsState(
-        targetValue = if (calendarMode == EventsCalendarMode.Month) 1f else 0f,
+        targetValue =
+            if (calendarMode == EventsCalendarMode.Month) {
+                1f
+            } else {
+                0f
+            },
         animationSpec =
             if (Android254Theme.reduceMotion) {
                 snap<Float>()
@@ -349,7 +354,13 @@ private fun CalendarWeekRow(
 ) {
     val todayText = stringResource(Android254Strings.EventsDayToday)
     val selectedText = stringResource(Android254Strings.EventsDaySelected)
-    Row(Modifier.fillMaxWidth().then(if (interactive) Modifier else Modifier.clearAndSetSemantics {})) {
+    val rowModifier =
+        if (interactive) {
+            Modifier
+        } else {
+            Modifier.clearAndSetSemantics {}
+        }
+    Row(Modifier.fillMaxWidth().then(rowModifier)) {
         week.forEach { date ->
             val summary = daySummaries[date]
             val count = summary?.eventCount ?: 0
@@ -428,15 +439,6 @@ private fun CalendarWeekRow(
             }
         }
     }
-}
-
-@Composable
-private fun IconButtonLabel(
-    icon: DrawableResource,
-    description: String,
-    onClick: () -> Unit,
-) {
-    IconButton(icon = icon, contentDescription = description, onClick = onClick)
 }
 
 @Composable
@@ -538,7 +540,7 @@ private fun EventSkeletons(modifier: Modifier = Modifier) {
 private fun monthTitle(date: LocalDate) = "${fullMonth(date.month)} ${date.year}"
 
 private fun weekLabel(date: LocalDate): String {
-    val start = date.startOfWeek()
+    val start = date.startOfSundayWeek()
     val end = start.plus(DatePeriod(days = 6))
     return if (start.month == end.month) {
         "${start.day} – ${end.day} ${month(end.month)}"
@@ -554,8 +556,6 @@ private fun Event.locationLabel(onlineLabel: String): String =
         is EventLocation.InPerson -> value.venue.name
         is EventLocation.Online -> onlineLabel
     }
-
-private fun LocalDate.startOfWeek() = startOfSundayWeek()
 
 private class EventsPreviewProvider : PreviewParameterProvider<EventsUiState> {
     override val values: Sequence<EventsUiState> =
@@ -573,7 +573,7 @@ private class EventsPreviewProvider : PreviewParameterProvider<EventsUiState> {
 
 private fun previewState() = EventsUiState(selectedDate = LocalDate(2027, 1, 24), now = Instant.parse("2027-01-01T08:00:00Z"), windowEvents = listOf(previewEvent()), workshopEventIds = setOf(previewEvent().id), homeChapterLoading = false)
 
-private fun previewEvent(startsAt: Instant = Instant.parse("2027-01-24T06:30:00Z")) = Event(EventId("preview-event"), ChapterId("nairobi"), "January Android254 & Kotlin Meetup", "", startsAt, startsAt + kotlin.time.Duration.parse("90m"), startsAt - kotlin.time.Duration.parse("30m"), EventLocation.Online("https://example.org"), null, CappedList(emptyList(), 0), 1, EventStatus.Scheduled, emptyList(), null)
+private fun previewEvent(startsAt: Instant = Instant.parse("2027-01-24T06:30:00Z")) = Event(EventId("preview-event"), ChapterId("nairobi"), "January Android254 & Kotlin Meetup", "", startsAt, startsAt + Duration.parse("90m"), startsAt - Duration.parse("30m"), EventLocation.Online("https://example.org"), null, CappedList(emptyList(), 0), 1, EventStatus.Scheduled, emptyList(), null)
 
 @Android254ScreenPreviews
 @Composable

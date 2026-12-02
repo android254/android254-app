@@ -2,12 +2,11 @@
 
 ## Current state
 
-- Tasks 1–5, 7 and 8 done (window query, `observeEvents(chapterId, from, to)`, full-list refresh, ViewModel and Route on the window, calendar and day-list UI, week ↔ month animation, side drawer removed). Next: Task 6 (cleanup and full checks).
-- Module names differ from paths: core/local is `local`, core/data is `data`, core/testing is `testing`, the events module is `events-impl`. Get the others from `./kotlin show modules`. Use `-p android --include-module=<name>` (no Xcode).
-- Agents must not search outside the repo (a `find /` in Task 1 set off macOS folder prompts). `scripts/lint.sh --format` also touches files outside the task; revert those.
-- Known lint failures from Task 1: ktlint in `core/local/test/events/EventDaoWindowTest.kt:46,63`, and detekt TooManyFunctions on `EventDao.kt`. Task 6 must clear them. How to handle the detekt one (suppress, threshold or split) is the maintainer's call.
-- Open for the maintainer: Retry does nothing when the home chapter failed to load; `now` goes stale after midnight; the Events previews haven't been rendered (no render task); the online and offline device check; the week ↔ month motion on a device.
-- Follow-up: `EventRemoteMediator.load(REFRESH)` still stores only the first page on an explicit paging refresh (outside R2).
+- All 8 tasks done and committed. Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
+- Module names differ from paths: core/local is `local`, core/data is `data`, core/testing is `testing`, the events module is `events-impl`. Use `-p android --include-module=<name>` (no Xcode).
+- `scripts/lint.sh` fails on one item only: detekt TooManyFunctions on `core/local/src/events/EventDao.kt:20` (30 functions, threshold 30). Suppress, raise the threshold or split it: the maintainer's call. ktlint is clean.
+- Open for the maintainer: the detekt item above; Retry does nothing when the home chapter failed to load; `now` goes stale after midnight; the Events previews haven't been rendered (no render task); the online and offline device check; the week ↔ month motion on a device; the `events` Maestro flow (needs OK to use a device).
+- Follow-ups: `EventRemoteMediator.load(REFRESH)` still stores only the first page on an explicit paging refresh (outside R2); `core/navigation/src/LocalAppMenu.kt` now holds only `LocalOpenNotifications` and could be renamed.
 
 ## How to verify
 
@@ -18,6 +17,7 @@
 - Task 4: `./kotlin test -p android --include-module=events-impl`; `grep -rn "Paging\|pagingItems\|PagesChanged" feature/events/events-impl/src/list` prints nothing
 - Task 7: `./kotlin test -p android --include-module=events-impl` and `./kotlin build -p android`; maintainer renders the Events week and month previews (should look as after Task 5) and checks the motion on a device.
 - Task 8: the R11 grep prints nothing; `./kotlin build -p android`; `./kotlin test -p android --include-module=shared`
+- Task 6: `scripts/lint.sh` (only the known detekt item); `./kotlin build -p android`; `git diff --stat main -- backend docs/api` prints nothing. The `events` Maestro flow needs the maintainer's OK.
 
 ## Changes by task
 
@@ -61,3 +61,11 @@ None.
 - `core/navigation/src/LocalAppMenu.kt` kept (task said delete): it also holds `LocalOpenNotifications`, still used by the shell and the Events header; only `LocalOpenAppMenu` was removed. Renaming the file is a possible follow-up.
 - Reviewer NOTE: `Android254Icons.Menu` stays; `IconCatalog.kt` still references it.
 - PR note: the side drawer was removed because it only repeated the bottom bar's tabs and isn't needed yet.
+### Task 6: Cleanup and full checks
+- `EventsCalendar.kt`: `moveMonth`, `daysInMonth` and `isLeapYear` replaced by kotlinx-datetime `plus/minus(…, DateTimeUnit.MONTH)`; `moveCalendar` behaves as before. `startOfWeek` wrapper removed.
+- `EventsContent.kt`: `IconButtonLabel` removed (call sites use `IconButton`), inline `kotlin.time.Duration` names imported, an unused import dropped, and two inline `if`s from Task 7 given braces for lint.
+- The always-true `Week || Month` check was already gone after Task 7; its replacement (`calendarMode == Month || index == selectedRow`) is a real condition and stays. Coverage code was already removed in Task 4.
+- Tests: `moveCalendar` month cases (31 Jan → 28 Feb 2027, 31 Jan → 29 Feb 2028, 15 Dec 2027 ↔ 15 Jan 2028) and week ±7 days. Moving back from 28 Feb gives 28 Jan; the test asserts that.
+- `EventDaoWindowTest.kt`: ktlint fixes from `--format`. Lint still fails on the detekt TooManyFunctions on `EventDao.kt`, left for the maintainer.
+- Maestro flow not run (no device permission).
+- Reviewer NOTE: NF2 holds (no backend or contract diff).

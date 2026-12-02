@@ -11,6 +11,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 class EventsCalendarTest {
@@ -47,10 +48,23 @@ class EventsCalendarTest {
     }
 
     @Test
-    fun `month navigation clamps the day across month lengths and leap years`() {
-        assertEquals(LocalDate(2027, Month.FEBRUARY, 28), LocalDate(2027, Month.JANUARY, 31).moveMonth(1))
-        assertEquals(LocalDate(2028, Month.FEBRUARY, 29), LocalDate(2028, Month.JANUARY, 31).moveMonth(1))
-        assertEquals(LocalDate(2027, Month.DECEMBER, 31), LocalDate(2028, Month.JANUARY, 31).moveMonth(-1))
+    fun `month navigation clamps the day to the end of a shorter month`() {
+        assertEquals(LocalDate(2027, Month.FEBRUARY, 28), LocalDate(2027, Month.JANUARY, 31).moveCalendar(EventsCalendarMode.Month, 1))
+        assertEquals(LocalDate(2028, Month.FEBRUARY, 29), LocalDate(2028, Month.JANUARY, 31).moveCalendar(EventsCalendarMode.Month, 1))
+        assertEquals(LocalDate(2027, Month.JANUARY, 28), LocalDate(2027, Month.FEBRUARY, 28).moveCalendar(EventsCalendarMode.Month, -1))
+        assertEquals(LocalDate(2028, Month.JANUARY, 29), LocalDate(2028, Month.FEBRUARY, 29).moveCalendar(EventsCalendarMode.Month, -1))
+    }
+
+    @Test
+    fun `month navigation keeps the day across a year boundary and back`() {
+        assertEquals(LocalDate(2028, Month.JANUARY, 15), LocalDate(2027, Month.DECEMBER, 15).moveCalendar(EventsCalendarMode.Month, 1))
+        assertEquals(LocalDate(2027, Month.DECEMBER, 15), LocalDate(2028, Month.JANUARY, 15).moveCalendar(EventsCalendarMode.Month, -1))
+    }
+
+    @Test
+    fun `week navigation moves by seven days in both directions`() {
+        assertEquals(LocalDate(2027, Month.JANUARY, 31), LocalDate(2027, Month.JANUARY, 24).moveCalendar(EventsCalendarMode.Week, 1))
+        assertEquals(LocalDate(2027, Month.JANUARY, 17), LocalDate(2027, Month.JANUARY, 24).moveCalendar(EventsCalendarMode.Week, -1))
     }
 
     @Test
@@ -119,17 +133,17 @@ class EventsCalendarTest {
         val now = Instant.parse("2027-01-24T10:00:00Z")
         val live =
             Fixtures.meetup.copy(
-                startsAt = now.minus(kotlin.time.Duration.parse("1h")),
+                startsAt = now.minus(Duration.parse("1h")),
                 endsAt = now,
-                doorsOpenAt = now.minus(kotlin.time.Duration.parse("90m")),
+                doorsOpenAt = now.minus(Duration.parse("90m")),
             )
         val cancelled =
             Fixtures.cancelledEvent.copy(
                 startsAt = now,
-                endsAt = now.plus(kotlin.time.Duration.parse("1h")),
-                doorsOpenAt = now.minus(kotlin.time.Duration.parse("30m")),
+                endsAt = now.plus(Duration.parse("1h")),
+                doorsOpenAt = now.minus(Duration.parse("30m")),
             )
-        val ended = Fixtures.pastEvent.copy(startsAt = now.minus(kotlin.time.Duration.parse("2h")), endsAt = now.minus(kotlin.time.Duration.parse("1ns")))
+        val ended = Fixtures.pastEvent.copy(startsAt = now.minus(Duration.parse("2h")), endsAt = now.minus(Duration.parse("1ns")))
         val date = now.toEatDate()
 
         assertEquals(listOf(live, cancelled), filteredEvents(listOf(live, cancelled, ended), date, EventsTimeFilter.Upcoming, now))
@@ -152,6 +166,6 @@ private fun eventAt(
 ): Event =
     event.copy(
         startsAt = startsAt,
-        endsAt = startsAt + kotlin.time.Duration.parse("1h"),
+        endsAt = startsAt + Duration.parse("1h"),
         doorsOpenAt = startsAt,
     )

@@ -84,11 +84,11 @@ Read `core/ui/README.md` first and reuse existing components.
 **Serves:** R9, NF2
 **Files:** `feature/events/events-impl/src/calendar/EventsCalendar.kt`, `feature/events/events-impl/src/list/EventsContent.kt`, `feature/events/events-impl/test/calendar/EventsCalendarTest.kt`, `.maestro/flows/events.yaml` (only if a selector broke)
 
-- [ ] Replace `daysInMonth`, `moveMonth` and `isLeapYear` with kotlinx-datetime month arithmetic (`plus(1, DateTimeUnit.MONTH)` clamps the day); keep `moveCalendar`'s behaviour.
-- [ ] Remove `nextPageCoverageDecision`, `visibleRangeCoverage`, `eventStartsInRange`, `EventsPageCoverageDecision` if Task 4 left any, the `IconButtonLabel` and `startOfWeek` wrappers, the always-true `Week || Month` check, and every inline fully qualified name (import instead).
-- [ ] Tests: `moveCalendar` month mode from 31 Jan 2027 → 28 Feb 2027, 31 Jan 2028 → 29 Feb 2028, 15 Dec 2027 → 15 Jan 2028 and back; week mode ±7 days.
-- [ ] Check: `scripts/lint.sh --format`, then `scripts/lint.sh`; `./kotlin build -p android`; `git diff --stat main -- backend docs/api` prints nothing. The `events` Maestro flow runs only with the maintainer's OK (no emulator or device without permission).
-- [ ] Commit: `refactor(events): use kotlinx-datetime and drop unused calendar code`
+- [x] Replace `daysInMonth`, `moveMonth` and `isLeapYear` with kotlinx-datetime month arithmetic (`plus(1, DateTimeUnit.MONTH)` clamps the day); keep `moveCalendar`'s behaviour.
+- [x] Remove `nextPageCoverageDecision`, `visibleRangeCoverage`, `eventStartsInRange`, `EventsPageCoverageDecision` if Task 4 left any, the `IconButtonLabel` and `startOfWeek` wrappers, the always-true `Week || Month` check, and every inline fully qualified name (import instead).
+- [x] Tests: `moveCalendar` month mode from 31 Jan 2027 → 28 Feb 2027, 31 Jan 2028 → 29 Feb 2028, 15 Dec 2027 → 15 Jan 2028 and back; week mode ±7 days.
+- [x] Check: `scripts/lint.sh --format`, then `scripts/lint.sh`; `./kotlin build -p android`; `git diff --stat main -- backend docs/api` prints nothing. The `events` Maestro flow runs only with the maintainer's OK (no emulator or device without permission).
+- [x] Commit: `refactor(events): use kotlinx-datetime and drop unused calendar code`
 
 ### Task 7: Animate between week and month mode
 **Serves:** R10, NF1
