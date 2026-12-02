@@ -2,13 +2,18 @@
 
 ## Current state
 
-- Branch `fix/events-followups`, stacked on `fix/events-calendar` (PR #204), PR #205. All 7 tasks are done and reviewed, plus two follow-ups (below).
-- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
-- A deleted event on refresh shows the generic `Error` state, the same one shown when opening a missing event. If "no longer exists" needs its own copy, that's a design decision for later.
-- iOS tests are edited but not run, because Xcode is uninstalled.
+- Shipped:
+  - `EventDetailKey`, and `android254://events/<eventId>` deep links; the placeholder Events item and list screens are gone.
+  - On an empty day, "Go to <day>" selects the next event's date, and the empty message also shows offline.
+  - Event detail refreshes only the open event with `refreshEvent`. A failure shows one toast; an event deleted on the server shows the error state.
+  - The unused paged event read (`observeEvents(chapterId)`, `EventRemoteMediator`, `EventDao` paging queries) is deleted.
+- Approved in review round 1. PR #205, stacked on #204 (`fix/events-calendar`).
+- Open: a deleted event shows the generic error copy; dedicated "no longer exists" copy would be a design decision. iOS tests are edited but not run (Xcode uninstalled).
+- Carried over: none. The overview's Out of Scope audit items remain for a later phase.
 
 ## How to verify
 
+- Whole phase: `./kotlin build -p android`; `./kotlin test -p android --include-module=shared --include-module=ui --include-module=events-impl --include-module=data --include-module=testing --include-module=local`; `scripts/lint.sh` (ktlint 0, detekt 0); `grep -rn "EventPlaceholder\|PlaceholderItem\|PlaceholderList\|EventRemoteMediator\|PagingData<Event>\|appendToChapterList" shared core feature` prints nothing; `git diff --stat main -- backend docs/api` prints nothing. On a device, `adb shell am start -d "android254://events/<eventId>"` opens that event's detail.
 - Task 1: `grep -rn "EventPlaceholder" shared core feature` prints nothing; `./kotlin build -p android`; `./kotlin test -p android --include-module=shared --include-module=events-impl`
 - Task 2: `grep -rn "PlaceholderItem\|PlaceholderList" shared core feature` prints nothing; `./kotlin test -p android --include-module=shared --include-module=ui`; `./kotlin build -p android`. Open `android254://events/<eventId>` to land on that event's detail.
 - Task 3: `./kotlin test -p android --include-module=events-impl`; `./kotlin build -p android`. In the `EventsContent` previews, an empty day with a later event shows "Go to …", an empty day without one shows no button, and the offline empty day shows the empty message.
