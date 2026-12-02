@@ -36,7 +36,11 @@ fun parseDeepLink(uri: String): DeepLink? {
         }
 
         3 -> {
-            if (segments[1] == DETAIL_SEGMENT) detailLink(tab, segments[2]) else null
+            if (segments[1] == DETAIL_SEGMENT) {
+                detailLink(tab, segments[2])
+            } else {
+                null
+            }
         }
 
         else -> {

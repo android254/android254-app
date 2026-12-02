@@ -16,7 +16,6 @@ import ke.kotlinke.android254.core.ui.effects.rememberToastController
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailEffect
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailEvent
-import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailUiState
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailViewModel
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel

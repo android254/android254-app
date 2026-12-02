@@ -402,7 +402,14 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
             val result = repository.refreshEvent(EventId("evt_1"))
 
             assertEquals(DomainResult.Success(true), result)
-            assertEquals("New title", eventDao.observeEvent("evt_1").first()?.event?.title)
+            assertEquals(
+                "New title",
+                eventDao
+                    .observeEvent("evt_1")
+                    .first()
+                    ?.event
+                    ?.title,
+            )
             assertEquals(listOf("ses_1"), sessionDao.observeSessions("evt_1").first().map { it.session.id })
         }
 
@@ -427,7 +434,14 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
             val result = repository.refreshEvent(EventId("evt_1"))
 
             assertEquals(DomainResult.Failure(DomainError.Network), result)
-            assertEquals("Cached", eventDao.observeEvent("evt_1").first()?.event?.title)
+            assertEquals(
+                "Cached",
+                eventDao
+                    .observeEvent("evt_1")
+                    .first()
+                    ?.event
+                    ?.title,
+            )
         }
 
     @Test

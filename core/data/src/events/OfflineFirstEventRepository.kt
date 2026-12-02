@@ -81,9 +81,11 @@ class OfflineFirstEventRepository(
                 cacheRead.await()
                 val hadCache = eventDao.observeEvent(id.value).first() != null
                 when (val error = fetchAndStoreEvent(id.value)) {
-                    null -> Unit
+                    null -> {}
 
-                    NetworkError.NotFound -> send(DomainResult.Failure(DomainError.NotFound))
+                    NetworkError.NotFound -> {
+                        send(DomainResult.Failure(DomainError.NotFound))
+                    }
 
                     else -> {
                         if (!hadCache) {

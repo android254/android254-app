@@ -129,7 +129,12 @@ class EventDaoWindowTest : RobolectricTests() {
 
             val added = event("added", startsAt = Instant.fromEpochMilliseconds(1_774_050_000_000L))
             dao.upsertEvent(graph(added))
-            dao.appendToChapterList("nairobi", listOf("added"), nextCursor = null)
+            dao.replaceChapterList(
+                "nairobi",
+                listOf("existing", "added"),
+                nextCursor = null,
+                syncedAt = syncedAt,
+            )
 
             var latest = emissions.receive()
             while (latest != listOf("existing", "added")) {

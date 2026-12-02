@@ -87,7 +87,7 @@ Heavy task: dispatch the implementer on Sonnet.
 **Serves:** R5, NF1
 **Files:** `core/local/src/events/EventDao.kt`, `core/local/test/events/EventDaoPagingTest.kt`, `core/local/test/events/EventDaoWindowTest.kt`
 
-- [ ] Delete `EventDao.pagingSource(chapterId)` and `appendToChapterList`. Keep `remoteKey`, `replaceChapterList` and `event_remote_keys`.
-- [ ] In the tests, delete cases that only cover the removed functions (delete `EventDaoPagingTest.kt` if nothing else is left in it, moving any remaining non-paging cases to a fitting test file), and seed `EventDaoWindowTest` with `replaceChapterList` instead of `appendToChapterList`, keeping its assertions.
-- [ ] Check: `grep -rn "appendToChapterList" core` prints nothing; `./kotlin test -p android --include-module=local --include-module=data`; `scripts/lint.sh --format`, then `scripts/lint.sh` passes with no detekt findings; `./kotlin build -p android`; `git diff --stat main -- backend docs/api` prints nothing.
-- [ ] Commit: `refactor(local): remove the unused event paging queries`
+- [x] Delete `EventDao.pagingSource(chapterId)` and `appendToChapterList`. Keep `remoteKey`, `replaceChapterList` and `event_remote_keys`.
+- [x] In the tests, delete cases that only cover the removed functions (delete `EventDaoPagingTest.kt` if nothing else is left in it, moving any remaining non-paging cases to a fitting test file), and seed `EventDaoWindowTest` with `replaceChapterList` instead of `appendToChapterList`, keeping its assertions.
+- [x] Check: `grep -rn "appendToChapterList" core` prints nothing; `./kotlin test -p android --include-module=local --include-module=data`; `scripts/lint.sh --format`, then `scripts/lint.sh` passes with no detekt findings; `./kotlin build -p android`; `git diff --stat main -- backend docs/api` prints nothing.
+- [x] Commit: `refactor(local): remove the unused event paging queries`

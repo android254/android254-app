@@ -2,11 +2,11 @@
 
 ## Current state
 
-- Branch `fix/events-followups`, stacked on `fix/events-calendar` (PR #204).
-- Done: Tasks 1–6.
-- Next: Task 7 (delete EventDao's paging queries; full checks). It should also update `core/local/README.md`'s `appendToChapterList` entry, and its lint run should fix the ktlint findings at `OfflineFirstEventRepository.kt:84,86` and `OfflineFirstEventRepositoryTest.kt:405,430`.
-- Open: when a refresh gets a 404, the event detail screen keeps showing the deleted event with only the generic toast. This is outside R4 and needs its own task (Task 5).
-- Open: when the sessions fetch fails, `refreshEvent` has already stored the event. Either add a test or soften the KDoc's "a failure keeps what is cached" (reviewer NOTE, Task 4).
+- Branch `fix/events-followups`, stacked on `fix/events-calendar` (PR #204). All 7 tasks are done and reviewed.
+- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
+- Open follow-ups:
+  - When a refresh gets a 404, the event detail screen keeps showing the deleted event with only the generic toast (Task 5).
+  - No test covers an event fetch that succeeds followed by a sessions fetch that fails in `refreshEvent`. Its KDoc says "a failure keeps what is cached" (Task 4).
 - iOS tests are edited but not run, because Xcode is uninstalled.
 
 ## How to verify
@@ -17,6 +17,7 @@
 - Task 4: `./kotlin test -p android --include-module=data --include-module=testing`
 - Task 5: `./kotlin test -p android --include-module=events-impl`; `grep -rn "refreshError" feature/events` prints nothing. Pulling to refresh on event detail with no network shows the error toast once.
 - Task 6: `grep -rn "EventRemoteMediator\|PagingData<Event>" core feature` prints nothing; `./kotlin test -p android --include-module=data --include-module=testing --include-module=events-impl`; `./kotlin build -p android`
+- Task 7: `grep -rn "appendToChapterList" core` prints nothing; `./kotlin test -p android --include-module=local --include-module=data`; `scripts/lint.sh` (ktlint 0, detekt 0); `./kotlin build -p android`; `git diff --stat main -- backend docs/api` prints nothing.
 
 ## Changes by task
 
@@ -53,6 +54,10 @@
 - `events-impl/module.yaml` no longer has any paging dependency (common, compose, testing).
 - `core/domain/README.md` (not in the task's file list) is updated too, because it named the paged read. `docs/architecture.md` still mentions `EventRemoteMediator` in a dated decision-log entry, and it was left as is.
 - Implementer ran on Sonnet (many files across modules).
+
+### Task 7: Delete EventDao's paging queries; full checks
+- Removed `EventDao.pagingSource`, `appendToChapterList` and the now-unused `maxChapterPosition`. `remoteKey`, `replaceChapterList` and `event_remote_keys` stay. `EventDaoPagingTest.kt` is deleted. Its chapter-list and remote-key cases moved to a new `EventDaoChapterListTest.kt`, and its `deleteEvent` cases moved to `EventDaoDeleteTest.kt`. `EventDaoWindowTest` is now seeded with `replaceChapterList`. `core/local/README.md` is updated.
+- Lint-only fixes outside the task's file list: `OfflineFirstEventRepository.kt` (`null -> {}` after the formatter added braces), `OfflineFirstEventRepositoryTest.kt` (chain continuation), `DeepLinks.kt` (if/else braces) and `EventDetailRoute.kt` (an unused import).
 
 ## Deviations from spec
 
