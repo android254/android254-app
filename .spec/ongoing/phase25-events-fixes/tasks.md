@@ -41,12 +41,12 @@ Heavy task: dispatch the implementer on Sonnet.
 **Serves:** R3
 **Files:** `feature/events/events-impl/src/list/viewmodel/EventsUiState.kt`, `feature/events/events-impl/src/list/EventsContent.kt`, `feature/events/events-impl/test/list/viewmodel/EventsViewModelTest.kt`, `core/ui/composeResources/values/strings.xml`, `core/ui/src/resources/Android254Strings.kt`
 
-- [ ] `isEmptyDay` = not loading, not error, and `selectedEvents` empty (drop the `!isOffline` term).
-- [ ] In the day list's empty `StateMessage`, when `nextEventDate` is non-null pass `actionLabel` = new string `events_go_to_date` "Go to %1$s" (`EventsGoToDate`) with `dayHeading(nextEventDate)`, and `onAction` = `onEvent(EventsEvent.SelectDate(nextEventDate))`; when it's null pass no action. Delete `events_show_upcoming` / `EventsShowUpcoming` if nothing else uses it.
-- [ ] Tests, `EventsViewModelTest` (assert emitted state): offline (refresh failed) with window events but none on the selected day gives `isEmptyDay == true` and `isOffline == true`; after `SelectDate(state.nextEventDate!!)` the state's `selectedEvents` is non-empty.
-- [ ] Previews (`EventsPreviewProvider`): the empty day with a next date shows "Go to …", without one shows no button, and add an offline empty day. Keep the existing annotations and `ScreenPreviewWrapper`.
-- [ ] Check: `./kotlin test -p android --include-module=events-impl`; `./kotlin build -p android`
-- [ ] Commit: `fix(events): go to the next event from an empty day`
+- [x] `isEmptyDay` = not loading, not error, and `selectedEvents` empty (drop the `!isOffline` term).
+- [x] In the day list's empty `StateMessage`, when `nextEventDate` is non-null pass `actionLabel` = new string `events_go_to_date` "Go to %1$s" (`EventsGoToDate`) with `dayHeading(nextEventDate)`, and `onAction` = `onEvent(EventsEvent.SelectDate(nextEventDate))`; when it's null pass no action. Delete `events_show_upcoming` / `EventsShowUpcoming` if nothing else uses it.
+- [x] Tests, `EventsViewModelTest` (assert emitted state): offline (refresh failed) with window events but none on the selected day gives `isEmptyDay == true` and `isOffline == true`; after `SelectDate(state.nextEventDate!!)` the state's `selectedEvents` is non-empty.
+- [x] Previews (`EventsPreviewProvider`): the empty day with a next date shows "Go to …", without one shows no button, and add an offline empty day. Keep the existing annotations and `ScreenPreviewWrapper`.
+- [x] Check: `./kotlin test -p android --include-module=events-impl`; `./kotlin build -p android`
+- [x] Commit: `fix(events): go to the next event from an empty day`
 
 ### Task 4: `refreshEvent(id)` in domain, data and fake
 **Serves:** R4

@@ -55,6 +55,14 @@ class EventsViewModelTest {
             endsAt = Instant.parse("2027-03-11T09:00:00Z"),
             doorsOpenAt = Instant.parse("2027-03-11T05:30:00Z"),
         )
+    private val laterJanuaryEvent =
+        Fixtures.meetup.copy(
+            id = EventId("event-home-2027-01-27"),
+            chapterId = homeChapter.id,
+            startsAt = Instant.parse("2027-01-27T06:00:00Z"),
+            endsAt = Instant.parse("2027-01-27T09:00:00Z"),
+            doorsOpenAt = Instant.parse("2027-01-27T05:30:00Z"),
+        )
     private val outsideWindowEvent =
         Fixtures.pastEvent.copy(
             chapterId = homeChapter.id,
@@ -170,6 +178,33 @@ class EventsViewModelTest {
             assertFalse(viewModel.state.value.isError)
             assertFalse(viewModel.state.value.isLoading)
             assertTrue(viewModel.state.value.isEmptyDay)
+        }
+
+    @Test
+    fun `offline with window events and none on the selected day is an empty day`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(offline = true))
+            val viewModel = viewModel(FakeEventRepository(events = listOf(laterJanuaryEvent), sessions = emptyList(), conditions = conditions))
+
+            runCurrent()
+
+            assertTrue(viewModel.state.value.isOffline)
+            assertTrue(viewModel.state.value.isEmptyDay)
+            assertEquals(LocalDate(2027, 1, 27), viewModel.state.value.nextEventDate)
+        }
+
+    @Test
+    fun `selecting the next event date from an offline empty day shows that day's events`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(offline = true))
+            val viewModel = viewModel(FakeEventRepository(events = listOf(laterJanuaryEvent), sessions = emptyList(), conditions = conditions))
+            runCurrent()
+
+            viewModel.onEvent(EventsEvent.SelectDate(viewModel.state.value.nextEventDate!!))
+            runCurrent()
+
+            assertEquals(listOf(laterJanuaryEvent), viewModel.state.value.selectedEvents)
+            assertFalse(viewModel.state.value.isEmptyDay)
         }
 
     @Test

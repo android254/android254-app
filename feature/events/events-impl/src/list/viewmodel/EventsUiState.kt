@@ -38,7 +38,7 @@ data class EventsUiState(
     val isLoading get() = homeChapterLoading || (windowEvents.isEmpty() && refreshing)
     val isOffline get() = refreshFailed && windowEvents.isNotEmpty()
     val isError get() = homeChapterError || (refreshFailed && windowEvents.isEmpty())
-    val isEmptyDay get() = !isLoading && !isError && !isOffline && selectedEvents.isEmpty()
+    val isEmptyDay get() = !isLoading && !isError && selectedEvents.isEmpty()
 }
 
 sealed interface EventsEvent {

@@ -502,7 +502,13 @@ private fun SelectedDayList(
         if (isEmptyDay) {
             item {
                 val suffix = nextEventDate?.let { " ${stringResource(Android254Strings.EventsEmptyNext, dayHeading(it))}" } ?: ""
-                StateMessage(type = StateMessageType.Empty, title = stringResource(Android254Strings.EventsEmptyTitle), body = stringResource(Android254Strings.EventsEmptyBody, suffix), actionLabel = stringResource(Android254Strings.EventsShowUpcoming), onAction = { onEvent(EventsEvent.SetTimeFilter(EventsTimeFilter.Upcoming)) })
+                StateMessage(
+                    type = StateMessageType.Empty,
+                    title = stringResource(Android254Strings.EventsEmptyTitle),
+                    body = stringResource(Android254Strings.EventsEmptyBody, suffix),
+                    actionLabel = nextEventDate?.let { stringResource(Android254Strings.EventsGoToDate, dayHeading(it)) },
+                    onAction = nextEventDate?.let { date -> { onEvent(EventsEvent.SelectDate(date)) } },
+                )
             }
         } else {
             items(events, key = { it.id }) { event ->
@@ -568,6 +574,9 @@ private class EventsPreviewProvider : PreviewParameterProvider<EventsUiState> {
             previewState().copy(windowEvents = emptyList(), refreshFailed = true),
             previewState().copy(windowEvents = emptyList(), refreshing = true),
             previewState().copy(refreshFailed = true),
+            previewState().copy(selectedDate = LocalDate(2027, 1, 20)),
+            previewState().copy(selectedDate = LocalDate(2027, 1, 30)),
+            previewState().copy(selectedDate = LocalDate(2027, 1, 20), refreshFailed = true),
         )
 }
 

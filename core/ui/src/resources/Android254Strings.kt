@@ -31,7 +31,7 @@ object Android254Strings {
     val EventsEmptyTitle: StringResource get() = Res.string.events_empty_title
     val EventsEmptyBody: StringResource get() = Res.string.events_empty_body
     val EventsEmptyNext: StringResource get() = Res.string.events_empty_next
-    val EventsShowUpcoming: StringResource get() = Res.string.events_show_upcoming
+    val EventsGoToDate: StringResource get() = Res.string.events_go_to_date
     val EventsWeekdaySun: StringResource get() = Res.string.events_weekday_sun
     val EventsWeekdayMon: StringResource get() = Res.string.events_weekday_mon
     val EventsWeekdayTue: StringResource get() = Res.string.events_weekday_tue
