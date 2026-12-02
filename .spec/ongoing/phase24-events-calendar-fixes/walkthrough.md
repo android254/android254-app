@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Tasks 1–5 and 7 done (window query, `observeEvents(chapterId, from, to)`, full-list refresh, ViewModel and Route on the window, calendar and day-list UI, week ↔ month animation). Next: Task 8 (remove the side drawer, R11, with a `PR note:`), then Task 6 (cleanup and full checks).
+- Tasks 1–5, 7 and 8 done (window query, `observeEvents(chapterId, from, to)`, full-list refresh, ViewModel and Route on the window, calendar and day-list UI, week ↔ month animation, side drawer removed). Next: Task 6 (cleanup and full checks).
 - Module names differ from paths: core/local is `local`, core/data is `data`, core/testing is `testing`, the events module is `events-impl`. Get the others from `./kotlin show modules`. Use `-p android --include-module=<name>` (no Xcode).
 - Agents must not search outside the repo (a `find /` in Task 1 set off macOS folder prompts). `scripts/lint.sh --format` also touches files outside the task; revert those.
 - Known lint failures from Task 1: ktlint in `core/local/test/events/EventDaoWindowTest.kt:46,63`, and detekt TooManyFunctions on `EventDao.kt`. Task 6 must clear them. How to handle the detekt one (suppress, threshold or split) is the maintainer's call.
@@ -17,6 +17,7 @@
 - Task 5: `./kotlin build -p android`; maintainer renders the Events previews (no preview render task) and confirms the Past preview has no dot on the upcoming-only day.
 - Task 4: `./kotlin test -p android --include-module=events-impl`; `grep -rn "Paging\|pagingItems\|PagesChanged" feature/events/events-impl/src/list` prints nothing
 - Task 7: `./kotlin test -p android --include-module=events-impl` and `./kotlin build -p android`; maintainer renders the Events week and month previews (should look as after Task 5) and checks the motion on a device.
+- Task 8: the R11 grep prints nothing; `./kotlin build -p android`; `./kotlin test -p android --include-module=shared`
 
 ## Changes by task
 
@@ -54,3 +55,9 @@ None.
 - `EventsContent.kt`: `CalendarGrid` always lays out the month's rows in a clipped `CalendarWeeksLayout`; one `animateFloatAsState` progress (`DURATION_MEDIUM_MILLIS`, `emphasizedDecelerate`) drives height and offset, snaps under reduce motion, and doesn't animate on first composition.
 - Week and month share one `CalendarWeekRow`; week mode's seven dates match the month's selected row, so no deviation. In week mode the other rows get `clearAndSetSemantics {}` and no `selectable`.
 - Reviewer NOTE: preview rendering and the device motion check remain the maintainer's.
+### Task 8: Remove the side drawer
+- `AppShell.kt`: no `ModalNavigationDrawer`, `drawerState`, `ModalDrawerSheet` or `LocalOpenAppMenu` provider; the shell renders content and bar or rail directly.
+- `EventsRoute`, `EventsContent`, `EventsHeader`: `onOpenMenu` and the menu button removed; the header keeps the logo, title and notifications button. Previews updated. `events_open_menu` / `EventsOpenMenu` deleted.
+- `core/navigation/src/LocalAppMenu.kt` kept (task said delete): it also holds `LocalOpenNotifications`, still used by the shell and the Events header; only `LocalOpenAppMenu` was removed. Renaming the file is a possible follow-up.
+- Reviewer NOTE: `Android254Icons.Menu` stays; `IconCatalog.kt` still references it.
+- PR note: the side drawer was removed because it only repeated the bottom bar's tabs and isn't needed yet.

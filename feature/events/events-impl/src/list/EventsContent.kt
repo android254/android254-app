@@ -99,7 +99,6 @@ internal fun EventsContent(
     onEvent: (EventsEvent) -> Unit,
     onRetry: () -> Unit,
     onOpenEvent: (Event) -> Unit,
-    onOpenMenu: () -> Unit,
     onOpenNotifications: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -108,7 +107,7 @@ internal fun EventsContent(
     val today = state.now.toEatDate()
     Android254Scaffold(modifier = modifier) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = sideMargin)) {
-            EventsHeader(onOpenMenu, onOpenNotifications)
+            EventsHeader(onOpenNotifications)
             Filters(state.timeFilter, onEvent)
             CalendarPanel(
                 selectedDate = state.selectedDate,
@@ -164,11 +163,9 @@ internal fun EventsContent(
 
 @Composable
 private fun EventsHeader(
-    onOpenMenu: () -> Unit,
     onOpenNotifications: () -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().padding(vertical = Android254Theme.spacing.space12), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.inlineGap)) {
-        IconButton(Android254Icons.Menu, contentDescription = stringResource(Android254Strings.EventsOpenMenu), onClick = onOpenMenu)
         AppLogo()
         Text(stringResource(Android254Strings.EventsTitle), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
         IconButton(Android254Icons.Notifications, contentDescription = stringResource(Android254Strings.EventsNotifications), onClick = onOpenNotifications)
@@ -583,7 +580,7 @@ private fun previewEvent(startsAt: Instant = Instant.parse("2027-01-24T06:30:00Z
 private fun EventsContentPreview(
     @PreviewParameter(EventsPreviewProvider::class) state: EventsUiState,
 ) {
-    ScreenPreviewWrapper { EventsContent(state, {}, {}, {}, {}, {}) }
+    ScreenPreviewWrapper { EventsContent(state, {}, {}, {}, {}) }
 }
 
 @Android254WidePreviews
@@ -591,5 +588,5 @@ private fun EventsContentPreview(
 private fun EventsContentWidePreview(
     @PreviewParameter(EventsPreviewProvider::class) state: EventsUiState,
 ) {
-    ScreenPreviewWrapper { EventsContent(state, {}, {}, {}, {}, {}) }
+    ScreenPreviewWrapper { EventsContent(state, {}, {}, {}, {}) }
 }

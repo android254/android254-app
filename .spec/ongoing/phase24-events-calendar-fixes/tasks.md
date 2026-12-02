@@ -108,9 +108,9 @@ Read `core/ui/README.md` first; if it lists motion tokens or an animation helper
 **Serves:** R11
 **Files:** `shared/src/navigation/AppShell.kt`, `core/navigation/src/LocalAppMenu.kt` (delete), `feature/events/events-impl/src/list/EventsRoute.kt`, `feature/events/events-impl/src/list/EventsContent.kt`, `core/ui/composeResources/values/strings.xml`, `core/ui/src/resources/Android254Strings.kt`
 
-- [ ] In `AppShell.kt`, remove the `ModalNavigationDrawer`, `drawerState`, `ModalDrawerSheet` and the `LocalOpenAppMenu` provider; the shell renders its content and bottom bar or rail directly. Keep `AppShellPreviewProvider`'s cases.
-- [ ] Delete `core/navigation/src/LocalAppMenu.kt`. Remove `onOpenMenu` from `EventsRoute`, `EventsContent` and `EventsHeader`, and the menu `IconButton`; the rest of the header keeps its place. Update the Events previews.
-- [ ] Delete `events_open_menu` and `EventsOpenMenu`, and any import or helper left with no callers.
-- [ ] Add to the walkthrough's Task 8 entry a line starting `PR note:` saying that the side drawer was removed because it only repeated the bottom bar's tabs and isn't needed yet.
-- [ ] Check: the R11 grep prints nothing; `./kotlin build -p android`; `./kotlin test -p android --include-module=<shared module>`.
-- [ ] Commit: `refactor(navigation): remove the unused side drawer`
+- [x] In `AppShell.kt`, remove the `ModalNavigationDrawer`, `drawerState`, `ModalDrawerSheet` and the `LocalOpenAppMenu` provider; the shell renders its content and bottom bar or rail directly. Keep `AppShellPreviewProvider`'s cases.
+- [x] Delete `core/navigation/src/LocalAppMenu.kt`. Remove `onOpenMenu` from `EventsRoute`, `EventsContent` and `EventsHeader`, and the menu `IconButton`; the rest of the header keeps its place. Update the Events previews.
+- [x] Delete `events_open_menu` and `EventsOpenMenu`, and any import or helper left with no callers.
+- [x] Add to the walkthrough's Task 8 entry a line starting `PR note:` saying that the side drawer was removed because it only repeated the bottom bar's tabs and isn't needed yet.
+- [x] Check: the R11 grep prints nothing; `./kotlin build -p android`; `./kotlin test -p android --include-module=<shared module>`.
+- [x] Commit: `refactor(navigation): remove the unused side drawer`

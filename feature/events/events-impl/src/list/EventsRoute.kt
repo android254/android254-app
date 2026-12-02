@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ke.kotlinke.android254.core.navigation.LocalNavigator
-import ke.kotlinke.android254.core.navigation.LocalOpenAppMenu
 import ke.kotlinke.android254.core.navigation.LocalOpenNotifications
 import ke.kotlinke.android254.core.ui.effects.CollectEffects
 import ke.kotlinke.android254.feature.events.api.EventPlaceholderKey
@@ -18,7 +17,6 @@ fun EventsRoute() {
     val viewModel: EventsViewModel = koinViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
-    val openMenu = LocalOpenAppMenu.current
     val openNotifications = LocalOpenNotifications.current
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
@@ -31,7 +29,6 @@ fun EventsRoute() {
         onEvent = viewModel::onEvent,
         onRetry = { viewModel.onEvent(EventsEvent.Retry) },
         onOpenEvent = { viewModel.onEvent(EventsEvent.OpenEventClicked(it.id)) },
-        onOpenMenu = openMenu,
         onOpenNotifications = openNotifications,
     )
 }
