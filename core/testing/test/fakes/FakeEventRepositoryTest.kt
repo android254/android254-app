@@ -127,6 +127,30 @@ class FakeEventRepositoryTest {
         }
 
     @Test
+    fun `refreshEvent succeeds for a known event`() =
+        runTest {
+            assertEquals(DomainResult.Success(true), FakeEventRepository().refreshEvent(Fixtures.meetup.id))
+        }
+
+    @Test
+    fun `refreshEvent fails with NotFound for an unknown event`() =
+        runTest {
+            assertEquals(
+                DomainResult.Failure(DomainError.NotFound),
+                FakeEventRepository().refreshEvent(EventId("evt-unknown")),
+            )
+        }
+
+    @Test
+    fun `refreshEvent fails with Network while offline`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(offline = true))
+            val repository = FakeEventRepository(conditions = conditions)
+
+            assertEquals(DomainResult.Failure(DomainError.Network), repository.refreshEvent(Fixtures.meetup.id))
+        }
+
+    @Test
     fun `observeEvent emits the read failure while a read failure is set`() =
         runTest {
             val conditions = FakeConditions(FakeConditionsState(readFailure = DomainError.Network))

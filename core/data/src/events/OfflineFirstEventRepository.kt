@@ -103,23 +103,14 @@ class OfflineFirstEventRepository(
             launch {
                 cacheRead.await()
                 val hadCache = eventDao.observeEvent(id.value).first() != null
-                when (val result = eventsApi.getEvent(id.value)) {
-                    is NetworkResult.Success -> {
-                        eventDao.upsertEvent(result.value.toGraph())
-                    }
+                when (val error = fetchAndStoreEvent(id.value)) {
+                    null -> Unit
 
-                    is NetworkResult.Failure -> {
-                        when (val error = result.error) {
-                            NetworkError.NotFound -> {
-                                eventDao.deleteEvent(id.value)
-                                send(DomainResult.Failure(DomainError.NotFound))
-                            }
+                    NetworkError.NotFound -> send(DomainResult.Failure(DomainError.NotFound))
 
-                            else -> {
-                                if (!hadCache) {
-                                    send(DomainResult.Failure(error.toDomainError()))
-                                }
-                            }
+                    else -> {
+                        if (!hadCache) {
+                            send(DomainResult.Failure(error.toDomainError()))
                         }
                     }
                 }
@@ -239,6 +230,20 @@ class OfflineFirstEventRepository(
         return firstError?.let { DomainResult.Failure(it.toDomainError()) } ?: DomainResult.Success(Unit)
     }
 
+    override suspend fun refreshEvent(id: EventId): DomainResult<Boolean> {
+        fetchAndStoreEvent(id.value)?.let { return DomainResult.Failure(it.toDomainError()) }
+        return when (val result = eventsApi.getSessions(id.value)) {
+            is NetworkResult.Success -> {
+                sessionDao.upsertSessions(id.value, result.value.items.map { it.toEntities() })
+                DomainResult.Success(true)
+            }
+
+            is NetworkResult.Failure -> {
+                DomainResult.Failure(result.error.toDomainError())
+            }
+        }
+    }
+
     /**
      * Syncs the home chapter and every cached chapter, each once. Returns true only when all of them synced. Every
      * chapter is synced even when an earlier one fails. Returns true when there is nothing to sync.
@@ -322,6 +327,22 @@ class OfflineFirstEventRepository(
         } while (cursor != null)
         return events
     }
+
+    /** Fetches [eventId] and stores it. A 404 deletes the cached event. Returns the fetch error, or null on success. */
+    private suspend fun fetchAndStoreEvent(eventId: String): NetworkError? =
+        when (val result = eventsApi.getEvent(eventId)) {
+            is NetworkResult.Success -> {
+                eventDao.upsertEvent(result.value.toGraph())
+                null
+            }
+
+            is NetworkResult.Failure -> {
+                if (result.error == NetworkError.NotFound) {
+                    eventDao.deleteEvent(eventId)
+                }
+                result.error
+            }
+        }
 
     /**
      * Fetches [eventId]'s sessions and stores them after the event. The event is fetched first when it isn't cached.

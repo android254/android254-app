@@ -3,8 +3,9 @@
 ## Current state
 
 - Branch `fix/events-followups`, stacked on `fix/events-calendar` (PR #204).
-- Done: Tasks 1–3.
-- Next: Task 4 (`refreshEvent(id)` in domain, data and fake).
+- Done: Tasks 1–4.
+- Next: Task 5 (event detail refresh uses `refreshEvent`; the failure toast is an effect).
+- Open: when the sessions fetch fails, `refreshEvent` has already stored the event. Either add a test or soften the KDoc's "a failure keeps what is cached" (reviewer NOTE, Task 4).
 - iOS tests are edited but not run, because Xcode is uninstalled.
 
 ## How to verify
@@ -12,6 +13,7 @@
 - Task 1: `grep -rn "EventPlaceholder" shared core feature` prints nothing; `./kotlin build -p android`; `./kotlin test -p android --include-module=shared --include-module=events-impl`
 - Task 2: `grep -rn "PlaceholderItem\|PlaceholderList" shared core feature` prints nothing; `./kotlin test -p android --include-module=shared --include-module=ui`; `./kotlin build -p android`. Open `android254://events/<eventId>` to land on that event's detail.
 - Task 3: `./kotlin test -p android --include-module=events-impl`; `./kotlin build -p android`. In the `EventsContent` previews, an empty day with a later event shows "Go to …", an empty day without one shows no button, and the offline empty day shows the empty message.
+- Task 4: `./kotlin test -p android --include-module=data --include-module=testing`
 
 ## Changes by task
 
@@ -31,6 +33,12 @@
 - The existing "The next one is …" body suffix stays, so the empty day shows the suffix and the button together.
 - Added three previews (next date, none, offline) and two ViewModel tests (offline empty day; selecting the next date fills `selectedEvents`).
 - Reviewer NOTE: the "no next date" preview depends on the preview data having nothing after Jan 24. It wasn't confirmed that `nextEventDate` is null there.
+
+### Task 4: `refreshEvent(id)` in domain, data and fake
+- Added `refreshEvent(id): DomainResult<Boolean>` with KDoc to `EventRepository`. `OfflineFirstEventRepository` pulls the event fetch, store and 404-delete into a private `fetchAndStoreEvent`, which `observeEvent` also uses. The sessions fetch and upsert are inline because `storeSessions` swallows errors. `FakeEventRepository` returns success, NotFound and the offline failure. Both READMEs are updated.
+- Data tests assert the stored DAO contents rather than `observeEvent` / `observeSessions` emissions, because collecting those refetches and uses up the queued API replies. The reviewer accepted this under "test results".
+- Reviewer NOTE: no test covers an event fetch that succeeds followed by a sessions fetch that fails. In that case the event stays stored and the call returns the failure.
+- Implementer ran on Sonnet (planned as a heavy task).
 
 ## Deviations from spec
 

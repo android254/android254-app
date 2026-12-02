@@ -135,5 +135,14 @@ class FakeEventRepository(
             }
         }
 
+    override suspend fun refreshEvent(id: EventId): DomainResult<Boolean> =
+        conditions.call {
+            if (events.any { it.id == id }) {
+                DomainResult.Success(true)
+            } else {
+                DomainResult.Failure(DomainError.NotFound)
+            }
+        }
+
     override suspend fun syncWith(synchronizer: Synchronizer): Boolean = true
 }

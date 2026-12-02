@@ -54,13 +54,13 @@ Heavy task: dispatch the implementer on Sonnet.
 
 Heavy task: dispatch the implementer on Sonnet.
 
-- [ ] Add `suspend fun refreshEvent(id: EventId): DomainResult<Boolean>` to `EventRepository`, with KDoc in the file's format: fetches the event and its sessions and stores both; `Success(true)` or the first failure mapped; a 404 deletes the cached event and returns `Failure(NotFound)`; Guest: allowed (public).
-- [ ] Implement it in `OfflineFirstEventRepository` with the existing `getEvent` and sessions calls and the same storage and 404 handling `observeEvent` / `observeSessions` use (reuse their code paths rather than copy them). Add it to the repository's line in `core/data/README.md`.
-- [ ] Implement it in `FakeEventRepository`: `Success(true)` for a known event, `Failure(NotFound)` for an unknown one, and the conditions' failure when offline, like the fake's other reads. Add it to `core/testing/README.md`'s list.
-- [ ] Tests (data, existing setup): a fetched event with a new title and sessions is what `observeEvent` and `observeSessions` emit after `refreshEvent`, which returns `Success(true)`; a 404 returns `Failure(NotFound)` and the cached event is gone; an unreachable server returns the failure and the cache is unchanged.
-- [ ] Tests (fake): known event → `Success(true)`; unknown → `Failure(NotFound)`; offline → failure.
-- [ ] Check: `./kotlin test -p android --include-module=data --include-module=testing`
-- [ ] Commit: `feat(data): refresh a single event and its sessions`
+- [x] Add `suspend fun refreshEvent(id: EventId): DomainResult<Boolean>` to `EventRepository`, with KDoc in the file's format: fetches the event and its sessions and stores both; `Success(true)` or the first failure mapped; a 404 deletes the cached event and returns `Failure(NotFound)`; Guest: allowed (public).
+- [x] Implement it in `OfflineFirstEventRepository` with the existing `getEvent` and sessions calls and the same storage and 404 handling `observeEvent` / `observeSessions` use (reuse their code paths rather than copy them). Add it to the repository's line in `core/data/README.md`.
+- [x] Implement it in `FakeEventRepository`: `Success(true)` for a known event, `Failure(NotFound)` for an unknown one, and the conditions' failure when offline, like the fake's other reads. Add it to `core/testing/README.md`'s list.
+- [x] Tests (data, existing setup): a fetched event with a new title and sessions is what `observeEvent` and `observeSessions` emit after `refreshEvent`, which returns `Success(true)`; a 404 returns `Failure(NotFound)` and the cached event is gone; an unreachable server returns the failure and the cache is unchanged.
+- [x] Tests (fake): known event → `Success(true)`; unknown → `Failure(NotFound)`; offline → failure.
+- [x] Check: `./kotlin test -p android --include-module=data --include-module=testing`
+- [x] Commit: `feat(data): refresh a single event and its sessions`
 
 ### Task 5: Event detail refresh uses `refreshEvent`; the failure toast is an effect
 **Serves:** R4

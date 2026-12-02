@@ -99,4 +99,17 @@ interface EventRepository : Syncable {
      * @param chapterId the chapter to refresh.
      */
     suspend fun refresh(chapterId: ChapterId): DomainResult<Unit>
+
+    /**
+     * Fetches one event and its sessions from the backend and stores both in the caches that the observe functions
+     * read.
+     *
+     * Returns: `Success(true)` when both are stored. `Failure` with the first error mapped: `NotFound` (the event; the
+     * cached event is deleted), `Unauthorized`, `Network` or `Unknown`. A failure keeps what is cached.
+     *
+     * Guest: allowed (public).
+     *
+     * @param id the event to refresh.
+     */
+    suspend fun refreshEvent(id: EventId): DomainResult<Boolean>
 }
