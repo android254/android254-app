@@ -102,7 +102,6 @@
     <string name="placeholder_detail_title">Detail %1$d</string>
     <string name="placeholder_back">Back</string>
     <string name="sheet_close">Close</string>
-    <string name="placeholder_item_title">Item %1$d</string>
     <string name="placeholder_open_supporting">Open supporting pane</string>
     <string name="placeholder_supporting_title">Supporting pane</string>
     <string name="placeholder_open_sheet">Open sheet</string>

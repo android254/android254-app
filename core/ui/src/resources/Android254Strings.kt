@@ -111,7 +111,6 @@ object Android254Strings {
     val PlaceholderDetailTitle: StringResource get() = Res.string.placeholder_detail_title
     val PlaceholderBack: StringResource get() = Res.string.placeholder_back
     val SheetClose: StringResource get() = Res.string.sheet_close
-    val PlaceholderItemTitle: StringResource get() = Res.string.placeholder_item_title
     val PlaceholderOpenSupporting: StringResource get() = Res.string.placeholder_open_supporting
     val PlaceholderSupportingTitle: StringResource get() = Res.string.placeholder_supporting_title
     val PlaceholderOpenSheet: StringResource get() = Res.string.placeholder_open_sheet

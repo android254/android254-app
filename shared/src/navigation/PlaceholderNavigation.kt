@@ -19,7 +19,6 @@ val placeholderNavigationModule =
         navigation<ProfileRoot> { PlaceholderRootRoute(TopLevelDestination.Profile) }
         navigation<NotificationsKey> { NotificationsPlaceholderRoute() }
         navigation<PlaceholderDetail> { PlaceholderDetailRoute(it) }
-        navigation<PlaceholderItem> { PlaceholderItemRoute(it) }
         navigation<PlaceholderSupporting> { PlaceholderSupportingRoute() }
         navigation<PlaceholderSheet> { PlaceholderSheetRoute(it) }
         navigation<DebugMenuKey> { DebugMenuRoute() }

@@ -4,19 +4,23 @@ import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.decodeFromSavedState
 import androidx.savedstate.serialization.encodeToSavedState
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
+import ke.kotlinke.android254.core.navigation.savedStateConfigurationOf
+import ke.kotlinke.android254.feature.events.api.EventDetailKey
+import ke.kotlinke.android254.feature.events.api.eventsKeyRegistration
 import kotlinx.serialization.PolymorphicSerializer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class AppKeysSavedStateTest {
     private val serializer = PolymorphicSerializer(NavKey::class)
+    private val savedStateConfiguration = savedStateConfigurationOf(listOf(appKeyRegistration, eventsKeyRegistration))
     private val keys: List<NavKey> =
         listOf(
             EventsRoot,
             CommunityRoot,
             ProfileRoot,
             PlaceholderDetail(TopLevelDestination.Events, 2),
-            PlaceholderItem(TopLevelDestination.Events, 3),
+            EventDetailKey("evt_2701"),
             PlaceholderSupporting(TopLevelDestination.Community),
             PlaceholderSheet(TopLevelDestination.Profile),
         )
@@ -24,8 +28,8 @@ class AppKeysSavedStateTest {
     @Test
     fun `every app key round trips through saved state`() {
         keys.forEach { key ->
-            val saved = encodeToSavedState(serializer, key, appSavedStateConfiguration)
-            assertEquals(key, decodeFromSavedState(serializer, saved, appSavedStateConfiguration))
+            val saved = encodeToSavedState(serializer, key, savedStateConfiguration)
+            assertEquals(key, decodeFromSavedState(serializer, saved, savedStateConfiguration))
         }
     }
 }

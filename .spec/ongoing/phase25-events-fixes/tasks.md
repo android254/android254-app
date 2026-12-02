@@ -30,12 +30,12 @@ Module names differ from paths: core/local is `local`, core/data is `data`, core
 
 Heavy task: dispatch the implementer on Sonnet.
 
-- [ ] In `parseDeepLink`, accept `events/<eventId>` (two segments) and return `DeepLink(Events, listOf(EventsRoot, EventDetailKey(eventId)))`. Valid IDs are 1–64 chars of `[a-z0-9_-]`. Remove the `item` segment, `itemLink`, `ITEM_SEGMENT` and `MIN/MAX_ITEM_ID`. Edit the existing KDoc so it lists the accepted forms truthfully.
-- [ ] Delete `PlaceholderItem` (class, registration, analytics name, `navigation<PlaceholderItem>`), `PlaceholderItemRoute`, `PlaceholderItemContent` and its preview, `PlaceholderListRoute`, `PlaceholderListViewModel` and their test, and the `placeholder_item_title` string with `PlaceholderItemTitle`, plus any string, import or helper left with no callers.
-- [ ] Update saved-state and analytics tests that used `PlaceholderItem` to use `EventDetailKey("evt_2701")` (analytics name "EventDetail").
-- [ ] Tests, `DeepLinkTest`: `android254://events/evt_2701` and `…/evt_2701/` give the Events tab with `[EventsRoot, EventDetailKey("evt_2701")]`; `events/item/3`, `events/EVT_1`, `events/evt%201`, `events//` and a 65-character ID give `null`. Remove the old `events/item/<n>` cases.
-- [ ] Check: `grep -rn "PlaceholderItem\|PlaceholderList" shared core feature` prints nothing; `./kotlin test -p android --include-module=shared --include-module=ui`; `./kotlin build -p android`
-- [ ] Commit: `fix(navigation): open an event from events/<eventId> deep links`
+- [x] In `parseDeepLink`, accept `events/<eventId>` (two segments) and return `DeepLink(Events, listOf(EventsRoot, EventDetailKey(eventId)))`. Valid IDs are 1–64 chars of `[a-z0-9_-]`. Remove the `item` segment, `itemLink`, `ITEM_SEGMENT` and `MIN/MAX_ITEM_ID`. Edit the existing KDoc so it lists the accepted forms truthfully.
+- [x] Delete `PlaceholderItem` (class, registration, analytics name, `navigation<PlaceholderItem>`), `PlaceholderItemRoute`, `PlaceholderItemContent` and its preview, `PlaceholderListRoute`, `PlaceholderListViewModel` and their test, and the `placeholder_item_title` string with `PlaceholderItemTitle`, plus any string, import or helper left with no callers.
+- [x] Update saved-state and analytics tests that used `PlaceholderItem` to use `EventDetailKey("evt_2701")` (analytics name "EventDetail").
+- [x] Tests, `DeepLinkTest`: `android254://events/evt_2701` and `…/evt_2701/` give the Events tab with `[EventsRoot, EventDetailKey("evt_2701")]`; `events/item/3`, `events/EVT_1`, `events/evt%201`, `events//` and a 65-character ID give `null`. Remove the old `events/item/<n>` cases.
+- [x] Check: `grep -rn "PlaceholderItem\|PlaceholderList" shared core feature` prints nothing; `./kotlin test -p android --include-module=shared --include-module=ui`; `./kotlin build -p android`
+- [x] Commit: `fix(navigation): open an event from events/<eventId> deep links`
 
 ### Task 3: Empty-day action goes to the next event; offline empty day
 **Serves:** R3

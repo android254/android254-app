@@ -2,13 +2,17 @@ package ke.kotlinke.android254.navigation
 
 import androidx.navigation3.runtime.NavKey
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
+import ke.kotlinke.android254.core.navigation.savedStateConfigurationOf
+import ke.kotlinke.android254.feature.events.api.EventDetailKey
+import ke.kotlinke.android254.feature.events.api.eventsKeyRegistration
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class AppKeysTest {
-    private val json = Json { serializersModule = appSavedStateConfiguration.serializersModule }
+    private val json =
+        Json { serializersModule = savedStateConfigurationOf(listOf(appKeyRegistration, eventsKeyRegistration)).serializersModule }
     private val serializer = PolymorphicSerializer(NavKey::class)
     private val keys: List<NavKey> =
         listOf(
@@ -16,7 +20,7 @@ class AppKeysTest {
             CommunityRoot,
             ProfileRoot,
             PlaceholderDetail(TopLevelDestination.Events, 2),
-            PlaceholderItem(TopLevelDestination.Events, 3),
+            EventDetailKey("evt_2701"),
             PlaceholderSupporting(TopLevelDestination.Community),
             PlaceholderSheet(TopLevelDestination.Profile),
             DebugMenuKey,
@@ -28,6 +32,11 @@ class AppKeysTest {
             val encoded = json.encodeToString(serializer, key)
             assertEquals(key, json.decodeFromString(serializer, encoded))
         }
+    }
+
+    @Test
+    fun `event detail key is named EventDetail`() {
+        assertEquals("EventDetail", screenName(EventDetailKey("evt_2701")))
     }
 
     @Test
