@@ -77,11 +77,11 @@ Heavy task: dispatch the implementer on Sonnet.
 **Serves:** R5
 **Files:** `core/domain/src/repository/EventRepository.kt`, `core/data/src/events/OfflineFirstEventRepository.kt`, `core/data/src/events/EventRemoteMediator.kt` (delete), `core/data/test/events/EventRemoteMediatorTest.kt` (delete), `core/data/test/events/OfflineFirstEventRepositoryTest.kt`, `core/data/README.md`, `core/testing/src/fakes/FakeEventRepository.kt`, `core/testing/test/fakes/FakeEventRepositoryTest.kt`, `core/testing/README.md`, `feature/events/events-impl/module.yaml`
 
-- [ ] Remove `observeEvents(chapterId): Flow<PagingData<Event>>` from `EventRepository`, `OfflineFirstEventRepository` and `FakeEventRepository`, with their tests. Delete `EventRemoteMediator` and its test, and the events registration with `RefreshInvalidatedSources` if one exists. Remove `storeFirstPage`, `EVENT_PAGE_SIZE`'s stale KDoc (or the constant, if unused), and any import, Koin binding or helper left with no callers.
-- [ ] Remove `paging.compose` and `paging.testing` from `feature/events/events-impl/module.yaml`, and `paging.common` too if the module still compiles without it. Leave paging in `core/domain`, `core/data`, `core/local` and `core/testing` (other repositories page).
-- [ ] Update `core/data/README.md`'s `OfflineFirstEventRepository` line (no paged read; `refresh` stores the full list, as the requirements doc says) and remove the paged entry from `core/testing/README.md`.
-- [ ] Check: `grep -rn "EventRemoteMediator\|PagingData<Event>" core feature` prints nothing; `./kotlin test -p android --include-module=data --include-module=testing --include-module=events-impl`; `./kotlin build -p android`
-- [ ] Commit: `refactor(data): remove the unused paged event read`
+- [x] Remove `observeEvents(chapterId): Flow<PagingData<Event>>` from `EventRepository`, `OfflineFirstEventRepository` and `FakeEventRepository`, with their tests. Delete `EventRemoteMediator` and its test, and the events registration with `RefreshInvalidatedSources` if one exists. Remove `storeFirstPage`, `EVENT_PAGE_SIZE`'s stale KDoc (or the constant, if unused), and any import, Koin binding or helper left with no callers.
+- [x] Remove `paging.compose` and `paging.testing` from `feature/events/events-impl/module.yaml`, and `paging.common` too if the module still compiles without it. Leave paging in `core/domain`, `core/data`, `core/local` and `core/testing` (other repositories page).
+- [x] Update `core/data/README.md`'s `OfflineFirstEventRepository` line (no paged read; `refresh` stores the full list, as the requirements doc says) and remove the paged entry from `core/testing/README.md`.
+- [x] Check: `grep -rn "EventRemoteMediator\|PagingData<Event>" core feature` prints nothing; `./kotlin test -p android --include-module=data --include-module=testing --include-module=events-impl`; `./kotlin build -p android`
+- [x] Commit: `refactor(data): remove the unused paged event read`
 
 ### Task 7: Delete EventDao's paging queries; full checks
 **Serves:** R5, NF1

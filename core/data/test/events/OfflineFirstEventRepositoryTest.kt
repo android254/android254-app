@@ -1,11 +1,8 @@
 package ke.kotlinke.android254.core.data.events
 
-import androidx.paging.LoadState
 import ke.kotlinke.android254.core.data.support.DirectTransactionRunner
 import ke.kotlinke.android254.core.data.support.FakeEventsApi
 import ke.kotlinke.android254.core.data.support.RobolectricTests
-import ke.kotlinke.android254.core.data.support.awaitItems
-import ke.kotlinke.android254.core.data.support.awaitPresented
 import ke.kotlinke.android254.core.data.support.awaitUntil
 import ke.kotlinke.android254.core.data.support.inMemoryDatabase
 import ke.kotlinke.android254.core.data.support.quietPeriod
@@ -326,34 +323,6 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
             assertEquals(listOf("Failure(Network)"), sessionLabels(seen))
             assertNull(sessionDao.observeSession("ses_1").first())
             assertNull(eventDao.observeEvent("evt_1").first())
-        }
-
-    @Test
-    fun observeEventsReturnsTheChapterEventsInServerOrder() =
-        runTest {
-            api.chapterEvents.enqueue(
-                NetworkResult.Success(PageDto(items = listOf(eventDto("evt_2", "Second"), eventDto("evt_1", "First")), nextCursor = null)),
-            )
-
-            val events = repository.observeEvents(ChapterId("chp_nairobi")).awaitItems(2)
-
-            assertEquals(listOf("evt_2", "evt_1"), events.map { it.id.value })
-            assertEquals(listOf("Second", "First"), events.map { it.title })
-        }
-
-    @Test
-    fun observeEventsWhenUnreachableStillReturnsTheCachedEvents() =
-        runTest {
-            cacheChapterList(listOf(eventDto("evt_2", "Second"), eventDto("evt_1", "First")))
-            api.chapterEvents.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
-
-            val shown =
-                repository.observeEvents(ChapterId("chp_nairobi")).awaitPresented {
-                    it.refresh is LoadState.NotLoading && it.items.isNotEmpty()
-                }
-
-            assertEquals(listOf("evt_2", "evt_1"), shown.items.map { it.id.value })
-            assertEquals(1, api.chapterEvents.remaining)
         }
 
     @Test

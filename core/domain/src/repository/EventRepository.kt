@@ -1,6 +1,5 @@
 package ke.kotlinke.android254.core.domain.repository
 
-import androidx.paging.PagingData
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.ids.ChapterId
@@ -17,19 +16,6 @@ import kotlinx.datetime.LocalDate
  * Also a [Syncable], which brings the local event list up to date with the server.
  */
 interface EventRepository : Syncable {
-    /**
-     * The events of a chapter, one page at a time.
-     *
-     * Emits: pages come from the local cache, and more load from the network as the list is read. Failures arrive as
-     * `LoadState.Error` holding a `DomainException`. [refresh] updates the cache. Ordered by `startsAt`, earliest
-     * first.
-     *
-     * Guest: allowed (public).
-     *
-     * @param chapterId the chapter whose events to list.
-     */
-    fun observeEvents(chapterId: ChapterId): Flow<PagingData<Event>>
-
     /**
      * The events of a chapter that start between two dates.
      *

@@ -3,8 +3,8 @@
 ## Current state
 
 - Branch `fix/events-followups`, stacked on `fix/events-calendar` (PR #204).
-- Done: Tasks 1–5.
-- Next: Task 6 (delete the paged event read).
+- Done: Tasks 1–6.
+- Next: Task 7 (delete EventDao's paging queries; full checks). It should also update `core/local/README.md`'s `appendToChapterList` entry, and its lint run should fix the ktlint findings at `OfflineFirstEventRepository.kt:84,86` and `OfflineFirstEventRepositoryTest.kt:405,430`.
 - Open: when a refresh gets a 404, the event detail screen keeps showing the deleted event with only the generic toast. This is outside R4 and needs its own task (Task 5).
 - Open: when the sessions fetch fails, `refreshEvent` has already stored the event. Either add a test or soften the KDoc's "a failure keeps what is cached" (reviewer NOTE, Task 4).
 - iOS tests are edited but not run, because Xcode is uninstalled.
@@ -16,6 +16,7 @@
 - Task 3: `./kotlin test -p android --include-module=events-impl`; `./kotlin build -p android`. In the `EventsContent` previews, an empty day with a later event shows "Go to …", an empty day without one shows no button, and the offline empty day shows the empty message.
 - Task 4: `./kotlin test -p android --include-module=data --include-module=testing`
 - Task 5: `./kotlin test -p android --include-module=events-impl`; `grep -rn "refreshError" feature/events` prints nothing. Pulling to refresh on event detail with no network shows the error toast once.
+- Task 6: `grep -rn "EventRemoteMediator\|PagingData<Event>" core feature` prints nothing; `./kotlin test -p android --include-module=data --include-module=testing --include-module=events-impl`; `./kotlin build -p android`
 
 ## Changes by task
 
@@ -46,6 +47,12 @@
 - `EventDetailViewModel.refreshNow` calls `refreshEvent(event.id)` alongside the RSVP refresh, under the 3s timeout. A timeout or either failure sends one `EventDetailEffect.RefreshFailed`. `refreshError` is removed from `Content`. `EventDetailRoute` shows the toast from `CollectEffects`.
 - `refreshEventForCancellation` (on the RSVP write path) still calls `refresh(chapterId)`. It wasn't in scope.
 - Tests: a failed refresh sends exactly one `RefreshFailed` and ends with `refreshing == false`. A successful refresh, with `refresh(chapterId)` forced to fail, sends no effect. Reviewer NOTE: no test sends the effect on timeout (optional).
+
+### Task 6: Delete the paged event read
+- Removed the paged `observeEvents(chapterId)` from `EventRepository`, `OfflineFirstEventRepository` and `FakeEventRepository`, with their tests. `EventRemoteMediator` (which held `storeFirstPage`) and its test are deleted. `EVENT_PAGE_SIZE` stays because `fetchAllChapterEvents` uses it, and its KDoc was rewritten.
+- `events-impl/module.yaml` no longer has any paging dependency (common, compose, testing).
+- `core/domain/README.md` (not in the task's file list) is updated too, because it named the paged read. `docs/architecture.md` still mentions `EventRemoteMediator` in a dated decision-log entry, and it was left as is.
+- Implementer ran on Sonnet (many files across modules).
 
 ## Deviations from spec
 

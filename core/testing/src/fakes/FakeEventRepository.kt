@@ -1,6 +1,5 @@
 package ke.kotlinke.android254.core.testing.fakes
 
-import androidx.paging.PagingData
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.events.Session
@@ -15,7 +14,6 @@ import ke.kotlinke.android254.core.domain.sync.Synchronizer
 import ke.kotlinke.android254.core.domain.time.Eat
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.call
-import ke.kotlinke.android254.core.testing.conditions.pager
 import ke.kotlinke.android254.core.testing.conditions.read
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import kotlinx.coroutines.flow.Flow
@@ -43,15 +41,6 @@ class FakeEventRepository(
     private val conditions: FakeConditions = FakeConditions(),
     private val clock: Clock = Clock.System,
 ) : EventRepository {
-    override fun observeEvents(chapterId: ChapterId): Flow<PagingData<Event>> =
-        conditions.pager(
-            items = {
-                events
-                    .filter { it.chapterId == chapterId }
-                    .sortedBy { it.startsAt }
-            },
-        )
-
     override fun observeEvents(
         chapterId: ChapterId,
         from: LocalDate,

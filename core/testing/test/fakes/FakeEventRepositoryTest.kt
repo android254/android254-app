@@ -1,6 +1,5 @@
 package ke.kotlinke.android254.core.testing.fakes
 
-import androidx.paging.testing.asSnapshot
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.ids.ChapterId
@@ -18,24 +17,11 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
-import kotlin.test.assertContains
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
 class FakeEventRepositoryTest {
-    @Test
-    fun `observeEvents lists the chapter's events and no event from another chapter`() =
-        runTest {
-            val repository = FakeEventRepository()
-
-            val results = repository.observeEvents(Fixtures.nairobi.id).asSnapshot()
-
-            assertContains(results, Fixtures.meetup)
-            assertTrue(results.all { it.chapterId == Fixtures.nairobi.id })
-        }
-
     private fun Event.startingAt(
         newId: String,
         start: Instant,
@@ -194,17 +180,5 @@ class FakeEventRepositoryTest {
                 repository.refresh(Fixtures.nairobi.id),
             )
             assertEquals(DomainResult.Success(Fixtures.meetup), repository.observeEvent(Fixtures.meetup.id).first())
-        }
-
-    @Test
-    fun `observeEvents pages through the chapter's events at page size two`() =
-        runTest {
-            val conditions = FakeConditions(FakeConditionsState(pageSize = 2))
-            val repository = FakeEventRepository(conditions = conditions)
-            val expected = Fixtures.events.filter { it.chapterId == Fixtures.nairobi.id }.sortedBy { it.startsAt }
-
-            val loaded = repository.observeEvents(Fixtures.nairobi.id).asSnapshot { scrollTo(expected.lastIndex) }
-
-            assertEquals(expected, loaded)
         }
 }

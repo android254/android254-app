@@ -1,12 +1,6 @@
 package ke.kotlinke.android254.core.data.events
 
-import androidx.paging.ExperimentalPagingApi
-import androidx.paging.Pager
-import androidx.paging.PagingConfig
-import androidx.paging.PagingData
-import androidx.paging.map
 import ke.kotlinke.android254.core.data.error.toDomainError
-import ke.kotlinke.android254.core.data.paging.RefreshInvalidatedSources
 import ke.kotlinke.android254.core.data.sync.snapshotSync
 import ke.kotlinke.android254.core.data.sync.suspendRunCatching
 import ke.kotlinke.android254.core.domain.events.Event
@@ -45,7 +39,7 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
 import kotlin.time.Clock
 
-/** Events per page. Shared by the paging config and by [OfflineFirstEventRepository.refresh], so both store the same first page. */
+/** Events per request when the sync and [OfflineFirstEventRepository.refresh] walk a chapter's event list. */
 private const val EVENT_PAGE_SIZE = 20
 
 /**
@@ -59,23 +53,6 @@ class OfflineFirstEventRepository(
     private val transactionRunner: DatabaseTransactionRunner,
     private val appPreferences: AppPreferences,
 ) : EventRepository {
-    @OptIn(ExperimentalPagingApi::class)
-    override fun observeEvents(chapterId: ChapterId): Flow<PagingData<Event>> {
-        val sources = RefreshInvalidatedSources { eventDao.pagingSource(chapterId.value) }
-        return Pager(
-            config = PagingConfig(pageSize = EVENT_PAGE_SIZE),
-            remoteMediator =
-                EventRemoteMediator(
-                    chapterId = chapterId,
-                    eventsApi = eventsApi,
-                    eventDao = eventDao,
-                    transactionRunner = transactionRunner,
-                    onRefreshStored = sources::invalidate,
-                ),
-            pagingSourceFactory = sources::newSource,
-        ).flow.map { pages -> pages.map(EventWithDetails::toDomain) }
-    }
-
     override fun observeEvents(
         chapterId: ChapterId,
         from: LocalDate,
