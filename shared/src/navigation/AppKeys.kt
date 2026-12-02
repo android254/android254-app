@@ -8,7 +8,7 @@ import ke.kotlinke.android254.core.navigation.SheetKey
 import ke.kotlinke.android254.core.navigation.SupportingPaneKey
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.navigation.savedStateConfigurationOf
-import ke.kotlinke.android254.feature.events.api.EventPlaceholderKey
+import ke.kotlinke.android254.feature.events.api.EventDetailKey
 import ke.kotlinke.android254.feature.home.api.HomeKey
 import ke.kotlinke.android254.feature.talks.api.PanelInviteKey
 import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
@@ -111,6 +111,6 @@ fun screenName(key: NavKey): String =
         SubmitTalkKey -> "SubmitTalk"
         is PanelInviteKey -> "PanelInvite"
         is TalkDetailsKey -> "TalkDetails"
-        is EventPlaceholderKey -> "EventDetail"
+        is EventDetailKey -> "EventDetail"
         else -> UNKNOWN_SCREEN_NAME
     }

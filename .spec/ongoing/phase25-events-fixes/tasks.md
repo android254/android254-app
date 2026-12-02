@@ -18,11 +18,11 @@ Module names differ from paths: core/local is `local`, core/data is `data`, core
 **Serves:** R1
 **Files:** `feature/events/events-api/src/EventPlaceholderKey.kt` → `EventsKeys.kt`, `feature/events/events-impl/src/EventPlaceholderRoute.kt` (delete), `feature/events/events-impl/src/EventsModule.kt`, `feature/events/events-impl/src/list/EventsRoute.kt`, `shared/src/navigation/AppKeys.kt`, tests in `shared/test` that name the key
 
-- [ ] `git mv` the key file to `feature/events/events-api/src/EventsKeys.kt` and rename the class to `EventDetailKey(eventId: String)`; keep `eventsKeyRegistration`, registering `EventDetailKey`. Add `@file:Suppress("MatchingDeclarationName")` with the same one-line reason `JobsKeys.kt` gives.
-- [ ] Delete `EventPlaceholderRoute.kt`. Update `EventsModule` (`navigation<EventDetailKey> { key -> EventDetailRoute(key.eventId) }`), `EventsRoute` and `AppKeys.kt` (screen name stays "EventDetail").
-- [ ] Update any `shared` test that names the old key so it uses `EventDetailKey`.
-- [ ] Check: `grep -rn "EventPlaceholder" shared core feature` prints nothing; `./kotlin build -p android`; `./kotlin test -p android --include-module=shared --include-module=events-impl`
-- [ ] Commit: `refactor(events): rename EventPlaceholderKey to EventDetailKey`
+- [x] `git mv` the key file to `feature/events/events-api/src/EventsKeys.kt` and rename the class to `EventDetailKey(eventId: String)`; keep `eventsKeyRegistration`, registering `EventDetailKey`. Add `@file:Suppress("MatchingDeclarationName")` with the same one-line reason `JobsKeys.kt` gives.
+- [x] Delete `EventPlaceholderRoute.kt`. Update `EventsModule` (`navigation<EventDetailKey> { key -> EventDetailRoute(key.eventId) }`), `EventsRoute` and `AppKeys.kt` (screen name stays "EventDetail").
+- [x] Update any `shared` test that names the old key so it uses `EventDetailKey`.
+- [x] Check: `grep -rn "EventPlaceholder" shared core feature` prints nothing; `./kotlin build -p android`; `./kotlin test -p android --include-module=shared --include-module=events-impl`
+- [x] Commit: `refactor(events): rename EventPlaceholderKey to EventDetailKey`
 
 ### Task 2: `events/<eventId>` deep link; remove the placeholder item and list
 **Serves:** R2
