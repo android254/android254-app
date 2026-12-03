@@ -45,17 +45,19 @@ class EventsUiStateTest {
 
     @Test
     fun `state shows NextUp when the only upcoming event is ten days out and selected`() {
-        val tenDaysOut = Fixtures.meetup.copy(
-            startsAt = Instant.parse("2027-02-03T06:00:00Z"),
-            endsAt = Instant.parse("2027-02-03T09:00:00Z"),
-        )
-        val state = EventsUiState(
-            selectedDate = LocalDate(2027, 2, 3),
-            calendarMode = EventsCalendarMode.Week,
-            timeFilter = EventsTimeFilter.Upcoming,
-            windowEvents = listOf(tenDaysOut),
-            now = now,
-        )
+        val tenDaysOut =
+            Fixtures.meetup.copy(
+                startsAt = Instant.parse("2027-02-03T06:00:00Z"),
+                endsAt = Instant.parse("2027-02-03T09:00:00Z"),
+            )
+        val state =
+            EventsUiState(
+                selectedDate = LocalDate(2027, 2, 3),
+                calendarMode = EventsCalendarMode.Week,
+                timeFilter = EventsTimeFilter.Upcoming,
+                windowEvents = listOf(tenDaysOut),
+                now = now,
+            )
         assertEquals(DayLeadUp.NextUp, state.dayLeadUp)
     }
 }

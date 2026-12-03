@@ -47,14 +47,19 @@ import ke.kotlinke.android254.core.domain.common.CappedList
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventLocation
 import ke.kotlinke.android254.core.domain.events.EventStatus
+import ke.kotlinke.android254.core.domain.events.Venue
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.ids.MemberId
+import ke.kotlinke.android254.core.domain.ids.VenueId
+import ke.kotlinke.android254.core.domain.people.MemberSummary
 import ke.kotlinke.android254.core.domain.time.toEatDate
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.AppLogo
 import ke.kotlinke.android254.core.ui.components.Chip
 import ke.kotlinke.android254.core.ui.components.ChipStyle
 import ke.kotlinke.android254.core.ui.components.EventCardCompact
+import ke.kotlinke.android254.core.ui.components.EventCardFeatured
 import ke.kotlinke.android254.core.ui.components.IconButton
 import ke.kotlinke.android254.core.ui.components.InlineNote
 import ke.kotlinke.android254.core.ui.components.SkeletonListItem
@@ -82,6 +87,8 @@ import ke.kotlinke.android254.feature.events.impl.fullMonth
 import ke.kotlinke.android254.feature.events.impl.list.viewmodel.DayLeadUp
 import ke.kotlinke.android254.feature.events.impl.list.viewmodel.EventsEvent
 import ke.kotlinke.android254.feature.events.impl.list.viewmodel.EventsUiState
+import ke.kotlinke.android254.feature.events.impl.list.viewmodel.FeaturedDayEvent
+import ke.kotlinke.android254.feature.events.impl.list.viewmodel.FeaturedDayEventKind
 import ke.kotlinke.android254.feature.events.impl.month
 import ke.kotlinke.android254.feature.events.impl.weekday
 import kotlinx.datetime.DatePeriod
@@ -149,6 +156,7 @@ internal fun EventsContent(
                         SelectedDayList(
                             selectedDate = state.selectedDate,
                             events = state.selectedEvents,
+                            featuredEvent = state.featuredEvent,
                             rsvpedEventIds = state.rsvpedEventIds,
                             isEmptyDay = state.isEmptyDay,
                             dayLeadUp = state.dayLeadUp,
@@ -471,6 +479,7 @@ private fun LegendDot(
 private fun SelectedDayList(
     selectedDate: LocalDate,
     events: List<Event>,
+    featuredEvent: FeaturedDayEvent?,
     rsvpedEventIds: Set<EventId>,
     isEmptyDay: Boolean,
     dayLeadUp: DayLeadUp?,
@@ -518,7 +527,12 @@ private fun SelectedDayList(
                 )
             }
         } else {
-            items(events, key = { it.id }) { event ->
+            if (featuredEvent != null) {
+                item(key = "featured-${featuredEvent.eventId}") {
+                    FeaturedDayEventCard(featuredEvent, onOpen = { onEvent(EventsEvent.OpenEventClicked(featuredEvent.eventId)) })
+                }
+            }
+            items(events.filter { it.id != featuredEvent?.eventId }, key = { it.id }) { event ->
                 val eventDate = event.startsAt.toEatDate()
                 EventCardCompact(
                     month = eventDate.month.name.take(3),
@@ -536,6 +550,51 @@ private fun SelectedDayList(
             }
         }
     }
+}
+
+@Composable
+private fun FeaturedDayEventCard(
+    event: FeaturedDayEvent,
+    onOpen: () -> Unit,
+) {
+    val kind =
+        stringResource(
+            when (event.kind) {
+                FeaturedDayEventKind.Workshop -> Android254Strings.EventsKindWorkshop
+                FeaturedDayEventKind.Meetup -> Android254Strings.EventsKindMeetup
+            },
+        )
+    val rsvpdLabel = stringResource(Android254Strings.EventsRsvpd)
+    val venueLine =
+        if (event.isOnline) {
+            stringResource(Android254Strings.EventsOnline)
+        } else {
+            val doors = stringResource(Android254Strings.EventsDoors, formatEatTime(event.doorsOpenAt))
+            listOfNotNull(event.venue, doors).joinToString(" · ")
+        }
+    EventCardFeatured(
+        overline = "$kind · ${formatEatTime(event.startsAt)} – ${formatEatTime(event.endsAt)} EAT".uppercase(),
+        title = event.title,
+        venueLine = venueLine,
+        rsvpBadge =
+            if (event.going) {
+                { StatusBadge(rsvpdLabel, tone = StatusBadgeTone.Success, showIcon = true) }
+            } else {
+                null
+            },
+        attendees = event.attendeeNames,
+        extraAttendees = event.extraAttendees,
+        sessionsLabel = pluralStringResource(Android254Strings.HomeMeetupSessions, event.sessionCount, event.sessionCount).uppercase(),
+        actionLabel =
+            stringResource(
+                when {
+                    event.going && !event.isOnline -> Android254Strings.EventsShowTicket
+                    else -> Android254Strings.HomeMeetupAction
+                },
+            ),
+        onAction = onOpen,
+        onClick = onOpen,
+    )
 }
 
 @Composable
@@ -596,7 +655,30 @@ private class EventsPreviewProvider : PreviewParameterProvider<EventsUiState> {
             previewState().copy(now = Instant.parse("2027-01-23T08:00:00Z")),
             previewState().copy(now = Instant.parse("2027-01-21T08:00:00Z")),
             previewState().copy(selectedDate = LocalDate(2027, 1, 24)),
+            eventTodayPreviewState(),
         )
+}
+
+private fun eventTodayPreviewState(): EventsUiState {
+    val meetupStart = Instant.parse("2027-01-24T06:30:00Z")
+    val workshopStart = Instant.parse("2027-01-24T11:30:00Z")
+    val venue = Venue(VenueId("preview-venue"), "iHub Nairobi, Senteu Plaza", "", null, null, null)
+    val members = listOf("Amani Kimani", "Faith Jeptoo", "Mwangi Waweru").map { MemberSummary(MemberId(it), it, "", null, emptyList()) }
+    val meetup =
+        previewEvent(meetupStart).copy(
+            id = EventId("preview-meetup-today"),
+            location = EventLocation.InPerson(venue),
+            attendees = CappedList(members, 45),
+            sessionCount = 4,
+        )
+    val workshop = previewEvent(workshopStart).copy(id = EventId("preview-workshop-today"), title = "Compose Workshop", location = EventLocation.InPerson(venue))
+    return previewState().copy(
+        selectedDate = LocalDate(2027, 1, 24),
+        now = Instant.parse("2027-01-24T01:00:00Z"),
+        windowEvents = listOf(meetup, workshop),
+        workshopEventIds = setOf(workshop.id),
+        rsvpedEventIds = setOf(meetup.id),
+    )
 }
 
 private fun previewState() = EventsUiState(selectedDate = LocalDate(2027, 1, 24), now = Instant.parse("2027-01-01T08:00:00Z"), windowEvents = listOf(previewEvent()), workshopEventIds = setOf(previewEvent().id), homeChapterLoading = false)

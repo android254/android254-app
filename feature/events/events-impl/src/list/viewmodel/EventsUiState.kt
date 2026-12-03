@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.feature.events.impl.list.viewmodel
 
 import ke.kotlinke.android254.core.domain.events.Event
+import ke.kotlinke.android254.core.domain.events.EventLocation
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.people.Chapter
 import ke.kotlinke.android254.core.domain.time.toEatDate
@@ -42,6 +43,23 @@ internal fun dayLeadUp(
     }
 }
 
+enum class FeaturedDayEventKind { Meetup, Workshop }
+
+data class FeaturedDayEvent(
+    val eventId: EventId,
+    val kind: FeaturedDayEventKind,
+    val startsAt: Instant,
+    val endsAt: Instant,
+    val title: String,
+    val venue: String?,
+    val doorsOpenAt: Instant,
+    val isOnline: Boolean,
+    val going: Boolean,
+    val attendeeNames: List<String>,
+    val extraAttendees: Int,
+    val sessionCount: Int,
+)
+
 data class EventsUiState(
     val selectedDate: LocalDate,
     val calendarMode: EventsCalendarMode = EventsCalendarMode.Week,
@@ -62,6 +80,34 @@ data class EventsUiState(
 
     val selectedEvents: List<Event>
         get() = filteredEvents(windowEvents, selectedDate, timeFilter, now)
+
+    val featuredEvent: FeaturedDayEvent?
+        get() {
+            if (selectedDate != now.toEatDate() || timeFilter != EventsTimeFilter.Upcoming) {
+                return null
+            }
+            val event = selectedEvents.firstOrNull() ?: return null
+            val location = event.location
+            return FeaturedDayEvent(
+                eventId = event.id,
+                kind =
+                    if (event.id in workshopEventIds) {
+                        FeaturedDayEventKind.Workshop
+                    } else {
+                        FeaturedDayEventKind.Meetup
+                    },
+                startsAt = event.startsAt,
+                endsAt = event.endsAt,
+                title = event.title,
+                venue = (location as? EventLocation.InPerson)?.venue?.name,
+                doorsOpenAt = event.doorsOpenAt,
+                isOnline = location is EventLocation.Online,
+                going = event.id in rsvpedEventIds,
+                attendeeNames = event.attendees.items.map { it.displayName },
+                extraAttendees = event.attendees.remaining,
+                sessionCount = event.sessionCount,
+            )
+        }
 
     val nextEventDate: LocalDate?
         get() = nextEventDate(windowEvents, selectedDate, timeFilter, now)

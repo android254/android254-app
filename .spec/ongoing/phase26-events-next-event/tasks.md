@@ -59,13 +59,13 @@ Module names differ from paths: the events module is `events-impl`, and core/ui 
 
 Heavy task: dispatch the implementer on Sonnet. Read `core/ui/README.md` (EventCard) first.
 
-- [ ] In `EventsUiState.kt`, add a small UI model `FeaturedDayEvent(eventId, kind: Meetup | Workshop, startsAt, endsAt, title, venue: String?, doorsOpenAt, isOnline, going: Boolean, attendeeNames: List<String>, extraAttendees: Int, sessionCount: Int)`, and `val featuredEvent: FeaturedDayEvent?`.
+- [x] In `EventsUiState.kt`, add a small UI model `FeaturedDayEvent(eventId, kind: Meetup | Workshop, startsAt, endsAt, title, venue: String?, doorsOpenAt, isOnline, going: Boolean, attendeeNames: List<String>, extraAttendees: Int, sessionCount: Int)`, and `val featuredEvent: FeaturedDayEvent?`.
   - It's non-null only when `selectedDate` is today, the filter is Upcoming, and `selectedEvents` isn't empty. It's built from the first of `selectedEvents`.
   - Workshop when the event has a Workshop session, using the same test as the calendar's square mark.
   - `going` comes from the same RSVP data the "You're RSVP'd" badge uses.
   - Attendees come from `Event.attendees` and `goingCount`, the way Home builds its meetup card.
   `selectedEvents` stays as is, and the day list skips the featured event in its compact cards.
-- [ ] In `EventsContent`, show `EventCardFeatured` above the compact cards when `featuredEvent` is set:
+- [x] In `EventsContent`, show `EventCardFeatured` above the compact cards when `featuredEvent` is set:
   - **Overline:** "MEETUP · <start> – <end> EAT" or "WORKSHOP · …", using `events-impl`'s shared EAT time formatting.
   - **Venue line:** "<venue> · Doors <time>", or the existing "Online" string.
   - **RSVP badge:** `StatusBadge("You're RSVP'd", Success, showIcon = true)` when going.
@@ -73,11 +73,11 @@ Heavy task: dispatch the implementer on Sonnet. Read `core/ui/README.md` (EventC
   - **Action label:** "Show my ticket" when `going` and not online, otherwise the existing `home_meetup_action` string.
   - `onAction` and `onClick` both send the event that opens `EventDetailKey(eventId)` (the same event the compact card sends).
   New strings: `events_kind_meetup` "Meetup", `events_kind_workshop` "Workshop", `events_doors` "Doors %1$s", `events_show_ticket` "Show my ticket". Reuse existing strings where one already says the same thing.
-- [ ] Tests (assert state):
+- [x] Tests (assert state):
   - Today with two events (09:30 meetup, 14:30 workshop): `featuredEvent` is the 09:30 one with `kind == Meetup`, and `going` matches the fake RSVP.
   - Selecting tomorrow gives `featuredEvent == null`.
   - Today under Past gives `null`.
   - An online event today has `isOnline == true`.
-- [ ] Previews: add an Event today state (featured meetup, RSVP'd, plus the compact workshop) to `EventsPreviewProvider`, matching Figma `2396:16427`. The screen annotations already cover dark, 200% font and 412 wide.
-- [ ] Check: `./kotlin test -p android --include-module=events-impl --include-module=ui`; `./kotlin build -p android`; `scripts/lint.sh --format`, then `scripts/lint.sh` passes; `git diff --stat fix/events-calendar -- backend docs/api core/domain core/data` prints nothing.
-- [ ] Commit: `feat(events): feature today's event on the Events tab`
+- [x] Previews: add an Event today state (featured meetup, RSVP'd, plus the compact workshop) to `EventsPreviewProvider`, matching Figma `2396:16427`. The screen annotations already cover dark, 200% font and 412 wide.
+- [x] Check: `./kotlin test -p android --include-module=events-impl --include-module=ui`; `./kotlin build -p android`; `scripts/lint.sh --format`, then `scripts/lint.sh` passes; `git diff --stat fix/events-calendar -- backend docs/api core/domain core/data` prints nothing.
+- [x] Commit: `feat(events): feature today's event on the Events tab`

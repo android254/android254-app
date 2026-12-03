@@ -45,6 +45,10 @@
     <string name="events_state_not_selected">Not selected</string>
     <string name="events_rsvpd">You're RSVP'd</string>
     <string name="events_online">Online</string>
+    <string name="events_kind_meetup">Meetup</string>
+    <string name="events_kind_workshop">Workshop</string>
+    <string name="events_doors">Doors %1$s</string>
+    <string name="events_show_ticket">Show my ticket</string>
     <string name="event_detail_title">Event details</string>
     <string name="event_detail_status_open">RSVP open · Free entry</string>
     <string name="event_detail_in_person">MEETUP · IN PERSON</string>

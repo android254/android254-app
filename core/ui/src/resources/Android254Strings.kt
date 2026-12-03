@@ -51,6 +51,10 @@ object Android254Strings {
     val EventsStateNotSelected: StringResource get() = Res.string.events_state_not_selected
     val EventsRsvpd: StringResource get() = Res.string.events_rsvpd
     val EventsOnline: StringResource get() = Res.string.events_online
+    val EventsKindMeetup: StringResource get() = Res.string.events_kind_meetup
+    val EventsKindWorkshop: StringResource get() = Res.string.events_kind_workshop
+    val EventsDoors: StringResource get() = Res.string.events_doors
+    val EventsShowTicket: StringResource get() = Res.string.events_show_ticket
     val EventDetailTitle: StringResource get() = Res.string.event_detail_title
     val EventDetailStatusOpen: StringResource get() = Res.string.event_detail_status_open
     val EventDetailInPerson: StringResource get() = Res.string.event_detail_in_person

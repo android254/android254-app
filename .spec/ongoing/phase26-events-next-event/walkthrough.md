@@ -2,16 +2,18 @@
 
 ## Current state
 
-- Branch `feat/events-next-event`, off `fix/events-calendar` (not pushed).
-- Done: Task 1 (lead-up label and singular count) and Task 2 (open on the next event).
-- Next: Task 3 (today's first event as the featured card, then the full checks; the implementer runs on Sonnet).
-- Known limit: if the cache holds a later event and the refresh then adds an earlier one, the tab stays on the later date. R1 says the pick happens once.
-- iOS tests are edited but not run, because Xcode is uninstalled. The Maestro taps were changed but not run.
+- Branch `feat/events-next-event`, off `fix/events-calendar` at `0aee3e3` (not pushed). All 3 tasks are done and reviewed.
+- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
+- Not yet checked on a device: the previews against Figma, 200% font wrapping and TalkBack reading (NF2), and the Maestro event flows after the "1 event" change.
+- Known limit: if the cache holds a later event and the refresh then adds an earlier one, the tab stays on the later date (R1 picks once).
+- iOS tests are edited but not run, because Xcode is uninstalled.
 
 ## How to verify
 
 - Task 1: `./kotlin test -p android --include-module=events-impl --include-module=ui`; `./kotlin build -p android`; `grep -rn "1 events" .maestro` prints nothing. Previews: Lead-up tomorrow, In 3 days, Next up ("NEXT UP · 1 EVENT").
 - Task 2: `./kotlin test -p android --include-module=events-impl --include-module=testing`. With the Upcoming filter, the tab opens on today when today has an event, otherwise on the next event's date.
+- Task 3: `./kotlin test -p android --include-module=events-impl --include-module=ui`; `./kotlin build -p android`; `scripts/lint.sh` (ktlint 0, detekt 0); `git diff --stat 0aee3e3 -- backend docs/api core/domain core/data` prints nothing. Preview: Event today.
+- Whole phase on a device: open the Events tab. On a day with an event you see "TODAY · N EVENTS" and the featured card. Otherwise it opens on the next event's date with "TOMORROW", "IN N DAYS" or "NEXT UP".
 
 ## Changes by task
 
@@ -28,6 +30,15 @@
 - Tests cover cases (a) to (e) plus the past-only cache. Case (e) uses a February event, because March is outside the January window.
 - Reviewer NOTE: the Maestro event flows still reach 23 Jan 2027 from wherever the tab opens. Their month loop makes no taps when the tab is already on January. They were checked by reading the flows, not run.
 - The fix round ran on Sonnet.
+
+### Task 3: Today's first event as the featured card; full checks
+- `EventsUiState` gets `FeaturedDayEvent`, `FeaturedDayEventKind` and `featuredEvent`, which is non-null only for today under Upcoming with events.
+- `EventsContent` shows `EventCardFeatured` first and leaves that event out of the compact cards. Its card and button both send `OpenEventClicked`, which opens `EventDetailKey`.
+- New strings: kind, "Doors %1$s" and "Show my ticket". It reuses the `HomeMeetupSessions` plural and `EventsRsvpd`. There are 5 new state tests and an Event today preview.
+- Lint fixes (reviewer fix round): braces on three `if`s in `EventsViewModel.kt` from Task 2, and wrapping in `EventsUiStateTest.kt` from Task 1.
+- Reviewer NOTE: the NF1 check has to compare against `0aee3e3` (the phase's base), because the local `fix/events-calendar` ref is stale. Against `0aee3e3` it prints nothing.
+- Reviewer NOTE: NF2 (200% font, TalkBack) is not checked without a device. The card passes the overline straight to `EventCardFeatured` and doesn't override its semantics.
+- The implementer and the fix round ran on Sonnet.
 
 ## Deviations from spec
 

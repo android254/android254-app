@@ -121,7 +121,9 @@ class EventsViewModel(
                     val now = clock.now()
                     setState { copy(windowEvents = events, now = now) }
                     windowSettled = true
-                    if (events.any { it.endsAt >= now } || refreshSettled) chooseInitialDate()
+                    if (events.any { it.endsAt >= now } || refreshSettled) {
+                        chooseInitialDate()
+                    }
                 }
         }
     }
@@ -184,7 +186,9 @@ class EventsViewModel(
 
     private fun settleAfterRefresh() {
         refreshSettled = true
-        if (windowSettled) chooseInitialDate()
+        if (windowSettled) {
+            chooseInitialDate()
+        }
     }
 
     private fun chooseInitialDate() {
@@ -202,7 +206,9 @@ class EventsViewModel(
         now: Instant,
     ): LocalDate {
         val today = now.toEatDate()
-        if (state.timeFilter != EventsTimeFilter.Upcoming) return today
+        if (state.timeFilter != EventsTimeFilter.Upcoming) {
+            return today
+        }
         val todayHasUpcoming = filteredEvents(state.windowEvents, today, EventsTimeFilter.Upcoming, now).isNotEmpty()
         return if (todayHasUpcoming) {
             today
