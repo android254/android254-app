@@ -54,6 +54,7 @@ data class EventsUiState(
     val rsvpedEventIds: Set<EventId> = emptySet(),
     val refreshing: Boolean = false,
     val refreshFailed: Boolean = false,
+    val dateChosen: Boolean = false,
     val now: Instant,
 ) {
     val daySummaries: Map<LocalDate, EventsDaySummary>

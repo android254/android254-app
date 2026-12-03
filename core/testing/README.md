@@ -169,6 +169,7 @@ implementation, change its line there. The other bindings stay as they are.
 - `FakeEventRepository.refresh(chapterId)`: `Success` for a known chapter, `NotFound` for one the repository does not know (the `chapters` parameter, defaulting to `Fixtures.chapters`).
 - `FakeEventRepository.refreshEvent(id)`: `Success(true)` for a known event, `NotFound` for an unknown one, and the conditions' failure when offline.
 - `FakeEventRepository.removeEvent(id)`: removes the event mid-test, so `observeEvent` and `refreshEvent` report `NotFound` for it from then on, as when organisers delete it.
+- `FakeEventRepository.addEvent(event)`: adds an event mid-test, so `observeEvents` emits again and `observeEvent` and `refreshEvent` find it.
 - `FakeEventRepository.syncWith(synchronizer)`: always `true`. It doesn't use the synchronizer.
 - `ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository`: the in-memory RSVP repository, which follows the shared `FakeSession`.
 - `FakeRsvpRepository.observeRsvp(eventId)`: the viewer's RSVP, `NotResponded` for a guest or when there is none.

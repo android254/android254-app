@@ -63,6 +63,29 @@ class EventsViewModelTest {
             endsAt = Instant.parse("2027-01-27T09:00:00Z"),
             doorsOpenAt = Instant.parse("2027-01-27T05:30:00Z"),
         )
+    private val todayEvent =
+        Fixtures.meetup.copy(
+            id = EventId("event-home-2027-01-24"),
+            chapterId = homeChapter.id,
+            startsAt = Instant.parse("2027-01-24T06:00:00Z"),
+            endsAt = Instant.parse("2027-01-24T09:00:00Z"),
+            doorsOpenAt = Instant.parse("2027-01-24T05:30:00Z"),
+        )
+    private val fourDaysOutEvent =
+        laterJanuaryEvent.copy(
+            id = EventId("event-home-2027-01-28"),
+            startsAt = Instant.parse("2027-01-28T06:00:00Z"),
+            endsAt = Instant.parse("2027-01-28T09:00:00Z"),
+            doorsOpenAt = Instant.parse("2027-01-28T05:30:00Z"),
+        )
+    private val otherChapterFebruaryEvent =
+        Fixtures.openEvent.copy(
+            id = EventId("event-other-2027-02"),
+            chapterId = otherChapter.id,
+            startsAt = Instant.parse("2027-02-02T06:00:00Z"),
+            endsAt = Instant.parse("2027-02-02T09:00:00Z"),
+            doorsOpenAt = Instant.parse("2027-02-02T05:30:00Z"),
+        )
     private val outsideWindowEvent =
         Fixtures.pastEvent.copy(
             chapterId = homeChapter.id,
@@ -187,6 +210,7 @@ class EventsViewModelTest {
             val viewModel = viewModel(FakeEventRepository(events = listOf(laterJanuaryEvent), sessions = emptyList(), conditions = conditions))
 
             runCurrent()
+            viewModel.onEvent(EventsEvent.SelectDate(LocalDate(2027, 1, 24)))
 
             assertTrue(viewModel.state.value.isOffline)
             assertTrue(viewModel.state.value.isEmptyDay)
@@ -199,6 +223,7 @@ class EventsViewModelTest {
             val conditions = FakeConditions(FakeConditionsState(offline = true))
             val viewModel = viewModel(FakeEventRepository(events = listOf(laterJanuaryEvent), sessions = emptyList(), conditions = conditions))
             runCurrent()
+            viewModel.onEvent(EventsEvent.SelectDate(LocalDate(2027, 1, 24)))
 
             viewModel.onEvent(EventsEvent.SelectDate(viewModel.state.value.nextEventDate!!))
             runCurrent()
@@ -286,6 +311,89 @@ class EventsViewModelTest {
 
             assertEquals(otherChapter, viewModel.state.value.homeChapter)
             assertEquals(listOf(otherChapterEvent), viewModel.state.value.windowEvents)
+        }
+
+    @Test
+    fun `an event today keeps the selected date on today`() =
+        runTest {
+            val viewModel = viewModel(FakeEventRepository(events = listOf(todayEvent, laterJanuaryEvent), sessions = emptyList()))
+
+            runCurrent()
+
+            assertEquals(LocalDate(2027, 1, 24), viewModel.state.value.selectedDate)
+        }
+
+    @Test
+    fun `with no event today and one four days out the selected date moves to that day`() =
+        runTest {
+            val viewModel = viewModel(FakeEventRepository(events = listOf(fourDaysOutEvent), sessions = emptyList()))
+
+            runCurrent()
+
+            assertEquals(LocalDate(2027, 1, 28), viewModel.state.value.selectedDate)
+        }
+
+    @Test
+    fun `with no upcoming event the selected date stays on today and shows the empty day`() =
+        runTest {
+            val viewModel = viewModel(FakeEventRepository(events = listOf(januaryEvent), sessions = emptyList()))
+
+            runCurrent()
+
+            assertEquals(LocalDate(2027, 1, 24), viewModel.state.value.selectedDate)
+            assertTrue(viewModel.state.value.isEmptyDay)
+        }
+
+    @Test
+    fun `a date chosen by the user is kept when a later window emission arrives`() =
+        runTest {
+            val repository = FakeEventRepository(events = listOf(laterJanuaryEvent), sessions = emptyList())
+            val viewModel = viewModel(repository)
+            runCurrent()
+            viewModel.onEvent(EventsEvent.SelectDate(LocalDate(2027, 1, 25)))
+
+            repository.addEvent(todayEvent)
+            runCurrent()
+
+            assertEquals(LocalDate(2027, 1, 25), viewModel.state.value.selectedDate)
+        }
+
+    @Test
+    fun `a cached past-only window waits for the refresh and then picks the upcoming event`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(latency = 1.seconds))
+            val repository = FakeEventRepository(events = listOf(januaryEvent), sessions = emptyList(), conditions = conditions)
+            val viewModel = viewModel(repository)
+            runCurrent()
+
+            conditions.set(FakeConditionsState())
+            runCurrent()
+            assertFalse(viewModel.state.value.dateChosen)
+
+            repository.addEvent(fourDaysOutEvent)
+            runCurrent()
+
+            assertEquals(LocalDate(2027, 1, 28), viewModel.state.value.selectedDate)
+        }
+
+    @Test
+    fun `a home chapter change picks the date of that chapter's next event`() =
+        runTest {
+            val session = FakeSession()
+            val chapterRepository = FakeChapterRepository(session)
+            val viewModel =
+                viewModel(
+                    FakeEventRepository(events = listOf(laterJanuaryEvent, otherChapterFebruaryEvent), sessions = emptyList()),
+                    session = session,
+                    chapterRepository = chapterRepository,
+                )
+            runCurrent()
+            assertEquals(LocalDate(2027, 1, 27), viewModel.state.value.selectedDate)
+
+            chapterRepository.setHomeChapter(otherChapter.id)
+            runCurrent()
+
+            assertEquals(LocalDate(2027, 2, 2), viewModel.state.value.selectedDate)
         }
 
     private fun going(event: Event) = Rsvp(eventId = event.id, status = RsvpStatus.Going, updatedAt = FixedClock.now())

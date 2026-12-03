@@ -36,22 +36,22 @@ Module names differ from paths: the events module is `events-impl`, and core/ui 
 **Serves:** R1
 **Files:** `feature/events/events-impl/src/list/viewmodel/EventsViewModel.kt`, `feature/events/events-impl/src/list/viewmodel/EventsUiState.kt`, `feature/events/events-impl/test/list/viewmodel/EventsViewModelTest.kt`
 
-- [ ] Add `dateChosen: Boolean = false` to `EventsUiState`. `SelectDate`, `Previous` and `Next` set it to true. A home chapter change resets it to false.
-- [ ] In `EventsViewModel`, when window events arrive and `dateChosen` is false and the filter is Upcoming, set `selectedDate`:
+- [x] Add `dateChosen: Boolean = false` to `EventsUiState`. `SelectDate`, `Previous` and `Next` set it to true. A home chapter change resets it to false.
+- [x] In `EventsViewModel`, when window events arrive and `dateChosen` is false and the filter is Upcoming, set `selectedDate`:
   - to today when today has an event matching Upcoming (ends at or after `now`);
   - otherwise to the window's earliest later date with one (`nextEventDate` anchored on today);
   - otherwise leave it on today.
   Then set `dateChosen = true`. An emission with an empty window before the first refresh finishes doesn't count: pick on the first non-empty emission, or after the refresh completes. Use `setState { copy(...) }`, with no new public API.
-- [ ] The Past filter at open, and switching filters, never move the date.
-- [ ] Tests, `EventsViewModelTest` (fakes from `core/testing`, fixed clock, assert emitted state):
+- [x] The Past filter at open, and switching filters, never move the date.
+- [x] Tests, `EventsViewModelTest` (fakes from `core/testing`, fixed clock, assert emitted state):
   - (a) An event today keeps `selectedDate == today`.
   - (b) No event today and one 4 days out gives `selectedDate == today + 4`.
   - (c) No upcoming event gives today and `isEmptyDay`.
   - (d) `SelectDate(today + 1)`, then a new event added to the fake, keeps `today + 1`.
   - (e) A home chapter change to a chapter whose next event is on another date moves to that date.
   - Update existing tests that assumed the tab always opens on today.
-- [ ] Check: `./kotlin test -p android --include-module=events-impl`
-- [ ] Commit: `feat(events): open the Events tab on the next event`
+- [x] Check: `./kotlin test -p android --include-module=events-impl`
+- [x] Commit: `feat(events): open the Events tab on the next event`
 
 ### Task 3: Today's first event as the featured card; full checks
 **Serves:** R3, NF1, NF2
