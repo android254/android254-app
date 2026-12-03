@@ -30,6 +30,7 @@ internal fun EventDetailRoute(eventId: String) {
     val toasts = rememberToastController()
     var celebrationActionId by remember { mutableLongStateOf(0L) }
     val refreshFailedMessage = stringResource(Android254Strings.EventDetailRefreshFailed)
+    val calendarFailedMessage = stringResource(Android254Strings.EventDetailCalendarFailed)
 
     LaunchedEffect(id) { viewModel.onEvent(EventDetailEvent.EventChanged(id)) }
     CollectEffects(viewModel.effects) { effect ->
@@ -37,6 +38,8 @@ internal fun EventDetailRoute(eventId: String) {
             celebrationActionId = effect.actionId
         } else if (effect == EventDetailEffect.RefreshFailed) {
             toasts.show(ToastMessage(refreshFailedMessage, tone = ToastTone.Error))
+        } else if (effect == EventDetailEffect.AddToCalendarFailed) {
+            toasts.show(ToastMessage(calendarFailedMessage, tone = ToastTone.Error))
         }
     }
 

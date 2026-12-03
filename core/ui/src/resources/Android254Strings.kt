@@ -83,6 +83,7 @@ object Android254Strings {
     val EventDetailCheckStatus: StringResource get() = Res.string.event_detail_check_status
     val EventDetailRsvpFailed: StringResource get() = Res.string.event_detail_rsvp_failed
     val EventDetailRefreshFailed: StringResource get() = Res.string.event_detail_refresh_failed
+    val EventDetailCalendarFailed: StringResource get() = Res.string.event_detail_calendar_failed
     val EventDetailRefreshStatus: StringResource get() = Res.string.event_detail_refresh_status
     val EventDetailConfirmationTitle: StringResource get() = Res.string.event_detail_confirmation_title
     val EventDetailYouAreIn: StringResource get() = Res.string.event_detail_you_are_in

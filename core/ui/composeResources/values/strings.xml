@@ -77,6 +77,7 @@
     <string name="event_detail_check_status">Check status</string>
     <string name="event_detail_rsvp_failed">Your RSVP wasn’t completed. Try again.</string>
     <string name="event_detail_refresh_failed">Couldn’t refresh this event. Try again.</string>
+    <string name="event_detail_calendar_failed">Couldn’t open your calendar.</string>
     <string name="event_detail_refresh_status">Refreshing event</string>
     <string name="event_detail_confirmation_title">RSVP confirmed</string>
     <string name="event_detail_you_are_in">You’re in!</string>

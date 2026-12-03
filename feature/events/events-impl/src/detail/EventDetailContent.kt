@@ -351,7 +351,7 @@ private fun EventRsvpActions(
                     style = ButtonStyle.Outlined,
                 )
             }
-            Button(text = stringResource(Android254Strings.EventDetailAddCalendar), onClick = {}, modifier = Modifier.fillMaxWidth(), style = ButtonStyle.Tonal)
+            Button(text = stringResource(Android254Strings.EventDetailAddCalendar), onClick = { onEvent(EventDetailEvent.AddToCalendarClicked) }, modifier = Modifier.fillMaxWidth(), style = ButtonStyle.Tonal)
             RsvpActionButton(
                 text = stringResource(Android254Strings.EventDetailCancelRsvp),
                 pendingText =
@@ -495,7 +495,11 @@ private fun ConfirmationSheet(
         onDismissRequest = { onEvent(EventDetailEvent.ConfirmationDismissed) },
         title = stringResource(Android254Strings.EventDetailConfirmationTitle),
         closeContentDescription = stringResource(Android254Strings.SheetClose),
-        primaryAction = BottomSheetAction(stringResource(Android254Strings.EventDetailAddCalendar)) { onEvent(EventDetailEvent.ConfirmationDismissed) },
+        primaryAction =
+            BottomSheetAction(stringResource(Android254Strings.EventDetailAddCalendar)) {
+                onEvent(EventDetailEvent.AddToCalendarClicked)
+                onEvent(EventDetailEvent.ConfirmationDismissed)
+            },
         secondaryAction = BottomSheetAction(stringResource(Android254Strings.EventDetailDone)) { onEvent(EventDetailEvent.ConfirmationDismissed) },
     ) {
         CelebrationSection(

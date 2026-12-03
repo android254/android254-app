@@ -8,6 +8,7 @@ import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.conditions.RsvpScenario
+import ke.kotlinke.android254.core.testing.fakes.FakeCalendarService
 import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
@@ -571,9 +572,53 @@ class EventDetailViewModelTest {
             assertEquals(emptyList<EventDetailEffect>(), effects)
         }
 
+    @Test
+    fun `add to calendar adds the shown event and emits no effect`() =
+        runTest {
+            val calendar = FakeCalendarService()
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.meetup.id, calendar = calendar)
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.AddToCalendarClicked)
+            runCurrent()
+
+            assertEquals(listOf(Fixtures.meetup), calendar.added)
+            assertEquals(emptyList<EventDetailEffect>(), effects)
+        }
+
+    @Test
+    fun `add to calendar failure emits one failure effect`() =
+        runTest {
+            val calendar = FakeCalendarService().apply { failWith = DomainError.NotFound }
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.meetup.id, calendar = calendar)
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.AddToCalendarClicked)
+            runCurrent()
+
+            assertEquals(listOf<EventDetailEffect>(EventDetailEffect.AddToCalendarFailed), effects)
+        }
+
+    @Test
+    fun `add to calendar before content loads adds nothing`() =
+        runTest {
+            val calendar = FakeCalendarService()
+            val viewModel = viewModel(FakeEventRepository(), EventId("missing"), calendar = calendar)
+
+            viewModel.onEvent(EventDetailEvent.AddToCalendarClicked)
+            runCurrent()
+
+            assertEquals(emptyList(), calendar.added)
+        }
+
     private fun viewModel(
         events: EventRepository,
         eventId: EventId,
         rsvps: FakeRsvpRepository = FakeRsvpRepository(FakeSession(), rsvps = emptyMap(), tickets = emptyMap()),
-    ) = EventDetailViewModel(events, rsvps, eventId)
+        calendar: FakeCalendarService = FakeCalendarService(),
+    ) = EventDetailViewModel(events, rsvps, calendar, eventId)
 }
