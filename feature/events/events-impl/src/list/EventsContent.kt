@@ -21,6 +21,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,6 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.sp
 import ke.kotlinke.android254.core.domain.common.CappedList
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventLocation
@@ -426,16 +429,23 @@ private fun CalendarWeekRow(
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
+                        val dayStyle = MaterialTheme.typography.labelLarge
+                        BasicText(
                             date.day.toString(),
-                            color =
-                                when {
-                                    isSelected -> MaterialTheme.colorScheme.onPrimary
-                                    isToday -> MaterialTheme.colorScheme.onSecondaryContainer
-                                    date.month != selectedDate.month || date.year != selectedDate.year -> MaterialTheme.colorScheme.onSurfaceVariant
-                                    else -> MaterialTheme.colorScheme.onSurface
-                                },
-                            style = MaterialTheme.typography.labelLarge,
+                            style =
+                                dayStyle.copy(
+                                    color =
+                                        when {
+                                            isSelected -> MaterialTheme.colorScheme.onPrimary
+                                            isToday -> MaterialTheme.colorScheme.onSecondaryContainer
+                                            date.month != selectedDate.month || date.year != selectedDate.year -> MaterialTheme.colorScheme.onSurfaceVariant
+                                            else -> MaterialTheme.colorScheme.onSurface
+                                        },
+                                    textAlign = TextAlign.Center,
+                                ),
+                            maxLines = 1,
+                            softWrap = false,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = dayStyle.fontSize),
                         )
                     }
                 }

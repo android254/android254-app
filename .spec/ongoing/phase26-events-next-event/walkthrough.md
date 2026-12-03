@@ -61,6 +61,10 @@
 - `event-detail.yaml` and `event-rsvp.yaml` tap the 23 Jan day with `"2027-01-23, 1 event.*"`, because the tab now opens with that day selected, which adds ", selected" to its label.
 - Both scroll to the event title before tapping it, because at 2.0 font the month calendar pushes the card below the fold.
 
+### Fix: calendar day numbers cut off at 200% font (found on the device)
+- In `CalendarWeekRow`, shared by the month grid and the week row, the day number is now a one-line `BasicText` with `TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = labelLarge.fontSize)`. At 1.0 it is unchanged. At 2.0 it shrinks to fit the 48dp circle instead of wrapping and clipping ("26" showed as "2"). The style, colours, touch target and semantics are unchanged. The existing `EventsContentPreview` 200% Month state shows it.
+- The Maestro event flows now switch back to Week view after picking 23 Jan, so the event card is on screen even with the offline note or at 2.0 font.
+
 ## Deviations from spec
 
 None
