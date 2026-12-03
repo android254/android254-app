@@ -44,6 +44,23 @@
 - The app crashed on the Events tab with "Type of the key EventId(...) is not supported", because a `LazyColumn` row key was the `EventId` wrapper rather than a `String`. The key line predates this phase. It only became reachable once the tab started opening on a date with events. Both keys in `EventsContent.kt` now use `.value`, and no other list keys in events or home use typed IDs.
 - No regression test: the repo has no Robolectric setup for Compose UI tests. The Maestro event flows cover it on the device.
 
+### Bonus (at the user's request): "Add to calendar" with an .ics file
+- `core/platform` `CalendarService.addEvent(event): DomainResult<Boolean>`.
+  - `IcsCalendarFileBuilder` writes RFC 5545: CRLF line endings, lines folded at 75 octets (multi-byte safe), escaping, UTC `DTSTART`/`DTEND`, `UID <id>@android254.ke`, `URL android254://events/<id>`.
+  - Android writes `cacheDir/calendar/<id>.ics`, shares it through a `FileProvider` (`${applicationId}.calendar`, declared in `androidApp`), and opens it with `ACTION_VIEW text/calendar`. If no app takes it (`ActivityNotFoundException` or `SecurityException`), it falls back to `ACTION_INSERT` with `CalendarContract` extras.
+  - iOS presents the .ics in a share sheet; this is unverified.
+- `FakeCalendarService` in `core/testing`.
+- `platformModule` now holds the app's single `Clock` binding, moved from `EventsModule`.
+- Event detail: both "Add to calendar" buttons (under the RSVP, and the "You're in" sheet's primary action, which then dismisses) send `AddToCalendarClicked`. A failure shows the "Couldn’t open your calendar." toast. `events-impl` now depends on `core/platform`.
+- Reviewer NOTEs:
+  - the hand-off to a calendar app is only checked on a device;
+  - `.ics` files stay in the cache until the OS clears it;
+  - `EventsModule`'s ViewModel lambda has no one-line reason comment (it didn't before either).
+
+### Maestro flow fixes
+- `event-detail.yaml` and `event-rsvp.yaml` tap the 23 Jan day with `"2027-01-23, 1 event.*"`, because the tab now opens with that day selected, which adds ", selected" to its label.
+- Both scroll to the event title before tapping it, because at 2.0 font the month calendar pushes the card below the fold.
+
 ## Deviations from spec
 
 None

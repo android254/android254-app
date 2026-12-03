@@ -13,9 +13,10 @@ appId: ke.kotlinke.android254
       notVisible: "January 2027"
     commands:
       - tapOn: "Next"
-- tapOn: "2027-01-23, 1 event"
-- extendedWaitUntil:
-    visible: "Nairobi meetup: January 2027"
+- tapOn: "2027-01-23, 1 event.*"
+- scrollUntilVisible:
+    element: "Nairobi meetup: January 2027"
+    direction: DOWN
     timeout: 20000
 - tapOn: "Nairobi meetup: January 2027"
 - extendedWaitUntil:
