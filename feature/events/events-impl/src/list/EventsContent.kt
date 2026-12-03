@@ -528,11 +528,11 @@ private fun SelectedDayList(
             }
         } else {
             if (featuredEvent != null) {
-                item(key = "featured-${featuredEvent.eventId}") {
+                item(key = "featured-${featuredEvent.eventId.value}") {
                     FeaturedDayEventCard(featuredEvent, onOpen = { onEvent(EventsEvent.OpenEventClicked(featuredEvent.eventId)) })
                 }
             }
-            items(events.filter { it.id != featuredEvent?.eventId }, key = { it.id }) { event ->
+            items(events.filter { it.id != featuredEvent?.eventId }, key = { it.id.value }) { event ->
                 val eventDate = event.startsAt.toEatDate()
                 EventCardCompact(
                     month = eventDate.month.name.take(3),

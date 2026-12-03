@@ -40,6 +40,10 @@
 - Reviewer NOTE: NF2 (200% font, TalkBack) is not checked without a device. The card passes the overline straight to `EventCardFeatured` and doesn't override its semantics.
 - The implementer and the fix round ran on Sonnet.
 
+### Fix: crash when the events list draws a row (found on the device)
+- The app crashed on the Events tab with "Type of the key EventId(...) is not supported", because a `LazyColumn` row key was the `EventId` wrapper rather than a `String`. The key line predates this phase. It only became reachable once the tab started opening on a date with events. Both keys in `EventsContent.kt` now use `.value`, and no other list keys in events or home use typed IDs.
+- No regression test: the repo has no Robolectric setup for Compose UI tests. The Maestro event flows cover it on the device.
+
 ## Deviations from spec
 
 None
