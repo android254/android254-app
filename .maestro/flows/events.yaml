@@ -17,6 +17,14 @@ appId: ke.kotlinke.android254
 - assertVisible: "Month"
 
 # Capture the actual Past-filter result for the selected date.
+- repeat:
+    times: 5
+    while:
+      notVisible: "Past"
+    commands:
+      - swipe:
+          from: "Upcoming"
+          direction: LEFT
 - tapOn: "Past"
 - assertVisible: "Past"
 - takeScreenshot: 03-events-past

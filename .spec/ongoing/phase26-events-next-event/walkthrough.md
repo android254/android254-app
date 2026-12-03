@@ -2,11 +2,13 @@
 
 ## Current state
 
-- Branch `feat/events-next-event`, off `fix/events-calendar` at `0aee3e3` (not pushed). All 3 tasks are done and reviewed.
+- Branch `feat/events-next-event`, off `fix/events-calendar` at `0aee3e3` (not pushed). All 3 tasks are done and reviewed. Bonus work is also committed: the list-key crash fix, "Add to calendar" with an .ics file, and the calendar digits fix.
+- Device check: all 12 event Maestro runs pass on the `medium_phone` emulator (`emulator-5554`, Android 16), across light/dark and font 1.0/2.0, with no crashes. Screenshots are in `build/screenshots/phase26-emulator`. On the Pixel Fold, "Add to calendar" opened Android's "Open with" sheet listing Calendar and Outlook.
 - Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
-- Not yet checked on a device: the previews against Figma, 200% font wrapping and TalkBack reading (NF2), and the Maestro event flows after the "1 event" change.
-- Known limit: if the cache holds a later event and the refresh then adds an earlier one, the tab stays on the later date (R1 picks once).
-- iOS tests are edited but not run, because Xcode is uninstalled.
+- Open:
+  - The "Getting there" text runs its parts together ("…8:30 AM EAT Take the lift…"; "Wi-Fi: Hub-Guest Password: …"). This is outside phase 26.
+  - If the cache holds a later event and the refresh then adds an earlier one, the tab stays on the later date.
+  - iOS is unverified (Xcode uninstalled), including `IosCalendarService`.
 
 ## How to verify
 
@@ -64,6 +66,13 @@
 ### Fix: calendar day numbers cut off at 200% font (found on the device)
 - In `CalendarWeekRow`, shared by the month grid and the week row, the day number is now a one-line `BasicText` with `TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = labelLarge.fontSize)`. At 1.0 it is unchanged. At 2.0 it shrinks to fit the 48dp circle instead of wrapping and clipping ("26" showed as "2"). The style, colours, touch target and semantics are unchanged. The existing `EventsContentPreview` 200% Month state shows it.
 - The Maestro event flows now switch back to Week view after picking 23 Jan, so the event card is on screen even with the offline note or at 2.0 font.
+
+### Maestro flows on the device and emulator
+- Further flow fixes, from the Pixel Fold and the emulator:
+  - `event-detail` checks for the fixture host "Twiga Cloud Services" (not "Savanna Cloud"), and matches `Amina Yusuf.*` and `.*Wi-Fi.*`.
+  - `events` scrolls the filter chips to reach "Past" at 2.0 font.
+  - `event-rsvp` scrolls to the RSVP badge, the buttons, the debug-menu options, the waitlist status and the inline failure messages before checking them, and waits for "Sending your RSVP…" to clear before scrolling to a timeout result.
+- The lessons are in the `device-screenshots` skill.
 
 ## Deviations from spec
 

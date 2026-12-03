@@ -10,7 +10,15 @@ appId: ke.kotlinke.android254
 - extendedWaitUntil:
     visible: "RSVP scenario"
     timeout: 10000
+- scrollUntilVisible:
+    element: "Going"
+    direction: DOWN
+    timeout: 10000
 - tapOn: "Going"
+- scrollUntilVisible:
+    element: "Close"
+    direction: UP
+    timeout: 10000
 - tapOn: "Close"
 - tapOn: "Events"
 - extendedWaitUntil:
@@ -27,6 +35,7 @@ appId: ke.kotlinke.android254
     commands:
       - tapOn: "Next"
 - tapOn: "2027-01-23, 1 event.*"
+- tapOn: "Week"
 - scrollUntilVisible:
     element: "Nairobi meetup: January 2027"
     direction: DOWN
@@ -47,17 +56,41 @@ appId: ke.kotlinke.android254
 - assertVisible: "Done"
 - takeScreenshot: rsvp-going-confirmation
 - tapOn: "Done"
-- assertVisible: "You’re RSVP’d"
-- assertVisible: "Show my ticket"
-- assertVisible: "Cancel RSVP"
+- scrollUntilVisible:
+    element: "You’re RSVP’d"
+    direction: UP
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Show my ticket"
+    direction: DOWN
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Cancel RSVP"
+    direction: DOWN
+    timeout: 10000
 
 # Keep RSVP dismisses the dialog without changing the confirmed RSVP; confirming returns to no RSVP.
+- scrollUntilVisible:
+    element: "Cancel RSVP"
+    direction: DOWN
+    timeout: 10000
 - tapOn: "Cancel RSVP"
 - assertVisible: "Cancel your RSVP?"
 - tapOn: "Keep RSVP"
-- assertVisible: "You’re RSVP’d"
+- scrollUntilVisible:
+    element: "You’re RSVP’d"
+    direction: UP
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Cancel RSVP"
+    direction: DOWN
+    timeout: 10000
 - tapOn: "Cancel RSVP"
 - assertVisible: "Cancel your RSVP?"
+- scrollUntilVisible:
+    element: "Cancel RSVP"
+    direction: DOWN
+    timeout: 10000
 - tapOn: "Cancel RSVP"
 - extendedWaitUntil:
     visible: "RSVP for free"
@@ -70,7 +103,10 @@ appId: ke.kotlinke.android254
     visible: "RSVP confirmed"
     timeout: 10000
 - tapOn: "Done"
-- assertVisible: "You’re RSVP’d"
+- scrollUntilVisible:
+    element: "You’re RSVP’d"
+    direction: UP
+    timeout: 10000
 - tapOn: "Back"
 - tapOn: "Profile"
 - scrollUntilVisible:
@@ -80,7 +116,15 @@ appId: ke.kotlinke.android254
 - extendedWaitUntil:
     visible: "RSVP scenario"
     timeout: 10000
+- scrollUntilVisible:
+    element: "Failure"
+    direction: DOWN
+    timeout: 10000
 - tapOn: "Failure"
+- scrollUntilVisible:
+    element: "Close"
+    direction: UP
+    timeout: 10000
 - tapOn: "Close"
 - tapOn: "Events"
 - extendedWaitUntil:
@@ -97,6 +141,7 @@ appId: ke.kotlinke.android254
     commands:
       - tapOn: "Next"
 - tapOn: "2027-01-23, 1 event.*"
+- tapOn: "Week"
 - scrollUntilVisible:
     element: "Nairobi meetup: January 2027"
     direction: DOWN
@@ -111,12 +156,23 @@ appId: ke.kotlinke.android254
     timeout: 20000
 - tapOn: "Cancel RSVP"
 - assertVisible: "Cancel your RSVP?"
-- tapOn: "Cancel RSVP"
-- extendedWaitUntil:
-    visible: "Your RSVP wasn’t completed. Try again."
+- scrollUntilVisible:
+    element: "Cancel RSVP"
+    direction: DOWN
     timeout: 10000
-- assertVisible: "You’re RSVP’d"
-- assertVisible: "Cancel RSVP"
+- tapOn: "Cancel RSVP"
+- scrollUntilVisible:
+    element: "Your RSVP wasn’t completed. Try again."
+    direction: DOWN
+    timeout: 10000
+- scrollUntilVisible:
+    element: "You’re RSVP’d"
+    direction: UP
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Cancel RSVP"
+    direction: DOWN
+    timeout: 10000
 
 # Change to the Waitlisted response; it must not show the Going sheet or ticket action.
 - runFlow: ../subflows/launch-home.yaml
@@ -128,7 +184,15 @@ appId: ke.kotlinke.android254
 - extendedWaitUntil:
     visible: "RSVP scenario"
     timeout: 10000
+- scrollUntilVisible:
+    element: "Waitlisted"
+    direction: DOWN
+    timeout: 10000
 - tapOn: "Waitlisted"
+- scrollUntilVisible:
+    element: "Close"
+    direction: UP
+    timeout: 10000
 - tapOn: "Close"
 - tapOn: "Events"
 - extendedWaitUntil:
@@ -145,6 +209,7 @@ appId: ke.kotlinke.android254
     commands:
       - tapOn: "Next"
 - tapOn: "2027-01-23, 1 event.*"
+- tapOn: "Week"
 - scrollUntilVisible:
     element: "Nairobi meetup: January 2027"
     direction: DOWN
@@ -158,8 +223,9 @@ appId: ke.kotlinke.android254
     direction: DOWN
     timeout: 20000
 - tapOn: "RSVP for free"
-- extendedWaitUntil:
-    visible: "You’re on the waitlist"
+- scrollUntilVisible:
+    element: "You’re on the waitlist"
+    direction: UP
     timeout: 10000
 - assertNotVisible: "RSVP confirmed"
 - assertNotVisible: "Show my ticket"
@@ -174,7 +240,15 @@ appId: ke.kotlinke.android254
 - extendedWaitUntil:
     visible: "RSVP scenario"
     timeout: 10000
+- scrollUntilVisible:
+    element: "Failure"
+    direction: DOWN
+    timeout: 10000
 - tapOn: "Failure"
+- scrollUntilVisible:
+    element: "Close"
+    direction: UP
+    timeout: 10000
 - tapOn: "Close"
 - tapOn: "Events"
 - extendedWaitUntil:
@@ -191,6 +265,7 @@ appId: ke.kotlinke.android254
     commands:
       - tapOn: "Next"
 - tapOn: "2027-01-23, 1 event.*"
+- tapOn: "Week"
 - scrollUntilVisible:
     element: "Nairobi meetup: January 2027"
     direction: DOWN
@@ -204,10 +279,14 @@ appId: ke.kotlinke.android254
     direction: DOWN
     timeout: 20000
 - tapOn: "RSVP for free"
-- extendedWaitUntil:
-    visible: "Your RSVP wasn’t completed. Try again."
+- scrollUntilVisible:
+    element: "Your RSVP wasn’t completed. Try again."
+    direction: DOWN
     timeout: 10000
-- assertVisible: "RSVP for free"
+- scrollUntilVisible:
+    element: "RSVP for free"
+    direction: DOWN
+    timeout: 10000
 - assertNotVisible: "RSVP confirmed"
 
 # Timeout reconciliation confirms Going, shows the confirmation once, and settles to the RSVP’d state.
@@ -220,7 +299,15 @@ appId: ke.kotlinke.android254
 - extendedWaitUntil:
     visible: "RSVP scenario"
     timeout: 10000
+- scrollUntilVisible:
+    element: "Timeout · success"
+    direction: DOWN
+    timeout: 10000
 - tapOn: "Timeout · success"
+- scrollUntilVisible:
+    element: "Close"
+    direction: UP
+    timeout: 10000
 - tapOn: "Close"
 - tapOn: "Events"
 - extendedWaitUntil:
@@ -237,6 +324,7 @@ appId: ke.kotlinke.android254
     commands:
       - tapOn: "Next"
 - tapOn: "2027-01-23, 1 event.*"
+- tapOn: "Week"
 - scrollUntilVisible:
     element: "Nairobi meetup: January 2027"
     direction: DOWN
@@ -272,7 +360,15 @@ appId: ke.kotlinke.android254
 - scrollUntilVisible:
     element: "Timeout · no RSVP"
     direction: DOWN
+- scrollUntilVisible:
+    element: "Timeout · no RSVP"
+    direction: DOWN
+    timeout: 10000
 - tapOn: "Timeout · no RSVP"
+- scrollUntilVisible:
+    element: "Close"
+    direction: UP
+    timeout: 10000
 - tapOn: "Close"
 - tapOn: "Events"
 - extendedWaitUntil:
@@ -289,6 +385,7 @@ appId: ke.kotlinke.android254
     commands:
       - tapOn: "Next"
 - tapOn: "2027-01-23, 1 event.*"
+- tapOn: "Week"
 - scrollUntilVisible:
     element: "Nairobi meetup: January 2027"
     direction: DOWN
@@ -306,9 +403,16 @@ appId: ke.kotlinke.android254
     visible: "Sending your RSVP.*"
     timeout: 2000
 - extendedWaitUntil:
-    visible: "Your RSVP wasn’t completed. Try again."
-    timeout: 18000
-- assertVisible: "RSVP for free"
+    notVisible: "Sending your RSVP.*"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Your RSVP wasn’t completed. Try again."
+    direction: DOWN
+    timeout: 10000
+- scrollUntilVisible:
+    element: "RSVP for free"
+    direction: DOWN
+    timeout: 10000
 - assertNotVisible: "RSVP confirmed"
 
 # An unresolved timeout ends progress, shows guidance and does not submit another RSVP.
@@ -341,6 +445,7 @@ appId: ke.kotlinke.android254
     commands:
       - tapOn: "Next"
 - tapOn: "2027-01-23, 1 event.*"
+- tapOn: "Week"
 - scrollUntilVisible:
     element: "Nairobi meetup: January 2027"
     direction: DOWN
@@ -358,11 +463,18 @@ appId: ke.kotlinke.android254
     visible: "Sending your RSVP.*"
     timeout: 2000
 - extendedWaitUntil:
-    visible: "RSVP status is unknown. Pull to refresh."
-    timeout: 18000
+    notVisible: "Sending your RSVP.*"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "RSVP status is unknown. Pull to refresh."
+    direction: DOWN
+    timeout: 10000
 - assertNotVisible: "Sending your RSVP.*"
 - assertNotVisible: "RSVP confirmed"
-- assertVisible: "RSVP for free"
+- scrollUntilVisible:
+    element: "RSVP for free"
+    direction: DOWN
+    timeout: 10000
 
 # Offline pull-to-refresh retains event detail and shows retryable feedback.
 - runFlow: ../subflows/launch-home.yaml
@@ -381,7 +493,15 @@ appId: ke.kotlinke.android254
 - scrollUntilVisible:
     element: "Offline"
     direction: UP
+- scrollUntilVisible:
+    element: "Offline"
+    direction: DOWN
+    timeout: 10000
 - tapOn: "Offline"
+- scrollUntilVisible:
+    element: "Close"
+    direction: UP
+    timeout: 10000
 - tapOn: "Close"
 - tapOn: "Events"
 - extendedWaitUntil:
@@ -394,6 +514,7 @@ appId: ke.kotlinke.android254
     commands:
       - tapOn: "Next"
 - tapOn: "2027-01-23, 1 event.*"
+- tapOn: "Week"
 - scrollUntilVisible:
     element: "Nairobi meetup: January 2027"
     direction: DOWN
