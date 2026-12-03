@@ -124,3 +124,41 @@ class InviteViewModel(private val shareService: ShareService) : ViewModel() {
 
 - **Tests:** `FakeShareService` (in `core/testing`) records each text in `shared`. Feature ViewModel tests assert on
   `shared`; the platform share sheet itself is checked by hand on a device.
+
+## Calendar
+
+`CalendarService` (`calendar/CalendarService.kt`) adds an event to the user's calendar: `suspend fun addEvent(event: Event):
+DomainResult<Boolean>`. It returns `Success(true)` once a calendar app has been opened, without waiting for the user to
+save, and a `Failure` when none could be opened or the file couldn't be written.
+
+`IcsCalendarFileBuilder.build(event: Event): String` (common) builds the iCalendar (RFC 5545) document both platforms hand
+over. It uses CRLF line endings and folds lines at 75 octets. The one `VEVENT` has `UID` `<eventId>@android254.ke`, `DTSTAMP`
+from the injected `Clock`, `DTSTART` and `DTEND` in UTC, the title as `SUMMARY`, the venue's name and address (or "Online")
+as `LOCATION`, the description, and `URL` `android254://events/<eventId>`. Text values escape `\`, `;`, `,` and newlines.
+
+- **Android:** `AndroidCalendarService` writes `cacheDir/calendar/<eventId>.ics` (overwriting), gets a content URI from an
+  `androidx.core.content.FileProvider` with authority `${applicationId}.calendar`, and starts `ACTION_VIEW` with
+  `text/calendar`, `FLAG_GRANT_READ_URI_PERMISSION` and `FLAG_ACTIVITY_NEW_TASK` from the application context. If no
+  activity handles it (`ActivityNotFoundException`), it falls back to `ACTION_INSERT` on `CalendarContract.Events` with the
+  title, location, description and begin and end times. With neither, it returns `Failure(DomainError.NotFound)`; a file
+  write failure returns `Failure(DomainError.Unknown)`.
+- **Manifest:** the provider and its `cache-path` file (`androidApp/res/xml/calendar_file_paths.xml`) live in `androidApp`,
+  next to the other app-level declarations (the push service is declared there too), not in `core/platform`.
+- **iOS:** `IosCalendarService` writes the `.ics` to `NSTemporaryDirectory()` and presents a `UIActivityViewController` with
+  the file URL, the way `IosShareService` does. Unverified: iOS builds are deferred.
+- **Koin:** `platformModule` includes `calendarModule()`, which binds the platform's `CalendarService` and
+  `IcsCalendarFileBuilder`. `platformModule` also binds the app-wide `Clock` (`Clock.System`), which the builder uses. Inject `CalendarService` in features.
+- **Usage:**
+
+```kotlin
+class EventDetailViewModel(private val calendarService: CalendarService) : ViewModel() {
+    fun onAddToCalendarClicked(event: Event) = viewModelScope.launch {
+        calendarService.addEvent(event)
+            .onFailure { sendEffect(ShowCalendarError) }
+    }
+}
+```
+
+- **Tests:** `IcsCalendarFileBuilderTest` (common) checks the document text with a fixed clock. `FakeCalendarService` (in
+  `core/testing`) records each event in `added` and can be set to fail with `failWith`. The calendar hand-off itself is
+  checked by hand on a device.

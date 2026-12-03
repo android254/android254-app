@@ -10,13 +10,11 @@ import ke.kotlinke.android254.feature.events.impl.list.viewmodel.EventsViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
-import kotlin.time.Clock
 
 val eventsModule =
     module {
         navigation<EventDetailKey> { key -> EventDetailRoute(key.eventId) }
-        single<Clock> { Clock.System }
-        viewModel { params -> EventDetailViewModel(get(), get(), params.get()) }
+        viewModel { params -> EventDetailViewModel(get(), get(), get(), params.get()) }
         viewModelOf(::EventsViewModel)
         navKeys("events", eventsKeyRegistration)
     }

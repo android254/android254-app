@@ -7,6 +7,7 @@ dependencies:
   - //core/ui
   - //core/domain
   - //core/navigation
+  - //core/platform
   - $compose.runtime
   - $compose.foundation
   - $compose.material3

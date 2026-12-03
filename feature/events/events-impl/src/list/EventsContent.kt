@@ -21,6 +21,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,18 +45,24 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.sp
 import ke.kotlinke.android254.core.domain.common.CappedList
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventLocation
 import ke.kotlinke.android254.core.domain.events.EventStatus
+import ke.kotlinke.android254.core.domain.events.Venue
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.ids.MemberId
+import ke.kotlinke.android254.core.domain.ids.VenueId
+import ke.kotlinke.android254.core.domain.people.MemberSummary
 import ke.kotlinke.android254.core.domain.time.toEatDate
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.AppLogo
 import ke.kotlinke.android254.core.ui.components.Chip
 import ke.kotlinke.android254.core.ui.components.ChipStyle
 import ke.kotlinke.android254.core.ui.components.EventCardCompact
+import ke.kotlinke.android254.core.ui.components.EventCardFeatured
 import ke.kotlinke.android254.core.ui.components.IconButton
 import ke.kotlinke.android254.core.ui.components.InlineNote
 import ke.kotlinke.android254.core.ui.components.SkeletonListItem
@@ -79,8 +87,11 @@ import ke.kotlinke.android254.feature.events.impl.calendar.startOfSundayWeek
 import ke.kotlinke.android254.feature.events.impl.calendar.visibleCalendarDates
 import ke.kotlinke.android254.feature.events.impl.formatEatTime
 import ke.kotlinke.android254.feature.events.impl.fullMonth
+import ke.kotlinke.android254.feature.events.impl.list.viewmodel.DayLeadUp
 import ke.kotlinke.android254.feature.events.impl.list.viewmodel.EventsEvent
 import ke.kotlinke.android254.feature.events.impl.list.viewmodel.EventsUiState
+import ke.kotlinke.android254.feature.events.impl.list.viewmodel.FeaturedDayEvent
+import ke.kotlinke.android254.feature.events.impl.list.viewmodel.FeaturedDayEventKind
 import ke.kotlinke.android254.feature.events.impl.month
 import ke.kotlinke.android254.feature.events.impl.weekday
 import kotlinx.datetime.DatePeriod
@@ -88,6 +99,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 import kotlin.time.Duration
@@ -147,8 +159,10 @@ internal fun EventsContent(
                         SelectedDayList(
                             selectedDate = state.selectedDate,
                             events = state.selectedEvents,
+                            featuredEvent = state.featuredEvent,
                             rsvpedEventIds = state.rsvpedEventIds,
                             isEmptyDay = state.isEmptyDay,
+                            dayLeadUp = state.dayLeadUp,
                             nextEventDate = state.nextEventDate,
                             onOpenEvent = onOpenEvent,
                             onEvent = onEvent,
@@ -370,7 +384,7 @@ private fun CalendarWeekRow(
                 listOfNotNull(
                     date.toString(),
                     todayText.takeIf { isToday },
-                    stringResource(Android254Strings.EventsCount, count),
+                    pluralStringResource(Android254Strings.EventsCount, count, count),
                     selectedText.takeIf { isSelected },
                 ).joinToString(", ")
             val stateText =
@@ -415,16 +429,23 @@ private fun CalendarWeekRow(
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
+                        val dayStyle = MaterialTheme.typography.labelLarge
+                        BasicText(
                             date.day.toString(),
-                            color =
-                                when {
-                                    isSelected -> MaterialTheme.colorScheme.onPrimary
-                                    isToday -> MaterialTheme.colorScheme.onSecondaryContainer
-                                    date.month != selectedDate.month || date.year != selectedDate.year -> MaterialTheme.colorScheme.onSurfaceVariant
-                                    else -> MaterialTheme.colorScheme.onSurface
-                                },
-                            style = MaterialTheme.typography.labelLarge,
+                            style =
+                                dayStyle.copy(
+                                    color =
+                                        when {
+                                            isSelected -> MaterialTheme.colorScheme.onPrimary
+                                            isToday -> MaterialTheme.colorScheme.onSecondaryContainer
+                                            date.month != selectedDate.month || date.year != selectedDate.year -> MaterialTheme.colorScheme.onSurfaceVariant
+                                            else -> MaterialTheme.colorScheme.onSurface
+                                        },
+                                    textAlign = TextAlign.Center,
+                                ),
+                            maxLines = 1,
+                            softWrap = false,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = dayStyle.fontSize),
                         )
                     }
                 }
@@ -468,8 +489,10 @@ private fun LegendDot(
 private fun SelectedDayList(
     selectedDate: LocalDate,
     events: List<Event>,
+    featuredEvent: FeaturedDayEvent?,
     rsvpedEventIds: Set<EventId>,
     isEmptyDay: Boolean,
+    dayLeadUp: DayLeadUp?,
     nextEventDate: LocalDate?,
     onOpenEvent: (Event) -> Unit,
     onEvent: (EventsEvent) -> Unit,
@@ -489,7 +512,10 @@ private fun SelectedDayList(
                     if (events.isEmpty()) {
                         stringResource(Android254Strings.EventsNoEvents)
                     } else {
-                        stringResource(Android254Strings.EventsCount, events.size)
+                        listOfNotNull(
+                            dayLeadUp?.let { leadUpLabel(it) },
+                            pluralStringResource(Android254Strings.EventsCount, events.size, events.size),
+                        ).joinToString(" · ")
                     }
                 ).uppercase(),
                 style = Android254Theme.monoTypography.overline,
@@ -511,7 +537,12 @@ private fun SelectedDayList(
                 )
             }
         } else {
-            items(events, key = { it.id }) { event ->
+            if (featuredEvent != null) {
+                item(key = "featured-${featuredEvent.eventId.value}") {
+                    FeaturedDayEventCard(featuredEvent, onOpen = { onEvent(EventsEvent.OpenEventClicked(featuredEvent.eventId)) })
+                }
+            }
+            items(events.filter { it.id != featuredEvent?.eventId }, key = { it.id.value }) { event ->
                 val eventDate = event.startsAt.toEatDate()
                 EventCardCompact(
                     month = eventDate.month.name.take(3),
@@ -529,6 +560,51 @@ private fun SelectedDayList(
             }
         }
     }
+}
+
+@Composable
+private fun FeaturedDayEventCard(
+    event: FeaturedDayEvent,
+    onOpen: () -> Unit,
+) {
+    val kind =
+        stringResource(
+            when (event.kind) {
+                FeaturedDayEventKind.Workshop -> Android254Strings.EventsKindWorkshop
+                FeaturedDayEventKind.Meetup -> Android254Strings.EventsKindMeetup
+            },
+        )
+    val rsvpdLabel = stringResource(Android254Strings.EventsRsvpd)
+    val venueLine =
+        if (event.isOnline) {
+            stringResource(Android254Strings.EventsOnline)
+        } else {
+            val doors = stringResource(Android254Strings.EventsDoors, formatEatTime(event.doorsOpenAt))
+            listOfNotNull(event.venue, doors).joinToString(" · ")
+        }
+    EventCardFeatured(
+        overline = "$kind · ${formatEatTime(event.startsAt)} – ${formatEatTime(event.endsAt)} EAT".uppercase(),
+        title = event.title,
+        venueLine = venueLine,
+        rsvpBadge =
+            if (event.going) {
+                { StatusBadge(rsvpdLabel, tone = StatusBadgeTone.Success, showIcon = true) }
+            } else {
+                null
+            },
+        attendees = event.attendeeNames,
+        extraAttendees = event.extraAttendees,
+        sessionsLabel = pluralStringResource(Android254Strings.HomeMeetupSessions, event.sessionCount, event.sessionCount).uppercase(),
+        actionLabel =
+            stringResource(
+                when {
+                    event.going && !event.isOnline -> Android254Strings.EventsShowTicket
+                    else -> Android254Strings.HomeMeetupAction
+                },
+            ),
+        onAction = onOpen,
+        onClick = onOpen,
+    )
 }
 
 @Composable
@@ -555,6 +631,15 @@ private fun weekLabel(date: LocalDate): String {
     }
 }
 
+@Composable
+private fun leadUpLabel(leadUp: DayLeadUp): String =
+    when (leadUp) {
+        DayLeadUp.Today -> stringResource(Android254Strings.EventsLeadUpToday)
+        DayLeadUp.Tomorrow -> stringResource(Android254Strings.EventsLeadUpTomorrow)
+        is DayLeadUp.InDays -> stringResource(Android254Strings.EventsLeadUpInDays, leadUp.days)
+        DayLeadUp.NextUp -> stringResource(Android254Strings.EventsLeadUpNext)
+    }
+
 private fun dayHeading(date: LocalDate): String = "${weekday(date.dayOfWeek.isoDayNumber)}, ${date.day} ${month(date.month)}"
 
 private fun Event.locationLabel(onlineLabel: String): String =
@@ -577,7 +662,33 @@ private class EventsPreviewProvider : PreviewParameterProvider<EventsUiState> {
             previewState().copy(selectedDate = LocalDate(2027, 1, 20)),
             previewState().copy(selectedDate = LocalDate(2027, 1, 30)),
             previewState().copy(selectedDate = LocalDate(2027, 1, 20), refreshFailed = true),
+            previewState().copy(now = Instant.parse("2027-01-23T08:00:00Z")),
+            previewState().copy(now = Instant.parse("2027-01-21T08:00:00Z")),
+            previewState().copy(selectedDate = LocalDate(2027, 1, 24)),
+            eventTodayPreviewState(),
         )
+}
+
+private fun eventTodayPreviewState(): EventsUiState {
+    val meetupStart = Instant.parse("2027-01-24T06:30:00Z")
+    val workshopStart = Instant.parse("2027-01-24T11:30:00Z")
+    val venue = Venue(VenueId("preview-venue"), "iHub Nairobi, Senteu Plaza", "", null, null, null)
+    val members = listOf("Amani Kimani", "Faith Jeptoo", "Mwangi Waweru").map { MemberSummary(MemberId(it), it, "", null, emptyList()) }
+    val meetup =
+        previewEvent(meetupStart).copy(
+            id = EventId("preview-meetup-today"),
+            location = EventLocation.InPerson(venue),
+            attendees = CappedList(members, 45),
+            sessionCount = 4,
+        )
+    val workshop = previewEvent(workshopStart).copy(id = EventId("preview-workshop-today"), title = "Compose Workshop", location = EventLocation.InPerson(venue))
+    return previewState().copy(
+        selectedDate = LocalDate(2027, 1, 24),
+        now = Instant.parse("2027-01-24T01:00:00Z"),
+        windowEvents = listOf(meetup, workshop),
+        workshopEventIds = setOf(workshop.id),
+        rsvpedEventIds = setOf(meetup.id),
+    )
 }
 
 private fun previewState() = EventsUiState(selectedDate = LocalDate(2027, 1, 24), now = Instant.parse("2027-01-01T08:00:00Z"), windowEvents = listOf(previewEvent()), workshopEventIds = setOf(previewEvent().id), homeChapterLoading = false)

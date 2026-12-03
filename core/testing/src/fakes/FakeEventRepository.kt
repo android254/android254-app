@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -43,7 +44,12 @@ class FakeEventRepository(
     private val conditions: FakeConditions = FakeConditions(),
     private val clock: Clock = Clock.System,
 ) : EventRepository {
+    private val eventList = MutableStateFlow(events)
     private val removedEventIds = MutableStateFlow(emptySet<EventId>())
+
+    fun addEvent(event: Event) {
+        eventList.update { it + event }
+    }
 
     fun removeEvent(id: EventId) {
         removedEventIds.update { it + id }
@@ -59,11 +65,11 @@ class FakeEventRepository(
         return conditions.read(
             whenFailed = { emptyList() },
             source =
-                flowOf(
+                eventList.map { events ->
                     events
                         .filter { it.chapterId == chapterId && it.startsAt >= fromInclusive && it.startsAt < toExclusive }
-                        .sortedWith(compareBy({ it.startsAt }, { it.id.value })),
-                ),
+                        .sortedWith(compareBy({ it.startsAt }, { it.id.value }))
+                },
         )
     }
 
@@ -72,7 +78,7 @@ class FakeEventRepository(
             whenFailed = { DomainResult.Failure(it) },
             source =
                 combine(conditions.state, removedEventIds) { conditionsState, removed ->
-                    events
+                    eventList.value
                         .firstOrNull { it.id == id && it.id !in removed }
                         ?.let { event ->
                             DomainResult.Success(
@@ -93,7 +99,7 @@ class FakeEventRepository(
             source =
                 flowOf(
                     DomainResult.Success(
-                        events
+                        eventList.value
                             .filter { it.chapterId == chapterId && it.status == EventStatus.Scheduled && it.endsAt > clock.now() }
                             .minByOrNull { it.startsAt },
                     ),
@@ -134,7 +140,7 @@ class FakeEventRepository(
 
     override suspend fun refreshEvent(id: EventId): DomainResult<Boolean> =
         conditions.call {
-            if (events.any { it.id == id && it.id !in removedEventIds.value }) {
+            if (eventList.value.any { it.id == id && it.id !in removedEventIds.value }) {
                 DomainResult.Success(true)
             } else {
                 DomainResult.Failure(DomainError.NotFound)

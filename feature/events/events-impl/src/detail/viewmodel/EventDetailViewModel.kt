@@ -13,6 +13,7 @@ import ke.kotlinke.android254.core.domain.repository.RsvpRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
+import ke.kotlinke.android254.core.platform.calendar.CalendarService
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -32,6 +33,7 @@ import kotlin.time.Duration.Companion.seconds
 class EventDetailViewModel(
     private val eventRepository: EventRepository,
     private val rsvpRepository: RsvpRepository,
+    private val calendarService: CalendarService,
     eventId: EventId,
 ) : Android254ViewModel<EventDetailUiState, EventDetailEvent, EventDetailEffect>(EventDetailUiState.Loading) {
     private data class Request(
@@ -150,6 +152,15 @@ class EventDetailViewModel(
 
             EventDetailEvent.ConfirmationDismissed -> {
                 updateContent { copy(confirmationSheet = false) }
+            }
+
+            EventDetailEvent.AddToCalendarClicked -> {
+                val current = state.value as? EventDetailUiState.Content ?: return
+                viewModelScope.launch {
+                    calendarService
+                        .addEvent(current.event)
+                        .onFailure { sendEffect(EventDetailEffect.AddToCalendarFailed) }
+                }
             }
 
             is EventDetailEvent.EventChanged -> {

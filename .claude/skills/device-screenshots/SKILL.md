@@ -117,6 +117,12 @@ Assertion-only feature tests live apart in `.maestro/tests/` (run with `maestro 
 - **At 2.0 font, rows, errors and counters fall below the fold.** Use `scrollUntilVisible` instead of `assertVisible` for anything not near the top.
 - **`scrollUntilVisible` swipes in the middle of the screen.** In a list-detail layout (unfolded Fold, from 600dp), that lands on the detail pane, so the list never scrolls. Use a `repeat` with `while: notVisible` around a `swipe` from `20%, 75%` to `20%, 35%`, which is inside the list at every width (jobs.yaml does this).
 - **Toasts are short-lived.** Wait for them with `extendedWaitUntil` straight after the action.
+- **A text selector must match the whole label.** "Wi-Fi" inside a paragraph, or "Amina Yusuf" in a speaker row read as "Amina Yusuf, Staff engineer, …", needs `.*Wi-Fi.*` or `Amina Yusuf.*`. A selected calendar day reads "2027-01-23, 1 event, selected", so tap it with `"2027-01-23, 1 event.*"`.
+- **Text in double quotes can't hold a backslash escape** (`"…completed\. Try"` fails `check-syntax`). Leave `.` unescaped; it matches itself anyway.
+- **`scrollUntilVisible` doesn't wait for content to appear.** It scrolls straight away, so text that shows up a few seconds later (an RSVP timeout message) can be scrolled past. Wait for the pending state to clear first (`extendedWaitUntil: notVisible: "Sending your RSVP.*"`), then scroll.
+- **`extendedWaitUntil: visible` needs the element on screen.** For anything that can sit below the fold at 2.0 font, such as inline errors under a button, status badges above a scrolled page, or debug-menu options in a sheet, use `scrollUntilVisible` with the right direction (UP for badges at the top of a scrolled page). After scrolling down in the debug sheet, scroll back UP to "Close".
+- **Horizontal chip rows** (the Events filter) scroll sideways, and at 2.0 font "Past" is off screen. Bring it in with a `repeat` (`times: 5`, `while: notVisible: "Past"`) around `swipe: {from: "Upcoming", direction: LEFT}`.
+- **The Events tab opens on the next event (phase 26), not today.** The month calendar at 2.0 font, or the offline note, pushes the day's list below the fold, so after picking a day the event flows tap "Week" to collapse the calendar, then scroll to the card.
 
 ## App and demo-data facts that affect flows
 
@@ -127,6 +133,8 @@ Assertion-only feature tests live apart in `.maestro/tests/` (run with `maestro 
 - **Gboard autocorrect adds a space after "."** in plain text fields. URL fields need the URI keyboard (`TextField(keyboardOptions = …)`), as the Materials links now have.
 - **The invite sheet clears its search on close.** A reopened sheet shows "Type a name to find a member.".
 - **Jobs flow:** the closed fixture job (`Jetpack Compose engineer`, closes 2026-12-15) is only closed once the device date passes that, since the app uses the real clock. Before then its detail shot shows an open job. Jobs opens beside the board from 600dp, so jobs.yaml leaves detail with the `Back` arrow, which exists at every width.
+- **Demo events and RSVPs are fakes too.** `repositoryModule` also swaps `EventRepository` and `RsvpRepository` for `FakeEventRepository` and `FakeRsvpRepository` in demo mode, so event data comes from `core/testing`'s `EventFixtures` (the January meetup's host is Twiga Cloud Services, with Pwani Studio supporting). Assert on fixture names, and update the flows when the fixtures change.
+- **An emulator works for every flow except `onboarding.yaml`,** because demo mode needs no account. Create one with the `android` CLI (`android emulator create medium_phone`; the first run downloads a ~1.5 GB system image), start it with `android emulator start medium_phone` (it comes up as `emulator-5554`), and pass that serial as `-d`. A fresh emulator's night mode can be `custom_bedtime`, which the script restores as `no`.
 - **Wide layouts stretch edge to edge** (unfolded Fold). That's accepted as-is until new wide designs exist, so don't treat it as a flow failure.
 
 ## Privacy and sharing

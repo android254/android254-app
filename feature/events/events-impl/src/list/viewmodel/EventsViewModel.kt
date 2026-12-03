@@ -14,8 +14,11 @@ import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
 import ke.kotlinke.android254.core.domain.time.toEatDate
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
+import ke.kotlinke.android254.feature.events.impl.calendar.EventsTimeFilter
+import ke.kotlinke.android254.feature.events.impl.calendar.filteredEvents
 import ke.kotlinke.android254.feature.events.impl.calendar.loadWindow
 import ke.kotlinke.android254.feature.events.impl.calendar.moveCalendar
+import ke.kotlinke.android254.feature.events.impl.calendar.nextEventDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -27,7 +30,9 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EventsViewModel(
@@ -40,6 +45,8 @@ class EventsViewModel(
     ) {
     private val homeChapter = MutableStateFlow<Chapter?>(null)
     private var refreshJob: Job? = null
+    private var refreshSettled = false
+    private var windowSettled = false
 
     init {
         observeHomeChapter()
@@ -49,9 +56,9 @@ class EventsViewModel(
 
     override fun onEvent(event: EventsEvent) {
         when (event) {
-            is EventsEvent.SelectDate -> setState { copy(selectedDate = event.date) }
-            EventsEvent.Previous -> setState { copy(selectedDate = selectedDate.moveCalendar(calendarMode, -1)) }
-            EventsEvent.Next -> setState { copy(selectedDate = selectedDate.moveCalendar(calendarMode, 1)) }
+            is EventsEvent.SelectDate -> setState { copy(selectedDate = event.date, dateChosen = true) }
+            EventsEvent.Previous -> setState { copy(selectedDate = selectedDate.moveCalendar(calendarMode, -1), dateChosen = true) }
+            EventsEvent.Next -> setState { copy(selectedDate = selectedDate.moveCalendar(calendarMode, 1), dateChosen = true) }
             is EventsEvent.SetCalendarMode -> setState { copy(calendarMode = event.mode) }
             is EventsEvent.SetTimeFilter -> setState { copy(timeFilter = event.filter) }
             is EventsEvent.OpenEventClicked -> sendEffect(EventsEffect.OpenEvent(event.eventId))
@@ -66,7 +73,16 @@ class EventsViewModel(
                     .onSuccess { chapter ->
                         val changed = homeChapter.value?.id != chapter.id
                         if (changed) {
-                            setState { copy(windowEvents = emptyList(), workshopEventIds = emptySet(), rsvpedEventIds = emptySet()) }
+                            refreshSettled = false
+                            windowSettled = false
+                            setState {
+                                copy(
+                                    windowEvents = emptyList(),
+                                    workshopEventIds = emptySet(),
+                                    rsvpedEventIds = emptySet(),
+                                    dateChosen = false,
+                                )
+                            }
                         }
                         setState { copy(homeChapter = chapter, homeChapterLoading = false, homeChapterError = false) }
                         homeChapter.value = chapter
@@ -102,7 +118,12 @@ class EventsViewModel(
                 .flatMapLatest { (chapterId, window) ->
                     eventsRepository.observeEvents(chapterId, window.start, window.endInclusive)
                 }.collect { events ->
-                    setState { copy(windowEvents = events, now = clock.now()) }
+                    val now = clock.now()
+                    setState { copy(windowEvents = events, now = now) }
+                    windowSettled = true
+                    if (events.any { it.endsAt >= now } || refreshSettled) {
+                        chooseInitialDate()
+                    }
                 }
         }
     }
@@ -153,8 +174,46 @@ class EventsViewModel(
                 setState { copy(refreshing = true, refreshFailed = false) }
                 eventsRepository
                     .refresh(chapterId)
-                    .onSuccess { setState { copy(refreshing = false, refreshFailed = false) } }
-                    .onFailure { setState { copy(refreshing = false, refreshFailed = true) } }
+                    .onSuccess {
+                        setState { copy(refreshing = false, refreshFailed = false) }
+                        settleAfterRefresh()
+                    }.onFailure {
+                        setState { copy(refreshing = false, refreshFailed = true) }
+                        settleAfterRefresh()
+                    }
             }
+    }
+
+    private fun settleAfterRefresh() {
+        refreshSettled = true
+        if (windowSettled) {
+            chooseInitialDate()
+        }
+    }
+
+    private fun chooseInitialDate() {
+        setState {
+            if (dateChosen) {
+                this
+            } else {
+                copy(selectedDate = initialSelectedDate(this, clock.now()), dateChosen = true)
+            }
+        }
+    }
+
+    private fun initialSelectedDate(
+        state: EventsUiState,
+        now: Instant,
+    ): LocalDate {
+        val today = now.toEatDate()
+        if (state.timeFilter != EventsTimeFilter.Upcoming) {
+            return today
+        }
+        val todayHasUpcoming = filteredEvents(state.windowEvents, today, EventsTimeFilter.Upcoming, now).isNotEmpty()
+        return if (todayHasUpcoming) {
+            today
+        } else {
+            nextEventDate(state.windowEvents, today, EventsTimeFilter.Upcoming, now) ?: today
+        }
     }
 }

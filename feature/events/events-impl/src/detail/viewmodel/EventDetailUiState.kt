@@ -47,6 +47,8 @@ sealed interface EventDetailEvent {
     data object RefreshPulled : EventDetailEvent
 
     data object ConfirmationDismissed : EventDetailEvent
+
+    data object AddToCalendarClicked : EventDetailEvent
 }
 
 enum class PendingAction { Rsvp, Cancel }
@@ -57,4 +59,6 @@ sealed interface EventDetailEffect {
     ) : EventDetailEffect
 
     data object RefreshFailed : EventDetailEffect
+
+    data object AddToCalendarFailed : EventDetailEffect
 }

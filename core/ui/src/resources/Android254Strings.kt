@@ -23,7 +23,11 @@ object Android254Strings {
     val EventsMeetupLegend: StringResource get() = Res.string.events_meetup_legend
     val EventsWorkshopLegend: StringResource get() = Res.string.events_workshop_legend
     val EventsNoEvents: StringResource get() = Res.string.events_no_events
-    val EventsCount: StringResource get() = Res.string.events_count
+    val EventsCount: PluralStringResource get() = Res.plurals.events_count
+    val EventsLeadUpToday: StringResource get() = Res.string.events_lead_up_today
+    val EventsLeadUpTomorrow: StringResource get() = Res.string.events_lead_up_tomorrow
+    val EventsLeadUpInDays: StringResource get() = Res.string.events_lead_up_in_days
+    val EventsLeadUpNext: StringResource get() = Res.string.events_lead_up_next
     val EventsErrorTitle: StringResource get() = Res.string.events_error_title
     val EventsErrorBody: StringResource get() = Res.string.events_error_body
     val EventsTryAgain: StringResource get() = Res.string.events_try_again
@@ -47,6 +51,10 @@ object Android254Strings {
     val EventsStateNotSelected: StringResource get() = Res.string.events_state_not_selected
     val EventsRsvpd: StringResource get() = Res.string.events_rsvpd
     val EventsOnline: StringResource get() = Res.string.events_online
+    val EventsKindMeetup: StringResource get() = Res.string.events_kind_meetup
+    val EventsKindWorkshop: StringResource get() = Res.string.events_kind_workshop
+    val EventsDoors: StringResource get() = Res.string.events_doors
+    val EventsShowTicket: StringResource get() = Res.string.events_show_ticket
     val EventDetailTitle: StringResource get() = Res.string.event_detail_title
     val EventDetailStatusOpen: StringResource get() = Res.string.event_detail_status_open
     val EventDetailInPerson: StringResource get() = Res.string.event_detail_in_person
@@ -75,6 +83,7 @@ object Android254Strings {
     val EventDetailCheckStatus: StringResource get() = Res.string.event_detail_check_status
     val EventDetailRsvpFailed: StringResource get() = Res.string.event_detail_rsvp_failed
     val EventDetailRefreshFailed: StringResource get() = Res.string.event_detail_refresh_failed
+    val EventDetailCalendarFailed: StringResource get() = Res.string.event_detail_calendar_failed
     val EventDetailRefreshStatus: StringResource get() = Res.string.event_detail_refresh_status
     val EventDetailConfirmationTitle: StringResource get() = Res.string.event_detail_confirmation_title
     val EventDetailYouAreIn: StringResource get() = Res.string.event_detail_you_are_in
