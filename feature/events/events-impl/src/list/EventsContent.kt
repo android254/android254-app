@@ -79,6 +79,7 @@ import ke.kotlinke.android254.feature.events.impl.calendar.startOfSundayWeek
 import ke.kotlinke.android254.feature.events.impl.calendar.visibleCalendarDates
 import ke.kotlinke.android254.feature.events.impl.formatEatTime
 import ke.kotlinke.android254.feature.events.impl.fullMonth
+import ke.kotlinke.android254.feature.events.impl.list.viewmodel.DayLeadUp
 import ke.kotlinke.android254.feature.events.impl.list.viewmodel.EventsEvent
 import ke.kotlinke.android254.feature.events.impl.list.viewmodel.EventsUiState
 import ke.kotlinke.android254.feature.events.impl.month
@@ -88,6 +89,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 import kotlin.time.Duration
@@ -149,6 +151,7 @@ internal fun EventsContent(
                             events = state.selectedEvents,
                             rsvpedEventIds = state.rsvpedEventIds,
                             isEmptyDay = state.isEmptyDay,
+                            dayLeadUp = state.dayLeadUp,
                             nextEventDate = state.nextEventDate,
                             onOpenEvent = onOpenEvent,
                             onEvent = onEvent,
@@ -370,7 +373,7 @@ private fun CalendarWeekRow(
                 listOfNotNull(
                     date.toString(),
                     todayText.takeIf { isToday },
-                    stringResource(Android254Strings.EventsCount, count),
+                    pluralStringResource(Android254Strings.EventsCount, count, count),
                     selectedText.takeIf { isSelected },
                 ).joinToString(", ")
             val stateText =
@@ -470,6 +473,7 @@ private fun SelectedDayList(
     events: List<Event>,
     rsvpedEventIds: Set<EventId>,
     isEmptyDay: Boolean,
+    dayLeadUp: DayLeadUp?,
     nextEventDate: LocalDate?,
     onOpenEvent: (Event) -> Unit,
     onEvent: (EventsEvent) -> Unit,
@@ -489,7 +493,10 @@ private fun SelectedDayList(
                     if (events.isEmpty()) {
                         stringResource(Android254Strings.EventsNoEvents)
                     } else {
-                        stringResource(Android254Strings.EventsCount, events.size)
+                        listOfNotNull(
+                            dayLeadUp?.let { leadUpLabel(it) },
+                            pluralStringResource(Android254Strings.EventsCount, events.size, events.size),
+                        ).joinToString(" · ")
                     }
                 ).uppercase(),
                 style = Android254Theme.monoTypography.overline,
@@ -555,6 +562,15 @@ private fun weekLabel(date: LocalDate): String {
     }
 }
 
+@Composable
+private fun leadUpLabel(leadUp: DayLeadUp): String =
+    when (leadUp) {
+        DayLeadUp.Today -> stringResource(Android254Strings.EventsLeadUpToday)
+        DayLeadUp.Tomorrow -> stringResource(Android254Strings.EventsLeadUpTomorrow)
+        is DayLeadUp.InDays -> stringResource(Android254Strings.EventsLeadUpInDays, leadUp.days)
+        DayLeadUp.NextUp -> stringResource(Android254Strings.EventsLeadUpNext)
+    }
+
 private fun dayHeading(date: LocalDate): String = "${weekday(date.dayOfWeek.isoDayNumber)}, ${date.day} ${month(date.month)}"
 
 private fun Event.locationLabel(onlineLabel: String): String =
@@ -577,6 +593,9 @@ private class EventsPreviewProvider : PreviewParameterProvider<EventsUiState> {
             previewState().copy(selectedDate = LocalDate(2027, 1, 20)),
             previewState().copy(selectedDate = LocalDate(2027, 1, 30)),
             previewState().copy(selectedDate = LocalDate(2027, 1, 20), refreshFailed = true),
+            previewState().copy(now = Instant.parse("2027-01-23T08:00:00Z")),
+            previewState().copy(now = Instant.parse("2027-01-21T08:00:00Z")),
+            previewState().copy(selectedDate = LocalDate(2027, 1, 24)),
         )
 }
 

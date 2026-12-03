@@ -23,7 +23,11 @@ object Android254Strings {
     val EventsMeetupLegend: StringResource get() = Res.string.events_meetup_legend
     val EventsWorkshopLegend: StringResource get() = Res.string.events_workshop_legend
     val EventsNoEvents: StringResource get() = Res.string.events_no_events
-    val EventsCount: StringResource get() = Res.string.events_count
+    val EventsCount: PluralStringResource get() = Res.plurals.events_count
+    val EventsLeadUpToday: StringResource get() = Res.string.events_lead_up_today
+    val EventsLeadUpTomorrow: StringResource get() = Res.string.events_lead_up_tomorrow
+    val EventsLeadUpInDays: StringResource get() = Res.string.events_lead_up_in_days
+    val EventsLeadUpNext: StringResource get() = Res.string.events_lead_up_next
     val EventsErrorTitle: StringResource get() = Res.string.events_error_title
     val EventsErrorBody: StringResource get() = Res.string.events_error_body
     val EventsTryAgain: StringResource get() = Res.string.events_try_again

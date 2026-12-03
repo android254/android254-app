@@ -14,23 +14,23 @@ Module names differ from paths: the events module is `events-impl`, and core/ui 
 **Serves:** R2
 **Files:** `feature/events/events-impl/src/list/viewmodel/EventsUiState.kt`, `feature/events/events-impl/src/list/EventsContent.kt` (day heading and `EventsPreviewProvider`), `feature/events/events-impl/test/list/viewmodel/` (new or existing test), `core/ui/composeResources/values/strings.xml`, `core/ui/src/resources/Android254Strings.kt`
 
-- [ ] In `EventsUiState.kt`, add `sealed interface DayLeadUp` with `Today`, `Tomorrow`, `InDays(days: Int)` and `NextUp` (all `data object`, except the `data class InDays`). Add an internal pure function `dayLeadUp(selected: LocalDate, today: LocalDate, isNextEventDate: Boolean): DayLeadUp?`:
+- [x] In `EventsUiState.kt`, add `sealed interface DayLeadUp` with `Today`, `Tomorrow`, `InDays(days: Int)` and `NextUp` (all `data object`, except the `data class InDays`). Add an internal pure function `dayLeadUp(selected: LocalDate, today: LocalDate, isNextEventDate: Boolean): DayLeadUp?`:
   - `Today` at 0 days;
   - `Tomorrow` at 1;
   - `InDays(n)` at 2–7;
   - `NextUp` at more than 7 days when `isNextEventDate`;
   - otherwise `null`.
   Expose `val dayLeadUp: DayLeadUp?` on `EventsUiState`. `isNextEventDate` is true when `selectedDate` is the first date after today with an event matching the filter in the window. Reuse the existing `nextEventDate` helper, called with today as the anchor.
-- [ ] Strings: `events_lead_up_today` "Today", `events_lead_up_tomorrow` "Tomorrow", `events_lead_up_in_days` "In %1$d days", `events_lead_up_next` "Next up". Make the count singular-aware: use a plural resource or a separate `events_count_one` "%1$d event", whichever `Android254Strings` already supports. Keep `EventsCount`'s callers working.
-- [ ] In the day heading, render the overline as `<lead-up> · <count>` in uppercase, the way the existing count overline is styled, and just the count when `dayLeadUp` is null. The empty day keeps "NO EVENTS".
-- [ ] Tests (assert returned values):
+- [x] Strings: `events_lead_up_today` "Today", `events_lead_up_tomorrow` "Tomorrow", `events_lead_up_in_days` "In %1$d days", `events_lead_up_next` "Next up". Make the count singular-aware: use a plural resource or a separate `events_count_one` "%1$d event", whichever `Android254Strings` already supports. Keep `EventsCount`'s callers working.
+- [x] In the day heading, render the overline as `<lead-up> · <count>` in uppercase, the way the existing count overline is styled, and just the count when `dayLeadUp` is null. The empty day keeps "NO EVENTS".
+- [x] Tests (assert returned values):
   - `dayLeadUp` for 0, 1, 3 and 7 days;
   - 8 days with `isNextEventDate` true (`NextUp`) and false (`null`);
   - yesterday (`null`).
   - State test: a window whose only upcoming event is 10 days out, with that date selected, gives `NextUp`.
-- [ ] Previews: add `EventsPreviewProvider` states for Lead-up tomorrow, In 3 days and Next up (one event, "NEXT UP · 1 EVENT"). Keep the existing annotations and `ScreenPreviewWrapper`.
-- [ ] Check: `./kotlin test -p android --include-module=events-impl --include-module=ui`; `./kotlin build -p android`
-- [ ] Commit: `feat(events): label the selected day with how soon it is`
+- [x] Previews: add `EventsPreviewProvider` states for Lead-up tomorrow, In 3 days and Next up (one event, "NEXT UP · 1 EVENT"). Keep the existing annotations and `ScreenPreviewWrapper`.
+- [x] Check: `./kotlin test -p android --include-module=events-impl --include-module=ui`; `./kotlin build -p android`
+- [x] Commit: `feat(events): label the selected day with how soon it is`
 
 ### Task 2: Open on the next event
 **Serves:** R1

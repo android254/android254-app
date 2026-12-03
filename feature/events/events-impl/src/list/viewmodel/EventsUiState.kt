@@ -3,6 +3,7 @@ package ke.kotlinke.android254.feature.events.impl.list.viewmodel
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.people.Chapter
+import ke.kotlinke.android254.core.domain.time.toEatDate
 import ke.kotlinke.android254.feature.events.impl.calendar.EventsCalendarMode
 import ke.kotlinke.android254.feature.events.impl.calendar.EventsDaySummary
 import ke.kotlinke.android254.feature.events.impl.calendar.EventsTimeFilter
@@ -10,7 +11,36 @@ import ke.kotlinke.android254.feature.events.impl.calendar.daySummaries
 import ke.kotlinke.android254.feature.events.impl.calendar.filteredEvents
 import ke.kotlinke.android254.feature.events.impl.calendar.nextEventDate
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
 import kotlin.time.Instant
+
+sealed interface DayLeadUp {
+    data object Today : DayLeadUp
+
+    data object Tomorrow : DayLeadUp
+
+    data class InDays(
+        val days: Int,
+    ) : DayLeadUp
+
+    data object NextUp : DayLeadUp
+}
+
+internal fun dayLeadUp(
+    selected: LocalDate,
+    today: LocalDate,
+    isNextEventDate: Boolean,
+): DayLeadUp? {
+    val days = today.daysUntil(selected)
+    return when {
+        days < 0 -> null
+        days == 0 -> DayLeadUp.Today
+        days == 1 -> DayLeadUp.Tomorrow
+        days <= 7 -> DayLeadUp.InDays(days)
+        isNextEventDate -> DayLeadUp.NextUp
+        else -> null
+    }
+}
 
 data class EventsUiState(
     val selectedDate: LocalDate,
@@ -34,6 +64,13 @@ data class EventsUiState(
 
     val nextEventDate: LocalDate?
         get() = nextEventDate(windowEvents, selectedDate, timeFilter, now)
+
+    val dayLeadUp: DayLeadUp?
+        get() {
+            val today = now.toEatDate()
+            val isNextEventDate = nextEventDate(windowEvents, today, timeFilter, now) == selectedDate
+            return dayLeadUp(selectedDate, today, isNextEventDate)
+        }
 
     val isLoading get() = homeChapterLoading || (windowEvents.isEmpty() && refreshing)
     val isOffline get() = refreshFailed && windowEvents.isNotEmpty()
