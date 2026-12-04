@@ -32,7 +32,25 @@ jobs:
           restore-keys: kotlin-${{ runner.os }}-
 
       - name: Run tests
-        run: ./kotlin test -p android
+        run: |
+          ./kotlin test -p android &
+          pid=$!
+          (
+            sleep 1080
+            if kill -0 "$pid" 2>/dev/null; then
+              echo "::group::Hang diagnostics: processes"
+              ps -ef --forest
+              echo "::endgroup::"
+              for p in $(pgrep -f java); do
+                echo "::group::Thread dump for $p"
+                tr '\0' ' ' < /proc/$p/cmdline | cut -c1-400; echo
+                (jcmd "$p" Thread.print 2>&1 || jstack "$p" 2>&1) | head -2000
+                echo "::endgroup::"
+              done
+              kill "$pid"
+            fi
+          ) &
+          wait "$pid"
 
   build-android:
     name: Build (Android)
