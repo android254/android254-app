@@ -18,12 +18,13 @@ jobs:
   tests:
     name: Tests (Android)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
 
-      - name: Cache Kotlin Toolchain
-        uses: actions/cache@v4
+      - name: Restore Kotlin Toolchain
+        id: kotlin-cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cache/JetBrains/Kotlin
@@ -31,26 +32,28 @@ jobs:
           key: kotlin-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml', 'project.yaml') }}
           restore-keys: kotlin-${{ runner.os }}-
 
+      # The Amper CLI can spin forever in a gzip decode while downloading dependencies,
+      # so it never exits after the tests finish. A second run finds them on disk.
       - name: Run tests
         run: |
-          ./kotlin test -p android &
-          pid=$!
-          (
-            sleep 1080
-            if kill -0 "$pid" 2>/dev/null; then
-              echo "::group::Hang diagnostics: processes"
-              ps -ef --forest
-              echo "::endgroup::"
-              for p in $(pgrep -f java); do
-                echo "::group::Thread dump for $p"
-                tr '\0' ' ' < /proc/$p/cmdline | cut -c1-400; echo
-                (jcmd "$p" Thread.print 2>&1 || jstack "$p" 2>&1) | head -2000
-                echo "::endgroup::"
-              done
-              kill "$pid"
-            fi
-          ) &
-          wait "$pid"
+          set +e
+          timeout 25m ./kotlin test -p android
+          status=$?
+          if [ "$status" -eq 124 ]; then
+            echo "::warning::./kotlin test didn't exit within 25 minutes; running it again with the dependencies on disk."
+            ./kotlin test -p android
+            status=$?
+          fi
+          exit "$status"
+
+      - name: Save Kotlin Toolchain
+        if: always() && steps.kotlin-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cache/JetBrains/Kotlin
+            build/ic-cache
+          key: ${{ steps.kotlin-cache.outputs.cache-primary-key }}
 
   build-android:
     name: Build (Android)
