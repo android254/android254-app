@@ -13,25 +13,33 @@ appId: ke.kotlinke.android254
       notVisible: "January 2027"
     commands:
       - tapOn: "Next"
-- tapOn: "2027-01-23, 1 events"
-- extendedWaitUntil:
-    visible: "Nairobi meetup: January 2027"
+- tapOn: "2027-01-23, 1 event.*"
+- tapOn: "Week"
+- scrollUntilVisible:
+    element: "Nairobi meetup: January 2027"
+    direction: DOWN
     timeout: 20000
 - tapOn: "Nairobi meetup: January 2027"
 - extendedWaitUntil:
     visible: "Westlands Tech Hub"
     timeout: 20000
-- assertVisible: "Savanna Cloud"
 - assertVisible: "Event details"
 - assertVisible: "Westlands Tech Hub"
 - takeScreenshot: 01-event-detail-top
+- scrollUntilVisible:
+    element: "Twiga Cloud Services"
+    direction: DOWN
+    timeout: 10000
 
 - scrollUntilVisible:
     element: "Compose previews that earn their place"
     direction: DOWN
     timeout: 20000
 - assertVisible: "Compose previews that earn their place"
-- assertVisible: "Amina Yusuf"
+- scrollUntilVisible:
+    element: "Amina Yusuf.*"
+    direction: DOWN
+    timeout: 10000
 - assertVisible: "Event details"
 - takeScreenshot: 02-event-detail-agenda
 
@@ -40,6 +48,9 @@ appId: ke.kotlinke.android254
     direction: DOWN
     timeout: 20000
 - assertVisible: "Getting there"
-- assertVisible: "Wi-Fi"
+- scrollUntilVisible:
+    element: ".*Wi-Fi.*"
+    direction: DOWN
+    timeout: 10000
 - assertVisible: "Event details"
 - takeScreenshot: 03-event-detail-venue

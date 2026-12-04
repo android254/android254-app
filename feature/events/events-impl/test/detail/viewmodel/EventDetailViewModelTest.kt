@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.feature.events.impl.detail.viewmodel
 
+import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
@@ -7,6 +8,7 @@ import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.conditions.RsvpScenario
+import ke.kotlinke.android254.core.testing.fakes.FakeCalendarService
 import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
@@ -506,12 +508,117 @@ class EventDetailViewModelTest {
             val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
             assertEquals(ke.kotlinke.android254.core.domain.attendance.RsvpStatus.Going, content.rsvp)
             assertEquals(false, content.refreshing)
-            assertEquals(false, content.refreshError)
+        }
+
+    @Test
+    fun `failed event refresh sends one refresh failure and ends not refreshing`() =
+        runTest {
+            val repository =
+                object : EventRepository by FakeEventRepository(events = listOf(Fixtures.meetup)) {
+                    override suspend fun refreshEvent(id: EventId): DomainResult<Boolean> = DomainResult.Failure(DomainError.Network)
+                }
+            val viewModel = viewModel(repository, Fixtures.meetup.id)
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.RefreshPulled)
+            runCurrent()
+
+            assertEquals(listOf<EventDetailEffect>(EventDetailEffect.RefreshFailed), effects)
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(false, content.refreshing)
+            assertEquals(Fixtures.meetup, content.event)
+        }
+
+    @Test
+    fun `successful event refresh shows the refreshed event and sends no refresh failure`() =
+        runTest {
+            val repository =
+                object : EventRepository by FakeEventRepository(events = listOf(Fixtures.meetup)) {
+                    override suspend fun refresh(chapterId: ChapterId): DomainResult<Unit> = DomainResult.Failure(DomainError.Network)
+
+                    override suspend fun refreshEvent(id: EventId): DomainResult<Boolean> = DomainResult.Success(true)
+                }
+            val viewModel = viewModel(repository, Fixtures.meetup.id)
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.RefreshPulled)
+            runCurrent()
+
+            assertEquals(emptyList<EventDetailEffect>(), effects)
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(false, content.refreshing)
+            assertEquals(Fixtures.meetup, content.event)
+        }
+
+    @Test
+    fun `refresh of an event the organisers deleted shows the error state and sends no refresh failure`() =
+        runTest {
+            val repository = FakeEventRepository(events = listOf(Fixtures.meetup))
+            val viewModel = viewModel(repository, Fixtures.meetup.id)
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+            assertIs<EventDetailUiState.Content>(viewModel.state.value)
+
+            repository.removeEvent(Fixtures.meetup.id)
+            viewModel.onEvent(EventDetailEvent.RefreshPulled)
+            runCurrent()
+
+            assertEquals(EventDetailUiState.Error, viewModel.state.value)
+            assertEquals(emptyList<EventDetailEffect>(), effects)
+        }
+
+    @Test
+    fun `add to calendar adds the shown event and emits no effect`() =
+        runTest {
+            val calendar = FakeCalendarService()
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.meetup.id, calendar = calendar)
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.AddToCalendarClicked)
+            runCurrent()
+
+            assertEquals(listOf(Fixtures.meetup), calendar.added)
+            assertEquals(emptyList<EventDetailEffect>(), effects)
+        }
+
+    @Test
+    fun `add to calendar failure emits one failure effect`() =
+        runTest {
+            val calendar = FakeCalendarService().apply { failWith = DomainError.NotFound }
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.meetup.id, calendar = calendar)
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.AddToCalendarClicked)
+            runCurrent()
+
+            assertEquals(listOf<EventDetailEffect>(EventDetailEffect.AddToCalendarFailed), effects)
+        }
+
+    @Test
+    fun `add to calendar before content loads adds nothing`() =
+        runTest {
+            val calendar = FakeCalendarService()
+            val viewModel = viewModel(FakeEventRepository(), EventId("missing"), calendar = calendar)
+
+            viewModel.onEvent(EventDetailEvent.AddToCalendarClicked)
+            runCurrent()
+
+            assertEquals(emptyList(), calendar.added)
         }
 
     private fun viewModel(
         events: EventRepository,
         eventId: EventId,
         rsvps: FakeRsvpRepository = FakeRsvpRepository(FakeSession(), rsvps = emptyMap(), tickets = emptyMap()),
-    ) = EventDetailViewModel(events, rsvps, eventId)
+        calendar: FakeCalendarService = FakeCalendarService(),
+    ) = EventDetailViewModel(events, rsvps, calendar, eventId)
 }

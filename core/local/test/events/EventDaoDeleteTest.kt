@@ -175,4 +175,35 @@ class EventDaoDeleteTest : RobolectricTests() {
 
             assertEquals(emptyList(), dao.listedEventIds(emptyList()))
         }
+
+    @Test
+    fun deleteEventEmitsNullAndLeavesOtherEventsLinked() =
+        runTest {
+            val sponsor = SponsorEntity("acme", "Acme", "https://img.example.com/acme.png", null, null)
+            dao.upsertEvent(EventGraph(event("doomed"), null, listOf(sponsor to "Host"), listOf(member)))
+            dao.upsertEvent(EventGraph(event("kept"), null, listOf(sponsor to "Support"), listOf(member)))
+
+            dao.deleteEvent("doomed")
+
+            assertNull(dao.observeEvent("doomed").first())
+            assertEquals(
+                listOf(SponsoredBy(sponsor, "Support")),
+                dao.observeEvent("kept").first()?.sponsors,
+            )
+        }
+
+    @Test
+    fun sponsorOfDeletedEventCanBeLinkedToAnotherEvent() =
+        runTest {
+            val sponsor = SponsorEntity("acme", "Acme", "https://img.example.com/acme.png", null, null)
+            dao.upsertEvent(EventGraph(event("doomed"), null, listOf(sponsor to "Host"), listOf(member)))
+            dao.deleteEvent("doomed")
+
+            dao.upsertEvent(EventGraph(event("fresh"), null, listOf(sponsor to "Host"), listOf(member)))
+
+            assertEquals(
+                listOf(SponsoredBy(sponsor, "Host")),
+                dao.observeEvent("fresh").first()?.sponsors,
+            )
+        }
 }

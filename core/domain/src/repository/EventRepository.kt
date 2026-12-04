@@ -1,6 +1,5 @@
 package ke.kotlinke.android254.core.domain.repository
 
-import androidx.paging.PagingData
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.ids.ChapterId
@@ -9,6 +8,7 @@ import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.sync.Syncable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.LocalDate
 
 /**
  * Reads meetups and their sessions. Reads come from the local cache first, then refresh from the backend.
@@ -17,17 +17,23 @@ import kotlinx.coroutines.flow.Flow
  */
 interface EventRepository : Syncable {
     /**
-     * The events of a chapter, one page at a time.
+     * The events of a chapter that start between two dates.
      *
-     * Emits: pages come from the local cache, and more load from the network as the list is read. Failures arrive as
-     * `LoadState.Error` holding a `DomainException`. [refresh] updates the cache. Ordered by `startsAt`, earliest
-     * first.
+     * Emits: the cached events whose start falls on an EAT date from [from] to [to], both included, and again when the
+     * cache changes. Ordered by `startsAt`, earliest first, then by ID. Reads the cache only and never fails; emits an
+     * empty list when nothing is cached for the window. [refresh] updates the cache.
      *
      * Guest: allowed (public).
      *
      * @param chapterId the chapter whose events to list.
+     * @param from the first date of the window.
+     * @param to the last date of the window.
      */
-    fun observeEvents(chapterId: ChapterId): Flow<PagingData<Event>>
+    fun observeEvents(
+        chapterId: ChapterId,
+        from: LocalDate,
+        to: LocalDate,
+    ): Flow<List<Event>>
 
     /**
      * One event.
@@ -79,4 +85,19 @@ interface EventRepository : Syncable {
      * @param chapterId the chapter to refresh.
      */
     suspend fun refresh(chapterId: ChapterId): DomainResult<Unit>
+
+    /**
+     * Fetches one event and its sessions from the backend and stores both in the caches that the observe functions
+     * read.
+     *
+     * Returns: `Success(true)` when both are stored. `Failure` with the first error mapped: `NotFound` (the event; the
+     * cached event is deleted), `Unauthorized`, `Network` or `Unknown`. When the event fetch fails with anything
+     * other than `NotFound`, nothing changes. When only the sessions fetch fails, the fresh event is stored, the cached
+     * sessions are kept, and the failure is returned.
+     *
+     * Guest: allowed (public).
+     *
+     * @param id the event to refresh.
+     */
+    suspend fun refreshEvent(id: EventId): DomainResult<Boolean>
 }

@@ -12,6 +12,7 @@ dependencies:
   - $libs.koin.core
   - $libs.koin.compose
   - $libs.kotlinx.coroutines.core
+  - $libs.kotlinx.datetime
   - $libs.coil.compose
   - $libs.coil.network.ktor3
   - $libs.qrose

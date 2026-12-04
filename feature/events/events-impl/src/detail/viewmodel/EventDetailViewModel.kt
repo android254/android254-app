@@ -10,8 +10,10 @@ import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
+import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
+import ke.kotlinke.android254.core.platform.calendar.CalendarService
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -31,6 +33,7 @@ import kotlin.time.Duration.Companion.seconds
 class EventDetailViewModel(
     private val eventRepository: EventRepository,
     private val rsvpRepository: RsvpRepository,
+    private val calendarService: CalendarService,
     eventId: EventId,
 ) : Android254ViewModel<EventDetailUiState, EventDetailEvent, EventDetailEffect>(EventDetailUiState.Loading) {
     private data class Request(
@@ -151,6 +154,15 @@ class EventDetailViewModel(
                 updateContent { copy(confirmationSheet = false) }
             }
 
+            EventDetailEvent.AddToCalendarClicked -> {
+                val current = state.value as? EventDetailUiState.Content ?: return
+                viewModelScope.launch {
+                    calendarService
+                        .addEvent(current.event)
+                        .onFailure { sendEffect(EventDetailEffect.AddToCalendarFailed) }
+                }
+            }
+
             is EventDetailEvent.EventChanged -> {
                 if (event.eventId != request.value.eventId) {
                     visibleEvent.value = null
@@ -179,7 +191,6 @@ class EventDetailViewModel(
                     unresolvedAction = old?.unresolvedAction,
                     actionError = old?.actionError ?: false,
                     refreshing = old?.refreshing ?: false,
-                    refreshError = old?.refreshError ?: false,
                 )
             }
 
@@ -300,29 +311,46 @@ class EventDetailViewModel(
     private suspend fun refreshNow() {
         val current = state.value as? EventDetailUiState.Content ?: return
         val startingWriteSequence = confirmedWriteSequence
-        updateContent { copy(refreshing = true, refreshError = false) }
+        updateContent { copy(refreshing = true) }
         val result =
             withTimeoutOrNull(3.seconds) {
                 coroutineScope {
-                    val events = async { eventRepository.refresh(current.event.chapterId) }
+                    val event = async { eventRepository.refreshEvent(current.event.id) }
                     val rsvp = async { rsvpRepository.refreshRsvp(current.event.id) }
-                    events.await() to rsvp.await()
+                    event.await() to rsvp.await()
                 }
             }
         if (result == null) {
-            updateContent { copy(refreshing = false, refreshError = true) }
+            updateContent { copy(refreshing = false) }
+            sendEffect(EventDetailEffect.RefreshFailed)
         } else {
             val (eventResult, rsvpResult) = result
-            var refreshError = false
-            eventResult.onFailure { refreshError = true }
-            rsvpResult.onFailure { refreshError = true }
+            var refreshFailed = false
+            var eventGone = false
+            eventResult.onFailure {
+                if (it is DomainError.NotFound) {
+                    eventGone = true
+                } else {
+                    refreshFailed = true
+                }
+            }
+            if (eventGone) {
+                visibleEvent.value = null
+                visibleSessions.value = emptyList()
+                setState { EventDetailUiState.Error }
+                return
+            }
+            rsvpResult.onFailure { refreshFailed = true }
             rsvpResult.onSuccess {
                 if (confirmedWriteSequence == startingWriteSequence) {
                     visibleRsvp.value = it
                     updateContent { copy(rsvp = it.status, unresolved = false, unresolvedAction = null) }
                 }
             }
-            updateContent { copy(refreshing = false, refreshError = refreshError) }
+            updateContent { copy(refreshing = false) }
+            if (refreshFailed) {
+                sendEffect(EventDetailEffect.RefreshFailed)
+            }
         }
     }
 

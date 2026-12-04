@@ -7,7 +7,8 @@ import ke.kotlinke.android254.core.domain.events.Speaker
 import ke.kotlinke.android254.core.domain.events.SponsorRole
 import ke.kotlinke.android254.core.domain.events.Venue
 import ke.kotlinke.android254.core.domain.time.toEatDateTime
-import kotlinx.datetime.Month
+import ke.kotlinke.android254.feature.events.impl.month
+import ke.kotlinke.android254.feature.events.impl.weekday
 import kotlinx.datetime.isoDayNumber
 import kotlin.time.Instant
 
@@ -125,26 +126,3 @@ internal fun formatEatDateTime(
         time = "$endDate$startHour:${start.minute.toString().padStart(2, '0')} $startPeriod – $endHour:${end.minute.toString().padStart(2, '0')} $endPeriod EAT",
     )
 }
-
-internal fun formatEatTime(instant: Instant): String {
-    val value = instant.toEatDateTime()
-    val hour =
-        (value.hour % 12).let {
-            if (it == 0) {
-                12
-            } else {
-                it
-            }
-        }
-    val period =
-        if (value.hour < 12) {
-            "AM"
-        } else {
-            "PM"
-        }
-    return "$hour:${value.minute.toString().padStart(2, '0')} $period"
-}
-
-private fun weekday(day: Int): String = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").getOrElse(day - 1) { "" }
-
-private fun month(month: Month): String = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec").getOrElse(month.ordinal) { "" }

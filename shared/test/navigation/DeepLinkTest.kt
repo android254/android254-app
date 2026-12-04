@@ -3,6 +3,7 @@ package ke.kotlinke.android254.navigation
 import androidx.navigation3.runtime.NavKey
 import ke.kotlinke.android254.core.navigation.DeepLink
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
+import ke.kotlinke.android254.feature.events.api.EventDetailKey
 import ke.kotlinke.android254.feature.home.api.HomeKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -54,25 +55,21 @@ class DeepLinkTest {
     }
 
     @Test
-    fun `an events item link opens the root and that item`() {
+    fun `an event link opens the root and that event`() {
         assertEquals(
             DeepLink(
                 TopLevelDestination.Events,
-                listOf<NavKey>(EventsRoot, PlaceholderItem(TopLevelDestination.Events, 3)),
+                listOf<NavKey>(EventsRoot, EventDetailKey("evt_2701")),
             ),
-            parseDeepLink("android254://events/item/3"),
+            parseDeepLink("android254://events/evt_2701"),
         )
     }
 
     @Test
-    fun `an item id of one and ten are accepted`() {
+    fun `an event link with a trailing slash opens the same stack`() {
         assertEquals(
-            listOf<NavKey>(EventsRoot, PlaceholderItem(TopLevelDestination.Events, 1)),
-            parseDeepLink("android254://events/item/1")?.stack,
-        )
-        assertEquals(
-            listOf<NavKey>(EventsRoot, PlaceholderItem(TopLevelDestination.Events, 10)),
-            parseDeepLink("android254://events/item/10")?.stack,
+            listOf<NavKey>(EventsRoot, EventDetailKey("evt_2701")),
+            parseDeepLink("android254://events/evt_2701/")?.stack,
         )
     }
 
@@ -131,18 +128,32 @@ class DeepLinkTest {
     }
 
     @Test
-    fun `item links for other tabs return null`() {
-        assertNull(parseDeepLink("android254://profile/item/1"))
+    fun `the old events item link returns null`() {
+        assertNull(parseDeepLink("android254://events/item/3"))
     }
 
     @Test
-    fun `an item id of zero or eleven returns null`() {
-        assertNull(parseDeepLink("android254://events/item/0"))
-        assertNull(parseDeepLink("android254://events/item/11"))
+    fun `event ids with uppercase or encoded characters return null`() {
+        assertNull(parseDeepLink("android254://events/EVT_1"))
+        assertNull(parseDeepLink("android254://events/evt%201"))
     }
 
     @Test
-    fun `a non-numeric item id returns null`() {
-        assertNull(parseDeepLink("android254://events/item/x"))
+    fun `an empty event id returns null`() {
+        assertNull(parseDeepLink("android254://events//"))
+    }
+
+    @Test
+    fun `an event id of 64 characters is accepted and 65 returns null`() {
+        assertEquals(
+            listOf<NavKey>(EventsRoot, EventDetailKey("a".repeat(64))),
+            parseDeepLink("android254://events/${"a".repeat(64)}")?.stack,
+        )
+        assertNull(parseDeepLink("android254://events/${"a".repeat(65)}"))
+    }
+
+    @Test
+    fun `event links for other tabs return null`() {
+        assertNull(parseDeepLink("android254://profile/evt_2701"))
     }
 }

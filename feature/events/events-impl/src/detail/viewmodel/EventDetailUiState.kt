@@ -20,7 +20,6 @@ sealed interface EventDetailUiState {
         val unresolvedAction: PendingAction? = null,
         val actionError: Boolean = false,
         val refreshing: Boolean = false,
-        val refreshError: Boolean = false,
     ) : EventDetailUiState
 
     data object Error : EventDetailUiState
@@ -48,6 +47,8 @@ sealed interface EventDetailEvent {
     data object RefreshPulled : EventDetailEvent
 
     data object ConfirmationDismissed : EventDetailEvent
+
+    data object AddToCalendarClicked : EventDetailEvent
 }
 
 enum class PendingAction { Rsvp, Cancel }
@@ -56,4 +57,8 @@ sealed interface EventDetailEffect {
     data class PlayCelebration(
         val actionId: Long,
     ) : EventDetailEffect
+
+    data object RefreshFailed : EventDetailEffect
+
+    data object AddToCalendarFailed : EventDetailEffect
 }
