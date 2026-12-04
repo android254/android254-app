@@ -2,13 +2,17 @@
 
 ## Current state
 
-- Branch `feat/events-next-event`, off `fix/events-calendar` at `0aee3e3` (not pushed). All 3 tasks are done and reviewed. Bonus work is also committed: the list-key crash fix, "Add to calendar" with an .ics file, and the calendar digits fix.
-- Device check: all 12 event Maestro runs pass on the `medium_phone` emulator (`emulator-5554`, Android 16), across light/dark and font 1.0/2.0, with no crashes. Screenshots are in `build/screenshots/phase26-emulator`. On the Pixel Fold, "Add to calendar" opened Android's "Open with" sheet listing Calendar and Outlook.
-- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
+- Shipped (#206, into `fix/events-calendar`):
+  - The Events tab opens on the next event, with a TODAY / TOMORROW / IN N DAYS / NEXT UP label and a singular-aware count. Today's first event gets `EventCardFeatured`.
+  - "Add to calendar" works through an .ics file (`core/platform` `CalendarService`).
+  - Fixes: the events-list crash (`EventId` list keys) and calendar digits cut off at 200% font.
+- All 12 event Maestro runs pass on an Android 16 emulator. Review: approved (round 1).
+- Deferred (out of scope): the "Next meetup · Date TBC" card and "Get notified", the post-meetup rating banner, a ticket screen, and wide layouts.
 - Open:
-  - The "Getting there" text runs its parts together ("…8:30 AM EAT Take the lift…"; "Wi-Fi: Hub-Guest Password: …"). This is outside phase 26.
-  - If the cache holds a later event and the refresh then adds an earlier one, the tab stays on the later date.
-  - iOS is unverified (Xcode uninstalled), including `IosCalendarService`.
+  - The "Getting there" text runs its parts together (predates the phase).
+  - A refresh that adds an earlier event after the date was picked doesn't move the tab.
+  - iOS is unverified, including `IosCalendarService`.
+- Carried over: none.
 
 ## How to verify
 

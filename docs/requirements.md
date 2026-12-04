@@ -154,6 +154,12 @@ What the app does today. This file describes current behaviour and is updated as
 - `PushTokenSource.tokens` emits the current push token and each refresh; `NoPushTokenSource` emits only `null` and is the default. `PushTokenRegistration(source, registrar).run()` registers each distinct non-null token once, and a failure doesn't stop it.
 - Android's `FcmPushTokenSource` initialises Firebase from a `FirebaseConfig` in code, emits the token (`null` if fetching fails), then tokens from `Android254MessagingService.onNewToken`. It's bound only when a config is supplied, and none is. The manifest registers the service unexported and turns FCM auto-init off.
 - A share service opens the system share sheet with plain text (Android's `ACTION_SEND` chooser, iOS `UIActivityViewController`); Koin provides it and a fake records what was shared.
+- `CalendarService.addEvent(event)` builds an RFC 5545 .ics file: UTC `DTSTART` and `DTEND`, `UID <id>@android254.ke`, `URL android254://events/<id>`, escaped text, CRLF line endings, and lines folded at 75 octets without splitting a character.
+  - **Android:** it writes the file to the cache and opens it with `ACTION_VIEW` `text/calendar` through a `FileProvider` (`${applicationId}.calendar`). If no app takes it, it falls back to `ACTION_INSERT` with `CalendarContract` extras.
+  - **Result:** `Success(true)` when an app opened, otherwise a failure.
+  - **iOS:** it shares the file.
+  - **Fake:** `FakeCalendarService` records added events.
+- `platformModule` binds the app's one `Clock` (`Clock.System`).
 - iOS `actual`s exist but aren't built yet.
 
 ## Domain (`core/domain`)
@@ -376,7 +382,18 @@ What the app does today. This file describes current behaviour and is updated as
 - The screen observes one window from Room: the first day of the month before the selected date's month to the last day of the month after it. The window is the same in both modes and changes only with the selected month. Selecting a date, moving a week or month and switching mode never call the network.
 - `refresh(chapterId)` runs when the home chapter arrives or changes, and on Retry. Skeletons show while a refresh runs and the window has no events. An offline note shows when the last refresh failed and the window has events. The error state shows when the home chapter failed to load, or the refresh failed and the window has no events. A changed home chapter replaces the window's events.
 - A day shows the round dot only when it has an event matching the filter, and the square workshop mark only when one of those events has a Workshop session. The "You're RSVP'd" badge and the workshop mark are worked out only for the window's events and update when RSVPs or sessions change.
+- Under Upcoming, the tab opens on today when today has an event that hasn't ended, otherwise on the window's next date with one, otherwise on today. It picks once per home chapter, after the window holds an upcoming event or the refresh settles. A date the user picks or moves to is never overridden, and switching filters doesn't move it.
+- The day heading's overline is `<lead-up> · <count>`: "TODAY", "TOMORROW", "IN N DAYS" (2 to 7 days ahead), or "NEXT UP" (more than 7 days ahead and the first later date with a matching event). Any other date shows only the count, which is singular-aware ("1 EVENT").
+- On today under Upcoming, the day's first event shows as `EventCardFeatured`:
+  - "MEETUP" or "WORKSHOP" (by Workshop session) with the EAT time range;
+  - the venue and "Doors <time>", or "Online";
+  - "You're RSVP'd" when going;
+  - up to three attendees with "+N going";
+  - "N SESSIONS".
+  Its action is "Show my ticket" when going to an in-person event, otherwise "View event & sessions". The action and the card open event detail, and the rest of the day stays compact.
+- Calendar day numbers stay on one line, shrinking to fit their 48dp circle at large font sizes.
 - When the selected day has no event matching the filter, the empty message shows, offline too (below the offline note). When the window has a later matching date, it has a "Go to <day>" action that selects that date; otherwise there is no action.
+- Both "Add to calendar" buttons on event detail add the event through `CalendarService`. One is under the RSVP. The other is the confirmation sheet's primary action, which then closes the sheet. A failure shows "Couldn’t open your calendar."
 - Pull-to-refresh on event detail refreshes only that event and its sessions (`refreshEvent`) and the viewer's RSVP, within 3 seconds. A failure or timeout keeps the shown event and shows the "couldn't refresh" toast once, as an effect. When the event was deleted on the server, the screen shows the same error state as opening a missing event, with no toast.
 - Switching between week and month animates (Material 3 medium duration, emphasized decelerate; snaps under reduce motion): the selected week slides between the top row and its row in the month while the other rows are revealed or hidden around it. In week mode the hidden rows can't be tapped and aren't in the accessibility tree. Each day reads as a radio button with its date, today, event count and selected state.
 - Moving a month keeps the day where it can and clamps it to the month's last day (31 Jan 2027 → 28 Feb 2027; 31 Jan 2028 → 29 Feb 2028).
