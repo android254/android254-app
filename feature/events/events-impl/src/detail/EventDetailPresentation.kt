@@ -1,12 +1,16 @@
 package ke.kotlinke.android254.feature.events.impl.detail
 
+import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventLocation
 import ke.kotlinke.android254.core.domain.events.EventSponsor
+import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.events.Speaker
 import ke.kotlinke.android254.core.domain.events.SponsorRole
 import ke.kotlinke.android254.core.domain.events.Venue
+import ke.kotlinke.android254.core.domain.rules.SeatStatus
 import ke.kotlinke.android254.core.domain.time.toEatDateTime
+import ke.kotlinke.android254.core.ui.components.StatTileTone
 import ke.kotlinke.android254.feature.events.impl.month
 import ke.kotlinke.android254.feature.events.impl.weekday
 import kotlinx.datetime.isoDayNumber
@@ -35,6 +39,29 @@ internal fun eventStats(event: Event): EventDetailStats =
         seatsLeft = event.capacity?.let { (it - event.attendees.totalCount).coerceAtLeast(0).toString() } ?: "—",
         sessions = event.sessionCount.toString(),
     )
+
+internal enum class EventDetailBadge { Cancelled, Going, Waitlisted, Full, FewSeats, Open }
+
+internal fun eventBadge(
+    status: EventStatus,
+    rsvp: RsvpStatus,
+    seats: SeatStatus,
+): EventDetailBadge =
+    when {
+        status == EventStatus.Cancelled -> EventDetailBadge.Cancelled
+        rsvp is RsvpStatus.Going -> EventDetailBadge.Going
+        rsvp is RsvpStatus.Waitlisted -> EventDetailBadge.Waitlisted
+        seats is SeatStatus.Full -> EventDetailBadge.Full
+        seats is SeatStatus.FewLeft -> EventDetailBadge.FewSeats
+        else -> EventDetailBadge.Open
+    }
+
+internal fun seatsLeftTone(seats: SeatStatus): StatTileTone =
+    when (seats) {
+        is SeatStatus.FewLeft -> StatTileTone.Warning
+        is SeatStatus.Full -> StatTileTone.Error
+        is SeatStatus.Available, is SeatStatus.Unlimited -> StatTileTone.Neutral
+    }
 
 internal fun inPersonVenue(location: EventLocation): EventDetailVenue? =
     when (location) {

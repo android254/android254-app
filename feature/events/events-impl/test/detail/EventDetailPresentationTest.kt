@@ -1,7 +1,11 @@
 package ke.kotlinke.android254.feature.events.impl.detail
 
+import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.events.EventLocation
+import ke.kotlinke.android254.core.domain.events.EventStatus
+import ke.kotlinke.android254.core.domain.rules.SeatStatus
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
+import ke.kotlinke.android254.core.ui.components.StatTileTone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -67,5 +71,36 @@ class EventDetailPresentationTest {
         assertEquals("Savanna Cloud", sponsorFallbackLabel("Savanna Cloud", "https://logo.invalid/logo.png", logoUnavailable = true))
         assertEquals("Savanna Cloud", sponsorFallbackLabel("Savanna Cloud", "", logoUnavailable = false))
         assertNull(sponsorFallbackLabel("", "https://logo.invalid/logo.png", logoUnavailable = true))
+    }
+
+    @Test
+    fun `badge is the first match in priority order`() {
+        val scheduled = EventStatus.Scheduled
+        val none = RsvpStatus.NotResponded
+        assertEquals(EventDetailBadge.Cancelled, eventBadge(EventStatus.Cancelled, none, SeatStatus.Available(50)))
+        assertEquals(EventDetailBadge.Going, eventBadge(scheduled, RsvpStatus.Going, SeatStatus.Available(50)))
+        assertEquals(EventDetailBadge.Waitlisted, eventBadge(scheduled, RsvpStatus.Waitlisted(1), SeatStatus.Full))
+        assertEquals(EventDetailBadge.Full, eventBadge(scheduled, none, SeatStatus.Full))
+        assertEquals(EventDetailBadge.FewSeats, eventBadge(scheduled, none, SeatStatus.FewLeft(10)))
+        assertEquals(EventDetailBadge.Open, eventBadge(scheduled, none, SeatStatus.Available(50)))
+        assertEquals(EventDetailBadge.Open, eventBadge(scheduled, none, SeatStatus.Unlimited))
+    }
+
+    @Test
+    fun `a going viewer at a full event is still going`() {
+        assertEquals(EventDetailBadge.Going, eventBadge(EventStatus.Scheduled, RsvpStatus.Going, SeatStatus.Full))
+    }
+
+    @Test
+    fun `a cancelled event shows cancelled even when the viewer is going`() {
+        assertEquals(EventDetailBadge.Cancelled, eventBadge(EventStatus.Cancelled, RsvpStatus.Going, SeatStatus.Full))
+    }
+
+    @Test
+    fun `seats left tone follows the seat status`() {
+        assertEquals(StatTileTone.Warning, seatsLeftTone(SeatStatus.FewLeft(5)))
+        assertEquals(StatTileTone.Error, seatsLeftTone(SeatStatus.Full))
+        assertEquals(StatTileTone.Neutral, seatsLeftTone(SeatStatus.Available(50)))
+        assertEquals(StatTileTone.Neutral, seatsLeftTone(SeatStatus.Unlimited))
     }
 }

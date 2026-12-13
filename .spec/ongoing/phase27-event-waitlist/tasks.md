@@ -19,13 +19,13 @@ Module names differ from paths: the events module is `events-impl`, `core/ui` is
 **Files:** `feature/events/events-impl/src/detail/viewmodel/EventDetailUiState.kt` (edit), `feature/events/events-impl/src/detail/EventDetailPresentation.kt` (edit), `feature/events/events-impl/test/detail/EventDetailPresentationTest.kt` (edit), `feature/events/events-impl/test/detail/viewmodel/EventDetailViewModelTest.kt` (edit)
 **Pattern:** `feature/events/events-impl/src/detail/EventDetailPresentation.kt`
 
-- [ ] In `EventDetailUiState.Content`, add `val seatStatus: SeatStatus get() = seatStatus(event)` in the class body, using `ke.kotlinke.android254.core.domain.rules.seatStatus`. Don't add a constructor parameter.
-- [ ] In `EventDetailPresentation.kt`, add `internal enum class EventDetailBadge { Cancelled, Going, Waitlisted, Full, FewSeats, Open }` and `internal fun eventBadge(status: EventStatus, rsvp: RsvpStatus, seats: SeatStatus): EventDetailBadge`, which returns the first match in that order. `SeatStatus.Available` and `SeatStatus.Unlimited` give `Open`.
-- [ ] In the same file, add `internal fun seatsLeftTone(seats: SeatStatus): StatTileTone`: `FewLeft` gives `Warning`, `Full` gives `Error`, and `Available` and `Unlimited` give `Neutral`.
-- [ ] Tests in `EventDetailPresentationTest` (assert returned values): each of the six badges; a going viewer at a full event gives `Going`; a cancelled event gives `Cancelled` even when the viewer is going; `seatsLeftTone` for all four seat statuses.
-- [ ] Tests in `EventDetailViewModelTest` (assert emitted state): `Fixtures.meetup` (90 of 100) gives `seatStatus == SeatStatus.FewLeft(10)`; `Fixtures.fullEvent` gives `SeatStatus.Full`; `RsvpClicked` on `Fixtures.fullEvent`, with a `FakeRsvpRepository` that has no RSVPs and the default scenario, gives `RsvpStatus.Waitlisted(1)`, `confirmationSheet == false` and no effects.
-- [ ] Check: `./kotlin test -p android --include-module=events-impl`
-- [ ] Commit: `feat(events): work out seat states for event detail`
+- [x] In `EventDetailUiState.Content`, add `val seatStatus: SeatStatus get() = seatStatus(event)` in the class body, using `ke.kotlinke.android254.core.domain.rules.seatStatus`. Don't add a constructor parameter.
+- [x] In `EventDetailPresentation.kt`, add `internal enum class EventDetailBadge { Cancelled, Going, Waitlisted, Full, FewSeats, Open }` and `internal fun eventBadge(status: EventStatus, rsvp: RsvpStatus, seats: SeatStatus): EventDetailBadge`, which returns the first match in that order. `SeatStatus.Available` and `SeatStatus.Unlimited` give `Open`.
+- [x] In the same file, add `internal fun seatsLeftTone(seats: SeatStatus): StatTileTone`: `FewLeft` gives `Warning`, `Full` gives `Error`, and `Available` and `Unlimited` give `Neutral`.
+- [x] Tests in `EventDetailPresentationTest` (assert returned values): each of the six badges; a going viewer at a full event gives `Going`; a cancelled event gives `Cancelled` even when the viewer is going; `seatsLeftTone` for all four seat statuses.
+- [x] Tests in `EventDetailViewModelTest` (assert emitted state): `Fixtures.meetup` (90 of 100) gives `seatStatus == SeatStatus.FewLeft(10)`; `Fixtures.fullEvent` gives `SeatStatus.Full`; `RsvpClicked` on `Fixtures.fullEvent`, with a `FakeRsvpRepository` that has no RSVPs and the default scenario, gives `RsvpStatus.Waitlisted(1)`, `confirmationSheet == false` and no effects.
+- [x] Check: `./kotlin test -p android --include-module=events-impl`
+- [x] Commit: `feat(events): work out seat states for event detail`
 
 ### Task 2: Few seats left and Full on the screen
 **Serves:** R1, R2, NF2, NF3

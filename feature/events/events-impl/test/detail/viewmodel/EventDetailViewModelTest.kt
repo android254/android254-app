@@ -1,10 +1,12 @@
 package ke.kotlinke.android254.feature.events.impl.detail.viewmodel
 
+import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.rules.SeatStatus
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.conditions.RsvpScenario
@@ -286,6 +288,44 @@ class EventDetailViewModelTest {
                     .Waitlisted(1),
                 content.rsvp,
             )
+            assertEquals(false, content.confirmationSheet)
+            assertEquals(emptyList<EventDetailEffect>(), effects)
+        }
+
+    @Test
+    fun `an event with few seats left emits that seat status`() =
+        runTest {
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.meetup.id)
+            runCurrent()
+
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(SeatStatus.FewLeft(10), content.seatStatus)
+        }
+
+    @Test
+    fun `a full event emits the full seat status`() =
+        runTest {
+            val viewModel = viewModel(FakeEventRepository(events = listOf(Fixtures.fullEvent)), Fixtures.fullEvent.id)
+            runCurrent()
+
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(SeatStatus.Full, content.seatStatus)
+        }
+
+    @Test
+    fun `RSVP on a full event ends waitlisted without a sheet or effects`() =
+        runTest {
+            val repository = FakeRsvpRepository(FakeSession(), events = listOf(Fixtures.fullEvent), rsvps = emptyMap(), tickets = emptyMap())
+            val viewModel = viewModel(FakeEventRepository(events = listOf(Fixtures.fullEvent)), Fixtures.fullEvent.id, repository)
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            runCurrent()
+
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(RsvpStatus.Waitlisted(1), content.rsvp)
             assertEquals(false, content.confirmationSheet)
             assertEquals(emptyList<EventDetailEffect>(), effects)
         }
