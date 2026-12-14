@@ -9,6 +9,8 @@
 
 1. The demo session's slides and demo repo links (`slides.example.com/compose-previews.pdf`, `github.com/android254/compose-previews`) are placeholders, so opening them in demo mode leads nowhere useful.
    Suggested: keep them, since they're demo data only.
+2. Nobody has compared the session screen with Figma. Its header spacing and the sizes of the loading placeholders are guesses.
+   Suggested: compare the previews with the frames listed under "Test it yourself" before merging.
 
 ## Deviations from spec
 
@@ -16,7 +18,10 @@ None
 
 ## Test it yourself
 
-Nothing to see in the app yet.
+The session screen can't be opened in the app yet, so these are previews in the IDE.
+
+1. Open the previews in `SessionDetailContent.kt` and compare them with Figma: Live `130:2728`, Upcoming `130:8769`, dark `130:8974`, Loading `130:9015` and Error `130:9095`. Expected: they match, with Share and the bookmark missing from Loading and Error.
+2. Open the previews in `SessionDetailHeader.kt` and compare the 200% font one with `188:6105`. Expected: the meta line and topic chips wrap and nothing is cut off.
 
 ## Evidence
 
@@ -38,10 +43,10 @@ Full check: `./kotlin test -p android`
 
 ## Current state
 
-- Done: tasks 1 to 4 and 6 to 8. Next: task 9 (screen header, Loading and Error). Task 5 waits for Docker.
+- Done: tasks 1 to 4 and 6 to 9. Next: task 10 (content sections). Task 5 waits for Docker.
 - Branch: `feat/session-detail`, one commit per task.
 - Task 5 needs Docker and the Supabase CLI, which weren't found on this machine. Tasks 2 to 4 and 6 to 13 don't depend on it.
-- Known issues: Windows machine; the build wrapper is `./kotlin` from Git Bash or `kotlin.bat` from PowerShell. No known pre-existing test failures.
+- Known issues: Windows machine; the build wrapper is `./kotlin` from Git Bash or `kotlin.bat` from PowerShell. No known pre-existing test failures. Agents can't open Figma, so design comparisons are manual checks.
 
 ## Changes by task
 
@@ -79,3 +84,9 @@ Full check: `./kotlin test -p android`
 - Reviewer note: the event's sessions and cancelled flag aren't reset if the session moves to another event. It's harmless while the session ID is fixed per ViewModel.
 - Reviewer note: no test for the timer restarting on a changed session, repeated retries leaving one collector, or NotFound after content. The reviewer read the code for these and found it right.
 - Implemented on Sonnet from the start (heavy task).
+
+### Task 9: Screen: header, Loading and Error
+- `events-impl` `session/`: `SessionDetailContent.kt` (scaffold, top bar, Loading, Error) and `SessionDetailHeader.kt`, with previews. `core/ui` gains 13 `session_detail_` strings and no new component.
+- One fix round: the Error message wasn't centred, so it now sits in a centred `Box`.
+- Reviewer note: the Error message doesn't pass a `Warning` icon, which Home's error does. Not blocking.
+- Implemented on Sonnet from the start.

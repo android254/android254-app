@@ -568,4 +568,17 @@
     <string name="home_error_title">Couldn’t load your home feed</string>
     <string name="home_error_body">Check your connection and try again. Your RSVPs are saved on this device.</string>
     <string name="home_try_again">Try again</string>
+    <string name="session_detail_title">Session</string>
+    <string name="session_detail_share">Share session</string>
+    <string name="session_detail_save">Save session</string>
+    <string name="session_detail_saved">Remove saved session</string>
+    <string name="session_detail_badge_upcoming">Starts %1$s</string>
+    <string name="session_detail_badge_live">Live now</string>
+    <string name="session_detail_badge_ended">Ended</string>
+    <string name="session_detail_number">Session %1$d</string>
+    <string name="session_detail_minutes">%1$d min</string>
+    <string name="session_detail_error_title">Couldn’t load this session</string>
+    <string name="session_detail_error_body">Check your connection and try again.</string>
+    <string name="session_detail_try_again">Try again</string>
+    <string name="session_detail_loading">Loading session</string>
 </resources>

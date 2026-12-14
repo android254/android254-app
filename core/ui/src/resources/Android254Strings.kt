@@ -559,4 +559,17 @@ object Android254Strings {
     val HomeErrorTitle: StringResource get() = Res.string.home_error_title
     val HomeErrorBody: StringResource get() = Res.string.home_error_body
     val HomeTryAgain: StringResource get() = Res.string.home_try_again
+    val SessionDetailTitle: StringResource get() = Res.string.session_detail_title
+    val SessionDetailShare: StringResource get() = Res.string.session_detail_share
+    val SessionDetailSave: StringResource get() = Res.string.session_detail_save
+    val SessionDetailSaved: StringResource get() = Res.string.session_detail_saved
+    val SessionDetailBadgeUpcoming: StringResource get() = Res.string.session_detail_badge_upcoming
+    val SessionDetailBadgeLive: StringResource get() = Res.string.session_detail_badge_live
+    val SessionDetailBadgeEnded: StringResource get() = Res.string.session_detail_badge_ended
+    val SessionDetailNumber: StringResource get() = Res.string.session_detail_number
+    val SessionDetailMinutes: StringResource get() = Res.string.session_detail_minutes
+    val SessionDetailErrorTitle: StringResource get() = Res.string.session_detail_error_title
+    val SessionDetailErrorBody: StringResource get() = Res.string.session_detail_error_body
+    val SessionDetailTryAgain: StringResource get() = Res.string.session_detail_try_again
+    val SessionDetailLoading: StringResource get() = Res.string.session_detail_loading
 }

@@ -146,13 +146,13 @@ Heavy task: dispatch the implementer on Sonnet.
 
 Read `core/ui/README.md` first and use its components. Figma: Live `130:2728`, Upcoming `130:8769`, Dark `130:8974`, Loading `130:9015`, Error `130:9095`, 200% `188:6105`.
 
-- [ ] Add `session_detail_` strings with their `SessionDetail…` accessors: title "Session", share "Share session", save "Save session", saved "Remove saved session", badge texts "Starts %1$s", "Live now" and "Ended", number "Session %1$d", minutes "%1$d min", error title "Couldn’t load this session", error body "Check your connection and try again.", "Try again", and "Loading session" for TalkBack. Reuse `EventDetailEventCancelled`.
-- [ ] `SessionDetailContent(state, onEvent, onBack, modifier)`: `Android254Scaffold` with `TopBar`. Share and the bookmark show only for `Content`. The bookmark is a Standard `IconButton` with `selected = saved` and the `Bookmark` or `BookmarkFilled` icon.
-- [ ] `SessionDetailHeader(session, phase, number, eventCancelled)`: a `StatusBadge` with `showIcon = true` in the tones of R1, with " · <room>" appended when there is one; the meta line in `monoTypography.meta`, uppercase, in `primary`, wrapping at large fonts; the title in `headlineSmall` as a heading; then topics as Neutral `StatusBadge`s in a `FlowRow`, left out when empty.
-- [ ] `Loading`: `Skeleton`s in one bordered card (three lines, three circles, a pill) and then three `SkeletonListItem`s, with the loading label for TalkBack. `Error`: a `StateMessage(StateMessageType.Error)` centred in the space, whose action sends `Retry`.
-- [ ] Previews at the bottom of each file with `@PreviewParameter`: `ScreenPreviewWrapper` with `@Android254ScreenPreviews` for Upcoming, Live, Ended, cancelled, saved, Loading and Error; `ComponentPreviewWrapper` with `@Android254ComponentPreviews` for the header, including one with no room, number or topics.
-- [ ] Check: `./kotlin test -p android --include-module=events-impl --include-module=ui`; `./kotlin build -p android`; compare the previews with the Figma frames
-- [ ] Commit: `feat(events): build the session detail header and states`
+- [x] Add `session_detail_` strings with their `SessionDetail…` accessors: title "Session", share "Share session", save "Save session", saved "Remove saved session", badge texts "Starts %1$s", "Live now" and "Ended", number "Session %1$d", minutes "%1$d min", error title "Couldn’t load this session", error body "Check your connection and try again.", "Try again", and "Loading session" for TalkBack. Reuse `EventDetailEventCancelled`.
+- [x] `SessionDetailContent(state, onEvent, onBack, modifier)`: `Android254Scaffold` with `TopBar`. Share and the bookmark show only for `Content`. The bookmark is a Standard `IconButton` with `selected = saved` and the `Bookmark` or `BookmarkFilled` icon.
+- [x] `SessionDetailHeader(session, phase, number, eventCancelled)`: a `StatusBadge` with `showIcon = true` in the tones of R1, with " · <room>" appended when there is one; the meta line in `monoTypography.meta`, uppercase, in `primary`, wrapping at large fonts; the title in `headlineSmall` as a heading; then topics as Neutral `StatusBadge`s in a `FlowRow`, left out when empty.
+- [x] `Loading`: `Skeleton`s in one bordered card (three lines, three circles, a pill) and then three `SkeletonListItem`s, with the loading label for TalkBack. `Error`: a `StateMessage(StateMessageType.Error)` centred in the space, whose action sends `Retry`.
+- [x] Previews at the bottom of each file with `@PreviewParameter`: `ScreenPreviewWrapper` with `@Android254ScreenPreviews` for Upcoming, Live, Ended, cancelled, saved, Loading and Error; `ComponentPreviewWrapper` with `@Android254ComponentPreviews` for the header, including one with no room, number or topics.
+- [x] Check: `./kotlin test -p android --include-module=events-impl --include-module=ui`; `./kotlin build -p android`; compare the previews with the Figma frames
+- [x] Commit: `feat(events): build the session detail header and states`
 
 ### Task 10: Screen: content sections
 **Serves:** R2, NF1, NF2
