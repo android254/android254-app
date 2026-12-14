@@ -560,6 +560,8 @@
     <string name="home_chapters_start">Start a chapter in your city</string>
     <string name="home_chapters_error">Couldn’t update your chapters. Try again.</string>
     <string name="home_open_link_failed">Couldn’t open the link. Try again.</string>
+    <string name="home_wifi_copied">Wi-Fi password copied</string>
+    <string name="home_wifi_copy_failed">Couldn’t copy the Wi-Fi password.</string>
     <string name="home_greeting_new">Karibu, %1$s</string>
     <string name="home_greeting_new_body">Welcome to Android254. Start by RSVPing to a meetup or following a few topics.</string>
     <string name="home_no_meetup_title">No meetup on your calendar yet</string>

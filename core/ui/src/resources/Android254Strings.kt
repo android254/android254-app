@@ -551,6 +551,8 @@ object Android254Strings {
     val HomeChaptersStart: StringResource get() = Res.string.home_chapters_start
     val HomeChaptersError: StringResource get() = Res.string.home_chapters_error
     val HomeOpenLinkFailed: StringResource get() = Res.string.home_open_link_failed
+    val HomeWifiCopied: StringResource get() = Res.string.home_wifi_copied
+    val HomeWifiCopyFailed: StringResource get() = Res.string.home_wifi_copy_failed
     val HomeGreetingNew: StringResource get() = Res.string.home_greeting_new
     val HomeGreetingNewBody: StringResource get() = Res.string.home_greeting_new_body
     val HomeNoMeetupTitle: StringResource get() = Res.string.home_no_meetup_title

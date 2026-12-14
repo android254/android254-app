@@ -153,15 +153,15 @@ Heavy task: dispatch the implementer on Sonnet. If the `di` file names above don
 
 Heavy task: dispatch the implementer on Sonnet. Needs tasks 3, 6 and 7.
 
-- [ ] Add `//core/platform` and `//feature/events/events-api` to the module's dependencies.
-- [ ] Add `clipboardService: ClipboardService` to the ViewModel and drop the default on `clock`. `HomeModule` passes both with `get()`. It stays a lambda because `timeZone` is defaulted, so correct its comment.
-- [ ] Add `eventDay: HomeEventDay? = null` to `HomeUiState`. In `observeNextMeetup`, also collect `rsvpRepository.observeTicket(event.id)`, and set `eventDay` from `toHomeEventDay` whenever the event, RSVP, ticket or sessions change. A failed ticket read other than `NotFound` keeps the ticket already shown.
-- [ ] Wait until `nextEventDayChange` and work it out again, in a loop that ends when it returns null. Clear `eventDay` when the next meetup changes or goes.
-- [ ] Add events: `TicketClicked` navigates to `TicketKey`, `AgendaSeeAllClicked` to `EventDetailKey`, `AgendaItemClicked(sessionId)` to `SessionDetailKey`, `DirectionsClicked` opens `mapUrl` when there is one, and `HostClicked` opens `websiteUrl` or else navigates to `EventDetailKey`.
-- [ ] `WifiCopyClicked` copies the password as sensitive. Add `HomeMessage.WifiCopied` and `WifiCopyFailed`. `HomeRoute` shows them with the R7 copy, in `ToastTone.Success` and `ToastTone.Error`.
-- [ ] Tests: going on the day sets `eventDay` with the ticket; waitlisted, and the day before, leave it null; with a moving clock the mode starts at midnight EAT, and the opening talk moves from next to now at 9:15 AM; every event above gives its effect; copying records `welcome-254` and emits `WifiCopied`; a failing clipboard emits `WifiCopyFailed`. Existing tests still pass.
-- [ ] Check: `./kotlin test -p android --include-module=home-impl --include-module=shared`
-- [ ] Commit: `feat(home): switch Home to event-day mode on the day`
+- [x] Add `//core/platform` and `//feature/events/events-api` to the module's dependencies.
+- [x] Add `clipboardService: ClipboardService` to the ViewModel and drop the default on `clock`. `HomeModule` passes both with `get()`. It stays a lambda because `timeZone` is defaulted, so correct its comment.
+- [x] Add `eventDay: HomeEventDay? = null` to `HomeUiState`. In `observeNextMeetup`, also collect `rsvpRepository.observeTicket(event.id)`, and set `eventDay` from `toHomeEventDay` whenever the event, RSVP, ticket or sessions change. A failed ticket read other than `NotFound` keeps the ticket already shown.
+- [x] Wait until `nextEventDayChange` and work it out again, in a loop that ends when it returns null. Clear `eventDay` when the next meetup changes or goes.
+- [x] Add events: `TicketClicked` navigates to `TicketKey`, `AgendaSeeAllClicked` to `EventDetailKey`, `AgendaItemClicked(sessionId)` to `SessionDetailKey`, `DirectionsClicked` opens `mapUrl` when there is one, and `HostClicked` opens `websiteUrl` or else navigates to `EventDetailKey`.
+- [x] `WifiCopyClicked` copies the password as sensitive. Add `HomeMessage.WifiCopied` and `WifiCopyFailed`. `HomeRoute` shows them with the R7 copy, in `ToastTone.Success` and `ToastTone.Error`.
+- [x] Tests: going on the day sets `eventDay` with the ticket; waitlisted, and the day before, leave it null; with a moving clock the mode starts at midnight EAT, and the opening talk moves from next to now at 9:15 AM; every event above gives its effect; copying records `welcome-254` and emits `WifiCopied`; a failing clipboard emits `WifiCopyFailed`. Existing tests still pass.
+- [x] Check: `./kotlin test -p android --include-module=home-impl --include-module=shared`
+- [x] Commit: `feat(home): switch Home to event-day mode on the day`
 
 ### Task 9: Event-day sections
 **Serves:** R6, NF1, NF2

@@ -44,6 +44,7 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 | Opening the ticket | `events-impl` → `EventsViewModelTest` | The Events tab's ticket action opens that event's ticket |
 | Clipboard | `platform` → `AndroidClipboardServiceTest` | The text is copied, and only a sensitive one is flagged |
 | Event-day state | `home-impl` → `HomeEventDayMappersTest` | When the mode applies, what's on now and next, the host, and when to look again |
+| Home on the day | `home-impl` → `HomeViewModelTest` | The mode starts at midnight, talks move from next to now, a refresh drops nothing, every tap, and copying the Wi-Fi password |
 | Ticket labels | `events-impl` → `TicketPresentationTest` | Day and date line in EAT, entry type labels |
 
 ---
@@ -52,8 +53,8 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 
 ## Current state
 
-- Done: tasks 1 to 7. PR 1 (#215) and PR 2 (#216) are merged.
-- Now: PR 3 (#99, tasks 6 to 11) on branch `feat/event-day-home`. Next is task 8.
+- Done: tasks 1 to 8. PR 1 (#215) and PR 2 (#216) are merged.
+- Now: PR 3 (#99, tasks 6 to 11) on branch `feat/event-day-home`. Next is task 9.
 - The maintainer confirmed on a phone that the ticket brightens the screen, its QR code scans, and the largest font scrolls to the end. They didn't say whether the brightness drops back on leaving.
 - After task 11, stop and give the maintainer PR 3's screenshot list from `tasks.md`.
 - Known issues: iOS can't be built here. `QrScanner.android.kt:94` has an existing `@OptIn` build warning. `kotlin.bat build` has no quiet flag, so send its output to a log.
@@ -94,3 +95,10 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 - On Sonnet from the start: three new files and more than six tests. One fix round, for the tests only.
 - The task says the fixture's host is Savanna Cloud. That's the variable's name; the sponsor is called "Twiga Cloud Services".
 - Reviewer note: the change times agree with `isEventDay` and `sessionPhase` at every boundary, so the wait loop can't repeat an instant.
+
+### Task 8: HomeViewModel in event-day mode
+- `HomeUiState.eventDay`, the new events and Wi-Fi messages, and `HomeRoute`'s toasts. `HomeViewModel` now takes a `ClipboardService` and a `clock` with no default.
+- The latest event, RSVP, ticket and sessions sit in one private holder that survives a refresh of the same meetup. The wait loop runs on it.
+- On Sonnet from the start, as a heavy task. One fix round: a refresh of the same meetup used to drop the mode for a moment.
+- The clipboard label is "Wi-Fi password". The spec gives none, and the user doesn't see it in the app.
+- Reviewer note: no test covers reads that answer late after a refresh.
