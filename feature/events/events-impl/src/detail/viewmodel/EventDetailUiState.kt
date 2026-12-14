@@ -4,6 +4,8 @@ import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.rules.SeatStatus
+import ke.kotlinke.android254.core.domain.rules.seatStatus
 
 sealed interface EventDetailUiState {
     data object Loading : EventDetailUiState
@@ -20,7 +22,9 @@ sealed interface EventDetailUiState {
         val unresolvedAction: PendingAction? = null,
         val actionError: Boolean = false,
         val refreshing: Boolean = false,
-    ) : EventDetailUiState
+    ) : EventDetailUiState {
+        val seatStatus: SeatStatus get() = seatStatus(event)
+    }
 
     data object Error : EventDetailUiState
 
@@ -59,6 +63,8 @@ sealed interface EventDetailEffect {
     ) : EventDetailEffect
 
     data object RefreshFailed : EventDetailEffect
+
+    data object WaitlistPromoted : EventDetailEffect
 
     data object AddToCalendarFailed : EventDetailEffect
 }

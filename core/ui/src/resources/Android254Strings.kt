@@ -57,6 +57,9 @@ object Android254Strings {
     val EventsShowTicket: StringResource get() = Res.string.events_show_ticket
     val EventDetailTitle: StringResource get() = Res.string.event_detail_title
     val EventDetailStatusOpen: StringResource get() = Res.string.event_detail_status_open
+    val EventDetailStatusFewSeats: StringResource get() = Res.string.event_detail_status_few_seats
+    val EventDetailStatusFull: StringResource get() = Res.string.event_detail_status_full
+    val EventDetailJoinWaitlist: StringResource get() = Res.string.event_detail_join_waitlist
     val EventDetailInPerson: StringResource get() = Res.string.event_detail_in_person
     val EventDetailCapacity: StringResource get() = Res.string.event_detail_capacity
     val EventDetailOpenCapacity: StringResource get() = Res.string.event_detail_open_capacity
@@ -76,6 +79,7 @@ object Android254Strings {
     val EventDetailAddCalendar: StringResource get() = Res.string.event_detail_add_calendar
     val EventDetailCancelTitle: StringResource get() = Res.string.event_detail_cancel_title
     val EventDetailCancelBody: StringResource get() = Res.string.event_detail_cancel_body
+    val EventDetailCancelWaitlistBody: StringResource get() = Res.string.event_detail_cancel_waitlist_body
     val EventDetailKeepRsvp: StringResource get() = Res.string.event_detail_keep_rsvp
     val EventDetailConfirmCancel: StringResource get() = Res.string.event_detail_confirm_cancel
     val EventDetailCheckingRsvp: StringResource get() = Res.string.event_detail_checking_rsvp
@@ -89,9 +93,12 @@ object Android254Strings {
     val EventDetailYouAreIn: StringResource get() = Res.string.event_detail_you_are_in
     val EventDetailConfirmationBody: StringResource get() = Res.string.event_detail_confirmation_body
     val EventDetailDone: StringResource get() = Res.string.event_detail_done
+    val EventDetailWaitlistPromoted: StringResource get() = Res.string.event_detail_waitlist_promoted
+    val EventDetailViewTicket: StringResource get() = Res.string.event_detail_view_ticket
     val DebugMenuRsvpScenario: StringResource get() = Res.string.debug_menu_rsvp_scenario
     val DebugMenuRsvpGoing: StringResource get() = Res.string.debug_menu_rsvp_going
     val DebugMenuRsvpWaitlisted: StringResource get() = Res.string.debug_menu_rsvp_waitlisted
+    val DebugMenuRsvpWaitlistPromoted: StringResource get() = Res.string.debug_menu_rsvp_waitlist_promoted
     val DebugMenuRsvpFailure: StringResource get() = Res.string.debug_menu_rsvp_failure
     val DebugMenuRsvpTimeoutSuccess: StringResource get() = Res.string.debug_menu_rsvp_timeout_success
     val DebugMenuRsvpTimeoutNoSuccess: StringResource get() = Res.string.debug_menu_rsvp_timeout_no_success

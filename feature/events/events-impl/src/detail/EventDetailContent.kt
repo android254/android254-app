@@ -60,6 +60,7 @@ import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.ids.SpeakerId
 import ke.kotlinke.android254.core.domain.ids.SponsorId
 import ke.kotlinke.android254.core.domain.ids.VenueId
+import ke.kotlinke.android254.core.domain.rules.SeatStatus
 import ke.kotlinke.android254.core.ui.components.Android254BottomSheet
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.BottomSheetAction
@@ -76,6 +77,8 @@ import ke.kotlinke.android254.core.ui.components.StateMessage
 import ke.kotlinke.android254.core.ui.components.StateMessageType
 import ke.kotlinke.android254.core.ui.components.StatusBadge
 import ke.kotlinke.android254.core.ui.components.StatusBadgeTone
+import ke.kotlinke.android254.core.ui.components.Toast
+import ke.kotlinke.android254.core.ui.components.ToastTone
 import ke.kotlinke.android254.core.ui.components.colors
 import ke.kotlinke.android254.core.ui.components.rememberCelebrationPlayback
 import ke.kotlinke.android254.core.ui.motion.TimelinePlayback
@@ -198,11 +201,13 @@ private fun EventDetailBody(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space16)) {
                 Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space12)) {
-                    when {
-                        event.status == EventStatus.Cancelled -> StatusBadge(stringResource(Android254Strings.EventDetailEventCancelled), tone = StatusBadgeTone.Error, showIcon = true)
-                        state.rsvp == RsvpStatus.Going -> StatusBadge(stringResource(Android254Strings.EventDetailRsvpd), tone = StatusBadgeTone.Success, showIcon = true)
-                        state.rsvp is RsvpStatus.Waitlisted -> StatusBadge(stringResource(Android254Strings.EventDetailWaitlisted), tone = StatusBadgeTone.Warning, showIcon = true)
-                        else -> StatusBadge(stringResource(Android254Strings.EventDetailStatusOpen), tone = StatusBadgeTone.Success, showIcon = true)
+                    when (eventBadge(event.status, state.rsvp, state.seatStatus)) {
+                        EventDetailBadge.Cancelled -> StatusBadge(stringResource(Android254Strings.EventDetailEventCancelled), tone = StatusBadgeTone.Error, showIcon = true)
+                        EventDetailBadge.Going -> StatusBadge(stringResource(Android254Strings.EventDetailRsvpd), tone = StatusBadgeTone.Success, showIcon = true)
+                        EventDetailBadge.Waitlisted -> StatusBadge(stringResource(Android254Strings.EventDetailWaitlisted), tone = StatusBadgeTone.Warning, showIcon = true)
+                        EventDetailBadge.Full -> StatusBadge(stringResource(Android254Strings.EventDetailStatusFull), tone = StatusBadgeTone.Error, showIcon = true)
+                        EventDetailBadge.FewSeats -> StatusBadge(stringResource(Android254Strings.EventDetailStatusFewSeats), tone = StatusBadgeTone.Warning, showIcon = true)
+                        EventDetailBadge.Open -> StatusBadge(stringResource(Android254Strings.EventDetailStatusOpen), tone = StatusBadgeTone.Success, showIcon = true)
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
                         Text(stringResource(Android254Strings.EventDetailInPerson), style = Android254Theme.monoTypography.overline, color = MaterialTheme.colorScheme.primary)
@@ -239,7 +244,7 @@ private fun EventDetailBody(
                 Text(stringResource(Android254Strings.EventDetailSeats), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
                 val statTiles: @Composable (Modifier) -> Unit = { tileModifier ->
                     StatTile(stats.going, stringResource(Android254Strings.EventDetailGoing), tileModifier, StatTileTone.Primary)
-                    StatTile(stats.seatsLeft, stringResource(Android254Strings.EventDetailSeatsLeft), tileModifier)
+                    StatTile(stats.seatsLeft, stringResource(Android254Strings.EventDetailSeatsLeft), tileModifier, seatsLeftTone(state.seatStatus))
                     StatTile(stats.sessions, stringResource(Android254Strings.EventDetailSessions), tileModifier)
                 }
                 if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f) {
@@ -318,7 +323,12 @@ private fun EventDetailBody(
     if (state.cancelDialog) {
         ConfirmDialog(
             title = stringResource(Android254Strings.EventDetailCancelTitle),
-            body = stringResource(Android254Strings.EventDetailCancelBody),
+            body =
+                if (state.rsvp is RsvpStatus.Waitlisted) {
+                    stringResource(Android254Strings.EventDetailCancelWaitlistBody)
+                } else {
+                    stringResource(Android254Strings.EventDetailCancelBody)
+                },
             confirmLabel = stringResource(Android254Strings.EventDetailConfirmCancel),
             dismissLabel = stringResource(Android254Strings.EventDetailKeepRsvp),
             onConfirm = { onEvent(EventDetailEvent.ConfirmCancelClicked) },
@@ -348,10 +358,18 @@ private fun EventRsvpActions(
                     text = stringResource(Android254Strings.EventDetailTicket),
                     onClick = {},
                     modifier = Modifier.fillMaxWidth(),
-                    style = ButtonStyle.Outlined,
+                    style = ButtonStyle.Filled,
+                    leadingIcon = Android254Icons.ConfirmationNumber,
+                    glow = true,
                 )
             }
-            Button(text = stringResource(Android254Strings.EventDetailAddCalendar), onClick = { onEvent(EventDetailEvent.AddToCalendarClicked) }, modifier = Modifier.fillMaxWidth(), style = ButtonStyle.Tonal)
+            Button(
+                text = stringResource(Android254Strings.EventDetailAddCalendar),
+                onClick = { onEvent(EventDetailEvent.AddToCalendarClicked) },
+                modifier = Modifier.fillMaxWidth(),
+                style = ButtonStyle.Tonal,
+                leadingIcon = Android254Icons.CalendarMonth,
+            )
             RsvpActionButton(
                 text = stringResource(Android254Strings.EventDetailCancelRsvp),
                 pendingText =
@@ -369,8 +387,14 @@ private fun EventRsvpActions(
         }
 
         RsvpStatus.NotResponded, RsvpStatus.Cancelled -> {
+            val fullEvent = state.seatStatus == SeatStatus.Full
             RsvpActionButton(
-                text = stringResource(Android254Strings.EventDetailRsvp),
+                text =
+                    if (fullEvent) {
+                        stringResource(Android254Strings.EventDetailJoinWaitlist)
+                    } else {
+                        stringResource(Android254Strings.EventDetailRsvp)
+                    },
                 pendingText =
                     if (state.checkingStatus) {
                         checkingLabel
@@ -380,6 +404,12 @@ private fun EventRsvpActions(
                 pending = actionPending == PendingAction.Rsvp,
                 onClick = { onEvent(EventDetailEvent.RsvpClicked) },
                 modifier = Modifier.fillMaxWidth(),
+                style =
+                    if (fullEvent) {
+                        ButtonStyle.Tonal
+                    } else {
+                        ButtonStyle.Filled
+                    },
                 enabled = actionPending != PendingAction.Rsvp && !state.checkingStatus && !state.unresolved,
             )
         }
@@ -726,6 +756,10 @@ private class EventDetailPreviewProvider : PreviewParameterProvider<EventDetailP
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going, confirmationSheet = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going, cancelDialog = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Waitlisted(2))),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent.copy(attendees = CappedList(emptyList(), 168)), sampleSessions)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent.copy(attendees = CappedList(emptyList(), 180)), sampleSessions)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent.copy(attendees = CappedList(emptyList(), 180)), sampleSessions, pendingAction = PendingAction.Rsvp)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent.copy(attendees = CappedList(emptyList(), 180)), sampleSessions, rsvp = RsvpStatus.Waitlisted(2), cancelDialog = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, actionError = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, unresolved = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent.copy(status = EventStatus.Cancelled), sampleSessions, rsvp = RsvpStatus.Going)),
@@ -752,8 +786,8 @@ private val sampleEvent =
         endsAt = Instant.parse("2027-01-24T10:30:00Z"),
         doorsOpenAt = Instant.parse("2027-01-24T06:00:00Z"),
         location = EventLocation.InPerson(sampleVenue),
-        capacity = 280,
-        attendees = CappedList(emptyList(), 240),
+        capacity = 180,
+        attendees = CappedList(emptyList(), 140),
         sessionCount = 4,
         status = EventStatus.Scheduled,
         sponsors = listOf(EventSponsor(sampleSponsor, SponsorRole.Host)),
@@ -771,3 +805,30 @@ private val sampleSessions =
         Session(SessionId("session-panel"), sampleEvent.id, "Testing shared Kotlin code", "Two people who test shared code on Android and iOS, and what breaks.", SessionFormat.Panel, Instant.parse("2027-01-24T07:00:00Z"), Instant.parse("2027-01-24T07:45:00Z"), listOf(sampleFaith, sampleJoseph), SAMPLE_HALL_A, null),
         Session(SessionId("session-on-device"), sampleEvent.id, "Running models on the phone", "What fits on a phone, what does not, and how to tell the difference.", SessionFormat.Talk, Instant.parse("2027-01-24T07:45:00Z"), Instant.parse("2027-01-24T08:15:00Z"), listOf(sampleJoseph), SAMPLE_HALL_A, null),
     )
+
+@Android254ScreenPreviews
+@Composable
+private fun EventDetailWaitlistPromotedPreview() =
+    ScreenPreviewWrapper {
+        val message = stringResource(Android254Strings.EventDetailWaitlistPromoted)
+        val viewTicket = stringResource(Android254Strings.EventDetailViewTicket)
+        Box(Modifier.fillMaxSize()) {
+            EventDetailContent(
+                state =
+                    EventDetailUiState.Content(
+                        sampleEvent.copy(attendees = CappedList(emptyList(), 141)),
+                        sampleSessions,
+                        rsvp = RsvpStatus.Going,
+                    ),
+                onBack = {},
+                onRetry = {},
+            )
+            Toast(
+                message = message,
+                tone = ToastTone.Celebrate,
+                actionLabel = viewTicket,
+                onAction = {},
+                modifier = Modifier.align(Alignment.TopCenter).padding(Android254Theme.spacing.space8),
+            )
+        }
+    }

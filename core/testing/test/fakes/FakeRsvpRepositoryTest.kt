@@ -260,4 +260,59 @@ class FakeRsvpRepositoryTest {
             assertEquals(DomainResult.Failure(DomainError.Network), repository.rsvp(Fixtures.openEvent.id))
             assertEquals(RsvpStatus.NotResponded, repository.observeRsvp(Fixtures.openEvent.id).first().status)
         }
+
+    @Test
+    fun `waitlist promoted scenario keeps the RSVP waitlisted until a refresh`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(rsvpScenario = RsvpScenario.WaitlistPromoted))
+            val repository = FakeRsvpRepository(FakeSession(), conditions = conditions)
+
+            assertEquals(
+                DomainResult.Success(RsvpStatus.Waitlisted(position = 1)),
+                repository.rsvp(Fixtures.fullEvent.id).map { it.status },
+            )
+            assertEquals(RsvpStatus.Waitlisted(position = 1), repository.observeRsvp(Fixtures.fullEvent.id).first().status)
+        }
+
+    @Test
+    fun `refresh after a waitlist promotion returns going, with observed RSVP and ticket going`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(rsvpScenario = RsvpScenario.WaitlistPromoted))
+            val repository = FakeRsvpRepository(FakeSession(), conditions = conditions)
+            repository.rsvp(Fixtures.fullEvent.id)
+
+            assertEquals(
+                DomainResult.Success(RsvpStatus.Going),
+                repository.refreshRsvp(Fixtures.fullEvent.id).map { it.status },
+            )
+            assertEquals(RsvpStatus.Going, repository.observeRsvp(Fixtures.fullEvent.id).first().status)
+            val ticket = (repository.observeTicket(Fixtures.fullEvent.id).first() as DomainResult.Success).value
+            assertEquals(Fixtures.fullEvent.id, ticket.eventId)
+        }
+
+    @Test
+    fun `second refresh after a waitlist promotion still returns going`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(rsvpScenario = RsvpScenario.WaitlistPromoted))
+            val repository = FakeRsvpRepository(FakeSession(), conditions = conditions)
+            repository.rsvp(Fixtures.fullEvent.id)
+            repository.refreshRsvp(Fixtures.fullEvent.id)
+
+            assertEquals(
+                DomainResult.Success(RsvpStatus.Going),
+                repository.refreshRsvp(Fixtures.fullEvent.id).map { it.status },
+            )
+        }
+
+    @Test
+    fun `refresh while offline fails with Network and leaves the RSVP waitlisted`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(rsvpScenario = RsvpScenario.WaitlistPromoted))
+            val repository = FakeRsvpRepository(FakeSession(), conditions = conditions)
+            repository.rsvp(Fixtures.fullEvent.id)
+            conditions.set(FakeConditionsState(rsvpScenario = RsvpScenario.WaitlistPromoted, offline = true))
+
+            assertEquals(DomainResult.Failure(DomainError.Network), repository.refreshRsvp(Fixtures.fullEvent.id))
+            assertEquals(RsvpStatus.Waitlisted(position = 1), repository.observeRsvp(Fixtures.fullEvent.id).first().status)
+        }
 }

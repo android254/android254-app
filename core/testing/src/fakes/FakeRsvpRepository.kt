@@ -101,6 +101,10 @@ class FakeRsvpRepository(
                     null
                 }
 
+                RsvpScenario.WaitlistPromoted -> {
+                    promoteWaitlisted(eventId) ?: rsvpMap.value[eventId].takeIf { eventId in changedDuringScenario }
+                }
+
                 else -> {
                     rsvpMap.value[eventId].takeIf {
                         latestConditions.rsvpScenario == null || eventId in changedDuringScenario
@@ -147,7 +151,7 @@ class FakeRsvpRepository(
                 cancelledFailure()
             }
 
-            RsvpScenario.Waitlisted -> {
+            RsvpScenario.Waitlisted, RsvpScenario.WaitlistPromoted -> {
                 rsvpAs(eventId, RsvpStatus.Waitlisted(position = 1))
             }
 
@@ -225,6 +229,16 @@ class FakeRsvpRepository(
             return cancelledFailure()
         }
         return DomainResult.Success(record(eventId, status, publishImmediately))
+    }
+
+    private fun promoteWaitlisted(eventId: EventId): Rsvp? {
+        val memberId = session.signedInMemberId ?: return null
+        val event = events.firstOrNull { it.id == eventId } ?: return null
+        if (rsvpMap.value[eventId]?.status !is RsvpStatus.Waitlisted) {
+            return null
+        }
+        issueTicket(event, memberId)
+        return record(eventId, RsvpStatus.Going)
     }
 
     private fun cancelIfAllowed(eventId: EventId): DomainResult<Rsvp> {

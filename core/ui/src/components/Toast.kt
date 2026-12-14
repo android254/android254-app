@@ -185,16 +185,9 @@ internal fun ToastPill(
     val sizes = Android254Theme.sizes
     val shape = Android254Theme.shapes.toast
     val colors = MaterialTheme.colorScheme
-    Row(
-        modifier
-            .fillMaxWidth()
-            .elevation(Android254Theme.elevation.level3, shape)
-            .background(colors.inverseSurface, shape)
-            .defaultMinSize(minHeight = sizes.toastMinHeight)
-            .padding(spacing.space8),
-        horizontalArrangement = Arrangement.spacedBy(spacing.space12),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val hasAction = actionLabel != null && onAction != null
+    val stacked = stacksToastAction(hasAction, LocalDensity.current.fontScale)
+    val badge: @Composable () -> Unit = {
         if (celebrate != null && icon != null) {
             CelebrateToastBadge(celebrate, icon, badgeModifier)
         } else {
@@ -215,14 +208,8 @@ internal fun ToastPill(
                 }
             }
         }
-        Text(
-            text = message,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.inverseOnSurface,
-            maxLines = maxLines,
-            overflow = TextOverflow.Ellipsis,
-        )
+    }
+    val actionButton: @Composable () -> Unit = {
         if (actionLabel != null && onAction != null) {
             TextButton(
                 onClick = onAction,
@@ -234,7 +221,49 @@ internal fun ToastPill(
             }
         }
     }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .elevation(Android254Theme.elevation.level3, shape)
+            .background(colors.inverseSurface, shape)
+            .defaultMinSize(minHeight = sizes.toastMinHeight)
+            .padding(spacing.space8),
+        horizontalArrangement = Arrangement.spacedBy(spacing.space12),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        badge()
+        if (stacked) {
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                Text(
+                    text = message,
+                    modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.inverseOnSurface,
+                    maxLines = maxLines,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                actionButton()
+            }
+        } else {
+            Text(
+                text = message,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.inverseOnSurface,
+                maxLines = maxLines,
+                overflow = TextOverflow.Ellipsis,
+            )
+            actionButton()
+        }
+    }
 }
+
+internal const val TOAST_STACKED_ACTION_FONT_SCALE = 1.5f
+
+internal fun stacksToastAction(
+    hasAction: Boolean,
+    fontScale: Float,
+): Boolean = hasAction && fontScale >= TOAST_STACKED_ACTION_FONT_SCALE
 
 /**
  * A toast for [tone], styled from Figma: the tone's badge colour and icon, and the default pill. This is the default
@@ -690,5 +719,18 @@ private fun ToastHostInteractivePreview() {
                 Android254ToastHost(hostState = hostState, modifier = Modifier.align(Alignment.TopCenter))
             }
         }
+    }
+}
+
+@Android254ComponentPreviews
+@Composable
+private fun ToastCelebrateActionPreview() {
+    ComponentPreviewWrapper {
+        Toast(
+            message = "A seat opened up. You’re in!",
+            tone = ToastTone.Celebrate,
+            actionLabel = "View ticket",
+            onAction = {},
+        )
     }
 }
