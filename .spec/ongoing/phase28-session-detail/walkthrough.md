@@ -2,7 +2,7 @@
 
 ## Summary
 
-- Sessions can now carry topics, takeaways and resources, and speakers a tag, in the API contract and the app's model. Nothing is visible in the app yet.
+- Sessions can now carry topics, takeaways and resources, and speakers a tag, in the API contract and all through the app's data layers, so a session that was loaded once still has them offline. Nothing is visible in the app yet.
 
 ## Needs your decision
 
@@ -25,6 +25,7 @@ Full check: `./kotlin test -p android`
 |---|---|---|
 | API replies | `core/network` `EventsApiContractTest` | Sessions decode topics, takeaways, resources and the speaker tag, and read as empty when the server doesn't send them |
 | On-device storage | `core/local` `SessionContentConverterTest`, `SessionDaoTest` | The lists and speaker tag are stored and read back in order; malformed text reads as empty |
+| Repository | `core/data` `EventMappersTest`, `OfflineFirstEventRepositoryTest` | Every new field maps from the API to storage to the model; a cached session keeps them when the API fails |
 | Demo data | `core/testing` `FakeEventRepositoryTest` | The opening talk has 2 topics, 3 takeaways and 2 ready resources |
 
 ---
@@ -33,7 +34,7 @@ Full check: `./kotlin test -p android`
 
 ## Current state
 
-- Done: tasks 1 to 3. Next: task 4 (mapping in `core/data`).
+- Done: tasks 1 to 4. Next: task 6 (saved sessions, on Sonnet). Task 5 waits for Docker.
 - Branch: `feat/session-detail`, one commit per task.
 - Task 5 needs Docker and the Supabase CLI, which weren't found on this machine. Tasks 2 to 4 and 6 to 13 don't depend on it.
 - Known issues: Windows machine; the build wrapper is `./kotlin` from Git Bash or `kotlin.bat` from PowerShell. No known pre-existing test failures.
@@ -53,3 +54,7 @@ Full check: `./kotlin test -p android`
 - `core/local`: `SessionContentEntries.kt` and `SessionContentConverter.kt` store the three lists as JSON text on `SessionEntity`. `SpeakerEntity` gains `tag`.
 - Database version 3 to 4 with no migration, since destructive migration is on. The README's stale version is corrected.
 - Implemented on Sonnet from the start (heavy task).
+
+### Task 4: Mapping in core/data
+- `core/data` `EventMappers.kt`: maps the three lists and the speaker's tag from DTO to entity to domain, keeping order. The resource kind is stored as the domain enum's name.
+- The first implementer hit its turn limit. Escalated to Sonnet, which checked the work and kept it unchanged.

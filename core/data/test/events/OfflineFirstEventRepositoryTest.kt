@@ -23,8 +23,12 @@ import ke.kotlinke.android254.core.network.events.EventSponsorDto
 import ke.kotlinke.android254.core.network.events.LivePollDto
 import ke.kotlinke.android254.core.network.events.SessionDto
 import ke.kotlinke.android254.core.network.events.SessionFormat
+import ke.kotlinke.android254.core.network.events.SessionResourceDto
+import ke.kotlinke.android254.core.network.events.SessionResourceKindDto
+import ke.kotlinke.android254.core.network.events.SessionTakeawayDto
 import ke.kotlinke.android254.core.network.events.SpeakerDto
 import ke.kotlinke.android254.core.network.events.SponsorDto
+import ke.kotlinke.android254.core.network.people.TopicDto
 import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import kotlinx.coroutines.CompletableDeferred
@@ -298,6 +302,32 @@ class OfflineFirstEventRepositoryTest : RobolectricTests() {
             quietPeriod()
 
             assertEquals(listOf("Success(Cached)"), sessionLabels(seen))
+        }
+
+    @Test
+    fun cachedSessionKeepsItsTopicsTakeawaysAndResourcesWhenTheApiFails() =
+        runTest {
+            eventDao.upsertEvent(eventDto("evt_1").toGraph())
+            val content =
+                sessionDto("ses_1", title = "Talk").copy(
+                    topics = listOf(TopicDto(id = "top_compose", name = "Compose", category = "STACK")),
+                    takeaways = listOf(SessionTakeawayDto(title = "Hoist state")),
+                    resources = listOf(SessionResourceDto(kind = SessionResourceKindDto.SLIDES, url = "https://example.com/slides.pdf", detail = "PDF · 14 MB")),
+                )
+            api.session.enqueue(NetworkResult.Success(content))
+            val fresh = collect(repository.observeSession(SessionId("ses_1")))
+            awaitUntil(describe = { describeSessions(fresh) }) { sessionLabels(fresh) == listOf("Success(Talk)") }
+
+            api.session.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+            val offline = collect(repository.observeSession(SessionId("ses_1")))
+            awaitUntil(describe = { describeSessions(offline) }) { sessionLabels(offline).isNotEmpty() }
+            quietPeriod()
+
+            assertEquals(listOf("Success(Talk)"), sessionLabels(offline))
+            val cached = assertIs<DomainResult.Success<Session>>(offline.single()).value
+            assertEquals(listOf("Compose"), cached.topics.map { it.name })
+            assertEquals(listOf("Hoist state"), cached.takeaways.map { it.title })
+            assertEquals(listOf("https://example.com/slides.pdf"), cached.resources.map { it.url })
         }
 
     @Test

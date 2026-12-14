@@ -67,11 +67,11 @@ Heavy task: dispatch the implementer on Sonnet.
 **Files:** `core/data/src/events/EventMappers.kt` (edit), `core/data/test/events/EventMappersTest.kt` (edit), `core/data/test/events/OfflineFirstEventRepositoryTest.kt` (edit)
 **Pattern:** `SessionDto.toEntities()` and `SessionWithSpeakers.toDomain()` in `EventMappers.kt`
 
-- [ ] Map the three lists and the speaker's `tag` from DTO to entity and from entity to domain, keeping order. Store the resource kind as the domain enum's `name`, as `format` does. A topic's category goes through the existing `toTopicCategoryDomain()` in `PeopleMappers.kt`.
-- [ ] Tests in `EventMappersTest`: a `SessionDto` with every new field maps through the entity to the expected `Session`; one without them gives empty lists and a null tag.
-- [ ] Test in `OfflineFirstEventRepositoryTest`: after a successful `observeSession`, a second read with the API failing emits the cached session with its topics, takeaways and resources, and no failure.
-- [ ] Check: `./kotlin test -p android --include-module=data`
-- [ ] Commit: `feat(data): map session topics, takeaways and resources`
+- [x] Map the three lists and the speaker's `tag` from DTO to entity and from entity to domain, keeping order. Store the resource kind as the domain enum's `name`, as `format` does. A topic's category goes through the existing `toTopicCategoryDomain()` in `PeopleMappers.kt`.
+- [x] Tests in `EventMappersTest`: a `SessionDto` with every new field maps through the entity to the expected `Session`; one without them gives empty lists and a null tag.
+- [x] Test in `OfflineFirstEventRepositoryTest`: after a successful `observeSession`, a second read with the API failing emits the cached session with its topics, takeaways and resources, and no failure.
+- [x] Check: `./kotlin test -p android --include-module=data`
+- [x] Commit: `feat(data): map session topics, takeaways and resources`
 
 ### Task 5: Supabase migration and functions
 **Serves:** R7

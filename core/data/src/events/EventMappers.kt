@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.data.events
 
+import ke.kotlinke.android254.core.data.people.toTopicCategoryDomain
 import ke.kotlinke.android254.core.domain.common.CappedList
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventLocation
@@ -13,6 +14,9 @@ import ke.kotlinke.android254.core.domain.events.Sponsor
 import ke.kotlinke.android254.core.domain.events.SponsorRole
 import ke.kotlinke.android254.core.domain.events.Venue
 import ke.kotlinke.android254.core.domain.events.WifiInfo
+import ke.kotlinke.android254.core.domain.events.models.SessionResourceDomain
+import ke.kotlinke.android254.core.domain.events.models.SessionResourceKindDomain
+import ke.kotlinke.android254.core.domain.events.models.SessionTakeawayDomain
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.MemberId
@@ -20,14 +24,19 @@ import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.ids.SpeakerId
 import ke.kotlinke.android254.core.domain.ids.SponsorId
 import ke.kotlinke.android254.core.domain.ids.TagId
+import ke.kotlinke.android254.core.domain.ids.TopicId
 import ke.kotlinke.android254.core.domain.ids.VenueId
 import ke.kotlinke.android254.core.domain.people.MemberSummary
 import ke.kotlinke.android254.core.domain.people.MemberTag
+import ke.kotlinke.android254.core.domain.people.Topic
 import ke.kotlinke.android254.core.local.events.EventEntity
 import ke.kotlinke.android254.core.local.events.EventGraph
 import ke.kotlinke.android254.core.local.events.EventWithDetails
 import ke.kotlinke.android254.core.local.events.MemberSummaryEntity
 import ke.kotlinke.android254.core.local.events.SessionEntity
+import ke.kotlinke.android254.core.local.events.SessionResourceEntry
+import ke.kotlinke.android254.core.local.events.SessionTakeawayEntry
+import ke.kotlinke.android254.core.local.events.SessionTopicEntry
 import ke.kotlinke.android254.core.local.events.SessionWithSpeakers
 import ke.kotlinke.android254.core.local.events.SpeakerEntity
 import ke.kotlinke.android254.core.local.events.SponsorEntity
@@ -36,6 +45,7 @@ import ke.kotlinke.android254.core.network.events.EventDto
 import ke.kotlinke.android254.core.network.events.EventLocationDto
 import ke.kotlinke.android254.core.network.events.EventSponsorDto
 import ke.kotlinke.android254.core.network.events.SessionDto
+import ke.kotlinke.android254.core.network.events.SessionResourceKindDto
 import ke.kotlinke.android254.core.network.events.SpeakerDto
 import ke.kotlinke.android254.core.network.events.SponsorDto
 import ke.kotlinke.android254.core.network.events.VenueDto
@@ -93,6 +103,9 @@ internal fun SessionDto.toEntities(): Pair<SessionEntity, List<SpeakerEntity>> =
         room = room,
         pollOpen = poll?.isOpen,
         pollSponsorId = poll?.sponsor?.id,
+        topics = topics.map { SessionTopicEntry(topicId = it.id, name = it.name, category = it.category, description = it.description) },
+        takeaways = takeaways.map { SessionTakeawayEntry(title = it.title, description = it.description) },
+        resources = resources.map { SessionResourceEntry(kind = it.kind.toDomain().name, url = it.url, detail = it.detail) },
     ) to speakers.map { it.toEntity() }
 
 // Entity → domain.
@@ -136,6 +149,9 @@ internal fun SessionWithSpeakers.toDomain(): Session =
         speakers = speakers.map { it.toDomain() },
         room = session.room,
         poll = session.pollOpen?.let { LivePoll(sponsor = pollSponsor?.toDomain(), isOpen = it) },
+        topics = session.topics.map { Topic(id = TopicId(it.topicId), name = it.name, category = it.category.toTopicCategoryDomain(), description = it.description) },
+        takeaways = session.takeaways.map { SessionTakeawayDomain(title = it.title, description = it.description) },
+        resources = session.resources.map { SessionResourceDomain(kind = SessionResourceKindDomain.valueOf(it.kind), url = it.url, detail = it.detail) },
     )
 
 private fun EventWithDetails.location(): EventLocation {
@@ -180,7 +196,7 @@ private fun VenueEntity.toDomain(): Venue {
     )
 }
 
-private fun SpeakerDto.toEntity(): SpeakerEntity = SpeakerEntity(id, name, headline, company, avatarUrl, bio, memberId)
+private fun SpeakerDto.toEntity(): SpeakerEntity = SpeakerEntity(id, name, headline, company, avatarUrl, bio, memberId, tag)
 
 private fun SpeakerEntity.toDomain(): Speaker =
     Speaker(
@@ -191,6 +207,7 @@ private fun SpeakerEntity.toDomain(): Speaker =
         avatarUrl = avatarUrl,
         bio = bio,
         memberId = memberId?.let(::MemberId),
+        tag = tag,
     )
 
 private fun MemberSummaryEntity.toDomain(): MemberSummary = MemberSummary(MemberId(id), displayName, githubHandle, avatarUrl, tags = tags.map { MemberTag(TagId(it.tagId), it.label) })
@@ -205,6 +222,13 @@ private fun SponsorRoleDto.toDomain(): SponsorRole =
     when (this) {
         SponsorRoleDto.HOST -> SponsorRole.Host
         SponsorRoleDto.SUPPORT -> SponsorRole.Support
+    }
+
+private fun SessionResourceKindDto.toDomain(): SessionResourceKindDomain =
+    when (this) {
+        SessionResourceKindDto.SLIDES -> SessionResourceKindDomain.Slides
+        SessionResourceKindDto.DEMO_REPO -> SessionResourceKindDomain.DemoRepo
+        SessionResourceKindDto.RECORDING -> SessionResourceKindDomain.Recording
     }
 
 private fun SessionFormatDto.toDomain(): SessionFormat =
