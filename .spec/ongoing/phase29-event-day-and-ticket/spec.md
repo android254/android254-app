@@ -25,7 +25,7 @@
 - "Show my ticket" on event detail, "View ticket" on the waitlist toast, and "Show my ticket" on the Events tab's featured card open the ticket. Back returns to where the member was.
 - Tapping the featured card itself still opens event detail.
 - The screen is reported to analytics as `Ticket` and survives process death.
-- **Check:** `AppKeysTest` for the name and saved state; an `EventsViewModel` test; the Maestro flow.
+- **Check:** `AppKeysTest` for the name and saved state; an `EventsViewModel` test; opening and leaving the ticket on a real phone.
 
 ### R5. When Home is in event-day mode
 - Home is in event-day mode when its next meetup is in person, the member's RSVP is Going, and `isEventDay(event, now)` is true.
@@ -63,7 +63,7 @@
 ### R10. Event day in demo mode
 - A debug build launched with `demo: true` and `eventDay: true` runs its clock at 23 January 2027, 9:20 AM EAT, so Home opens in event-day mode with the opening talk on now.
 - Without `eventDay`, or in a release build, the clock is the system clock.
-- **Check:** `DemoModeTest`; the Maestro flow.
+- **Check:** `DemoModeTest`; launching with both arguments on a real phone.
 
 ## Non-Functional Requirements
 

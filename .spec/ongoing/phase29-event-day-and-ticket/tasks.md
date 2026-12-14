@@ -3,22 +3,44 @@
 Module names differ from paths: `core/platform` is `platform`, `core/testing` is `testing`, the features are `events-impl` and `home-impl`. Use `-p android --include-module=<name>`, not `-m`. On Windows the wrapper is `kotlin.bat`. Don't boot an emulator, run `./kotlin run` or use adb. Don't add comments or KDoc (see `.claude/rules/code-structure.md`). Copy uses the typographic apostrophe (’). Every new string goes in `core/ui/composeResources/values/strings.xml` with an accessor in `core/ui/src/resources/Android254Strings.kt`.
 
 ```
-Ticket (#98, #100)
-1. Contract status
-2. Full brightness ─────────┐
-3. Ticket key and ViewModel ┴─> 4. Ticket screen ──> 5. Open it from event detail and Events
+PR 1 (#98)    1. Contract status
 
-Event day on Home (#99)
-6. Clipboard service ──┐
-7. Event-day model ────┴─> 8. HomeViewModel (after 3) ──> 10. Event-day Home (after 9)
-                       └─> 9. Event-day sections
+PR 2 (#100)   2. Full brightness ──────────┐
+              3. Ticket key and ViewModel ─┴─> 4. Ticket screen ─> 5. Open it from event detail and Events
 
-Offline (#101)
-4 ──> 11. Ticket offline
-10 ─> 12. Home offline
+PR 3 (#99)    6. Clipboard service ─┐
+              7. Event-day model ───┴─> 8. HomeViewModel ─> 9. Sections ─> 10. Event-day Home ─> 11. Demo event day
 
-13. Demo event day (after 8) ──> 14. Maestro flow and full checks (last)
+PR 4 (#101)   12. Ticket offline ─> 13. Home offline ─> 14. Final checks
 ```
+
+## Pull requests
+
+- One branch and one PR per sub-issue, in the order above. Each starts from `main` after the one before it is merged.
+- Each PR has `Closes #<its issue>`. Before opening it, run `./kotlin test -p android`, `./kotlin build -m androidApp -p android` and `scripts/lint.sh`.
+- #98 also needs the backend team's agreement. If that hasn't happened, PR 1 says `Part of #98` and the issue stays open.
+
+## Screenshots
+
+No Maestro. After the last coding task of PRs 2, 3 and 4, stop and give the maintainer that PR's list with the launch command. The maintainer takes the shots on a real phone and shares the folder. The main session then views every image, compares it with Figma and lists what needs fixing. The PR is opened once they look right.
+
+Take each shot in light and dark at normal font size. Take the ones marked (200%) again at 200% font, in light only. Name files like `ticket-light.png`.
+
+Launch with `adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez demo true`. For event day, add `--ez eventDay true`.
+
+| PR | Shot | How to get there |
+|---|---|---|
+| 2 | `ticket` (200%) | Events → 23 January 2027 → the meetup → Show my ticket |
+| 3 | `event-day-top` (200%) | Event-day launch; Home opens on it |
+| 3 | `event-day-bottom` (200%) | Scroll Home to the end |
+| 3 | `ticket-today` | Tap the ticket card |
+| 3 | `wifi-copied` | Tap Copy on the Wi-Fi row |
+| 3 | `home-normal` | Normal demo launch, to show Home is unchanged |
+| 4 | `event-day-offline` (200%) | Event-day launch, then airplane mode on |
+| 4 | `ticket-offline` (200%) | From there, tap the ticket card |
+
+PR 4 also needs a screen recording in airplane mode that opens Home and the ticket, as #101 asks.
+
 
 ---
 
@@ -171,31 +193,7 @@ Heavy task: dispatch the implementer on Sonnet. Read `core/ui/README.md` (Sectio
 - [ ] Check: `./kotlin test -p android --include-module=home-impl`; `./kotlin build -m androidApp -p android`; compare the previews with Figma `199:6970` and `199:21833`.
 - [ ] Commit: `feat(home): show event-day mode on Home`
 
-### Task 11: Ticket offline
-**Serves:** R8
-**Files:** `feature/events/events-impl/src/ticket/viewmodel/TicketUiState.kt` (edit), `feature/events/events-impl/src/ticket/viewmodel/TicketViewModel.kt` (edit), `feature/events/events-impl/src/ticket/TicketContent.kt` (edit), `feature/events/events-impl/src/EventsModule.kt` (edit), `feature/events/events-impl/test/ticket/viewmodel/TicketViewModelTest.kt` (edit), `core/ui/composeResources/values/strings.xml` (edit), `core/ui/src/resources/Android254Strings.kt` (edit)
-**Pattern:** `core/testing/src/connectivity/FakeConnectivityMonitor.kt` for the tests
-
-- [ ] Add `connectivityMonitor: ConnectivityMonitor` to `TicketViewModel` and its Koin binding, and `offline: Boolean = false` to `Content`. Going offline or online changes only that flag.
-- [ ] When `offline`, the note is the R8 title and body with `Android254Icons.CheckCircle`. Otherwise it's the brightness note.
-- [ ] Tests: going offline sets the flag and keeps the same ticket; coming back clears it; opening while offline starts with it set.
-- [ ] Add an offline preview to the provider.
-- [ ] Check: `./kotlin test -p android --include-module=events-impl --include-module=shared`; compare the preview with Figma `199:21965`.
-- [ ] Commit: `feat(events): show the offline note on the ticket`
-
-### Task 12: Home offline
-**Serves:** R8
-**Files:** `feature/home/home-impl/src/home/viewmodel/HomeUiState.kt` (edit), `feature/home/home-impl/src/home/viewmodel/HomeViewModel.kt` (edit), `feature/home/home-impl/src/HomeModule.kt` (edit), `feature/home/home-impl/src/home/HomeEventDayBody.kt` (edit), `feature/home/home-impl/src/home/HomeContent.kt` (edit), `feature/home/home-impl/test/home/viewmodel/HomeViewModelTest.kt` (edit), `core/ui/composeResources/values/strings.xml` (edit), `core/ui/src/resources/Android254Strings.kt` (edit)
-**Pattern:** task 11's change to `TicketViewModel`
-
-- [ ] Add `connectivityMonitor: ConnectivityMonitor` to `HomeViewModel` and `HomeModule`, and `offline: Boolean = false` to `HomeUiState`.
-- [ ] When `offline`, `HomeEventDayBody` starts with a Neutral `InlineNote` with `Android254Icons.Warning` and the R8 text, above the header. Normal Home doesn't use the flag.
-- [ ] Tests: going offline on the event day sets the flag and leaves `eventDay` unchanged; coming back clears it.
-- [ ] Add an offline preview to `HomeContent`.
-- [ ] Check: `./kotlin test -p android --include-module=home-impl --include-module=shared`; compare the preview with Figma `199:21854`.
-- [ ] Commit: `feat(home): show the offline note on event day`
-
-### Task 13: Demo event day
+### Task 11: Demo event day
 **Serves:** R10
 **Files:** `shared/src/demo/DemoMode.kt` (edit), `shared/src/demo/EventDayClock.kt` (new), `shared/src/di/RepositoryModule.kt` (edit), `androidApp/src/MainActivity.kt` (edit), `iosApp/src/ViewController.kt` (edit), `shared/test/demo/DemoModeTest.kt` (edit)
 **Pattern:** `DEMO_MODE_ARGUMENT` and `enableDemoMode()` in `DemoMode.kt`
@@ -208,15 +206,34 @@ Heavy task: dispatch the implementer on Sonnet. Read `core/ui/README.md` (Sectio
 - [ ] Check: `./kotlin test -p android --include-module=shared`; `./kotlin build -m androidApp -p android`
 - [ ] Commit: `feat(demo): add an event-day clock to demo mode`
 
-### Task 14: Maestro flow and full checks
-**Serves:** R4, R6, R8, R10, NF1
-**Files:** `.maestro/flows/event-day.yaml` (new), `.maestro/subflows/launch-event-day.yaml` (new), `docs/screenshots.md` (edit), `.claude/skills/device-screenshots/SKILL.md` (edit)
-**Pattern:** `.maestro/flows/session-detail.yaml` and `.maestro/subflows/launch-home.yaml`
-**Skill:** `device-screenshots` (for the flow's conventions; a person runs it on a phone)
+### Task 12: Ticket offline
+**Serves:** R8
+**Files:** `feature/events/events-impl/src/ticket/viewmodel/TicketUiState.kt` (edit), `feature/events/events-impl/src/ticket/viewmodel/TicketViewModel.kt` (edit), `feature/events/events-impl/src/ticket/TicketContent.kt` (edit), `feature/events/events-impl/src/EventsModule.kt` (edit), `feature/events/events-impl/test/ticket/viewmodel/TicketViewModelTest.kt` (edit), `core/ui/composeResources/values/strings.xml` (edit), `core/ui/src/resources/Android254Strings.kt` (edit)
+**Pattern:** `core/testing/src/connectivity/FakeConnectivityMonitor.kt` for the tests
 
-- [ ] `launch-event-day.yaml` launches with `demo: true` and `eventDay: true`, then waits for "It’s meetup day.*".
-- [ ] `event-day.yaml` takes `01-event-day`, scrolls to "Today’s host" for `02-event-day-venue`, scrolls back up, opens the ticket card, asserts "Your ticket", takes `03-ticket`, goes back and asserts "It’s meetup day.*".
-- [ ] Add `event-day` to the flow list in `docs/screenshots.md`, and the `eventDay` argument to the skill's demo-mode note.
-- [ ] List these for a person in the walkthrough's "Test it yourself": run `event-day`, `home`, `events` and `event-detail` in light and dark; check that brightness rises on the ticket and returns on leaving; scan the QR code with another phone; copy the Wi-Fi password; record airplane mode on Home and the ticket (needed for #101); go through both screens with TalkBack.
+- [ ] Add `connectivityMonitor: ConnectivityMonitor` to `TicketViewModel` and its Koin binding, and `offline: Boolean = false` to `Content`. Going offline or online changes only that flag.
+- [ ] When `offline`, the note is the R8 title and body with `Android254Icons.CheckCircle`. Otherwise it's the brightness note.
+- [ ] Tests: going offline sets the flag and keeps the same ticket; coming back clears it; opening while offline starts with it set.
+- [ ] Add an offline preview to the provider.
+- [ ] Check: `./kotlin test -p android --include-module=events-impl --include-module=shared`; compare the preview with Figma `199:21965`.
+- [ ] Commit: `feat(events): show the offline note on the ticket`
+
+### Task 13: Home offline
+**Serves:** R8
+**Files:** `feature/home/home-impl/src/home/viewmodel/HomeUiState.kt` (edit), `feature/home/home-impl/src/home/viewmodel/HomeViewModel.kt` (edit), `feature/home/home-impl/src/HomeModule.kt` (edit), `feature/home/home-impl/src/home/HomeEventDayBody.kt` (edit), `feature/home/home-impl/src/home/HomeContent.kt` (edit), `feature/home/home-impl/test/home/viewmodel/HomeViewModelTest.kt` (edit), `core/ui/composeResources/values/strings.xml` (edit), `core/ui/src/resources/Android254Strings.kt` (edit)
+**Pattern:** task 12's change to `TicketViewModel`
+
+- [ ] Add `connectivityMonitor: ConnectivityMonitor` to `HomeViewModel` and `HomeModule`, and `offline: Boolean = false` to `HomeUiState`.
+- [ ] When `offline`, `HomeEventDayBody` starts with a Neutral `InlineNote` with `Android254Icons.Warning` and the R8 text, above the header. Normal Home doesn't use the flag.
+- [ ] Tests: going offline on the event day sets the flag and leaves `eventDay` unchanged; coming back clears it.
+- [ ] Add an offline preview to `HomeContent`.
+- [ ] Check: `./kotlin test -p android --include-module=home-impl --include-module=shared`; compare the preview with Figma `199:21854`.
+- [ ] Commit: `feat(home): show the offline note on event day`
+
+### Task 14: Final checks
+**Serves:** R1 to R10, NF1, NF2
+**Files:** `.spec/ongoing/phase29-event-day-and-ticket/walkthrough.md` (edit)
+
+- [ ] List these for a person in the walkthrough's "Test it yourself": brightness rises on the ticket and returns on leaving; another phone can scan the QR code; the Wi-Fi password copies and pastes; Home and the ticket work in airplane mode; both screens read well with TalkBack.
 - [ ] Check: `./kotlin test -p android`; `./kotlin build -m androidApp -p android`; `scripts/lint.sh --format`, then `scripts/lint.sh`
-- [ ] Commit: `test(home): add the event-day screenshot flow`
+- [ ] Commit: `docs: add the phase 29 manual checks`

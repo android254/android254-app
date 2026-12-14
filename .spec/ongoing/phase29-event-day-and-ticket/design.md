@@ -40,7 +40,12 @@
 **Why:** One time format on Home, no promise of a poll that can't be opened, and states that real data can reach.
 **Tradeoff:** These need the designer's eye.
 
+### Screenshots are taken by hand
+**Decision:** No Maestro flow in this phase. `tasks.md` lists the screenshots for each PR, the maintainer takes them on a real phone and shares the folder, and the main session views them against Figma.
+**Why:** The maintainer asked for it.
+**Tradeoff:** The new screens have no repeatable screenshot run. A flow can be added later.
+
 ### Demo mode can pretend it's the meetup
 **Decision:** The launch argument `eventDay` makes demo mode bind a fixed `Clock`. Home and `FakeEventRepository` take their clock from Koin.
-**Why:** The mode shows on one real date, and the issues ask for real-device screenshots. An argument works from Maestro, where changing a phone's date doesn't.
+**Why:** The mode shows on one real date, and the issues ask for real-device screenshots. An argument gives the same screen every time, without changing the phone's date.
 **Tradeoff:** The clock stands still, so the change from now to next can't be watched this way. The ViewModel tests cover it.

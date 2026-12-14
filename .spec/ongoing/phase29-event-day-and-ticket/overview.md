@@ -10,7 +10,16 @@ Get a member from home to the door and through the day: a QR ticket they can sho
 - **Event day on Home (#99):** on the day of a meetup the member is going to, Home shows the doors-open time, their ticket, what's on now and next, the venue with Wi-Fi details to copy, and the host.
 - **Offline (#101):** both screens keep working from the cache, with a note that says so.
 - The ticket contract section reviewed, with live and pending endpoints listed (#98).
-- A demo-mode launch argument that sets the app's clock to the meetup, for screenshots and Maestro.
+- A demo-mode launch argument that sets the app's clock to the meetup, so a person can take the event-day screenshots.
+
+## Pull Requests
+
+One PR per sub-issue, merged in this order:
+
+1. #98: task 1
+2. #100: tasks 2 to 5
+3. #99: tasks 6 to 11
+4. #101: tasks 12 to 14
 
 ## Out of Scope
 
@@ -18,6 +27,7 @@ Get a member from home to the door and through the day: a QR ticket they can sho
 - **The "Checked in · Welcome" toast** (Figma `291:32144`). Issue #100 says to confirm it first, and check-in is the next Track 2 feature.
 - **The organiser's check-in scanner.**
 - **"Live poll open"** on the session that's on now. There is no poll to open (phase 28 left it out).
+- **Maestro flows.** The maintainer takes the screenshots by hand from the list in `tasks.md`.
 - Tablet and foldable ticket layouts (post-MVP), the drawer and the notification bell.
 - Event-day mode for online events, for members who aren't going, and for meetups outside the chapter Home shows.
 
