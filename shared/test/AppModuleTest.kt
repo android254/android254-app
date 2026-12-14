@@ -12,6 +12,8 @@ import ke.kotlinke.android254.core.platform.push.NoPushTokenSource
 import ke.kotlinke.android254.core.platform.push.PushTokenRegistration
 import ke.kotlinke.android254.core.platform.push.PushTokenSource
 import ke.kotlinke.android254.core.testing.fakes.FakePushTokenRegistrar
+import ke.kotlinke.android254.feature.events.api.EventDetailKey
+import ke.kotlinke.android254.feature.events.api.SessionDetailKey
 import ke.kotlinke.android254.feature.jobs.api.JobDetailKey
 import ke.kotlinke.android254.feature.people.api.MemberProfileKey
 import ke.kotlinke.android254.navigation.DeepLinkInbox
@@ -56,9 +58,10 @@ class AppModuleTest {
     fun `app modules give one entry installer per root and placeholder key`() {
         initKoin()
         val koin = KoinPlatformTools.defaultContext().get()
-        assertEquals(15, koin.getAll<EntryInstaller>().size)
+        assertEquals(16, koin.getAll<EntryInstaller>().size)
         val provider = koin.navigationEntryProvider()
         assertNotEquals(provider(MemberProfileKey("member-1")).contentKey, provider(JobDetailKey("job-1")).contentKey)
+        assertNotEquals(provider(SessionDetailKey("session-1")).contentKey, provider(EventDetailKey("session-1")).contentKey)
     }
 
     @Test

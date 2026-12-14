@@ -1,7 +1,10 @@
 package ke.kotlinke.android254.core.domain.events
 
+import ke.kotlinke.android254.core.domain.events.models.SessionResourceDomain
+import ke.kotlinke.android254.core.domain.events.models.SessionTakeawayDomain
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.SessionId
+import ke.kotlinke.android254.core.domain.people.Topic
 import kotlin.time.Instant
 
 /**
@@ -17,6 +20,9 @@ import kotlin.time.Instant
  * @property speakers the people presenting the session, in order.
  * @property room the room the session is in, or null when it has no room yet.
  * @property poll the live poll running during the session, or null when there is none.
+ * @property topics the topics the session covers, in server order.
+ * @property takeaways what attendees will learn, in server order.
+ * @property resources the slides, demo repo and recording, in server order.
  * @throws IllegalArgumentException when [endsAt] is before [startsAt].
  */
 data class Session(
@@ -30,6 +36,9 @@ data class Session(
     val speakers: List<Speaker>,
     val room: String?,
     val poll: LivePoll?,
+    val topics: List<Topic> = emptyList(),
+    val takeaways: List<SessionTakeawayDomain> = emptyList(),
+    val resources: List<SessionResourceDomain> = emptyList(),
 ) {
     init {
         require(endsAt >= startsAt) { "A session cannot end before it starts" }

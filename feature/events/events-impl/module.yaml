@@ -4,6 +4,7 @@ product:
 
 dependencies:
   - //feature/events/events-api
+  - //feature/people/people-api
   - //core/ui
   - //core/domain
   - //core/navigation

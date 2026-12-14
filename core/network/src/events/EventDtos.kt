@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.network.events
 
+import ke.kotlinke.android254.core.network.people.TopicDto
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
@@ -160,6 +161,9 @@ enum class SponsorRole {
  * @property speakers the speakers of the session.
  * @property room the room the session is in, or null when unset.
  * @property poll the live poll of the session, or null when it has none.
+ * @property topics the topics the session covers, in server order.
+ * @property takeaways what attendees learn, in server order.
+ * @property resources the slides, demo repo and recording, in server order.
  */
 @Serializable
 data class SessionDto(
@@ -173,6 +177,9 @@ data class SessionDto(
     val speakers: List<SpeakerDto>,
     val room: String?,
     val poll: LivePollDto?,
+    val topics: List<TopicDto> = emptyList(),
+    val takeaways: List<SessionTakeawayDto> = emptyList(),
+    val resources: List<SessionResourceDto> = emptyList(),
 )
 
 /** The kind of a [SessionDto]. The names are the contract's values. */
@@ -185,6 +192,26 @@ enum class SessionFormat {
     BREAK,
 }
 
+@Serializable
+data class SessionTakeawayDto(
+    val title: String,
+    val description: String? = null,
+)
+
+@Serializable
+enum class SessionResourceKindDto {
+    SLIDES,
+    DEMO_REPO,
+    RECORDING,
+}
+
+@Serializable
+data class SessionResourceDto(
+    val kind: SessionResourceKindDto,
+    val url: String? = null,
+    val detail: String? = null,
+)
+
 /**
  * A speaker on a session, from `docs/api/contract.md` → Meetups → Models.
  *
@@ -195,6 +222,7 @@ enum class SessionFormat {
  * @property avatarUrl the avatar image URL, or null when the speaker has none.
  * @property bio the longer bio, or null when unset.
  * @property memberId the ID of the speaker's member profile, or null when the speaker has none.
+ * @property tag a short badge for the speaker, such as a community programme, or null when unset.
  */
 @Serializable
 data class SpeakerDto(
@@ -205,6 +233,7 @@ data class SpeakerDto(
     val avatarUrl: String?,
     val bio: String?,
     val memberId: String?,
+    val tag: String? = null,
 )
 
 /**

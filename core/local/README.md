@@ -15,7 +15,7 @@ network models by field, not by import.
 - `InstantConverter`: Room type converter that stores `kotlin.time.Instant` as epoch milliseconds.
 - `InstantConverter.fromInstant(value)`: `Instant?` to `Long?` (epoch millis).
 - `InstantConverter.toInstant(value)`: `Long?` to `Instant?`.
-- `Android254Database`: the app's Room database (version 1), with one DAO accessor per area: `venueDao()`, `eventDao()`, `sessionDao()`, `myAttendanceDao()`, `remoteKeyDao()`, `chapterTopicDao()`, `memberDao()`, `jobDao()`, `connectionDao()`, `notificationDao()` and `talkSubmissionDao()`.
+- `Android254Database`: the app's Room database (version 4), with one DAO accessor per area: `venueDao()`, `eventDao()`, `sessionDao()`, `myAttendanceDao()`, `remoteKeyDao()`, `chapterTopicDao()`, `memberDao()`, `jobDao()`, `connectionDao()`, `notificationDao()` and `talkSubmissionDao()`.
 - `Android254DatabaseConstructor`: expect object Room's KSP processor implements per platform for `Android254Database`.
 - `buildAndroid254Database(builder)`: finishes a platform builder with the bundled SQLite driver and IO dispatching.
 - `android254DatabaseBuilder(context)` (Android): builder for `android254.db` at the app's database path.
@@ -49,8 +49,12 @@ network models by field, not by import.
 - `EventDao.replaceChapterList(chapterId, eventIds, nextCursor, syncedAt)`: in one transaction, replaces the chapter's list with `eventIds` at positions `0..n-1` and stores the remote key with `lastSyncedAt = syncedAt`.
 - `EventDao.remoteKey(chapterId)`: returns the chapter's remote key, or `null` when it has none.
 - `EventDao.clearChapterList(chapterId)`: removes only that chapter's list memberships and remote key. Events and sessions stay cached.
-- `SessionEntity`: cached session (table `sessions`), cascading from `events` and indexed by `eventId`; poll flattened into `pollOpen` and `pollSponsorId`.
-- `SpeakerEntity`: cached speaker (table `speakers`).
+- `SessionEntity`: cached session (table `sessions`), cascading from `events` and indexed by `eventId`; poll flattened into `pollOpen` and `pollSponsorId`; `topics`, `takeaways` and `resources` are stored as JSON lists through `SessionContentConverter`, each defaulting to empty.
+- `SpeakerEntity`: cached speaker (table `speakers`), with a nullable `tag` badge.
+- `SessionTopicEntry`: a session topic stored in `SessionEntity.topics` (`topicId`, `name`, nullable `category` and `description`).
+- `SessionTakeawayEntry`: a takeaway stored in `SessionEntity.takeaways` (`title`, nullable `description`).
+- `SessionResourceEntry`: a resource stored in `SessionEntity.resources` (`kind` name, nullable `url` and `detail`).
+- `SessionContentConverter`: Room type converter that stores each of those lists as a JSON array, keeping order; an unreadable value reads as an empty list.
 - `SessionSpeakerCrossRef`: link between a session and a speaker, with `position` (table `session_speakers`).
 - `SessionWithSpeakers`: a session read with its `speakers` in display order and its `pollSponsor`, or null.
 - `SessionSpeakerWithSpeaker`: a speaker link read with its speaker.
@@ -184,6 +188,7 @@ network models by field, not by import.
 - `createAppPreferences(path)`: creates a real `AppPreferences` stored at an okio path, for tests in other modules. App code still resolves `AppPreferences` through Koin.
 - `AppPreferences(store)`: small on-device settings over an `AppPreferencesDataStore`. `theme` (default `System`, an unknown stored name reads as `System`), `homeChapterId` (default `null`), `onboardedMemberId` (the member who finished onboarding on this device, default `null`).
 - `AppPreferences.setTheme(theme)`, `setHomeChapterId(id)` (`null` removes it), `setOnboardedMemberId(id)`: store a setting.
+- `AppPreferences.savedSessionIds`: the IDs of the sessions saved on this device (default empty). `setSessionSaved(id, saved)` adds or removes one in a single edit, and `clearSavedSessions()` empties the set without touching other settings.
 - `AppPreferences.clear()`: removes every setting, so each reads as its default.
 
 ### secure

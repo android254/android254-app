@@ -140,6 +140,7 @@ implementation, change its line there. The other bindings stay as they are.
 - `FakeAuthRepository.githubSignInUrl()`: a fixed GitHub sign-in URL.
 - `FakeAuthRepository.completeGithubSignIn(code)`: signs in as `Fixtures.me` for a non-blank code, and fails with `Validation` for a blank one.
 - `FakeAuthRepository.continueAsGuest()`: sets the viewer to `Guest`.
+- `FakeSavedSessionRepository(saved, conditions)`: the in-memory `SavedSessionRepository`. `savedSessionIds` mirrors a `MutableStateFlow`, and `setSaved` runs under the `FakeConditions` write rules, so an injected `writeFailure` returns the failure and leaves the set unchanged.
 - `FakeAuthRepository.signOut()`: sets the viewer to `SignedOut`.
 - `ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository`: the in-memory member repository, which follows the shared `FakeSession`.
 - `FakeMemberRepository.observeMe()`: the signed-in member, or `Unauthorized` for a guest or signed-out viewer.

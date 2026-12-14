@@ -241,6 +241,28 @@ class SessionDaoTest : RobolectricTests() {
         }
 
     @Test
+    fun upsertSessionReadsBackContentListsAndSpeakerTag() =
+        runTest {
+            eventDao.upsertEvent(EventGraph(event, venue = null, sponsors = emptyList(), attendees = emptyList()))
+            val tagged = ada.copy(tag = "Google Developer Expert")
+            val rich =
+                session("a", startsAt = 1_774_001_000_000L).copy(
+                    topics = listOf(SessionTopicEntry("compose", "Compose", "Android", null), SessionTopicEntry("arch", "Architecture", null, "Layers")),
+                    takeaways = listOf(SessionTakeawayEntry("One", "First"), SessionTakeawayEntry("Two", null)),
+                    resources = listOf(SessionResourceEntry("SLIDES", "https://example.com/s", "PDF"), SessionResourceEntry("RECORDING", null, null)),
+                )
+
+            dao.upsertSessions(event.id, listOf(rich to listOf(tagged)))
+            dao.upsertSession(rich, listOf(tagged))
+
+            val read = dao.observeSession("a").first()!!
+            assertEquals(rich.topics, read.session.topics)
+            assertEquals(rich.takeaways, read.session.takeaways)
+            assertEquals(rich.resources, read.session.resources)
+            assertEquals("Google Developer Expert", read.speakers.single().tag)
+        }
+
+    @Test
     fun upsertSessionResolvesItsPollSponsor() =
         runTest {
             eventDao.upsertEvent(EventGraph(event, venue = null, sponsors = listOf(sponsor to "Host"), attendees = emptyList()))

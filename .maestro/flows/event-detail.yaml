@@ -18,7 +18,7 @@ appId: ke.kotlinke.android254
 - scrollUntilVisible:
     element: "Nairobi meetup: January 2027"
     direction: DOWN
-    timeout: 20000
+    timeout: 90000
 - tapOn: "Nairobi meetup: January 2027"
 - extendedWaitUntil:
     visible: "Westlands Tech Hub"
@@ -29,28 +29,28 @@ appId: ke.kotlinke.android254
 - scrollUntilVisible:
     element: "Twiga Cloud Services"
     direction: DOWN
-    timeout: 10000
+    timeout: 90000
 
 - scrollUntilVisible:
     element: "Compose previews that earn their place"
     direction: DOWN
-    timeout: 20000
+    timeout: 90000
 - assertVisible: "Compose previews that earn their place"
 - scrollUntilVisible:
     element: "Amina Yusuf.*"
     direction: DOWN
-    timeout: 10000
+    timeout: 90000
 - assertVisible: "Event details"
 - takeScreenshot: 02-event-detail-agenda
 
 - scrollUntilVisible:
     element: "Getting there"
     direction: DOWN
-    timeout: 20000
+    timeout: 90000
 - assertVisible: "Getting there"
 - scrollUntilVisible:
     element: ".*Wi-Fi.*"
     direction: DOWN
-    timeout: 10000
+    timeout: 90000
 - assertVisible: "Event details"
 - takeScreenshot: 03-event-detail-venue

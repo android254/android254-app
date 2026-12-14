@@ -75,9 +75,12 @@ It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-dateti
 - `SponsorDto(...)`: a sponsor.
 - `EventSponsorDto(sponsor, role)`: a sponsor's part in an event.
 - `SponsorRole` (enum): `HOST`, `SUPPORT`.
-- `SessionDto(...)`: a session within an event.
+- `SessionDto(...)`: a session within an event, with its `topics`, `takeaways` and `resources` (each defaults to empty).
 - `SessionFormat` (enum): `TALK`, `PANEL`, `WORKSHOP`, `LIGHTNING`, `BREAK`.
-- `SpeakerDto(...)`: a speaker on a session.
+- `SessionTakeawayDto(title, description)`: one takeaway of a session.
+- `SessionResourceDto(kind, url, detail)`: a session's slides, demo repo or recording; a null `url` means not ready.
+- `SessionResourceKindDto` (enum): `SLIDES`, `DEMO_REPO`, `RECORDING`.
+- `SpeakerDto(...)`: a speaker on a session, with an optional `tag`.
 - `LivePollDto(sponsor, isOpen)`: a session's live poll.
 - `EventsApi` (interface): the event and session endpoints.
 - `EventsApi.getChapterEvents(chapterId, cursor, limit)`: `GET chapters/{chapterId}/events`, giving `PageDto<EventDto>`.

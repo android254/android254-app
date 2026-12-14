@@ -5,15 +5,22 @@ import ke.kotlinke.android254.core.data.support.RobolectricTests
 import ke.kotlinke.android254.core.data.support.inMemoryDatabase
 import ke.kotlinke.android254.core.local.database.Android254Database
 import ke.kotlinke.android254.core.local.people.MemberEntity
+import ke.kotlinke.android254.core.local.preferences.ThemePreference
+import ke.kotlinke.android254.core.local.preferences.createAppPreferences
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import okio.FileSystem
+import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class ViewerDataCleanerImplTest : RobolectricTests() {
     private val database: Android254Database = inMemoryDatabase()
+    private val preferencesPath = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "viewer-cleaner-${Random.nextLong()}.preferences_pb"
+    private val preferences = createAppPreferences(preferencesPath)
     private val cleaner =
         ViewerDataCleanerImpl(
             transactionRunner = DirectTransactionRunner,
@@ -24,11 +31,13 @@ class ViewerDataCleanerImplTest : RobolectricTests() {
             connectionDao = database.connectionDao(),
             notificationDao = database.notificationDao(),
             talkSubmissionDao = database.talkSubmissionDao(),
+            appPreferences = preferences,
         )
 
     @AfterTest
     fun tearDown() {
         database.close()
+        FileSystem.SYSTEM.delete(preferencesPath, mustExist = false)
     }
 
     @Test
@@ -60,5 +69,17 @@ class ViewerDataCleanerImplTest : RobolectricTests() {
             cleaner.clear()
 
             assertNull(memberDao.observeViewer().first())
+        }
+
+    @Test
+    fun clearingEmptiesTheSavedSessionsAndKeepsTheTheme() =
+        runTest {
+            preferences.setTheme(ThemePreference.Dark)
+            preferences.setSessionSaved("session-1", true)
+
+            cleaner.clear()
+
+            assertEquals(emptySet(), preferences.savedSessionIds.first())
+            assertEquals(ThemePreference.Dark, preferences.theme.first())
         }
 }

@@ -14,6 +14,7 @@ import ke.kotlinke.android254.core.ui.effects.CollectEffects
 import ke.kotlinke.android254.core.ui.effects.ToastMessage
 import ke.kotlinke.android254.core.ui.effects.rememberToastController
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.feature.events.api.SessionDetailKey
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailEffect
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailEvent
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailViewModel
@@ -67,6 +68,7 @@ internal fun EventDetailRoute(eventId: String) {
         onBack = { navigator.goBack() },
         onRetry = { viewModel.onEvent(EventDetailEvent.Retry) },
         onEvent = viewModel::onEvent,
+        onSessionClick = { navigator.push(SessionDetailKey(it.value)) },
         celebrationActionId = celebrationActionId.takeIf { it > 0L },
     )
 }

@@ -12,10 +12,10 @@ dependencies:
   - $libs.kotlinx.serialization.json
   - $libs.androidx.paging.common
   - $libs.room.runtime
+  - $libs.okio
 
 test-dependencies:
   - $libs.kotlinx.coroutines.test
-  - $libs.okio
   - $libs.androidx.paging.testing
   - $libs.ktor.client.mock
   - $libs.sqlite.bundled

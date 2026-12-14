@@ -70,10 +70,12 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 - `Event`: a meetup, with `id`, `chapterId`, `title`, `description`, `startsAt`, `endsAt`, `doorsOpenAt`, `location` (`EventLocation`), `capacity?` (null means no limit), `attendees` (`CappedList<MemberSummary>`, whose `totalCount` is the going count), `sessionCount`, `status`, `sponsors` (`EventSponsor` list) and `coverImageUrl?`. `endsAt` before `startsAt`, `doorsOpenAt` after `startsAt`, or a negative `capacity`, throws.
 - `EventLocation`: sealed, `InPerson(venue)` or `Online(joinUrl)`. An `Online` event has no ticket and no door check-in.
 - `EventStatus`: `Scheduled` or `Cancelled`.
-- `Session`: a schedule item, with `id`, `eventId`, `title`, `description`, `format`, `startsAt`, `endsAt`, `speakers`, `room?` and `poll?` (`LivePoll`). `endsAt` before `startsAt` throws.
+- `Session`: a schedule item, with `id`, `eventId`, `title`, `description`, `format`, `startsAt`, `endsAt`, `speakers`, `room?`, `poll?` (`LivePoll`), `topics` (`Topic` list), `takeaways` (`SessionTakeawayDomain` list) and `resources` (`SessionResourceDomain` list). The last three default to empty. `endsAt` before `startsAt` throws.
 - `SessionFormat`: `Talk`, `Panel`, `Workshop`, `Lightning` or `Break`.
+- `SessionTakeawayDomain`: something a session teaches, with `title` and `description?`.
+- `SessionResourceDomain`: a session's resource, with `kind` (`SessionResourceKindDomain`: `Slides`, `DemoRepo` or `Recording`), `url?` (null means not ready) and `detail?`.
 - `LivePoll`: a poll during a session, with `sponsor?` (`Sponsor`) and `isOpen`.
-- `Speaker`: a presenter, with `id`, `name`, `headline?`, `company?`, `avatarUrl?`, `bio?` and `memberId?`.
+- `Speaker`: a presenter, with `id`, `name`, `headline?`, `company?`, `avatarUrl?`, `bio?`, `memberId?` and `tag?`.
 - `Venue`: where an event is held, with `id`, `name`, `address`, `directions?`, `wifi?` and `mapUrl?`.
 - `WifiInfo`: a venue's guest Wi-Fi, with `network` and `password`.
 - `Sponsor`: a supporting company, with `id`, `name`, `logoUrl`, `websiteUrl?` and `description?`.
@@ -137,6 +139,7 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 - `RsvpRepository`: the viewer's RSVP and ticket. `observeRsvp(eventId)`, `rsvp(eventId)`, `cancelRsvp(eventId)` and `observeTicket(eventId)`.
 - `CheckInRepository`: door check-in for organisers. `checkIn(eventId, qrPayloadOrCode)`, `undoLastCheckIn(eventId)`, `observeSummary(eventId)` and `observeRecentCheckIns(eventId)` (paged).
 - `JobRepository`: job postings and saved jobs. `observeJobs(query, filters)`, `observeJob(id)`, `observeSavedJobIds()`, `setSaved(id, saved)` and `refresh()`.
+- `SavedSessionRepository`: the sessions saved on this device. `savedSessionIds` emits the saved `SessionId`s and `setSaved(id, saved)` adds or removes one, returning `Success(true)` once stored.
 - `JobFilters`: the work modes, topics and featured flag a job search is narrowed by.
 - `ConnectionRepository`: the viewer's connections and own connection code. `observeConnections()`, `observeConnectionState(memberId)`, `connectByCode(qrPayload)`, `connect(memberId)`, `observeNetwork()`, `removeConnection(memberId)`, `observeMyCode()` and `resetMyCode()`.
 - `TalkSubmissionRepository`: talk and panel proposals. `observeMySubmissions()`, `observeSubmission(id)`, `saveDraft(submission)`, `submit(id)`, `invitePanelist(id, memberId)` and `leavePanel(id)`.

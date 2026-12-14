@@ -13,6 +13,7 @@ import ke.kotlinke.android254.core.domain.ids.SpeakerId
  * @property avatarUrl the URL of the speaker's photo, or null.
  * @property bio a longer description of the speaker, or null.
  * @property memberId the speaker's member profile, when they have one, or null.
+ * @property tag a label shown above the speaker's name, such as "Google Developer Expert", or null.
  */
 data class Speaker(
     val id: SpeakerId,
@@ -22,4 +23,5 @@ data class Speaker(
     val avatarUrl: String?,
     val bio: String?,
     val memberId: MemberId?,
+    val tag: String? = null,
 )

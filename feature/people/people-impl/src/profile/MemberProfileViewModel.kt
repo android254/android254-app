@@ -103,6 +103,10 @@ class MemberProfileViewModel(
                 sendEffect(MemberProfileEffect.OpenUrl(event.url))
             }
 
+            is MemberProfileEvent.TalkClicked -> {
+                sendEffect(MemberProfileEffect.OpenSession(event.sessionId))
+            }
+
             MemberProfileEvent.Retry -> {
                 setState { MemberProfileUiState.Loading }
                 observe()
@@ -166,7 +170,7 @@ class MemberProfileViewModel(
             connection = status,
             confirmingRemove = confirming,
             inCommon = sharedTopics(member, mine).map { it.name },
-            talks = talks.map { TalkModel(talkOverline(it, now, labels), it.title, talkMeta(it, labels)) },
+            talks = talks.map { TalkModel(it.sessionId, talkOverline(it, now, labels), it.title, talkMeta(it, labels)) },
             mentorshipVisible = member.acceptsMentees && !isMe,
             requestingMentorship = requesting,
         )

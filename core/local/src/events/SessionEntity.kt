@@ -22,6 +22,9 @@ import kotlin.time.Instant
  * @property room the room the session is in, or null when it has no room yet.
  * @property pollOpen whether the session's poll is open, or null when the session has no poll.
  * @property pollSponsorId the sponsor of the session's poll, or null when the poll is not sponsored.
+ * @property topics the session's topics, in server order.
+ * @property takeaways what attendees take away, in server order.
+ * @property resources the session's slides, demo and recording links, in server order.
  */
 @Entity(
     tableName = "sessions",
@@ -46,4 +49,7 @@ data class SessionEntity(
     val room: String?,
     val pollOpen: Boolean?,
     val pollSponsorId: String?,
+    val topics: List<SessionTopicEntry> = emptyList(),
+    val takeaways: List<SessionTakeawayEntry> = emptyList(),
+    val resources: List<SessionResourceEntry> = emptyList(),
 )

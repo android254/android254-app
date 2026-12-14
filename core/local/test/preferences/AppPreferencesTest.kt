@@ -64,6 +64,39 @@ class AppPreferencesTest {
         }
 
     @Test
+    fun savingAndRemovingASessionChangesTheSavedIds() =
+        runTest {
+            preferences.setSessionSaved("session-1", true)
+            preferences.setSessionSaved("session-2", true)
+            assertEquals(setOf("session-1", "session-2"), preferences.savedSessionIds.first())
+
+            preferences.setSessionSaved("session-1", false)
+            assertEquals(setOf("session-2"), preferences.savedSessionIds.first())
+        }
+
+    @Test
+    fun aNewPreferencesOverTheSameStoreStillReadsTheSavedId() =
+        runTest {
+            preferences.setSessionSaved("session-1", true)
+
+            val reopened = AppPreferences(AppPreferencesDataStore(dataStore))
+
+            assertEquals(setOf("session-1"), reopened.savedSessionIds.first())
+        }
+
+    @Test
+    fun clearingSavedSessionsKeepsTheOtherSettings() =
+        runTest {
+            preferences.setTheme(ThemePreference.Dark)
+            preferences.setSessionSaved("session-1", true)
+
+            preferences.clearSavedSessions()
+
+            assertEquals(emptySet(), preferences.savedSessionIds.first())
+            assertEquals(ThemePreference.Dark, preferences.theme.first())
+        }
+
+    @Test
     fun clearRestoresDefaults() =
         runTest {
             preferences.setTheme(ThemePreference.Light)
@@ -77,6 +110,7 @@ class AppPreferencesTest {
         assertEquals(ThemePreference.System, preferences.theme.first())
         assertNull(preferences.homeChapterId.first())
         assertNull(preferences.onboardedMemberId.first())
+        assertEquals(emptySet(), preferences.savedSessionIds.first())
     }
 
     private object Counter {

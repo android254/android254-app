@@ -5,6 +5,7 @@ product:
 dependencies:
   - //feature/people/people-api
   - //feature/community/community-api
+  - //feature/events/events-api
   - //core/ui
   - //core/domain
   - //core/platform

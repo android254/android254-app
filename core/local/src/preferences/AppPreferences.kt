@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -32,6 +33,9 @@ class AppPreferences(
     /** Emits the ID of the member who finished onboarding on this device, or `null` while none has. */
     val onboardedMemberId: Flow<String?> = dataStore.data.map { preferences -> preferences[ONBOARDED_MEMBER_ID_KEY] }
 
+    /** Emits the IDs of the sessions saved on this device, empty while none are. */
+    val savedSessionIds: Flow<Set<String>> = dataStore.data.map { preferences -> preferences[SAVED_SESSION_IDS_KEY] ?: emptySet() }
+
     /** Stores the theme choice. */
     suspend fun setTheme(theme: ThemePreference) {
         dataStore.edit { preferences -> preferences[THEME_KEY] = theme.name }
@@ -53,6 +57,27 @@ class AppPreferences(
         dataStore.edit { preferences -> preferences[ONBOARDED_MEMBER_ID_KEY] = id }
     }
 
+    /** Adds [id] to the saved sessions, or removes it when [saved] is false. */
+    suspend fun setSessionSaved(
+        id: String,
+        saved: Boolean,
+    ) {
+        dataStore.edit { preferences ->
+            val current = preferences[SAVED_SESSION_IDS_KEY] ?: emptySet()
+            preferences[SAVED_SESSION_IDS_KEY] =
+                if (saved) {
+                    current + id
+                } else {
+                    current - id
+                }
+        }
+    }
+
+    /** Removes every saved session and leaves the other settings as they are. */
+    suspend fun clearSavedSessions() {
+        dataStore.edit { preferences -> preferences.remove(SAVED_SESSION_IDS_KEY) }
+    }
+
     /** Removes every stored setting, so each reads as its default again. */
     suspend fun clear() {
         dataStore.edit { preferences -> preferences.clear() }
@@ -62,5 +87,6 @@ class AppPreferences(
         internal val THEME_KEY = stringPreferencesKey("theme")
         private val HOME_CHAPTER_ID_KEY = stringPreferencesKey("home_chapter_id")
         private val ONBOARDED_MEMBER_ID_KEY = stringPreferencesKey("onboarded_member_id")
+        private val SAVED_SESSION_IDS_KEY = stringSetPreferencesKey("saved_session_ids")
     }
 }

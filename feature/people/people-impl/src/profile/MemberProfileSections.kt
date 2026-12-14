@@ -9,12 +9,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.people.ProfileLinkType
 import ke.kotlinke.android254.core.ui.components.Avatar
 import ke.kotlinke.android254.core.ui.components.AvatarSize
@@ -32,6 +34,7 @@ import ke.kotlinke.android254.core.ui.components.StatusBadgeTone
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The centred header: avatar, name, headline, tag badge and link chips. */
@@ -154,10 +157,11 @@ internal fun InCommonSection(
     }
 }
 
-/** The member's talks. Rows don't navigate yet, so they carry no chevron. */
+/** The member's talks. Tapping a row opens its session through [onTalkClick]. */
 @Composable
 internal fun TalksSection(
     talks: List<TalkModel>,
+    onTalkClick: (SessionId) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = Android254Theme.spacing
@@ -172,6 +176,8 @@ internal fun TalksSection(
                 overline = talk.overline,
                 supporting = talk.meta,
                 leading = { ListItemIcon(Android254Icons.Mic) },
+                trailing = { Icon(painterResource(Android254Icons.ChevronRight), contentDescription = null) },
+                onClick = { onTalkClick(talk.sessionId) },
             )
         }
     }

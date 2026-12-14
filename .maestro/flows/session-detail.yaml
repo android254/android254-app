@@ -1,0 +1,55 @@
+appId: ke.kotlinke.android254
+---
+- runFlow: ../subflows/launch-home.yaml
+- tapOn: "Events"
+- extendedWaitUntil:
+    visible: "Upcoming"
+    timeout: 20000
+- tapOn: "Month"
+- repeat:
+    while:
+      notVisible: "January 2027"
+    commands:
+      - tapOn: "Next"
+- tapOn: "2027-01-23, 1 event.*"
+- tapOn: "Week"
+- scrollUntilVisible:
+    element: "Nairobi meetup: January 2027"
+    direction: DOWN
+    timeout: 90000
+- tapOn: "Nairobi meetup: January 2027"
+- extendedWaitUntil:
+    visible: "Westlands Tech Hub"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Compose previews that earn their place"
+    direction: DOWN
+    timeout: 90000
+- tapOn: "Compose previews that earn their place"
+- extendedWaitUntil:
+    visible: "About this session"
+    timeout: 20000
+- assertVisible: "Session"
+- takeScreenshot: 01-session-top
+
+- scrollUntilVisible:
+    element: "Resources"
+    direction: DOWN
+    timeout: 90000
+- takeScreenshot: 02-session-resources
+
+- scrollUntilVisible:
+    element: "Save session"
+    direction: UP
+    timeout: 90000
+- tapOn: "Save session"
+- extendedWaitUntil:
+    visible: "Remove saved session"
+    timeout: 20000
+- assertVisible: "Remove saved session"
+
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "Event details"
+    timeout: 20000
+- assertVisible: "Event details"

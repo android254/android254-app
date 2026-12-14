@@ -13,6 +13,7 @@ import androidx.room.PrimaryKey
  * @property avatarUrl the URL of the speaker's photo, or null.
  * @property bio a longer description of the speaker, or null.
  * @property memberId the speaker's member profile, or null when they are not a member.
+ * @property tag a short badge shown with the speaker, such as `Google Developer Expert`, or null.
  */
 @Entity(tableName = "speakers")
 data class SpeakerEntity(
@@ -23,4 +24,5 @@ data class SpeakerEntity(
     val avatarUrl: String?,
     val bio: String?,
     val memberId: String?,
+    val tag: String? = null,
 )

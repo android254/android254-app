@@ -15,24 +15,34 @@ import ke.kotlinke.android254.core.domain.events.Sponsor
 import ke.kotlinke.android254.core.domain.events.SponsorRole
 import ke.kotlinke.android254.core.domain.events.Venue
 import ke.kotlinke.android254.core.domain.events.WifiInfo
+import ke.kotlinke.android254.core.domain.events.models.SessionResourceDomain
+import ke.kotlinke.android254.core.domain.events.models.SessionResourceKindDomain
+import ke.kotlinke.android254.core.domain.events.models.SessionTakeawayDomain
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.ids.SpeakerId
 import ke.kotlinke.android254.core.domain.ids.SponsorId
+import ke.kotlinke.android254.core.domain.ids.TopicId
 import ke.kotlinke.android254.core.domain.ids.VenueId
 import ke.kotlinke.android254.core.domain.people.MemberSummary
+import ke.kotlinke.android254.core.domain.people.Topic
+import ke.kotlinke.android254.core.domain.people.TopicCategoryDomain
 import ke.kotlinke.android254.core.local.database.Android254Database
 import ke.kotlinke.android254.core.network.events.EventDto
 import ke.kotlinke.android254.core.network.events.EventLocationDto
 import ke.kotlinke.android254.core.network.events.EventSponsorDto
 import ke.kotlinke.android254.core.network.events.LivePollDto
 import ke.kotlinke.android254.core.network.events.SessionDto
+import ke.kotlinke.android254.core.network.events.SessionResourceDto
+import ke.kotlinke.android254.core.network.events.SessionResourceKindDto
+import ke.kotlinke.android254.core.network.events.SessionTakeawayDto
 import ke.kotlinke.android254.core.network.events.SpeakerDto
 import ke.kotlinke.android254.core.network.events.SponsorDto
 import ke.kotlinke.android254.core.network.events.VenueDto
 import ke.kotlinke.android254.core.network.events.WifiInfoDto
+import ke.kotlinke.android254.core.network.people.TopicDto
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
@@ -231,6 +241,109 @@ class EventMappersTest : RobolectricTests() {
                     poll = LivePoll(sponsor = sponsorOf(acme), isOpen = true),
                 )
             assertEquals(expected, sessionDao.observeSession("ses_07").first()!!.toDomain())
+        }
+
+    @Test
+    fun sessionWithTopicsTakeawaysResourcesAndSpeakerTagReadsBackInOrder() =
+        runTest {
+            eventDao.upsertEvent(eventDto(id = "evt_2701", location = EventLocationDto.InPerson(kashaHub)).toGraph())
+            val dto =
+                SessionDto(
+                    id = "ses_09",
+                    eventId = "evt_2701",
+                    title = "Compose in practice",
+                    description = "Building screens with Compose",
+                    format = SessionFormatDto.TALK,
+                    startsAt = startsAt,
+                    endsAt = endsAt,
+                    speakers =
+                        listOf(
+                            SpeakerDto(
+                                id = "spk_wanjiru",
+                                name = "Wanjiru Kamau",
+                                headline = null,
+                                company = null,
+                                avatarUrl = null,
+                                bio = null,
+                                memberId = null,
+                                tag = "Google Developer Expert",
+                            ),
+                        ),
+                    room = null,
+                    poll = null,
+                    topics =
+                        listOf(
+                            TopicDto(id = "top_compose", name = "Compose", category = "STACK", description = "UI toolkit"),
+                            TopicDto(id = "top_arch", name = "Architecture", category = "ARCHITECTURE"),
+                        ),
+                    takeaways =
+                        listOf(
+                            SessionTakeawayDto(title = "State hoisting", description = "Keep state out of composables"),
+                            SessionTakeawayDto(title = "Previews matter"),
+                        ),
+                    resources =
+                        listOf(
+                            SessionResourceDto(kind = SessionResourceKindDto.SLIDES, url = "https://example.com/slides.pdf", detail = "PDF · 14 MB"),
+                            SessionResourceDto(kind = SessionResourceKindDto.RECORDING),
+                        ),
+                )
+
+            val (session, speakers) = dto.toEntities()
+            sessionDao.upsertSessions("evt_2701", listOf(session to speakers))
+
+            val actual = sessionDao.observeSession("ses_09").first()!!.toDomain()
+
+            assertEquals(
+                listOf(
+                    Topic(id = TopicId("top_compose"), name = "Compose", category = TopicCategoryDomain.Stack, description = "UI toolkit"),
+                    Topic(id = TopicId("top_arch"), name = "Architecture", category = TopicCategoryDomain.Architecture, description = null),
+                ),
+                actual.topics,
+            )
+            assertEquals(
+                listOf(
+                    SessionTakeawayDomain(title = "State hoisting", description = "Keep state out of composables"),
+                    SessionTakeawayDomain(title = "Previews matter", description = null),
+                ),
+                actual.takeaways,
+            )
+            assertEquals(
+                listOf(
+                    SessionResourceDomain(kind = SessionResourceKindDomain.Slides, url = "https://example.com/slides.pdf", detail = "PDF · 14 MB"),
+                    SessionResourceDomain(kind = SessionResourceKindDomain.Recording, url = null, detail = null),
+                ),
+                actual.resources,
+            )
+            assertEquals("Google Developer Expert", actual.speakers.single().tag)
+        }
+
+    @Test
+    fun sessionWithoutNewFieldsReadsBackWithEmptyListsAndNullTag() =
+        runTest {
+            eventDao.upsertEvent(eventDto(id = "evt_2701", location = EventLocationDto.InPerson(kashaHub)).toGraph())
+            val dto =
+                SessionDto(
+                    id = "ses_10",
+                    eventId = "evt_2701",
+                    title = "Break",
+                    description = "Coffee",
+                    format = SessionFormatDto.BREAK,
+                    startsAt = startsAt,
+                    endsAt = endsAt,
+                    speakers = listOf(SpeakerDto(id = "spk_host", name = "Host", headline = null, company = null, avatarUrl = null, bio = null, memberId = null)),
+                    room = null,
+                    poll = null,
+                )
+
+            val (session, speakers) = dto.toEntities()
+            sessionDao.upsertSessions("evt_2701", listOf(session to speakers))
+
+            val actual = sessionDao.observeSession("ses_10").first()!!.toDomain()
+
+            assertEquals(emptyList(), actual.topics)
+            assertEquals(emptyList(), actual.takeaways)
+            assertEquals(emptyList(), actual.resources)
+            assertEquals(null, actual.speakers.single().tag)
         }
 
     private fun sponsorOf(dto: SponsorDto) = Sponsor(SponsorId(dto.id), dto.name, dto.logoUrl, dto.websiteUrl, dto.description)
