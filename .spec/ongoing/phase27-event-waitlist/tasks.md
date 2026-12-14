@@ -57,14 +57,14 @@ Module names differ from paths: the events module is `events-impl`, `core/ui` is
 **Files:** `core/testing/src/conditions/FakeConditions.kt` (edit), `core/testing/src/fakes/FakeRsvpRepository.kt` (edit), `core/testing/test/fakes/FakeRsvpRepositoryTest.kt` (edit), `core/testing/README.md` (edit), `shared/src/debug/DebugMenuScreen.kt` (edit), `core/ui/composeResources/values/strings.xml` (edit), `core/ui/src/resources/Android254Strings.kt` (edit)
 **Pattern:** how `RsvpScenario.Waitlisted` is handled in each of these files
 
-- [ ] Add `WaitlistPromoted` to `RsvpScenario`, right after `Waitlisted`.
-- [ ] In `FakeRsvpRepository.rsvp`, handle `WaitlistPromoted` exactly as `Waitlisted`: `rsvpAs(eventId, RsvpStatus.Waitlisted(position = 1))`.
-- [ ] In `FakeRsvpRepository.refreshRsvp`, under `WaitlistPromoted`, when the signed-in viewer's current RSVP for the event is `Waitlisted`: issue the ticket with `issueTicket(event, memberId)`, record `RsvpStatus.Going` and return it. Any other current status behaves as it does now, so a second refresh stays going. `offline` and `readFailure` still fail first.
-- [ ] Add the string `debug_menu_rsvp_waitlist_promoted` "Waitlist promoted" with its accessor, and the case in `RsvpScenario.label()` in `DebugMenuScreen.kt`. The menu lists every scenario already.
-- [ ] Tests in `FakeRsvpRepositoryTest`, with `FakeConditionsState(rsvpScenario = RsvpScenario.WaitlistPromoted)` on `Fixtures.fullEvent`: `rsvp` returns `Waitlisted(1)`; the next `refreshRsvp` returns `Going`, and `observeRsvp` and `observeTicket` then emit going and a ticket; a second refresh still returns `Going`; a refresh while offline fails with `Network` and leaves it waitlisted.
-- [ ] In `core/testing/README.md`, add a `FakeRsvpRepository.refreshRsvp(eventId)` line beside the other `FakeRsvpRepository` lines, covering the new scenario.
-- [ ] Check: `./kotlin test -p android --include-module=testing --include-module=shared`
-- [ ] Commit: `test: add a waitlist promoted RSVP scenario`
+- [x] Add `WaitlistPromoted` to `RsvpScenario`, right after `Waitlisted`.
+- [x] In `FakeRsvpRepository.rsvp`, handle `WaitlistPromoted` exactly as `Waitlisted`: `rsvpAs(eventId, RsvpStatus.Waitlisted(position = 1))`.
+- [x] In `FakeRsvpRepository.refreshRsvp`, under `WaitlistPromoted`, when the signed-in viewer's current RSVP for the event is `Waitlisted`: issue the ticket with `issueTicket(event, memberId)`, record `RsvpStatus.Going` and return it. Any other current status behaves as it does now, so a second refresh stays going. `offline` and `readFailure` still fail first.
+- [x] Add the string `debug_menu_rsvp_waitlist_promoted` "Waitlist promoted" with its accessor, and the case in `RsvpScenario.label()` in `DebugMenuScreen.kt`. The menu lists every scenario already.
+- [x] Tests in `FakeRsvpRepositoryTest`, with `FakeConditionsState(rsvpScenario = RsvpScenario.WaitlistPromoted)` on `Fixtures.fullEvent`: `rsvp` returns `Waitlisted(1)`; the next `refreshRsvp` returns `Going`, and `observeRsvp` and `observeTicket` then emit going and a ticket; a second refresh still returns `Going`; a refresh while offline fails with `Network` and leaves it waitlisted.
+- [x] In `core/testing/README.md`, add a `FakeRsvpRepository.refreshRsvp(eventId)` line beside the other `FakeRsvpRepository` lines, covering the new scenario.
+- [x] Check: `./kotlin test -p android --include-module=testing --include-module=shared`
+- [x] Commit: `test: add a waitlist promoted RSVP scenario`
 
 ### Task 5: Detect a promotion in the ViewModel
 **Serves:** R3

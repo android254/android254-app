@@ -6,6 +6,7 @@
 - A full event shows "Full · Waitlist open" and a red 0, and the button becomes "Join the waitlist".
 - When you’re going, "Show my ticket" is the main button, and it and "Add to calendar" have icons.
 - Cancelling from the waitlist says you’ll lose your place, instead of saying it goes to someone else on the waitlist.
+- The debug menu has a "Waitlist promoted" RSVP scenario: an RSVP is waitlisted, and the next refresh gives it a seat.
 
 ## Needs your decision
 
@@ -26,10 +27,11 @@ Setup: a debug build in demo mode (the Maestro flows launch it with `demo: true`
 2. Open a full event that you haven't RSVP'd to. Expected: a red "Full · Waitlist open" badge, 0 seats left in the error colour, and a tonal "Join the waitlist".
 3. Open an event you’re going to. Expected: a filled "Show my ticket" with a ticket icon, above a tonal "Add to calendar" with a calendar icon. "Show my ticket" does nothing yet.
 4. On an event you’re waitlisted for, tap "Cancel RSVP". Expected: the dialog says "You’ll lose your place on the waitlist."
+5. In Profile, open Debug menu, choose "Waitlist promoted" and close it. RSVP to an event, then pull to refresh. Expected: "You’re on the waitlist" first, then "You’re RSVP’d" after the refresh.
 
 ## Evidence
 
-Full check: `./kotlin test -p android --include-module=events-impl --include-module=ui`; `./kotlin build -p android`; `scripts/lint.sh`
+Full check: `./kotlin test -p android --include-module=events-impl --include-module=ui --include-module=testing --include-module=shared`; `./kotlin build -p android`; `scripts/lint.sh`
 
 | Area | Where | What it covers |
 |---|---|---|
@@ -37,6 +39,7 @@ Full check: `./kotlin test -p android --include-module=events-impl --include-mod
 | Seat status and joining a full event | `EventDetailViewModelTest` | Few left, full, and an RSVP to a full event ending waitlisted with no sheet and no effects |
 | Few seats and full on screen | Previews in `EventDetailContent.kt` | Few seats (168 of 180), full, and full with the RSVP pending, in light, dark and 200% |
 | RSVP’d and waitlisted actions | Previews in `EventDetailContent.kt` | Going, waitlisted, and the waitlisted cancel dialog |
+| Promoted demo scenario | `FakeRsvpRepositoryTest` | Waitlisted first, going with a ticket after a refresh, staying going, and an offline refresh changing nothing |
 
 ---
 
@@ -44,7 +47,7 @@ Full check: `./kotlin test -p android --include-module=events-impl --include-mod
 
 ## Current state
 
-- Done: Tasks 1 to 3. Next: Task 4 ("Waitlist promoted" demo scenario), then 5, 6 and 7.
+- Done: Tasks 1 to 4. Next: Task 5 (detect a promotion in the ViewModel; dispatch on Sonnet), then 6 and 7.
 - Branch `feat/95-waitlist`, not pushed. Running under `--all`.
 - `sampleEvent` in the previews is now 140 of 180, so it's neither few nor full.
 - Known issues: none in the code. `./kotlin` works in Git Bash on Windows with `-p android --include-module=<name>`. Run builds and lint in the foreground with a 600000 ms timeout: waiting on them in the background uses up an agent's turns. Detekt requires braces on every `if`/`else`.
@@ -67,3 +70,8 @@ Full check: `./kotlin test -p android --include-module=events-impl --include-mod
 - `EventDetailContent.kt`: "Show my ticket" is `Filled` with `ConfirmationNumber` and a glow; "Add to calendar" has `CalendarMonth`; the cancel dialog body depends on `Waitlisted`.
 - String `event_detail_cancel_waitlist_body` with its accessor.
 - The implementer skipped the preview step and said so; a fix round added it. Review passed.
+
+### Task 4: "Waitlist promoted" demo scenario
+- `RsvpScenario.WaitlistPromoted`. `FakeRsvpRepository.refreshRsvp` promotes a waitlisted RSVP once through a private `promoteWaitlisted(eventId)`, which also issues the ticket.
+- String `debug_menu_rsvp_waitlist_promoted`, its accessor, the `label()` case, and a `refreshRsvp` line in `core/testing/README.md`.
+- Review passed first time.

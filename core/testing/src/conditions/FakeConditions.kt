@@ -41,6 +41,7 @@ data class FakeConditionsState(
 enum class RsvpScenario {
     Going,
     Waitlisted,
+    WaitlistPromoted,
     Failure,
     TimeoutWithSuccess,
     TimeoutWithoutSuccess,

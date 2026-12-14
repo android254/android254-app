@@ -96,6 +96,7 @@ object Android254Strings {
     val DebugMenuRsvpScenario: StringResource get() = Res.string.debug_menu_rsvp_scenario
     val DebugMenuRsvpGoing: StringResource get() = Res.string.debug_menu_rsvp_going
     val DebugMenuRsvpWaitlisted: StringResource get() = Res.string.debug_menu_rsvp_waitlisted
+    val DebugMenuRsvpWaitlistPromoted: StringResource get() = Res.string.debug_menu_rsvp_waitlist_promoted
     val DebugMenuRsvpFailure: StringResource get() = Res.string.debug_menu_rsvp_failure
     val DebugMenuRsvpTimeoutSuccess: StringResource get() = Res.string.debug_menu_rsvp_timeout_success
     val DebugMenuRsvpTimeoutNoSuccess: StringResource get() = Res.string.debug_menu_rsvp_timeout_no_success

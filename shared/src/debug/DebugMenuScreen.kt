@@ -186,6 +186,7 @@ private fun RsvpScenario.label() =
     when (this) {
         RsvpScenario.Going -> Android254Strings.DebugMenuRsvpGoing
         RsvpScenario.Waitlisted -> Android254Strings.DebugMenuRsvpWaitlisted
+        RsvpScenario.WaitlistPromoted -> Android254Strings.DebugMenuRsvpWaitlistPromoted
         RsvpScenario.Failure -> Android254Strings.DebugMenuRsvpFailure
         RsvpScenario.TimeoutWithSuccess -> Android254Strings.DebugMenuRsvpTimeoutSuccess
         RsvpScenario.TimeoutWithoutSuccess -> Android254Strings.DebugMenuRsvpTimeoutNoSuccess

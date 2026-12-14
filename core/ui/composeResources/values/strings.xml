@@ -106,6 +106,7 @@
     <string name="debug_menu_rsvp_scenario">RSVP scenario</string>
     <string name="debug_menu_rsvp_going">Going</string>
     <string name="debug_menu_rsvp_waitlisted">Waitlisted</string>
+    <string name="debug_menu_rsvp_waitlist_promoted">Waitlist promoted</string>
     <string name="debug_menu_rsvp_failure">Failure</string>
     <string name="debug_menu_rsvp_timeout_success">Timeout · success</string>
     <string name="debug_menu_rsvp_timeout_no_success">Timeout · no RSVP</string>
