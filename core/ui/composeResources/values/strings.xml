@@ -581,4 +581,17 @@
     <string name="session_detail_error_body">Check your connection and try again.</string>
     <string name="session_detail_try_again">Try again</string>
     <string name="session_detail_loading">Loading session</string>
+    <string name="session_detail_speaker">Speaker</string>
+    <string name="session_detail_speakers">Speakers</string>
+    <string name="session_detail_about">About this session</string>
+    <string name="session_detail_learn">You’ll learn</string>
+    <string name="session_detail_takeaway_one">1 takeaway</string>
+    <string name="session_detail_takeaway_many">%1$d takeaways</string>
+    <string name="session_detail_resources">Resources</string>
+    <string name="session_detail_resources_ready">%1$d of %2$d ready</string>
+    <string name="session_detail_resource_slides">Slides</string>
+    <string name="session_detail_resource_demo">Demo repo</string>
+    <string name="session_detail_resource_recording">Recording</string>
+    <string name="session_detail_recording_pending">Ready about 48 hours after the meetup</string>
+    <string name="session_detail_resource_pending">Not ready yet</string>
 </resources>

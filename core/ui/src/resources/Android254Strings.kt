@@ -572,4 +572,17 @@ object Android254Strings {
     val SessionDetailErrorBody: StringResource get() = Res.string.session_detail_error_body
     val SessionDetailTryAgain: StringResource get() = Res.string.session_detail_try_again
     val SessionDetailLoading: StringResource get() = Res.string.session_detail_loading
+    val SessionDetailSpeaker: StringResource get() = Res.string.session_detail_speaker
+    val SessionDetailSpeakers: StringResource get() = Res.string.session_detail_speakers
+    val SessionDetailAbout: StringResource get() = Res.string.session_detail_about
+    val SessionDetailLearn: StringResource get() = Res.string.session_detail_learn
+    val SessionDetailTakeawayOne: StringResource get() = Res.string.session_detail_takeaway_one
+    val SessionDetailTakeawayMany: StringResource get() = Res.string.session_detail_takeaway_many
+    val SessionDetailResources: StringResource get() = Res.string.session_detail_resources
+    val SessionDetailResourcesReady: StringResource get() = Res.string.session_detail_resources_ready
+    val SessionDetailResourceSlides: StringResource get() = Res.string.session_detail_resource_slides
+    val SessionDetailResourceDemo: StringResource get() = Res.string.session_detail_resource_demo
+    val SessionDetailResourceRecording: StringResource get() = Res.string.session_detail_resource_recording
+    val SessionDetailRecordingPending: StringResource get() = Res.string.session_detail_recording_pending
+    val SessionDetailResourcePending: StringResource get() = Res.string.session_detail_resource_pending
 }

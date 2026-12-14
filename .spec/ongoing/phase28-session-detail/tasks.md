@@ -161,13 +161,13 @@ Read `core/ui/README.md` first and use its components. Figma: Live `130:2728`, U
 
 Figma: Live full scroll `130:2969`. Leave out its checked-in note, the "Notifying you" button and the live poll.
 
-- [ ] Add strings with accessors: "Speaker", "Speakers", "About this session", "You’ll learn", "1 takeaway", "%1$d takeaways", "Resources", "%1$d of %2$d ready", "Slides", "Demo repo", "Recording", "Ready about 48 hours after the meetup", "Not ready yet".
-- [ ] `SpeakersSection(speakers, onSpeakerClick: (MemberId) -> Unit)`: a `SectionHeader`, then per speaker a `ListItem` with an `Avatar`, `tag` uppercased as the overline, the name, and `speakerSubtitle(speaker)`, then the bio in `bodyMedium`. With a `memberId`, the row has a `ChevronRight` and an `onClick`; otherwise neither.
-- [ ] `AboutSection(description)`, `TakeawaysSection(takeaways)` (rows with `ListItemIcon(Android254Icons.Check)`) and `ResourcesSection(resources, onResourceClick: (String) -> Unit)`. Overlines are uppercase. Icons are `Article` for slides, `Code` for the demo repo and `PlayCircle` for the recording. A resource with no `url` has no chevron or `onClick` and shows its not-ready text; a ready one shows `detail` when there is one.
-- [ ] Add the sections to `SessionDetailContent` in that order, `sectionGap` apart, in one vertical scroll with the header. Skip a section whose list is empty or whose description is blank. Speaker and resource taps send `SpeakerClicked` and `ResourceClicked`.
-- [ ] Previews for each section (two speakers, one of them a member; a single takeaway; no resource ready), and screen previews for the full Live session and for a session with only a title and description.
-- [ ] Check: `./kotlin test -p android --include-module=events-impl --include-module=ui`; `./kotlin build -p android`; compare the previews with `130:2969`
-- [ ] Commit: `feat(events): show speakers, takeaways and resources on session detail`
+- [x] Add strings with accessors: "Speaker", "Speakers", "About this session", "You’ll learn", "1 takeaway", "%1$d takeaways", "Resources", "%1$d of %2$d ready", "Slides", "Demo repo", "Recording", "Ready about 48 hours after the meetup", "Not ready yet".
+- [x] `SpeakersSection(speakers, onSpeakerClick: (MemberId) -> Unit)`: a `SectionHeader`, then per speaker a `ListItem` with an `Avatar`, `tag` uppercased as the overline, the name, and `speakerSubtitle(speaker)`, then the bio in `bodyMedium`. With a `memberId`, the row has a `ChevronRight` and an `onClick`; otherwise neither.
+- [x] `AboutSection(description)`, `TakeawaysSection(takeaways)` (rows with `ListItemIcon(Android254Icons.Check)`) and `ResourcesSection(resources, onResourceClick: (String) -> Unit)`. Overlines are uppercase. Icons are `Article` for slides, `Code` for the demo repo and `PlayCircle` for the recording. A resource with no `url` has no chevron or `onClick` and shows its not-ready text; a ready one shows `detail` when there is one.
+- [x] Add the sections to `SessionDetailContent` in that order, `sectionGap` apart, in one vertical scroll with the header. Skip a section whose list is empty or whose description is blank. Speaker and resource taps send `SpeakerClicked` and `ResourceClicked`.
+- [x] Previews for each section (two speakers, one of them a member; a single takeaway; no resource ready), and screen previews for the full Live session and for a session with only a title and description.
+- [x] Check: `./kotlin test -p android --include-module=events-impl --include-module=ui`; `./kotlin build -p android`; compare the previews with `130:2969`
+- [x] Commit: `feat(events): show speakers, takeaways and resources on session detail`
 
 ### Task 11: Route, DI and opening from the agenda
 **Serves:** R2, R4, R6

@@ -99,7 +99,7 @@ internal fun SessionDetailContent(
             }
 
             is SessionDetailUiState.Content -> {
-                SessionDetailLoaded(state, Modifier.padding(padding))
+                SessionDetailLoaded(state, onEvent, Modifier.padding(padding))
             }
         }
     }
@@ -108,6 +108,7 @@ internal fun SessionDetailContent(
 @Composable
 private fun SessionDetailLoaded(
     state: SessionDetailUiState.Content,
+    onEvent: (SessionDetailEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = Android254Theme.spacing
@@ -115,15 +116,29 @@ private fun SessionDetailLoaded(
         modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(PaddingValues(horizontal = spacing.screenMargin, vertical = spacing.space16)),
+            .padding(PaddingValues(vertical = spacing.space16)),
         verticalArrangement = Arrangement.spacedBy(spacing.sectionGap),
     ) {
+        val session = state.session
         SessionDetailHeader(
-            session = state.session,
+            session = session,
             phase = state.phase,
             number = state.number,
             eventCancelled = state.eventCancelled,
+            modifier = Modifier.padding(horizontal = spacing.screenMargin),
         )
+        if (session.speakers.isNotEmpty()) {
+            SpeakersSection(session.speakers, onSpeakerClick = { onEvent(SessionDetailEvent.SpeakerClicked(it)) })
+        }
+        if (session.description.isNotBlank()) {
+            AboutSection(session.description)
+        }
+        if (session.takeaways.isNotEmpty()) {
+            TakeawaysSection(session.takeaways)
+        }
+        if (session.resources.isNotEmpty()) {
+            ResourcesSection(session.resources, onResourceClick = { onEvent(SessionDetailEvent.ResourceClicked(it)) })
+        }
     }
 }
 
@@ -166,6 +181,13 @@ private const val SKELETON_MEDIUM = 0.5f
 private const val SKELETON_CIRCLES = 3
 private const val SKELETON_ROWS = 3
 
+private val fullSession =
+    previewSession.copy(
+        speakers = previewSpeakers,
+        takeaways = previewTakeaways,
+        resources = previewResources,
+    )
+
 private class SessionDetailPreviewProvider : PreviewParameterProvider<SessionDetailUiState> {
     private val content = SessionDetailUiState.Content(previewSession, Phase.Upcoming, number = 1)
 
@@ -178,6 +200,8 @@ private class SessionDetailPreviewProvider : PreviewParameterProvider<SessionDet
             content.copy(saved = true),
             SessionDetailUiState.Loading,
             SessionDetailUiState.Error,
+            SessionDetailUiState.Content(fullSession, Phase.Live, number = 1),
+            SessionDetailUiState.Content(previewSession.copy(topics = emptyList()), Phase.Upcoming),
         )
 }
 
