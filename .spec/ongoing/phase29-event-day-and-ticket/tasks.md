@@ -90,14 +90,14 @@ Heavy task: dispatch the implementer on Sonnet.
 
 Heavy task: dispatch the implementer on Sonnet. Read `core/ui/README.md` (TicketCard, InlineNote, StateMessage, TopBar) and `core/platform/README.md` (QR) first.
 
-- [ ] `TicketPresentation.kt` has pure helpers, using `EventDates.kt`: `ticketDay(startsAt)` gives "Sat 23 Jan", and `ticketDateLine(startsAt)` gives "Sat 23 Jan, 9:00 AM". Both are in EAT. Test both, plus a time that falls on the next day in EAT.
-- [ ] `TicketContent(state, onEvent, onBack)` is an `Android254Scaffold` with `TopBar(title = "Your ticket")`. `Content` scrolls and shows `TicketCard` at full width, with the spec's R1 copy and `QrCode(ticket.qrPayload, "Your ticket’s QR code")`, then an `InlineNote` (Neutral, `Android254Icons.Info`) with the brightness text.
-- [ ] `Loading` shows `Skeleton`s in the shape of the card. `NoTicket` and `Error` use `StateMessage` with the R2 copy and Try again.
-- [ ] Map `EntryType` to its label with string resources.
-- [ ] `TicketRoute(eventId)` gets its ViewModel as `SessionDetailRoute` does. It calls `FullScreenBrightness()` only while the state is `Content`. Register `navigation<TicketKey>` and the ViewModel in `EventsModule.kt`, next to the session entries.
-- [ ] Previews at the bottom of the file: a `@PreviewParameter` provider with today, another day, a Speaker ticket, Loading, NoTicket and Error, using `@Android254ScreenPreviews` and `ScreenPreviewWrapper`.
-- [ ] Check: `./kotlin test -p android --include-module=events-impl --include-module=shared`; `./kotlin build -m androidApp -p android`; look at the previews.
-- [ ] Commit: `feat(events): add the ticket screen`
+- [x] `TicketPresentation.kt` has pure helpers, using `EventDates.kt`: `ticketDay(startsAt)` gives "Sat 23 Jan", and `ticketDateLine(startsAt)` gives "Sat 23 Jan, 9:00 AM". Both are in EAT. Test both, plus a time that falls on the next day in EAT.
+- [x] `TicketContent(state, onEvent, onBack)` is an `Android254Scaffold` with `TopBar(title = "Your ticket")`. `Content` scrolls and shows `TicketCard` at full width, with the spec's R1 copy and `QrCode(ticket.qrPayload, "Your ticket’s QR code")`, then an `InlineNote` (Neutral, `Android254Icons.Info`) with the brightness text.
+- [x] `Loading` shows `Skeleton`s in the shape of the card. `NoTicket` and `Error` use `StateMessage` with the R2 copy and Try again.
+- [x] Map `EntryType` to its label with string resources.
+- [x] `TicketRoute(eventId)` gets its ViewModel as `SessionDetailRoute` does. It calls `FullScreenBrightness()` only while the state is `Content`. Register `navigation<TicketKey>` and the ViewModel in `EventsModule.kt`, next to the session entries.
+- [x] Previews at the bottom of the file: a `@PreviewParameter` provider with today, another day, a Speaker ticket, Loading, NoTicket and Error, using `@Android254ScreenPreviews` and `ScreenPreviewWrapper`.
+- [x] Check: `./kotlin test -p android --include-module=events-impl --include-module=shared`; `./kotlin build -m androidApp -p android`; look at the previews.
+- [x] Commit: `feat(events): add the ticket screen`
 
 ### Task 5: Open the ticket from event detail and Events
 **Serves:** R4

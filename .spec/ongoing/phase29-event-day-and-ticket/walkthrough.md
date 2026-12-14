@@ -3,7 +3,8 @@
 ## Summary
 
 - The API contract now says which ticket, check-in and event-day endpoints are live and which are pending.
-- The app can turn the screen to full brightness and restore it afterwards. Nothing uses it until the ticket screen lands.
+- There is a "Your ticket" screen with the QR code, the attendee, the event and the door code. It also covers loading, no ticket yet and a failed load. No button opens it yet.
+- The screen goes to full brightness while a ticket is showing, and back afterwards.
 
 ## Needs your decision
 
@@ -11,6 +12,10 @@
    Suggested: ask them, and close #98 once they agree.
 2. Nothing serves `GET /v1/events/{eventId}/ticket`, so real members have no ticket until it's built.
    Suggested: open a backend issue for it now, due before 23 January.
+3. The spec gives no text for what TalkBack reads while the ticket loads. The app says "Loading your ticket".
+   Suggested: keep it.
+4. Nobody has looked at the ticket's previews yet.
+   Suggested: open `TicketContent.kt` in Android Studio and check light, dark and 200% font.
 
 ## Deviations from spec
 
@@ -31,6 +36,7 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 | Screen brightness | `core/platform/src/brightness/` | Builds for Android. No automated test: it needs a real phone |
 | Ticket states | `events-impl` → `TicketViewModelTest` | Ticket shown, today or not, no ticket, failures, retry, and one read failing while the other is slow |
 | Ticket key | `shared` → `AppKeysTest` | Saved state and the `Ticket` screen name |
+| Ticket labels | `events-impl` → `TicketPresentationTest` | Day and date line in EAT, entry type labels |
 
 ---
 
@@ -38,8 +44,8 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 
 ## Current state
 
-- Done: task 1 (PR #215, merged), tasks 2 and 3.
-- Now: PR 2 (#100, tasks 2 to 5) on branch `feat/ticket-screen`. Next is task 4.
+- Done: task 1 (PR #215, merged), tasks 2 to 4.
+- Now: PR 2 (#100, tasks 2 to 5) on branch `feat/ticket-screen`. Next is task 5.
 - After task 5, stop and give the maintainer PR 2's screenshot list from `tasks.md`.
 - Known issues: iOS can't be built here. `QrScanner.android.kt:94` has an existing `@OptIn` build warning. `kotlin.bat build` has no quiet flag, so send its output to a log.
 
@@ -58,3 +64,9 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 - `TicketKey(eventId)` in `events-api`, named `Ticket` in `AppKeys.kt`. `TicketViewModel` and `TicketUiState` in `events-impl/src/ticket/viewmodel/`. The ViewModel takes an `EventId`, so the route wraps the key's string.
 - On Sonnet from the start, as a heavy task. One fix round: a failed read now shows straight away instead of waiting for the other read, and each read handles its own failure.
 - Reviewer note: no test covers a repository flow that throws.
+
+### Task 4: Ticket screen
+- `TicketContent`, `TicketRoute` and `TicketPresentation` in `events-impl/src/ticket/`, registered in `EventsModule.kt`, with new `ticket_*` strings.
+- `AppModuleTest` now expects 17 screens instead of 16. That file wasn't in the task's list.
+- On Sonnet from the start, as a heavy task. It passed review, then had one fix round so the no-ticket and error messages scroll at 200% font.
+- Reviewer notes: at 320dp wide the QR plate fits with no room to spare. The loading skeleton doesn't announce when loading ends.
