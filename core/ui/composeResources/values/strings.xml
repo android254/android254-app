@@ -51,6 +51,9 @@
     <string name="events_show_ticket">Show my ticket</string>
     <string name="event_detail_title">Event details</string>
     <string name="event_detail_status_open">RSVP open · Free entry</string>
+    <string name="event_detail_status_few_seats">Few seats left · Free entry</string>
+    <string name="event_detail_status_full">Full · Waitlist open</string>
+    <string name="event_detail_join_waitlist">Join the waitlist</string>
     <string name="event_detail_in_person">MEETUP · IN PERSON</string>
     <string name="event_detail_capacity">%1$d CAPACITY</string>
     <string name="event_detail_open_capacity">OPEN CAPACITY</string>

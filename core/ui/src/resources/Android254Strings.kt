@@ -57,6 +57,9 @@ object Android254Strings {
     val EventsShowTicket: StringResource get() = Res.string.events_show_ticket
     val EventDetailTitle: StringResource get() = Res.string.event_detail_title
     val EventDetailStatusOpen: StringResource get() = Res.string.event_detail_status_open
+    val EventDetailStatusFewSeats: StringResource get() = Res.string.event_detail_status_few_seats
+    val EventDetailStatusFull: StringResource get() = Res.string.event_detail_status_full
+    val EventDetailJoinWaitlist: StringResource get() = Res.string.event_detail_join_waitlist
     val EventDetailInPerson: StringResource get() = Res.string.event_detail_in_person
     val EventDetailCapacity: StringResource get() = Res.string.event_detail_capacity
     val EventDetailOpenCapacity: StringResource get() = Res.string.event_detail_open_capacity

@@ -2,12 +2,15 @@
 
 ## Summary
 
-- Event detail now works out whether an event has few seats left or is full, and which badge and tile colour that means. Nothing looks different on screen yet.
+- Event detail warns when fewer than 15% of seats are left: a "Few seats left · Free entry" badge, and the seats-left number in the warning colour.
+- A full event shows "Full · Waitlist open" and a red 0, and the button becomes "Join the waitlist".
 
 ## Needs your decision
 
 1. "You’ll lose your place on the waitlist." (the cancel dialog for waitlisted members, Task 3) isn't from Figma.
    Suggested: keep it, unless design has other wording.
+2. Nobody has looked at the rendered previews yet. The wording and button style were compared with Figma, but the layout at 200% font wasn't.
+   Suggested: open `EventDetailScreenPreview` in Android Studio, or wait for the device screenshots.
 
 ## Deviations from spec
 
@@ -15,16 +18,20 @@ None
 
 ## Test it yourself
 
-Nothing visible yet.
+Setup: a debug build in demo mode (the Maestro flows launch it with `demo: true`), or the previews at the bottom of `EventDetailContent.kt`.
+
+1. Open an event with fewer than 15% of seats left that you haven't RSVP'd to. Expected: an orange "Few seats left · Free entry" badge, the seats-left number in the warning colour, and a filled "RSVP for free".
+2. Open a full event that you haven't RSVP'd to. Expected: a red "Full · Waitlist open" badge, 0 seats left in the error colour, and a tonal "Join the waitlist".
 
 ## Evidence
 
-Full check: `./kotlin test -p android --include-module=events-impl`; `scripts/lint.sh`
+Full check: `./kotlin test -p android --include-module=events-impl --include-module=ui`; `./kotlin build -p android`; `scripts/lint.sh`
 
 | Area | Where | What it covers |
 |---|---|---|
 | Badge and tile tone | `EventDetailPresentationTest` | All six badges and their order, and the tone for all four seat statuses |
 | Seat status and joining a full event | `EventDetailViewModelTest` | Few left, full, and an RSVP to a full event ending waitlisted with no sheet and no effects |
+| Few seats and full on screen | Previews in `EventDetailContent.kt` | Few seats (168 of 180), full, and full with the RSVP pending, in light, dark and 200% |
 
 ---
 
@@ -32,10 +39,10 @@ Full check: `./kotlin test -p android --include-module=events-impl`; `scripts/li
 
 ## Current state
 
-- Done: Task 1. Next: Task 2 (few seats left and Full on the screen).
+- Done: Tasks 1 and 2. Next: Task 3 (RSVP'd and waitlisted actions).
 - Branch `feat/95-waitlist`, not pushed. Running under `--all`.
-- `Content.seatStatus`, `eventBadge(status, rsvp, seats)` and `seatsLeftTone(seats)` are ready for the UI.
-- Known issues: none. `./kotlin` works in Git Bash on Windows with `-p android --include-module=<name>`.
+- `sampleEvent` in the previews is now 140 of 180, so it's neither few nor full.
+- Known issues: none in the code. `./kotlin` works in Git Bash on Windows with `-p android --include-module=<name>`. Run builds and lint in the foreground with a 600000 ms timeout: waiting on them in the background uses up an agent's turns. Detekt requires braces on every `if`/`else`.
 
 ## Changes by task
 
@@ -43,3 +50,10 @@ Full check: `./kotlin test -p android --include-module=events-impl`; `scripts/li
 - `EventDetailUiState.Content` gets a computed `seatStatus`. `EventDetailPresentation.kt` gets `EventDetailBadge`, `eventBadge` and `seatsLeftTone`.
 - Tests added to `EventDetailPresentationTest` and `EventDetailViewModelTest`.
 - The implementer ran on Sonnet from the start (more than six tests). Review passed first time.
+
+### Task 2: Few seats left and Full on the screen
+- Three strings with accessors: `EventDetailStatusFewSeats`, `EventDetailStatusFull`, `EventDetailJoinWaitlist`.
+- `EventDetailContent.kt`: the badge is a `when` over `eventBadge`, the seats-left tile uses `seatsLeftTone`, and a full event's action is the tonal "Join the waitlist".
+- Previews: few seats, full, and full with a pending RSVP.
+- The implementer hit its turn limit while waiting on background builds, then finished by itself. Review passed first time.
+- Reviewer NOTE: no test asserts the button change in `EventRsvpActions`; the previews show it.

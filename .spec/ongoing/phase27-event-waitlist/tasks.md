@@ -32,13 +32,13 @@ Module names differ from paths: the events module is `events-impl`, `core/ui` is
 **Files:** `feature/events/events-impl/src/detail/EventDetailContent.kt` (edit), `core/ui/composeResources/values/strings.xml` (edit), `core/ui/src/resources/Android254Strings.kt` (edit)
 **Pattern:** the existing badge `when` in `EventDetailBody` and the RSVP button in `EventRsvpActions`, both in `EventDetailContent.kt`
 
-- [ ] Add strings next to the other `event_detail_` ones, each with its accessor in `Android254Strings`: `event_detail_status_few_seats` "Few seats left · Free entry", `event_detail_status_full` "Full · Waitlist open", `event_detail_join_waitlist` "Join the waitlist".
-- [ ] In `EventDetailBody`, choose the badge with `when (eventBadge(event.status, state.rsvp, state.seatStatus))`. Tones: `Full` is Error, `FewSeats` is Warning, and the existing four keep theirs. All keep `showIcon = true`.
-- [ ] Pass `seatsLeftTone(state.seatStatus)` as the tone of the seats-left `StatTile`. Leave the other two tiles alone.
-- [ ] In `EventRsvpActions`, for `NotResponded` and `Cancelled`: when `state.seatStatus == SeatStatus.Full`, the `RsvpActionButton` text is `EventDetailJoinWaitlist` and its style is `ButtonStyle.Tonal`. Otherwise it stays "RSVP for free" and `Filled`. The pending text, `enabled` and click event don't change.
-- [ ] Previews: change `sampleEvent` to `capacity = 180` with `CappedList(emptyList(), 140)`, so the default is neither few nor full. Add to `EventDetailPreviewProvider`: few seats (168 going), full (180 going), and full with `pendingAction = PendingAction.Rsvp`. Compare with Figma `187:15359` and `187:15574`, as described in spec R1 and R2.
-- [ ] Check: `./kotlin test -p android --include-module=events-impl --include-module=ui`; `./kotlin build -p android`
-- [ ] Commit: `feat(events): show few seats left and the waitlist on event detail`
+- [x] Add strings next to the other `event_detail_` ones, each with its accessor in `Android254Strings`: `event_detail_status_few_seats` "Few seats left · Free entry", `event_detail_status_full` "Full · Waitlist open", `event_detail_join_waitlist` "Join the waitlist".
+- [x] In `EventDetailBody`, choose the badge with `when (eventBadge(event.status, state.rsvp, state.seatStatus))`. Tones: `Full` is Error, `FewSeats` is Warning, and the existing four keep theirs. All keep `showIcon = true`.
+- [x] Pass `seatsLeftTone(state.seatStatus)` as the tone of the seats-left `StatTile`. Leave the other two tiles alone.
+- [x] In `EventRsvpActions`, for `NotResponded` and `Cancelled`: when `state.seatStatus == SeatStatus.Full`, the `RsvpActionButton` text is `EventDetailJoinWaitlist` and its style is `ButtonStyle.Tonal`. Otherwise it stays "RSVP for free" and `Filled`. The pending text, `enabled` and click event don't change.
+- [x] Previews: change `sampleEvent` to `capacity = 180` with `CappedList(emptyList(), 140)`, so the default is neither few nor full. Add to `EventDetailPreviewProvider`: few seats (168 going), full (180 going), and full with `pendingAction = PendingAction.Rsvp`. Compare with Figma `187:15359` and `187:15574`, as described in spec R1 and R2.
+- [x] Check: `./kotlin test -p android --include-module=events-impl --include-module=ui`; `./kotlin build -p android`
+- [x] Commit: `feat(events): show few seats left and the waitlist on event detail`
 
 ### Task 3: RSVP'd and waitlisted actions
 **Serves:** R4, NF3
