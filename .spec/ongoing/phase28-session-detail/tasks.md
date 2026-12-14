@@ -199,8 +199,8 @@ Figma: Live full scroll `130:2969`. Leave out its checked-in note, the "Notifyin
 **Pattern:** `.maestro/flows/event-detail.yaml`
 **Skill:** `device-screenshots` (for the flow's conventions; a person runs it on a phone)
 
-- [ ] The flow opens the seeded January meetup as `event-detail.yaml` does, scrolls to "Compose previews that earn their place", opens it and asserts "Session" and "About this session". It takes `01-session-top`, scrolls to "Resources" for `02-session-resources`, taps "Save session" and asserts "Remove saved session", then goes back and asserts "Event details".
-- [ ] Add `session-detail` to the flow list in `docs/screenshots.md`.
-- [ ] List these for a person in the walkthrough's "How to verify": run `session-detail` and `event-detail` on a real phone in light and dark; capture Live by setting the phone's date to 23 Jan 2027, 9:20 AM EAT; open a speaker's profile from a session at phone width and at 600dp or wider, because `MemberProfileKey` is a detail pane opened here outside the People list.
-- [ ] Check: `./kotlin test -p android`; `./kotlin build -m androidApp -p android`; `scripts/lint.sh --format`, then `scripts/lint.sh`
-- [ ] Commit: `test(events): add the session detail screenshot flow`
+- [x] The flow opens the seeded January meetup as `event-detail.yaml` does, scrolls to "Compose previews that earn their place", opens it and asserts "Session" and "About this session". It takes `01-session-top`, scrolls to "Resources" for `02-session-resources`, taps "Save session" and asserts "Remove saved session", then goes back and asserts "Event details".
+- [x] Add `session-detail` to the flow list in `docs/screenshots.md`.
+- [x] List these for a person in the walkthrough's "How to verify": run `session-detail` and `event-detail` on a real phone in light and dark; capture Live by setting the phone's date to 23 Jan 2027, 9:20 AM EAT; open a speaker's profile from a session at phone width and at 600dp or wider, because `MemberProfileKey` is a detail pane opened here outside the People list.
+- [x] Check: `./kotlin test -p android`; `./kotlin build -m androidApp -p android`; `scripts/lint.sh --format`, then `scripts/lint.sh`
+- [x] Commit: `test(events): add the session detail screenshot flow`

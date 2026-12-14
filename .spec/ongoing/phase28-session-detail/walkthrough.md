@@ -13,6 +13,8 @@
    Suggested: keep them, since they're demo data only.
 2. Nobody has compared the session screen with Figma. Its spacing, the sizes of the loading placeholders and how far a speaker's bio is indented (it starts at the screen margin, not under the name) are guesses.
    Suggested: compare the previews with the frames listed under "Test it yourself" before merging.
+3. The Supabase task (5) isn't done, because Docker and the Supabase CLI aren't on this machine. Until it's merged and deployed, real sessions show no topics, takeaways, resources or speaker tag; the screen leaves those parts out.
+   Suggested: do it on a machine with Docker before archiving the phase.
 
 ## Deviations from spec
 
@@ -27,10 +29,13 @@ Steps 1 to 3 are previews in the IDE. The rest need a phone with a debug build i
 3. In `SessionDetailContent.kt`, compare the full Live preview with `130:2969`. Expected: speakers, about, takeaways and resources in that order. The checked-in note, the "Notifying you" button and the live poll are left out on purpose.
 4. Open the January meetup and tap a session on its agenda, then try Share, the bookmark, a ready resource and back. Expected: the session opens, the bookmark stays filled after leaving and returning, and the tea break can't be tapped. With TalkBack on, the tea break isn't read as a button.
 5. Open a member's profile that lists talks and tap one. Expected: its session opens, and back returns to the profile.
+6. Run `scripts/screenshots.sh -d <serial> --flow session-detail`, then the same with `--flow event-detail`, in light and dark. This clears the app's data on the phone. Expected: both pass, with the shots `01-session-top` and `02-session-resources`.
+7. Set the phone's date to 23 Jan 2027, 9:20 AM EAT, and open the opening talk. Expected: the badge reads "Live now · Hall A". Set the date back afterwards.
+8. Open a speaker's profile from a session, on a phone and at 600dp or wider. Expected: the profile opens and back returns to the session. The wide layout is the one to watch, because the profile is a detail pane opened outside the People list.
 
 ## Evidence
 
-Full check: `./kotlin test -p android`
+Full check: `./kotlin test -p android`, `./kotlin build -m androidApp -p android` and `scripts/lint.sh`, all passing at task 13.
 
 | Area | Where | What it covers |
 |---|---|---|
@@ -52,10 +57,10 @@ On a real phone (CPH2363, dark, demo mode, 2026-12-14, at task 11): the opening 
 
 ## Current state
 
-- Done: tasks 1 to 4 and 6 to 12. Next: task 13 (Maestro flow and full checks). Task 5 waits for Docker.
+- Done: every task except 5 (Supabase), which waits for Docker and the Supabase CLI.
+- The `session-detail` Maestro flow hasn't been run on a device.
 - `androidApp/assets/supabase.properties` is missing in this checkout, so the app only runs usefully in demo mode here.
 - Branch: `feat/session-detail`, one commit per task.
-- Task 5 needs Docker and the Supabase CLI, which weren't found on this machine. Tasks 2 to 4 and 6 to 13 don't depend on it.
 - Known issues: Windows machine; the build wrapper is `./kotlin` from Git Bash or `kotlin.bat` from PowerShell. No known pre-existing test failures. Agents can't open Figma, so design comparisons are manual checks.
 
 ## Changes by task
@@ -115,3 +120,8 @@ On a real phone (CPH2363, dark, demo mode, 2026-12-14, at task 11): the opening 
 ### Task 12: Opening from a member's talks
 - `people-impl`: `TalkModel` carries the session ID, and a talk row goes through `TalkClicked` and `OpenSession` to push `SessionDetailKey`. Depends on `events-api`, with no cycle.
 - Implemented on Sonnet from the start.
+
+### Task 13: Maestro flow and full checks
+- `.maestro/flows/session-detail.yaml` and its entry in `docs/screenshots.md`. The reviewer checked its selectors against the app's strings.
+- `event-detail.yaml` and `people.yaml` were read and shouldn't be affected.
+- Reviewer note: at 200% font, "About this session" might start below the fold, so that wait may need to become a scroll.
