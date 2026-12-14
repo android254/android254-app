@@ -101,9 +101,38 @@ appId: ke.kotlinke.android254
     timeout: 20000
 - tapOn: "Join the waitlist"
 - scrollUntilVisible:
-    element: "You’re on the waitlist"
-    direction: UP
-    timeout: 10000
+    element: "Add to calendar"
+    direction: DOWN
+    timeout: 20000
+# Event detail refreshes after a 32dp pull past the top, which would promote the RSVP too early.
+# So swipe up to the title first, then in steps shorter than 32dp.
+- repeat:
+    times: 25
+    while:
+      notVisible: "Mombasa meetup: March 2027"
+    commands:
+      - swipe:
+          start: 50%, 45%
+          end: 50%, 55%
+          duration: 800
+- repeat:
+    times: 15
+    while:
+      notVisible: "You’re on the waitlist"
+    commands:
+      - swipe:
+          start: 50%, 45%
+          end: 50%, 48%
+          duration: 400
+# A half-hidden badge already counts as visible, so bring it fully into view.
+- repeat:
+    times: 3
+    commands:
+      - swipe:
+          start: 50%, 45%
+          end: 50%, 48%
+          duration: 400
+- assertVisible: "You’re on the waitlist"
 - assertNotVisible: "RSVP confirmed"
 - assertNotVisible: "Show my ticket"
 - takeScreenshot: 03-waitlisted

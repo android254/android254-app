@@ -8,19 +8,20 @@
 - Cancelling from the waitlist says you’ll lose your place, instead of saying it goes to someone else on the waitlist.
 - The debug menu has a "Waitlist promoted" RSVP scenario: an RSVP is waitlisted, and the next refresh gives it a seat.
 - When a seat opens up for someone on the waitlist, event detail shows a celebration toast once: "A seat opened up. You’re in!" with "View ticket".
+- At font sizes of 150% and above, a toast's button moves below its message, so the message isn't cut off. This applies to every toast with a button.
 
 ## Needs your decision
 
 1. "You’ll lose your place on the waitlist." (the cancel dialog for waitlisted members) isn't from Figma.
    Suggested: keep it, unless design has other wording.
-2. Nobody has looked at the rendered previews yet. The wording and button style were compared with Figma, but the layout at 200% font wasn't.
-   Suggested: open `EventDetailScreenPreview` in Android Studio, or wait for the device screenshots.
+2. The toast with its button below the message (150% font and above) isn't from Figma either.
+   Suggested: keep it, and show design the 200% screenshots.
 3. "View ticket" on the toast only dismisses it, because there’s no ticket screen yet.
    Suggested: keep it for now and connect it when the ticket screen is built.
 4. The toast is missed if Home or the Events list picks up the new seat before event detail does.
    Suggested: accept it for this phase.
-5. The new Maestro flow hasn’t run on a phone yet, so there are no screenshots.
-   Suggested: run it on a connected phone before opening the PR.
+5. Event detail refreshes after a pull of only 32dp, so scrolling up quickly can refresh by accident. It was like this before the phase.
+   Suggested: handle it in a separate issue.
 
 ## Deviations from spec
 
@@ -50,7 +51,8 @@ Full check: `./kotlin test -p android --include-module=events-impl --include-mod
 | Promoted demo scenario | `FakeRsvpRepositoryTest` | Waitlisted first, going with a ticket after a refresh, staying going, and an offline refresh changing nothing |
 | Detecting a promotion | `EventDetailViewModelTest` | Sent once on refresh and when it arrives by itself; not for an RSVP already going, a normal RSVP, another event, or while a cancel is pending |
 | Promotion toast | `EventDetailWaitlistPromotedPreview` | The toast over a going event, in light, dark and 200% |
-| Screenshot flow | `.maestro/flows/event-waitlist.yaml` | Few seats, full, waitlisted, promoted. Syntax and dry run only; not run on a device |
+| Screenshot flow | `.maestro/flows/event-waitlist.yaml` | Few seats, full, waitlisted, promoted. Run on an emulator (Medium Phone, API 37): 4 of 4 combinations passed, 16 screenshots checked |
+| Toast at large font sizes | `ToastTest`, `ToastCelebrateActionPreview` | When the button moves below the message, and the 200% layout |
 
 ---
 
@@ -58,8 +60,8 @@ Full check: `./kotlin test -p android --include-module=events-impl --include-mod
 
 ## Current state
 
-- Done: all 7 tasks. Next: run the `event-waitlist` flow on a phone (needs the user’s OK), then `/donatello:phase-review`, the PR (`Closes #95`), and `/donatello:phase-archive`.
-- To confirm on the first device run: the Events tab lists the Mombasa event once Mombasa is the home chapter; the swipe still refreshes at 200% font; the toast is still up for `04-promoted`.
+- Done: all 7 tasks, plus the toast fix found by the emulator run. Next: `/donatello:phase-review`, the PR (`Closes #95`), then `/donatello:phase-archive`.
+- Screenshots are in `build/screenshots/pr/event-waitlist` (gitignored). Not run on a physical phone.
 - Branch `feat/95-waitlist`, not pushed. Running under `--all`.
 - `sampleEvent` in the previews is now 140 of 180, so it's neither few nor full.
 - Known issues: none in the code. `./kotlin` works in Git Bash on Windows with `-p android --include-module=<name>`. Run builds and lint in the foreground with a 600000 ms timeout: waiting on them in the background uses up an agent's turns. Detekt requires braces on every `if`/`else`.
@@ -103,3 +105,7 @@ Full check: `./kotlin test -p android --include-module=events-impl --include-mod
 - `.maestro/flows/event-waitlist.yaml` (new): `01-few-seats`, `02-full`, `03-waitlisted`, `04-promoted`. `docs/screenshots.md` lists the flow.
 - Nothing changed under `backend`, `docs/api`, `core/domain`, `core/data` or `core/network` compared with `origin/main`.
 - Review passed first time, including a check against the device-screenshots skill’s known quirks.
+
+### After the tasks: emulator run
+- The first runs failed at light 200%: the flow's swipe back to the top pulled past 32dp and refreshed, which promoted the RSVP too early. The flow now scrolls to the title, then in steps shorter than 32dp.
+- The 200% shots showed the toast cut off to "A seat opened …", which broke NF2. `ToastPill` now stacks the action under the message when `stacksToastAction(hasAction, fontScale)` is true (1.5 and above). Review passed.
