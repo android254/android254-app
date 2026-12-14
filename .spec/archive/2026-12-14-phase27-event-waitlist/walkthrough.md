@@ -51,7 +51,7 @@ Full check: `./kotlin test -p android --include-module=events-impl --include-mod
 | Promoted demo scenario | `FakeRsvpRepositoryTest` | Waitlisted first, going with a ticket after a refresh, staying going, and an offline refresh changing nothing |
 | Detecting a promotion | `EventDetailViewModelTest` | Sent once on refresh and when it arrives by itself; not for an RSVP already going, a normal RSVP, another event, or while a cancel is pending |
 | Promotion toast | `EventDetailWaitlistPromotedPreview` | The toast over a going event, in light, dark and 200% |
-| Screenshot flow | `.maestro/flows/event-waitlist.yaml` | Few seats, full, waitlisted, promoted. Run on an emulator (Medium Phone, API 37): 4 of 4 combinations passed, 16 screenshots checked |
+| Screenshot flow | `.maestro/flows/event-waitlist.yaml` | Few seats, full, waitlisted, promoted. Run on an emulator (Medium Phone, API 37): 4 of 4 combinations passed, 16 screenshots checked. On a phone (OnePlus CPH2363), the same four states were captured over adb in light and dark at normal font; the flow itself hasn't passed there |
 | Toast at large font sizes | `ToastTest`, `ToastCelebrateActionPreview` | When the button moves below the message, and the 200% layout |
 
 ---
@@ -60,11 +60,13 @@ Full check: `./kotlin test -p android --include-module=events-impl --include-mod
 
 ## Current state
 
-- Done: all 7 tasks, plus the toast fix found by the emulator run. Next: `/donatello:phase-review`, the PR (`Closes #95`), then `/donatello:phase-archive`.
-- Screenshots are in `build/screenshots/pr/event-waitlist` (gitignored). Not run on a physical phone.
-- Branch `feat/95-waitlist`, not pushed. Running under `--all`.
-- `sampleEvent` in the previews is now 140 of 180, so it's neither few nor full.
-- Known issues: none in the code. `./kotlin` works in Git Bash on Windows with `-p android --include-module=<name>`. Run builds and lint in the foreground with a 600000 ms timeout: waiting on them in the background uses up an agent's turns. Detekt requires braces on every `if`/`else`.
+- Shipped: all 7 tasks, plus the toast layout for large font sizes. Merged in PR #209 (`Closes #95`).
+- Screenshots: `event-waitlist` passed on an emulator (16 shots). On a OnePlus phone, the four states were captured over adb in light and dark at normal font, because the flow timed out over wireless debugging.
+- Carried over:
+  - Run `event-waitlist`, `event-detail` and `event-rsvp` on a real phone. The last two haven't been rerun since this phase's changes.
+- Deferred: a ticket screen (it must connect both "View ticket" and "Show my ticket"), promotion notifications, and seat states on the Events list, calendar and Home.
+- Open: the five points under "Needs your decision".
+- Known issues: none in the code.
 
 ## Changes by task
 

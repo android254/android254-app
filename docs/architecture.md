@@ -354,6 +354,8 @@ scripts/screenshots.sh -d <serial>   # Maestro screenshots (see docs/screenshots
 - **"Add to calendar" hands the system an .ics file through an intent, not a `CalendarContract` write (2026-12-03).** `ACTION_VIEW` `text/calendar` via a `FileProvider`, falling back to `ACTION_INSERT`. Why: it needs no calendar permission and the user picks the calendar app. Tradeoff: the chooser also lists apps that accept any file.
 - **`platformModule` owns the app's single `Clock` binding (2026-12-03).** Why: platform services such as the ICS builder need it, and a core module shouldn't depend on a feature module's binding.
 - **Lazy list item keys are `String`s (or other Bundle types), never value classes like `EventId` (2026-12-03).** Pass `id.value`. Why: on Android, `LazySaveableStateHolder` saves keys in a `Bundle`, and a value-class key crashed the Events list once a row was drawn.
+- **Event detail detects a waitlist promotion by comparing the last RSVP it showed with the new one (2026-12-14).** Why: the cached RSVP is emitted before the fresh one, so it needs no new storage or API. Tradeoff: if Home or the Events list stores the new status first, the toast is missed.
+- **Seat status is computed from the event, not stored in UI state (2026-12-14).** Why: it can't drift from the event's counts. Tradeoff: it's only as fresh as the cached event.
 
 ## Open questions
 
