@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-14):** Attendance and Home mark each endpoint Live or Pending. The three `/rsvp` endpoints are Live; the ticket and check-in endpoints are Pending, as `backend/supabase/functions/events/` serves only the RSVP and session routes. Home lists the event-day mode reads: the ticket card (Pending), now and next from sessions (Live), and venue, Wi-Fi and host from the event (Live). Payload shapes don't change.
 - **v0.1, draft (2026-12-14):** `Session` gains `topics` (`Topic` list), `takeaways` (`{ title, description? }` list) and `resources` (`{ kind, url?, detail? }` list, `kind` `SLIDES`, `DEMO_REPO` or `RECORDING`), each possibly empty and in server order. `Speaker` gains a nullable `tag`. The new data is public, like the rest of `Session`.
 - **v0.1, draft (2026-11-23):** Meetups and RSVPs have Edge Functions in `backend/`:
   - `GET /v1/chapters/{chapterId}/events`, `GET /v1/events/{id}`, `GET /v1/events/{eventId}/sessions`, `GET /v1/sessions/{id}`;
@@ -409,16 +410,16 @@ Covers `RsvpRepository` and `CheckInRepository` (R8, R11). Models: `Rsvp`, `Rsvp
 
 ### Endpoints
 
-| Method and path | Request | Response | Errors | Repository |
-| --- | --- | --- | --- | --- |
-| `GET /v1/events/{eventId}/rsvp` | **Token.** none | `Rsvp` (`status` `NOT_RESPONDED` when the member has not RSVP'd) | `NOT_FOUND` (event), `UNAUTHORIZED` | `RsvpRepository.observeRsvp(eventId)` |
-| `POST /v1/events/{eventId}/rsvp` | **Token.** none | `Rsvp` (`GOING` or `WAITLISTED`) | `NOT_FOUND`, `CONFLICT` (already RSVP'd), `VALIDATION_FAILED` (event cancelled) **Open:** whether a cancelled event uses `VALIDATION_FAILED` or its own code. | `RsvpRepository.rsvp(eventId)` |
-| `DELETE /v1/events/{eventId}/rsvp` | **Token.** none | `Rsvp` (`status` `CANCELLED`) | `NOT_FOUND` | `RsvpRepository.cancelRsvp(eventId)` |
-| `GET /v1/events/{eventId}/ticket` | **Token.** none | `Ticket` | `NOT_FOUND` (no ticket yet, or an `ONLINE` event), `UNAUTHORIZED` | `RsvpRepository.observeTicket(eventId)` |
-| `POST /v1/events/{eventId}/check-ins` | **Token.** `{ "type": "QR_PAYLOAD", "value": "..." }` or `{ "type": "SHORT_CODE", "value": "AB12CD" }` | `CheckInResult` | `NOT_FOUND` (event), `FORBIDDEN` (not an organiser), `VALIDATION_FAILED` (malformed code), `CONFLICT` (an `ONLINE` event has no door check-in) | `CheckInRepository.checkIn(eventId, qrPayloadOrCode)` |
-| `POST /v1/events/{eventId}/check-ins/undo` | **Token.** none | `CheckInResult` (the check-in that was undone) | `CONFLICT` (nothing to undo), `FORBIDDEN`, `NOT_FOUND` (event) | `CheckInRepository.undoLastCheckIn(eventId)` |
-| `GET /v1/events/{eventId}/check-in-summary` | **Token.** none | `CheckInSummary` | `NOT_FOUND`, `FORBIDDEN` | `CheckInRepository.observeSummary(eventId)` |
-| `GET /v1/events/{eventId}/check-ins/recent?cursor=&limit=` | **Token.** none | Paginated `CheckInResult`; ordered by newest first | `NOT_FOUND`, `FORBIDDEN` | `CheckInRepository.observeRecentCheckIns(eventId)` |
+| Method and path | Request | Response | Errors | Repository | Status |
+| --- | --- | --- | --- | --- | --- |
+| `GET /v1/events/{eventId}/rsvp` | **Token.** none | `Rsvp` (`status` `NOT_RESPONDED` when the member has not RSVP'd) | `NOT_FOUND` (event), `UNAUTHORIZED` | `RsvpRepository.observeRsvp(eventId)` | Live |
+| `POST /v1/events/{eventId}/rsvp` | **Token.** none | `Rsvp` (`GOING` or `WAITLISTED`) | `NOT_FOUND`, `CONFLICT` (already RSVP'd), `VALIDATION_FAILED` (event cancelled) **Open:** whether a cancelled event uses `VALIDATION_FAILED` or its own code. | `RsvpRepository.rsvp(eventId)` | Live |
+| `DELETE /v1/events/{eventId}/rsvp` | **Token.** none | `Rsvp` (`status` `CANCELLED`) | `NOT_FOUND` | `RsvpRepository.cancelRsvp(eventId)` | Live |
+| `GET /v1/events/{eventId}/ticket` | **Token.** none | `Ticket` | `NOT_FOUND` (no ticket yet, or an `ONLINE` event), `UNAUTHORIZED` | `RsvpRepository.observeTicket(eventId)` | Pending |
+| `POST /v1/events/{eventId}/check-ins` | **Token.** `{ "type": "QR_PAYLOAD", "value": "..." }` or `{ "type": "SHORT_CODE", "value": "AB12CD" }` | `CheckInResult` | `NOT_FOUND` (event), `FORBIDDEN` (not an organiser), `VALIDATION_FAILED` (malformed code), `CONFLICT` (an `ONLINE` event has no door check-in) | `CheckInRepository.checkIn(eventId, qrPayloadOrCode)` | Pending |
+| `POST /v1/events/{eventId}/check-ins/undo` | **Token.** none | `CheckInResult` (the check-in that was undone) | `CONFLICT` (nothing to undo), `FORBIDDEN`, `NOT_FOUND` (event) | `CheckInRepository.undoLastCheckIn(eventId)` | Pending |
+| `GET /v1/events/{eventId}/check-in-summary` | **Token.** none | `CheckInSummary` | `NOT_FOUND`, `FORBIDDEN` | `CheckInRepository.observeSummary(eventId)` | Pending |
+| `GET /v1/events/{eventId}/check-ins/recent?cursor=&limit=` | **Token.** none | Paginated `CheckInResult`; ordered by newest first | `NOT_FOUND`, `FORBIDDEN` | `CheckInRepository.observeRecentCheckIns(eventId)` | Pending |
 
 A check-in that is not on the list, or is already checked in, returns `200` with the matching `CheckInResult` case. It is not an error.
 
@@ -458,6 +459,8 @@ A check-in that is not on the list, or is already checked in, returns `200` with
 ```
 
 `hall` and `floor` are `null` when the venue has no hall or floor.
+
+The app caches the ticket so it stays visible offline. The ticket shows `shortCode` printed on it. `NOT_FOUND` means "no ticket yet", not an error.
 
 `shortCode` is exactly six uppercase letters or digits (`[A-Z0-9]{6}`). The app rejects anything else.
 
@@ -769,6 +772,9 @@ Home has no endpoints of its own. It reads the endpoints below through the domai
 | People shortcut meta ("184 members") | none yet (see **Open:** below) | none | Pending |
 | Submit a talk shortcut meta ("Closes 10 Feb") | none: `CallForSpeakers.closesAt` in the app (see Open questions, Call for Speakers) | none | App-defined |
 | Challenge card (the promo slot) | `GET /v1/challenges/current` (see Planned areas) | none yet | Pending; hidden until it lands |
+| Event-day ticket card | `GET /v1/events/{eventId}/ticket` | `RsvpRepository.observeTicket(eventId)` | Pending |
+| Event-day now and next (sessions) | `GET /v1/events/{eventId}/sessions` | `EventRepository.observeSessions(eventId)` | Live |
+| Event-day venue, Wi-Fi and host | `Event.location.venue` (including `wifi`) and `Event.sponsors` with role `HOST`, from the next meetup | (from the event) | Live, with the event |
 
 - **Next meetup:** the app picks the first event in `startsAt` order whose `status` is `SCHEDULED` and whose `endsAt` is still ahead. A chapter with none shows the Home empty state.
 - **Attendee avatars** on the featured event card have no source yet (see **Open:** on `GET /v1/events/{eventId}/attendees` under Meetups). Until that's settled, the card shows the going count without avatars.

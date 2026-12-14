@@ -49,12 +49,12 @@ PR 4 also needs a screen recording in airplane mode that opens Home and the tick
 **Files:** `docs/api/contract.md` (edit)
 **Pattern:** the table in the contract's Home section, with its Status column
 
-- [ ] Add a Status column to the Attendance endpoints table. The three `/rsvp` endpoints are Live. The ticket and the check-in endpoints are Pending. Confirm against `backend/supabase/functions/`.
-- [ ] Under the `Ticket` model, say that the app caches the ticket, shows it offline, prints `shortCode` on it, and treats `NOT_FOUND` as "no ticket yet".
-- [ ] Add Home table rows for event-day mode: ticket card (`GET /v1/events/{eventId}/ticket`, `observeTicket`, Pending), now and next (sessions, Live), venue, Wi-Fi and host (from the event, Live).
-- [ ] Add a changelog entry dated with the day of the work. Payload shapes don't change.
-- [ ] Check: read the tables against the functions; `git diff --stat` shows only this file.
-- [ ] Commit: `docs(api): mark ticket and event-day endpoints live or pending`
+- [x] Add a Status column to the Attendance endpoints table. The three `/rsvp` endpoints are Live. The ticket and the check-in endpoints are Pending. Confirm against `backend/supabase/functions/`.
+- [x] Under the `Ticket` model, say that the app caches the ticket, shows it offline, prints `shortCode` on it, and treats `NOT_FOUND` as "no ticket yet".
+- [x] Add Home table rows for event-day mode: ticket card (`GET /v1/events/{eventId}/ticket`, `observeTicket`, Pending), now and next (sessions, Live), venue, Wi-Fi and host (from the event, Live).
+- [x] Add a changelog entry dated with the day of the work. Payload shapes don't change.
+- [x] Check: read the tables against the functions; `git diff --stat` shows only this file.
+- [x] Commit: `docs(api): mark ticket and event-day endpoints live or pending`
 
 ### Task 2: Full brightness
 **Serves:** R3
