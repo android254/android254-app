@@ -1,0 +1,123 @@
+appId: ke.kotlinke.android254
+---
+# Set the "Waitlist promoted" RSVP fake through the debug menu, then shoot each seat state on event detail.
+- runFlow: ../subflows/launch-home.yaml
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element: "Debug menu"
+    direction: DOWN
+- tapOn: "Debug menu"
+- extendedWaitUntil:
+    visible: "RSVP scenario"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Waitlist promoted"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Waitlist promoted"
+- scrollUntilVisible:
+    element: "Close"
+    direction: UP
+    timeout: 10000
+- tapOn: "Close"
+
+# 01: Nairobi has fewer than 15% of seats left.
+- tapOn: "Events"
+- extendedWaitUntil:
+    visible: "Upcoming"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Month"
+    commands:
+      - tapOn: "Month"
+- repeat:
+    while:
+      notVisible: "January 2027"
+    commands:
+      - tapOn: "Next"
+- tapOn: "2027-01-23, 1 event.*"
+- tapOn: "Week"
+- scrollUntilVisible:
+    element: "Nairobi meetup: January 2027"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Nairobi meetup: January 2027"
+- extendedWaitUntil:
+    visible: "Few seats left · Free entry"
+    timeout: 20000
+- takeScreenshot: 01-few-seats
+- tapOn: "Back"
+
+# 02: Mombasa is picked as the home chapter, so its March meetup is full.
+- tapOn: "Home"
+- extendedWaitUntil:
+    visible: "Change chapter, Nairobi chapter"
+    timeout: 20000
+- tapOn: "Change chapter, Nairobi chapter"
+- extendedWaitUntil:
+    visible: "YOUR HOME CHAPTER"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "YOUR HOME CHAPTER"
+    direction: UP
+- tapOn:
+    text: "Mombasa"
+    index: 0
+- tapOn: "Close"
+- extendedWaitUntil:
+    visible: "Change chapter, Mombasa chapter"
+    timeout: 10000
+- tapOn: "Events"
+- extendedWaitUntil:
+    visible: "Upcoming"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Month"
+    commands:
+      - tapOn: "Month"
+- repeat:
+    while:
+      notVisible: "March 2027"
+    commands:
+      - tapOn: "Next"
+- tapOn: "2027-03-13, 1 event.*"
+- tapOn: "Week"
+- scrollUntilVisible:
+    element: "Mombasa meetup: March 2027"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Mombasa meetup: March 2027"
+- extendedWaitUntil:
+    visible: "Full · Waitlist open"
+    timeout: 20000
+- takeScreenshot: 02-full
+
+# 03: Joining the full event puts the viewer on the waitlist, with no ticket.
+- scrollUntilVisible:
+    element: "Join the waitlist"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Join the waitlist"
+- scrollUntilVisible:
+    element: "You’re on the waitlist"
+    direction: UP
+    timeout: 10000
+- assertNotVisible: "RSVP confirmed"
+- assertNotVisible: "Show my ticket"
+- takeScreenshot: 03-waitlisted
+
+# 04: The next refresh gives the waitlisted RSVP a seat. The toast lasts about 4 seconds, so shoot it straight away.
+- swipe:
+    start: 50%, 25%
+    end: 50%, 85%
+    duration: 800
+- extendedWaitUntil:
+    visible: "A seat opened up. You’re in!"
+    timeout: 10000
+- takeScreenshot: 04-promoted
+- scrollUntilVisible:
+    element: "Show my ticket"
+    direction: DOWN
+    timeout: 10000

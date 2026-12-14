@@ -105,11 +105,11 @@ Heavy task: dispatch the implementer on Sonnet.
 **Pattern:** `.maestro/flows/event-rsvp.yaml` (debug menu, calendar and pull-to-refresh steps) and `.maestro/flows/chapter-switcher.yaml` (changing the home chapter)
 **Skill:** device-screenshots (its Maestro quirks only; don't touch a device)
 
-- [ ] Start with `launch-home`, open Profile → Debug menu, choose "Waitlist promoted" and close it.
-- [ ] Few seats: Events → Month → January 2027 → `"2027-01-23, 1 event.*"` → Week → "Nairobi meetup: January 2027". Wait for "Few seats left · Free entry" and take `01-few-seats`. Go back.
-- [ ] Full: on Home, change the home chapter to Mombasa, then Events → Month → March 2027 → `"2027-03-13, 1 event.*"` → Week → "Mombasa meetup: March 2027". Wait for "Full · Waitlist open" and take `02-full`.
-- [ ] Join: scroll to "Join the waitlist" and tap it, scroll up to "You’re on the waitlist", assert "RSVP confirmed" and "Show my ticket" aren't visible, and take `03-waitlisted`.
-- [ ] Promoted: from the top of the screen, pull to refresh with the same `swipe` as `event-rsvp.yaml`, wait for "A seat opened up. You’re in!", and take `04-promoted` straight away, because the toast lasts about 4 seconds. Then scroll to "Show my ticket".
-- [ ] In `docs/screenshots.md`, add `event-waitlist` to the list of `--flow` names.
-- [ ] Check: `cd .maestro && maestro check-syntax flows/event-waitlist.yaml`; `scripts/screenshots.sh --dry-run -d test --flow event-waitlist` lists 4 runs; `./kotlin test -p android --include-module=events-impl --include-module=ui --include-module=testing --include-module=shared`; `./kotlin build -p android`; `scripts/lint.sh --format`, then `scripts/lint.sh` passes; `git diff --stat origin/main -- backend docs/api core/domain core/data core/network` prints nothing.
-- [ ] Commit: `test(maestro): screenshot the waitlist states`
+- [x] Start with `launch-home`, open Profile → Debug menu, choose "Waitlist promoted" and close it.
+- [x] Few seats: Events → Month → January 2027 → `"2027-01-23, 1 event.*"` → Week → "Nairobi meetup: January 2027". Wait for "Few seats left · Free entry" and take `01-few-seats`. Go back.
+- [x] Full: on Home, change the home chapter to Mombasa, then Events → Month → March 2027 → `"2027-03-13, 1 event.*"` → Week → "Mombasa meetup: March 2027". Wait for "Full · Waitlist open" and take `02-full`.
+- [x] Join: scroll to "Join the waitlist" and tap it, scroll up to "You’re on the waitlist", assert "RSVP confirmed" and "Show my ticket" aren't visible, and take `03-waitlisted`.
+- [x] Promoted: from the top of the screen, pull to refresh with the same `swipe` as `event-rsvp.yaml`, wait for "A seat opened up. You’re in!", and take `04-promoted` straight away, because the toast lasts about 4 seconds. Then scroll to "Show my ticket".
+- [x] In `docs/screenshots.md`, add `event-waitlist` to the list of `--flow` names.
+- [x] Check: `cd .maestro && maestro check-syntax flows/event-waitlist.yaml`; `scripts/screenshots.sh --dry-run -d test --flow event-waitlist` lists 4 runs; `./kotlin test -p android --include-module=events-impl --include-module=ui --include-module=testing --include-module=shared`; `./kotlin build -p android`; `scripts/lint.sh --format`, then `scripts/lint.sh` passes; `git diff --stat origin/main -- backend docs/api core/domain core/data core/network` prints nothing.
+- [x] Commit: `test(maestro): screenshot the waitlist states`

@@ -19,6 +19,8 @@
    Suggested: keep it for now and connect it when the ticket screen is built.
 4. The toast is missed if Home or the Events list picks up the new seat before event detail does.
    Suggested: accept it for this phase.
+5. The new Maestro flow hasn’t run on a phone yet, so there are no screenshots.
+   Suggested: run it on a connected phone before opening the PR.
 
 ## Deviations from spec
 
@@ -33,10 +35,11 @@ Setup: a debug build in demo mode (the Maestro flows launch it with `demo: true`
 3. Open an event you’re going to. Expected: a filled "Show my ticket" with a ticket icon, above a tonal "Add to calendar" with a calendar icon. "Show my ticket" does nothing yet.
 4. On an event you’re waitlisted for, tap "Cancel RSVP". Expected: the dialog says "You’ll lose your place on the waitlist."
 5. In Profile, open Debug menu, choose "Waitlist promoted" and close it. RSVP to an event, then pull to refresh. Expected: "You’re on the waitlist" first, then "You’re RSVP’d" after the refresh, with the toast "A seat opened up. You’re in!" and "View ticket". Refreshing again shows no second toast.
+6. With a phone connected, run `scripts/screenshots.sh -d <serial> --flow event-waitlist`. Expected: four screenshots for each of light and dark at 100% and 200% font: few seats, full, waitlisted and promoted.
 
 ## Evidence
 
-Full check: `./kotlin test -p android --include-module=events-impl --include-module=ui --include-module=testing --include-module=shared`; `./kotlin build -p android`; `scripts/lint.sh`
+Full check: `./kotlin test -p android --include-module=events-impl --include-module=ui --include-module=testing --include-module=shared`; `./kotlin build -p android`; `scripts/lint.sh` (672 tests passed, 0 failed)
 
 | Area | Where | What it covers |
 |---|---|---|
@@ -47,6 +50,7 @@ Full check: `./kotlin test -p android --include-module=events-impl --include-mod
 | Promoted demo scenario | `FakeRsvpRepositoryTest` | Waitlisted first, going with a ticket after a refresh, staying going, and an offline refresh changing nothing |
 | Detecting a promotion | `EventDetailViewModelTest` | Sent once on refresh and when it arrives by itself; not for an RSVP already going, a normal RSVP, another event, or while a cancel is pending |
 | Promotion toast | `EventDetailWaitlistPromotedPreview` | The toast over a going event, in light, dark and 200% |
+| Screenshot flow | `.maestro/flows/event-waitlist.yaml` | Few seats, full, waitlisted, promoted. Syntax and dry run only; not run on a device |
 
 ---
 
@@ -54,7 +58,8 @@ Full check: `./kotlin test -p android --include-module=events-impl --include-mod
 
 ## Current state
 
-- Done: Tasks 1 to 6. Next: Task 7 (Maestro flow and the full checks), the last one.
+- Done: all 7 tasks. Next: run the `event-waitlist` flow on a phone (needs the user’s OK), then `/donatello:phase-review`, the PR (`Closes #95`), and `/donatello:phase-archive`.
+- To confirm on the first device run: the Events tab lists the Mombasa event once Mombasa is the home chapter; the swipe still refreshes at 200% font; the toast is still up for `04-promoted`.
 - Branch `feat/95-waitlist`, not pushed. Running under `--all`.
 - `sampleEvent` in the previews is now 140 of 180, so it's neither few nor full.
 - Known issues: none in the code. `./kotlin` works in Git Bash on Windows with `-p android --include-module=<name>`. Run builds and lint in the foreground with a 600000 ms timeout: waiting on them in the background uses up an agent's turns. Detekt requires braces on every `if`/`else`.
@@ -93,3 +98,8 @@ Full check: `./kotlin test -p android --include-module=events-impl --include-mod
 - `EventDetailRoute.kt`: `CollectEffects` is an exhaustive `when`; `WaitlistPromoted` shows a `ToastTone.Celebrate` toast with a "View ticket" action that does nothing else.
 - Strings `event_detail_waitlist_promoted` and `event_detail_view_ticket` with accessors, and `EventDetailWaitlistPromotedPreview`.
 - Review passed first time.
+
+### Task 7: Maestro flow and full checks
+- `.maestro/flows/event-waitlist.yaml` (new): `01-few-seats`, `02-full`, `03-waitlisted`, `04-promoted`. `docs/screenshots.md` lists the flow.
+- Nothing changed under `backend`, `docs/api`, `core/domain`, `core/data` or `core/network` compared with `origin/main`.
+- Review passed first time, including a check against the device-screenshots skill’s known quirks.
