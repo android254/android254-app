@@ -23,6 +23,7 @@ Full check: `./kotlin test -p android`
 
 | Area | Where | What it covers |
 |---|---|---|
+| API replies | `core/network` `EventsApiContractTest` | Sessions decode topics, takeaways, resources and the speaker tag, and read as empty when the server doesn't send them |
 | Demo data | `core/testing` `FakeEventRepositoryTest` | The opening talk has 2 topics, 3 takeaways and 2 ready resources |
 
 ---
@@ -31,7 +32,7 @@ Full check: `./kotlin test -p android`
 
 ## Current state
 
-- Done: task 1. Next: task 2 (network DTOs).
+- Done: tasks 1 and 2. Next: task 3 (local storage, on Sonnet).
 - Branch: `feat/session-detail`, one commit per task.
 - Task 5 needs Docker and the Supabase CLI, which weren't found on this machine. Tasks 2 to 4 and 6 to 13 don't depend on it.
 - Known issues: Windows machine; the build wrapper is `./kotlin` from Git Bash or `kotlin.bat` from PowerShell. No known pre-existing test failures.
@@ -42,3 +43,7 @@ Full check: `./kotlin test -p android`
 - `docs/api/contract.md`: `Session` gains `topics`, `takeaways` and `resources`, and its speakers a nullable `tag`, with a changelog entry.
 - `core/domain`: `SessionContentDomain.kt` holds the takeaway, resource and resource kind types. `Session` and `Speaker` take the new fields last, with defaults.
 - `core/testing`: the opening talk and Amina carry the new data.
+
+### Task 2: Network DTOs
+- `core/network` `EventDtos.kt`: `SessionTakeawayDto`, `SessionResourceDto` and its kind enum. `SessionDto` gains the three lists and `SpeakerDto` the `tag`, all with defaults.
+- The contract fixture without a poll leaves the new fields out, so it covers a server that doesn't send them yet.

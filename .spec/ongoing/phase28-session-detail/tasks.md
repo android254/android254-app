@@ -38,13 +38,13 @@ Module names differ from paths: `core/ui` is `ui`, `core/testing` is `testing`, 
 **Files:** `core/network/src/events/EventDtos.kt` (edit), `core/network/test/fixtures/EventFixtures.kt` (edit), `core/network/test/events/EventsApiContractTest.kt` (edit), `core/network/README.md` (edit)
 **Pattern:** `SessionDto` and `SessionFormat` in `EventDtos.kt`
 
-- [ ] Add `@Serializable` `SessionTakeawayDto(title: String, description: String? = null)`, `enum class SessionResourceKindDto { SLIDES, DEMO_REPO, RECORDING }` and `SessionResourceDto(kind: SessionResourceKindDto, url: String? = null, detail: String? = null)`.
-- [ ] Add to `SessionDto`, last: `topics: List<TopicDto> = emptyList()`, `takeaways: List<SessionTakeawayDto> = emptyList()`, `resources: List<SessionResourceDto> = emptyList()`. `TopicDto` is in `core/network/src/people/ChapterTopicDtos.kt`. Add `tag: String? = null` last in `SpeakerDto`.
-- [ ] In the fixtures, add all the new fields to `SESSION_WITH_POLL_JSON` and `tag` to `SPEAKER_JSON`. Leave `SESSION_WITHOUT_POLL_JSON` without them, so it covers a server that doesn't send them yet.
-- [ ] Contract tests: the first session decodes every new field, including a resource with a null `url`; the second decodes to empty lists.
-- [ ] Update the README's event DTO lines.
-- [ ] Check: `./kotlin test -p android --include-module=network`
-- [ ] Commit: `feat(network): decode session topics, takeaways and resources`
+- [x] Add `@Serializable` `SessionTakeawayDto(title: String, description: String? = null)`, `enum class SessionResourceKindDto { SLIDES, DEMO_REPO, RECORDING }` and `SessionResourceDto(kind: SessionResourceKindDto, url: String? = null, detail: String? = null)`.
+- [x] Add to `SessionDto`, last: `topics: List<TopicDto> = emptyList()`, `takeaways: List<SessionTakeawayDto> = emptyList()`, `resources: List<SessionResourceDto> = emptyList()`. `TopicDto` is in `core/network/src/people/ChapterTopicDtos.kt`. Add `tag: String? = null` last in `SpeakerDto`.
+- [x] In the fixtures, add all the new fields to `SESSION_WITH_POLL_JSON` and `tag` to `SPEAKER_JSON`. Leave `SESSION_WITHOUT_POLL_JSON` without them, so it covers a server that doesn't send them yet.
+- [x] Contract tests: the first session decodes every new field, including a resource with a null `url`; the second decodes to empty lists.
+- [x] Update the README's event DTO lines.
+- [x] Check: `./kotlin test -p android --include-module=network`
+- [x] Commit: `feat(network): decode session topics, takeaways and resources`
 
 ### Task 3: Local storage
 **Serves:** R7

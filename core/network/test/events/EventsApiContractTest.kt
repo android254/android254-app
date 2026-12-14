@@ -10,6 +10,7 @@ import ke.kotlinke.android254.core.network.fixtures.EVENT_ONLINE_JSON
 import ke.kotlinke.android254.core.network.fixtures.SESSIONS_JSON
 import ke.kotlinke.android254.core.network.fixtures.SESSION_WITHOUT_POLL_JSON
 import ke.kotlinke.android254.core.network.people.MemberSummaryDto
+import ke.kotlinke.android254.core.network.people.TopicDto
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import ke.kotlinke.android254.core.network.support.mockClient
 import ke.kotlinke.android254.core.network.support.respondJson
@@ -84,6 +85,7 @@ class EventsApiContractTest {
             avatarUrl = null,
             bio = null,
             memberId = "mem_07",
+            tag = "Google Developer Expert",
         )
 
     private val expectedSessionWithPoll =
@@ -98,6 +100,31 @@ class EventsApiContractTest {
             speakers = listOf(expectedSpeaker),
             room = "Hall A",
             poll = LivePollDto(sponsor = expectedSponsor, isOpen = true),
+            topics =
+                listOf(
+                    TopicDto("top_compose", "Compose", "STACK", "Declarative UI on Android."),
+                    TopicDto("top_architecture", "Architecture", "ARCHITECTURE", null),
+                ),
+            takeaways =
+                listOf(
+                    SessionTakeawayDto("Where state should live", "Hoist it to the lowest common ancestor."),
+                    SessionTakeawayDto("When to use remember", null),
+                    SessionTakeawayDto("How to test state holders", "Plain functions and a fake clock."),
+                ),
+            resources =
+                listOf(
+                    SessionResourceDto(
+                        SessionResourceKindDto.SLIDES,
+                        "https://slides.example.com/compose-state.pdf",
+                        "PDF · 14 MB",
+                    ),
+                    SessionResourceDto(
+                        SessionResourceKindDto.DEMO_REPO,
+                        "https://github.com/android254/compose-previews",
+                        "android254/compose-previews",
+                    ),
+                    SessionResourceDto(SessionResourceKindDto.RECORDING, url = null, detail = null),
+                ),
         )
 
     private val expectedSessionWithoutPoll =

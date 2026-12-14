@@ -92,11 +92,12 @@ internal const val SPEAKER_JSON = """
   "company": "Safaricom",
   "avatarUrl": null,
   "bio": null,
-  "memberId": "mem_07"
+  "memberId": "mem_07",
+  "tag": "Google Developer Expert"
 }
 """
 
-/** `Session` with a sponsored live poll that is open. */
+/** `Session` with a sponsored live poll that is open, and the topics, takeaways and resources. */
 internal const val SESSION_WITH_POLL_JSON = """
 {
   "id": "ses_01",
@@ -108,7 +109,21 @@ internal const val SESSION_WITH_POLL_JSON = """
   "endsAt": "2027-01-22T15:45:00Z",
   "speakers": [ $SPEAKER_JSON ],
   "room": "Hall A",
-  "poll": { "sponsor": $SPONSOR_JSON, "isOpen": true }
+  "poll": { "sponsor": $SPONSOR_JSON, "isOpen": true },
+  "topics": [
+    { "id": "top_compose", "name": "Compose", "category": "STACK", "description": "Declarative UI on Android." },
+    { "id": "top_architecture", "name": "Architecture", "category": "ARCHITECTURE", "description": null }
+  ],
+  "takeaways": [
+    { "title": "Where state should live", "description": "Hoist it to the lowest common ancestor." },
+    { "title": "When to use remember", "description": null },
+    { "title": "How to test state holders", "description": "Plain functions and a fake clock." }
+  ],
+  "resources": [
+    { "kind": "SLIDES", "url": "https://slides.example.com/compose-state.pdf", "detail": "PDF · 14 MB" },
+    { "kind": "DEMO_REPO", "url": "https://github.com/android254/compose-previews", "detail": "android254/compose-previews" },
+    { "kind": "RECORDING", "url": null, "detail": null }
+  ]
 }
 """
 
