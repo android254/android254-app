@@ -24,6 +24,7 @@ Full check: `./kotlin test -p android`
 | Area | Where | What it covers |
 |---|---|---|
 | API replies | `core/network` `EventsApiContractTest` | Sessions decode topics, takeaways, resources and the speaker tag, and read as empty when the server doesn't send them |
+| On-device storage | `core/local` `SessionContentConverterTest`, `SessionDaoTest` | The lists and speaker tag are stored and read back in order; malformed text reads as empty |
 | Demo data | `core/testing` `FakeEventRepositoryTest` | The opening talk has 2 topics, 3 takeaways and 2 ready resources |
 
 ---
@@ -32,7 +33,7 @@ Full check: `./kotlin test -p android`
 
 ## Current state
 
-- Done: tasks 1 and 2. Next: task 3 (local storage, on Sonnet).
+- Done: tasks 1 to 3. Next: task 4 (mapping in `core/data`).
 - Branch: `feat/session-detail`, one commit per task.
 - Task 5 needs Docker and the Supabase CLI, which weren't found on this machine. Tasks 2 to 4 and 6 to 13 don't depend on it.
 - Known issues: Windows machine; the build wrapper is `./kotlin` from Git Bash or `kotlin.bat` from PowerShell. No known pre-existing test failures.
@@ -47,3 +48,8 @@ Full check: `./kotlin test -p android`
 ### Task 2: Network DTOs
 - `core/network` `EventDtos.kt`: `SessionTakeawayDto`, `SessionResourceDto` and its kind enum. `SessionDto` gains the three lists and `SpeakerDto` the `tag`, all with defaults.
 - The contract fixture without a poll leaves the new fields out, so it covers a server that doesn't send them yet.
+
+### Task 3: Local storage
+- `core/local`: `SessionContentEntries.kt` and `SessionContentConverter.kt` store the three lists as JSON text on `SessionEntity`. `SpeakerEntity` gains `tag`.
+- Database version 3 to 4 with no migration, since destructive migration is on. The README's stale version is corrected.
+- Implemented on Sonnet from the start (heavy task).

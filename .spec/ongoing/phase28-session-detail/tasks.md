@@ -53,14 +53,14 @@ Module names differ from paths: `core/ui` is `ui`, `core/testing` is `testing`, 
 
 Heavy task: dispatch the implementer on Sonnet.
 
-- [ ] In `SessionContentEntries.kt`, add `@Serializable` data classes `SessionTopicEntry(topicId, name, category: String?, description: String?)`, `SessionTakeawayEntry(title, description: String?)` and `SessionResourceEntry(kind: String, url: String?, detail: String?)`.
-- [ ] `SessionContentConverter` has a pair of `@TypeConverter` functions per list, encoding to JSON text. Text that can't be decoded reads as an empty list.
-- [ ] Add to `SessionEntity`, last: `topics`, `takeaways` and `resources` lists of those entries, each defaulting to `emptyList()`. Add `tag: String? = null` last in `SpeakerEntity`.
-- [ ] In `Android254Database`, register `SessionContentConverter` in `@TypeConverters` and raise `version` from 3 to 4. Destructive migration is already on, so write no migration.
-- [ ] Tests: each list round-trips in order, including quotes and a null field; malformed text gives an empty list; `SessionDao.upsertSession` then `observeSession` returns the same lists and the speaker's tag.
-- [ ] Update the README's `SessionEntity` and `SpeakerEntity` lines, add the new types, and correct the stale "version 1" on the `Android254Database` line to 4.
-- [ ] Check: `./kotlin test -p android --include-module=local`
-- [ ] Commit: `feat(local): store session topics, takeaways and resources`
+- [x] In `SessionContentEntries.kt`, add `@Serializable` data classes `SessionTopicEntry(topicId, name, category: String?, description: String?)`, `SessionTakeawayEntry(title, description: String?)` and `SessionResourceEntry(kind: String, url: String?, detail: String?)`.
+- [x] `SessionContentConverter` has a pair of `@TypeConverter` functions per list, encoding to JSON text. Text that can't be decoded reads as an empty list.
+- [x] Add to `SessionEntity`, last: `topics`, `takeaways` and `resources` lists of those entries, each defaulting to `emptyList()`. Add `tag: String? = null` last in `SpeakerEntity`.
+- [x] In `Android254Database`, register `SessionContentConverter` in `@TypeConverters` and raise `version` from 3 to 4. Destructive migration is already on, so write no migration.
+- [x] Tests: each list round-trips in order, including quotes and a null field; malformed text gives an empty list; `SessionDao.upsertSession` then `observeSession` returns the same lists and the speaker's tag.
+- [x] Update the README's `SessionEntity` and `SpeakerEntity` lines, add the new types, and correct the stale "version 1" on the `Android254Database` line to 4.
+- [x] Check: `./kotlin test -p android --include-module=local`
+- [x] Commit: `feat(local): store session topics, takeaways and resources`
 
 ### Task 4: Mapping in core/data
 **Serves:** R7, R3
