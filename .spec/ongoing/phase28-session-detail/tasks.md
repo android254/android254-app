@@ -129,15 +129,15 @@ Heavy task: dispatch the implementer on Sonnet.
 
 Heavy task: dispatch the implementer on Sonnet.
 
-- [ ] `sealed interface SessionDetailUiState`: `Loading`, `Error` and `Content(session: Session, phase: Phase, number: Int? = null, eventCancelled: Boolean = false, saved: Boolean = false)`.
-- [ ] `SessionDetailEvent`: `Retry`, `SaveToggled`, `ShareClicked`, `SpeakerClicked(memberId: MemberId)`, `ResourceClicked(url: String)`. `SessionDetailEffect`: `OpenMember(memberId: MemberId)`, `OpenLink(url: String)`, `SaveFailed`.
-- [ ] `SessionDetailViewModel(eventRepository, savedSessionRepository, shareService, clock: Clock, sessionId: SessionId)` extends `Android254ViewModel`. It collects `observeSession`, and once the event ID is known, `observeSessions` for `number` and `observeEvent` for `eventCancelled`. A failure of those two changes nothing.
-- [ ] `Failure(NotFound)` always gives `Error`. Any other failure gives `Error` only when there is no content. `Retry` shows `Loading` when there is no content and reads the session again.
-- [ ] `phase` comes from `sessionPhase(session, clock.now())`. While `Upcoming`, wait until `startsAt`; while `Live`, until `endsAt`; then work it out again. Restart the wait when the session changes.
-- [ ] `SaveToggled` calls `setSaved` with the opposite of the current state, and a failure sends `SaveFailed`. `saved` follows `savedSessionIds`. `ShareClicked` passes `sessionShareText` to `ShareService.shareText`. The two click events send their effects.
-- [ ] Tests on fakes, with a `Clock` that reads `testScheduler.currentTime` plus a start instant (assert state and effects): content for `Fixtures.openingTalk` with number 1; number 2 for `Fixtures.testingPanel`; Upcoming turns Live, then Ended, as time advances; an unknown ID gives `Error`; a read failure gives `Error`, and `Retry` after it clears gives `Content`; a session of a cancelled event has `eventCancelled`; saving toggles `saved` both ways; a failed save keeps `saved` and sends `SaveFailed`; the shared text; both click effects.
-- [ ] Check: `./kotlin test -p android --include-module=events-impl`
-- [ ] Commit: `feat(events): add the session detail ViewModel`
+- [x] `sealed interface SessionDetailUiState`: `Loading`, `Error` and `Content(session: Session, phase: Phase, number: Int? = null, eventCancelled: Boolean = false, saved: Boolean = false)`.
+- [x] `SessionDetailEvent`: `Retry`, `SaveToggled`, `ShareClicked`, `SpeakerClicked(memberId: MemberId)`, `ResourceClicked(url: String)`. `SessionDetailEffect`: `OpenMember(memberId: MemberId)`, `OpenLink(url: String)`, `SaveFailed`.
+- [x] `SessionDetailViewModel(eventRepository, savedSessionRepository, shareService, clock: Clock, sessionId: SessionId)` extends `Android254ViewModel`. It collects `observeSession`, and once the event ID is known, `observeSessions` for `number` and `observeEvent` for `eventCancelled`. A failure of those two changes nothing.
+- [x] `Failure(NotFound)` always gives `Error`. Any other failure gives `Error` only when there is no content. `Retry` shows `Loading` when there is no content and reads the session again.
+- [x] `phase` comes from `sessionPhase(session, clock.now())`. While `Upcoming`, wait until `startsAt`; while `Live`, until `endsAt`; then work it out again. Restart the wait when the session changes.
+- [x] `SaveToggled` calls `setSaved` with the opposite of the current state, and a failure sends `SaveFailed`. `saved` follows `savedSessionIds`. `ShareClicked` passes `sessionShareText` to `ShareService.shareText`. The two click events send their effects.
+- [x] Tests on fakes, with a `Clock` that reads `testScheduler.currentTime` plus a start instant (assert state and effects): content for `Fixtures.openingTalk` with number 1; number 2 for `Fixtures.testingPanel`; Upcoming turns Live, then Ended, as time advances; an unknown ID gives `Error`; a read failure gives `Error`, and `Retry` after it clears gives `Content`; a session of a cancelled event has `eventCancelled`; saving toggles `saved` both ways; a failed save keeps `saved` and sends `SaveFailed`; the shared text; both click effects.
+- [x] Check: `./kotlin test -p android --include-module=events-impl`
+- [x] Commit: `feat(events): add the session detail ViewModel`
 
 ### Task 9: Screen: header, Loading and Error
 **Serves:** R1, R3, R4, NF1, NF2

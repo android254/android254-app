@@ -29,6 +29,7 @@ Full check: `./kotlin test -p android`
 | Repository | `core/data` `EventMappersTest`, `OfflineFirstEventRepositoryTest` | Every new field maps from the API to storage to the model; a cached session keeps them when the API fails |
 | Saved sessions | `core/local` `AppPreferencesTest`, `core/data` `SavedSessionRepositoryImplTest` and `ViewerDataCleanerImplTest`, `core/testing` `FakeSavedSessionRepositoryTest` | Saving and removing, surviving a restart, and clearing on sign-out while the theme stays. The path where the device can't write isn't tested |
 | Session rules | `events-impl` `SessionDetailPresentationTest`, `shared` `AppKeysTest` | The badge, time range (also across noon), session number (skipping breaks), ready resources and share text; the screen's key is registered and named |
+| Screen behaviour | `events-impl` `SessionDetailViewModelTest` | Loading, error and retry, the badge changing as time passes, cancelled events, saving and a failed save, sharing, and opening speakers and resources. Not tested: the badge timer restarting when a session's times change, and a session that disappears after it was shown |
 | Demo data | `core/testing` `FakeEventRepositoryTest` | The opening talk has 2 topics, 3 takeaways and 2 ready resources |
 
 ---
@@ -37,7 +38,7 @@ Full check: `./kotlin test -p android`
 
 ## Current state
 
-- Done: tasks 1 to 4, 6 and 7. Next: task 8 (ViewModel, on Sonnet). Task 5 waits for Docker.
+- Done: tasks 1 to 4 and 6 to 8. Next: task 9 (screen header, Loading and Error). Task 5 waits for Docker.
 - Branch: `feat/session-detail`, one commit per task.
 - Task 5 needs Docker and the Supabase CLI, which weren't found on this machine. Tasks 2 to 4 and 6 to 13 don't depend on it.
 - Known issues: Windows machine; the build wrapper is `./kotlin` from Git Bash or `kotlin.bat` from PowerShell. No known pre-existing test failures.
@@ -72,3 +73,9 @@ Full check: `./kotlin test -p android`
 - `SessionDetailKey` in `events-api`, registered and mapped to the screen name "SessionDetail". It has no screen until task 11.
 - `events-impl` `session/SessionDetailPresentation.kt`: the rules for the badge, number, time range, ready count and share text. It suppresses detekt's `MatchingDeclarationName`, as `EventsKeys.kt` does, because detekt flagged the file name.
 - Implemented on Sonnet from the start (six or more tests).
+
+### Task 8: ViewModel
+- `events-impl` `session/viewmodel/`: `SessionDetailUiState.kt` and `SessionDetailViewModel.kt`. One `publish()` rebuilds `Content` from separate flows for the session, its event's sessions, the cancelled flag and the saved state.
+- Reviewer note: the event's sessions and cancelled flag aren't reset if the session moves to another event. It's harmless while the session ID is fixed per ViewModel.
+- Reviewer note: no test for the timer restarting on a changed session, repeated retries leaving one collector, or NotFound after content. The reviewer read the code for these and found it right.
+- Implemented on Sonnet from the start (heavy task).
