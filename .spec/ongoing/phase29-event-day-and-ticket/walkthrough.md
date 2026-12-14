@@ -14,8 +14,10 @@
    Suggested: open a backend issue for it now, due before 23 January.
 3. The spec gives no text for what TalkBack reads while the ticket loads. The app says "Loading your ticket".
    Suggested: keep it.
-4. Nobody has looked at the ticket's previews yet.
-   Suggested: open `TicketContent.kt` in Android Studio and check light, dark and 200% font.
+4. The ticket was checked on a phone in light, dark and the phone's largest font, which looks nearer 160% than 200%. The loading, no-ticket and error states haven't been looked at.
+   Suggested: check those three, and 200% font, in the previews in `TicketContent.kt`.
+5. The card shows the event and date on separate lines, and the note's icon is purple. Figma's ticket frames join the two lines and use a neutral icon. Both come from the shared `TicketCard` and `InlineNote`.
+   Suggested: leave them.
 
 ## Deviations from spec
 
@@ -49,7 +51,7 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 ## Current state
 
 - Done: task 1 (PR #215, merged), tasks 2 to 5.
-- Now: PR 2 (#100, tasks 2 to 5) on branch `feat/ticket-screen`: code done, not pushed. Waiting for the maintainer's screenshots, then open the PR with `Closes #100`.
+- Now: PR 2 (#100, tasks 2 to 5) on branch `feat/ticket-screen`: code done, screenshots reviewed against Figma. The PR closes #100. Brightness, QR scanning and scrolling at large font aren't confirmed on a phone yet.
 - After PR 2 merges, start task 6 on a new branch from `main` (PR 3, #99).
 - Known issues: iOS can't be built here. `QrScanner.android.kt:94` has an existing `@OptIn` build warning. `kotlin.bat build` has no quiet flag, so send its output to a log.
 
