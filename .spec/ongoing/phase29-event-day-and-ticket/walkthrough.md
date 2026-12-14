@@ -42,6 +42,7 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 | Ticket states | `events-impl` → `TicketViewModelTest` | Ticket shown, today or not, no ticket, failures, retry, and one read failing while the other is slow |
 | Ticket key | `shared` → `AppKeysTest` | Saved state and the `Ticket` screen name |
 | Opening the ticket | `events-impl` → `EventsViewModelTest` | The Events tab's ticket action opens that event's ticket |
+| Clipboard | `platform` → `AndroidClipboardServiceTest` | The text is copied, and only a sensitive one is flagged |
 | Ticket labels | `events-impl` → `TicketPresentationTest` | Day and date line in EAT, entry type labels |
 
 ---
@@ -50,9 +51,10 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 
 ## Current state
 
-- Done: task 1 (PR #215, merged), tasks 2 to 5.
-- Now: PR 2 (#100, tasks 2 to 5) on branch `feat/ticket-screen`: code done, screenshots reviewed against Figma. The PR closes #100. Brightness, QR scanning and scrolling at large font aren't confirmed on a phone yet.
-- After PR 2 merges, start task 6 on a new branch from `main` (PR 3, #99).
+- Done: tasks 1 to 6. PR 1 (#215) and PR 2 (#216) are merged.
+- Now: PR 3 (#99, tasks 6 to 11) on branch `feat/event-day-home`. Next is task 7.
+- The maintainer confirmed on a phone that the ticket brightens the screen, its QR code scans, and the largest font scrolls to the end. They didn't say whether the brightness drops back on leaving.
+- After task 11, stop and give the maintainer PR 3's screenshot list from `tasks.md`.
 - Known issues: iOS can't be built here. `QrScanner.android.kt:94` has an existing `@OptIn` build warning. `kotlin.bat build` has no quiet flag, so send its output to a log.
 
 ## Changes by task
@@ -80,3 +82,8 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 ### Task 5: Open the ticket from event detail and Events
 - `onShowTicket` on `EventDetailContent`, the waitlist toast's action, and `ShowTicketClicked` / `OpenTicket` on the Events list all push `TicketKey`.
 - The full Android test suite and lint passed at the end of PR 2.
+
+### Task 6: Clipboard service
+- `ClipboardService.copyText(label, text, sensitive)` in `core/platform/src/clipboard/`, with Android and iOS classes, a Koin `clipboardModule`, `FakeClipboardService` in `core/testing`, and both READMEs.
+- On Sonnet from the start, as a heavy task. One fix round removed an Android version check that was never false.
+- The iOS class is unverified, and it ignores `label` and `sensitive`.

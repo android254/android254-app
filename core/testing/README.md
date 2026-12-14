@@ -205,3 +205,4 @@ implementation, change its line there. The other bindings stay as they are.
 - `FakeNotificationRepository.observeUnreadCount()`: the unread count, `0` for a guest.
 - `FakeNotificationRepository.markRead(id)`: `NotFound` for an unknown ID. `markAllRead()` marks every notification read. `refresh()` is `Success`. Writes are `Unauthorized` for a guest.
 - `ke.kotlinke.android254.core.testing.fakes.FakeCalendarService`: the in-memory `CalendarService`. `added` lists each event passed to `addEvent`, in order, and `addEvent` returns `Success(true)`. Set `failWith` to a `DomainError` to make `addEvent` return `Failure(failWith)` and record nothing.
+- `ke.kotlinke.android254.core.testing.fakes.FakeClipboardService`: the in-memory `ClipboardService`. `copied` lists each text passed to `copyText`, in order, and `copyText` returns `Success(true)`. Set `failWith` to a `DomainError` to make `copyText` return `Failure(failWith)` and record nothing.

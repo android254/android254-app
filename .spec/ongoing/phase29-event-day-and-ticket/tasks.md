@@ -118,15 +118,15 @@ Heavy task: dispatch the implementer on Sonnet. Read `core/ui/README.md` (Ticket
 
 Heavy task: dispatch the implementer on Sonnet. If the `di` file names above don't match `ShareModule`'s, follow `ShareModule`'s.
 
-- [ ] `interface ClipboardService { fun copyText(label: String, text: String, sensitive: Boolean = false): DomainResult<Boolean> }`.
-- [ ] Android: set a plain-text `ClipData` on the `ClipboardManager`. When `sensitive`, add the boolean extra `"android.content.extra.IS_SENSITIVE"` to the clip's description. Return `Success(true)`, or `Failure(DomainError.Unknown(...))` when setting the clip throws.
-- [ ] iOS: set `UIPasteboard.generalPasteboard.string` and return `Success(true)`.
-- [ ] Bind it with `singleOf(::AndroidClipboardService) { bind<ClipboardService>() }` in an `expect fun clipboardModule()`, included by `platformModule`. Do the same on iOS.
-- [ ] `FakeClipboardService` has `copied: List<String>` and `failWith: DomainError?`.
-- [ ] Robolectric test: after `copyText("Wi-Fi password", "welcome-254", sensitive = true)`, the primary clip holds the text and the sensitive extra is true. Without `sensitive`, the extra isn't set.
-- [ ] Add a "Clipboard" section to the platform README and the fake to the testing README.
-- [ ] Check: `./kotlin test -p android --include-module=platform --include-module=testing --include-module=shared`
-- [ ] Commit: `feat(platform): add a clipboard service`
+- [x] `interface ClipboardService { fun copyText(label: String, text: String, sensitive: Boolean = false): DomainResult<Boolean> }`.
+- [x] Android: set a plain-text `ClipData` on the `ClipboardManager`. When `sensitive`, add the boolean extra `"android.content.extra.IS_SENSITIVE"` to the clip's description. Return `Success(true)`, or `Failure(DomainError.Unknown(...))` when setting the clip throws.
+- [x] iOS: set `UIPasteboard.generalPasteboard.string` and return `Success(true)`.
+- [x] Bind it with `singleOf(::AndroidClipboardService) { bind<ClipboardService>() }` in an `expect fun clipboardModule()`, included by `platformModule`. Do the same on iOS.
+- [x] `FakeClipboardService` has `copied: List<String>` and `failWith: DomainError?`.
+- [x] Robolectric test: after `copyText("Wi-Fi password", "welcome-254", sensitive = true)`, the primary clip holds the text and the sensitive extra is true. Without `sensitive`, the extra isn't set.
+- [x] Add a "Clipboard" section to the platform README and the fake to the testing README.
+- [x] Check: `./kotlin test -p android --include-module=platform --include-module=testing --include-module=shared`
+- [x] Commit: `feat(platform): add a clipboard service`
 
 ### Task 7: Event-day model
 **Serves:** R5, R6

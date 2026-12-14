@@ -10,12 +10,12 @@ import kotlin.time.Clock
  * Android only; with null, `PushTokenSource` is `NoPushTokenSource`. The app-wide Coil `ImageLoader` factory is installed
  * directly by `App()` (via `newImageLoader`), not bound here.
  * `ShareService` is bound per platform by [shareModule]. `CalendarService` and its ICS builder are bound per platform by
- * [calendarModule]. The app-wide `Clock` is bound here.
+ * [calendarModule]. `ClipboardService` is bound per platform by [clipboardModule]. The app-wide `Clock` is bound here.
  */
 fun platformModule(firebaseConfig: FirebaseConfig? = null): Module =
     module {
         single<Clock> { Clock.System }
-        includes(pushTokenModule(firebaseConfig), shareModule(), calendarModule())
+        includes(pushTokenModule(firebaseConfig), shareModule(), calendarModule(), clipboardModule())
     }
 
 /** The `PushTokenSource` binding for this platform. Android uses FCM when [firebaseConfig] is set; iOS always has none. */
