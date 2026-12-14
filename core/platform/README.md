@@ -60,6 +60,22 @@ payload it reads. It reads QR codes only.
 - **Previews:** none. The camera can't render in a Compose preview, so `QrScanner` has no preview annotation.
 - **Tests:** `ScanDeduplicatorTest` (common) uses a fake clock for the 2 s window. A printed QR read by a phone is the manual check.
 
+## Screen brightness
+
+`FullScreenBrightness()` (`brightness/FullScreenBrightness.kt`) raises the display to full brightness for as long as the
+calling composable is in the composition, and restores the previous setting when it leaves.
+
+- **Use when** a screen must be readable in bright light, such as a ticket shown at an entrance. Put it in the screen that
+  needs it, only while that screen's content is on show, so loading and error states can opt out by not calling it.
+- **Don't use when** the screen is just bright content, or the brightness should follow the user's setting.
+- **Restores on leaving:** the value from before is put back in `onDispose`, so leaving the screen (or the composition
+  going away) returns the display to what it was.
+- **Android:** sets the Activity window's `screenBrightness` to `BRIGHTNESS_OVERRIDE_FULL`. The Activity is found by
+  unwrapping `LocalContext`'s `ContextWrapper`s; with no Activity (as in previews) it does nothing.
+- **iOS:** sets `UIScreen.mainScreen.brightness` to `1.0`. Unverified: iOS builds are deferred.
+- **Tests:** none in code. Check it on a device with brightness low: open the screen, confirm full brightness, leave it,
+  confirm the previous level is back.
+
 ## Camera permission
 
 `rememberCameraPermission(): CameraPermissionState` remembers the camera permission for the calling composable. It exposes

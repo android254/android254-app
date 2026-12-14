@@ -61,12 +61,12 @@ PR 4 also needs a screen recording in airplane mode that opens Home and the tick
 **Files:** `core/platform/src/brightness/FullScreenBrightness.kt` (new), `core/platform/src@android/brightness/FullScreenBrightness.android.kt` (new), `core/platform/src@ios/brightness/FullScreenBrightness.ios.kt` (new), `core/platform/README.md` (edit)
 **Pattern:** `rememberCameraPermission` in `core/platform/src/permission/` and its `src@android` and `src@ios` actuals
 
-- [ ] Declare `@Composable expect fun FullScreenBrightness()`.
-- [ ] Android: in a `DisposableEffect`, find the `Activity` by unwrapping `LocalContext`'s `ContextWrapper`s, keep the window's current `attributes.screenBrightness`, set `BRIGHTNESS_OVERRIDE_FULL`, and put the kept value back in `onDispose`. Do nothing when there is no Activity, as in previews.
-- [ ] iOS: the same with `UIScreen.mainScreen.brightness` and `1.0`.
-- [ ] Add a "Screen brightness" section to the README: what it does, when to use it, that it restores on leaving, and that iOS is unverified.
-- [ ] Check: `./kotlin build -m platform -p android`
-- [ ] Commit: `feat(platform): add full screen brightness`
+- [x] Declare `@Composable expect fun FullScreenBrightness()`.
+- [x] Android: in a `DisposableEffect`, find the `Activity` by unwrapping `LocalContext`'s `ContextWrapper`s, keep the window's current `attributes.screenBrightness`, set `BRIGHTNESS_OVERRIDE_FULL`, and put the kept value back in `onDispose`. Do nothing when there is no Activity, as in previews.
+- [x] iOS: the same with `UIScreen.mainScreen.brightness` and `1.0`.
+- [x] Add a "Screen brightness" section to the README: what it does, when to use it, that it restores on leaving, and that iOS is unverified.
+- [x] Check: `./kotlin build -m platform -p android`
+- [x] Commit: `feat(platform): add full screen brightness`
 
 ### Task 3: Ticket key and ViewModel
 **Serves:** R1, R2, R4
