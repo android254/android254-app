@@ -4,10 +4,12 @@
 
 - Event detail warns when fewer than 15% of seats are left: a "Few seats left · Free entry" badge, and the seats-left number in the warning colour.
 - A full event shows "Full · Waitlist open" and a red 0, and the button becomes "Join the waitlist".
+- When you’re going, "Show my ticket" is the main button, and it and "Add to calendar" have icons.
+- Cancelling from the waitlist says you’ll lose your place, instead of saying it goes to someone else on the waitlist.
 
 ## Needs your decision
 
-1. "You’ll lose your place on the waitlist." (the cancel dialog for waitlisted members, Task 3) isn't from Figma.
+1. "You’ll lose your place on the waitlist." (the cancel dialog for waitlisted members) isn't from Figma.
    Suggested: keep it, unless design has other wording.
 2. Nobody has looked at the rendered previews yet. The wording and button style were compared with Figma, but the layout at 200% font wasn't.
    Suggested: open `EventDetailScreenPreview` in Android Studio, or wait for the device screenshots.
@@ -22,6 +24,8 @@ Setup: a debug build in demo mode (the Maestro flows launch it with `demo: true`
 
 1. Open an event with fewer than 15% of seats left that you haven't RSVP'd to. Expected: an orange "Few seats left · Free entry" badge, the seats-left number in the warning colour, and a filled "RSVP for free".
 2. Open a full event that you haven't RSVP'd to. Expected: a red "Full · Waitlist open" badge, 0 seats left in the error colour, and a tonal "Join the waitlist".
+3. Open an event you’re going to. Expected: a filled "Show my ticket" with a ticket icon, above a tonal "Add to calendar" with a calendar icon. "Show my ticket" does nothing yet.
+4. On an event you’re waitlisted for, tap "Cancel RSVP". Expected: the dialog says "You’ll lose your place on the waitlist."
 
 ## Evidence
 
@@ -32,6 +36,7 @@ Full check: `./kotlin test -p android --include-module=events-impl --include-mod
 | Badge and tile tone | `EventDetailPresentationTest` | All six badges and their order, and the tone for all four seat statuses |
 | Seat status and joining a full event | `EventDetailViewModelTest` | Few left, full, and an RSVP to a full event ending waitlisted with no sheet and no effects |
 | Few seats and full on screen | Previews in `EventDetailContent.kt` | Few seats (168 of 180), full, and full with the RSVP pending, in light, dark and 200% |
+| RSVP’d and waitlisted actions | Previews in `EventDetailContent.kt` | Going, waitlisted, and the waitlisted cancel dialog |
 
 ---
 
@@ -39,7 +44,7 @@ Full check: `./kotlin test -p android --include-module=events-impl --include-mod
 
 ## Current state
 
-- Done: Tasks 1 and 2. Next: Task 3 (RSVP'd and waitlisted actions).
+- Done: Tasks 1 to 3. Next: Task 4 ("Waitlist promoted" demo scenario), then 5, 6 and 7.
 - Branch `feat/95-waitlist`, not pushed. Running under `--all`.
 - `sampleEvent` in the previews is now 140 of 180, so it's neither few nor full.
 - Known issues: none in the code. `./kotlin` works in Git Bash on Windows with `-p android --include-module=<name>`. Run builds and lint in the foreground with a 600000 ms timeout: waiting on them in the background uses up an agent's turns. Detekt requires braces on every `if`/`else`.
@@ -57,3 +62,8 @@ Full check: `./kotlin test -p android --include-module=events-impl --include-mod
 - Previews: few seats, full, and full with a pending RSVP.
 - The implementer hit its turn limit while waiting on background builds, then finished by itself. Review passed first time.
 - Reviewer NOTE: no test asserts the button change in `EventRsvpActions`; the previews show it.
+
+### Task 3: RSVP’d and waitlisted actions
+- `EventDetailContent.kt`: "Show my ticket" is `Filled` with `ConfirmationNumber` and a glow; "Add to calendar" has `CalendarMonth`; the cancel dialog body depends on `Waitlisted`.
+- String `event_detail_cancel_waitlist_body` with its accessor.
+- The implementer skipped the preview step and said so; a fix round added it. Review passed.

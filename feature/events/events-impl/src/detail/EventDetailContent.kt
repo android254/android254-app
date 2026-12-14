@@ -321,7 +321,12 @@ private fun EventDetailBody(
     if (state.cancelDialog) {
         ConfirmDialog(
             title = stringResource(Android254Strings.EventDetailCancelTitle),
-            body = stringResource(Android254Strings.EventDetailCancelBody),
+            body =
+                if (state.rsvp is RsvpStatus.Waitlisted) {
+                    stringResource(Android254Strings.EventDetailCancelWaitlistBody)
+                } else {
+                    stringResource(Android254Strings.EventDetailCancelBody)
+                },
             confirmLabel = stringResource(Android254Strings.EventDetailConfirmCancel),
             dismissLabel = stringResource(Android254Strings.EventDetailKeepRsvp),
             onConfirm = { onEvent(EventDetailEvent.ConfirmCancelClicked) },
@@ -351,10 +356,18 @@ private fun EventRsvpActions(
                     text = stringResource(Android254Strings.EventDetailTicket),
                     onClick = {},
                     modifier = Modifier.fillMaxWidth(),
-                    style = ButtonStyle.Outlined,
+                    style = ButtonStyle.Filled,
+                    leadingIcon = Android254Icons.ConfirmationNumber,
+                    glow = true,
                 )
             }
-            Button(text = stringResource(Android254Strings.EventDetailAddCalendar), onClick = { onEvent(EventDetailEvent.AddToCalendarClicked) }, modifier = Modifier.fillMaxWidth(), style = ButtonStyle.Tonal)
+            Button(
+                text = stringResource(Android254Strings.EventDetailAddCalendar),
+                onClick = { onEvent(EventDetailEvent.AddToCalendarClicked) },
+                modifier = Modifier.fillMaxWidth(),
+                style = ButtonStyle.Tonal,
+                leadingIcon = Android254Icons.CalendarMonth,
+            )
             RsvpActionButton(
                 text = stringResource(Android254Strings.EventDetailCancelRsvp),
                 pendingText =
@@ -744,6 +757,7 @@ private class EventDetailPreviewProvider : PreviewParameterProvider<EventDetailP
             EventDetailPreview(EventDetailUiState.Content(sampleEvent.copy(attendees = CappedList(emptyList(), 168)), sampleSessions)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent.copy(attendees = CappedList(emptyList(), 180)), sampleSessions)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent.copy(attendees = CappedList(emptyList(), 180)), sampleSessions, pendingAction = PendingAction.Rsvp)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent.copy(attendees = CappedList(emptyList(), 180)), sampleSessions, rsvp = RsvpStatus.Waitlisted(2), cancelDialog = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, actionError = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, unresolved = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent.copy(status = EventStatus.Cancelled), sampleSessions, rsvp = RsvpStatus.Going)),

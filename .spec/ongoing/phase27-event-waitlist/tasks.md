@@ -45,12 +45,12 @@ Module names differ from paths: the events module is `events-impl`, `core/ui` is
 **Files:** `feature/events/events-impl/src/detail/EventDetailContent.kt` (edit), `core/ui/composeResources/values/strings.xml` (edit), `core/ui/src/resources/Android254Strings.kt` (edit)
 **Pattern:** `EventRsvpActions` and the `ConfirmDialog` call in `EventDetailContent.kt`
 
-- [ ] In `EventRsvpActions`, make "Show my ticket" `ButtonStyle.Filled` with `leadingIcon = Android254Icons.ConfirmationNumber` and `glow = true`. Its `onClick` stays empty.
-- [ ] Give "Add to calendar" `leadingIcon = Android254Icons.CalendarMonth`. It stays `Tonal`, for both going and waitlisted.
-- [ ] Add the string `event_detail_cancel_waitlist_body` "You’ll lose your place on the waitlist." with its accessor. In the cancel `ConfirmDialog`, use it as the body when `state.rsvp is RsvpStatus.Waitlisted`, and keep `EventDetailCancelBody` otherwise.
-- [ ] Previews: add to `EventDetailPreviewProvider` a full event with `rsvp = RsvpStatus.Waitlisted(2)` and `cancelDialog = true`. The going and waitlisted states are already there.
-- [ ] Check: `./kotlin test -p android --include-module=events-impl --include-module=ui`; `./kotlin build -p android`
-- [ ] Commit: `feat(events): match the RSVP'd actions to Figma`
+- [x] In `EventRsvpActions`, make "Show my ticket" `ButtonStyle.Filled` with `leadingIcon = Android254Icons.ConfirmationNumber` and `glow = true`. Its `onClick` stays empty.
+- [x] Give "Add to calendar" `leadingIcon = Android254Icons.CalendarMonth`. It stays `Tonal`, for both going and waitlisted.
+- [x] Add the string `event_detail_cancel_waitlist_body` "You’ll lose your place on the waitlist." with its accessor. In the cancel `ConfirmDialog`, use it as the body when `state.rsvp is RsvpStatus.Waitlisted`, and keep `EventDetailCancelBody` otherwise.
+- [x] Previews: add to `EventDetailPreviewProvider` a full event with `rsvp = RsvpStatus.Waitlisted(2)` and `cancelDialog = true`. The going and waitlisted states are already there.
+- [x] Check: `./kotlin test -p android --include-module=events-impl --include-module=ui`; `./kotlin build -p android`
+- [x] Commit: `feat(events): match the RSVP'd actions to Figma`
 
 ### Task 4: "Waitlist promoted" demo scenario
 **Serves:** R5
