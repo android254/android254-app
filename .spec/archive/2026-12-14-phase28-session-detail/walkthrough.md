@@ -12,9 +12,9 @@
 1. The demo session's slides and demo repo links (`slides.example.com/compose-previews.pdf`, `github.com/android254/compose-previews`) are placeholders, so opening them in demo mode leads nowhere useful.
    Suggested: keep them, since they're demo data only.
 2. Nobody has compared the session screen with Figma. Its spacing, the sizes of the loading placeholders and how far a speaker's bio is indented (it starts at the screen margin, not under the name) are guesses.
-   Suggested: compare the previews with the frames listed under "Test it yourself" before merging.
+   Suggested: compare the previews with the frames listed under "Test it yourself". This is still open after the merge.
 3. The Supabase task (5) isn't done, because Docker and the Supabase CLI aren't on this machine. Until it's merged and deployed, real sessions show no topics, takeaways, resources or speaker tag; the screen leaves those parts out.
-   Suggested: do it on a machine with Docker before archiving the phase.
+   Carried over: do it on a machine with Docker, under its own issue, since #96 closes with the PR.
 
 ## Deviations from spec
 
@@ -62,11 +62,14 @@ On a real phone (CPH2363, demo mode, 2026-12-14):
 
 ## Current state
 
-- Done: every task except 5 (Supabase), which waits for Docker and the Supabase CLI.
-- `session-detail` passed on a phone at font 1.0, light and dark. Still to run: `session-detail` at 2.0 and all of `event-detail`, with the new 90-second scroll limits.
-- `androidApp/assets/supabase.properties` is missing in this checkout, so the app only runs usefully in demo mode here.
-- Branch: `feat/session-detail`, one commit per task.
-- Known issues: Windows machine; the build wrapper is `./kotlin` from Git Bash or `kotlin.bat` from PowerShell. No known pre-existing test failures. Agents can't open Figma, so design comparisons are manual checks.
+- Shipped: 12 of 13 tasks, merged in PR #212 (`Closes #96`). Archived without a recorded review.
+- Carried over:
+  - Task 5: Supabase tables, functions, seed and tests for session topics, takeaways, resources and the speaker tag. It needs Docker and the Supabase CLI. Until it's deployed, real sessions show none of them.
+  - Run `session-detail` at font 2.0 and all of `event-detail` on a real phone, with the 90-second scroll limits.
+  - On a phone, try Share, the resource links, the Live badge, a profile's talks, TalkBack and the wide layout. Build and test on iOS.
+- Deferred: the live poll, the checked-in note, recording notifications, panel session variants, a list of saved sessions and syncing them, deep links to a session, and working bookmark and Share icons on event detail and its agenda cards.
+- Open: the screen hasn't been compared with Figma, and the demo resource links are placeholders.
+- Known issues: none in the code. A slow phone can time out the Maestro flows.
 
 ## Changes by task
 
