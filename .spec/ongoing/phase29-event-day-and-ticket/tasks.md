@@ -104,12 +104,12 @@ Heavy task: dispatch the implementer on Sonnet. Read `core/ui/README.md` (Ticket
 **Files:** `feature/events/events-impl/src/detail/EventDetailContent.kt` (edit), `feature/events/events-impl/src/detail/EventDetailRoute.kt` (edit), `feature/events/events-impl/src/list/EventsContent.kt` (edit), `feature/events/events-impl/src/list/EventsRoute.kt` (edit), `feature/events/events-impl/src/list/viewmodel/EventsUiState.kt` (edit), `feature/events/events-impl/src/list/viewmodel/EventsViewModel.kt` (edit), `feature/events/events-impl/test/list/viewmodel/EventsViewModelTest.kt` (edit)
 **Pattern:** `onSessionClick` in `EventDetailContent.kt` and `EventDetailRoute.kt`; `OpenEventClicked` and `OpenEvent` in the Events list
 
-- [ ] Give `EventDetailContent` an `onShowTicket: () -> Unit = {}` and pass it to the "Show my ticket" button in `EventRsvpActions`. In `EventDetailRoute`, it pushes `TicketKey(eventId)`, and so does the waitlist toast's `onAction`.
-- [ ] Add `EventsEvent.ShowTicketClicked(eventId)` and `EventsEffect.OpenTicket(eventId)`. `EventsRoute` pushes `TicketKey` for it.
-- [ ] Give `FeaturedDayEventCard` an `onShowTicket`. Its action button calls it when the label is "Show my ticket", and `onOpen` otherwise. The card itself always calls `onOpen`.
-- [ ] Test: `ShowTicketClicked` emits `OpenTicket` with the event's ID.
-- [ ] Check: `./kotlin test -p android --include-module=events-impl`
-- [ ] Commit: `feat(events): open the ticket from event detail and the Events tab`
+- [x] Give `EventDetailContent` an `onShowTicket: () -> Unit = {}` and pass it to the "Show my ticket" button in `EventRsvpActions`. In `EventDetailRoute`, it pushes `TicketKey(eventId)`, and so does the waitlist toast's `onAction`.
+- [x] Add `EventsEvent.ShowTicketClicked(eventId)` and `EventsEffect.OpenTicket(eventId)`. `EventsRoute` pushes `TicketKey` for it.
+- [x] Give `FeaturedDayEventCard` an `onShowTicket`. Its action button calls it when the label is "Show my ticket", and `onOpen` otherwise. The card itself always calls `onOpen`.
+- [x] Test: `ShowTicketClicked` emits `OpenTicket` with the event's ID.
+- [x] Check: `./kotlin test -p android --include-module=events-impl`
+- [x] Commit: `feat(events): open the ticket from event detail and the Events tab`
 
 ### Task 6: Clipboard service
 **Serves:** R7

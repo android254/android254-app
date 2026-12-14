@@ -146,11 +146,19 @@ sealed interface EventsEvent {
         val eventId: EventId,
     ) : EventsEvent
 
+    data class ShowTicketClicked(
+        val eventId: EventId,
+    ) : EventsEvent
+
     data object Retry : EventsEvent
 }
 
 sealed interface EventsEffect {
     data class OpenEvent(
+        val eventId: EventId,
+    ) : EventsEffect
+
+    data class OpenTicket(
         val eventId: EventId,
     ) : EventsEffect
 }

@@ -105,6 +105,7 @@ internal fun EventDetailContent(
     onRetry: () -> Unit,
     onEvent: (EventDetailEvent) -> Unit = {},
     onSessionClick: (SessionId) -> Unit = {},
+    onShowTicket: () -> Unit = {},
     celebrationActionId: Long? = null,
 ) {
     Android254Scaffold(
@@ -145,6 +146,7 @@ internal fun EventDetailContent(
                     Modifier.fillMaxSize().padding(insets),
                     onEvent,
                     onSessionClick,
+                    onShowTicket,
                     celebrationActionId,
                 )
             }
@@ -158,6 +160,7 @@ private fun EventDetailBody(
     modifier: Modifier = Modifier,
     onEvent: (EventDetailEvent) -> Unit,
     onSessionClick: (SessionId) -> Unit,
+    onShowTicket: () -> Unit,
     celebrationActionId: Long?,
 ) {
     val event = state.event
@@ -262,7 +265,7 @@ private fun EventDetailBody(
                         statTiles(Modifier.weight(1f))
                     }
                 }
-                EventRsvpActions(state, onEvent)
+                EventRsvpActions(state, onEvent, onShowTicket)
             }
             if (sponsors.isNotEmpty()) {
                 EventSponsorStrip(sponsors)
@@ -351,6 +354,7 @@ private fun EventDetailBody(
 private fun EventRsvpActions(
     state: EventDetailUiState.Content,
     onEvent: (EventDetailEvent) -> Unit,
+    onShowTicket: () -> Unit,
 ) {
     if (state.event.status == EventStatus.Cancelled) {
         return
@@ -362,7 +366,7 @@ private fun EventRsvpActions(
             if (state.rsvp == RsvpStatus.Going) {
                 Button(
                     text = stringResource(Android254Strings.EventDetailTicket),
-                    onClick = {},
+                    onClick = onShowTicket,
                     modifier = Modifier.fillMaxWidth(),
                     style = ButtonStyle.Filled,
                     leadingIcon = Android254Icons.ConfirmationNumber,

@@ -3,7 +3,7 @@
 ## Summary
 
 - The API contract now says which ticket, check-in and event-day endpoints are live and which are pending.
-- There is a "Your ticket" screen with the QR code, the attendee, the event and the door code. It also covers loading, no ticket yet and a failed load. No button opens it yet.
+- There is a "Your ticket" screen with the QR code, the attendee, the event and the door code. It also covers loading, no ticket yet and a failed load. "Show my ticket" on event detail and the Events tab opens it, and so does "View ticket" on the waitlist toast.
 - The screen goes to full brightness while a ticket is showing, and back afterwards.
 
 ## Needs your decision
@@ -25,6 +25,9 @@ None
 
 1. Open `docs/api/contract.md` → Attendance. The three `/rsvp` endpoints are Live; the ticket and the four check-in endpoints are Pending.
 2. In the same file, open Home. The event-day ticket card is Pending. Now and next, and the venue, Wi-Fi and host, are Live.
+3. Launch demo mode with `adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez demo true`. Open Events → 23 January 2027 → the meetup, and tap "Show my ticket". The ticket opens with the QR code, and Back returns to the meetup.
+4. Do that with the phone's brightness low. The screen goes bright while the ticket is open and dims again when you leave.
+5. Scan the QR code with another phone. It reads `kke254:ticket:njeri-meetup-M4XK7Q`.
 
 ## Evidence
 
@@ -36,6 +39,7 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 | Screen brightness | `core/platform/src/brightness/` | Builds for Android. No automated test: it needs a real phone |
 | Ticket states | `events-impl` → `TicketViewModelTest` | Ticket shown, today or not, no ticket, failures, retry, and one read failing while the other is slow |
 | Ticket key | `shared` → `AppKeysTest` | Saved state and the `Ticket` screen name |
+| Opening the ticket | `events-impl` → `EventsViewModelTest` | The Events tab's ticket action opens that event's ticket |
 | Ticket labels | `events-impl` → `TicketPresentationTest` | Day and date line in EAT, entry type labels |
 
 ---
@@ -44,9 +48,9 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 
 ## Current state
 
-- Done: task 1 (PR #215, merged), tasks 2 to 4.
-- Now: PR 2 (#100, tasks 2 to 5) on branch `feat/ticket-screen`. Next is task 5.
-- After task 5, stop and give the maintainer PR 2's screenshot list from `tasks.md`.
+- Done: task 1 (PR #215, merged), tasks 2 to 5.
+- Now: PR 2 (#100, tasks 2 to 5) on branch `feat/ticket-screen`: code done, not pushed. Waiting for the maintainer's screenshots, then open the PR with `Closes #100`.
+- After PR 2 merges, start task 6 on a new branch from `main` (PR 3, #99).
 - Known issues: iOS can't be built here. `QrScanner.android.kt:94` has an existing `@OptIn` build warning. `kotlin.bat build` has no quiet flag, so send its output to a log.
 
 ## Changes by task
@@ -70,3 +74,7 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 - `AppModuleTest` now expects 17 screens instead of 16. That file wasn't in the task's list.
 - On Sonnet from the start, as a heavy task. It passed review, then had one fix round so the no-ticket and error messages scroll at 200% font.
 - Reviewer notes: at 320dp wide the QR plate fits with no room to spare. The loading skeleton doesn't announce when loading ends.
+
+### Task 5: Open the ticket from event detail and Events
+- `onShowTicket` on `EventDetailContent`, the waitlist toast's action, and `ShowTicketClicked` / `OpenTicket` on the Events list all push `TicketKey`.
+- The full Android test suite and lint passed at the end of PR 2.
