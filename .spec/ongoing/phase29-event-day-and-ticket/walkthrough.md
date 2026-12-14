@@ -29,6 +29,8 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 |---|---|---|
 | Contract | `docs/api/contract.md` | Read against the routes in `backend/supabase/functions/events/index.ts` |
 | Screen brightness | `core/platform/src/brightness/` | Builds for Android. No automated test: it needs a real phone |
+| Ticket states | `events-impl` → `TicketViewModelTest` | Ticket shown, today or not, no ticket, failures, retry, and one read failing while the other is slow |
+| Ticket key | `shared` → `AppKeysTest` | Saved state and the `Ticket` screen name |
 
 ---
 
@@ -36,8 +38,8 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 
 ## Current state
 
-- Done: task 1 (PR #215, merged) and task 2.
-- Now: PR 2 (#100, tasks 2 to 5) on branch `feat/ticket-screen`. Next is task 3.
+- Done: task 1 (PR #215, merged), tasks 2 and 3.
+- Now: PR 2 (#100, tasks 2 to 5) on branch `feat/ticket-screen`. Next is task 4.
 - After task 5, stop and give the maintainer PR 2's screenshot list from `tasks.md`.
 - Known issues: iOS can't be built here. `QrScanner.android.kt:94` has an existing `@OptIn` build warning. `kotlin.bat build` has no quiet flag, so send its output to a log.
 
@@ -51,3 +53,8 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 ### Task 2: Full brightness
 - New `FullScreenBrightness()` in `core/platform/src/brightness/`, with Android and iOS actuals, and a README section.
 - The iOS actual is unverified.
+
+### Task 3: Ticket key and ViewModel
+- `TicketKey(eventId)` in `events-api`, named `Ticket` in `AppKeys.kt`. `TicketViewModel` and `TicketUiState` in `events-impl/src/ticket/viewmodel/`. The ViewModel takes an `EventId`, so the route wraps the key's string.
+- On Sonnet from the start, as a heavy task. One fix round: a failed read now shows straight away instead of waiting for the other read, and each read handles its own failure.
+- Reviewer note: no test covers a repository flow that throws.

@@ -1,0 +1,87 @@
+package ke.kotlinke.android254.feature.events.impl.ticket.viewmodel
+
+import androidx.lifecycle.viewModelScope
+import ke.kotlinke.android254.core.domain.attendance.Ticket
+import ke.kotlinke.android254.core.domain.events.Event
+import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.repository.EventRepository
+import ke.kotlinke.android254.core.domain.repository.RsvpRepository
+import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.rules.isEventDay
+import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.launch
+import kotlin.time.Clock
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class TicketViewModel(
+    private val rsvpRepository: RsvpRepository,
+    private val eventRepository: EventRepository,
+    private val clock: Clock,
+    private val eventId: EventId,
+) : Android254ViewModel<TicketUiState, TicketEvent, TicketEffect>(TicketUiState.Loading) {
+    private val attempt = MutableStateFlow(0)
+
+    init {
+        viewModelScope.launch {
+            attempt
+                .flatMapLatest {
+                    combine(
+                        rsvpRepository.observeTicket(eventId).tracked(),
+                        eventRepository.observeEvent(eventId).tracked(),
+                    ) { ticket, event -> Pair(ticket, event) }
+                }.collect { (ticket, event) -> publish(ticket, event) }
+        }
+    }
+
+    override fun onEvent(event: TicketEvent) {
+        when (event) {
+            TicketEvent.Retry -> {
+                if (state.value !is TicketUiState.Content) {
+                    setState { TicketUiState.Loading }
+                }
+                attempt.value += 1
+            }
+        }
+    }
+
+    private fun <T> Flow<DomainResult<T>>.tracked(): Flow<DomainResult<T>?> {
+        val source: Flow<DomainResult<T>?> = this
+        return source
+            .onStart { emit(null) }
+            .catch { emit(DomainResult.Failure(DomainError.Network)) }
+    }
+
+    private fun publish(
+        ticketResult: DomainResult<Ticket>?,
+        eventResult: DomainResult<Event>?,
+    ) {
+        val current = state.value
+        when {
+            ticketResult is DomainResult.Failure && ticketResult.error is DomainError.NotFound -> {
+                setState { TicketUiState.NoTicket }
+            }
+
+            ticketResult is DomainResult.Success && eventResult is DomainResult.Success -> {
+                val ticket = ticketResult.value
+                val event = eventResult.value
+                setState { TicketUiState.Content(ticket, event, isEventDay(event, clock.now())) }
+            }
+
+            current is TicketUiState.Content || current is TicketUiState.NoTicket -> {
+                return
+            }
+
+            ticketResult is DomainResult.Failure || eventResult is DomainResult.Failure -> {
+                setState { TicketUiState.Error }
+            }
+        }
+    }
+}

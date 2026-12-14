@@ -5,6 +5,7 @@ import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.navigation.savedStateConfigurationOf
 import ke.kotlinke.android254.feature.events.api.EventDetailKey
 import ke.kotlinke.android254.feature.events.api.SessionDetailKey
+import ke.kotlinke.android254.feature.events.api.TicketKey
 import ke.kotlinke.android254.feature.events.api.eventsKeyRegistration
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.json.Json
@@ -23,6 +24,7 @@ class AppKeysTest {
             PlaceholderDetail(TopLevelDestination.Events, 2),
             EventDetailKey("evt_2701"),
             SessionDetailKey("ses_next_opening"),
+            TicketKey("evt_2701"),
             PlaceholderSupporting(TopLevelDestination.Community),
             PlaceholderSheet(TopLevelDestination.Profile),
             DebugMenuKey,
@@ -39,6 +41,11 @@ class AppKeysTest {
     @Test
     fun `session detail key is named SessionDetail`() {
         assertEquals("SessionDetail", screenName(SessionDetailKey("ses_next_opening")))
+    }
+
+    @Test
+    fun `ticket key is named Ticket`() {
+        assertEquals("Ticket", screenName(TicketKey("evt_2701")))
     }
 
     @Test

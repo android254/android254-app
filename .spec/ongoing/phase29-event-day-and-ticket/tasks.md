@@ -75,13 +75,13 @@ PR 4 also needs a screen recording in airplane mode that opens Home and the tick
 
 Heavy task: dispatch the implementer on Sonnet.
 
-- [ ] Add `@Serializable data class TicketKey(val eventId: String) : NavKey` and register it. In `AppKeys.kt` its screen name is `"Ticket"`. Extend `AppKeysTest` for the saved state and the name.
-- [ ] `TicketUiState` is sealed: `Loading`, `NoTicket`, `Error` and `Content(ticket: Ticket, event: Event, today: Boolean)`. `TicketEvent` has `Retry`. `TicketEffect` is an empty sealed interface.
-- [ ] `TicketViewModel(rsvpRepository, eventRepository, clock, eventId)` combines `observeTicket(eventId)` and `observeEvent(eventId)`. Both succeeded gives `Content`, with `today = isEventDay(event, clock.now())`. A ticket `NotFound` gives `NoTicket`. Any other failure with nothing shown gives `Error`.
-- [ ] Keep `Content` when a later read fails with anything but a ticket `NotFound`. `Retry` shows `Loading` unless `Content` is shown, then reads again.
-- [ ] Tests on `FakeRsvpRepository` and `FakeEventRepository`: the January meetup gives `Content` with `Fixtures.meTicket`; `today` is true on 23 January 2027 EAT and false the day before; an event with no ticket gives `NoTicket`; a read failure gives `Error`; clearing the failure and sending `Retry` gives `Content`; a failure after `Content` keeps it.
-- [ ] Check: `./kotlin test -p android --include-module=events-impl --include-module=shared`
-- [ ] Commit: `feat(events): add the ticket key and view model`
+- [x] Add `@Serializable data class TicketKey(val eventId: String) : NavKey` and register it. In `AppKeys.kt` its screen name is `"Ticket"`. Extend `AppKeysTest` for the saved state and the name.
+- [x] `TicketUiState` is sealed: `Loading`, `NoTicket`, `Error` and `Content(ticket: Ticket, event: Event, today: Boolean)`. `TicketEvent` has `Retry`. `TicketEffect` is an empty sealed interface.
+- [x] `TicketViewModel(rsvpRepository, eventRepository, clock, eventId)` combines `observeTicket(eventId)` and `observeEvent(eventId)`. Both succeeded gives `Content`, with `today = isEventDay(event, clock.now())`. A ticket `NotFound` gives `NoTicket`. Any other failure with nothing shown gives `Error`.
+- [x] Keep `Content` when a later read fails with anything but a ticket `NotFound`. `Retry` shows `Loading` unless `Content` is shown, then reads again.
+- [x] Tests on `FakeRsvpRepository` and `FakeEventRepository`: the January meetup gives `Content` with `Fixtures.meTicket`; `today` is true on 23 January 2027 EAT and false the day before; an event with no ticket gives `NoTicket`; a read failure gives `Error`; clearing the failure and sending `Retry` gives `Content`; a failure after `Content` keeps it.
+- [x] Check: `./kotlin test -p android --include-module=events-impl --include-module=shared`
+- [x] Commit: `feat(events): add the ticket key and view model`
 
 ### Task 4: Ticket screen
 **Serves:** R1, R2, R3, NF1, NF2
