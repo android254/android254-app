@@ -94,6 +94,18 @@ class FakeEventRepositoryTest {
         }
 
     @Test
+    fun `observeSession emits the session's topics, takeaways and resources`() =
+        runTest {
+            val repository = FakeEventRepository()
+
+            val session = (repository.observeSession(Fixtures.openingTalk.id).first() as DomainResult.Success).value
+
+            assertEquals(2, session.topics.size)
+            assertEquals(3, session.takeaways.size)
+            assertEquals(2, session.resources.count { it.url != null })
+        }
+
+    @Test
     fun `refresh succeeds`() =
         runTest {
             val repository = FakeEventRepository()

@@ -14,6 +14,9 @@ import ke.kotlinke.android254.core.domain.events.Sponsor
 import ke.kotlinke.android254.core.domain.events.SponsorRole
 import ke.kotlinke.android254.core.domain.events.Venue
 import ke.kotlinke.android254.core.domain.events.WifiInfo
+import ke.kotlinke.android254.core.domain.events.models.SessionResourceDomain
+import ke.kotlinke.android254.core.domain.events.models.SessionResourceKindDomain
+import ke.kotlinke.android254.core.domain.events.models.SessionTakeawayDomain
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.ids.SpeakerId
@@ -21,7 +24,9 @@ import ke.kotlinke.android254.core.domain.ids.SponsorId
 import ke.kotlinke.android254.core.domain.ids.TicketId
 import ke.kotlinke.android254.core.domain.ids.VenueId
 import ke.kotlinke.android254.core.domain.people.summary
+import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.architecture
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.brian
+import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.compose
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.faith
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.kevin
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.kisumu
@@ -90,6 +95,7 @@ internal object EventFixtures {
             avatarUrl = avatarUrl("kendi"),
             bio = "Works on Compose tooling for large apps.",
             memberId = null,
+            tag = "Google Developer Expert",
         )
 
     /** A speaker linked to the fixture member [faith]. */
@@ -301,6 +307,37 @@ internal object EventFixtures {
             speakers = listOf(amina),
             room = HALL_A,
             poll = null,
+            topics = listOf(compose, architecture),
+            takeaways =
+                listOf(
+                    SessionTakeawayDomain(
+                        title = "Which previews earn their place",
+                        description = "The states and screens worth a preview, and the ones that aren’t.",
+                    ),
+                    SessionTakeawayDomain(
+                        title = "How to keep previews cheap",
+                        description = "Fake data over real data, and one preview per state.",
+                    ),
+                    SessionTakeawayDomain(title = "When to delete a preview", description = null),
+                ),
+            resources =
+                listOf(
+                    SessionResourceDomain(
+                        kind = SessionResourceKindDomain.Slides,
+                        url = "https://slides.example.com/compose-previews.pdf",
+                        detail = "PDF · 14 MB",
+                    ),
+                    SessionResourceDomain(
+                        kind = SessionResourceKindDomain.DemoRepo,
+                        url = "https://github.com/android254/compose-previews",
+                        detail = "android254/compose-previews",
+                    ),
+                    SessionResourceDomain(
+                        kind = SessionResourceKindDomain.Recording,
+                        url = null,
+                        detail = null,
+                    ),
+                ),
         )
 
     /** The tea break between the first talk and the panel. */

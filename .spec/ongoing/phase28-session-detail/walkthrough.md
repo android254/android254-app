@@ -1,0 +1,44 @@
+# Phase 28: Walkthrough
+
+## Summary
+
+- Sessions can now carry topics, takeaways and resources, and speakers a tag, in the API contract and the app's model. Nothing is visible in the app yet.
+
+## Needs your decision
+
+1. The demo session's slides and demo repo links (`slides.example.com/compose-previews.pdf`, `github.com/android254/compose-previews`) are placeholders, so opening them in demo mode leads nowhere useful.
+   Suggested: keep them, since they're demo data only.
+
+## Deviations from spec
+
+None
+
+## Test it yourself
+
+Nothing to see in the app yet.
+
+## Evidence
+
+Full check: `./kotlin test -p android`
+
+| Area | Where | What it covers |
+|---|---|---|
+| Demo data | `core/testing` `FakeEventRepositoryTest` | The opening talk has 2 topics, 3 takeaways and 2 ready resources |
+
+---
+
+*Below this line is for agents.*
+
+## Current state
+
+- Done: task 1. Next: task 2 (network DTOs).
+- Branch: `feat/session-detail`, one commit per task.
+- Task 5 needs Docker and the Supabase CLI, which weren't found on this machine. Tasks 2 to 4 and 6 to 13 don't depend on it.
+- Known issues: Windows machine; the build wrapper is `./kotlin` from Git Bash or `kotlin.bat` from PowerShell. No known pre-existing test failures.
+
+## Changes by task
+
+### Task 1: Contract, domain model and fixtures
+- `docs/api/contract.md`: `Session` gains `topics`, `takeaways` and `resources`, and its speakers a nullable `tag`, with a changelog entry.
+- `core/domain`: `SessionContentDomain.kt` holds the takeaway, resource and resource kind types. `Session` and `Speaker` take the new fields last, with defaults.
+- `core/testing`: the opening talk and Amina carry the new data.

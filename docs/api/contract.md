@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-14):** `Session` gains `topics` (`Topic` list), `takeaways` (`{ title, description? }` list) and `resources` (`{ kind, url?, detail? }` list, `kind` `SLIDES`, `DEMO_REPO` or `RECORDING`), each possibly empty and in server order. `Speaker` gains a nullable `tag`. The new data is public, like the rest of `Session`.
 - **v0.1, draft (2026-11-23):** Meetups and RSVPs have Edge Functions in `backend/`:
   - `GET /v1/chapters/{chapterId}/events`, `GET /v1/events/{id}`, `GET /v1/events/{eventId}/sessions`, `GET /v1/sessions/{id}`;
   - `GET`, `POST` and `DELETE /v1/events/{eventId}/rsvp`, where `POST` and `DELETE` honour `Idempotency-Key`.
@@ -289,7 +290,7 @@ Covers `EventRepository` (R7, R11). Models: `Event`, `EventLocation`, `Session`,
 
 `Session` and `Event` are returned embedded in the parent where the app needs them; the endpoints above return them standalone.
 
-`Event` embeds `location` and `sponsors`. `Session` embeds `speakers` and `poll`. Both use the models below.
+`Event` embeds `location` and `sponsors`. `Session` embeds `speakers`, `poll`, `topics`, `takeaways` and `resources`. Both use the models below.
 
 ### Models
 
@@ -362,20 +363,39 @@ Covers `EventRepository` (R7, R11). Models: `Event`, `EventLocation`, `Session`,
       "company": "Safaricom",
       "avatarUrl": null,
       "bio": null,
-      "memberId": "mem_07"
+      "memberId": "mem_07",
+      "tag": "Google Developer Expert"
     }
   ],
   "room": "Hall A",
   "poll": {
     "sponsor": { "id": "spn_kasha", "name": "Kasha Health", "logoUrl": "https://cdn.example.com/kasha.png", "websiteUrl": null, "description": null },
     "isOpen": true
-  }
+  },
+  "topics": [
+    { "id": "top_compose", "name": "Jetpack Compose", "category": "STACK", "description": "Declarative UI for Android" }
+  ],
+  "takeaways": [
+    { "title": "Preview the states that break", "description": "Empty, loading and error states first." },
+    { "title": "Keep previews cheap", "description": null }
+  ],
+  "resources": [
+    { "kind": "SLIDES", "url": "https://cdn.example.com/slides/ses_01.pdf", "detail": "PDF · 14 MB" },
+    { "kind": "RECORDING", "url": null, "detail": null }
+  ]
 }
 ```
 
 `Session.format`: `TALK`, `PANEL`, `WORKSHOP`, `LIGHTNING`, `BREAK`.
 
 `poll` is `null` when a session has no poll. The poll's `sponsor` is `null` when the poll is not sponsored.
+
+`topics`, `takeaways` and `resources` are each a list that may be empty. Each keeps the server's order, and the app shows them in that order. `topics` are `Topic` objects.
+
+- `takeaways[]`: `{ "title", "description" }`. `description` is `null` when there is none.
+- `resources[]`: `{ "kind", "url", "detail" }`. `kind` is `SLIDES`, `DEMO_REPO` or `RECORDING`. `url` is `null` while the resource isn't ready, and otherwise an `https` URL. `detail` is `null` when there is none, such as `"PDF · 14 MB"`.
+
+`speakers[].tag` is the speaker's label, such as `"Google Developer Expert"`, or `null`. `description`, `url`, `detail` and `tag` are all nullable. A session from a server that doesn't send these fields reads as empty lists and `null`.
 
 **Open:** Vote counts for live polls are not in this contract. They belong to the planned area "live poll votes".
 
