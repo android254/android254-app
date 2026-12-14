@@ -57,8 +57,8 @@ class MemberProfileViewModelTest {
             assertFalse(loaded.isMe)
             assertEquals(
                 listOf(
-                    TalkModel("UPCOMING · 23 JAN", "Compose previews that earn their place", "Nairobi meetup: January 2027 · 30 min"),
-                    TalkModel("PAST · OCT 2026", "Architecture you can delete", "Nairobi meetup: October 2026 · 25 min"),
+                    TalkModel(Fixtures.amaniUpcomingTalk.sessionId, "UPCOMING · 23 JAN", "Compose previews that earn their place", "Nairobi meetup: January 2027 · 30 min"),
+                    TalkModel(Fixtures.amaniPastTalk.sessionId, "PAST · OCT 2026", "Architecture you can delete", "Nairobi meetup: October 2026 · 25 min"),
                 ),
                 loaded.talks,
             )
@@ -203,6 +203,16 @@ class MemberProfileViewModelTest {
                 listOf("sent", "already"),
                 analytics.events.filter { it.event == "mentorship_requested" }.map { it.properties["result"] },
             )
+        }
+
+    @Test
+    fun `tapping a talk asks to open its session`() =
+        runTest {
+            val viewModel = viewModel(Fixtures.amani)
+
+            viewModel.onEvent(MemberProfileEvent.TalkClicked(Fixtures.amaniUpcomingTalk.sessionId))
+
+            assertEquals(MemberProfileEffect.OpenSession(Fixtures.amaniUpcomingTalk.sessionId), viewModel.effects.flow.first())
         }
 
     @Test

@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.feature.people.impl.profile
 
+import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.people.ProfileLinkType
 import ke.kotlinke.android254.feature.people.impl.PeopleLabels
 
@@ -44,8 +45,9 @@ data class LinkModel(
     val url: String,
 )
 
-/** A talk row: the [overline] ("UPCOMING · 24 JAN"), the [title] and the [meta] ("<event> · 30 min"). */
+/** A talk row for the session [sessionId]: the [overline] ("UPCOMING · 24 JAN"), the [title] and the [meta] ("<event> · 30 min"). */
 data class TalkModel(
+    val sessionId: SessionId,
     val overline: String,
     val title: String,
     val meta: String,
@@ -81,6 +83,10 @@ sealed interface MemberProfileEvent {
 
     data object Retry : MemberProfileEvent
 
+    data class TalkClicked(
+        val sessionId: SessionId,
+    ) : MemberProfileEvent
+
     /** The Route's resolved strings. The screen stays loading until they arrive. */
     data class LabelsResolved(
         val labels: PeopleLabels,
@@ -91,6 +97,10 @@ sealed interface MemberProfileEvent {
 sealed interface MemberProfileEffect {
     data class OpenUrl(
         val url: String,
+    ) : MemberProfileEffect
+
+    data class OpenSession(
+        val sessionId: SessionId,
     ) : MemberProfileEffect
 
     /** "Sign in to connect". */

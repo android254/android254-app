@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.people.ProfileLinkType
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.ConfirmDialog
@@ -114,7 +115,7 @@ private fun MemberProfileBody(
             item(key = "in_common") { InCommonSection(state.inCommon) }
         }
         if (state.talks.isNotEmpty()) {
-            item(key = "talks") { TalksSection(state.talks) }
+            item(key = "talks") { TalksSection(state.talks, onTalkClick = { onEvent(MemberProfileEvent.TalkClicked(it)) }) }
         }
         if (state.mentorshipVisible) {
             item(key = "mentorship") {
@@ -157,8 +158,8 @@ private val previewNotConnected =
         inCommon = listOf("Compose", "Coroutines", "KMP", "Architecture", "Testing", "Ktor"),
         talks =
             listOf(
-                TalkModel("UPCOMING · 24 JAN", "Kotlin coroutines in production: patterns & pitfalls", "January meetup · 45 min"),
-                TalkModel("PAST · OCT 2026", "Testing coroutines without flaky tests", "October meetup · 35 min"),
+                TalkModel(SessionId("session-preview-upcoming"), "UPCOMING · 24 JAN", "Kotlin coroutines in production: patterns & pitfalls", "January meetup · 45 min"),
+                TalkModel(SessionId("session-preview-past"), "PAST · OCT 2026", "Testing coroutines without flaky tests", "October meetup · 35 min"),
             ),
         mentorshipVisible = false,
         requestingMentorship = false,

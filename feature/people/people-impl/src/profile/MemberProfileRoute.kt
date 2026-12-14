@@ -12,6 +12,7 @@ import ke.kotlinke.android254.core.ui.effects.CollectEffects
 import ke.kotlinke.android254.core.ui.effects.ToastMessage
 import ke.kotlinke.android254.core.ui.effects.rememberToastController
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.feature.events.api.SessionDetailKey
 import ke.kotlinke.android254.feature.people.impl.network.rememberPeopleLabels
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -49,6 +50,10 @@ internal fun MemberProfileRoute(memberId: String) {
                 } catch (_: Exception) {
                     toasts.show(ToastMessage(openLinkFailed, ToastTone.Error))
                 }
+            }
+
+            is MemberProfileEffect.OpenSession -> {
+                navigator.push(SessionDetailKey(effect.sessionId.value))
             }
 
             MemberProfileEffect.SignInToConnect -> {

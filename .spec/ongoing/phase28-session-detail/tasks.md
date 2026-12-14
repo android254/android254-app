@@ -186,12 +186,12 @@ Figma: Live full scroll `130:2969`. Leave out its checked-in note, the "Notifyin
 **Files:** `feature/people/people-impl/module.yaml` (edit), `feature/people/people-impl/src/profile/MemberProfileUiState.kt` (edit), `feature/people/people-impl/src/profile/MemberProfileViewModel.kt` (edit), `feature/people/people-impl/src/profile/MemberProfileSections.kt` (edit), `feature/people/people-impl/src/profile/MemberProfileContent.kt` (edit), `feature/people/people-impl/src/profile/MemberProfileRoute.kt` (edit), `feature/people/people-impl/test/profile/MemberProfileViewModelTest.kt` (edit)
 **Pattern:** how `MemberProfileEffect.OpenUrl` goes from event to Route
 
-- [ ] Add `sessionId: SessionId` to `TalkModel` as its first parameter, filled from `MemberTalk.sessionId`. Update the previews and tests that build one.
-- [ ] Add `MemberProfileEvent.TalkClicked(sessionId: SessionId)` and `MemberProfileEffect.OpenSession(sessionId: SessionId)`. The ViewModel turns one into the other, and the Route pushes `SessionDetailKey(sessionId.value)`. Add `//feature/events/events-api` to the dependencies.
-- [ ] `TalksSection` takes `onTalkClick: (SessionId) -> Unit`, and its rows get an `onClick` and a `ChevronRight`. Correct its KDoc, which says rows don't navigate.
-- [ ] Test: `TalkClicked` sends `OpenSession` with the same ID.
-- [ ] Check: `./kotlin test -p android --include-module=people-impl`; `./kotlin build -m androidApp -p android`
-- [ ] Commit: `feat(people): open a session from a member's talks`
+- [x] Add `sessionId: SessionId` to `TalkModel` as its first parameter, filled from `MemberTalk.sessionId`. Update the previews and tests that build one.
+- [x] Add `MemberProfileEvent.TalkClicked(sessionId: SessionId)` and `MemberProfileEffect.OpenSession(sessionId: SessionId)`. The ViewModel turns one into the other, and the Route pushes `SessionDetailKey(sessionId.value)`. Add `//feature/events/events-api` to the dependencies.
+- [x] `TalksSection` takes `onTalkClick: (SessionId) -> Unit`, and its rows get an `onClick` and a `ChevronRight`. Correct its KDoc, which says rows don't navigate.
+- [x] Test: `TalkClicked` sends `OpenSession` with the same ID.
+- [x] Check: `./kotlin test -p android --include-module=people-impl`; `./kotlin build -m androidApp -p android`
+- [x] Commit: `feat(people): open a session from a member's talks`
 
 ### Task 13: Maestro flow and full checks
 **Serves:** R6, NF1, NF3
