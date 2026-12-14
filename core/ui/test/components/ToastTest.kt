@@ -9,7 +9,9 @@ import ke.kotlinke.android254.core.ui.theme.LightColorScheme
 import ke.kotlinke.android254.core.ui.theme.LightExtendedColors
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ToastTest {
     private val scheme = LightColorScheme
@@ -135,6 +137,24 @@ class ToastTest {
     fun `visuals keep an explicit duration`() {
         val visuals = Android254ToastVisuals(message = "Draft saved", tone = ToastTone.Error, durationMillis = 2000L)
         assertEquals(2000L, visuals.durationMillis)
+    }
+
+    @Test
+    fun `an action stacks below the message at 1_5 and 2_0 font scale`() {
+        assertTrue(stacksToastAction(hasAction = true, fontScale = 1.5f))
+        assertTrue(stacksToastAction(hasAction = true, fontScale = 2f))
+    }
+
+    @Test
+    fun `an action stays beside the message at 1_0 and 1_3 font scale`() {
+        assertFalse(stacksToastAction(hasAction = true, fontScale = 1f))
+        assertFalse(stacksToastAction(hasAction = true, fontScale = 1.3f))
+    }
+
+    @Test
+    fun `a toast without an action never stacks`() {
+        assertFalse(stacksToastAction(hasAction = false, fontScale = 1f))
+        assertFalse(stacksToastAction(hasAction = false, fontScale = 2f))
     }
 
     /** A plain SnackbarVisuals, as a host would receive from showSnackbar. */

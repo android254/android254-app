@@ -992,6 +992,7 @@ Overloads and parameters:
 - `Toast(message: String, badgeColors: ToastBadgeColors, icon: DrawableResource?, modifier: Modifier = Modifier, actionLabel: String? = null, onAction: (() -> Unit)? = null, maxLines: Int = 2)`: the styled overload, for tones or icons Figma doesn't draw.
 - `maxLines` caps the message and cuts it off with an ellipsis. The default is 2.
 - The action shows only when both `actionLabel` and `onAction` are set, with a 48dp touch target.
+- At a font scale of 1.5 or more, a toast with an action stacks the action under the message, end-aligned, beside the badge, so the message gets the full width. The toast grows in height, keeps the same `shapes.toast` (28dp corners, not a full pill) and the 48dp action target. Below 1.5, and for toasts without an action, the action stays beside the message. The decision is `stacksToastAction(hasAction, fontScale)`.
 - The host's motion and placement are below.
 
 ### Showing toasts from a screen: `ToastProvider`, `Effects` and `CollectEffects`
