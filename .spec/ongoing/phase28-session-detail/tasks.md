@@ -97,15 +97,15 @@ Needs Docker and the Supabase CLI. Read `backend/README.md` → "Making a change
 
 Heavy task: dispatch the implementer on Sonnet.
 
-- [ ] `interface SavedSessionRepository { val savedSessionIds: Flow<Set<SessionId>>; suspend fun setSaved(id: SessionId, saved: Boolean): DomainResult<Boolean> }`. `setSaved` returns `Success(true)` when stored.
-- [ ] `AppPreferences`: add `savedSessionIds: Flow<Set<String>>` (empty by default) on a `stringSetPreferencesKey`, `setSessionSaved(id: String, saved: Boolean)`, which changes the set inside one `edit`, and `clearSavedSessions()`.
-- [ ] `internal class SavedSessionRepositoryImpl(appPreferences)`: a DataStore `IOException` from the write returns `Failure(DomainError.Unknown(...))`; `CancellationException` isn't caught. Bind it in `dataModule` with `singleOf(::SavedSessionRepositoryImpl) { bind<SavedSessionRepository>() }`. It has no network, so demo mode uses it too and `shared` needs no binding.
-- [ ] `ViewerDataCleanerImpl` takes `AppPreferences` and calls `clearSavedSessions()` after the transaction. Update its constructor call in the test.
-- [ ] `FakeSavedSessionRepository(saved: Set<SessionId> = emptySet(), conditions: FakeConditions = FakeConditions())` keeps the set in a `MutableStateFlow`, and `setSaved` runs inside `conditions.call`.
-- [ ] Tests: saving then removing changes what `savedSessionIds` emits, in preferences, the real repository and the fake; a new `AppPreferences` over the same store still reads the saved ID; `clear()` on the cleaner empties the set but keeps the theme; the fake's `writeFailure` returns the failure and leaves the set alone.
-- [ ] Add a line per new declaration to the four READMEs.
-- [ ] Check: `./kotlin test -p android --include-module=domain --include-module=local --include-module=data --include-module=testing --include-module=shared`
-- [ ] Commit: `feat(events): save sessions on the device`
+- [x] `interface SavedSessionRepository { val savedSessionIds: Flow<Set<SessionId>>; suspend fun setSaved(id: SessionId, saved: Boolean): DomainResult<Boolean> }`. `setSaved` returns `Success(true)` when stored.
+- [x] `AppPreferences`: add `savedSessionIds: Flow<Set<String>>` (empty by default) on a `stringSetPreferencesKey`, `setSessionSaved(id: String, saved: Boolean)`, which changes the set inside one `edit`, and `clearSavedSessions()`.
+- [x] `internal class SavedSessionRepositoryImpl(appPreferences)`: a DataStore `IOException` from the write returns `Failure(DomainError.Unknown(...))`; `CancellationException` isn't caught. Bind it in `dataModule` with `singleOf(::SavedSessionRepositoryImpl) { bind<SavedSessionRepository>() }`. It has no network, so demo mode uses it too and `shared` needs no binding.
+- [x] `ViewerDataCleanerImpl` takes `AppPreferences` and calls `clearSavedSessions()` after the transaction. Update its constructor call in the test.
+- [x] `FakeSavedSessionRepository(saved: Set<SessionId> = emptySet(), conditions: FakeConditions = FakeConditions())` keeps the set in a `MutableStateFlow`, and `setSaved` runs inside `conditions.call`.
+- [x] Tests: saving then removing changes what `savedSessionIds` emits, in preferences, the real repository and the fake; a new `AppPreferences` over the same store still reads the saved ID; `clear()` on the cleaner empties the set but keeps the theme; the fake's `writeFailure` returns the failure and leaves the set alone.
+- [x] Add a line per new declaration to the four READMEs.
+- [x] Check: `./kotlin test -p android --include-module=domain --include-module=local --include-module=data --include-module=testing --include-module=shared`
+- [x] Commit: `feat(events): save sessions on the device`
 
 ### Task 7: Key and presentation logic
 **Serves:** R1, R2, R5, R6

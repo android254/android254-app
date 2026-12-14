@@ -188,6 +188,7 @@ network models by field, not by import.
 - `createAppPreferences(path)`: creates a real `AppPreferences` stored at an okio path, for tests in other modules. App code still resolves `AppPreferences` through Koin.
 - `AppPreferences(store)`: small on-device settings over an `AppPreferencesDataStore`. `theme` (default `System`, an unknown stored name reads as `System`), `homeChapterId` (default `null`), `onboardedMemberId` (the member who finished onboarding on this device, default `null`).
 - `AppPreferences.setTheme(theme)`, `setHomeChapterId(id)` (`null` removes it), `setOnboardedMemberId(id)`: store a setting.
+- `AppPreferences.savedSessionIds`: the IDs of the sessions saved on this device (default empty). `setSessionSaved(id, saved)` adds or removes one in a single edit, and `clearSavedSessions()` empties the set without touching other settings.
 - `AppPreferences.clear()`: removes every setting, so each reads as its default.
 
 ### secure

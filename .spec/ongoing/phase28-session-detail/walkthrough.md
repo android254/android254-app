@@ -3,6 +3,7 @@
 ## Summary
 
 - Sessions can now carry topics, takeaways and resources, and speakers a tag, in the API contract and all through the app's data layers, so a session that was loaded once still has them offline. Nothing is visible in the app yet.
+- The app can save sessions on the device, for guests too. Signing out clears them.
 
 ## Needs your decision
 
@@ -26,6 +27,7 @@ Full check: `./kotlin test -p android`
 | API replies | `core/network` `EventsApiContractTest` | Sessions decode topics, takeaways, resources and the speaker tag, and read as empty when the server doesn't send them |
 | On-device storage | `core/local` `SessionContentConverterTest`, `SessionDaoTest` | The lists and speaker tag are stored and read back in order; malformed text reads as empty |
 | Repository | `core/data` `EventMappersTest`, `OfflineFirstEventRepositoryTest` | Every new field maps from the API to storage to the model; a cached session keeps them when the API fails |
+| Saved sessions | `core/local` `AppPreferencesTest`, `core/data` `SavedSessionRepositoryImplTest` and `ViewerDataCleanerImplTest`, `core/testing` `FakeSavedSessionRepositoryTest` | Saving and removing, surviving a restart, and clearing on sign-out while the theme stays. The path where the device can't write isn't tested |
 | Demo data | `core/testing` `FakeEventRepositoryTest` | The opening talk has 2 topics, 3 takeaways and 2 ready resources |
 
 ---
@@ -34,7 +36,7 @@ Full check: `./kotlin test -p android`
 
 ## Current state
 
-- Done: tasks 1 to 4. Next: task 6 (saved sessions, on Sonnet). Task 5 waits for Docker.
+- Done: tasks 1 to 4 and 6. Next: task 7 (key and presentation logic). Task 5 waits for Docker.
 - Branch: `feat/session-detail`, one commit per task.
 - Task 5 needs Docker and the Supabase CLI, which weren't found on this machine. Tasks 2 to 4 and 6 to 13 don't depend on it.
 - Known issues: Windows machine; the build wrapper is `./kotlin` from Git Bash or `kotlin.bat` from PowerShell. No known pre-existing test failures.
@@ -58,3 +60,9 @@ Full check: `./kotlin test -p android`
 ### Task 4: Mapping in core/data
 - `core/data` `EventMappers.kt`: maps the three lists and the speaker's tag from DTO to entity to domain, keeping order. The resource kind is stored as the domain enum's name.
 - The first implementer hit its turn limit. Escalated to Sonnet, which checked the work and kept it unchanged.
+
+### Task 6: Saved sessions repository
+- `SavedSessionRepository` in `core/domain`, with its implementation over `AppPreferences` in `core/data` and a fake in `core/testing`. `ViewerDataCleanerImpl` clears the saved sessions after its transaction.
+- `core/data/module.yaml` (not in the task's files): `okio` moves from test to main dependencies, because DataStore's write errors are `okio.IOException`. The reviewer agreed.
+- The preference key `saved_session_ids` is now stored on devices, so renaming it later would lose saved sessions.
+- Implemented on Sonnet from the start (heavy task).
