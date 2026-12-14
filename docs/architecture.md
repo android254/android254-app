@@ -356,6 +356,8 @@ scripts/screenshots.sh -d <serial>   # Maestro screenshots (see docs/screenshots
 - **Lazy list item keys are `String`s (or other Bundle types), never value classes like `EventId` (2026-12-03).** Pass `id.value`. Why: on Android, `LazySaveableStateHolder` saves keys in a `Bundle`, and a value-class key crashed the Events list once a row was drawn.
 - **Event detail detects a waitlist promotion by comparing the last RSVP it showed with the new one (2026-12-14).** Why: the cached RSVP is emitted before the fresh one, so it needs no new storage or API. Tradeoff: if Home or the Events list stores the new status first, the toast is missed.
 - **Seat status is computed from the event, not stored in UI state (2026-12-14).** Why: it can't drift from the event's counts. Tradeoff: it's only as fresh as the cached event.
+- **A session's topics, takeaways and resources are embedded in the contract's `Session` and stored as JSON text columns on `sessions` (2026-12-14).** Why: they are small, ordered, read only with their session and never queried. Tradeoff: a renamed topic keeps its old name on a session until that session refreshes.
+- **Saved sessions live in `AppPreferences` (DataStore), not Room (2026-12-14).** Why: Room is a cache with destructive migrations, so a schema change would erase them, and there is no endpoint. Tradeoff: saves stay on one device.
 
 ## Open questions
 
