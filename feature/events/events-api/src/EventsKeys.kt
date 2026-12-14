@@ -11,7 +11,13 @@ data class EventDetailKey(
     val eventId: String,
 ) : NavKey
 
+@Serializable
+data class SessionDetailKey(
+    val sessionId: String,
+) : NavKey
+
 val eventsKeyRegistration =
     NavKeyRegistration {
         subclass(EventDetailKey::class, EventDetailKey.serializer())
+        subclass(SessionDetailKey::class, SessionDetailKey.serializer())
     }

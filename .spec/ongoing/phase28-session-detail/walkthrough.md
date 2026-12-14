@@ -28,6 +28,7 @@ Full check: `./kotlin test -p android`
 | On-device storage | `core/local` `SessionContentConverterTest`, `SessionDaoTest` | The lists and speaker tag are stored and read back in order; malformed text reads as empty |
 | Repository | `core/data` `EventMappersTest`, `OfflineFirstEventRepositoryTest` | Every new field maps from the API to storage to the model; a cached session keeps them when the API fails |
 | Saved sessions | `core/local` `AppPreferencesTest`, `core/data` `SavedSessionRepositoryImplTest` and `ViewerDataCleanerImplTest`, `core/testing` `FakeSavedSessionRepositoryTest` | Saving and removing, surviving a restart, and clearing on sign-out while the theme stays. The path where the device can't write isn't tested |
+| Session rules | `events-impl` `SessionDetailPresentationTest`, `shared` `AppKeysTest` | The badge, time range (also across noon), session number (skipping breaks), ready resources and share text; the screen's key is registered and named |
 | Demo data | `core/testing` `FakeEventRepositoryTest` | The opening talk has 2 topics, 3 takeaways and 2 ready resources |
 
 ---
@@ -36,7 +37,7 @@ Full check: `./kotlin test -p android`
 
 ## Current state
 
-- Done: tasks 1 to 4 and 6. Next: task 7 (key and presentation logic). Task 5 waits for Docker.
+- Done: tasks 1 to 4, 6 and 7. Next: task 8 (ViewModel, on Sonnet). Task 5 waits for Docker.
 - Branch: `feat/session-detail`, one commit per task.
 - Task 5 needs Docker and the Supabase CLI, which weren't found on this machine. Tasks 2 to 4 and 6 to 13 don't depend on it.
 - Known issues: Windows machine; the build wrapper is `./kotlin` from Git Bash or `kotlin.bat` from PowerShell. No known pre-existing test failures.
@@ -66,3 +67,8 @@ Full check: `./kotlin test -p android`
 - `core/data/module.yaml` (not in the task's files): `okio` moves from test to main dependencies, because DataStore's write errors are `okio.IOException`. The reviewer agreed.
 - The preference key `saved_session_ids` is now stored on devices, so renaming it later would lose saved sessions.
 - Implemented on Sonnet from the start (heavy task).
+
+### Task 7: Key and presentation logic
+- `SessionDetailKey` in `events-api`, registered and mapped to the screen name "SessionDetail". It has no screen until task 11.
+- `events-impl` `session/SessionDetailPresentation.kt`: the rules for the badge, number, time range, ready count and share text. It suppresses detekt's `MatchingDeclarationName`, as `EventsKeys.kt` does, because detekt flagged the file name.
+- Implemented on Sonnet from the start (six or more tests).

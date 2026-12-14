@@ -112,15 +112,15 @@ Heavy task: dispatch the implementer on Sonnet.
 **Files:** `feature/events/events-api/src/EventsKeys.kt` (edit), `shared/src/navigation/AppKeys.kt` (edit), `shared/test/navigation/AppKeysTest.kt` (edit), `feature/events/events-impl/src/session/SessionDetailPresentation.kt` (new), `feature/events/events-impl/test/session/SessionDetailPresentationTest.kt` (new)
 **Pattern:** `EventDetailKey` in `EventsKeys.kt`; `feature/events/events-impl/src/detail/EventDetailPresentation.kt` and its test
 
-- [ ] Add `@Serializable data class SessionDetailKey(val sessionId: String) : NavKey` and register it in `eventsKeyRegistration`. In `screenName`, map it to `"SessionDetail"`. Add it to both the round-trip and the name cases in `AppKeysTest`.
-- [ ] `internal enum class SessionBadge { Cancelled, Upcoming, Live, Ended }` and `internal fun sessionBadge(phase: Phase, eventCancelled: Boolean): SessionBadge`. Cancelled wins; `Phase.Cancelled` also gives `Cancelled`.
-- [ ] `internal fun sessionNumber(id: SessionId, sessions: List<Session>): Int?`: the 1-based place by `startsAt`, then ID, among sessions whose format isn't `Break`; null when it's a break or isn't in the list.
-- [ ] `internal fun sessionTimeRange(startsAt: Instant, endsAt: Instant): String`: "9:45 – 10:30 AM EAT" when both share AM or PM, otherwise "11:45 AM – 12:30 PM EAT". Build on `formatEatTime` in `EventDates.kt`.
-- [ ] `internal fun readyCount(resources: List<SessionResourceDomain>): Int`: how many have a non-blank `url`.
-- [ ] `internal fun sessionShareText(session: Session): String`: "<title> · Sat, 23 Jan 2027, 9:15 AM EAT · Hall A · Android254", without the room part when it's null or blank.
-- [ ] Tests for each function (assert returned values), including a break between two talks, a range across noon, and no room.
-- [ ] Check: `./kotlin test -p android --include-module=events-impl --include-module=shared`
-- [ ] Commit: `feat(events): add the session detail key and presentation rules`
+- [x] Add `@Serializable data class SessionDetailKey(val sessionId: String) : NavKey` and register it in `eventsKeyRegistration`. In `screenName`, map it to `"SessionDetail"`. Add it to both the round-trip and the name cases in `AppKeysTest`.
+- [x] `internal enum class SessionBadge { Cancelled, Upcoming, Live, Ended }` and `internal fun sessionBadge(phase: Phase, eventCancelled: Boolean): SessionBadge`. Cancelled wins; `Phase.Cancelled` also gives `Cancelled`.
+- [x] `internal fun sessionNumber(id: SessionId, sessions: List<Session>): Int?`: the 1-based place by `startsAt`, then ID, among sessions whose format isn't `Break`; null when it's a break or isn't in the list.
+- [x] `internal fun sessionTimeRange(startsAt: Instant, endsAt: Instant): String`: "9:45 – 10:30 AM EAT" when both share AM or PM, otherwise "11:45 AM – 12:30 PM EAT". Build on `formatEatTime` in `EventDates.kt`.
+- [x] `internal fun readyCount(resources: List<SessionResourceDomain>): Int`: how many have a non-blank `url`.
+- [x] `internal fun sessionShareText(session: Session): String`: "<title> · Sat, 23 Jan 2027, 9:15 AM EAT · Hall A · Android254", without the room part when it's null or blank.
+- [x] Tests for each function (assert returned values), including a break between two talks, a range across noon, and no room.
+- [x] Check: `./kotlin test -p android --include-module=events-impl --include-module=shared`
+- [x] Commit: `feat(events): add the session detail key and presentation rules`
 
 ### Task 8: ViewModel
 **Serves:** R1, R2, R3, R4, R5
