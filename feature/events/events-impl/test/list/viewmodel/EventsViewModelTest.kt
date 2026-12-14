@@ -19,6 +19,8 @@ import ke.kotlinke.android254.core.testing.session.FakeSession
 import ke.kotlinke.android254.feature.events.impl.calendar.EventsCalendarMode
 import ke.kotlinke.android254.feature.events.impl.calendar.EventsTimeFilter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -489,6 +491,20 @@ class EventsViewModelTest {
                 viewModel.state.value.featuredEvent
                     ?.isOnline,
             )
+        }
+
+    @Test
+    fun `show ticket emits OpenTicket with the event's id`() =
+        runTest {
+            val viewModel = viewModel()
+            val effects = mutableListOf<EventsEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            viewModel.onEvent(EventsEvent.ShowTicketClicked(januaryEvent.id))
+            runCurrent()
+
+            assertEquals(listOf<EventsEffect>(EventsEffect.OpenTicket(januaryEvent.id)), effects)
         }
 
     private fun going(event: Event) = Rsvp(eventId = event.id, status = RsvpStatus.Going, updatedAt = FixedClock.now())

@@ -9,6 +9,7 @@ import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.navigation.savedStateConfigurationOf
 import ke.kotlinke.android254.feature.events.api.EventDetailKey
 import ke.kotlinke.android254.feature.events.api.SessionDetailKey
+import ke.kotlinke.android254.feature.events.api.TicketKey
 import ke.kotlinke.android254.feature.home.api.HomeKey
 import ke.kotlinke.android254.feature.talks.api.PanelInviteKey
 import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
@@ -104,5 +105,6 @@ fun screenName(key: NavKey): String =
         is TalkDetailsKey -> "TalkDetails"
         is EventDetailKey -> "EventDetail"
         is SessionDetailKey -> "SessionDetail"
+        is TicketKey -> "Ticket"
         else -> UNKNOWN_SCREEN_NAME
     }

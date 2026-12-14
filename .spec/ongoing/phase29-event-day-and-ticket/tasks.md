@@ -61,12 +61,12 @@ PR 4 also needs a screen recording in airplane mode that opens Home and the tick
 **Files:** `core/platform/src/brightness/FullScreenBrightness.kt` (new), `core/platform/src@android/brightness/FullScreenBrightness.android.kt` (new), `core/platform/src@ios/brightness/FullScreenBrightness.ios.kt` (new), `core/platform/README.md` (edit)
 **Pattern:** `rememberCameraPermission` in `core/platform/src/permission/` and its `src@android` and `src@ios` actuals
 
-- [ ] Declare `@Composable expect fun FullScreenBrightness()`.
-- [ ] Android: in a `DisposableEffect`, find the `Activity` by unwrapping `LocalContext`'s `ContextWrapper`s, keep the window's current `attributes.screenBrightness`, set `BRIGHTNESS_OVERRIDE_FULL`, and put the kept value back in `onDispose`. Do nothing when there is no Activity, as in previews.
-- [ ] iOS: the same with `UIScreen.mainScreen.brightness` and `1.0`.
-- [ ] Add a "Screen brightness" section to the README: what it does, when to use it, that it restores on leaving, and that iOS is unverified.
-- [ ] Check: `./kotlin build -m platform -p android`
-- [ ] Commit: `feat(platform): add full screen brightness`
+- [x] Declare `@Composable expect fun FullScreenBrightness()`.
+- [x] Android: in a `DisposableEffect`, find the `Activity` by unwrapping `LocalContext`'s `ContextWrapper`s, keep the window's current `attributes.screenBrightness`, set `BRIGHTNESS_OVERRIDE_FULL`, and put the kept value back in `onDispose`. Do nothing when there is no Activity, as in previews.
+- [x] iOS: the same with `UIScreen.mainScreen.brightness` and `1.0`.
+- [x] Add a "Screen brightness" section to the README: what it does, when to use it, that it restores on leaving, and that iOS is unverified.
+- [x] Check: `./kotlin build -m platform -p android`
+- [x] Commit: `feat(platform): add full screen brightness`
 
 ### Task 3: Ticket key and ViewModel
 **Serves:** R1, R2, R4
@@ -75,13 +75,13 @@ PR 4 also needs a screen recording in airplane mode that opens Home and the tick
 
 Heavy task: dispatch the implementer on Sonnet.
 
-- [ ] Add `@Serializable data class TicketKey(val eventId: String) : NavKey` and register it. In `AppKeys.kt` its screen name is `"Ticket"`. Extend `AppKeysTest` for the saved state and the name.
-- [ ] `TicketUiState` is sealed: `Loading`, `NoTicket`, `Error` and `Content(ticket: Ticket, event: Event, today: Boolean)`. `TicketEvent` has `Retry`. `TicketEffect` is an empty sealed interface.
-- [ ] `TicketViewModel(rsvpRepository, eventRepository, clock, eventId)` combines `observeTicket(eventId)` and `observeEvent(eventId)`. Both succeeded gives `Content`, with `today = isEventDay(event, clock.now())`. A ticket `NotFound` gives `NoTicket`. Any other failure with nothing shown gives `Error`.
-- [ ] Keep `Content` when a later read fails with anything but a ticket `NotFound`. `Retry` shows `Loading` unless `Content` is shown, then reads again.
-- [ ] Tests on `FakeRsvpRepository` and `FakeEventRepository`: the January meetup gives `Content` with `Fixtures.meTicket`; `today` is true on 23 January 2027 EAT and false the day before; an event with no ticket gives `NoTicket`; a read failure gives `Error`; clearing the failure and sending `Retry` gives `Content`; a failure after `Content` keeps it.
-- [ ] Check: `./kotlin test -p android --include-module=events-impl --include-module=shared`
-- [ ] Commit: `feat(events): add the ticket key and view model`
+- [x] Add `@Serializable data class TicketKey(val eventId: String) : NavKey` and register it. In `AppKeys.kt` its screen name is `"Ticket"`. Extend `AppKeysTest` for the saved state and the name.
+- [x] `TicketUiState` is sealed: `Loading`, `NoTicket`, `Error` and `Content(ticket: Ticket, event: Event, today: Boolean)`. `TicketEvent` has `Retry`. `TicketEffect` is an empty sealed interface.
+- [x] `TicketViewModel(rsvpRepository, eventRepository, clock, eventId)` combines `observeTicket(eventId)` and `observeEvent(eventId)`. Both succeeded gives `Content`, with `today = isEventDay(event, clock.now())`. A ticket `NotFound` gives `NoTicket`. Any other failure with nothing shown gives `Error`.
+- [x] Keep `Content` when a later read fails with anything but a ticket `NotFound`. `Retry` shows `Loading` unless `Content` is shown, then reads again.
+- [x] Tests on `FakeRsvpRepository` and `FakeEventRepository`: the January meetup gives `Content` with `Fixtures.meTicket`; `today` is true on 23 January 2027 EAT and false the day before; an event with no ticket gives `NoTicket`; a read failure gives `Error`; clearing the failure and sending `Retry` gives `Content`; a failure after `Content` keeps it.
+- [x] Check: `./kotlin test -p android --include-module=events-impl --include-module=shared`
+- [x] Commit: `feat(events): add the ticket key and view model`
 
 ### Task 4: Ticket screen
 **Serves:** R1, R2, R3, NF1, NF2
@@ -90,26 +90,26 @@ Heavy task: dispatch the implementer on Sonnet.
 
 Heavy task: dispatch the implementer on Sonnet. Read `core/ui/README.md` (TicketCard, InlineNote, StateMessage, TopBar) and `core/platform/README.md` (QR) first.
 
-- [ ] `TicketPresentation.kt` has pure helpers, using `EventDates.kt`: `ticketDay(startsAt)` gives "Sat 23 Jan", and `ticketDateLine(startsAt)` gives "Sat 23 Jan, 9:00 AM". Both are in EAT. Test both, plus a time that falls on the next day in EAT.
-- [ ] `TicketContent(state, onEvent, onBack)` is an `Android254Scaffold` with `TopBar(title = "Your ticket")`. `Content` scrolls and shows `TicketCard` at full width, with the spec's R1 copy and `QrCode(ticket.qrPayload, "Your ticket’s QR code")`, then an `InlineNote` (Neutral, `Android254Icons.Info`) with the brightness text.
-- [ ] `Loading` shows `Skeleton`s in the shape of the card. `NoTicket` and `Error` use `StateMessage` with the R2 copy and Try again.
-- [ ] Map `EntryType` to its label with string resources.
-- [ ] `TicketRoute(eventId)` gets its ViewModel as `SessionDetailRoute` does. It calls `FullScreenBrightness()` only while the state is `Content`. Register `navigation<TicketKey>` and the ViewModel in `EventsModule.kt`, next to the session entries.
-- [ ] Previews at the bottom of the file: a `@PreviewParameter` provider with today, another day, a Speaker ticket, Loading, NoTicket and Error, using `@Android254ScreenPreviews` and `ScreenPreviewWrapper`.
-- [ ] Check: `./kotlin test -p android --include-module=events-impl --include-module=shared`; `./kotlin build -m androidApp -p android`; look at the previews.
-- [ ] Commit: `feat(events): add the ticket screen`
+- [x] `TicketPresentation.kt` has pure helpers, using `EventDates.kt`: `ticketDay(startsAt)` gives "Sat 23 Jan", and `ticketDateLine(startsAt)` gives "Sat 23 Jan, 9:00 AM". Both are in EAT. Test both, plus a time that falls on the next day in EAT.
+- [x] `TicketContent(state, onEvent, onBack)` is an `Android254Scaffold` with `TopBar(title = "Your ticket")`. `Content` scrolls and shows `TicketCard` at full width, with the spec's R1 copy and `QrCode(ticket.qrPayload, "Your ticket’s QR code")`, then an `InlineNote` (Neutral, `Android254Icons.Info`) with the brightness text.
+- [x] `Loading` shows `Skeleton`s in the shape of the card. `NoTicket` and `Error` use `StateMessage` with the R2 copy and Try again.
+- [x] Map `EntryType` to its label with string resources.
+- [x] `TicketRoute(eventId)` gets its ViewModel as `SessionDetailRoute` does. It calls `FullScreenBrightness()` only while the state is `Content`. Register `navigation<TicketKey>` and the ViewModel in `EventsModule.kt`, next to the session entries.
+- [x] Previews at the bottom of the file: a `@PreviewParameter` provider with today, another day, a Speaker ticket, Loading, NoTicket and Error, using `@Android254ScreenPreviews` and `ScreenPreviewWrapper`.
+- [x] Check: `./kotlin test -p android --include-module=events-impl --include-module=shared`; `./kotlin build -m androidApp -p android`; look at the previews.
+- [x] Commit: `feat(events): add the ticket screen`
 
 ### Task 5: Open the ticket from event detail and Events
 **Serves:** R4
 **Files:** `feature/events/events-impl/src/detail/EventDetailContent.kt` (edit), `feature/events/events-impl/src/detail/EventDetailRoute.kt` (edit), `feature/events/events-impl/src/list/EventsContent.kt` (edit), `feature/events/events-impl/src/list/EventsRoute.kt` (edit), `feature/events/events-impl/src/list/viewmodel/EventsUiState.kt` (edit), `feature/events/events-impl/src/list/viewmodel/EventsViewModel.kt` (edit), `feature/events/events-impl/test/list/viewmodel/EventsViewModelTest.kt` (edit)
 **Pattern:** `onSessionClick` in `EventDetailContent.kt` and `EventDetailRoute.kt`; `OpenEventClicked` and `OpenEvent` in the Events list
 
-- [ ] Give `EventDetailContent` an `onShowTicket: () -> Unit = {}` and pass it to the "Show my ticket" button in `EventRsvpActions`. In `EventDetailRoute`, it pushes `TicketKey(eventId)`, and so does the waitlist toast's `onAction`.
-- [ ] Add `EventsEvent.ShowTicketClicked(eventId)` and `EventsEffect.OpenTicket(eventId)`. `EventsRoute` pushes `TicketKey` for it.
-- [ ] Give `FeaturedDayEventCard` an `onShowTicket`. Its action button calls it when the label is "Show my ticket", and `onOpen` otherwise. The card itself always calls `onOpen`.
-- [ ] Test: `ShowTicketClicked` emits `OpenTicket` with the event's ID.
-- [ ] Check: `./kotlin test -p android --include-module=events-impl`
-- [ ] Commit: `feat(events): open the ticket from event detail and the Events tab`
+- [x] Give `EventDetailContent` an `onShowTicket: () -> Unit = {}` and pass it to the "Show my ticket" button in `EventRsvpActions`. In `EventDetailRoute`, it pushes `TicketKey(eventId)`, and so does the waitlist toast's `onAction`.
+- [x] Add `EventsEvent.ShowTicketClicked(eventId)` and `EventsEffect.OpenTicket(eventId)`. `EventsRoute` pushes `TicketKey` for it.
+- [x] Give `FeaturedDayEventCard` an `onShowTicket`. Its action button calls it when the label is "Show my ticket", and `onOpen` otherwise. The card itself always calls `onOpen`.
+- [x] Test: `ShowTicketClicked` emits `OpenTicket` with the event's ID.
+- [x] Check: `./kotlin test -p android --include-module=events-impl`
+- [x] Commit: `feat(events): open the ticket from event detail and the Events tab`
 
 ### Task 6: Clipboard service
 **Serves:** R7

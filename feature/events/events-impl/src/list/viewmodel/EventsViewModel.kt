@@ -62,6 +62,7 @@ class EventsViewModel(
             is EventsEvent.SetCalendarMode -> setState { copy(calendarMode = event.mode) }
             is EventsEvent.SetTimeFilter -> setState { copy(timeFilter = event.filter) }
             is EventsEvent.OpenEventClicked -> sendEffect(EventsEffect.OpenEvent(event.eventId))
+            is EventsEvent.ShowTicketClicked -> sendEffect(EventsEffect.OpenTicket(event.eventId))
             EventsEvent.Retry -> homeChapter.value?.let { refresh(it.id) }
         }
     }

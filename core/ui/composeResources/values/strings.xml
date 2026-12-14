@@ -596,4 +596,21 @@
     <string name="session_detail_resource_pending">Not ready yet</string>
     <string name="session_detail_toast_open_link_failed">Couldn’t open the link.</string>
     <string name="session_detail_toast_save_failed">Couldn’t save this session. Try again.</string>
+    <string name="ticket_title">Your ticket</string>
+    <string name="ticket_overline_today">YOUR TICKET · TODAY</string>
+    <string name="ticket_overline_day">YOUR TICKET · %1$s</string>
+    <string name="ticket_footer">FREE ENTRY · %1$s · #%2$s</string>
+    <string name="ticket_qr_description">Your ticket’s QR code</string>
+    <string name="ticket_note">Screen brightness is turned up while this is open. Works offline.</string>
+    <string name="ticket_entry_general">General admission</string>
+    <string name="ticket_entry_speaker">Speaker</string>
+    <string name="ticket_entry_organiser">Organiser</string>
+    <string name="ticket_entry_sponsor">Sponsor</string>
+    <string name="ticket_entry_volunteer">Volunteer</string>
+    <string name="ticket_loading">Loading your ticket</string>
+    <string name="ticket_no_ticket_title">Your ticket isn’t ready yet</string>
+    <string name="ticket_no_ticket_body">We’ll show it here once it’s issued.</string>
+    <string name="ticket_error_title">Couldn’t load your ticket</string>
+    <string name="ticket_error_body">Check your connection and try again.</string>
+    <string name="ticket_try_again">Try again</string>
 </resources>

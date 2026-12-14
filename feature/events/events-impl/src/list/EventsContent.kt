@@ -539,7 +539,11 @@ private fun SelectedDayList(
         } else {
             if (featuredEvent != null) {
                 item(key = "featured-${featuredEvent.eventId.value}") {
-                    FeaturedDayEventCard(featuredEvent, onOpen = { onEvent(EventsEvent.OpenEventClicked(featuredEvent.eventId)) })
+                    FeaturedDayEventCard(
+                        featuredEvent,
+                        onOpen = { onEvent(EventsEvent.OpenEventClicked(featuredEvent.eventId)) },
+                        onShowTicket = { onEvent(EventsEvent.ShowTicketClicked(featuredEvent.eventId)) },
+                    )
                 }
             }
             items(events.filter { it.id != featuredEvent?.eventId }, key = { it.id.value }) { event ->
@@ -566,7 +570,9 @@ private fun SelectedDayList(
 private fun FeaturedDayEventCard(
     event: FeaturedDayEvent,
     onOpen: () -> Unit,
+    onShowTicket: () -> Unit,
 ) {
+    val showsTicket = event.going && !event.isOnline
     val kind =
         stringResource(
             when (event.kind) {
@@ -598,11 +604,17 @@ private fun FeaturedDayEventCard(
         actionLabel =
             stringResource(
                 when {
-                    event.going && !event.isOnline -> Android254Strings.EventsShowTicket
+                    showsTicket -> Android254Strings.EventsShowTicket
                     else -> Android254Strings.HomeMeetupAction
                 },
             ),
-        onAction = onOpen,
+        onAction = {
+            if (showsTicket) {
+                onShowTicket()
+            } else {
+                onOpen()
+            }
+        },
         onClick = onOpen,
     )
 }

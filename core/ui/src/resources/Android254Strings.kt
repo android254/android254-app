@@ -587,4 +587,21 @@ object Android254Strings {
     val SessionDetailResourcePending: StringResource get() = Res.string.session_detail_resource_pending
     val SessionDetailToastOpenLinkFailed: StringResource get() = Res.string.session_detail_toast_open_link_failed
     val SessionDetailToastSaveFailed: StringResource get() = Res.string.session_detail_toast_save_failed
+    val TicketTitle: StringResource get() = Res.string.ticket_title
+    val TicketOverlineToday: StringResource get() = Res.string.ticket_overline_today
+    val TicketOverlineDay: StringResource get() = Res.string.ticket_overline_day
+    val TicketFooter: StringResource get() = Res.string.ticket_footer
+    val TicketQrDescription: StringResource get() = Res.string.ticket_qr_description
+    val TicketNote: StringResource get() = Res.string.ticket_note
+    val TicketEntryGeneral: StringResource get() = Res.string.ticket_entry_general
+    val TicketEntrySpeaker: StringResource get() = Res.string.ticket_entry_speaker
+    val TicketEntryOrganiser: StringResource get() = Res.string.ticket_entry_organiser
+    val TicketEntrySponsor: StringResource get() = Res.string.ticket_entry_sponsor
+    val TicketEntryVolunteer: StringResource get() = Res.string.ticket_entry_volunteer
+    val TicketLoading: StringResource get() = Res.string.ticket_loading
+    val TicketNoTicketTitle: StringResource get() = Res.string.ticket_no_ticket_title
+    val TicketNoTicketBody: StringResource get() = Res.string.ticket_no_ticket_body
+    val TicketErrorTitle: StringResource get() = Res.string.ticket_error_title
+    val TicketErrorBody: StringResource get() = Res.string.ticket_error_body
+    val TicketTryAgain: StringResource get() = Res.string.ticket_try_again
 }
