@@ -2,8 +2,9 @@
 
 ## Summary
 
-- Sessions can now carry topics, takeaways and resources, and speakers a tag, in the API contract and all through the app's data layers, so a session that was loaded once still has them offline. Nothing is visible in the app yet.
-- The app can save sessions on the device, for guests too. Signing out clears them.
+- Sessions can now carry topics, takeaways and resources, and speakers a tag, in the API contract and all through the app's data layers, so a session that was loaded once still has them offline.
+- Tapping a session on a meetup's agenda opens its own screen, with its time, room, topics, speakers, takeaways and resources. Breaks don't open.
+- Members and guests can save a session on the device and share it as text. Signing out clears them.
 
 ## Needs your decision
 
@@ -18,11 +19,12 @@ None
 
 ## Test it yourself
 
-The session screen can't be opened in the app yet, so these are previews in the IDE.
+Steps 1 to 3 are previews in the IDE. Step 4 needs a phone with a debug build in demo mode.
 
 1. Open the previews in `SessionDetailContent.kt` and compare them with Figma: Live `130:2728`, Upcoming `130:8769`, dark `130:8974`, Loading `130:9015` and Error `130:9095`. Expected: they match, with Share and the bookmark missing from Loading and Error.
 2. Open the previews in `SessionDetailHeader.kt` and compare the 200% font one with `188:6105`. Expected: the meta line and topic chips wrap and nothing is cut off.
 3. In `SessionDetailContent.kt`, compare the full Live preview with `130:2969`. Expected: speakers, about, takeaways and resources in that order. The checked-in note, the "Notifying you" button and the live poll are left out on purpose.
+4. Open the January meetup and tap a session on its agenda, then try Share, the bookmark, a ready resource and back. Expected: the session opens, the bookmark stays filled after leaving and returning, and the tea break can't be tapped. With TalkBack on, the tea break isn't read as a button.
 
 ## Evidence
 
@@ -36,6 +38,7 @@ Full check: `./kotlin test -p android`
 | Saved sessions | `core/local` `AppPreferencesTest`, `core/data` `SavedSessionRepositoryImplTest` and `ViewerDataCleanerImplTest`, `core/testing` `FakeSavedSessionRepositoryTest` | Saving and removing, surviving a restart, and clearing on sign-out while the theme stays. The path where the device can't write isn't tested |
 | Session rules | `events-impl` `SessionDetailPresentationTest`, `shared` `AppKeysTest` | The badge, time range (also across noon), session number (skipping breaks), ready resources and share text; the screen's key is registered and named |
 | Screen behaviour | `events-impl` `SessionDetailViewModelTest` | Loading, error and retry, the badge changing as time passes, cancelled events, saving and a failed save, sharing, and opening speakers and resources. Not tested: the badge timer restarting when a session's times change, and a session that disappears after it was shown |
+| Navigation | `shared` `AppModuleTest` | The session screen's key resolves to its own entry. Breaks not being tappable has no test |
 | Demo data | `core/testing` `FakeEventRepositoryTest` | The opening talk has 2 topics, 3 takeaways and 2 ready resources |
 
 ---
@@ -44,7 +47,8 @@ Full check: `./kotlin test -p android`
 
 ## Current state
 
-- Done: tasks 1 to 4 and 6 to 10. Next: task 11 (route, DI and the agenda). Task 5 waits for Docker.
+- Done: tasks 1 to 4 and 6 to 11. Next: task 12 (opening from a member's talks). Task 5 waits for Docker.
+- `androidApp/assets/supabase.properties` is missing in this checkout, so the app only runs usefully in demo mode here.
 - Branch: `feat/session-detail`, one commit per task.
 - Task 5 needs Docker and the Supabase CLI, which weren't found on this machine. Tasks 2 to 4 and 6 to 13 don't depend on it.
 - Known issues: Windows machine; the build wrapper is `./kotlin` from Git Bash or `kotlin.bat` from PowerShell. No known pre-existing test failures. Agents can't open Figma, so design comparisons are manual checks.
@@ -95,4 +99,10 @@ Full check: `./kotlin test -p android`
 ### Task 10: Screen: content sections
 - `events-impl` `session/SessionDetailSections.kt`: speakers, about, takeaways and resources, with previews. `core/ui` gains 13 more `session_detail_` strings and no component.
 - The horizontal margin moved from the column in `SessionDetailContent.kt` onto the header and sections, so list rows run the full width.
+- Implemented on Sonnet from the start.
+
+### Task 11: Route, DI and opening from the agenda
+- `events-impl`: `session/SessionDetailRoute.kt`, its entry and ViewModel in `EventsModule.kt`, and a dependency on `people-api` for opening a speaker's profile. `EventAgendaCard` is one button that pushes `SessionDetailKey`.
+- `core/ui` gains two toast strings, for a link that won't open and a failed save.
+- One fix round: a Break was still announced as a disabled button, so the clip and click now apply only to other sessions.
 - Implemented on Sonnet from the start.

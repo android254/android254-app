@@ -3,6 +3,7 @@ package ke.kotlinke.android254.feature.events.impl.detail
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,10 +31,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -101,6 +104,7 @@ internal fun EventDetailContent(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onEvent: (EventDetailEvent) -> Unit = {},
+    onSessionClick: (SessionId) -> Unit = {},
     celebrationActionId: Long? = null,
 ) {
     Android254Scaffold(
@@ -140,6 +144,7 @@ internal fun EventDetailContent(
                     state,
                     Modifier.fillMaxSize().padding(insets),
                     onEvent,
+                    onSessionClick,
                     celebrationActionId,
                 )
             }
@@ -152,6 +157,7 @@ private fun EventDetailBody(
     state: EventDetailUiState.Content,
     modifier: Modifier = Modifier,
     onEvent: (EventDetailEvent) -> Unit,
+    onSessionClick: (SessionId) -> Unit,
     celebrationActionId: Long?,
 ) {
     val event = state.event
@@ -270,7 +276,7 @@ private fun EventDetailBody(
                     )
                     Text(stringResource(Android254Strings.EventDetailAgenda), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
                     state.sessions.sortedBy { it.startsAt }.forEach { session ->
-                        EventAgendaCard(session)
+                        EventAgendaCard(session, onClick = { onSessionClick(session.id) })
                     }
                 }
             }
@@ -599,12 +605,22 @@ private fun SponsorFallback(
 }
 
 @Composable
-private fun EventAgendaCard(session: Session) {
+private fun EventAgendaCard(
+    session: Session,
+    onClick: () -> Unit,
+) {
     val duration = (session.endsAt - session.startsAt).inWholeMinutes
+    val isBreak = session.format == SessionFormat.Break
     Column(
         Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainerLowest, Android254Theme.shapes.card)
+            .then(
+                if (isBreak) {
+                    Modifier
+                } else {
+                    Modifier.clip(Android254Theme.shapes.card).clickable(role = Role.Button, onClick = onClick)
+                },
+            ).background(MaterialTheme.colorScheme.surfaceContainerLowest, Android254Theme.shapes.card)
             .border(Android254Theme.sizes.outlineBorder, MaterialTheme.colorScheme.outlineVariant, Android254Theme.shapes.card)
             .padding(Android254Theme.spacing.cardPadding),
         verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space16),
@@ -659,10 +675,12 @@ private fun EventAgendaCard(session: Session) {
                 }
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(Android254Strings.EventDetailTalkDetails), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
-            Spacer(Modifier.weight(1f))
-            Icon(painterResource(Android254Icons.Bookmark), null, modifier = Modifier.size(Android254Theme.sizes.iconMd), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (!isBreak) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(Android254Strings.EventDetailTalkDetails), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.weight(1f))
+                Icon(painterResource(Android254Icons.Bookmark), null, modifier = Modifier.size(Android254Theme.sizes.iconMd), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }

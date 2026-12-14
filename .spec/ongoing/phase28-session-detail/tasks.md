@@ -174,12 +174,12 @@ Figma: Live full scroll `130:2969`. Leave out its checked-in note, the "Notifyin
 **Files:** `feature/events/events-impl/src/session/SessionDetailRoute.kt` (new), `feature/events/events-impl/src/EventsModule.kt` (edit), `feature/events/events-impl/module.yaml` (edit), `feature/events/events-impl/src/detail/EventDetailContent.kt` (edit), `feature/events/events-impl/src/detail/EventDetailRoute.kt` (edit), `shared/test/AppModuleTest.kt` (edit), `core/ui/composeResources/values/strings.xml` (edit), `core/ui/src/resources/Android254Strings.kt` (edit)
 **Pattern:** `feature/people/people-impl/src/profile/MemberProfileRoute.kt`
 
-- [ ] `SessionDetailRoute(sessionId: String)`: get the ViewModel with `koinViewModel(key = sessionId) { parametersOf(SessionId(sessionId)) }`. Handle effects in `CollectEffects`: `OpenMember` pushes `MemberProfileKey(memberId.value)`; `OpenLink` opens the URL with `LocalUriHandler`, showing an Error toast "Couldn’t open the link." if it throws, as `MemberProfileRoute` does; `SaveFailed` shows an Error toast "Couldn’t save this session. Try again.".
-- [ ] In `eventsModule`, add `navigation<SessionDetailKey> { key -> SessionDetailRoute(key.sessionId) }` and the ViewModel in the same `viewModel { params -> … }` form as `EventDetailViewModel`. Add `//feature/people/people-api` to the dependencies.
-- [ ] `EventDetailContent` takes `onSessionClick: (SessionId) -> Unit` and passes it to `EventAgendaCard`. The whole card is one button, clipped to the card shape, except for a `Break`, which isn't clickable and has no "Talk details" row. `EventDetailRoute` pushes `SessionDetailKey(id.value)`.
-- [ ] In `AppModuleTest`, raise the expected `EntryInstaller` count from 15 to 16. Beside the existing provider assertions, test that the entry provider resolves `SessionDetailKey("session-1")` with a `contentKey` different from `EventDetailKey("session-1")`.
-- [ ] Check: `./kotlin test -p android --include-module=events-impl --include-module=shared`; `./kotlin build -m androidApp -p android`
-- [ ] Commit: `feat(events): open session detail from the agenda`
+- [x] `SessionDetailRoute(sessionId: String)`: get the ViewModel with `koinViewModel(key = sessionId) { parametersOf(SessionId(sessionId)) }`. Handle effects in `CollectEffects`: `OpenMember` pushes `MemberProfileKey(memberId.value)`; `OpenLink` opens the URL with `LocalUriHandler`, showing an Error toast "Couldn’t open the link." if it throws, as `MemberProfileRoute` does; `SaveFailed` shows an Error toast "Couldn’t save this session. Try again.".
+- [x] In `eventsModule`, add `navigation<SessionDetailKey> { key -> SessionDetailRoute(key.sessionId) }` and the ViewModel in the same `viewModel { params -> … }` form as `EventDetailViewModel`. Add `//feature/people/people-api` to the dependencies.
+- [x] `EventDetailContent` takes `onSessionClick: (SessionId) -> Unit` and passes it to `EventAgendaCard`. The whole card is one button, clipped to the card shape, except for a `Break`, which isn't clickable and has no "Talk details" row. `EventDetailRoute` pushes `SessionDetailKey(id.value)`.
+- [x] In `AppModuleTest`, raise the expected `EntryInstaller` count from 15 to 16. Beside the existing provider assertions, test that the entry provider resolves `SessionDetailKey("session-1")` with a `contentKey` different from `EventDetailKey("session-1")`.
+- [x] Check: `./kotlin test -p android --include-module=events-impl --include-module=shared`; `./kotlin build -m androidApp -p android`
+- [x] Commit: `feat(events): open session detail from the agenda`
 
 ### Task 12: Opening from a member's talks
 **Serves:** R6

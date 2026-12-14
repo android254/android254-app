@@ -585,4 +585,6 @@ object Android254Strings {
     val SessionDetailResourceRecording: StringResource get() = Res.string.session_detail_resource_recording
     val SessionDetailRecordingPending: StringResource get() = Res.string.session_detail_recording_pending
     val SessionDetailResourcePending: StringResource get() = Res.string.session_detail_resource_pending
+    val SessionDetailToastOpenLinkFailed: StringResource get() = Res.string.session_detail_toast_open_link_failed
+    val SessionDetailToastSaveFailed: StringResource get() = Res.string.session_detail_toast_save_failed
 }
