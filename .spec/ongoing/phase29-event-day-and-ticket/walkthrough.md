@@ -43,6 +43,7 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 | Ticket key | `shared` → `AppKeysTest` | Saved state and the `Ticket` screen name |
 | Opening the ticket | `events-impl` → `EventsViewModelTest` | The Events tab's ticket action opens that event's ticket |
 | Clipboard | `platform` → `AndroidClipboardServiceTest` | The text is copied, and only a sensitive one is flagged |
+| Event-day state | `home-impl` → `HomeEventDayMappersTest` | When the mode applies, what's on now and next, the host, and when to look again |
 | Ticket labels | `events-impl` → `TicketPresentationTest` | Day and date line in EAT, entry type labels |
 
 ---
@@ -51,8 +52,8 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 
 ## Current state
 
-- Done: tasks 1 to 6. PR 1 (#215) and PR 2 (#216) are merged.
-- Now: PR 3 (#99, tasks 6 to 11) on branch `feat/event-day-home`. Next is task 7.
+- Done: tasks 1 to 7. PR 1 (#215) and PR 2 (#216) are merged.
+- Now: PR 3 (#99, tasks 6 to 11) on branch `feat/event-day-home`. Next is task 8.
 - The maintainer confirmed on a phone that the ticket brightens the screen, its QR code scans, and the largest font scrolls to the end. They didn't say whether the brightness drops back on leaving.
 - After task 11, stop and give the maintainer PR 3's screenshot list from `tasks.md`.
 - Known issues: iOS can't be built here. `QrScanner.android.kt:94` has an existing `@OptIn` build warning. `kotlin.bat build` has no quiet flag, so send its output to a log.
@@ -87,3 +88,9 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 - `ClipboardService.copyText(label, text, sensitive)` in `core/platform/src/clipboard/`, with Android and iOS classes, a Koin `clipboardModule`, `FakeClipboardService` in `core/testing`, and both READMEs.
 - On Sonnet from the start, as a heavy task. One fix round removed an Android version check that was never false.
 - The iOS class is unverified, and it ignores `label` and `sensitive`.
+
+### Task 7: Event-day model
+- `HomeEventDay` and its parts, `toHomeEventDay` and `nextEventDayChange`, in `home-impl/src/home/viewmodel/`.
+- On Sonnet from the start: three new files and more than six tests. One fix round, for the tests only.
+- The task says the fixture's host is Savanna Cloud. That's the variable's name; the sponsor is called "Twiga Cloud Services".
+- Reviewer note: the change times agree with `isEventDay` and `sessionPhase` at every boundary, so the wait loop can't repeat an instant.

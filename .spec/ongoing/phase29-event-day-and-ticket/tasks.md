@@ -133,18 +133,18 @@ Heavy task: dispatch the implementer on Sonnet. If the `di` file names above don
 **Files:** `feature/home/home-impl/src/home/viewmodel/HomeEventDay.kt` (new), `feature/home/home-impl/src/home/viewmodel/HomeEventDayMappers.kt` (new), `feature/home/home-impl/test/home/viewmodel/HomeEventDayMappersTest.kt` (new)
 **Pattern:** `feature/home/home-impl/src/home/viewmodel/HomeMappers.kt`
 
-- [ ] `HomeEventDay.kt` has these data classes:
+- [x] `HomeEventDay.kt` has these data classes:
   - `HomeEventDay(eventId, doorsOpenAt: Instant, ticket: HomeTicket?, now: HomeAgendaItem?, next: HomeAgendaItem?, venue: HomeVenue, host: HomeHost?)`
   - `HomeTicket(attendeeName, qrPayload, hall: String?, floor: String?)`
   - `HomeAgendaItem(sessionId, title, startsAt: Instant, endsAt: Instant, speakerNames: List<String>, opens: Boolean)`, with `opens` false for a Break
   - `HomeVenue(name, address, directions: String?, mapUrl: String?, wifi: HomeWifi?)` and `HomeWifi(network, password)`
   - `HomeHost(name, description: String?, logoUrl, websiteUrl: String?)`
-- [ ] `toHomeEventDay(event, rsvp: RsvpStatus, ticket: Ticket?, sessions: List<Session>, now: Instant): HomeEventDay?` returns null unless the event is in person, `rsvp` is `Going` and `isEventDay(event, now)`.
-- [ ] `now` is the earliest-starting session whose `sessionPhase` is `Live`, and `next` is the earliest `Upcoming` one. `host` is the first sponsor with `SponsorRole.Host`.
-- [ ] `nextEventDayChange(event, sessions, now): Instant?` is the earliest moment after `now` among the EAT start of the event's first day, the EAT start of the day after its last day, and every session's start and end. It's null when none is left.
-- [ ] Tests with `Fixtures.meetup` and `Fixtures.meetupSessions`: null for waitlisted, not responded, an online event and the day before; at 8:30 AM EAT nothing is on and the opening talk is next; at 9:20 AM the talk is on and the break is next with `opens` false; after the last session both are null; the host is Savanna Cloud; the change times before the day, during a session and after the day.
-- [ ] Check: `./kotlin test -p android --include-module=home-impl`
-- [ ] Commit: `feat(home): work out the event-day state`
+- [x] `toHomeEventDay(event, rsvp: RsvpStatus, ticket: Ticket?, sessions: List<Session>, now: Instant): HomeEventDay?` returns null unless the event is in person, `rsvp` is `Going` and `isEventDay(event, now)`.
+- [x] `now` is the earliest-starting session whose `sessionPhase` is `Live`, and `next` is the earliest `Upcoming` one. `host` is the first sponsor with `SponsorRole.Host`.
+- [x] `nextEventDayChange(event, sessions, now): Instant?` is the earliest moment after `now` among the EAT start of the event's first day, the EAT start of the day after its last day, and every session's start and end. It's null when none is left.
+- [x] Tests with `Fixtures.meetup` and `Fixtures.meetupSessions`: null for waitlisted, not responded, an online event and the day before; at 8:30 AM EAT nothing is on and the opening talk is next; at 9:20 AM the talk is on and the break is next with `opens` false; after the last session both are null; the host is Savanna Cloud; the change times before the day, during a session and after the day.
+- [x] Check: `./kotlin test -p android --include-module=home-impl`
+- [x] Commit: `feat(home): work out the event-day state`
 
 ### Task 8: HomeViewModel in event-day mode
 **Serves:** R5, R6, R7
