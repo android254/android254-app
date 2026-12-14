@@ -29,7 +29,7 @@ Steps 1 to 3 are previews in the IDE. The rest need a phone with a debug build i
 3. In `SessionDetailContent.kt`, compare the full Live preview with `130:2969`. Expected: speakers, about, takeaways and resources in that order. The checked-in note, the "Notifying you" button and the live poll are left out on purpose.
 4. Open the January meetup and tap a session on its agenda, then try Share, the bookmark, a ready resource and back. Expected: the session opens, the bookmark stays filled after leaving and returning, and the tea break can't be tapped. With TalkBack on, the tea break isn't read as a button.
 5. Open a member's profile that lists talks and tap one. Expected: its session opens, and back returns to the profile.
-6. Run `scripts/screenshots.sh -d <serial> --flow session-detail`, then the same with `--flow event-detail`, in light and dark. This clears the app's data on the phone. Expected: both pass, with the shots `01-session-top` and `02-session-resources`.
+6. Run `scripts/screenshots.sh -d <serial> --flow session-detail`, then the same with `--flow event-detail`. `session-detail` at font 1.0 has already passed, so add `--font 2.0` to fill only its gaps. This clears the app's data on the phone. Expected: both pass, with the shots `01-session-top` and `02-session-resources`.
 7. Set the phone's date to 23 Jan 2027, 9:20 AM EAT, and open the opening talk. Expected: the badge reads "Live now · Hall A". Set the date back afterwards.
 8. Open a speaker's profile from a session, on a phone and at 600dp or wider. Expected: the profile opens and back returns to the session. The wide layout is the one to watch, because the profile is a detail pane opened outside the People list.
 
@@ -49,7 +49,12 @@ Full check: `./kotlin test -p android`, `./kotlin build -m androidApp -p android
 | Member profile | `people-impl` `MemberProfileViewModelTest` | Tapping a talk opens the session with the same ID |
 | Demo data | `core/testing` `FakeEventRepositoryTest` | The opening talk has 2 topics, 3 takeaways and 2 ready resources |
 
-On a real phone (CPH2363, dark, demo mode, 2026-12-14, at task 11): the opening talk opened from the January meetup's agenda with its speaker, about, takeaways and resources, and no crash. A pop-up covered the header, so its look wasn't checked. Save, Share, links, light theme and the talks on a profile weren't tried.
+On a real phone (CPH2363, demo mode, 2026-12-14):
+
+- The `session-detail` flow passed at font 1.0 in light and dark. It opened the session from the January meetup's agenda, reached its resources, saved it and went back. Both runs used the old 20-second scroll limits.
+- `session-detail` at font 2.0 in light, and `event-detail` at font 1.0 in light, ran out of time while scrolling on this slow phone. The scroll limits in both flows are now 90 seconds, but no run has finished with them. `event-detail` has no pass on this branch.
+- The maintainer took the event agenda at normal size, and the session screen at the phone's largest text size, by hand in light and dark. Text wraps and nothing is cut off.
+- Not tried: Share, the resource links, the Live badge, the talks on a profile, TalkBack and the wide layout.
 
 ---
 
@@ -58,7 +63,7 @@ On a real phone (CPH2363, dark, demo mode, 2026-12-14, at task 11): the opening 
 ## Current state
 
 - Done: every task except 5 (Supabase), which waits for Docker and the Supabase CLI.
-- The `session-detail` Maestro flow hasn't been run on a device.
+- `session-detail` passed on a phone at font 1.0, light and dark. Still to run: `session-detail` at 2.0 and all of `event-detail`, with the new 90-second scroll limits.
 - `androidApp/assets/supabase.properties` is missing in this checkout, so the app only runs usefully in demo mode here.
 - Branch: `feat/session-detail`, one commit per task.
 - Known issues: Windows machine; the build wrapper is `./kotlin` from Git Bash or `kotlin.bat` from PowerShell. No known pre-existing test failures. Agents can't open Figma, so design comparisons are manual checks.

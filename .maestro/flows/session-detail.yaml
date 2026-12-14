@@ -16,7 +16,7 @@ appId: ke.kotlinke.android254
 - scrollUntilVisible:
     element: "Nairobi meetup: January 2027"
     direction: DOWN
-    timeout: 20000
+    timeout: 90000
 - tapOn: "Nairobi meetup: January 2027"
 - extendedWaitUntil:
     visible: "Westlands Tech Hub"
@@ -24,7 +24,7 @@ appId: ke.kotlinke.android254
 - scrollUntilVisible:
     element: "Compose previews that earn their place"
     direction: DOWN
-    timeout: 20000
+    timeout: 90000
 - tapOn: "Compose previews that earn their place"
 - extendedWaitUntil:
     visible: "About this session"
@@ -35,13 +35,13 @@ appId: ke.kotlinke.android254
 - scrollUntilVisible:
     element: "Resources"
     direction: DOWN
-    timeout: 20000
+    timeout: 90000
 - takeScreenshot: 02-session-resources
 
 - scrollUntilVisible:
     element: "Save session"
     direction: UP
-    timeout: 20000
+    timeout: 90000
 - tapOn: "Save session"
 - extendedWaitUntil:
     visible: "Remove saved session"
