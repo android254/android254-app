@@ -1,9 +1,11 @@
 package ke.kotlinke.android254.feature.events.impl.detail.viewmodel
 
+import ke.kotlinke.android254.core.domain.attendance.Rsvp
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.repository.EventRepository
+import ke.kotlinke.android254.core.domain.repository.RsvpRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.rules.SeatStatus
@@ -17,6 +19,7 @@ import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -36,6 +39,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EventDetailViewModelTest {
@@ -655,10 +659,145 @@ class EventDetailViewModelTest {
             assertEquals(emptyList(), calendar.added)
         }
 
+    @Test
+    fun `promotion after a refresh sends one toast and no confirmation sheet`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(rsvpScenario = RsvpScenario.WaitlistPromoted))
+            val repository = FakeRsvpRepository(FakeSession(), events = listOf(Fixtures.fullEvent), rsvps = emptyMap(), tickets = emptyMap(), conditions = conditions)
+            val viewModel = viewModel(FakeEventRepository(events = listOf(Fixtures.fullEvent)), Fixtures.fullEvent.id, repository)
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            runCurrent()
+            viewModel.onEvent(EventDetailEvent.RefreshPulled)
+            runCurrent()
+
+            assertEquals(listOf<EventDetailEffect>(EventDetailEffect.WaitlistPromoted), effects)
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(RsvpStatus.Going, content.rsvp)
+            assertEquals(false, content.confirmationSheet)
+
+            viewModel.onEvent(EventDetailEvent.RefreshPulled)
+            runCurrent()
+            assertEquals(listOf<EventDetailEffect>(EventDetailEffect.WaitlistPromoted), effects)
+        }
+
+    @Test
+    fun `promotion arriving on its own sends one toast`() =
+        runTest {
+            val observed = MutableSharedFlow<Rsvp>()
+            val repository =
+                object : RsvpRepository by FakeRsvpRepository(FakeSession(), rsvps = emptyMap(), tickets = emptyMap()) {
+                    override fun observeRsvp(eventId: EventId): Flow<Rsvp> = observed
+                }
+            val viewModel = viewModel(FakeEventRepository(events = listOf(Fixtures.fullEvent)), Fixtures.fullEvent.id, repository)
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            observed.emit(Rsvp(Fixtures.fullEvent.id, RsvpStatus.Waitlisted(position = 1), Instant.parse("2027-01-01T00:00:00Z")))
+            runCurrent()
+            assertEquals(emptyList(), effects)
+            observed.emit(Rsvp(Fixtures.fullEvent.id, RsvpStatus.Going, Instant.parse("2027-01-01T00:00:01Z")))
+            runCurrent()
+
+            assertEquals(listOf<EventDetailEffect>(EventDetailEffect.WaitlistPromoted), effects)
+            assertEquals(RsvpStatus.Going, assertIs<EventDetailUiState.Content>(viewModel.state.value).rsvp)
+        }
+
+    @Test
+    fun `an RSVP that is going when first read sends no toast`() =
+        runTest {
+            val repository =
+                object : RsvpRepository by FakeRsvpRepository(FakeSession(), rsvps = emptyMap(), tickets = emptyMap()) {
+                    override fun observeRsvp(eventId: EventId): Flow<Rsvp> = flowOf(Rsvp(eventId, RsvpStatus.Going, Instant.parse("2027-01-01T00:00:00Z")))
+                }
+            val viewModel = viewModel(FakeEventRepository(events = listOf(Fixtures.fullEvent)), Fixtures.fullEvent.id, repository)
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            assertEquals(emptyList(), effects)
+            assertEquals(RsvpStatus.Going, assertIs<EventDetailUiState.Content>(viewModel.state.value).rsvp)
+        }
+
+    @Test
+    fun `a normal RSVP on an open event only celebrates`() =
+        runTest {
+            val repository = FakeRsvpRepository(FakeSession(), events = listOf(Fixtures.openEvent), rsvps = emptyMap(), tickets = emptyMap())
+            val viewModel = viewModel(FakeEventRepository(events = listOf(Fixtures.openEvent)), Fixtures.openEvent.id, repository)
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            runCurrent()
+
+            assertEquals(listOf<EventDetailEffect>(EventDetailEffect.PlayCelebration(1L)), effects)
+        }
+
+    @Test
+    fun `changing to an event the viewer is going to sends no promotion toast`() =
+        runTest {
+            val observed =
+                mapOf(
+                    Fixtures.fullEvent.id to RsvpStatus.Waitlisted(position = 1),
+                    Fixtures.openEvent.id to RsvpStatus.Going,
+                )
+            val repository =
+                object : RsvpRepository by FakeRsvpRepository(FakeSession(), rsvps = emptyMap(), tickets = emptyMap()) {
+                    override fun observeRsvp(eventId: EventId): Flow<Rsvp> = flowOf(Rsvp(eventId, observed.getValue(eventId), Instant.parse("2027-01-01T00:00:00Z")))
+                }
+            val viewModel =
+                viewModel(FakeEventRepository(events = listOf(Fixtures.fullEvent, Fixtures.openEvent)), Fixtures.fullEvent.id, repository)
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+            assertEquals(RsvpStatus.Waitlisted(position = 1), assertIs<EventDetailUiState.Content>(viewModel.state.value).rsvp)
+
+            viewModel.onEvent(EventDetailEvent.EventChanged(Fixtures.openEvent.id))
+            runCurrent()
+
+            assertEquals(emptyList(), effects)
+            assertEquals(RsvpStatus.Going, assertIs<EventDetailUiState.Content>(viewModel.state.value).rsvp)
+        }
+
+    @Test
+    fun `going arriving while a cancel from the waitlist is pending sends no toast`() =
+        runTest {
+            val observed = MutableSharedFlow<Rsvp>()
+            val repository =
+                object : RsvpRepository by FakeRsvpRepository(FakeSession(), rsvps = emptyMap(), tickets = emptyMap()) {
+                    override fun observeRsvp(eventId: EventId): Flow<Rsvp> = observed
+
+                    override suspend fun cancelRsvp(eventId: EventId): DomainResult<Rsvp> {
+                        delay(5_000)
+                        return DomainResult.Failure(DomainError.Network)
+                    }
+                }
+            val viewModel = viewModel(FakeEventRepository(events = listOf(Fixtures.fullEvent)), Fixtures.fullEvent.id, repository)
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+            observed.emit(Rsvp(Fixtures.fullEvent.id, RsvpStatus.Waitlisted(position = 1), Instant.parse("2027-01-01T00:00:00Z")))
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.CancelClicked)
+            viewModel.onEvent(EventDetailEvent.ConfirmCancelClicked)
+            runCurrent()
+            assertEquals(PendingAction.Cancel, assertIs<EventDetailUiState.Content>(viewModel.state.value).pendingAction)
+            observed.emit(Rsvp(Fixtures.fullEvent.id, RsvpStatus.Going, Instant.parse("2027-01-01T00:00:01Z")))
+            runCurrent()
+
+            assertEquals(emptyList(), effects)
+        }
+
     private fun viewModel(
         events: EventRepository,
         eventId: EventId,
-        rsvps: FakeRsvpRepository = FakeRsvpRepository(FakeSession(), rsvps = emptyMap(), tickets = emptyMap()),
+        rsvps: RsvpRepository = FakeRsvpRepository(FakeSession(), rsvps = emptyMap(), tickets = emptyMap()),
         calendar: FakeCalendarService = FakeCalendarService(),
     ) = EventDetailViewModel(events, rsvps, calendar, eventId)
 }

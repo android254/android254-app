@@ -91,6 +91,7 @@ class EventDetailViewModel(
                 .collect { rsvp ->
                     val latest = visibleRsvp.value
                     if (latest == null || rsvp.updatedAt >= latest.updatedAt) {
+                        notifyIfPromoted(rsvp)
                         visibleRsvp.value = rsvp
                         updateContent { copy(rsvp = rsvp.status) }
                     }
@@ -292,6 +293,14 @@ class EventDetailViewModel(
         }
     }
 
+    private fun notifyIfPromoted(new: Rsvp) {
+        val content = state.value as? EventDetailUiState.Content
+        val writeInFlight = content != null && (content.pendingAction != null || content.checkingStatus)
+        if (visibleRsvp.value?.status is RsvpStatus.Waitlisted && new.status == RsvpStatus.Going && !writeInFlight) {
+            sendEffect(EventDetailEffect.WaitlistPromoted)
+        }
+    }
+
     private suspend fun finishWrite() {
         if (refreshQueued) {
             refreshQueued = false
@@ -343,6 +352,7 @@ class EventDetailViewModel(
             rsvpResult.onFailure { refreshFailed = true }
             rsvpResult.onSuccess {
                 if (confirmedWriteSequence == startingWriteSequence) {
+                    notifyIfPromoted(it)
                     visibleRsvp.value = it
                     updateContent { copy(rsvp = it.status, unresolved = false, unresolvedAction = null) }
                 }

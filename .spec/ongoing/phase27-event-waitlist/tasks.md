@@ -73,19 +73,19 @@ Module names differ from paths: the events module is `events-impl`, `core/ui` is
 
 Heavy task: dispatch the implementer on Sonnet.
 
-- [ ] Add `data object WaitlistPromoted : EventDetailEffect`.
-- [ ] In `EventDetailViewModel`, add one private function that takes the new `Rsvp` and sends `WaitlistPromoted` when `visibleRsvp.value?.status` is `Waitlisted`, the new status is `Going`, and the current content (if any) has no `pendingAction` and isn't `checkingStatus`. Call it just before `visibleRsvp.value` is overwritten in the `observeRsvp` collector and in `refreshNow`'s success branch, inside their existing guards. Because `visibleRsvp` is updated right after, whichever runs second sends nothing. Don't call it from `applyRsvp`.
-- [ ] Leave `confirmationSheet` and `PlayCelebration` alone: a promotion must not open the sheet.
-- [ ] In the test's `viewModel(...)` helper, widen the `rsvps` parameter to `RsvpRepository`, so tests can override `observeRsvp` with `object : RsvpRepository by FakeRsvpRepository(...)`.
-- [ ] Tests (collect `viewModel.effects.flow` and assert the list, plus the state):
+- [x] Add `data object WaitlistPromoted : EventDetailEffect`.
+- [x] In `EventDetailViewModel`, add one private function that takes the new `Rsvp` and sends `WaitlistPromoted` when `visibleRsvp.value?.status` is `Waitlisted`, the new status is `Going`, and the current content (if any) has no `pendingAction` and isn't `checkingStatus`. Call it just before `visibleRsvp.value` is overwritten in the `observeRsvp` collector and in `refreshNow`'s success branch, inside their existing guards. Because `visibleRsvp` is updated right after, whichever runs second sends nothing. Don't call it from `applyRsvp`.
+- [x] Leave `confirmationSheet` and `PlayCelebration` alone: a promotion must not open the sheet.
+- [x] In the test's `viewModel(...)` helper, widen the `rsvps` parameter to `RsvpRepository`, so tests can override `observeRsvp` with `object : RsvpRepository by FakeRsvpRepository(...)`.
+- [x] Tests (collect `viewModel.effects.flow` and assert the list, plus the state):
   - `WaitlistPromoted` scenario on `Fixtures.fullEvent`: `RsvpClicked`, then `RefreshPulled`, gives exactly one `WaitlistPromoted`, `rsvp == Going` and `confirmationSheet == false`; a second `RefreshPulled` adds nothing.
   - An `observeRsvp` that emits `Waitlisted(1)` and then `Going` gives exactly one `WaitlistPromoted` with no event sent by the user.
   - An `observeRsvp` that emits only `Going` gives no effects.
   - A normal RSVP on `Fixtures.openEvent` gives only `PlayCelebration(1L)`.
   - `EventChanged` from a waitlisted event to one the viewer is going to gives no `WaitlistPromoted`.
   - `Going` emitted by `observeRsvp` while a cancel from the waitlist is pending gives no `WaitlistPromoted`.
-- [ ] Check: `./kotlin test -p android --include-module=events-impl`
-- [ ] Commit: `feat(events): detect a waitlist promotion on event detail`
+- [x] Check: `./kotlin test -p android --include-module=events-impl`
+- [x] Commit: `feat(events): detect a waitlist promotion on event detail`
 
 ### Task 6: Promotion toast
 **Serves:** R3, NF2, NF3

@@ -7,6 +7,7 @@
 - When you’re going, "Show my ticket" is the main button, and it and "Add to calendar" have icons.
 - Cancelling from the waitlist says you’ll lose your place, instead of saying it goes to someone else on the waitlist.
 - The debug menu has a "Waitlist promoted" RSVP scenario: an RSVP is waitlisted, and the next refresh gives it a seat.
+- Event detail notices, once per promotion, when a waitlisted RSVP becomes going. The toast that shows it comes in Task 6.
 
 ## Needs your decision
 
@@ -40,6 +41,7 @@ Full check: `./kotlin test -p android --include-module=events-impl --include-mod
 | Few seats and full on screen | Previews in `EventDetailContent.kt` | Few seats (168 of 180), full, and full with the RSVP pending, in light, dark and 200% |
 | RSVP’d and waitlisted actions | Previews in `EventDetailContent.kt` | Going, waitlisted, and the waitlisted cancel dialog |
 | Promoted demo scenario | `FakeRsvpRepositoryTest` | Waitlisted first, going with a ticket after a refresh, staying going, and an offline refresh changing nothing |
+| Detecting a promotion | `EventDetailViewModelTest` | Sent once on refresh and when it arrives by itself; not for an RSVP already going, a normal RSVP, another event, or while a cancel is pending |
 
 ---
 
@@ -47,7 +49,7 @@ Full check: `./kotlin test -p android --include-module=events-impl --include-mod
 
 ## Current state
 
-- Done: Tasks 1 to 4. Next: Task 5 (detect a promotion in the ViewModel; dispatch on Sonnet), then 6 and 7.
+- Done: Tasks 1 to 5. Next: Task 6 (promotion toast for `EventDetailEffect.WaitlistPromoted`), then 7.
 - Branch `feat/95-waitlist`, not pushed. Running under `--all`.
 - `sampleEvent` in the previews is now 140 of 180, so it's neither few nor full.
 - Known issues: none in the code. `./kotlin` works in Git Bash on Windows with `-p android --include-module=<name>`. Run builds and lint in the foreground with a 600000 ms timeout: waiting on them in the background uses up an agent's turns. Detekt requires braces on every `if`/`else`.
@@ -75,3 +77,9 @@ Full check: `./kotlin test -p android --include-module=events-impl --include-mod
 - `RsvpScenario.WaitlistPromoted`. `FakeRsvpRepository.refreshRsvp` promotes a waitlisted RSVP once through a private `promoteWaitlisted(eventId)`, which also issues the ticket.
 - String `debug_menu_rsvp_waitlist_promoted`, its accessor, the `label()` case, and a `refreshRsvp` line in `core/testing/README.md`.
 - Review passed first time.
+
+### Task 5: Detect a promotion in the ViewModel
+- `EventDetailEffect.WaitlistPromoted`, sent by a private `notifyIfPromoted(new)` from the `observeRsvp` collector and `refreshNow`, just before `visibleRsvp` is overwritten. `applyRsvp` never sends it.
+- Six new tests; the test helper now takes any `RsvpRepository`.
+- The implementer ran on Sonnet, as planned. Review passed first time.
+- Reviewer NOTE: the `checkingStatus` guard has no test of its own.

@@ -64,5 +64,7 @@ sealed interface EventDetailEffect {
 
     data object RefreshFailed : EventDetailEffect
 
+    data object WaitlistPromoted : EventDetailEffect
+
     data object AddToCalendarFailed : EventDetailEffect
 }
