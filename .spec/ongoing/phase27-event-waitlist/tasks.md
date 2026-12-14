@@ -92,12 +92,12 @@ Heavy task: dispatch the implementer on Sonnet.
 **Files:** `feature/events/events-impl/src/detail/EventDetailRoute.kt` (edit), `feature/events/events-impl/src/detail/EventDetailContent.kt` (edit, previews only), `core/ui/composeResources/values/strings.xml` (edit), `core/ui/src/resources/Android254Strings.kt` (edit)
 **Pattern:** the `RefreshFailed` toast in `EventDetailRoute.kt`
 
-- [ ] Add strings with accessors: `event_detail_waitlist_promoted` "A seat opened up. You’re in!" and `event_detail_view_ticket` "View ticket".
-- [ ] In `EventDetailRoute`, turn the `if`/`else if` chain in `CollectEffects` into an exhaustive `when (effect)`, with the existing three cases unchanged. For `WaitlistPromoted`, call `toasts.show(ToastMessage(message, tone = ToastTone.Celebrate, actionLabel = viewTicketLabel, onAction = {}))`. `onAction` can't be null, because the action only shows when it's set.
-- [ ] Preview: at the bottom of `EventDetailContent.kt`, add `EventDetailWaitlistPromotedPreview` with `@Android254ScreenPreviews` and `ScreenPreviewWrapper`. It's a `Box` with `EventDetailContent` (going, 141 of 180 seats taken) and, over it at the top centre, the typed `Toast` from `core/ui` with the same message, tone and action, padded with `Android254Theme.spacing.space8`.
-- [ ] No new test: the effect is covered by Task 5, and the Route only maps it to the toast.
-- [ ] Check: `./kotlin test -p android --include-module=events-impl --include-module=ui`; `./kotlin build -p android`
-- [ ] Commit: `feat(events): celebrate a waitlist promotion with a toast`
+- [x] Add strings with accessors: `event_detail_waitlist_promoted` "A seat opened up. You’re in!" and `event_detail_view_ticket` "View ticket".
+- [x] In `EventDetailRoute`, turn the `if`/`else if` chain in `CollectEffects` into an exhaustive `when (effect)`, with the existing three cases unchanged. For `WaitlistPromoted`, call `toasts.show(ToastMessage(message, tone = ToastTone.Celebrate, actionLabel = viewTicketLabel, onAction = {}))`. `onAction` can't be null, because the action only shows when it's set.
+- [x] Preview: at the bottom of `EventDetailContent.kt`, add `EventDetailWaitlistPromotedPreview` with `@Android254ScreenPreviews` and `ScreenPreviewWrapper`. It's a `Box` with `EventDetailContent` (going, 141 of 180 seats taken) and, over it at the top centre, the typed `Toast` from `core/ui` with the same message, tone and action, padded with `Android254Theme.spacing.space8`.
+- [x] No new test: the effect is covered by Task 5, and the Route only maps it to the toast.
+- [x] Check: `./kotlin test -p android --include-module=events-impl --include-module=ui`; `./kotlin build -p android`
+- [x] Commit: `feat(events): celebrate a waitlist promotion with a toast`
 
 ### Task 7: Maestro flow and full checks
 **Serves:** R5, NF1

@@ -93,6 +93,8 @@ object Android254Strings {
     val EventDetailYouAreIn: StringResource get() = Res.string.event_detail_you_are_in
     val EventDetailConfirmationBody: StringResource get() = Res.string.event_detail_confirmation_body
     val EventDetailDone: StringResource get() = Res.string.event_detail_done
+    val EventDetailWaitlistPromoted: StringResource get() = Res.string.event_detail_waitlist_promoted
+    val EventDetailViewTicket: StringResource get() = Res.string.event_detail_view_ticket
     val DebugMenuRsvpScenario: StringResource get() = Res.string.debug_menu_rsvp_scenario
     val DebugMenuRsvpGoing: StringResource get() = Res.string.debug_menu_rsvp_going
     val DebugMenuRsvpWaitlisted: StringResource get() = Res.string.debug_menu_rsvp_waitlisted

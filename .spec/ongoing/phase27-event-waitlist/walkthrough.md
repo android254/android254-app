@@ -7,7 +7,7 @@
 - When you’re going, "Show my ticket" is the main button, and it and "Add to calendar" have icons.
 - Cancelling from the waitlist says you’ll lose your place, instead of saying it goes to someone else on the waitlist.
 - The debug menu has a "Waitlist promoted" RSVP scenario: an RSVP is waitlisted, and the next refresh gives it a seat.
-- Event detail notices, once per promotion, when a waitlisted RSVP becomes going. The toast that shows it comes in Task 6.
+- When a seat opens up for someone on the waitlist, event detail shows a celebration toast once: "A seat opened up. You’re in!" with "View ticket".
 
 ## Needs your decision
 
@@ -15,6 +15,10 @@
    Suggested: keep it, unless design has other wording.
 2. Nobody has looked at the rendered previews yet. The wording and button style were compared with Figma, but the layout at 200% font wasn't.
    Suggested: open `EventDetailScreenPreview` in Android Studio, or wait for the device screenshots.
+3. "View ticket" on the toast only dismisses it, because there’s no ticket screen yet.
+   Suggested: keep it for now and connect it when the ticket screen is built.
+4. The toast is missed if Home or the Events list picks up the new seat before event detail does.
+   Suggested: accept it for this phase.
 
 ## Deviations from spec
 
@@ -28,7 +32,7 @@ Setup: a debug build in demo mode (the Maestro flows launch it with `demo: true`
 2. Open a full event that you haven't RSVP'd to. Expected: a red "Full · Waitlist open" badge, 0 seats left in the error colour, and a tonal "Join the waitlist".
 3. Open an event you’re going to. Expected: a filled "Show my ticket" with a ticket icon, above a tonal "Add to calendar" with a calendar icon. "Show my ticket" does nothing yet.
 4. On an event you’re waitlisted for, tap "Cancel RSVP". Expected: the dialog says "You’ll lose your place on the waitlist."
-5. In Profile, open Debug menu, choose "Waitlist promoted" and close it. RSVP to an event, then pull to refresh. Expected: "You’re on the waitlist" first, then "You’re RSVP’d" after the refresh.
+5. In Profile, open Debug menu, choose "Waitlist promoted" and close it. RSVP to an event, then pull to refresh. Expected: "You’re on the waitlist" first, then "You’re RSVP’d" after the refresh, with the toast "A seat opened up. You’re in!" and "View ticket". Refreshing again shows no second toast.
 
 ## Evidence
 
@@ -42,6 +46,7 @@ Full check: `./kotlin test -p android --include-module=events-impl --include-mod
 | RSVP’d and waitlisted actions | Previews in `EventDetailContent.kt` | Going, waitlisted, and the waitlisted cancel dialog |
 | Promoted demo scenario | `FakeRsvpRepositoryTest` | Waitlisted first, going with a ticket after a refresh, staying going, and an offline refresh changing nothing |
 | Detecting a promotion | `EventDetailViewModelTest` | Sent once on refresh and when it arrives by itself; not for an RSVP already going, a normal RSVP, another event, or while a cancel is pending |
+| Promotion toast | `EventDetailWaitlistPromotedPreview` | The toast over a going event, in light, dark and 200% |
 
 ---
 
@@ -49,7 +54,7 @@ Full check: `./kotlin test -p android --include-module=events-impl --include-mod
 
 ## Current state
 
-- Done: Tasks 1 to 5. Next: Task 6 (promotion toast for `EventDetailEffect.WaitlistPromoted`), then 7.
+- Done: Tasks 1 to 6. Next: Task 7 (Maestro flow and the full checks), the last one.
 - Branch `feat/95-waitlist`, not pushed. Running under `--all`.
 - `sampleEvent` in the previews is now 140 of 180, so it's neither few nor full.
 - Known issues: none in the code. `./kotlin` works in Git Bash on Windows with `-p android --include-module=<name>`. Run builds and lint in the foreground with a 600000 ms timeout: waiting on them in the background uses up an agent's turns. Detekt requires braces on every `if`/`else`.
@@ -83,3 +88,8 @@ Full check: `./kotlin test -p android --include-module=events-impl --include-mod
 - Six new tests; the test helper now takes any `RsvpRepository`.
 - The implementer ran on Sonnet, as planned. Review passed first time.
 - Reviewer NOTE: the `checkingStatus` guard has no test of its own.
+
+### Task 6: Promotion toast
+- `EventDetailRoute.kt`: `CollectEffects` is an exhaustive `when`; `WaitlistPromoted` shows a `ToastTone.Celebrate` toast with a "View ticket" action that does nothing else.
+- Strings `event_detail_waitlist_promoted` and `event_detail_view_ticket` with accessors, and `EventDetailWaitlistPromotedPreview`.
+- Review passed first time.

@@ -87,6 +87,8 @@
     <string name="event_detail_you_are_in">You’re in!</string>
     <string name="event_detail_confirmation_body">See you at %1$s on %2$s at %3$s. We’ll remind you the day before.</string>
     <string name="event_detail_done">Done</string>
+    <string name="event_detail_waitlist_promoted">A seat opened up. You’re in!</string>
+    <string name="event_detail_view_ticket">View ticket</string>
     <string name="event_detail_hosted_by">HOSTED BY %1$s</string>
     <string name="event_detail_supported_by">SUPPORTED BY</string>
     <string name="event_detail_agenda">Agenda</string>

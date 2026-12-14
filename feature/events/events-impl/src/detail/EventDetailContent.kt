@@ -77,6 +77,8 @@ import ke.kotlinke.android254.core.ui.components.StateMessage
 import ke.kotlinke.android254.core.ui.components.StateMessageType
 import ke.kotlinke.android254.core.ui.components.StatusBadge
 import ke.kotlinke.android254.core.ui.components.StatusBadgeTone
+import ke.kotlinke.android254.core.ui.components.Toast
+import ke.kotlinke.android254.core.ui.components.ToastTone
 import ke.kotlinke.android254.core.ui.components.colors
 import ke.kotlinke.android254.core.ui.components.rememberCelebrationPlayback
 import ke.kotlinke.android254.core.ui.motion.TimelinePlayback
@@ -803,3 +805,30 @@ private val sampleSessions =
         Session(SessionId("session-panel"), sampleEvent.id, "Testing shared Kotlin code", "Two people who test shared code on Android and iOS, and what breaks.", SessionFormat.Panel, Instant.parse("2027-01-24T07:00:00Z"), Instant.parse("2027-01-24T07:45:00Z"), listOf(sampleFaith, sampleJoseph), SAMPLE_HALL_A, null),
         Session(SessionId("session-on-device"), sampleEvent.id, "Running models on the phone", "What fits on a phone, what does not, and how to tell the difference.", SessionFormat.Talk, Instant.parse("2027-01-24T07:45:00Z"), Instant.parse("2027-01-24T08:15:00Z"), listOf(sampleJoseph), SAMPLE_HALL_A, null),
     )
+
+@Android254ScreenPreviews
+@Composable
+private fun EventDetailWaitlistPromotedPreview() =
+    ScreenPreviewWrapper {
+        val message = stringResource(Android254Strings.EventDetailWaitlistPromoted)
+        val viewTicket = stringResource(Android254Strings.EventDetailViewTicket)
+        Box(Modifier.fillMaxSize()) {
+            EventDetailContent(
+                state =
+                    EventDetailUiState.Content(
+                        sampleEvent.copy(attendees = CappedList(emptyList(), 141)),
+                        sampleSessions,
+                        rsvp = RsvpStatus.Going,
+                    ),
+                onBack = {},
+                onRetry = {},
+            )
+            Toast(
+                message = message,
+                tone = ToastTone.Celebrate,
+                actionLabel = viewTicket,
+                onAction = {},
+                modifier = Modifier.align(Alignment.TopCenter).padding(Android254Theme.spacing.space8),
+            )
+        }
+    }
