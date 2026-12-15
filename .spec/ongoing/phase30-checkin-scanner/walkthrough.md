@@ -54,8 +54,8 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 
 ## Current state
 
-- PR 1 (#103) merged as #221. Tasks 3–7 done on branch `feat/checkin-scanner`: PR 2 (#104) is fully coded, not pushed.
-- Next: the maintainer takes PR 2's screenshots (`tasks.md` → Screenshots), the main session compares them with Figma, then the full check and the PR. Task 8 starts on a new branch after PR 2 merges.
+- PR 1 (#103) merged as #221. PR 2 (#104, tasks 3–7) is open as #224 and in review; its device screenshots are in the PR, and a section lists what wasn't in #104 or Figma.
+- PR 3 (#105, tasks 8–10) is being built on `feat/checkin-manual-code`, branched from `feat/checkin-scanner` so work continues during review. It stacks on #224: rebase it onto main once #224 merges.
 - Known issues: iOS can't be built here. `kotlin.bat build` has no quiet flag, so send its output to a log. `kotlin.bat test` can print its JUnit summary and then never exit: run it with a timeout, read the summary, and stop only the process you started. ViewModel tests with a fixed clock can hang once event-day mode is on: use `movingClock`.
 
 ## Changes by task
