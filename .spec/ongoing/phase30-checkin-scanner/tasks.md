@@ -95,11 +95,11 @@ Launch with `adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez 
 **Files:** feature/checkin/checkin-impl/src/scanner/CheckInScannerContent.kt (new), feature/checkin/checkin-impl/src/scanner/CheckInResultSheet.kt (new), core/ui/composeResources/values/strings.xml (edit), core/ui/src/resources/Android254Strings.kt (edit)
 **Pattern:** feature/events/events-impl/src/ticket/TicketContent.kt
 
-- [ ] `CheckInScannerContent(eventTitle, camera: CameraPanelState, isChecking, onBack, onAllowCamera, onTypeCode, viewfinder: @Composable () -> Unit)` in an `Android254Scaffold` with a top bar ("Check people in", event title below). `CameraPanelState` is `NeedsPermission`, `Denied` or `Ready`: `NeedsPermission` shows a `StateMessage` with "Allow camera"; `Denied` says the camera is off and to type the code instead; `Ready` shows the `viewfinder` slot with the hint "Point the camera at the ticket’s QR code". A "Type the code instead" text button sits below.
-- [ ] `CheckInResultSheetContent(result: CheckInOutcome, onScanNext)` built on `BottomSheetContent` with `primaryAction = BottomSheetAction("Scan next")`: "Checked in" with the name and the entry type when it isn't null; "Already checked in" with the name and "First checked in at <h:mm a>" in EAT; "Not on the list" with the code. Its title is the pane title so TalkBack announces it.
-- [ ] Previews at the bottom of each file: `@Android254ScreenPreviews` for the content in each camera state (a placeholder box for the viewfinder) and `@Android254ComponentPreviews` for the sheet with a `@PreviewParameter` over the three results.
-- [ ] Check: `./kotlin build -m androidApp -p android`, then look at the previews.
-- [ ] Commit: `feat(checkin): scanner screen and result sheets`
+- [x] `CheckInScannerContent(eventTitle, camera: CameraPanelState, isChecking, onBack, onAllowCamera, onTypeCode, viewfinder: @Composable () -> Unit)` in an `Android254Scaffold` with a top bar ("Check people in", event title below). `CameraPanelState` is `NeedsPermission`, `Denied` or `Ready`: `NeedsPermission` shows a `StateMessage` with "Allow camera"; `Denied` says the camera is off and to type the code instead; `Ready` shows the `viewfinder` slot with the hint "Point the camera at the ticket’s QR code". A "Type the code instead" text button sits below.
+- [x] `CheckInResultSheetContent(result: CheckInOutcome, onScanNext)` built on `BottomSheetContent` with `primaryAction = BottomSheetAction("Scan next")`: "Checked in" with the name and the entry type when it isn't null; "Already checked in" with the name and "First checked in at <h:mm a>" in EAT; "Not on the list" with the code. Its title is the pane title so TalkBack announces it.
+- [x] Previews at the bottom of each file: `@Android254ScreenPreviews` for the content in each camera state (a placeholder box for the viewfinder) and `@Android254ComponentPreviews` for the sheet with a `@PreviewParameter` over the three results.
+- [x] Check: `./kotlin build -m androidApp -p android`, then look at the previews.
+- [x] Commit: `feat(checkin): scanner screen and result sheets`
 
 ### Task 6: Scanner route
 **Serves:** R4, R5

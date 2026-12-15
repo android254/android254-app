@@ -626,4 +626,19 @@ object Android254Strings {
     val TicketErrorTitle: StringResource get() = Res.string.ticket_error_title
     val TicketErrorBody: StringResource get() = Res.string.ticket_error_body
     val TicketTryAgain: StringResource get() = Res.string.ticket_try_again
+    val CheckInScannerTitle: StringResource get() = Res.string.checkin_scanner_title
+    val CheckInScannerHint: StringResource get() = Res.string.checkin_scanner_hint
+    val CheckInScannerChecking: StringResource get() = Res.string.checkin_scanner_checking
+    val CheckInScannerTypeCode: StringResource get() = Res.string.checkin_scanner_type_code
+    val CheckInPermissionTitle: StringResource get() = Res.string.checkin_permission_title
+    val CheckInPermissionBody: StringResource get() = Res.string.checkin_permission_body
+    val CheckInPermissionAction: StringResource get() = Res.string.checkin_permission_action
+    val CheckInDeniedTitle: StringResource get() = Res.string.checkin_denied_title
+    val CheckInDeniedBody: StringResource get() = Res.string.checkin_denied_body
+    val CheckInResultCheckedIn: StringResource get() = Res.string.checkin_result_checked_in
+    val CheckInResultAlreadyTitle: StringResource get() = Res.string.checkin_result_already_title
+    val CheckInResultAlreadyBody: StringResource get() = Res.string.checkin_result_already_body
+    val CheckInResultNotOnList: StringResource get() = Res.string.checkin_result_not_on_list
+    val CheckInResultNotOnListBody: StringResource get() = Res.string.checkin_result_not_on_list_body
+    val CheckInResultScanNext: StringResource get() = Res.string.checkin_result_scan_next
 }
