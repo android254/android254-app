@@ -56,6 +56,21 @@ class CheckInScannerViewModel(
         when (this) {
             is CheckInResult.CheckedIn -> CheckInOutcome.CheckedIn(attendeeName, entryType)
             is CheckInResult.AlreadyCheckedIn -> CheckInOutcome.AlreadyCheckedIn(attendeeName, firstCheckedInAt)
-            is CheckInResult.NotOnList -> CheckInOutcome.NotOnList(scannedCode)
+            is CheckInResult.NotOnList -> CheckInOutcome.NotOnList(displayCode(scannedCode))
         }
+
+    private fun displayCode(scanned: String): String? {
+        val candidate =
+            when {
+                TICKET_CODE_PATTERN.matches(scanned) -> scanned
+                scanned.startsWith(TICKET_PAYLOAD_PREFIX) -> scanned.substringAfterLast('-')
+                else -> return null
+            }
+        return candidate.takeIf { TICKET_CODE_PATTERN.matches(it) }
+    }
+
+    private companion object {
+        const val TICKET_PAYLOAD_PREFIX = "kke254:ticket:"
+        val TICKET_CODE_PATTERN = Regex("[A-Z0-9]{6}")
+    }
 }

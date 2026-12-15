@@ -641,5 +641,6 @@ object Android254Strings {
     val CheckInResultAlreadyBody: StringResource get() = Res.string.checkin_result_already_body
     val CheckInResultNotOnList: StringResource get() = Res.string.checkin_result_not_on_list
     val CheckInResultNotOnListBody: StringResource get() = Res.string.checkin_result_not_on_list_body
+    val CheckInResultNotOnListBodyNoCode: StringResource get() = Res.string.checkin_result_not_on_list_body_no_code
     val CheckInResultScanNext: StringResource get() = Res.string.checkin_result_scan_next
 }

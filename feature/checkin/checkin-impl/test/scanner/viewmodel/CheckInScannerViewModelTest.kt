@@ -77,11 +77,24 @@ class CheckInScannerViewModelTest {
             val viewModel = viewModel()
             runCurrent()
 
-            viewModel.onEvent(CheckInScannerEvent.QrScanned("kke254:ticket:nobody-meetup-ZZZZZZ"))
+            viewModel.onEvent(CheckInScannerEvent.QrScanned("kke254:ticket:unknown-ZZ99ZZ"))
             runCurrent()
 
             val result = assertIs<CheckInOutcome.NotOnList>(viewModel.state.value.result)
-            assertEquals("kke254:ticket:nobody-meetup-ZZZZZZ", result.code)
+            assertEquals("ZZ99ZZ", result.code)
+        }
+
+    @Test
+    fun `an unknown payload without a ticket code gives not on the list with no code`() =
+        runTest {
+            val viewModel = viewModel()
+            runCurrent()
+
+            viewModel.onEvent(CheckInScannerEvent.QrScanned("kke254:ticket:unknown-abc"))
+            runCurrent()
+
+            val result = assertIs<CheckInOutcome.NotOnList>(viewModel.state.value.result)
+            assertNull(result.code)
         }
 
     @Test

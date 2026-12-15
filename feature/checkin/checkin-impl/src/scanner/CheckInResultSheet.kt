@@ -59,7 +59,12 @@ internal fun CheckInResultSheetContent(
             }
 
             is CheckInOutcome.NotOnList -> {
-                ResultBody(stringResource(Android254Strings.CheckInResultNotOnListBody, result.code))
+                val code = result.code
+                if (code != null) {
+                    ResultBody(stringResource(Android254Strings.CheckInResultNotOnListBody, code))
+                } else {
+                    ResultBody(stringResource(Android254Strings.CheckInResultNotOnListBodyNoCode))
+                }
             }
         }
     }
@@ -114,7 +119,8 @@ private class CheckInOutcomeProvider : PreviewParameterProvider<CheckInOutcome> 
         sequenceOf(
             CheckInOutcome.CheckedIn("Njeri Kamau", EntryType.General),
             CheckInOutcome.AlreadyCheckedIn("Njeri Kamau", Instant.parse("2026-12-15T07:42:00Z")),
-            CheckInOutcome.NotOnList("njeri-meetup-X9Z2"),
+            CheckInOutcome.NotOnList("X9Z2KQ"),
+            CheckInOutcome.NotOnList(null),
         )
 }
 

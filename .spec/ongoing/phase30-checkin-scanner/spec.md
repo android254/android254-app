@@ -29,7 +29,7 @@
 - A scan or a submitted code shows a bottom sheet with one of three results:
   - Checked in: the attendee's name and entry type.
   - Already checked in: the attendee's name and the time of the first check-in (EAT).
-  - Not on the list: the scanned or typed code.
+  - Not on the list: the ticket's six-character code (the part after the last `-` of a `kke254:ticket:` payload, or the typed code). The raw QR text is never shown; if no code can be read from it, the sheet shows no code.
 - Each sheet has "Scan next", which closes it and resumes scanning. Closing it any other way also resumes scanning.
 - While a check-in is in progress, or a sheet is open, further scans are ignored.
 - **Check:** `CheckInScannerViewModelTest`; sheet previews for all three results.

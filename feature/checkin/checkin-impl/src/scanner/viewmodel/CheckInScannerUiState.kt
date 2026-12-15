@@ -15,7 +15,7 @@ sealed interface CheckInOutcome {
     ) : CheckInOutcome
 
     data class NotOnList(
-        val code: String,
+        val code: String?,
     ) : CheckInOutcome
 }
 

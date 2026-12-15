@@ -650,5 +650,6 @@
     <string name="checkin_result_already_body">First checked in at %1$s</string>
     <string name="checkin_result_not_on_list">Not on the list</string>
     <string name="checkin_result_not_on_list_body">No ticket for this event matches %1$s.</string>
+    <string name="checkin_result_not_on_list_body_no_code">No ticket for this event matches this code.</string>
     <string name="checkin_result_scan_next">Scan next</string>
 </resources>
