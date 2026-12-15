@@ -55,7 +55,8 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 ## Current state
 
 - PR 1 (#103) merged as #221. PR 2 (#104, tasks 3–7) is open as #224 and in review; its device screenshots are in the PR, and a section lists what wasn't in #104 or Figma.
-- PR 3 (#105, tasks 8–10) is coded on `feat/checkin-manual-code`, branched from `feat/checkin-scanner` so work continued during review. It stacks on #224: rebase it onto main once #224 merges. Next: the full check, device screenshots of manual entry, then the PR.
+- PR 3 (#105, tasks 8–10) is open as #226, stacked on #224 (base `feat/checkin-scanner`).
+- PR 4 (#106, tasks 11–14) is being built on `feat/checkin-reliability`, branched from `feat/checkin-manual-code`. After each merge, rebase the stack onto main in order (#224 → #226 → PR 4): main squash-merges, so the next PR still carries the merged commits. Each rebase needs a force-push, with the maintainer's OK.
 - Known issues: iOS can't be built here. `kotlin.bat build` has no quiet flag, so send its output to a log. `kotlin.bat test` can print its JUnit summary and then never exit: run it with a timeout, read the summary, and stop only the process you started. ViewModel tests with a fixed clock can hang once event-day mode is on: use `movingClock`.
 
 ## Changes by task
