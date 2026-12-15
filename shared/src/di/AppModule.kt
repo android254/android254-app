@@ -12,13 +12,18 @@ import ke.kotlinke.android254.core.network.auth.models.SupabaseConfig
 import ke.kotlinke.android254.core.network.di.networkModule
 import ke.kotlinke.android254.core.platform.di.platformModule
 import ke.kotlinke.android254.core.platform.push.PushTokenRegistration
+import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.feature.community.impl.communityModule
 import ke.kotlinke.android254.feature.events.impl.eventsModule
 import ke.kotlinke.android254.feature.home.impl.homeModule
 import ke.kotlinke.android254.feature.jobs.impl.jobsModule
 import ke.kotlinke.android254.feature.onboarding.impl.onboardingModule
 import ke.kotlinke.android254.feature.people.impl.peopleModule
+import ke.kotlinke.android254.feature.profile.api.ProfileDebugLinks
+import ke.kotlinke.android254.feature.profile.impl.profileModule
+import ke.kotlinke.android254.feature.talks.api.PanelInviteKey
 import ke.kotlinke.android254.feature.talks.impl.talksModule
+import ke.kotlinke.android254.navigation.DebugMenuKey
 import ke.kotlinke.android254.navigation.DeepLinkInbox
 import ke.kotlinke.android254.navigation.appKeyRegistration
 import ke.kotlinke.android254.navigation.placeholderNavigationModule
@@ -45,6 +50,7 @@ val appModule =
         includes(eventsModule)
         includes(jobsModule)
         includes(peopleModule)
+        includes(profileModule)
         includes(talksModule)
         includes(onboardingModule)
         includes(networkModule, localModule, dataModule, platformModule())
@@ -61,11 +67,22 @@ val appModule =
         viewModelOf(::RootGateViewModel)
         // Lambda: a constant, so no reference can supply it. Platform modules override it with the real flag.
         single { BuildFlags(isDebug = false) }
+        singleOf(::profileDebugLinks)
         // No-op until a platform module overrides it with the real implementation.
         single<Analytics> { NoOpAnalytics }
         // No-op until a platform module overrides it with the background sync.
         singleOf(::NoOpSyncManager) { bind<SyncManager>() }
         navKeys("app", appKeyRegistration)
+    }
+
+internal fun profileDebugLinks(buildFlags: BuildFlags): ProfileDebugLinks =
+    if (buildFlags.isDebug) {
+        ProfileDebugLinks(
+            debugMenu = DebugMenuKey,
+            panelInvite = PanelInviteKey(Fixtures.panelInvitationForMe.submissionId.value),
+        )
+    } else {
+        ProfileDebugLinks()
     }
 
 /** Process-wide, so push registration outlives the caller of [initKoin]. */

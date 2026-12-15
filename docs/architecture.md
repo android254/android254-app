@@ -131,7 +131,7 @@ KSP-generated code is per platform and can't be reached from `src/`. Room's `exp
   - `XRoute` gets the ViewModel with `viewModel { }` and collects `state` with `collectAsStateWithLifecycle`. It handles every effect in `CollectEffects`: pushing through `LocalNavigator`, or showing a toast from `rememberToastController()`. Only the Route does this.
   - `XContent` is stateless. It takes the state fields it needs and `onEvent`, and it is what previews render.
   - Use `viewModel { }` until a ViewModel needs Koin. A screen with no state or logic skips the ViewModel, and its Route calls the navigator directly.
-  - Example: `PlaceholderRootViewModel(tab)` (`shared/src/navigation/PlaceholderRootViewModel.kt`) takes `OpenDetailClicked` and emits `Navigate(PlaceholderDetail(...))`. `PlaceholderRootRoute` in `PlaceholderScreens.kt` pushes that key. `PlaceholderRootContent` renders the buttons and calls `onEvent`.
+  - Example: `ProfileViewModel` (`feature/profile/profile-impl/src/profile/viewmodel/`) takes `EditProfileClicked` and emits `Navigate(EditProfileKey)`. `ProfileRoute` pushes that key. `ProfileContent` renders the button and calls `onEvent`.
 - **Resources.** Strings and drawables are read only through `core/ui`'s `Android254Strings`, `Android254Images` and `Android254Icons`, never through `Res.string` or `Res.drawable` outside `core/ui/src/resources/`. Preview sample text stays literal. See [core/ui/README.md](../core/ui/README.md) → Resources.
 - **Navigation.**
   - One back stack per root tab: Home · Events · Community · Profile.

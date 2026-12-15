@@ -5,6 +5,7 @@ import ke.kotlinke.android254.core.navigation.DeepLink
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.feature.events.api.EventDetailKey
 import ke.kotlinke.android254.feature.home.api.HomeKey
+import ke.kotlinke.android254.feature.profile.api.ProfileKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -29,7 +30,7 @@ class DeepLinkTest {
             DeepLink(
                 TopLevelDestination.Profile,
                 listOf<NavKey>(
-                    ProfileRoot,
+                    ProfileKey,
                     PlaceholderDetail(TopLevelDestination.Profile, 1),
                     PlaceholderDetail(TopLevelDestination.Profile, 2),
                     PlaceholderDetail(TopLevelDestination.Profile, 3),
@@ -45,7 +46,7 @@ class DeepLinkTest {
             DeepLink(
                 TopLevelDestination.Profile,
                 listOf<NavKey>(
-                    ProfileRoot,
+                    ProfileKey,
                     PlaceholderDetail(TopLevelDestination.Profile, 1),
                     PlaceholderDetail(TopLevelDestination.Profile, 2),
                 ),

@@ -7,6 +7,11 @@ import ke.kotlinke.android254.feature.events.api.EventDetailKey
 import ke.kotlinke.android254.feature.events.api.SessionDetailKey
 import ke.kotlinke.android254.feature.events.api.TicketKey
 import ke.kotlinke.android254.feature.events.api.eventsKeyRegistration
+import ke.kotlinke.android254.feature.profile.api.EditProfileKey
+import ke.kotlinke.android254.feature.profile.api.MentorshipsKey
+import ke.kotlinke.android254.feature.profile.api.ProfileKey
+import ke.kotlinke.android254.feature.profile.api.SettingsKey
+import ke.kotlinke.android254.feature.profile.api.profileKeyRegistration
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -14,13 +19,19 @@ import kotlin.test.assertEquals
 
 class AppKeysTest {
     private val json =
-        Json { serializersModule = savedStateConfigurationOf(listOf(appKeyRegistration, eventsKeyRegistration)).serializersModule }
+        Json {
+            serializersModule =
+                savedStateConfigurationOf(listOf(appKeyRegistration, eventsKeyRegistration, profileKeyRegistration)).serializersModule
+        }
     private val serializer = PolymorphicSerializer(NavKey::class)
     private val keys: List<NavKey> =
         listOf(
             EventsRoot,
             CommunityRoot,
-            ProfileRoot,
+            ProfileKey,
+            EditProfileKey,
+            MentorshipsKey,
+            SettingsKey,
             PlaceholderDetail(TopLevelDestination.Events, 2),
             EventDetailKey("evt_2701"),
             SessionDetailKey("ses_next_opening"),
@@ -51,6 +62,14 @@ class AppKeysTest {
     @Test
     fun `event detail key is named EventDetail`() {
         assertEquals("EventDetail", screenName(EventDetailKey("evt_2701")))
+    }
+
+    @Test
+    fun `profile keys are named after their screens`() {
+        assertEquals(
+            listOf("Profile", "EditProfile", "Mentorships", "Settings"),
+            listOf(ProfileKey, EditProfileKey, MentorshipsKey, SettingsKey).map(::screenName),
+        )
     }
 
     @Test

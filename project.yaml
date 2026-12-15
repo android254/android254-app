@@ -18,6 +18,8 @@ modules:
   - feature/jobs/jobs-impl
   - feature/people/people-api
   - feature/people/people-impl
+  - feature/profile/profile-api
+  - feature/profile/profile-impl
   - feature/onboarding/onboarding-api
   - feature/onboarding/onboarding-impl
   - feature/talks/talks-api

@@ -243,11 +243,22 @@ What the app does today. This file describes current behaviour and is updated as
 - Android registers a `VIEW` intent filter for the scheme on a `singleTop` `MainActivity`, handled on a fresh `onCreate` and in `onNewIntent`. iOS registers the URL scheme and forwards `onOpenURL`. Both hand raw URIs to one `DeepLinkInbox`. A cold-start link is applied once the UI is composed and replaces restored state for its tab.
 - Tab labels stay readable at 360dp and 200% font size (one line, ellipsis, full label in semantics), and TalkBack announces "tab, selected".
 - A screen with state or logic has a ViewModel that never receives a navigator, toast controller, callback, `ToastMessage` or `StringResource`. Its Route collects `state` and handles every effect in `CollectEffects`, and its Content takes state fields plus `onEvent`. A screen without logic skips the ViewModel.
-- Placeholder tab roots run on `PlaceholderRootViewModel(tab)` (detail, sheet and a "Say hello" toast). Community's root is `CommunityRoute`, so the placeholder's Community-only supporting pane stays registered but nothing opens it.
+- Every tab has its own root screen. The placeholder detail opens only from a `detail` deep link, and the placeholder supporting pane and sheet stay registered but nothing opens them.
+
+## Profile (`feature/profile`)
+
+- Profile's root is `ProfileKey`. It shows the member's header, season stats, topics, badges, talks, mentorships and account. A guest sees a prompt to sign in with GitHub instead, which returns to the welcome screen.
+- Stats, topic counts and badges come from `GET /v1/me/activity` and are cached. When they can't load and nothing is cached, the screen says so and offers a retry. It never shows a made-up zero.
+- Topics are listed by how often they came up in sessions the member attended. A topic with no count shows no number.
+- "Edit topics" opens a sheet that saves only on "Save topics". A member can create up to 10 topics of their own, 2 to 30 characters each, with no links. A name that already exists picks that topic. Topics a member created don't appear in onboarding, filters or trending.
+- A newly earned badge plays its unlock motion once per member on a device, when it is on screen. Badges a member already had the first time a device loads them don't play it.
+- Edit profile keeps the fields it doesn't show (`bio`, `openToWork`, other links), because `PUT /v1/me` replaces the profile. Leaving with changes asks first.
+- Mentorships and Settings open a "Coming soon" screen until they are built.
+- In a debug build, Profile also links to the debug menu and the panel invite demo.
 
 ## Debug menu (`shared`)
 
-- In a debug build, Profile's placeholder root shows a "Debug menu" button that opens the menu as a bottom sheet (`DebugMenuKey`, screen name `DebugMenu`). With `isDebug` false the button isn't shown, and no deep link or other path opens the menu.
+- In a debug build, the end of the Profile screen shows a "Debug menu" button that opens the menu as a bottom sheet (`DebugMenuKey`, screen name `DebugMenu`). With `isDebug` false the button isn't shown, and no deep link or other path opens the menu.
 - The menu shows and sets the shared `FakeConditions`: latency (None, 500 ms, 3 s), read failure and write failure (each None, Network, Forbidden, Unknown), Offline, and Small pages (a page size of 2). Reset restores the defaults. Changes apply to every fake right away, and paged lists pick them up on their next load. They last until the process ends.
 - The RSVP scenarios include "Waitlist promoted": an RSVP is waitlisted at position 1, and its next refresh returns going and issues the ticket. Further refreshes stay going.
 

@@ -173,11 +173,11 @@ Icon(painter = painterResource(Android254Icons.Search), contentDescription = "Se
 Every string the app shows lives in `core/ui/composeResources/values/strings.xml`, one file for the whole app. The one exception is `app_name` in `androidApp/res/values/strings.xml`, because the Android manifest needs it.
 
 - Read a string only through `Android254Strings`, such as `Android254Strings.TabHome`. Never call `Res.string` outside `core/ui/src/resources/`.
-- To add a string, add a snake_case key to `strings.xml`, then an accessor in PascalCase to `Android254Strings`, such as `placeholder_say_hello` and `PlaceholderSayHello`.
+- To add a string, add a snake_case key to `strings.xml`, then an accessor in PascalCase to `Android254Strings`, such as `profile_sign_out` and `ProfileSignOut`.
 - Labels wrap rather than truncate, so every text must still fit when the translation is longer. This keeps the app ready for Swahili (`sw`).
 
 ```kotlin
-Text(text = stringResource(Android254Strings.PlaceholderRootBody, title))
+Text(text = stringResource(Android254Strings.ProfileSignedInAs, account))
 ```
 
 ### Images
@@ -641,6 +641,19 @@ A stat in a small card: a large value, with a status glyph for the non-neutral t
 ```kotlin
 StatTile(value = "8", label = "Meetups attended", tone = StatTileTone.Success)
 ```
+
+### AchievementBadge
+
+A badge a member can earn (Figma `151:11686`), in `components/AchievementBadge.kt`: a card with a round medallion, a title and a caption. An earned badge has the Kotlin gradient and a white icon. A locked one is grey with a dashed outline and a small lock.
+
+- **Use when** showing an achievement that is either earned or still locked. Lay them out three to a row, or two when the font scale is 1.5 or more, with 8dp gaps.
+- **Don't use when** the tile is a number (use `StatTile`) or a link (use `ShortcutTile`). It isn't clickable.
+
+- `AchievementBadge(title: String, caption: String, icon: DrawableResource, earned: Boolean, modifier: Modifier = Modifier, unlocking: Boolean = false)`.
+- `unlocking` plays Figma's unlock motion once (`168:14644`, 2 seconds): the lock pops off, then the gradient medallion springs in. It only applies to an earned badge. Under reduce motion the earned badge crossfades in and nothing moves.
+- TalkBack reads the tile as one item, such as "First talk, locked. Give your first talk".
+- The tile is at least `sizes.achievementMinHeight` tall. Title and caption take up to two lines each at the default font size, and grow at larger ones.
+- **Previews:** `AchievementBadgePreview` (earned and locked), `AchievementBadgeUnlockFramePreview` (the motion at set moments).
 
 ### ShortcutTile
 
@@ -1364,12 +1377,12 @@ The top app bar for a screen that isn't a tab (Figma: TopAppBar, 112:690), in `c
 
 ### LogoTopBar
 
-The top bar of a tab's root: the app logo and a title, with no navigation icon, in `components/LogoTopBar.kt`. It is `LogoTopBar(title: String, modifier)`.
+The top bar of a tab's root: the app logo and a title, with no navigation icon, in `components/LogoTopBar.kt`. It is `LogoTopBar(title: String, modifier, actions: @Composable RowScope.() -> Unit = {})`. `actions` sits at the end of the row, for an `IconButton` such as the Notifications bell.
 
 - **Use when** a tab's root screen needs its bar, such as Home ("Android254") or Community ("Community").
 - **Don't use when** the screen can go back. Use `TopBar` for that.
 - **Layout:** a row at least `sizes.topBarHeight` (64dp) tall, with `spacing.screenMargin` side padding. It holds a 36dp `AppLogo`, then, `spacing.inlineGap` away, the title in `titleLarge` and onSurface. The title is a TalkBack heading, and the logo is decorative.
-- **Previews:** `LogoTopBarPreview`.
+- **Previews:** `LogoTopBarPreview`, and `LogoTopBarActionPreview` with a trailing action.
 
 ### StepProgressHeader
 
