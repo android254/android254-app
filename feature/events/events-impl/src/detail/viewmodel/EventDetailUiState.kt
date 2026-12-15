@@ -22,6 +22,7 @@ sealed interface EventDetailUiState {
         val unresolvedAction: PendingAction? = null,
         val actionError: Boolean = false,
         val refreshing: Boolean = false,
+        val canCheckIn: Boolean = false,
     ) : EventDetailUiState {
         val seatStatus: SeatStatus get() = seatStatus(event)
     }
@@ -53,6 +54,8 @@ sealed interface EventDetailEvent {
     data object ConfirmationDismissed : EventDetailEvent
 
     data object AddToCalendarClicked : EventDetailEvent
+
+    data object CheckInClicked : EventDetailEvent
 }
 
 enum class PendingAction { Rsvp, Cancel }
@@ -67,4 +70,6 @@ sealed interface EventDetailEffect {
     data object WaitlistPromoted : EventDetailEffect
 
     data object AddToCalendarFailed : EventDetailEffect
+
+    data object OpenCheckIn : EventDetailEffect
 }

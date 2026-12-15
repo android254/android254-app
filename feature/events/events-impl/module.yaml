@@ -5,6 +5,7 @@ product:
 dependencies:
   - //feature/events/events-api
   - //feature/people/people-api
+  - //feature/checkin/checkin-api
   - //core/ui
   - //core/domain
   - //core/navigation

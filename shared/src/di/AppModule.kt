@@ -12,6 +12,7 @@ import ke.kotlinke.android254.core.network.auth.models.SupabaseConfig
 import ke.kotlinke.android254.core.network.di.networkModule
 import ke.kotlinke.android254.core.platform.di.platformModule
 import ke.kotlinke.android254.core.platform.push.PushTokenRegistration
+import ke.kotlinke.android254.feature.checkin.impl.checkInModule
 import ke.kotlinke.android254.feature.community.impl.communityModule
 import ke.kotlinke.android254.feature.events.impl.eventsModule
 import ke.kotlinke.android254.feature.home.impl.homeModule
@@ -42,6 +43,7 @@ val appModule =
         includes(placeholderNavigationModule)
         includes(homeModule)
         includes(communityModule)
+        includes(checkInModule)
         includes(eventsModule)
         includes(jobsModule)
         includes(peopleModule)

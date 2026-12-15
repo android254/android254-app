@@ -1,0 +1,37 @@
+product:
+  type: kmp/lib
+  platforms: [ android, iosArm64, iosSimulatorArm64 ]
+
+dependencies:
+  - //feature/checkin/checkin-api
+  - //core/ui
+  - //core/domain
+  - //core/navigation
+  - //core/platform
+  - $compose.runtime
+  - $compose.foundation
+  - $compose.material3
+  - $compose.ui
+  - $compose.preview
+  - $libs.kotlinx.datetime
+  - $libs.koin.core
+  - $libs.koin.compose
+  - $libs.koin.compose.viewmodel
+  - $libs.androidx.lifecycle.viewmodel.compose
+
+test-dependencies:
+  - //core/testing
+  - $libs.kotlinx.coroutines.test
+
+dependencies@android:
+  - $compose.uiTooling
+
+settings:
+  compose:
+    enabled: true
+  kotlin:
+    compilerPlugins:
+      - id: io.insert-koin.compiler.plugin
+        dependency: $libs.koin.compiler.plugin
+        options:
+          moduleId: ":feature:checkin:checkin-impl"

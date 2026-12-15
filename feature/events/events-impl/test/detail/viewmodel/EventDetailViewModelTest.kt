@@ -4,6 +4,7 @@ import ke.kotlinke.android254.core.domain.attendance.Rsvp
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
@@ -14,6 +15,7 @@ import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.conditions.RsvpScenario
 import ke.kotlinke.android254.core.testing.fakes.FakeCalendarService
 import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
@@ -38,6 +40,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -62,6 +65,56 @@ class EventDetailViewModelTest {
             val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
             assertEquals(Fixtures.meetup, content.event)
             assertEquals(Fixtures.meetupSessions.sortedBy { it.startsAt }, content.sessions)
+        }
+
+    @Test
+    fun `organiser on an upcoming in-person event can check people in`() =
+        runTest {
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.meetup.id, me = Fixtures.me.copy(isOrganiser = true))
+            runCurrent()
+            assertEquals(true, assertIs<EventDetailUiState.Content>(viewModel.state.value).canCheckIn)
+        }
+
+    @Test
+    fun `a member who is not an organiser cannot check people in`() =
+        runTest {
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.meetup.id, me = Fixtures.me.copy(isOrganiser = false))
+            runCurrent()
+            assertEquals(false, assertIs<EventDetailUiState.Content>(viewModel.state.value).canCheckIn)
+        }
+
+    @Test
+    fun `an organiser cannot check people in once the event has ended`() =
+        runTest {
+            val viewModel =
+                viewModel(
+                    FakeEventRepository(),
+                    Fixtures.meetup.id,
+                    me = Fixtures.me.copy(isOrganiser = true),
+                    now = Fixtures.meetup.endsAt + 1.seconds,
+                )
+            runCurrent()
+            assertEquals(false, assertIs<EventDetailUiState.Content>(viewModel.state.value).canCheckIn)
+        }
+
+    @Test
+    fun `an organiser sees no content for an online event so cannot check in`() =
+        runTest {
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.onlineEvent.id, me = Fixtures.me.copy(isOrganiser = true))
+            runCurrent()
+            assertIs<EventDetailUiState.UnsupportedOnline>(viewModel.state.value)
+        }
+
+    @Test
+    fun `check in clicked opens check in`() =
+        runTest {
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.meetup.id, me = Fixtures.me.copy(isOrganiser = true))
+            runCurrent()
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            viewModel.onEvent(EventDetailEvent.CheckInClicked)
+            runCurrent()
+            assertEquals(listOf<EventDetailEffect>(EventDetailEffect.OpenCheckIn), effects)
         }
 
     @Test
@@ -799,5 +852,16 @@ class EventDetailViewModelTest {
         eventId: EventId,
         rsvps: RsvpRepository = FakeRsvpRepository(FakeSession(), rsvps = emptyMap(), tickets = emptyMap()),
         calendar: FakeCalendarService = FakeCalendarService(),
-    ) = EventDetailViewModel(events, rsvps, calendar, eventId)
+        me: Member = Fixtures.me,
+        now: Instant = Instant.parse("2027-01-01T00:00:00Z"),
+    ) = EventDetailViewModel(
+        events,
+        rsvps,
+        calendar,
+        FakeMemberRepository(FakeSession(), members = listOf(me)),
+        eventId,
+        object : Clock {
+            override fun now(): Instant = now
+        },
+    )
 }

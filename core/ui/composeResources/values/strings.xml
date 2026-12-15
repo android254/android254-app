@@ -71,6 +71,7 @@
     <string name="event_detail_cancel_rsvp">Cancel RSVP</string>
     <string name="event_detail_ticket">Show my ticket</string>
     <string name="event_detail_add_calendar">Add to calendar</string>
+    <string name="event_detail_check_in">Check people in</string>
     <string name="event_detail_cancel_title">Cancel your RSVP?</string>
     <string name="event_detail_cancel_body">Your place will be given to someone on the waitlist.</string>
     <string name="event_detail_cancel_waitlist_body">You’ll lose your place on the waitlist.</string>
@@ -635,4 +636,20 @@
     <string name="ticket_error_title">Couldn’t load your ticket</string>
     <string name="ticket_error_body">Check your connection and try again.</string>
     <string name="ticket_try_again">Try again</string>
+    <string name="checkin_scanner_title">Check people in</string>
+    <string name="checkin_scanner_hint">Point the camera at the ticket’s QR code</string>
+    <string name="checkin_scanner_checking">Checking the ticket…</string>
+    <string name="checkin_scanner_type_code">Type the code instead</string>
+    <string name="checkin_permission_title">Allow camera access</string>
+    <string name="checkin_permission_body">The camera reads each ticket’s QR code at the door.</string>
+    <string name="checkin_permission_action">Allow camera</string>
+    <string name="checkin_denied_title">The camera is off</string>
+    <string name="checkin_denied_body">Turn it on in your phone’s settings, or type the ticket’s code instead.</string>
+    <string name="checkin_result_checked_in">Checked in</string>
+    <string name="checkin_result_already_title">Already checked in</string>
+    <string name="checkin_result_already_body">First checked in at %1$s</string>
+    <string name="checkin_result_not_on_list">Not on the list</string>
+    <string name="checkin_result_not_on_list_body">No ticket for this event matches %1$s.</string>
+    <string name="checkin_result_not_on_list_body_no_code">No ticket for this event matches this code.</string>
+    <string name="checkin_result_scan_next">Scan next</string>
 </resources>

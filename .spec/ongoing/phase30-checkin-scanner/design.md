@@ -34,3 +34,8 @@
 **Decision:** The copy in `spec.md` is a draft. The implementer follows it, and the main session compares the device screenshots with the Figma frames (Scanner / Checked in, Already checked in, Not on the list; Result=…; Tabletop — Idle) before each PR and lists copy or layout fixes.
 **Why:** The Figma connector hit its plan's call limit while planning.
 **Tradeoff:** Possibly one fix round per UI PR.
+
+### A QR code that isn't a ticket gets its own message
+**Decision:** When a scan returns `Validation` (the payload isn't an Android254 ticket), the scanner shows "This isn’t an Android254 ticket" with "Scan next", separate from Not on the list and from the connection error. Decided by the maintainer on 2026-12-15, after testing on a phone.
+**Why:** A random QR code showed nothing at all, and the plan would have shown it as a connection error. Not on the list would suggest a real ticket that isn't registered.
+**Tradeoff:** One more state with its own copy and preview, added in Tasks 11–12.
