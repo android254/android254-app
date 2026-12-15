@@ -2,7 +2,7 @@
 
 ## Current state
 
-All 8 tasks are done, uncommitted, on `docs/phase32-profile`. The new migrations and functions are only on the local Supabase stack, not on staging or production.
+All 8 tasks are done and in PR #225, on `feat/profile-own-topics-badges`. Staging has both migrations and the new `me` and `topics` functions. Its `members`, `chapters`, `events` and `sessions` functions are still the earlier version, so other members' profiles there don't include the new fields or created topics yet. Production has none of this.
 
 Checked on 2026-12-15: all Android tests, lint and the Android build pass. On an emulator in demo mode, `profile` and `panel-invite` pass in light and dark at font 1.0 and 2.0, and `event-rsvp` and `event-waitlist` pass in light at 1.0.
 
