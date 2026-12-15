@@ -109,7 +109,7 @@ class HomeViewModel(
             HomeEvent.JobsClicked -> openCommunity(CommunityTabOrder.JOBS)
             HomeEvent.PeopleClicked -> openCommunity(CommunityTabOrder.PEOPLE)
             HomeEvent.QuickConnectClicked -> sendEffect(HomeEffect.OpenTab(TopLevelDestination.Community))
-            HomeEvent.SubmitTalkClicked -> sendEffect(HomeEffect.Navigate(SubmitTalkKey))
+            HomeEvent.SubmitTalkClicked -> sendEffect(HomeEffect.Navigate(SubmitTalkKey()))
             HomeEvent.RetryClicked -> retry()
             HomeEvent.ChapterSwitcherClicked -> sheetOpen.value = true
             HomeEvent.ChapterSheetDismissed -> sheetOpen.value = false

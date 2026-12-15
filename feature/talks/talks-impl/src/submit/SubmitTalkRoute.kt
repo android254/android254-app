@@ -20,6 +20,7 @@ import ke.kotlinke.android254.feature.talks.api.TalkDetailsKey
 import ke.kotlinke.android254.feature.talks.impl.invite.InviteSpeakerSheet
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 /**
  * The Submit a talk screen: builds its ViewModel from the injected repositories, shows its toasts, and leaves the flow
@@ -27,8 +28,8 @@ import org.koin.compose.viewmodel.koinViewModel
  * the sheet closes the ViewModel reads the panel again.
  */
 @Composable
-internal fun SubmitTalkRoute() {
-    val viewModel: SubmitTalkViewModel = koinViewModel()
+internal fun SubmitTalkRoute(submissionId: TalkSubmissionId? = null) {
+    val viewModel: SubmitTalkViewModel = koinViewModel { parametersOf(submissionId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val onPitch = rememberWideLayout() == WideLayout.Expanded
     LaunchedEffect(onPitch) {

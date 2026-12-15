@@ -96,12 +96,12 @@ Figma: `TalkStatusStep` `2455:10586`, and the timeline in `2456:9916`.
 **Files:** `feature/talks/talks-api/src/TalksKeys.kt` (edit), `shared/src/navigation/AppKeys.kt` (edit), `shared/test/navigation/TalksKeysTest.kt` (edit), `feature/talks/talks-impl/src/TalksModule.kt` (edit), `feature/talks/talks-impl/src/submit/SubmitTalkRoute.kt` (edit), `feature/talks/talks-impl/src/submit/SubmitTalkViewModel.kt` (edit), `feature/talks/talks-impl/test/submit/SubmitTalkViewModelTest.kt` (edit), `feature/home/home-impl/src/home/viewmodel/HomeViewModel.kt` (edit), `feature/home/home-impl/test/home/viewmodel/HomeViewModelTest.kt` (edit)
 **Pattern:** `TalkDetailsKey` in `feature/talks/talks-api/src/TalksKeys.kt`
 
-- [ ] Add `@Serializable data object MyTalksKey : NavKey` and change `SubmitTalkKey` to `@Serializable data class SubmitTalkKey(val submissionId: String? = null) : NavKey`. Register both in `talksKeyRegistration`, and map `MyTalksKey` to the screen name "MyTalks" in `AppKeys.kt`.
-- [ ] Pass the key's ID to `SubmitTalkViewModel` (a `parametersOf` lambda in `TalksModule`, with the existing one-line comment style), which calls `startSubmission(id)`.
-- [ ] Update `HomeViewModel` to send `SubmitTalkKey()` for now (task 15 switches it to My talks), and fix its test.
-- [ ] Tests: `TalksKeysTest` round-trips `MyTalksKey` and `SubmitTalkKey` with and without an ID and checks both screen names; `SubmitTalkViewModelTest` opens a given draft by ID with its fields, and starts a blank draft without one.
-- [ ] Check: `./kotlin test -p android --include-module=talks-impl --include-module=home-impl --include-module=shared`
-- [ ] Commit: `feat(talks): My talks key and opening a chosen talk in the form`
+- [x] Add `@Serializable data object MyTalksKey : NavKey` and change `SubmitTalkKey` to `@Serializable data class SubmitTalkKey(val submissionId: String? = null) : NavKey`. Register both in `talksKeyRegistration`, and map `MyTalksKey` to the screen name "MyTalks" in `AppKeys.kt`.
+- [x] Pass the key's ID to `SubmitTalkViewModel` (a `parametersOf` lambda in `TalksModule`, with the existing one-line comment style), which calls `startSubmission(id)`.
+- [x] Update `HomeViewModel` to send `SubmitTalkKey()` for now (task 15 switches it to My talks), and fix its test.
+- [x] Tests: `TalksKeysTest` round-trips `MyTalksKey` and `SubmitTalkKey` with and without an ID and checks both screen names; `SubmitTalkViewModelTest` opens a given draft by ID with its fields, and starts a blank draft without one.
+- [x] Check: `./kotlin test -p android --include-module=talks-impl --include-module=home-impl --include-module=shared`
+- [x] Commit: `feat(talks): My talks key and opening a chosen talk in the form`
 
 ### Task 7: My talks presentation
 **Serves:** R6

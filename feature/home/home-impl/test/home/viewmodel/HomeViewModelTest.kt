@@ -246,7 +246,7 @@ class HomeViewModelTest {
             viewModel.onEvent(HomeEvent.MeetupClicked)
 
             assertEquals(
-                listOf(HomeEffect.Navigate(SubmitTalkKey), HomeEffect.OpenTab(TopLevelDestination.Events)),
+                listOf(HomeEffect.Navigate(SubmitTalkKey()), HomeEffect.OpenTab(TopLevelDestination.Events)),
                 viewModel.effects.flow
                     .take(2)
                     .toList(),

@@ -15,6 +15,7 @@ import ke.kotlinke.android254.feature.profile.api.EditProfileKey
 import ke.kotlinke.android254.feature.profile.api.MentorshipsKey
 import ke.kotlinke.android254.feature.profile.api.ProfileKey
 import ke.kotlinke.android254.feature.profile.api.SettingsKey
+import ke.kotlinke.android254.feature.talks.api.MyTalksKey
 import ke.kotlinke.android254.feature.talks.api.PanelInviteKey
 import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
 import ke.kotlinke.android254.feature.talks.api.TalkDetailsKey
@@ -104,7 +105,8 @@ fun screenName(key: NavKey): String =
         is PlaceholderSupporting -> "${key.tab.name}Supporting"
         is PlaceholderSheet -> "${key.tab.name}Sheet"
         DebugMenuKey -> "DebugMenu"
-        SubmitTalkKey -> "SubmitTalk"
+        is SubmitTalkKey -> "SubmitTalk"
+        MyTalksKey -> "MyTalks"
         is PanelInviteKey -> "PanelInvite"
         is TalkDetailsKey -> "TalkDetails"
         is EventDetailKey -> "EventDetail"

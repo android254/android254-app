@@ -6,13 +6,11 @@ import ke.kotlinke.android254.core.domain.common.SyncStatus
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.people.summary
-import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
 import ke.kotlinke.android254.core.domain.talks.PanelRole
-import ke.kotlinke.android254.core.domain.talks.SubmissionStart
 import ke.kotlinke.android254.core.domain.talks.TalkField
 import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.domain.talks.TalkLevel
@@ -133,6 +131,7 @@ class SubmitTalkViewModelTest {
             val talks = FakeTalkSubmissionRepository(FakeSession(), submissions = listOf(Fixtures.talkSubmissions.first()))
             val viewModel =
                 SubmitTalkViewModel(
+                    submissionId = null,
                     talks = talks,
                     topics = FakeTopicRepository(FakeSession()),
                     members = FakeMemberRepository(FakeSession(), members = Fixtures.members),
@@ -140,6 +139,24 @@ class SubmitTalkViewModelTest {
                 )
 
             assertEquals("", viewModel.state.value.title)
+        }
+
+    @Test
+    fun `a given draft id opens that draft with its fields`() =
+        runTest {
+            val chosen = Fixtures.talkSubmissions.first()
+            val other = chosen.copy(id = TalkSubmissionId("other-draft"), title = "Another talk")
+            val talks = FakeTalkSubmissionRepository(FakeSession(), submissions = listOf(other, chosen))
+            val viewModel =
+                SubmitTalkViewModel(
+                    submissionId = chosen.id,
+                    talks = talks,
+                    topics = FakeTopicRepository(FakeSession()),
+                    members = FakeMemberRepository(FakeSession(), members = Fixtures.members),
+                    analytics = RecordingAnalytics(),
+                )
+
+            assertEquals(chosen.title, viewModel.state.value.title)
         }
 
     @Test
@@ -538,13 +555,6 @@ class SubmitTalkViewModelTest {
     /** The draft as the repository holds it after a save. */
     private suspend fun FakeTalkSubmissionRepository.saved(draft: TalkSubmission): TalkSubmission = (observeSubmission(draft.id).first() as DomainResult.Success).value
 
-    private class StartingTalk(
-        private val talks: FakeTalkSubmissionRepository,
-        private val id: TalkSubmissionId,
-    ) : TalkSubmissionRepository by talks {
-        override suspend fun startSubmission(id: TalkSubmissionId?): DomainResult<SubmissionStart> = talks.startSubmission(id ?: this.id)
-    }
-
     private fun viewModel(
         draft: TalkSubmission,
         conditions: FakeConditions = FakeConditions(),
@@ -563,7 +573,8 @@ class SubmitTalkViewModelTest {
             ),
     ): SubmitTalkViewModel =
         SubmitTalkViewModel(
-            talks = StartingTalk(talks, draft.id),
+            submissionId = draft.id,
+            talks = talks,
             topics = FakeTopicRepository(session),
             members = FakeMemberRepository(session, members = members),
             analytics = analytics,

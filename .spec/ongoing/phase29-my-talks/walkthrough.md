@@ -2,8 +2,9 @@
 
 ## Current state
 
-- Done: tasks 1–4, the data layer, and task 5 (`StatusTimeline` in `core/ui`).
-- Next: task 6 (keys and opening a chosen talk; Sonnet).
+- Done: tasks 1–4 (the data layer), 5 (`StatusTimeline`) and 6 (`MyTalksKey`, `SubmitTalkKey(submissionId)`).
+- Next: task 7 (My talks row presentation).
+- `MyTalksKey` has no screen yet (task 9). Home still opens the form with `SubmitTalkKey()` until task 15.
 - To check by eye: `StatusTimelinePreview` in Android Studio (connectors between steps, light, dark, 200%) against
   Figma `2455:10586`.
 - Models: Haiku ran out of turns on both `core/data` tasks (2 and 4). Start tasks 6, 8, 11 and 13 on Sonnet; keep
@@ -32,6 +33,7 @@
   unknown ID → `NotFound`).
 - Task 5: `./kotlin test -p android --include-module=ui`; open `StatusTimelinePreview` in Android Studio and compare
   it with Figma `2455:10586`.
+- Task 6: `./kotlin test -p android --include-module=talks-impl --include-module=home-impl --include-module=shared`.
 
 ## Changes by task
 
@@ -86,6 +88,17 @@
   connector) and weren't checked against Figma's variables.
 - Fix round: the step Row is intrinsic-height and the marker column fills it, so connectors reach the next step (from
   layout rules; not rendered). README sizes row and preview annotation name fixed.
+
+### Task 6: Keys and opening a chosen talk
+- `MyTalksKey` (data object) and `SubmitTalkKey(submissionId: String? = null)` (data class), both registered;
+  `screenName` maps them to "MyTalks" and "SubmitTalk".
+- `SubmitTalkViewModel(submissionId: TalkSubmissionId?, …)` calls `startSubmission(submissionId)`. Its Koin binding is
+  now a `parametersOf` lambda with `params.getOrNull()`, covered by the existing reason comment.
+  `SubmitTalkRoute(submissionId)` passes it.
+- `HomeViewModel` sends `SubmitTalkKey()`. The test's `StartingTalk` wrapper is gone; tests pass `submissionId`, and a
+  new test opens a given draft with its fields.
+- Reviewer NOTE: no test asserts a blank draft when `submissionId` is null (task 2's fake test covers it at the
+  repository level). Implemented on Sonnet, as planned.
 
 ## Deviations from spec
 

@@ -15,17 +15,16 @@ import ke.kotlinke.android254.feature.talks.impl.panelinvite.PanelInviteViewMode
 import ke.kotlinke.android254.feature.talks.impl.submit.SubmitTalkRoute
 import ke.kotlinke.android254.feature.talks.impl.submit.SubmitTalkViewModel
 import org.koin.core.module.dsl.viewModel
-import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 /** The talks feature's entries and saved-state keys. Its screens are placeholders until their tasks land. */
 val talksModule =
     module {
-        navigation<SubmitTalkKey> { SubmitTalkRoute() }
+        navigation<SubmitTalkKey> { key -> SubmitTalkRoute(submissionId = key.submissionId?.let(::TalkSubmissionId)) }
         navigation<PanelInviteKey> { key -> PanelInviteRoute(submissionId = TalkSubmissionId(key.submissionId)) }
         navigation<TalkDetailsKey> { key -> TalkDetailsRoute(submissionId = TalkSubmissionId(key.submissionId)) }
-        viewModelOf(::SubmitTalkViewModel)
-        // A lambda, because the Koin compiler plugin can't resolve submissionId from a constructor reference: it arrives with parametersOf.
+        // A lambda, because the Koin compiler plugin can't resolve submissionId from a constructor reference: it arrives with parametersOf (the submission to open, absent for a new draft).
+        viewModel { params -> SubmitTalkViewModel(params.getOrNull(), get(), get(), get(), get()) }
         viewModel { params -> InviteSpeakerViewModel(params.get(), get(), get(), get()) }
         viewModel { params -> PanelInviteViewModel(params.get(), get(), get()) }
         viewModel { params -> TalkDetailsViewModel(params.get(), get(), get()) }

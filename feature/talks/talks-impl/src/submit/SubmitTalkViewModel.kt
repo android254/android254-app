@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import ke.kotlinke.android254.core.domain.analytics.Analytics
 import ke.kotlinke.android254.core.domain.common.SyncStatus
 import ke.kotlinke.android254.core.domain.ids.MemberId
+import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.people.firstName
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
@@ -22,12 +23,14 @@ import kotlinx.coroutines.launch
  * Drives the Submit a talk flow: starts or resumes the viewer's draft, checks each step before the author moves on,
  * saves drafts, and submits the talk for review.
  *
+ * @param submissionId the draft to open, or null to start a new one.
  * @param talks the viewer's talk submissions.
  * @param topics the topics the author can pick from.
  * @param members the signed-in member, whose first name greets the author.
  * @param analytics records the draft saves and the submission.
  */
 class SubmitTalkViewModel(
+    private val submissionId: TalkSubmissionId?,
     private val talks: TalkSubmissionRepository,
     private val topics: TopicRepository,
     private val members: MemberRepository,
@@ -180,7 +183,7 @@ class SubmitTalkViewModel(
     private fun load() {
         viewModelScope.launch {
             setState { copy(loading = true, error = false) }
-            when (val result = talks.startSubmission()) {
+            when (val result = talks.startSubmission(submissionId)) {
                 is DomainResult.Success -> {
                     val start = result.value
                     draft = start.draft
