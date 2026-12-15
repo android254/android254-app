@@ -27,7 +27,7 @@ import ke.kotlinke.android254.feature.home.impl.home.viewmodel.HomeEvent
 import ke.kotlinke.android254.feature.home.impl.home.viewmodel.HomeUiState
 import org.jetbrains.compose.resources.stringResource
 
-private const val EXPANDED_MAIN_WEIGHT = 1.6f
+internal const val EXPANDED_MAIN_WEIGHT = 1.6f
 
 @Composable
 internal fun HomeContent(
@@ -68,15 +68,25 @@ internal fun HomeContent(
                 .padding(PaddingValues(horizontal = wideLayout.sideMargin(), vertical = spacing.space16)),
             verticalArrangement = Arrangement.spacedBy(spacing.sectionGap),
         ) {
-            HomeHeaderSection(
-                chapterName = state.chapterName,
-                greeting = state.greeting,
-                onChapterSwitcherClick = { onEvent(HomeEvent.ChapterSwitcherClicked) },
-            )
-            if (wideLayout == WideLayout.Expanded) {
-                ExpandedHomeBody(state, onEvent)
+            val eventDay = state.eventDay
+            if (eventDay != null) {
+                HomeEventDayBody(
+                    eventDay = eventDay,
+                    firstName = state.greeting.firstName,
+                    wideLayout = wideLayout,
+                    onEvent = onEvent,
+                )
             } else {
-                CompactHomeBody(state, onEvent)
+                HomeHeaderSection(
+                    chapterName = state.chapterName,
+                    greeting = state.greeting,
+                    onChapterSwitcherClick = { onEvent(HomeEvent.ChapterSwitcherClicked) },
+                )
+                if (wideLayout == WideLayout.Expanded) {
+                    ExpandedHomeBody(state, onEvent)
+                } else {
+                    CompactHomeBody(state, onEvent)
+                }
             }
         }
     }

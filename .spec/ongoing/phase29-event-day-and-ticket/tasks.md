@@ -186,12 +186,12 @@ Heavy task: dispatch the implementer on Sonnet. Read `core/ui/README.md` (Sectio
 **Files:** `feature/home/home-impl/src/home/HomeEventDayBody.kt` (new), `feature/home/home-impl/src/home/HomeContent.kt` (edit)
 **Pattern:** `CompactHomeBody` and `ExpandedHomeBody` in `HomeContent.kt`
 
-- [ ] `HomeEventDayBody(eventDay, firstName, wideLayout, onEvent)` shows the header, ticket card, now and next, venue and host, in that order and `sectionGap` apart.
-- [ ] From 840dp (`WideLayout.Expanded`), the ticket card and now and next are on the left, and the venue and host on the right, with `ExpandedHomeBody`'s weights.
-- [ ] In `HomeContent`, show it in place of the header and body when `state.eventDay` isn't null. The top bar, scrolling and margins stay shared. Otherwise nothing changes.
-- [ ] Add previews: full event day, one without a ticket, and one after the last session, with `@Android254ScreenPreviews`; and the full one with `@Android254WidePreviews`.
-- [ ] Check: `./kotlin test -p android --include-module=home-impl`; `./kotlin build -m androidApp -p android`; compare the previews with Figma `199:6970` and `199:21833`.
-- [ ] Commit: `feat(home): show event-day mode on Home`
+- [x] `HomeEventDayBody(eventDay, firstName, wideLayout, onEvent)` shows the header, ticket card, now and next, venue and host, in that order and `sectionGap` apart.
+- [x] From 840dp (`WideLayout.Expanded`), the ticket card and now and next are on the left, and the venue and host on the right, with `ExpandedHomeBody`'s weights.
+- [x] In `HomeContent`, show it in place of the header and body when `state.eventDay` isn't null. The top bar, scrolling and margins stay shared. Otherwise nothing changes.
+- [x] Add previews: full event day, one without a ticket, and one after the last session, with `@Android254ScreenPreviews`; and the full one with `@Android254WidePreviews`.
+- [x] Check: `./kotlin test -p android --include-module=home-impl`; `./kotlin build -m androidApp -p android`; compare the previews with Figma `199:6970` and `199:21833`.
+- [x] Commit: `feat(home): show event-day mode on Home`
 
 ### Task 11: Demo event day
 **Serves:** R10

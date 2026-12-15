@@ -22,6 +22,8 @@
    Suggested: check them against Figma when the event-day screenshots come in.
 7. The Wi-Fi row shows a plain icon and the directions row an icon on a tile, because they're built from different shared rows.
    Suggested: compare with Figma in the screenshots, and change the Wi-Fi row only if Figma uses tiles for both.
+8. Event-day mode ends when the meetup ends (12:00 in the demo data), not at midnight. Home's next-meetup query drops a meetup once its end time has passed, and Home then shows the next one.
+   Suggested: keep it, since there's nothing left to show for the day. Moving it to midnight would mean changing the shared next-meetup query.
 
 ## Deviations from spec
 
@@ -58,11 +60,11 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 
 ## Current state
 
-- Done: tasks 1 to 9. PR 1 (#215) and PR 2 (#216) are merged.
-- Now: PR 3 (#99, tasks 6 to 11) on branch `feat/event-day-home`. Next is task 10.
+- Done: tasks 1 to 10. PR 1 (#215) and PR 2 (#216) are merged.
+- Now: PR 3 (#99, tasks 6 to 11) on branch `feat/event-day-home`. Next is task 11.
 - The maintainer confirmed on a phone that the ticket brightens the screen, its QR code scans, and the largest font scrolls to the end. They didn't say whether the brightness drops back on leaving.
 - After task 11, stop and give the maintainer PR 3's screenshot list from `tasks.md`.
-- Known issues: iOS can't be built here. `QrScanner.android.kt:94` has an existing `@OptIn` build warning. `kotlin.bat build` has no quiet flag, so send its output to a log. `kotlin.bat test` can print its JUnit summary and then never exit: run it with a timeout, read the summary, and stop only the process you started.
+- Known issues: iOS can't be built here. `QrScanner.android.kt:94` has an existing `@OptIn` build warning. `kotlin.bat build` has no quiet flag, so send its output to a log. `kotlin.bat test` can print its JUnit summary and then never exit: run it with a timeout, read the summary, and stop only the process you started. With several modules, check each module's own count (`home-impl` has 68 tests, `shared` 132). A ViewModel test with a fixed clock never finishes once event-day mode is on: use `movingClock`.
 
 ## Changes by task
 
@@ -114,3 +116,9 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 - `Android254Strings` passed detekt's `LargeClass` limit, so `config/detekt/detekt.yml` raises it to 800.
 - On Sonnet from the start. Review passed; one fix round for the detekt change and a full test run.
 - Nobody has looked at the previews yet.
+
+### Task 10: Event-day Home
+- `HomeEventDayBody` in `home-impl/src/home/` shows the sections in order, with two columns from 840dp. `HomeContent` shows it in place of the usual header and body when `eventDay` is set. `EXPANDED_MAIN_WEIGHT` is now internal.
+- On Sonnet. Passed review first time.
+- Found while checking it: `home-impl`'s tests had hung since task 8, and the reports' "132 passed" was `shared` alone. Six tests had a clock that never moved, so the wait loop never ended. They now use `movingClock`, and two tests that had never run were corrected. That fix is its own commit, `test(home): stop the event-day tests from hanging`. All 68 pass, and `HomeViewModel` didn't change.
+- Nobody has compared the previews with Figma `199:6970` and `199:21833` yet.
