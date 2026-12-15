@@ -189,7 +189,14 @@ internal fun VenueSection(
         ListItem(
             headline = venue.address,
             supporting = venue.directions,
-            leading = { ListItemIcon(icon = Android254Icons.LocationOn) },
+            leading = {
+                Icon(
+                    painter = painterResource(Android254Icons.LocationOn),
+                    contentDescription = null,
+                    modifier = Modifier.size(Android254Theme.sizes.iconLg),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
             trailing =
                 if (venue.mapUrl != null) {
                     {
@@ -223,7 +230,7 @@ internal fun HostSection(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
         SectionHeader(title = stringResource(Android254Strings.HomeTodaysHost))
         SponsorRow(
-            label = stringResource(Android254Strings.HomeHostedBy),
+            label = stringResource(Android254Strings.HomeHostedBy).uppercase(),
             name = host.name,
             roleLine = host.description ?: stringResource(Android254Strings.HomeVenuePartner),
             onClick = onClick,
