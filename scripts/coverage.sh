@@ -15,6 +15,10 @@ LOG="${TMPDIR:-/tmp}/donatello-coverage.log"
 
 fail() {
   echo "$1" >&2
+  if [ -s "$LOG" ]; then
+    echo "--- Last 60 lines of $LOG ---" >&2
+    tail -n 60 "$LOG" >&2
+  fi
   echo "Full log: $LOG" >&2
   exit 1
 }
