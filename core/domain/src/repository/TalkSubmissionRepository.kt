@@ -69,6 +69,33 @@ interface TalkSubmissionRepository {
     suspend fun submit(id: TalkSubmissionId): DomainResult<TalkSubmission>
 
     /**
+     * Saves changes to a submitted talk while the call for speakers is open.
+     *
+     * Returns: `Success` with the talk, `Submitted` with `editedAt` set to now. `Failure` with `Validation`, where
+     * `field` names the first missing field and nothing is stored, `Conflict` (the talk isn't `Submitted`, or the call
+     * has closed), `NotFound`, `Unauthorized` or `Network`.
+     * When the server can't be reached, the change is stored and this returns `Success` with `sync = Pending`; it is
+     * sent later. When the server rejects the change, the edited talk is kept with `sync = Failed(error)`.
+     *
+     * Guest: `Failure(Unauthorized)`.
+     *
+     * @param submission the submitted talk with the changes to save.
+     */
+    suspend fun saveChanges(submission: TalkSubmission): DomainResult<TalkSubmission>
+
+    /**
+     * Throws away the local changes to a submitted talk and takes the server's version.
+     *
+     * Returns: `Success` with the server's talk, `sync = Synced`. `Failure` with `Network` when the server can't be
+     * reached, in which case the local talk is left as it was, `NotFound` or `Unauthorized`.
+     *
+     * Guest: `Failure(Unauthorized)`.
+     *
+     * @param id the talk to restore.
+     */
+    suspend fun discardChange(id: TalkSubmissionId): DomainResult<TalkSubmission>
+
+    /**
      * Starts a submission: a new draft, or the talk with the given [id].
      *
      * Returns: `Success` with a [SubmissionStart]. With no [id], it is always a new draft with a fresh ID, format

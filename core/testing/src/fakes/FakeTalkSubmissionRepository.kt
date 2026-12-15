@@ -10,6 +10,7 @@ import ke.kotlinke.android254.core.domain.people.summary
 import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
 import ke.kotlinke.android254.core.domain.talks.PanelInvitation
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
@@ -56,6 +58,10 @@ private const val ALREADY_SUBMITTED = "This talk has already been submitted"
  *   waiting on the device to be sent. Defaults to false, which leaves the talk's sync status unchanged.
  * @param submitError when set, every [submit] fails with this error, before any other check, while saves still succeed.
  *   It lets a test fail the submit itself, which the save before it would otherwise hide. Defaults to null, which is off.
+ * @param editError when set, every [saveChanges] that passes its checks is rejected with this error: the edited talk is
+ *   kept with `sync = Failed(error)` and the call fails. Defaults to null, which is off.
+ * @param clock the time [saveChanges] stamps and checks against the close of the call for speakers. Defaults to a fixed
+ *   clock at [Fixtures.fixedNow].
  */
 class FakeTalkSubmissionRepository(
     private val session: FakeSession,
@@ -65,9 +71,15 @@ class FakeTalkSubmissionRepository(
     private val conditions: FakeConditions = FakeConditions(),
     private val queueSubmits: Boolean = false,
     private val submitError: DomainError? = null,
+    private val editError: DomainError? = null,
+    private val clock: Clock =
+        object : Clock {
+            override fun now(): Instant = Fixtures.fixedNow
+        },
 ) : TalkSubmissionRepository {
     private val store = MutableStateFlow(submissions)
     private val invitationStore = MutableStateFlow(invitations)
+    private val serverCopies = submissions.associateBy { it.id }.toMutableMap()
     private var draftCount = 0
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -101,6 +113,10 @@ class FakeTalkSubmissionRepository(
     override suspend fun saveDraft(submission: TalkSubmission): DomainResult<TalkSubmission> = conditions.call { saveDraftIfAllowed(submission) }
 
     override suspend fun submit(id: TalkSubmissionId): DomainResult<TalkSubmission> = conditions.call { submitIfAllowed(id) }
+
+    override suspend fun saveChanges(submission: TalkSubmission): DomainResult<TalkSubmission> = conditions.call { saveChangesIfAllowed(submission) }
+
+    override suspend fun discardChange(id: TalkSubmissionId): DomainResult<TalkSubmission> = conditions.call { discardChangeIfAllowed(id) }
 
     override suspend fun startSubmission(id: TalkSubmissionId?): DomainResult<SubmissionStart> = conditions.call { startSubmissionIfAllowed(id) }
 
@@ -191,7 +207,46 @@ class FakeTalkSubmissionRepository(
                     },
             )
         replace(submitted)
+        serverCopies[submitted.id] = submitted
         return DomainResult.Success(submitted)
+    }
+
+    private fun saveChangesIfAllowed(submission: TalkSubmission): DomainResult<TalkSubmission> {
+        if (session.signedInMemberId == null) {
+            return DomainResult.Failure(DomainError.Unauthorized)
+        }
+        submission.missingFields().firstOrNull()?.let { missing ->
+            return DomainResult.Failure(
+                DomainError.Validation(field = missing.fieldName(), reason = "The ${missing.fieldName()} is missing"),
+            )
+        }
+        val existing = find(submission.id) ?: return DomainResult.Failure(DomainError.NotFound)
+        val status = existing.status as? TalkSubmissionStatus.Submitted
+        val now = clock.now()
+        if (status == null) {
+            return DomainResult.Failure(DomainError.Conflict(reason = "Only a submitted talk can be edited"))
+        }
+        if (now > CallForSpeakers.closesAt) {
+            return DomainResult.Failure(DomainError.Conflict(reason = "The call for speakers has closed"))
+        }
+        val edited = submission.copy(status = status.copy(editedAt = now), sync = SyncStatus.Synced)
+        editError?.let { error ->
+            replace(edited.copy(sync = SyncStatus.Failed(error)))
+            return DomainResult.Failure(error)
+        }
+        replace(edited)
+        serverCopies[edited.id] = edited
+        return DomainResult.Success(edited)
+    }
+
+    private fun discardChangeIfAllowed(id: TalkSubmissionId): DomainResult<TalkSubmission> {
+        if (session.signedInMemberId == null) {
+            return DomainResult.Failure(DomainError.Unauthorized)
+        }
+        val server = serverCopies[id] ?: return DomainResult.Failure(DomainError.NotFound)
+        val restored = server.copy(sync = SyncStatus.Synced)
+        replace(restored)
+        return DomainResult.Success(restored)
     }
 
     private fun startSubmissionIfAllowed(id: TalkSubmissionId?): DomainResult<SubmissionStart> {

@@ -2,8 +2,9 @@
 
 ## Current state
 
-- Done: tasks 1–2 (status shape and fixtures; list order and `startSubmission(id)`).
-- Next: task 3 (saving and discarding changes; Sonnet).
+- Done: tasks 1–3 (status shape and fixtures; list order and `startSubmission(id)`; `saveChanges` and
+  `discardChange`).
+- Next: task 4 (reuse as a new draft).
 - Until task 6: `SubmitTalkViewModel` calls `startSubmission()` with no ID, so the form always opens a new draft.
 - Turn limits: implementers hit their 25-turn limit with a build still running in the background. Tell them to run
   the Check and lint in the foreground and report only after they finish.
@@ -20,6 +21,8 @@
 - Task 2: `./kotlin test -p android --include-module=local --include-module=data --include-module=testing
   --include-module=talks-impl` (order for both `decidedFirst` values, new draft with a draft present, start by ID,
   unknown ID → `NotFound`).
+- Task 3: `./kotlin test -p android --include-module=data --include-module=testing` (save: success, queued, rejected,
+  missing field, closed call, not submitted, re-sent; discard: online and offline).
 
 ## Changes by task
 
@@ -47,6 +50,18 @@
 - Escalated to Sonnet: Haiku ran out of turns partway. A fix round then fixed two `data` tests that didn't compile and
   a `BracesOnIfStatements` lint error in the fake.
 
+### Task 3: Saving and discarding changes to a submitted talk
+- `saveChanges` checks the first missing field, then `NotFound`, then `Conflict` (not `Submitted`, or after
+  `CallForSpeakers.closesAt`), stores the row with the new pending op `EDIT` (`PENDING_EDIT`) and pushes through PUT.
+  `resendUnsynced` re-sends `EDIT` rows. A rejection keeps the edited row `Failed(error)` and `Submitted`.
+- `discardChange` fetches the talk, stores it as server-confirmed and reads it back; a failure leaves the row alone.
+- Fake: `editError: DomainError?`, a `clock` defaulting to `Fixtures.fixedNow`, and a private `serverCopies` map
+  (the last confirmed version) that discard restores from, through `conditions.call` so offline gives `Network`.
+- 9 new `core/data` writes tests and 7 fake tests. Implementer ran on Sonnet (heavy task, as planned).
+- Reviewer NOTE: the fake doesn't model a queued `saveChanges` (`Pending`); that case is tested only in `core/data`.
+
 ## Deviations from spec
 
-None
+- R3: `discardChange` returns the talk with `sync = Pending`, not `Synced`, when one of its invites is still queued.
+  This follows the existing rule that a talk with a queued invite isn't settled, and it keeps the invite. The KDoc
+  doesn't say so yet, and no test covers this case.

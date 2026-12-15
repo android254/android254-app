@@ -57,13 +57,13 @@ Heavy task: run the implementer on Sonnet.
 
 Heavy task: run the implementer on Sonnet.
 
-- [ ] Add `suspend fun saveChanges(submission: TalkSubmission): DomainResult<TalkSubmission>` with KDoc: `Failure(Validation(field))` for the first missing field before storing anything; `Failure(Conflict)` when the talk isn't `Submitted` or `now` is after `CallForSpeakers.closesAt`; otherwise store and push through `PUT` like `saveDraft`, returning `Submitted(at, editedAt = now)`, `Synced` or `Pending`. On rejection, keep the edited talk with `sync = Failed(error)`.
-- [ ] Add `suspend fun discardChange(id: TalkSubmissionId): DomainResult<TalkSubmission>`: fetch the talk, replace the local row and return it `Synced`; `Failure(Network)` offline, leaving the row as it was.
-- [ ] Add the pending op `EDIT` (next to `PENDING_SAVE_THEN_SUBMIT`) and re-send it in `resendUnsynced()`.
-- [ ] Fake: implement both functions, with an `editError: DomainError?` switch (off by default) that rejects `saveChanges` with `sync = Failed(error)`.
-- [ ] Tests (fake and `core/data`): success, queued, rejected, missing field, closed call (a fixed clock after 10 Feb), not submitted, re-sent by `resendUnsynced`, and discard online and offline.
-- [ ] Check: `./kotlin test -p android --include-module=data --include-module=testing`
-- [ ] Commit: `feat(talks): save and discard changes to a submitted talk`
+- [x] Add `suspend fun saveChanges(submission: TalkSubmission): DomainResult<TalkSubmission>` with KDoc: `Failure(Validation(field))` for the first missing field before storing anything; `Failure(Conflict)` when the talk isn't `Submitted` or `now` is after `CallForSpeakers.closesAt`; otherwise store and push through `PUT` like `saveDraft`, returning `Submitted(at, editedAt = now)`, `Synced` or `Pending`. On rejection, keep the edited talk with `sync = Failed(error)`.
+- [x] Add `suspend fun discardChange(id: TalkSubmissionId): DomainResult<TalkSubmission>`: fetch the talk, replace the local row and return it `Synced`; `Failure(Network)` offline, leaving the row as it was.
+- [x] Add the pending op `EDIT` (next to `PENDING_SAVE_THEN_SUBMIT`) and re-send it in `resendUnsynced()`.
+- [x] Fake: implement both functions, with an `editError: DomainError?` switch (off by default) that rejects `saveChanges` with `sync = Failed(error)`.
+- [x] Tests (fake and `core/data`): success, queued, rejected, missing field, closed call (a fixed clock after 10 Feb), not submitted, re-sent by `resendUnsynced`, and discard online and offline.
+- [x] Check: `./kotlin test -p android --include-module=data --include-module=testing`
+- [x] Commit: `feat(talks): save and discard changes to a submitted talk`
 
 ### Task 4: Reuse as a new draft
 **Serves:** R4

@@ -22,6 +22,7 @@ import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
 import ke.kotlinke.android254.core.domain.talks.PanelInvitation
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
@@ -205,6 +206,51 @@ class OfflineFirstTalkSubmissionRepository(
             )
         return result.toTalkResult(key)
     }
+
+    override suspend fun saveChanges(submission: TalkSubmission): DomainResult<TalkSubmission> {
+        val id = submission.id.value
+        val missing = TalkField.entries.firstOrNull { it in submission.missingFields() }
+        if (missing != null) {
+            return DomainResult.Failure(DomainError.Validation(field = missing.jsonName(), reason = MISSING_FIELD_REASON))
+        }
+        val stored = talkSubmissionDao.submission(id) ?: return DomainResult.Failure(DomainError.NotFound)
+        val editedAt = clock.now()
+        if (stored.submission.statusType != STATUS_SUBMITTED) {
+            return DomainResult.Failure(DomainError.Conflict(reason = NOT_SUBMITTED_REASON))
+        }
+        if (editedAt > CallForSpeakers.closesAt) {
+            return DomainResult.Failure(DomainError.Conflict(reason = CALL_CLOSED_REASON))
+        }
+        val edited =
+            submission.copy(
+                status = TalkSubmissionStatus.Submitted(at = checkNotNull(stored.submission.statusAt), editedAt = editedAt),
+            )
+        val result =
+            write(
+                strategy = WriteStrategy.OfflineFirst,
+                localWrite = {
+                    val graph = edited.toLocalEditRow(stored, editedAt)
+                    talkSubmissionDao.upsertLocal(graph.submission, graph.topicIds, graph.panelists)
+                },
+                remotePush = { talkSubmissionsApi.saveSubmission(id, edited.toDto()) },
+                onSynced = { dto -> storeSyncedSubmission(dto) },
+                onNeedsAttention = { error -> storeFailure(id, error) },
+            )
+        return result.toTalkResult(id)
+    }
+
+    override suspend fun discardChange(id: TalkSubmissionId): DomainResult<TalkSubmission> =
+        when (val reply = talkSubmissionsApi.getSubmission(id.value)) {
+            is NetworkResult.Success -> {
+                storeSyncedSubmission(reply.value)
+                val row = checkNotNull(talkSubmissionDao.submission(id.value)) { "Submission ${id.value} was not cached after a discard" }
+                DomainResult.Success(row.toDomain(topicsOf(row)))
+            }
+
+            is NetworkResult.Failure -> {
+                DomainResult.Failure(reply.error.toDomainError())
+            }
+        }
 
     /**
      * Starts a submission under the rules of [TalkSubmissionRepository.startSubmission]. The first page of the viewer's
@@ -428,6 +474,15 @@ class OfflineFirstTalkSubmissionRepository(
                     onNeedsAttention = { error ->
                         storeFailure(submissionId, error) { change -> change.restoredLastSynced() }
                     },
+                )
+            }
+
+            PENDING_EDIT -> {
+                val edited = row.toDomain(topicsOf(row))
+                resendWrite(
+                    remotePush = { talkSubmissionsApi.saveSubmission(submissionId, edited.toDto()) },
+                    onSynced = { dto -> storeSyncedSubmission(dto) },
+                    onNeedsAttention = { error -> storeFailure(submissionId, error) },
                 )
             }
 
@@ -673,6 +728,8 @@ class OfflineFirstTalkSubmissionRepository(
         const val SUBMISSION_PAGE_SIZE = 20
         const val SUBMISSIONS_LIST_KEY = "talk_submissions"
         const val MISSING_FIELD_REASON = "Required to submit"
+        const val NOT_SUBMITTED_REASON = "Only a submitted talk can be edited"
+        const val CALL_CLOSED_REASON = "The call for speakers has closed"
         const val NOT_A_PANEL_REASON = "Only a panel takes panelists"
         const val MEMBER_NOT_CACHED_REASON = "Member not found"
     }

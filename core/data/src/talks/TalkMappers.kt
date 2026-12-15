@@ -291,6 +291,33 @@ internal fun TalkSubmission.toLocalDraftRow(
         panelists = stored?.panelists?.map { it.panelist } ?: emptyList(),
     )
 
+internal fun TalkSubmission.toLocalEditRow(
+    stored: TalkSubmissionWithRelations,
+    editedAt: Instant,
+): TalkSubmissionGraph =
+    TalkSubmissionGraph(
+        submission =
+            stored.submission.copy(
+                title = title,
+                format = format.name,
+                abstractText = abstract,
+                outline = outline,
+                level = level?.name,
+                priorSpeaking = priorSpeaking,
+                isFirstTimeSpeaker = isFirstTimeSpeaker,
+                materialLinks = materialLinks.joinToString(separator = LINK_SEPARATOR),
+                editedAt = editedAt,
+                synced = false,
+                pendingOp = PENDING_EDIT,
+                idempotencyKey = null,
+                failedErrorType = null,
+                failedErrorField = null,
+                failedErrorMessage = null,
+            ),
+        topicIds = topics.map { it.id.value },
+        panelists = stored.panelists.map { it.panelist },
+    )
+
 // Failed sync errors.
 
 /**
@@ -453,6 +480,8 @@ private const val STATUS_ACCEPTED = "Accepted"
 private const val STATUS_DECLINED = "Declined"
 internal const val PENDING_SAVE = "SAVE"
 internal const val PENDING_SUBMIT = "SUBMIT"
+
+internal const val PENDING_EDIT = "EDIT"
 
 /** A submit queued after an unsynced save, so the save is sent first when the submit is re-sent. */
 internal const val PENDING_SAVE_THEN_SUBMIT = "SAVE_SUBMIT"
