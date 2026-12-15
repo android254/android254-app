@@ -3,6 +3,7 @@ package ke.kotlinke.android254.feature.home.impl.home.viewmodel
 import androidx.lifecycle.viewModelScope
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.attendance.Ticket
+import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.ids.ChapterId
@@ -77,6 +78,7 @@ class HomeViewModel(
     private val jobRepository: JobRepository,
     private val openCommunityTab: OpenCommunityTab,
     private val clipboardService: ClipboardService,
+    private val connectivityMonitor: ConnectivityMonitor,
     private val clock: Clock,
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
 ) : Android254ViewModel<HomeUiState, HomeEvent, HomeEffect>(HomeUiState()) {
@@ -97,6 +99,7 @@ class HomeViewModel(
         observeChapterFeed()
         observeChapterSheet()
         observeEventDay()
+        observeConnectivity()
     }
 
     override fun onEvent(event: HomeEvent) {
@@ -380,6 +383,12 @@ class HomeViewModel(
                     }
                 }
             }
+        }
+    }
+
+    private fun observeConnectivity() {
+        viewModelScope.launch {
+            connectivityMonitor.isOnline.collect { online -> setState { copy(offline = !online) } }
         }
     }
 

@@ -160,11 +160,20 @@ private fun TicketLoaded(
             qr = { QrCode(ticket.qrPayload, qrDescription, Modifier.fillMaxSize()) },
             modifier = Modifier.fillMaxWidth(),
         )
-        InlineNote(
-            text = stringResource(Android254Strings.TicketNote),
-            tone = InlineNoteTone.Neutral,
-            icon = Android254Icons.Info,
-        )
+        if (state.offline) {
+            InlineNote(
+                title = stringResource(Android254Strings.TicketOfflineTitle),
+                text = stringResource(Android254Strings.TicketOfflineBody),
+                tone = InlineNoteTone.Neutral,
+                icon = Android254Icons.CheckCircle,
+            )
+        } else {
+            InlineNote(
+                text = stringResource(Android254Strings.TicketNote),
+                tone = InlineNoteTone.Neutral,
+                icon = Android254Icons.Info,
+            )
+        }
     }
 }
 
@@ -237,6 +246,7 @@ private class TicketPreviewProvider : PreviewParameterProvider<TicketUiState> {
         sequenceOf(
             content,
             content.copy(today = false),
+            content.copy(offline = true),
             content.copy(ticket = previewTicket.copy(entryType = EntryType.Speaker)),
             TicketUiState.Loading,
             TicketUiState.NoTicket,

@@ -29,13 +29,17 @@ None
 
 1. Open `docs/api/contract.md` → Attendance. The three `/rsvp` endpoints are Live; the ticket and the four check-in endpoints are Pending.
 2. In the same file, open Home. The event-day ticket card is Pending. Now and next, and the venue, Wi-Fi and host, are Live.
-3. Launch demo mode with `adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez demo true`. Open Events → 23 January 2027 → the meetup, and tap "Show my ticket". The ticket opens with the QR code, and Back returns to the meetup.
-4. Do that with the phone's brightness low. The screen goes bright while the ticket is open and dims again when you leave.
-5. Scan the QR code with another phone. It reads `kke254:ticket:njeri-meetup-M4XK7Q`.
+3. Launch demo mode on the event day with `adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez demo true --ez eventDay true`. Home shows the event-day layout: header, your ticket, now and next, venue, and host.
+4. Open Events → 23 January 2027 → the meetup, and tap "Show my ticket". The ticket opens with the QR code, and Back returns to the meetup.
+5. Set the phone's brightness low first. The screen goes bright while the ticket is open and goes back to your level when you leave the ticket.
+6. Scan the QR code with another phone. It reads `kke254:ticket:njeri-meetup-M4XK7Q`.
+7. On Home, tap Copy on the Wi-Fi row, then paste into any text field. The Wi-Fi password appears, and a short "copied" message shows.
+8. Turn on airplane mode with the app open. Home shows a note at the top: "You're offline. Your ticket and venue details still work. Times may be out of date." Open the ticket: the QR code stays, and the note reads "You're offline, and that's fine". Turn airplane mode off and both notes go back to normal (the ticket's reads "Screen brightness is turned up while this is open").
+9. Turn on TalkBack and go through Home and the ticket. Each section is read in order and makes sense: Copy is read as "Copy Wi-Fi password", the QR code and ticket details are read out, and the offline notes are read when they appear. Repeat with the largest font: everything scrolls to the end.
 
 ## Evidence
 
-Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m androidApp -p android`, `scripts/lint.sh`.
+Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m androidApp -p android && scripts/lint.sh --format && scripts/lint.sh`.
 
 | Area | Where | What it covers |
 |---|---|---|
@@ -49,6 +53,8 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 | Home on the day | `home-impl` → `HomeViewModelTest` | The mode starts at midnight, talks move from next to now, a refresh drops nothing, every tap, and copying the Wi-Fi password |
 | Event-day labels | `home-impl` → `HomeLabelsTest` | Doors time with no leading zero, start times with one |
 | Demo event day | `shared` → `DemoModeTest` | The event-day clock only with `eventDay`, decided once per launch |
+| Ticket offline | `events-impl` → `TicketViewModelTest` | Going offline sets only the flag, coming back clears it, opening offline starts with it set |
+| Home offline | `home-impl` → `HomeViewModelTest` | Going offline on the day keeps the mode, coming back clears the flag |
 | Ticket labels | `events-impl` → `TicketPresentationTest` | Day and date line in EAT, entry type labels |
 
 ---
@@ -57,11 +63,11 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 
 ## Current state
 
-- Done: tasks 1 to 11. PR 1 (#215) and PR 2 (#216) are merged.
-- Now: PR 3 (#99, tasks 6 to 11) on branch `feat/event-day-home`: code done and checked, not pushed. The maintainer's phone screenshots match Figma `199:6970` and `199:21833` after one fix round (plain directions icon, uppercase "Hosted by"). Next: push and open the PR with `Closes #99`, with the maintainer's OK.
-- The maintainer confirmed on a phone that the ticket brightens the screen, its QR code scans, and the largest font scrolls to the end. They didn't say whether the brightness drops back on leaving.
-- After PR 3 merges, start task 12 on a new branch from `main` (PR 4, #101).
-- Known issues: iOS can't be built here. `QrScanner.android.kt:94` has an existing `@OptIn` build warning. `kotlin.bat build` has no quiet flag, so send its output to a log. `kotlin.bat test` can print its JUnit summary and then never exit: run it with a timeout, read the summary, and stop only the process you started. With several modules, check each module's own count (`home-impl` has 68 tests, `shared` 132). A ViewModel test with a fixed clock never finishes once event-day mode is on: use `movingClock`.
+- Done: all 14 tasks. PR 1 (#215), PR 2 (#216) and PR 3 (#217) are merged.
+- Now: PR 4 (#101, tasks 12 to 14) on branch `feat/event-day-offline`, committed and not pushed. Full check passed: 16 Android module summaries with 0 failed (`home-impl` 70, `shared` 340), app build, lint. Waiting for the maintainer's airplane-mode screenshots or recording, then push and open the PR with `Closes #101`, with their OK.
+- Not yet checked on a phone: brightness returning on leaving the ticket, airplane mode, TalkBack.
+- After PR 4 merges: suggest `/donatello:phase-review`, then `/donatello:phase-archive`.
+- Known issues: iOS can't be built here. `QrScanner.android.kt:94` has an existing `@OptIn` build warning. `kotlin.bat build` has no quiet flag, so send its output to a log. `kotlin.bat test` can print its JUnit summary and then never exit: run it with a timeout, read the summary, and stop only the process you started. With several modules, check each module's own count (`home-impl` has 70 tests, `shared` 136). A ViewModel test with a fixed clock never finishes once event-day mode is on: use `movingClock`.
 
 ## Changes by task
 
@@ -127,3 +133,20 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 - On Sonnet. One fix round: the clock was chosen on every call, not once.
 - Home's greeting uses the phone's time zone, so a phone outside EAT sees a different greeting. Event-day mode itself uses EAT.
 - Full check before PR 3: every Android module's tests pass (16 summaries, `home-impl` 68, `shared` 340), and the app build and lint pass.
+
+### Task 12: Ticket offline
+- `TicketViewModel` takes a `ConnectivityMonitor`, and `Content` has `offline`. Going offline or online changes only that flag. Offline, the note shows the R8 text with `CheckCircle`, in the same neutral tone as the brightness note.
+- Three ViewModel tests cover going offline, coming back, and opening offline. There's an offline preview.
+- On Sonnet. Review passed. One fix round after the Figma `199:21965` check: the note was green (Success) and is now Neutral, as in Figma.
+- Not yet tried in airplane mode on a phone.
+
+### Task 13: Home offline
+- `HomeViewModel` takes a `ConnectivityMonitor` and sets `HomeUiState.offline`. `HomeEventDayBody` shows a Neutral `InlineNote` with `Warning` and the R8 sentence above the header, in both layouts, with no title line as in Figma `199:21854`. Normal Home never reads the flag.
+- Two tests: going offline on the day keeps `eventDay`, and coming back clears the flag. Both use `movingClock`. `HomeEventDayOfflinePreview` sits in `HomeEventDayBody.kt` beside the other event-day previews.
+- On Sonnet. Passed review first time.
+- Fix: Home offline note on a real phone. With Home open and airplane mode switched on, the note never showed. `PlatformConnectivityMonitor.android.kt` re-read `activeNetwork` in `onLost`, and Android can still report the lost network as active then, so `true` was swallowed by `distinctUntilChanged`. `onLost` now excludes the lost network: online only if the active network is a different one with internet. No unit test (Android-only, no existing one). To re-check on a phone: Home open, airplane mode on, the note appears.
+
+### Task 14: Final checks
+- "Test it yourself" now covers the event-day launch, Wi-Fi copy and paste, airplane mode on Home and the ticket, TalkBack and the largest font. "Evidence" has one full check command and rows for both offline changes.
+- Full check: `./kotlin.bat test -p android` (16 summaries, 0 failed), `./kotlin.bat build -m androidApp -p android`, and lint all pass.
+- Docs only, so the coordinator read the steps instead of a reviewer, and dropped one unverified line about the keyboard hiding the password.

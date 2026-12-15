@@ -5,24 +5,31 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import ke.kotlinke.android254.core.ui.components.InlineNote
+import ke.kotlinke.android254.core.ui.components.InlineNoteTone
 import ke.kotlinke.android254.core.ui.layout.WideLayout
 import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.Android254WidePreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
+import ke.kotlinke.android254.core.ui.resources.Android254Icons
+import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.home.impl.home.viewmodel.HomeEvent
 import ke.kotlinke.android254.feature.home.impl.home.viewmodel.HomeEventDay
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun HomeEventDayBody(
     eventDay: HomeEventDay,
     firstName: String?,
+    offline: Boolean,
     wideLayout: WideLayout,
     onEvent: (HomeEvent) -> Unit,
 ) {
     val spacing = Android254Theme.spacing
     if (wideLayout == WideLayout.Expanded) {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)) {
+            EventDayOfflineNote(offline)
             EventDayHeader(doorsOpenAt = eventDay.doorsOpenAt, firstName = firstName)
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.space24)) {
                 Column(
@@ -38,10 +45,22 @@ internal fun HomeEventDayBody(
         }
     } else {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)) {
+            EventDayOfflineNote(offline)
             EventDayHeader(doorsOpenAt = eventDay.doorsOpenAt, firstName = firstName)
             EventDayTicketAndAgenda(eventDay, onEvent)
             EventDayVenueAndHost(eventDay, onEvent)
         }
+    }
+}
+
+@Composable
+private fun EventDayOfflineNote(offline: Boolean) {
+    if (offline) {
+        InlineNote(
+            text = stringResource(Android254Strings.HomeOfflineNote),
+            tone = InlineNoteTone.Neutral,
+            icon = Android254Icons.Warning,
+        )
     }
 }
 
@@ -108,6 +127,14 @@ private fun HomeEventDayAfterLastSessionPreview() {
             state = eventDayState.copy(eventDay = HomePreviewData.eventDay.copy(now = null, next = null)),
             onEvent = {},
         )
+    }
+}
+
+@Android254ScreenPreviews
+@Composable
+private fun HomeEventDayOfflinePreview() {
+    ScreenPreviewWrapper {
+        HomeContent(state = eventDayState.copy(offline = true), onEvent = {})
     }
 }
 

@@ -17,6 +17,7 @@ data class HomeUiState(
     val trendingTopics: List<HomeTopic> = emptyList(),
     val chapterSheet: HomeChapterSheet? = null,
     val eventDay: HomeEventDay? = null,
+    val offline: Boolean = false,
 )
 
 data class HomeChapterSheet(

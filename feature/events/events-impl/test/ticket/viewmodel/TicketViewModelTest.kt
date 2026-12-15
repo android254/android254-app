@@ -9,6 +9,7 @@ import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
+import ke.kotlinke.android254.core.testing.connectivity.FakeConnectivityMonitor
 import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
@@ -173,10 +174,53 @@ class TicketViewModelTest {
             assertEquals(TicketUiState.NoTicket, viewModel.state.value)
         }
 
+    @Test
+    fun `going offline sets the flag and keeps the same ticket`() =
+        runTest {
+            val connectivity = FakeConnectivityMonitor()
+            val viewModel = viewModel(connectivity = connectivity)
+            runCurrent()
+
+            connectivity.set(false)
+            runCurrent()
+
+            val content = assertIs<TicketUiState.Content>(viewModel.state.value)
+            assertEquals(true, content.offline)
+            assertEquals(Fixtures.meTicket, content.ticket)
+            assertEquals(Fixtures.meetup, content.event)
+        }
+
+    @Test
+    fun `coming back online clears the flag`() =
+        runTest {
+            val connectivity = FakeConnectivityMonitor()
+            val viewModel = viewModel(connectivity = connectivity)
+            runCurrent()
+            connectivity.set(false)
+            runCurrent()
+
+            connectivity.set(true)
+            runCurrent()
+
+            val content = assertIs<TicketUiState.Content>(viewModel.state.value)
+            assertEquals(false, content.offline)
+            assertEquals(Fixtures.meTicket, content.ticket)
+        }
+
+    @Test
+    fun `opening while offline starts with the flag set`() =
+        runTest {
+            val viewModel = viewModel(connectivity = FakeConnectivityMonitor(initial = false))
+            runCurrent()
+
+            assertEquals(true, assertIs<TicketUiState.Content>(viewModel.state.value).offline)
+        }
+
     private fun viewModel(
         now: String = "2027-01-23T06:00:00Z",
         eventId: EventId = Fixtures.meetup.id,
         conditions: FakeConditions = FakeConditions(),
+        connectivity: FakeConnectivityMonitor = FakeConnectivityMonitor(),
         ticketFlow: Flow<DomainResult<Ticket>>? = null,
         eventFlow: Flow<DomainResult<Event>>? = null,
     ): TicketViewModel {
@@ -192,6 +236,7 @@ class TicketViewModelTest {
             rsvpRepository = rsvpRepository,
             eventRepository = eventRepository,
             clock = clock,
+            connectivityMonitor = connectivity,
             eventId = eventId,
         )
     }

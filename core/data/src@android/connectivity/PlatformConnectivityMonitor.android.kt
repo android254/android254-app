@@ -13,7 +13,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 /**
  * Reports online when the default network has internet capability. Starts with the state of the active network, so a
  * device with no network emits `false` even though no callback fires. Later changes come from a default network
- * callback, and losing the network re-reads the state rather than assuming it is gone.
+ * callback, and when the default network is lost the state is re-read with that network excluded, because Android can
+ * still report it as active at that moment.
  *
  * @param context the application context, used to reach `ConnectivityManager`.
  */
@@ -36,7 +37,7 @@ actual class PlatformConnectivityMonitor(
                     }
 
                     override fun onLost(network: Network) {
-                        trySend(isInternetReachable())
+                        trySend(isInternetReachable(excluding = network))
                     }
                 }
 
@@ -44,8 +45,8 @@ actual class PlatformConnectivityMonitor(
             awaitClose { connectivityManager.unregisterNetworkCallback(callback) }
         }.distinctUntilChanged()
 
-    private fun isInternetReachable(): Boolean {
-        val network = connectivityManager.activeNetwork ?: return false
+    private fun isInternetReachable(excluding: Network? = null): Boolean {
+        val network = connectivityManager.activeNetwork?.takeIf { it != excluding } ?: return false
         return connectivityManager.getNetworkCapabilities(network)?.hasInternet() == true
     }
 

@@ -211,29 +211,29 @@ Heavy task: dispatch the implementer on Sonnet. Read `core/ui/README.md` (Sectio
 **Files:** `feature/events/events-impl/src/ticket/viewmodel/TicketUiState.kt` (edit), `feature/events/events-impl/src/ticket/viewmodel/TicketViewModel.kt` (edit), `feature/events/events-impl/src/ticket/TicketContent.kt` (edit), `feature/events/events-impl/src/EventsModule.kt` (edit), `feature/events/events-impl/test/ticket/viewmodel/TicketViewModelTest.kt` (edit), `core/ui/composeResources/values/strings.xml` (edit), `core/ui/src/resources/Android254Strings.kt` (edit)
 **Pattern:** `core/testing/src/connectivity/FakeConnectivityMonitor.kt` for the tests
 
-- [ ] Add `connectivityMonitor: ConnectivityMonitor` to `TicketViewModel` and its Koin binding, and `offline: Boolean = false` to `Content`. Going offline or online changes only that flag.
-- [ ] When `offline`, the note is the R8 title and body with `Android254Icons.CheckCircle`. Otherwise it's the brightness note.
-- [ ] Tests: going offline sets the flag and keeps the same ticket; coming back clears it; opening while offline starts with it set.
-- [ ] Add an offline preview to the provider.
-- [ ] Check: `./kotlin test -p android --include-module=events-impl --include-module=shared`; compare the preview with Figma `199:21965`.
-- [ ] Commit: `feat(events): show the offline note on the ticket`
+- [x] Add `connectivityMonitor: ConnectivityMonitor` to `TicketViewModel` and its Koin binding, and `offline: Boolean = false` to `Content`. Going offline or online changes only that flag.
+- [x] When `offline`, the note is the R8 title and body with `Android254Icons.CheckCircle`. Otherwise it's the brightness note.
+- [x] Tests: going offline sets the flag and keeps the same ticket; coming back clears it; opening while offline starts with it set.
+- [x] Add an offline preview to the provider.
+- [x] Check: `./kotlin test -p android --include-module=events-impl --include-module=shared`; compare the preview with Figma `199:21965`.
+- [x] Commit: `feat(events): show the offline note on the ticket`
 
 ### Task 13: Home offline
 **Serves:** R8
 **Files:** `feature/home/home-impl/src/home/viewmodel/HomeUiState.kt` (edit), `feature/home/home-impl/src/home/viewmodel/HomeViewModel.kt` (edit), `feature/home/home-impl/src/HomeModule.kt` (edit), `feature/home/home-impl/src/home/HomeEventDayBody.kt` (edit), `feature/home/home-impl/src/home/HomeContent.kt` (edit), `feature/home/home-impl/test/home/viewmodel/HomeViewModelTest.kt` (edit), `core/ui/composeResources/values/strings.xml` (edit), `core/ui/src/resources/Android254Strings.kt` (edit)
 **Pattern:** task 12's change to `TicketViewModel`
 
-- [ ] Add `connectivityMonitor: ConnectivityMonitor` to `HomeViewModel` and `HomeModule`, and `offline: Boolean = false` to `HomeUiState`.
-- [ ] When `offline`, `HomeEventDayBody` starts with a Neutral `InlineNote` with `Android254Icons.Warning` and the R8 text, above the header. Normal Home doesn't use the flag.
-- [ ] Tests: going offline on the event day sets the flag and leaves `eventDay` unchanged; coming back clears it.
-- [ ] Add an offline preview to `HomeContent`.
-- [ ] Check: `./kotlin test -p android --include-module=home-impl --include-module=shared`; compare the preview with Figma `199:21854`.
-- [ ] Commit: `feat(home): show the offline note on event day`
+- [x] Add `connectivityMonitor: ConnectivityMonitor` to `HomeViewModel` and `HomeModule`, and `offline: Boolean = false` to `HomeUiState`.
+- [x] When `offline`, `HomeEventDayBody` starts with a Neutral `InlineNote` with `Android254Icons.Warning` and the R8 text, above the header. Normal Home doesn't use the flag.
+- [x] Tests: going offline on the event day sets the flag and leaves `eventDay` unchanged; coming back clears it.
+- [x] Add an offline preview to `HomeContent`.
+- [x] Check: `./kotlin test -p android --include-module=home-impl --include-module=shared`; compare the preview with Figma `199:21854`.
+- [x] Commit: `feat(home): show the offline note on event day`
 
 ### Task 14: Final checks
 **Serves:** R1 to R10, NF1, NF2
 **Files:** `.spec/ongoing/phase29-event-day-and-ticket/walkthrough.md` (edit)
 
-- [ ] List these for a person in the walkthrough's "Test it yourself": brightness rises on the ticket and returns on leaving; another phone can scan the QR code; the Wi-Fi password copies and pastes; Home and the ticket work in airplane mode; both screens read well with TalkBack.
-- [ ] Check: `./kotlin test -p android`; `./kotlin build -m androidApp -p android`; `scripts/lint.sh --format`, then `scripts/lint.sh`
-- [ ] Commit: `docs: add the phase 29 manual checks`
+- [x] List these for a person in the walkthrough's "Test it yourself": brightness rises on the ticket and returns on leaving; another phone can scan the QR code; the Wi-Fi password copies and pastes; Home and the ticket work in airplane mode; both screens read well with TalkBack.
+- [x] Check: `./kotlin test -p android`; `./kotlin build -m androidApp -p android`; `scripts/lint.sh --format`, then `scripts/lint.sh`
+- [x] Commit: `docs: add the phase 29 manual checks`

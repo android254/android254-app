@@ -73,6 +73,7 @@ internal fun HomeContent(
                 HomeEventDayBody(
                     eventDay = eventDay,
                     firstName = state.greeting.firstName,
+                    offline = state.offline,
                     wideLayout = wideLayout,
                     onEvent = onEvent,
                 )

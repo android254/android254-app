@@ -553,6 +553,7 @@ object Android254Strings {
     val HomeOpenLinkFailed: StringResource get() = Res.string.home_open_link_failed
     val HomeWifiCopied: StringResource get() = Res.string.home_wifi_copied
     val HomeWifiCopyFailed: StringResource get() = Res.string.home_wifi_copy_failed
+    val HomeOfflineNote: StringResource get() = Res.string.home_offline_note
     val HomeEventDayOverline: StringResource get() = Res.string.home_event_day_overline
     val HomeEventDayGreeting: StringResource get() = Res.string.home_event_day_greeting
     val HomeEventDayGreetingNamed: StringResource get() = Res.string.home_event_day_greeting_named
@@ -612,6 +613,8 @@ object Android254Strings {
     val TicketFooter: StringResource get() = Res.string.ticket_footer
     val TicketQrDescription: StringResource get() = Res.string.ticket_qr_description
     val TicketNote: StringResource get() = Res.string.ticket_note
+    val TicketOfflineTitle: StringResource get() = Res.string.ticket_offline_title
+    val TicketOfflineBody: StringResource get() = Res.string.ticket_offline_body
     val TicketEntryGeneral: StringResource get() = Res.string.ticket_entry_general
     val TicketEntrySpeaker: StringResource get() = Res.string.ticket_entry_speaker
     val TicketEntryOrganiser: StringResource get() = Res.string.ticket_entry_organiser
