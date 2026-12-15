@@ -188,7 +188,7 @@ Launch with `adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez 
 ### Task 14: Final checks
 **Serves:** NF1, NF2, NF4
 
-- [ ] Run `./kotlin test -p android`, `./kotlin build -m androidApp -p android`, `scripts/lint.sh --format` and `scripts/lint.sh`. Fix any failures in this phase's files.
-- [ ] Update `docs/requirements.md` and `docs/architecture.md` only if a task changed something they describe beyond this phase (they're promoted on archive otherwise).
-- [ ] Write the walkthrough's How to verify, including the manual #106 checks: scan-to-result time on a low-end phone in dim light (target under 1.5 s), Wi-Fi off mid-scan then Retry, TalkBack through the scanner and each sheet, 200% font.
-- [ ] Commit: `docs: phase 30 walkthrough`
+- [x] Run `./kotlin test -p android`, `./kotlin build -m androidApp -p android`, `scripts/lint.sh --format` and `scripts/lint.sh`. Fix any failures in this phase's files.
+- [x] Update `docs/requirements.md` and `docs/architecture.md` only if a task changed something they describe beyond this phase (they're promoted on archive otherwise).
+- [x] Write the walkthrough's How to verify, including the manual #106 checks: scan-to-result time on a low-end phone in dim light (target under 1.5 s), Wi-Fi off mid-scan then Retry, TalkBack through the scanner and each sheet, 200% font.
+- [x] Commit: `docs: phase 30 walkthrough`
