@@ -158,12 +158,12 @@ Launch with `adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez 
 **Files:** feature/checkin/checkin-impl/src/scanner/viewmodel/CheckInScannerUiState.kt (edit), feature/checkin/checkin-impl/src/scanner/viewmodel/CheckInScannerViewModel.kt (edit), feature/checkin/checkin-impl/test/scanner/viewmodel/CheckInScannerViewModelTest.kt (edit)
 **Pattern:** the offline handling in feature/events/events-impl/src/ticket/viewmodel/TicketViewModel.kt
 
-- [ ] Add `failure: CheckInFailure?` (`Retryable`, `NotATicket`, `NotOrganiser`, `OnlineEvent`, `EventNotFound`) and `isOffline` to the state. Map `DomainError`: `Forbidden` → `NotOrganiser`, `Conflict` → `OnlineEvent`, `NotFound` → `EventNotFound`, `Validation` → `NotATicket`, anything else → `Retryable`. Add `RetryClicked`, which sends the same code again, and `FailureDismissed`.
-- [ ] Remember the clock time a failed attempt started, per code. If the retry for that code returns `AlreadyCheckedIn` with `firstCheckedInAt` at or after it, show `CheckInOutcome.CheckedIn(attendeeName, entryType = null)` instead.
-- [ ] Collect `ConnectivityMonitor`; while offline, `isOffline` is true, scans are ignored and `canSubmitCode` is false.
-- [ ] Tests with `FakeConditions` and `FakeConnectivityMonitor`: a scanned payload that isn't a ticket (e.g. `https://example.com`) gives `NotATicket`, not `Retryable` or a result; a network failure gives `Retryable`, and Retry after the network returns gives `CheckedIn`; a lost reply (first call lands, reported as failed) followed by Retry gives `CheckedIn`, not `AlreadyCheckedIn`; a non-organiser gets `NotOrganiser`; going offline sets `isOffline` and ignores a scan; coming back clears it.
-- [ ] Check: `./kotlin test -p android --include-module=checkin-impl`
-- [ ] Commit: `feat(checkin): retry without double check-ins, and an offline state`
+- [x] Add `failure: CheckInFailure?` (`Retryable`, `NotATicket`, `NotOrganiser`, `OnlineEvent`, `EventNotFound`) and `isOffline` to the state. Map `DomainError`: `Forbidden` → `NotOrganiser`, `Conflict` → `OnlineEvent`, `NotFound` → `EventNotFound`, `Validation` → `NotATicket`, anything else → `Retryable`. Add `RetryClicked`, which sends the same code again, and `FailureDismissed`.
+- [x] Remember the clock time a failed attempt started, per code. If the retry for that code returns `AlreadyCheckedIn` with `firstCheckedInAt` at or after it, show `CheckInOutcome.CheckedIn(attendeeName, entryType = null)` instead.
+- [x] Collect `ConnectivityMonitor`; while offline, `isOffline` is true, scans are ignored and `canSubmitCode` is false.
+- [x] Tests with `FakeConditions` and `FakeConnectivityMonitor`: a scanned payload that isn't a ticket (e.g. `https://example.com`) gives `NotATicket`, not `Retryable` or a result; a network failure gives `Retryable`, and Retry after the network returns gives `CheckedIn`; a lost reply (first call lands, reported as failed) followed by Retry gives `CheckedIn`, not `AlreadyCheckedIn`; a non-organiser gets `NotOrganiser`; going offline sets `isOffline` and ignores a scan; coming back clears it.
+- [x] Check: `./kotlin test -p android --include-module=checkin-impl`
+- [x] Commit: `feat(checkin): retry without double check-ins, and an offline state`
 
 ### Task 12: Error and offline UI
 **Serves:** R7, R8, NF1, NF2, NF3

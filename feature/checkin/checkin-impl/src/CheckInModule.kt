@@ -18,6 +18,6 @@ val checkInModule =
             CheckInScannerRoute(key = key, onBack = { navigator.goBack() })
         }
         // The ViewModel takes the event id from its parameters, which Koin can't resolve from a constructor reference.
-        viewModel { params -> CheckInScannerViewModel(params.get<EventId>(), get(), get()) }
+        viewModel { params -> CheckInScannerViewModel(params.get<EventId>(), get(), get(), get(), get()) }
         navKeys("checkin", checkInKeyRegistration)
     }

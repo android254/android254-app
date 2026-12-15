@@ -121,3 +121,10 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 ### Task 10: Manual code on the screen
 - When manual entry is open, a section replaces "Type the code instead" under the camera panel in every camera state: `ManualCodeField` ("Ticket code") and a filled "Check in" button enabled by `canSubmitCode`; IME Done submits only when enabled. `imePadding()` keeps it above the keyboard (the camera panel shrinks). New strings `CheckInManualCodeLabel`, `CheckInManualCodeSubmit`; previews for manual entry empty and full.
 - Implemented on Sonnet, review PASS. Reviewer notes: the field doesn't take focus when it opens, so the organiser taps it for the keyboard (R6 doesn't ask for it; a `FocusRequester` would add it); a small preview refactor (`PREVIEW_EVENT_TITLE`).
+
+### Task 11: Retry, no double check-ins, offline
+- State gains `failure: CheckInFailure?` (Retryable, NotATicket, NotOrganiser, OnlineEvent, EventNotFound) and `isOffline`; `DomainError` maps Forbidden → NotOrganiser, Conflict → OnlineEvent, NotFound → EventNotFound, Validation → NotATicket, else Retryable. `RetryClicked` resends the last payload; `FailureDismissed` clears the failure and keeps a typed code.
+- The earliest Retryable attempt time is kept per payload and cleared on success or any other failure. A retry answered with AlreadyCheckedIn stamped at or after it shows `CheckedIn(entryType = null)`.
+- The ViewModel now takes `Clock` and `ConnectivityMonitor`. Offline ignores scans and turns `canSubmitCode` off. Scans and submits are blocked while a failure shows, until it is dismissed or retried (Task 12's UI must give every failure a way out).
+- 7 new tests (19 in checkin-impl), including a lost reply that lands (CheckedIn) and a genuine earlier check-in that fails and is retried (stays AlreadyCheckedIn).
+- Implemented on Sonnet. The first review flagged the missing earlier check-in test and a stale attempt time; a fix round added both, and the re-review passed.
