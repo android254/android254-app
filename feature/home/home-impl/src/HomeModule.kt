@@ -13,6 +13,6 @@ val homeModule =
     module {
         navigation<HomeKey> { HomeRoute() }
         // A lambda, because the defaulted time zone parameter has no binding.
-        viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+        viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
         navKeys("home", homeKeyRegistration)
     }

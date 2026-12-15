@@ -562,6 +562,7 @@
     <string name="home_open_link_failed">Couldn’t open the link. Try again.</string>
     <string name="home_wifi_copied">Wi-Fi password copied</string>
     <string name="home_wifi_copy_failed">Couldn’t copy the Wi-Fi password.</string>
+    <string name="home_offline_note">You’re offline. Your ticket and venue details still work. Times may be out of date.</string>
     <string name="home_event_day_overline">TODAY · DOORS OPEN %1$s</string>
     <string name="home_event_day_greeting">It’s meetup day</string>
     <string name="home_event_day_greeting_named">It’s meetup day, %1$s</string>

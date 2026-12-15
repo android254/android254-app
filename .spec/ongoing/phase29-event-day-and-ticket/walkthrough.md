@@ -57,10 +57,10 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 
 ## Current state
 
-- Done: tasks 1 to 12. PR 1 (#215), PR 2 (#216) and PR 3 (#217) are merged.
-- Now: PR 4 (#101, tasks 12 to 14) on branch `feat/event-day-offline`. Task 12 is committed; next is task 13 (Home offline).
+- Done: tasks 1 to 13. PR 1 (#215), PR 2 (#216) and PR 3 (#217) are merged.
+- Now: PR 4 (#101, tasks 12 to 14) on branch `feat/event-day-offline`. Tasks 12 and 13 are committed; next is task 14 (final checks), then the maintainer's airplane-mode screenshots.
 - The maintainer confirmed on a phone that the ticket brightens the screen, its QR code scans, and the largest font scrolls to the end. They didn't say whether the brightness drops back on leaving.
-- Known issues: iOS can't be built here. `QrScanner.android.kt:94` has an existing `@OptIn` build warning. `kotlin.bat build` has no quiet flag, so send its output to a log. `kotlin.bat test` can print its JUnit summary and then never exit: run it with a timeout, read the summary, and stop only the process you started. With several modules, check each module's own count (`home-impl` has 68 tests, `shared` 132). A ViewModel test with a fixed clock never finishes once event-day mode is on: use `movingClock`.
+- Known issues: iOS can't be built here. `QrScanner.android.kt:94` has an existing `@OptIn` build warning. `kotlin.bat build` has no quiet flag, so send its output to a log. `kotlin.bat test` can print its JUnit summary and then never exit: run it with a timeout, read the summary, and stop only the process you started. With several modules, check each module's own count (`home-impl` has 70 tests, `shared` 136). A ViewModel test with a fixed clock never finishes once event-day mode is on: use `movingClock`.
 
 ## Changes by task
 
@@ -132,3 +132,8 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 - Three ViewModel tests cover going offline, coming back, and opening offline. There's an offline preview.
 - On Sonnet. Review passed. One fix round after the Figma `199:21965` check: the note was green (Success) and is now Neutral, as in Figma.
 - Not yet tried in airplane mode on a phone.
+
+### Task 13: Home offline
+- `HomeViewModel` takes a `ConnectivityMonitor` and sets `HomeUiState.offline`. `HomeEventDayBody` shows a Neutral `InlineNote` with `Warning` and the R8 sentence above the header, in both layouts, with no title line as in Figma `199:21854`. Normal Home never reads the flag.
+- Two tests: going offline on the day keeps `eventDay`, and coming back clears the flag. Both use `movingClock`. `HomeEventDayOfflinePreview` sits in `HomeEventDayBody.kt` beside the other event-day previews.
+- On Sonnet. Passed review first time.

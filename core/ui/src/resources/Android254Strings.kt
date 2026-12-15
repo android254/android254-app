@@ -553,6 +553,7 @@ object Android254Strings {
     val HomeOpenLinkFailed: StringResource get() = Res.string.home_open_link_failed
     val HomeWifiCopied: StringResource get() = Res.string.home_wifi_copied
     val HomeWifiCopyFailed: StringResource get() = Res.string.home_wifi_copy_failed
+    val HomeOfflineNote: StringResource get() = Res.string.home_offline_note
     val HomeEventDayOverline: StringResource get() = Res.string.home_event_day_overline
     val HomeEventDayGreeting: StringResource get() = Res.string.home_event_day_greeting
     val HomeEventDayGreetingNamed: StringResource get() = Res.string.home_event_day_greeting_named

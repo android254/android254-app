@@ -21,6 +21,7 @@ import ke.kotlinke.android254.core.domain.time.Eat
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
+import ke.kotlinke.android254.core.testing.connectivity.FakeConnectivityMonitor
 import ke.kotlinke.android254.core.testing.fakes.FakeChapterRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeClipboardService
 import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
@@ -381,6 +382,40 @@ class HomeViewModelTest {
             ?.following == true
 
     @Test
+    fun `going offline on the event day sets the flag and leaves the event day unchanged`() =
+        runTest {
+            val connectivity = FakeConnectivityMonitor()
+            val viewModel = eventDayViewModel(eat(23, 8, 30), connectivity = connectivity)
+            runCurrent()
+            val before = viewModel.state.value.eventDay
+
+            connectivity.set(false)
+            runCurrent()
+
+            assertEquals(true, viewModel.state.value.offline)
+            assertEquals(before, viewModel.state.value.eventDay)
+        }
+
+    @Test
+    fun `coming back online clears the flag`() =
+        runTest {
+            val connectivity = FakeConnectivityMonitor(initial = false)
+            val viewModel = eventDayViewModel(eat(23, 8, 30), connectivity = connectivity)
+            runCurrent()
+            assertEquals(true, viewModel.state.value.offline)
+
+            connectivity.set(true)
+            runCurrent()
+
+            assertEquals(false, viewModel.state.value.offline)
+            assertEquals(
+                Fixtures.meetup.id.value,
+                viewModel.state.value.eventDay
+                    ?.eventId,
+            )
+        }
+
+    @Test
     fun `going on the day shows event-day mode with the ticket`() =
         runTest {
             val state = eventDayViewModel(eat(23, 8, 30)).also { runCurrent() }.state.value
@@ -718,6 +753,7 @@ class HomeViewModelTest {
                 override fun now(): Instant = now
             },
         clipboard: FakeClipboardService = FakeClipboardService(),
+        connectivity: FakeConnectivityMonitor = FakeConnectivityMonitor(),
         rsvps: RsvpRepository? = null,
         eventRepository: EventRepository? = null,
     ): HomeViewModel =
@@ -730,6 +766,7 @@ class HomeViewModelTest {
             jobRepository = FakeJobRepository(session, conditions = conditions),
             openCommunityTab = openCommunityTab,
             clipboardService = clipboard,
+            connectivityMonitor = connectivity,
             clock = clock,
             timeZone = Eat,
         )
@@ -743,9 +780,10 @@ class HomeViewModelTest {
     private fun TestScope.eventDayViewModel(
         at: Instant,
         clipboard: FakeClipboardService = FakeClipboardService(),
+        connectivity: FakeConnectivityMonitor = FakeConnectivityMonitor(),
         rsvps: RsvpRepository? = null,
         eventRepository: EventRepository? = null,
-    ) = viewModel(clock = movingClock(at), clipboard = clipboard, rsvps = rsvps, eventRepository = eventRepository)
+    ) = viewModel(clock = movingClock(at), clipboard = clipboard, connectivity = connectivity, rsvps = rsvps, eventRepository = eventRepository)
 
     private fun waitlistedRsvps() =
         FakeRsvpRepository(
