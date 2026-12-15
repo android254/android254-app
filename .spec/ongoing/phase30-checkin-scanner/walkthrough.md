@@ -5,7 +5,7 @@
 - The check-in part of the API contract is confirmed: the four check-in endpoints stay Pending, and the app will run on fake data until the backend serves them.
 - Members now carry an organiser flag (`isOrganiser`) from the API through the offline cache to the app. It decides who will see "Check people in". The demo member is an organiser.
 - Real members read `false` until the backend sends the field.
-- A new check-in feature module is set up, with its screen key saved across process death and reported to analytics as `CheckIn`. Its scanner logic is in place: a scan checks the ticket in and gives Checked in, Already checked in or Not on the list, and further scans are ignored while a result is showing. The scanner screen and the three result sheets are drawn, with previews for each camera state (camera permission needed, denied, ready) and each result. They aren't reachable in the app until the next tasks.
+- A new check-in feature module is set up, with its screen key saved across process death and reported to analytics as `CheckIn`. Its scanner logic is in place: a scan checks the ticket in and gives Checked in, Already checked in or Not on the list, and further scans are ignored while a result is showing. The scanner screen and the three result sheets are drawn, with previews for each camera state (camera permission needed, denied, ready) and each result. The screen now runs for real: it asks for the camera, scans with the phone's camera, and shows each result in a bottom sheet with "Scan next". It isn't linked from anywhere in the app until the next task.
 
 ## Needs your decision
 
@@ -35,7 +35,7 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 | Area | Where | What it covers |
 |---|---|---|
 | Contract | `docs/api/contract.md` | Attendance read against `core/network/src/attendance/CheckInDtos.kt` and `CheckInApi.kt` |
-| Check-in key | `shared` → `AppKeysTest` | `CheckInKey` survives saved state and reports `CheckIn` |
+| Check-in key | `shared` → `AppKeysTest`, `AppModuleTest` | `CheckInKey` survives saved state, reports `CheckIn`, and is one of the app's 18 screens |
 | Scanner logic | `checkin-impl` → `CheckInScannerViewModelTest` | Event title, the three results, a second scan after dismissing, and scans ignored while a result shows |
 | Scanner UI | `checkin-impl` → `CheckInScannerContent.kt`, `CheckInResultSheet.kt` previews | Each camera state and each result, light, dark and 200% font |
 | Organiser flag | `network` → `MembersApiContractTest`; `data` → `PeopleMappersTest` | A payload without `isOrganiser` reads `false`, with `true` reads `true`, and `true` survives the Room cache |
@@ -46,8 +46,8 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 
 ## Current state
 
-- PR 1 (#103) merged as #221. Tasks 3–5 done on branch `feat/checkin-scanner` (PR 2, #104). The Task 3 import-order lint finding is fixed.
-- Next: Task 6 (scanner route), then Task 7, then PR 2's screenshots.
+- PR 1 (#103) merged as #221. Tasks 3–6 done on branch `feat/checkin-scanner` (PR 2, #104).
+- Next: Task 7 (entry point on event detail), then PR 2's screenshots and full check.
 - Known issues: iOS can't be built here. `kotlin.bat build` has no quiet flag, so send its output to a log. `kotlin.bat test` can print its JUnit summary and then never exit: run it with a timeout, read the summary, and stop only the process you started. ViewModel tests with a fixed clock can hang once event-day mode is on: use `movingClock`.
 
 ## Changes by task
@@ -81,3 +81,10 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 - Not wired to the permission hook yet; Task 6 maps `rememberCameraPermission()` to `CameraPanelState`. The sheet's pane title comes from `Android254BottomSheet` in Task 6.
 - Implemented on Sonnet from the start. Reviewer built the app and ran lint (both pass), and read the previews' code without rendering them.
 - Reviewer note: `formatCheckInTime` hardcodes AM/PM, which is fine for EAT but not localizable.
+
+### Task 6: Scanner route
+- `CheckInScannerRoute.kt` (permission → `CameraPanelState`, `QrScanner` as the viewfinder, the result in `Android254BottomSheet`), the `CheckInKey` entry in `checkInModule`, and `AppModuleTest` expecting 18 screens.
+- `CheckInResultSheet.kt` changed too (not in the task's list): the content no longer wraps itself in `BottomSheetContent`, since `Android254BottomSheet` draws it. `checkInResultTitle(result)` supplies the sheet title and pane title, and the preview wraps the content itself.
+- The ViewModel binding is a lambda with an `EventId` parameter and a one-line comment, like `TicketViewModel` and `SessionDetailViewModel` in `EventsModule.kt`. "Type the code instead" does nothing until Task 10.
+- The Haiku implementer ran out of turns before reporting. Escalated to Sonnet, which fixed two imports and ran the build, the tests (137 + 5) and lint.
+- Reviewer notes: nobody has tried `viewModelOf(::CheckInScannerViewModel)` with `parametersOf`; the preferences would prefer it if it resolves. The route keys the ViewModel by event, so each event gets its own.

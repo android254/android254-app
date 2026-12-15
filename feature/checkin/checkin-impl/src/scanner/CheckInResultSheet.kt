@@ -23,53 +23,43 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
 
+internal fun checkInResultTitle(result: CheckInOutcome): StringResource =
+    when (result) {
+        is CheckInOutcome.CheckedIn -> Android254Strings.CheckInResultCheckedIn
+        is CheckInOutcome.AlreadyCheckedIn -> Android254Strings.CheckInResultAlreadyTitle
+        is CheckInOutcome.NotOnList -> Android254Strings.CheckInResultNotOnList
+    }
+
 @Composable
 internal fun CheckInResultSheetContent(
     result: CheckInOutcome,
-    onScanNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = Android254Theme.spacing
-    val title =
-        stringResource(
-            when (result) {
-                is CheckInOutcome.CheckedIn -> Android254Strings.CheckInResultCheckedIn
-                is CheckInOutcome.AlreadyCheckedIn -> Android254Strings.CheckInResultAlreadyTitle
-                is CheckInOutcome.NotOnList -> Android254Strings.CheckInResultNotOnList
-            },
-        )
-    BottomSheetContent(
-        title = title,
-        onClose = onScanNext,
-        closeContentDescription = stringResource(Android254Strings.SheetClose),
-        modifier = modifier,
-        primaryAction = BottomSheetAction(stringResource(Android254Strings.CheckInResultScanNext), onScanNext),
+    Column(
+        modifier
+            .fillMaxWidth()
+            .padding(vertical = spacing.space8),
+        verticalArrangement = Arrangement.spacedBy(spacing.space4),
     ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = spacing.space24, vertical = spacing.space8),
-            verticalArrangement = Arrangement.spacedBy(spacing.space4),
-        ) {
-            when (result) {
-                is CheckInOutcome.CheckedIn -> {
-                    ResultHeadline(result.attendeeName)
-                    result.entryType?.let { ResultBody(stringResource(entryTypeLabel(it))) }
-                }
+        when (result) {
+            is CheckInOutcome.CheckedIn -> {
+                ResultHeadline(result.attendeeName)
+                result.entryType?.let { ResultBody(stringResource(entryTypeLabel(it))) }
+            }
 
-                is CheckInOutcome.AlreadyCheckedIn -> {
-                    ResultHeadline(result.attendeeName)
-                    ResultBody(
-                        stringResource(
-                            Android254Strings.CheckInResultAlreadyBody,
-                            formatCheckInTime(result.firstCheckedInAt),
-                        ),
-                    )
-                }
+            is CheckInOutcome.AlreadyCheckedIn -> {
+                ResultHeadline(result.attendeeName)
+                ResultBody(
+                    stringResource(
+                        Android254Strings.CheckInResultAlreadyBody,
+                        formatCheckInTime(result.firstCheckedInAt),
+                    ),
+                )
+            }
 
-                is CheckInOutcome.NotOnList -> {
-                    ResultBody(stringResource(Android254Strings.CheckInResultNotOnListBody, result.code))
-                }
+            is CheckInOutcome.NotOnList -> {
+                ResultBody(stringResource(Android254Strings.CheckInResultNotOnListBody, result.code))
             }
         }
     }
@@ -134,6 +124,13 @@ private fun CheckInResultSheetContentPreview(
     @PreviewParameter(CheckInOutcomeProvider::class) result: CheckInOutcome,
 ) {
     ComponentPreviewWrapper {
-        CheckInResultSheetContent(result = result, onScanNext = {})
+        BottomSheetContent(
+            title = stringResource(checkInResultTitle(result)),
+            onClose = {},
+            closeContentDescription = stringResource(Android254Strings.SheetClose),
+            primaryAction = BottomSheetAction(stringResource(Android254Strings.CheckInResultScanNext)) {},
+        ) {
+            CheckInResultSheetContent(result = result)
+        }
     }
 }

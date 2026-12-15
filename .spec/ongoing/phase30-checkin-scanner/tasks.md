@@ -106,11 +106,11 @@ Launch with `adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez 
 **Files:** feature/checkin/checkin-impl/src/scanner/CheckInScannerRoute.kt (new), feature/checkin/checkin-impl/src/CheckInModule.kt (edit), shared/test/AppModuleTest.kt (edit)
 **Pattern:** feature/events/events-impl/src/ticket/TicketRoute.kt
 
-- [ ] `CheckInScannerRoute(key: CheckInKey, onBack)`: `val viewModel: CheckInScannerViewModel = koinViewModel { parametersOf(EventId(key.eventId)) }`, collects state, maps `rememberCameraPermission()` to `CameraPanelState`, passes `QrScanner(onScanned = { viewModel.onEvent(QrScanned(it)) })` as the viewfinder, and shows `CheckInResultSheetContent` in `Android254BottomSheet` while `result` isn't null, sending `ResultDismissed` on Scan next or dismiss.
-- [ ] Register the entry for `CheckInKey` in `checkInModule` the way `eventsModule` registers `TicketKey`.
-- [ ] Update `AppModuleTest` to expect 18 screens.
-- [ ] Check: `./kotlin test -p android --include-module=shared --include-module=checkin-impl` and `./kotlin build -m androidApp -p android`
-- [ ] Commit: `feat(checkin): open the scanner from its key`
+- [x] `CheckInScannerRoute(key: CheckInKey, onBack)`: `val viewModel: CheckInScannerViewModel = koinViewModel { parametersOf(EventId(key.eventId)) }`, collects state, maps `rememberCameraPermission()` to `CameraPanelState`, passes `QrScanner(onScanned = { viewModel.onEvent(QrScanned(it)) })` as the viewfinder, and shows `CheckInResultSheetContent` in `Android254BottomSheet` while `result` isn't null, sending `ResultDismissed` on Scan next or dismiss.
+- [x] Register the entry for `CheckInKey` in `checkInModule` the way `eventsModule` registers `TicketKey`.
+- [x] Update `AppModuleTest` to expect 18 screens.
+- [x] Check: `./kotlin test -p android --include-module=shared --include-module=checkin-impl` and `./kotlin build -m androidApp -p android`
+- [x] Commit: `feat(checkin): open the scanner from its key`
 
 ### Task 7: Entry point on event detail
 **Serves:** R3
