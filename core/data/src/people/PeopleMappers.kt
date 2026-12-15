@@ -91,6 +91,7 @@ internal fun MemberDto.toEntities(): MemberGraph =
                 openToWork = openToWork,
                 acceptsMentees = acceptsMentees,
                 joinedOn = joinedOn.toString(),
+                isOrganiser = isOrganiser,
             ),
         links =
             links.mapIndexed { index, link ->
@@ -205,6 +206,7 @@ internal fun MemberWithRelations.toDomain(
         openToWork = member.openToWork,
         acceptsMentees = member.acceptsMentees,
         joinedOn = LocalDate.parse(member.joinedOn),
+        isOrganiser = member.isOrganiser,
     )
 
 /** Maps a cached member preview to the domain [MemberSummary], keeping its tags in order. */

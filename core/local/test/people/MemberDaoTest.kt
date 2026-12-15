@@ -29,6 +29,7 @@ class MemberDaoTest : RobolectricTests() {
             openToWork = true,
             acceptsMentees = false,
             joinedOn = "2024-03-01",
+            isOrganiser = false,
         )
 
     private val links =

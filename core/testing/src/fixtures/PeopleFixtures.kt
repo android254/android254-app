@@ -196,6 +196,7 @@ internal object PeopleFixtures {
             acceptsMentees = false,
             openToWork = false,
             joinedOn = LocalDate(2024, 3, 9),
+            isOrganiser = true,
         )
 
     /** A Nairobi member who is looking for work. */

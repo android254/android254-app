@@ -95,7 +95,7 @@ import ke.kotlinke.android254.core.local.talks.TalkTopicCrossRef
         TalkTopicCrossRef::class,
         PanelistEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 @TypeConverters(InstantConverter::class, MemberSummaryTagsConverter::class, SessionContentConverter::class)

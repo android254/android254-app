@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-15):** The four check-in endpoints (`check-ins`, `check-ins/undo`, `check-in-summary` and `check-ins/recent`) are confirmed Pending. The app serves them from fakes until the backend adds them, and their shapes are checked against the DTOs with no change. `Member` gains `isOrganiser` (boolean, `false` when omitted), which lets a member check people in at events.
 - **v0.1, draft (2026-12-14):** Attendance and Home mark each endpoint Live or Pending. The three `/rsvp` endpoints are Live; the ticket and check-in endpoints are Pending, as `backend/supabase/functions/events/` serves only the RSVP and session routes. Home lists the event-day mode reads: the ticket card (Pending), now and next from sessions (Live), and venue, Wi-Fi and host from the event (Live). Payload shapes don't change.
 - **v0.1, draft (2026-12-14):** `Session` gains `topics` (`Topic` list), `takeaways` (`{ title, description? }` list) and `resources` (`{ kind, url?, detail? }` list, `kind` `SLIDES`, `DEMO_REPO` or `RECORDING`), each possibly empty and in server order. `Speaker` gains a nullable `tag`. The new data is public, like the rest of `Session`.
 - **v0.1, draft (2026-11-23):** Meetups and RSVPs have Edge Functions in `backend/`:
@@ -216,9 +217,12 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
   "acceptsMentees": true,
   "openToWork": false,
   "joinedOn": "2026-03-14",
-  "onboardingCompletedAt": "2026-03-14T09:12:00Z"
+  "onboardingCompletedAt": "2026-03-14T09:12:00Z",
+  "isOrganiser": false
 }
 ```
+
+`isOrganiser`: whether the member can check people in at events. `false` when omitted.
 
 `tags` is in display order and its set is defined by the server, so the app shows `label` and never switches on `id`. `acceptsMentees` is `false` when absent. `MemberSummary` (`id`, `displayName`, `githubHandle`, `avatarUrl`) also carries `tags`.
 

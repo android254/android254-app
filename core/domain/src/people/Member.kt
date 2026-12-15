@@ -23,6 +23,7 @@ import kotlinx.datetime.LocalDate
  * @property acceptsMentees whether the member takes mentorship requests.
  * @property openToWork whether the member is looking for work, which shows on their profile.
  * @property joinedOn the date the member joined, in EAT.
+ * @property isOrganiser whether the member can check people in at events.
  */
 data class Member(
     val id: MemberId,
@@ -39,6 +40,7 @@ data class Member(
     val acceptsMentees: Boolean,
     val openToWork: Boolean,
     val joinedOn: LocalDate,
+    val isOrganiser: Boolean = false,
 )
 
 /**

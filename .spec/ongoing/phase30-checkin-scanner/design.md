@@ -1,0 +1,36 @@
+# Phase 30: Design
+
+### Ship on fakes
+**Decision:** The feature uses `FakeCheckInRepository`. The check-in endpoints stay Pending in the contract, and the backend work gets its own issue.
+**Why:** The epic allows it ("listed as pending in the phase walkthrough with its endpoint"), and Supabase serves only RSVP and session routes today.
+**Tradeoff:** Real scan-to-result time over the network can't be measured until the backend lands. Switching to `NetworkCheckInRepository` is one line in `RepositoryModule.kt`.
+
+### Organiser role on the profile
+**Decision:** `Member` gains `isOrganiser: Boolean`, `false` when the payload omits it. The entry point reads it from `MemberRepository.observeMe()`.
+**Why:** Chosen by the maintainer over the ticket's entry type or relying on `FORBIDDEN`. One flag matches the existing `acceptsMentees` and `openToWork` fields.
+**Tradeoff:** It's app-wide, not per event or chapter, and the live `GET /v1/me` won't send it until the backend adds it, so real members see no entry point until then. The API still answers `FORBIDDEN` for non-organisers. The Room version goes up, and the existing destructive migration clears the cache once.
+
+### Undo and live count left out
+**Decision:** The scanner has no undo and no checked-in count.
+**Why:** None of #103–#106 asks for them. The repository already supports both for a later phase.
+**Tradeoff:** A wrong check-in can't be reversed from the app yet.
+
+### No double check-ins on retry
+**Decision:** The ViewModel remembers when a failed attempt for a code started. If a retry of that code returns Already checked in with a first check-in time at or after that moment, it shows Checked in.
+**Why:** A retry is a new call with a new `Idempotency-Key`. If the first call landed but its reply was lost, the backend answers Already checked in, which would wrongly suggest the ticket was used before (see the architecture's persistent-writes decision).
+**Tradeoff:** It relies on the device and server clocks being close. A real earlier check-in less than a few seconds before the failed attempt could be shown as Checked in.
+
+### Scans pause while busy
+**Decision:** The ViewModel ignores scans while a check-in is in progress, while a sheet is open, and while offline. `ScanDeduplicator`'s 2 s window stays as is.
+**Why:** The camera keeps reading the same ticket while the organiser looks at the sheet.
+**Tradeoff:** None that matters at the door; "Scan next" is one tap.
+
+### Manual code field in core/ui
+**Decision:** `ManualCodeField` goes in `core/ui` as a component, since Figma names it one (in the tabletop frame) and no existing field fits.
+**Why:** The tabletop layout (post-MVP) will reuse it.
+**Tradeoff:** A README entry and component previews in addition to the screen.
+
+### Figma frames not read during planning
+**Decision:** The copy in `spec.md` is a draft. The implementer follows it, and the main session compares the device screenshots with the Figma frames (Scanner / Checked in, Already checked in, Not on the list; Result=…; Tabletop — Idle) before each PR and lists copy or layout fixes.
+**Why:** The Figma connector hit its plan's call limit while planning.
+**Tradeoff:** Possibly one fix round per UI PR.
