@@ -18,6 +18,10 @@
    Suggested: check those three, and 200% font, in the previews in `TicketContent.kt`.
 5. The card shows the event and date on separate lines, and the note's icon is purple. Figma's ticket frames join the two lines and use a neutral icon. Both come from the shared `TicketCard` and `InlineNote`.
    Suggested: leave them.
+6. The spec gives no text for the section titles ("Now and next", "At the venue", "Today’s host"), "See all", "Copy", or the Copy button's TalkBack label ("Copy Wi-Fi password"). These were written to match the rest of Home.
+   Suggested: check them against Figma when the event-day screenshots come in.
+7. The Wi-Fi row shows a plain icon and the directions row an icon on a tile, because they're built from different shared rows.
+   Suggested: compare with Figma in the screenshots, and change the Wi-Fi row only if Figma uses tiles for both.
 
 ## Deviations from spec
 
@@ -45,6 +49,7 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 | Clipboard | `platform` → `AndroidClipboardServiceTest` | The text is copied, and only a sensitive one is flagged |
 | Event-day state | `home-impl` → `HomeEventDayMappersTest` | When the mode applies, what's on now and next, the host, and when to look again |
 | Home on the day | `home-impl` → `HomeViewModelTest` | The mode starts at midnight, talks move from next to now, a refresh drops nothing, every tap, and copying the Wi-Fi password |
+| Event-day labels | `home-impl` → `HomeLabelsTest` | Doors time with no leading zero, start times with one |
 | Ticket labels | `events-impl` → `TicketPresentationTest` | Day and date line in EAT, entry type labels |
 
 ---
@@ -53,11 +58,11 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 
 ## Current state
 
-- Done: tasks 1 to 8. PR 1 (#215) and PR 2 (#216) are merged.
-- Now: PR 3 (#99, tasks 6 to 11) on branch `feat/event-day-home`. Next is task 9.
+- Done: tasks 1 to 9. PR 1 (#215) and PR 2 (#216) are merged.
+- Now: PR 3 (#99, tasks 6 to 11) on branch `feat/event-day-home`. Next is task 10.
 - The maintainer confirmed on a phone that the ticket brightens the screen, its QR code scans, and the largest font scrolls to the end. They didn't say whether the brightness drops back on leaving.
 - After task 11, stop and give the maintainer PR 3's screenshot list from `tasks.md`.
-- Known issues: iOS can't be built here. `QrScanner.android.kt:94` has an existing `@OptIn` build warning. `kotlin.bat build` has no quiet flag, so send its output to a log.
+- Known issues: iOS can't be built here. `QrScanner.android.kt:94` has an existing `@OptIn` build warning. `kotlin.bat build` has no quiet flag, so send its output to a log. `kotlin.bat test` can print its JUnit summary and then never exit: run it with a timeout, read the summary, and stop only the process you started.
 
 ## Changes by task
 
@@ -102,3 +107,10 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 - On Sonnet from the start, as a heavy task. One fix round: a refresh of the same meetup used to drop the mode for a moment.
 - The clipboard label is "Wi-Fi password". The spec gives none, and the user doesn't see it in the app.
 - Reviewer note: no test covers reads that answer late after a refresh.
+
+### Task 9: Event-day sections
+- `EventDayHeader`, `EventDayTicketSection`, `NowAndNextSection`, `VenueSection` and `HostSection` in `home-impl/src/home/HomeEventDaySections.kt`, with labels, preview data and 17 strings.
+- `SettingsRowTrailing.Action` takes an optional `contentDescription`, so Copy reads "Copy Wi-Fi password". The `core/ui` README says so.
+- `Android254Strings` passed detekt's `LargeClass` limit, so `config/detekt/detekt.yml` raises it to 800.
+- On Sonnet from the start. Review passed; one fix round for the detekt change and a full test run.
+- Nobody has looked at the previews yet.

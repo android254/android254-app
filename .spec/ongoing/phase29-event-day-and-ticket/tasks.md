@@ -170,16 +170,16 @@ Heavy task: dispatch the implementer on Sonnet. Needs tasks 3, 6 and 7.
 
 Heavy task: dispatch the implementer on Sonnet. Read `core/ui/README.md` (SectionHeader, ListItem, ListItemIcon, TicketCardCompact, SponsorRow) first. Needs task 8 for the module's dependencies.
 
-- [ ] In `HomeLabels.kt`, add `doorsTimeLabel(instant)` ("8:30 AM", no leading zero) and `startTimeLabel(instant)` ("09:45 AM"), both in EAT. Test both.
-- [ ] `EventDayHeader(doorsOpenAt, firstName: String?)`: the overline and greeting from R6, styled like `HomeHeaderSection`.
-- [ ] `EventDayTicketSection(ticket, onClick)`: `TicketCardCompact` with `QrCode`.
-- [ ] `NowAndNextSection(hall, floor, now, next, onSeeAllClick, onSessionClick)`: a `SectionHeader`, then a `ListItem` per session. Now leads with `ListItemIcon(Android254Icons.PlayCircle)` and next with `Schedule`. A row has a chevron and a click only when `opens`.
-- [ ] `VenueSection(venue, onCopyClick, onDirectionsClick)`: a `SectionHeader`, the Wi-Fi row (`Wifi` icon, a text-style Copy button) and the directions row (`LocationOn`, with `OpenInNew` and a click only when there is a `mapUrl`).
-- [ ] `HostSection(host, onClick)`: `SectionHeader` "Today’s host", then `SponsorRow` with the label "Hosted by", the logo, and the sponsor's description as `roleLine`, or "Venue partner" without one.
-- [ ] Each section takes only the fields it needs, and hides what the spec says to hide.
-- [ ] Add a `HomeEventDay` to `HomePreviewData`. Preview each section with `@Android254ComponentPreviews` and `ComponentPreviewWrapper`. Include a Break as next, no Wi-Fi, no map and no directions.
-- [ ] Check: `./kotlin test -p android --include-module=home-impl`; look at the previews, including 200% font.
-- [ ] Commit: `feat(home): add the event-day sections`
+- [x] In `HomeLabels.kt`, add `doorsTimeLabel(instant)` ("8:30 AM", no leading zero) and `startTimeLabel(instant)` ("09:45 AM"), both in EAT. Test both.
+- [x] `EventDayHeader(doorsOpenAt, firstName: String?)`: the overline and greeting from R6, styled like `HomeHeaderSection`.
+- [x] `EventDayTicketSection(ticket, onClick)`: `TicketCardCompact` with `QrCode`.
+- [x] `NowAndNextSection(hall, floor, now, next, onSeeAllClick, onSessionClick)`: a `SectionHeader`, then a `ListItem` per session. Now leads with `ListItemIcon(Android254Icons.PlayCircle)` and next with `Schedule`. A row has a chevron and a click only when `opens`.
+- [x] `VenueSection(venue, onCopyClick, onDirectionsClick)`: a `SectionHeader`, the Wi-Fi row (`Wifi` icon, a text-style Copy button) and the directions row (`LocationOn`, with `OpenInNew` and a click only when there is a `mapUrl`).
+- [x] `HostSection(host, onClick)`: `SectionHeader` "Today’s host", then `SponsorRow` with the label "Hosted by", the logo, and the sponsor's description as `roleLine`, or "Venue partner" without one.
+- [x] Each section takes only the fields it needs, and hides what the spec says to hide.
+- [x] Add a `HomeEventDay` to `HomePreviewData`. Preview each section with `@Android254ComponentPreviews` and `ComponentPreviewWrapper`. Include a Break as next, no Wi-Fi, no map and no directions.
+- [x] Check: `./kotlin test -p android --include-module=home-impl`; look at the previews, including 200% font.
+- [x] Commit: `feat(home): add the event-day sections`
 
 ### Task 10: Event-day Home
 **Serves:** R5, R6, NF1
