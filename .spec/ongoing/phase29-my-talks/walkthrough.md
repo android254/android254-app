@@ -2,8 +2,10 @@
 
 ## Current state
 
-- Done: tasks 1–4 (the data layer), 5 (`StatusTimeline`), 6 (keys) and 7 (My talks row presentation).
-- Next: task 8 (My talks ViewModel; Sonnet).
+- Done: tasks 1–4 (the data layer), 5 (`StatusTimeline`), 6 (keys), 7 (row presentation), 8 (My talks ViewModel).
+- Next: task 9 (My talks screen).
+- Koin: no test resolves ViewModels from Koin (`AppModuleTest` doesn't create any), so task 15's "make sure
+  AppModuleTest resolves" step needs a real resolution test or a device launch.
 - For task 9: rows are `List<MyTalkText>` parts (Verbatim, Text, Plural) to resolve and join with " · ". Dates use
   `callClosesLabel` (`submit/PitchStep.kt`).
 - `MyTalksKey` has no screen yet (task 9). Home still opens the form with `SubmitTalkKey()` until task 15.
@@ -37,6 +39,7 @@
   it with Figma `2455:10586`.
 - Task 6: `./kotlin test -p android --include-module=talks-impl --include-module=home-impl --include-module=shared`.
 - Task 7: `./kotlin test -p android --include-module=talks-impl` (`MyTalksPresentationTest`).
+- Task 8: `./kotlin test -p android --include-module=talks-impl --include-module=shared` (`MyTalksViewModelTest`).
 
 ## Changes by task
 
@@ -113,6 +116,16 @@
   out from epoch time, so `talks-impl` didn't need `kotlinx.datetime`.
 - Reviewer NOTES: the hours and days relative-time cases check only the argument, not the string key; the slot test
   covers only 6:30 pm, not 12 am/pm or crossing midnight. Implemented on Sonnet (6+ tests).
+
+### Task 8: My talks ViewModel
+- `mytalks/viewmodel/MyTalksUiState.kt` (state, `MyTalksItem`, events, effects) and `MyTalksViewModel.kt`, all
+  internal; bound with `viewModelOf(::MyTalksViewModel)`.
+- `MyTalksItem.Row(row, section)` rather than `Row(MyTalkRow)`: `insertSeparators` needs the section.
+- `callClosed` is worked out once in `init`; `rows` reads `observeMySubmissions(decidedFirst = callClosed)`; Retry
+  re-subscribes through a counter.
+- 6 ViewModel tests: section order open and closed, `offline` following the monitor, and the three navigation effects.
+- Reviewer NOTES: Koin gets `Clock` from `PlatformModule`'s `single<Clock>`; no test resolves the ViewModel. No test
+  covers Retry. Implemented on Sonnet, as planned.
 
 ## Deviations from spec
 

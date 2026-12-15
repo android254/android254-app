@@ -119,12 +119,12 @@ Figma: `TalkStatusStep` `2455:10586`, and the timeline in `2456:9916`.
 **Files:** `feature/talks/talks-impl/src/mytalks/viewmodel/MyTalksUiState.kt` (new), `feature/talks/talks-impl/src/mytalks/viewmodel/MyTalksViewModel.kt` (new), `feature/talks/talks-impl/test/mytalks/viewmodel/MyTalksViewModelTest.kt` (new), `feature/talks/talks-impl/src/TalksModule.kt` (edit)
 **Pattern:** `feature/jobs/jobs-impl/src/board/JobBoardViewModel.kt`
 
-- [ ] `MyTalksUiState(callClosed: Boolean, offline: Boolean, closesAt: Instant)`, with `rows: Flow<PagingData<MyTalksItem>>` exposed by the ViewModel, where `MyTalksItem` is a `Header(section)` or a `Row(MyTalkRow)`; headers come from `insertSeparators` when the section changes. `sealed interface MyTalksEvent` (`StartNewTalkClicked`, `RowClicked(id, opensForm)`, `RetryClicked`) and `sealed interface MyTalksEffect` (`Navigate(key)`).
-- [ ] `MyTalksViewModel(repository, connectivity: ConnectivityMonitor, clock: Clock = Clock.System)` extends `Android254ViewModel`; reads `observeMySubmissions(decidedFirst = callClosed)`. Start a new talk sends `Navigate(SubmitTalkKey())`; a draft row `Navigate(SubmitTalkKey(id))`; any other `Navigate(TalkDetailsKey(id))`.
-- [ ] Register it with `viewModelOf(::MyTalksViewModel)` in `TalksModule`.
-- [ ] Tests on fakes (`asSnapshot`, a fixed clock, `FakeConnectivityMonitor`): sections and order while open and after closing, `offline` following the monitor, and the three navigation effects.
-- [ ] Check: `./kotlin test -p android --include-module=talks-impl`
-- [ ] Commit: `feat(talks): My talks ViewModel`
+- [x] `MyTalksUiState(callClosed: Boolean, offline: Boolean, closesAt: Instant)`, with `rows: Flow<PagingData<MyTalksItem>>` exposed by the ViewModel, where `MyTalksItem` is a `Header(section)` or a `Row(MyTalkRow)`; headers come from `insertSeparators` when the section changes. `sealed interface MyTalksEvent` (`StartNewTalkClicked`, `RowClicked(id, opensForm)`, `RetryClicked`) and `sealed interface MyTalksEffect` (`Navigate(key)`).
+- [x] `MyTalksViewModel(repository, connectivity: ConnectivityMonitor, clock: Clock = Clock.System)` extends `Android254ViewModel`; reads `observeMySubmissions(decidedFirst = callClosed)`. Start a new talk sends `Navigate(SubmitTalkKey())`; a draft row `Navigate(SubmitTalkKey(id))`; any other `Navigate(TalkDetailsKey(id))`.
+- [x] Register it with `viewModelOf(::MyTalksViewModel)` in `TalksModule`.
+- [x] Tests on fakes (`asSnapshot`, a fixed clock, `FakeConnectivityMonitor`): sections and order while open and after closing, `offline` following the monitor, and the three navigation effects.
+- [x] Check: `./kotlin test -p android --include-module=talks-impl`
+- [x] Commit: `feat(talks): My talks ViewModel`
 
 ### Task 9: My talks screen
 **Serves:** R7, NF1
