@@ -11,6 +11,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -54,6 +59,7 @@ sealed interface SettingsRowTrailing {
         val onClick: () -> Unit,
         val style: ButtonStyle = ButtonStyle.Text,
         val leadingIcon: DrawableResource? = null,
+        val contentDescription: String? = null,
     ) : SettingsRowTrailing
 }
 
@@ -171,6 +177,19 @@ private fun SettingsRowTrailingContent(trailing: SettingsRowTrailing) {
                 onClick = trailing.onClick,
                 style = trailing.style,
                 leadingIcon = trailing.leadingIcon,
+                modifier =
+                    if (trailing.contentDescription != null) {
+                        Modifier.clearAndSetSemantics {
+                            contentDescription = trailing.contentDescription
+                            role = Role.Button
+                            onClick {
+                                trailing.onClick()
+                                true
+                            }
+                        }
+                    } else {
+                        Modifier
+                    },
             )
         }
     }

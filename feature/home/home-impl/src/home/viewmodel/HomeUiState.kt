@@ -16,6 +16,7 @@ data class HomeUiState(
     val callForSpeakersClosesAt: Instant? = null,
     val trendingTopics: List<HomeTopic> = emptyList(),
     val chapterSheet: HomeChapterSheet? = null,
+    val eventDay: HomeEventDay? = null,
 )
 
 data class HomeChapterSheet(
@@ -39,7 +40,7 @@ data class HomeFollowOption(
     val following: Boolean,
 )
 
-enum class HomeMessage { ChaptersFailed }
+enum class HomeMessage { ChaptersFailed, WifiCopied, WifiCopyFailed }
 
 data class HomeGreeting(
     val timeOfDay: TimeOfDay,
@@ -102,6 +103,20 @@ sealed interface HomeEvent {
     ) : HomeEvent
 
     data object StartChapterClicked : HomeEvent
+
+    data object TicketClicked : HomeEvent
+
+    data object AgendaSeeAllClicked : HomeEvent
+
+    data class AgendaItemClicked(
+        val sessionId: String,
+    ) : HomeEvent
+
+    data object DirectionsClicked : HomeEvent
+
+    data object HostClicked : HomeEvent
+
+    data object WifiCopyClicked : HomeEvent
 }
 
 sealed interface HomeEffect {

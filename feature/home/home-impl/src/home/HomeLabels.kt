@@ -55,3 +55,15 @@ private fun clockTime(time: LocalDateTime): String {
 private fun twelveHour(hour: Int): Int = (hour % NOON).takeIf { it != 0 } ?: NOON
 
 private fun twoDigits(value: Int): String = value.toString().padStart(2, '0')
+
+internal fun doorsTimeLabel(instant: Instant): String {
+    val time = instant.toEatDateTime()
+    val period =
+        when {
+            time.hour < NOON -> "AM"
+            else -> "PM"
+        }
+    return "${twelveHour(time.hour)}:${twoDigits(time.minute)} $period"
+}
+
+internal fun startTimeLabel(instant: Instant): String = clockTime(instant.toEatDateTime())

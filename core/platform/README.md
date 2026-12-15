@@ -141,6 +141,15 @@ class InviteViewModel(private val shareService: ShareService) : ViewModel() {
 - **Tests:** `FakeShareService` (in `core/testing`) records each text in `shared`. Feature ViewModel tests assert on
   `shared`; the platform share sheet itself is checked by hand on a device.
 
+## Clipboard
+
+`ClipboardService` (`clipboard/ClipboardService.kt`) puts plain text on the system clipboard: `fun copyText(label: String, text: String, sensitive: Boolean = false): DomainResult<Boolean>`. It returns `Success(true)` once the text is copied.
+
+- **Android:** `AndroidClipboardService` sets a plain-text `ClipData` on the `ClipboardManager`. When `sensitive`, it adds the boolean extra `android.content.extra.IS_SENSITIVE` to the clip's description, so the system hides the text in its copy preview. If setting the clip throws, it returns `Failure(DomainError.Unknown)`.
+- **iOS:** `IosClipboardService` sets `UIPasteboard.generalPasteboard.string` and returns `Success(true)`; `label` and `sensitive` are ignored. Unverified: iOS builds are deferred.
+- **Koin:** `platformModule` includes `clipboardModule()`, which binds the platform's implementation as `ClipboardService`. Inject the interface in ViewModels.
+- **Tests:** `AndroidClipboardServiceTest` (Robolectric) checks the clip's text and the sensitive extra. `FakeClipboardService` (in `core/testing`) records each copied text in `copied`; set `failWith` to make `copyText` return a `Failure`.
+
 ## Calendar
 
 `CalendarService` (`calendar/CalendarService.kt`) adds an event to the user's calendar: `suspend fun addEvent(event: Event):

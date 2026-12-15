@@ -18,6 +18,8 @@
    Suggested: check those three, and 200% font, in the previews in `TicketContent.kt`.
 5. The card shows the event and date on separate lines, and the note's icon is purple. Figma's ticket frames join the two lines and use a neutral icon. Both come from the shared `TicketCard` and `InlineNote`.
    Suggested: leave them.
+6. Event-day mode ends when the meetup ends (12:00 in the demo data), not at midnight. Home's next-meetup query drops a meetup once its end time has passed, and Home then shows the next one.
+   Suggested: keep it, since there's nothing left to show for the day. Moving it to midnight would mean changing the shared next-meetup query.
 
 ## Deviations from spec
 
@@ -42,6 +44,11 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 | Ticket states | `events-impl` → `TicketViewModelTest` | Ticket shown, today or not, no ticket, failures, retry, and one read failing while the other is slow |
 | Ticket key | `shared` → `AppKeysTest` | Saved state and the `Ticket` screen name |
 | Opening the ticket | `events-impl` → `EventsViewModelTest` | The Events tab's ticket action opens that event's ticket |
+| Clipboard | `platform` → `AndroidClipboardServiceTest` | The text is copied, and only a sensitive one is flagged |
+| Event-day state | `home-impl` → `HomeEventDayMappersTest` | When the mode applies, what's on now and next, the host, and when to look again |
+| Home on the day | `home-impl` → `HomeViewModelTest` | The mode starts at midnight, talks move from next to now, a refresh drops nothing, every tap, and copying the Wi-Fi password |
+| Event-day labels | `home-impl` → `HomeLabelsTest` | Doors time with no leading zero, start times with one |
+| Demo event day | `shared` → `DemoModeTest` | The event-day clock only with `eventDay`, decided once per launch |
 | Ticket labels | `events-impl` → `TicketPresentationTest` | Day and date line in EAT, entry type labels |
 
 ---
@@ -50,10 +57,11 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 
 ## Current state
 
-- Done: task 1 (PR #215, merged), tasks 2 to 5.
-- Now: PR 2 (#100, tasks 2 to 5) on branch `feat/ticket-screen`: code done, screenshots reviewed against Figma. The PR closes #100. Brightness, QR scanning and scrolling at large font aren't confirmed on a phone yet.
-- After PR 2 merges, start task 6 on a new branch from `main` (PR 3, #99).
-- Known issues: iOS can't be built here. `QrScanner.android.kt:94` has an existing `@OptIn` build warning. `kotlin.bat build` has no quiet flag, so send its output to a log.
+- Done: tasks 1 to 11. PR 1 (#215) and PR 2 (#216) are merged.
+- Now: PR 3 (#99, tasks 6 to 11) on branch `feat/event-day-home`: code done and checked, not pushed. The maintainer's phone screenshots match Figma `199:6970` and `199:21833` after one fix round (plain directions icon, uppercase "Hosted by"). Next: push and open the PR with `Closes #99`, with the maintainer's OK.
+- The maintainer confirmed on a phone that the ticket brightens the screen, its QR code scans, and the largest font scrolls to the end. They didn't say whether the brightness drops back on leaving.
+- After PR 3 merges, start task 12 on a new branch from `main` (PR 4, #101).
+- Known issues: iOS can't be built here. `QrScanner.android.kt:94` has an existing `@OptIn` build warning. `kotlin.bat build` has no quiet flag, so send its output to a log. `kotlin.bat test` can print its JUnit summary and then never exit: run it with a timeout, read the summary, and stop only the process you started. With several modules, check each module's own count (`home-impl` has 68 tests, `shared` 132). A ViewModel test with a fixed clock never finishes once event-day mode is on: use `movingClock`.
 
 ## Changes by task
 
@@ -80,3 +88,42 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 ### Task 5: Open the ticket from event detail and Events
 - `onShowTicket` on `EventDetailContent`, the waitlist toast's action, and `ShowTicketClicked` / `OpenTicket` on the Events list all push `TicketKey`.
 - The full Android test suite and lint passed at the end of PR 2.
+
+### Task 6: Clipboard service
+- `ClipboardService.copyText(label, text, sensitive)` in `core/platform/src/clipboard/`, with Android and iOS classes, a Koin `clipboardModule`, `FakeClipboardService` in `core/testing`, and both READMEs.
+- On Sonnet from the start, as a heavy task. One fix round removed an Android version check that was never false.
+- The iOS class is unverified, and it ignores `label` and `sensitive`.
+
+### Task 7: Event-day model
+- `HomeEventDay` and its parts, `toHomeEventDay` and `nextEventDayChange`, in `home-impl/src/home/viewmodel/`.
+- On Sonnet from the start: three new files and more than six tests. One fix round, for the tests only.
+- The task says the fixture's host is Savanna Cloud. That's the variable's name; the sponsor is called "Twiga Cloud Services".
+- Reviewer note: the change times agree with `isEventDay` and `sessionPhase` at every boundary, so the wait loop can't repeat an instant.
+
+### Task 8: HomeViewModel in event-day mode
+- `HomeUiState.eventDay`, the new events and Wi-Fi messages, and `HomeRoute`'s toasts. `HomeViewModel` now takes a `ClipboardService` and a `clock` with no default.
+- The latest event, RSVP, ticket and sessions sit in one private holder that survives a refresh of the same meetup. The wait loop runs on it.
+- On Sonnet from the start, as a heavy task. One fix round: a refresh of the same meetup used to drop the mode for a moment.
+- The clipboard label is "Wi-Fi password". The spec gives none, and the user doesn't see it in the app.
+- Reviewer note: no test covers reads that answer late after a refresh.
+
+### Task 9: Event-day sections
+- `EventDayHeader`, `EventDayTicketSection`, `NowAndNextSection`, `VenueSection` and `HostSection` in `home-impl/src/home/HomeEventDaySections.kt`, with labels, preview data and 17 strings.
+- `SettingsRowTrailing.Action` takes an optional `contentDescription`, so Copy reads "Copy Wi-Fi password". The `core/ui` README says so.
+- `Android254Strings` passed detekt's `LargeClass` limit, so `config/detekt/detekt.yml` raises it to 800.
+- On Sonnet from the start. Review passed; one fix round for the detekt change and a full test run.
+- Nobody has looked at the previews yet.
+- After the phone screenshots: the directions row's pin is now a plain icon like the Wi-Fi row, as in Figma, and "Hosted by" is uppercase like the other eyebrows. Section titles, "See all" and "Copy" match Figma. Review passed.
+
+### Task 10: Event-day Home
+- `HomeEventDayBody` in `home-impl/src/home/` shows the sections in order, with two columns from 840dp. `HomeContent` shows it in place of the usual header and body when `eventDay` is set. `EXPANDED_MAIN_WEIGHT` is now internal.
+- On Sonnet. Passed review first time.
+- Found while checking it: `home-impl`'s tests had hung since task 8, and the reports' "132 passed" was `shared` alone. Six tests had a clock that never moved, so the wait loop never ended. They now use `movingClock`, and two tests that had never run were corrected. That fix is its own commit, `test(home): stop the event-day tests from hanging`. All 68 pass, and `HomeViewModel` didn't change.
+- Nobody has compared the previews with Figma `199:6970` and `199:21833` yet.
+
+### Task 11: Demo event day
+- `EventDayClock` (23 January 2027, 9:20 AM EAT) and `EVENT_DAY_ARGUMENT` in `shared/src/demo/`. `enableDemoMode(eventDay)` loads it inside the first-call guard, so one launch keeps one clock. `MainActivity` and `ViewController` read it in debug builds with `demo`.
+- `RepositoryModule` passes the Koin clock to `FakeEventRepository`. Home, the ticket, the Events tab and event detail all use it.
+- On Sonnet. One fix round: the clock was chosen on every call, not once.
+- Home's greeting uses the phone's time zone, so a phone outside EAT sees a different greeting. Event-day mode itself uses EAT.
+- Full check before PR 3: every Android module's tests pass (16 summaries, `home-impl` 68, `shared` 340), and the app build and lint pass.

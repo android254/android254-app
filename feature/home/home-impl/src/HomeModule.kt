@@ -12,7 +12,7 @@ import org.koin.dsl.module
 val homeModule =
     module {
         navigation<HomeKey> { HomeRoute() }
-        // A lambda, because the defaulted clock and time zone parameters have no binding.
-        viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get()) }
+        // A lambda, because the defaulted time zone parameter has no binding.
+        viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
         navKeys("home", homeKeyRegistration)
     }

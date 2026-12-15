@@ -7,8 +7,10 @@ import ke.kotlinke.android254.core.testing.fakes.FakeOnboardingRepository
 import org.koin.core.Koin
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatformTools
+import kotlin.time.Clock
 
 const val DEMO_MODE_ARGUMENT = "demo"
+const val EVENT_DAY_ARGUMENT = "eventDay"
 
 class DemoModeSwitch {
     var enabled: Boolean = false
@@ -28,13 +30,22 @@ internal val demoModule =
         single<OnboardingRepository> { FakeOnboardingRepository(done = true, conditions = get()) }
     }
 
+internal val eventDayModule =
+    module {
+        // Lambda: EventDayClock is an object, which singleOf can't build from a constructor reference.
+        single<Clock> { EventDayClock }
+    }
+
 private var demoModeKoin: Koin? = null
 
-fun enableDemoMode() {
+fun enableDemoMode(eventDay: Boolean = false) {
     val koin = KoinPlatformTools.defaultContext().get()
     if (demoModeKoin !== koin) {
         koin.get<DemoModeSwitch>().enable()
         koin.loadModules(listOf(demoModule), allowOverride = true)
+        if (eventDay) {
+            koin.loadModules(listOf(eventDayModule), allowOverride = true)
+        }
         demoModeKoin = koin
     }
 }

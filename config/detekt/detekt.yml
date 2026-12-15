@@ -10,6 +10,8 @@ complexity:
   CyclomaticComplexMethod:
     active: false
     threshold: 10
+  LargeClass:
+    threshold: 800
   LongMethod:
     active: false
   LongParameterList:

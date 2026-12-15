@@ -15,6 +15,9 @@ import org.koin.mp.KoinPlatformTools
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 class DemoModeTest {
     @AfterTest
@@ -62,4 +65,42 @@ class DemoModeTest {
 
             assertEquals(auth, koin.get<AuthRepository>())
         }
+
+    @Test
+    fun `event day demo mode runs the clock on the meetup morning`() {
+        initKoin()
+        enableDemoMode(eventDay = true)
+        val koin = KoinPlatformTools.defaultContext().get()
+
+        assertEquals(Instant.parse("2027-01-23T06:20:00Z"), koin.get<Clock>().now())
+    }
+
+    @Test
+    fun `demo mode without event day keeps the system clock`() {
+        initKoin()
+        enableDemoMode()
+        val koin = KoinPlatformTools.defaultContext().get()
+
+        assertNotEquals(Instant.parse("2027-01-23T06:20:00Z"), koin.get<Clock>().now())
+    }
+
+    @Test
+    fun `a later call without event day keeps the event day clock`() {
+        initKoin()
+        enableDemoMode(eventDay = true)
+        enableDemoMode()
+        val koin = KoinPlatformTools.defaultContext().get()
+
+        assertEquals(Instant.parse("2027-01-23T06:20:00Z"), koin.get<Clock>().now())
+    }
+
+    @Test
+    fun `a later call with event day keeps the system clock`() {
+        initKoin()
+        enableDemoMode()
+        enableDemoMode(eventDay = true)
+        val koin = KoinPlatformTools.defaultContext().get()
+
+        assertNotEquals(Instant.parse("2027-01-23T06:20:00Z"), koin.get<Clock>().now())
+    }
 }

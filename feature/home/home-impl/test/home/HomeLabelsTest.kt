@@ -45,4 +45,16 @@ class HomeLabelsTest {
         assertEquals("1,240", memberCountLabel(1240))
         assertEquals("1,000,000", memberCountLabel(1_000_000))
     }
+
+    @Test
+    fun `the doors time has no leading zero`() {
+        assertEquals("8:30 AM", doorsTimeLabel(Instant.parse("2027-01-24T05:30:00Z")))
+        assertEquals("12:05 PM", doorsTimeLabel(Instant.parse("2027-01-24T09:05:00Z")))
+    }
+
+    @Test
+    fun `a start time keeps its leading zero`() {
+        assertEquals("09:45 AM", startTimeLabel(Instant.parse("2027-01-24T06:45:00Z")))
+        assertEquals("06:00 PM", startTimeLabel(Instant.parse("2027-01-24T15:00:00Z")))
+    }
 }

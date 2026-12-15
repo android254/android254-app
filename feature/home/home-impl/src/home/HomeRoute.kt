@@ -24,6 +24,8 @@ internal fun HomeRoute() {
     val uriHandler = LocalUriHandler.current
     val toasts = rememberToastController()
     val chaptersFailedMessage = stringResource(Android254Strings.HomeChaptersError)
+    val wifiCopiedMessage = stringResource(Android254Strings.HomeWifiCopied)
+    val wifiCopyFailedMessage = stringResource(Android254Strings.HomeWifiCopyFailed)
     val openLinkFailedMessage = stringResource(Android254Strings.HomeOpenLinkFailed)
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
@@ -45,11 +47,13 @@ internal fun HomeRoute() {
             }
 
             is HomeEffect.ShowToast -> {
-                val text =
+                val (text, tone) =
                     when (effect.message) {
-                        HomeMessage.ChaptersFailed -> chaptersFailedMessage
+                        HomeMessage.ChaptersFailed -> chaptersFailedMessage to ToastTone.Error
+                        HomeMessage.WifiCopied -> wifiCopiedMessage to ToastTone.Success
+                        HomeMessage.WifiCopyFailed -> wifiCopyFailedMessage to ToastTone.Error
                     }
-                toasts.show(ToastMessage(message = text, tone = ToastTone.Error))
+                toasts.show(ToastMessage(message = text, tone = tone))
             }
         }
     }

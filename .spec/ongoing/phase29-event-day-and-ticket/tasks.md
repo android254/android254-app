@@ -118,33 +118,33 @@ Heavy task: dispatch the implementer on Sonnet. Read `core/ui/README.md` (Ticket
 
 Heavy task: dispatch the implementer on Sonnet. If the `di` file names above don't match `ShareModule`'s, follow `ShareModule`'s.
 
-- [ ] `interface ClipboardService { fun copyText(label: String, text: String, sensitive: Boolean = false): DomainResult<Boolean> }`.
-- [ ] Android: set a plain-text `ClipData` on the `ClipboardManager`. When `sensitive`, add the boolean extra `"android.content.extra.IS_SENSITIVE"` to the clip's description. Return `Success(true)`, or `Failure(DomainError.Unknown(...))` when setting the clip throws.
-- [ ] iOS: set `UIPasteboard.generalPasteboard.string` and return `Success(true)`.
-- [ ] Bind it with `singleOf(::AndroidClipboardService) { bind<ClipboardService>() }` in an `expect fun clipboardModule()`, included by `platformModule`. Do the same on iOS.
-- [ ] `FakeClipboardService` has `copied: List<String>` and `failWith: DomainError?`.
-- [ ] Robolectric test: after `copyText("Wi-Fi password", "welcome-254", sensitive = true)`, the primary clip holds the text and the sensitive extra is true. Without `sensitive`, the extra isn't set.
-- [ ] Add a "Clipboard" section to the platform README and the fake to the testing README.
-- [ ] Check: `./kotlin test -p android --include-module=platform --include-module=testing --include-module=shared`
-- [ ] Commit: `feat(platform): add a clipboard service`
+- [x] `interface ClipboardService { fun copyText(label: String, text: String, sensitive: Boolean = false): DomainResult<Boolean> }`.
+- [x] Android: set a plain-text `ClipData` on the `ClipboardManager`. When `sensitive`, add the boolean extra `"android.content.extra.IS_SENSITIVE"` to the clip's description. Return `Success(true)`, or `Failure(DomainError.Unknown(...))` when setting the clip throws.
+- [x] iOS: set `UIPasteboard.generalPasteboard.string` and return `Success(true)`.
+- [x] Bind it with `singleOf(::AndroidClipboardService) { bind<ClipboardService>() }` in an `expect fun clipboardModule()`, included by `platformModule`. Do the same on iOS.
+- [x] `FakeClipboardService` has `copied: List<String>` and `failWith: DomainError?`.
+- [x] Robolectric test: after `copyText("Wi-Fi password", "welcome-254", sensitive = true)`, the primary clip holds the text and the sensitive extra is true. Without `sensitive`, the extra isn't set.
+- [x] Add a "Clipboard" section to the platform README and the fake to the testing README.
+- [x] Check: `./kotlin test -p android --include-module=platform --include-module=testing --include-module=shared`
+- [x] Commit: `feat(platform): add a clipboard service`
 
 ### Task 7: Event-day model
 **Serves:** R5, R6
 **Files:** `feature/home/home-impl/src/home/viewmodel/HomeEventDay.kt` (new), `feature/home/home-impl/src/home/viewmodel/HomeEventDayMappers.kt` (new), `feature/home/home-impl/test/home/viewmodel/HomeEventDayMappersTest.kt` (new)
 **Pattern:** `feature/home/home-impl/src/home/viewmodel/HomeMappers.kt`
 
-- [ ] `HomeEventDay.kt` has these data classes:
+- [x] `HomeEventDay.kt` has these data classes:
   - `HomeEventDay(eventId, doorsOpenAt: Instant, ticket: HomeTicket?, now: HomeAgendaItem?, next: HomeAgendaItem?, venue: HomeVenue, host: HomeHost?)`
   - `HomeTicket(attendeeName, qrPayload, hall: String?, floor: String?)`
   - `HomeAgendaItem(sessionId, title, startsAt: Instant, endsAt: Instant, speakerNames: List<String>, opens: Boolean)`, with `opens` false for a Break
   - `HomeVenue(name, address, directions: String?, mapUrl: String?, wifi: HomeWifi?)` and `HomeWifi(network, password)`
   - `HomeHost(name, description: String?, logoUrl, websiteUrl: String?)`
-- [ ] `toHomeEventDay(event, rsvp: RsvpStatus, ticket: Ticket?, sessions: List<Session>, now: Instant): HomeEventDay?` returns null unless the event is in person, `rsvp` is `Going` and `isEventDay(event, now)`.
-- [ ] `now` is the earliest-starting session whose `sessionPhase` is `Live`, and `next` is the earliest `Upcoming` one. `host` is the first sponsor with `SponsorRole.Host`.
-- [ ] `nextEventDayChange(event, sessions, now): Instant?` is the earliest moment after `now` among the EAT start of the event's first day, the EAT start of the day after its last day, and every session's start and end. It's null when none is left.
-- [ ] Tests with `Fixtures.meetup` and `Fixtures.meetupSessions`: null for waitlisted, not responded, an online event and the day before; at 8:30 AM EAT nothing is on and the opening talk is next; at 9:20 AM the talk is on and the break is next with `opens` false; after the last session both are null; the host is Savanna Cloud; the change times before the day, during a session and after the day.
-- [ ] Check: `./kotlin test -p android --include-module=home-impl`
-- [ ] Commit: `feat(home): work out the event-day state`
+- [x] `toHomeEventDay(event, rsvp: RsvpStatus, ticket: Ticket?, sessions: List<Session>, now: Instant): HomeEventDay?` returns null unless the event is in person, `rsvp` is `Going` and `isEventDay(event, now)`.
+- [x] `now` is the earliest-starting session whose `sessionPhase` is `Live`, and `next` is the earliest `Upcoming` one. `host` is the first sponsor with `SponsorRole.Host`.
+- [x] `nextEventDayChange(event, sessions, now): Instant?` is the earliest moment after `now` among the EAT start of the event's first day, the EAT start of the day after its last day, and every session's start and end. It's null when none is left.
+- [x] Tests with `Fixtures.meetup` and `Fixtures.meetupSessions`: null for waitlisted, not responded, an online event and the day before; at 8:30 AM EAT nothing is on and the opening talk is next; at 9:20 AM the talk is on and the break is next with `opens` false; after the last session both are null; the host is Savanna Cloud; the change times before the day, during a session and after the day.
+- [x] Check: `./kotlin test -p android --include-module=home-impl`
+- [x] Commit: `feat(home): work out the event-day state`
 
 ### Task 8: HomeViewModel in event-day mode
 **Serves:** R5, R6, R7
@@ -153,15 +153,15 @@ Heavy task: dispatch the implementer on Sonnet. If the `di` file names above don
 
 Heavy task: dispatch the implementer on Sonnet. Needs tasks 3, 6 and 7.
 
-- [ ] Add `//core/platform` and `//feature/events/events-api` to the module's dependencies.
-- [ ] Add `clipboardService: ClipboardService` to the ViewModel and drop the default on `clock`. `HomeModule` passes both with `get()`. It stays a lambda because `timeZone` is defaulted, so correct its comment.
-- [ ] Add `eventDay: HomeEventDay? = null` to `HomeUiState`. In `observeNextMeetup`, also collect `rsvpRepository.observeTicket(event.id)`, and set `eventDay` from `toHomeEventDay` whenever the event, RSVP, ticket or sessions change. A failed ticket read other than `NotFound` keeps the ticket already shown.
-- [ ] Wait until `nextEventDayChange` and work it out again, in a loop that ends when it returns null. Clear `eventDay` when the next meetup changes or goes.
-- [ ] Add events: `TicketClicked` navigates to `TicketKey`, `AgendaSeeAllClicked` to `EventDetailKey`, `AgendaItemClicked(sessionId)` to `SessionDetailKey`, `DirectionsClicked` opens `mapUrl` when there is one, and `HostClicked` opens `websiteUrl` or else navigates to `EventDetailKey`.
-- [ ] `WifiCopyClicked` copies the password as sensitive. Add `HomeMessage.WifiCopied` and `WifiCopyFailed`. `HomeRoute` shows them with the R7 copy, in `ToastTone.Success` and `ToastTone.Error`.
-- [ ] Tests: going on the day sets `eventDay` with the ticket; waitlisted, and the day before, leave it null; with a moving clock the mode starts at midnight EAT, and the opening talk moves from next to now at 9:15 AM; every event above gives its effect; copying records `welcome-254` and emits `WifiCopied`; a failing clipboard emits `WifiCopyFailed`. Existing tests still pass.
-- [ ] Check: `./kotlin test -p android --include-module=home-impl --include-module=shared`
-- [ ] Commit: `feat(home): switch Home to event-day mode on the day`
+- [x] Add `//core/platform` and `//feature/events/events-api` to the module's dependencies.
+- [x] Add `clipboardService: ClipboardService` to the ViewModel and drop the default on `clock`. `HomeModule` passes both with `get()`. It stays a lambda because `timeZone` is defaulted, so correct its comment.
+- [x] Add `eventDay: HomeEventDay? = null` to `HomeUiState`. In `observeNextMeetup`, also collect `rsvpRepository.observeTicket(event.id)`, and set `eventDay` from `toHomeEventDay` whenever the event, RSVP, ticket or sessions change. A failed ticket read other than `NotFound` keeps the ticket already shown.
+- [x] Wait until `nextEventDayChange` and work it out again, in a loop that ends when it returns null. Clear `eventDay` when the next meetup changes or goes.
+- [x] Add events: `TicketClicked` navigates to `TicketKey`, `AgendaSeeAllClicked` to `EventDetailKey`, `AgendaItemClicked(sessionId)` to `SessionDetailKey`, `DirectionsClicked` opens `mapUrl` when there is one, and `HostClicked` opens `websiteUrl` or else navigates to `EventDetailKey`.
+- [x] `WifiCopyClicked` copies the password as sensitive. Add `HomeMessage.WifiCopied` and `WifiCopyFailed`. `HomeRoute` shows them with the R7 copy, in `ToastTone.Success` and `ToastTone.Error`.
+- [x] Tests: going on the day sets `eventDay` with the ticket; waitlisted, and the day before, leave it null; with a moving clock the mode starts at midnight EAT, and the opening talk moves from next to now at 9:15 AM; every event above gives its effect; copying records `welcome-254` and emits `WifiCopied`; a failing clipboard emits `WifiCopyFailed`. Existing tests still pass.
+- [x] Check: `./kotlin test -p android --include-module=home-impl --include-module=shared`
+- [x] Commit: `feat(home): switch Home to event-day mode on the day`
 
 ### Task 9: Event-day sections
 **Serves:** R6, NF1, NF2
@@ -170,41 +170,41 @@ Heavy task: dispatch the implementer on Sonnet. Needs tasks 3, 6 and 7.
 
 Heavy task: dispatch the implementer on Sonnet. Read `core/ui/README.md` (SectionHeader, ListItem, ListItemIcon, TicketCardCompact, SponsorRow) first. Needs task 8 for the module's dependencies.
 
-- [ ] In `HomeLabels.kt`, add `doorsTimeLabel(instant)` ("8:30 AM", no leading zero) and `startTimeLabel(instant)` ("09:45 AM"), both in EAT. Test both.
-- [ ] `EventDayHeader(doorsOpenAt, firstName: String?)`: the overline and greeting from R6, styled like `HomeHeaderSection`.
-- [ ] `EventDayTicketSection(ticket, onClick)`: `TicketCardCompact` with `QrCode`.
-- [ ] `NowAndNextSection(hall, floor, now, next, onSeeAllClick, onSessionClick)`: a `SectionHeader`, then a `ListItem` per session. Now leads with `ListItemIcon(Android254Icons.PlayCircle)` and next with `Schedule`. A row has a chevron and a click only when `opens`.
-- [ ] `VenueSection(venue, onCopyClick, onDirectionsClick)`: a `SectionHeader`, the Wi-Fi row (`Wifi` icon, a text-style Copy button) and the directions row (`LocationOn`, with `OpenInNew` and a click only when there is a `mapUrl`).
-- [ ] `HostSection(host, onClick)`: `SectionHeader` "Today’s host", then `SponsorRow` with the label "Hosted by", the logo, and the sponsor's description as `roleLine`, or "Venue partner" without one.
-- [ ] Each section takes only the fields it needs, and hides what the spec says to hide.
-- [ ] Add a `HomeEventDay` to `HomePreviewData`. Preview each section with `@Android254ComponentPreviews` and `ComponentPreviewWrapper`. Include a Break as next, no Wi-Fi, no map and no directions.
-- [ ] Check: `./kotlin test -p android --include-module=home-impl`; look at the previews, including 200% font.
-- [ ] Commit: `feat(home): add the event-day sections`
+- [x] In `HomeLabels.kt`, add `doorsTimeLabel(instant)` ("8:30 AM", no leading zero) and `startTimeLabel(instant)` ("09:45 AM"), both in EAT. Test both.
+- [x] `EventDayHeader(doorsOpenAt, firstName: String?)`: the overline and greeting from R6, styled like `HomeHeaderSection`.
+- [x] `EventDayTicketSection(ticket, onClick)`: `TicketCardCompact` with `QrCode`.
+- [x] `NowAndNextSection(hall, floor, now, next, onSeeAllClick, onSessionClick)`: a `SectionHeader`, then a `ListItem` per session. Now leads with `ListItemIcon(Android254Icons.PlayCircle)` and next with `Schedule`. A row has a chevron and a click only when `opens`.
+- [x] `VenueSection(venue, onCopyClick, onDirectionsClick)`: a `SectionHeader`, the Wi-Fi row (`Wifi` icon, a text-style Copy button) and the directions row (`LocationOn`, with `OpenInNew` and a click only when there is a `mapUrl`).
+- [x] `HostSection(host, onClick)`: `SectionHeader` "Today’s host", then `SponsorRow` with the label "Hosted by", the logo, and the sponsor's description as `roleLine`, or "Venue partner" without one.
+- [x] Each section takes only the fields it needs, and hides what the spec says to hide.
+- [x] Add a `HomeEventDay` to `HomePreviewData`. Preview each section with `@Android254ComponentPreviews` and `ComponentPreviewWrapper`. Include a Break as next, no Wi-Fi, no map and no directions.
+- [x] Check: `./kotlin test -p android --include-module=home-impl`; look at the previews, including 200% font.
+- [x] Commit: `feat(home): add the event-day sections`
 
 ### Task 10: Event-day Home
 **Serves:** R5, R6, NF1
 **Files:** `feature/home/home-impl/src/home/HomeEventDayBody.kt` (new), `feature/home/home-impl/src/home/HomeContent.kt` (edit)
 **Pattern:** `CompactHomeBody` and `ExpandedHomeBody` in `HomeContent.kt`
 
-- [ ] `HomeEventDayBody(eventDay, firstName, wideLayout, onEvent)` shows the header, ticket card, now and next, venue and host, in that order and `sectionGap` apart.
-- [ ] From 840dp (`WideLayout.Expanded`), the ticket card and now and next are on the left, and the venue and host on the right, with `ExpandedHomeBody`'s weights.
-- [ ] In `HomeContent`, show it in place of the header and body when `state.eventDay` isn't null. The top bar, scrolling and margins stay shared. Otherwise nothing changes.
-- [ ] Add previews: full event day, one without a ticket, and one after the last session, with `@Android254ScreenPreviews`; and the full one with `@Android254WidePreviews`.
-- [ ] Check: `./kotlin test -p android --include-module=home-impl`; `./kotlin build -m androidApp -p android`; compare the previews with Figma `199:6970` and `199:21833`.
-- [ ] Commit: `feat(home): show event-day mode on Home`
+- [x] `HomeEventDayBody(eventDay, firstName, wideLayout, onEvent)` shows the header, ticket card, now and next, venue and host, in that order and `sectionGap` apart.
+- [x] From 840dp (`WideLayout.Expanded`), the ticket card and now and next are on the left, and the venue and host on the right, with `ExpandedHomeBody`'s weights.
+- [x] In `HomeContent`, show it in place of the header and body when `state.eventDay` isn't null. The top bar, scrolling and margins stay shared. Otherwise nothing changes.
+- [x] Add previews: full event day, one without a ticket, and one after the last session, with `@Android254ScreenPreviews`; and the full one with `@Android254WidePreviews`.
+- [x] Check: `./kotlin test -p android --include-module=home-impl`; `./kotlin build -m androidApp -p android`; compare the previews with Figma `199:6970` and `199:21833`.
+- [x] Commit: `feat(home): show event-day mode on Home`
 
 ### Task 11: Demo event day
 **Serves:** R10
 **Files:** `shared/src/demo/DemoMode.kt` (edit), `shared/src/demo/EventDayClock.kt` (new), `shared/src/di/RepositoryModule.kt` (edit), `androidApp/src/MainActivity.kt` (edit), `iosApp/src/ViewController.kt` (edit), `shared/test/demo/DemoModeTest.kt` (edit)
 **Pattern:** `DEMO_MODE_ARGUMENT` and `enableDemoMode()` in `DemoMode.kt`
 
-- [ ] `internal object EventDayClock : Clock` always returns `2027-01-23T06:20:00Z`.
-- [ ] Add `const val EVENT_DAY_ARGUMENT = "eventDay"` and `enableDemoMode(eventDay: Boolean = false)`. When true, also load a module that overrides `Clock` with `EventDayClock`.
-- [ ] `RepositoryModule` passes `clock = get()` to `FakeEventRepository`.
-- [ ] `MainActivity` and `ViewController` read the argument the way they read `demo`, inside the same debug-only check.
-- [ ] Tests in `DemoModeTest`: with `eventDay = true`, `koin.get<Clock>().now()` is that instant; with the default, it isn't.
-- [ ] Check: `./kotlin test -p android --include-module=shared`; `./kotlin build -m androidApp -p android`
-- [ ] Commit: `feat(demo): add an event-day clock to demo mode`
+- [x] `internal object EventDayClock : Clock` always returns `2027-01-23T06:20:00Z`.
+- [x] Add `const val EVENT_DAY_ARGUMENT = "eventDay"` and `enableDemoMode(eventDay: Boolean = false)`. When true, also load a module that overrides `Clock` with `EventDayClock`.
+- [x] `RepositoryModule` passes `clock = get()` to `FakeEventRepository`.
+- [x] `MainActivity` and `ViewController` read the argument the way they read `demo`, inside the same debug-only check.
+- [x] Tests in `DemoModeTest`: with `eventDay = true`, `koin.get<Clock>().now()` is that instant; with the default, it isn't.
+- [x] Check: `./kotlin test -p android --include-module=shared`; `./kotlin build -m androidApp -p android`
+- [x] Commit: `feat(demo): add an event-day clock to demo mode`
 
 ### Task 12: Ticket offline
 **Serves:** R8

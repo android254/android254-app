@@ -6,6 +6,8 @@ dependencies:
   - //feature/home/home-api
   - //feature/community/community-api
   - //feature/talks/talks-api
+  - //feature/events/events-api
+  - //core/platform
   - //core/ui
   - //core/domain
   - //core/navigation

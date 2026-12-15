@@ -62,7 +62,7 @@ val repositoryModule =
         single<ConnectionRepository> { FakeConnectionRepository(get(), conditions = get()) }
         single<EventRepository> {
             when {
-                get<DemoModeSwitch>().enabled -> FakeEventRepository(conditions = get())
+                get<DemoModeSwitch>().enabled -> FakeEventRepository(conditions = get(), clock = get())
                 else -> get<OfflineFirstEventRepository>()
             }
         }
