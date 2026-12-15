@@ -234,6 +234,6 @@ Heavy task: dispatch the implementer on Sonnet. Read `core/ui/README.md` (Sectio
 **Serves:** R1 to R10, NF1, NF2
 **Files:** `.spec/ongoing/phase29-event-day-and-ticket/walkthrough.md` (edit)
 
-- [ ] List these for a person in the walkthrough's "Test it yourself": brightness rises on the ticket and returns on leaving; another phone can scan the QR code; the Wi-Fi password copies and pastes; Home and the ticket work in airplane mode; both screens read well with TalkBack.
-- [ ] Check: `./kotlin test -p android`; `./kotlin build -m androidApp -p android`; `scripts/lint.sh --format`, then `scripts/lint.sh`
-- [ ] Commit: `docs: add the phase 29 manual checks`
+- [x] List these for a person in the walkthrough's "Test it yourself": brightness rises on the ticket and returns on leaving; another phone can scan the QR code; the Wi-Fi password copies and pastes; Home and the ticket work in airplane mode; both screens read well with TalkBack.
+- [x] Check: `./kotlin test -p android`; `./kotlin build -m androidApp -p android`; `scripts/lint.sh --format`, then `scripts/lint.sh`
+- [x] Commit: `docs: add the phase 29 manual checks`
