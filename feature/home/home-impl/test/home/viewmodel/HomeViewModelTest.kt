@@ -175,7 +175,7 @@ class HomeViewModelTest {
         runTest {
             val expected = FakeJobRepository(FakeSession()).observeJobCount("", JobFilters()).first()
 
-            val state = viewModel().state.value
+            val state = viewModel(clock = movingClock(MORNING_IN_NAIROBI)).state.value
 
             assertEquals(expected, state.openRoles)
         }
@@ -216,7 +216,7 @@ class HomeViewModelTest {
     fun `the jobs shortcut opens community on the jobs tab`() =
         runTest {
             val opened = mutableListOf<Int>()
-            val viewModel = viewModel(openCommunityTab = { opened += it })
+            val viewModel = viewModel(clock = movingClock(MORNING_IN_NAIROBI), openCommunityTab = { opened += it })
 
             viewModel.onEvent(HomeEvent.JobsClicked)
 
@@ -228,7 +228,7 @@ class HomeViewModelTest {
     fun `the people shortcut opens community on the people tab`() =
         runTest {
             val opened = mutableListOf<Int>()
-            val viewModel = viewModel(openCommunityTab = { opened += it })
+            val viewModel = viewModel(clock = movingClock(MORNING_IN_NAIROBI), openCommunityTab = { opened += it })
 
             viewModel.onEvent(HomeEvent.PeopleClicked)
 
@@ -239,7 +239,7 @@ class HomeViewModelTest {
     @Test
     fun `submit a talk opens the talk form and the meetup opens events`() =
         runTest {
-            val viewModel = viewModel()
+            val viewModel = viewModel(clock = movingClock(MORNING_IN_NAIROBI))
 
             viewModel.onEvent(HomeEvent.SubmitTalkClicked)
             viewModel.onEvent(HomeEvent.MeetupClicked)
@@ -329,7 +329,7 @@ class HomeViewModelTest {
     @Test
     fun `a failed chapter change keeps the choice and shows a toast`() =
         runTest {
-            val viewModel = viewModel(session = FakeSession(AuthDomain.Guest))
+            val viewModel = viewModel(session = FakeSession(AuthDomain.Guest), clock = movingClock(MORNING_IN_NAIROBI))
             openSheet(viewModel)
 
             viewModel.onEvent(HomeEvent.FollowToggled(Fixtures.kampala.id.value))
@@ -349,7 +349,7 @@ class HomeViewModelTest {
     @Test
     fun `start a chapter opens the new chapter form`() =
         runTest {
-            val viewModel = viewModel()
+            val viewModel = viewModel(clock = movingClock(MORNING_IN_NAIROBI))
 
             viewModel.onEvent(HomeEvent.StartChapterClicked)
 
@@ -428,7 +428,8 @@ class HomeViewModelTest {
     @Test
     fun `event-day mode ends when the day ends`() =
         runTest {
-            val viewModel = eventDayViewModel(eat(23, 23, 0))
+            val events = StubEventRepository(FakeEventRepository(clock = movingClock(eat(23, 23, 0))), nextEvent = flowOf(DomainResult.Success(Fixtures.meetup)))
+            val viewModel = eventDayViewModel(eat(23, 23, 0), eventRepository = events)
             runCurrent()
             assertNotNull(viewModel.state.value.eventDay)
 
@@ -583,7 +584,7 @@ class HomeViewModelTest {
             runCurrent()
             assertNull(viewModel.state.value.eventDay)
 
-            nextEvent.value = DomainResult.Success(Fixtures.meetup.copy(startsAt = Fixtures.meetup.startsAt - 2.days, endsAt = Fixtures.meetup.endsAt - 2.days, doorsOpenAt = Fixtures.meetup.doorsOpenAt - 2.days))
+            nextEvent.value = DomainResult.Success(Fixtures.meetup.copy(startsAt = Fixtures.meetup.startsAt - 1.days, endsAt = Fixtures.meetup.endsAt - 1.days, doorsOpenAt = Fixtures.meetup.doorsOpenAt - 1.days))
             runCurrent()
             advanceTimeBy(12.hours + 1.milliseconds)
 
