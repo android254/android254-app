@@ -148,10 +148,10 @@ Launch with `adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez 
 **Serves:** R6, NF1
 **Files:** feature/checkin/checkin-impl/src/scanner/CheckInScannerContent.kt (edit), feature/checkin/checkin-impl/src/scanner/CheckInScannerRoute.kt (edit), core/ui/composeResources/values/strings.xml (edit), core/ui/src/resources/Android254Strings.kt (edit)
 
-- [ ] When `isManualEntryOpen`, show a section under the camera panel with `ManualCodeField` (label "Ticket code") and a filled "Check in" button enabled by `canSubmitCode`; IME Done submits when enabled. "Type the code instead" opens it. It works in every camera state.
-- [ ] Add previews for manual entry empty and full.
-- [ ] Check: `./kotlin build -m androidApp -p android`, then look at the previews.
-- [ ] Commit: `feat(checkin): type a ticket code at the door`
+- [x] When `isManualEntryOpen`, show a section under the camera panel with `ManualCodeField` (label "Ticket code") and a filled "Check in" button enabled by `canSubmitCode`; IME Done submits when enabled. "Type the code instead" opens it. It works in every camera state.
+- [x] Add previews for manual entry empty and full.
+- [x] Check: `./kotlin build -m androidApp -p android`, then look at the previews.
+- [x] Commit: `feat(checkin): type a ticket code at the door`
 
 ### Task 11: Retry, no double check-ins, offline
 **Serves:** R7, R8

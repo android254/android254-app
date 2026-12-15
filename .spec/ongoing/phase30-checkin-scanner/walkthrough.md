@@ -55,7 +55,7 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 ## Current state
 
 - PR 1 (#103) merged as #221. PR 2 (#104, tasks 3–7) is open as #224 and in review; its device screenshots are in the PR, and a section lists what wasn't in #104 or Figma.
-- PR 3 (#105, tasks 8–10) is being built on `feat/checkin-manual-code`, branched from `feat/checkin-scanner` so work continues during review. It stacks on #224: rebase it onto main once #224 merges.
+- PR 3 (#105, tasks 8–10) is coded on `feat/checkin-manual-code`, branched from `feat/checkin-scanner` so work continued during review. It stacks on #224: rebase it onto main once #224 merges. Next: the full check, device screenshots of manual entry, then the PR.
 - Known issues: iOS can't be built here. `kotlin.bat build` has no quiet flag, so send its output to a log. `kotlin.bat test` can print its JUnit summary and then never exit: run it with a timeout, read the summary, and stop only the process you started. ViewModel tests with a fixed clock can hang once event-day mode is on: use `movingClock`.
 
 ## Changes by task
@@ -116,3 +116,7 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 ### Task 9: Manual code in the ViewModel
 - State gains `isManualEntryOpen`, `manualCode` and a derived `canSubmitCode` (six characters, not checking); events `TypeCodeClicked`, `ManualCodeChanged` (through core/ui's `filterManualCode`) and `ManualCodeSubmitted`, which goes through the same `checkIn()` as a scan. Dismissing a result clears the code; the manual entry stays open. 6 new tests (12 in checkin-impl).
 - Implemented on Sonnet, review PASS. Reviewer notes: `MANUAL_CODE_LENGTH = 6` is defined privately in both the ViewModel's state and `ManualCodeField`, so they could drift; no test for a submit ignored while a result shows (`checkIn()` guards it).
+
+### Task 10: Manual code on the screen
+- When manual entry is open, a section replaces "Type the code instead" under the camera panel in every camera state: `ManualCodeField` ("Ticket code") and a filled "Check in" button enabled by `canSubmitCode`; IME Done submits only when enabled. `imePadding()` keeps it above the keyboard (the camera panel shrinks). New strings `CheckInManualCodeLabel`, `CheckInManualCodeSubmit`; previews for manual entry empty and full.
+- Implemented on Sonnet, review PASS. Reviewer notes: the field doesn't take focus when it opens, so the organiser taps it for the keyboard (R6 doesn't ask for it; a `FocusRequester` would add it); a small preview refactor (`PREVIEW_EVENT_TITLE`).
