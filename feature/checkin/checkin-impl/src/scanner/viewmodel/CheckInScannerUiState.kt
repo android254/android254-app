@@ -36,7 +36,8 @@ data class CheckInScannerUiState(
     val failure: CheckInFailure? = null,
     val isOffline: Boolean = false,
 ) {
-    val canSubmitCode: Boolean get() = manualCode.length == MANUAL_CODE_LENGTH && !isChecking && !isOffline
+    val canSubmitCode: Boolean get() =
+        manualCode.length == MANUAL_CODE_LENGTH && !isChecking && !isOffline && failure == null
 }
 
 private const val MANUAL_CODE_LENGTH = 6

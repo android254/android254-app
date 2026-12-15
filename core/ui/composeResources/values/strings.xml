@@ -654,4 +654,17 @@
     <string name="checkin_result_not_on_list_body">No ticket for this event matches %1$s.</string>
     <string name="checkin_result_not_on_list_body_no_code">No ticket for this event matches this code.</string>
     <string name="checkin_result_scan_next">Scan next</string>
+    <string name="checkin_failure_retryable_title">Couldn’t check them in</string>
+    <string name="checkin_failure_retryable_body">Check your connection and try again.</string>
+    <string name="checkin_failure_retry">Retry</string>
+    <string name="checkin_failure_not_organiser_title">You can’t check people in here</string>
+    <string name="checkin_failure_not_organiser_body">Only this event’s organisers can.</string>
+    <string name="checkin_failure_online_event_title">This event is online</string>
+    <string name="checkin_failure_online_event_body">Online events have no door check-in.</string>
+    <string name="checkin_failure_event_not_found_title">Couldn’t find this event</string>
+    <string name="checkin_failure_event_not_found_body">Go back and open it again.</string>
+    <string name="checkin_failure_not_a_ticket_title">This isn’t an Android254 ticket</string>
+    <string name="checkin_failure_not_a_ticket_body">Scan the QR code on the attendee’s ticket, or type their code.</string>
+    <string name="checkin_failure_close">Close</string>
+    <string name="checkin_offline_note">You’re offline. Check-ins need a connection.</string>
 </resources>

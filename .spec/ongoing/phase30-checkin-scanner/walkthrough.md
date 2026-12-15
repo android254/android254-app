@@ -22,6 +22,8 @@
 
 ## Deviations from spec
 
+- A Retryable failure also has a text "Scan next" under Retry, so the organiser can move on without retrying (the task gives Retryable only Retry).
+
 None
 
 ## Test it yourself
@@ -128,3 +130,8 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 - The ViewModel now takes `Clock` and `ConnectivityMonitor`. Offline ignores scans and turns `canSubmitCode` off. Scans and submits are blocked while a failure shows, until it is dismissed or retried (Task 12's UI must give every failure a way out).
 - 7 new tests (19 in checkin-impl), including a lost reply that lands (CheckedIn) and a genuine earlier check-in that fails and is retried (stays AlreadyCheckedIn).
 - Implemented on Sonnet. The first review flagged the missing earlier check-in test and a stale attempt time; a fix round added both, and the re-review passed.
+
+### Task 12: Error and offline UI
+- A failure replaces the camera panel with a `StateMessage` (Error): Retryable "Couldn’t check them in" with Retry and a text "Scan next"; NotATicket "This isn’t an Android254 ticket" with "Scan next"; NotOrganiser, OnlineEvent and EventNotFound with Close. Manual entry hides while a failure shows and comes back with the typed code kept; `canSubmitCode` is false meanwhile.
+- Offline: an `InlineNote` (Warning) above the camera panel, "You’re offline. Check-ins need a connection.", announced through a polite live region. 13 new strings; previews for every failure and offline.
+- Implemented on Sonnet. The first review found the manual field stayed visible and did nothing during a failure, and a Retryable failure had no way to move on; a fix round hid it and added "Scan next" under Retry. Re-review passed.

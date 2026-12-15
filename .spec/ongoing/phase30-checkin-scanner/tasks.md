@@ -169,11 +169,11 @@ Launch with `adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez 
 **Serves:** R7, R8, NF1, NF2, NF3
 **Files:** feature/checkin/checkin-impl/src/scanner/CheckInScannerContent.kt (edit), feature/checkin/checkin-impl/src/scanner/CheckInScannerRoute.kt (edit), core/ui/composeResources/values/strings.xml (edit), core/ui/src/resources/Android254Strings.kt (edit)
 
-- [ ] Show `failure` as a `StateMessage` over the camera panel: `Retryable` → "Couldn’t check them in" / "Check your connection and try again." with Retry; `NotOrganiser` → "You can’t check people in here" / "Only this event’s organisers can."; `OnlineEvent` → "This event is online" / "Online events have no door check-in."; `EventNotFound` → "Couldn’t find this event" / "Go back and open it again."; `NotATicket` → "This isn’t an Android254 ticket" / "Scan the QR code on the attendee’s ticket, or type their code." with "Scan next", which dismisses it and resumes scanning. Each but Retryable and NotATicket has only Close.
-- [ ] Show an offline note at the top while `isOffline`: "You’re offline. Check-ins need a connection." Announce it with a polite live region.
-- [ ] Add previews for each failure and for offline (screen annotations, so 200% font is covered).
-- [ ] Check: `./kotlin build -m androidApp -p android`, then look at the previews.
-- [ ] Commit: `feat(checkin): error and offline states`
+- [x] Show `failure` as a `StateMessage` over the camera panel: `Retryable` → "Couldn’t check them in" / "Check your connection and try again." with Retry; `NotOrganiser` → "You can’t check people in here" / "Only this event’s organisers can."; `OnlineEvent` → "This event is online" / "Online events have no door check-in."; `EventNotFound` → "Couldn’t find this event" / "Go back and open it again."; `NotATicket` → "This isn’t an Android254 ticket" / "Scan the QR code on the attendee’s ticket, or type their code." with "Scan next", which dismisses it and resumes scanning. Each but Retryable and NotATicket has only Close.
+- [x] Show an offline note at the top while `isOffline`: "You’re offline. Check-ins need a connection." Announce it with a polite live region.
+- [x] Add previews for each failure and for offline (screen annotations, so 200% font is covered).
+- [x] Check: `./kotlin build -m androidApp -p android`, then look at the previews.
+- [x] Commit: `feat(checkin): error and offline states`
 
 ### Task 13: Analytics
 **Serves:** R9

@@ -287,10 +287,13 @@ class CheckInScannerViewModelTest {
             runCurrent()
             viewModel.onEvent(CheckInScannerEvent.QrScanned("https://example.com"))
             runCurrent()
+            viewModel.onEvent(CheckInScannerEvent.ManualCodeChanged("M4XK7Q"))
+            assertEquals(false, viewModel.state.value.canSubmitCode)
 
             viewModel.onEvent(CheckInScannerEvent.FailureDismissed)
 
             assertNull(viewModel.state.value.failure)
+            assertEquals(true, viewModel.state.value.canSubmitCode)
         }
 
     @Test
