@@ -81,8 +81,8 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 ## Current state
 
 - All 14 tasks are done. PR 1 (#103) merged as #221. PR 2 (#104) is #224, base main. PR 3 (#105) is #226, base `feat/checkin-scanner`.
-- PR 4 (#106, tasks 11–14) is committed on `feat/checkin-reliability`, branched from `feat/checkin-manual-code`; not pushed yet. Full check passes (1815 tests, build, lint).
-- Next: device screenshots of the error and offline states, then PR 4 with base `feat/checkin-manual-code`. After each merge, rebase the next PR onto main (squash merges) with the maintainer's OK to force-push. Then `/donatello:phase-review` and `/donatello:phase-archive`.
+- PR 4 (#106, tasks 11–14) is open as #227, base `feat/checkin-manual-code`, with device screenshots; it says Part of #106. Full check passes (1815 tests, build, lint).
+- Next: the #106 device checks (speed, low light, flaky Wi-Fi, TalkBack) posted on the issue. After each merge, rebase the next PR onto main (squash merges) with the maintainer's OK to force-push. Then `/donatello:phase-review` and `/donatello:phase-archive`.
 - Known issues: iOS can't be built here. `kotlin.bat build` has no quiet flag, so send its output to a log. `kotlin.bat test` can print its JUnit summary and then never exit: run it with a timeout, read the summary, and stop only the process you started. ViewModel tests with a fixed clock can hang once event-day mode is on: use `movingClock`.
 
 ## Changes by task
