@@ -159,6 +159,8 @@ What the app does today. This file describes current behaviour and is updated as
   - **Result:** `Success(true)` when an app opened, otherwise a failure.
   - **iOS:** it shares the file.
   - **Fake:** `FakeCalendarService` records added events.
+- `FullScreenBrightness()` sets the display to full brightness while it's in the composition and restores the previous level when it leaves. Android sets the window's `screenBrightness`, with no permission and no change to the system setting. iOS sets `UIScreen.mainScreen.brightness`, unverified.
+- `ClipboardService.copyText(label, text, sensitive = false)` puts text on the clipboard and returns `Success(true)` or a failure. On Android, sensitive text is flagged so the system doesn't preview it. `FakeClipboardService` records what was copied.
 - `platformModule` binds the app's one `Clock` (`Clock.System`).
 - iOS `actual`s exist but aren't built yet.
 
@@ -232,7 +234,7 @@ What the app does today. This file describes current behaviour and is updated as
 - Every navigation key is a `@Serializable` `NavKey`. Each module that owns keys provides a `NavKeyRegistration` through `navKeys(name, registration)`, and entries are declared with `navigation<K> { … }`; both are qualified so modules never override each other. `shared` builds `NavDisplay`'s entry provider and saved-state configuration from every declaration in Koin.
 - The current tab and every tab's stack survive configuration changes and process death on Android. Each entry keeps its own saveable state and `ViewModelStore`, keyed by the string `<tab>:<contentKey>`, because Android's saved state can't store a `NavKey` object.
 - `core/navigation` holds `TopLevelDestination` (no keys), `NavigationState`, `Navigator` and `AppNavigator`, `DeepLink`, `NavKeyRegistration`, the scene markers and `LocalNavigator`, and doesn't depend on `shared`, `core/ui` or a feature. `LocalNavigator` fails with a clear message when nothing provides it. Routes read it; Content composables take callbacks only.
-- The shell shows the bar below 600dp and the rail from 600dp (`navigationLayoutFor`). The bar or rail shows when every key above the current tab's root is a `SheetKey`, or, from 600dp, a `DetailPaneKey`, `SupportingPaneKey` or `SheetKey`. Otherwise it hides, animated.
+- The shell shows the bar below 600dp and the rail from 600dp (`navigationLayoutFor`). The bar or rail shows when every key above the current tab's root is a `SheetKey`, or, from 600dp, a `DetailPaneKey`, `SupportingPaneKey` or `SheetKey`. Otherwise it hides, animated. While it shows, the content doesn't pad again for the insets the bar or rail already covers (the bottom navigation bar under the bar, the start side beside the rail), so a tab screen's content reaches the bar.
 - A key's scene role is stated only by its marker (`ListPaneKey`, `DetailPaneKey`, `MainPaneKey`, `SupportingPaneKey`, `SheetKey`); a key without one shows as a single pane. Pushing a `DetailPaneKey` first pops any `DetailPaneKey` and `SheetKey` on top, so a list shows one detail at a time.
 - `NavDisplay` tries the bottom-sheet strategy, then list-detail, then supporting pane, then a single pane. Panes sit side by side from 600dp. Dismissing a sheet calls `goBack()`.
 - When the shown screen's tab changes, it slides in horizontally by tab order (from the right for a later tab). This covers tab selection, back to Home and deep links. Within a tab, a push zooms in and back or reselecting zooms out. Panes and sheets keep their own animations. With reduce motion on, every scene change crossfades over `DURATION_SHORT_MILLIS`.
@@ -394,15 +396,27 @@ What the app does today. This file describes current behaviour and is updated as
   - "You're RSVP'd" when going;
   - up to three attendees with "+N going";
   - "N SESSIONS".
-  Its action is "Show my ticket" when going to an in-person event, otherwise "View event & sessions". The action and the card open event detail, and the rest of the day stays compact.
+  Its action is "Show my ticket" when going to an in-person event, which opens the ticket, otherwise "View event & sessions", which opens event detail. The card itself opens event detail, and the rest of the day stays compact.
 - Calendar day numbers stay on one line, shrinking to fit their 48dp circle at large font sizes.
 - When the selected day has no event matching the filter, the empty message shows, offline too (below the offline note). When the window has a later matching date, it has a "Go to <day>" action that selects that date; otherwise there is no action.
 - Both "Add to calendar" buttons on event detail add the event through `CalendarService`. One is under the RSVP. The other is the confirmation sheet's primary action, which then closes the sheet. A failure shows "Couldn’t open your calendar."
 - Event detail's badge shows the first that applies: "Event cancelled", "You’re RSVP’d", "You’re on the waitlist", "Full · Waitlist open", "Few seats left · Free entry", "RSVP open · Free entry". The seats-left tile is Warning with few seats left, Error at 0 and Neutral otherwise, using `seatStatus(event)`. A full event's action is a tonal "Join the waitlist" instead of "RSVP for free", and the server decides whether the result is going or waitlisted.
-- When going, event detail shows a filled "Show my ticket" (no action until there's a ticket screen) above a tonal "Add to calendar". When waitlisted, it shows "Add to calendar" and no ticket button, and the cancel dialog says "You’ll lose your place on the waitlist."
-- When the viewer's RSVP goes from waitlisted to going, event detail shows one Celebrate toast, "A seat opened up. You’re in!", with "View ticket", which only dismisses it. It doesn't show for a normal RSVP, one already going when first read, or while a write is pending.
+- When going, event detail shows a filled "Show my ticket", which opens the ticket, above a tonal "Add to calendar". When waitlisted, it shows "Add to calendar" and no ticket button, and the cancel dialog says "You’ll lose your place on the waitlist."
+- When the viewer's RSVP goes from waitlisted to going, event detail shows one Celebrate toast, "A seat opened up. You’re in!", with "View ticket", which opens the ticket. It doesn't show for a normal RSVP, one already going when first read, or while a write is pending.
 - Pull-to-refresh on event detail refreshes only that event and its sessions (`refreshEvent`) and the viewer's RSVP, within 3 seconds. A failure or timeout keeps the shown event and shows the "couldn't refresh" toast once, as an effect. When the event was deleted on the server, the screen shows the same error state as opening a missing event, with no toast.
 - Tapping an agenda card on event detail opens its session (`SessionDetailKey`). Breaks don't open.
+- "Your ticket" (`TicketKey(eventId)` in `events-api`, screen name Ticket, kept through process death) has Back and a card:
+  - "YOUR TICKET · TODAY" on the event day, else "YOUR TICKET · SAT 23 JAN";
+  - the QR code of the ticket's payload, the attendee's name, the event title and its EAT date and time;
+  - "FREE ENTRY · <entry type> · #<short code>", where the entry type is General admission, Speaker, Organiser, Sponsor or Volunteer.
+- Under the ticket card, a neutral note reads "Screen brightness is turned up while this is open. Works offline." While the ticket shows, `FullScreenBrightness()` keeps the display at full brightness. Loading, no-ticket and error states leave it alone.
+- Ticket states:
+  - **Loading:** a skeleton until both the ticket and its event are read.
+  - **No ticket:** "Your ticket isn’t ready yet", "We’ll show it here once it’s issued." and Try again.
+  - **Error:** with nothing cached, "Couldn’t load your ticket", "Check your connection and try again." and Try again.
+  - A ticket on screen stays when a refresh fails, and goes only when the server says there is none.
+- Offline, the ticket's note becomes "You’re offline, and that’s fine" with "This ticket was saved when you RSVP’d. The door scanner checks it without your phone needing a connection." and a check icon. It goes back when the connection returns, and the ticket stays on screen.
+- `GET /v1/events/{eventId}/ticket` is still pending on the backend, so real members see "Your ticket isn’t ready yet" until it's served. The full ticket works on fakes.
 - Session detail's badge reads "Starts <time>", "Live now" or "Ended", plus the room when known, and changes while the screen is open. A cancelled event always shows "Event cancelled".
 - Session detail's meta line shows the session's number (breaks aren't counted), EAT time range and length. Topic chips aren't tappable.
 - Session detail shows speakers, the description, takeaways and resources, and hides empty sections. A speaker who is a member opens their profile. A ready resource opens in the browser; one that isn't ready can't be tapped.
@@ -437,6 +451,15 @@ What the app does today. This file describes current behaviour and is updated as
   - **Empty**, when loaded with no next meetup: "Your next meetup" with All events, then `StateMessage(Empty)` "No meetup on your calendar yet", "RSVP to the next Android254 meetup and it’ll show up here." and Browse events, which opens Events.
 - A member who joined in the last 7 days (`joinedOn`, in EAT) is greeted "Karibu, <name>" with "Welcome to Android254. Start by RSVPing to a meetup or following a few topics."
 - At 200% font the meetup card's overline, venue and sessions label wrap rather than truncate.
+- Event-day mode applies when Home's next meetup is in person, the member's RSVP is Going and `isEventDay(event, now)` is true. It starts and ends by itself while Home is open, ending when the meetup ends. In this mode Home shows only the event-day sections, with no chapter switcher, shortcuts or trending topics. Otherwise Home is unchanged.
+- Event-day sections, in two columns from 840dp:
+  - **Header:** "TODAY · DOORS OPEN 8:30 AM" and "It’s meetup day, <first name>" ("It’s meetup day" without a name).
+  - **Ticket card:** "YOUR TICKET · TODAY", the attendee, "Free entry · Show at the door" and the QR code. It opens the ticket and is hidden without a ticket.
+  - **Now and next:** the overline is the ticket's hall and floor, left out when both are null; "See all" opens event detail. The rows are the session on now ("NOW · 09:15 – 09:45 AM") and the next to start ("NEXT · 09:45 AM"), each with its title, its speakers and, for next, its length. They change as sessions start and end. A session row opens the session; breaks don't open. A missing row is left out, and the section goes when both are.
+  - **At the venue:** the overline is the venue's name. The Wi-Fi row ("Wi-Fi: <network>", "Password <password>") has Copy, read as "Copy Wi-Fi password", and is hidden without Wi-Fi details. The directions row shows the address and opens the map when there is one.
+  - **Today’s host:** a `SponsorRow` with "HOSTED BY" for the event's Host sponsor, opening its website, or event detail without one. Hidden without a host.
+- Copy puts the Wi-Fi password on the clipboard flagged sensitive and shows "Wi-Fi password copied". A failure shows "Couldn’t copy the Wi-Fi password."
+- Offline in event-day mode, a neutral note with a warning icon tops Home: "You’re offline. Your ticket and venue details still work. Times may be out of date." It goes when the connection returns. Home outside event-day mode shows no note.
 
 ## Jobs (`feature/jobs`)
 
@@ -478,7 +501,7 @@ What the app does today. This file describes current behaviour and is updated as
 
 - `.maestro/` holds one flow per journey for `ke.kotlinke.android254`, each starting from a fresh launch: `submit-talk` (8 shots, from the returning speaker's draft through Talk details), `panel-talk` (6: panel speakers, the panel rule, the invite sheet, a moderator and two panelists), `panel-invite` (4: pending, accepted, leave confirm, left), `jobs` (6: the board, the Full-time chip, a search with no results, a saved card, a job detail and the closed job's detail), `event-waitlist` (4: few seats, full, waitlisted, promoted), `session-detail` (2: the top and the resources) and `people` (the default network, the map expanded, a search with no results, a profile not connected, the remove-connection dialog and a profile connected). In list-detail, `jobs` scrolls the board by swiping on the left of the screen. Shots are named in order (`01-pitch`…) and taken after asserting the state's key text.
 - Subflows: `launch-home`, `open-call-for-speakers`, `open-jobs` (Community, then Jobs), `clear-field` (tap the field, cursor to the end, erase) and `type-in-field` (clear, type, hide the keyboard).
-- `launch-home` clears state and launches with the argument `demo: true`. In a debug build that turns on demo mode (`enableDemoMode()` in `shared/src/demo/`): auth, onboarding, members, chapters and topics use their fakes, so the app opens on Home signed in as `Fixtures.me` with onboarding done, offline and without creating Supabase users. A release build ignores the argument. `onboarding` still signs in for real.
+- `launch-home` clears state and launches with the argument `demo: true`. In a debug build that turns on demo mode (`enableDemoMode()` in `shared/src/demo/`): auth, onboarding, members, chapters and topics use their fakes, so the app opens on Home signed in as `Fixtures.me` with onboarding done, offline and without creating Supabase users. A release build ignores the argument. Adding `eventDay: true` fixes demo mode's clock at 9:20 AM EAT on 23 January 2027, so Home opens in event-day mode with the opening talk on now; without it the clock is the system clock. `onboarding` still signs in for real.
 - `scripts/screenshots.sh -d <serial> [--flow]… [--theme light|dark]… [--font 1.0|2.0]… [--out <dir>] [--dry-run] [--help]` runs every flow × theme × font (16 runs by default) into `<out>/<flow>/<theme>-<font>/`, with Maestro logs and `FAILED-*.png` shots under `<out>/logs/` and the run folder. The default `<out>` is `build/screenshots/<timestamp>/`.
 - Before running it checks for `adb`, `maestro`, the device and the installed app. It saves night mode, font scale, animation scales, stay-awake and Do Not Disturb, sets them per run (animations 0, stay-awake on, DND on), wakes the screen and closes the notification shade before each flow, and restores everything on exit, failure or Ctrl-C. It prints passed and failed runs and exits non-zero on any failure. `--dry-run` touches no device.
 - `docs/screenshots.md` covers installing Maestro and Oh My Android, running the script, and adding a flow; `CONTRIBUTING.md` links it for PR screenshots.
