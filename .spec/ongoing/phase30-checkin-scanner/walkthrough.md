@@ -112,3 +112,7 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 - `core/ui/src/components/ManualCodeField.kt` (new): six monospace slots (titleMedium in the mono family) over a hidden `BasicTextField`; the active slot gets a primary border while focused. Characters keyboard, Done action. Previews: empty, `M4X`, `M4XK7Q`, disabled. README entry added.
 - A public `filterManualCode(input)` (A–Z/0–9, uppercase, six) is kept so Task 9's ViewModel reuses the same rule.
 - Haiku ran out of turns but finished after a restart; a Sonnet run started in parallel was stopped. Review: PASS. Reviewer note: the slots should hold at 200% (56dp slot, one glyph), but the previews haven't been looked at.
+
+### Task 9: Manual code in the ViewModel
+- State gains `isManualEntryOpen`, `manualCode` and a derived `canSubmitCode` (six characters, not checking); events `TypeCodeClicked`, `ManualCodeChanged` (through core/ui's `filterManualCode`) and `ManualCodeSubmitted`, which goes through the same `checkIn()` as a scan. Dismissing a result clears the code; the manual entry stays open. 6 new tests (12 in checkin-impl).
+- Implemented on Sonnet, review PASS. Reviewer notes: `MANUAL_CODE_LENGTH = 6` is defined privately in both the ViewModel's state and `ManualCodeField`, so they could drift; no test for a submit ignored while a result shows (`checkIn()` guards it).

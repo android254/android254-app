@@ -112,6 +112,83 @@ class CheckInScannerViewModelTest {
             assertEquals(showing, viewModel.state.value)
         }
 
+    @Test
+    fun `a typed code is filtered, uppercased and capped at six`() =
+        runTest {
+            val viewModel = viewModel()
+            runCurrent()
+
+            viewModel.onEvent(CheckInScannerEvent.ManualCodeChanged("m4x-k7q9"))
+
+            assertEquals("M4XK7Q", viewModel.state.value.manualCode)
+        }
+
+    @Test
+    fun `check in is allowed only at six characters`() =
+        runTest {
+            val viewModel = viewModel()
+            runCurrent()
+
+            viewModel.onEvent(CheckInScannerEvent.ManualCodeChanged("M4XK7"))
+            assertEquals(false, viewModel.state.value.canSubmitCode)
+
+            viewModel.onEvent(CheckInScannerEvent.ManualCodeChanged("M4XK7Q"))
+            assertEquals(true, viewModel.state.value.canSubmitCode)
+        }
+
+    @Test
+    fun `type the code instead opens manual entry`() =
+        runTest {
+            val viewModel = viewModel()
+            runCurrent()
+
+            viewModel.onEvent(CheckInScannerEvent.TypeCodeClicked)
+
+            assertEquals(true, viewModel.state.value.isManualEntryOpen)
+        }
+
+    @Test
+    fun `submitting a known code gives checked in`() =
+        runTest {
+            val viewModel = viewModel()
+            runCurrent()
+            viewModel.onEvent(CheckInScannerEvent.ManualCodeChanged(Fixtures.meTicket.shortCode))
+
+            viewModel.onEvent(CheckInScannerEvent.ManualCodeSubmitted)
+            runCurrent()
+
+            val result = assertIs<CheckInOutcome.CheckedIn>(viewModel.state.value.result)
+            assertEquals(Fixtures.meTicket.attendeeName, result.attendeeName)
+        }
+
+    @Test
+    fun `submitting an unknown code gives not on the list with the code`() =
+        runTest {
+            val viewModel = viewModel()
+            runCurrent()
+            viewModel.onEvent(CheckInScannerEvent.ManualCodeChanged("ZZ99ZZ"))
+
+            viewModel.onEvent(CheckInScannerEvent.ManualCodeSubmitted)
+            runCurrent()
+
+            val result = assertIs<CheckInOutcome.NotOnList>(viewModel.state.value.result)
+            assertEquals("ZZ99ZZ", result.code)
+        }
+
+    @Test
+    fun `the code is empty after dismissing the result`() =
+        runTest {
+            val viewModel = viewModel()
+            runCurrent()
+            viewModel.onEvent(CheckInScannerEvent.ManualCodeChanged("ZZ99ZZ"))
+            viewModel.onEvent(CheckInScannerEvent.ManualCodeSubmitted)
+            runCurrent()
+
+            viewModel.onEvent(CheckInScannerEvent.ResultDismissed)
+
+            assertEquals("", viewModel.state.value.manualCode)
+        }
+
     private fun viewModel(): CheckInScannerViewModel =
         CheckInScannerViewModel(
             eventId = Fixtures.meetup.id,

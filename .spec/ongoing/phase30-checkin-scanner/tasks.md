@@ -138,11 +138,11 @@ Launch with `adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez 
 **Serves:** R6
 **Files:** feature/checkin/checkin-impl/src/scanner/viewmodel/CheckInScannerUiState.kt (edit), feature/checkin/checkin-impl/src/scanner/viewmodel/CheckInScannerViewModel.kt (edit), feature/checkin/checkin-impl/test/scanner/viewmodel/CheckInScannerViewModelTest.kt (edit)
 
-- [ ] Add `isManualEntryOpen`, `manualCode` and a derived `canSubmitCode` (six characters, not checking) to the state; events `TypeCodeClicked`, `ManualCodeChanged(value)` (filtered and uppercased, capped at six), `ManualCodeSubmitted`.
-- [ ] `ManualCodeSubmitted` checks in `manualCode` and shows the result like a scan; when the result is dismissed, `manualCode` is cleared.
-- [ ] Tests: `"m4x-k7q9"` becomes `"M4XK7Q"`; `canSubmitCode` is false at five characters and true at six; submitting `M4XK7Q` gives `CheckedIn`; an unknown six-character code gives `NotOnList`; the code is empty after dismissing.
-- [ ] Check: `./kotlin test -p android --include-module=checkin-impl`
-- [ ] Commit: `feat(checkin): manual code entry in the scanner ViewModel`
+- [x] Add `isManualEntryOpen`, `manualCode` and a derived `canSubmitCode` (six characters, not checking) to the state; events `TypeCodeClicked`, `ManualCodeChanged(value)` (filtered and uppercased, capped at six), `ManualCodeSubmitted`.
+- [x] `ManualCodeSubmitted` checks in `manualCode` and shows the result like a scan; when the result is dismissed, `manualCode` is cleared.
+- [x] Tests: `"m4x-k7q9"` becomes `"M4XK7Q"`; `canSubmitCode` is false at five characters and true at six; submitting `M4XK7Q` gives `CheckedIn`; an unknown six-character code gives `NotOnList`; the code is empty after dismissing.
+- [x] Check: `./kotlin test -p android --include-module=checkin-impl`
+- [x] Commit: `feat(checkin): manual code entry in the scanner ViewModel`
 
 ### Task 10: Manual code on the screen
 **Serves:** R6, NF1
