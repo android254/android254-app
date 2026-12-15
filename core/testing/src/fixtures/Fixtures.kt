@@ -42,6 +42,7 @@ object Fixtures {
     val speakerTag = PeopleFixtures.speakerTag
     val kmpSpecialistTag = PeopleFixtures.kmpSpecialistTag
     val writerTag = PeopleFixtures.writerTag
+    val collaborateTag = PeopleFixtures.collaborateTag
 
     // Members
     val me = PeopleFixtures.me

@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.data.di
 
+import ke.kotlinke.android254.core.data.activity.MemberActivityRepositoryImpl
 import ke.kotlinke.android254.core.data.attendance.NetworkCheckInRepository
 import ke.kotlinke.android254.core.data.attendance.OfflineFirstRsvpRepository
 import ke.kotlinke.android254.core.data.auth.AuthRepositoryImpl
@@ -20,6 +21,7 @@ import ke.kotlinke.android254.core.data.people.OfflineFirstTopicRepository
 import ke.kotlinke.android254.core.data.sync.ResendRunner
 import ke.kotlinke.android254.core.data.sync.Resendable
 import ke.kotlinke.android254.core.data.talks.OfflineFirstTalkSubmissionRepository
+import ke.kotlinke.android254.core.domain.activity.MemberActivityRepository
 import ke.kotlinke.android254.core.domain.auth.AuthRepository
 import ke.kotlinke.android254.core.domain.events.SavedSessionRepository
 import ke.kotlinke.android254.core.domain.onboarding.OnboardingRepository
@@ -54,6 +56,7 @@ val dataModule: Module =
         singleOf(::AuthRepositoryImpl) { bind<AuthRepository>() }
         singleOf(::OnboardingRepositoryImpl) { bind<OnboardingRepository>() }
         singleOf(::SavedSessionRepositoryImpl) { bind<SavedSessionRepository>() }
+        singleOf(::MemberActivityRepositoryImpl) { bind<MemberActivityRepository>() }
         singleOf(::OfflineFirstEventRepository)
         singleOf(::OfflineFirstRsvpRepository)
         singleOf(::NetworkCheckInRepository)

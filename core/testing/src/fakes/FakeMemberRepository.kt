@@ -5,6 +5,7 @@ import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.ids.TagId
 import ke.kotlinke.android254.core.domain.people.Member
+import ke.kotlinke.android254.core.domain.people.MemberTag
 import ke.kotlinke.android254.core.domain.people.MemberTalk
 import ke.kotlinke.android254.core.domain.people.ProfileUpdate
 import ke.kotlinke.android254.core.domain.people.sharedTopics
@@ -187,6 +188,14 @@ class FakeMemberRepository(
                 bio = update.bio,
                 links = update.links,
                 openToWork = update.openToWork,
+                location = update.location?.ifBlank { null } ?: current.location.takeIf { update.location == null },
+                showInNetwork = update.showInNetwork ?: current.showInNetwork,
+                openToCollaborate = update.openToCollaborate ?: current.openToCollaborate,
+                acceptsMentees = update.acceptsMentees ?: current.acceptsMentees,
+                tags =
+                    current.tags
+                        .withTag(Fixtures.mentorTag, update.acceptsMentees)
+                        .withTag(Fixtures.collaborateTag, update.openToCollaborate),
             )
         memberList.update { list ->
             list.map {
@@ -199,6 +208,16 @@ class FakeMemberRepository(
         }
         return DomainResult.Success(updated)
     }
+
+    private fun List<MemberTag>.withTag(
+        tag: MemberTag,
+        wanted: Boolean?,
+    ): List<MemberTag> =
+        when (wanted) {
+            null -> this
+            true -> filterNot { it.id == tag.id } + tag
+            false -> filterNot { it.id == tag.id }
+        }
 
     private fun findMember(
         all: List<Member>,

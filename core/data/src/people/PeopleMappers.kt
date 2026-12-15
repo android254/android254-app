@@ -59,7 +59,7 @@ internal fun ChapterDto.toEntity(): ChapterEntity =
     )
 
 /** Maps a topic payload to its cached row. */
-internal fun TopicDto.toEntity(): TopicEntity = TopicEntity(id = id, name = name, category = category, description = description)
+internal fun TopicDto.toEntity(): TopicEntity = TopicEntity(id = id, name = name, category = category, description = description, isCustom = isCustom)
 
 /** Maps a trending entry to its row in [chapterId]'s trending list at [position]. */
 internal fun TrendingTopicDto.toEntity(
@@ -92,6 +92,9 @@ internal fun MemberDto.toEntities(): MemberGraph =
                 acceptsMentees = acceptsMentees,
                 joinedOn = joinedOn.toString(),
                 isOrganiser = isOrganiser,
+                location = location,
+                showInNetwork = showInNetwork,
+                openToCollaborate = openToCollaborate,
             ),
         links =
             links.mapIndexed { index, link ->
@@ -155,7 +158,14 @@ internal fun ChapterEntity.toDomain(): Chapter =
     )
 
 /** Maps a cached topic to the domain [Topic]. */
-internal fun TopicEntity.toDomain(): Topic = Topic(id = TopicId(id), name = name, category = category.toTopicCategoryDomain(), description = description)
+internal fun TopicEntity.toDomain(): Topic =
+    Topic(
+        id = TopicId(id),
+        name = name,
+        category = category.toTopicCategoryDomain(),
+        description = description,
+        isCustom = isCustom,
+    )
 
 /** Maps the contract's category value to [TopicCategoryDomain]. A null or unknown value is [TopicCategoryDomain.Other]. */
 internal fun String?.toTopicCategoryDomain(): TopicCategoryDomain =
@@ -207,6 +217,9 @@ internal fun MemberWithRelations.toDomain(
         acceptsMentees = member.acceptsMentees,
         joinedOn = LocalDate.parse(member.joinedOn),
         isOrganiser = member.isOrganiser,
+        location = member.location,
+        showInNetwork = member.showInNetwork,
+        openToCollaborate = member.openToCollaborate,
     )
 
 /** Maps a cached member preview to the domain [MemberSummary], keeping its tags in order. */
@@ -255,6 +268,10 @@ internal fun ProfileUpdate.toDto(): ProfileUpdateDto =
         bio = bio,
         links = links.map { ProfileLinkDto(type = it.type.toDto(), url = it.url) },
         openToWork = openToWork,
+        location = location,
+        showInNetwork = showInNetwork,
+        openToCollaborate = openToCollaborate,
+        acceptsMentees = acceptsMentees,
     )
 
 /**

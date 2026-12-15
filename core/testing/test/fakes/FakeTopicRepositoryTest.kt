@@ -68,6 +68,18 @@ class FakeTopicRepositoryTest {
         }
 
     @Test
+    fun `setMyTopics creates a typed topic that only the member sees`() =
+        runTest {
+            val repository = FakeTopicRepository(FakeSession())
+
+            repository.setMyTopics(emptyList(), listOf("Flutter", "jetpack compose"))
+
+            val mine = repository.observeMyTopics().first()
+            assertEquals(listOf("Flutter", Fixtures.compose.name), mine.map { it.name })
+            assertEquals(Fixtures.topics.sortedBy { it.name }, repository.observeTopics().first())
+        }
+
+    @Test
     fun `setMyTopics fails with Unauthorized for a guest`() =
         runTest {
             val repository = FakeTopicRepository(FakeSession(AuthDomain.Guest))

@@ -45,17 +45,21 @@ interface TopicRepository {
     fun observeTrending(chapterId: ChapterId): Flow<List<TrendingTopic>>
 
     /**
-     * Replaces the signed-in member's topics with [ids].
+     * Replaces the signed-in member's topics with [ids] and [newTopics].
      *
      * Returns `Unit`, not the updated member: the updated `Member` is stored and emitted by
      * `MemberRepository.observeMe()`, and the new list shows up in [observeMyTopics].
      *
-     * Returns: `Success(Unit)` once saved. `Failure` with `Validation` (`field` is `topicIds`, for an unknown topic),
-     * `Unauthorized` or `Network`.
+     * Returns: `Success(Unit)` once saved. `Failure` with `Validation` (`field` is `topicIds` for an unknown topic, or
+     * `newTopics` for a name that isn't allowed), `Unauthorized` or `Network`.
      *
      * Guest: `Failure(Unauthorized)`.
      *
      * @param ids the topics the member follows.
+     * @param newTopics names the member typed. A name that already exists picks that topic.
      */
-    suspend fun setMyTopics(ids: List<TopicId>): DomainResult<Unit>
+    suspend fun setMyTopics(
+        ids: List<TopicId>,
+        newTopics: List<String> = emptyList(),
+    ): DomainResult<Unit>
 }

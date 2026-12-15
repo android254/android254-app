@@ -9,12 +9,14 @@ import ke.kotlinke.android254.core.domain.ids.TopicId
  * @property name the display name of the topic.
  * @property category the onboarding group the topic belongs to. [TopicCategoryDomain.Other] when the backend sends none.
  * @property description a one-line summary shown under the name, such as "Declarative UI for Android", or null.
+ * @property isCustom whether a member created the topic, so it isn't in the public list.
  */
 data class Topic(
     val id: TopicId,
     val name: String,
     val category: TopicCategoryDomain = TopicCategoryDomain.Other,
     val description: String? = null,
+    val isCustom: Boolean = false,
 )
 
 /**

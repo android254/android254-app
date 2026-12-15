@@ -24,6 +24,10 @@ import kotlin.time.Instant
  * @property joinedOn the date the member joined.
  * @property onboardingCompletedAt when the member finished onboarding, or null while they haven't.
  * @property isOrganiser whether the member can check people in at events. False when the payload omits it.
+ * @property customTopics the full topic for each ID in [topicIds] that a member created.
+ * @property location where the member is based, or null when unset.
+ * @property showInNetwork whether others can find the member in search. True when the payload omits it.
+ * @property openToCollaborate whether the member shows as open to collaborate. False when the payload omits it.
  */
 @Serializable
 data class MemberDto(
@@ -43,6 +47,10 @@ data class MemberDto(
     val joinedOn: LocalDate,
     val onboardingCompletedAt: Instant? = null,
     val isOrganiser: Boolean = false,
+    val customTopics: List<TopicDto> = emptyList(),
+    val location: String? = null,
+    val showInNetwork: Boolean = true,
+    val openToCollaborate: Boolean = false,
 )
 
 /**
@@ -127,6 +135,10 @@ enum class ProfileLinkType {
  * @property bio the longer profile text. A null is sent as an absent field (see `NetworkJson`).
  * @property links the profile links, replacing the current list.
  * @property openToWork whether the member shows as open to work.
+ * @property location where the member is based. Absent leaves it unchanged, and an empty string clears it.
+ * @property showInNetwork whether others can find the member in search. Absent leaves it unchanged.
+ * @property openToCollaborate whether the member shows as open to collaborate. Absent leaves it unchanged.
+ * @property acceptsMentees whether the member accepts mentees. Absent leaves it unchanged.
  */
 @Serializable
 data class ProfileUpdateDto(
@@ -135,4 +147,8 @@ data class ProfileUpdateDto(
     val bio: String?,
     val links: List<ProfileLinkDto>,
     val openToWork: Boolean,
+    val location: String? = null,
+    val showInNetwork: Boolean? = null,
+    val openToCollaborate: Boolean? = null,
+    val acceptsMentees: Boolean? = null,
 )

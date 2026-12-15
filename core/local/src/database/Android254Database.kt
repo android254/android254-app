@@ -5,6 +5,8 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
 import androidx.room.TypeConverters
+import ke.kotlinke.android254.core.local.activity.MemberActivityDao
+import ke.kotlinke.android254.core.local.activity.MemberActivityEntity
 import ke.kotlinke.android254.core.local.attendance.MyAttendanceDao
 import ke.kotlinke.android254.core.local.attendance.MyRsvpEntity
 import ke.kotlinke.android254.core.local.attendance.MyTicketEntity
@@ -94,8 +96,9 @@ import ke.kotlinke.android254.core.local.talks.TalkTopicCrossRef
         TalkSubmissionEntity::class,
         TalkTopicCrossRef::class,
         PanelistEntity::class,
+        MemberActivityEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = false,
 )
 @TypeConverters(InstantConverter::class, MemberSummaryTagsConverter::class, SessionContentConverter::class)
@@ -133,6 +136,8 @@ abstract class Android254Database : RoomDatabase() {
 
     /** The DAO for the signed-in member's talk submissions, with their topics, panelists and pending writes. */
     abstract fun talkSubmissionDao(): TalkSubmissionDao
+
+    abstract fun memberActivityDao(): MemberActivityDao
 }
 
 /**

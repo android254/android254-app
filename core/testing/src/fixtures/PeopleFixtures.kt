@@ -177,6 +177,8 @@ internal object PeopleFixtures {
     /** The Writer tag. */
     val writerTag = MemberTag(TagId("writer"), "Writer")
 
+    val collaborateTag = MemberTag(TagId("collaborate"), "Open to collaborate")
+
     // Members
 
     /** The signed-in member. Home chapter Nairobi, two followed chapters and three topics. */
