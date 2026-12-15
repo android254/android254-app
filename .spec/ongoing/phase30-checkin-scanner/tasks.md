@@ -48,11 +48,11 @@ Launch with `adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez 
 **Serves:** R1
 **Files:** docs/api/contract.md (edit)
 
-- [ ] In Attendance, check each check-in row against `core/network/src/attendance/CheckInDtos.kt` and `CheckInApi.kt`; keep all four check-in endpoints marked Pending and fix any shape that differs from the DTOs.
-- [ ] In People, add `isOrganiser` to the `Member` example (`false`) and a line under it: "`isOrganiser`: whether the member can check people in at events. `false` when omitted."
-- [ ] Add a changelog entry dated 2026-12-15: check-in endpoints confirmed as Pending, served on fakes until the backend adds them; `Member` gains `isOrganiser`.
-- [ ] Check: read Attendance and People against the DTOs.
-- [ ] Commit: `docs: confirm the check-in contract and add Member.isOrganiser`
+- [x] In Attendance, check each check-in row against `core/network/src/attendance/CheckInDtos.kt` and `CheckInApi.kt`; keep all four check-in endpoints marked Pending and fix any shape that differs from the DTOs.
+- [x] In People, add `isOrganiser` to the `Member` example (`false`) and a line under it: "`isOrganiser`: whether the member can check people in at events. `false` when omitted."
+- [x] Add a changelog entry dated 2026-12-15: check-in endpoints confirmed as Pending, served on fakes until the backend adds them; `Member` gains `isOrganiser`.
+- [x] Check: read Attendance and People against the DTOs.
+- [x] Commit: `docs: confirm the check-in contract and add Member.isOrganiser`
 
 ### Task 2: Organiser role
 **Serves:** R2
