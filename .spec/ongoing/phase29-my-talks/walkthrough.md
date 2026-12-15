@@ -2,8 +2,11 @@
 
 ## Current state
 
-- Done: tasks 1–10: the data layer, `StatusTimeline`, keys, the My talks screen, and Your talk presentation.
-- Next: task 11 (Your talk ViewModel; Sonnet).
+- Done: tasks 1–11: the data layer, `StatusTimeline`, keys, the My talks screen, Your talk presentation and ViewModel.
+- Next: task 12 (Your talk screen; Sonnet, code budget).
+- For task 12: `TalkDetailsRoute` must handle `Navigate`, `ReplaceWith` (`goBack()` then `push`, since
+  `core/navigation` has no replace) and `ShowToast(DiscardFailed | ReuseFailed)`, which needs 2 strings.
+- Always include `--include-module=shared` when a task adds a navigation entry: `AppModuleTest` counts them.
 - For task 12: `timeline()` returns `TalkTimelineStep` (`MyTalkText` title and supporting text, which can nest
   `MyTalkText` args). Resolve them into `StatusTimelineStep` in the composable.
 - Turn limits: Sonnet also runs out of turns on screen tasks. Give UI tasks a code budget (~12 turns) and ask for a
@@ -48,6 +51,7 @@
   the bottom of `MyTalksContent.kt` and compare them with Figma `2455:8352`, `2456:8512`, `2456:8540`, `2456:8560`,
   `2456:8580`, `2456:8635`, `2456:8680`, `2456:8734` and `2456:8822`.
 - Task 10: `./kotlin test -p android --include-module=talks-impl` (`TalkDetailsPresentationTest`: every R8 state).
+- Task 11: `./kotlin test -p android --include-module=talks-impl --include-module=shared` (`TalkDetailsViewModelTest`).
 
 ## Changes by task
 
@@ -158,6 +162,18 @@
 - Fix round: full badge, note, action and five-step assertions for every state; the timeline text moved to resources.
 - Reviewer NOTES: `yearOf` hand-rolls the year with a fixed +3 h, duplicating `callClosesLabel`'s arithmetic;
   extract a shared date helper later. Mapping field keys to labels can wait for the Kiswahili work.
+
+### Task 11: Your talk ViewModel
+- Moved `TalkDetailsUiState`, `TalkDetailsViewModel` and its test into `details/viewmodel/`. The ViewModel takes
+  `ShareService` and `clock`, and `Loaded` gains `callClosed` and `closesAt` (with defaults, so previews are
+  unchanged). The Koin lambda passes four `get()`s.
+- Effects: `Navigate(key)`, `ReplaceWith(key)`, and `ShowToast(DiscardFailed | ReuseFailed)`. `ReuseFailed` wasn't in
+  the task. The share text follows R9 and uses `callClosesLabel(slot.startsAt)` for the date.
+- `talks-impl/module.yaml` now depends on `//core/platform` and `//feature/events/events-api`.
+- 7 ViewModel tests. The discard-online result is checked against the repository, because the fake's
+  `observeSubmission` emits only once.
+- Fix round: `AppModuleTest` expected 15 navigation entries; task 9's `MyTalksKey` entry made it 16 (task 9's review
+  didn't run `shared`).
 
 ## Deviations from spec
 

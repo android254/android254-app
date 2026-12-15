@@ -51,6 +51,7 @@ import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.feature.talks.impl.details.viewmodel.TalkDetailsUiState
 import ke.kotlinke.android254.feature.talks.impl.submit.callClosesLabel
 import ke.kotlinke.android254.feature.talks.impl.submit.formatTitle
 import org.jetbrains.compose.resources.DrawableResource

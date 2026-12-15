@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.navigation.LocalNavigator
+import ke.kotlinke.android254.feature.talks.impl.details.viewmodel.TalkDetailsEvent
+import ke.kotlinke.android254.feature.talks.impl.details.viewmodel.TalkDetailsViewModel
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 

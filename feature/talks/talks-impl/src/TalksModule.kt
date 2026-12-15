@@ -9,7 +9,7 @@ import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
 import ke.kotlinke.android254.feature.talks.api.TalkDetailsKey
 import ke.kotlinke.android254.feature.talks.api.talksKeyRegistration
 import ke.kotlinke.android254.feature.talks.impl.details.TalkDetailsRoute
-import ke.kotlinke.android254.feature.talks.impl.details.TalkDetailsViewModel
+import ke.kotlinke.android254.feature.talks.impl.details.viewmodel.TalkDetailsViewModel
 import ke.kotlinke.android254.feature.talks.impl.invite.InviteSpeakerViewModel
 import ke.kotlinke.android254.feature.talks.impl.mytalks.MyTalksRoute
 import ke.kotlinke.android254.feature.talks.impl.mytalks.viewmodel.MyTalksViewModel
@@ -32,7 +32,7 @@ val talksModule =
         viewModel { params -> SubmitTalkViewModel(params.getOrNull(), get(), get(), get(), get()) }
         viewModel { params -> InviteSpeakerViewModel(params.get(), get(), get(), get()) }
         viewModel { params -> PanelInviteViewModel(params.get(), get(), get()) }
-        viewModel { params -> TalkDetailsViewModel(params.get(), get(), get()) }
+        viewModel { params -> TalkDetailsViewModel(params.get(), get(), get(), get()) }
         viewModelOf(::MyTalksViewModel)
         navKeys("talks", talksKeyRegistration)
     }

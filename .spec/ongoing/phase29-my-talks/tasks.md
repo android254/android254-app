@@ -154,12 +154,12 @@ Figma: Default `2455:8352`, Full scroll `2456:8512`, 412 `2456:8540`, Dark `2456
 **Files:** `feature/talks/talks-impl/src/details/viewmodel/TalkDetailsUiState.kt` (new, moved from `details/`), `feature/talks/talks-impl/src/details/viewmodel/TalkDetailsViewModel.kt` (new, moved from `details/`), `feature/talks/talks-impl/test/details/viewmodel/TalkDetailsViewModelTest.kt` (new, moved from `test/details/`), `feature/talks/talks-impl/src/details/TalkDetailsRoute.kt` (edit), `feature/talks/talks-impl/src/TalksModule.kt` (edit)
 **Pattern:** `feature/events/events-impl/src/detail/viewmodel/`
 
-- [ ] Move the ViewModel, UiState and test into `viewmodel/` folders (package `…details.viewmodel`), as `.claude/rules/code-structure.md` asks for rewritten screens.
-- [ ] Add `ShareService` and `clock: Clock = Clock.System` to the ViewModel and put `callClosed` in the state. Events: `EditClicked`, `FixAndResendClicked` (both `Navigate(SubmitTalkKey(id))`), `DiscardChangeClicked` (`discardChange`, failure as the error toast effect), `ShareNewsClicked` (`shareText` with R9's text), `ViewSessionClicked` (`Navigate(EventDetailKey(slot.eventId))`), `ReuseClicked` (`reuseAsDraft`, then `ReplaceWith(SubmitTalkKey(newId))`).
-- [ ] Add `//feature/events/events-api` to `talks-impl`'s `module.yaml` dependencies if `EventDetailKey` isn't reachable yet.
-- [ ] Tests on fakes: each event's effect, the shared text with and without a slot (`FakeShareService.shared`), discard online (the talk is `Synced` again) and offline (toast, talk unchanged), and reuse (a new draft exists in the fake).
-- [ ] Check: `./kotlin test -p android --include-module=talks-impl`
-- [ ] Commit: `feat(talks): Your talk actions`
+- [x] Move the ViewModel, UiState and test into `viewmodel/` folders (package `…details.viewmodel`), as `.claude/rules/code-structure.md` asks for rewritten screens.
+- [x] Add `ShareService` and `clock: Clock = Clock.System` to the ViewModel and put `callClosed` in the state. Events: `EditClicked`, `FixAndResendClicked` (both `Navigate(SubmitTalkKey(id))`), `DiscardChangeClicked` (`discardChange`, failure as the error toast effect), `ShareNewsClicked` (`shareText` with R9's text), `ViewSessionClicked` (`Navigate(EventDetailKey(slot.eventId))`), `ReuseClicked` (`reuseAsDraft`, then `ReplaceWith(SubmitTalkKey(newId))`).
+- [x] Add `//feature/events/events-api` to `talks-impl`'s `module.yaml` dependencies if `EventDetailKey` isn't reachable yet.
+- [x] Tests on fakes: each event's effect, the shared text with and without a slot (`FakeShareService.shared`), discard online (the talk is `Synced` again) and offline (toast, talk unchanged), and reuse (a new draft exists in the fake).
+- [x] Check: `./kotlin test -p android --include-module=talks-impl`
+- [x] Commit: `feat(talks): Your talk actions`
 
 ### Task 12: Your talk screen
 **Serves:** R8, NF1
