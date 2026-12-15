@@ -198,13 +198,13 @@ Heavy task: dispatch the implementer on Sonnet. Read `core/ui/README.md` (Sectio
 **Files:** `shared/src/demo/DemoMode.kt` (edit), `shared/src/demo/EventDayClock.kt` (new), `shared/src/di/RepositoryModule.kt` (edit), `androidApp/src/MainActivity.kt` (edit), `iosApp/src/ViewController.kt` (edit), `shared/test/demo/DemoModeTest.kt` (edit)
 **Pattern:** `DEMO_MODE_ARGUMENT` and `enableDemoMode()` in `DemoMode.kt`
 
-- [ ] `internal object EventDayClock : Clock` always returns `2027-01-23T06:20:00Z`.
-- [ ] Add `const val EVENT_DAY_ARGUMENT = "eventDay"` and `enableDemoMode(eventDay: Boolean = false)`. When true, also load a module that overrides `Clock` with `EventDayClock`.
-- [ ] `RepositoryModule` passes `clock = get()` to `FakeEventRepository`.
-- [ ] `MainActivity` and `ViewController` read the argument the way they read `demo`, inside the same debug-only check.
-- [ ] Tests in `DemoModeTest`: with `eventDay = true`, `koin.get<Clock>().now()` is that instant; with the default, it isn't.
-- [ ] Check: `./kotlin test -p android --include-module=shared`; `./kotlin build -m androidApp -p android`
-- [ ] Commit: `feat(demo): add an event-day clock to demo mode`
+- [x] `internal object EventDayClock : Clock` always returns `2027-01-23T06:20:00Z`.
+- [x] Add `const val EVENT_DAY_ARGUMENT = "eventDay"` and `enableDemoMode(eventDay: Boolean = false)`. When true, also load a module that overrides `Clock` with `EventDayClock`.
+- [x] `RepositoryModule` passes `clock = get()` to `FakeEventRepository`.
+- [x] `MainActivity` and `ViewController` read the argument the way they read `demo`, inside the same debug-only check.
+- [x] Tests in `DemoModeTest`: with `eventDay = true`, `koin.get<Clock>().now()` is that instant; with the default, it isn't.
+- [x] Check: `./kotlin test -p android --include-module=shared`; `./kotlin build -m androidApp -p android`
+- [x] Commit: `feat(demo): add an event-day clock to demo mode`
 
 ### Task 12: Ticket offline
 **Serves:** R8

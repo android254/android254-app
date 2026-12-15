@@ -52,6 +52,7 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 | Event-day state | `home-impl` → `HomeEventDayMappersTest` | When the mode applies, what's on now and next, the host, and when to look again |
 | Home on the day | `home-impl` → `HomeViewModelTest` | The mode starts at midnight, talks move from next to now, a refresh drops nothing, every tap, and copying the Wi-Fi password |
 | Event-day labels | `home-impl` → `HomeLabelsTest` | Doors time with no leading zero, start times with one |
+| Demo event day | `shared` → `DemoModeTest` | The event-day clock only with `eventDay`, decided once per launch |
 | Ticket labels | `events-impl` → `TicketPresentationTest` | Day and date line in EAT, entry type labels |
 
 ---
@@ -60,10 +61,10 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 
 ## Current state
 
-- Done: tasks 1 to 10. PR 1 (#215) and PR 2 (#216) are merged.
-- Now: PR 3 (#99, tasks 6 to 11) on branch `feat/event-day-home`. Next is task 11.
+- Done: tasks 1 to 11. PR 1 (#215) and PR 2 (#216) are merged.
+- Now: PR 3 (#99, tasks 6 to 11) on branch `feat/event-day-home`: code done and checked, not pushed. Waiting for the maintainer's screenshots, then open the PR with `Closes #99`.
 - The maintainer confirmed on a phone that the ticket brightens the screen, its QR code scans, and the largest font scrolls to the end. They didn't say whether the brightness drops back on leaving.
-- After task 11, stop and give the maintainer PR 3's screenshot list from `tasks.md`.
+- After PR 3 merges, start task 12 on a new branch from `main` (PR 4, #101).
 - Known issues: iOS can't be built here. `QrScanner.android.kt:94` has an existing `@OptIn` build warning. `kotlin.bat build` has no quiet flag, so send its output to a log. `kotlin.bat test` can print its JUnit summary and then never exit: run it with a timeout, read the summary, and stop only the process you started. With several modules, check each module's own count (`home-impl` has 68 tests, `shared` 132). A ViewModel test with a fixed clock never finishes once event-day mode is on: use `movingClock`.
 
 ## Changes by task
@@ -122,3 +123,10 @@ Full check, before each code PR: `./kotlin test -p android`, `./kotlin build -m 
 - On Sonnet. Passed review first time.
 - Found while checking it: `home-impl`'s tests had hung since task 8, and the reports' "132 passed" was `shared` alone. Six tests had a clock that never moved, so the wait loop never ended. They now use `movingClock`, and two tests that had never run were corrected. That fix is its own commit, `test(home): stop the event-day tests from hanging`. All 68 pass, and `HomeViewModel` didn't change.
 - Nobody has compared the previews with Figma `199:6970` and `199:21833` yet.
+
+### Task 11: Demo event day
+- `EventDayClock` (23 January 2027, 9:20 AM EAT) and `EVENT_DAY_ARGUMENT` in `shared/src/demo/`. `enableDemoMode(eventDay)` loads it inside the first-call guard, so one launch keeps one clock. `MainActivity` and `ViewController` read it in debug builds with `demo`.
+- `RepositoryModule` passes the Koin clock to `FakeEventRepository`. Home, the ticket, the Events tab and event detail all use it.
+- On Sonnet. One fix round: the clock was chosen on every call, not once.
+- Home's greeting uses the phone's time zone, so a phone outside EAT sees a different greeting. Event-day mode itself uses EAT.
+- Full check before PR 3: every Android module's tests pass (16 summaries, `home-impl` 68, `shared` 340), and the app build and lint pass.
