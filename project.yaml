@@ -10,6 +10,8 @@ modules:
   - core/ui
   - feature/community/community-api
   - feature/community/community-impl
+  - feature/checkin/checkin-api
+  - feature/checkin/checkin-impl
   - feature/events/events-api
   - feature/events/events-impl
   - feature/home/home-api

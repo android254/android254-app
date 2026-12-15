@@ -5,6 +5,7 @@
 - The check-in part of the API contract is confirmed: the four check-in endpoints stay Pending, and the app will run on fake data until the backend serves them.
 - Members now carry an organiser flag (`isOrganiser`) from the API through the offline cache to the app. It decides who will see "Check people in". The demo member is an organiser.
 - Real members read `false` until the backend sends the field.
+- A new check-in feature module is set up, with its screen key saved across process death and reported to analytics as `CheckIn`. It has no screen yet.
 
 ## Needs your decision
 
@@ -28,6 +29,7 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 | Area | Where | What it covers |
 |---|---|---|
 | Contract | `docs/api/contract.md` | Attendance read against `core/network/src/attendance/CheckInDtos.kt` and `CheckInApi.kt` |
+| Check-in key | `shared` → `AppKeysTest` | `CheckInKey` survives saved state and reports `CheckIn` |
 | Organiser flag | `network` → `MembersApiContractTest`; `data` → `PeopleMappersTest` | A payload without `isOrganiser` reads `false`, with `true` reads `true`, and `true` survives the Room cache |
 
 ---
@@ -36,8 +38,8 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 
 ## Current state
 
-- Tasks 1–2 done, so PR 1 (#103) is complete on branch `feat/checkin-contract`, not yet pushed.
-- Next: open and merge PR 1, then Task 3 on a new branch from `main` (PR 2, #104).
+- PR 1 (#103) merged as #221. Task 3 done on branch `feat/checkin-scanner` (PR 2, #104).
+- Next: Task 4 (scanner ViewModel).
 - Known issues: iOS can't be built here. `kotlin.bat build` has no quiet flag, so send its output to a log. `kotlin.bat test` can print its JUnit summary and then never exit: run it with a timeout, read the summary, and stop only the process you started. ViewModel tests with a fixed clock can hang once event-day mode is on: use `movingClock`.
 
 ## Changes by task
@@ -52,3 +54,9 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 - Tests: `MembersApiContractTest` (field missing → false, `true` → true) and a `PeopleMappersTest` round trip through Room.
 - `ViewerDataCleanerImplTest` and `MemberDaoTest` also changed, as they build `MemberEntity` directly. They weren't in the task's list.
 - The Haiku implementer ran out of turns before reporting. Escalated to Sonnet, which kept its work, removed one added KDoc and ran the check (341 tests pass in `network`, `data`, `testing`).
+
+### Task 3: Check-in module and key
+- New `feature/checkin/checkin-api` (`CheckInKey(eventId)`) and `checkin-impl` (`checkInModule`), added to `project.yaml`, `shared/module.yaml` and `appModule`. `CheckInKey` is registered in `AppKeys.kt` with screen name `CheckIn`.
+- `checkInModule` isn't empty: it holds `navKeys("checkin", checkInKeyRegistration)`, as `eventsModule` does, so the key is saved across process death.
+- Implemented on Sonnet from the start (4 new files).
+- Reviewer notes: `AppKeysTest` passes the registration directly, so it wouldn't catch it missing from the Koin module. The `checkInModule` import in `AppModule.kt` is out of alphabetical order (cosmetic).

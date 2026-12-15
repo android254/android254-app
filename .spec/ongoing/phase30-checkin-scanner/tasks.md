@@ -71,12 +71,12 @@ Launch with `adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez 
 **Files:** feature/checkin/checkin-api/module.yaml (new), feature/checkin/checkin-api/src/CheckInKeys.kt (new), feature/checkin/checkin-impl/module.yaml (new), feature/checkin/checkin-impl/src/CheckInModule.kt (new), project.yaml (edit), shared/module.yaml (edit), shared/src/di/AppModule.kt (edit), shared/src/navigation/AppKeys.kt (edit), shared/test/navigation/AppKeysTest.kt (edit)
 **Pattern:** feature/events/events-api/src/EventsKeys.kt and feature/events/events-impl/module.yaml
 
-- [ ] Create `checkin-api` with `@Serializable data class CheckInKey(val eventId: String) : NavKey` (same shape as `TicketKey`), and `checkin-impl` depending on `checkin-api`, `core/ui`, `core/domain`, `core/navigation`, `core/platform` and the same Compose and Koin libraries as `events-impl`, with `core/testing` and coroutines-test for tests. Set the Koin compiler `moduleId` to `:feature:checkin:checkin-impl`.
-- [ ] Add an empty `val checkInModule = module { }` in `CheckInModule.kt`, include it in `appModule`, and add both modules to `project.yaml` and `shared/module.yaml`.
-- [ ] Register `CheckInKey` for saved state and name the screen `CheckIn` in `AppKeys.kt`.
-- [ ] Test in `AppKeysTest`: `CheckInKey` survives saved state and reports `CheckIn`.
-- [ ] Check: `./kotlin test -p android --include-module=shared`
-- [ ] Commit: `feat(checkin): add the check-in feature module and key`
+- [x] Create `checkin-api` with `@Serializable data class CheckInKey(val eventId: String) : NavKey` (same shape as `TicketKey`), and `checkin-impl` depending on `checkin-api`, `core/ui`, `core/domain`, `core/navigation`, `core/platform` and the same Compose and Koin libraries as `events-impl`, with `core/testing` and coroutines-test for tests. Set the Koin compiler `moduleId` to `:feature:checkin:checkin-impl`.
+- [x] Add an empty `val checkInModule = module { }` in `CheckInModule.kt`, include it in `appModule`, and add both modules to `project.yaml` and `shared/module.yaml`.
+- [x] Register `CheckInKey` for saved state and name the screen `CheckIn` in `AppKeys.kt`.
+- [x] Test in `AppKeysTest`: `CheckInKey` survives saved state and reports `CheckIn`.
+- [x] Check: `./kotlin test -p android --include-module=shared`
+- [x] Commit: `feat(checkin): add the check-in feature module and key`
 
 ### Task 4: Scanner ViewModel
 **Serves:** R5, R4

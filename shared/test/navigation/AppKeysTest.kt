@@ -3,6 +3,8 @@ package ke.kotlinke.android254.navigation
 import androidx.navigation3.runtime.NavKey
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.navigation.savedStateConfigurationOf
+import ke.kotlinke.android254.feature.checkin.api.CheckInKey
+import ke.kotlinke.android254.feature.checkin.api.checkInKeyRegistration
 import ke.kotlinke.android254.feature.events.api.EventDetailKey
 import ke.kotlinke.android254.feature.events.api.SessionDetailKey
 import ke.kotlinke.android254.feature.events.api.TicketKey
@@ -14,7 +16,7 @@ import kotlin.test.assertEquals
 
 class AppKeysTest {
     private val json =
-        Json { serializersModule = savedStateConfigurationOf(listOf(appKeyRegistration, eventsKeyRegistration)).serializersModule }
+        Json { serializersModule = savedStateConfigurationOf(listOf(appKeyRegistration, eventsKeyRegistration, checkInKeyRegistration)).serializersModule }
     private val serializer = PolymorphicSerializer(NavKey::class)
     private val keys: List<NavKey> =
         listOf(
@@ -25,6 +27,7 @@ class AppKeysTest {
             EventDetailKey("evt_2701"),
             SessionDetailKey("ses_next_opening"),
             TicketKey("evt_2701"),
+            CheckInKey("evt_2701"),
             PlaceholderSupporting(TopLevelDestination.Community),
             PlaceholderSheet(TopLevelDestination.Profile),
             DebugMenuKey,
@@ -46,6 +49,11 @@ class AppKeysTest {
     @Test
     fun `ticket key is named Ticket`() {
         assertEquals("Ticket", screenName(TicketKey("evt_2701")))
+    }
+
+    @Test
+    fun `check in key is named CheckIn`() {
+        assertEquals("CheckIn", screenName(CheckInKey("evt_2701")))
     }
 
     @Test
