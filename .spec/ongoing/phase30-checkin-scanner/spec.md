@@ -42,6 +42,7 @@
 ### R7. Failure and retry
 - A failed check-in shows a message that says what failed and what to do, with Retry. Retry sends the same code again.
 - `Forbidden` says the member isn't an organiser for this event, and `Conflict` says an online event has no door check-in. Neither offers Retry.
+- A scanned QR code that isn't an Android254 ticket (`Validation`) gets its own message, "This isn’t an Android254 ticket", with "Scan next". It isn't shown as Not on the list or as a connection error.
 - No double check-ins: if a retry follows a failed attempt for the same code and returns Already checked in with a first check-in time at or after the failed attempt started, the result is shown as Checked in.
 - **Check:** `CheckInScannerViewModelTest` with `FakeConditions` failures.
 

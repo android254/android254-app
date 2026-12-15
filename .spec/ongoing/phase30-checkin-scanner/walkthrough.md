@@ -17,6 +17,8 @@
    Suggested: check both against Figma with the screenshots.
 4. Nobody has looked at the new scanner and result-sheet previews yet.
    Suggested: open them in light, dark and 200% font before PR 2.
+5. Until Tasks 11–12, a failed check-in shows nothing. A random QR code that isn't a ticket looks like a scan that did nothing. Decided: it will get its own message (see design.md).
+   Suggested: test it again after Task 12.
 
 ## Deviations from spec
 

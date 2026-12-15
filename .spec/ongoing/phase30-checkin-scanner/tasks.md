@@ -158,10 +158,10 @@ Launch with `adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez 
 **Files:** feature/checkin/checkin-impl/src/scanner/viewmodel/CheckInScannerUiState.kt (edit), feature/checkin/checkin-impl/src/scanner/viewmodel/CheckInScannerViewModel.kt (edit), feature/checkin/checkin-impl/test/scanner/viewmodel/CheckInScannerViewModelTest.kt (edit)
 **Pattern:** the offline handling in feature/events/events-impl/src/ticket/viewmodel/TicketViewModel.kt
 
-- [ ] Add `failure: CheckInFailure?` (`Retryable`, `NotOrganiser`, `OnlineEvent`, `EventNotFound`) and `isOffline` to the state. Map `DomainError`: `Forbidden` → `NotOrganiser`, `Conflict` → `OnlineEvent`, `NotFound` → `EventNotFound`, anything else → `Retryable`. Add `RetryClicked`, which sends the same code again, and `FailureDismissed`.
+- [ ] Add `failure: CheckInFailure?` (`Retryable`, `NotATicket`, `NotOrganiser`, `OnlineEvent`, `EventNotFound`) and `isOffline` to the state. Map `DomainError`: `Forbidden` → `NotOrganiser`, `Conflict` → `OnlineEvent`, `NotFound` → `EventNotFound`, `Validation` → `NotATicket`, anything else → `Retryable`. Add `RetryClicked`, which sends the same code again, and `FailureDismissed`.
 - [ ] Remember the clock time a failed attempt started, per code. If the retry for that code returns `AlreadyCheckedIn` with `firstCheckedInAt` at or after it, show `CheckInOutcome.CheckedIn(attendeeName, entryType = null)` instead.
 - [ ] Collect `ConnectivityMonitor`; while offline, `isOffline` is true, scans are ignored and `canSubmitCode` is false.
-- [ ] Tests with `FakeConditions` and `FakeConnectivityMonitor`: a network failure gives `Retryable`, and Retry after the network returns gives `CheckedIn`; a lost reply (first call lands, reported as failed) followed by Retry gives `CheckedIn`, not `AlreadyCheckedIn`; a non-organiser gets `NotOrganiser`; going offline sets `isOffline` and ignores a scan; coming back clears it.
+- [ ] Tests with `FakeConditions` and `FakeConnectivityMonitor`: a scanned payload that isn't a ticket (e.g. `https://example.com`) gives `NotATicket`, not `Retryable` or a result; a network failure gives `Retryable`, and Retry after the network returns gives `CheckedIn`; a lost reply (first call lands, reported as failed) followed by Retry gives `CheckedIn`, not `AlreadyCheckedIn`; a non-organiser gets `NotOrganiser`; going offline sets `isOffline` and ignores a scan; coming back clears it.
 - [ ] Check: `./kotlin test -p android --include-module=checkin-impl`
 - [ ] Commit: `feat(checkin): retry without double check-ins, and an offline state`
 
@@ -169,7 +169,7 @@ Launch with `adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez 
 **Serves:** R7, R8, NF1, NF2, NF3
 **Files:** feature/checkin/checkin-impl/src/scanner/CheckInScannerContent.kt (edit), feature/checkin/checkin-impl/src/scanner/CheckInScannerRoute.kt (edit), core/ui/composeResources/values/strings.xml (edit), core/ui/src/resources/Android254Strings.kt (edit)
 
-- [ ] Show `failure` as a `StateMessage` over the camera panel: `Retryable` → "Couldn’t check them in" / "Check your connection and try again." with Retry; `NotOrganiser` → "You can’t check people in here" / "Only this event’s organisers can."; `OnlineEvent` → "This event is online" / "Online events have no door check-in."; `EventNotFound` → "Couldn’t find this event" / "Go back and open it again.". Each but Retryable has only Close.
+- [ ] Show `failure` as a `StateMessage` over the camera panel: `Retryable` → "Couldn’t check them in" / "Check your connection and try again." with Retry; `NotOrganiser` → "You can’t check people in here" / "Only this event’s organisers can."; `OnlineEvent` → "This event is online" / "Online events have no door check-in."; `EventNotFound` → "Couldn’t find this event" / "Go back and open it again."; `NotATicket` → "This isn’t an Android254 ticket" / "Scan the QR code on the attendee’s ticket, or type their code." with "Scan next", which dismisses it and resumes scanning. Each but Retryable and NotATicket has only Close.
 - [ ] Show an offline note at the top while `isOffline`: "You’re offline. Check-ins need a connection." Announce it with a polite live region.
 - [ ] Add previews for each failure and for offline (screen annotations, so 200% font is covered).
 - [ ] Check: `./kotlin build -m androidApp -p android`, then look at the previews.
