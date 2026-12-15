@@ -15,7 +15,7 @@ network models by field, not by import.
 - `InstantConverter`: Room type converter that stores `kotlin.time.Instant` as epoch milliseconds.
 - `InstantConverter.fromInstant(value)`: `Instant?` to `Long?` (epoch millis).
 - `InstantConverter.toInstant(value)`: `Long?` to `Instant?`.
-- `Android254Database`: the app's Room database (version 4), with one DAO accessor per area: `venueDao()`, `eventDao()`, `sessionDao()`, `myAttendanceDao()`, `remoteKeyDao()`, `chapterTopicDao()`, `memberDao()`, `jobDao()`, `connectionDao()`, `notificationDao()` and `talkSubmissionDao()`.
+- `Android254Database`: the app's Room database (version 7), with one DAO accessor per area: `venueDao()`, `eventDao()`, `sessionDao()`, `myAttendanceDao()`, `remoteKeyDao()`, `chapterTopicDao()`, `memberDao()`, `jobDao()`, `connectionDao()`, `notificationDao()` and `talkSubmissionDao()`.
 - `Android254DatabaseConstructor`: expect object Room's KSP processor implements per platform for `Android254Database`.
 - `buildAndroid254Database(builder)`: finishes a platform builder with the bundled SQLite driver and IO dispatching.
 - `android254DatabaseBuilder(context)` (Android): builder for `android254.db` at the app's database path.
@@ -161,7 +161,7 @@ network models by field, not by import.
 
 ### talks
 
-- `TalkSubmissionEntity`: cached talk or panel submission (table `talk_submissions`), with its status flattened into `statusType` and `statusAt`. Its pending write is held in `synced`, `pendingOp`, `idempotencyKey` and the `failed*` columns, and the last server status in `lastSyncedStatusType` and `lastSyncedStatusAt`.
+- `TalkSubmissionEntity`: cached talk or panel submission (table `talk_submissions`), with its status flattened into `statusType` and `statusAt`, plus `editedAt` and the `slot*` columns for an edited or scheduled talk. Its pending write is held in `synced`, `pendingOp`, `idempotencyKey` and the `failed*` columns, and the last server status in `lastSyncedStatusType` and `lastSyncedStatusAt`.
 - `TalkTopicCrossRef`: a submission's topic with its `position` (table `talk_topics`); deleting the submission deletes its rows.
 - `PanelistEntity`: a member invited to a panel submission, with the invite's `status`, `position` and `pendingInviteKey` (table `talk_panelists`).
 - `PanelistWithMember`: a panelist row read with the invited member's cached summary.

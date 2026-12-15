@@ -11,8 +11,10 @@ import ke.kotlinke.android254.core.domain.community.NetworkLink
 import ke.kotlinke.android254.core.domain.community.SalaryRange
 import ke.kotlinke.android254.core.domain.community.Seniority
 import ke.kotlinke.android254.core.domain.community.WorkMode
+import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.JobId
 import ke.kotlinke.android254.core.domain.ids.NotificationId
+import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.money.Money
 import ke.kotlinke.android254.core.domain.notifications.Notification
@@ -28,6 +30,7 @@ import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.domain.talks.TalkLevel
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
 import ke.kotlinke.android254.core.domain.talks.TalkSubmissionStatus
+import ke.kotlinke.android254.core.domain.talks.models.TalkSlotDomain
 import ke.kotlinke.android254.core.testing.fixtures.EventFixtures.fullEvent
 import ke.kotlinke.android254.core.testing.fixtures.EventFixtures.meetup
 import ke.kotlinke.android254.core.testing.fixtures.EventFixtures.pwaniLabs
@@ -298,11 +301,70 @@ internal object CommunityFixtures {
             isFirstTimeSpeaker = true,
             materialLinks = emptyList(),
             panelists = emptyList(),
-            status = TalkSubmissionStatus.Accepted,
+            status = TalkSubmissionStatus.Accepted(submittedAt = Instant.parse("2026-11-20T09:00:00Z")),
+        )
+
+    val submittedTalk =
+        TalkSubmission(
+            id = TalkSubmissionId("talk-submitted-compose-state"),
+            title = "State that survives rotation",
+            format = TalkFormat.FullSession,
+            abstract = "How Compose state is saved and restored, and where it gets lost.",
+            outline = "Remembered state, saved state, and view models, with a demo of each.",
+            level = TalkLevel.Intermediate,
+            topics = listOf(testing),
+            priorSpeaking = "Spoke at a Nairobi meetup in 2025.",
+            isFirstTimeSpeaker = false,
+            materialLinks = emptyList(),
+            panelists = emptyList(),
+            status = TalkSubmissionStatus.Submitted(at = Instant.parse("2026-12-03T09:00:00Z")),
+        )
+
+    val declinedTalk =
+        TalkSubmission(
+            id = TalkSubmissionId("talk-declined-lint-rules"),
+            title = "Writing your own lint rules",
+            format = TalkFormat.Lightning,
+            abstract = "A quick tour of custom lint checks that catch mistakes before review.",
+            outline = "One rule, from idea to a failing build, in fifteen minutes.",
+            level = TalkLevel.Advanced,
+            topics = listOf(testing),
+            priorSpeaking = "",
+            isFirstTimeSpeaker = true,
+            materialLinks = listOf("https://slides.example.com/lint-rules"),
+            panelists = emptyList(),
+            status = TalkSubmissionStatus.Declined(submittedAt = Instant.parse("2026-11-05T09:00:00Z")),
+        )
+
+    val scheduledTalk =
+        TalkSubmission(
+            id = TalkSubmissionId("talk-scheduled-offline-sync"),
+            title = "Offline-first sync that holds up",
+            format = TalkFormat.FullSession,
+            abstract = "Queued writes, retries and conflicts, and how to test them.",
+            outline = "The write queue, idempotency keys, and a failure walkthrough.",
+            level = TalkLevel.Intermediate,
+            topics = listOf(kotlinMultiplatform),
+            priorSpeaking = "Gave this talk at a Kisumu study group.",
+            isFirstTimeSpeaker = false,
+            materialLinks = emptyList(),
+            panelists = emptyList(),
+            status =
+                TalkSubmissionStatus.Accepted(
+                    submittedAt = Instant.parse("2026-12-01T09:00:00Z"),
+                    slot =
+                        TalkSlotDomain(
+                            eventId = EventId("event-nairobi-2027-02-meetup"),
+                            sessionId = SessionId("session-nairobi-2027-02-offline-sync"),
+                            eventTitle = "Android254 February meetup",
+                            startsAt = Instant.parse("2027-02-23T15:30:00Z"),
+                            venueName = "Main hall, iHub Nairobi",
+                        ),
+                ),
         )
 
     /** Every talk submission in the fixtures. */
-    val talkSubmissions: List<TalkSubmission> = listOf(draftTalk, submittedPanel, acceptedTalk)
+    val talkSubmissions: List<TalkSubmission> = listOf(draftTalk, submittedPanel, acceptedTalk, submittedTalk, declinedTalk, scheduledTalk)
 
     /** A panel by Kevin on mobile CI, with [me] invited as a Panelist (Pending) and Brian as the Moderator (Accepted). */
     val panelInvitationForMe =

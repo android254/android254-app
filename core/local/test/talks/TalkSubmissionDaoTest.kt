@@ -68,6 +68,27 @@ class TalkSubmissionDaoTest : RobolectricTests() {
         }
 
     @Test
+    fun editTimeAndSlotReadBackEqual() =
+        runTest {
+            val slotted =
+                talk("accepted", position = 0).copy(
+                    statusType = "Accepted",
+                    slotEventId = "evt_05",
+                    slotSessionId = "ses_12",
+                    slotEventTitle = "February meetup",
+                    slotStartsAt = Instant.parse("2027-02-23T15:30:00Z"),
+                    slotVenueName = "Main hall",
+                )
+            val edited = talk("edited", position = 1).copy(statusType = "Submitted", editedAt = Instant.parse("2026-11-05T10:00:00Z"))
+            val declined = talk("declined", position = 2).copy(statusType = "Declined")
+            dao.upsertFromServer(listOf(graph(slotted), graph(edited), graph(declined)))
+
+            assertEquals(slotted, dao.submission("accepted")?.submission)
+            assertEquals(edited, dao.submission("edited")?.submission)
+            assertEquals(declined, dao.submission("declined")?.submission)
+        }
+
+    @Test
     fun upsertFromServerWritesSyncedRowsWithTheirTopicsAndPanelists() =
         runTest {
             cacheMembers()

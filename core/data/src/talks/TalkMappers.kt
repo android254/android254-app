@@ -5,7 +5,9 @@ import ke.kotlinke.android254.core.data.people.toDomain
 import ke.kotlinke.android254.core.data.people.toEntities
 import ke.kotlinke.android254.core.data.people.toSummaryEntity
 import ke.kotlinke.android254.core.domain.common.SyncStatus
+import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.MemberId
+import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.people.MemberSummary
 import ke.kotlinke.android254.core.domain.result.DomainError
@@ -18,6 +20,7 @@ import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.domain.talks.TalkLevel
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
 import ke.kotlinke.android254.core.domain.talks.TalkSubmissionStatus
+import ke.kotlinke.android254.core.domain.talks.models.TalkSlotDomain
 import ke.kotlinke.android254.core.local.events.MemberSummaryEntity
 import ke.kotlinke.android254.core.local.people.TopicEntity
 import ke.kotlinke.android254.core.local.talks.PanelistEntity
@@ -29,6 +32,7 @@ import ke.kotlinke.android254.core.network.people.MemberSummaryDto
 import ke.kotlinke.android254.core.network.talks.PanelInvitationDto
 import ke.kotlinke.android254.core.network.talks.PanelRoleDto
 import ke.kotlinke.android254.core.network.talks.PanelSpeakerDto
+import ke.kotlinke.android254.core.network.talks.TalkSlotDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionStatusDto
 import kotlin.time.Instant
@@ -72,6 +76,12 @@ internal fun TalkSubmissionDto.toEntities(position: Int): TalkSubmissionRows {
             ownRole = ownRole.toDomain().name,
             statusType = statusType,
             statusAt = status.statusAt(),
+            editedAt = (status as? TalkSubmissionStatusDto.Submitted)?.editedAt,
+            slotEventId = status.slot()?.eventId,
+            slotSessionId = status.slot()?.sessionId,
+            slotEventTitle = status.slot()?.eventTitle,
+            slotStartsAt = status.slot()?.startsAt,
+            slotVenueName = status.slot()?.venueName,
             synced = true,
             pendingOp = null,
             idempotencyKey = null,
@@ -160,12 +170,43 @@ private fun PanelistWithMember.toSyncStatus(): SyncStatus {
 private fun TalkSubmissionWithRelations.toStatus(): TalkSubmissionStatus {
     val at = submission.statusAt
     return when (submission.statusType) {
-        STATUS_DRAFT -> TalkSubmissionStatus.Draft(lastSavedAt = checkNotNull(at) { "A draft has no lastSavedAt" })
-        STATUS_SUBMITTED -> TalkSubmissionStatus.Submitted(at = checkNotNull(at) { "A submission has no time" })
-        STATUS_ACCEPTED -> TalkSubmissionStatus.Accepted
-        STATUS_DECLINED -> TalkSubmissionStatus.Declined
-        else -> error("Unknown talk status ${submission.statusType}")
+        STATUS_DRAFT -> {
+            TalkSubmissionStatus.Draft(lastSavedAt = checkNotNull(at) { "A draft has no lastSavedAt" })
+        }
+
+        STATUS_SUBMITTED -> {
+            TalkSubmissionStatus.Submitted(
+                at = checkNotNull(at) { "A submission has no time" },
+                editedAt = submission.editedAt,
+            )
+        }
+
+        STATUS_ACCEPTED -> {
+            TalkSubmissionStatus.Accepted(
+                submittedAt = checkNotNull(at) { "An accepted talk has no submission time" },
+                slot = submission.toSlot(),
+            )
+        }
+
+        STATUS_DECLINED -> {
+            TalkSubmissionStatus.Declined(submittedAt = checkNotNull(at) { "A declined talk has no submission time" })
+        }
+
+        else -> {
+            error("Unknown talk status ${submission.statusType}")
+        }
     }
+}
+
+private fun TalkSubmissionEntity.toSlot(): TalkSlotDomain? {
+    val eventId = slotEventId ?: return null
+    return TalkSlotDomain(
+        eventId = EventId(eventId),
+        sessionId = SessionId(checkNotNull(slotSessionId) { "A slot has no session" }),
+        eventTitle = checkNotNull(slotEventTitle) { "A slot has no event title" },
+        startsAt = checkNotNull(slotStartsAt) { "A slot has no start" },
+        venueName = checkNotNull(slotVenueName) { "A slot has no venue" },
+    )
 }
 
 /**
@@ -292,24 +333,29 @@ private fun TalkSubmissionStatusDto.toStatusName(): String =
     when (this) {
         is TalkSubmissionStatusDto.Draft -> STATUS_DRAFT
         is TalkSubmissionStatusDto.Submitted -> STATUS_SUBMITTED
-        TalkSubmissionStatusDto.Accepted -> STATUS_ACCEPTED
-        TalkSubmissionStatusDto.Declined -> STATUS_DECLINED
+        is TalkSubmissionStatusDto.Accepted -> STATUS_ACCEPTED
+        is TalkSubmissionStatusDto.Declined -> STATUS_DECLINED
     }
 
 private fun TalkSubmissionStatusDto.statusAt(): Instant? =
     when (this) {
         is TalkSubmissionStatusDto.Draft -> lastSavedAt
         is TalkSubmissionStatusDto.Submitted -> at
-        TalkSubmissionStatusDto.Accepted, TalkSubmissionStatusDto.Declined -> null
+        is TalkSubmissionStatusDto.Accepted -> submittedAt
+        is TalkSubmissionStatusDto.Declined -> submittedAt
     }
+
+private fun TalkSubmissionStatusDto.slot(): TalkSlotDto? = (this as? TalkSubmissionStatusDto.Accepted)?.slot
 
 private fun TalkSubmissionStatus.toDto(): TalkSubmissionStatusDto =
     when (this) {
         is TalkSubmissionStatus.Draft -> TalkSubmissionStatusDto.Draft(lastSavedAt)
-        is TalkSubmissionStatus.Submitted -> TalkSubmissionStatusDto.Submitted(at)
-        TalkSubmissionStatus.Accepted -> TalkSubmissionStatusDto.Accepted
-        TalkSubmissionStatus.Declined -> TalkSubmissionStatusDto.Declined
+        is TalkSubmissionStatus.Submitted -> TalkSubmissionStatusDto.Submitted(at, editedAt)
+        is TalkSubmissionStatus.Accepted -> TalkSubmissionStatusDto.Accepted(submittedAt, slot?.toDto())
+        is TalkSubmissionStatus.Declined -> TalkSubmissionStatusDto.Declined(submittedAt)
     }
+
+private fun TalkSlotDomain.toDto(): TalkSlotDto = TalkSlotDto(eventId = eventId.value, sessionId = sessionId.value, eventTitle = eventTitle, startsAt = startsAt, venueName = venueName)
 
 private fun TalkFormatDto.toDomain(): TalkFormat =
     when (this) {

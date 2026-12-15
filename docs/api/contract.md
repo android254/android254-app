@@ -10,6 +10,9 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-15):** Talk submissions carry more status detail, and an open call takes edits to a submitted talk (**Pending**, backend to confirm):
+  - `PUT /v1/me/talk-submissions/{id}` also accepts a `SUBMITTED` talk while the call is open. The talk stays `SUBMITTED` with `editedAt` set, every submit field is checked, and the reply is `CONFLICT` after the call closes.
+  - `SUBMITTED` gains `editedAt`, `ACCEPTED` carries `submittedAt` and an optional `slot`, and `DECLINED` carries `submittedAt`.
 - **v0.1, draft (2026-12-15):** Members can create topics: `PUT /v1/me/topics` takes an optional `newTopics`, `Topic` gains `isCustom`, and `Member` gains `customTopics`. `GET /v1/topics` and trending topics leave created topics out. `Member` and `ProfileUpdate` gain `location`, `showInNetwork` and `openToCollaborate`, and `ProfileUpdate` gains `acceptsMentees`. Added `GET /v1/me/activity`, with the journey numbers and badges. A member who turns off `showInNetwork` isn't in `GET /v1/members` results for others.
 - **v0.1, draft (2026-12-15):** The four check-in endpoints (`check-ins`, `check-ins/undo`, `check-in-summary` and `check-ins/recent`) are confirmed Pending. The app serves them from fakes until the backend adds them, and their shapes are checked against the DTOs with no change. `Member` gains `isOrganiser` (boolean, `false` when omitted), which lets a member check people in at events.
 - **v0.1, draft (2026-12-14):** Attendance and Home mark each endpoint Live or Pending. The three `/rsvp` endpoints are Live; the ticket and check-in endpoints are Pending, as `backend/supabase/functions/events/` serves only the RSVP and session routes. Home lists the event-day mode reads: the ticket card (Pending), now and next from sessions (Live), and venue, Wi-Fi and host from the event (Live). Payload shapes don't change.
@@ -654,7 +657,7 @@ Every `PanelInvite` (in `panelists` of a `TalkSubmission` reply, and in the invi
 | --- | --- | --- | --- | --- |
 | `GET /v1/me/talk-submissions?cursor=&limit=` | **Token.** none | Paginated `TalkSubmission`; ordered by most recently changed first | `UNAUTHORIZED` | `TalkSubmissionRepository.observeMySubmissions()` |
 | `GET /v1/me/talk-submissions/{id}` | **Token.** none | `TalkSubmission` | `NOT_FOUND` | `TalkSubmissionRepository.observeSubmission(id)` |
-| `PUT /v1/me/talk-submissions/{id}` | **Token.** `TalkSubmission` (status `DRAFT`) | `TalkSubmission` | `VALIDATION_FAILED` (`field` names the bad field), `CONFLICT` (already submitted, so not a draft), `NOT_FOUND` | `TalkSubmissionRepository.saveDraft(submission)` **Open:** who issues the ID for a new draft. The contract assumes the app generates it and the backend stores it. |
+| `PUT /v1/me/talk-submissions/{id}` | **Token.** `TalkSubmission` (status `DRAFT`, or `SUBMITTED` to edit a submitted talk) | `TalkSubmission` | `VALIDATION_FAILED` (`field` names the bad field; for a `SUBMITTED` talk every submit field is checked), `CONFLICT` (already submitted, so not a draft, or the call for speakers has closed for a `SUBMITTED` talk), `NOT_FOUND` | `TalkSubmissionRepository.saveDraft(submission)` **Open:** who issues the ID for a new draft. The contract assumes the app generates it and the backend stores it. |
 | `POST /v1/me/talk-submissions/{id}/submit` | **Token.** none | `TalkSubmission` (status `SUBMITTED`) | `VALIDATION_FAILED` (`field` is the first missing field), `NOT_FOUND`, `CONFLICT` (already submitted) | `TalkSubmissionRepository.submit(id)` |
 | `POST /v1/me/talk-submissions/{id}/panelists` | **Token.** `{ "memberId": "mem_07", "role": "PANELIST" }`; `role` is `MODERATOR` or `PANELIST` | `201` with `PanelInvite` | `VALIDATION_FAILED` (not a panel, or member not found), `NOT_FOUND`, `CONFLICT` (already invited) | `TalkSubmissionRepository.invitePanelist(id, memberId, role)` |
 | `DELETE /v1/me/talk-submissions/{id}/panelists/me` | **Token.** none | `204` | `NOT_FOUND` | `TalkSubmissionRepository.leavePanel(id)` |
@@ -699,7 +702,11 @@ On `submit`, `field` uses the same JSON names as the model: `title`, `abstract`,
 
 `TalkSubmission.format`: `LIGHTNING`, `FULL_SESSION`, `WORKSHOP`, `PANEL`. `TalkSubmission.ownRole`: `MODERATOR`, `PANELIST`, the submitter's role on a panel; `PANELIST` by default. `level`: `BEGINNER`, `INTERMEDIATE`, `ADVANCED`. `level` is `null` until the author picks one.
 
-`TalkSubmissionStatus` cases: `{ "type": "DRAFT", "lastSavedAt": "..." }`, `{ "type": "SUBMITTED", "at": "..." }`, `{ "type": "ACCEPTED" }`, `{ "type": "DECLINED" }`.
+`TalkSubmissionStatus` cases: `{ "type": "DRAFT", "lastSavedAt": "..." }`, `{ "type": "SUBMITTED", "at": "...", "editedAt": "..." }`, `{ "type": "ACCEPTED", "submittedAt": "...", "slot": { ... } }`, `{ "type": "DECLINED", "submittedAt": "..." }`.
+
+`editedAt` is null until a submitted talk is edited. `slot` is null until the organisers place the talk in a meetup, then `{ "eventId": "evt_05", "sessionId": "ses_12", "eventTitle": "...", "startsAt": "...", "venueName": "..." }`.
+
+**Pending:** editing a `SUBMITTED` talk through `PUT` while the call is open is not yet served; the backend is to confirm.
 
 `PanelInvite`:
 

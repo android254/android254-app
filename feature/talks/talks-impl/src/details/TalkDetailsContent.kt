@@ -253,11 +253,11 @@ private fun TalkStatusBadge(
                         StatusBadgeTone.Primary
                 }
 
-                TalkSubmissionStatus.Accepted -> {
+                is TalkSubmissionStatus.Accepted -> {
                     stringResource(Android254Strings.TalksDetailsStatusAccepted) to StatusBadgeTone.Success
                 }
 
-                TalkSubmissionStatus.Declined -> {
+                is TalkSubmissionStatus.Declined -> {
                     stringResource(Android254Strings.TalksDetailsStatusDeclined) to StatusBadgeTone.Neutral
                 }
             }

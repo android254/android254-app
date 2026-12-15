@@ -30,13 +30,13 @@ Strings go in `core/ui/composeResources/values/strings.xml` and `core/ui/src/res
 
 Heavy task: run the implementer on Sonnet.
 
-- [ ] In the contract's Talk submissions section: let `PUT /v1/me/talk-submissions/{id}` take a `SUBMITTED` talk while the call is open (it stays `SUBMITTED` with `editedAt` set, every submit field is checked, and the reply is `CONFLICT` after the call closes), and mark this Pending. Change the `TalkSubmissionStatus` cases to `SUBMITTED { at, editedAt? }`, `ACCEPTED { submittedAt, slot? }` and `DECLINED { submittedAt }`, and document `slot` (`eventId`, `sessionId`, `eventTitle`, `startsAt`, `venueName`). Add a dated entry to the change log at the top.
-- [ ] Domain: `TalkSubmissionStatus.Submitted(at, editedAt: Instant? = null)`, `Accepted(submittedAt: Instant, slot: TalkSlotDomain? = null)`, `Declined(submittedAt: Instant)`, and `data class TalkSlotDomain(eventId: EventId, sessionId: SessionId, eventTitle: String, startsAt: Instant, venueName: String)`. Update the existing KDoc so it stays true.
-- [ ] Carry the new fields through the DTOs, `TalkMappers` (both ways), the Room entity and the fake. Fix every `when` on the status, including `TalkDetailsContent.kt`, without changing what that screen shows.
-- [ ] Fixtures: keep `draftTalk`, `submittedPanel` and `acceptedTalk` (no slot), and add `submittedTalk` (a Full session, not a panel, submitted 3 Dec 2026), `declinedTalk` (a Lightning talk) and `scheduledTalk` (accepted, with a slot on the 23 Feb 2027 meetup at 18:30 EAT, "Main hall, iHub Nairobi"). Add them to `talkSubmissions` and expose them on `Fixtures`.
-- [ ] Tests: round-trip each status (with and without `editedAt` and `slot`) in the contract test, the DAO test and the repository test.
-- [ ] Check: `./kotlin test -p android --include-module=domain --include-module=network --include-module=local --include-module=data --include-module=testing --include-module=talks-impl`
-- [ ] Commit: `feat(talks): edited, accepted and declined talks carry their dates and slot`
+- [x] In the contract's Talk submissions section: let `PUT /v1/me/talk-submissions/{id}` take a `SUBMITTED` talk while the call is open (it stays `SUBMITTED` with `editedAt` set, every submit field is checked, and the reply is `CONFLICT` after the call closes), and mark this Pending. Change the `TalkSubmissionStatus` cases to `SUBMITTED { at, editedAt? }`, `ACCEPTED { submittedAt, slot? }` and `DECLINED { submittedAt }`, and document `slot` (`eventId`, `sessionId`, `eventTitle`, `startsAt`, `venueName`). Add a dated entry to the change log at the top.
+- [x] Domain: `TalkSubmissionStatus.Submitted(at, editedAt: Instant? = null)`, `Accepted(submittedAt: Instant, slot: TalkSlotDomain? = null)`, `Declined(submittedAt: Instant)`, and `data class TalkSlotDomain(eventId: EventId, sessionId: SessionId, eventTitle: String, startsAt: Instant, venueName: String)`. Update the existing KDoc so it stays true.
+- [x] Carry the new fields through the DTOs, `TalkMappers` (both ways), the Room entity and the fake. Fix every `when` on the status, including `TalkDetailsContent.kt`, without changing what that screen shows.
+- [x] Fixtures: keep `draftTalk`, `submittedPanel` and `acceptedTalk` (no slot), and add `submittedTalk` (a Full session, not a panel, submitted 3 Dec 2026), `declinedTalk` (a Lightning talk) and `scheduledTalk` (accepted, with a slot on the 23 Feb 2027 meetup at 18:30 EAT, "Main hall, iHub Nairobi"). Add them to `talkSubmissions` and expose them on `Fixtures`.
+- [x] Tests: round-trip each status (with and without `editedAt` and `slot`) in the contract test, the DAO test and the repository test.
+- [x] Check: `./kotlin test -p android --include-module=domain --include-module=network --include-module=local --include-module=data --include-module=testing --include-module=talks-impl`
+- [x] Commit: `feat(talks): edited, accepted and declined talks carry their dates and slot`
 
 ### Task 2: List order and starting a chosen talk
 **Serves:** R2

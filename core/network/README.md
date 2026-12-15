@@ -131,7 +131,8 @@ It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-dateti
 - `TalkSubmissionDto(...)`: a talk or panel submission, from the contract's `TalkSubmission` model.
 - `TalkFormat` (enum): `TALK`, `PANEL`.
 - `TalkLevel` (enum): `BEGINNER`, `INTERMEDIATE`, `ADVANCED`.
-- `TalkSubmissionStatusDto` (sealed): `Draft(lastSavedAt)`, `Submitted(at)`, `Accepted`, `Declined`, by the `type` discriminator.
+- `TalkSubmissionStatusDto` (sealed): `Draft(lastSavedAt)`, `Submitted(at, editedAt?)`, `Accepted(submittedAt, slot?)`, `Declined(submittedAt)`, by the `type` discriminator.
+- `TalkSlotDto(eventId, sessionId, eventTitle, startsAt, venueName)`: the slot of an accepted talk.
 - `PanelInviteDto(member, status)`: a panel invite, nesting the full `MemberDto`.
 - `PanelInviteStatus` (enum): `PENDING`, `ACCEPTED`, `DECLINED`, `EXPIRED`.
 - `InvitePanelistRequestDto(memberId)`: the body of `POST me/talk-submissions/{id}/panelists`.

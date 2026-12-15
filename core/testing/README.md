@@ -108,7 +108,10 @@ implementation, change its line there. The other bindings stay as they are.
 - `Fixtures.memberCodes`: the QR payload for each member, keyed by member ID.
 - `Fixtures.draftTalk`: a talk draft with no level and no outline, so it can't be submitted yet.
 - `Fixtures.submittedPanel`: a submitted testing panel with one accepted panelist.
-- `Fixtures.acceptedTalk`: a talk the organisers have accepted.
+- `Fixtures.acceptedTalk`: a talk the organisers have accepted, with no slot.
+- `Fixtures.submittedTalk`: a full session submitted on 3 December 2026.
+- `Fixtures.declinedTalk`: a declined lightning talk.
+- `Fixtures.scheduledTalk`: an accepted talk with a slot on the 23 February 2027 meetup at 18:30 EAT, "Main hall, iHub Nairobi".
 - `Fixtures.talkSubmissions`: every talk submission.
 - `Fixtures.meetupReminder`: an unread reminder for the January meetup, targeting the event.
 - `Fixtures.waitlistPromoted`: a read notice that a seat opened at the Mombasa meetup, targeting the event.

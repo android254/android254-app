@@ -107,6 +107,8 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 ## Talks (`talks`)
 
 - `TalkSubmission`: a talk or panel proposal, with `id`, `title`, `format`, `abstract`, `outline`, `level?`, `topics` (`List<Topic>`), `priorSpeaking`, `isFirstTimeSpeaker`, `materialLinks`, `panelists`, `status`, and `sync` (`SyncStatus`, default `Synced`). `missingFields()` returns the `TalkField`s still needed before submitting; blank strings count as missing.
+- `TalkSubmissionStatus`: `Draft(lastSavedAt)`, `Submitted(at, editedAt = null)`, `Accepted(submittedAt, slot = null)` or `Declined(submittedAt)`.
+- `TalkSlotDomain` (in `talks/models`): where an accepted talk is scheduled, with `eventId`, `sessionId`, `eventTitle`, `startsAt` and `venueName`.
 - `TalkFormat`: `Talk` or `Panel`.
 - `TalkLevel`: `Beginner`, `Intermediate` or `Advanced`.
 - `TalkField`: `Title`, `Abstract`, `Outline`, `Level`, `Topics` or `Panelists`.

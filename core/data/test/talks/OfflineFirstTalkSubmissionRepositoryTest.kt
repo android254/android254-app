@@ -7,7 +7,9 @@ import ke.kotlinke.android254.core.data.support.awaitItems
 import ke.kotlinke.android254.core.data.support.awaitRefreshFailure
 import ke.kotlinke.android254.core.data.support.inMemoryDatabase
 import ke.kotlinke.android254.core.domain.common.SyncStatus
+import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.MemberId
+import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.ids.TopicId
 import ke.kotlinke.android254.core.domain.people.MemberSummary
@@ -21,6 +23,7 @@ import ke.kotlinke.android254.core.domain.talks.PanelRole
 import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.domain.talks.TalkLevel
 import ke.kotlinke.android254.core.domain.talks.TalkSubmissionStatus
+import ke.kotlinke.android254.core.domain.talks.models.TalkSlotDomain
 import ke.kotlinke.android254.core.local.database.Android254Database
 import ke.kotlinke.android254.core.local.people.TopicEntity
 import ke.kotlinke.android254.core.local.talks.TalkSubmissionEntity
@@ -30,6 +33,7 @@ import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import ke.kotlinke.android254.core.network.talks.PanelInviteDto
 import ke.kotlinke.android254.core.network.talks.PanelRoleDto
+import ke.kotlinke.android254.core.network.talks.TalkSlotDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionStatusDto
 import kotlinx.coroutines.flow.first
@@ -88,7 +92,7 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
                                 ),
                                 submissionDto(
                                     "tsb_accepted",
-                                    status = TalkSubmissionStatusDto.Accepted,
+                                    status = TalkSubmissionStatusDto.Accepted(submittedAt = at("2026-02-04T00:00:00Z")),
                                     materialLinks = listOf("https://a.example/slides", "https://b.example/notes"),
                                 ),
                                 submissionDto(
@@ -116,7 +120,7 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
             assertEquals(TalkLevel.Intermediate, submitted.level)
 
             val accepted = submissions.single { it.id == TalkSubmissionId("tsb_accepted") }
-            assertEquals(TalkSubmissionStatus.Accepted, accepted.status)
+            assertEquals(TalkSubmissionStatus.Accepted(submittedAt = at("2026-02-04T00:00:00Z")), accepted.status)
             assertEquals(listOf("https://a.example/slides", "https://b.example/notes"), accepted.materialLinks)
 
             val panel = submissions.single { it.id == TalkSubmissionId("tsb_panel") }
@@ -271,6 +275,36 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
 
             assertEquals(DomainResult.Success(Unit), left)
             assertEquals(DomainResult.Failure(DomainError.NotFound), afterLeaving)
+        }
+
+    @Test
+    fun `every status keeps its edit time, submission time and slot`() =
+        runTest {
+            val slotDto = TalkSlotDto("evt_05", "ses_12", "February meetup", at("2027-02-23T15:30:00Z"), "Main hall")
+            val slot = TalkSlotDomain(EventId("evt_05"), SessionId("ses_12"), "February meetup", at("2027-02-23T15:30:00Z"), "Main hall")
+            val statuses =
+                listOf(
+                    TalkSubmissionStatusDto.Submitted(at("2026-02-02T00:00:00Z")) to TalkSubmissionStatus.Submitted(at("2026-02-02T00:00:00Z")),
+                    TalkSubmissionStatusDto.Submitted(at("2026-02-02T00:00:00Z"), at("2026-02-03T00:00:00Z")) to
+                        TalkSubmissionStatus.Submitted(at("2026-02-02T00:00:00Z"), at("2026-02-03T00:00:00Z")),
+                    TalkSubmissionStatusDto.Accepted(at("2026-02-02T00:00:00Z")) to TalkSubmissionStatus.Accepted(at("2026-02-02T00:00:00Z")),
+                    TalkSubmissionStatusDto.Accepted(at("2026-02-02T00:00:00Z"), slotDto) to TalkSubmissionStatus.Accepted(at("2026-02-02T00:00:00Z"), slot),
+                    TalkSubmissionStatusDto.Declined(at("2026-02-02T00:00:00Z")) to TalkSubmissionStatus.Declined(at("2026-02-02T00:00:00Z")),
+                )
+            talkSubmissionsApi.getMySubmissionsReplies.enqueue(
+                NetworkResult.Success(
+                    PageDto(
+                        items = statuses.mapIndexed { index, (dto, _) -> submissionDto("tsb_$index", status = dto) },
+                        nextCursor = null,
+                    ),
+                ),
+            )
+
+            val submissions = repository.observeMySubmissions().awaitItems(statuses.size)
+
+            statuses.forEachIndexed { index, (_, expected) ->
+                assertEquals(expected, submissions.single { it.id == TalkSubmissionId("tsb_$index") }.status)
+            }
         }
 
     private fun submissionDto(
