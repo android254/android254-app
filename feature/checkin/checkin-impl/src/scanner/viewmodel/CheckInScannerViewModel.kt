@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.feature.checkin.impl.scanner.viewmodel
 
 import androidx.lifecycle.viewModelScope
+import ke.kotlinke.android254.core.domain.analytics.Analytics
 import ke.kotlinke.android254.core.domain.attendance.CheckInResult
 import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
 import ke.kotlinke.android254.core.domain.ids.EventId
@@ -23,9 +24,11 @@ class CheckInScannerViewModel(
     private val checkInRepository: CheckInRepository,
     private val clock: Clock,
     private val connectivityMonitor: ConnectivityMonitor,
+    private val analytics: Analytics,
 ) : Android254ViewModel<CheckInScannerUiState, CheckInScannerEvent, CheckInScannerEffect>(CheckInScannerUiState()) {
     private val failedAttemptStartedAt = mutableMapOf<String, Instant>()
     private var lastPayload: String? = null
+    private var lastMethod = METHOD_SCAN
 
     init {
         viewModelScope.launch {
@@ -44,11 +47,11 @@ class CheckInScannerViewModel(
     override fun onEvent(event: CheckInScannerEvent) {
         when (event) {
             is CheckInScannerEvent.QrScanned -> {
-                checkIn(event.payload)
+                checkIn(event.payload, METHOD_SCAN)
             }
 
             CheckInScannerEvent.RetryClicked -> {
-                lastPayload?.let { payload -> checkIn(payload, isRetry = true) }
+                lastPayload?.let { payload -> checkIn(payload, lastMethod, isRetry = true) }
             }
 
             CheckInScannerEvent.FailureDismissed -> {
@@ -69,7 +72,7 @@ class CheckInScannerViewModel(
 
             CheckInScannerEvent.ManualCodeSubmitted -> {
                 if (state.value.canSubmitCode) {
-                    checkIn(state.value.manualCode)
+                    checkIn(state.value.manualCode, METHOD_CODE)
                 }
             }
         }
@@ -77,6 +80,7 @@ class CheckInScannerViewModel(
 
     private fun checkIn(
         payload: String,
+        method: String,
         isRetry: Boolean = false,
     ) {
         val current = state.value
@@ -85,6 +89,7 @@ class CheckInScannerViewModel(
             return
         }
         lastPayload = payload
+        lastMethod = method
         val startedAt = clock.now()
         setState { copy(isChecking = true, failure = null) }
         viewModelScope.launch {
@@ -93,7 +98,9 @@ class CheckInScannerViewModel(
             response
                 .onSuccess { outcome ->
                     val earlierAttempt = failedAttemptStartedAt.remove(payload)
-                    setState { copy(result = outcome.toOutcome(earlierAttempt)) }
+                    val shown = outcome.toOutcome(earlierAttempt)
+                    setState { copy(result = shown) }
+                    trackCompleted(method, shown.analyticsResult(), startedAt)
                 }.onFailure { error ->
                     val failure = error.toFailure()
                     if (failure == CheckInFailure.Retryable) {
@@ -102,9 +109,32 @@ class CheckInScannerViewModel(
                         failedAttemptStartedAt.remove(payload)
                     }
                     setState { copy(failure = failure) }
+                    trackCompleted(method, RESULT_FAILED, startedAt)
                 }
         }
     }
+
+    private fun trackCompleted(
+        method: String,
+        result: String,
+        startedAt: Instant,
+    ) {
+        analytics.track(
+            "check_in_completed",
+            mapOf(
+                "method" to method,
+                "result" to result,
+                "duration_ms" to (clock.now() - startedAt).inWholeMilliseconds,
+            ),
+        )
+    }
+
+    private fun CheckInOutcome.analyticsResult(): String =
+        when (this) {
+            is CheckInOutcome.CheckedIn -> "checked_in"
+            is CheckInOutcome.AlreadyCheckedIn -> "already_checked_in"
+            is CheckInOutcome.NotOnList -> "not_on_list"
+        }
 
     private fun DomainError.toFailure(): CheckInFailure =
         when (this) {
@@ -145,6 +175,9 @@ class CheckInScannerViewModel(
     }
 
     private companion object {
+        const val METHOD_SCAN = "scan"
+        const val METHOD_CODE = "code"
+        const val RESULT_FAILED = "failed"
         const val TICKET_PAYLOAD_PREFIX = "kke254:ticket:"
         val TICKET_CODE_PATTERN = Regex("[A-Z0-9]{6}")
     }

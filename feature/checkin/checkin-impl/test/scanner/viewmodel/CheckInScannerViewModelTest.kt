@@ -5,6 +5,7 @@ import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.testing.analytics.RecordingAnalytics
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.connectivity.FakeConnectivityMonitor
@@ -319,6 +320,62 @@ class CheckInScannerViewModelTest {
             assertEquals(true, viewModel.state.value.canSubmitCode)
         }
 
+    @Test
+    fun `a scan that checks in records one scan event`() =
+        runTest {
+            val analytics = RecordingAnalytics()
+            val viewModel = viewModel(analytics = analytics)
+            runCurrent()
+
+            viewModel.onEvent(CheckInScannerEvent.QrScanned(Fixtures.meTicket.qrPayload))
+            runCurrent()
+
+            val call = assertIs<RecordingAnalytics.Call.Track>(analytics.calls.single())
+            assertEquals("check_in_completed", call.event)
+            assertEquals("scan", call.properties["method"])
+            assertEquals("checked_in", call.properties["result"])
+            assertEquals(true, call.properties.containsKey("duration_ms"))
+        }
+
+    @Test
+    fun `a failed code records code and failed without the code`() =
+        runTest {
+            val analytics = RecordingAnalytics()
+            val repository = FailNext(FakeCheckInRepository(session = FakeSession(), conditions = FakeConditions()))
+            repository.failNext = true
+            val viewModel = viewModel(checkInRepository = repository, analytics = analytics)
+            runCurrent()
+            viewModel.onEvent(CheckInScannerEvent.ManualCodeChanged(Fixtures.meTicket.shortCode))
+
+            viewModel.onEvent(CheckInScannerEvent.ManualCodeSubmitted)
+            runCurrent()
+
+            val call = assertIs<RecordingAnalytics.Call.Track>(analytics.calls.single())
+            assertEquals("code", call.properties["method"])
+            assertEquals("failed", call.properties["result"])
+            assertEquals(false, call.properties.values.any { it.toString().contains(Fixtures.meTicket.shortCode) })
+        }
+
+    @Test
+    fun `a retried code keeps the code method`() =
+        runTest {
+            val analytics = RecordingAnalytics()
+            val repository = FailNext(FakeCheckInRepository(session = FakeSession(), conditions = FakeConditions()))
+            repository.failNext = true
+            val viewModel = viewModel(checkInRepository = repository, analytics = analytics)
+            runCurrent()
+            viewModel.onEvent(CheckInScannerEvent.ManualCodeChanged(Fixtures.meTicket.shortCode))
+            viewModel.onEvent(CheckInScannerEvent.ManualCodeSubmitted)
+            runCurrent()
+
+            viewModel.onEvent(CheckInScannerEvent.RetryClicked)
+            runCurrent()
+
+            val last = assertIs<RecordingAnalytics.Call.Track>(analytics.calls.last())
+            assertEquals("code", last.properties["method"])
+            assertEquals("checked_in", last.properties["result"])
+        }
+
     private class LostReplyOnce(
         private val delegate: CheckInRepository,
     ) : CheckInRepository by delegate {
@@ -359,6 +416,7 @@ class CheckInScannerViewModelTest {
         conditions: FakeConditions = FakeConditions(),
         connectivity: FakeConnectivityMonitor = FakeConnectivityMonitor(),
         checkInRepository: CheckInRepository = FakeCheckInRepository(session = FakeSession(), conditions = conditions),
+        analytics: RecordingAnalytics = RecordingAnalytics(),
     ): CheckInScannerViewModel =
         CheckInScannerViewModel(
             eventId = Fixtures.meetup.id,
@@ -369,5 +427,6 @@ class CheckInScannerViewModelTest {
                     override fun now(): Instant = Instant.parse(now)
                 },
             connectivityMonitor = connectivity,
+            analytics = analytics,
         )
 }

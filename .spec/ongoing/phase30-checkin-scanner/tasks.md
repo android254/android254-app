@@ -180,10 +180,10 @@ Launch with `adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez 
 **Files:** feature/checkin/checkin-impl/src/scanner/viewmodel/CheckInScannerViewModel.kt (edit), feature/checkin/checkin-impl/test/scanner/viewmodel/CheckInScannerViewModelTest.kt (edit)
 **Pattern:** feature/jobs/jobs-impl/src/detail/JobDetailViewModel.kt
 
-- [ ] Inject `Analytics` and `Clock`. When a check-in finishes, track `check_in_completed` with `method` (`scan` or `code`), `result` (`checked_in`, `already_checked_in`, `not_on_list`, `failed`) and `duration_ms` from the scan or submit to the result. Send no name or code.
-- [ ] Tests with `RecordingAnalytics`: a scan that checks in records one event with `method=scan`, `result=checked_in` and a `duration_ms` key; a failed code records `method=code`, `result=failed`; properties never contain the code.
-- [ ] Check: `./kotlin test -p android --include-module=checkin-impl`
-- [ ] Commit: `feat(checkin): track check-in results and timing`
+- [x] Inject `Analytics` and `Clock`. When a check-in finishes, track `check_in_completed` with `method` (`scan` or `code`), `result` (`checked_in`, `already_checked_in`, `not_on_list`, `failed`) and `duration_ms` from the scan or submit to the result. Send no name or code.
+- [x] Tests with `RecordingAnalytics`: a scan that checks in records one event with `method=scan`, `result=checked_in` and a `duration_ms` key; a failed code records `method=code`, `result=failed`; properties never contain the code.
+- [x] Check: `./kotlin test -p android --include-module=checkin-impl`
+- [x] Commit: `feat(checkin): track check-in results and timing`
 
 ### Task 14: Final checks
 **Serves:** NF1, NF2, NF4
