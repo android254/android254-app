@@ -133,11 +133,11 @@ Figma: `TalkStatusStep` `2455:10586`, and the timeline in `2456:9916`.
 
 Figma: Default `2455:8352`, Full scroll `2456:8512`, 412 `2456:8540`, Dark `2456:8560`, Empty `2456:8580`, Error `2456:8635`, Loading `2456:8680`, Call closed `2456:8734`, Changes not sent `2456:8822`.
 
-- [ ] `MyTalksContent(state, items: LazyPagingItems<MyTalksItem>, onEvent, onBack)` with `Android254Scaffold`, a top bar "My talks" with Back, the `InlineNote` for open, offline or closed, the filled "Start a new talk" button while open, `SectionHeader`s and `ListItem` rows (`ListItemIcon`, the overline as `status`, a `ChevronRight` trailing), and the Loading (`SkeletonListItem`), Empty and Error (`StateMessage`) states from R7.
-- [ ] `MyTalksRoute(onNavigate, onBack)` with `val viewModel: MyTalksViewModel = koinViewModel()`, collecting effects. Register `navigation<MyTalksKey> { MyTalksRoute(...) }` in `TalksModule`.
-- [ ] Previews at the bottom with `@Android254ScreenPreviews` through a `@PreviewParameter` provider: Default, Call closed, Changes not sent (offline, with Sending and Not sent rows), Empty, Error and Loading, using `PagingData.from` on fixtures.
-- [ ] Check: `./kotlin test -p android --include-module=talks-impl`; `./kotlin build -p android`; compare the previews with the Figma frames
-- [ ] Commit: `feat(talks): My talks screen`
+- [x] `MyTalksContent(state, items: LazyPagingItems<MyTalksItem>, onEvent, onBack)` with `Android254Scaffold`, a top bar "My talks" with Back, the `InlineNote` for open, offline or closed, the filled "Start a new talk" button while open, `SectionHeader`s and `ListItem` rows (`ListItemIcon`, the overline as `status`, a `ChevronRight` trailing), and the Loading (`SkeletonListItem`), Empty and Error (`StateMessage`) states from R7.
+- [x] `MyTalksRoute(onNavigate, onBack)` with `val viewModel: MyTalksViewModel = koinViewModel()`, collecting effects. Register `navigation<MyTalksKey> { MyTalksRoute(...) }` in `TalksModule`.
+- [x] Previews at the bottom with `@Android254ScreenPreviews` through a `@PreviewParameter` provider: Default, Call closed, Changes not sent (offline, with Sending and Not sent rows), Empty, Error and Loading, using `PagingData.from` on fixtures.
+- [x] Check: `./kotlin test -p android --include-module=talks-impl`; `./kotlin build -p android`; compare the previews with the Figma frames
+- [x] Commit: `feat(talks): My talks screen`
 
 ### Task 10: Your talk presentation
 **Serves:** R8

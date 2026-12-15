@@ -779,4 +779,20 @@
         <item quantity="one">%1$d field left</item>
         <item quantity="other">%1$d fields left</item>
     </plurals>
+    <string name="talks_mine_title">My talks</string>
+    <string name="talks_mine_call_open_title">Call for speakers closes %1$s</string>
+    <string name="talks_mine_call_open_body">You can edit drafts and submitted talks until then. Decisions are shared after the call closes.</string>
+    <string name="talks_mine_offline_title">You’re offline</string>
+    <string name="talks_mine_offline_body">Changes on this phone send when you reconnect. You can keep editing until %1$s.</string>
+    <string name="talks_mine_call_closed_title">Call for speakers closed on %1$s</string>
+    <string name="talks_mine_call_closed_body">Submitted talks are with the committee. Drafts stay here, ready for the next call.</string>
+    <string name="talks_mine_start">Start a new talk</string>
+    <string name="talks_mine_section_drafts">Drafts</string>
+    <string name="talks_mine_section_submitted">Submitted</string>
+    <string name="talks_mine_section_decided">Decided</string>
+    <string name="talks_mine_empty_title">No talks yet</string>
+    <string name="talks_mine_empty_body">Pitch a lightning talk, a full session, a workshop or a panel. Drafts save as you go, so you can finish later.</string>
+    <string name="talks_mine_error_title">Couldn’t load your talks</string>
+    <string name="talks_mine_error_body">Check your connection and try again. Your drafts on this phone are safe.</string>
+    <string name="talks_mine_try_again">Try again</string>
 </resources>

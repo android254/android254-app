@@ -2,8 +2,10 @@
 
 ## Current state
 
-- Done: tasks 1–4 (the data layer), 5 (`StatusTimeline`), 6 (keys), 7 (row presentation), 8 (My talks ViewModel).
-- Next: task 9 (My talks screen).
+- Done: tasks 1–9: the data layer, `StatusTimeline`, keys, and the whole My talks screen.
+- Next: task 10 (Your talk presentation; Sonnet, 6+ tests).
+- Turn limits: Sonnet also runs out of turns on screen tasks. Give UI tasks a code budget (~12 turns) and ask for a
+  report of what's left.
 - Koin: no test resolves ViewModels from Koin (`AppModuleTest` doesn't create any), so task 15's "make sure
   AppModuleTest resolves" step needs a real resolution test or a device launch.
 - For task 9: rows are `List<MyTalkText>` parts (Verbatim, Text, Plural) to resolve and join with " · ". Dates use
@@ -40,6 +42,9 @@
 - Task 6: `./kotlin test -p android --include-module=talks-impl --include-module=home-impl --include-module=shared`.
 - Task 7: `./kotlin test -p android --include-module=talks-impl` (`MyTalksPresentationTest`).
 - Task 8: `./kotlin test -p android --include-module=talks-impl --include-module=shared` (`MyTalksViewModelTest`).
+- Task 9: `./kotlin test -p android --include-module=talks-impl`; `./kotlin build -p android`; open the previews at
+  the bottom of `MyTalksContent.kt` and compare them with Figma `2455:8352`, `2456:8512`, `2456:8540`, `2456:8560`,
+  `2456:8580`, `2456:8635`, `2456:8680`, `2456:8734` and `2456:8822`.
 
 ## Changes by task
 
@@ -126,6 +131,16 @@
 - 6 ViewModel tests: section order open and closed, `offline` following the monitor, and the three navigation effects.
 - Reviewer NOTES: Koin gets `Clock` from `PlatformModule`'s `single<Clock>`; no test resolves the ViewModel. No test
   covers Retry. Implemented on Sonnet, as planned.
+
+### Task 9: My talks screen
+- `mytalks/MyTalksContent.kt` (top bar, open/offline/closed note with closed taking precedence, Start a new talk,
+  section headers from the paged `Header` items, rows, Loading with 4 skeleton rows, Empty, Error, and the previews
+  through one provider) and `mytalks/MyTalksRoute.kt`; `navigation<MyTalksKey> { MyTalksRoute() }` in `TalksModule`.
+- `MyTalksRoute()` takes no parameters and navigates through `LocalNavigator` (push, goBack) like `TalkDetailsRoute`
+  and `JobBoardRoute`, not the task's `MyTalksRoute(onNavigate, onBack)`.
+- Start a new talk also shows during Loading and Error while the call is open; Empty drops its action once closed.
+- Implemented on Sonnet; the first run ran out of turns after writing the code, and a second verified it (build,
+  tests and lint pass) without changes. Previews still need comparing with Figma.
 
 ## Deviations from spec
 

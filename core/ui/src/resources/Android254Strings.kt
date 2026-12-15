@@ -752,4 +752,20 @@ object Android254Strings {
     val TalksMineEditNotSavedBody: StringResource get() = Res.string.talks_mine_edit_not_saved_body
     val TalksMineWaiting: PluralStringResource get() = Res.plurals.talks_mine_waiting
     val TalksMineFieldsLeft: PluralStringResource get() = Res.plurals.talks_mine_fields_left
+    val TalksMineTitle: StringResource get() = Res.string.talks_mine_title
+    val TalksMineCallOpenTitle: StringResource get() = Res.string.talks_mine_call_open_title
+    val TalksMineCallOpenBody: StringResource get() = Res.string.talks_mine_call_open_body
+    val TalksMineOfflineTitle: StringResource get() = Res.string.talks_mine_offline_title
+    val TalksMineOfflineBody: StringResource get() = Res.string.talks_mine_offline_body
+    val TalksMineCallClosedTitle: StringResource get() = Res.string.talks_mine_call_closed_title
+    val TalksMineCallClosedBody: StringResource get() = Res.string.talks_mine_call_closed_body
+    val TalksMineStart: StringResource get() = Res.string.talks_mine_start
+    val TalksMineSectionDrafts: StringResource get() = Res.string.talks_mine_section_drafts
+    val TalksMineSectionSubmitted: StringResource get() = Res.string.talks_mine_section_submitted
+    val TalksMineSectionDecided: StringResource get() = Res.string.talks_mine_section_decided
+    val TalksMineEmptyTitle: StringResource get() = Res.string.talks_mine_empty_title
+    val TalksMineEmptyBody: StringResource get() = Res.string.talks_mine_empty_body
+    val TalksMineErrorTitle: StringResource get() = Res.string.talks_mine_error_title
+    val TalksMineErrorBody: StringResource get() = Res.string.talks_mine_error_body
+    val TalksMineTryAgain: StringResource get() = Res.string.talks_mine_try_again
 }
