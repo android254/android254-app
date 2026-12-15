@@ -631,6 +631,8 @@ object Android254Strings {
     val CheckInScannerHint: StringResource get() = Res.string.checkin_scanner_hint
     val CheckInScannerChecking: StringResource get() = Res.string.checkin_scanner_checking
     val CheckInScannerTypeCode: StringResource get() = Res.string.checkin_scanner_type_code
+    val CheckInManualCodeLabel: StringResource get() = Res.string.checkin_manual_code_label
+    val CheckInManualCodeSubmit: StringResource get() = Res.string.checkin_manual_code_submit
     val CheckInPermissionTitle: StringResource get() = Res.string.checkin_permission_title
     val CheckInPermissionBody: StringResource get() = Res.string.checkin_permission_body
     val CheckInPermissionAction: StringResource get() = Res.string.checkin_permission_action

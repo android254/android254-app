@@ -23,7 +23,13 @@ data class CheckInScannerUiState(
     val eventTitle: String? = null,
     val isChecking: Boolean = false,
     val result: CheckInOutcome? = null,
-)
+    val isManualEntryOpen: Boolean = false,
+    val manualCode: String = "",
+) {
+    val canSubmitCode: Boolean get() = manualCode.length == MANUAL_CODE_LENGTH && !isChecking
+}
+
+private const val MANUAL_CODE_LENGTH = 6
 
 sealed interface CheckInScannerEvent {
     data class QrScanned(
@@ -31,6 +37,14 @@ sealed interface CheckInScannerEvent {
     ) : CheckInScannerEvent
 
     data object ResultDismissed : CheckInScannerEvent
+
+    data object TypeCodeClicked : CheckInScannerEvent
+
+    data class ManualCodeChanged(
+        val value: String,
+    ) : CheckInScannerEvent
+
+    data object ManualCodeSubmitted : CheckInScannerEvent
 }
 
 sealed interface CheckInScannerEffect

@@ -640,6 +640,8 @@
     <string name="checkin_scanner_hint">Point the camera at the ticket’s QR code</string>
     <string name="checkin_scanner_checking">Checking the ticket…</string>
     <string name="checkin_scanner_type_code">Type the code instead</string>
+    <string name="checkin_manual_code_label">Ticket code</string>
+    <string name="checkin_manual_code_submit">Check in</string>
     <string name="checkin_permission_title">Allow camera access</string>
     <string name="checkin_permission_body">The camera reads each ticket’s QR code at the door.</string>
     <string name="checkin_permission_action">Allow camera</string>

@@ -466,6 +466,31 @@ SearchField(
 )
 ```
 
+### ManualCodeField
+
+A six-character code field, with a label above and one slot per character, drawn in the mono type role (`titleMedium` with the JetBrains Mono family). It's for typing a short code, such as a ticket code at the door.
+
+- **Use when** a screen needs a short alphanumeric code typed by hand, such as a ticket code the scanner can't read.
+- **Don't use when** the input is free text (use `TextField`), a search (use `SearchField`), or the code can be scanned.
+
+- `ManualCodeField(value: String, onValueChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onDone: () -> Unit = {})`.
+- The field keeps only `A-Z` and `0-9`, uppercases the rest and stops at six characters before `onValueChange` is called. `filterManualCode(input)` does that filtering and is public, so a ViewModel can apply the same rule.
+- The keyboard captures characters and its action is Done. `onDone` runs when Done is pressed, so a caller can submit the code there.
+- The active slot (the one after the last character) draws a 2dp `primary` border while focused. Disabled draws the fields at 60%, in the `surfaceContainerHighest` fill.
+- The label and the slots are merged into one node for TalkBack, as `TextField` does.
+- Previews: empty, partial (`M4X`), full (`M4XK7Q`) and disabled, in `@Android254ComponentPreviews`.
+
+```kotlin
+var code by remember { mutableStateOf("") }
+
+ManualCodeField(
+    value = code,
+    onValueChange = { code = it },
+    label = "Ticket code",
+    onDone = onCheckIn,
+)
+```
+
 ### Switch
 
 A two-state on/off switch, 52×32dp, drawn from Figma's Switch. It's on when `checked` is true.

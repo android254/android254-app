@@ -128,30 +128,30 @@ Launch with `adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez 
 **Files:** core/ui/src/components/ManualCodeField.kt (new), core/ui/README.md (edit)
 **Pattern:** core/ui/src/components/SearchField.kt
 
-- [ ] `ManualCodeField(value: String, onValueChange: (String) -> Unit, label: String, modifier, enabled = true, onDone: () -> Unit = {})`: a single-line field showing six character slots, monospace-styled from the theme's type roles, `KeyboardCapitalization.Characters`, `ImeAction.Done`. It filters to `[A-Za-z0-9]`, uppercases, and caps at six before calling `onValueChange`.
-- [ ] README entry with Use when / Don't use when / previews, as the other components have.
-- [ ] Previews with `@Android254ComponentPreviews`: empty, partial (`M4X`), full (`M4XK7Q`), disabled.
-- [ ] Check: `./kotlin build -m androidApp -p android`, then look at the previews.
-- [ ] Commit: `feat(ui): ManualCodeField`
+- [x] `ManualCodeField(value: String, onValueChange: (String) -> Unit, label: String, modifier, enabled = true, onDone: () -> Unit = {})`: a single-line field showing six character slots, monospace-styled from the theme's type roles, `KeyboardCapitalization.Characters`, `ImeAction.Done`. It filters to `[A-Za-z0-9]`, uppercases, and caps at six before calling `onValueChange`.
+- [x] README entry with Use when / Don't use when / previews, as the other components have.
+- [x] Previews with `@Android254ComponentPreviews`: empty, partial (`M4X`), full (`M4XK7Q`), disabled.
+- [x] Check: `./kotlin build -m androidApp -p android`, then look at the previews.
+- [x] Commit: `feat(ui): ManualCodeField`
 
 ### Task 9: Manual code in the ViewModel
 **Serves:** R6
 **Files:** feature/checkin/checkin-impl/src/scanner/viewmodel/CheckInScannerUiState.kt (edit), feature/checkin/checkin-impl/src/scanner/viewmodel/CheckInScannerViewModel.kt (edit), feature/checkin/checkin-impl/test/scanner/viewmodel/CheckInScannerViewModelTest.kt (edit)
 
-- [ ] Add `isManualEntryOpen`, `manualCode` and a derived `canSubmitCode` (six characters, not checking) to the state; events `TypeCodeClicked`, `ManualCodeChanged(value)` (filtered and uppercased, capped at six), `ManualCodeSubmitted`.
-- [ ] `ManualCodeSubmitted` checks in `manualCode` and shows the result like a scan; when the result is dismissed, `manualCode` is cleared.
-- [ ] Tests: `"m4x-k7q9"` becomes `"M4XK7Q"`; `canSubmitCode` is false at five characters and true at six; submitting `M4XK7Q` gives `CheckedIn`; an unknown six-character code gives `NotOnList`; the code is empty after dismissing.
-- [ ] Check: `./kotlin test -p android --include-module=checkin-impl`
-- [ ] Commit: `feat(checkin): manual code entry in the scanner ViewModel`
+- [x] Add `isManualEntryOpen`, `manualCode` and a derived `canSubmitCode` (six characters, not checking) to the state; events `TypeCodeClicked`, `ManualCodeChanged(value)` (filtered and uppercased, capped at six), `ManualCodeSubmitted`.
+- [x] `ManualCodeSubmitted` checks in `manualCode` and shows the result like a scan; when the result is dismissed, `manualCode` is cleared.
+- [x] Tests: `"m4x-k7q9"` becomes `"M4XK7Q"`; `canSubmitCode` is false at five characters and true at six; submitting `M4XK7Q` gives `CheckedIn`; an unknown six-character code gives `NotOnList`; the code is empty after dismissing.
+- [x] Check: `./kotlin test -p android --include-module=checkin-impl`
+- [x] Commit: `feat(checkin): manual code entry in the scanner ViewModel`
 
 ### Task 10: Manual code on the screen
 **Serves:** R6, NF1
 **Files:** feature/checkin/checkin-impl/src/scanner/CheckInScannerContent.kt (edit), feature/checkin/checkin-impl/src/scanner/CheckInScannerRoute.kt (edit), core/ui/composeResources/values/strings.xml (edit), core/ui/src/resources/Android254Strings.kt (edit)
 
-- [ ] When `isManualEntryOpen`, show a section under the camera panel with `ManualCodeField` (label "Ticket code") and a filled "Check in" button enabled by `canSubmitCode`; IME Done submits when enabled. "Type the code instead" opens it. It works in every camera state.
-- [ ] Add previews for manual entry empty and full.
-- [ ] Check: `./kotlin build -m androidApp -p android`, then look at the previews.
-- [ ] Commit: `feat(checkin): type a ticket code at the door`
+- [x] When `isManualEntryOpen`, show a section under the camera panel with `ManualCodeField` (label "Ticket code") and a filled "Check in" button enabled by `canSubmitCode`; IME Done submits when enabled. "Type the code instead" opens it. It works in every camera state.
+- [x] Add previews for manual entry empty and full.
+- [x] Check: `./kotlin build -m androidApp -p android`, then look at the previews.
+- [x] Commit: `feat(checkin): type a ticket code at the door`
 
 ### Task 11: Retry, no double check-ins, offline
 **Serves:** R7, R8

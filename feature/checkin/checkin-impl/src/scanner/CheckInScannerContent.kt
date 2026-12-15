@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,6 +20,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.Button
 import ke.kotlinke.android254.core.ui.components.ButtonStyle
+import ke.kotlinke.android254.core.ui.components.ManualCodeField
 import ke.kotlinke.android254.core.ui.components.StateMessage
 import ke.kotlinke.android254.core.ui.components.StateMessageType
 import ke.kotlinke.android254.core.ui.components.TopBar
@@ -34,9 +36,14 @@ internal fun CheckInScannerContent(
     eventTitle: String?,
     camera: CameraPanelState,
     isChecking: Boolean,
+    isManualEntryOpen: Boolean,
+    manualCode: String,
+    canSubmitCode: Boolean,
     onBack: () -> Unit,
     onAllowCamera: () -> Unit,
     onTypeCode: () -> Unit,
+    onManualCodeChange: (String) -> Unit,
+    onSubmitCode: () -> Unit,
     viewfinder: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -64,6 +71,7 @@ internal fun CheckInScannerContent(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .imePadding()
                 .padding(horizontal = spacing.screenMargin, vertical = spacing.space16),
             verticalArrangement = Arrangement.spacedBy(spacing.stackGap),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -126,14 +134,36 @@ internal fun CheckInScannerContent(
                     }
                 }
             }
-            Button(
-                text = stringResource(Android254Strings.CheckInScannerTypeCode),
-                onClick = onTypeCode,
-                style = ButtonStyle.Text,
-            )
+            if (isManualEntryOpen) {
+                ManualCodeField(
+                    value = manualCode,
+                    onValueChange = onManualCodeChange,
+                    label = stringResource(Android254Strings.CheckInManualCodeLabel),
+                    modifier = Modifier.fillMaxWidth(),
+                    onDone = {
+                        if (canSubmitCode) {
+                            onSubmitCode()
+                        }
+                    },
+                )
+                Button(
+                    text = stringResource(Android254Strings.CheckInManualCodeSubmit),
+                    onClick = onSubmitCode,
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = canSubmitCode,
+                )
+            } else {
+                Button(
+                    text = stringResource(Android254Strings.CheckInScannerTypeCode),
+                    onClick = onTypeCode,
+                    style = ButtonStyle.Text,
+                )
+            }
         }
     }
 }
+
+private const val PREVIEW_EVENT_TITLE = "Kotlin Nairobi Meetup"
 
 private class CameraPanelStateProvider : PreviewParameterProvider<CameraPanelState> {
     override val values = CameraPanelState.entries.asSequence()
@@ -146,12 +176,17 @@ private fun CheckInScannerContentPreview(
 ) {
     ScreenPreviewWrapper {
         CheckInScannerContent(
-            eventTitle = "Kotlin Nairobi Meetup",
+            eventTitle = PREVIEW_EVENT_TITLE,
             camera = camera,
             isChecking = false,
+            isManualEntryOpen = false,
+            manualCode = "",
+            canSubmitCode = false,
             onBack = {},
             onAllowCamera = {},
             onTypeCode = {},
+            onManualCodeChange = {},
+            onSubmitCode = {},
             viewfinder = {
                 Box(
                     Modifier
@@ -168,12 +203,71 @@ private fun CheckInScannerContentPreview(
 private fun CheckInScannerCheckingPreview() {
     ScreenPreviewWrapper {
         CheckInScannerContent(
-            eventTitle = "Kotlin Nairobi Meetup",
+            eventTitle = PREVIEW_EVENT_TITLE,
             camera = CameraPanelState.Ready,
             isChecking = true,
+            isManualEntryOpen = false,
+            manualCode = "",
+            canSubmitCode = false,
             onBack = {},
             onAllowCamera = {},
             onTypeCode = {},
+            onManualCodeChange = {},
+            onSubmitCode = {},
+            viewfinder = {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                )
+            },
+        )
+    }
+}
+
+@Android254ScreenPreviews
+@Composable
+private fun CheckInScannerManualEntryEmptyPreview() {
+    ScreenPreviewWrapper {
+        CheckInScannerContent(
+            eventTitle = PREVIEW_EVENT_TITLE,
+            camera = CameraPanelState.Ready,
+            isChecking = false,
+            isManualEntryOpen = true,
+            manualCode = "",
+            canSubmitCode = false,
+            onBack = {},
+            onAllowCamera = {},
+            onTypeCode = {},
+            onManualCodeChange = {},
+            onSubmitCode = {},
+            viewfinder = {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                )
+            },
+        )
+    }
+}
+
+@Android254ScreenPreviews
+@Composable
+private fun CheckInScannerManualEntryFullPreview() {
+    ScreenPreviewWrapper {
+        CheckInScannerContent(
+            eventTitle = PREVIEW_EVENT_TITLE,
+            camera = CameraPanelState.Ready,
+            isChecking = false,
+            isManualEntryOpen = true,
+            manualCode = "M4XK7Q",
+            canSubmitCode = true,
+            onBack = {},
+            onAllowCamera = {},
+            onTypeCode = {},
+            onManualCodeChange = {},
+            onSubmitCode = {},
             viewfinder = {
                 Box(
                     Modifier
