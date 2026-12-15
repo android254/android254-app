@@ -749,4 +749,34 @@
     <string name="edit_profile_discard_body">Your edits to your profile won’t be saved.</string>
     <string name="edit_profile_keep_editing">Keep editing</string>
     <string name="edit_profile_discard">Discard</string>
+    <string name="talks_mine_draft">Draft</string>
+    <string name="talks_mine_saved">Saved %1$s</string>
+    <string name="talks_mine_submitted">Submitted</string>
+    <string name="talks_mine_accepted">Accepted</string>
+    <string name="talks_mine_declined">Not selected</string>
+    <string name="talks_mine_sending">Sending…</string>
+    <string name="talks_mine_not_sent">Not sent</string>
+    <string name="talks_mine_not_saved">Not saved</string>
+    <string name="talks_mine_just_now">just now</string>
+    <string name="talks_mine_minutes_ago">%1$d min ago</string>
+    <string name="talks_mine_hours_ago">%1$d h ago</string>
+    <string name="talks_mine_yesterday">yesterday</string>
+    <string name="talks_mine_days_ago">%1$d days ago</string>
+    <string name="talks_mine_ready">Ready to submit</string>
+    <string name="talks_mine_sends_online">Sends when you’re back online</string>
+    <string name="talks_mine_edit_until">Edit until %1$s</string>
+    <string name="talks_mine_editing_closed">Editing closed</string>
+    <string name="talks_mine_decision_after_review">Decision after review</string>
+    <string name="talks_mine_slot_to_confirm">Slot to be confirmed</string>
+    <string name="talks_mine_reuse">Reuse it as a new draft</string>
+    <string name="talks_mine_draft_not_saved_body">Your last change wasn’t saved. Open it to try again.</string>
+    <string name="talks_mine_edit_not_saved_body">Your last edit wasn’t saved. Open it to try again.</string>
+    <plurals name="talks_mine_waiting">
+        <item quantity="one">Waiting for %1$d speaker to accept</item>
+        <item quantity="other">Waiting for %1$d speakers to accept</item>
+    </plurals>
+    <plurals name="talks_mine_fields_left">
+        <item quantity="one">%1$d field left</item>
+        <item quantity="other">%1$d fields left</item>
+    </plurals>
 </resources>

@@ -108,11 +108,11 @@ Figma: `TalkStatusStep` `2455:10586`, and the timeline in `2456:9916`.
 **Files:** `feature/talks/talks-impl/src/mytalks/MyTalksPresentation.kt` (new), `feature/talks/talks-impl/test/mytalks/MyTalksPresentationTest.kt` (new), `core/ui/composeResources/values/strings.xml` (edit), `core/ui/src/resources/Android254Strings.kt` (edit)
 **Pattern:** `feature/events/events-impl/src/detail/EventDetailPresentation.kt`
 
-- [ ] Add `data class MyTalkRow(id, title, icon, tone, overline, supporting, opensForm: Boolean)` and `fun TalkSubmission.toMyTalkRow(now: Instant, callClosed: Boolean): MyTalkRow` (with strings passed in, or as resource keys plus arguments, following `EventDetailPresentation`), giving every case in R6: icons `Edit`/`Groups`/`Schedule`/`CheckCircle`/`Info`/`Error`, tone Normal or Error, the relative "saved" time, the panel "Waiting for <n> speaker(s) to accept", "<n> field(s) left", "Ready to submit", the slot line, closed-call text, Sending and Not sent/Not saved. `opensForm` is true for drafts only.
-- [ ] Add `enum class MyTalksSection { Drafts, Submitted, Decided }` and `fun TalkSubmission.section()`.
-- [ ] Tests: assert the row for each fixture and each sync state, the relative times (just now, 5 min, 2 h, yesterday, 9 days), singular and plural counts, and both call states.
-- [ ] Check: `./kotlin test -p android --include-module=talks-impl`
-- [ ] Commit: `feat(talks): My talks row presentation`
+- [x] Add `data class MyTalkRow(id, title, icon, tone, overline, supporting, opensForm: Boolean)` and `fun TalkSubmission.toMyTalkRow(now: Instant, callClosed: Boolean): MyTalkRow` (with strings passed in, or as resource keys plus arguments, following `EventDetailPresentation`), giving every case in R6: icons `Edit`/`Groups`/`Schedule`/`CheckCircle`/`Info`/`Error`, tone Normal or Error, the relative "saved" time, the panel "Waiting for <n> speaker(s) to accept", "<n> field(s) left", "Ready to submit", the slot line, closed-call text, Sending and Not sent/Not saved. `opensForm` is true for drafts only.
+- [x] Add `enum class MyTalksSection { Drafts, Submitted, Decided }` and `fun TalkSubmission.section()`.
+- [x] Tests: assert the row for each fixture and each sync state, the relative times (just now, 5 min, 2 h, yesterday, 9 days), singular and plural counts, and both call states.
+- [x] Check: `./kotlin test -p android --include-module=talks-impl`
+- [x] Commit: `feat(talks): My talks row presentation`
 
 ### Task 8: My talks ViewModel
 **Serves:** R7

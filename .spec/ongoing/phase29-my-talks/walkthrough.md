@@ -2,8 +2,10 @@
 
 ## Current state
 
-- Done: tasks 1–4 (the data layer), 5 (`StatusTimeline`) and 6 (`MyTalksKey`, `SubmitTalkKey(submissionId)`).
-- Next: task 7 (My talks row presentation).
+- Done: tasks 1–4 (the data layer), 5 (`StatusTimeline`), 6 (keys) and 7 (My talks row presentation).
+- Next: task 8 (My talks ViewModel; Sonnet).
+- For task 9: rows are `List<MyTalkText>` parts (Verbatim, Text, Plural) to resolve and join with " · ". Dates use
+  `callClosesLabel` (`submit/PitchStep.kt`).
 - `MyTalksKey` has no screen yet (task 9). Home still opens the form with `SubmitTalkKey()` until task 15.
 - To check by eye: `StatusTimelinePreview` in Android Studio (connectors between steps, light, dark, 200%) against
   Figma `2455:10586`.
@@ -34,6 +36,7 @@
 - Task 5: `./kotlin test -p android --include-module=ui`; open `StatusTimelinePreview` in Android Studio and compare
   it with Figma `2455:10586`.
 - Task 6: `./kotlin test -p android --include-module=talks-impl --include-module=home-impl --include-module=shared`.
+- Task 7: `./kotlin test -p android --include-module=talks-impl` (`MyTalksPresentationTest`).
 
 ## Changes by task
 
@@ -99,6 +102,17 @@
   new test opens a given draft with its fields.
 - Reviewer NOTE: no test asserts a blank draft when `submissionId` is null (task 2's fake test covers it at the
   repository level). Implemented on Sonnet, as planned.
+
+### Task 7: My talks presentation
+- `mytalks/MyTalksPresentation.kt`: `MyTalkRow`, `MyTalkTone`, `MyTalksSection`, `section()`, and
+  `toMyTalkRow(now, callClosed, closesAt)`. `closesAt` was added because R6 needs the "Edit until" date. The overline
+  and supporting line are `List<MyTalkText>` (`Verbatim`, `Text(res, args)`, `Plural(res, quantity)`); all internal.
+- 22 strings and 2 plurals (`talks_mine_*`). A failed sync gets the `Error` icon and tone; "Sends when you're back
+  online" appears on queued drafts only.
+- Fix round: dates reuse `callClosesLabel` from `submit/PitchStep.kt`; the slot time is EAT (UTC+3, no DST) worked
+  out from epoch time, so `talks-impl` didn't need `kotlinx.datetime`.
+- Reviewer NOTES: the hours and days relative-time cases check only the argument, not the string key; the slot test
+  covers only 6:30 pm, not 12 am/pm or crossing midnight. Implemented on Sonnet (6+ tests).
 
 ## Deviations from spec
 
