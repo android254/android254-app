@@ -134,6 +134,26 @@ expect "PUT /me/topics rejects an unknown topic" 422 '.field == "topicIds"'
 call GET /me/topics "$TOKEN"
 expect "GET /me/topics lists the saved topics" 200 '[.items[].id] | sort == ["top_compose", "top_kmp", "top_testing"]'
 
+CUSTOM="Smoke $SUFFIX"
+call PUT /me/topics "$TOKEN" "{\"topicIds\": [\"top_compose\"], \"newTopics\": [\"$CUSTOM\"]}"
+expect "PUT /me/topics creates a topic" 200 \
+  "(.topicIds | length) == 2 and .customTopics[0].name == \"$CUSTOM\" and .customTopics[0].isCustom == true"
+CUSTOM_ID="$(jq -r '.customTopics[0].id' <<<"$BODY")"
+call PUT /me/topics "$TOKEN" "{\"topicIds\": [\"top_compose\", \"$CUSTOM_ID\"]}"
+expect "PUT /me/topics keeps a created topic by its ID" 200 ".customTopics[0].id == \"$CUSTOM_ID\""
+call PUT /me/topics "$TOKEN" '{"topicIds": [], "newTopics": ["https://spam.example"]}'
+expect "PUT /me/topics rejects a link as a topic" 422 '.field == "newTopics" and (.message | length) > 0'
+call GET /topics ""
+expect "GET /topics leaves created topics out" 200 "[.items[].id] | index(\"$CUSTOM_ID\") == null"
+call PUT /me/topics "$TOKEN" '{"topicIds": ["top_compose", "top_kmp", "top_testing"]}'
+expect "PUT /me/topics without newTopics drops the created topic" 200 '.customTopics == []'
+
+call GET /me/activity "$GUEST_TOKEN"
+expect "GET /me/activity as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /me/activity "$TOKEN"
+expect "GET /me/activity lists the badges, all locked for a new member" 200 \
+  '.season >= 2026 and .meetupsAttended == 0 and (.badges | length) == 6 and ([.badges[].earnedAt] | all(. == null))'
+
 call PUT /me/chapters/chp_online/follow "$TOKEN"
 expect "PUT follow follows a chapter" 200 '.followedChapterIds | index("chp_online") != null'
 call DELETE /me/chapters/chp_online/follow "$TOKEN"
@@ -141,6 +161,13 @@ expect "DELETE follow unfollows it" 200 '.followedChapterIds | index("chp_online
 
 call PUT /me "$TOKEN" '{"displayName": "Smoke T.", "headline": "Android engineer", "bio": null, "links": [{"type": "WEBSITE", "url": "https://example.com"}], "openToWork": true}'
 expect "PUT /me updates the profile" 200 '.displayName == "Smoke T." and .openToWork == true and .links[0].type == "WEBSITE"'
+call PUT /me "$TOKEN" '{"displayName": "Smoke T.", "links": [], "openToWork": false, "location": "Nairobi", "openToCollaborate": true, "acceptsMentees": true}'
+expect "PUT /me saves the location and visibility, with their tags" 200 \
+  '.location == "Nairobi" and .showInNetwork == true and [.tags[].id] == ["mentor", "collaborate"]'
+call PUT /me "$TOKEN" '{"displayName": "Smoke T.", "links": [], "openToWork": false}'
+expect "PUT /me without the new fields keeps them" 200 '.location == "Nairobi" and .openToCollaborate == true'
+call PUT /me "$TOKEN" '{"displayName": "Smoke T.", "links": [], "openToWork": false, "location": ""}'
+expect "PUT /me with an empty location clears it" 200 '.location == null'
 call PUT /me "$TOKEN" '{"displayName": "Smoke T.", "links": [{"type": "WEBSITE", "url": "ftp://example.com"}], "openToWork": false}'
 expect "PUT /me rejects a bad link" 422 '.field == "links"'
 

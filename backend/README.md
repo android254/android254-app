@@ -73,12 +73,13 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | Function | Endpoint | Handler | What it does |
 |---|---|---|---|
 | `me` | `GET /v1/me` | `getMyProfile` | The signed-in member's profile, created from their GitHub profile on first sign-in |
-| `me` | `PUT /v1/me` | `updateMyProfile` | Replaces the name, headline, bio, links and open-to-work flag |
+| `me` | `PUT /v1/me` | `updateMyProfile` | Replaces the name, headline, bio, links and open-to-work flag, and sets the location and visibility choices when they're sent |
 | `me` | `PUT /v1/me/home-chapter` | `setMyHomeChapter` | Sets the home chapter (city chapters only) |
 | `me` | `PUT /v1/me/chapters/{id}/follow` | `followChapter` | Follows a chapter |
 | `me` | `DELETE /v1/me/chapters/{id}/follow` | `unfollowChapter` | Unfollows a chapter |
 | `me` | `GET /v1/me/topics` | `listMyTopics` | The topics the member picked |
-| `me` | `PUT /v1/me/topics` | `replaceMyTopics` | Replaces the member's topics in one go (onboarding saves here) |
+| `me` | `PUT /v1/me/topics` | `replaceMyTopics` | Replaces the member's topics in one go, and creates the ones in `newTopics` (onboarding saves here) |
+| `me` | `GET /v1/me/activity` | `getMyActivity` | The season, attendance numbers, mentorship summary and badges. The numbers are 0 until check-ins have a table |
 | `me` | `PUT /v1/me/onboarding` | `markOnboardingComplete` | Records when the member finished onboarding (keeps the first time) |
 | `members` | `GET /v1/members/{id}` | `getMemberProfile` | Another member's profile |
 | `members` | `GET /v1/members?q=` | `searchMembers` | Searches members by name or GitHub handle, paged |
@@ -112,6 +113,11 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
   - Everything but `rsvps` and `idempotency_keys` is publicly readable.
   - A member reads only their own RSVP.
   - RSVPs change only through `rsvp_to_event` and `cancel_rsvp`, which handle capacity and the waitlist.
+- `migrations/20261215120000_custom_topics_and_profile_fields.sql` lets members create topics and adds the location and visibility columns:
+  - A created topic has `is_custom` set. Only members see those, and they never trend.
+  - Topics change only through `set_my_topics`, which checks the names and limits. Its validation errors use the code `AN422`.
+  - To add a created topic to our list, write a migration that clears `is_custom` and sets a category.
+- `migrations/20261215130000_badges.sql` adds `badges` (the list) and `member_badges` (who earned what). Nothing awards a badge yet: each rule comes with the table it reads.
 - Production has no events yet. Add a real meetup with a data migration, reviewed in a PR. `seed.sql` holds local sample events.
 
 **Files:** Supabase Storage isn't used. Images and other uploads will go to Cloudflare (R2 or Cloudflare Images), with only their URLs in the database. See `docs/architecture.md` → Decisions.
