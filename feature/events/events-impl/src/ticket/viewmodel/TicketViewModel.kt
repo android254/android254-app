@@ -2,6 +2,7 @@ package ke.kotlinke.android254.feature.events.impl.ticket.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import ke.kotlinke.android254.core.domain.attendance.Ticket
+import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.repository.EventRepository
@@ -25,11 +26,22 @@ class TicketViewModel(
     private val rsvpRepository: RsvpRepository,
     private val eventRepository: EventRepository,
     private val clock: Clock,
+    private val connectivityMonitor: ConnectivityMonitor,
     private val eventId: EventId,
 ) : Android254ViewModel<TicketUiState, TicketEvent, TicketEffect>(TicketUiState.Loading) {
     private val attempt = MutableStateFlow(0)
+    private var offline = false
 
     init {
+        viewModelScope.launch {
+            connectivityMonitor.isOnline.collect { online ->
+                offline = !online
+                val current = state.value
+                if (current is TicketUiState.Content) {
+                    setState { current.copy(offline = offline) }
+                }
+            }
+        }
         viewModelScope.launch {
             attempt
                 .flatMapLatest {
@@ -72,7 +84,7 @@ class TicketViewModel(
             ticketResult is DomainResult.Success && eventResult is DomainResult.Success -> {
                 val ticket = ticketResult.value
                 val event = eventResult.value
-                setState { TicketUiState.Content(ticket, event, isEventDay(event, clock.now())) }
+                setState { TicketUiState.Content(ticket, event, isEventDay(event, clock.now()), offline) }
             }
 
             current is TicketUiState.Content || current is TicketUiState.NoTicket -> {

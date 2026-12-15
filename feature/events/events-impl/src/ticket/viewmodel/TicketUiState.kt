@@ -14,6 +14,7 @@ sealed interface TicketUiState {
         val ticket: Ticket,
         val event: Event,
         val today: Boolean,
+        val offline: Boolean = false,
     ) : TicketUiState
 }
 

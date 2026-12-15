@@ -621,6 +621,8 @@
     <string name="ticket_footer">FREE ENTRY · %1$s · #%2$s</string>
     <string name="ticket_qr_description">Your ticket’s QR code</string>
     <string name="ticket_note">Screen brightness is turned up while this is open. Works offline.</string>
+    <string name="ticket_offline_title">You’re offline, and that’s fine</string>
+    <string name="ticket_offline_body">This ticket was saved when you RSVP’d. The door scanner checks it without your phone needing a connection.</string>
     <string name="ticket_entry_general">General admission</string>
     <string name="ticket_entry_speaker">Speaker</string>
     <string name="ticket_entry_organiser">Organiser</string>

@@ -612,6 +612,8 @@ object Android254Strings {
     val TicketFooter: StringResource get() = Res.string.ticket_footer
     val TicketQrDescription: StringResource get() = Res.string.ticket_qr_description
     val TicketNote: StringResource get() = Res.string.ticket_note
+    val TicketOfflineTitle: StringResource get() = Res.string.ticket_offline_title
+    val TicketOfflineBody: StringResource get() = Res.string.ticket_offline_body
     val TicketEntryGeneral: StringResource get() = Res.string.ticket_entry_general
     val TicketEntrySpeaker: StringResource get() = Res.string.ticket_entry_speaker
     val TicketEntryOrganiser: StringResource get() = Res.string.ticket_entry_organiser

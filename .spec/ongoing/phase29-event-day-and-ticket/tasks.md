@@ -211,12 +211,12 @@ Heavy task: dispatch the implementer on Sonnet. Read `core/ui/README.md` (Sectio
 **Files:** `feature/events/events-impl/src/ticket/viewmodel/TicketUiState.kt` (edit), `feature/events/events-impl/src/ticket/viewmodel/TicketViewModel.kt` (edit), `feature/events/events-impl/src/ticket/TicketContent.kt` (edit), `feature/events/events-impl/src/EventsModule.kt` (edit), `feature/events/events-impl/test/ticket/viewmodel/TicketViewModelTest.kt` (edit), `core/ui/composeResources/values/strings.xml` (edit), `core/ui/src/resources/Android254Strings.kt` (edit)
 **Pattern:** `core/testing/src/connectivity/FakeConnectivityMonitor.kt` for the tests
 
-- [ ] Add `connectivityMonitor: ConnectivityMonitor` to `TicketViewModel` and its Koin binding, and `offline: Boolean = false` to `Content`. Going offline or online changes only that flag.
-- [ ] When `offline`, the note is the R8 title and body with `Android254Icons.CheckCircle`. Otherwise it's the brightness note.
-- [ ] Tests: going offline sets the flag and keeps the same ticket; coming back clears it; opening while offline starts with it set.
-- [ ] Add an offline preview to the provider.
-- [ ] Check: `./kotlin test -p android --include-module=events-impl --include-module=shared`; compare the preview with Figma `199:21965`.
-- [ ] Commit: `feat(events): show the offline note on the ticket`
+- [x] Add `connectivityMonitor: ConnectivityMonitor` to `TicketViewModel` and its Koin binding, and `offline: Boolean = false` to `Content`. Going offline or online changes only that flag.
+- [x] When `offline`, the note is the R8 title and body with `Android254Icons.CheckCircle`. Otherwise it's the brightness note.
+- [x] Tests: going offline sets the flag and keeps the same ticket; coming back clears it; opening while offline starts with it set.
+- [x] Add an offline preview to the provider.
+- [x] Check: `./kotlin test -p android --include-module=events-impl --include-module=shared`; compare the preview with Figma `199:21965`.
+- [x] Commit: `feat(events): show the offline note on the ticket`
 
 ### Task 13: Home offline
 **Serves:** R8
