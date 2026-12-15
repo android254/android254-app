@@ -158,6 +158,10 @@ object Android254Strings {
     val TopBarClose: StringResource get() = Res.string.top_bar_close
     val StepProgressLabel: StringResource get() = Res.string.step_progress_label
     val StepProgressDescription: StringResource get() = Res.string.step_progress_description
+    val StatusTimelineDone: StringResource get() = Res.string.status_timeline_done
+    val StatusTimelineCurrent: StringResource get() = Res.string.status_timeline_current
+    val StatusTimelineUpcoming: StringResource get() = Res.string.status_timeline_upcoming
+    val StatusTimelineClosed: StringResource get() = Res.string.status_timeline_closed
     val HomePanelInviteDemo: StringResource get() = Res.string.home_panel_invite_demo
     val TalksSubmitTitle: StringResource get() = Res.string.talks_submit_title
     val TalksSubmitSaveDraft: StringResource get() = Res.string.talks_submit_save_draft

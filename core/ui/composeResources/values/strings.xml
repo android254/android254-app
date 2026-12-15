@@ -152,6 +152,10 @@
     <string name="top_bar_close">Close</string>
     <string name="step_progress_label">Step %1$d of %2$d · %3$s</string>
     <string name="step_progress_description">Step %1$d of %2$d, %3$s</string>
+    <string name="status_timeline_done">done</string>
+    <string name="status_timeline_current">current</string>
+    <string name="status_timeline_upcoming">not started</string>
+    <string name="status_timeline_closed">closed</string>
     <string name="home_panel_invite_demo">Panel invite (demo)</string>
     <string name="talks_submit_title">Submit a talk</string>
     <string name="talks_submit_save_draft">Save draft</string>

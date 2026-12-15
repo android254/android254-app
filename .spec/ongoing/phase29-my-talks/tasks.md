@@ -83,13 +83,13 @@ Heavy task: run the implementer on Sonnet.
 
 Figma: `TalkStatusStep` `2455:10586`, and the timeline in `2456:9916`.
 
-- [ ] Add `enum class StatusTimelineStepState { Done, Current, Upcoming, Closed }`, `data class StatusTimelineStep(title: String, supporting: String?, state: StatusTimelineStepState)` and `@Composable fun StatusTimeline(steps: List<StatusTimelineStep>, modifier: Modifier = Modifier)`. Draw a 24dp marker (Done: filled primary circle with a check; Current: primary ring with a dot; Upcoming: outline ring; Closed: outline ring with a cross), a connector to the next step (primary after Done, outline otherwise), the title in `titleSmall` and the supporting line in `bodyMedium`. Use theme tokens only.
-- [ ] Merge each step for TalkBack as "<title>, <state label>, <supporting>", with state labels "done", "current", "not started" and "closed" from string resources.
-- [ ] Add a pure helper `statusTimelineContentDescription(step, stateLabel)` and test it in `StatusTimelineTest`.
-- [ ] `StatusTimelinePreview` at the bottom of the file with `@Android254ComponentPreviews`, showing all four states.
-- [ ] Document it in `core/ui/README.md` under the components list.
-- [ ] Check: `./kotlin test -p android --include-module=ui`; compare the preview with `2455:10586`
-- [ ] Commit: `feat(ui): StatusTimeline component`
+- [x] Add `enum class StatusTimelineStepState { Done, Current, Upcoming, Closed }`, `data class StatusTimelineStep(title: String, supporting: String?, state: StatusTimelineStepState)` and `@Composable fun StatusTimeline(steps: List<StatusTimelineStep>, modifier: Modifier = Modifier)`. Draw a 24dp marker (Done: filled primary circle with a check; Current: primary ring with a dot; Upcoming: outline ring; Closed: outline ring with a cross), a connector to the next step (primary after Done, outline otherwise), the title in `titleSmall` and the supporting line in `bodyMedium`. Use theme tokens only.
+- [x] Merge each step for TalkBack as "<title>, <state label>, <supporting>", with state labels "done", "current", "not started" and "closed" from string resources.
+- [x] Add a pure helper `statusTimelineContentDescription(step, stateLabel)` and test it in `StatusTimelineTest`.
+- [x] `StatusTimelinePreview` at the bottom of the file with `@Android254ComponentPreviews`, showing all four states.
+- [x] Document it in `core/ui/README.md` under the components list.
+- [x] Check: `./kotlin test -p android --include-module=ui`; compare the preview with `2455:10586`
+- [x] Commit: `feat(ui): StatusTimeline component`
 
 ### Task 6: Keys and opening a chosen talk
 **Serves:** R11, R2

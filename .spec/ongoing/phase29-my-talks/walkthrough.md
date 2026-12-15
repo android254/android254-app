@@ -2,9 +2,10 @@
 
 ## Current state
 
-- Done: tasks 1–4, the data layer (status shape and fixtures; list order and `startSubmission(id)`; `saveChanges`
-  and `discardChange`; `reuseAsDraft`).
-- Next: task 5 (StatusTimeline in `core/ui`).
+- Done: tasks 1–4, the data layer, and task 5 (`StatusTimeline` in `core/ui`).
+- Next: task 6 (keys and opening a chosen talk; Sonnet).
+- To check by eye: `StatusTimelinePreview` in Android Studio (connectors between steps, light, dark, 200%) against
+  Figma `2455:10586`.
 - Models: Haiku ran out of turns on both `core/data` tasks (2 and 4). Start tasks 6, 8, 11 and 13 on Sonnet; keep
   Haiku for small UI and presentation tasks.
 - Until task 6: `SubmitTalkViewModel` calls `startSubmission()` with no ID, so the form always opens a new draft.
@@ -14,7 +15,9 @@
   `session-nairobi-2027-02-offline-sync`) that match no event fixture. Align them before task 11 (View session opens
   `EventDetailKey(slot.eventId)`) and task 16 (demo screenshots).
 - Known issues: `./kotlin test -m <module>` without `-p android` exits 1 because Xcode isn't set up for the iOS native
-  compile. Always pass `-p android`, as the task Checks do.
+  compile. Always pass `-p android`, as the task Checks do. Agents can't render previews: the repo has no
+  preview-to-image task (`scripts/screenshots.sh` runs Maestro on a device), so preview checks against Figma are
+  done by a person.
 
 ## How to verify
 
@@ -27,6 +30,8 @@
   missing field, closed call, not submitted, re-sent; discard: online and offline).
 - Task 4: `./kotlin test -p android --include-module=data --include-module=testing` (reusing `Fixtures.declinedTalk`;
   unknown ID → `NotFound`).
+- Task 5: `./kotlin test -p android --include-module=ui`; open `StatusTimelinePreview` in Android Studio and compare
+  it with Figma `2455:10586`.
 
 ## Changes by task
 
@@ -70,6 +75,17 @@
   so an uncached ID gives `NotFound`. The fake gives `Unauthorized` when no member is signed in, like its other writes.
 - Escalated to Sonnet: Haiku ran out of turns. Its edits were right, and Sonnet added the README lines.
 - Reviewer NOTE: the `core/data` test checks only the title among the copied fields; the fake test checks all of them.
+
+### Task 5: StatusTimeline component
+- `core/ui/src/components/StatusTimeline.kt`: `StatusTimelineStepState`, `StatusTimelineStep`, `StatusTimeline`,
+  `statusTimelineContentDescription`, and `StatusTimelinePreview` (`@Android254ComponentPreviews`). Tested in
+  `StatusTimelineTest`.
+- Also touched, not in the task's list: `Android254Sizes.kt` (`statusTimelineMarker` 24dp, `statusTimelineStroke`
+  2dp; the dot reuses `badgeDot`), 4 `status_timeline_*` strings, and the README's sizes row and component section.
+- Colours come from the screenshot (primary for Done and Current; outline for Upcoming and Closed; outlineVariant
+  connector) and weren't checked against Figma's variables.
+- Fix round: the step Row is intrinsic-height and the marker column fills it, so connectors reach the next step (from
+  layout rules; not rendered). README sizes row and preview annotation name fixed.
 
 ## Deviations from spec
 
