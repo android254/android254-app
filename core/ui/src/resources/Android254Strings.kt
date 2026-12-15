@@ -8,6 +8,7 @@ import org.jetbrains.compose.resources.StringResource
  * such as `TabHome` for `tab_home`. Code reads strings only through this object, never through `Res.string`. The one
  * exception is `app_name` in `androidApp`, because the Android manifest needs it.
  */
+@Suppress("LargeClass") // One accessor per string resource; splitting it would scatter the one place code reads strings from.
 object Android254Strings {
     val TabHome: StringResource get() = Res.string.tab_home
     val TabEvents: StringResource get() = Res.string.tab_events
@@ -768,4 +769,38 @@ object Android254Strings {
     val TalksMineErrorTitle: StringResource get() = Res.string.talks_mine_error_title
     val TalksMineErrorBody: StringResource get() = Res.string.talks_mine_error_body
     val TalksMineTryAgain: StringResource get() = Res.string.talks_mine_try_again
+    val TalksYourStatusNotSent: StringResource get() = Res.string.talks_your_status_not_sent
+    val TalksYourNoteEditTitle: StringResource get() = Res.string.talks_your_note_edit_title
+    val TalksYourNoteEditBody: StringResource get() = Res.string.talks_your_note_edit_body
+    val TalksYourNoteClosedTitle: StringResource get() = Res.string.talks_your_note_closed_title
+    val TalksYourNoteClosedBody: StringResource get() = Res.string.talks_your_note_closed_body
+    val TalksYourNoteFailedTitle: StringResource get() = Res.string.talks_your_note_failed_title
+    val TalksYourNoteFailedFieldBody: StringResource get() = Res.string.talks_your_note_failed_field_body
+    val TalksYourNoteFailedBody: StringResource get() = Res.string.talks_your_note_failed_body
+    val TalksYourNoteAcceptedTitle: StringResource get() = Res.string.talks_your_note_accepted_title
+    val TalksYourNoteAcceptedBody: StringResource get() = Res.string.talks_your_note_accepted_body
+    val TalksYourNoteScheduledBody: StringResource get() = Res.string.talks_your_note_scheduled_body
+    val TalksYourNoteDeclinedTitle: StringResource get() = Res.string.talks_your_note_declined_title
+    val TalksYourNoteDeclinedBody: StringResource get() = Res.string.talks_your_note_declined_body
+    val TalksYourActionEdit: StringResource get() = Res.string.talks_your_action_edit
+    val TalksYourActionDiscard: StringResource get() = Res.string.talks_your_action_discard
+    val TalksYourActionFixAndResend: StringResource get() = Res.string.talks_your_action_fix_and_resend
+    val TalksYourActionShare: StringResource get() = Res.string.talks_your_action_share
+    val TalksYourActionViewSession: StringResource get() = Res.string.talks_your_action_view_session
+    val TalksYourActionReuse: StringResource get() = Res.string.talks_your_action_reuse
+    val TalksYourTimelineSubmitted: StringResource get() = Res.string.talks_your_timeline_submitted
+    val TalksYourTimelineSubmittedEdited: StringResource get() = Res.string.talks_your_timeline_submitted_edited
+    val TalksYourTimelineOpenTitle: StringResource get() = Res.string.talks_your_timeline_open_title
+    val TalksYourTimelineOpenBody: StringResource get() = Res.string.talks_your_timeline_open_body
+    val TalksYourTimelineCallClosed: StringResource get() = Res.string.talks_your_timeline_call_closed
+    val TalksYourTimelineInReview: StringResource get() = Res.string.talks_your_timeline_in_review
+    val TalksYourTimelineReviewUpcoming: StringResource get() = Res.string.talks_your_timeline_review_upcoming
+    val TalksYourTimelineReviewCurrent: StringResource get() = Res.string.talks_your_timeline_review_current
+    val TalksYourTimelineDecision: StringResource get() = Res.string.talks_your_timeline_decision
+    val TalksYourTimelineDecisionUpcoming: StringResource get() = Res.string.talks_your_timeline_decision_upcoming
+    val TalksYourTimelineDecisionAccepted: StringResource get() = Res.string.talks_your_timeline_decision_accepted
+    val TalksYourTimelineDecisionDeclined: StringResource get() = Res.string.talks_your_timeline_decision_declined
+    val TalksYourTimelineProgramme: StringResource get() = Res.string.talks_your_timeline_programme
+    val TalksYourTimelineProgrammeFitting: StringResource get() = Res.string.talks_your_timeline_programme_fitting
+    val TalksYourTimelineProgrammeUpcoming: StringResource get() = Res.string.talks_your_timeline_programme_upcoming
 }

@@ -144,10 +144,10 @@ Figma: Default `2455:8352`, Full scroll `2456:8512`, 412 `2456:8540`, Dark `2456
 **Files:** `feature/talks/talks-impl/src/details/TalkDetailsPresentation.kt` (new), `feature/talks/talks-impl/test/details/TalkDetailsPresentationTest.kt` (new), `core/ui/composeResources/values/strings.xml` (edit), `core/ui/src/resources/Android254Strings.kt` (edit)
 **Pattern:** `feature/events/events-impl/src/detail/EventDetailPresentation.kt`
 
-- [ ] `fun TalkSubmission.badge(...)`, `fun TalkSubmission.note(callClosed)`, `fun TalkSubmission.actions(callClosed): List<TalkAction>` (`EditTalk`, `DiscardChange`, `FixAndResend`, `ShareNews`, `ViewSession`, `ReuseAsDraft`, each Filled or Outlined) and `fun TalkSubmission.timeline(now, closesAt): List<StatusTimelineStep>`, giving every badge, note, action and step listed in R8, and the meta line (format · minutes · level).
-- [ ] Tests: every state in R8 (Submitted open, closed, queued, rejected with and without a field, edited; Accepted with and without a slot; Declined), asserting badge text and tone, note, actions in order and every timeline step's title, supporting line and state.
-- [ ] Check: `./kotlin test -p android --include-module=talks-impl`
-- [ ] Commit: `feat(talks): Your talk status presentation`
+- [x] `fun TalkSubmission.badge(...)`, `fun TalkSubmission.note(callClosed)`, `fun TalkSubmission.actions(callClosed): List<TalkAction>` (`EditTalk`, `DiscardChange`, `FixAndResend`, `ShareNews`, `ViewSession`, `ReuseAsDraft`, each Filled or Outlined) and `fun TalkSubmission.timeline(now, closesAt): List<StatusTimelineStep>`, giving every badge, note, action and step listed in R8, and the meta line (format · minutes · level).
+- [x] Tests: every state in R8 (Submitted open, closed, queued, rejected with and without a field, edited; Accepted with and without a slot; Declined), asserting badge text and tone, note, actions in order and every timeline step's title, supporting line and state.
+- [x] Check: `./kotlin test -p android --include-module=talks-impl`
+- [x] Commit: `feat(talks): Your talk status presentation`
 
 ### Task 11: Your talk ViewModel
 **Serves:** R9, NF2

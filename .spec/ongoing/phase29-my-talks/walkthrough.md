@@ -2,8 +2,10 @@
 
 ## Current state
 
-- Done: tasks 1–9: the data layer, `StatusTimeline`, keys, and the whole My talks screen.
-- Next: task 10 (Your talk presentation; Sonnet, 6+ tests).
+- Done: tasks 1–10: the data layer, `StatusTimeline`, keys, the My talks screen, and Your talk presentation.
+- Next: task 11 (Your talk ViewModel; Sonnet).
+- For task 12: `timeline()` returns `TalkTimelineStep` (`MyTalkText` title and supporting text, which can nest
+  `MyTalkText` args). Resolve them into `StatusTimelineStep` in the composable.
 - Turn limits: Sonnet also runs out of turns on screen tasks. Give UI tasks a code budget (~12 turns) and ask for a
   report of what's left.
 - Koin: no test resolves ViewModels from Koin (`AppModuleTest` doesn't create any), so task 15's "make sure
@@ -45,6 +47,7 @@
 - Task 9: `./kotlin test -p android --include-module=talks-impl`; `./kotlin build -p android`; open the previews at
   the bottom of `MyTalksContent.kt` and compare them with Figma `2455:8352`, `2456:8512`, `2456:8540`, `2456:8560`,
   `2456:8580`, `2456:8635`, `2456:8680`, `2456:8734` and `2456:8822`.
+- Task 10: `./kotlin test -p android --include-module=talks-impl` (`TalkDetailsPresentationTest`: every R8 state).
 
 ## Changes by task
 
@@ -142,8 +145,24 @@
 - Implemented on Sonnet; the first run ran out of turns after writing the code, and a second verified it (build,
   tests and lint pass) without changes. Previews still need comparing with Figma.
 
+### Task 10: Your talk presentation
+- `details/TalkDetailsPresentation.kt`: `badge(closesAt)`, `note(callClosed, closesAt)` (null for drafts),
+  `actions(callClosed)` as `TalkAction(kind, style)`, `metaLine()`, and `timeline(now, closesAt)`. The date
+  parameters were added because the text needs "Wed, 10 Feb".
+- `timeline()` returns `List<TalkTimelineStep>` (`MyTalkText` title and supporting text, plus a
+  `StatusTimelineStepState`), not the task's `List<StatusTimelineStep>`, so every line is a string resource
+  (`talks_your_timeline_*`) for Kiswahili later. Task 12 resolves them.
+- A rejected change wins over the call state: the "Submitted · Not sent" badge, the error note (with or without the
+  field) and Discard change and Fix and resend. "<Field> was rejected" capitalises the raw `Validation.field`.
+- `@Suppress("LargeClass")` with a reason comment on `Android254Strings`: the new keys pushed it past detekt's limit.
+- Fix round: full badge, note, action and five-step assertions for every state; the timeline text moved to resources.
+- Reviewer NOTES: `yearOf` hand-rolls the year with a fixed +3 h, duplicating `callClosesLabel`'s arithmetic;
+  extract a shared date helper later. Mapping field keys to labels can wait for the Kiswahili work.
+
 ## Deviations from spec
 
 - R3: `discardChange` returns the talk with `sync = Pending`, not `Synced`, when one of its invites is still queued.
   This follows the existing rule that a talk with a queued invite isn't settled, and it keeps the invite. The KDoc
   doesn't say so yet, and no test covers this case.
+- R8: the timeline's Submitted step shows the date without a year ("Thu, 3 Dec"), while Figma shows
+  "Thu, 3 Dec 2026". R8 only says "the submit date". The year appears only on "Call closed" ("Wed, 10 Feb 2027").
