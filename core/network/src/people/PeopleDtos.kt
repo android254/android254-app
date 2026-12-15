@@ -23,6 +23,7 @@ import kotlin.time.Instant
  * @property openToWork whether the member shows as open to work.
  * @property joinedOn the date the member joined.
  * @property onboardingCompletedAt when the member finished onboarding, or null while they haven't.
+ * @property isOrganiser whether the member can check people in at events. False when the payload omits it.
  */
 @Serializable
 data class MemberDto(
@@ -41,6 +42,7 @@ data class MemberDto(
     val openToWork: Boolean,
     val joinedOn: LocalDate,
     val onboardingCompletedAt: Instant? = null,
+    val isOrganiser: Boolean = false,
 )
 
 /**

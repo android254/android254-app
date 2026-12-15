@@ -7,6 +7,7 @@ import ke.kotlinke.android254.core.network.common.ItemsDto
 import ke.kotlinke.android254.core.network.common.PageDto
 import ke.kotlinke.android254.core.network.fixtures.MEMBERS_PAGE_JSON
 import ke.kotlinke.android254.core.network.fixtures.MEMBER_JSON
+import ke.kotlinke.android254.core.network.fixtures.MEMBER_ORGANISER_JSON
 import ke.kotlinke.android254.core.network.fixtures.MEMBER_TAGGED_JSON
 import ke.kotlinke.android254.core.network.fixtures.MEMBER_TALKS_JSON
 import ke.kotlinke.android254.core.network.fixtures.ONBOARDED_MEMBER_JSON
@@ -363,6 +364,26 @@ class MembersApiContractTest {
 
             assertEquals(emptyList(), result.value.tags)
             assertEquals(false, result.value.acceptsMentees)
+        }
+
+    @Test
+    fun `member without isOrganiser decodes to false`() =
+        runTest {
+            val api = KtorMembersApi(mockClient { respondJson(MEMBER_JSON) })
+
+            val result = api.getMe() as NetworkResult.Success
+
+            assertEquals(false, result.value.isOrganiser)
+        }
+
+    @Test
+    fun `member with isOrganiser true decodes to true`() =
+        runTest {
+            val api = KtorMembersApi(mockClient { respondJson(MEMBER_ORGANISER_JSON) })
+
+            val result = api.getMe() as NetworkResult.Success
+
+            assertEquals(true, result.value.isOrganiser)
         }
 
     /** The request body as parsed JSON, so key order and whitespace don't matter. */

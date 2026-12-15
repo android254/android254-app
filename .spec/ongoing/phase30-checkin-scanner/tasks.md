@@ -59,12 +59,12 @@ Launch with `adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez 
 **Files:** core/domain/src/people/Member.kt (edit), core/network/src/people/PeopleDtos.kt (edit), core/local/src/people/MemberEntity.kt (edit), core/local/src/database/Android254Database.kt (edit), core/data/src/people/PeopleMappers.kt (edit), core/testing/src/fixtures/PeopleFixtures.kt (edit), core/data/test/people/PeopleMappersTest.kt (edit), core/network/test/people/MembersApiContractTest.kt (edit), core/network/test/fixtures/PeopleFixtures.kt (edit)
 **Pattern:** the `acceptsMentees` field, which takes the same path through every file listed
 
-- [ ] Add `val isOrganiser: Boolean = false` as the last property of `Member`, and an `@property` line in its existing KDoc.
-- [ ] Add `val isOrganiser: Boolean = false` to the member DTO and `isOrganiser` to `MemberEntity`; map it both ways in `PeopleMappers.kt`. Raise the database `version` from 4 to 5.
-- [ ] Set `isOrganiser = true` on `Fixtures.me` only.
-- [ ] Tests: a member payload without `isOrganiser` decodes to `false` and one with `true` decodes to `true` (`MembersApiContractTest`); DTO → entity → domain keeps `true` (`PeopleMappersTest`).
-- [ ] Check: `./kotlin test -p android --include-module=network --include-module=data --include-module=testing`
-- [ ] Commit: `feat(people): organiser role on the member profile`
+- [x] Add `val isOrganiser: Boolean = false` as the last property of `Member`, and an `@property` line in its existing KDoc.
+- [x] Add `val isOrganiser: Boolean = false` to the member DTO and `isOrganiser` to `MemberEntity`; map it both ways in `PeopleMappers.kt`. Raise the database `version` from 4 to 5.
+- [x] Set `isOrganiser = true` on `Fixtures.me` only.
+- [x] Tests: a member payload without `isOrganiser` decodes to `false` and one with `true` decodes to `true` (`MembersApiContractTest`); DTO → entity → domain keeps `true` (`PeopleMappersTest`).
+- [x] Check: `./kotlin test -p android --include-module=network --include-module=data --include-module=testing`
+- [x] Commit: `feat(people): organiser role on the member profile`
 
 ### Task 3: Check-in module and key
 **Serves:** R3, R4

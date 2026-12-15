@@ -57,6 +57,7 @@ class ViewerDataCleanerImplTest : RobolectricTests() {
                         openToWork = false,
                         acceptsMentees = false,
                         joinedOn = "2026-01-01",
+                        isOrganiser = false,
                     ),
                 links = emptyList(),
                 tags = emptyList(),

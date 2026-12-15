@@ -44,6 +44,26 @@ internal const val MEMBER_TAGGED_JSON = """
 }
 """
 
+internal const val MEMBER_ORGANISER_JSON = """
+{
+  "id": "mem_01",
+  "displayName": "Zawadi Otieno",
+  "githubHandle": "zawadi",
+  "avatarUrl": null,
+  "headline": "Android engineer",
+  "bio": null,
+  "homeChapterId": "chp_nairobi",
+  "followedChapterIds": ["chp_nairobi", "chp_online"],
+  "topicIds": ["top_compose", "top_kmp"],
+  "links": [
+    { "type": "GITHUB", "url": "https://github.com/zawadi" }
+  ],
+  "openToWork": false,
+  "joinedOn": "2026-03-14",
+  "isOrganiser": true
+}
+"""
+
 /** A `{ "items": [ MemberTalk ] }` reply from `GET /v1/members/{id}/talks`. */
 internal const val MEMBER_TALKS_JSON = """
 {

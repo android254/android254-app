@@ -207,6 +207,7 @@ class PeopleMappersTest : RobolectricTests() {
         homeChapterId: String?,
         followed: List<String>,
         topicIds: List<String> = listOf("top_compose", "top_kotlin"),
+        isOrganiser: Boolean = false,
     ): MemberDto =
         MemberDto(
             id = "mem_01",
@@ -227,7 +228,17 @@ class PeopleMappersTest : RobolectricTests() {
             acceptsMentees = true,
             openToWork = true,
             joinedOn = LocalDate(2026, 3, 1),
+            isOrganiser = isOrganiser,
         )
+
+    @Test
+    fun `organiser flag survives the cache`() =
+        runTest {
+            val graph = memberDto(homeChapterId = null, followed = emptyList(), isOrganiser = true).toEntities()
+            memberDao.upsertMember(graph.member, graph.links, graph.tags, graph.chapterIds, graph.topicIds)
+
+            assertEquals(true, observeMember("mem_01")?.isOrganiser)
+        }
 
     @Test
     fun summaryPayloadTagsReadBackInOrderAsTheDomainSummary() =
