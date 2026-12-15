@@ -128,11 +128,11 @@ Launch with `adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez 
 **Files:** core/ui/src/components/ManualCodeField.kt (new), core/ui/README.md (edit)
 **Pattern:** core/ui/src/components/SearchField.kt
 
-- [ ] `ManualCodeField(value: String, onValueChange: (String) -> Unit, label: String, modifier, enabled = true, onDone: () -> Unit = {})`: a single-line field showing six character slots, monospace-styled from the theme's type roles, `KeyboardCapitalization.Characters`, `ImeAction.Done`. It filters to `[A-Za-z0-9]`, uppercases, and caps at six before calling `onValueChange`.
-- [ ] README entry with Use when / Don't use when / previews, as the other components have.
-- [ ] Previews with `@Android254ComponentPreviews`: empty, partial (`M4X`), full (`M4XK7Q`), disabled.
-- [ ] Check: `./kotlin build -m androidApp -p android`, then look at the previews.
-- [ ] Commit: `feat(ui): ManualCodeField`
+- [x] `ManualCodeField(value: String, onValueChange: (String) -> Unit, label: String, modifier, enabled = true, onDone: () -> Unit = {})`: a single-line field showing six character slots, monospace-styled from the theme's type roles, `KeyboardCapitalization.Characters`, `ImeAction.Done`. It filters to `[A-Za-z0-9]`, uppercases, and caps at six before calling `onValueChange`.
+- [x] README entry with Use when / Don't use when / previews, as the other components have.
+- [x] Previews with `@Android254ComponentPreviews`: empty, partial (`M4X`), full (`M4XK7Q`), disabled.
+- [x] Check: `./kotlin build -m androidApp -p android`, then look at the previews.
+- [x] Commit: `feat(ui): ManualCodeField`
 
 ### Task 9: Manual code in the ViewModel
 **Serves:** R6
