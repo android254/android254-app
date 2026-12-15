@@ -645,4 +645,17 @@ object Android254Strings {
     val CheckInResultNotOnListBody: StringResource get() = Res.string.checkin_result_not_on_list_body
     val CheckInResultNotOnListBodyNoCode: StringResource get() = Res.string.checkin_result_not_on_list_body_no_code
     val CheckInResultScanNext: StringResource get() = Res.string.checkin_result_scan_next
+    val CheckInFailureRetryableTitle: StringResource get() = Res.string.checkin_failure_retryable_title
+    val CheckInFailureRetryableBody: StringResource get() = Res.string.checkin_failure_retryable_body
+    val CheckInFailureRetry: StringResource get() = Res.string.checkin_failure_retry
+    val CheckInFailureNotOrganiserTitle: StringResource get() = Res.string.checkin_failure_not_organiser_title
+    val CheckInFailureNotOrganiserBody: StringResource get() = Res.string.checkin_failure_not_organiser_body
+    val CheckInFailureOnlineEventTitle: StringResource get() = Res.string.checkin_failure_online_event_title
+    val CheckInFailureOnlineEventBody: StringResource get() = Res.string.checkin_failure_online_event_body
+    val CheckInFailureEventNotFoundTitle: StringResource get() = Res.string.checkin_failure_event_not_found_title
+    val CheckInFailureEventNotFoundBody: StringResource get() = Res.string.checkin_failure_event_not_found_body
+    val CheckInFailureNotATicketTitle: StringResource get() = Res.string.checkin_failure_not_a_ticket_title
+    val CheckInFailureNotATicketBody: StringResource get() = Res.string.checkin_failure_not_a_ticket_body
+    val CheckInFailureClose: StringResource get() = Res.string.checkin_failure_close
+    val CheckInOfflineNote: StringResource get() = Res.string.checkin_offline_note
 }

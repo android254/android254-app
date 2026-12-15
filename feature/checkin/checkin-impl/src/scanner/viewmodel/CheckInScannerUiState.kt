@@ -19,14 +19,25 @@ sealed interface CheckInOutcome {
     ) : CheckInOutcome
 }
 
+enum class CheckInFailure {
+    Retryable,
+    NotATicket,
+    NotOrganiser,
+    OnlineEvent,
+    EventNotFound,
+}
+
 data class CheckInScannerUiState(
     val eventTitle: String? = null,
     val isChecking: Boolean = false,
     val result: CheckInOutcome? = null,
     val isManualEntryOpen: Boolean = false,
     val manualCode: String = "",
+    val failure: CheckInFailure? = null,
+    val isOffline: Boolean = false,
 ) {
-    val canSubmitCode: Boolean get() = manualCode.length == MANUAL_CODE_LENGTH && !isChecking
+    val canSubmitCode: Boolean get() =
+        manualCode.length == MANUAL_CODE_LENGTH && !isChecking && !isOffline && failure == null
 }
 
 private const val MANUAL_CODE_LENGTH = 6
@@ -45,6 +56,10 @@ sealed interface CheckInScannerEvent {
     ) : CheckInScannerEvent
 
     data object ManualCodeSubmitted : CheckInScannerEvent
+
+    data object RetryClicked : CheckInScannerEvent
+
+    data object FailureDismissed : CheckInScannerEvent
 }
 
 sealed interface CheckInScannerEffect
