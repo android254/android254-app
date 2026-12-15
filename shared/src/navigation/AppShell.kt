@@ -2,7 +2,15 @@ package ke.kotlinke.android254.navigation
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldLayout
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldValue
@@ -114,6 +122,24 @@ fun AppShellContent(
             NavigationLayout.Bar -> NavigationSuiteType.ShortNavigationBarCompact
             NavigationLayout.Rail -> NavigationSuiteType.WideNavigationRailCollapsed
         }
+    val navigationInsets =
+        when (layout) {
+            NavigationLayout.Bar -> {
+                WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
+            }
+
+            NavigationLayout.Rail -> {
+                WindowInsets.systemBars
+                    .union(WindowInsets.displayCutout)
+                    .only(WindowInsetsSides.Start)
+            }
+        }
+    val consumeModifier =
+        if (showsNavigation) {
+            Modifier.consumeWindowInsets(navigationInsets)
+        } else {
+            Modifier
+        }
     Box(modifier.fillMaxSize()) {
         NavigationSuiteScaffoldLayout(
             navigationSuite = {
@@ -126,7 +152,7 @@ fun AppShellContent(
             state = navigationSuiteState,
             // Clip so tab slides don't draw over the rail.
             content = {
-                Box(Modifier.fillMaxSize().clipToBounds()) {
+                Box(Modifier.fillMaxSize().clipToBounds().then(consumeModifier)) {
                     CompositionLocalProvider(
                         LocalOpenNotifications provides onOpenNotifications,
                     ) {
