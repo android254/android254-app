@@ -113,6 +113,19 @@ interface TalkSubmissionRepository {
     suspend fun startSubmission(id: TalkSubmissionId? = null): DomainResult<SubmissionStart>
 
     /**
+     * Reuses one of the viewer's talks as a new draft, leaving the original as it is.
+     *
+     * The new draft has a fresh ID and is saved now, as [saveDraft] saves it. It copies the title, format, abstract,
+     * outline, level, topics, material links, prior speaking and first-time flag. It has no panelists, and `ownRole` is
+     * the default.
+     *
+     * Returns: `Success` with the new draft. `Failure(NotFound)` when no cached submission has the given [id].
+     *
+     * @param id the submission to copy from, in any status.
+     */
+    suspend fun reuseAsDraft(id: TalkSubmissionId): DomainResult<TalkSubmission>
+
+    /**
      * Invites a member to a panel submission.
      *
      * Returns: `Success` with the new invitation. `Failure` with `Validation` (the submission is not a panel, or the

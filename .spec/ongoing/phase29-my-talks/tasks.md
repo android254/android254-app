@@ -70,11 +70,11 @@ Heavy task: run the implementer on Sonnet.
 **Files:** `core/domain/src/repository/TalkSubmissionRepository.kt` (edit), `core/data/src/talks/OfflineFirstTalkSubmissionRepository.kt` (edit), `core/data/test/talks/OfflineFirstTalkSubmissionWritesTest.kt` (edit), `core/testing/src/fakes/FakeTalkSubmissionRepository.kt` (edit), `core/testing/test/fakes/FakeTalkSubmissionRepositoryTest.kt` (edit), `core/domain/README.md`, `core/data/README.md` (edit)
 **Pattern:** `startSubmission` in `core/data/src/talks/OfflineFirstTalkSubmissionRepository.kt`
 
-- [ ] Add `suspend fun reuseAsDraft(id: TalkSubmissionId): DomainResult<TalkSubmission>` with KDoc: a new `Draft(lastSavedAt = now)` with a fresh ID, copying title, format, abstract, outline, level, topics, material links, prior speaking and first-time flag; no panelists, default `ownRole`; saved through `saveDraft`'s path. `Failure(NotFound)` for an unknown ID.
-- [ ] Implement it in the fake and in `core/data`.
-- [ ] Tests: reusing `Fixtures.declinedTalk` gives a draft with a new ID, the copied fields and no panelists, and it appears in `observeMySubmissions()`; an unknown ID gives `NotFound`.
-- [ ] Check: `./kotlin test -p android --include-module=data --include-module=testing`
-- [ ] Commit: `feat(talks): reuse a talk as a new draft`
+- [x] Add `suspend fun reuseAsDraft(id: TalkSubmissionId): DomainResult<TalkSubmission>` with KDoc: a new `Draft(lastSavedAt = now)` with a fresh ID, copying title, format, abstract, outline, level, topics, material links, prior speaking and first-time flag; no panelists, default `ownRole`; saved through `saveDraft`'s path. `Failure(NotFound)` for an unknown ID.
+- [x] Implement it in the fake and in `core/data`.
+- [x] Tests: reusing `Fixtures.declinedTalk` gives a draft with a new ID, the copied fields and no panelists, and it appears in `observeMySubmissions()`; an unknown ID gives `NotFound`.
+- [x] Check: `./kotlin test -p android --include-module=data --include-module=testing`
+- [x] Commit: `feat(talks): reuse a talk as a new draft`
 
 ### Task 5: StatusTimeline component
 **Serves:** R5

@@ -290,6 +290,18 @@ class OfflineFirstTalkSubmissionRepository(
         return DomainResult.Success(SubmissionStart(draft = draft, isReturningSpeaker = isReturningSpeaker))
     }
 
+    override suspend fun reuseAsDraft(id: TalkSubmissionId): DomainResult<TalkSubmission> {
+        val row = talkSubmissionDao.submission(id.value) ?: return DomainResult.Failure(DomainError.NotFound)
+        val source = row.toDomain(topicsById(row.topicIds))
+        return saveDraft(
+            source.copy(
+                id = TalkSubmissionId(Uuid.random().toString()),
+                panelists = emptyList(),
+                ownRole = PanelRole.Panelist,
+            ),
+        )
+    }
+
     /**
      * Emits the viewer's invitation, fetched each time the flow is collected. Nothing is cached, so a failed fetch arrives as
      * the mapped failure: `NotFound` when the viewer isn't invited, `Network` when the server can't be reached.

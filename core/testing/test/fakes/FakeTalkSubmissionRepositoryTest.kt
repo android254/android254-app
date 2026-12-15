@@ -323,6 +323,41 @@ class FakeTalkSubmissionRepositoryTest {
         }
 
     @Test
+    fun `reuseAsDraft copies a declined talk into a new draft with no panelists`() =
+        runTest {
+            val source = Fixtures.declinedTalk
+            val repository = FakeTalkSubmissionRepository(FakeSession())
+
+            val draft = assertIs<DomainResult.Success<TalkSubmission>>(repository.reuseAsDraft(source.id)).value
+
+            assertNotEquals(source.id, draft.id)
+            assertIs<TalkSubmissionStatus.Draft>(draft.status)
+            assertEquals(source.title, draft.title)
+            assertEquals(source.format, draft.format)
+            assertEquals(source.abstract, draft.abstract)
+            assertEquals(source.outline, draft.outline)
+            assertEquals(source.level, draft.level)
+            assertEquals(source.topics, draft.topics)
+            assertEquals(source.priorSpeaking, draft.priorSpeaking)
+            assertEquals(source.isFirstTimeSpeaker, draft.isFirstTimeSpeaker)
+            assertEquals(source.materialLinks, draft.materialLinks)
+            assertEquals(emptyList(), draft.panelists)
+            assertEquals(PanelRole.Panelist, draft.ownRole)
+            assertTrue(repository.observeMySubmissions().asSnapshot().any { it.id == draft.id })
+        }
+
+    @Test
+    fun `reuseAsDraft with an unknown ID fails with NotFound`() =
+        runTest {
+            val repository = FakeTalkSubmissionRepository(FakeSession())
+
+            assertEquals(
+                DomainResult.Failure(DomainError.NotFound),
+                repository.reuseAsDraft(TalkSubmissionId("talk-unknown")),
+            )
+        }
+
+    @Test
     fun `observeInvitation emits the invitation that the viewer has been sent`() =
         runTest {
             val repository = FakeTalkSubmissionRepository(FakeSession())

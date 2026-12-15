@@ -120,6 +120,8 @@ class FakeTalkSubmissionRepository(
 
     override suspend fun startSubmission(id: TalkSubmissionId?): DomainResult<SubmissionStart> = conditions.call { startSubmissionIfAllowed(id) }
 
+    override suspend fun reuseAsDraft(id: TalkSubmissionId): DomainResult<TalkSubmission> = conditions.call { reuseAsDraftIfAllowed(id) }
+
     override suspend fun invitePanelist(
         id: TalkSubmissionId,
         memberId: MemberId,
@@ -278,6 +280,20 @@ class FakeTalkSubmissionRepository(
                 status = TalkSubmissionStatus.Draft(lastSavedAt = Fixtures.fixedNow),
             )
         return DomainResult.Success(SubmissionStart(draft = draft, isReturningSpeaker = isReturningSpeaker))
+    }
+
+    private fun reuseAsDraftIfAllowed(id: TalkSubmissionId): DomainResult<TalkSubmission> {
+        if (session.signedInMemberId == null) {
+            return DomainResult.Failure(DomainError.Unauthorized)
+        }
+        val source = find(id) ?: return DomainResult.Failure(DomainError.NotFound)
+        return saveDraftIfAllowed(
+            source.copy(
+                id = newId(),
+                panelists = emptyList(),
+                ownRole = PanelRole.Panelist,
+            ),
+        )
     }
 
     private fun invitePanelistIfAllowed(

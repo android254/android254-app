@@ -38,6 +38,7 @@ import kotlinx.datetime.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.time.Clock
 import kotlin.time.Instant
 import ke.kotlinke.android254.core.network.talks.PanelInviteStatus as PanelInviteStatusDto
@@ -444,6 +445,38 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
         )
         repository.saveDraft(draft(id, format = TalkFormat.Panel))
     }
+
+    @Test
+    fun reuseAsDraftCopiesACachedDeclinedTalkIntoANewDraft() =
+        runTest {
+            talkSubmissionsApi.getMySubmissionsReplies.enqueue(
+                NetworkResult.Success(
+                    PageDto(
+                        items = listOf(submissionDto("tsb_reuse_declined", title = "Declined title", status = TalkSubmissionStatusDto.Declined(at("2026-03-01T00:00:00Z")))),
+                        nextCursor = null,
+                    ),
+                ),
+            )
+            repeat(3) { talkSubmissionsApi.saveSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+            repository.observeMySubmissions().awaitItems(1)
+
+            val draft = (repository.reuseAsDraft(TalkSubmissionId("tsb_reuse_declined")) as DomainResult.Success).value
+
+            assertNotEquals(TalkSubmissionId("tsb_reuse_declined"), draft.id)
+            assertEquals(TalkSubmissionStatus.Draft(savedAt), draft.status)
+            assertEquals("Declined title", draft.title)
+            assertEquals(emptyList(), draft.panelists)
+            assertEquals(PanelRole.Panelist, draft.ownRole)
+        }
+
+    @Test
+    fun reuseAsDraftOfAnUncachedTalkFailsWithNotFound() =
+        runTest {
+            assertEquals(
+                DomainResult.Failure(DomainError.NotFound),
+                repository.reuseAsDraft(TalkSubmissionId("tsb_not_cached")),
+            )
+        }
 
     private suspend fun seedMember(id: String) {
         database.memberDao().upsertSummaries(

@@ -2,9 +2,11 @@
 
 ## Current state
 
-- Done: tasks 1–3 (status shape and fixtures; list order and `startSubmission(id)`; `saveChanges` and
-  `discardChange`).
-- Next: task 4 (reuse as a new draft).
+- Done: tasks 1–4, the data layer (status shape and fixtures; list order and `startSubmission(id)`; `saveChanges`
+  and `discardChange`; `reuseAsDraft`).
+- Next: task 5 (StatusTimeline in `core/ui`).
+- Models: Haiku ran out of turns on both `core/data` tasks (2 and 4). Start tasks 6, 8, 11 and 13 on Sonnet; keep
+  Haiku for small UI and presentation tasks.
 - Until task 6: `SubmitTalkViewModel` calls `startSubmission()` with no ID, so the form always opens a new draft.
 - Turn limits: implementers hit their 25-turn limit with a build still running in the background. Tell them to run
   the Check and lint in the foreground and report only after they finish.
@@ -23,6 +25,8 @@
   unknown ID → `NotFound`).
 - Task 3: `./kotlin test -p android --include-module=data --include-module=testing` (save: success, queued, rejected,
   missing field, closed call, not submitted, re-sent; discard: online and offline).
+- Task 4: `./kotlin test -p android --include-module=data --include-module=testing` (reusing `Fixtures.declinedTalk`;
+  unknown ID → `NotFound`).
 
 ## Changes by task
 
@@ -59,6 +63,13 @@
   (the last confirmed version) that discard restores from, through `conditions.call` so offline gives `Network`.
 - 9 new `core/data` writes tests and 7 fake tests. Implementer ran on Sonnet (heavy task, as planned).
 - Reviewer NOTE: the fake doesn't model a queued `saveChanges` (`Pending`); that case is tested only in `core/data`.
+
+### Task 4: Reuse as a new draft
+- `reuseAsDraft(id)` on the interface (with KDoc), in `core/data` and in the fake: a fresh ID, the copied fields, no
+  panelists and the default `ownRole`, saved through `saveDraft`'s path. `core/data` reads the source from the cache,
+  so an uncached ID gives `NotFound`. The fake gives `Unauthorized` when no member is signed in, like its other writes.
+- Escalated to Sonnet: Haiku ran out of turns. Its edits were right, and Sonnet added the README lines.
+- Reviewer NOTE: the `core/data` test checks only the title among the copied fields; the fake test checks all of them.
 
 ## Deviations from spec
 

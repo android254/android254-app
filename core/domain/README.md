@@ -144,7 +144,7 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 - `SavedSessionRepository`: the sessions saved on this device. `savedSessionIds` emits the saved `SessionId`s and `setSaved(id, saved)` adds or removes one, returning `Success(true)` once stored.
 - `JobFilters`: the work modes, topics and featured flag a job search is narrowed by.
 - `ConnectionRepository`: the viewer's connections and own connection code. `observeConnections()`, `observeConnectionState(memberId)`, `connectByCode(qrPayload)`, `connect(memberId)`, `observeNetwork()`, `removeConnection(memberId)`, `observeMyCode()` and `resetMyCode()`.
-- `TalkSubmissionRepository`: talk and panel proposals. `observeMySubmissions(decidedFirst)`, `observeSubmission(id)`, `startSubmission(id)`, `saveDraft(submission)`, `submit(id)`, `saveChanges(submission)` (edits a submitted talk while the call is open), `discardChange(id)` (takes the server's version), `invitePanelist(id, memberId)` and `leavePanel(id)`.
+- `TalkSubmissionRepository`: talk and panel proposals. `observeMySubmissions(decidedFirst)`, `observeSubmission(id)`, `startSubmission(id)`, `reuseAsDraft(id)` (copies a talk into a new draft without panelists), `saveDraft(submission)`, `submit(id)`, `saveChanges(submission)` (edits a submitted talk while the call is open), `discardChange(id)` (takes the server's version), `invitePanelist(id, memberId)` and `leavePanel(id)`.
 - `NotificationRepository`: the viewer's notifications. `observeNotifications()`, `observeUnreadCount()`, `markRead(id)`, `markAllRead()` and `refresh()`.
 
 ## Sync (`sync`)
