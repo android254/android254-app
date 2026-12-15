@@ -20,7 +20,8 @@ import org.koin.dsl.module
 val eventsModule =
     module {
         navigation<EventDetailKey> { key -> EventDetailRoute(key.eventId) }
-        viewModel { params -> EventDetailViewModel(get(), get(), get(), params.get()) }
+        // The event ID arrives as a parameter, so a constructor reference cannot resolve it.
+        viewModel { params -> EventDetailViewModel(get(), get(), get(), get(), params.get(), get()) }
         navigation<SessionDetailKey> { key -> SessionDetailRoute(key.sessionId) }
         viewModel { params -> SessionDetailViewModel(get(), get(), get(), get(), params.get()) }
         navigation<TicketKey> { key -> TicketRoute(key.eventId) }

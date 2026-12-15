@@ -117,11 +117,11 @@ Launch with `adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez 
 **Files:** feature/events/events-impl/module.yaml (edit), feature/events/events-impl/src/detail/viewmodel/EventDetailUiState.kt (edit), feature/events/events-impl/src/detail/viewmodel/EventDetailViewModel.kt (edit), feature/events/events-impl/src/detail/EventDetailContent.kt (edit), feature/events/events-impl/src/detail/EventDetailRoute.kt (edit), feature/events/events-impl/test/detail/viewmodel/EventDetailViewModelTest.kt (edit), core/ui/composeResources/values/strings.xml (edit), core/ui/src/resources/Android254Strings.kt (edit)
 **Pattern:** how `onShowTicket` reaches `TicketKey` in the same files
 
-- [ ] Add `//feature/checkin/checkin-api` to `events-impl`. Inject `MemberRepository`; add `canCheckIn: Boolean` to the UiState, true when `observeMe()` succeeds with `isOrganiser`, the event is `InPerson`, and it hasn't ended by the clock.
-- [ ] Add `CheckInClicked` / an `OpenCheckIn` effect; the route pushes `CheckInKey(eventId)`. Show an outlined "Check people in" button in `EventDetailContent` when `canCheckIn`, and add it to an existing preview state.
-- [ ] Tests: organiser + in-person upcoming event → `canCheckIn` true; not an organiser, an online event, or an ended event → false; `CheckInClicked` emits `OpenCheckIn`.
-- [ ] Check: `./kotlin test -p android --include-module=events-impl`
-- [ ] Commit: `feat(events): organisers open check-in from the event`
+- [x] Add `//feature/checkin/checkin-api` to `events-impl`. Inject `MemberRepository`; add `canCheckIn: Boolean` to the UiState, true when `observeMe()` succeeds with `isOrganiser`, the event is `InPerson`, and it hasn't ended by the clock.
+- [x] Add `CheckInClicked` / an `OpenCheckIn` effect; the route pushes `CheckInKey(eventId)`. Show an outlined "Check people in" button in `EventDetailContent` when `canCheckIn`, and add it to an existing preview state.
+- [x] Tests: organiser + in-person upcoming event → `canCheckIn` true; not an organiser, an online event, or an ended event → false; `CheckInClicked` emits `OpenCheckIn`.
+- [x] Check: `./kotlin test -p android --include-module=events-impl`
+- [x] Commit: `feat(events): organisers open check-in from the event`
 
 ### Task 8: ManualCodeField in core/ui
 **Serves:** R6, NF1

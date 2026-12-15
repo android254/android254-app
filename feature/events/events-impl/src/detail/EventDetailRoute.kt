@@ -14,6 +14,7 @@ import ke.kotlinke.android254.core.ui.effects.CollectEffects
 import ke.kotlinke.android254.core.ui.effects.ToastMessage
 import ke.kotlinke.android254.core.ui.effects.rememberToastController
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.feature.checkin.api.CheckInKey
 import ke.kotlinke.android254.feature.events.api.SessionDetailKey
 import ke.kotlinke.android254.feature.events.api.TicketKey
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailEffect
@@ -49,6 +50,10 @@ internal fun EventDetailRoute(eventId: String) {
 
             EventDetailEffect.AddToCalendarFailed -> {
                 toasts.show(ToastMessage(calendarFailedMessage, tone = ToastTone.Error))
+            }
+
+            EventDetailEffect.OpenCheckIn -> {
+                navigator.push(CheckInKey(id.value))
             }
 
             EventDetailEffect.WaitlistPromoted -> {

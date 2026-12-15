@@ -266,6 +266,15 @@ private fun EventDetailBody(
                     }
                 }
                 EventRsvpActions(state, onEvent, onShowTicket)
+                if (state.canCheckIn) {
+                    Button(
+                        text = stringResource(Android254Strings.EventDetailCheckIn),
+                        onClick = { onEvent(EventDetailEvent.CheckInClicked) },
+                        modifier = Modifier.fillMaxWidth(),
+                        style = ButtonStyle.Outlined,
+                        leadingIcon = Android254Icons.QrCodeScanner,
+                    )
+                }
             }
             if (sponsors.isNotEmpty()) {
                 EventSponsorStrip(sponsors)
@@ -772,6 +781,7 @@ private class EventDetailPreviewProvider : PreviewParameterProvider<EventDetailP
             EventDetailPreview(EventDetailUiState.UnsupportedOnline),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, canCheckIn = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, pendingAction = PendingAction.Rsvp)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, pendingAction = PendingAction.Rsvp, checkingStatus = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going, pendingAction = PendingAction.Cancel)),

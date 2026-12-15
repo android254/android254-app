@@ -9,6 +9,7 @@ import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.repository.EventRepository
+import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.onFailure
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -34,7 +36,9 @@ class EventDetailViewModel(
     private val eventRepository: EventRepository,
     private val rsvpRepository: RsvpRepository,
     private val calendarService: CalendarService,
+    private val memberRepository: MemberRepository,
     eventId: EventId,
+    private val clock: Clock,
 ) : Android254ViewModel<EventDetailUiState, EventDetailEvent, EventDetailEffect>(EventDetailUiState.Loading) {
     private data class Request(
         val eventId: EventId,
@@ -45,6 +49,7 @@ class EventDetailViewModel(
     private val visibleEvent = MutableStateFlow<Event?>(null)
     private val visibleRsvp = MutableStateFlow<Rsvp?>(null)
     private val visibleSessions = MutableStateFlow(emptyList<ke.kotlinke.android254.core.domain.events.Session>())
+    private val isOrganiser = MutableStateFlow(false)
     private var refreshQueued = false
     private var actionSequence = 0L
     private var confirmedWriteSequence = 0L
@@ -95,6 +100,17 @@ class EventDetailViewModel(
                         visibleRsvp.value = rsvp
                         updateContent { copy(rsvp = rsvp.status) }
                     }
+                }
+        }
+        viewModelScope.launch {
+            memberRepository
+                .observeMe()
+                .catch { }
+                .collect { result ->
+                    result
+                        .onSuccess { isOrganiser.value = it.isOrganiser }
+                        .onFailure { isOrganiser.value = false }
+                    updateContent { copy(canCheckIn = canCheckIn(event)) }
                 }
         }
         viewModelScope.launch {
@@ -155,6 +171,13 @@ class EventDetailViewModel(
                 updateContent { copy(confirmationSheet = false) }
             }
 
+            EventDetailEvent.CheckInClicked -> {
+                val current = state.value as? EventDetailUiState.Content ?: return
+                if (current.canCheckIn) {
+                    sendEffect(EventDetailEffect.OpenCheckIn)
+                }
+            }
+
             EventDetailEvent.AddToCalendarClicked -> {
                 val current = state.value as? EventDetailUiState.Content ?: return
                 viewModelScope.launch {
@@ -192,6 +215,7 @@ class EventDetailViewModel(
                     unresolvedAction = old?.unresolvedAction,
                     actionError = old?.actionError ?: false,
                     refreshing = old?.refreshing ?: false,
+                    canCheckIn = canCheckIn(event),
                 )
             }
 
@@ -199,6 +223,8 @@ class EventDetailViewModel(
                 EventDetailUiState.UnsupportedOnline
             }
         }
+
+    private fun canCheckIn(event: Event): Boolean = isOrganiser.value && event.location is EventLocation.InPerson && clock.now() < event.endsAt
 
     private fun updateContent(reduce: EventDetailUiState.Content.() -> EventDetailUiState.Content) {
         setState { (this as? EventDetailUiState.Content)?.reduce() ?: this }

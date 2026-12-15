@@ -71,6 +71,7 @@
     <string name="event_detail_cancel_rsvp">Cancel RSVP</string>
     <string name="event_detail_ticket">Show my ticket</string>
     <string name="event_detail_add_calendar">Add to calendar</string>
+    <string name="event_detail_check_in">Check people in</string>
     <string name="event_detail_cancel_title">Cancel your RSVP?</string>
     <string name="event_detail_cancel_body">Your place will be given to someone on the waitlist.</string>
     <string name="event_detail_cancel_waitlist_body">You’ll lose your place on the waitlist.</string>
