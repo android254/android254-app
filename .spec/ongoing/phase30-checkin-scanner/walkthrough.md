@@ -5,7 +5,7 @@
 - The check-in part of the API contract is confirmed: the four check-in endpoints stay Pending, and the app will run on fake data until the backend serves them.
 - Members now carry an organiser flag (`isOrganiser`) from the API through the offline cache to the app. It decides who will see "Check people in". The demo member is an organiser.
 - Real members read `false` until the backend sends the field.
-- A new check-in feature module is set up, with its screen key saved across process death and reported to analytics as `CheckIn`. It has no screen yet.
+- A new check-in feature module is set up, with its screen key saved across process death and reported to analytics as `CheckIn`. Its scanner logic is in place: a scan checks the ticket in and gives Checked in, Already checked in or Not on the list, and further scans are ignored while a result is showing. There's no screen for it yet.
 
 ## Needs your decision
 
@@ -30,6 +30,7 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 |---|---|---|
 | Contract | `docs/api/contract.md` | Attendance read against `core/network/src/attendance/CheckInDtos.kt` and `CheckInApi.kt` |
 | Check-in key | `shared` → `AppKeysTest` | `CheckInKey` survives saved state and reports `CheckIn` |
+| Scanner logic | `checkin-impl` → `CheckInScannerViewModelTest` | Event title, the three results, a second scan after dismissing, and scans ignored while a result shows |
 | Organiser flag | `network` → `MembersApiContractTest`; `data` → `PeopleMappersTest` | A payload without `isOrganiser` reads `false`, with `true` reads `true`, and `true` survives the Room cache |
 
 ---
@@ -38,8 +39,9 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 
 ## Current state
 
-- PR 1 (#103) merged as #221. Task 3 done on branch `feat/checkin-scanner` (PR 2, #104).
-- Next: Task 4 (scanner ViewModel).
+- PR 1 (#103) merged as #221. Tasks 3–4 done on branch `feat/checkin-scanner` (PR 2, #104).
+- Next: Task 5 (scanner and result sheets UI).
+- Before PR 2: `scripts/lint.sh` flags the out-of-order `checkInModule` import in `shared/src/di/AppModule.kt:3` (from Task 3). Fix it in the PR's final check.
 - Known issues: iOS can't be built here. `kotlin.bat build` has no quiet flag, so send its output to a log. `kotlin.bat test` can print its JUnit summary and then never exit: run it with a timeout, read the summary, and stop only the process you started. ViewModel tests with a fixed clock can hang once event-day mode is on: use `movingClock`.
 
 ## Changes by task
@@ -60,3 +62,9 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 - `checkInModule` isn't empty: it holds `navKeys("checkin", checkInKeyRegistration)`, as `eventsModule` does, so the key is saved across process death.
 - Implemented on Sonnet from the start (4 new files).
 - Reviewer notes: `AppKeysTest` passes the registration directly, so it wouldn't catch it missing from the Koin module. The `checkInModule` import in `AppModule.kt` is out of alphabetical order (cosmetic).
+
+### Task 4: Scanner ViewModel
+- `CheckInScannerUiState.kt` (`CheckInOutcome`, state, events, empty effect), `CheckInScannerViewModel.kt`, bound in `checkInModule`; 5 tests in `CheckInScannerViewModelTest`.
+- The title comes from `observeEvent(eventId)`; a failed load leaves it null. A failed check-in only clears `isChecking` until Tasks 11–12 add error handling.
+- Implemented on Sonnet from the start (3 new files).
+- Reviewer notes: the title flow's `.catch { }` swallows errors silently. No test covers the `isChecking` guard (the fake answers instantly).

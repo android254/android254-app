@@ -83,12 +83,12 @@ Launch with `adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez 
 **Files:** feature/checkin/checkin-impl/src/scanner/viewmodel/CheckInScannerUiState.kt (new), feature/checkin/checkin-impl/src/scanner/viewmodel/CheckInScannerViewModel.kt (new), feature/checkin/checkin-impl/src/CheckInModule.kt (edit), feature/checkin/checkin-impl/test/scanner/viewmodel/CheckInScannerViewModelTest.kt (new)
 **Pattern:** feature/events/events-impl/src/ticket/viewmodel/TicketViewModel.kt
 
-- [ ] `sealed interface CheckInOutcome` in the UiState file: `CheckedIn(attendeeName, entryType: EntryType?)`, `AlreadyCheckedIn(attendeeName, firstCheckedInAt: Instant)`, `NotOnList(code)`, mapped from `CheckInResult`. `CheckInScannerUiState(eventTitle: String?, isChecking: Boolean, result: CheckInOutcome?)`, `sealed interface CheckInScannerEvent` with `QrScanned(payload)` and `ResultDismissed`, and an empty `sealed interface CheckInScannerEffect`.
-- [ ] `CheckInScannerViewModel(eventId: EventId, eventRepository, checkInRepository)` extends `Android254ViewModel`. It loads the event's title. `QrScanned` calls `checkIn(eventId, payload)` and sets `result`; it's ignored while `isChecking` or while `result` isn't null. `ResultDismissed` clears `result`.
-- [ ] Bind it in `checkInModule` with `viewModelOf(::CheckInScannerViewModel)`.
-- [ ] Tests on `FakeCheckInRepository` and `FakeEventRepository`, asserting state: the title loads; the demo QR gives `CheckedIn`; a second scan after dismissing gives `AlreadyCheckedIn`; an unknown payload gives `NotOnList`; a scan while a result is showing changes nothing.
-- [ ] Check: `./kotlin test -p android --include-module=checkin-impl`
-- [ ] Commit: `feat(checkin): scanner ViewModel`
+- [x] `sealed interface CheckInOutcome` in the UiState file: `CheckedIn(attendeeName, entryType: EntryType?)`, `AlreadyCheckedIn(attendeeName, firstCheckedInAt: Instant)`, `NotOnList(code)`, mapped from `CheckInResult`. `CheckInScannerUiState(eventTitle: String?, isChecking: Boolean, result: CheckInOutcome?)`, `sealed interface CheckInScannerEvent` with `QrScanned(payload)` and `ResultDismissed`, and an empty `sealed interface CheckInScannerEffect`.
+- [x] `CheckInScannerViewModel(eventId: EventId, eventRepository, checkInRepository)` extends `Android254ViewModel`. It loads the event's title. `QrScanned` calls `checkIn(eventId, payload)` and sets `result`; it's ignored while `isChecking` or while `result` isn't null. `ResultDismissed` clears `result`.
+- [x] Bind it in `checkInModule` with `viewModelOf(::CheckInScannerViewModel)`.
+- [x] Tests on `FakeCheckInRepository` and `FakeEventRepository`, asserting state: the title loads; the demo QR gives `CheckedIn`; a second scan after dismissing gives `AlreadyCheckedIn`; an unknown payload gives `NotOnList`; a scan while a result is showing changes nothing.
+- [x] Check: `./kotlin test -p android --include-module=checkin-impl`
+- [x] Commit: `feat(checkin): scanner ViewModel`
 
 ### Task 5: Scanner and result sheets UI
 **Serves:** R4, R5, NF1, NF3
