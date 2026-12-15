@@ -5,6 +5,10 @@
 - The API contract now says which ticket, check-in and event-day endpoints are live and which are pending.
 - There is a "Your ticket" screen with the QR code, the attendee, the event and the door code. It also covers loading, no ticket yet and a failed load. "Show my ticket" on event detail and the Events tab opens it, and so does "View ticket" on the waitlist toast.
 - The screen goes to full brightness while a ticket is showing, and back afterwards.
+- On the day of a meetup the member is going to, Home becomes the day's guide: doors-open time, the ticket, what's on now and next, the venue with Wi-Fi to copy and directions, and the host.
+- Offline, the ticket and event-day Home keep working and say so with a note. An Android bug that kept an open screen "online" after airplane mode was fixed along the way.
+- Tab screens now scroll right up to the tab bar instead of stopping one system-bar height short (#219).
+- Demo mode's `eventDay` argument opens the app on the meetup morning, for screenshots.
 
 ## Needs your decision
 
@@ -36,6 +40,7 @@ None
 7. On Home, tap Copy on the Wi-Fi row, then paste into any text field. The Wi-Fi password appears, and a short "copied" message shows.
 8. Turn on airplane mode with the app open. Home shows a note at the top: "You're offline. Your ticket and venue details still work. Times may be out of date." Open the ticket: the QR code stays, and the note reads "You're offline, and that's fine". Turn airplane mode off and both notes go back to normal (the ticket's reads "Screen brightness is turned up while this is open").
 9. Turn on TalkBack and go through Home and the ticket. Each section is read in order and makes sense: Copy is read as "Copy Wi-Fi password", the QR code and ticket details are read out, and the offline notes are read when they appear. Repeat with the largest font: everything scrolls to the end.
+10. On Home, Events, Community and Profile, scroll to the bottom. The last item sits right on top of the tab bar, with no empty strip.
 
 ## Evidence
 
@@ -63,10 +68,10 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 
 ## Current state
 
-- Done: all 14 tasks. PR 1 (#215), PR 2 (#216) and PR 3 (#217) are merged.
-- Now: PR 4 (#101, tasks 12 to 14) on branch `feat/event-day-offline`, committed and not pushed. Full check passed: 16 Android module summaries with 0 failed (`home-impl` 70, `shared` 340), app build, lint. Waiting for the maintainer's airplane-mode screenshots or recording, then push and open the PR with `Closes #101`, with their OK.
-- Not yet checked on a phone: brightness returning on leaving the ticket, airplane mode, TalkBack.
-- After PR 4 merges: suggest `/donatello:phase-review`, then `/donatello:phase-archive`.
+- Closed 2026-12-15, review 1 approved. Shipped: contract (#215), ticket screen (#216), event-day Home (#217), offline notes with an Android connectivity fix (#218), and the tab-bar gap fix (#219). All 14 tasks done.
+- Carried over: none. Deferred (from overview): serving tickets from Supabase, the "Checked in" toast, the organiser's scanner, "Live poll open", Maestro flows, tablet ticket layouts, event-day mode for online events and non-attendees.
+- Checked on a phone: brightness, airplane mode on Home and the ticket, the list reaching the tab bar. Not checked: TalkBack.
+- Open points (from Needs your decision, unsettled): close #98 after the backend team agrees; open a backend issue for `GET /v1/events/{eventId}/ticket` before 23 January; keep "Loading your ticket" for TalkBack; check the ticket's loading, no-ticket and error previews at 200% font; leave the ticket card's split lines and purple icon; keep event-day mode ending when the meetup ends.
 - Known issues: iOS can't be built here. `QrScanner.android.kt:94` has an existing `@OptIn` build warning. `kotlin.bat build` has no quiet flag, so send its output to a log. `kotlin.bat test` can print its JUnit summary and then never exit: run it with a timeout, read the summary, and stop only the process you started. With several modules, check each module's own count (`home-impl` has 70 tests, `shared` 136). A ViewModel test with a fixed clock never finishes once event-day mode is on: use `movingClock`.
 
 ## Changes by task
