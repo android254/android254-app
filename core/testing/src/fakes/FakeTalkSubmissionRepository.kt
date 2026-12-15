@@ -43,8 +43,8 @@ private const val ALREADY_SUBMITTED = "This talk has already been submitted"
  * An in-memory [TalkSubmissionRepository]. Submissions belong to the signed-in member, so a guest gets `Unauthorized`
  * everywhere, and the paged list fails its first load.
  *
- * [TalkSubmission] has no author field, so [observeMySubmissions] emits every submission in [submissions], in the order
- * they were given.
+ * [TalkSubmission] has no author field, so [observeMySubmissions] emits every submission in [submissions], grouped by
+ * status. Within a group the last one given is the most recent, so it comes first.
  *
  * @param session the viewer's session, which decides who is signed in.
  * @param submissions the talk and panel submissions to start with. Defaults to [Fixtures.talkSubmissions].
@@ -71,7 +71,7 @@ class FakeTalkSubmissionRepository(
     private var draftCount = 0
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    override fun observeMySubmissions(): Flow<PagingData<TalkSubmission>> =
+    override fun observeMySubmissions(decidedFirst: Boolean): Flow<PagingData<TalkSubmission>> =
         combine(session.state, store) { state, all -> state to all }
             .flatMapLatest { (state, all) ->
                 conditions.pager(
@@ -82,7 +82,7 @@ class FakeTalkSubmissionRepository(
                             null
                         }
                     },
-                    items = { all },
+                    items = { all.groupedByStatus(decidedFirst) },
                 )
             }
 
@@ -102,7 +102,7 @@ class FakeTalkSubmissionRepository(
 
     override suspend fun submit(id: TalkSubmissionId): DomainResult<TalkSubmission> = conditions.call { submitIfAllowed(id) }
 
-    override suspend fun startSubmission(): DomainResult<SubmissionStart> = conditions.call { startSubmissionIfAllowed() }
+    override suspend fun startSubmission(id: TalkSubmissionId?): DomainResult<SubmissionStart> = conditions.call { startSubmissionIfAllowed(id) }
 
     override suspend fun invitePanelist(
         id: TalkSubmissionId,
@@ -194,18 +194,17 @@ class FakeTalkSubmissionRepository(
         return DomainResult.Success(submitted)
     }
 
-    private fun startSubmissionIfAllowed(): DomainResult<SubmissionStart> {
+    private fun startSubmissionIfAllowed(id: TalkSubmissionId?): DomainResult<SubmissionStart> {
         if (session.signedInMemberId == null) {
             return DomainResult.Failure(DomainError.Unauthorized)
         }
         val submissions = store.value
-        val drafts = submissions.filter { it.status is TalkSubmissionStatus.Draft }
-        val newestDraft = drafts.maxByOrNull { (it.status as TalkSubmissionStatus.Draft).lastSavedAt }
+        if (id != null) {
+            val talk = find(id) ?: return DomainResult.Failure(DomainError.NotFound)
+            return DomainResult.Success(SubmissionStart(draft = talk, isReturningSpeaker = submissions.any { it.status !is TalkSubmissionStatus.Draft }))
+        }
         val nonDrafts = submissions.filter { it.status !is TalkSubmissionStatus.Draft }
         val isReturningSpeaker = nonDrafts.isNotEmpty()
-        if (newestDraft != null) {
-            return DomainResult.Success(SubmissionStart(draft = newestDraft, isReturningSpeaker = isReturningSpeaker))
-        }
         // Non-drafts carry no single timestamp (Accepted has none), so the newest is the last one added to the store.
         val previous = nonDrafts.lastOrNull()
         val draft =
@@ -323,6 +322,26 @@ class FakeTalkSubmissionRepository(
     }
 
     private fun find(id: TalkSubmissionId): TalkSubmission? = store.value.firstOrNull { it.id == id }
+
+    private fun List<TalkSubmission>.groupedByStatus(decidedFirst: Boolean): List<TalkSubmission> =
+        withIndex()
+            .sortedWith(compareBy({ it.value.status.listRank(decidedFirst) }, { -it.index }))
+            .map { it.value }
+
+    private fun TalkSubmissionStatus.listRank(decidedFirst: Boolean): Int {
+        val ranks =
+            when (this) {
+                is TalkSubmissionStatus.Draft -> 0 to 3
+                is TalkSubmissionStatus.Submitted -> 1 to 2
+                is TalkSubmissionStatus.Accepted -> 2 to 0
+                is TalkSubmissionStatus.Declined -> 3 to 1
+            }
+        return if (decidedFirst) {
+            ranks.second
+        } else {
+            ranks.first
+        }
+    }
 
     private fun replace(talk: TalkSubmission) {
         store.update { list ->

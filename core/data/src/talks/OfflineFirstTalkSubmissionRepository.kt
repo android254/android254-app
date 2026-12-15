@@ -81,8 +81,8 @@ class OfflineFirstTalkSubmissionRepository(
 ) : TalkSubmissionRepository,
     Resendable {
     @OptIn(ExperimentalPagingApi::class)
-    override fun observeMySubmissions(): Flow<PagingData<TalkSubmission>> {
-        val sources = RefreshInvalidatedSources { talkSubmissionDao.pagingSource() }
+    override fun observeMySubmissions(decidedFirst: Boolean): Flow<PagingData<TalkSubmission>> {
+        val sources = RefreshInvalidatedSources { talkSubmissionDao.pagingSource(decidedFirst) }
         return combine(
             Pager(
                 config = PagingConfig(pageSize = SUBMISSION_PAGE_SIZE),
@@ -209,21 +209,21 @@ class OfflineFirstTalkSubmissionRepository(
     /**
      * Starts a submission under the rules of [TalkSubmissionRepository.startSubmission]. The first page of the viewer's
      * submissions is refreshed into the cache. A failed refresh still answers from the cache, unless the failure is
-     * `Unauthorized` or nothing is cached. The rows are read in list order, so the first draft is the newest one.
+     * `Unauthorized` or nothing is cached. With an [id], the cached talk with that ID is returned, or `NotFound`.
      *
      * A new draft is not stored: it is saved when the viewer first saves it.
      */
-    override suspend fun startSubmission(): DomainResult<SubmissionStart> {
+    override suspend fun startSubmission(id: TalkSubmissionId?): DomainResult<SubmissionStart> {
         val refreshError = refreshFirstPage()
         val rows = talkSubmissionDao.allByPosition()
         if (refreshError != null && (refreshError == DomainError.Unauthorized || rows.isEmpty())) {
             return DomainResult.Failure(refreshError)
         }
         val isReturningSpeaker = rows.any { it.submission.statusType != STATUS_DRAFT }
-        val newestDraft = rows.firstOrNull { it.submission.statusType == STATUS_DRAFT }
-        if (newestDraft != null) {
-            val topics = topicsById(newestDraft.topicIds)
-            return DomainResult.Success(SubmissionStart(draft = newestDraft.toDomain(topics), isReturningSpeaker = isReturningSpeaker))
+        if (id != null) {
+            val row = rows.firstOrNull { it.submission.id == id.value } ?: return DomainResult.Failure(DomainError.NotFound)
+            val topics = topicsById(row.topicIds)
+            return DomainResult.Success(SubmissionStart(draft = row.toDomain(topics), isReturningSpeaker = isReturningSpeaker))
         }
         val previous = rows.firstOrNull { it.submission.statusType != STATUS_DRAFT }
         val draft =

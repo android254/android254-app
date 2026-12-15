@@ -28,12 +28,23 @@ class TalkSubmissionDaoTest : RobolectricTests() {
     }
 
     @Test
-    fun pagingPutsUnsyncedRowsBeforeSyncedRows() =
+    fun pagingGroupsRowsByStatusThenPositionKeepingUnsyncedInPlace() =
         runTest {
-            dao.upsertFromServer(listOf(graph(talk("synced-first", position = 0))))
-            dao.upsertLocal(talk("unsynced-later", position = 5, synced = false), emptyList(), emptyList())
+            dao.upsertFromServer(
+                listOf(
+                    graph(talk("draft-synced", position = 0)),
+                    graph(talk("submitted", position = 1).copy(statusType = "Submitted")),
+                    graph(talk("accepted", position = 2).copy(statusType = "Accepted")),
+                    graph(talk("declined", position = 3).copy(statusType = "Declined")),
+                ),
+            )
+            dao.upsertLocal(talk("draft-unsynced", position = 5, synced = false), emptyList(), emptyList())
 
-            assertEquals(listOf("unsynced-later", "synced-first"), pagedIds())
+            assertEquals(listOf("draft-synced", "draft-unsynced", "submitted", "accepted", "declined"), pagedIds())
+            assertEquals(
+                listOf("accepted", "declined", "submitted", "draft-synced", "draft-unsynced"),
+                pagedIds(decidedFirst = true),
+            )
         }
 
     @Test
@@ -225,8 +236,8 @@ class TalkSubmissionDaoTest : RobolectricTests() {
         )
     }
 
-    private suspend fun pagedIds(): List<String> =
-        Pager(PagingConfig(pageSize = 10, enablePlaceholders = false)) { dao.pagingSource() }
+    private suspend fun pagedIds(decidedFirst: Boolean = false): List<String> =
+        Pager(PagingConfig(pageSize = 10, enablePlaceholders = false)) { dao.pagingSource(decidedFirst) }
             .flow
             .asSnapshot()
             .map { it.submission.id }

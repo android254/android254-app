@@ -147,6 +147,29 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
         }
 
     @Test
+    fun observeMySubmissionsGroupsByStatusAndDecidedFirstReversesTheDecidedGroups() =
+        runTest {
+            val page =
+                PageDto(
+                    items =
+                        listOf(
+                            submissionDto("tsb_draft", status = TalkSubmissionStatusDto.Draft(at("2026-02-01T00:00:00Z"))),
+                            submissionDto("tsb_submitted", status = TalkSubmissionStatusDto.Submitted(at("2026-02-02T00:00:00Z"))),
+                            submissionDto("tsb_accepted", status = TalkSubmissionStatusDto.Accepted(at("2026-02-03T00:00:00Z"))),
+                            submissionDto("tsb_declined", status = TalkSubmissionStatusDto.Declined(at("2026-02-04T00:00:00Z"))),
+                        ),
+                    nextCursor = null,
+                )
+            repeat(2) { talkSubmissionsApi.getMySubmissionsReplies.enqueue(NetworkResult.Success(page)) }
+
+            val openFirst = repository.observeMySubmissions().awaitItems(4).map { it.id.value }
+            val decidedFirst = repository.observeMySubmissions(decidedFirst = true).awaitItems(4).map { it.id.value }
+
+            assertEquals(listOf("tsb_draft", "tsb_submitted", "tsb_accepted", "tsb_declined"), openFirst)
+            assertEquals(listOf("tsb_accepted", "tsb_declined", "tsb_submitted", "tsb_draft"), decidedFirst)
+        }
+
+    @Test
     fun aGuestsFirstLoadFailsWithUnauthorized() =
         runTest {
             talkSubmissionsApi.getMySubmissionsReplies.enqueue(NetworkResult.Failure(NetworkError.Unauthorized))

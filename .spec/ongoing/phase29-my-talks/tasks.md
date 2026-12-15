@@ -43,12 +43,12 @@ Heavy task: run the implementer on Sonnet.
 **Files:** `core/domain/src/repository/TalkSubmissionRepository.kt` (edit), `core/local/src/talks/TalkSubmissionDao.kt` (edit), `core/local/test/talks/TalkSubmissionDaoTest.kt` (edit), `core/data/src/talks/OfflineFirstTalkSubmissionRepository.kt` (edit), `core/data/test/talks/OfflineFirstTalkSubmissionRepositoryTest.kt` (edit), `core/data/test/talks/OfflineFirstTalkSubmissionStartTest.kt` (edit), `core/testing/src/fakes/FakeTalkSubmissionRepository.kt` (edit), `core/testing/test/fakes/FakeTalkSubmissionRepositoryTest.kt` (edit), `feature/talks/talks-impl/test/submit/SubmitTalkViewModelTest.kt` (edit), `core/domain/README.md`, `core/data/README.md` (edit)
 **Pattern:** `core/data/test/talks/OfflineFirstTalkSubmissionStartTest.kt`
 
-- [ ] `observeMySubmissions(decidedFirst: Boolean = false)`: Drafts, Submitted, Accepted, Declined, each most recently changed first; with `decidedFirst`, Accepted, Declined, Submitted, Drafts. In Room, sort with a status rank in the paging query. Unsynced rows keep their place inside their group.
-- [ ] `startSubmission(id: TalkSubmissionId? = null)`: with no ID, always a new draft (fresh ID, `FullSession`, blank, prefilled `priorSpeaking` for a returning speaker); with an ID, that talk in any status, or `Failure(NotFound)`. `isReturningSpeaker` is unchanged. Update the KDoc.
-- [ ] Tests: the order for both values, in the fake and in `core/data`; a new draft is returned when a draft already exists; a given ID returns that talk; an unknown ID gives `NotFound`.
-- [ ] Update `SubmitTalkViewModelTest` cases that relied on resuming the newest draft, so they assert the new behaviour.
-- [ ] Check: `./kotlin test -p android --include-module=local --include-module=data --include-module=testing --include-module=talks-impl`
-- [ ] Commit: `feat(talks): group my submissions by status and start a chosen talk`
+- [x] `observeMySubmissions(decidedFirst: Boolean = false)`: Drafts, Submitted, Accepted, Declined, each most recently changed first; with `decidedFirst`, Accepted, Declined, Submitted, Drafts. In Room, sort with a status rank in the paging query. Unsynced rows keep their place inside their group.
+- [x] `startSubmission(id: TalkSubmissionId? = null)`: with no ID, always a new draft (fresh ID, `FullSession`, blank, prefilled `priorSpeaking` for a returning speaker); with an ID, that talk in any status, or `Failure(NotFound)`. `isReturningSpeaker` is unchanged. Update the KDoc.
+- [x] Tests: the order for both values, in the fake and in `core/data`; a new draft is returned when a draft already exists; a given ID returns that talk; an unknown ID gives `NotFound`.
+- [x] Update `SubmitTalkViewModelTest` cases that relied on resuming the newest draft, so they assert the new behaviour.
+- [x] Check: `./kotlin test -p android --include-module=local --include-module=data --include-module=testing --include-module=talks-impl`
+- [x] Commit: `feat(talks): group my submissions by status and start a chosen talk`
 
 ### Task 3: Saving and discarding changes to a submitted talk
 **Serves:** R3

@@ -17,11 +17,15 @@ interface TalkSubmissionRepository {
      * The viewer's own talk and panel submissions, drafts included, one page at a time.
      *
      * Emits: pages come from the local cache, and more load from the network as the list is read. Failures arrive as
-     * `LoadState.Error` holding a `DomainException`. Most recently changed first.
+     * `LoadState.Error` holding a `DomainException`. Grouped by status: Drafts, Submitted, Accepted, then Declined, each
+     * most recently changed first. With [decidedFirst], the groups are Accepted, Declined, Submitted, then Drafts. An
+     * unsynced submission keeps its place in its group.
      *
      * Guest: the first load fails with `LoadState.Error` holding `Unauthorized`.
+     *
+     * @param decidedFirst true to list the decided talks (Accepted, Declined) before the open ones.
      */
-    fun observeMySubmissions(): Flow<PagingData<TalkSubmission>>
+    fun observeMySubmissions(decidedFirst: Boolean = false): Flow<PagingData<TalkSubmission>>
 
     /**
      * One of the viewer's submissions.
@@ -65,17 +69,21 @@ interface TalkSubmissionRepository {
     suspend fun submit(id: TalkSubmissionId): DomainResult<TalkSubmission>
 
     /**
-     * Starts a submission: continues the viewer's newest draft, or else prepares a new one.
+     * Starts a submission: a new draft, or the talk with the given [id].
      *
-     * Returns: `Success` with a [SubmissionStart]. The draft is the newest `Draft`. With no draft, it is a new draft with
-     * a fresh ID, format `FullSession` and blank fields, prefilled with `priorSpeaking` and `isFirstTimeSpeaker = false`
-     * from the newest non-draft submission. `isReturningSpeaker` is true when any non-draft submission exists.
+     * Returns: `Success` with a [SubmissionStart]. With no [id], it is always a new draft with a fresh ID, format
+     * `FullSession` and blank fields, prefilled with `priorSpeaking` and `isFirstTimeSpeaker = false` from the newest
+     * non-draft submission, even when a draft already exists. With an [id], it is that submission in any status, or
+     * `Failure(NotFound)` when no submission has the ID. `isReturningSpeaker` is true when any non-draft submission
+     * exists, in both cases.
      * Reads the local cache after refreshing the first page of the viewer's submissions. When the refresh fails and
      * nothing is cached, `Failure` with `Network`.
      *
      * Guest: `Failure(Unauthorized)`.
+     *
+     * @param id the submission to start from, or null for a new draft.
      */
-    suspend fun startSubmission(): DomainResult<SubmissionStart>
+    suspend fun startSubmission(id: TalkSubmissionId? = null): DomainResult<SubmissionStart>
 
     /**
      * Invites a member to a panel submission.

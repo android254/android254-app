@@ -104,6 +104,42 @@ class FakeTalkSubmissionRepositoryTest {
         }
 
     @Test
+    fun `observeMySubmissions lists drafts, submitted, accepted, then declined, each most recent first`() =
+        runTest {
+            val repository = FakeTalkSubmissionRepository(FakeSession())
+
+            assertEquals(
+                listOf(
+                    Fixtures.draftTalk,
+                    Fixtures.submittedTalk,
+                    Fixtures.submittedPanel,
+                    Fixtures.scheduledTalk,
+                    Fixtures.acceptedTalk,
+                    Fixtures.declinedTalk,
+                ),
+                repository.observeMySubmissions().asSnapshot(),
+            )
+        }
+
+    @Test
+    fun `observeMySubmissions with decidedFirst lists accepted, declined, submitted, then drafts`() =
+        runTest {
+            val repository = FakeTalkSubmissionRepository(FakeSession())
+
+            assertEquals(
+                listOf(
+                    Fixtures.scheduledTalk,
+                    Fixtures.acceptedTalk,
+                    Fixtures.declinedTalk,
+                    Fixtures.submittedTalk,
+                    Fixtures.submittedPanel,
+                    Fixtures.draftTalk,
+                ),
+                repository.observeMySubmissions(decidedFirst = true).asSnapshot(),
+            )
+        }
+
+    @Test
     fun `saveDraft fails with the write failure and leaves the submissions unchanged`() =
         runTest {
             val conditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.Forbidden))
@@ -111,7 +147,7 @@ class FakeTalkSubmissionRepositoryTest {
             val draft = Fixtures.draftTalk.copy(title = "A changed title")
 
             assertEquals(DomainResult.Failure(DomainError.Forbidden), repository.saveDraft(draft))
-            assertEquals(Fixtures.talkSubmissions, repository.observeMySubmissions().asSnapshot())
+            assertEquals(defaultOrder, repository.observeMySubmissions().asSnapshot())
         }
 
     @Test
@@ -121,7 +157,7 @@ class FakeTalkSubmissionRepositoryTest {
             val repository = FakeTalkSubmissionRepository(FakeSession(), conditions = conditions)
 
             assertEquals(DomainResult.Failure(DomainError.Network), repository.submit(Fixtures.draftTalk.id))
-            assertEquals(Fixtures.talkSubmissions, repository.observeMySubmissions().asSnapshot())
+            assertEquals(defaultOrder, repository.observeMySubmissions().asSnapshot())
         }
 
     @Test
@@ -130,20 +166,44 @@ class FakeTalkSubmissionRepositoryTest {
             val conditions = FakeConditions(FakeConditionsState(pageSize = 2))
             val repository = FakeTalkSubmissionRepository(FakeSession(), conditions = conditions)
 
-            val results = repository.observeMySubmissions().asSnapshot { scrollTo(Fixtures.talkSubmissions.lastIndex) }
+            val results = repository.observeMySubmissions().asSnapshot { scrollTo(defaultOrder.lastIndex) }
 
-            assertEquals(Fixtures.talkSubmissions, results)
+            assertEquals(defaultOrder, results)
         }
 
     @Test
-    fun `startSubmission resumes the newest draft and reports a returning speaker`() =
+    fun `startSubmission with no ID starts a new draft even when a draft exists`() =
         runTest {
             val repository = FakeTalkSubmissionRepository(FakeSession())
 
             val start = assertIs<DomainResult.Success<SubmissionStart>>(repository.startSubmission()).value
 
-            assertEquals(Fixtures.draftTalk, start.draft)
+            assertNotEquals(Fixtures.draftTalk.id, start.draft.id)
+            assertIs<TalkSubmissionStatus.Draft>(start.draft.status)
+            assertEquals(TalkFormat.FullSession, start.draft.format)
             assertTrue(start.isReturningSpeaker)
+        }
+
+    @Test
+    fun `startSubmission with an ID returns that talk in any status`() =
+        runTest {
+            val repository = FakeTalkSubmissionRepository(FakeSession())
+
+            val start = assertIs<DomainResult.Success<SubmissionStart>>(repository.startSubmission(Fixtures.declinedTalk.id)).value
+
+            assertEquals(Fixtures.declinedTalk, start.draft)
+            assertTrue(start.isReturningSpeaker)
+        }
+
+    @Test
+    fun `startSubmission with an unknown ID fails with NotFound`() =
+        runTest {
+            val repository = FakeTalkSubmissionRepository(FakeSession())
+
+            assertEquals(
+                DomainResult.Failure(DomainError.NotFound),
+                repository.startSubmission(TalkSubmissionId("talk-unknown")),
+            )
         }
 
     @Test
@@ -265,4 +325,14 @@ class FakeTalkSubmissionRepositoryTest {
             assertEquals(PanelRole.Moderator, invite.role)
             assertEquals(Fixtures.fixedNow + 5.days, invite.expiresAt)
         }
+
+    private val defaultOrder =
+        listOf(
+            Fixtures.draftTalk,
+            Fixtures.submittedTalk,
+            Fixtures.submittedPanel,
+            Fixtures.scheduledTalk,
+            Fixtures.acceptedTalk,
+            Fixtures.declinedTalk,
+        )
 }
