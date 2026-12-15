@@ -144,6 +144,7 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 - `HomeViewModel` takes a `ConnectivityMonitor` and sets `HomeUiState.offline`. `HomeEventDayBody` shows a Neutral `InlineNote` with `Warning` and the R8 sentence above the header, in both layouts, with no title line as in Figma `199:21854`. Normal Home never reads the flag.
 - Two tests: going offline on the day keeps `eventDay`, and coming back clears the flag. Both use `movingClock`. `HomeEventDayOfflinePreview` sits in `HomeEventDayBody.kt` beside the other event-day previews.
 - On Sonnet. Passed review first time.
+- Fix: Home offline note on a real phone. With Home open and airplane mode switched on, the note never showed. `PlatformConnectivityMonitor.android.kt` re-read `activeNetwork` in `onLost`, and Android can still report the lost network as active then, so `true` was swallowed by `distinctUntilChanged`. `onLost` now excludes the lost network: online only if the active network is a different one with internet. No unit test (Android-only, no existing one). To re-check on a phone: Home open, airplane mode on, the note appears.
 
 ### Task 14: Final checks
 - "Test it yourself" now covers the event-day launch, Wi-Fi copy and paste, airplane mode on Home and the ticket, TalkBack and the largest font. "Evidence" has one full check command and rows for both offline changes.
