@@ -1,0 +1,128 @@
+appId: ke.kotlinke.android254
+---
+# The demo user, Njeri, is an organiser with three topics. The demo starts with the 5-meetup streak
+# badge not seen yet, so it unlocks when the grid comes on screen.
+- runFlow: ../subflows/launch-home.yaml
+- tapOn: "Profile"
+
+# 01: the header and the season's numbers.
+- extendedWaitUntil:
+    visible: "Njeri Mwangi"
+    timeout: 20000
+- assertVisible: "Android engineer, Nairobi"
+- assertVisible: "Organising team volunteer"
+- takeScreenshot: 01-profile
+
+# 02: badges. The grid reads each badge as earned or locked.
+- scrollUntilVisible:
+    element: "First talk, locked. Give your first talk"
+    direction: DOWN
+    timeout: 60000
+- scrollUntilVisible:
+    element: "5-meetup streak, earned. Five meetups in a row"
+    direction: DOWN
+    timeout: 60000
+- takeScreenshot: 02-badges
+
+# 03: the end of the screen.
+- scrollUntilVisible:
+    element: "Signed in as @njeri-mwangi"
+    direction: DOWN
+    timeout: 60000
+- takeScreenshot: 03-account
+
+# 04: the topics sheet. "Ktor plugins" isn't a topic yet, so the sheet offers to add it.
+- scrollUntilVisible:
+    element: "Edit topics"
+    direction: UP
+    timeout: 60000
+- tapOn: "Edit topics"
+- extendedWaitUntil:
+    visible: "Update your topics"
+    timeout: 20000
+- assertVisible: "3 topics selected"
+- takeScreenshot: 04-topics
+- tapOn: "Search topics"
+- inputText: "Ktor plugins"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Add “Ktor plugins”"
+    direction: DOWN
+    timeout: 60000
+- takeScreenshot: 05-add-topic
+- tapOn: "Add “Ktor plugins”"
+- scrollUntilVisible:
+    element: "YOUR TOPICS"
+    direction: DOWN
+    timeout: 60000
+- takeScreenshot: 06-own-topic
+- tapOn: "Save topics"
+
+# 07: the new topic is on the profile.
+- extendedWaitUntil:
+    notVisible: "Update your topics"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Ktor plugins"
+    direction: DOWN
+    timeout: 60000
+- assertVisible: "4 TRACKS"
+- takeScreenshot: 07-topic-saved
+
+# 08: edit profile. A LinkedIn value that isn't a profile link shows its error and saves nothing.
+- scrollUntilVisible:
+    element: "Edit profile"
+    direction: UP
+    timeout: 60000
+- tapOn: "Edit profile"
+- extendedWaitUntil:
+    visible: "About you"
+    timeout: 20000
+- takeScreenshot: 08-edit
+- scrollUntilVisible:
+    element: "linkedin.com/in/yourname"
+    direction: DOWN
+    timeout: 60000
+- tapOn:
+    below: "LinkedIn"
+    above: "linkedin.com/in/yourname"
+- inputText: "njeri"
+- hideKeyboard
+- tapOn: "Save changes"
+- scrollUntilVisible:
+    element: "Enter a LinkedIn profile link.*"
+    direction: DOWN
+    timeout: 60000
+- takeScreenshot: 09-invalid-link
+
+# 10: leaving with changes asks first.
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible: "Discard changes\\?"
+    timeout: 20000
+- takeScreenshot: 10-discard
+- tapOn: "Keep editing"
+
+# 11: fix the link, turn on "Open to collaborate" and save.
+- scrollUntilVisible:
+    element: "Enter a LinkedIn profile link.*"
+    direction: DOWN
+    timeout: 60000
+- runFlow:
+    file: ../subflows/type-in-field.yaml
+    env:
+      FIELD_LABEL: "LinkedIn"
+      FIELD_BELOW: "Enter a LinkedIn profile link.*"
+      TEXT: "linkedin.com/in/njeri"
+- scrollUntilVisible:
+    element: ".*Open to collaborate.*"
+    direction: DOWN
+    timeout: 60000
+- tapOn: ".*Open to collaborate.*"
+- tapOn: "Save changes"
+- extendedWaitUntil:
+    visible: "Profile updated"
+    timeout: 20000
+- assertVisible: "LinkedIn"
+- assertVisible: "Open to collaborate"
+- takeScreenshot: 11-saved

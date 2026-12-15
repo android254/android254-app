@@ -29,7 +29,7 @@ The script never builds or installs the app. Install the app first:
 
 ```bash
 scripts/screenshots.sh -d <serial>                     # every flow, light and dark, 100% and 200% font
-scripts/screenshots.sh -d <serial> --flow submit-talk  # one flow (repeatable); flows: submit-talk, panel-talk, panel-invite, jobs, people, event-waitlist, session-detail
+scripts/screenshots.sh -d <serial> --flow submit-talk  # one flow (repeatable); flows: submit-talk, panel-talk, panel-invite, profile, jobs, people, event-waitlist, session-detail
 scripts/screenshots.sh -d <serial> --theme dark        # one theme (repeatable)
 scripts/screenshots.sh -d <serial> --font 2.0          # one font scale (repeatable)
 scripts/screenshots.sh -d <serial> --out <dir>         # output folder; a relative path starts at the repo root
