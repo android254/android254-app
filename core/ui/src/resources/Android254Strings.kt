@@ -176,6 +176,8 @@ object Android254Strings {
     val TalksSubmitSubmitFailed: StringResource get() = Res.string.talks_submit_submit_failed
     val TalksSubmitSubmitted: StringResource get() = Res.string.talks_submit_submitted
     val TalksSubmitSubmittedQueued: StringResource get() = Res.string.talks_submit_submitted_queued
+    val TalksSubmitChangesSaved: StringResource get() = Res.string.talks_submit_changes_saved
+    val TalksSubmitChangesSaveFailed: StringResource get() = Res.string.talks_submit_changes_save_failed
     val TalksStepPitch: StringResource get() = Res.string.talks_step_pitch
     val TalksStepContent: StringResource get() = Res.string.talks_step_content
     val TalksStepPanel: StringResource get() = Res.string.talks_step_panel

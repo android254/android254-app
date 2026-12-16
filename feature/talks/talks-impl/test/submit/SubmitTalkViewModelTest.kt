@@ -6,8 +6,12 @@ import ke.kotlinke.android254.core.domain.common.SyncStatus
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.people.summary
+import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.result.getOrNull
+import ke.kotlinke.android254.core.domain.result.map
+import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
 import ke.kotlinke.android254.core.domain.talks.PanelRole
@@ -22,6 +26,7 @@ import ke.kotlinke.android254.core.testing.fakes.FakeTalkSubmissionRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeTopicRepository
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
+import ke.kotlinke.android254.feature.talks.api.TalkDetailsKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
@@ -37,6 +42,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 
 class SubmitTalkViewModelTest {
     @BeforeTest
@@ -533,6 +541,200 @@ class SubmitTalkViewModelTest {
         viewModel.onEvent(SubmitTalkEvent.Continue)
     }
 
+    @Test
+    fun `the mode follows the opened talk`() =
+        runTest {
+            assertEquals(SubmitMode.NewTalk, viewModel(draft = Fixtures.draftTalk, openById = false).state.value.mode)
+            assertEquals(SubmitMode.Draft, viewModel(draft = Fixtures.draftTalk).state.value.mode)
+            assertEquals(SubmitMode.EditSubmitted, viewModel(draft = Fixtures.submittedTalk).state.value.mode)
+        }
+
+    @Test
+    fun `a talk that was decided opens Your talk instead`() =
+        runTest {
+            val accepted = viewModel(draft = Fixtures.acceptedTalk)
+            val declined = viewModel(draft = Fixtures.declinedTalk)
+
+            assertEquals(SubmitTalkEffect.ReplaceWith(TalkDetailsKey(Fixtures.acceptedTalk.id.value)), accepted.effects.flow.first())
+            assertEquals(SubmitTalkEffect.ReplaceWith(TalkDetailsKey(Fixtures.declinedTalk.id.value)), declined.effects.flow.first())
+        }
+
+    @Test
+    fun `editing a submitted talk saves no draft along the way`() =
+        runTest {
+            val talks = FakeTalkSubmissionRepository(FakeSession(), submissions = listOf(Fixtures.submittedTalk))
+            val analytics = RecordingAnalytics()
+            val viewModel = viewModel(draft = Fixtures.submittedTalk, talks = talks, analytics = analytics)
+
+            viewModel.onEvent(SubmitTalkEvent.TitleChanged("A new title"))
+            viewModel.onEvent(SubmitTalkEvent.Continue)
+            viewModel.onEvent(SubmitTalkEvent.SaveDraft)
+
+            assertEquals(SubmitTalkStep.Content, viewModel.state.value.currentStep)
+            assertEquals(
+                Fixtures.submittedTalk.title,
+                talks
+                    .observeSubmission(Fixtures.submittedTalk.id)
+                    .first()
+                    .getOrNull()
+                    ?.title,
+            )
+            assertTrue(analytics.events.none { it.event == "talk_draft_saved" })
+            assertTrue(effectsAfterSubmit(viewModel).isEmpty())
+        }
+
+    @Test
+    fun `an edit is tracked against the loaded talk`() =
+        runTest {
+            val viewModel = viewModel(draft = Fixtures.submittedTalk)
+            assertFalse(viewModel.state.value.hasUnsavedChanges)
+
+            viewModel.onEvent(SubmitTalkEvent.TitleChanged("A new title"))
+            assertTrue(viewModel.state.value.hasUnsavedChanges)
+
+            viewModel.onEvent(SubmitTalkEvent.TitleChanged(Fixtures.submittedTalk.title))
+            assertFalse(viewModel.state.value.hasUnsavedChanges)
+        }
+
+    @Test
+    fun `saving the changes leaves for Your talk with a toast`() =
+        runTest {
+            val talks = FakeTalkSubmissionRepository(FakeSession(), submissions = listOf(Fixtures.submittedTalk))
+            val viewModel = viewModel(draft = Fixtures.submittedTalk, talks = talks)
+            viewModel.onEvent(SubmitTalkEvent.TitleChanged("A new title"))
+            goToLastStep(viewModel)
+
+            viewModel.onEvent(SubmitTalkEvent.Submit)
+
+            assertEquals(
+                listOf(
+                    SubmitTalkEffect.ShowToast(SubmitTalkMessage.ChangesSaved),
+                    SubmitTalkEffect.ReplaceWith(TalkDetailsKey(Fixtures.submittedTalk.id.value)),
+                ),
+                effectsAfterSubmit(viewModel),
+            )
+            val saved = talks.observeSubmission(Fixtures.submittedTalk.id).first().getOrNull()
+            assertEquals("A new title", saved?.title)
+            assertFalse(viewModel.state.value.saving)
+        }
+
+    @Test
+    fun `changes that are queued also leave for Your talk`() =
+        runTest {
+            val fake = FakeTalkSubmissionRepository(FakeSession(), submissions = listOf(Fixtures.submittedTalk))
+            val queueing =
+                object : TalkSubmissionRepository by fake {
+                    override suspend fun saveChanges(submission: TalkSubmission): DomainResult<TalkSubmission> = fake.saveChanges(submission).map { it.copy(sync = SyncStatus.Pending) }
+                }
+            val viewModel = viewModel(draft = Fixtures.submittedTalk, talks = queueing)
+            viewModel.onEvent(SubmitTalkEvent.TitleChanged("A new title"))
+            goToLastStep(viewModel)
+
+            viewModel.onEvent(SubmitTalkEvent.Submit)
+
+            assertEquals(
+                listOf(
+                    SubmitTalkEffect.ShowToast(SubmitTalkMessage.ChangesSaved),
+                    SubmitTalkEffect.ReplaceWith(TalkDetailsKey(Fixtures.submittedTalk.id.value)),
+                ),
+                effectsAfterSubmit(viewModel),
+            )
+        }
+
+    @Test
+    fun `a missing field jumps to its step with its error`() =
+        runTest {
+            val viewModel = viewModel(draft = Fixtures.submittedTalk)
+            viewModel.onEvent(SubmitTalkEvent.AbstractChanged("   "))
+            goToLastStep(viewModel)
+
+            viewModel.onEvent(SubmitTalkEvent.Submit)
+
+            assertEquals(SubmitTalkStep.Content, viewModel.state.value.currentStep)
+            assertEquals(setOf(TalkField.Abstract), viewModel.state.value.fieldErrors)
+            assertTrue(effectsAfterSubmit(viewModel).none { it is SubmitTalkEffect.ReplaceWith })
+        }
+
+    @Test
+    fun `a failed save shows Save failed and stays`() =
+        runTest {
+            val conditions = FakeConditions()
+            val viewModel = viewModel(draft = Fixtures.submittedTalk, conditions = conditions)
+            viewModel.onEvent(SubmitTalkEvent.TitleChanged("A new title"))
+            goToLastStep(viewModel)
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Network))
+
+            viewModel.onEvent(SubmitTalkEvent.Submit)
+
+            assertEquals(listOf<SubmitTalkEffect>(SubmitTalkEffect.ShowToast(SubmitTalkMessage.ChangesSaveFailed)), effectsAfterSubmit(viewModel))
+            assertEquals(SubmitTalkStep.Materials, viewModel.state.value.currentStep)
+            assertEquals("A new title", viewModel.state.value.title)
+            assertFalse(viewModel.state.value.saving)
+        }
+
+    @Test
+    fun `leaving with unsaved changes asks first, and Keep editing stays`() =
+        runTest {
+            val viewModel = viewModel(draft = Fixtures.submittedTalk)
+            viewModel.onEvent(SubmitTalkEvent.TitleChanged("A new title"))
+
+            viewModel.onEvent(SubmitTalkEvent.CancelClicked)
+            assertTrue(viewModel.state.value.showDiscardDialog)
+            viewModel.onEvent(SubmitTalkEvent.KeepEditingClicked)
+
+            assertFalse(viewModel.state.value.showDiscardDialog)
+            assertEquals("A new title", viewModel.state.value.title)
+            assertTrue(effectsAfterSubmit(viewModel).isEmpty())
+        }
+
+    @Test
+    fun `back from the first step asks first, and Discard closes`() =
+        runTest {
+            val viewModel = viewModel(draft = Fixtures.submittedTalk)
+            viewModel.onEvent(SubmitTalkEvent.TitleChanged("A new title"))
+
+            viewModel.onEvent(SubmitTalkEvent.Back)
+            assertTrue(viewModel.state.value.showDiscardDialog)
+            viewModel.onEvent(SubmitTalkEvent.DiscardClicked)
+
+            assertFalse(viewModel.state.value.showDiscardDialog)
+            assertEquals(listOf<SubmitTalkEffect>(SubmitTalkEffect.Close), effectsAfterSubmit(viewModel))
+        }
+
+    @Test
+    fun `leaving without changes closes straight away`() =
+        runTest {
+            val viewModel = viewModel(draft = Fixtures.submittedTalk)
+
+            viewModel.onEvent(SubmitTalkEvent.CancelClicked)
+
+            assertFalse(viewModel.state.value.showDiscardDialog)
+            assertEquals(listOf<SubmitTalkEffect>(SubmitTalkEffect.Close), effectsAfterSubmit(viewModel))
+        }
+
+    @Test
+    fun `opening a submitted talk after the call closed shows Your talk`() =
+        runTest {
+            val afterClose = CallForSpeakers.closesAt + 1.hours
+            val viewModel =
+                viewModel(
+                    draft = Fixtures.submittedTalk,
+                    clock =
+                        object : Clock {
+                            override fun now(): Instant = afterClose
+                        },
+                )
+
+            assertEquals(
+                listOf<SubmitTalkEffect>(SubmitTalkEffect.ReplaceWith(TalkDetailsKey(Fixtures.submittedTalk.id.value))),
+                effectsAfterSubmit(viewModel),
+            )
+        }
+
+    private fun goToLastStep(viewModel: SubmitTalkViewModel) {
+        repeat(viewModel.state.value.steps.lastIndex) { viewModel.onEvent(SubmitTalkEvent.Continue) }
+    }
+
     /** The first toast sent after the last step's draft saves, which the Continue steps also send. */
     private suspend fun submitToast(viewModel: SubmitTalkViewModel): SubmitTalkEffect = viewModel.effects.flow.first { it != SubmitTalkEffect.ShowToast(SubmitTalkMessage.DraftSaved) }
 
@@ -563,7 +765,9 @@ class SubmitTalkViewModelTest {
         members: List<Member> = Fixtures.members,
         queueSubmits: Boolean = false,
         submitError: DomainError? = null,
-        talks: FakeTalkSubmissionRepository =
+        openById: Boolean = true,
+        clock: Clock = Clock.System,
+        talks: TalkSubmissionRepository =
             FakeTalkSubmissionRepository(
                 session,
                 submissions = listOf(draft),
@@ -573,11 +777,12 @@ class SubmitTalkViewModelTest {
             ),
     ): SubmitTalkViewModel =
         SubmitTalkViewModel(
-            submissionId = draft.id,
+            submissionId = draft.id.takeIf { openById },
             talks = talks,
             topics = FakeTopicRepository(session),
             members = FakeMemberRepository(session, members = members),
             analytics = analytics,
+            clock = clock,
         )
 }
 

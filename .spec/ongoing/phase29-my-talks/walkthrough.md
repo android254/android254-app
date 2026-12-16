@@ -2,34 +2,16 @@
 
 ## Current state
 
-- Done: tasks 1–12: the data layer, `StatusTimeline`, keys, the My talks screen, and the Your talk presentation,
-  ViewModel and screen.
-- Next: task 13 (Edit talk ViewModel; Sonnet).
-- To check by eye: the Your talk previews against the Figma frames listed in task 12, and TalkBack on the topic chips.
-- Always include `--include-module=shared` when a task adds a navigation entry: `AppModuleTest` counts them.
-- Turn limits: Sonnet also runs out of turns on screen tasks. Give UI tasks a code budget (~12 turns) and ask for a
-  report of what's left.
-- Koin: no test resolves ViewModels from Koin (`AppModuleTest` doesn't create any), so task 15's "make sure
-  AppModuleTest resolves" step needs a real resolution test or a device launch.
-- For task 9: rows are `List<MyTalkText>` parts (Verbatim, Text, Plural) to resolve and join with " · ". Dates use
-  `callClosesLabel` (`submit/PitchStep.kt`).
-- `MyTalksKey` has no screen yet (task 9). Home still opens the form with `SubmitTalkKey()` until task 15.
-- To check by eye: `StatusTimelinePreview` in Android Studio (connectors between steps, light, dark, 200%) against
-  Figma `2455:10586`.
-- Models: Haiku ran out of turns on both `core/data` tasks (2 and 4). Start tasks 6, 8, 11 and 13 on Sonnet; keep
-  Haiku for small UI and presentation tasks.
-- Until task 6: `SubmitTalkViewModel` calls `startSubmission()` with no ID, so the form always opens a new draft.
-- Turn limits: implementers hit their 25-turn limit with a build still running in the background. Tell them to run
-  the Check and lint in the foreground and report only after they finish.
-- Open: `Fixtures.scheduledTalk`'s slot uses invented event and session IDs (`event-nairobi-2027-02-meetup`,
-  `session-nairobi-2027-02-offline-sync`) that match no event fixture. Align them before task 11 (View session opens
-  `EventDetailKey(slot.eventId)`) and task 16 (demo screenshots).
-- `./kotlin build -p android` passes again (`profile-impl` fixed in task 12's fix round). Run it when a task changes
-  a shared model: Profile also reads talk statuses.
-- Known issues: `./kotlin test -m <module>` without `-p android` exits 1 because Xcode isn't set up for the iOS native
-  compile. Always pass `-p android`, as the task Checks do. Agents can't render previews: the repo has no
-  preview-to-image task (`scripts/screenshots.sh` runs Maestro on a device), so preview checks against Figma are
-  done by a person.
+- Done: tasks 1–13 (data layer, `StatusTimeline`, keys, My talks, Your talk, Edit talk ViewModel).
+- Next: task 14 (Edit talk screen). System back goes through the existing `Back` event (not `BackClicked`).
+- Turn limits: Sonnet runs out of turns on screen tasks; give UI tasks a ~12-turn code budget, run Check and lint in
+  the foreground, report what's left. Start ViewModel/data tasks on Sonnet.
+- Task 15: no test resolves ViewModels from Koin; "AppModuleTest resolves" needs a real resolution test or a device
+  launch. Always include `--include-module=shared` when a task adds a navigation entry.
+- Open: `Fixtures.scheduledTalk`'s slot IDs match no event fixture; align them before task 16's screenshots.
+- To check by eye: Your talk previews (task 12), `StatusTimelinePreview`, TalkBack on topic chips.
+- Known: always pass `-p android` (no Xcode). Agents can't render previews; Figma comparisons are for a person.
+  Run `./kotlin build -p android` when a shared model changes (Profile reads talk statuses).
 
 ## How to verify
 
@@ -52,6 +34,8 @@
   `2456:8580`, `2456:8635`, `2456:8680`, `2456:8734` and `2456:8822`.
 - Task 10: `./kotlin test -p android --include-module=talks-impl` (`TalkDetailsPresentationTest`: every R8 state).
 - Task 11: `./kotlin test -p android --include-module=talks-impl --include-module=shared` (`TalkDetailsViewModelTest`).
+- Task 13: `./kotlin test -p android --include-module=talks-impl` (`SubmitTalkViewModelTest`: modes, no draft saved
+  while editing, save success, queued, validation jump, failure, discard dialog, closed-call redirect).
 
 ## Changes by task
 
@@ -190,6 +174,24 @@
   changing what Profile shows.
 - Review notes: topic chips get `onClick = {}`, so they may read as tappable (check with TalkBack); previews still
   need comparing with the Figma frames by a person.
+
+### Task 13: Edit talk ViewModel
+- `SubmitTalkUiState.kt`: `SubmitMode` (`NewTalk`, `Draft`, `EditSubmitted`), `mode`, `hasUnsavedChanges`,
+  `showDiscardDialog`; events `CancelClicked`, `KeepEditingClicked`, `DiscardClicked`; effect `ReplaceWith`; messages
+  `ChangesSaved` and `ChangesSaveFailed`.
+- `SubmitTalkViewModel`: takes `clock: Clock = Clock.System` (no `TalksModule` change). In `EditSubmitted`, Continue only
+  advances, SaveDraft is ignored and the invite sheet opens without saving. The last step calls `saveChanges`
+  (`onSuccess`/`onFailure`). `hasUnsavedChanges` compares with a baseline taken after load.
+- Outside the file list: `SubmitTalkRoute.kt` handles `ReplaceWith` and the two toasts (`ChangesSaved` on the
+  app-scoped toast so it survives the close), with two new strings, "Changes saved. Reviewers see the new version." and
+  "Save failed". The reviewer accepted this: the `when`s must stay exhaustive.
+- The existing `Back` event is kept, not renamed to `BackClicked`; it goes through the discard check on step 1.
+  Task 14 wires system back to `Back`.
+- Accepted and Declined talks also send `ReplaceWith(TalkDetailsKey)` on open, since they can't be edited.
+- The queued case is tested with a delegating repository wrapper that returns `Pending`; the fake doesn't model it.
+  No "Save changes" analytics event.
+- Fix round: `saveChanges` handling moved to `onSuccess`/`onFailure`; new KDoc removed (only `@param`/`@property` kept).
+- Reviewer NOTE: `load()` still branches with `when (… startSubmission(…)) is DomainResult.Success` (pre-existing).
 
 ## Deviations from spec
 

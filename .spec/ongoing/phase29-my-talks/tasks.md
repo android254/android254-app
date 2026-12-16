@@ -179,13 +179,13 @@ Figma: Submitted `2455:10587`, Full scroll `2456:9916`, Dark `2456:9957`, Editin
 **Files:** `feature/talks/talks-impl/src/submit/SubmitTalkUiState.kt` (edit), `feature/talks/talks-impl/src/submit/SubmitTalkViewModel.kt` (edit), `feature/talks/talks-impl/test/submit/SubmitTalkViewModelTest.kt` (edit)
 **Pattern:** the submit handling in `feature/talks/talks-impl/src/submit/SubmitTalkViewModel.kt`
 
-- [ ] Add `mode: SubmitMode` (`NewTalk`, `Draft`, `EditSubmitted`) to the state, set from the loaded talk's status. In `EditSubmitted`, don't save drafts along the way, and track `hasUnsavedChanges` against the loaded talk.
-- [ ] The last step's action calls `saveChanges`: `Validation(field)` jumps to that field's step with its error; success (queued included) sends `ReplaceWith(TalkDetailsKey(id))` and the "Changes saved. Reviewers see the new version." toast; other failures show "Save failed".
-- [ ] Leaving (`BackClicked`/`CancelClicked`) with unsaved changes sets `showDiscardDialog`; `KeepEditingClicked` hides it, and `DiscardClicked` sends `Close`. Without changes, `Close` straight away.
-- [ ] Opening a submitted talk after `CallForSpeakers.closesAt` (fixed clock) sends `ReplaceWith(TalkDetailsKey(id))`.
-- [ ] Tests on fakes: mode for each status, no draft saved while editing, save success, queued, validation jump, failure, the discard dialog paths, and the closed-call redirect.
-- [ ] Check: `./kotlin test -p android --include-module=talks-impl`
-- [ ] Commit: `feat(talks): edit a submitted talk until the call closes`
+- [x] Add `mode: SubmitMode` (`NewTalk`, `Draft`, `EditSubmitted`) to the state, set from the loaded talk's status. In `EditSubmitted`, don't save drafts along the way, and track `hasUnsavedChanges` against the loaded talk.
+- [x] The last step's action calls `saveChanges`: `Validation(field)` jumps to that field's step with its error; success (queued included) sends `ReplaceWith(TalkDetailsKey(id))` and the "Changes saved. Reviewers see the new version." toast; other failures show "Save failed".
+- [x] Leaving (`BackClicked`/`CancelClicked`) with unsaved changes sets `showDiscardDialog`; `KeepEditingClicked` hides it, and `DiscardClicked` sends `Close`. Without changes, `Close` straight away.
+- [x] Opening a submitted talk after `CallForSpeakers.closesAt` (fixed clock) sends `ReplaceWith(TalkDetailsKey(id))`.
+- [x] Tests on fakes: mode for each status, no draft saved while editing, save success, queued, validation jump, failure, the discard dialog paths, and the closed-call redirect.
+- [x] Check: `./kotlin test -p android --include-module=talks-impl`
+- [x] Commit: `feat(talks): edit a submitted talk until the call closes`
 
 ### Task 14: Edit talk screen
 **Serves:** R10, NF1

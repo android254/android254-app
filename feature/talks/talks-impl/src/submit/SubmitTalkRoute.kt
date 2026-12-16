@@ -43,6 +43,8 @@ internal fun SubmitTalkRoute(submissionId: TalkSubmissionId? = null) {
     val submitFailedMessage = stringResource(Android254Strings.TalksSubmitSubmitFailed)
     val submittedMessage = stringResource(Android254Strings.TalksSubmitSubmitted)
     val submittedQueuedMessage = stringResource(Android254Strings.TalksSubmitSubmittedQueued)
+    val changesSavedMessage = stringResource(Android254Strings.TalksSubmitChangesSaved)
+    val changesSaveFailedMessage = stringResource(Android254Strings.TalksSubmitChangesSaveFailed)
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             SubmitTalkEffect.Close -> {
@@ -53,6 +55,11 @@ internal fun SubmitTalkRoute(submissionId: TalkSubmissionId? = null) {
                 // Pop the form and push its Talk details, so Back from the details goes to where the flow was opened.
                 navigator.goBack()
                 navigator.push(TalkDetailsKey(submissionId = effect.submissionId.value))
+            }
+
+            is SubmitTalkEffect.ReplaceWith -> {
+                navigator.goBack()
+                navigator.push(effect.key)
             }
 
             is SubmitTalkEffect.OpenInviteSheet -> {
@@ -67,11 +74,13 @@ internal fun SubmitTalkRoute(submissionId: TalkSubmissionId? = null) {
                         SubmitTalkMessage.SubmitFailed -> submitFailedMessage to ToastTone.Error
                         SubmitTalkMessage.Submitted -> submittedMessage to ToastTone.Success
                         SubmitTalkMessage.SubmittedQueued -> submittedQueuedMessage to ToastTone.Success
+                        SubmitTalkMessage.ChangesSaved -> changesSavedMessage to ToastTone.Success
+                        SubmitTalkMessage.ChangesSaveFailed -> changesSaveFailedMessage to ToastTone.Error
                     }
                 val toast = ToastMessage(message = text, tone = tone)
                 when (effect.message) {
                     // OpenDetails follows right away and pops this form, so these toasts have to outlive it.
-                    SubmitTalkMessage.Submitted, SubmitTalkMessage.SubmittedQueued -> toasts.showAppScoped(toast)
+                    SubmitTalkMessage.Submitted, SubmitTalkMessage.SubmittedQueued, SubmitTalkMessage.ChangesSaved -> toasts.showAppScoped(toast)
 
                     else -> toasts.show(toast)
                 }

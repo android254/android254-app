@@ -169,6 +169,8 @@
     <string name="talks_submit_submit_failed">Couldn’t submit your talk. Your edits are kept.</string>
     <string name="talks_submit_submitted">Talk submitted</string>
     <string name="talks_submit_submitted_queued">Talk submitted. We’ll send it when you’re back online.</string>
+    <string name="talks_submit_changes_saved">Changes saved. Reviewers see the new version.</string>
+    <string name="talks_submit_changes_save_failed">Save failed</string>
     <string name="talks_step_pitch">The pitch</string>
     <string name="talks_step_content">Content</string>
     <string name="talks_step_panel">Panel speakers</string>
