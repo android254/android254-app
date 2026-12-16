@@ -192,7 +192,7 @@ UI PRs attach light and dark screenshots from `scripts/screenshots.sh` run on a 
 
 ### Behaviour
 
-- **Chapter:** the chapter is the switcher's pick, or else the member's home chapter. A guest, or a member with no home chapter, gets the first chapter by name.
+- **Chapter:** the chapter is the switcher's pick, or else the member's home chapter. A guest, or a member with no home chapter, gets Nairobi.
 - **Greeting:** "Good morning", "Good afternoon" or "Good evening" by local hour (before 12, before 17, after). The member's first name follows when there is one. A guest sees the greeting alone.
 - **Next meetup:** taken from `observeNextEvent`, with:
   - the overline "UPCOMING MEETUP · <date>"

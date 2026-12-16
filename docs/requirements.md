@@ -405,7 +405,7 @@ What the app does today. This file describes current behaviour and is updated as
 
 ## Events (`feature/events`)
 
-- The Events tab shows the home chapter's events as a calendar, in week or month mode, above a list of the selected day's events filtered by Upcoming (`endsAt` at or after now) or Past.
+- The Events tab shows the home chapter's events, or Nairobi's for a guest, as a calendar, in week or month mode, above a list of the selected day's events filtered by Upcoming (`endsAt` at or after now) or Past.
 - The screen observes one window from Room: the first day of the month before the selected date's month to the last day of the month after it. The window is the same in both modes and changes only with the selected month. Selecting a date, moving a week or month and switching mode never call the network.
 - `refresh(chapterId)` runs when the home chapter arrives or changes, and on Retry. Skeletons show while a refresh runs and the window has no events. An offline note shows when the last refresh failed and the window has events. The error state shows when the home chapter failed to load, or the refresh failed and the window has no events. A changed home chapter replaces the window's events.
 - A day shows the round dot only when it has an event matching the filter, and the square workshop mark only when one of those events has a Workshop session. The "You're RSVP'd" badge and the workshop mark are worked out only for the window's events and update when RSVPs or sessions change.
@@ -452,7 +452,7 @@ What the app does today. This file describes current behaviour and is updated as
 
 - `:feature:home:home-api` holds `HomeKey`, Home's tab root; `:feature:home:home-impl` holds the screen, `HomeViewModel` and `homeModule`. The screen name is Home.
 - The top bar shows the logo and "Android254" (`LogoTopBar`), with no menu or bell.
-- The chapter is the member's home chapter, or the first chapter by name for a guest or a member with none. Its name shows as the overline ("NAIROBI CHAPTER ⌄"). The overline is a button that opens the Chapters sheet. TalkBack reads it as "Change chapter, Nairobi chapter".
+- The chapter is the member's home chapter, or Nairobi for a guest or a member with none (the first chapter by name when Nairobi isn't listed). Home and Events share this rule (`observeShownChapter`). Its name shows as the overline ("NAIROBI CHAPTER ⌄"). The overline is a button that opens the Chapters sheet. TalkBack reads it as "Change chapter, Nairobi chapter".
 - Chapters sheet (`HomeChapterSheet`):
   - **Your home chapter** lists the city chapters by name as `RadioListItem`s ("1,240 members · Next meetup Sat 24 Jan", or "Next meetup TBC" from each chapter's `observeNextEvent`), with the home chapter selected. Picking one calls `setHomeChapter`, and Home moves to it.
   - **Also follow** lists every other chapter with "N members" and an Outlined Follow or Tonal ✓ Following button (`followChapter` / `unfollowChapter`).
