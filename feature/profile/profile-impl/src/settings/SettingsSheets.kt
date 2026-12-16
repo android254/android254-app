@@ -33,6 +33,12 @@ internal fun ThemeDomain.label(): StringResource =
         ThemeDomain.Dark -> Android254Strings.SettingsThemeDark
     }
 
+private fun ThemeDomain.optionLabel(): StringResource =
+    when (this) {
+        ThemeDomain.System -> Android254Strings.SettingsThemeSystemOption
+        ThemeDomain.Light, ThemeDomain.Dark -> label()
+    }
+
 internal fun networkLabel(showInNetwork: Boolean): StringResource =
     when {
         showInNetwork -> Android254Strings.SettingsNetworkEveryone
@@ -124,7 +130,7 @@ private fun ColumnScope.ThemeSheetBody(
     SheetOptions {
         ThemeDomain.entries.forEach { option ->
             RadioListItem(
-                headline = stringResource(option.label()),
+                headline = stringResource(option.optionLabel()),
                 supporting =
                     stringResource(Android254Strings.SettingsThemeSystemBody).takeIf { option == ThemeDomain.System },
                 selected = option == theme,

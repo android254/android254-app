@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-17):** Defined push devices, the push payload and notification settings, and moved them out of Planned areas. They are Pending.
 - **v0.1, draft (2026-12-16):** The three notification endpoints are Live. `Notification.type` gains `EVENT_CANCELLED`, and the section says which types are sent today. The app shows an unknown `type` as `GENERAL` and an unknown `target` as `NONE`.
 - **v0.1, draft (2026-12-16):** Added `DELETE /v1/me`, which deletes the signed-in member's account and data, and removed account deletion from Planned areas.
 - **v0.1, draft (2026-12-15):** Members can create topics: `PUT /v1/me/topics` takes an optional `newTopics`, `Topic` gains `isCustom`, and `Member` gains `customTopics`. `GET /v1/topics` and trending topics leave created topics out. `Member` and `ProfileUpdate` gain `location`, `showInNetwork` and `openToCollaborate`, and `ProfileUpdate` gains `acceptsMentees`. Added `GET /v1/me/activity`, with the journey numbers and badges. A member who turns off `showInNetwork` isn't in `GET /v1/members` results for others.
@@ -689,6 +690,40 @@ Three types are sent today, all with an `EVENT` target. Each other type starts w
 | `WAITLIST_PROMOTED` | When a spot opens at an upcoming event | The member who got the spot |
 | `EVENT_CANCELLED` | When an upcoming event is cancelled | Members who are going or waitlisted |
 
+### Push and notification settings
+
+Pending: none of these are built yet. They come with #83 and #89.
+
+| Method and path | Request | Response | Errors | Repository |
+| --- | --- | --- | --- | --- |
+| `POST /v1/devices` | **Token.** `{ "token": "<Firebase token>", "platform": "ANDROID" }`; `platform` is `ANDROID` or `IOS` | `200` with `{ "id": "dev_01" }` | `VALIDATION_FAILED` (`token` or `platform`) | `PushTokenRegistrar.register(token)` |
+| `DELETE /v1/devices/{id}` | **Token.** none | `204` | `NOT_FOUND`, also for another member's device | None yet |
+| `GET /v1/me/notification-settings` | **Token.** none | `NotificationSettings` | `UNAUTHORIZED` | None yet |
+| `PUT /v1/me/notification-settings` | **Token.** `NotificationSettings`, with every field | Updated `NotificationSettings` | `VALIDATION_FAILED` (`field` names the bad field) | None yet |
+
+- **Registering:** sending the same token again returns the same `id`. A token that belonged to another member moves to the caller, so a shared phone only gets the pushes of whoever is signed in.
+- **Removing:** the app calls `DELETE` before it signs out, while it still has a session. Deleting the account removes its devices. The backend deletes a token that Firebase reports as gone.
+- **Settings:** they belong to the member, not the device. They only decide what is pushed, so the inbox always has everything.
+
+Every notification in the table above is also sent as a push, unless the member turned that kind off. Both platforms go through Firebase. `title` and `body` are the inbox item's own text, and `data` holds what the app needs to open it:
+
+```json
+{
+  "notification": { "title": "You're off the waitlist", "body": "<the inbox item's body>" },
+  "data": {
+    "notificationId": "not_01",
+    "type": "WAITLIST_PROMOTED",
+    "target": "{\"type\":\"EVENT\",\"id\":\"evt_2701\"}"
+  }
+}
+```
+
+Firebase only allows text values in `data`, so `target` is a `NotificationTarget` written as a JSON string. Tapping the push opens the target and marks `notificationId` as read. An unknown `type` or `target` is handled as in the inbox.
+
+`NotificationSettings` follows Figma's "Settings / Notifications" screen, with only the switches whose notifications are sent today. `talks`, `mentors`, `content` and `jobs` join when their features send something. In Figma, `content` and `jobs` start off.
+
+**Open:** when reminders go out. Figma's settings offer "1 day + 1 hour", but its inbox shows "Meetup in 3 days", which is what the backend sends. The "Remind me" choice waits for that decision.
+
 ### Models
 
 `TalkSubmission`:
@@ -803,6 +838,17 @@ A `409` reply (invite expired or already answered) uses the error body:
 
 `NotificationTarget` cases: `{ "type": "EVENT", "id": "evt_2701" }`, `{ "type": "SESSION", "eventId": "evt_2701", "sessionId": "ses_01" }`, `{ "type": "TALK_SUBMISSION", "id": "tsb_01" }`, `{ "type": "JOB", "id": "job_12" }`, `{ "type": "MEMBER", "id": "mem_07" }`, `{ "type": "TOPIC", "id": "top_compose" }`, `{ "type": "NONE" }`.
 
+`NotificationSettings`, all `true` until the member changes them:
+
+```json
+{
+  "meetupReminders": true,
+  "events": true
+}
+```
+
+`meetupReminders` controls the push for `MEETUP_REMINDER`. `events` controls `WAITLIST_PROMOTED` and `EVENT_CANCELLED`.
+
 ### Open questions (Call for Speakers)
 
 - **Panel rule:** a panel has exactly one moderator and 2 to 4 panelists. Panelists are the active invites (`PENDING` or `ACCEPTED`), not counting the submitter. The moderator is the submitter (`ownRole`) or one invitee with role `MODERATOR`. The app checks this before `submit`; the backend checks it on `submit` and on `panelists`. Confirm the counts and the `field` a missing moderator or panelist reports on `submit`.
@@ -848,8 +894,6 @@ These needs come from `README.md` → Features. Each has no domain model yet, so
 
 | Area | Rough endpoints | Feature (README) | Open |
 | --- | --- | --- | --- |
-| Push tokens | `POST /v1/devices`, `DELETE /v1/devices/{id}` | Notifications (3) | Payloads defined in that feature's first sub-issue. |
-| Notification settings | `GET /v1/me/notification-settings`, `PUT /v1/me/notification-settings` | Notifications (3), Profile & settings (8) | Payloads defined in that feature's first sub-issue. |
 | Meetup ratings and speaker feedback | `POST /v1/events/{id}/rating`, `GET /v1/sessions/{id}/feedback` | Events (5), Profile & settings (8) | Payloads defined in that feature's first sub-issue. |
 | Live poll votes | `POST /v1/sessions/{id}/poll/votes`, `GET /v1/sessions/{id}/poll` | Event day mode (4), Events (5) | Payloads defined in that feature's first sub-issue. |
 | Community content | `GET /v1/community/posts`, `POST /v1/community/posts` | Community (7) | Payloads defined in that feature's first sub-issue. |

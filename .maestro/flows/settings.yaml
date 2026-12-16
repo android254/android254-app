@@ -24,21 +24,21 @@ appId: ke.kotlinke.android254
 # 02: pick the light theme, then the dark one. The whole app follows at once.
 - tapOn: ".*Theme.*"
 - extendedWaitUntil:
-    visible: ".*Matches your phone.*"
+    visible: ".*Follows your phone.*"
     timeout: 20000
 - takeScreenshot: 02-theme-sheet
 - tapOn: "Light"
 - extendedWaitUntil:
-    notVisible: ".*Matches your phone.*"
+    notVisible: ".*Follows your phone.*"
     timeout: 20000
 - takeScreenshot: 03-light
 - tapOn: ".*Theme.*"
 - extendedWaitUntil:
-    visible: ".*Matches your phone.*"
+    visible: ".*Follows your phone.*"
     timeout: 20000
 - tapOn: "Dark"
 - extendedWaitUntil:
-    notVisible: ".*Matches your phone.*"
+    notVisible: ".*Follows your phone.*"
     timeout: 20000
 - takeScreenshot: 04-dark
 
