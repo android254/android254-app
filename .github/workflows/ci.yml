@@ -32,6 +32,14 @@ jobs:
           key: kotlin-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml', 'project.yaml') }}
           restore-keys: kotlin-${{ runner.os }}-
 
+      # Robolectric downloads its Android jars while the tests run, outside the toolchain's cache.
+      - name: Cache Robolectric
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('libs.versions.toml') }}
+          restore-keys: robolectric-${{ runner.os }}-
+
       # The Amper CLI can spin forever in a gzip decode while downloading dependencies,
       # so it never exits after the tests finish. A second run finds them on disk.
       - name: Run tests
