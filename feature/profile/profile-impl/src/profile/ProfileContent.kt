@@ -106,12 +106,13 @@ internal fun ProfileContent(
                     ProfileError(onRetry = { onEvent(ProfileEvent.RetryClicked) })
                 }
             }
-            if (!state.loading && (state.showDebugMenu || state.showPanelInvite)) {
+            if (!state.loading) {
                 ProfileDebugSection(
                     showDebugMenu = state.showDebugMenu,
                     showPanelInvite = state.showPanelInvite,
                     onDebugMenuClick = { onEvent(ProfileEvent.DebugMenuClicked) },
                     onPanelInviteClick = { onEvent(ProfileEvent.PanelInviteClicked) },
+                    onMyTalksClick = { onEvent(ProfileEvent.MyTalksClicked) },
                 )
             }
         }

@@ -205,13 +205,13 @@ Figma: Step 1 `2456:19469`, Step 4 `2456:19496`, Discard changes `2456:19510`.
 **Files:** `feature/home/home-impl/src/home/viewmodel/HomeViewModel.kt` (edit), `feature/home/home-impl/test/home/viewmodel/HomeViewModelTest.kt` (edit), `shared/src/navigation/PlaceholderRootViewModel.kt` (edit), `shared/src/navigation/PlaceholderScreens.kt` (edit), `shared/test/navigation/PlaceholderRootViewModelTest.kt` (edit), `shared/test/AppModuleTest.kt` (edit), `docs/architecture.md` (edit)
 **Pattern:** `PanelInviteDemoClicked` in `shared/src/navigation/PlaceholderRootViewModel.kt`
 
-- [ ] Home's Submit a talk shortcut sends `Navigate(MyTalksKey)`.
-- [ ] The Profile placeholder shows a "My talks" row (as it shows "Panel invite (demo)") that sends `Navigate(MyTalksKey)`.
+- [x] Home's Submit a talk shortcut sends `Navigate(MyTalksKey)`.
+- [x] The Profile placeholder shows a "My talks" row (as it shows "Panel invite (demo)") that sends `Navigate(MyTalksKey)`.
 - [ ] Make sure `AppModuleTest` resolves `MyTalksViewModel` and the changed `TalkDetailsViewModel`.
-- [ ] In `docs/architecture.md`, replace the decision "A submit lands on read-only Talk details; there's no My talks list yet" with one line on My talks, dated today.
-- [ ] Tests: `HomeViewModelTest` and `PlaceholderRootViewModelTest` assert `MyTalksKey`.
-- [ ] Check: `./kotlin test -p android --include-module=home-impl --include-module=shared`; on a device, Home → My talks → Start a new talk → Back
-- [ ] Commit: `feat(talks): open My talks from Home and Profile`
+- [x] In `docs/architecture.md`, replace the decision "A submit lands on read-only Talk details; there's no My talks list yet" with one line on My talks, dated today.
+- [x] Tests: `HomeViewModelTest` and `PlaceholderRootViewModelTest` assert `MyTalksKey`.
+- [x] Check: `./kotlin test -p android --include-module=home-impl --include-module=shared`; on a device, Home → My talks → Start a new talk → Back
+- [x] Commit: `feat(talks): open My talks from Home and Profile`
 
 ### Task 16: Screenshot flow and full checks
 **Serves:** R12

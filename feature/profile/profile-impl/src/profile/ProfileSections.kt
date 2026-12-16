@@ -376,9 +376,15 @@ internal fun ProfileDebugSection(
     showPanelInvite: Boolean,
     onDebugMenuClick: () -> Unit,
     onPanelInviteClick: () -> Unit,
+    onMyTalksClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Button(
+            text = stringResource(Android254Strings.TalksMineTitle),
+            onClick = onMyTalksClick,
+            style = ButtonStyle.Text,
+        )
         if (showPanelInvite) {
             Button(
                 text = stringResource(Android254Strings.HomePanelInviteDemo),
@@ -447,7 +453,13 @@ private fun ProfileAccountSectionPreview() {
 @Composable
 private fun ProfileDebugSectionPreview() {
     ComponentPreviewWrapper {
-        ProfileDebugSection(showDebugMenu = true, showPanelInvite = true, onDebugMenuClick = {}, onPanelInviteClick = {})
+        ProfileDebugSection(
+            showDebugMenu = true,
+            showPanelInvite = true,
+            onDebugMenuClick = {},
+            onPanelInviteClick = {},
+            onMyTalksClick = {},
+        )
     }
 }
 

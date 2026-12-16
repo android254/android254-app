@@ -2,12 +2,12 @@
 
 ## Current state
 
-- Done: tasks 1–14 (data layer, `StatusTimeline`, keys, My talks, Your talk, Edit talk ViewModel and screen).
-- Next: task 15 (Entry points). Then 16 (screenshot flow; needs a device, ask first).
+- Done: tasks 1–15 (data layer, `StatusTimeline`, keys, My talks, Your talk, Edit talk, entry points), except
+  task 15's `AppModuleTest` step (open: how to resolve the ViewModels; see task 15) and its device check.
+- Next: task 16 (screenshot flow; needs a device, ask first). Open: should Profile's My talks button show for guests?
 - Turn limits: Sonnet runs out of turns on screen tasks; give UI tasks a ~12-turn code budget, run Check and lint in
   the foreground, report what's left. Start ViewModel/data tasks on Sonnet.
-- Task 15: no test resolves ViewModels from Koin; "AppModuleTest resolves" needs a real resolution test or a device
-  launch. Always include `--include-module=shared` when a task adds a navigation entry.
+- Always include `--include-module=shared` when a task adds a navigation entry.
 - Open: `Fixtures.scheduledTalk`'s slot IDs match no event fixture; align them before task 16's screenshots.
 - To check by eye: Edit talk previews (task 14, incl. "Back" on later steps), Your talk previews (task 12), `StatusTimelinePreview`, TalkBack on topic chips.
 - Known: always pass `-p android` (no Xcode). Agents can't render previews; Figma comparisons are for a person.
@@ -38,6 +38,8 @@
   while editing, save success, queued, validation jump, failure, discard dialog, closed-call redirect).
 - Task 14: `./kotlin test -p android --include-module=talks-impl`; `./kotlin build -p android`; compare the edit-mode
   previews in `SubmitTalkContent.kt` with Figma `2456:19469`, `2456:19496` and `2456:19510`.
+- Task 15: `./kotlin test -p android --include-module=home-impl --include-module=shared --include-module=profile-impl`;
+  on a device, Home → My talks → Start a new talk → Back, and Profile → My talks.
 
 ## Changes by task
 
@@ -207,6 +209,20 @@
 - 11 `talks_edit_*` strings; three edit-mode previews (step 1, last step, dialog) in the existing provider.
 - Reviewer NOTEs: previews not compared with Figma `2456:19469`, `2456:19496`, `2456:19510` (a person must); check
   "Back" on later steps against step 4. The dialog preview may not render in a screenshot (`Dialog` window).
+
+### Task 15: Entry points
+- `HomeViewModel`: Submit a talk sends `Navigate(MyTalksKey)`; `HomeViewModelTest` asserts it.
+- The task's file list was stale: `PlaceholderRootViewModel` no longer exists (phase 32 replaced the Profile
+  placeholder). The "My talks" button went into `ProfileDebugSection` beside "Panel invite (demo)" as
+  `ProfileEvent.MyTalksClicked` (`ProfileUiState`, `ProfileViewModel`, `ProfileContent`, `ProfileSections`), using the
+  existing `TalksMineTitle` string, tested in `ProfileViewModelTest`.
+- `docs/architecture.md`: the "no My talks list yet" decision replaced with a dated (2026-12-16) My talks line.
+- Not done: the `AppModuleTest` resolution step. `TalkDetailsViewModel` fails to resolve on JVM (`SecureDataStore`
+  needs an Android `Context`), and `MyTalksViewModel` is `internal` to talks-impl. Needs a decision (Robolectric test
+  in `shared/test@android`, a fake store, or making the ViewModel public). Box left unticked.
+- On-device check (Home → My talks → Start a new talk → Back) skipped: needs permission to use a device.
+- Reviewer NOTE: `ProfileContent` now renders `ProfileDebugSection` for every non-loading state, so guests and the
+  error state get the button too; the section's name no longer matches what it holds.
 
 ## Deviations from spec
 
