@@ -71,10 +71,13 @@ class OfflineFirstTopicRepository(
             },
         )
 
-    override suspend fun setMyTopics(ids: List<TopicId>): DomainResult<Unit> =
+    override suspend fun setMyTopics(
+        ids: List<TopicId>,
+        newTopics: List<String>,
+    ): DomainResult<Unit> =
         write(
             strategy = WriteStrategy.Persistent,
-            remotePush = { topicsApi.setMyTopics(ids.map { it.value }) },
+            remotePush = { topicsApi.setMyTopics(ids.map { it.value }, newTopics) },
             onSynced = { dto -> storeViewerAndTopics(dto) },
             onNeedsAttention = {},
         ).toDomainResult().map { }
@@ -82,7 +85,7 @@ class OfflineFirstTopicRepository(
     /** Stores [dto] as the viewer and replaces the viewer's topics with its topic IDs, in one transaction. */
     private suspend fun storeViewerAndTopics(dto: MemberDto) {
         transactionRunner.inTransaction {
-            upsertViewer(memberDao, dto)
+            upsertViewer(memberDao, chapterTopicDao, dto)
             chapterTopicDao.replaceMyTopics(dto.topicIds)
         }
     }

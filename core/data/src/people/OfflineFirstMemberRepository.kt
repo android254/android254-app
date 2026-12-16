@@ -124,23 +124,18 @@ class OfflineFirstMemberRepository(
 
     /** Stores [dto] as the signed-in member, in one transaction with the viewer row. */
     private suspend fun storeViewer(dto: MemberDto) {
-        transactionRunner.inTransaction { upsertViewer(memberDao, dto) }
+        transactionRunner.inTransaction { upsertViewer(memberDao, chapterTopicDao, dto) }
     }
 
     /** Stores [dto] without changing who the viewer is. */
     private suspend fun storeMember(dto: MemberDto) {
-        upsertMember(dto)
-    }
-
-    private suspend fun upsertMember(dto: MemberDto) {
-        val graph = dto.toEntities()
-        memberDao.upsertMember(graph.member, graph.links, graph.tags, graph.chapterIds, graph.topicIds)
+        transactionRunner.inTransaction { upsertMember(memberDao, chapterTopicDao, dto) }
     }
 
     /** Stores one search page's members and their summaries in one transaction, then returns them as domain members. */
     private suspend fun storeSearchPage(items: List<MemberDto>): List<Member> {
         transactionRunner.inTransaction {
-            items.forEach { upsertMember(it) }
+            items.forEach { upsertMember(memberDao, chapterTopicDao, it) }
             memberDao.upsertSummaries(items.map { it.toSummaryEntity() })
         }
         return items.map { loadMember(it.id) }

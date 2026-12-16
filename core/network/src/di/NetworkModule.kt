@@ -1,6 +1,8 @@
 package ke.kotlinke.android254.core.network.di
 
 import io.ktor.client.HttpClient
+import ke.kotlinke.android254.core.network.activity.GetMyActivity
+import ke.kotlinke.android254.core.network.activity.GetMyActivityImpl
 import ke.kotlinke.android254.core.network.attendance.CheckInApi
 import ke.kotlinke.android254.core.network.attendance.KtorCheckInApi
 import ke.kotlinke.android254.core.network.attendance.KtorRsvpApi
@@ -54,4 +56,5 @@ val networkModule: Module =
         singleOf(::KtorConnectionsApi) { bind<ConnectionsApi>() }
         singleOf(::KtorTalkSubmissionsApi) { bind<TalkSubmissionsApi>() }
         singleOf(::KtorNotificationsApi) { bind<NotificationsApi>() }
+        singleOf(::GetMyActivityImpl) { bind<GetMyActivity>() }
     }

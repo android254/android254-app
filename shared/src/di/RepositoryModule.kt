@@ -80,7 +80,12 @@ val repositoryModule =
                 else -> get<OfflineFirstRsvpRepository>()
             }
         }
-        single<TalkSubmissionRepository> { FakeTalkSubmissionRepository(get(), conditions = get()) }
+        single<TalkSubmissionRepository> {
+            when {
+                get<DemoModeSwitch>().enabled -> FakeTalkSubmissionRepository(get(), conditions = get())
+                else -> FakeTalkSubmissionRepository(get(), submissions = emptyList(), conditions = get())
+            }
+        }
         single<TopicRepository> {
             when {
                 get<DemoModeSwitch>().enabled -> FakeTopicRepository(get(), conditions = get())

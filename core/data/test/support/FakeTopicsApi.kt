@@ -23,5 +23,8 @@ class FakeTopicsApi : TopicsApi {
 
     override suspend fun getMyTopics(): NetworkResult<ItemsDto<TopicDto>> = getMyTopicsReplies.next()
 
-    override suspend fun setMyTopics(topicIds: List<String>): NetworkResult<MemberDto> = setMyTopicsReplies.next()
+    override suspend fun setMyTopics(
+        topicIds: List<String>,
+        newTopics: List<String>,
+    ): NetworkResult<MemberDto> = setMyTopicsReplies.next()
 }

@@ -7,18 +7,20 @@ import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.navigation.savedStateConfigurationOf
 import ke.kotlinke.android254.feature.events.api.EventDetailKey
 import ke.kotlinke.android254.feature.events.api.eventsKeyRegistration
+import ke.kotlinke.android254.feature.profile.api.ProfileKey
+import ke.kotlinke.android254.feature.profile.api.profileKeyRegistration
 import kotlinx.serialization.PolymorphicSerializer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class AppKeysSavedStateTest {
     private val serializer = PolymorphicSerializer(NavKey::class)
-    private val savedStateConfiguration = savedStateConfigurationOf(listOf(appKeyRegistration, eventsKeyRegistration))
+    private val savedStateConfiguration = savedStateConfigurationOf(listOf(appKeyRegistration, eventsKeyRegistration, profileKeyRegistration))
     private val keys: List<NavKey> =
         listOf(
             EventsRoot,
             CommunityRoot,
-            ProfileRoot,
+            ProfileKey,
             PlaceholderDetail(TopLevelDestination.Events, 2),
             EventDetailKey("evt_2701"),
             PlaceholderSupporting(TopLevelDestination.Community),

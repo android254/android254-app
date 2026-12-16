@@ -31,8 +31,12 @@ interface TopicsApi {
      * `PUT /v1/me/topics`: replaces the signed-in member's topics.
      *
      * @param topicIds the IDs of the topics to set. The backend rejects an unknown ID.
+     * @param newTopics names the member typed, which the backend finds or creates.
      */
-    suspend fun setMyTopics(topicIds: List<String>): NetworkResult<MemberDto>
+    suspend fun setMyTopics(
+        topicIds: List<String>,
+        newTopics: List<String> = emptyList(),
+    ): NetworkResult<MemberDto>
 }
 
 /** The Ktor-backed [TopicsApi]. Paths resolve under `/v1/` through the client's default request. */
@@ -57,11 +61,14 @@ internal class KtorTopicsApi(
             decode = { response -> response.body<ItemsDto<TopicDto>>() },
         )
 
-    override suspend fun setMyTopics(topicIds: List<String>): NetworkResult<MemberDto> =
+    override suspend fun setMyTopics(
+        topicIds: List<String>,
+        newTopics: List<String>,
+    ): NetworkResult<MemberDto> =
         safeRequest(
             block = {
                 client.put("me/topics") {
-                    setBody(SetMyTopicsRequestDto(topicIds))
+                    setBody(SetMyTopicsRequestDto(topicIds, newTopics))
                 }
             },
             decode = { response -> response.body<MemberDto>() },

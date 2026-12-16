@@ -14,7 +14,7 @@ async function listTopics(req: Request) {
   if (category !== null && !categories.has(category)) {
     throw invalid("category", "category must be STACK, ARCHITECTURE or EMERGING.");
   }
-  let query = publicClient().from("topics").select(topicColumns).order("name");
+  let query = publicClient().from("topics").select(topicColumns).eq("is_custom", false).order("name");
   if (category !== null) {
     query = query.eq("category", category);
   }

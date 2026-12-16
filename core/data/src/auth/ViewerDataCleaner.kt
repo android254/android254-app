@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.data.auth
 
+import ke.kotlinke.android254.core.local.activity.MemberActivityDao
 import ke.kotlinke.android254.core.local.attendance.MyAttendanceDao
 import ke.kotlinke.android254.core.local.community.ConnectionDao
 import ke.kotlinke.android254.core.local.community.JobDao
@@ -23,6 +24,7 @@ internal class ViewerDataCleanerImpl(
     private val connectionDao: ConnectionDao,
     private val notificationDao: NotificationDao,
     private val talkSubmissionDao: TalkSubmissionDao,
+    private val memberActivityDao: MemberActivityDao,
     private val appPreferences: AppPreferences,
 ) : ViewerDataCleaner {
     override suspend fun clear() {
@@ -34,6 +36,7 @@ internal class ViewerDataCleanerImpl(
             connectionDao.clearMine()
             notificationDao.clearMine()
             talkSubmissionDao.clearMine()
+            memberActivityDao.clearMine()
         }
         appPreferences.clearSavedSessions()
     }

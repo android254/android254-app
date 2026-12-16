@@ -148,6 +148,24 @@ class OfflineFirstTopicRepositoryTest : RobolectricTests() {
         }
 
     @Test
+    fun aCreatedTopicIsFollowedButStaysOutOfThePublicList() =
+        runTest {
+            val created = TopicDto(id = "top_flutter", name = "Flutter", isCustom = true)
+            topicsApi.getMyTopicsReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+            topicsApi.getTopicsReplies.enqueue(NetworkResult.Success(ItemsDto(listOf(topicDto("top_kotlin", "Kotlin")))))
+            topicsApi.setMyTopicsReplies.enqueue(
+                NetworkResult.Success(memberDto(topicIds = listOf("top_flutter")).copy(customTopics = listOf(created))),
+            )
+
+            repository.setMyTopics(emptyList(), listOf("Flutter"))
+            val everyone = repository.observeTopics().first { it.isNotEmpty() }
+            val mine = repository.observeMyTopics().first()
+
+            assertEquals(listOf(domainTopic("top_kotlin", "Kotlin")), everyone)
+            assertEquals(listOf(domainTopic("top_flutter", "Flutter").copy(isCustom = true)), mine)
+        }
+
+    @Test
     fun setMyTopicsWithAnUnknownTopicReturnsTheValidationFailure() =
         runTest {
             topicsApi.setMyTopicsReplies.enqueue(

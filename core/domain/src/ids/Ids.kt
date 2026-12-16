@@ -79,3 +79,8 @@ value class NotificationId(
 value class TagId(
     val value: String,
 )
+
+@JvmInline
+value class BadgeId(
+    val value: String,
+)

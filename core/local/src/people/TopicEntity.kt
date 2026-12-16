@@ -10,6 +10,7 @@ import androidx.room.PrimaryKey
  * @property name the topic's display name.
  * @property category the contract's category value as the backend sent it, or null.
  * @property description the topic's one-line summary, or null.
+ * @property isCustom whether a member created the topic, so it isn't in the public list.
  */
 @Entity(tableName = "topics")
 data class TopicEntity(
@@ -17,4 +18,5 @@ data class TopicEntity(
     val name: String,
     val category: String? = null,
     val description: String? = null,
+    val isCustom: Boolean = false,
 )

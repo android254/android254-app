@@ -145,6 +145,29 @@ class TopicsApiContractTest {
             )
         }
 
+    @Test
+    fun `PUT my topics sends the new topic names`() =
+        runTest {
+            val sent = mutableListOf<HttpRequestData>()
+            val api =
+                KtorTopicsApi(
+                    mockClient { request ->
+                        sent += request
+                        respondJson(MEMBER_JSON)
+                    },
+                )
+
+            api.setMyTopics(emptyList(), listOf("Flutter"))
+
+            assertEquals(
+                buildJsonObject {
+                    put("topicIds", buildJsonArray { })
+                    put("newTopics", buildJsonArray { add(JsonPrimitive("Flutter")) })
+                },
+                sent.single().jsonBody(),
+            )
+        }
+
     /** The request body as parsed JSON, so key order and whitespace don't matter. */
     private fun HttpRequestData.jsonBody(): JsonElement {
         val content = body as OutgoingContent.ByteArrayContent

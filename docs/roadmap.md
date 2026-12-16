@@ -256,7 +256,7 @@ gantt
 |---|---|---|
 | 1 · Member journey | Onboarding + sign-in | Welcome, GitHub sign-in, chapter, stack, how you build, what's next, complete. **Variant B only**; the A/B test comes after the MVP. |
 | | Home | Chapter switcher, greeting, next meetup, shortcuts, promo slot, trending topics, all states. |
-| | Profile + Settings | Profile, edit profile, theme sheet, notification and privacy settings, sign out, **account deletion**. Must keep a debug menu entry in debug builds (see Hardening). |
+| | Profile + Settings | Profile with own topics and badges, edit profile, theme sheet, notification and privacy settings, sign out, **account deletion**. Must keep a debug menu entry in debug builds (see Hardening). |
 | | Notifications | Inbox (Today / Earlier, filters), push handling, deep links to events. Depends on the backend sending pushes. |
 | 2 · The meetup | Events | Calendar and list, event detail, RSVP, cancel, waitlist, few seats left, session detail. |
 | | Event day + ticket | Event-day mode on Home, ticket QR, venue info and Wi-Fi copy, offline. |

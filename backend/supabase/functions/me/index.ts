@@ -5,6 +5,8 @@ import { failOn, type MemberContext, requireMember } from "../_shared/supabase.t
 
 const linkTypes = new Set(["GITHUB", "LINKEDIN", "X", "WEBSITE", "OTHER"]);
 const maxTopics = 50;
+const maxNewTopics = 10;
+const validationErrorCode = "AN422";
 
 serveEndpoints("me", [
   { method: "GET", path: "/me", handler: getMyProfile },
@@ -15,6 +17,7 @@ serveEndpoints("me", [
   { method: "GET", path: "/me/topics", handler: listMyTopics },
   { method: "PUT", path: "/me/topics", handler: replaceMyTopics },
   { method: "PUT", path: "/me/onboarding", handler: markOnboardingComplete },
+  { method: "GET", path: "/me/activity", handler: getMyActivity },
 ]);
 
 async function signedInMember(req: Request): Promise<MemberContext> {
@@ -46,6 +49,10 @@ async function updateMyProfile(req: Request) {
       bio: optionalText(body, "bio", 1000),
       links: profileLinks(body),
       open_to_work: body.openToWork ?? false,
+      ...(body.location === undefined ? {} : { location: optionalText(body, "location", 80) }),
+      ...optionalFlag(body, "showInNetwork", "show_in_network"),
+      ...optionalFlag(body, "openToCollaborate", "open_to_collaborate"),
+      ...optionalFlag(body, "acceptsMentees", "accepts_mentees"),
     })
     .eq("id", memberId);
   failOn(error);
@@ -98,9 +105,14 @@ async function listMyTopics(req: Request) {
 
 async function replaceMyTopics(req: Request) {
   const { client, memberId } = await signedInMember(req);
-  const ids = (await readJson(req)).topicIds;
+  const body = await readJson(req);
+  const ids = body.topicIds;
   if (!Array.isArray(ids) || ids.some((id) => typeof id !== "string") || ids.length > maxTopics) {
     throw invalid("topicIds", `topicIds must be a list of at most ${maxTopics} topic IDs.`);
+  }
+  const newTopics = body.newTopics ?? [];
+  if (!Array.isArray(newTopics) || newTopics.some((name) => typeof name !== "string") || newTopics.length > maxNewTopics) {
+    throw invalid("newTopics", `newTopics must be a list of at most ${maxNewTopics} names.`);
   }
   const unique = [...new Set(ids as string[])];
   if (unique.length > 0) {
@@ -110,7 +122,10 @@ async function replaceMyTopics(req: Request) {
       throw invalid("topicIds", "An unknown topic was selected.");
     }
   }
-  const { error } = await client.rpc("set_my_topics", { p_topic_ids: unique });
+  const { error } = await client.rpc("set_my_topics", { p_topic_ids: unique, p_new_topics: newTopics });
+  if (error?.code === validationErrorCode) {
+    throw invalid(error.details, error.message);
+  }
   failOn(error);
   return json(await loadMe(client, memberId));
 }
@@ -124,6 +139,33 @@ async function markOnboardingComplete(req: Request) {
     .is("onboarding_completed_at", null);
   failOn(error);
   return json(await loadMe(client, memberId));
+}
+
+async function getMyActivity(req: Request) {
+  const { client, memberId } = await signedInMember(req);
+  const [badges, earned] = await Promise.all([
+    client.from("badges").select("id, name, locked_text, earned_text, icon").order("position"),
+    client.from("member_badges").select("badge_id, earned_at").eq("member_id", memberId),
+  ]);
+  failOn(badges.error);
+  failOn(earned.error);
+  const earnedAt = new Map((earned.data ?? []).map((row) => [row.badge_id, new Date(row.earned_at).toISOString()]));
+  // Check-ins and mentorship have no tables yet, so nothing has been recorded for any member.
+  return json({
+    season: Number(new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "Africa/Nairobi" }).format(new Date())),
+    meetupsAttended: 0,
+    sessionsAttended: 0,
+    topicsExplored: 0,
+    topicCounts: [],
+    mentorship: { mentorCount: 0, requestCount: 0 },
+    badges: (badges.data ?? []).map((badge) => ({
+      id: badge.id,
+      name: badge.name,
+      description: earnedAt.has(badge.id) ? badge.earned_text : badge.locked_text,
+      icon: badge.icon,
+      earnedAt: earnedAt.get(badge.id) ?? null,
+    })),
+  });
 }
 
 async function requireChapter(client: MemberContext["client"], chapterId: string) {
@@ -145,6 +187,17 @@ function optionalText(body: Record<string, unknown>, field: string, max: number)
     throw invalid(field, `${field} can be at most ${max} characters.`);
   }
   return trimmed.length === 0 ? null : trimmed;
+}
+
+function optionalFlag(body: Record<string, unknown>, field: string, column: string): Record<string, boolean> {
+  const value = body[field];
+  if (value === undefined) {
+    return {};
+  }
+  if (typeof value !== "boolean") {
+    throw invalid(field, `${field} must be true or false.`);
+  }
+  return { [column]: value };
 }
 
 function profileLinks(body: Record<string, unknown>) {

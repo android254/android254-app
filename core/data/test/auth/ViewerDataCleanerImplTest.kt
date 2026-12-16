@@ -31,6 +31,7 @@ class ViewerDataCleanerImplTest : RobolectricTests() {
             connectionDao = database.connectionDao(),
             notificationDao = database.notificationDao(),
             talkSubmissionDao = database.talkSubmissionDao(),
+            memberActivityDao = database.memberActivityDao(),
             appPreferences = preferences,
         )
 

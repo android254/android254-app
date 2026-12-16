@@ -29,15 +29,15 @@ abstract class ChapterTopicDao {
         insertChapters(chapters)
     }
 
-    /** Emits every cached topic ordered by name, and re-emits on change. */
-    @Query("SELECT * FROM topics ORDER BY name ASC")
+    /** Emits every cached topic in the public list ordered by name, and re-emits on change. Topics members created are left out. */
+    @Query("SELECT * FROM topics WHERE isCustom = 0 ORDER BY name ASC")
     abstract fun observeTopics(): Flow<List<TopicEntity>>
 
     /** Returns the cached topics with the given IDs. Unknown IDs are skipped. */
     @Query("SELECT * FROM topics WHERE id IN (:ids)")
     abstract suspend fun topicsByIds(ids: List<String>): List<TopicEntity>
 
-    /** Replaces every cached topic with [topics] in one transaction, dropping topics missing from the list. */
+    /** Replaces the cached public list with [topics] in one transaction, dropping topics missing from it. Topics members created stay. */
     @Transaction
     open suspend fun replaceTopics(topics: List<TopicEntity>) {
         deleteAllTopics()
@@ -92,8 +92,8 @@ abstract class ChapterTopicDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     protected abstract suspend fun insertChapters(chapters: List<ChapterEntity>)
 
-    /** Deletes every cached topic. Used by [replaceTopics]. */
-    @Query("DELETE FROM topics")
+    /** Deletes every cached topic in the public list. Used by [replaceTopics]. */
+    @Query("DELETE FROM topics WHERE isCustom = 0")
     protected abstract suspend fun deleteAllTopics()
 
     /** Inserts or replaces topic rows. Used by [replaceTopics]. */

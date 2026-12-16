@@ -2,9 +2,16 @@ appId: ke.kotlinke.android254
 ---
 - runFlow: ../subflows/launch-home.yaml
 
-# 01: the demo invite, pending, opened from the Profile placeholder. Wait for the expiry
-# header before shooting.
+# 01: the demo invite, pending, opened from the end of the Profile screen (debug builds only).
+# Wait for the expiry header before shooting.
 - tapOn: "Profile"
+- extendedWaitUntil:
+    visible: "Njeri Mwangi"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Panel invite \\(demo\\)"
+    direction: DOWN
+    timeout: 90000
 - tapOn: "Panel invite \\(demo\\)"
 - extendedWaitUntil:
     visible: ".*expires in.*"
@@ -29,9 +36,10 @@ appId: ke.kotlinke.android254
 # dialog's confirm button alone (not the action-bar button or the member rows).
 - tapOn: "Leave panel"
 - extendedWaitUntil:
-    visible: "Panel invite \\(demo\\)"
-    timeout: 20000
-- extendedWaitUntil:
     visible: "You left the panel"
     timeout: 20000
 - takeScreenshot: 04-left
+- scrollUntilVisible:
+    element: "Panel invite \\(demo\\)"
+    direction: DOWN
+    timeout: 90000

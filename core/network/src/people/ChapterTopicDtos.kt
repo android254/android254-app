@@ -36,6 +36,7 @@ enum class ChapterKind {
  * @property category `STACK`, `ARCHITECTURE` or `EMERGING`, or null when the backend sends none. Kept as a string so
  * an unknown value doesn't fail decoding.
  * @property description the topic's one-line summary, or null when the backend sends none.
+ * @property isCustom whether a member created the topic. False when the payload omits it.
  */
 @Serializable
 data class TopicDto(
@@ -43,6 +44,7 @@ data class TopicDto(
     val name: String,
     val category: String? = null,
     val description: String? = null,
+    val isCustom: Boolean = false,
 )
 
 /**
@@ -71,8 +73,10 @@ data class SetHomeChapterRequestDto(
  * The body of `PUT /v1/me/topics`. It replaces the member's topics.
  *
  * @property topicIds the IDs of the topics the member picked.
+ * @property newTopics names the member typed. Absent when there are none.
  */
 @Serializable
 data class SetMyTopicsRequestDto(
     val topicIds: List<String>,
+    val newTopics: List<String> = emptyList(),
 )

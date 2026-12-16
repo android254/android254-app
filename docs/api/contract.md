@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-15):** Members can create topics: `PUT /v1/me/topics` takes an optional `newTopics`, `Topic` gains `isCustom`, and `Member` gains `customTopics`. `GET /v1/topics` and trending topics leave created topics out. `Member` and `ProfileUpdate` gain `location`, `showInNetwork` and `openToCollaborate`, and `ProfileUpdate` gains `acceptsMentees`. Added `GET /v1/me/activity`, with the journey numbers and badges. A member who turns off `showInNetwork` isn't in `GET /v1/members` results for others.
 - **v0.1, draft (2026-12-15):** The four check-in endpoints (`check-ins`, `check-ins/undo`, `check-in-summary` and `check-ins/recent`) are confirmed Pending. The app serves them from fakes until the backend adds them, and their shapes are checked against the DTOs with no change. `Member` gains `isOrganiser` (boolean, `false` when omitted), which lets a member check people in at events.
 - **v0.1, draft (2026-12-14):** Attendance and Home mark each endpoint Live or Pending. The three `/rsvp` endpoints are Live; the ticket and check-in endpoints are Pending, as `backend/supabase/functions/events/` serves only the RSVP and session routes. Home lists the event-day mode reads: the ticket card (Pending), now and next from sessions (Live), and venue, Wi-Fi and host from the event (Live). Payload shapes don't change.
 - **v0.1, draft (2026-12-14):** `Session` gains `topics` (`Topic` list), `takeaways` (`{ title, description? }` list) and `resources` (`{ kind, url?, detail? }` list, `kind` `SLIDES`, `DEMO_REPO` or `RECORDING`), each possibly empty and in server order. `Speaker` gains a nullable `tag`. The new data is public, like the rest of `Session`.
@@ -174,7 +175,7 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
 | `GET /v1/me/suggested-members` | **Token.** none | `{ "items": [ Member ] }`, at most 10 members the viewer isn't connected to | `UNAUTHORIZED` | `MemberRepository.observeSuggestions()`. **Pending.** |
 | `GET /v1/members/{id}/talks` | **Token.** none | `{ "items": [ MemberTalk ] }`; newest `startsAt` first | `NOT_FOUND`, `UNAUTHORIZED` | `MemberRepository.observeTalks(id)`. **Pending.** |
 | `POST /v1/members/{id}/mentorship-requests` | **Token.** none | `201` | `NOT_FOUND`, `VALIDATION_FAILED` (member doesn't accept mentees), `CONFLICT` (already requested), `UNAUTHORIZED` | `MemberRepository.requestMentorship(id)`. **Pending.** |
-| `PUT /v1/me` | **Token.** `ProfileUpdate`: `displayName`, `headline`, `bio`, `links`, `openToWork` | `Member` | `VALIDATION_FAILED` (for example a bad link URL, with `field` set to `links`) | `MemberRepository.updateProfile(update)` |
+| `PUT /v1/me` | **Token.** `ProfileUpdate`: `displayName`, `headline`, `bio`, `links`, `openToWork`, `location`, `showInNetwork`, `openToCollaborate`, `acceptsMentees` | `Member` | `VALIDATION_FAILED` (for example a bad link URL, with `field` set to `links`) | `MemberRepository.updateProfile(update)` |
 | `PUT /v1/me/home-chapter` | **Token.** `{ "chapterId": "chp_nairobi" }` | `Member` | `NOT_FOUND` (chapter), `VALIDATION_FAILED` (chapter cannot be a home chapter) | `ChapterRepository.setHomeChapter(id)` |
 | `PUT /v1/me/chapters/{chapterId}/follow` | **Token.** none | `Member` | `NOT_FOUND` | `ChapterRepository.followChapter(id)` |
 | `DELETE /v1/me/chapters/{chapterId}/follow` | **Token.** none | `Member` | `NOT_FOUND` | `ChapterRepository.unfollowChapter(id)` |
@@ -183,9 +184,12 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
 | `GET /v1/chapters/{chapterId}/trending-topics` | **Public.** none | `{ "items": [ TrendingTopic ] }`; ordered by `count`, highest first | `NOT_FOUND` | `TopicRepository.observeTrending(chapterId)` |
 | `PUT /v1/me/onboarding` | **Token.** none | `Member`, with `onboardingCompletedAt` set. Calling it again keeps the first time. | `UNAUTHORIZED` | `OnboardingRepository.completeOnboarding()` |
 | `GET /v1/me/topics` | **Token.** none | `{ "items": [ Topic ] }`; unordered | `UNAUTHORIZED` | `TopicRepository.observeMyTopics()` |
-| `PUT /v1/me/topics` | **Token.** `{ "topicIds": [ "top_compose" ] }` | `Member` | `VALIDATION_FAILED` (unknown topic ID, `field` `topicIds`) | `TopicRepository.setMyTopics(ids)` |
+| `PUT /v1/me/topics` | **Token.** `{ "topicIds": [ "top_compose" ], "newTopics": [ "Ktor plugins" ] }`; `newTopics` is optional | `Member` | `VALIDATION_FAILED` (unknown topic ID or more than 50 topics, `field` `topicIds`; a bad name or more than 10 created topics, `field` `newTopics`) | `TopicRepository.setMyTopics(ids, newTopics)` |
+| `GET /v1/me/activity` | **Token.** none | `MemberActivity` | `UNAUTHORIZED` | `MemberActivityRepository.observeActivity()` |
 
-`PUT /v1/me` replaces the profile. An omitted or `null` optional field (`headline`, `bio`) clears it.
+`PUT /v1/me` replaces the profile. An omitted or `null` optional field (`headline`, `bio`) clears it. `location`, `showInNetwork`, `openToCollaborate` and `acceptsMentees` are different: an omitted one is left unchanged, and an empty `location` clears it.
+
+`newTopics` are names the member typed. The backend trims them, and finds a topic by name without regard to case or repeated spaces before creating one, so members who type the same name share a topic. A name is 2 to 30 characters, has a letter or digit, and can't be a link. A member can have up to 10 created topics. One that no member has any more is deleted.
 
 `observeHomeChapter()` reads `homeChapterId` from `GET /v1/me`. It has no endpoint of its own.
 
@@ -207,7 +211,10 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
   "bio": null,
   "homeChapterId": "chp_nairobi",
   "followedChapterIds": ["chp_nairobi", "chp_online"],
-  "topicIds": ["top_compose", "top_kmp"],
+  "topicIds": ["top_compose", "top_kmp", "top_7f3a"],
+  "customTopics": [
+    { "id": "top_7f3a", "name": "Ktor plugins", "category": null, "description": null, "isCustom": true }
+  ],
   "links": [
     { "type": "GITHUB", "url": "https://github.com/zawadi" }
   ],
@@ -216,11 +223,42 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
   ],
   "acceptsMentees": true,
   "openToWork": false,
+  "location": "Nairobi",
+  "showInNetwork": true,
+  "openToCollaborate": false,
   "joinedOn": "2026-03-14",
   "onboardingCompletedAt": "2026-03-14T09:12:00Z",
   "isOrganiser": false
 }
 ```
+
+`customTopics`: the full `Topic` for each ID in `topicIds` that a member created, since `GET /v1/topics` doesn't list those. Empty when omitted.
+
+`location`: free text of up to 80 characters, or `null`. `showInNetwork`: whether others can find the member in search, `true` when omitted. `openToCollaborate`: adds the "Open to collaborate" tag, `false` when omitted.
+
+`MemberActivity`:
+
+```json
+{
+  "season": 2027,
+  "meetupsAttended": 8,
+  "sessionsAttended": 21,
+  "topicsExplored": 12,
+  "topicCounts": [ { "topicId": "top_compose", "count": 12 } ],
+  "mentorship": { "mentorCount": 1, "requestCount": 1 },
+  "badges": [
+    {
+      "id": "first_talk",
+      "name": "First talk",
+      "description": "Give your first talk",
+      "icon": "MIC",
+      "earnedAt": null
+    }
+  ]
+}
+```
+
+`topicCounts`: how many attended sessions covered each topic. `badges` is in display order, and `earnedAt` is `null` while a badge is locked. `description` says how to earn a locked badge, and what was done for an earned one. `icon`: `EVENT`, `BOLT`, `TRENDING_UP`, `MIC`, `SCHOOL`, `GROUPS`, `ROCKET`; the app shows a default for an unknown value. The numbers are 0 and the badges locked until check-ins, talks, connections and mentorship have tables.
 
 `isOrganiser`: whether the member can check people in at events. `false` when omitted.
 
@@ -270,6 +308,8 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
 `Topic.category`: `STACK`, `ARCHITECTURE`, `EMERGING`, the onboarding step a topic is offered in. It can be `null` for a topic that isn't an onboarding option, and the app treats `null` or an unknown value as no category.
 
 `Topic.description`: a one-line summary shown under the topic's name, such as "Declarative UI for Android". It can be `null`, and the app then shows the name alone.
+
+`Topic.isCustom`: whether a member created the topic. `false` when omitted.
 
 **Open:** Whether the backend stores `category` on topics. If it doesn't, the app groups topics itself behind the same field.
 
@@ -801,7 +841,6 @@ These needs come from `README.md` → Features. Each has no domain model yet, so
 | Community content | `GET /v1/community/posts`, `POST /v1/community/posts` | Community (7) | Payloads defined in that feature's first sub-issue. |
 | Sponsors directory and booth sharing | `GET /v1/sponsors`, `POST /v1/sponsor-booths/shares` | Community (7) | Payloads defined in that feature's first sub-issue. |
 | Sponsored challenges | `GET /v1/challenges/current`, `POST /v1/challenges/{id}/submissions` | Home (2), Profile & settings (8) | Payloads defined in that feature's first sub-issue. |
-| Badges | `GET /v1/me/badges` | Profile & settings (8) | Payloads defined in that feature's first sub-issue. |
 | Mentorship | `POST /v1/mentorship/requests`, `GET /v1/me/mentorships`, `PUT /v1/me/mentoring-settings` | Profile & settings (8) | Payloads defined in that feature's first sub-issue. |
 | Privacy settings | `GET /v1/me/privacy`, `PUT /v1/me/privacy` | Profile & settings (8) | Payloads defined in that feature's first sub-issue. |
 | Open to work and public profile | `PUT /v1/me/open-to-work`, `GET /v1/public/members/{id}` | Profile & settings (8) | Payloads defined in that feature's first sub-issue. |

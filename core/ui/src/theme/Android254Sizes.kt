@@ -224,6 +224,16 @@ object Android254Sizes {
 
     /** Side of the check drawn in a checked SelectableCard checkbox (Figma: Checkbox / Check, 14dp). */
     val selectableCheck = 14.dp
+
+    val achievementMinHeight = 182.dp
+    val achievementMedallion = 56.dp
+    val achievementIcon = 28.dp
+    val achievementDash = 4.dp
+    val achievementLock = 24.dp
+    val achievementLockBorder = 2.dp
+    val achievementLockOffset = 3.dp
+    val achievementLockRise = 6.dp
+    val achievementLockDrop = 4.dp
 }
 
 internal val LocalSizes = staticCompositionLocalOf { Android254Sizes }

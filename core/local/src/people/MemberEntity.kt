@@ -17,6 +17,9 @@ import androidx.room.PrimaryKey
  * @property acceptsMentees whether the member takes mentorship requests.
  * @property joinedOn the date the member joined, as ISO `LocalDate` text.
  * @property isOrganiser whether the member can check people in at events.
+ * @property location where the member is based, or null when they haven't said.
+ * @property showInNetwork whether others can find the member in search.
+ * @property openToCollaborate whether the member shows as open to collaborate.
  */
 @Entity(tableName = "members")
 data class MemberEntity(
@@ -31,4 +34,7 @@ data class MemberEntity(
     val acceptsMentees: Boolean,
     val joinedOn: String,
     val isOrganiser: Boolean,
+    val location: String? = null,
+    val showInNetwork: Boolean = true,
+    val openToCollaborate: Boolean = false,
 )
