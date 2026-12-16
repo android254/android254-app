@@ -2,7 +2,7 @@
 
 ## Current state
 
-PR 1 (tasks 1 to 4) is open as draft #235. Next: archive this phase's folder, then merge with the maintainer's OK.
+PR 1 (tasks 1 to 4) is #235. This folder was archived with it on 2026-12-16, before PR 2, so that nothing ongoing reaches `main`. PR 2 (tasks 5 to 8) picks up from here.
 
 - Left in task 4: the staging check after the merge, and production.
 - Not tested yet: the app against the real endpoints, and the daily reminder job firing by itself.
