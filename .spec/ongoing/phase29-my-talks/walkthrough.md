@@ -2,14 +2,14 @@
 
 ## Current state
 
-- Done: tasks 1–13 (data layer, `StatusTimeline`, keys, My talks, Your talk, Edit talk ViewModel).
-- Next: task 14 (Edit talk screen). System back goes through the existing `Back` event (not `BackClicked`).
+- Done: tasks 1–14 (data layer, `StatusTimeline`, keys, My talks, Your talk, Edit talk ViewModel and screen).
+- Next: task 15 (Entry points). Then 16 (screenshot flow; needs a device, ask first).
 - Turn limits: Sonnet runs out of turns on screen tasks; give UI tasks a ~12-turn code budget, run Check and lint in
   the foreground, report what's left. Start ViewModel/data tasks on Sonnet.
 - Task 15: no test resolves ViewModels from Koin; "AppModuleTest resolves" needs a real resolution test or a device
   launch. Always include `--include-module=shared` when a task adds a navigation entry.
 - Open: `Fixtures.scheduledTalk`'s slot IDs match no event fixture; align them before task 16's screenshots.
-- To check by eye: Your talk previews (task 12), `StatusTimelinePreview`, TalkBack on topic chips.
+- To check by eye: Edit talk previews (task 14, incl. "Back" on later steps), Your talk previews (task 12), `StatusTimelinePreview`, TalkBack on topic chips.
 - Known: always pass `-p android` (no Xcode). Agents can't render previews; Figma comparisons are for a person.
   Run `./kotlin build -p android` when a shared model changes (Profile reads talk statuses).
 
@@ -36,6 +36,8 @@
 - Task 11: `./kotlin test -p android --include-module=talks-impl --include-module=shared` (`TalkDetailsViewModelTest`).
 - Task 13: `./kotlin test -p android --include-module=talks-impl` (`SubmitTalkViewModelTest`: modes, no draft saved
   while editing, save success, queued, validation jump, failure, discard dialog, closed-call redirect).
+- Task 14: `./kotlin test -p android --include-module=talks-impl`; `./kotlin build -p android`; compare the edit-mode
+  previews in `SubmitTalkContent.kt` with Figma `2456:19469`, `2456:19496` and `2456:19510`.
 
 ## Changes by task
 
@@ -192,6 +194,19 @@
   No "Save changes" analytics event.
 - Fix round: `saveChanges` handling moved to `onSuccess`/`onFailure`; new KDoc removed (only `@param`/`@property` kept).
 - Reviewer NOTE: `load()` still branches with `when (… startSubmission(…)) is DomainResult.Success` (pre-existing).
+
+### Task 14: Edit talk screen
+- `SubmitTalkContent.kt`: in `EditSubmitted` mode, top bar "Edit talk", the "Submitted · Edit until …" badge under the
+  step header on every step, "Save changes" on the last step, and the `ConfirmDialog` ("Discard your changes?",
+  "Keep editing", destructive "Discard") driven by `showDiscardDialog`. `PitchStep.kt`: "Update your pitch" with the
+  R10 intro.
+- The bottom bar's secondary button in edit mode is "Cancel" (`CancelClicked`) on step 1 and "Back" (`Back`) on later
+  steps, replacing Save draft; the bar had no Back button to replace. `SubmitLayout.kt` is unchanged.
+- `SubmitTalkRoute.kt`: `NavigationBackHandler` sends `Back`, enabled only in edit mode. On a later step back goes one
+  step back; only leaving from step 1 asks to discard.
+- 11 `talks_edit_*` strings; three edit-mode previews (step 1, last step, dialog) in the existing provider.
+- Reviewer NOTEs: previews not compared with Figma `2456:19469`, `2456:19496`, `2456:19510` (a person must); check
+  "Back" on later steps against step 4. The dialog preview may not render in a screenshot (`Dialog` window).
 
 ## Deviations from spec
 

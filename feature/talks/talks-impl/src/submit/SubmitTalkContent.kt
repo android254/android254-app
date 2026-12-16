@@ -30,9 +30,12 @@ import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.domain.talks.TalkLevel
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.BottomActionBar
+import ke.kotlinke.android254.core.ui.components.ConfirmDialog
 import ke.kotlinke.android254.core.ui.components.Skeleton
 import ke.kotlinke.android254.core.ui.components.StateMessage
 import ke.kotlinke.android254.core.ui.components.StateMessageType
+import ke.kotlinke.android254.core.ui.components.StatusBadge
+import ke.kotlinke.android254.core.ui.components.StatusBadgeTone
 import ke.kotlinke.android254.core.ui.components.StepProgressHeader
 import ke.kotlinke.android254.core.ui.components.TopBar
 import ke.kotlinke.android254.core.ui.layout.WideLayout
@@ -60,6 +63,17 @@ internal fun SubmitTalkContent(
     modifier: Modifier = Modifier,
 ) {
     SubmitTalkScreen(state = state, onEvent = onEvent, modifier = modifier)
+    if (state.showDiscardDialog) {
+        ConfirmDialog(
+            title = stringResource(Android254Strings.TalksEditDiscardTitle),
+            body = stringResource(Android254Strings.TalksEditDiscardBody, callClosesLabel(CallForSpeakers.closesAt)),
+            confirmLabel = stringResource(Android254Strings.TalksEditDiscard),
+            dismissLabel = stringResource(Android254Strings.TalksEditKeepEditing),
+            onConfirm = { onEvent(SubmitTalkEvent.DiscardClicked) },
+            onDismiss = { onEvent(SubmitTalkEvent.KeepEditingClicked) },
+            destructive = true,
+        )
+    }
 }
 
 /** The submit screen before it's submitted: the scaffold with the top bar, the step header and the action bar around the step. */
@@ -73,12 +87,13 @@ private fun SubmitTalkScreen(
     val ready = !state.loading && !state.error
     val layout = rememberWideLayout()
     val margin = layout.submitSideMargin(state.currentStep)
+    val editing = state.mode == SubmitMode.EditSubmitted
     Android254Scaffold(
         modifier = modifier,
         topBar = {
             Column {
                 TopBar(
-                    title = stringResource(Android254Strings.TalksSubmitTitle),
+                    title = stringResource(screenTitle(editing)),
                     onBack = { onEvent(SubmitTalkEvent.Back) },
                 )
                 if (ready) {
@@ -138,12 +153,21 @@ private fun SubmitStepHeader(
 ) {
     val steps = state.steps
     val spacing = Android254Theme.spacing
+    val inset = margin - spacing.screenMargin
     StepProgressHeader(
         step = (steps.indexOf(state.currentStep) + 1).coerceIn(1, steps.size),
         total = steps.size,
         label = stringResource(stepLabel(state.currentStep)),
-        modifier = Modifier.padding(top = spacing.space8, start = margin - spacing.screenMargin, end = margin - spacing.screenMargin),
+        modifier = Modifier.padding(top = spacing.space8, start = inset, end = inset),
     )
+    if (state.mode == SubmitMode.EditSubmitted) {
+        StatusBadge(
+            label = stringResource(Android254Strings.TalksEditBadge, callClosesLabel(CallForSpeakers.closesAt)),
+            tone = StatusBadgeTone.Success,
+            showIcon = true,
+            modifier = Modifier.padding(top = spacing.space8, start = margin, end = margin),
+        )
+    }
 }
 
 /** The action bar for the current step, which sits in the scaffold's bottom slot. */
@@ -154,10 +178,20 @@ private fun SubmitActionBar(
 ) {
     val steps = state.steps
     val isLastStep = state.currentStep == steps.last()
+    val editing = state.mode == SubmitMode.EditSubmitted
+    val firstStep = state.currentStep == steps.first()
     BottomActionBar(
-        secondaryLabel = stringResource(Android254Strings.TalksSubmitSaveDraft),
-        onSecondary = { onEvent(SubmitTalkEvent.SaveDraft) },
-        primaryLabel = stringResource(primaryLabel(isLastStep = isLastStep)),
+        secondaryLabel = stringResource(secondaryLabel(editing = editing, firstStep = firstStep)),
+        onSecondary = {
+            onEvent(
+                when {
+                    !editing -> SubmitTalkEvent.SaveDraft
+                    firstStep -> SubmitTalkEvent.CancelClicked
+                    else -> SubmitTalkEvent.Back
+                },
+            )
+        },
+        primaryLabel = stringResource(primaryLabel(isLastStep = isLastStep, editing = editing)),
         onPrimary = {
             onEvent(
                 if (isLastStep) {
@@ -234,6 +268,7 @@ private fun SubmitStepContent(
                     greeting = state.greeting,
                     formatColumns = layout.formatColumns,
                     closesAt = CallForSpeakers.closesAt,
+                    editing = state.mode == SubmitMode.EditSubmitted,
                     now = now,
                     onTitleChange = { onEvent(SubmitTalkEvent.TitleChanged(it)) },
                     onFormatSelect = { onEvent(SubmitTalkEvent.FormatSelected(it)) },
@@ -326,10 +361,24 @@ private fun StepScroll(
     )
 }
 
-private fun primaryLabel(isLastStep: Boolean): StringResource =
-    when (isLastStep) {
-        true -> Android254Strings.TalksSubmitSubmit
-        false -> Android254Strings.TalksSubmitContinue
+private fun primaryLabel(
+    isLastStep: Boolean,
+    editing: Boolean,
+): StringResource =
+    when {
+        isLastStep && editing -> Android254Strings.TalksEditSaveChanges
+        isLastStep -> Android254Strings.TalksSubmitSubmit
+        else -> Android254Strings.TalksSubmitContinue
+    }
+
+private fun secondaryLabel(
+    editing: Boolean,
+    firstStep: Boolean,
+): StringResource =
+    when {
+        !editing -> Android254Strings.TalksSubmitSaveDraft
+        firstStep -> Android254Strings.TalksEditCancel
+        else -> Android254Strings.TalksEditBack
     }
 
 private fun stepLabel(step: SubmitTalkStep): StringResource =
@@ -399,6 +448,28 @@ private class SubmitTalkPreviewProvider : PreviewParameterProvider<SubmitTalkUiS
             ),
             SubmitTalkUiState(loading = true),
             SubmitTalkUiState(loading = false, error = true),
+            SubmitTalkUiState(
+                loading = false,
+                topics = previewTopics,
+                mode = SubmitMode.EditSubmitted,
+                title = PREVIEW_TITLE,
+            ),
+            SubmitTalkUiState(
+                loading = false,
+                topics = previewTopics,
+                mode = SubmitMode.EditSubmitted,
+                currentStep = SubmitTalkStep.Materials,
+                slideDeckLink = "https://speakerdeck.com/amina/zero-recomposition",
+                hasUnsavedChanges = true,
+            ),
+            SubmitTalkUiState(
+                loading = false,
+                topics = previewTopics,
+                mode = SubmitMode.EditSubmitted,
+                title = PREVIEW_TITLE,
+                hasUnsavedChanges = true,
+                showDiscardDialog = true,
+            ),
         )
 }
 
@@ -457,3 +528,9 @@ private fun SubmitTalkContentWidePreview(
 }
 
 private const val PREVIEW_TITLE = "Zero-recomposition UI"
+
+private fun screenTitle(editing: Boolean): StringResource =
+    when (editing) {
+        true -> Android254Strings.TalksEditTitle
+        false -> Android254Strings.TalksSubmitTitle
+    }

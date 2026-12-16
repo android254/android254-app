@@ -171,6 +171,17 @@
     <string name="talks_submit_submitted_queued">Talk submitted. We’ll send it when you’re back online.</string>
     <string name="talks_submit_changes_saved">Changes saved. Reviewers see the new version.</string>
     <string name="talks_submit_changes_save_failed">Save failed</string>
+    <string name="talks_edit_title">Edit talk</string>
+    <string name="talks_edit_badge">Submitted · Edit until %1$s</string>
+    <string name="talks_edit_pitch_headline">Update your pitch</string>
+    <string name="talks_edit_pitch_intro">Reviewers see your changes once you save them on the last step. Until then, they see the version you submitted.</string>
+    <string name="talks_edit_cancel">Cancel</string>
+    <string name="talks_edit_back">Back</string>
+    <string name="talks_edit_save_changes">Save changes</string>
+    <string name="talks_edit_discard_title">Discard your changes?</string>
+    <string name="talks_edit_discard_body">Reviewers will keep seeing the version you submitted. You can edit again until %1$s.</string>
+    <string name="talks_edit_keep_editing">Keep editing</string>
+    <string name="talks_edit_discard">Discard</string>
     <string name="talks_step_pitch">The pitch</string>
     <string name="talks_step_content">Content</string>
     <string name="talks_step_panel">Panel speakers</string>

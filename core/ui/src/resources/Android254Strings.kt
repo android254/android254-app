@@ -178,6 +178,17 @@ object Android254Strings {
     val TalksSubmitSubmittedQueued: StringResource get() = Res.string.talks_submit_submitted_queued
     val TalksSubmitChangesSaved: StringResource get() = Res.string.talks_submit_changes_saved
     val TalksSubmitChangesSaveFailed: StringResource get() = Res.string.talks_submit_changes_save_failed
+    val TalksEditTitle: StringResource get() = Res.string.talks_edit_title
+    val TalksEditBadge: StringResource get() = Res.string.talks_edit_badge
+    val TalksEditPitchHeadline: StringResource get() = Res.string.talks_edit_pitch_headline
+    val TalksEditPitchIntro: StringResource get() = Res.string.talks_edit_pitch_intro
+    val TalksEditCancel: StringResource get() = Res.string.talks_edit_cancel
+    val TalksEditBack: StringResource get() = Res.string.talks_edit_back
+    val TalksEditSaveChanges: StringResource get() = Res.string.talks_edit_save_changes
+    val TalksEditDiscardTitle: StringResource get() = Res.string.talks_edit_discard_title
+    val TalksEditDiscardBody: StringResource get() = Res.string.talks_edit_discard_body
+    val TalksEditKeepEditing: StringResource get() = Res.string.talks_edit_keep_editing
+    val TalksEditDiscard: StringResource get() = Res.string.talks_edit_discard
     val TalksStepPitch: StringResource get() = Res.string.talks_step_pitch
     val TalksStepContent: StringResource get() = Res.string.talks_step_content
     val TalksStepPanel: StringResource get() = Res.string.talks_step_panel

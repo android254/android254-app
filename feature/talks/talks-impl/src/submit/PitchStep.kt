@@ -51,17 +51,20 @@ internal fun PitchStep(
     onTopicToggle: (Topic) -> Unit,
     modifier: Modifier = Modifier,
     formatColumns: Int = 1,
+    editing: Boolean = false,
 ) {
     val spacing = Android254Theme.spacing
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(spacing.stackGap)) {
-        CallStatus(closesAt = closesAt, now = now)
+        if (!editing) {
+            CallStatus(closesAt = closesAt, now = now)
+        }
         Text(
-            text = stringResource(Android254Strings.TalksPitchHeadline),
+            text = stringResource(pitchHeadline(editing)),
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
-            text = stringResource(Android254Strings.TalksPitchIntro),
+            text = stringResource(pitchIntro(editing)),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -270,3 +273,15 @@ private val PREVIEW_TOPICS =
 private val PREVIEW_NOW = Instant.parse("2026-11-17T09:00:00Z")
 
 private const val PREVIEW_TITLE = "Zero-recomposition UI"
+
+private fun pitchHeadline(editing: Boolean): StringResource =
+    when (editing) {
+        true -> Android254Strings.TalksEditPitchHeadline
+        false -> Android254Strings.TalksPitchHeadline
+    }
+
+private fun pitchIntro(editing: Boolean): StringResource =
+    when (editing) {
+        true -> Android254Strings.TalksEditPitchIntro
+        false -> Android254Strings.TalksPitchIntro
+    }

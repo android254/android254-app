@@ -194,11 +194,11 @@ Figma: Submitted `2455:10587`, Full scroll `2456:9916`, Dark `2456:9957`, Editin
 
 Figma: Step 1 `2456:19469`, Step 4 `2456:19496`, Discard changes `2456:19510`.
 
-- [ ] In `EditSubmitted` mode: top bar "Edit talk", the "Submitted · Edit until Wed, 10 Feb" `StatusBadge` under the step header, step 1 heading "Update your pitch" with the R10 intro, "Cancel" in place of Back on step 1, and "Save changes" on the last step.
-- [ ] Show `ConfirmDialog` "Discard your changes?" with the R10 text, "Keep editing" and a destructive "Discard", and route system back through `BackClicked`.
-- [ ] Add edit-mode previews (step 1, last step, and the dialog) to the existing preview provider.
-- [ ] Check: `./kotlin test -p android --include-module=talks-impl`; `./kotlin build -p android`; compare the previews with the Figma frames
-- [ ] Commit: `feat(talks): Edit talk screen and discard dialog`
+- [x] In `EditSubmitted` mode: top bar "Edit talk", the "Submitted · Edit until Wed, 10 Feb" `StatusBadge` under the step header, step 1 heading "Update your pitch" with the R10 intro, "Cancel" in place of Back on step 1, and "Save changes" on the last step.
+- [x] Show `ConfirmDialog` "Discard your changes?" with the R10 text, "Keep editing" and a destructive "Discard", and route system back through `BackClicked`.
+- [x] Add edit-mode previews (step 1, last step, and the dialog) to the existing preview provider.
+- [x] Check: `./kotlin test -p android --include-module=talks-impl`; `./kotlin build -p android`; compare the previews with the Figma frames
+- [x] Commit: `feat(talks): Edit talk screen and discard dialog`
 
 ### Task 15: Entry points
 **Serves:** R11

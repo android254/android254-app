@@ -7,6 +7,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.navigation.LocalNavigator
 import ke.kotlinke.android254.core.ui.components.ToastTone
@@ -45,6 +48,11 @@ internal fun SubmitTalkRoute(submissionId: TalkSubmissionId? = null) {
     val submittedQueuedMessage = stringResource(Android254Strings.TalksSubmitSubmittedQueued)
     val changesSavedMessage = stringResource(Android254Strings.TalksSubmitChangesSaved)
     val changesSaveFailedMessage = stringResource(Android254Strings.TalksSubmitChangesSaveFailed)
+    NavigationBackHandler(
+        state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
+        isBackEnabled = state.mode == SubmitMode.EditSubmitted,
+        onBackCompleted = { viewModel.onEvent(SubmitTalkEvent.Back) },
+    )
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             SubmitTalkEffect.Close -> {
