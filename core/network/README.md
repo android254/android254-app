@@ -51,6 +51,7 @@ It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-dateti
 - `MembersApi.getMember(id)`: `GET members/{id}`, giving `MemberDto`.
 - `MembersApi.searchMembers(query, cursor, limit)`: `GET members`, giving `PageDto<MemberDto>`.
 - `MembersApi.updateMe(body)`: `PUT me`, giving `MemberDto`.
+- `MembersApi.deleteMe()`: `DELETE me`, which deletes the account and gives `Unit`.
 - `ChapterDto(id, name, city, kind, memberCount)`: a chapter, from the contract's `Chapter` model.
 - `ChapterKind` (enum): `CITY`, `ONLINE`.
 - `TopicDto(id, name)`: a topic.

@@ -143,6 +143,7 @@ implementation, change its line there. The other bindings stay as they are.
 - `FakeSavedSessionRepository(saved, conditions)`: the in-memory `SavedSessionRepository`. `savedSessionIds` mirrors a `MutableStateFlow`, and `setSaved` runs under the `FakeConditions` write rules, so an injected `writeFailure` returns the failure and leaves the set unchanged.
 - `FakeThemeRepository(theme, conditions)`: the in-memory `ThemeRepository`. `setTheme` runs under the `FakeConditions` write rules.
 - `FakeAuthRepository.signOut()`: sets the viewer to `SignedOut`.
+- `FakeAccountRepository(session, conditions)`: `deleteAccount()` sets the viewer to `SignedOut`, and fails with `Unauthorized` for a guest.
 - `ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository`: the in-memory member repository, which follows the shared `FakeSession`.
 - `FakeMemberRepository.observeMe()`: the signed-in member, or `Unauthorized` for a guest or signed-out viewer.
 - `FakeMemberRepository.observeMember(id)`: a member by ID, `NotFound` for an unknown ID and `Unauthorized` for a guest.

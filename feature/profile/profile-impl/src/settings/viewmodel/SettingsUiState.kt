@@ -14,6 +14,8 @@ data class SettingsUiState(
     val savingChapter: Boolean = false,
     val versionName: String? = null,
     val sheet: SettingsSheet? = null,
+    val confirmDelete: Boolean = false,
+    val deleting: Boolean = false,
 )
 
 data class SettingsProfile(
@@ -36,6 +38,7 @@ enum class SettingsMessage {
     NetworkFailed,
     ThemeFailed,
     ChapterFailed,
+    DeleteFailed,
 }
 
 sealed interface SettingsEvent {
@@ -56,6 +59,12 @@ sealed interface SettingsEvent {
     data class ChapterPicked(
         val chapter: SettingsChapter,
     ) : SettingsEvent
+
+    data object DeleteClicked : SettingsEvent
+
+    data object DeleteConfirmed : SettingsEvent
+
+    data object DeleteDismissed : SettingsEvent
 
     data object RetryClicked : SettingsEvent
 }

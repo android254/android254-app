@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.data.di
 
+import ke.kotlinke.android254.core.data.account.AccountRepositoryImpl
 import ke.kotlinke.android254.core.data.activity.MemberActivityRepositoryImpl
 import ke.kotlinke.android254.core.data.attendance.NetworkCheckInRepository
 import ke.kotlinke.android254.core.data.attendance.OfflineFirstRsvpRepository
@@ -22,6 +23,7 @@ import ke.kotlinke.android254.core.data.sync.ResendRunner
 import ke.kotlinke.android254.core.data.sync.Resendable
 import ke.kotlinke.android254.core.data.talks.OfflineFirstTalkSubmissionRepository
 import ke.kotlinke.android254.core.data.theme.ThemeRepositoryImpl
+import ke.kotlinke.android254.core.domain.account.AccountRepository
 import ke.kotlinke.android254.core.domain.activity.MemberActivityRepository
 import ke.kotlinke.android254.core.domain.auth.AuthRepository
 import ke.kotlinke.android254.core.domain.events.SavedSessionRepository
@@ -56,6 +58,7 @@ val dataModule: Module =
         singleOf(::PkceGeneratorImpl) { bind<PkceGenerator>() }
         singleOf(::ViewerDataCleanerImpl) { bind<ViewerDataCleaner>() }
         singleOf(::AuthRepositoryImpl) { bind<AuthRepository>() }
+        singleOf(::AccountRepositoryImpl) { bind<AccountRepository>() }
         singleOf(::OnboardingRepositoryImpl) { bind<OnboardingRepository>() }
         singleOf(::SavedSessionRepositoryImpl) { bind<SavedSessionRepository>() }
         singleOf(::ThemeRepositoryImpl) { bind<ThemeRepository>() }

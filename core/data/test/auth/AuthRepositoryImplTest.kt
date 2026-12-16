@@ -196,6 +196,8 @@ class AuthRepositoryImplTest {
         override suspend fun clear() {
             clears++
         }
+
+        override suspend fun clearAccount(memberId: String) = clear()
     }
 
     private class FakeAuthApi : AuthApi {

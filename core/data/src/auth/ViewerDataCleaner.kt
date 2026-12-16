@@ -13,6 +13,8 @@ import ke.kotlinke.android254.core.local.talks.TalkSubmissionDao
 
 internal interface ViewerDataCleaner {
     suspend fun clear()
+
+    suspend fun clearAccount(memberId: String)
 }
 
 internal class ViewerDataCleanerImpl(
@@ -39,5 +41,11 @@ internal class ViewerDataCleanerImpl(
             memberActivityDao.clearMine()
         }
         appPreferences.clearSavedSessions()
+    }
+
+    override suspend fun clearAccount(memberId: String) {
+        clear()
+        memberDao.deleteMember(memberId)
+        appPreferences.clearMember(memberId)
     }
 }

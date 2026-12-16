@@ -1430,7 +1430,7 @@ A modal that asks the user to confirm an action (Figma: AlertDialog, 440:46388),
 
 - **Use when** an action needs a yes or no before it runs, such as leaving a panel. Keep the copy short. Name both actions with what they do ("Leave panel", "Stay on panel"), not "Yes" and "No".
 - **Destructive:** `destructive = true` draws the confirm label in the error colour, for an action that can't be undone. The dismiss label is always primary.
-- **Layout:** a Dialog window with the scrim, and a surfaceContainerHigh card with the card shape (24dp) and `spacing.space24` padding. The title is `headlineSmall` in onSurface, the body is `bodyMedium` in onSurfaceVariant, and the parts are separated by `spacing.space16`. The two text buttons (`ButtonStyle.Text`) sit at the end, `spacing.inlineGap` apart, with the dismiss first.
+- **Layout:** a Dialog window with the scrim, and a surfaceContainerHigh card with the card shape (24dp) and `spacing.space24` padding. The title is `headlineSmall` in onSurface, the body is `bodyMedium` in onSurfaceVariant, and the parts are separated by `spacing.space16`. The two text buttons (`ButtonStyle.Text`) sit at the end, `spacing.inlineGap` apart, with the dismiss first. When they don't fit on one line, such as at 200% font, the confirm moves below the dismiss.
 - **Dismiss:** `onDismiss` runs for the dismiss button, the back gesture and a tap outside the card.
 - **Accessibility:** the title is a heading and the dialog's pane title, so TalkBack announces it when the dialog opens.
 - **Content:** `ConfirmDialogContent` is the stateless card without the window. Previews render it, since a Dialog window doesn't show in a preview.

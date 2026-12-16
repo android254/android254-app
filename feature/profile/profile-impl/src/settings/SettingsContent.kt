@@ -18,6 +18,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.theme.models.ThemeDomain
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
+import ke.kotlinke.android254.core.ui.components.ConfirmDialog
 import ke.kotlinke.android254.core.ui.components.InlineNote
 import ke.kotlinke.android254.core.ui.components.InlineNoteTone
 import ke.kotlinke.android254.core.ui.components.SectionHeader
@@ -87,10 +88,25 @@ internal fun SettingsContent(
                 onChapterClick = { openSheet(SettingsSheet.Chapter) },
             )
             if (!state.failed) {
-                AccountSection(githubHandle = state.profile?.githubHandle)
+                AccountSection(
+                    githubHandle = state.profile?.githubHandle,
+                    deleting = state.deleting,
+                    onDeleteClick = { onEvent(SettingsEvent.DeleteClicked) },
+                )
             }
             state.versionName?.let { AppVersion(versionName = it) }
         }
+    }
+    if (state.confirmDelete) {
+        ConfirmDialog(
+            title = stringResource(Android254Strings.SettingsDeleteTitle),
+            body = stringResource(Android254Strings.SettingsDeleteConfirmBody),
+            confirmLabel = stringResource(Android254Strings.SettingsDelete),
+            dismissLabel = stringResource(Android254Strings.SettingsDeleteCancel),
+            onConfirm = { onEvent(SettingsEvent.DeleteConfirmed) },
+            onDismiss = { onEvent(SettingsEvent.DeleteDismissed) },
+            destructive = true,
+        )
     }
 }
 
@@ -153,8 +169,11 @@ private fun AppSection(
 @Composable
 private fun AccountSection(
     githubHandle: String?,
+    deleting: Boolean,
+    onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val rowModifier = Modifier.bleed(Android254Theme.spacing.screenMargin)
     Column(modifier.fillMaxWidth()) {
         SectionHeader(title = stringResource(Android254Strings.SettingsAccount))
         if (githubHandle == null) {
@@ -165,7 +184,19 @@ private fun AccountSection(
                 subtitle = githubHandle,
                 icon = Android254Icons.BrandGithub,
                 trailing = SettingsRowTrailing.None,
-                modifier = Modifier.bleed(Android254Theme.spacing.screenMargin),
+                modifier = rowModifier,
+            )
+            SettingsRow(
+                title = stringResource(Android254Strings.SettingsDelete),
+                subtitle =
+                    when {
+                        deleting -> stringResource(Android254Strings.SettingsDeleting)
+                        else -> stringResource(Android254Strings.SettingsDeleteBody)
+                    },
+                icon = Android254Icons.Delete,
+                trailing = SettingsRowTrailing.Destructive,
+                onClick = onDeleteClick.takeUnless { deleting },
+                modifier = rowModifier,
             )
         }
     }
@@ -210,6 +241,8 @@ private class SettingsStateProvider : PreviewParameterProvider<SettingsUiState> 
         sequenceOf(
             loaded,
             loaded.copy(savingNetwork = true, savingChapter = true),
+            loaded.copy(confirmDelete = true),
+            loaded.copy(deleting = true),
             SettingsUiState(theme = ThemeDomain.Dark, versionName = loaded.versionName),
             SettingsUiState(loading = false, failed = true, theme = ThemeDomain.Light, versionName = loaded.versionName),
         )
@@ -247,7 +280,7 @@ private fun AppSectionPreview() {
 @Android254ComponentPreviews
 @Composable
 private fun AccountSectionPreview() {
-    ComponentPreviewWrapper { AccountSection(githubHandle = "zawadi-ochieng") }
+    ComponentPreviewWrapper { AccountSection(githubHandle = "zawadi", deleting = false, onDeleteClick = {}) }
 }
 
 @Android254ComponentPreviews

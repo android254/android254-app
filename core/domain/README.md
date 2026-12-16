@@ -127,6 +127,7 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 ## Auth (`auth`)
 
 - `AuthRepository`: sign-in and sign-out. Exposes `auth`, `githubSignInUrl()`, `completeGithubSignIn(code)`, `continueAsGuest()` and `signOut()`. GitHub sign-in uses PKCE; a guest is an anonymous Supabase session.
+- `AccountRepository` (package `account`): `deleteAccount()` deletes the signed-in member's account for good, then signs out and clears their data from the device. A failure changes nothing on the device. It fails with `Unauthorized` for a guest.
 - `models/AuthDomain`: sealed, `SignedOut`, `Guest` or `SignedIn(memberId)`.
 
 ## Repositories (`repository`)

@@ -65,6 +65,26 @@ class MembersApiContractTest {
         }
 
     @Test
+    fun `DELETE me gives Success Unit on a 204`() =
+        runTest {
+            val sent = mutableListOf<HttpRequestData>()
+            val api =
+                KtorMembersApi(
+                    mockClient { request ->
+                        sent += request
+                        respondJson("", HttpStatusCode.NoContent)
+                    },
+                )
+
+            val result = api.deleteMe()
+
+            assertEquals(NetworkResult.Success(Unit), result)
+            val request = sent.single()
+            assertEquals("DELETE", request.method.value)
+            assertEquals("/v1/me", request.url.encodedPath)
+        }
+
+    @Test
     fun `PUT me onboarding decodes the member with the time onboarding finished`() =
         runTest {
             val sent = mutableListOf<HttpRequestData>()

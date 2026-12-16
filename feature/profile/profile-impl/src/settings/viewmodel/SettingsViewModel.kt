@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.feature.profile.impl.settings.viewmodel
 
 import androidx.lifecycle.viewModelScope
+import ke.kotlinke.android254.core.domain.account.AccountRepository
 import ke.kotlinke.android254.core.domain.people.Chapter
 import ke.kotlinke.android254.core.domain.people.ChapterKind
 import ke.kotlinke.android254.core.domain.people.Member
@@ -21,6 +22,7 @@ class SettingsViewModel(
     private val memberRepository: MemberRepository,
     private val chapterRepository: ChapterRepository,
     private val themeRepository: ThemeRepository,
+    private val accountRepository: AccountRepository,
     appVersionReader: AppVersionReader,
 ) : Android254ViewModel<SettingsUiState, SettingsEvent, SettingsEffect>(
         SettingsUiState(versionName = appVersionReader.readVersionName().getOrNull()),
@@ -42,6 +44,9 @@ class SettingsViewModel(
             is SettingsEvent.NetworkPicked -> pickNetwork(event.showInNetwork)
             is SettingsEvent.ThemePicked -> pickTheme(event.theme)
             is SettingsEvent.ChapterPicked -> pickChapter(event.chapter)
+            SettingsEvent.DeleteClicked -> setState { copy(confirmDelete = !deleting) }
+            SettingsEvent.DeleteConfirmed -> deleteAccount()
+            SettingsEvent.DeleteDismissed -> setState { copy(confirmDelete = false) }
             SettingsEvent.RetryClicked -> load()
         }
     }
@@ -124,6 +129,19 @@ class SettingsViewModel(
                 .onSuccess { setState { copy(homeChapter = chapter) } }
                 .onFailure { sendEffect(SettingsEffect.ShowMessage(SettingsMessage.ChapterFailed)) }
             setState { copy(savingChapter = false) }
+        }
+    }
+
+    private fun deleteAccount() {
+        if (state.value.deleting) {
+            return
+        }
+        setState { copy(confirmDelete = false, deleting = true) }
+        viewModelScope.launch {
+            accountRepository.deleteAccount().onFailure {
+                setState { copy(deleting = false) }
+                sendEffect(SettingsEffect.ShowMessage(SettingsMessage.DeleteFailed))
+            }
         }
     }
 }

@@ -8,6 +8,7 @@ import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.theme.models.ThemeDomain
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
+import ke.kotlinke.android254.core.testing.fakes.FakeAccountRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeAppVersionReader
 import ke.kotlinke.android254.core.testing.fakes.FakeChapterRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
@@ -22,6 +23,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -47,6 +49,7 @@ class SettingsViewModelTest {
     private val members = FakeMemberRepository(session, members = listOf(me), conditions = conditions)
     private val chapters = FakeChapterRepository(session, conditions = conditions)
     private val themes = FakeThemeRepository()
+    private val accounts = FakeAccountRepository(session, conditions)
     private val version = FakeAppVersionReader("2.4.0")
 
     @BeforeTest
@@ -106,7 +109,7 @@ class SettingsViewModelTest {
         runTest {
             val full = FakeConditionsState(writeFailure = DomainError.Unknown("disk full"))
             val failing = FakeThemeRepository(conditions = FakeConditions(full))
-            val viewModel = SettingsViewModel(members, chapters, failing, version)
+            val viewModel = SettingsViewModel(members, chapters, failing, accounts, version)
 
             viewModel.onEvent(SettingsEvent.ThemePicked(ThemeDomain.Dark))
 
@@ -232,7 +235,62 @@ class SettingsViewModelTest {
         assertNotNull(viewModel.state.value.profile)
     }
 
-    private fun viewModel() = SettingsViewModel(members, chapters, themes, version)
+    @Test
+    fun `cancelling the confirmation keeps the account`() {
+        val viewModel = viewModel()
+        viewModel.onEvent(SettingsEvent.DeleteClicked)
+        assertTrue(viewModel.state.value.confirmDelete)
+
+        viewModel.onEvent(SettingsEvent.DeleteDismissed)
+
+        assertFalse(viewModel.state.value.confirmDelete)
+        assertEquals(me.id, session.signedInMemberId)
+    }
+
+    @Test
+    fun `confirming deletes the account and signs out`() {
+        val viewModel = viewModel()
+        viewModel.onEvent(SettingsEvent.DeleteClicked)
+
+        viewModel.onEvent(SettingsEvent.DeleteConfirmed)
+
+        assertFalse(viewModel.state.value.confirmDelete)
+        assertNull(session.signedInMemberId)
+    }
+
+    @Test
+    fun `a failed deletion keeps the member signed in and says so`() =
+        runTest {
+            val viewModel = viewModel()
+            conditions.set(FakeConditionsState(offline = true))
+
+            viewModel.onEvent(SettingsEvent.DeleteConfirmed)
+
+            assertEquals(SettingsEffect.ShowMessage(SettingsMessage.DeleteFailed), viewModel.effects.flow.first())
+            assertFalse(viewModel.state.value.deleting)
+            assertEquals(me.id, session.signedInMemberId)
+        }
+
+    @Test
+    fun `confirming twice deletes once`() =
+        runTest {
+            Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+            val viewModel = viewModel()
+            advanceUntilIdle()
+            conditions.set(FakeConditionsState(latency = 1.seconds))
+
+            viewModel.onEvent(SettingsEvent.DeleteConfirmed)
+            viewModel.onEvent(SettingsEvent.DeleteClicked)
+            assertTrue(viewModel.state.value.deleting)
+            assertFalse(viewModel.state.value.confirmDelete)
+            viewModel.onEvent(SettingsEvent.DeleteConfirmed)
+            advanceUntilIdle()
+
+            assertNull(session.signedInMemberId)
+            assertNull(withTimeoutOrNull(1.seconds) { viewModel.effects.flow.first() })
+        }
+
+    private fun viewModel() = SettingsViewModel(members, chapters, themes, accounts, version)
 
     private fun SettingsViewModel.chapter(name: String): SettingsChapter = state.value.chapters.first { it.name == name }
 

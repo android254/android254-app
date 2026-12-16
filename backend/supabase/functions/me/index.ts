@@ -11,6 +11,7 @@ const validationErrorCode = "AN422";
 serveEndpoints("me", [
   { method: "GET", path: "/me", handler: getMyProfile },
   { method: "PUT", path: "/me", handler: updateMyProfile },
+  { method: "DELETE", path: "/me", handler: deleteMyAccount },
   { method: "PUT", path: "/me/home-chapter", handler: setMyHomeChapter },
   { method: "PUT", path: "/me/chapters/:chapterId/follow", handler: followChapter },
   { method: "DELETE", path: "/me/chapters/:chapterId/follow", handler: unfollowChapter },
@@ -57,6 +58,13 @@ async function updateMyProfile(req: Request) {
     .eq("id", memberId);
   failOn(error);
   return json(await loadMe(client, memberId));
+}
+
+async function deleteMyAccount(req: Request) {
+  const { client } = await requireMember(req);
+  const { error } = await client.rpc("delete_my_account");
+  failOn(error);
+  return new Response(null, { status: 204 });
 }
 
 async function setMyHomeChapter(req: Request) {
