@@ -7,6 +7,7 @@ import ke.kotlinke.android254.core.domain.events.SessionFormat
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.people.Chapter
+import ke.kotlinke.android254.core.domain.people.observeShownChapter
 import ke.kotlinke.android254.core.domain.repository.ChapterRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
@@ -69,7 +70,7 @@ class EventsViewModel(
 
     private fun observeHomeChapter() {
         viewModelScope.launch {
-            chapters.observeHomeChapter().collect { result ->
+            chapters.observeShownChapter().collect { result ->
                 result
                     .onSuccess { chapter ->
                         val changed = homeChapter.value?.id != chapter.id
