@@ -168,11 +168,11 @@ Figma: Default `2455:8352`, Full scroll `2456:8512`, 412 `2456:8540`, Dark `2456
 
 Figma: Submitted `2455:10587`, Full scroll `2456:9916`, Dark `2456:9957`, Editing closed `2456:9985`, Changes not sent `2456:10106`, Accepted `2456:10166`, Scheduled `2456:10298`, Not selected `2456:10460`, Changes saved `2456:19537`.
 
-- [ ] Rebuild the screen as "Your talk": `StatusBadge`, title, meta line, `InlineNote`, the "Your session" card for a slot, Abstract, Topics (`Chip`s), the "PROGRESS" `SectionHeader` with "Where your talk is" and `StatusTimeline`, Outline (numbered takeaways), then Panel speakers and Resources when present, and a `BottomActionBar` with the state's actions. Put the sections in `TalkDetailsSections.kt`, each taking only the fields it needs.
-- [ ] Keep Loading and Error as they are.
-- [ ] Previews at the bottom with `@Android254ScreenPreviews` and a provider over every R8 state, built from fixtures with a fixed `now`.
-- [ ] Check: `./kotlin test -p android --include-module=talks-impl`; `./kotlin build -p android`; compare the previews with the Figma frames
-- [ ] Commit: `feat(talks): Your talk screen with progress timeline`
+- [x] Rebuild the screen as "Your talk": `StatusBadge`, title, meta line, `InlineNote`, the "Your session" card for a slot, Abstract, Topics (`Chip`s), the "PROGRESS" `SectionHeader` with "Where your talk is" and `StatusTimeline`, Outline (numbered takeaways), then Panel speakers and Resources when present, and a `BottomActionBar` with the state's actions. Put the sections in `TalkDetailsSections.kt`, each taking only the fields it needs.
+- [x] Keep Loading and Error as they are.
+- [x] Previews at the bottom with `@Android254ScreenPreviews` and a provider over every R8 state, built from fixtures with a fixed `now`.
+- [x] Check: `./kotlin test -p android --include-module=talks-impl`; `./kotlin build -p android`; compare the previews with the Figma frames
+- [x] Commit: `feat(talks): Your talk screen with progress timeline`
 
 ### Task 13: Edit talk ViewModel
 **Serves:** R10, NF2

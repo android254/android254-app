@@ -2,13 +2,11 @@
 
 ## Current state
 
-- Done: tasks 1–11: the data layer, `StatusTimeline`, keys, the My talks screen, Your talk presentation and ViewModel.
-- Next: task 12 (Your talk screen; Sonnet, code budget).
-- For task 12: `TalkDetailsRoute` must handle `Navigate`, `ReplaceWith` (`goBack()` then `push`, since
-  `core/navigation` has no replace) and `ShowToast(DiscardFailed | ReuseFailed)`, which needs 2 strings.
+- Done: tasks 1–12: the data layer, `StatusTimeline`, keys, the My talks screen, and the Your talk presentation,
+  ViewModel and screen.
+- Next: task 13 (Edit talk ViewModel; Sonnet).
+- To check by eye: the Your talk previews against the Figma frames listed in task 12, and TalkBack on the topic chips.
 - Always include `--include-module=shared` when a task adds a navigation entry: `AppModuleTest` counts them.
-- For task 12: `timeline()` returns `TalkTimelineStep` (`MyTalkText` title and supporting text, which can nest
-  `MyTalkText` args). Resolve them into `StatusTimelineStep` in the composable.
 - Turn limits: Sonnet also runs out of turns on screen tasks. Give UI tasks a code budget (~12 turns) and ask for a
   report of what's left.
 - Koin: no test resolves ViewModels from Koin (`AppModuleTest` doesn't create any), so task 15's "make sure
@@ -26,6 +24,8 @@
 - Open: `Fixtures.scheduledTalk`'s slot uses invented event and session IDs (`event-nairobi-2027-02-meetup`,
   `session-nairobi-2027-02-offline-sync`) that match no event fixture. Align them before task 11 (View session opens
   `EventDetailKey(slot.eventId)`) and task 16 (demo screenshots).
+- `./kotlin build -p android` passes again (`profile-impl` fixed in task 12's fix round). Run it when a task changes
+  a shared model: Profile also reads talk statuses.
 - Known issues: `./kotlin test -m <module>` without `-p android` exits 1 because Xcode isn't set up for the iOS native
   compile. Always pass `-p android`, as the task Checks do. Agents can't render previews: the repo has no
   preview-to-image task (`scripts/screenshots.sh` runs Maestro on a device), so preview checks against Figma are
@@ -174,6 +174,22 @@
   `observeSubmission` emits only once.
 - Fix round: `AppModuleTest` expected 15 navigation entries; task 9's `MyTalksKey` entry made it 16 (task 9's review
   didn't run `shared`).
+
+### Task 12: Your talk screen
+- Rebuilt `TalkDetailsContent` as "Your talk": badge, title, meta line, note, the "Your session" card for a slot,
+  Abstract, Topics, "PROGRESS" with `StatusTimeline`, Outline, Panel speakers, Resources and a `BottomActionBar`.
+  The sections live in `TalkDetailsSections.kt`. Loading and Error are unchanged.
+- `TalkDetailsRoute` handles `Navigate`, `ReplaceWith` (`goBack()` then `push`, with a one-line comment why) and both
+  failure toasts (2 new strings).
+- `TalkDetailsPresentation.kt` gains `TalkResource` and `slotLabel()`; `MyTalksContent`'s `joined()` and `resolve()`
+  became `internal` so the sections can reuse them.
+- Previews: `@Android254ScreenPreviews` with a provider over every R8 state, plus panel, Loading and Error, at a fixed
+  `previewNow`.
+- Fix round: `./kotlin build -p android` failed in `profile-impl`, broken since task 1's status change (`Accepted` and
+  `Declined` used as objects, a non-exhaustive `when`) and task 6 (`SubmitTalkKey` without `()`). Fixed without
+  changing what Profile shows.
+- Review notes: topic chips get `onClick = {}`, so they may read as tappable (check with TalkBack); previews still
+  need comparing with the Figma frames by a person.
 
 ## Deviations from spec
 

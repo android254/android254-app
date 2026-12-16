@@ -17,6 +17,12 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import kotlin.time.Instant
 
+internal data class TalkResource(
+    val label: StringResource,
+    val icon: DrawableResource,
+    val url: String,
+)
+
 internal data class TalkBadge(
     val text: MyTalkText,
     val tone: StatusBadgeTone,
@@ -390,4 +396,27 @@ private fun yearOf(instant: Instant): Long {
     val monthIndex = (5 * dayOfYear + 2) / 153
     val yearStartsInMarch = (monthIndex / 10).coerceAtMost(1)
     return yearOfEra + era * 400 + yearStartsInMarch
+}
+
+private const val MINUTES_PER_HOUR = 60
+private const val HALF_DAY_HOURS = 12
+private const val MILLIS_PER_MINUTE = 60 * 1000L
+
+internal fun slotLabel(startsAt: Instant): String {
+    val minuteOfDay = ((startsAt.toEpochMilliseconds() + EAST_AFRICA_OFFSET_MILLIS) % DAY_MILLIS) / MILLIS_PER_MINUTE
+    val hour24 = (minuteOfDay / MINUTES_PER_HOUR).toInt()
+    val minute = (minuteOfDay % MINUTES_PER_HOUR).toInt()
+    val hour12 =
+        if (hour24 % HALF_DAY_HOURS == 0) {
+            HALF_DAY_HOURS
+        } else {
+            hour24 % HALF_DAY_HOURS
+        }
+    val period =
+        if (hour24 < HALF_DAY_HOURS) {
+            "AM"
+        } else {
+            "PM"
+        }
+    return "${callClosesLabel(startsAt).uppercase()} · $hour12:${minute.toString().padStart(2, '0')} $period"
 }

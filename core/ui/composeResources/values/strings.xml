@@ -829,4 +829,15 @@
     <string name="talks_your_timeline_programme">On the programme</string>
     <string name="talks_your_timeline_programme_fitting">Organisers are fitting it into the programme.</string>
     <string name="talks_your_timeline_programme_upcoming">Accepted talks get a time slot and a session page in Events.</string>
+    <string name="talks_your_session_title">Your session</string>
+    <string name="talks_your_session_live">Your session page is live.</string>
+    <string name="talks_your_abstract_title">Abstract</string>
+    <string name="talks_your_topics_title">Topics</string>
+    <string name="talks_your_progress_overline">Progress</string>
+    <string name="talks_your_progress_title">Where your talk is</string>
+    <string name="talks_your_outline_title">Outline</string>
+    <string name="talks_your_panel_title">Panel speakers</string>
+    <string name="talks_your_resources_title">Resources</string>
+    <string name="talks_your_discard_failed">Couldn’t discard the change. Try again.</string>
+    <string name="talks_your_reuse_failed">Couldn’t start a new draft from this talk. Try again.</string>
 </resources>

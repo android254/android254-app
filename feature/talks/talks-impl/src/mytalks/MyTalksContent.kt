@@ -207,10 +207,10 @@ private fun MyTalkListItem(
 }
 
 @Composable
-private fun List<MyTalkText>.joined(): String = map { it.resolve() }.joinToString(" · ")
+internal fun List<MyTalkText>.joined(): String = map { it.resolve() }.joinToString(" · ")
 
 @Composable
-private fun MyTalkText.resolve(): String =
+internal fun MyTalkText.resolve(): String =
     when (this) {
         is MyTalkText.Verbatim -> {
             value
