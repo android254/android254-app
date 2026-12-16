@@ -15,31 +15,39 @@ import ke.kotlinke.android254.core.domain.people.Topic
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
 import ke.kotlinke.android254.core.domain.repository.TopicRepository
+import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
 import ke.kotlinke.android254.core.domain.time.toEatDate
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
+import ke.kotlinke.android254.feature.onboarding.api.AuthCallback
+import ke.kotlinke.android254.feature.onboarding.api.AuthCallbackInbox
 import ke.kotlinke.android254.feature.profile.api.EditProfileKey
 import ke.kotlinke.android254.feature.profile.api.MentorshipsKey
 import ke.kotlinke.android254.feature.profile.api.ProfileDebugLinks
 import ke.kotlinke.android254.feature.profile.api.SettingsKey
 import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
 import ke.kotlinke.android254.feature.talks.api.TalkDetailsKey
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 
 private val UNLOCK_TIME = 3.seconds
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ProfileViewModel(
     private val authRepository: AuthRepository,
+    private val callbackInbox: AuthCallbackInbox,
     private val memberRepository: MemberRepository,
     private val topicRepository: TopicRepository,
     private val activityRepository: MemberActivityRepository,
@@ -59,6 +67,7 @@ class ProfileViewModel(
 
     init {
         load()
+        observeSignInCallbacks()
     }
 
     override fun onEvent(event: ProfileEvent) {
@@ -73,6 +82,7 @@ class ProfileViewModel(
             ProfileEvent.SubmitTalkClicked -> navigate(SubmitTalkKey)
             ProfileEvent.MentorshipsClicked -> navigate(MentorshipsKey)
             ProfileEvent.SettingsClicked -> navigate(SettingsKey)
+            ProfileEvent.SignInClicked -> linkGithub()
             ProfileEvent.SignOutClicked -> signOut()
             ProfileEvent.DebugMenuClicked -> debugLinks.debugMenu?.let(::navigate)
             ProfileEvent.PanelInviteClicked -> debugLinks.panelInvite?.let(::navigate)
@@ -197,6 +207,45 @@ class ProfileViewModel(
             unlocking -= id
             show()
         }
+    }
+
+    private fun observeSignInCallbacks() {
+        viewModelScope.launch {
+            authRepository.auth
+                .flatMapLatest { auth ->
+                    when (auth) {
+                        AuthDomain.Guest -> callbackInbox.callbacks
+                        else -> emptyFlow()
+                    }
+                }.collect(::onSignInCallback)
+        }
+    }
+
+    private suspend fun onSignInCallback(callback: AuthCallback) {
+        when (callback) {
+            is AuthCallback.Code -> signingIn { authRepository.completeGithubSignIn(callback.code) }
+            AuthCallback.AccountExists -> signingIn { authRepository.githubSignInUrl().onSuccess(::openSignIn) }
+            is AuthCallback.Error -> sendEffect(ProfileEffect.ShowMessage(ProfileMessage.SignInFailed))
+        }
+    }
+
+    private fun linkGithub() {
+        if (state.value.signingIn) {
+            return
+        }
+        viewModelScope.launch {
+            signingIn { authRepository.githubLinkUrl().onSuccess(::openSignIn) }
+        }
+    }
+
+    private suspend fun <T> signingIn(action: suspend () -> DomainResult<T>) {
+        setState { copy(signingIn = true) }
+        action().onFailure { sendEffect(ProfileEffect.ShowMessage(ProfileMessage.SignInFailed)) }
+        setState { copy(signingIn = false) }
+    }
+
+    private fun openSignIn(url: String) {
+        sendEffect(ProfileEffect.OpenUrl(url))
     }
 
     private fun signOut() {

@@ -99,7 +99,7 @@ internal fun ProfileContent(
                 }
 
                 state.guest -> {
-                    ProfileGuest(signingOut = state.signingOut, onSignInClick = { onEvent(ProfileEvent.SignOutClicked) })
+                    ProfileGuest(signingIn = state.signingIn, onSignInClick = { onEvent(ProfileEvent.SignInClicked) })
                 }
 
                 state.failed -> {
@@ -217,7 +217,7 @@ private fun ProfileError(onRetry: () -> Unit) {
 
 @Composable
 private fun ProfileGuest(
-    signingOut: Boolean,
+    signingIn: Boolean,
     onSignInClick: () -> Unit,
 ) {
     Box(Modifier.fillMaxWidth().padding(vertical = Android254Theme.spacing.space64), contentAlignment = Alignment.Center) {
@@ -228,7 +228,7 @@ private fun ProfileGuest(
             icon = Android254Icons.Person,
             actionLabel = stringResource(Android254Strings.ProfileGuestAction),
             onAction = {
-                if (!signingOut) {
+                if (!signingIn) {
                     onSignInClick()
                 }
             },

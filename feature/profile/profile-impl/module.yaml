@@ -4,6 +4,7 @@ product:
 
 dependencies:
   - //feature/profile/profile-api
+  - //feature/onboarding/onboarding-api
   - //feature/talks/talks-api
   - //core/ui
   - //core/domain

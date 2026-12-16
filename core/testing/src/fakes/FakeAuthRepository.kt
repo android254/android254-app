@@ -29,6 +29,8 @@ class FakeAuthRepository(
 
     override suspend fun githubSignInUrl(): DomainResult<String> = conditions.call { DomainResult.Success(SIGN_IN_URL) }
 
+    override suspend fun githubLinkUrl(): DomainResult<String> = conditions.call { DomainResult.Success(LINK_URL) }
+
     override suspend fun completeGithubSignIn(code: String): DomainResult<Boolean> = conditions.call { signInWith(code) }
 
     override suspend fun continueAsGuest(): DomainResult<Boolean> =
@@ -52,6 +54,7 @@ class FakeAuthRepository(
     }
 
     companion object {
+        const val LINK_URL = "https://github.com/login/oauth/authorize?client_id=fake-client&state=fake-link-state"
         const val SIGN_IN_URL = "https://github.com/login/oauth/authorize?client_id=fake-client&state=fake-state"
     }
 }

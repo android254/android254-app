@@ -9,6 +9,8 @@ interface AuthRepository {
 
     suspend fun githubSignInUrl(): DomainResult<String>
 
+    suspend fun githubLinkUrl(): DomainResult<String>
+
     suspend fun completeGithubSignIn(code: String): DomainResult<Boolean>
 
     suspend fun continueAsGuest(): DomainResult<Boolean>

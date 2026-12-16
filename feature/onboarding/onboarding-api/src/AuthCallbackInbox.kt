@@ -7,6 +7,8 @@ sealed interface AuthCallback {
         val code: String,
     ) : AuthCallback
 
+    data object AccountExists : AuthCallback
+
     data class Error(
         val error: String,
     ) : AuthCallback

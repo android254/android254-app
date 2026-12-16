@@ -3,6 +3,7 @@ package ke.kotlinke.android254.feature.onboarding.impl.welcome.viewmodel
 import androidx.lifecycle.viewModelScope
 import ke.kotlinke.android254.core.domain.analytics.Analytics
 import ke.kotlinke.android254.core.domain.auth.AuthRepository
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
@@ -10,8 +11,12 @@ import ke.kotlinke.android254.feature.onboarding.api.AuthCallback
 import ke.kotlinke.android254.feature.onboarding.api.AuthCallbackInbox
 import ke.kotlinke.android254.feature.onboarding.impl.analytics.OnboardingEvents
 import ke.kotlinke.android254.feature.onboarding.impl.analytics.trackOnboarding
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class WelcomeViewModel(
     private val authRepository: AuthRepository,
     private val callbackInbox: AuthCallbackInbox,
@@ -19,7 +24,13 @@ class WelcomeViewModel(
 ) : Android254ViewModel<WelcomeUiState, WelcomeEvent, WelcomeEffect>(WelcomeUiState()) {
     init {
         viewModelScope.launch {
-            callbackInbox.callbacks.collect(::onCallback)
+            authRepository.auth
+                .flatMapLatest { auth ->
+                    when (auth) {
+                        AuthDomain.SignedOut -> callbackInbox.callbacks
+                        else -> emptyFlow()
+                    }
+                }.collect(::onCallback)
         }
     }
 
@@ -46,7 +57,7 @@ class WelcomeViewModel(
     private suspend fun onCallback(callback: AuthCallback) {
         when (callback) {
             is AuthCallback.Code -> completeGithubSignIn(callback.code)
-            is AuthCallback.Error -> failGithubSignIn()
+            AuthCallback.AccountExists, is AuthCallback.Error -> failGithubSignIn()
         }
     }
 

@@ -671,6 +671,7 @@ object Android254Strings {
     val ProfileGuestTitle: StringResource get() = Res.string.profile_guest_title
     val ProfileGuestBody: StringResource get() = Res.string.profile_guest_body
     val ProfileGuestAction: StringResource get() = Res.string.profile_guest_action
+    val ProfileSignInFailed: StringResource get() = Res.string.profile_sign_in_failed
     val ProfileSignOutFailed: StringResource get() = Res.string.profile_sign_out_failed
     val ProfileOpenLinkFailed: StringResource get() = Res.string.profile_open_link_failed
     val ProfileComingSoonTitle: StringResource get() = Res.string.profile_coming_soon_title

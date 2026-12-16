@@ -29,13 +29,15 @@ internal class AuthRepositoryImpl(
             .map { it.toAuthDomain() }
             .distinctUntilChanged()
 
-    override suspend fun githubSignInUrl(): DomainResult<String> {
-        val pkce = pkceGenerator.generate()
-        secureStorage.put(VERIFIER_KEY, pkce.verifier)
-        return authApi
-            .getGithubSignInUrl(redirectTo = REDIRECT_URL, codeChallenge = pkce.challenge)
+    override suspend fun githubSignInUrl(): DomainResult<String> =
+        authApi
+            .getGithubSignInUrl(redirectTo = REDIRECT_URL, codeChallenge = newCodeChallenge())
             .toDomainResult { it }
-    }
+
+    override suspend fun githubLinkUrl(): DomainResult<String> =
+        authApi
+            .getGithubLinkUrl(redirectTo = REDIRECT_URL, codeChallenge = newCodeChallenge())
+            .toDomainResult { it }
 
     override suspend fun completeGithubSignIn(code: String): DomainResult<Boolean> {
         if (code.isBlank()) {
@@ -88,6 +90,12 @@ internal class AuthRepositoryImpl(
                 DomainResult.Success(true)
             }
         }
+    }
+
+    private suspend fun newCodeChallenge(): String {
+        val pkce = pkceGenerator.generate()
+        secureStorage.put(VERIFIER_KEY, pkce.verifier)
+        return pkce.challenge
     }
 
     private companion object {

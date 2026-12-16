@@ -29,6 +29,7 @@ internal fun ProfileRoute() {
     val openNotifications = LocalOpenNotifications.current
     val uriHandler = LocalUriHandler.current
     val toasts = rememberToastController()
+    val signInFailedMessage = stringResource(Android254Strings.ProfileSignInFailed)
     val signOutFailedMessage = stringResource(Android254Strings.ProfileSignOutFailed)
     val openLinkFailedMessage = stringResource(Android254Strings.ProfileOpenLinkFailed)
     CollectEffects(viewModel.effects) { effect ->
@@ -48,6 +49,7 @@ internal fun ProfileRoute() {
 
             is ProfileEffect.ShowMessage -> {
                 when (effect.message) {
+                    ProfileMessage.SignInFailed -> toasts.show(ToastMessage(signInFailedMessage, ToastTone.Error))
                     ProfileMessage.SignOutFailed -> toasts.show(ToastMessage(signOutFailedMessage, ToastTone.Error))
                 }
             }
