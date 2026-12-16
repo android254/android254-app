@@ -32,6 +32,14 @@ jobs:
           key: kotlin-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml', 'project.yaml') }}
           restore-keys: kotlin-${{ runner.os }}-
 
+      # Robolectric downloads its Android jars while the tests run, outside the toolchain's cache.
+      - name: Cache Robolectric
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('libs.versions.toml') }}
+          restore-keys: robolectric-${{ runner.os }}-
+
       - name: Set up Java
         # scripts/coverage.sh calls `java` directly for the JaCoCo report, so it needs a JDK on PATH.
         uses: actions/setup-java@v4
