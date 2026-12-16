@@ -689,6 +689,7 @@
     <string name="profile_guest_title">Sign in to see your profile</string>
     <string name="profile_guest_body">Sign in with GitHub to pick topics, earn badges and submit talks.</string>
     <string name="profile_guest_action">Sign in with GitHub</string>
+    <string name="profile_sign_in_failed">Couldn’t sign you in. Try again.</string>
     <string name="profile_sign_out_failed">Couldn’t sign you out. Try again.</string>
     <string name="profile_open_link_failed">Couldn’t open the link.</string>
     <string name="profile_coming_soon_title">Coming soon</string>

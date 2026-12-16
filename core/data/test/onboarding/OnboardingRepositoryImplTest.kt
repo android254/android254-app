@@ -137,6 +137,8 @@ class OnboardingRepositoryImplTest : RobolectricTests() {
 
         override suspend fun githubSignInUrl(): DomainResult<String> = DomainResult.Success("")
 
+        override suspend fun githubLinkUrl(): DomainResult<String> = DomainResult.Success("")
+
         override suspend fun completeGithubSignIn(code: String): DomainResult<Boolean> = DomainResult.Success(true)
 
         override suspend fun continueAsGuest(): DomainResult<Boolean> = DomainResult.Success(true)

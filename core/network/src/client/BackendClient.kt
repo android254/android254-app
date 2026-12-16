@@ -7,8 +7,13 @@ import io.ktor.client.plugins.auth.authProviders
 import io.ktor.client.plugins.auth.providers.BearerAuthProvider
 import io.ktor.client.plugins.auth.providers.BearerTokens
 import io.ktor.client.plugins.auth.providers.bearer
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.request
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.encodedPath
 import ke.kotlinke.android254.core.network.NetworkConfig
 import ke.kotlinke.android254.core.network.TokenRefreshFailure
+import ke.kotlinke.android254.core.network.auth.GITHUB_LINK_PATH
 import ke.kotlinke.android254.core.network.auth.RefreshSession
 import ke.kotlinke.android254.core.network.auth.TokenStore
 import ke.kotlinke.android254.core.network.auth.models.AuthTokensDto
@@ -30,6 +35,7 @@ internal class BackendClientImpl(
             install(tokenSyncPlugin())
 
             install(Auth) {
+                reAuthorizeOnResponse { it.isSessionRejected() }
                 bearer {
                     sendWithoutRequest { true }
                     loadTokens {
@@ -79,6 +85,11 @@ internal class BackendClientImpl(
         }
     }
 }
+
+// Supabase Auth answers an expired access token with 403, where the backend answers 401.
+private fun HttpResponse.isSessionRejected(): Boolean =
+    status == HttpStatusCode.Unauthorized ||
+        (status == HttpStatusCode.Forbidden && request.url.encodedPath == GITHUB_LINK_PATH)
 
 private fun NetworkError.isRejectedRefresh(): Boolean =
     when (this) {

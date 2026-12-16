@@ -9,6 +9,7 @@ import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fakes.FakeAuthRepository
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
+import ke.kotlinke.android254.feature.onboarding.api.AuthCallback
 import ke.kotlinke.android254.feature.onboarding.impl.callback.AuthCallbackInboxImpl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -60,6 +61,18 @@ class WelcomeViewModelTest {
                 listOf(Call.Track("sign_in_started", github), Call.Track("sign_in_succeeded", github)),
                 analytics.calls,
             )
+        }
+
+    @Test
+    fun `a guest's callback is left for the screen that started it`() =
+        runTest {
+            viewModel()
+            session.set(AuthDomain.Guest)
+
+            inbox.handle("android254://auth/callback?code=abc")
+
+            assertEquals(AuthCallback.Code("abc"), inbox.callbacks.first())
+            assertEquals(AuthDomain.Guest, session.state.value)
         }
 
     @Test

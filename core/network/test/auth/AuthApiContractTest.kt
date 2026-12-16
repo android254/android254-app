@@ -8,11 +8,13 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import ke.kotlinke.android254.core.network.auth.models.AuthTokensDto
 import ke.kotlinke.android254.core.network.auth.models.SupabaseSessionDto
+import ke.kotlinke.android254.core.network.client.BackendClient
 import ke.kotlinke.android254.core.network.fixtures.ANONYMOUS_SESSION_JSON
 import ke.kotlinke.android254.core.network.fixtures.GITHUB_SESSION_JSON
 import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import ke.kotlinke.android254.core.network.support.mockAuthClient
+import ke.kotlinke.android254.core.network.support.mockClient
 import ke.kotlinke.android254.core.network.support.respondJson
 import ke.kotlinke.android254.core.network.support.testSupabaseConfig
 import kotlinx.coroutines.test.runTest
@@ -52,6 +54,68 @@ class AuthApiContractTest {
             url,
         )
     }
+
+    private val guestTokens =
+        AuthTokensDto(
+            accessToken = "guest-access",
+            refreshToken = "guest-refresh",
+            expiresAt = Instant.fromEpochSeconds(1_700_000_000),
+            memberId = "guest-1",
+            isAnonymous = true,
+        )
+
+    private fun getGithubLinkUrl(reply: MockRequestHandler): GetGithubLinkUrl =
+        GetGithubLinkUrlImpl(
+            testSupabaseConfig,
+            object : BackendClient {
+                override val httpClient = mockClient(InMemoryTokenStore(guestTokens), recording(reply))
+            },
+        )
+
+    @Test
+    fun `the GitHub link URL is asked for with the guest's session`() =
+        runTest {
+            val getLinkUrl = getGithubLinkUrl { respondJson("""{"url":"https://github.test/login"}""") }
+
+            val result = getLinkUrl(redirectTo = "android254://auth/callback", codeChallenge = "chal-123")
+
+            assertEquals(NetworkResult.Success("https://github.test/login"), result)
+            val request = sent.single()
+            assertEquals("auth.test", request.url.host)
+            assertEquals("/auth/v1/user/identities/authorize", request.url.encodedPath)
+            assertEquals("Bearer guest-access", request.headers[HttpHeaders.Authorization])
+            assertEquals("test-publishable-key", request.headers["apikey"])
+            assertEquals("github", request.url.parameters["provider"])
+            assertEquals("android254://auth/callback", request.url.parameters["redirect_to"])
+            assertEquals("chal-123", request.url.parameters["code_challenge"])
+            assertEquals("s256", request.url.parameters["code_challenge_method"])
+            assertEquals("true", request.url.parameters["skip_http_redirect"])
+        }
+
+    @Test
+    fun `an expired guest session is refreshed before linking`() =
+        runTest {
+            val getLinkUrl =
+                getGithubLinkUrl { request ->
+                    when {
+                        request.url.encodedPath == "/auth/v1/token" -> {
+                            respondJson(ANONYMOUS_SESSION_JSON)
+                        }
+
+                        request.headers[HttpHeaders.Authorization] == "Bearer guest-access" -> {
+                            respondJson("""{"code":403,"error_code":"bad_jwt","msg":"token is expired"}""", HttpStatusCode.Forbidden)
+                        }
+
+                        else -> {
+                            respondJson("""{"url":"https://github.test/login"}""")
+                        }
+                    }
+                }
+
+            val result = getLinkUrl(redirectTo = "android254://auth/callback", codeChallenge = "chal-123")
+
+            assertEquals(NetworkResult.Success("https://github.test/login"), result)
+        }
 
     @Test
     fun `the PKCE exchange posts the code and verifier and maps the session`() =

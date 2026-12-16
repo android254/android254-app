@@ -9,6 +9,7 @@ import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.network.auth.AuthApi
 import ke.kotlinke.android254.core.network.auth.ExchangeCode
+import ke.kotlinke.android254.core.network.auth.GetGithubLinkUrl
 import ke.kotlinke.android254.core.network.auth.GetGithubSignInUrl
 import ke.kotlinke.android254.core.network.auth.InMemoryTokenStore
 import ke.kotlinke.android254.core.network.auth.SignInAnonymously
@@ -68,6 +69,24 @@ class AuthRepositoryImplTest {
             assertEquals(DomainResult.Success(true), result)
             assertEquals(listOf("code-1" to "verifier-1"), api.exchanges)
             assertEquals(AuthDomain.SignedIn(MemberId("member-1")), repository.auth.first())
+        }
+
+    @Test
+    fun `a guest who links GitHub becomes a member with the same id`() =
+        runTest {
+            tokenStore.save(guestTokens)
+            api.exchangeResult = NetworkResult.Success(guestTokens.copy(isAnonymous = false))
+
+            val url = repository.githubLinkUrl()
+            val result = repository.completeGithubSignIn("code-1")
+
+            assertEquals(
+                DomainResult.Success("https://auth.test/link?redirect_to=android254://auth/callback&challenge=challenge-1"),
+                url,
+            )
+            assertEquals(DomainResult.Success(true), result)
+            assertEquals(listOf("code-1" to "verifier-1"), api.exchanges)
+            assertEquals(AuthDomain.SignedIn(MemberId("guest-1")), repository.auth.first())
         }
 
     @Test
@@ -210,6 +229,10 @@ class AuthRepositoryImplTest {
         override val getGithubSignInUrl =
             GetGithubSignInUrl { redirectTo, codeChallenge ->
                 NetworkResult.Success("https://auth.test/authorize?redirect_to=$redirectTo&challenge=$codeChallenge")
+            }
+        override val getGithubLinkUrl =
+            GetGithubLinkUrl { redirectTo, codeChallenge ->
+                NetworkResult.Success("https://auth.test/link?redirect_to=$redirectTo&challenge=$codeChallenge")
             }
         override val exchangeCode =
             ExchangeCode { authCode, codeVerifier ->

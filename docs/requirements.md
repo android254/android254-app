@@ -248,7 +248,7 @@ What the app does today. This file describes current behaviour and is updated as
 
 ## Profile (`feature/profile`)
 
-- Profile's root is `ProfileKey`. It shows the member's header, season stats, topics, badges, talks, mentorships and account. A guest sees a prompt to sign in with GitHub instead, which returns to the welcome screen.
+- Profile's root is `ProfileKey`. It shows the member's header, season stats, topics, badges, talks, mentorships and account. A guest sees a prompt to sign in with GitHub instead. It links GitHub to the guest's account, so the account keeps its ID and saved sessions, and onboarding follows. If that GitHub account is already a member, the app opens the normal GitHub sign-in and signs in to it. A failure shows "Couldn’t sign you in. Try again."
 - Stats, topic counts and badges come from `GET /v1/me/activity` and are cached. When they can't load and nothing is cached, the screen says so and offers a retry. It never shows a made-up zero.
 - Topics are listed by how often they came up in sessions the member attended. A topic with no count shows no number.
 - "Edit topics" opens a sheet that saves only on "Save topics". A member can create up to 10 topics of their own, 2 to 30 characters each, with no links. A name that already exists picks that topic. Topics a member created don't appear in onboarding, filters or trending.
