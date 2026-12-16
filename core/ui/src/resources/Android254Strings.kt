@@ -675,7 +675,6 @@ object Android254Strings {
     val ProfileOpenLinkFailed: StringResource get() = Res.string.profile_open_link_failed
     val ProfileComingSoonTitle: StringResource get() = Res.string.profile_coming_soon_title
     val ProfileMentorshipsSoonBody: StringResource get() = Res.string.profile_mentorships_soon_body
-    val ProfileSettingsSoonBody: StringResource get() = Res.string.profile_settings_soon_body
     val TopicsSheetTitle: StringResource get() = Res.string.topics_sheet_title
     val TopicsSheetBody: StringResource get() = Res.string.topics_sheet_body
     val TopicsSheetSearch: StringResource get() = Res.string.topics_sheet_search
@@ -724,4 +723,27 @@ object Android254Strings {
     val EditProfileDiscardBody: StringResource get() = Res.string.edit_profile_discard_body
     val EditProfileKeepEditing: StringResource get() = Res.string.edit_profile_keep_editing
     val EditProfileDiscard: StringResource get() = Res.string.edit_profile_discard
+    val SettingsPrivacy: StringResource get() = Res.string.settings_privacy
+    val SettingsNetwork: StringResource get() = Res.string.settings_network
+    val SettingsNetworkBody: StringResource get() = Res.string.settings_network_body
+    val SettingsNetworkEveryone: StringResource get() = Res.string.settings_network_everyone
+    val SettingsNetworkEveryoneBody: StringResource get() = Res.string.settings_network_everyone_body
+    val SettingsNetworkNoOne: StringResource get() = Res.string.settings_network_no_one
+    val SettingsNetworkNoOneBody: StringResource get() = Res.string.settings_network_no_one_body
+    val SettingsNetworkFailed: StringResource get() = Res.string.settings_network_failed
+    val SettingsApp: StringResource get() = Res.string.settings_app
+    val SettingsTheme: StringResource get() = Res.string.settings_theme
+    val SettingsThemeSystem: StringResource get() = Res.string.settings_theme_system
+    val SettingsThemeSystemBody: StringResource get() = Res.string.settings_theme_system_body
+    val SettingsThemeLight: StringResource get() = Res.string.settings_theme_light
+    val SettingsThemeDark: StringResource get() = Res.string.settings_theme_dark
+    val SettingsThemeFailed: StringResource get() = Res.string.settings_theme_failed
+    val SettingsChapter: StringResource get() = Res.string.settings_chapter
+    val SettingsChapterFailed: StringResource get() = Res.string.settings_chapter_failed
+    val SettingsChaptersMissing: StringResource get() = Res.string.settings_chapters_missing
+    val SettingsAccount: StringResource get() = Res.string.settings_account
+    val SettingsSignedIn: StringResource get() = Res.string.settings_signed_in
+    val SettingsSaving: StringResource get() = Res.string.settings_saving
+    val SettingsLoadFailed: StringResource get() = Res.string.settings_load_failed
+    val SettingsVersion: StringResource get() = Res.string.settings_version
 }

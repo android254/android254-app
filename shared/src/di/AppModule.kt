@@ -29,6 +29,7 @@ import ke.kotlinke.android254.navigation.appKeyRegistration
 import ke.kotlinke.android254.navigation.placeholderNavigationModule
 import ke.kotlinke.android254.navigation.root.viewmodel.RootGateViewModel
 import ke.kotlinke.android254.sync.NoOpSyncManager
+import ke.kotlinke.android254.theme.viewmodel.AppThemeViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -65,6 +66,7 @@ val appModule =
         single(named("appName")) { "Android254" }
         single { DeepLinkInbox() }
         viewModelOf(::RootGateViewModel)
+        viewModelOf(::AppThemeViewModel)
         // Android's module overrides this. iOS can't: a second BuildFlags declaration in this module breaks the native build.
         singleOf(::defaultBuildFlags)
         singleOf(::profileDebugLinks)

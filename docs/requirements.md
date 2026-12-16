@@ -90,7 +90,7 @@ What the app does today. This file describes current behaviour and is updated as
 ### Lists
 - `SectionHeader`: an optional mono overline, a title, and at most one action.
 - `ListItem`: one to three lines (an optional overline, the headline, and supporting text), a `ListItemIcon` or `Avatar` leading, and optional trailing content. The whole row is the tap target and is at least 48dp tall. An optional `status` slot sits above the headline.
-- `SettingsRow`: Switch, Chevron, Value, External, Destructive and Action trailing. A Switch row toggles as one switch, and on an Action row only the button acts.
+- `SettingsRow`: Switch, None, Chevron, Value, External, Destructive and Action trailing. A Switch row toggles as one switch, and on an Action row only the button acts.
 
 ### Cards
 - `Android254Card` follows the README card recipe (surfaceCard fill, 1dp outlineVariant stroke, 24dp shape, 16dp padding, elevation 1 in light theme, the whole card as the tap target, at most 560dp wide). It can be static or clickable.
@@ -200,6 +200,7 @@ What the app does today. This file describes current behaviour and is updated as
 - `MemberRepository.observeDirectory(query, tag, openToWork)` pages members other than the viewer, most shared topics first, then by name; an empty query is allowed and a guest fails with `Unauthorized`. `observeSuggestions()` emits up to 10 unconnected members (empty for a guest), `observeTalks(id)` a member's accepted talks newest first, and `requestMentorship(id)` returns `Conflict` when already asked, `Validation` when the member doesn't accept mentees. `ConnectionRepository.observeNetwork()` emits `Network` (counts, connections most shared first, and links between connections who know each other), and `connect(memberId)` returns `Conflict`, `Validation` (own ID), `NotFound` or `Unauthorized`. `Member` and `MemberSummary` carry `tags: List<MemberTag>` in server order, and `Member` carries `acceptsMentees`. These endpoints are Pending in the contract.
 - `JobRepository.observeJobCount(query, filters)` emits the number of jobs matching a search, or null while it's unknown or can't be read. It never fails and works for a guest.
 - `SavedSessionRepository` emits `savedSessionIds`, and `setSaved(id, saved)` returns `DomainResult<Boolean>`. It works for guests and offline, and the app binds the real one.
+- `ThemeRepository` emits `theme` (`System` by default), and `setTheme(theme)` returns `DomainResult<Boolean>`. The whole app follows it at once, including the system bars, and nothing is drawn until the stored value is read.
 - Chapter and topic writes return `DomainResult<Unit>`, and the updated member arrives through `observeMe()`. `updateProfile` takes a `ProfileUpdate`; the topic picker reads the complete `observeMyTopics()`.
 - An online event takes RSVPs but has no ticket or check-in: `observeTicket` emits `NotFound` and `checkIn` fails with `Conflict`. Organiser-only calls fail with `Forbidden`.
 - `PushTokenRegistrar.register(token)` registers this device's push token with the backend (`POST /v1/devices`, a Planned area). It has only a fake.
@@ -253,7 +254,12 @@ What the app does today. This file describes current behaviour and is updated as
 - "Edit topics" opens a sheet that saves only on "Save topics". A member can create up to 10 topics of their own, 2 to 30 characters each, with no links. A name that already exists picks that topic. Topics a member created don't appear in onboarding, filters or trending.
 - A newly earned badge plays its unlock motion once per member on a device, when it is on screen. Badges a member already had the first time a device loads them don't play it.
 - Edit profile keeps the fields it doesn't show (`bio`, `openToWork`, other links), because `PUT /v1/me` replaces the profile. Leaving with changes asks first.
-- Mentorships and Settings open a "Coming soon" screen until they are built.
+- Mentorships opens a "Coming soon" screen until it is built.
+- Settings (`SettingsKey`) shows Developer network, Theme, Chapter, the GitHub account and the installed version. Each choice opens a sheet.
+- Theme is Light, Dark or System (the default). It applies at once to the whole app, survives a restart, belongs to the device and isn't cleared by signing out.
+- Developer network is "Everyone" or "No one", and is the same setting as "Show me in the developer network" in Edit profile. Changing it keeps every other profile field.
+- Chapter offers city chapters only, and sets the member's home chapter.
+- A change shows "Saving…" until it's saved. A failed change keeps the old value and says what to do. When the account can't load and nothing is cached, Theme still works and the rest offers a retry.
 - In a debug build, Profile also links to the debug menu and the panel invite demo.
 
 ## Debug menu (`shared`)

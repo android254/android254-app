@@ -9,10 +9,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import coil3.compose.setSingletonImageLoaderFactory
 import ke.kotlinke.android254.core.platform.image.newImageLoader
 import ke.kotlinke.android254.core.ui.effects.ToastProvider
-import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.di.appModule
 import ke.kotlinke.android254.monitoring.reportError
 import ke.kotlinke.android254.navigation.root.RootGate
+import ke.kotlinke.android254.theme.AppTheme
 import org.jetbrains.compose.reload.DevelopmentEntryPoint
 import org.koin.compose.KoinApplication
 import org.koin.dsl.koinConfiguration
@@ -21,7 +21,7 @@ import org.koin.dsl.koinConfiguration
 @DevelopmentEntryPoint
 fun App() {
     setSingletonImageLoaderFactory { context -> newImageLoader(context) }
-    Android254Theme {
+    AppTheme {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             ToastProvider(onActionError = ::reportError) {
                 RootGate()

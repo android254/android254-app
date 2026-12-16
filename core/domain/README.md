@@ -140,6 +140,7 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 - `CheckInRepository`: door check-in for organisers. `checkIn(eventId, qrPayloadOrCode)`, `undoLastCheckIn(eventId)`, `observeSummary(eventId)` and `observeRecentCheckIns(eventId)` (paged).
 - `JobRepository`: job postings and saved jobs. `observeJobs(query, filters)`, `observeJob(id)`, `observeSavedJobIds()`, `setSaved(id, saved)` and `refresh()`.
 - `SavedSessionRepository`: the sessions saved on this device. `savedSessionIds` emits the saved `SessionId`s and `setSaved(id, saved)` adds or removes one, returning `Success(true)` once stored.
+- `ThemeRepository`: the theme chosen on this device. `theme` emits a `ThemeDomain` (`System`, `Light` or `Dark`), and `setTheme(theme)` returns `Success(true)` once stored.
 - `JobFilters`: the work modes, topics and featured flag a job search is narrowed by.
 - `ConnectionRepository`: the viewer's connections and own connection code. `observeConnections()`, `observeConnectionState(memberId)`, `connectByCode(qrPayload)`, `connect(memberId)`, `observeNetwork()`, `removeConnection(memberId)`, `observeMyCode()` and `resetMyCode()`.
 - `TalkSubmissionRepository`: talk and panel proposals. `observeMySubmissions()`, `observeSubmission(id)`, `saveDraft(submission)`, `submit(id)`, `invitePanelist(id, memberId)` and `leavePanel(id)`.

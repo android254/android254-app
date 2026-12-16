@@ -260,11 +260,13 @@ UI PRs attach light and dark screenshots from a real phone.
 
 ⚠️ **Contact Don before starting this phase.**
 
-- **Scope:** profile, edit profile, theme sheet, notification and privacy settings, sign-out and account deletion (the Supabase user and member data).
+- **Scope:** profile, edit profile, theme sheet, privacy settings, sign-out and account deletion (the Supabase user and member data).
+- **Moved:** notification settings (#83) are part of Notifications.
+- **Hidden in Settings until their features exist:** Public profile, Shared with sponsors, Open to work, Language and Download my data.
 - **Guest upgrade:** linking a guest to GitHub.
 - **Debug menu:** keeps its entry in debug builds.
 
-## Notifications (#86–#89)
+## Notifications (#83, #86–#89)
 
 - **Scope:** the inbox, and push deep links to events.
 - **Depends on:** FCM/APNs (#5) and the backend sending pushes.
