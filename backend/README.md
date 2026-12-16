@@ -114,6 +114,9 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `me` | `GET /v1/me/topics` | `listMyTopics` | The topics the member picked |
 | `me` | `PUT /v1/me/topics` | `replaceMyTopics` | Replaces the member's topics in one go, and creates the ones in `newTopics` (onboarding saves here) |
 | `me` | `GET /v1/me/activity` | `getMyActivity` | The season, attendance numbers, mentorship summary and badges. The numbers are 0 until check-ins have a table |
+| `me` | `GET /v1/me/notifications` | `listMyNotifications` | The member's notifications, newest first, paged |
+| `me` | `POST /v1/me/notifications/{id}/read` | `markNotificationRead` | Marks one as read |
+| `me` | `POST /v1/me/notifications/read-all` | `markAllNotificationsRead` | Marks all as read |
 | `me` | `PUT /v1/me/onboarding` | `markOnboardingComplete` | Records when the member finished onboarding (keeps the first time) |
 | `members` | `GET /v1/members/{id}` | `getMemberProfile` | Another member's profile |
 | `members` | `GET /v1/members?q=` | `searchMembers` | Searches members by name or GitHub handle, paged |
@@ -154,6 +157,10 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 - `migrations/20261215130000_badges.sql` adds `badges` (the list) and `member_badges` (who earned what). Nothing awards a badge yet: each rule comes with the table it reads.
 - `migrations/20261216120000_account_deletion.sql` adds `delete_my_account`, which fills the member's spots at upcoming events from the waitlist, then deletes their `auth.users` row. Foreign keys remove the rest, so a new table that holds member data must reference `members` with `on delete cascade`, or `set null` when the row should outlive the member.
 - `migrations/20261216130000_guest_upgrade.sql` builds a member from the GitHub identity as well as the user, because linking GitHub to a guest leaves the name, handle and photo on `auth.identities`.
+- `migrations/20261216140000_notifications.sql` adds `notifications` and what fills it:
+  - Triggers on `rsvps` and `events` tell members about a waitlist spot or a cancelled event. If one fails, it logs a warning and the change still goes through.
+  - A daily `pg_cron` job, `meetup-reminders`, runs `create_meetup_reminders(day)` at 9:00 in Nairobi for events 3 days later. If a day was missed, run it by hand for that day: `select public.create_meetup_reminders('2027-01-21');`. Running it twice is safe.
+  - To add a type, extend the `type` check, then insert through a function members can't call. Give each row a `dedupe_key` that stays the same when the sender runs again.
 - Production has no events yet. Add a real meetup with a data migration, reviewed in a PR. `seed.sql` holds sample events for the local stack and staging.
 
 **Files:** Supabase Storage isn't used. Images and other uploads will go to Cloudflare (R2 or Cloudflare Images), with only their URLs in the database. See `docs/architecture.md` → Decisions.

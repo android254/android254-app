@@ -17,6 +17,8 @@ import ke.kotlinke.android254.feature.community.impl.communityModule
 import ke.kotlinke.android254.feature.events.impl.eventsModule
 import ke.kotlinke.android254.feature.home.impl.homeModule
 import ke.kotlinke.android254.feature.jobs.impl.jobsModule
+import ke.kotlinke.android254.feature.notifications.api.NotificationDestinations
+import ke.kotlinke.android254.feature.notifications.impl.notificationsModule
 import ke.kotlinke.android254.feature.onboarding.impl.onboardingModule
 import ke.kotlinke.android254.feature.people.impl.peopleModule
 import ke.kotlinke.android254.feature.profile.api.ProfileDebugLinks
@@ -26,6 +28,8 @@ import ke.kotlinke.android254.feature.talks.impl.talksModule
 import ke.kotlinke.android254.navigation.DebugMenuKey
 import ke.kotlinke.android254.navigation.DeepLinkInbox
 import ke.kotlinke.android254.navigation.appKeyRegistration
+import ke.kotlinke.android254.navigation.notifications.NotificationDestinationsImpl
+import ke.kotlinke.android254.navigation.notifications.viewmodel.UnreadNotificationsViewModel
 import ke.kotlinke.android254.navigation.placeholderNavigationModule
 import ke.kotlinke.android254.navigation.root.viewmodel.RootGateViewModel
 import ke.kotlinke.android254.sync.NoOpSyncManager
@@ -50,6 +54,7 @@ val appModule =
         includes(communityModule)
         includes(eventsModule)
         includes(jobsModule)
+        includes(notificationsModule)
         includes(peopleModule)
         includes(profileModule)
         includes(talksModule)
@@ -67,6 +72,8 @@ val appModule =
         single { DeepLinkInbox() }
         viewModelOf(::RootGateViewModel)
         viewModelOf(::AppThemeViewModel)
+        viewModelOf(::UnreadNotificationsViewModel)
+        singleOf(::NotificationDestinationsImpl) { bind<NotificationDestinations>() }
         // Android's module overrides this. iOS can't: a second BuildFlags declaration in this module breaks the native build.
         singleOf(::defaultBuildFlags)
         singleOf(::profileDebugLinks)

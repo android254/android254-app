@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
+import ke.kotlinke.android254.core.navigation.LocalHasUnreadNotifications
 import ke.kotlinke.android254.core.navigation.LocalNavigator
 import ke.kotlinke.android254.core.navigation.LocalOpenNotifications
 import ke.kotlinke.android254.core.ui.components.ToastTone
@@ -61,6 +62,7 @@ internal fun ProfileRoute() {
         onEvent = viewModel::onEvent,
         onRetryTalks = talks::retry,
         onOpenNotifications = openNotifications,
+        hasUnreadNotifications = LocalHasUnreadNotifications.current,
     )
     if (state.editingTopics) {
         EditTopicsRoute(onClose = { viewModel.onEvent(ProfileEvent.TopicsSheetClosed) })

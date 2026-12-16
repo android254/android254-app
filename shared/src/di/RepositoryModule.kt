@@ -3,6 +3,7 @@ package ke.kotlinke.android254.di
 import ke.kotlinke.android254.core.data.attendance.OfflineFirstRsvpRepository
 import ke.kotlinke.android254.core.data.connectivity.PlatformConnectivityMonitor
 import ke.kotlinke.android254.core.data.events.OfflineFirstEventRepository
+import ke.kotlinke.android254.core.data.notifications.OfflineFirstNotificationRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstChapterRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstMemberRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstTopicRepository
@@ -41,10 +42,10 @@ import org.koin.dsl.module
 
 // Fakes until each real repository lands. To switch one, replace its line with the class dataModule already binds, e.g.
 // single<JobRepository> { get<OfflineFirstJobRepository>() }
-// Real now: MemberRepository, ChapterRepository, TopicRepository, EventRepository and RsvpRepository, served by the
-// Supabase Edge Functions in backend/.
-// Real classes bound in dataModule, ready to switch to: OfflineFirstJobRepository, OfflineFirstConnectionRepository,
-// OfflineFirstNotificationRepository and OfflineFirstTalkSubmissionRepository (also bound as Resendable).
+// Real now: MemberRepository, ChapterRepository, TopicRepository, EventRepository, RsvpRepository and
+// NotificationRepository, served by the Supabase Edge Functions in backend/.
+// Real classes bound in dataModule, ready to switch to: OfflineFirstJobRepository, OfflineFirstConnectionRepository
+// and OfflineFirstTalkSubmissionRepository (also bound as Resendable).
 // Lambda: a second singleOf on the class would build a second instance, so this forwards to dataModule's binding.
 val repositoryModule =
     module {
@@ -73,7 +74,12 @@ val repositoryModule =
                 else -> get<OfflineFirstMemberRepository>()
             }
         }
-        single<NotificationRepository> { FakeNotificationRepository(get(), conditions = get()) }
+        single<NotificationRepository> {
+            when {
+                get<DemoModeSwitch>().enabled -> FakeNotificationRepository(get(), conditions = get())
+                else -> get<OfflineFirstNotificationRepository>()
+            }
+        }
         single<RsvpRepository> {
             when {
                 get<DemoModeSwitch>().enabled -> FakeRsvpRepository(get(), conditions = get())

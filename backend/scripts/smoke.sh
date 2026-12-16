@@ -155,6 +155,35 @@ call GET /me/activity "$TOKEN"
 expect "GET /me/activity lists the badges, all locked for a new member" 200 \
   '.season >= 2026 and .meetupsAttended == 0 and (.badges | length) == 6 and ([.badges[].earnedAt] | all(. == null))'
 
+call GET /me/notifications "$GUEST_TOKEN"
+expect "GET /me/notifications as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /me/notifications "$TOKEN"
+expect "GET /me/notifications is empty for a new member" 200 '.items == [] and .nextCursor == null'
+curl -s -o /dev/null "${ADMIN[@]}" -X POST "$API_URL/rest/v1/notifications" -d "[
+  {\"member_id\": \"$MEMBER_ID\", \"type\": \"GENERAL\", \"title\": \"Older\", \"body\": \"b\", \"dedupe_key\": \"1\", \"target\": {\"type\": \"NONE\"}, \"created_at\": \"2026-12-01T09:00:00Z\"},
+  {\"member_id\": \"$MEMBER_ID\", \"type\": \"MEETUP_REMINDER\", \"title\": \"Newer\", \"body\": \"b\", \"dedupe_key\": \"2\", \"target\": {\"type\": \"EVENT\", \"id\": \"evt_nairobi_next\"}, \"created_at\": \"2026-12-02T09:00:00Z\"}
+]"
+call GET "/me/notifications?limit=1" "$TOKEN"
+expect "GET /me/notifications lists the newest first, with a cursor" 200 \
+  '(.items | length) == 1 and .nextCursor != null and .items[0].title == "Newer" and .items[0].isRead == false and .items[0].target == {"type": "EVENT", "id": "evt_nairobi_next"}'
+NOTIFICATION_ID="$(jq -r '.items[0].id' <<<"$BODY")"
+call GET "/me/notifications?limit=1&cursor=$(jq -r '.nextCursor' <<<"$BODY")" "$TOKEN"
+expect "GET /me/notifications follows the cursor" 200 '.items[0].title == "Older" and .nextCursor == null'
+call POST "/me/notifications/$NOTIFICATION_ID/read" "$TOKEN"
+expect "POST read marks one as read" 204 '. == null'
+call POST "/me/notifications/$NOTIFICATION_ID/read" "$TOKEN"
+expect "POST read again succeeds" 204 '. == null'
+call GET /me/notifications "$TOKEN"
+expect "GET /me/notifications shows which one is read" 200 '[.items[].isRead] == [true, false]'
+call POST /me/notifications/00000000-0000-0000-0000-000000000000/read "$TOKEN"
+expect "POST read for an unknown notification is not found" 404 '.code == "NOT_FOUND"'
+call POST /me/notifications/nope/read "$TOKEN"
+expect "POST read for a malformed ID is not found" 404 '.code == "NOT_FOUND"'
+call POST /me/notifications/read-all "$TOKEN"
+expect "POST read-all marks the rest" 204 '. == null'
+call GET /me/notifications "$TOKEN"
+expect "GET /me/notifications shows all as read" 200 '[.items[].isRead] == [true, true]'
+
 call PUT /me/chapters/chp_online/follow "$TOKEN"
 expect "PUT follow follows a chapter" 200 '.followedChapterIds | index("chp_online") != null'
 call DELETE /me/chapters/chp_online/follow "$TOKEN"

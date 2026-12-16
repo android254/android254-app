@@ -19,10 +19,15 @@ import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ke.kotlinke.android254.core.navigation.LocalHasUnreadNotifications
 import ke.kotlinke.android254.core.navigation.LocalOpenNotifications
 import ke.kotlinke.android254.core.navigation.NavigationState
 import ke.kotlinke.android254.core.navigation.Navigator
@@ -35,7 +40,11 @@ import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.feature.notifications.api.NotificationsKey
+import ke.kotlinke.android254.navigation.notifications.viewmodel.UnreadNotificationsEvent
+import ke.kotlinke.android254.navigation.notifications.viewmodel.UnreadNotificationsViewModel
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * The app's adaptive frame: the navigation bar or rail for [state]'s tabs, with [content] beside it. [navigator] handles
@@ -48,12 +57,18 @@ fun AppShell(
     content: @Composable () -> Unit,
 ) {
     val layout = currentNavigationLayout()
+    val unreadViewModel: UnreadNotificationsViewModel = koinViewModel()
+    val unreadState by unreadViewModel.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_START) {
+        unreadViewModel.onEvent(UnreadNotificationsEvent.AppForegrounded)
+    }
     AppShellContent(
         selectedTab = state.currentTab,
         onTabClick = navigator::selectTab,
         showsNavigation = state.showsNavigation(multiPane = layout == NavigationLayout.Rail),
         layout = layout,
         onOpenNotifications = { navigator.push(NotificationsKey) },
+        hasUnreadNotifications = unreadState.hasUnread,
         content = content,
     )
 }
@@ -70,6 +85,7 @@ fun AppShellContent(
     showsNavigation: Boolean,
     layout: NavigationLayout,
     onOpenNotifications: () -> Unit = {},
+    hasUnreadNotifications: Boolean = false,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -155,6 +171,7 @@ fun AppShellContent(
                 Box(Modifier.fillMaxSize().clipToBounds().then(consumeModifier)) {
                     CompositionLocalProvider(
                         LocalOpenNotifications provides onOpenNotifications,
+                        LocalHasUnreadNotifications provides hasUnreadNotifications,
                     ) {
                         content()
                     }

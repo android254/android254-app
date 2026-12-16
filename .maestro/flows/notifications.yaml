@@ -1,0 +1,95 @@
+appId: ke.kotlinke.android254
+---
+# The demo user, Njeri, has four notifications. The meetup reminder and the accepted talk are unread.
+- runFlow: ../subflows/launch-home.yaml
+
+# 01: the bell shows something new.
+- assertVisible: "New notifications"
+- waitForAnimationToEnd
+- takeScreenshot: 01-home-dot
+- tapOn: "New notifications"
+- extendedWaitUntil:
+    visible: "2 NEW"
+    timeout: 20000
+- assertVisible: "Mark all read"
+- assertVisible: ".*The January meetup is in three days.*"
+- takeScreenshot: 02-inbox
+
+# 03: filters. Mentors has nothing, and says so in its own words. The chips scroll sideways at 2.0 font.
+- repeat:
+    times: 5
+    while:
+      notVisible: "Talks"
+    commands:
+      - swipe:
+          from: "Events"
+          direction: LEFT
+- tapOn: "Talks"
+- extendedWaitUntil:
+    visible: ".*Your talk was accepted.*"
+    timeout: 20000
+- assertNotVisible: ".*The January meetup is in three days.*"
+- assertNotVisible: "Mark all read"
+- takeScreenshot: 03-talks
+- repeat:
+    times: 5
+    while:
+      notVisible: "Mentors"
+    commands:
+      - swipe:
+          from: "Talks"
+          direction: LEFT
+- tapOn: "Mentors"
+- extendedWaitUntil:
+    visible: "No mentor notifications"
+    timeout: 20000
+- takeScreenshot: 04-mentors-empty
+- repeat:
+    times: 5
+    while:
+      notVisible: "All"
+    commands:
+      - swipe:
+          from: "Talks"
+          direction: RIGHT
+- tapOn: "All"
+
+# 05: opening the reminder shows its event, and Back returns to the inbox with one unread item left.
+- extendedWaitUntil:
+    visible: ".*The January meetup is in three days.*"
+    timeout: 20000
+- tapOn: ".*The January meetup is in three days.*"
+- extendedWaitUntil:
+    notVisible: "Mark all read"
+    timeout: 20000
+- takeScreenshot: 05-event
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "1 NEW"
+    timeout: 20000
+- takeScreenshot: 06-one-left
+
+# 07: mark all read. The dot goes away on every tab with a bell.
+- tapOn: "Mark all read"
+- extendedWaitUntil:
+    notVisible: "Mark all read"
+    timeout: 20000
+- takeScreenshot: 07-all-read
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "Notifications"
+    timeout: 20000
+- assertNotVisible: "New notifications"
+- takeScreenshot: 08-home-no-dot
+- tapOn: "Events"
+- extendedWaitUntil:
+    visible: "Upcoming"
+    timeout: 20000
+- assertVisible: "Notifications"
+- assertNotVisible: "New notifications"
+- tapOn: "Profile"
+- extendedWaitUntil:
+    visible: "Njeri Mwangi"
+    timeout: 20000
+- assertVisible: "Notifications"
+- assertNotVisible: "New notifications"

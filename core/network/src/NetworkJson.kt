@@ -1,6 +1,8 @@
 package ke.kotlinke.android254.core.network
 
+import ke.kotlinke.android254.core.network.notifications.NotificationTargetDto
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.modules.SerializersModule
 
 /**
  * The one `Json` instance every DTO in this module is decoded with. It follows the contract's conventions:
@@ -14,4 +16,8 @@ internal val NetworkJson: Json =
         ignoreUnknownKeys = true
         classDiscriminator = "type"
         explicitNulls = false
+        serializersModule =
+            SerializersModule {
+                polymorphicDefaultDeserializer(NotificationTargetDto::class) { NotificationTargetDto.None.serializer() }
+            }
     }
