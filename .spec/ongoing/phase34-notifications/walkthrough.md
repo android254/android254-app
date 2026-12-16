@@ -2,12 +2,12 @@
 
 ## Current state
 
-PR 1 (tasks 1 to 4) is built and tested locally. Nothing is committed or deployed. Next: commit, push and open PR 1, with the maintainer's OK.
+PR 1 (tasks 1 to 4) is open as draft #235. Next: archive this phase's folder, then merge with the maintainer's OK.
 
 - Left in task 4: the staging check after the merge, and production.
-- Not tested yet: the app against the real endpoints, the daily reminder job firing by itself, and the inbox on an Android phone.
+- Not tested yet: the app against the real endpoints, and the daily reminder job firing by itself.
 - Known failure, not from this phase: `./kotlin test -m <module>` without `-p android` exits with 1 for `network`, `testing`, `local` and `data`, because older iOS test code doesn't compile (commas in test names, and `Dispatchers.IO`). Use `-p android`.
-- Branch: `feat/notifications`, local only.
+- Branch: `feat/notifications`.
 - The inbox design was checked against a PNG export. The settings designs haven't been seen, because Figma's call limit was reached.
 - PR 2 is blocked on #5.
 
@@ -35,6 +35,7 @@ App:
 ### Task 2: App data
 - `NotificationTypeSerializer` and a default in `NetworkJson` keep the list working when a type or target is unknown.
 - `NotificationCategoryDomain` says which category each type belongs to. The DAO, repository and fake filter by it.
+- `CursorRemoteMediator` keeps fetching within one load until a page has an item the filter shows, or the list ends. Before this, Paging could drop the request for the next page and leave a filter empty. CI caught it on #235.
 - `EventCancelled`, and `DomainResult<Boolean>` from `NotificationRepository` and `PushTokenRegistrar`.
 - `shared` uses the real repository, and the fake only in demo mode.
 
@@ -47,7 +48,7 @@ App:
 ### Task 4: Unread dot and docs
 - `NotificationsButton` in `core/ui`, on Home, Events and Profile.
 - `UnreadNotificationsViewModel` in `shared` drives the dot and refreshes when the app comes to the foreground.
-- The `notifications` Maestro flow. It passes on an iPhone simulator in demo mode. Dark mode, large text, guest, offline and error were also checked there.
+- The `notifications` Maestro flow. It passes on a Samsung SM-E236B in light and dark at 100% and 200% text, and on an iPhone simulator, both in demo mode. Guest, offline and error were also checked on the simulator.
 - `docs/requirements.md`, `docs/architecture.md` and `docs/track-1-member-journey.md`.
 
 ## Deviations from spec

@@ -50,7 +50,7 @@ private fun NotificationTargetDto.toColumns(): Triple<String, String?, String?> 
         NotificationTargetDto.None -> Triple("None", null, null)
     }
 
-private fun NotificationTypeDto.toDomain(): NotificationType =
+internal fun NotificationTypeDto.toDomain(): NotificationType =
     when (this) {
         NotificationTypeDto.TALK_ACCEPTED -> NotificationType.TalkAccepted
         NotificationTypeDto.MEETUP_REMINDER -> NotificationType.MeetupReminder

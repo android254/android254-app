@@ -14,6 +14,7 @@ import ke.kotlinke.android254.core.data.write.write
 import ke.kotlinke.android254.core.domain.ids.NotificationId
 import ke.kotlinke.android254.core.domain.notifications.Notification
 import ke.kotlinke.android254.core.domain.notifications.models.NotificationCategoryDomain
+import ke.kotlinke.android254.core.domain.notifications.models.category
 import ke.kotlinke.android254.core.domain.repository.NotificationRepository
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.map
@@ -60,6 +61,7 @@ class OfflineFirstNotificationRepository(
                     fetch = { cursor, limit -> notificationsApi.getNotifications(cursor, limit) },
                     storePage = { items, isRefresh -> storeNotificationPage(items, isRefresh) },
                     onRefreshStored = sources::invalidate,
+                    hasShownItems = { items -> category == null || items.any { it.type.toDomain().category == category } },
                 ),
             pagingSourceFactory = sources::newSource,
         ).flow.map { pages -> pages.map { it.toDomain() } }
