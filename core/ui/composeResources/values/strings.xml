@@ -679,7 +679,7 @@
     <string name="profile_mentorship_summary">%1$s · %2$s</string>
     <string name="profile_mentorships_new">%1$d new</string>
     <string name="profile_settings">Settings</string>
-    <string name="profile_settings_body">Privacy, notifications, theme, account</string>
+    <string name="profile_settings_body">Privacy, theme, chapter, account</string>
     <string name="profile_sign_out">Sign out</string>
     <string name="profile_signed_in_as">Signed in as %1$s</string>
     <string name="profile_error_title">Couldn’t load your profile</string>
@@ -693,7 +693,6 @@
     <string name="profile_open_link_failed">Couldn’t open the link.</string>
     <string name="profile_coming_soon_title">Coming soon</string>
     <string name="profile_mentorships_soon_body">Your mentors and mentorship requests will be here.</string>
-    <string name="profile_settings_soon_body">Privacy, notifications, theme and account settings will be here.</string>
     <string name="topics_sheet_title">Update your topics</string>
     <string name="topics_sheet_body">Pick the technologies you want to follow, speak about or get alerts for.</string>
     <string name="topics_sheet_search">Search topics</string>
@@ -745,4 +744,27 @@
     <string name="edit_profile_discard_body">Your edits to your profile won’t be saved.</string>
     <string name="edit_profile_keep_editing">Keep editing</string>
     <string name="edit_profile_discard">Discard</string>
+    <string name="settings_privacy">Privacy</string>
+    <string name="settings_network">Developer network</string>
+    <string name="settings_network_body">Who can find you in search</string>
+    <string name="settings_network_everyone">Everyone</string>
+    <string name="settings_network_everyone_body">Members can find you by name and skills.</string>
+    <string name="settings_network_no_one">No one</string>
+    <string name="settings_network_no_one_body">You don’t appear in member search.</string>
+    <string name="settings_network_failed">Couldn’t change who can find you. Check your connection and try again.</string>
+    <string name="settings_app">App</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_system_body">Matches your phone’s light or dark mode</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_failed">Couldn’t change the theme. Try again.</string>
+    <string name="settings_chapter">Chapter</string>
+    <string name="settings_chapter_failed">Couldn’t change your chapter. Check your connection and try again.</string>
+    <string name="settings_chapters_missing">The chapters haven’t loaded. Check your connection and try again.</string>
+    <string name="settings_account">Account</string>
+    <string name="settings_signed_in">Signed in with GitHub</string>
+    <string name="settings_saving">Saving…</string>
+    <string name="settings_load_failed">Couldn’t load your account settings. Check your connection and try again.</string>
+    <string name="settings_version">Android254 · v%1$s</string>
 </resources>

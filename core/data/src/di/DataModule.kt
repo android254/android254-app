@@ -21,10 +21,12 @@ import ke.kotlinke.android254.core.data.people.OfflineFirstTopicRepository
 import ke.kotlinke.android254.core.data.sync.ResendRunner
 import ke.kotlinke.android254.core.data.sync.Resendable
 import ke.kotlinke.android254.core.data.talks.OfflineFirstTalkSubmissionRepository
+import ke.kotlinke.android254.core.data.theme.ThemeRepositoryImpl
 import ke.kotlinke.android254.core.domain.activity.MemberActivityRepository
 import ke.kotlinke.android254.core.domain.auth.AuthRepository
 import ke.kotlinke.android254.core.domain.events.SavedSessionRepository
 import ke.kotlinke.android254.core.domain.onboarding.OnboardingRepository
+import ke.kotlinke.android254.core.domain.theme.ThemeRepository
 import ke.kotlinke.android254.core.network.auth.TokenStore
 import ke.kotlinke.android254.core.network.di.networkModule
 import org.koin.core.module.Module
@@ -56,6 +58,7 @@ val dataModule: Module =
         singleOf(::AuthRepositoryImpl) { bind<AuthRepository>() }
         singleOf(::OnboardingRepositoryImpl) { bind<OnboardingRepository>() }
         singleOf(::SavedSessionRepositoryImpl) { bind<SavedSessionRepository>() }
+        singleOf(::ThemeRepositoryImpl) { bind<ThemeRepository>() }
         singleOf(::MemberActivityRepositoryImpl) { bind<MemberActivityRepository>() }
         singleOf(::OfflineFirstEventRepository)
         singleOf(::OfflineFirstRsvpRepository)

@@ -76,6 +76,17 @@ calling composable is in the composition, and restores the previous setting when
 - **Tests:** none in code. Check it on a device with brightness low: open the screen, confirm full brightness, leave it,
   confirm the previous level is back.
 
+## System appearance
+
+`SystemAppearance(darkTheme: Boolean, followsSystem: Boolean)` (`appearance/SystemAppearance.kt`) makes the parts of the
+screen the app doesn't draw match the app's theme. `AppTheme` in `shared` calls it once, at the app root.
+
+- **Don't use when** building a screen. A second call would compete with the one at the root.
+- **Android:** calls `enableEdgeToEdge` again with `darkTheme`, so the status and navigation bar icons stay readable when
+  the app's theme differs from the phone's. With no Activity (as in previews) it does nothing.
+- **iOS:** sets the windows' `overrideUserInterfaceStyle`, or clears it when `followsSystem` is true. Unverified on a device.
+- **Tests:** none in code. Check it on a device: choose the theme the phone isn't using, and read the status bar.
+
 ## Camera permission
 
 `rememberCameraPermission(): CameraPermissionState` remembers the camera permission for the calling composable. It exposes
@@ -149,6 +160,15 @@ class InviteViewModel(private val shareService: ShareService) : ViewModel() {
 - **iOS:** `IosClipboardService` sets `UIPasteboard.generalPasteboard.string` and returns `Success(true)`; `label` and `sensitive` are ignored. Unverified: iOS builds are deferred.
 - **Koin:** `platformModule` includes `clipboardModule()`, which binds the platform's implementation as `ClipboardService`. Inject the interface in ViewModels.
 - **Tests:** `AndroidClipboardServiceTest` (Robolectric) checks the clip's text and the sensitive extra. `FakeClipboardService` (in `core/testing`) records each copied text in `copied`; set `failWith` to make `copyText` return a `Failure`.
+
+## App version
+
+`AppVersionReader` (`appversion/AppVersionReader.kt`) reads the installed app's version, such as "0.1.0": `fun readVersionName(): DomainResult<String>`. It returns a `Failure` when the platform has none.
+
+- **Android:** `AndroidAppVersionReader` reads the package's `versionName`.
+- **iOS:** `IosAppVersionReader` reads `CFBundleShortVersionString` from the main bundle.
+- **Koin:** `platformModule` includes `appVersionModule()`, which binds the platform's implementation as `AppVersionReader`. Inject the interface in ViewModels.
+- **Tests:** `AndroidAppVersionReaderTest` (Robolectric) checks the name it reads. `FakeAppVersionReader` (in `core/testing`) returns the version it was built with; set `failWith` to make it return a `Failure`.
 
 ## Calendar
 

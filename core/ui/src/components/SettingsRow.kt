@@ -31,6 +31,7 @@ import org.jetbrains.compose.resources.painterResource
  * The trailing content of a [SettingsRow], as in Figma's SettingsRow.
  *
  * - [Switch]: a switch that turns a setting on or off. The whole row toggles, so the switch is display-only.
+ * - [None]: nothing, for a row that only shows information.
  * - [Chevron]: the row opens a sub-screen or sheet.
  * - [Value]: the current choice in primary, with a chevron, such as "Theme: System".
  * - [External]: the row opens a browser.
@@ -43,6 +44,8 @@ sealed interface SettingsRowTrailing {
         val checked: Boolean,
         val onCheckedChange: (Boolean) -> Unit,
     ) : SettingsRowTrailing
+
+    data object None : SettingsRowTrailing
 
     data object Chevron : SettingsRowTrailing
 
@@ -108,7 +111,12 @@ fun SettingsRow(
             } else {
                 null
             },
-        trailing = { SettingsRowTrailingContent(trailing) },
+        trailing =
+            if (trailing is SettingsRowTrailing.None) {
+                null
+            } else {
+                { SettingsRowTrailingContent(trailing) }
+            },
         onClick =
             if (trailing is SettingsRowTrailing.Switch || trailing is SettingsRowTrailing.Action) {
                 null
@@ -142,6 +150,8 @@ private fun SettingsRowIcon(
 private fun SettingsRowTrailingContent(trailing: SettingsRowTrailing) {
     val colorScheme = MaterialTheme.colorScheme
     when (trailing) {
+        SettingsRowTrailing.None -> {}
+
         is SettingsRowTrailing.Switch -> {
             Switch(checked = trailing.checked, onCheckedChange = null)
         }
@@ -211,6 +221,7 @@ class SettingsRowTrailingPreviewProvider : PreviewParameterProvider<SettingsRowT
         sequenceOf(
             SettingsRowTrailing.Switch(checked = true, onCheckedChange = {}),
             SettingsRowTrailing.Switch(checked = false, onCheckedChange = {}),
+            SettingsRowTrailing.None,
             SettingsRowTrailing.Chevron,
             SettingsRowTrailing.Value(text = "System"),
             SettingsRowTrailing.External,

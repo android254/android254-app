@@ -16,6 +16,7 @@ import ke.kotlinke.android254.feature.profile.impl.edit.linkedinText
 import ke.kotlinke.android254.feature.profile.impl.edit.linkedinUrl
 import ke.kotlinke.android254.feature.profile.impl.edit.xText
 import ke.kotlinke.android254.feature.profile.impl.edit.xUrl
+import ke.kotlinke.android254.feature.profile.impl.toProfileUpdate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -177,12 +178,10 @@ private fun Member.toUpdate(
     form: EditProfileForm,
     links: List<ProfileLink>,
 ): ProfileUpdate =
-    ProfileUpdate(
+    toProfileUpdate().copy(
         displayName = form.name.trim(),
         headline = form.role.trim().ifEmpty { null },
-        bio = bio,
         links = links,
-        openToWork = openToWork,
         location = form.location.trim(),
         showInNetwork = form.showInNetwork,
         openToCollaborate = form.openToCollaborate,
