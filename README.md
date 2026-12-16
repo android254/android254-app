@@ -471,6 +471,21 @@ The `kotlin` (macOS/Linux) and `kotlin.bat` (Windows) wrappers download the pinn
 
 You can also use the run configurations in your IDE's toolbar.
 
+### Which backend the app uses
+
+Debug builds use the **staging** Supabase project, so you can sign in and test without any setup. Staging holds no real members.
+
+To point a build at another backend, such as your local stack, run this from the repo root and rebuild:
+
+```bash
+SUPABASE_URL=<url> SUPABASE_PUBLISHABLE_KEY=<key> scripts/supabase-key.sh
+scripts/supabase-key.sh       # with no values: back to staging
+```
+
+- The script writes `androidApp/assets/supabase.properties` and `iosApp/src/supabase.properties`. Both are gitignored, and they apply to debug and release builds.
+- **Clear the app's data after switching.** The saved session and cache belong to the other backend.
+- Release builds need the production values. Without them they use a placeholder address and can't sign in. The release workflow adds them and checks the finished bundle.
+
 ---
 
 ## Open decisions
