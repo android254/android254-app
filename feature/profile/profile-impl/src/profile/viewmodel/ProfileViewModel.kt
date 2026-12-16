@@ -70,7 +70,7 @@ class ProfileViewModel(
             is ProfileEvent.LinkClicked -> sendEffect(ProfileEffect.OpenUrl(event.url))
             is ProfileEvent.BadgeShown -> unlock(event.id)
             is ProfileEvent.TalkClicked -> navigate(TalkDetailsKey(event.id.value))
-            ProfileEvent.SubmitTalkClicked -> navigate(SubmitTalkKey)
+            ProfileEvent.SubmitTalkClicked -> navigate(SubmitTalkKey())
             ProfileEvent.MentorshipsClicked -> navigate(MentorshipsKey)
             ProfileEvent.SettingsClicked -> navigate(SettingsKey)
             ProfileEvent.SignOutClicked -> signOut()

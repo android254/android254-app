@@ -227,7 +227,7 @@ class ProfileViewModelTest {
             val expected =
                 mapOf(
                     ProfileEvent.EditProfileClicked to EditProfileKey,
-                    ProfileEvent.SubmitTalkClicked to SubmitTalkKey,
+                    ProfileEvent.SubmitTalkClicked to SubmitTalkKey(),
                     ProfileEvent.MentorshipsClicked to MentorshipsKey,
                     ProfileEvent.SettingsClicked to SettingsKey,
                 )

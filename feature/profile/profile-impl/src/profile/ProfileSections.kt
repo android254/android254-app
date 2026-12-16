@@ -56,6 +56,7 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Instant
 
 private const val LARGE_FONT_SCALE = 1.5f
 private const val BADGE_COLUMNS = 3
@@ -491,7 +492,7 @@ internal object ProfilePreviewData {
                         id = TalkSubmissionId("talk-1"),
                         title = "Resilient Compose apps with WindowSizeClass",
                         format = TalkFormat.FullSession,
-                        status = TalkSubmissionStatus.Accepted,
+                        status = TalkSubmissionStatus.Accepted(submittedAt = Instant.parse("2026-12-01T09:00:00Z")),
                     ),
                 ),
         )
