@@ -60,37 +60,37 @@ The branch `docs/supabase-setup` (commit `3cab09d`, not pushed) tells contributo
 
 ### Task 4: Keep sample events upcoming
 **Serves:** R4
-**Files:** `backend/supabase/staging/refresh_sample_events.sql` (new), `backend/supabase/tests/staging_refresh_test.sql` (new), `backend/supabase/seed.sql` (edit, header comment only)
+**Files:** `backend/supabase/staging/refresh_sample_events.sql` (new), `backend/supabase/staging/refresh_sample_events_test.sql` (new), `backend/scripts/test-staging-refresh.sh` (new), `backend/supabase/seed.sql` (edit, header comment only)
 **Pattern:** `backend/supabase/tests/events_test.sql`
 
-- [ ] Write one SQL statement or `do` block that does nothing when `evt_nairobi_next` is missing or starts 7 or more days from now. Otherwise it moves the four seeded events and their sessions forward by the same number of whole days, so that `evt_nairobi_next` starts about 30 days from now. Name the seeded event ids explicitly.
-- [ ] Move `starts_at`, `ends_at` and `doors_open_at` together, so the table's checks hold.
-- [ ] Test: age the events by 40 days and add an unrelated event, then run the refresh. The next event is 7 or more days away, sessions still sit inside their event at the same time of day, the unrelated event and an RSVP are unchanged, and a second run changes nothing. If pgTAP can't include the file, say so and test it with a script against the local stack instead.
-- [ ] Correct the header of `seed.sql`: it now loads on staging too, and still never in production.
-- [ ] Check: `supabase test db` on the local stack.
-- [ ] Commit: `feat(backend): keep staging's sample events upcoming`
+- [x] Write one SQL statement or `do` block that does nothing when `evt_nairobi_next` is missing or starts 7 or more days from now. Otherwise it moves the four seeded events and their sessions forward by the same number of whole days, so that `evt_nairobi_next` starts about 30 days from now. Name the seeded event ids explicitly.
+- [x] Move `starts_at`, `ends_at` and `doors_open_at` together, so the table's checks hold.
+- [x] Test: age the events by 40 days and add an unrelated event, then run the refresh. The next event is 7 or more days away, sessions still sit inside their event at the same time of day, the unrelated event and an RSVP are unchanged, and a second run changes nothing. If pgTAP can't include the file, say so and test it with a script against the local stack instead.
+- [x] Correct the header of `seed.sql`: it now loads on staging too, and still never in production.
+- [x] Check: `supabase test db` on the local stack.
+- [x] Commit: `feat(backend): keep staging's sample events upcoming`
 
 ### Task 5: Deploy workflow
 **Serves:** R5, NF1
 **Files:** `.github/workflows/backend-staging.yml` (new)
 **Pattern:** `.github/workflows/release.yml` for the missing-secret check and permissions
 
-- [ ] Triggers: push to `main` with paths `backend/supabase/**` and the workflow file, and `workflow_dispatch`. Permissions: `contents: read`. One concurrency group, with `cancel-in-progress: false`. Add a timeout.
-- [ ] Set the staging ref once, as an environment variable. Fail first if `STAGING_SUPABASE_ACCESS_TOKEN` is missing.
-- [ ] Install the Supabase CLI with `supabase/setup-cli`, pinned to 2.84.2, the version that did the first deploy.
-- [ ] From `backend/`: `supabase link --project-ref`, `supabase db push --include-seed --yes`, `supabase db query --linked -f supabase/staging/refresh_sample_events.sql`, then `supabase functions deploy --use-api`. With no names given, this deploys every function, so a new one needs no change here.
-- [ ] No database password is needed: the CLI logs in to the database with the access token.
-- [ ] Finish with `scripts/smoke.sh --public-only` against the staging URL.
-- [ ] Check: the YAML parses, and `supabase db push --include-seed --dry-run` against staging from a scratch copy lists only the seed file.
-- [ ] Commit: `ci(backend): deploy to staging on merge`
+- [x] Triggers: push to `main` with paths `backend/supabase/**` and the workflow file, and `workflow_dispatch`. Permissions: `contents: read`. One concurrency group, with `cancel-in-progress: false`. Add a timeout.
+- [x] Set the staging ref once, as an environment variable. Fail first if `STAGING_SUPABASE_ACCESS_TOKEN` is missing.
+- [x] Install the Supabase CLI with `supabase/setup-cli`, pinned to 2.84.2, the version that did the first deploy.
+- [x] From `backend/`: `supabase link --project-ref`, `supabase db push --include-seed --yes`, `supabase db query --linked -f supabase/staging/refresh_sample_events.sql`, then `supabase functions deploy --use-api`. With no names given, this deploys every function, so a new one needs no change here.
+- [x] No database password is needed: the CLI logs in to the database with the access token.
+- [x] Finish with `scripts/smoke.sh --public-only` against the staging URL.
+- [x] Check: the YAML parses, and `supabase db push --include-seed --dry-run` against staging from a scratch copy lists only the seed file.
+- [x] Commit: `ci(backend): deploy to staging on merge`
 
 ### Task 6: Backend docs and first run
 **Serves:** R4, R5, R6
 **Files:** `backend/README.md` (edit), `docs/architecture.md` (edit), `CLAUDE.md` (edit)
 
-- [ ] `backend/README.md`: add a staging project table next to production's, the secret the workflow needs and what to do when it expires, and the new order of a change. Say that production is deployed only after staging's run passes.
-- [ ] Document a manual staging deploy from a copy of `backend/supabase`, so the repo stays linked to production. Include `--dns-resolver https` for networks where the CLI fails with "no route to host".
-- [ ] Add the staging step to the Supabase rule in `CLAUDE.md`, and the backend decisions from `design.md` to `docs/architecture.md`.
-- [ ] Commit: `docs(backend): staging environment`
-- [ ] Maintainer: add the `STAGING_SUPABASE_ACCESS_TOKEN` secret before merging.
+- [x] `backend/README.md`: add a staging project table next to production's, the secret the workflow needs and what to do when it expires, and the new order of a change. Say that production is deployed only after staging's run passes.
+- [x] Document a manual staging deploy from a copy of `backend/supabase`, so the repo stays linked to production. Include `--dns-resolver https` for networks where the CLI fails with "no route to host".
+- [x] Add the staging step to the Supabase rule in `CLAUDE.md`, and the backend decisions from `design.md` to `docs/architecture.md`.
+- [x] Commit: `docs(backend): staging environment`
+- [x] Maintainer: add the `STAGING_SUPABASE_ACCESS_TOKEN` secret before merging.
 - [ ] After the merge: the workflow run passes, staging lists the sample events, and the Events tab of a debug build shows them.

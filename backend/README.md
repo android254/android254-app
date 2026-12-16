@@ -2,7 +2,7 @@
 
 The app's Supabase project: auth, and later database tables and policies, as a [Supabase CLI](https://supabase.com/docs/guides/local-development) project in `supabase/`.
 
-**Rule: local first.** Every change is written here as a migration, run and tested on the local stack in Docker, and only then pushed to production, with the team's OK. Nobody edits the production schema in the dashboard.
+**Rule: local first.** Every change is written here as a migration, run and tested on the local stack in Docker, then deployed to staging when its PR merges, and only then pushed to production, with the team's OK. Nobody edits the staging or production schema in the dashboard.
 
 ## What's here
 
@@ -12,7 +12,8 @@ backend/supabase/
   migrations/       schema, functions and RLS policies, as timestamped SQL files
   functions/        the /v1 API as Edge Functions (see "The /v1 API" below)
   tests/            database tests (pgTAP), run with `supabase test db`
-  seed.sql          local test data (never runs in production)
+  seed.sql          sample data for the local stack and staging (never runs in production)
+  staging/          SQL that keeps staging's sample events upcoming, and its test
   .env.example      template for the local GitHub OAuth secrets; copy to .env (gitignored)
 ```
 
@@ -27,7 +28,39 @@ backend/supabase/
 | Redirect URL | `android254://auth/callback` (also the Site URL) |
 | RLS | Enabled automatically on new `public` tables (`migrations/20261120140000_rls_auto_enable.sql`) |
 
-The app reads the URL and publishable key from `androidApp/assets/supabase.properties` (gitignored). The `service_role` key, the database password and the GitHub client secret never go in the repo or the app.
+Release builds read the URL and publishable key from `androidApp/assets/supabase.properties` (gitignored), which the release workflow writes from the `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` secrets. The `service_role` key, the database password, access tokens and the GitHub client secret never go in the repo or the app.
+
+## Staging project
+
+| | |
+|---|---|
+| Account | A separate Supabase account and organization, so no staging credential reaches production |
+| Project | ref `rwboreklayxvslsliztx`, region Paris |
+| URL | `https://rwboreklayxvslsliztx.supabase.co` |
+| Auth | Same as production, with its own GitHub OAuth app, `Android254 (staging)`. Changed by hand in the dashboard. |
+| Redirect URL | `android254://auth/callback` (also the Site URL) |
+| Data | The sample events from `seed.sql`, and test accounts. No real members. |
+
+Debug builds use staging with no setup.
+
+**Deploys are automatic.** `.github/workflows/backend-staging.yml` runs when a change to `backend/supabase/` merges to `main`, or by hand from the Actions tab (on `main` only). It applies migrations, loads `seed.sql`, moves the sample events forward when the next one is less than 7 days away, deploys every function, and checks the Public endpoints. If nobody merges a backend change for a few weeks, run it by hand to bring the events back into the future.
+
+- It logs in with the `STAGING_SUPABASE_ACCESS_TOKEN` secret, a token limited to the staging project. If the run fails with "Unauthorized" or `401`, the token has expired: create a new one in the staging account, limited to that project, and replace the secret.
+- `STAGING_SUPABASE_URL` and `STAGING_SUPABASE_PUBLISHABLE_KEY` are also stored as secrets. Nothing uses them yet.
+
+**Deploying to staging by hand.** Work in a copy, so the repo stays linked to production. From the repo root, with the staging token in `SUPABASE_ACCESS_TOKEN`:
+
+```sh
+copy="$(mktemp -d)" && cp -R backend/supabase "$copy/" && rm -rf "$copy/supabase/.temp"
+supabase link --project-ref rwboreklayxvslsliztx --workdir "$copy"
+supabase db push --include-seed --dry-run --workdir "$copy"   # check what will run
+supabase db push --include-seed --workdir "$copy"
+supabase db query --linked --workdir "$copy" -f backend/supabase/staging/refresh_sample_events.sql
+supabase functions deploy --project-ref rwboreklayxvslsliztx --use-api --workdir "$copy"
+backend/scripts/smoke.sh --public-only https://rwboreklayxvslsliztx.supabase.co
+```
+
+If `db push` fails with "no route to host", add `--dns-resolver https`.
 
 ## Prerequisites
 
@@ -118,7 +151,7 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
   - Topics change only through `set_my_topics`, which checks the names and limits. Its validation errors use the code `AN422`.
   - To add a created topic to our list, write a migration that clears `is_custom` and sets a category.
 - `migrations/20261215130000_badges.sql` adds `badges` (the list) and `member_badges` (who earned what). Nothing awards a badge yet: each rule comes with the table it reads.
-- Production has no events yet. Add a real meetup with a data migration, reviewed in a PR. `seed.sql` holds local sample events.
+- Production has no events yet. Add a real meetup with a data migration, reviewed in a PR. `seed.sql` holds sample events for the local stack and staging.
 
 **Files:** Supabase Storage isn't used. Images and other uploads will go to Cloudflare (R2 or Cloudflare Images), with only their URLs in the database. See `docs/architecture.md` → Decisions.
 
@@ -127,11 +160,12 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 ```sh
 supabase start -x studio,imgproxy,realtime,storage-api,logflare,vector,supavisor,mailpit,postgres-meta
 supabase test db             # database tests in supabase/tests/
+scripts/test-staging-refresh.sh   # the staging refresh, which `supabase test db` can't load
 supabase functions serve     # in a second terminal
 scripts/smoke.sh             # calls every endpoint as a guest and as a member
 ```
 
-**Deploying** (with the team's OK): `supabase db push`, then `supabase functions deploy me members chapters topics events sessions`. Afterwards, `scripts/smoke.sh --public-only https://tzrxirfqqifvoglskouh.supabase.co` checks the Public endpoints.
+**Deploying to production** (with the team's OK, after staging's run passes): `supabase db push`, then `supabase functions deploy me members chapters topics events sessions`. Afterwards, `scripts/smoke.sh --public-only https://tzrxirfqqifvoglskouh.supabase.co` checks the Public endpoints.
 
 ## Making a change
 
@@ -140,7 +174,8 @@ scripts/smoke.sh             # calls every endpoint as a guest and as a member
    - **Grants:** the local stack grants `anon` and `authenticated` access to new tables automatically, but production doesn't. Grant what each role needs explicitly (`grant select on public.x to anon, authenticated;`), and `revoke` what it mustn't have. Without the grant, production returns 500 (`42501`) while every local test passes.
 2. `supabase db reset`, then test it: in Studio, and from the app pointed at the local API.
 3. Open a PR with the migration. Another developer reviews it.
-4. After merge, and with the team's OK, push to production:
+4. The merge deploys it to staging. Check that the "Backend (staging)" run passes, and try the change from a debug build. Staging has production's strict grants, so it catches a missing one. If a migration fails there, fix it with a new migration.
+5. Once staging is good, and with the team's OK, push to production:
    ```sh
    supabase link --project-ref tzrxirfqqifvoglskouh
    supabase db push --dry-run   # check what will run

@@ -1,4 +1,5 @@
--- Local test data, loaded by `supabase start` and `supabase db reset`. Never runs against production.
+-- Sample data, loaded by `supabase start`, `supabase db reset` and the staging deploy. Never runs against production.
+-- Adding an event here? Add its id to staging/refresh_sample_events.sql too, so staging keeps it upcoming.
 -- Add rows here as tables land in migrations/ (chapters, topics, …).
 
 insert into public.venues (id, name, address, directions, wifi_network, wifi_password, map_url) values
