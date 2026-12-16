@@ -803,4 +803,15 @@ object Android254Strings {
     val TalksYourTimelineProgramme: StringResource get() = Res.string.talks_your_timeline_programme
     val TalksYourTimelineProgrammeFitting: StringResource get() = Res.string.talks_your_timeline_programme_fitting
     val TalksYourTimelineProgrammeUpcoming: StringResource get() = Res.string.talks_your_timeline_programme_upcoming
+    val TalksYourSessionTitle: StringResource get() = Res.string.talks_your_session_title
+    val TalksYourSessionLive: StringResource get() = Res.string.talks_your_session_live
+    val TalksYourAbstractTitle: StringResource get() = Res.string.talks_your_abstract_title
+    val TalksYourTopicsTitle: StringResource get() = Res.string.talks_your_topics_title
+    val TalksYourProgressOverline: StringResource get() = Res.string.talks_your_progress_overline
+    val TalksYourProgressTitle: StringResource get() = Res.string.talks_your_progress_title
+    val TalksYourOutlineTitle: StringResource get() = Res.string.talks_your_outline_title
+    val TalksYourPanelTitle: StringResource get() = Res.string.talks_your_panel_title
+    val TalksYourResourcesTitle: StringResource get() = Res.string.talks_your_resources_title
+    val TalksYourDiscardFailed: StringResource get() = Res.string.talks_your_discard_failed
+    val TalksYourReuseFailed: StringResource get() = Res.string.talks_your_reuse_failed
 }
