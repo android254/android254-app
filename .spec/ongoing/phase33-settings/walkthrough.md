@@ -7,7 +7,7 @@
 - **Task 6 (deletion in the app):** done. On 2026-12-16 all 1,865 Android tests, lint, the Android build and the iOS compile of `shared` pass. The `settings` flow now covers cancelling and confirming deletion, and passes on the Samsung in light and dark, at 100% and 200% font. Shots are in `build/screenshots/deletion`.
 - **Tasks 2, 3 and 4** (the Settings screen) are written. On 2026-12-16 all 1,861 Android tests, lint, the Android build and the iOS compile of `shared` pass. The `settings` Maestro flow passes on a Samsung SM-E236B in light and dark, at 100% and 200% font. It uses demo data, so changes to a real staging account haven't been tried. Shots are in `build/screenshots/settings`.
 - The theme, developer network and chapter sheets were built without their designs, because Figma's call limit still applies. Compare them with PNG exports of the Theme sheet and Privacy designs when there are some.
-- PR 1 (tasks 1 to 4) is #229, a draft, on `feat/settings`. Tasks 5 and 6 are on the local branch `feat/account-deletion`, on top of it, and aren't committed.
+- PR 1 (tasks 1 to 4) is #229, a draft, on `feat/settings`. PR 2 (tasks 5 to 7) is #230, a draft on `feat/account-deletion`, based on `feat/settings`. #229 merges first.
 - Don't delete an account against staging from this build until `DELETE /v1/me` is deployed there. Until then it fails with the error message.
 - `main` must have nothing in `.spec/ongoing`, so this phase is archived before #229 merges.
 
