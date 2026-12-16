@@ -2,12 +2,12 @@
 
 ## Current state
 
-PR 1 merged as #223 on 2026-12-16. PR 2 (tasks 4 to 6) is on the branch `ci/staging-backend-deploy`.
+PR 1 merged as #223 and PR 2 (tasks 4 to 6) as #228, both on 2026-12-16. One check is open: the Events tab of a debug build showing the three upcoming sample events.
 
 - Task 1: code and tests written. All Android tests pass, and `shared` compiles for iOS. The full iOS app build hasn't finished: it ran out of disk while unpacking the Sentry package.
 - Task 2: done. The check was tried on small test bundles, not on a real release bundle or in GitHub Actions.
 - Task 3: docs written. PR 1's Android tests, Android build and lint pass, and the debug APK holds staging's URL and no `supabase.properties`. The phone check passed on 2026-12-15: GitHub and guest sign-in both work, and both users are in staging.
-- Tasks 4 to 6: written. The refresh's 11 checks, the 81 database tests and the full smoke test pass on the local stack, and a dry run on staging lists only `seed.sql`. The workflow itself can't run until it's on `main`. Staging has no events until then.
+- Tasks 4 to 6: written. The refresh's 11 checks, the 81 database tests and the full smoke test pass on the local stack, and a dry run on staging lists only `seed.sql`. The workflow has passed on `main` twice, for #228 and #230. On 2026-12-16 staging has four events, three of them upcoming.
 
 Known environment:
 
