@@ -2,7 +2,7 @@
 
 ## Current state
 
-All 8 tasks are done and in PR #225, on `feat/profile-own-topics-badges`. Staging has both migrations and all six functions from this branch. Production has none of this.
+All 8 tasks are done and merged in #225 on 2026-12-16. Staging and production both have the two migrations and all six functions. Real-device screenshots for #80 and #81 are still to come.
 
 Checked on 2026-12-15: all Android tests, lint and the Android build pass. On an emulator in demo mode, `profile` and `panel-invite` pass in light and dark at font 1.0 and 2.0, and `event-rsvp` and `event-waitlist` pass in light at 1.0.
 
@@ -13,8 +13,6 @@ Known:
 - Not tested on a real phone, or with a real account.
 - One run stayed on a blank screen at launch for 20 seconds, right after an install. It passed on the rerun, and three more fresh installs opened in 4 to 5 seconds. The cause is unknown.
 - Coming back to a tab that was scrolled to its very end lands one tab bar higher. It comes from `AppShell`, which lays the screen out before the bar returns, so it isn't specific to Profile.
-
-Until a backend has these changes, a real account on it can't load badges or stats, and the new profile fields don't save. Demo mode works without a backend.
 
 ## How to verify
 
