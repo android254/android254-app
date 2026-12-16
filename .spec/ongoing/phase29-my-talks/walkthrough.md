@@ -2,13 +2,13 @@
 
 ## Current state
 
-- Done: tasks 1–15 (data layer, `StatusTimeline`, keys, My talks, Your talk, Edit talk, entry points), except
-  task 15's `AppModuleTest` step (open: how to resolve the ViewModels; see task 15) and its device check.
-- Next: task 16 (screenshot flow; needs a device, ask first). Open: should Profile's My talks button show for guests?
+- Done: tasks 1–15 (data layer, `StatusTimeline`, keys, My talks, Your talk, Edit talk, entry points). Koin wiring
+  is checked by `AppModuleVerifyTest`; Profile's My talks button is signed-in only.
+- Next: task 16 (screenshot flow on the user's phone; ask before using the device). Fold in task 15's device check
+  and align `Fixtures.scheduledTalk`'s slot IDs with an event fixture first.
 - Turn limits: Sonnet runs out of turns on screen tasks; give UI tasks a ~12-turn code budget, run Check and lint in
   the foreground, report what's left. Start ViewModel/data tasks on Sonnet.
 - Always include `--include-module=shared` when a task adds a navigation entry.
-- Open: `Fixtures.scheduledTalk`'s slot IDs match no event fixture; align them before task 16's screenshots.
 - To check by eye: Edit talk previews (task 14, incl. "Back" on later steps), Your talk previews (task 12), `StatusTimelinePreview`, TalkBack on topic chips.
 - Known: always pass `-p android` (no Xcode). Agents can't render previews; Figma comparisons are for a person.
   Run `./kotlin build -p android` when a shared model changes (Profile reads talk statuses).
@@ -38,8 +38,9 @@
   while editing, save success, queued, validation jump, failure, discard dialog, closed-call redirect).
 - Task 14: `./kotlin test -p android --include-module=talks-impl`; `./kotlin build -p android`; compare the edit-mode
   previews in `SubmitTalkContent.kt` with Figma `2456:19469`, `2456:19496` and `2456:19510`.
-- Task 15: `./kotlin test -p android --include-module=home-impl --include-module=shared --include-module=profile-impl`;
-  on a device, Home → My talks → Start a new talk → Back, and Profile → My talks.
+- Task 15: `./kotlin test -p android --include-module=home-impl --include-module=shared --include-module=profile-impl`
+  (`AppModuleVerifyTest`, `ProfileViewModelTest`); on a device, Home → My talks → Start a new talk → Back, and
+  Profile → My talks when signed in (no button as a guest).
 
 ## Changes by task
 
@@ -217,12 +218,16 @@
   `ProfileEvent.MyTalksClicked` (`ProfileUiState`, `ProfileViewModel`, `ProfileContent`, `ProfileSections`), using the
   existing `TalksMineTitle` string, tested in `ProfileViewModelTest`.
 - `docs/architecture.md`: the "no My talks list yet" decision replaced with a dated (2026-12-16) My talks line.
-- Not done: the `AppModuleTest` resolution step. `TalkDetailsViewModel` fails to resolve on JVM (`SecureDataStore`
-  needs an Android `Context`), and `MyTalksViewModel` is `internal` to talks-impl. Needs a decision (Robolectric test
-  in `shared/test@android`, a fake store, or making the ViewModel public). Box left unticked.
-- On-device check (Home → My talks → Start a new talk → Back) skipped: needs permission to use a device.
-- Reviewer NOTE: `ProfileContent` now renders `ProfileDebugSection` for every non-loading state, so guests and the
-  error state get the button too; the section's name no longer matches what it holds.
+- On-device check (Home → My talks → Start a new talk → Back) skipped: needs permission to use a device; fold it
+  into task 16's run.
+- Fix round (user decisions, Sonnet): the `AppModuleTest` step is done with Koin's `appModule.verify(extraTypes = …)`
+  in `shared/test@android/di/AppModuleVerifyTest.kt` (`koin-test` added to `libs.versions.toml` and `shared`'s
+  Android test dependencies). It checks every constructor dependency, `talksModule` included, without creating
+  anything, so `SecureDataStore`'s `Context` and `MyTalksViewModel` being `internal` don't matter. Shown to fail on a
+  temporarily broken `TalkDetailsViewModel` dependency, then reverted. `shared/test/AppModuleTest.kt` is unchanged.
+- Fix round: Profile's My talks button shows only to signed-in users (`ProfileUiState.showMyTalks = header != null`),
+  hidden for guests and on error; `ProfileViewModelTest` covers signed-in, guest, error and retry. It still sits in
+  `ProfileDebugSection`, whose name no longer fits.
 
 ## Deviations from spec
 

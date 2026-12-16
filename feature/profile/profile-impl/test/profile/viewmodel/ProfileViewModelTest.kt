@@ -70,6 +70,7 @@ class ProfileViewModelTest {
         assertEquals("Android engineer", header.role)
         assertEquals("Nairobi", header.location)
         assertTrue(header.organiser)
+        assertTrue(state.showMyTalks)
     }
 
     @Test
@@ -139,6 +140,7 @@ class ProfileViewModelTest {
         assertTrue(state.guest)
         assertNull(state.header)
         assertFalse(state.loading)
+        assertFalse(state.showMyTalks)
     }
 
     @Test
@@ -146,12 +148,14 @@ class ProfileViewModelTest {
         conditions.set(FakeConditionsState(readFailure = DomainError.Network))
         val viewModel = viewModel()
         assertTrue(viewModel.state.value.failed)
+        assertFalse(viewModel.state.value.showMyTalks)
 
         conditions.set(FakeConditionsState())
         viewModel.onEvent(ProfileEvent.RetryClicked)
 
         assertFalse(viewModel.state.value.failed)
         assertNotNull(viewModel.state.value.header)
+        assertTrue(viewModel.state.value.showMyTalks)
     }
 
     @Test

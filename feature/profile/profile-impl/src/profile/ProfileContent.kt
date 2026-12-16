@@ -110,6 +110,7 @@ internal fun ProfileContent(
                 ProfileDebugSection(
                     showDebugMenu = state.showDebugMenu,
                     showPanelInvite = state.showPanelInvite,
+                    showMyTalks = state.showMyTalks,
                     onDebugMenuClick = { onEvent(ProfileEvent.DebugMenuClicked) },
                     onPanelInviteClick = { onEvent(ProfileEvent.PanelInviteClicked) },
                     onMyTalksClick = { onEvent(ProfileEvent.MyTalksClicked) },

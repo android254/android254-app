@@ -207,7 +207,7 @@ Figma: Step 1 `2456:19469`, Step 4 `2456:19496`, Discard changes `2456:19510`.
 
 - [x] Home's Submit a talk shortcut sends `Navigate(MyTalksKey)`.
 - [x] The Profile placeholder shows a "My talks" row (as it shows "Panel invite (demo)") that sends `Navigate(MyTalksKey)`.
-- [ ] Make sure `AppModuleTest` resolves `MyTalksViewModel` and the changed `TalkDetailsViewModel`.
+- [x] Make sure `AppModuleTest` resolves `MyTalksViewModel` and the changed `TalkDetailsViewModel`.
 - [x] In `docs/architecture.md`, replace the decision "A submit lands on read-only Talk details; there's no My talks list yet" with one line on My talks, dated today.
 - [x] Tests: `HomeViewModelTest` and `PlaceholderRootViewModelTest` assert `MyTalksKey`.
 - [x] Check: `./kotlin test -p android --include-module=home-impl --include-module=shared`; on a device, Home → My talks → Start a new talk → Back

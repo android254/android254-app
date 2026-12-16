@@ -20,7 +20,9 @@ data class ProfileUiState(
     val editingTopics: Boolean = false,
     val showDebugMenu: Boolean = false,
     val showPanelInvite: Boolean = false,
-)
+) {
+    val showMyTalks: Boolean get() = header != null
+}
 
 data class ProfileHeader(
     val name: String,

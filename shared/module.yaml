@@ -50,6 +50,7 @@ test-dependencies@android:
   - $libs.robolectric
   - $libs.junit
   - $libs.kmpworker.testing
+  - $libs.koin.test
 
 dependencies@android:
   - $compose.uiTooling
