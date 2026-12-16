@@ -32,9 +32,36 @@ The core idea is the same. Its `Module.navigation<T>` stores an `EntryProviderIn
 | Saved-state keys | `navKeys(name, registration)` plus `navigationSavedStateConfiguration()` | None; build the `SavedStateConfiguration` yourself |
 | Build the provider | `koin.navigationEntryProvider()`, a plain function you `remember` | `koinEntryProvider<T>()`, a `@Composable` that reads the current Koin scope |
 | Scoped entries | No | Yes: `ScopeDSL.navigation<T>` declares an entry inside a Koin scope |
+| Entry identity (content key) | The key itself, so `JobDetailKey("a")` and `("b")` are separate entries whatever `toString()` prints | Navigation 3's default, `key.toString()` |
 | Installer type | `EntryProviderScope<NavKey>.() -> Unit`, a bare function type | `EntryProviderScope<Any>.() -> Unit`, also a bare function type, cast from `Any` |
 
+What Koin has that we don't: scoped entries. `ScopeDSL.navigation<T>` declares a screen inside a Koin scope, and the screen lambda gets that `Scope` as its receiver. We haven't needed it.
+
+The core itself is near line for line the same. Koin 4.2.2's provider:
+
+```kotlin
+internal fun <T : Any> Scope.getEntryProvider(): EntryProvider<T> {
+    val entries = getAll<EntryProviderInstaller>()
+    val entryProvider: EntryProvider<T> = entryProvider {
+        entries.forEach { builder -> (this as EntryProviderScope<Any>).builder() }
+    }
+    return entryProvider
+}
+```
+
+and ours:
+
+```kotlin
+fun Koin.navigationEntryProvider(): (NavKey) -> NavEntry<NavKey> =
+    entryProvider {
+        getAll<EntryInstaller>().forEach { it() }
+    }
+```
+
 ## Switching later
+
+It's no longer an import change. `docs/architecture.md` and the phase 8 design say "our helper keeps the same call shape, so switching later is mostly an import change". That stopped being true once marker-based layouts and `detailPlaceholder` were added (#177). The same notes call Koin's module "alpha"; since 4.2.0 its version numbers are stable, and the accurate reason is `@KoinExperimentalAPI`.
+
 
 If the API becomes stable and we decide to switch:
 

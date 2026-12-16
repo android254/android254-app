@@ -151,7 +151,71 @@ Community is one key, `CommunityRoot` (a `ListPaneKey`). Its tabs are not keys.
 3. Bind it in your feature's module: `singleOf(::XCommunityTab) { bind<CommunityTab>() }`.
 4. Detail screens opened from the tab use keys that implement `DetailPaneKey`, declared with `navigation<K>`.
 
-`CommunityRoute` and `CommunityDetailPlaceholder` both read the tabs with `getAll<CommunityTab>()`. The selected index lives in `CommunitySelection`, a Koin `single`, because the two panes are separate entries with no shared ViewModel. Other features open a tab with `OpenCommunityTab(order)`, then `selectTab(Community)`.
+#### How the Community pieces fit
+
+`CommunityRoute` (the list pane) and `CommunityDetailPlaceholder` (the empty right pane) both read the tabs with `getAll<CommunityTab>()`. They're separate entries with no shared ViewModel, so the selected index lives in `CommunitySelection`, a Koin `single`. It survives rotation because it lives with the process, and `CommunityRoute` also saves the index for process death.
+
+```kotlin
+// community-impl/src/CommunitySelection.kt
+internal class CommunitySelection {
+    var index: Int by mutableIntStateOf(0)
+        private set
+
+    fun select(index: Int) {
+        this.index = index
+    }
+
+    var requestedOrder: Int? by mutableStateOf(null)
+        private set
+
+    fun request(order: Int) {
+        requestedOrder = order
+    }
+
+    fun clearRequest() {
+        requestedOrder = null
+    }
+
+    fun indexIn(count: Int): Int = index.coerceIn(0, (count - 1).coerceAtLeast(0))
+}
+```
+
+Other features open a tab by its order number through `OpenCommunityTab`. The interface and `CommunityTabOrder` live in `community-api`; the implementation lives in `community-impl`.
+
+```kotlin
+// community-api
+fun interface OpenCommunityTab {
+    operator fun invoke(order: Int)
+}
+
+object CommunityTabOrder {
+    const val JOBS = 10
+    const val PEOPLE = 20
+}
+
+// community-impl
+internal class OpenCommunityTabImpl(
+    private val selection: CommunitySelection,
+) : OpenCommunityTab {
+    override fun invoke(order: Int) {
+        selection.request(order)
+    }
+}
+
+val communityModule =
+    module {
+        singleOf(::CommunitySelection)
+        singleOf(::OpenCommunityTabImpl) { bind<OpenCommunityTab>() }
+    }
+```
+
+Opening the Jobs tab from Home takes three steps. Neither side calls the other directly:
+
+1. `HomeViewModel` calls `openCommunityTab(CommunityTabOrder.JOBS)`, then sends `HomeEffect.OpenTab(TopLevelDestination.Community)`.
+2. `HomeRoute` handles the effect with `navigator.selectTab(effect.tab)`.
+3. `CommunityRoute` sees `selection.requestedOrder` in a `LaunchedEffect`, finds the tab with `tabIndexForOrder`, selects it and calls `clearRequest()`.
+
+Switching tabs doesn't close an open detail. `CommunityRoute` only changes the index, and nothing pops the stack.
 
 ## Mistakes and what they do
 
