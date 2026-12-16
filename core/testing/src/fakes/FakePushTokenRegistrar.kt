@@ -18,9 +18,9 @@ class FakePushTokenRegistrar : PushTokenRegistrar {
     /** The error every [register] call returns while set, or null to accept tokens. */
     var failWith: DomainError? = null
 
-    override suspend fun register(token: String): DomainResult<Unit> {
+    override suspend fun register(token: String): DomainResult<Boolean> {
         failWith?.let { return DomainResult.Failure(it) }
         accepted += token
-        return DomainResult.Success(Unit)
+        return DomainResult.Success(true)
     }
 }

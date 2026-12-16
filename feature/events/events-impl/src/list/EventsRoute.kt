@@ -3,6 +3,7 @@ package ke.kotlinke.android254.feature.events.impl.list
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ke.kotlinke.android254.core.navigation.LocalHasUnreadNotifications
 import ke.kotlinke.android254.core.navigation.LocalNavigator
 import ke.kotlinke.android254.core.navigation.LocalOpenNotifications
 import ke.kotlinke.android254.core.ui.effects.CollectEffects
@@ -32,5 +33,6 @@ fun EventsRoute() {
         onRetry = { viewModel.onEvent(EventsEvent.Retry) },
         onOpenEvent = { viewModel.onEvent(EventsEvent.OpenEventClicked(it.id)) },
         onOpenNotifications = openNotifications,
+        hasUnreadNotifications = LocalHasUnreadNotifications.current,
     )
 }

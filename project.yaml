@@ -16,6 +16,8 @@ modules:
   - feature/home/home-impl
   - feature/jobs/jobs-api
   - feature/jobs/jobs-impl
+  - feature/notifications/notifications-api
+  - feature/notifications/notifications-impl
   - feature/people/people-api
   - feature/people/people-impl
   - feature/profile/profile-api

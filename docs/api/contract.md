@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-16):** The three notification endpoints are Live. `Notification.type` gains `EVENT_CANCELLED`, and the section says which types are sent today. The app shows an unknown `type` as `GENERAL` and an unknown `target` as `NONE`.
 - **v0.1, draft (2026-12-16):** Added `DELETE /v1/me`, which deletes the signed-in member's account and data, and removed account deletion from Planned areas.
 - **v0.1, draft (2026-12-15):** Members can create topics: `PUT /v1/me/topics` takes an optional `newTopics`, `Topic` gains `isCustom`, and `Member` gains `customTopics`. `GET /v1/topics` and trending topics leave created topics out. `Member` and `ProfileUpdate` gain `location`, `showInNetwork` and `openToCollaborate`, and `ProfileUpdate` gains `acceptsMentees`. Added `GET /v1/me/activity`, with the journey numbers and badges. A member who turns off `showInNetwork` isn't in `GET /v1/members` results for others.
 - **v0.1, draft (2026-12-15):** The four check-in endpoints (`check-ins`, `check-ins/undo`, `check-in-summary` and `check-ins/recent`) are confirmed Pending. The app serves them from fakes until the backend adds them, and their shapes are checked against the DTOs with no change. `Member` gains `isOrganiser` (boolean, `false` when omitted), which lets a member check people in at events.
@@ -670,13 +671,23 @@ On `submit`, `field` uses the same JSON names as the model: `title`, `abstract`,
 
 ### Notifications
 
+All three are Live.
+
 | Method and path | Request | Response | Errors | Repository |
 | --- | --- | --- | --- | --- |
-| `GET /v1/me/notifications?cursor=&limit=` | **Token.** none | Paginated `Notification`; ordered by newest first | `UNAUTHORIZED` | `NotificationRepository.observeNotifications()`, `refresh()` |
-| `POST /v1/me/notifications/{id}/read` | **Token.** none | `204` | `NOT_FOUND` | `NotificationRepository.markRead(id)` |
+| `GET /v1/me/notifications?cursor=&limit=` | **Token.** none; `limit` is at most 50 | Paginated `Notification`; ordered by newest first | `UNAUTHORIZED`, `VALIDATION_FAILED` (`limit` or `cursor`) | `NotificationRepository.observeNotifications()`, `refresh()` |
+| `POST /v1/me/notifications/{id}/read` | **Token.** none | `204`, also when it's already read | `NOT_FOUND`, also for another member's notification | `NotificationRepository.markRead(id)` |
 | `POST /v1/me/notifications/read-all` | **Token.** none | `204` | `UNAUTHORIZED` | `NotificationRepository.markAllRead()` |
 
 `observeUnreadCount()` is computed from the cached list. It has no endpoint.
+
+Three types are sent today, all with an `EVENT` target. Each other type starts with the feature it belongs to.
+
+| Type | Sent | To |
+| --- | --- | --- |
+| `MEETUP_REMINDER` | At 9:00 in Nairobi, 3 days before the event. Sent again if the event moves to another day. | Members who are going |
+| `WAITLIST_PROMOTED` | When a spot opens at an upcoming event | The member who got the spot |
+| `EVENT_CANCELLED` | When an upcoming event is cancelled | Members who are going or waitlisted |
 
 ### Models
 
@@ -788,7 +799,7 @@ A `409` reply (invite expired or already answered) uses the error body:
 }
 ```
 
-`Notification.type`: `TALK_ACCEPTED`, `MEETUP_REMINDER`, `MENTOR_ASSIGNED`, `RECORDING_AVAILABLE`, `TRENDING_TOPIC`, `WAITLIST_PROMOTED`, `GENERAL`.
+`Notification.type`: `TALK_ACCEPTED`, `MEETUP_REMINDER`, `MENTOR_ASSIGNED`, `RECORDING_AVAILABLE`, `TRENDING_TOPIC`, `WAITLIST_PROMOTED`, `EVENT_CANCELLED`, `GENERAL`. The app shows a type it doesn't know as `GENERAL`, and a target it doesn't know as `NONE`, so the backend can add either without breaking older versions.
 
 `NotificationTarget` cases: `{ "type": "EVENT", "id": "evt_2701" }`, `{ "type": "SESSION", "eventId": "evt_2701", "sessionId": "ses_01" }`, `{ "type": "TALK_SUBMISSION", "id": "tsb_01" }`, `{ "type": "JOB", "id": "job_12" }`, `{ "type": "MEMBER", "id": "mem_07" }`, `{ "type": "TOPIC", "id": "top_compose" }`, `{ "type": "NONE" }`.
 

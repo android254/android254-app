@@ -7,6 +7,8 @@ import ke.kotlinke.android254.feature.events.api.EventDetailKey
 import ke.kotlinke.android254.feature.events.api.SessionDetailKey
 import ke.kotlinke.android254.feature.events.api.TicketKey
 import ke.kotlinke.android254.feature.events.api.eventsKeyRegistration
+import ke.kotlinke.android254.feature.notifications.api.NotificationsKey
+import ke.kotlinke.android254.feature.notifications.api.notificationsKeyRegistration
 import ke.kotlinke.android254.feature.profile.api.EditProfileKey
 import ke.kotlinke.android254.feature.profile.api.MentorshipsKey
 import ke.kotlinke.android254.feature.profile.api.ProfileKey
@@ -21,13 +23,16 @@ class AppKeysTest {
     private val json =
         Json {
             serializersModule =
-                savedStateConfigurationOf(listOf(appKeyRegistration, eventsKeyRegistration, profileKeyRegistration)).serializersModule
+                savedStateConfigurationOf(
+                    listOf(appKeyRegistration, eventsKeyRegistration, notificationsKeyRegistration, profileKeyRegistration),
+                ).serializersModule
         }
     private val serializer = PolymorphicSerializer(NavKey::class)
     private val keys: List<NavKey> =
         listOf(
             EventsRoot,
             CommunityRoot,
+            NotificationsKey,
             ProfileKey,
             EditProfileKey,
             MentorshipsKey,
@@ -62,6 +67,11 @@ class AppKeysTest {
     @Test
     fun `event detail key is named EventDetail`() {
         assertEquals("EventDetail", screenName(EventDetailKey("evt_2701")))
+    }
+
+    @Test
+    fun `notifications key is named Notifications`() {
+        assertEquals("Notifications", screenName(NotificationsKey))
     }
 
     @Test

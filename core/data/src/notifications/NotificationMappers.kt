@@ -10,6 +10,8 @@ import ke.kotlinke.android254.core.domain.ids.TopicId
 import ke.kotlinke.android254.core.domain.notifications.Notification
 import ke.kotlinke.android254.core.domain.notifications.NotificationTarget
 import ke.kotlinke.android254.core.domain.notifications.NotificationType
+import ke.kotlinke.android254.core.domain.notifications.models.NotificationCategoryDomain
+import ke.kotlinke.android254.core.domain.notifications.models.category
 import ke.kotlinke.android254.core.local.notifications.NotificationEntity
 import ke.kotlinke.android254.core.network.notifications.NotificationDto
 import ke.kotlinke.android254.core.network.notifications.NotificationTargetDto
@@ -56,8 +58,11 @@ private fun NotificationTypeDto.toDomain(): NotificationType =
         NotificationTypeDto.RECORDING_AVAILABLE -> NotificationType.RecordingAvailable
         NotificationTypeDto.TRENDING_TOPIC -> NotificationType.TrendingTopic
         NotificationTypeDto.WAITLIST_PROMOTED -> NotificationType.WaitlistPromoted
+        NotificationTypeDto.EVENT_CANCELLED -> NotificationType.EventCancelled
         NotificationTypeDto.GENERAL -> NotificationType.General
     }
+
+internal fun NotificationCategoryDomain.toStoredTypes(): List<String> = NotificationType.entries.filter { it.category == this }.map { it.name }
 
 // Entity → domain.
 

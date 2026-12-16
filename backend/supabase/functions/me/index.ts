@@ -1,4 +1,5 @@
 import { invalid, json, notFound, readJson } from "../_shared/http.ts";
+import { nextCursor, readPage } from "../_shared/paging.ts";
 import { chapterExists, loadMe, topicColumns, topicJson } from "../_shared/people.ts";
 import { type Params, serveEndpoints } from "../_shared/router.ts";
 import { failOn, type MemberContext, requireMember } from "../_shared/supabase.ts";
@@ -6,6 +7,8 @@ import { failOn, type MemberContext, requireMember } from "../_shared/supabase.t
 const linkTypes = new Set(["GITHUB", "LINKEDIN", "X", "WEBSITE", "OTHER"]);
 const maxTopics = 50;
 const maxNewTopics = 10;
+const maxNotifications = 50;
+const uuidPattern = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const validationErrorCode = "AN422";
 
 serveEndpoints("me", [
@@ -19,6 +22,9 @@ serveEndpoints("me", [
   { method: "PUT", path: "/me/topics", handler: replaceMyTopics },
   { method: "PUT", path: "/me/onboarding", handler: markOnboardingComplete },
   { method: "GET", path: "/me/activity", handler: getMyActivity },
+  { method: "GET", path: "/me/notifications", handler: listMyNotifications },
+  { method: "POST", path: "/me/notifications/read-all", handler: markAllNotificationsRead },
+  { method: "POST", path: "/me/notifications/:id/read", handler: markNotificationRead },
 ]);
 
 async function signedInMember(req: Request): Promise<MemberContext> {
@@ -174,6 +180,61 @@ async function getMyActivity(req: Request) {
       earnedAt: earnedAt.get(badge.id) ?? null,
     })),
   });
+}
+
+async function listMyNotifications(req: Request) {
+  const { client, memberId } = await signedInMember(req);
+  const page = readPage(new URL(req.url).searchParams, maxNotifications);
+  const { data, error } = await client
+    .from("notifications")
+    .select("id, type, title, body, target, read_at, created_at")
+    .eq("member_id", memberId)
+    .order("created_at", { ascending: false })
+    .order("id")
+    .range(page.offset, page.offset + page.limit);
+  failOn(error);
+  const rows = data ?? [];
+  return json({
+    items: rows.slice(0, page.limit).map((row) => ({
+      id: row.id,
+      type: row.type,
+      title: row.title,
+      body: row.body,
+      createdAt: new Date(row.created_at).toISOString(),
+      isRead: row.read_at !== null,
+      target: row.target,
+    })),
+    nextCursor: nextCursor(page, rows.length),
+  });
+}
+
+async function markNotificationRead(req: Request, { id }: Params) {
+  const { client, memberId } = await signedInMember(req);
+  if (!uuidPattern.test(id)) {
+    throw notFound("No notification with that ID.");
+  }
+  const { data, error } = await client
+    .from("notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("member_id", memberId)
+    .select("id");
+  failOn(error);
+  if ((data ?? []).length === 0) {
+    throw notFound("No notification with that ID.");
+  }
+  return new Response(null, { status: 204 });
+}
+
+async function markAllNotificationsRead(req: Request) {
+  const { client, memberId } = await signedInMember(req);
+  const { error } = await client
+    .from("notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("member_id", memberId)
+    .is("read_at", null);
+  failOn(error);
+  return new Response(null, { status: 204 });
 }
 
 async function requireChapter(client: MemberContext["client"], chapterId: string) {

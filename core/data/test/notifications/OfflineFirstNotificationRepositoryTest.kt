@@ -13,6 +13,7 @@ import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.ids.TopicId
 import ke.kotlinke.android254.core.domain.notifications.NotificationTarget
+import ke.kotlinke.android254.core.domain.notifications.models.NotificationCategoryDomain
 import ke.kotlinke.android254.core.domain.repository.NotificationRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
@@ -109,6 +110,45 @@ class OfflineFirstNotificationRepositoryTest : RobolectricTests() {
         }
 
     @Test
+    fun aCategoryKeepsLoadingUntilItFindsItsNotifications() =
+        runTest {
+            notificationsApi.getNotificationsReplies.enqueue(
+                NetworkResult.Success(
+                    PageDto(items = listOf(notificationDto("n_talk", "2026-11-03T09:00:00Z")), nextCursor = "c2"),
+                ),
+            )
+            notificationsApi.getNotificationsReplies.enqueue(
+                NetworkResult.Success(
+                    PageDto(items = listOf(notificationDto("n_talk_2", "2026-11-02T09:00:00Z")), nextCursor = "c3"),
+                ),
+            )
+            notificationsApi.getNotificationsReplies.enqueue(
+                NetworkResult.Success(
+                    PageDto(
+                        items = listOf(notificationDto("n_event", "2026-11-01T09:00:00Z", type = NotificationType.EVENT_CANCELLED)),
+                        nextCursor = null,
+                    ),
+                ),
+            )
+
+            val ids = repository.observeNotifications(NotificationCategoryDomain.Events).awaitItems(1).map { it.id.value }
+
+            assertEquals(listOf("n_event"), ids)
+        }
+
+    @Test
+    fun marksAndRefreshesSucceedWithTrue() =
+        runTest {
+            notificationsApi.getNotificationsReplies.enqueue(NetworkResult.Success(PageDto(items = emptyList(), nextCursor = null)))
+            notificationsApi.markReadReplies.enqueue(NetworkResult.Success(Unit))
+            notificationsApi.markAllReadReplies.enqueue(NetworkResult.Success(Unit))
+
+            val results = listOf(repository.refresh(), repository.markRead(NotificationId("n1")), repository.markAllRead())
+
+            assertEquals(List(3) { DomainResult.Success(true) }, results)
+        }
+
+    @Test
     fun theUnreadCountIsTwoThenOneThenZero() =
         runTest {
             notificationsApi.getNotificationsReplies.enqueue(
@@ -177,9 +217,10 @@ class OfflineFirstNotificationRepositoryTest : RobolectricTests() {
         id: String,
         createdAt: String,
         target: NotificationTargetDto = NotificationTargetDto.None,
+        type: NotificationType = NotificationType.TALK_ACCEPTED,
     ) = NotificationDto(
         id = id,
-        type = NotificationType.TALK_ACCEPTED,
+        type = type,
         title = "Title $id",
         body = "Body $id",
         createdAt = Instant.parse(createdAt),

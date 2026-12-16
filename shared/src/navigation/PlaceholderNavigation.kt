@@ -15,7 +15,6 @@ val placeholderNavigationModule =
     module {
         navigation<EventsRoot> { EventsRoute() }
         navigation<CommunityRoot>(detailPlaceholder = { CommunityDetailPlaceholder() }) { CommunityRoute() }
-        navigation<NotificationsKey> { NotificationsPlaceholderRoute() }
         navigation<PlaceholderDetail> { PlaceholderDetailRoute(it) }
         navigation<PlaceholderSupporting> { PlaceholderSupportingRoute() }
         navigation<PlaceholderSheet> { PlaceholderSheetRoute(it) }

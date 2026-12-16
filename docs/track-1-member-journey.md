@@ -172,7 +172,7 @@ UI PRs attach light and dark screenshots from `scripts/screenshots.sh` run on a 
 
 - **Next meetup:** a new `EventRepository.observeNextEvent(chapterId): Flow<DomainResult<Event?>>` returns the first `Scheduled` event, in `startsAt` order, whose `endsAt` is still ahead. Home doesn't page.
 - **Data:** which parts are live and which are pending is in [API contract → Home](api/contract.md#home). Pending parts read fakes.
-- **Top bar:** only the logo and "Android254". The menu (the drawer is post-MVP) and the bell (Notifications) come back with their features.
+- **Top bar:** the logo, "Android254" and, since Notifications (2026-12-16), the bell. The menu comes back with the drawer, which is post-MVP.
 - **Promo slot:** it's the sponsored challenge card, and it stays hidden until `GET /v1/challenges/current` lands. Call for Speakers is reached through the Submit a talk shortcut.
 - **People shortcut:** shows no meta line until the member count's source is settled.
 - **Module:** `HomeRoot` moves out of `shared` into `feature/home/home-api` as `HomeKey`, the way a tab's root does when its feature arrives.
@@ -269,7 +269,9 @@ UI PRs attach light and dark screenshots from a real phone.
 ## Notifications (#83, #86–#89)
 
 - **Scope:** the inbox, and push deep links to events.
-- **Depends on:** FCM/APNs (#5) and the backend sending pushes.
+- **First PR:** the backend, the inbox and the unread dot. It doesn't need Firebase.
+- **Second PR:** pushes, the permission request and notification settings. It depends on FCM/APNs (#5) and exports of the settings designs.
+- **Sent for now:** a reminder 3 days before an event, a move off the waitlist, and a cancelled event. Talk, mentor and content notifications come with those features.
 
 ## Before release
 

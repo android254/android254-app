@@ -2,6 +2,7 @@ package ke.kotlinke.android254.core.testing.fakes
 
 import androidx.paging.testing.asSnapshot
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
+import ke.kotlinke.android254.core.domain.notifications.models.NotificationCategoryDomain
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
@@ -91,6 +92,16 @@ class FakeNotificationRepositoryTest {
 
             assertEquals(DomainResult.Failure(DomainError.Network), repository.markAllRead())
             assertEquals(unread, repository.observeUnreadCount().first())
+        }
+
+    @Test
+    fun `observeNotifications with a category gives only that category`() =
+        runTest {
+            val repository = FakeNotificationRepository(FakeSession())
+
+            val results = repository.observeNotifications(NotificationCategoryDomain.Events).asSnapshot()
+
+            assertEquals(listOf(Fixtures.meetupReminder, Fixtures.waitlistPromoted), results)
         }
 
     @Test

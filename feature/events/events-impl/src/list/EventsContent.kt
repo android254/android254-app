@@ -65,6 +65,7 @@ import ke.kotlinke.android254.core.ui.components.EventCardCompact
 import ke.kotlinke.android254.core.ui.components.EventCardFeatured
 import ke.kotlinke.android254.core.ui.components.IconButton
 import ke.kotlinke.android254.core.ui.components.InlineNote
+import ke.kotlinke.android254.core.ui.components.NotificationsButton
 import ke.kotlinke.android254.core.ui.components.SkeletonListItem
 import ke.kotlinke.android254.core.ui.components.StateMessage
 import ke.kotlinke.android254.core.ui.components.StateMessageType
@@ -113,13 +114,14 @@ internal fun EventsContent(
     onOpenEvent: (Event) -> Unit,
     onOpenNotifications: () -> Unit,
     modifier: Modifier = Modifier,
+    hasUnreadNotifications: Boolean = false,
 ) {
     val wideLayout = rememberWideLayout()
     val sideMargin = wideLayout.sideMargin()
     val today = state.now.toEatDate()
     Android254Scaffold(modifier = modifier) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = sideMargin)) {
-            EventsHeader(onOpenNotifications)
+            EventsHeader(hasUnreadNotifications, onOpenNotifications)
             Filters(state.timeFilter, onEvent)
             CalendarPanel(
                 selectedDate = state.selectedDate,
@@ -177,12 +179,13 @@ internal fun EventsContent(
 
 @Composable
 private fun EventsHeader(
+    hasUnreadNotifications: Boolean,
     onOpenNotifications: () -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().padding(vertical = Android254Theme.spacing.space12), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.inlineGap)) {
         AppLogo()
         Text(stringResource(Android254Strings.EventsTitle), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-        IconButton(Android254Icons.Notifications, contentDescription = stringResource(Android254Strings.EventsNotifications), onClick = onOpenNotifications)
+        NotificationsButton(hasUnread = hasUnreadNotifications, onClick = onOpenNotifications)
     }
 }
 

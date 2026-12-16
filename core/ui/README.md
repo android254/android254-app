@@ -569,9 +569,43 @@ RadioListItem(
 
 The 40dp leading tile for a `ListItem`: a 20dp icon on a primaryContainer tile with 12dp corners and an onPrimaryContainer icon, as in Figma.
 
-- `ListItemIcon(icon: DrawableResource, modifier: Modifier = Modifier)`. `icon` comes from `Android254Icons`.
+- `ListItemIcon(icon: DrawableResource, modifier: Modifier = Modifier, containerColor: Color = primaryContainer, contentColor: Color = onPrimaryContainer)`. `icon` comes from `Android254Icons`. Keep the default colours unless Figma draws the tile in others, as it does for a read `NotificationItem`.
 - It's decorative (no content description), because the row's headline carries the meaning.
 - In `trailing`, Figma puts the meta label and a 24dp chevron 4dp apart.
+
+### NotificationItem
+
+One row of the notifications inbox (Figma NotificationItem), in `components/NotificationItem.kt`: an icon tile, a mono category with the age at the end of the line, a title and a body.
+
+- **Use when** a list shows messages that can be unread.
+- **Don't use when** the rows have no read state. Use `ListItem` for those.
+- `NotificationItem(category: String, icon: DrawableResource, title: String, body: String, age: String, unread: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Modifier, horizontalPadding: Dp = spacing.screenMargin)`.
+- An unread row has a surfaceContainerLow background across its full width, a primaryContainer tile, a primary category and an 8dp primary dot after the age. A read row has no background or dot, a surfaceContainerHighest tile, and its category in onSurfaceVariant.
+- The title wraps. The body stops at two lines with an ellipsis.
+- The row is full width, so don't put it in a padded container. On wide screens, pass the screen's side margin as `horizontalPadding`.
+- TalkBack reads the row as one item, with the state "New" while it's unread. Pass a null `onClick` for a row that does nothing when tapped.
+- Preview: `NotificationItemPreview` shows an unread and a read row.
+
+```kotlin
+NotificationItem(
+    category = "EVENTS",
+    icon = Android254Icons.Event,
+    title = "Meetup in 3 days",
+    body = notification.body,
+    age = "4H AGO",
+    unread = true,
+    onClick = onOpen,
+)
+```
+
+### NotificationsButton
+
+The bell in a tab's top bar, in `components/NotificationsButton.kt`. It's `NotificationsButton(hasUnread: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier)`.
+
+- It's a standard `IconButton`, with a `DotIndicator` on the bell while `hasUnread` is true.
+- TalkBack says "Notifications", or "New notifications" while there's a dot.
+- A Route reads both values from `core/navigation`: `LocalHasUnreadNotifications.current` and `LocalOpenNotifications.current`.
+- Preview: `NotificationsButtonPreview` shows the bell with and without the dot.
 
 ### SettingsRow
 
