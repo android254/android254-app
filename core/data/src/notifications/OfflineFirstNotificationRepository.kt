@@ -60,7 +60,7 @@ class OfflineFirstNotificationRepository(
                     transactionRunner = transactionRunner,
                     fetch = { cursor, limit -> notificationsApi.getNotifications(cursor, limit) },
                     storePage = { items, isRefresh -> storeNotificationPage(items, isRefresh) },
-                    onRefreshStored = sources::invalidate,
+                    onStored = sources::invalidate,
                     hasShownItems = { items -> category == null || items.any { it.type.toDomain().category == category } },
                 ),
             pagingSourceFactory = sources::newSource,

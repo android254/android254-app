@@ -26,12 +26,12 @@ import ke.kotlinke.android254.core.network.result.NetworkResult
  * page has an item to show or the list ends. Paging can drop an APPEND asked for while another load is finishing, and a
  * list with no rows never asks again, so it would stay empty.
  *
- * After a REFRESH commits, or a load of several pages ends, [onRefreshStored] runs so the list's paging source can be
- * invalidated (see [RefreshInvalidatedSources]).
+ * After a load has stored at least one page, [onStored] runs so the list's paging source can be invalidated (see
+ * [RefreshInvalidatedSources]).
  *
  * @property listKey the key of the list in the `remote_keys` table, such as `connections`.
  * @property storePage writes one page: the items, and whether the page starts a fresh list (REFRESH).
- * @property onRefreshStored runs once after a REFRESH, or a load of several pages, has committed its last page.
+ * @property onStored runs once per load, after its last page is committed. A load that stores nothing doesn't run it.
  * @property hasShownItems whether the list shows any of a page's items. By default every page counts.
  */
 @OptIn(ExperimentalPagingApi::class)
@@ -41,7 +41,7 @@ internal class CursorRemoteMediator<D : Any, E : Any>(
     private val transactionRunner: DatabaseTransactionRunner,
     private val fetch: suspend (cursor: String?, limit: Int) -> NetworkResult<PageDto<D>>,
     private val storePage: suspend (items: List<D>, isRefresh: Boolean) -> Unit,
-    private val onRefreshStored: () -> Unit = {},
+    private val onStored: () -> Unit = {},
     private val hasShownItems: (items: List<D>) -> Boolean = { true },
 ) : RemoteMediator<Int, E>() {
     override suspend fun initialize(): InitializeAction = InitializeAction.LAUNCH_INITIAL_REFRESH
@@ -69,15 +69,14 @@ internal class CursorRemoteMediator<D : Any, E : Any>(
         isRefresh: Boolean,
     ): MediatorResult {
         var result = fetchAndStore(cursor, pageSize, isRefresh)
-        var needsInvalidation = isRefresh && result is NetworkResult.Success
+        val hasStored = result is NetworkResult.Success
         var nextCursor = cursorToKeepLoading(result)
         while (nextCursor != null) {
-            needsInvalidation = true
             result = fetchAndStore(nextCursor, pageSize, isRefresh = false)
             nextCursor = cursorToKeepLoading(result)
         }
-        if (needsInvalidation) {
-            onRefreshStored()
+        if (hasStored) {
+            onStored()
         }
         return when (result) {
             is NetworkResult.Success -> MediatorResult.Success(endOfPaginationReached = result.value.nextCursor == null)
