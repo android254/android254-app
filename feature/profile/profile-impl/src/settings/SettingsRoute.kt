@@ -24,6 +24,7 @@ internal fun SettingsRoute() {
     val networkFailedMessage = stringResource(Android254Strings.SettingsNetworkFailed)
     val themeFailedMessage = stringResource(Android254Strings.SettingsThemeFailed)
     val chapterFailedMessage = stringResource(Android254Strings.SettingsChapterFailed)
+    val deleteFailedMessage = stringResource(Android254Strings.SettingsDeleteFailed)
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             is SettingsEffect.ShowMessage -> {
@@ -32,6 +33,7 @@ internal fun SettingsRoute() {
                         SettingsMessage.NetworkFailed -> networkFailedMessage
                         SettingsMessage.ThemeFailed -> themeFailedMessage
                         SettingsMessage.ChapterFailed -> chapterFailedMessage
+                        SettingsMessage.DeleteFailed -> deleteFailedMessage
                     }
                 toasts.show(ToastMessage(text, ToastTone.Error))
             }

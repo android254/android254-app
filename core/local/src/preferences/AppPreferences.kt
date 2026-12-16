@@ -90,6 +90,15 @@ class AppPreferences(
         }
     }
 
+    suspend fun clearMember(memberId: String) {
+        dataStore.edit { preferences ->
+            preferences.remove(HOME_CHAPTER_ID_KEY)
+            preferences.remove(ONBOARDED_MEMBER_ID_KEY)
+            preferences.remove(SAVED_SESSION_IDS_KEY)
+            preferences.remove(seenBadgesKey(memberId))
+        }
+    }
+
     /** Removes every stored setting, so each reads as its default again. */
     suspend fun clear() {
         dataStore.edit { preferences -> preferences.clear() }

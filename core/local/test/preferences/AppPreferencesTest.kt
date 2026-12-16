@@ -97,6 +97,26 @@ class AppPreferencesTest {
         }
 
     @Test
+    fun clearingAMemberKeepsTheThemeAndOtherMembersBadges() =
+        runTest {
+            preferences.setTheme(ThemePreference.Dark)
+            preferences.setHomeChapterId("nairobi")
+            preferences.setOnboardedMemberId("member-1")
+            preferences.setSessionSaved("session-1", true)
+            preferences.addSeenBadgeIds("member-1", setOf("first_meetup"))
+            preferences.addSeenBadgeIds("member-2", setOf("first_talk"))
+
+            preferences.clearMember("member-1")
+
+            assertNull(preferences.homeChapterId.first())
+            assertNull(preferences.onboardedMemberId.first())
+            assertEquals(emptySet(), preferences.savedSessionIds.first())
+            assertNull(preferences.seenBadgeIds("member-1").first())
+            assertEquals(setOf("first_talk"), preferences.seenBadgeIds("member-2").first())
+            assertEquals(ThemePreference.Dark, preferences.theme.first())
+        }
+
+    @Test
     fun clearRestoresDefaults() =
         runTest {
             preferences.setTheme(ThemePreference.Light)

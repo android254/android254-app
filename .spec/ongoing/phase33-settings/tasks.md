@@ -57,16 +57,16 @@ Read `core/ui/README.md` before UI work and `backend/README.md` before `backend/
 ### Task 6: App
 **Serves:** R5
 
-- [ ] API call, `AccountRepository`, device clearing and a fake.
-- [ ] The row, confirmation, progress and failure message.
-- [ ] Tests: success clears everything but the theme, failure clears nothing, and a second tap does nothing.
+- [x] API call, `AccountRepository`, device clearing and a fake.
+- [x] The row, confirmation, progress and failure message.
+- [x] Tests: success clears everything but the theme, failure clears nothing, and a second tap does nothing.
 
 **Check:** `./kotlin test -m data`, `./kotlin test -m profile-impl`
 
 ### Task 7: Verify and roll out
 **Serves:** R5, R6
 
-- [ ] The `settings` flow covers cancelling and confirming deletion in demo mode.
-- [ ] Lint, all Android tests, the Android build and the iOS compile of `shared`.
+- [x] The `settings` flow covers cancelling and confirming deletion in demo mode.
+- [x] Lint, all Android tests, the Android build and the iOS compile of `shared`.
 - [ ] After the merge, staging's deploy passes, and a throwaway GitHub account can be deleted and can sign in again as a new member.
 - [ ] Production, with the team's OK.

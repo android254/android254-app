@@ -743,6 +743,13 @@ object Android254Strings {
     val SettingsChaptersMissing: StringResource get() = Res.string.settings_chapters_missing
     val SettingsAccount: StringResource get() = Res.string.settings_account
     val SettingsSignedIn: StringResource get() = Res.string.settings_signed_in
+    val SettingsDelete: StringResource get() = Res.string.settings_delete
+    val SettingsDeleteBody: StringResource get() = Res.string.settings_delete_body
+    val SettingsDeleting: StringResource get() = Res.string.settings_deleting
+    val SettingsDeleteTitle: StringResource get() = Res.string.settings_delete_title
+    val SettingsDeleteConfirmBody: StringResource get() = Res.string.settings_delete_confirm_body
+    val SettingsDeleteCancel: StringResource get() = Res.string.settings_delete_cancel
+    val SettingsDeleteFailed: StringResource get() = Res.string.settings_delete_failed
     val SettingsSaving: StringResource get() = Res.string.settings_saving
     val SettingsLoadFailed: StringResource get() = Res.string.settings_load_failed
     val SettingsVersion: StringResource get() = Res.string.settings_version

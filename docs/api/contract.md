@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-16):** Added `DELETE /v1/me`, which deletes the signed-in member's account and data, and removed account deletion from Planned areas.
 - **v0.1, draft (2026-12-15):** Members can create topics: `PUT /v1/me/topics` takes an optional `newTopics`, `Topic` gains `isCustom`, and `Member` gains `customTopics`. `GET /v1/topics` and trending topics leave created topics out. `Member` and `ProfileUpdate` gain `location`, `showInNetwork` and `openToCollaborate`, and `ProfileUpdate` gains `acceptsMentees`. Added `GET /v1/me/activity`, with the journey numbers and badges. A member who turns off `showInNetwork` isn't in `GET /v1/members` results for others.
 - **v0.1, draft (2026-12-15):** The four check-in endpoints (`check-ins`, `check-ins/undo`, `check-in-summary` and `check-ins/recent`) are confirmed Pending. The app serves them from fakes until the backend adds them, and their shapes are checked against the DTOs with no change. `Member` gains `isOrganiser` (boolean, `false` when omitted), which lets a member check people in at events.
 - **v0.1, draft (2026-12-14):** Attendance and Home mark each endpoint Live or Pending. The three `/rsvp` endpoints are Live; the ticket and check-in endpoints are Pending, as `backend/supabase/functions/events/` serves only the RSVP and session routes. Home lists the event-day mode reads: the ticket card (Pending), now and next from sessions (Live), and venue, Wi-Fi and host from the event (Live). Payload shapes don't change.
@@ -176,6 +177,7 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
 | `GET /v1/members/{id}/talks` | **Token.** none | `{ "items": [ MemberTalk ] }`; newest `startsAt` first | `NOT_FOUND`, `UNAUTHORIZED` | `MemberRepository.observeTalks(id)`. **Pending.** |
 | `POST /v1/members/{id}/mentorship-requests` | **Token.** none | `201` | `NOT_FOUND`, `VALIDATION_FAILED` (member doesn't accept mentees), `CONFLICT` (already requested), `UNAUTHORIZED` | `MemberRepository.requestMentorship(id)`. **Pending.** |
 | `PUT /v1/me` | **Token.** `ProfileUpdate`: `displayName`, `headline`, `bio`, `links`, `openToWork`, `location`, `showInNetwork`, `openToCollaborate`, `acceptsMentees` | `Member` | `VALIDATION_FAILED` (for example a bad link URL, with `field` set to `links`) | `MemberRepository.updateProfile(update)` |
+| `DELETE /v1/me` | **Token.** none | `204`. Deletes the sign-in account, profile, topics, followed chapters, RSVPs and badges, in one step. The member's spot at each upcoming event goes to the first waitlisted member. Speaker entries stay on their event page, without the link to the member. | `UNAUTHORIZED` | `AccountRepository.deleteAccount()` |
 | `PUT /v1/me/home-chapter` | **Token.** `{ "chapterId": "chp_nairobi" }` | `Member` | `NOT_FOUND` (chapter), `VALIDATION_FAILED` (chapter cannot be a home chapter) | `ChapterRepository.setHomeChapter(id)` |
 | `PUT /v1/me/chapters/{chapterId}/follow` | **Token.** none | `Member` | `NOT_FOUND` | `ChapterRepository.followChapter(id)` |
 | `DELETE /v1/me/chapters/{chapterId}/follow` | **Token.** none | `Member` | `NOT_FOUND` | `ChapterRepository.unfollowChapter(id)` |
@@ -845,6 +847,5 @@ These needs come from `README.md` → Features. Each has no domain model yet, so
 | Privacy settings | `GET /v1/me/privacy`, `PUT /v1/me/privacy` | Profile & settings (8) | Payloads defined in that feature's first sub-issue. |
 | Open to work and public profile | `PUT /v1/me/open-to-work`, `GET /v1/public/members/{id}` | Profile & settings (8) | Payloads defined in that feature's first sub-issue. |
 | Job role insights | `GET /v1/jobs/{id}/insights` | Community (7) | Payloads defined in that feature's first sub-issue. |
-| Account deletion | `DELETE /v1/me` | Profile & settings (8), Web companion (10) | Payloads defined in that feature's first sub-issue. |
 | Sponsor impact reports | `GET /v1/events/{id}/sponsor-report` | Events (5) | Payloads defined in that feature's first sub-issue. |
 | Offline check-in | `GET /v1/events/{id}/guest-list`, `POST /v1/events/{id}/check-ins/sync` | Event day mode (4) | **Open:** payloads defined in that feature's first sub-issue. Whether the guest list carries the ticket QR payloads, and how the app resolves duplicate scans made offline. |

@@ -764,6 +764,13 @@
     <string name="settings_chapters_missing">The chapters haven’t loaded. Check your connection and try again.</string>
     <string name="settings_account">Account</string>
     <string name="settings_signed_in">Signed in with GitHub</string>
+    <string name="settings_delete">Delete account</string>
+    <string name="settings_delete_body">Permanently remove your account and data</string>
+    <string name="settings_deleting">Deleting your account…</string>
+    <string name="settings_delete_title">Delete your account?</string>
+    <string name="settings_delete_confirm_body">This removes your profile, topics, badges and RSVPs. Talks you already gave stay on their event page without a link to you. You can’t undo this.</string>
+    <string name="settings_delete_cancel">Cancel</string>
+    <string name="settings_delete_failed">Couldn’t delete your account. Check your connection and try again.</string>
     <string name="settings_saving">Saving…</string>
     <string name="settings_load_failed">Couldn’t load your account settings. Check your connection and try again.</string>
     <string name="settings_version">Android254 · v%1$s</string>

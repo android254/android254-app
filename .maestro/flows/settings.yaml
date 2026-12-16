@@ -76,3 +76,43 @@ appId: ke.kotlinke.android254
     visible: "Change chapter, .*"
     timeout: 20000
 - takeScreenshot: 08-dark-after-restart
+
+# 09: cancel the deletion. The account is still there.
+- tapOn: "Profile"
+- extendedWaitUntil:
+    visible: "Njeri Mwangi"
+    timeout: 20000
+- scrollUntilVisible:
+    element: ".*Privacy, theme, chapter, account.*"
+    direction: DOWN
+    timeout: 60000
+- tapOn: ".*Privacy, theme, chapter, account.*"
+- extendedWaitUntil:
+    visible: ".*Developer network.*"
+    timeout: 20000
+- scrollUntilVisible:
+    element: ".*Permanently remove your account.*"
+    direction: DOWN
+    timeout: 60000
+- takeScreenshot: 09-delete-row
+- tapOn: ".*Permanently remove your account.*"
+- extendedWaitUntil:
+    visible: "Delete your account\\?"
+    timeout: 20000
+- takeScreenshot: 10-delete-confirm
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    notVisible: "Delete your account\\?"
+    timeout: 20000
+- assertVisible: ".*njeri-mwangi.*"
+
+# 11: confirm it. The app goes back to Welcome and keeps the dark theme.
+- tapOn: ".*Permanently remove your account.*"
+- extendedWaitUntil:
+    visible: "Delete your account\\?"
+    timeout: 20000
+- tapOn: "Delete account"
+- extendedWaitUntil:
+    visible: "Continue with GitHub"
+    timeout: 20000
+- takeScreenshot: 11-deleted

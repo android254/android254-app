@@ -34,6 +34,7 @@ call() {
   [[ -n "$data" ]] && args+=(-H 'Content-Type: application/json' -d "$data")
   STATUS="$(curl "${args[@]}")"
   BODY="$(cat /tmp/android254-smoke-body)"
+  BODY="${BODY:-null}"
 }
 
 expect() {
@@ -238,6 +239,17 @@ expect "POST an RSVP again after cancelling makes the member GOING" 200 '.status
 FIRST_RSVP="$BODY"
 idempotent_call POST /events/evt_nairobi_next/rsvp
 expect "POST again with the same Idempotency-Key replays the first response, not a conflict" 200 ". == $FIRST_RSVP"
+
+call DELETE /me ""
+expect "DELETE /me without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call DELETE /me "$GUEST_TOKEN"
+expect "DELETE /me as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call DELETE /me "$TOKEN"
+expect "DELETE /me deletes the account" 204 '. == null'
+call GET /me "$TOKEN"
+expect "GET /me after deleting the account is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /events/evt_nairobi_next ""
+expect "GET the event no longer counts the deleted member" 200 ".goingCount == $GOING_BEFORE"
 
 echo "$PASSED passed, $FAILED failed"
 [[ "$FAILED" == 0 ]]

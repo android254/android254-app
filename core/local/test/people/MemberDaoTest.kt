@@ -148,6 +148,19 @@ class MemberDaoTest : RobolectricTests() {
         }
 
     @Test
+    fun deletingAMemberRemovesThemAndKeepsTheOthers() =
+        runTest {
+            val other = zawadi.copy(id = "member-other")
+            dao.upsertMember(zawadi, links, emptyList(), chapterIds = listOf("chapter-nbo"), topicIds = listOf("topic-kotlin"))
+            dao.upsertMember(other, emptyList(), emptyList(), chapterIds = listOf("chapter-nbo"), topicIds = emptyList())
+
+            dao.deleteMember(zawadi.id)
+
+            assertNull(dao.observeMember(zawadi.id).first())
+            assertEquals(listOf("chapter-nbo"), dao.observeMember(other.id).first()?.chapterIds)
+        }
+
+    @Test
     fun clearViewerMakesObserveViewerEmitNull() =
         runTest {
             dao.upsertMember(zawadi, links, emptyList(), chapterIds = emptyList(), topicIds = emptyList())

@@ -135,7 +135,7 @@ What the app does today. This file describes current behaviour and is updated as
 - `StepProgressHeader(step, total, label)`: a "STEP 2 OF 4 · CONTENT" label and a bar that animates to `step / total`. TalkBack reads "Step 2 of 4, Content".
 - `BottomActionBar`: an Outlined secondary and a Filled primary with a trailing arrow, or a single-action overload whose primary (Filled or Outlined, optional icon) fills the bar. It honours the navigation-bar inset.
 - `SelectableCard(selected, title, description, trailingBadge, onClick)`: a radio card, read by TalkBack as a radio button with its selected state.
-- `ConfirmDialog(title, body, confirmLabel, dismissLabel, destructive)`: a destructive confirm uses the error colour.
+- `ConfirmDialog(title, body, confirmLabel, dismissLabel, destructive)`: a destructive confirm uses the error colour. The buttons stack when they don't fit on one line.
 - `WideLayout` is Compact below 600dp, Medium from 600dp and Expanded from 840dp, from `rememberWideLayout()` (the window width). `sideMargin()` gives each class's margin. A 673dp foldable is Medium.
 
 ### Rules
@@ -260,6 +260,7 @@ What the app does today. This file describes current behaviour and is updated as
 - Developer network is "Everyone" or "No one", and is the same setting as "Show me in the developer network" in Edit profile. Changing it keeps every other profile field.
 - Chapter offers city chapters only, and sets the member's home chapter.
 - A change shows "Saving…" until it's saved. A failed change keeps the old value and says what to do. When the account can't load and nothing is cached, Theme still works and the rest offers a retry.
+- "Delete account" asks first, then deletes the account for good and returns to the welcome screen. It clears everything about the member from the device except the theme. It needs a connection and is never queued. A failure changes nothing and says what to do.
 - In a debug build, Profile also links to the debug menu and the panel invite demo.
 
 ## Debug menu (`shared`)
@@ -291,7 +292,8 @@ What the app does today. This file describes current behaviour and is updated as
 - `PUT /v1/me` replaces the profile: an omitted or `null` `headline` or `bio` clears it.
 - The check-in summary's `capacity` is nullable (`null` = unlimited, as for `Event.capacity`), and `stillToArrive` isn't computed then.
 - A ticket's `hall` and `floor` are nullable, for venues without them.
-- A Planned areas section lists backend needs without domain models (push, ratings, polls, content, sponsors, challenges, badges, mentorship, privacy, public profile, role insights, account deletion, impact reports, offline check-in), each with rough endpoints, an owning feature phase and an **Open:** marker.
+- `DELETE /v1/me` deletes the member's account and data in one step and returns `204`. Their spots at upcoming events go to the waitlist, and a speaker entry stays without the link to them.
+- A Planned areas section lists backend needs without domain models (push, ratings, polls, content, sponsors, challenges, badges, mentorship, privacy, public profile, role insights, impact reports, offline check-in), each with rough endpoints, an owning feature phase and an **Open:** marker.
 
 ## Network (`core/network`)
 

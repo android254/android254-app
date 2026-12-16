@@ -107,6 +107,7 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 |---|---|---|---|
 | `me` | `GET /v1/me` | `getMyProfile` | The signed-in member's profile, created from their GitHub profile on first sign-in |
 | `me` | `PUT /v1/me` | `updateMyProfile` | Replaces the name, headline, bio, links and open-to-work flag, and sets the location and visibility choices when they're sent |
+| `me` | `DELETE /v1/me` | `deleteMyAccount` | Deletes the member's account and data |
 | `me` | `PUT /v1/me/home-chapter` | `setMyHomeChapter` | Sets the home chapter (city chapters only) |
 | `me` | `PUT /v1/me/chapters/{id}/follow` | `followChapter` | Follows a chapter |
 | `me` | `DELETE /v1/me/chapters/{id}/follow` | `unfollowChapter` | Unfollows a chapter |
@@ -151,6 +152,7 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
   - Topics change only through `set_my_topics`, which checks the names and limits. Its validation errors use the code `AN422`.
   - To add a created topic to our list, write a migration that clears `is_custom` and sets a category.
 - `migrations/20261215130000_badges.sql` adds `badges` (the list) and `member_badges` (who earned what). Nothing awards a badge yet: each rule comes with the table it reads.
+- `migrations/20261216120000_account_deletion.sql` adds `delete_my_account`, which fills the member's spots at upcoming events from the waitlist, then deletes their `auth.users` row. Foreign keys remove the rest, so a new table that holds member data must reference `members` with `on delete cascade`, or `set null` when the row should outlive the member.
 - Production has no events yet. Add a real meetup with a data migration, reviewed in a PR. `seed.sql` holds sample events for the local stack and staging.
 
 **Files:** Supabase Storage isn't used. Images and other uploads will go to Cloudflare (R2 or Cloudflare Images), with only their URLs in the database. See `docs/architecture.md` → Decisions.
