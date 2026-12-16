@@ -3,6 +3,7 @@ package ke.kotlinke.android254.core.platform.share
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIApplication
+import platform.UIKit.popoverPresentationController
 
 /**
  * Presents a `UIActivityViewController` from the key window's root view controller. Unverified: iOS builds are deferred.

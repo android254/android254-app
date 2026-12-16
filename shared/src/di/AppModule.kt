@@ -60,13 +60,13 @@ val appModule =
         // Lambda: platform modules bind the source; with none, or no file, it falls back to constants.
         single {
             getOrNull<SupabaseConfigSource>()?.load()
-                ?: SupabaseConfig(url = BackendConfig.SUPABASE_URL, publishableKey = BackendConfig.SUPABASE_PUBLISHABLE_KEY)
+                ?: BackendConfig.fallbackSupabaseConfig(isDebug = get<BuildFlags>().isDebug)
         }
         single(named("appName")) { "Android254" }
         single { DeepLinkInbox() }
         viewModelOf(::RootGateViewModel)
-        // Lambda: a constant, so no reference can supply it. Platform modules override it with the real flag.
-        single { BuildFlags(isDebug = false) }
+        // Android's module overrides this. iOS can't: a second BuildFlags declaration in this module breaks the native build.
+        singleOf(::defaultBuildFlags)
         singleOf(::profileDebugLinks)
         // No-op until a platform module overrides it with the real implementation.
         single<Analytics> { NoOpAnalytics }

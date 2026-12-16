@@ -8,7 +8,7 @@ Checked on 2026-12-15: all Android tests, lint and the Android build pass. On an
 
 Known:
 
-- The iOS compile of `shared` needs the two `core/platform` import fixes in PR #223. It passes with them, so merge #223 first.
+- The iOS compile of `shared` passes since `main` was merged in on 2026-12-16, with the import fixes from PR #223. The iOS app itself hasn't been built or run.
 - The flows run with animations off, so the badge unlock motion has only been checked by a ViewModel test and previews, not watched on a device.
 - Not tested on a real phone, or with a real account.
 - One run stayed on a blank screen at launch for 20 seconds, right after an install. It passed on the rerun, and three more fresh installs opened in 4 to 5 seconds. The cause is unknown.

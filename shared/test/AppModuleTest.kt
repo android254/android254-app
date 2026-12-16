@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.di
 
 import androidx.navigation3.runtime.NavKey
+import ke.kotlinke.android254.config.SupabaseConfigSource
 import ke.kotlinke.android254.core.domain.notifications.PushTokenRegistrar
 import ke.kotlinke.android254.core.domain.sync.SyncManager
 import ke.kotlinke.android254.core.navigation.EntryInstaller
@@ -24,6 +25,7 @@ import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.json.Json
 import org.koin.core.context.stopKoin
 import org.koin.core.qualifier.named
+import org.koin.dsl.module
 import org.koin.mp.KoinPlatformTools
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -46,12 +48,48 @@ class AppModuleTest {
     }
 
     @Test
-    fun `without a platform config source the Supabase config is the placeholder`() {
-        initKoin()
+    fun `a release build without a config file uses the placeholder`() {
         assertEquals(
-            SupabaseConfig(BackendConfig.SUPABASE_URL, BackendConfig.SUPABASE_PUBLISHABLE_KEY),
-            KoinPlatformTools.defaultContext().get().get<SupabaseConfig>(),
+            SupabaseConfig("https://example.supabase.co", ""),
+            supabaseConfig(isDebug = false, file = null),
         )
+    }
+
+    @Test
+    fun `a debug build without a config file uses staging`() {
+        assertEquals(
+            SupabaseConfig(BackendConfig.STAGING_SUPABASE_URL, BackendConfig.STAGING_SUPABASE_PUBLISHABLE_KEY),
+            supabaseConfig(isDebug = true, file = null),
+        )
+    }
+
+    @Test
+    fun `a config file wins in a debug build`() {
+        val file = SupabaseConfig("https://abc.supabase.co", "key")
+        assertEquals(file, supabaseConfig(isDebug = true, file = file))
+    }
+
+    @Test
+    fun `a config file wins in a release build`() {
+        val file = SupabaseConfig("https://abc.supabase.co", "key")
+        assertEquals(file, supabaseConfig(isDebug = false, file = file))
+    }
+
+    private fun supabaseConfig(
+        isDebug: Boolean,
+        file: SupabaseConfig?,
+    ): SupabaseConfig {
+        val source =
+            object : SupabaseConfigSource {
+                override fun load(): SupabaseConfig? = file
+            }
+        val platformModule =
+            module {
+                single { BuildFlags(isDebug = isDebug) }
+                single<SupabaseConfigSource> { source }
+            }
+        initKoin(listOf(platformModule))
+        return KoinPlatformTools.defaultContext().get().get()
     }
 
     @Test

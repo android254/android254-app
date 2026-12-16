@@ -21,13 +21,13 @@ class AndroidSupabaseConfigTest {
     }
 
     @Test
-    fun `android reads the asset and falls back to the placeholder without one`() {
+    fun `android reads the asset and falls back by build type without one`() {
         initKoin(listOf(androidContextModule(RuntimeEnvironment.getApplication())))
         val koin = KoinPlatformTools.defaultContext().get()
 
         assertIs<AssetSupabaseConfigSource>(koin.get<SupabaseConfigSource>())
         assertEquals(
-            SupabaseConfig(BackendConfig.SUPABASE_URL, BackendConfig.SUPABASE_PUBLISHABLE_KEY),
+            BackendConfig.fallbackSupabaseConfig(isDebug = koin.get<BuildFlags>().isDebug),
             koin.get<SupabaseConfig>(),
         )
     }
