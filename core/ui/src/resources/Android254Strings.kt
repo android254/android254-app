@@ -733,6 +733,7 @@ object Android254Strings {
     val SettingsApp: StringResource get() = Res.string.settings_app
     val SettingsTheme: StringResource get() = Res.string.settings_theme
     val SettingsThemeSystem: StringResource get() = Res.string.settings_theme_system
+    val SettingsThemeSystemOption: StringResource get() = Res.string.settings_theme_system_option
     val SettingsThemeSystemBody: StringResource get() = Res.string.settings_theme_system_body
     val SettingsThemeLight: StringResource get() = Res.string.settings_theme_light
     val SettingsThemeDark: StringResource get() = Res.string.settings_theme_dark
