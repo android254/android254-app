@@ -720,7 +720,9 @@ Every notification in the table above is also sent as a push, unless the member 
 
 Firebase only allows text values in `data`, so `target` is a `NotificationTarget` written as a JSON string. Tapping the push opens the target and marks `notificationId` as read. An unknown `type` or `target` is handled as in the inbox.
 
-**Open:** the three settings below cover the types sent today. They still need checking against Figma's "Settings / Notifications" screen.
+`NotificationSettings` follows Figma's "Settings / Notifications" screen, with only the switches whose notifications are sent today. `talks`, `mentors`, `content` and `jobs` join when their features send something. In Figma, `content` and `jobs` start off.
+
+**Open:** when reminders go out. Figma's settings offer "1 day + 1 hour", but its inbox shows "Meetup in 3 days", which is what the backend sends. The "Remind me" choice waits for that decision.
 
 ### Models
 
@@ -841,12 +843,11 @@ A `409` reply (invite expired or already answered) uses the error body:
 ```json
 {
   "meetupReminders": true,
-  "waitlistUpdates": true,
-  "eventCancellations": true
+  "events": true
 }
 ```
 
-They control the pushes for `MEETUP_REMINDER`, `WAITLIST_PROMOTED` and `EVENT_CANCELLED`, in that order.
+`meetupReminders` controls the push for `MEETUP_REMINDER`. `events` controls `WAITLIST_PROMOTED` and `EVENT_CANCELLED`.
 
 ### Open questions (Call for Speakers)
 
