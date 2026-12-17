@@ -41,13 +41,13 @@ Tasks 1 to 3 can go in one PR, tasks 4 to 7 in a second.
 **Serves:** R4
 **Files:** `docs/api/contract.md`, `.spec/ongoing/phase33-checkin-review-follow-ups/backend-issue.md` (new)
 
-- [ ] In the People section, rewrite the `isOrganiser` line (around line 263): whether the member can check people in at any event; set by the team in a separate organiser record, not part of the member profile; `false` when omitted; `PUT /v1/me` ignores it.
-- [ ] Under `PUT /v1/me`, add one line: an `isOrganiser` field in the body is ignored.
-- [ ] In Attendance, under the check-in table, add one line: all four check-in endpoints return `FORBIDDEN` when the caller isn't an organiser.
-- [ ] Add a changelog entry dated 2026-12-17 summarising the three points.
-- [ ] Write `backend-issue.md`: title "Organiser role: isOrganiser on /v1/me", then the work for the backend developer: (1) a migration adding a team-managed organisers table keyed by member id, with RLS on, `select` granted only as `/me` needs it, and no insert/update/delete grant to `anon` or `authenticated`; (2) `GET /v1/me` returns `isOrganiser` from it; (3) `PUT /v1/me` ignores `isOrganiser`; (4) a SQL helper the check-in endpoints can call to return `FORBIDDEN` when they're built; (5) pgTAP tests in `backend/supabase/tests/` proving a member can't make themselves an organiser, plus `scripts/smoke.sh` coverage of `/me`; (6) follow `backend/README.md` "Making a change" (local first, staging after merge, production with the team's OK). Link the review comment https://github.com/android254/android254-app/pull/221#pullrequestreview-6388651021. No code.
-- [ ] Check: read the changed contract sections and the issue text; every point in R4 is there.
-- [ ] Commit: `docs(contract): organiser role is team-managed and checked on check-in`
+- [x] In the People section, rewrite the `isOrganiser` line (around line 263): whether the member can check people in at any event; set by the team in a separate organiser record, not part of the member profile; `false` when omitted; `PUT /v1/me` ignores it.
+- [x] Under `PUT /v1/me`, add one line: an `isOrganiser` field in the body is ignored.
+- [x] In Attendance, under the check-in table, add one line: all four check-in endpoints return `FORBIDDEN` when the caller isn't an organiser.
+- [x] Add a changelog entry dated 2026-12-17 summarising the three points.
+- [x] Write `backend-issue.md`: title "Organiser role: isOrganiser on /v1/me", then the work for the backend developer: (1) a migration adding a team-managed organisers table keyed by member id, with RLS on, `select` granted only as `/me` needs it, and no insert/update/delete grant to `anon` or `authenticated`; (2) `GET /v1/me` returns `isOrganiser` from it; (3) `PUT /v1/me` ignores `isOrganiser`; (4) a SQL helper the check-in endpoints can call to return `FORBIDDEN` when they're built; (5) pgTAP tests in `backend/supabase/tests/` proving a member can't make themselves an organiser, plus `scripts/smoke.sh` coverage of `/me`; (6) follow `backend/README.md` "Making a change" (local first, staging after merge, production with the team's OK). Link the review comment https://github.com/android254/android254-app/pull/221#pullrequestreview-6388651021. No code.
+- [x] Check: read the changed contract sections and the issue text; every point in R4 is there.
+- [x] Commit: `docs(contract): organiser role is team-managed and checked on check-in`
 
 ### Task 4: Section gap: screenshots against Figma (main session)
 **Serves:** R5, NF1
