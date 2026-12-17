@@ -9,6 +9,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
@@ -126,6 +127,40 @@ class EventsCalendarTest {
         )
         assertNull(nextEventDate(listOf(earlier), date, EventsTimeFilter.Upcoming, now))
         assertNull(nextEventDate(listOf(later), date, EventsTimeFilter.Past, now))
+    }
+
+    @Test
+    fun `next event date skips a cancelled earlier event`() {
+        val now = Instant.parse("2027-01-24T10:00:00Z")
+        val cancelled = eventAt(Fixtures.cancelledEvent, Instant.parse("2027-02-03T09:00:00Z"))
+        val scheduled = eventAt(Fixtures.meetup, Instant.parse("2027-02-10T09:00:00Z"))
+
+        assertEquals(
+            LocalDate(2027, Month.FEBRUARY, 10),
+            nextEventDate(listOf(cancelled, scheduled), LocalDate(2027, Month.JANUARY, 24), EventsTimeFilter.Upcoming, now),
+        )
+    }
+
+    @Test
+    fun `next event date is null when the only later event is cancelled`() {
+        val now = Instant.parse("2027-01-24T10:00:00Z")
+        val cancelled = eventAt(Fixtures.cancelledEvent, Instant.parse("2027-02-03T09:00:00Z"))
+
+        assertNull(nextEventDate(listOf(cancelled), LocalDate(2027, Month.JANUARY, 24), EventsTimeFilter.Upcoming, now))
+    }
+
+    @Test
+    fun `day summary marks a day with only cancelled events and not a mixed day`() {
+        val now = Instant.parse("2027-01-24T10:00:00Z")
+        val cancelledDay = eventAt(Fixtures.cancelledEvent, Instant.parse("2027-02-03T09:00:00Z"))
+        val mixedCancelled = eventAt(Fixtures.cancelledEvent.copy(id = EventId("mixed-cancelled")), Instant.parse("2027-02-04T09:00:00Z"))
+        val mixedScheduled = eventAt(Fixtures.meetup, Instant.parse("2027-02-04T10:00:00Z"))
+
+        val summaries = daySummaries(listOf(cancelledDay, mixedCancelled, mixedScheduled), emptySet(), EventsTimeFilter.Upcoming, now)
+
+        assertTrue(summaries.getValue(LocalDate(2027, Month.FEBRUARY, 3)).allCancelled)
+        assertFalse(summaries.getValue(LocalDate(2027, Month.FEBRUARY, 4)).allCancelled)
+        assertEquals(2, summaries.getValue(LocalDate(2027, Month.FEBRUARY, 4)).eventCount)
     }
 
     @Test

@@ -2,6 +2,7 @@ package ke.kotlinke.android254.feature.events.impl.list.viewmodel
 
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventLocation
+import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.people.Chapter
 import ke.kotlinke.android254.core.domain.time.toEatDate
@@ -86,7 +87,7 @@ data class EventsUiState(
             if (selectedDate != now.toEatDate() || timeFilter != EventsTimeFilter.Upcoming) {
                 return null
             }
-            val event = selectedEvents.firstOrNull() ?: return null
+            val event = selectedEvents.firstOrNull { it.status != EventStatus.Cancelled } ?: return null
             val location = event.location
             return FeaturedDayEvent(
                 eventId = event.id,
