@@ -14,6 +14,9 @@ import ke.kotlinke.android254.core.data.community.OfflineFirstConnectionReposito
 import ke.kotlinke.android254.core.data.community.OfflineFirstJobRepository
 import ke.kotlinke.android254.core.data.events.OfflineFirstEventRepository
 import ke.kotlinke.android254.core.data.events.SavedSessionRepositoryImpl
+import ke.kotlinke.android254.core.data.notifications.NotificationPromptRepositoryImpl
+import ke.kotlinke.android254.core.data.notifications.NotificationSettingsRepositoryImpl
+import ke.kotlinke.android254.core.data.notifications.NotificationTargetParserImpl
 import ke.kotlinke.android254.core.data.notifications.OfflineFirstNotificationRepository
 import ke.kotlinke.android254.core.data.notifications.PushTokenRegistrarImpl
 import ke.kotlinke.android254.core.data.onboarding.OnboardingRepositoryImpl
@@ -28,6 +31,9 @@ import ke.kotlinke.android254.core.domain.account.AccountRepository
 import ke.kotlinke.android254.core.domain.activity.MemberActivityRepository
 import ke.kotlinke.android254.core.domain.auth.AuthRepository
 import ke.kotlinke.android254.core.domain.events.SavedSessionRepository
+import ke.kotlinke.android254.core.domain.notifications.NotificationPromptRepository
+import ke.kotlinke.android254.core.domain.notifications.NotificationSettingsRepository
+import ke.kotlinke.android254.core.domain.notifications.NotificationTargetParser
 import ke.kotlinke.android254.core.domain.notifications.PushTokenRegistrar
 import ke.kotlinke.android254.core.domain.onboarding.OnboardingRepository
 import ke.kotlinke.android254.core.domain.theme.ThemeRepository
@@ -60,6 +66,9 @@ val dataModule: Module =
         singleOf(::PkceGeneratorImpl) { bind<PkceGenerator>() }
         singleOf(::ViewerDataCleanerImpl) { bind<ViewerDataCleaner>() }
         singleOf(::PushTokenRegistrarImpl) { bind<PushTokenRegistrar>() }
+        singleOf(::NotificationSettingsRepositoryImpl) { bind<NotificationSettingsRepository>() }
+        singleOf(::NotificationPromptRepositoryImpl) { bind<NotificationPromptRepository>() }
+        singleOf(::NotificationTargetParserImpl) { bind<NotificationTargetParser>() }
         singleOf(::AuthRepositoryImpl) { bind<AuthRepository>() }
         singleOf(::AccountRepositoryImpl) { bind<AccountRepository>() }
         singleOf(::OnboardingRepositoryImpl) { bind<OnboardingRepository>() }

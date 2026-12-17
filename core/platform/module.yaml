@@ -28,6 +28,8 @@ test-dependencies@android:
 
 dependencies@android:
   - $compose.uiTooling
+  - $compose.components.resources
+  - $libs.androidx.lifecycle.runtime.compose
   - $libs.ktor.client.okhttp
   - $libs.androidx.camera.core
   - $libs.androidx.camera.camera2

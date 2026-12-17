@@ -16,7 +16,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import ke.kotlinke.android254.core.domain.ids.ChapterId
+import ke.kotlinke.android254.core.domain.notifications.models.NotificationSettingsDomain
 import ke.kotlinke.android254.core.domain.theme.models.ThemeDomain
+import ke.kotlinke.android254.core.platform.permission.NotificationPermissionStatus
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.ConfirmDialog
 import ke.kotlinke.android254.core.ui.components.InlineNote
@@ -35,6 +37,8 @@ import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.feature.profile.impl.notificationsettings.viewmodel.NotificationSettingsEvent
+import ke.kotlinke.android254.feature.profile.impl.notificationsettings.viewmodel.NotificationSettingsUiState
 import ke.kotlinke.android254.feature.profile.impl.profile.bleed
 import ke.kotlinke.android254.feature.profile.impl.settings.viewmodel.SettingsChapter
 import ke.kotlinke.android254.feature.profile.impl.settings.viewmodel.SettingsEvent
@@ -46,7 +50,11 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun SettingsContent(
     state: SettingsUiState,
+    notifications: NotificationSettingsUiState,
+    notificationPermission: NotificationPermissionStatus,
     onEvent: (SettingsEvent) -> Unit,
+    onNotificationsEvent: (NotificationSettingsEvent) -> Unit,
+    onOpenNotifications: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -77,6 +85,15 @@ internal fun SettingsContent(
                     showInNetwork = state.profile?.showInNetwork,
                     saving = state.savingNetwork,
                     onNetworkClick = { openSheet(SettingsSheet.Network) },
+                )
+            }
+            if (!state.failed && notificationPermission != NotificationPermissionStatus.Unavailable) {
+                NotificationsSection(
+                    meetupReminders = notifications.settings?.meetupReminders,
+                    failed = notifications.failed,
+                    blocked = notificationPermission == NotificationPermissionStatus.NotGranted,
+                    onRemindersChange = { onNotificationsEvent(NotificationSettingsEvent.MeetupRemindersChanged(it)) },
+                    onOpen = onOpenNotifications,
                 )
             }
             AppSection(
@@ -131,6 +148,43 @@ private fun PrivacySection(
                 modifier = Modifier.bleed(Android254Theme.spacing.screenMargin),
             )
         }
+    }
+}
+
+@Composable
+private fun NotificationsSection(
+    meetupReminders: Boolean?,
+    failed: Boolean,
+    blocked: Boolean,
+    onRemindersChange: (Boolean) -> Unit,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val rowModifier = Modifier.bleed(Android254Theme.spacing.screenMargin)
+    Column(modifier.fillMaxWidth()) {
+        SectionHeader(title = stringResource(Android254Strings.NotificationsTitle))
+        if (meetupReminders != null) {
+            SettingsRow(
+                title = stringResource(Android254Strings.SettingsReminders),
+                subtitle = stringResource(Android254Strings.SettingsRemindersBody),
+                icon = Android254Icons.Event,
+                trailing = SettingsRowTrailing.Switch(meetupReminders, onRemindersChange, enabled = !blocked),
+                modifier = rowModifier,
+            )
+        } else if (!failed) {
+            SkeletonListItem()
+        }
+        SettingsRow(
+            title = stringResource(Android254Strings.SettingsNotify),
+            subtitle =
+                when {
+                    blocked -> stringResource(Android254Strings.SettingsNotifyOff)
+                    else -> stringResource(Android254Strings.SettingsNotifyBody)
+                },
+            icon = Android254Icons.Notifications,
+            onClick = onOpen,
+            modifier = rowModifier,
+        )
     }
 }
 
@@ -253,7 +307,25 @@ private class SettingsStateProvider : PreviewParameterProvider<SettingsUiState> 
 private fun SettingsContentPreview(
     @PreviewParameter(SettingsStateProvider::class) state: SettingsUiState,
 ) {
-    ScreenPreviewWrapper { SettingsContent(state = state, onEvent = {}, onBack = {}) }
+    ScreenPreviewWrapper {
+        SettingsContent(
+            state = state,
+            notifications = NotificationSettingsUiState(NotificationSettingsDomain(meetupReminders = true, events = true)),
+            notificationPermission = NotificationPermissionStatus.Granted,
+            onEvent = {},
+            onNotificationsEvent = {},
+            onOpenNotifications = {},
+            onBack = {},
+        )
+    }
+}
+
+@Android254ComponentPreviews
+@Composable
+private fun NotificationsSectionPreview() {
+    ComponentPreviewWrapper {
+        NotificationsSection(meetupReminders = true, failed = false, blocked = true, onRemindersChange = {}, onOpen = {})
+    }
 }
 
 @Android254ComponentPreviews

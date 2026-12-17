@@ -121,6 +121,7 @@ fun ListItemIcon(
 internal data class ListItemToggle(
     val checked: Boolean,
     val onCheckedChange: (Boolean) -> Unit,
+    val enabled: Boolean = true,
 )
 
 internal data class ListItemSelection(
@@ -177,6 +178,7 @@ internal fun ListItemBase(
                     value = toggle.checked,
                     interactionSource = interactionSource,
                     indication = null,
+                    enabled = toggle.enabled,
                     role = Role.Switch,
                     onValueChange = toggle.onCheckedChange,
                 )

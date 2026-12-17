@@ -14,6 +14,7 @@ import ke.kotlinke.android254.feature.home.api.HomeKey
 import ke.kotlinke.android254.feature.notifications.api.NotificationsKey
 import ke.kotlinke.android254.feature.profile.api.EditProfileKey
 import ke.kotlinke.android254.feature.profile.api.MentorshipsKey
+import ke.kotlinke.android254.feature.profile.api.NotificationSettingsKey
 import ke.kotlinke.android254.feature.profile.api.ProfileKey
 import ke.kotlinke.android254.feature.profile.api.SettingsKey
 import ke.kotlinke.android254.feature.talks.api.PanelInviteKey
@@ -96,6 +97,7 @@ fun screenName(key: NavKey): String =
         EditProfileKey -> "EditProfile"
         MentorshipsKey -> "Mentorships"
         SettingsKey -> "Settings"
+        NotificationSettingsKey -> "NotificationSettings"
         NotificationsKey -> "Notifications"
         is PlaceholderDetail -> "${key.tab.name}Detail"
         is PlaceholderSupporting -> "${key.tab.name}Supporting"

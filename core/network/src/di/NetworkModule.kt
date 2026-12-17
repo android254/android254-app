@@ -18,12 +18,18 @@ import ke.kotlinke.android254.core.network.community.KtorConnectionsApi
 import ke.kotlinke.android254.core.network.community.KtorJobsApi
 import ke.kotlinke.android254.core.network.events.EventsApi
 import ke.kotlinke.android254.core.network.events.KtorEventsApi
+import ke.kotlinke.android254.core.network.notifications.DecodeNotificationTarget
+import ke.kotlinke.android254.core.network.notifications.DecodeNotificationTargetImpl
+import ke.kotlinke.android254.core.network.notifications.GetNotificationSettings
+import ke.kotlinke.android254.core.network.notifications.GetNotificationSettingsImpl
 import ke.kotlinke.android254.core.network.notifications.KtorNotificationsApi
 import ke.kotlinke.android254.core.network.notifications.NotificationsApi
 import ke.kotlinke.android254.core.network.notifications.RegisterDevice
 import ke.kotlinke.android254.core.network.notifications.RegisterDeviceImpl
 import ke.kotlinke.android254.core.network.notifications.RemoveDevice
 import ke.kotlinke.android254.core.network.notifications.RemoveDeviceImpl
+import ke.kotlinke.android254.core.network.notifications.UpdateNotificationSettings
+import ke.kotlinke.android254.core.network.notifications.UpdateNotificationSettingsImpl
 import ke.kotlinke.android254.core.network.people.ChaptersApi
 import ke.kotlinke.android254.core.network.people.KtorChaptersApi
 import ke.kotlinke.android254.core.network.people.KtorMembersApi
@@ -62,5 +68,8 @@ val networkModule: Module =
         singleOf(::KtorNotificationsApi) { bind<NotificationsApi>() }
         singleOf(::RegisterDeviceImpl) { bind<RegisterDevice>() }
         singleOf(::RemoveDeviceImpl) { bind<RemoveDevice>() }
+        singleOf(::GetNotificationSettingsImpl) { bind<GetNotificationSettings>() }
+        singleOf(::UpdateNotificationSettingsImpl) { bind<UpdateNotificationSettings>() }
+        singleOf(::DecodeNotificationTargetImpl) { bind<DecodeNotificationTarget>() }
         singleOf(::GetMyActivityImpl) { bind<GetMyActivity>() }
     }

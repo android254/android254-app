@@ -9,6 +9,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.navigation.LocalNavigator
+import ke.kotlinke.android254.core.platform.permission.NotificationPermissionStatus
+import ke.kotlinke.android254.core.platform.permission.rememberNotificationPermission
 import ke.kotlinke.android254.core.ui.components.ToastTone
 import ke.kotlinke.android254.core.ui.effects.CollectEffects
 import ke.kotlinke.android254.core.ui.effects.ToastMessage
@@ -30,6 +32,7 @@ internal fun EventDetailRoute(eventId: String) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
     val toasts = rememberToastController()
+    val notificationPermission = rememberNotificationPermission()
     var celebrationActionId by remember { mutableLongStateOf(0L) }
     val refreshFailedMessage = stringResource(Android254Strings.EventDetailRefreshFailed)
     val calendarFailedMessage = stringResource(Android254Strings.EventDetailCalendarFailed)
@@ -49,6 +52,13 @@ internal fun EventDetailRoute(eventId: String) {
 
             EventDetailEffect.AddToCalendarFailed -> {
                 toasts.show(ToastMessage(calendarFailedMessage, tone = ToastTone.Error))
+            }
+
+            EventDetailEffect.AskForNotifications -> {
+                if (notificationPermission.status == NotificationPermissionStatus.NotGranted) {
+                    notificationPermission.request()
+                    viewModel.onEvent(EventDetailEvent.NotificationPromptShown)
+                }
             }
 
             EventDetailEffect.WaitlistPromoted -> {

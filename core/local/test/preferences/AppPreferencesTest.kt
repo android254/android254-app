@@ -97,6 +97,17 @@ class AppPreferencesTest {
         }
 
     @Test
+    fun theNotificationPromptStaysShownAfterClearingAMember() =
+        runTest {
+            assertEquals(false, preferences.notificationPromptShown.first())
+
+            preferences.setNotificationPromptShown()
+            preferences.clearMember("member-1")
+
+            assertEquals(true, preferences.notificationPromptShown.first())
+        }
+
+    @Test
     fun clearingAMemberKeepsTheThemeAndOtherMembersBadges() =
         runTest {
             preferences.setTheme(ThemePreference.Dark)

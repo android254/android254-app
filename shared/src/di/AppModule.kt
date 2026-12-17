@@ -33,6 +33,8 @@ import ke.kotlinke.android254.navigation.appKeyRegistration
 import ke.kotlinke.android254.navigation.notifications.NotificationDestinationsImpl
 import ke.kotlinke.android254.navigation.notifications.viewmodel.UnreadNotificationsViewModel
 import ke.kotlinke.android254.navigation.placeholderNavigationModule
+import ke.kotlinke.android254.navigation.push.PushInbox
+import ke.kotlinke.android254.navigation.push.viewmodel.TappedPushViewModel
 import ke.kotlinke.android254.navigation.root.viewmodel.RootGateViewModel
 import ke.kotlinke.android254.sync.NoOpSyncManager
 import ke.kotlinke.android254.theme.viewmodel.AppThemeViewModel
@@ -72,6 +74,8 @@ val appModule =
         }
         single(named("appName")) { "Android254" }
         single { DeepLinkInbox() }
+        singleOf(::PushInbox)
+        viewModelOf(::TappedPushViewModel)
         viewModelOf(::RootGateViewModel)
         viewModelOf(::AppThemeViewModel)
         viewModelOf(::UnreadNotificationsViewModel)

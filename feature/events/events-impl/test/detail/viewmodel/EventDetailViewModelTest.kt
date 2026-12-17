@@ -14,6 +14,7 @@ import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.conditions.RsvpScenario
 import ke.kotlinke.android254.core.testing.fakes.FakeCalendarService
 import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeNotificationPromptRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
@@ -37,6 +38,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -794,10 +796,64 @@ class EventDetailViewModelTest {
             assertEquals(emptyList(), effects)
         }
 
+    @Test
+    fun `closing the first confirmation asks for notifications`() =
+        runTest {
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.openEvent.id, prompt = FakeNotificationPromptRepository())
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            runCurrent()
+            assertFalse(EventDetailEffect.AskForNotifications in effects)
+            viewModel.onEvent(EventDetailEvent.ConfirmationDismissed)
+            runCurrent()
+
+            assertEquals(EventDetailEffect.AskForNotifications, effects.last())
+        }
+
+    @Test
+    fun `joining a waitlist asks for notifications`() =
+        runTest {
+            val rsvps = FakeRsvpRepository(FakeSession(), events = listOf(Fixtures.fullEvent), rsvps = emptyMap(), tickets = emptyMap())
+            val events = FakeEventRepository(events = listOf(Fixtures.fullEvent))
+            val viewModel = viewModel(events, Fixtures.fullEvent.id, rsvps, prompt = FakeNotificationPromptRepository())
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            runCurrent()
+
+            assertEquals(listOf<EventDetailEffect>(EventDetailEffect.AskForNotifications), effects)
+        }
+
+    @Test
+    fun `notifications are asked for only once`() =
+        runTest {
+            val prompt = FakeNotificationPromptRepository()
+            val first = viewModel(FakeEventRepository(), Fixtures.openEvent.id, prompt = prompt)
+            first.onEvent(EventDetailEvent.NotificationPromptShown)
+            runCurrent()
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.openEvent.id, prompt = prompt)
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            runCurrent()
+            viewModel.onEvent(EventDetailEvent.ConfirmationDismissed)
+            runCurrent()
+
+            assertFalse(EventDetailEffect.AskForNotifications in effects)
+        }
+
     private fun viewModel(
         events: EventRepository,
         eventId: EventId,
         rsvps: RsvpRepository = FakeRsvpRepository(FakeSession(), rsvps = emptyMap(), tickets = emptyMap()),
         calendar: FakeCalendarService = FakeCalendarService(),
-    ) = EventDetailViewModel(events, rsvps, calendar, eventId)
+        prompt: FakeNotificationPromptRepository = FakeNotificationPromptRepository(shown = true),
+    ) = EventDetailViewModel(events, rsvps, calendar, prompt, eventId)
 }

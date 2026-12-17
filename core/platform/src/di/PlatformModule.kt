@@ -1,7 +1,9 @@
 package ke.kotlinke.android254.core.platform.di
 
 import ke.kotlinke.android254.core.platform.push.FirebaseConfigSource
+import ke.kotlinke.android254.core.platform.push.PushArrivals
 import org.koin.core.module.Module
+import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 import kotlin.time.Clock
 
@@ -16,6 +18,7 @@ import kotlin.time.Clock
 fun platformModule(): Module =
     module {
         single<Clock> { Clock.System }
+        singleOf(::PushArrivals)
         includes(pushTokenModule(), shareModule(), calendarModule(), clipboardModule(), appVersionModule())
     }
 
