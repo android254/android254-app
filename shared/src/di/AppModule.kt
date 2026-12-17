@@ -67,11 +67,8 @@ val appModule =
         includes(repositoryModule)
         // Lambda: the base URL is derived from the Supabase URL, which no constructor reference can do.
         single { NetworkConfig(baseUrl = BackendConfig.functionsUrl(get<SupabaseConfig>().url)) }
-        // Lambda: platform modules bind the source; with none, or no file, it falls back to constants.
-        single {
-            getOrNull<SupabaseConfigSource>()?.load()
-                ?: BackendConfig.fallbackSupabaseConfig(isDebug = get<BuildFlags>().isDebug)
-        }
+        // Lambda: platform modules bind the source; with none, or no file, it falls back to the placeholder.
+        single { getOrNull<SupabaseConfigSource>()?.load() ?: BackendConfig.placeholderSupabaseConfig }
         single(named("appName")) { "Android254" }
         single { DeepLinkInbox() }
         singleOf(::PushInbox)

@@ -101,7 +101,7 @@ The order is 1 → 8; task 2 can run alongside task 1. Each task is one PR with 
 - **Config:**
   - `SupabaseConfig` is read from `androidApp/assets/supabase.properties` (gitignored); iOS uses Info.plist keys from an xcconfig.
   - A new `scripts/supabase-key.sh`, modelled on `scripts/posthog-key.sh`, writes that file in CI.
-  - With no config, the app stays on fakes.
+  - With no config, the app uses a placeholder address and can't sign in.
 - **Deep link:** `DeepLink.AuthCallback(code, error)` for `android254://auth/callback`, routed to onboarding.
 - **Browser:** `LocalUriHandler` for M1.
 - **Testing:** develop against the local stack (`backend/`). Check on a device before switching DI.
@@ -279,7 +279,7 @@ Track 1 is built and works on staging, except for iPhone push (2026-12-17). Thes
 
 **Production**
 - **Backend:** deploy the notifications, reminders and push migrations and functions, with the team's OK. They are only on staging today.
-- **Push:** create a production Firebase project, then set its secrets and the sender's Vault values ([`backend/README.md`](../backend/README.md)). Until then, release builds have push turned off.
+- **Push:** set the production Firebase project's secrets and the sender's Vault values ([`backend/README.md`](../backend/README.md)), then send a test push from a release build. The project exists, and the release workflow adds its app values from GitHub secrets.
 - **Sign-ins:** add a CAPTCHA to anonymous sign-ins.
 
 **iPhone**

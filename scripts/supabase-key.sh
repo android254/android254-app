@@ -7,8 +7,8 @@
 # Android bundles androidApp/assets/supabase.properties; iOS bundles iosApp/src/supabase.properties (the synced src
 # group puts every file in it into the app).
 #
-# The key is never printed. Without the file a debug build uses staging and a release build uses the placeholder, both in
-# BackendConfig. Release builds need the production values.
+# The key is never printed. Without the file, every build uses the placeholder in BackendConfig, which can't sign in. Debug
+# builds normally take the staging values, and release builds need the production ones.
 # Only the publishable key goes here, never the service_role key.
 set -euo pipefail
 

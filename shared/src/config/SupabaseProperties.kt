@@ -8,15 +8,10 @@ internal object SupabaseProperties {
     private const val PUBLISHABLE_KEY_KEY = "supabase.publishableKey"
 
     fun parse(text: String?): SupabaseConfig? {
-        val values =
-            text
-                ?.lineSequence()
-                ?.map { it.trim() }
-                ?.filter { it.contains('=') && !it.startsWith('#') }
-                ?.associate { line -> line.substringBefore('=').trim() to line.substringAfter('=').trim() }
-                ?: return null
-        val url = values[URL_KEY]?.takeIf { it.isNotEmpty() } ?: return null
-        val publishableKey = values[PUBLISHABLE_KEY_KEY]?.takeIf { it.isNotEmpty() } ?: return null
-        return SupabaseConfig(url = url, publishableKey = publishableKey)
+        val values = parseProperties(text)
+        return SupabaseConfig(
+            url = values[URL_KEY] ?: return null,
+            publishableKey = values[PUBLISHABLE_KEY_KEY] ?: return null,
+        )
     }
 }

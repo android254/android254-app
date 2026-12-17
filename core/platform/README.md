@@ -147,9 +147,9 @@ Push plumbing is split in two so the token source can change without touching re
   opens the right screen.
 - **Switching FCM on:** bind a `FirebaseConfigSource` (`push/FirebaseConfigSource.kt`) whose `load()` returns a
   `FirebaseConfig` built from the Firebase console's app values. Android then binds `FcmPushTokenSource`; iOS always stays on
-  `NoPushTokenSource`. `shared` supplies the staging project's values only when the app talks to the staging backend, so
-  push is off everywhere else. The app's manifest disables FCM auto-init, so nothing starts without a config. Don't add the
-  google-services plugin or file: the config is in code, in `BackendConfig`.
+  `NoPushTokenSource`. `shared` reads the values from `firebase.properties`, a gitignored asset that
+  `scripts/firebase-key.sh` writes, so push is off without it. The app's manifest disables FCM auto-init, so nothing starts
+  without a config. Don't add the google-services plugin or file, and don't put the values in the code.
 - **Tests:** `PushTokenRegistrationTest` (common) uses `FakePushTokenRegistrar` from `core/testing`, which records accepted
   tokens and can be set to fail. `PushNotificationsTest` (Robolectric) checks the notification shown while the app is open.
 
