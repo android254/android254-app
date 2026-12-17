@@ -16,6 +16,11 @@
 **Tradeoff:** Callers build the joined string. The Ticket screen does it in `ticketDetailLine`, beside `ticketDateLine`, which already builds the date without a string resource.
 
 ### Event-day section gap
-**Decision:** Pending: decided in task 4 from device screenshots set beside Figma `199:6970` and `199:21854`.
-**Why:** The maintainer asked to compare screenshots before choosing between Figma's 16dp and the app's `sectionGap` (32dp).
-**Tradeoff:** Task 5 waits on the decision.
+**Decision:** Match Figma: 16dp between event-day Home sections (maintainer, 2026-12-17). Normal Home keeps `sectionGap` (32dp).
+**Why:** Figma's layout data puts 16dp between the event-day sections, online and offline. On the Pixel Fold's outer screen at font 1.0, the app's visible gaps are about twice Figma's: greeting to ticket 34dp vs 19dp, ticket to "Now and next" 35dp vs 19dp, last session to "At the venue" 58dp vs 37dp, offline note to greeting 49dp vs 19dp. Overlines and titles already separate the sections, and at 200% font the extra space pushes the second session under the tab bar.
+**Tradeoff:** Event-day Home and normal Home space their sections differently.
+
+### The offline note must not open out of sight
+**Decision:** Fix it in this phase (maintainer, 2026-12-17).
+**Why:** In one of four offline launches of demo event-day Home (light, font 1.0), the note had scrolled up under the top bar, and only "…of date." showed. The other three showed it normally, so it depends on timing. The note is how a member learns that times may be out of date, so a hidden note defeats #218.
+**Tradeoff:** The cause isn't known yet. Task 6 starts by finding it.

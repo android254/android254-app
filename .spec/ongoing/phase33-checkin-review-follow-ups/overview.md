@@ -8,7 +8,8 @@ Close the fixes on our side from the 17 December review of the merged check-in a
 
 - **Ticket card (#155, seen in #216):** the full `TicketCard` stays centred at any width, including the Pixel Fold's outer screen, and shows the event and date on one line, as in Figma `199:21901`: "January Android254 & Kotlin Meetup · Sun 24 Jan, 9:30 AM".
 - **Organiser role (#221):** `Member.isOrganiser` loses its default in the domain. The contract says where the flag comes from: a team-managed organiser record that isn't part of the member profile, so `PUT /v1/me` can't set it. A ready-to-post issue for the backend developer describes the work.
-- **Event-day Home spacing (#217, #218):** device screenshots compared with Figma `199:6970` and `199:21854`. The maintainer picks 16dp or 32dp between sections, and the app follows. The same run takes the 200% font shots #218 never had.
+- **Event-day Home spacing (#217, #218):** device screenshots compared with Figma `199:6970` and `199:21854` (done 2026-12-17, including the 200% shots #218 never had). The maintainer chose Figma's 16dp, and the app follows.
+- **Offline note always visible (#218):** found in the same run. The note sometimes opens scrolled under the top bar. It's fixed so the note always shows at the top.
 
 ## Out of Scope
 
@@ -23,7 +24,8 @@ Close the fixes on our side from the 17 December review of the merged check-in a
 - The Ticket screen's card is centred on a Fold's outer screen and on a phone where the footer wraps, with the event and date on one line.
 - `Member(...)` without `isOrganiser` doesn't compile.
 - `docs/api/contract.md` says `isOrganiser` is team-managed and that `PUT /v1/me` ignores it, and the backend issue text is ready to post.
-- `design.md` records the section-gap decision with the screenshots it was based on, and event-day Home matches it.
+- Event-day Home has 16dp between sections, as in Figma.
+- The offline note shows in full on every offline launch of event-day Home.
 
 ## Related Docs
 

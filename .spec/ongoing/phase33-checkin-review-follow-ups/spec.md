@@ -24,8 +24,13 @@
 
 ### R5. Event-day Home spacing follows the screenshot comparison
 - The gap between event-day Home sections (offline note, header, ticket, now and next, venue, host) is the one the maintainer chose after comparing device screenshots with Figma. Normal Home is unchanged.
-- **Check:** `design.md` "Event-day section gap" names the choice and the screenshots; `HomeEventDayBody` previews and a device screenshot show that gap.
+- The chosen gap is 16dp, Figma's (see `design.md`).
+- **Check:** `HomeEventDayBody` uses `space16` between sections, and `HomeContent`'s column doesn't add `sectionGap` around the event-day body; previews and a device screenshot show 16dp gaps.
+
+### R6. The offline note is always in view at the top
+- When event-day Home opens offline, or goes offline while the member is at the top of Home, the offline note shows in full above the header. It's never left above the visible area.
+- **Check:** on a phone, launch demo event-day Home offline five times in a row (light and dark, font 1.0 and 2.0). The note shows in full every time.
 
 ## Non-Functional Requirements
 
-- **NF1. Large text:** the ticket card and event-day Home work at 200% font: nothing clipped, everything scrolls. Checked in the 200% previews and the maintainer's 200% screenshots (the shots #218 never had).
+- **NF1. Large text:** the ticket card and event-day Home work at 200% font: nothing clipped, everything scrolls. Checked in the 200% previews and on-device 200% screenshots. The #218 ones were taken on 2026-12-17: nothing clips.
