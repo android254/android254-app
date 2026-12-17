@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-17):** The two device endpoints and the two notification settings endpoints are Live on staging, and pushes are sent there.
 - **v0.1, draft (2026-12-17):** Defined push devices, the push payload and notification settings, and moved them out of Planned areas. They are Pending.
 - **v0.1, draft (2026-12-16):** The three notification endpoints are Live. `Notification.type` gains `EVENT_CANCELLED`, and the section says which types are sent today. The app shows an unknown `type` as `GENERAL` and an unknown `target` as `NONE`.
 - **v0.1, draft (2026-12-16):** Added `DELETE /v1/me`, which deletes the signed-in member's account and data, and removed account deletion from Planned areas.
@@ -692,7 +693,7 @@ Three types are sent today, all with an `EVENT` target. Each other type starts w
 
 ### Push and notification settings
 
-Pending: built, and Live once they reach staging. The Android app registers its phone (#89), and iPhone pushes come later.
+All four are Live on staging. Production needs its own Firebase project and secrets before it can send pushes. The Android app registers its phone (#89), and iPhone pushes come later.
 
 | Method and path | Request | Response | Errors | Repository |
 | --- | --- | --- | --- | --- |
