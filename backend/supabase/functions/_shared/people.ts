@@ -5,7 +5,8 @@ import { failOn } from "./supabase.ts";
 export const memberColumns =
   "id, display_name, github_handle, avatar_url, headline, bio, home_chapter_id, links, open_to_work, joined_on, " +
   "onboarding_completed_at, location, show_in_network, open_to_collaborate, accepts_mentees, " +
-  "member_followed_chapters(chapter_id), member_topics(topic_id, topics(id, name, category, description, is_custom))";
+  "member_followed_chapters(chapter_id), member_topics(topic_id, topics(id, name, category, description, is_custom)), " +
+  "organisers(member_id)";
 
 type MemberRow = {
   id: string;
@@ -25,6 +26,7 @@ type MemberRow = {
   accepts_mentees: boolean;
   member_followed_chapters?: { chapter_id: string }[];
   member_topics?: { topic_id: string; topics: TopicRow | null }[];
+  organisers: { member_id: string } | null;
 };
 
 type TopicRow = { id: string; name: string; category: string | null; description: string | null; is_custom: boolean };
@@ -55,6 +57,7 @@ export function memberJson(row: MemberRow) {
     openToWork: row.open_to_work,
     joinedOn: row.joined_on,
     onboardingCompletedAt: row.onboarding_completed_at ? new Date(row.onboarding_completed_at).toISOString() : null,
+    isOrganiser: row.organisers !== null,
   };
 }
 
