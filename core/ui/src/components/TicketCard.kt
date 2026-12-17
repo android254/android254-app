@@ -88,7 +88,7 @@ fun TicketCardCompact(
 
 /**
  * The full ticket on the Ticket screen: a mono [overline], a large white QR plate with the [qr] code, the [name], the
- * [eventLine] and [dateLine] under it, and a mono [footer] line. Everything is centred. The card isn't a click target.
+ * [detail] line under it, and a mono [footer] line. Everything is centred. The card isn't a click target.
  *
  * [qr] is the caller's. It's laid out at 216dp on a white plate that stays white in Dark, so door scanners can read it.
  * Give the QR a contentDescription such as "Your Android254 member code", since it's its own TalkBack node here.
@@ -98,8 +98,7 @@ fun TicketCardCompact(
 fun TicketCard(
     overline: String,
     name: String,
-    eventLine: String,
-    dateLine: String,
+    detail: String,
     footer: String,
     qr: @Composable () -> Unit,
     modifier: Modifier = Modifier,
@@ -109,7 +108,7 @@ fun TicketCard(
     Android254Card(modifier) {
         // The card pads by cardPadding (16dp). The ticket needs 24dp, so this adds 8dp more.
         Column(
-            Modifier.padding(spacing.space8),
+            Modifier.fillMaxWidth().padding(spacing.space8),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(spacing.stackGap),
         ) {
@@ -132,13 +131,7 @@ fun TicketCard(
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = eventLine,
-                style = MaterialTheme.typography.bodyMedium,
-                color = colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = dateLine,
+                text = detail,
                 style = MaterialTheme.typography.bodyMedium,
                 color = colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -205,9 +198,23 @@ private fun TicketCardPreview() {
         TicketCard(
             overline = "YOUR TICKET · TODAY",
             name = "Zawadi Ochieng",
-            eventLine = "January Android254 & Kotlin Meetup",
-            dateLine = "Sun 24 Jan, 9:30 AM",
+            detail = "January Android254 & Kotlin Meetup · Sun 24 Jan, 9:30 AM",
             footer = "FREE ENTRY · GENERAL ADMISSION · #A254-0141",
+            qr = { QrPlaceholder(Android254Theme.sizes.ticketQrFull) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Android254ComponentPreviews
+@Composable
+private fun TicketCardShortFooterPreview() {
+    ComponentPreviewWrapper {
+        TicketCard(
+            overline = "YOUR TICKET · TODAY",
+            name = "Zawadi Ochieng",
+            detail = "Android254 Meetup · Sun 24 Jan, 9:30 AM",
+            footer = "FREE ENTRY",
             qr = { QrPlaceholder(Android254Theme.sizes.ticketQrFull) },
             modifier = Modifier.fillMaxWidth(),
         )

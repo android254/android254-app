@@ -18,14 +18,14 @@ Tasks 1 to 3 can go in one PR, tasks 4 to 7 in a second.
 **Serves:** R1, R2, NF1
 **Files:** `core/ui/src/components/TicketCard.kt`, `core/platform/src/qr/QrCode.kt`, `feature/events/events-impl/src/ticket/TicketPresentation.kt`, `feature/events/events-impl/src/ticket/TicketContent.kt`, `feature/events/events-impl/test/ticket/TicketPresentationTest.kt`, `core/ui/README.md`
 
-- [ ] In `TicketCard`, change the inner `Column`'s modifier to `Modifier.fillMaxWidth().padding(spacing.space8)` so it fills the card and centres its children.
-- [ ] Replace `TicketCard`'s `eventLine` and `dateLine` parameters with one `detail: String`, shown as a single `bodyMedium` `Text` in `onSurfaceVariant`, centred. Update the KDoc so it names `detail` instead of the two lines.
-- [ ] In `TicketPresentation.kt`, add `internal fun ticketDetailLine(title: String, startsAt: Instant): String` returning `"$title · ${ticketDateLine(startsAt)}"`, next to `ticketDateLine`.
-- [ ] Update callers: `TicketContent.kt:154` passes `detail = ticketDetailLine(state.event.title, startsAt)`; the `QrCode.kt` preview and the `TicketCard` previews pass "January Android254 & Kotlin Meetup · Sun 24 Jan, 9:30 AM". Add a `TicketCard` preview case with a short footer that stays on one line, so the centring is visible.
-- [ ] Test: in `TicketPresentationTest`, assert `ticketDetailLine("January Android254 & Kotlin Meetup", meetupStart)` equals "January Android254 & Kotlin Meetup · Sat 23 Jan, 9:00 AM".
-- [ ] Update `core/ui/README.md` "TicketCard and TicketCardCompact": the new signature and "the detail line (`bodyMedium`)" instead of the event and date lines.
-- [ ] Check: `./kotlin test -m events-impl -p android`, `./kotlin build -m androidApp -p android` (output to a scratchpad log, grep for `e:`/`FAILED`); look at the `TicketCard` previews in light, dark and 200%.
-- [ ] Commit: `fix(ui): centre the ticket card and put event and date on one line`
+- [x] In `TicketCard`, change the inner `Column`'s modifier to `Modifier.fillMaxWidth().padding(spacing.space8)` so it fills the card and centres its children.
+- [x] Replace `TicketCard`'s `eventLine` and `dateLine` parameters with one `detail: String`, shown as a single `bodyMedium` `Text` in `onSurfaceVariant`, centred. Update the KDoc so it names `detail` instead of the two lines.
+- [x] In `TicketPresentation.kt`, add `internal fun ticketDetailLine(title: String, startsAt: Instant): String` returning `"$title · ${ticketDateLine(startsAt)}"`, next to `ticketDateLine`.
+- [x] Update callers: `TicketContent.kt:154` passes `detail = ticketDetailLine(state.event.title, startsAt)`; the `QrCode.kt` preview and the `TicketCard` previews pass "January Android254 & Kotlin Meetup · Sun 24 Jan, 9:30 AM". Add a `TicketCard` preview case with a short footer that stays on one line, so the centring is visible.
+- [x] Test: in `TicketPresentationTest`, assert `ticketDetailLine("January Android254 & Kotlin Meetup", meetupStart)` equals "January Android254 & Kotlin Meetup · Sat 23 Jan, 9:00 AM".
+- [x] Update `core/ui/README.md` "TicketCard and TicketCardCompact": the new signature and "the detail line (`bodyMedium`)" instead of the event and date lines.
+- [x] Check: `./kotlin test -m events-impl -p android`, `./kotlin build -m androidApp -p android` (output to a scratchpad log, grep for `e:`/`FAILED`); look at the `TicketCard` previews in light, dark and 200%.
+- [x] Commit: `fix(ui): centre the ticket card and put event and date on one line`
 
 ### Task 2: `Member.isOrganiser` without a default
 **Serves:** R3

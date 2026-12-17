@@ -82,8 +82,7 @@ private fun QrCodeInTicketCardPreview(
         TicketCard(
             overline = "YOUR TICKET · TODAY",
             name = "Zawadi Ochieng",
-            eventLine = "January Android254 & Kotlin Meetup",
-            dateLine = "Sun 24 Jan, 9:30 AM",
+            detail = "January Android254 & Kotlin Meetup · Sun 24 Jan, 9:30 AM",
             footer = "FREE ENTRY · GENERAL ADMISSION · #A254-0141",
             qr = {
                 QrCode(

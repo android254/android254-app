@@ -154,8 +154,7 @@ private fun TicketLoaded(
         TicketCard(
             overline = overline,
             name = ticket.attendeeName,
-            eventLine = state.event.title,
-            dateLine = ticketDateLine(startsAt),
+            detail = ticketDetailLine(state.event.title, startsAt),
             footer = footer,
             qr = { QrCode(ticket.qrPayload, qrDescription, Modifier.fillMaxSize()) },
             modifier = Modifier.fillMaxWidth(),
