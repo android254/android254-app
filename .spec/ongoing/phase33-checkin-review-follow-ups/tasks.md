@@ -31,11 +31,11 @@ Tasks 1 to 3 can go in one PR, tasks 4 to 7 in a second.
 **Serves:** R3
 **Files:** `core/domain/src/people/Member.kt`, every `Member(` call site (fakes in `core/testing`, demo data, mappers, tests; about 16 files)
 
-- [ ] Remove `= false` from `val isOrganiser: Boolean` in `Member`. Leave `MemberDto.isOrganiser`'s default as it is.
-- [ ] Fix each compile error by passing `isOrganiser` explicitly: `false` everywhere, except where the code or test is about an organiser (keep `true` there). Use `grep -rn "Member(" --include=*.kt` to find them; don't change any other argument.
-- [ ] No new tests: existing tests must still pass unchanged in what they assert.
-- [ ] Check: `./kotlin test -p android` (log to scratchpad, grep for `FAILED`/`e:`); `scripts/lint.sh --format` then `scripts/lint.sh`.
-- [ ] Commit: `refactor(domain): make Member.isOrganiser explicit`
+- [x] Remove `= false` from `val isOrganiser: Boolean` in `Member`. Leave `MemberDto.isOrganiser`'s default as it is.
+- [x] Fix each compile error by passing `isOrganiser` explicitly: `false` everywhere, except where the code or test is about an organiser (keep `true` there). Use `grep -rn "Member(" --include=*.kt` to find them; don't change any other argument.
+- [x] No new tests: existing tests must still pass unchanged in what they assert.
+- [x] Check: `./kotlin test -p android` (log to scratchpad, grep for `FAILED`/`e:`); `scripts/lint.sh --format` then `scripts/lint.sh`.
+- [x] Commit: `refactor(domain): make Member.isOrganiser explicit`
 
 ### Task 3: Contract and backend handover for the organiser role
 **Serves:** R4

@@ -43,7 +43,7 @@ data class Member(
     val acceptsMentees: Boolean,
     val openToWork: Boolean,
     val joinedOn: LocalDate,
-    val isOrganiser: Boolean = false,
+    val isOrganiser: Boolean,
     val location: String? = null,
     val showInNetwork: Boolean = true,
     val openToCollaborate: Boolean = false,

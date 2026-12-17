@@ -85,6 +85,7 @@ class PeopleMappersTest : RobolectricTests() {
                     acceptsMentees = true,
                     openToWork = true,
                     joinedOn = LocalDate(2026, 3, 1),
+                    isOrganiser = false,
                 )
             assertEquals(expected, observeMember("mem_01"))
         }

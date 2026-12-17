@@ -45,5 +45,6 @@ class SharedTopicsTest {
             acceptsMentees = false,
             openToWork = false,
             joinedOn = LocalDate(2026, 1, 1),
+            isOrganiser = false,
         )
 }
