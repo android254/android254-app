@@ -11,10 +11,12 @@ import ke.kotlinke.android254.core.domain.notifications.Notification
 import ke.kotlinke.android254.core.domain.notifications.NotificationTarget
 import ke.kotlinke.android254.core.domain.notifications.NotificationType
 import ke.kotlinke.android254.core.domain.notifications.models.NotificationCategoryDomain
+import ke.kotlinke.android254.core.domain.notifications.models.NotificationSettingsDomain
 import ke.kotlinke.android254.core.domain.notifications.models.category
 import ke.kotlinke.android254.core.local.notifications.NotificationEntity
 import ke.kotlinke.android254.core.network.notifications.NotificationDto
 import ke.kotlinke.android254.core.network.notifications.NotificationTargetDto
+import ke.kotlinke.android254.core.network.notifications.models.NotificationSettingsDto
 import ke.kotlinke.android254.core.network.notifications.NotificationType as NotificationTypeDto
 
 // DTO → entity.
@@ -49,6 +51,21 @@ private fun NotificationTargetDto.toColumns(): Triple<String, String?, String?> 
         is NotificationTargetDto.Topic -> Triple("Topic", id, null)
         NotificationTargetDto.None -> Triple("None", null, null)
     }
+
+internal fun NotificationTargetDto.toDomain(): NotificationTarget =
+    when (this) {
+        is NotificationTargetDto.Event -> NotificationTarget.Event(EventId(id))
+        is NotificationTargetDto.Session -> NotificationTarget.Session(EventId(eventId), SessionId(sessionId))
+        is NotificationTargetDto.TalkSubmission -> NotificationTarget.TalkSubmission(TalkSubmissionId(id))
+        is NotificationTargetDto.Job -> NotificationTarget.Job(JobId(id))
+        is NotificationTargetDto.Member -> NotificationTarget.Member(MemberId(id))
+        is NotificationTargetDto.Topic -> NotificationTarget.Topic(TopicId(id))
+        NotificationTargetDto.None -> NotificationTarget.None
+    }
+
+internal fun NotificationSettingsDto.toDomain(): NotificationSettingsDomain = NotificationSettingsDomain(meetupReminders = meetupReminders, events = events)
+
+internal fun NotificationSettingsDomain.toDto(): NotificationSettingsDto = NotificationSettingsDto(meetupReminders = meetupReminders, events = events)
 
 internal fun NotificationTypeDto.toDomain(): NotificationType =
     when (this) {

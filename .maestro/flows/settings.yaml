@@ -21,6 +21,21 @@ appId: ke.kotlinke.android254
 - assertVisible: ".*njeri-mwangi.*"
 - takeScreenshot: 01-settings
 
+# 12: the notification settings, when this build has push. They're numbered last so the other shots keep their names.
+- runFlow:
+    when:
+      visible: ".*What we notify you about.*"
+    commands:
+      - tapOn: ".*What we notify you about.*"
+      - extendedWaitUntil:
+          visible: ".*Waitlist spots and cancelled events.*"
+          timeout: 20000
+      - takeScreenshot: 12-notification-settings
+      - back
+      - extendedWaitUntil:
+          visible: ".*Developer network.*"
+          timeout: 20000
+
 # 02: pick the light theme, then the dark one. The whole app follows at once.
 - tapOn: ".*Theme.*"
 - extendedWaitUntil:

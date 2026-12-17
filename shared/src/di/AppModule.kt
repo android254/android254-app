@@ -11,7 +11,9 @@ import ke.kotlinke.android254.core.network.NetworkConfig
 import ke.kotlinke.android254.core.network.auth.models.SupabaseConfig
 import ke.kotlinke.android254.core.network.di.networkModule
 import ke.kotlinke.android254.core.platform.di.platformModule
+import ke.kotlinke.android254.core.platform.push.NoPushTokenSource
 import ke.kotlinke.android254.core.platform.push.PushTokenRegistration
+import ke.kotlinke.android254.core.platform.push.PushTokenSource
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.feature.community.impl.communityModule
 import ke.kotlinke.android254.feature.events.impl.eventsModule
@@ -31,6 +33,8 @@ import ke.kotlinke.android254.navigation.appKeyRegistration
 import ke.kotlinke.android254.navigation.notifications.NotificationDestinationsImpl
 import ke.kotlinke.android254.navigation.notifications.viewmodel.UnreadNotificationsViewModel
 import ke.kotlinke.android254.navigation.placeholderNavigationModule
+import ke.kotlinke.android254.navigation.push.PushInbox
+import ke.kotlinke.android254.navigation.push.viewmodel.TappedPushViewModel
 import ke.kotlinke.android254.navigation.root.viewmodel.RootGateViewModel
 import ke.kotlinke.android254.sync.NoOpSyncManager
 import ke.kotlinke.android254.theme.viewmodel.AppThemeViewModel
@@ -70,6 +74,8 @@ val appModule =
         }
         single(named("appName")) { "Android254" }
         single { DeepLinkInbox() }
+        singleOf(::PushInbox)
+        viewModelOf(::TappedPushViewModel)
         viewModelOf(::RootGateViewModel)
         viewModelOf(::AppThemeViewModel)
         viewModelOf(::UnreadNotificationsViewModel)
@@ -101,12 +107,14 @@ private val pushRegistrationScope = CoroutineScope(SupervisorJob() + Dispatchers
  * Starts Koin with [appModule], then [platformModules]. A platform module can override a binding
  * from [appModule], such as `Analytics`, because it is loaded later. Safe to call again: it only
  * starts Koin when it isn't running yet. On that first start it also launches push token
- * registration once, on a process-wide scope.
+ * registration once, on a process-wide scope, when the build has push set up.
  */
 fun initKoin(platformModules: List<Module> = emptyList()) {
     if (KoinPlatformTools.defaultContext().getOrNull() == null) {
         val koin = startKoin { modules(listOf(appModule) + platformModules) }.koin
-        val registration = koin.get<PushTokenRegistration>()
-        pushRegistrationScope.launch { registration.run() }
+        if (koin.get<PushTokenSource>() != NoPushTokenSource) {
+            val registration = koin.get<PushTokenRegistration>()
+            pushRegistrationScope.launch { registration.run() }
+        }
     }
 }

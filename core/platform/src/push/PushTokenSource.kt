@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.platform.push
 
+import ke.kotlinke.android254.core.domain.result.DomainResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
@@ -12,9 +13,13 @@ interface PushTokenSource {
      * Emits: the current token on collect, then each new token. Collecting doesn't ask the platform for anything beyond that.
      */
     val tokens: Flow<String?>
+
+    suspend fun deleteToken(): DomainResult<Boolean>
 }
 
 /** A [PushTokenSource] for builds with no push setup. It never has a token. */
 object NoPushTokenSource : PushTokenSource {
     override val tokens: Flow<String?> = flowOf(null)
+
+    override suspend fun deleteToken(): DomainResult<Boolean> = DomainResult.Success(true)
 }

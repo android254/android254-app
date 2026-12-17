@@ -25,6 +25,8 @@ serveEndpoints("me", [
   { method: "GET", path: "/me/notifications", handler: listMyNotifications },
   { method: "POST", path: "/me/notifications/read-all", handler: markAllNotificationsRead },
   { method: "POST", path: "/me/notifications/:id/read", handler: markNotificationRead },
+  { method: "GET", path: "/me/notification-settings", handler: getMyNotificationSettings },
+  { method: "PUT", path: "/me/notification-settings", handler: updateMyNotificationSettings },
 ]);
 
 async function signedInMember(req: Request): Promise<MemberContext> {
@@ -235,6 +237,33 @@ async function markAllNotificationsRead(req: Request) {
     .is("read_at", null);
   failOn(error);
   return new Response(null, { status: 204 });
+}
+
+async function getMyNotificationSettings(req: Request) {
+  const { client, memberId } = await signedInMember(req);
+  const { data, error } = await client
+    .from("notification_settings")
+    .select("meetup_reminders, events")
+    .eq("member_id", memberId)
+    .maybeSingle();
+  failOn(error);
+  return json({ meetupReminders: data?.meetup_reminders ?? true, events: data?.events ?? true });
+}
+
+async function updateMyNotificationSettings(req: Request) {
+  const { client, memberId } = await signedInMember(req);
+  const { meetupReminders, events } = await readJson(req);
+  if (typeof meetupReminders !== "boolean") {
+    throw invalid("meetupReminders", "meetupReminders must be true or false.");
+  }
+  if (typeof events !== "boolean") {
+    throw invalid("events", "events must be true or false.");
+  }
+  const { error } = await client
+    .from("notification_settings")
+    .upsert({ member_id: memberId, meetup_reminders: meetupReminders, events, updated_at: new Date().toISOString() });
+  failOn(error);
+  return json({ meetupReminders, events });
 }
 
 async function requireChapter(client: MemberContext["client"], chapterId: string) {

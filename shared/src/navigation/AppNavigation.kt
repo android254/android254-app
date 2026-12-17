@@ -28,8 +28,11 @@ import ke.kotlinke.android254.core.navigation.tab
 import ke.kotlinke.android254.core.navigation.toDecoratedEntries
 import ke.kotlinke.android254.core.ui.effects.CollectEffects
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.navigation.push.viewmodel.TappedPushEffect
+import ke.kotlinke.android254.navigation.push.viewmodel.TappedPushViewModel
 import org.koin.compose.getKoin
 import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * The app's navigation: the adaptive shell with each tab's stack shown in a [NavDisplay]. Entries and saved-state
@@ -53,6 +56,12 @@ fun AppNavigation() {
     val navigator = remember(state) { AppNavigator(state) }
     val inbox = koinInject<DeepLinkInbox>()
     CollectEffects(inbox.effects) { uri -> parseDeepLink(uri)?.let(navigator::open) }
+    val tappedPushViewModel: TappedPushViewModel = koinViewModel()
+    CollectEffects(tappedPushViewModel.effects) { effect ->
+        when (effect) {
+            is TappedPushEffect.Navigate -> navigator.push(effect.key)
+        }
+    }
 
     val analytics = koinInject<Analytics>()
     val screenTracker = remember(analytics) { ScreenTracker(analytics) }

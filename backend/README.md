@@ -117,6 +117,11 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `me` | `GET /v1/me/notifications` | `listMyNotifications` | The member's notifications, newest first, paged |
 | `me` | `POST /v1/me/notifications/{id}/read` | `markNotificationRead` | Marks one as read |
 | `me` | `POST /v1/me/notifications/read-all` | `markAllNotificationsRead` | Marks all as read |
+| `me` | `GET /v1/me/notification-settings` | `getMyNotificationSettings` | Which kinds of notification are pushed; all on until the member changes them |
+| `me` | `PUT /v1/me/notification-settings` | `updateMyNotificationSettings` | Saves them |
+| `devices` | `POST /v1/devices` | `registerDevice` | Registers a phone for pushes; a token another member had moves to the caller |
+| `devices` | `DELETE /v1/devices/{id}` | `removeDevice` | Stops pushes to a phone |
+| `push` | `POST /push/send` | `sendWaitingPushes` | Not part of the app's API. The `send-pushes` job calls it to send the waiting pushes |
 | `me` | `PUT /v1/me/onboarding` | `markOnboardingComplete` | Records when the member finished onboarding (keeps the first time) |
 | `members` | `GET /v1/members/{id}` | `getMemberProfile` | Another member's profile |
 | `members` | `GET /v1/members?q=` | `searchMembers` | Searches members by name or GitHub handle, paged |
@@ -161,6 +166,11 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
   - Triggers on `rsvps` and `events` tell members about a waitlist spot or a cancelled event. If one fails, it logs a warning and the change still goes through.
   - A daily `pg_cron` job, `meetup-reminders`, runs `create_meetup_reminders(day)` at 9:00 in Nairobi for events 3 days later. If a day was missed, run it by hand for that day: `select public.create_meetup_reminders('2027-01-21');`. Running it twice is safe.
   - To add a type, extend the `type` check, then insert through a function members can't call. Give each row a `dedupe_key` that stays the same when the sender runs again.
+- `migrations/20261217120000_push.sql` adds `devices`, `notification_settings` and each notification's `push_status`:
+  - A `pg_cron` job, `send-pushes`, runs every minute. When a push is waiting, it calls the `push` function, which sends it through Firebase.
+  - A push is skipped when the member turned that kind off, has no device, or it has waited for more than a day. A failed one is tried 5 times.
+  - The job reads `push_sender_url` and `push_sender_secret` from the Vault. The function reads the same secret from `PUSH_SENDER_SECRET`, and the Firebase key from `FIREBASE_SERVICE_ACCOUNT`. A project without them sends nothing.
+  - Never commit any of these.
 - Production has no events yet. Add a real meetup with a data migration, reviewed in a PR. `seed.sql` holds sample events for the local stack and staging.
 
 **Files:** Supabase Storage isn't used. Images and other uploads will go to Cloudflare (R2 or Cloudflare Images), with only their URLs in the database. See `docs/architecture.md` → Decisions.

@@ -692,14 +692,14 @@ Three types are sent today, all with an `EVENT` target. Each other type starts w
 
 ### Push and notification settings
 
-Pending: none of these are built yet. They come with #83 and #89.
+Pending: built, and Live once they reach staging. The Android app registers its phone (#89), and iPhone pushes come later.
 
 | Method and path | Request | Response | Errors | Repository |
 | --- | --- | --- | --- | --- |
 | `POST /v1/devices` | **Token.** `{ "token": "<Firebase token>", "platform": "ANDROID" }`; `platform` is `ANDROID` or `IOS` | `200` with `{ "id": "dev_01" }` | `VALIDATION_FAILED` (`token` or `platform`) | `PushTokenRegistrar.register(token)` |
-| `DELETE /v1/devices/{id}` | **Token.** none | `204` | `NOT_FOUND`, also for another member's device | None yet |
-| `GET /v1/me/notification-settings` | **Token.** none | `NotificationSettings` | `UNAUTHORIZED` | None yet |
-| `PUT /v1/me/notification-settings` | **Token.** `NotificationSettings`, with every field | Updated `NotificationSettings` | `VALIDATION_FAILED` (`field` names the bad field) | None yet |
+| `DELETE /v1/devices/{id}` | **Token.** none | `204` | `NOT_FOUND`, also for another member's device | `PushTokenRegistrar.unregister()` |
+| `GET /v1/me/notification-settings` | **Token.** none | `NotificationSettings` | `UNAUTHORIZED` | `NotificationSettingsRepository.observeSettings()` |
+| `PUT /v1/me/notification-settings` | **Token.** `NotificationSettings`, with every field | Updated `NotificationSettings` | `VALIDATION_FAILED` (`field` names the bad field) | `NotificationSettingsRepository.updateSettings(settings)` |
 
 - **Registering:** sending the same token again returns the same `id`. A token that belonged to another member moves to the caller, so a shared phone only gets the pushes of whoever is signed in.
 - **Removing:** the app calls `DELETE` before it signs out, while it still has a session. Deleting the account removes its devices. The backend deletes a token that Firebase reports as gone.

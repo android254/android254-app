@@ -404,6 +404,12 @@ verify_jwt = false
 [functions.sessions]
 verify_jwt = false
 
+[functions.devices]
+verify_jwt = false
+
+[functions.push]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327

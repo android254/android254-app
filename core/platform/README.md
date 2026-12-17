@@ -110,25 +110,48 @@ when (camera.status) {
 - **Tests:** `CameraPermissionTest` (Robolectric) checks `cameraPermissionStatus(context)` with and without `CAMERA` granted.
   The launcher and `request()` are checked by hand on a device.
 
+## Notification permission
+
+`rememberNotificationPermission(): NotificationPermissionState` tells whether the phone shows this app's notifications. It
+exposes `status` (`NotificationPermissionStatus`), `request()` and `openSettings()`.
+
+- **Status:** `Granted`, `NotGranted`, or `Unavailable` on iOS and in builds without push (`NoPushTokenSource`). Hide
+  notification settings when it's `Unavailable`. The status is read again each time the app resumes.
+- **Android:** `request()` asks for `POST_NOTIFICATIONS` on Android 13 and later, and does nothing before that, where
+  notifications start on. After two refusals Android stops showing the dialog, so offer `openSettings()`, which opens the app's
+  notification settings.
+- **When to ask:** once, after the member's first RSVP (`EventDetailRoute`). Don't ask at launch.
+- **Tests:** `NotificationPermissionTest` (Robolectric) checks `notificationPermissionStatus(context, source)`. The dialog is
+  checked by hand.
+
 ## Push tokens
 
 Push plumbing is split in two so the token source can change without touching registration.
 
 - `PushTokenSource` (`push/PushTokenSource.kt`): `val tokens: Flow<String?>` emits the current push token and each refresh.
-  A null means no token is available yet. `NoPushTokenSource` emits only null, and is what `platformModule` binds until a
-  Firebase config is supplied.
-- `PushTokenRegistration(source, registrar)` (`push/PushTokenRegistration.kt`): `run()` collects the source, skips nulls,
-  and passes each distinct token to `PushTokenRegistrar` (in `core/domain`). A failed registration doesn't stop collection,
-  so a later token still registers. Start `run()` once for the app's life.
+  A null means no token is available yet. `deleteToken()` makes the current token stop working. `NoPushTokenSource` emits only null, and is what `platformModule` binds when
+  there's no Firebase config.
+- `PushTokenRegistration(source, registrar, authRepository)` (`push/PushTokenRegistration.kt`): while a member is signed in,
+  `run()` collects the source, skips nulls, and passes each distinct token to `PushTokenRegistrar` (in `core/domain`). Guests
+  and signed-out viewers register nothing. A failed registration doesn't stop collection, so a later token still registers.
+  Start `run()` once for the app's life. Signing out removes the phone through `PushTokenRegistrar.unregister()`, and `run()`
+  then deletes the token, trying again every minute while the app runs, which covers a sign-out without a connection.
 - `FcmPushTokenSource(context, config)` (Android, `push/FcmPushTokenSource.kt`) emits FCM's token, then each refresh that
   `Android254MessagingService` receives. It initialises Firebase from a `FirebaseConfig(applicationId, apiKey, projectId,
-  senderId)` on first collection. A failed fetch emits null.
-- **Switching FCM on:** pass a `FirebaseConfig` built from the Firebase console's app values to
-  `platformModule(firebaseConfig)` in place of the default. Android then binds `FcmPushTokenSource`; iOS always stays on
-  `NoPushTokenSource`. No config is supplied yet, so push is off. The app's manifest already disables FCM auto-init and
-  registers the service, so nothing starts without a config. Don't add the google-services plugin: the config is in code.
+  senderId)` on first collection, and creates the `events` notification channel first. A failed fetch emits null.
+- **Showing a push:** Firebase shows one that arrives in the background. `Android254MessagingService` shows one that arrives
+  while the app is open, with the same channel, tag and extras, and publishes it to `PushArrivals` (`push/PushArrivals.kt`),
+  whose `arrivals` flow refreshes the unread dot. Both use the icon in `androidApp`'s manifest
+  (`default_notification_icon`).
+- **Opening a push:** the launch intent carries `notificationId` and `target`. `shared`'s `handlePushIntent` checks them and
+  opens the right screen.
+- **Switching FCM on:** bind a `FirebaseConfigSource` (`push/FirebaseConfigSource.kt`) whose `load()` returns a
+  `FirebaseConfig` built from the Firebase console's app values. Android then binds `FcmPushTokenSource`; iOS always stays on
+  `NoPushTokenSource`. `shared` supplies the staging project's values only when the app talks to the staging backend, so
+  push is off everywhere else. The app's manifest disables FCM auto-init, so nothing starts without a config. Don't add the
+  google-services plugin or file: the config is in code, in `BackendConfig`.
 - **Tests:** `PushTokenRegistrationTest` (common) uses `FakePushTokenRegistrar` from `core/testing`, which records accepted
-  tokens and can be set to fail.
+  tokens and can be set to fail. `PushNotificationsTest` (Robolectric) checks the notification shown while the app is open.
 
 ## Share
 

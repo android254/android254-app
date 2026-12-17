@@ -3,6 +3,7 @@ package ke.kotlinke.android254.navigation.notifications.viewmodel
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.repository.NotificationRepository
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.platform.push.PushArrivals
 import ke.kotlinke.android254.core.testing.fakes.FakeAuthRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeNotificationRepository
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
@@ -22,6 +23,7 @@ import kotlin.test.assertTrue
 
 class UnreadNotificationsViewModelTest {
     private val session = FakeSession()
+    private val pushArrivals = PushArrivals()
 
     @BeforeTest
     fun setUp() {
@@ -37,7 +39,7 @@ class UnreadNotificationsViewModelTest {
     fun `the dot goes away once everything is read`() =
         runTest {
             val repository = FakeNotificationRepository(session)
-            val viewModel = UnreadNotificationsViewModel(repository, FakeAuthRepository(session))
+            val viewModel = viewModel(repository)
             assertTrue(viewModel.state.value.hasUnread)
 
             repository.markAllRead()
@@ -48,7 +50,7 @@ class UnreadNotificationsViewModelTest {
     @Test
     fun `a guest never sees the dot`() {
         session.set(AuthDomain.Guest)
-        val viewModel = UnreadNotificationsViewModel(RefreshedNotifications(unreadInCache = 3), FakeAuthRepository(session))
+        val viewModel = viewModel(RefreshedNotifications(unreadInCache = 3))
 
         viewModel.onEvent(UnreadNotificationsEvent.AppForegrounded)
 
@@ -57,7 +59,7 @@ class UnreadNotificationsViewModelTest {
 
     @Test
     fun `coming to the foreground shows notifications that arrived meanwhile`() {
-        val viewModel = UnreadNotificationsViewModel(RefreshedNotifications(), FakeAuthRepository(session))
+        val viewModel = viewModel(RefreshedNotifications())
         assertFalse(viewModel.state.value.hasUnread)
 
         viewModel.onEvent(UnreadNotificationsEvent.AppForegrounded)
@@ -68,13 +70,25 @@ class UnreadNotificationsViewModelTest {
     @Test
     fun `signing in while the app is open loads the notifications`() {
         session.set(AuthDomain.Guest)
-        val viewModel = UnreadNotificationsViewModel(RefreshedNotifications(), FakeAuthRepository(session))
+        val viewModel = viewModel(RefreshedNotifications())
         viewModel.onEvent(UnreadNotificationsEvent.AppForegrounded)
 
         session.set(AuthDomain.SignedIn(Fixtures.me.id))
 
         assertTrue(viewModel.state.value.hasUnread)
     }
+
+    @Test
+    fun `a push that arrives while the app is open shows the dot`() {
+        val viewModel = viewModel(RefreshedNotifications())
+        assertFalse(viewModel.state.value.hasUnread)
+
+        pushArrivals.publish()
+
+        assertTrue(viewModel.state.value.hasUnread)
+    }
+
+    private fun viewModel(repository: NotificationRepository) = UnreadNotificationsViewModel(repository, FakeAuthRepository(session), pushArrivals)
 }
 
 private class RefreshedNotifications(

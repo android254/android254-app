@@ -12,10 +12,13 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object SettingsKey : NavKey
 
+@Serializable data object NotificationSettingsKey : NavKey
+
 val profileKeyRegistration =
     NavKeyRegistration {
         subclass(ProfileKey::class, ProfileKey.serializer())
         subclass(EditProfileKey::class, EditProfileKey.serializer())
         subclass(MentorshipsKey::class, MentorshipsKey.serializer())
         subclass(SettingsKey::class, SettingsKey.serializer())
+        subclass(NotificationSettingsKey::class, NotificationSettingsKey.serializer())
     }
