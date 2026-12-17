@@ -694,7 +694,7 @@ Three types are sent today, all with an `EVENT` target. Each other type starts w
 
 ### Push and notification settings
 
-All four are Live on staging. Production needs its own Firebase project and secrets before it can send pushes. The Android app registers its phone (#89), and iPhone pushes come later.
+All four are Live on staging. Production has its own Firebase project, but sends nothing until these endpoints are deployed there and its secrets are set. The Android app registers its phone (#89), and iPhone pushes come later.
 
 | Method and path | Request | Response | Errors | Repository |
 | --- | --- | --- | --- | --- |

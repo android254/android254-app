@@ -29,7 +29,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 class AppModuleTest {
@@ -45,44 +44,23 @@ class AppModuleTest {
     }
 
     @Test
-    fun `a release build without a config file uses the placeholder`() {
-        assertEquals(
-            SupabaseConfig("https://example.supabase.co", ""),
-            supabaseConfig(isDebug = false, file = null),
-        )
+    fun `a build without a config file uses the placeholder`() {
+        assertEquals(SupabaseConfig("https://example.supabase.co", ""), supabaseConfig(file = null))
     }
 
     @Test
-    fun `a debug build without a config file uses staging`() {
-        assertEquals(
-            SupabaseConfig(BackendConfig.STAGING_SUPABASE_URL, BackendConfig.STAGING_SUPABASE_PUBLISHABLE_KEY),
-            supabaseConfig(isDebug = true, file = null),
-        )
-    }
-
-    @Test
-    fun `a config file wins in a debug build`() {
+    fun `a build with a config file uses it`() {
         val file = SupabaseConfig("https://abc.supabase.co", "key")
-        assertEquals(file, supabaseConfig(isDebug = true, file = file))
+        assertEquals(file, supabaseConfig(file = file))
     }
 
-    @Test
-    fun `a config file wins in a release build`() {
-        val file = SupabaseConfig("https://abc.supabase.co", "key")
-        assertEquals(file, supabaseConfig(isDebug = false, file = file))
-    }
-
-    private fun supabaseConfig(
-        isDebug: Boolean,
-        file: SupabaseConfig?,
-    ): SupabaseConfig {
+    private fun supabaseConfig(file: SupabaseConfig?): SupabaseConfig {
         val source =
             object : SupabaseConfigSource {
                 override fun load(): SupabaseConfig? = file
             }
         val platformModule =
             module {
-                single { BuildFlags(isDebug = isDebug) }
                 single<SupabaseConfigSource> { source }
             }
         initKoin(listOf(platformModule))
@@ -111,13 +89,6 @@ class AppModuleTest {
     fun `push token source is the no-op source when no firebase config is set`() {
         initKoin()
         assertSame(NoPushTokenSource, KoinPlatformTools.defaultContext().get().get<PushTokenSource>())
-    }
-
-    @Test
-    fun `only the staging backend has a firebase project`() {
-        assertEquals("android254-staging-31645", BackendConfig.firebaseConfig(BackendConfig.STAGING_SUPABASE_URL)?.projectId)
-        assertNull(BackendConfig.firebaseConfig(BackendConfig.SUPABASE_URL))
-        assertNull(BackendConfig.firebaseConfig("https://abc.supabase.co"))
     }
 
     @Test

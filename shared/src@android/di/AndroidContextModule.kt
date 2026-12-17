@@ -2,8 +2,8 @@ package ke.kotlinke.android254.di
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import ke.kotlinke.android254.config.AssetFirebaseConfigSource
 import ke.kotlinke.android254.config.AssetSupabaseConfigSource
-import ke.kotlinke.android254.config.BackendFirebaseConfigSource
 import ke.kotlinke.android254.config.SupabaseConfigSource
 import ke.kotlinke.android254.core.platform.push.FirebaseConfigSource
 import org.koin.core.module.Module
@@ -23,7 +23,7 @@ fun androidContextModule(context: Context): Module =
         // Lambda: the flag is read from the caller's context, so no reference can build it from the graph.
         single { BuildFlags(isDebug = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) }
         singleOf(::AssetSupabaseConfigSource) { bind<SupabaseConfigSource>() }
-        singleOf(::BackendFirebaseConfigSource) { bind<FirebaseConfigSource>() }
+        singleOf(::AssetFirebaseConfigSource) { bind<FirebaseConfigSource>() }
     }
 
 /** Starts Koin with the Android [Context] bound. androidApp passes only the context, since it doesn't see Koin. */

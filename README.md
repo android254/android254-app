@@ -473,18 +473,21 @@ You can also use the run configurations in your IDE's toolbar.
 
 ### Which backend the app uses
 
-Debug builds use the **staging** Supabase project, so you can sign in and test without any setup. Staging holds no real members.
+URLs and keys are never in the code. Without them the app builds and runs, but it can't sign in or get pushes.
 
-To point a build at another backend, such as your local stack, run this from the repo root and rebuild:
+For everyday work, use the **staging** project, which holds no real members. Ask a maintainer for its values, save them outside the repo, for example in `~/.config/android254/staging-app.env`, and load them once per checkout:
 
 ```bash
-SUPABASE_URL=<url> SUPABASE_PUBLISHABLE_KEY=<key> scripts/supabase-key.sh
-scripts/supabase-key.sh       # with no values: back to staging
+set -a; . ~/.config/android254/staging-app.env; set +a
+scripts/supabase-key.sh       # SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY
+scripts/firebase-key.sh       # FIREBASE_APPLICATION_ID, FIREBASE_API_KEY, FIREBASE_PROJECT_ID, FIREBASE_SENDER_ID
 ```
 
-- The script writes `androidApp/assets/supabase.properties` and `iosApp/src/supabase.properties`. Both are gitignored, and they apply to debug and release builds.
+To use your local stack instead, pass its URL and publishable key to `scripts/supabase-key.sh`. Run either script with no values to delete its files.
+
+- The scripts write `supabase.properties` and `firebase.properties` into `androidApp/assets/`, and `supabase.properties` into `iosApp/src/`. All are gitignored, and they apply to debug and release builds.
 - **Clear the app's data after switching.** The saved session and cache belong to the other backend.
-- Release builds need the production values. Without them they use a placeholder address and can't sign in. The release workflow adds them and checks the finished bundle.
+- The release workflow writes the production values from GitHub secrets and checks the finished bundle.
 
 ---
 
