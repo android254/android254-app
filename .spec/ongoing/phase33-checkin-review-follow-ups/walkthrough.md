@@ -2,9 +2,10 @@
 
 ## Current state
 
-- Done: tasks 1 (TicketCard fills the width, one detail line), 2 (`Member.isOrganiser` has no default), 3 (contract and `backend-issue.md` for the organiser role) 4 (the maintainer chose Figma's 16dp between event-day Home sections; the same run found the offline note can open hidden under the top bar, now task 6 / R6) and 5 (event-day Home uses 16dp between sections).
-- PR 1 (tasks 1 to 3) is ready to open. `backend-issue.md` still needs filing for the backend developer.
-- Next: task 6, then 7 (PR 2). Task 6's text puts the offline note in `HomeContent`'s Column, but it is the first child of `HomeEventDayBody`'s Column. The TicketCard previews (light, dark, 200%) haven't been looked at yet; task 7 covers them. Branch `fix/checkin-review-follow-ups`, not pushed.
+- Done: tasks 1, 2, 3 (PR 1, ready to open; `backend-issue.md` still needs filing) and tasks 4, 5 (event-day Home uses 16dp between sections).
+- Task 6 was replanned on 2026-12-17 after three fix rounds failed review. Its uncommitted attempt (`HomeContent.kt`, `OfflineNoteScroll.kt`, `OfflineNoteScrollTest.kt`) gets discarded in the new task 6. The cause isn't reproduced: `rememberScrollState` starts at 0 after the loading early return, and there's no focus or bringIntoView code, so something outside Home's code moves the offset.
+- Next: task 6 (temporary scroll logging), then task 8, which **needs the maintainer**: the Fold over USB, folded and unlocked, and a "go" for adb and `./kotlin run`. Then task 9 (the fix) and task 7 (device check), which also covers the TicketCard previews no one has looked at yet. Branch `fix/checkin-review-follow-ups`, not pushed.
+- Task 6's old text put the offline note in `HomeContent`'s Column. It is actually the first child of `HomeEventDayBody`'s Column.
 - Known environment: the Fold has two displays, so `adb exec-out screencap` needs `-d 4619827677550801153` (the outer screen), or it prints a warning into the PNG. Airplane mode drops wireless adb, so offline shots need USB. Airplane mode leaves Wi-Fi on, so also run `svc wifi disable` (and enable it after). iOS can't be built here. `kotlin.bat test` can hang after its summary: run it with a timeout.
 
 ## How to verify

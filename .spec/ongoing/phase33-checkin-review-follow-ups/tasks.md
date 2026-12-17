@@ -6,11 +6,13 @@
 3. Contract and backend handover                 (independent)
 4. Section gap: screenshots vs Figma, decision   (done: 16dp)
    └─> 5. Apply the section gap
-       └─> 6. Offline note always in view
-1, 5, 6 └─> 7. Device check
+       └─> 6. Log what scrolls event-day Home (temporary)
+           └─> 8. Reproduce on the Fold (main session, maintainer)
+               └─> 9. Fix the offline note's cause
+1, 5, 9 └─> 7. Device check
 ```
 
-Tasks 1 to 3 can go in one PR, tasks 4 to 7 in a second.
+Tasks 1 to 3 can go in one PR, tasks 4 to 9 in a second.
 
 ---
 
@@ -72,17 +74,49 @@ Run in the main session, not by the implementer. Ask the maintainer before any a
 - [x] Check: `./kotlin build -m home-impl -p android` and `./kotlin test -m home-impl -p android` (expect home-impl's 70 tests); look at the `HomeEventDayBody` / event-day Home previews in light, dark, 200% and the offline state.
 - [x] Commit: `fix(home): match Figma's gap between event-day sections`
 
-### Task 6: The offline note is always in view
+### Task 6: Log what scrolls event-day Home (temporary)
 **Serves:** R6
-**Files:** `feature/home/home-impl/src/home/HomeContent.kt`, `feature/home/home-impl/src/home/HomeEventDayBody.kt`, and whatever the diagnosis points to
+**Files:** `feature/home/home-impl/src/home/HomeContent.kt`, `feature/home/home-impl/src/home/HomeEventDayBody.kt`
+
+The note sometimes opens scrolled up under the top bar (see `design.md` "The offline note must not open out of sight"). Three fix attempts failed review because the cause is unknown: `rememberScrollState` starts at 0 after the loading early return, and nothing in Home's code scrolls it. This task adds logging so task 8 can catch the cause on the device. Task 9 removes it.
+
+- [ ] Discard the uncommitted task 6 attempt: `git checkout -- feature/home/home-impl/src/home/HomeContent.kt` and delete `feature/home/home-impl/src/home/OfflineNoteScroll.kt` and `feature/home/home-impl/test/home/OfflineNoteScrollTest.kt`.
+- [ ] In `HomeContent`, hoist the event-day `ScrollState` into a local and, in a `LaunchedEffect(Unit)`, collect `snapshotFlow { scrollState.value to scrollState.maxValue }`. On each change, log one line with the prefix `OfflineNoteScroll`: a millisecond timestamp, `value`, `maxValue`, `isScrollInProgress` and `state.offline`. Log once as well when the loading or error state gives way to content.
+- [ ] In `HomeEventDayBody`, add `Modifier.onGloballyPositioned` to `EventDayOfflineNote` and log (same prefix) the note's top and bottom in the root on each change, plus one line when the note first composes.
+- [ ] Use the logger home-impl already uses. If there is none, use `println`, which shows in logcat under `System.out`. The logging has no tests and is removed in task 9.
+- [ ] Check: `./kotlin build -m androidApp -p android` and `./kotlin test -m home-impl -p android` (70 tests); `scripts/lint.sh --format` then `scripts/lint.sh`.
+- [ ] Commit: `chore(home): log event-day scroll changes to find the hidden offline note`
+
+### Task 8: Reproduce the hidden offline note on the Fold
+**Serves:** R6
+**Files:** `design.md`, `walkthrough.md` (this phase)
+**Skill:** device-screenshots
+
+Run in the main session, not by the implementer. The maintainer's help is needed (below).
+
+**For the maintainer (what you need to do):**
+1. Connect the Pixel Fold **over USB**, not wireless adb (airplane mode drops wireless adb). Keep it **folded** (outer screen), **unlocked**, **plugged in** and not in use.
+2. Say "go". That approves the main session to install the task 6 build with `./kotlin run -m androidApp -p android -d <serial>` and to run the adb commands for the launches and the restore.
+3. Don't touch the screen while the launches run (about 20 launches, roughly 10 minutes). A touch scroll would mix up the log.
+4. If no launch shows the hidden note, decide what to try next: more launches, unfolded, TalkBack on, or an offline switch while Home is already open.
+
+**Main session:**
+- [ ] Before anything else, record the phone's theme, font scale, airplane mode and Wi-Fi state over adb, and restore them in a `trap … EXIT`.
+- [ ] Install the task 6 build. Turn on airplane mode and run `svc wifi disable`. For light and dark at font 1.0 and 2.0, launch demo event-day Home five times each (`adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez demo true --ez eventDay true`). Before each launch, clear logcat. After about 5 s, take a screenshot with `screencap -d 4619827677550801153` and save `logcat | grep OfflineNoteScroll` beside it in the scratchpad.
+- [ ] Sort launches into hidden and visible by their screenshots. Compare the logs of a hidden launch with a visible one, and find the step where the scroll offset leaves 0 or the note's top goes above the top bar, and what happened just before it.
+- [ ] Record the cause and its evidence (log lines, screenshot paths) in `design.md` "The offline note must not open out of sight", replacing "The cause isn't known yet", and in the walkthrough. If no launch hides the note, record that and stop for the maintainer's decision (step 4 above).
+- [ ] Restore the phone and check over adb: theme, font scale, airplane mode off, Wi-Fi on.
+- [ ] Commit: `docs: record why the offline note opens out of sight`
+
+### Task 9: Fix the offline note's cause
+**Serves:** R6
+**Files:** `feature/home/home-impl/src/home/HomeContent.kt`, `feature/home/home-impl/src/home/HomeEventDayBody.kt`, and whatever task 8's cause points to
 **Skill:** superpowers:systematic-debugging
 
-Seen on 2026-12-17 on the Pixel Fold's outer screen. Demo event-day Home was launched in airplane mode with Wi-Fi off (light, font 1.0), and the note opened scrolled up under the top bar, with only "…of date." showing. Three other launches showed it normally. Home's body is a `Column` with `verticalScroll(rememberScrollState())` in `HomeContent.kt`, and `EventDayOfflineNote` is its first child, shown only when `offline` is true.
-
-- [ ] Find the cause before changing code. Candidates: the scroll position is above 0 when the note is inserted (a `ScrollState` keeps its pixel offset, so content added above pushes everything down), something brings a lower item into view, or the loading → content swap. Report the cause in the walkthrough.
-- [ ] Fix it so that when the note appears while the member is at (or near) the top, Home shows it in full. A member who has scrolled down the page isn't jumped back up.
-- [ ] Test: if the fix includes logic outside Compose (e.g. deciding when to scroll to the top), unit-test that function's result in `feature/home/home-impl/test/`. Compose UI tests aren't available under Amper, so the visible result is checked on the device in task 7.
-- [ ] Check: `./kotlin test -m home-impl -p android` (home-impl's 70 tests plus any new ones), `./kotlin build -m androidApp -p android`; look at the offline previews.
+- [ ] Remove all of task 6's `OfflineNoteScroll` logging.
+- [ ] Fix the cause recorded in `design.md` "The offline note must not open out of sight", so that when the note appears while the member is at (or near) the top, Home shows it in full. A member who has scrolled down the page, by any input (touch, wheel, keyboard, accessibility), isn't moved.
+- [ ] Test: if the fix includes logic outside Compose, unit-test that function's result in `feature/home/home-impl/test/` (kotlin.test, hand-written fakes), including the case task 8 caught. Compose UI tests aren't available under Amper, so task 7 checks the visible result on the device.
+- [ ] Check: `./kotlin test -m home-impl -p android` (70 tests plus any new ones), `./kotlin build -m androidApp -p android`; `scripts/lint.sh --format` then `scripts/lint.sh`; look at the offline previews.
 - [ ] Commit: `fix(home): keep the offline note in view when Home opens offline`
 
 ### Task 7: Device check
@@ -91,6 +125,6 @@ Seen on 2026-12-17 on the Pixel Fold's outer screen. Demo event-day Home was lau
 
 Run in the main session. The maintainer takes the shots on their devices, as in phase 29.
 
-- [ ] Ask the maintainer for screenshots of the Ticket screen (demo event day, Events → the meetup → "Show my ticket") on the Fold's outer screen and on a phone where the footer wraps, in light and dark, at font 1.0 and 2.0; and of event-day Home after tasks 5 and 6. Launch event-day Home offline (airplane mode and Wi-Fi off, over USB, not wireless adb) five times in light and dark at font 1.0 and 2.0; the note must show in full every time.
+- [ ] Ask the maintainer for screenshots of the Ticket screen (demo event day, Events → the meetup → "Show my ticket") on the Fold's outer screen and on a phone where the footer wraps, in light and dark, at font 1.0 and 2.0; and of event-day Home after tasks 5 and 9. Launch event-day Home offline (airplane mode and Wi-Fi off, over USB, not wireless adb) five times in light and dark at font 1.0 and 2.0; the note must show in full every time.
 - [ ] Compare with Figma `199:21901` (ticket) and the task 4 decision. Record what was checked in the walkthrough's "How to verify".
 - [ ] Commit: `docs: record the phase 33 device check`
