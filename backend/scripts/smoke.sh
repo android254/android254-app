@@ -119,7 +119,12 @@ expect "PUT /me/topics as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
 
 call GET /me "$TOKEN"
 expect "GET /me returns the GitHub profile" 200 \
-  ".displayName == \"Smoke Tester\" and .githubHandle == \"smoke-$SUFFIX\" and .onboardingCompletedAt == null and .links[0].type == \"GITHUB\""
+  ".displayName == \"Smoke Tester\" and .githubHandle == \"smoke-$SUFFIX\" and .onboardingCompletedAt == null and .links[0].type == \"GITHUB\" and .isOrganiser == false"
+call PUT /me "$TOKEN" '{"displayName": "Smoke Tester", "isOrganiser": true}'
+expect "PUT /me cannot make the member an organiser" 200 '.isOrganiser == false'
+curl -s -o /dev/null "${ADMIN[@]}" -X POST "$API_URL/rest/v1/organisers" -d "{\"member_id\": \"$MEMBER_ID\"}"
+call GET /me "$TOKEN"
+expect "GET /me says when the member is an organiser" 200 '.isOrganiser == true'
 
 call PUT /me/home-chapter "$TOKEN" '{"chapterId": "chp_nairobi"}'
 expect "PUT /me/home-chapter sets the home chapter" 200 '.homeChapterId == "chp_nairobi"'

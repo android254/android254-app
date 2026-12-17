@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-17):** The backend sends `isOrganiser` on `Member`. It is read-only.
 - **v0.1, draft (2026-12-17):** `MEETUP_REMINDER` is sent 1 week, 3 days, 1 day and 1 hour before an event, instead of only 3 days before. No shapes changed.
 - **v0.1, draft (2026-12-17):** The two device endpoints and the two notification settings endpoints are Live on staging, and pushes are sent there.
 - **v0.1, draft (2026-12-17):** Defined push devices, the push payload and notification settings, and moved them out of Planned areas. They are Pending.
@@ -267,7 +268,7 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
 
 `topicCounts`: how many attended sessions covered each topic. `badges` is in display order, and `earnedAt` is `null` while a badge is locked. `description` says how to earn a locked badge, and what was done for an earned one. `icon`: `EVENT`, `BOLT`, `TRENDING_UP`, `MIC`, `SCHOOL`, `GROUPS`, `ROCKET`; the app shows a default for an unknown value. The numbers are 0 and the badges locked until check-ins, talks, connections and mentorship have tables.
 
-`isOrganiser`: whether the member can check people in at events. `false` when omitted.
+`isOrganiser`: whether the member can check people in at events. `false` when omitted. It is read-only: `PUT /v1/me` ignores it, and a maintainer adds organisers in the backend.
 
 `tags` is in display order and its set is defined by the server, so the app shows `label` and never switches on `id`. `acceptsMentees` is `false` when absent. `MemberSummary` (`id`, `displayName`, `githubHandle`, `avatarUrl`) also carries `tags`.
 
