@@ -66,11 +66,11 @@ Run in the main session, not by the implementer. Ask the maintainer before any a
 **Serves:** R5
 **Files:** `feature/home/home-impl/src/home/HomeEventDayBody.kt`, `feature/home/home-impl/src/home/HomeContent.kt`
 
-- [ ] In `HomeEventDayBody`, replace `spacing.sectionGap` with `spacing.space16` in all four `Arrangement.spacedBy` calls: both outer columns and the two expanded-layout columns. Leave the expanded `Row`'s `space24` and normal Home untouched.
-- [ ] `HomeContent`'s scrolling `Column` uses `spacedBy(spacing.sectionGap)` and holds only the event-day body on event day. Confirm it adds no gap there; if it does, keep `sectionGap` for normal Home only.
-- [ ] No new tests: spacing is checked in the previews.
-- [ ] Check: `./kotlin build -m home-impl -p android` and `./kotlin test -m home-impl -p android` (expect home-impl's 70 tests); look at the `HomeEventDayBody` / event-day Home previews in light, dark, 200% and the offline state.
-- [ ] Commit: `fix(home): match Figma's gap between event-day sections`
+- [x] In `HomeEventDayBody`, replace `spacing.sectionGap` with `spacing.space16` in all four `Arrangement.spacedBy` calls: both outer columns and the two expanded-layout columns. Leave the expanded `Row`'s `space24` and normal Home untouched.
+- [x] `HomeContent`'s scrolling `Column` uses `spacedBy(spacing.sectionGap)` and holds only the event-day body on event day. Confirm it adds no gap there; if it does, keep `sectionGap` for normal Home only.
+- [x] No new tests: spacing is checked in the previews.
+- [x] Check: `./kotlin build -m home-impl -p android` and `./kotlin test -m home-impl -p android` (expect home-impl's 70 tests); look at the `HomeEventDayBody` / event-day Home previews in light, dark, 200% and the offline state.
+- [x] Commit: `fix(home): match Figma's gap between event-day sections`
 
 ### Task 6: The offline note is always in view
 **Serves:** R6

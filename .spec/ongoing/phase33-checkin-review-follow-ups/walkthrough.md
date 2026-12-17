@@ -2,9 +2,9 @@
 
 ## Current state
 
-- Done: tasks 1 (TicketCard fills the width, one detail line), 2 (`Member.isOrganiser` has no default), 3 (contract and `backend-issue.md` for the organiser role) and 4 (the maintainer chose Figma's 16dp between event-day Home sections; the same run found the offline note can open hidden under the top bar, now task 6 / R6).
+- Done: tasks 1 (TicketCard fills the width, one detail line), 2 (`Member.isOrganiser` has no default), 3 (contract and `backend-issue.md` for the organiser role) 4 (the maintainer chose Figma's 16dp between event-day Home sections; the same run found the offline note can open hidden under the top bar, now task 6 / R6) and 5 (event-day Home uses 16dp between sections).
 - PR 1 (tasks 1 to 3) is ready to open. `backend-issue.md` still needs filing for the backend developer.
-- Next: tasks 5 and 6, then 7 (PR 2). The TicketCard previews (light, dark, 200%) haven't been looked at yet; task 7 covers them. Branch `fix/checkin-review-follow-ups`, not pushed.
+- Next: task 6, then 7 (PR 2). Task 6's text puts the offline note in `HomeContent`'s Column, but it is the first child of `HomeEventDayBody`'s Column. The TicketCard previews (light, dark, 200%) haven't been looked at yet; task 7 covers them. Branch `fix/checkin-review-follow-ups`, not pushed.
 - Known environment: the Fold has two displays, so `adb exec-out screencap` needs `-d 4619827677550801153` (the outer screen), or it prints a warning into the PNG. Airplane mode drops wireless adb, so offline shots need USB. Airplane mode leaves Wi-Fi on, so also run `svc wifi disable` (and enable it after). iOS can't be built here. `kotlin.bat test` can hang after its summary: run it with a timeout.
 
 ## How to verify
@@ -12,6 +12,7 @@
 - Task 4: `design.md` "Event-day section gap" and "The offline note must not open out of sight" give the measured gaps and the hidden-note finding.
 
 - Task 1: `./kotlin test -m events-impl -p android` (140 tests) and `./kotlin build -m androidApp -p android`; look at the `TicketCard` previews in light, dark and 200%, including the short-footer one.
+- Task 5: `./kotlin build -m home-impl -p android`, `./kotlin test -m home-impl -p android` (70 tests); look at the event-day Home previews in light, dark, 200% and offline.
 - Task 3: read `docs/api/contract.md` (People `isOrganiser`, `PUT /v1/me`, Attendance check-in `FORBIDDEN`, 2026-12-17 changelog) and `backend-issue.md`.
 - Task 2: `./kotlin test -p android` (373 tests); `grep -rn "Member(" --include=*.kt` shows `isOrganiser` passed at every call site.
 
@@ -40,6 +41,12 @@
 - New `backend-issue.md` in this phase directory has the six work items, the review link and an Acceptance list.
 - Fix round from review notes: item 1 now asks for an own-row `select` policy, `select` granted to `authenticated` only, and an explicit `revoke insert, update, delete` from `anon` and `authenticated`.
 - NOTE (review): it could also ask to scope the policy `to authenticated` with `(select auth.uid())`, and to revoke `anon`'s `select`, so local grants match production. Both are optional.
+
+### Task 5: Apply the section gap
+- `feature/home/home-impl/src/home/HomeEventDayBody.kt`: all four `Arrangement.spacedBy` calls use `space16` instead of `sectionGap`: both outer columns and the two expanded-layout columns. The expanded Row keeps `space24`.
+- `HomeContent.kt` is unchanged. On event day its scrolling Column has one child, `HomeEventDayBody`, so `sectionGap` (32dp) adds nothing there and still applies to normal Home. Offline, the note sits inside `HomeEventDayBody`, so it also gets 16dp.
+- Lint passes. No one has looked at the previews yet; task 7 covers them.
+- NOTE (review): task 6's text says the offline note is the first child of `HomeContent`'s Column. It is actually the first child of `HomeEventDayBody`'s Column.
 
 ## Deviations from spec
 

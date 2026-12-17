@@ -28,23 +28,23 @@ internal fun HomeEventDayBody(
 ) {
     val spacing = Android254Theme.spacing
     if (wideLayout == WideLayout.Expanded) {
-        Column(verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)) {
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.space16)) {
             EventDayOfflineNote(offline)
             EventDayHeader(doorsOpenAt = eventDay.doorsOpenAt, firstName = firstName)
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.space24)) {
                 Column(
                     Modifier.weight(EXPANDED_MAIN_WEIGHT),
-                    verticalArrangement = Arrangement.spacedBy(spacing.sectionGap),
+                    verticalArrangement = Arrangement.spacedBy(spacing.space16),
                 ) {
                     EventDayTicketAndAgenda(eventDay, onEvent)
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.space16)) {
                     EventDayVenueAndHost(eventDay, onEvent)
                 }
             }
         }
     } else {
-        Column(verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)) {
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.space16)) {
             EventDayOfflineNote(offline)
             EventDayHeader(doorsOpenAt = eventDay.doorsOpenAt, firstName = firstName)
             EventDayTicketAndAgenda(eventDay, onEvent)
