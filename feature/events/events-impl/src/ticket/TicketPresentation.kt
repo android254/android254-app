@@ -17,7 +17,10 @@ internal fun ticketDay(startsAt: Instant): String {
 
 internal fun ticketDateLine(startsAt: Instant): String = "${ticketDay(startsAt)}, ${formatEatTime(startsAt)}"
 
-internal fun ticketDetailLine(title: String, startsAt: Instant): String = "$title · ${ticketDateLine(startsAt)}"
+internal fun ticketDetailLine(
+    title: String,
+    startsAt: Instant,
+): String = "$title · ${ticketDateLine(startsAt)}"
 
 internal fun entryTypeLabel(entryType: EntryType): StringResource =
     when (entryType) {

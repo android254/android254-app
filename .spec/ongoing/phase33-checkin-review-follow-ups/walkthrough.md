@@ -3,7 +3,6 @@
 ## Current state
 
 - Done: tasks 1 (TicketCard fills the width, one detail line), 2 (`Member.isOrganiser` has no default) and 4 (the maintainer chose Figma's 16dp between event-day Home sections; the same run found the offline note can open hidden under the top bar, now task 6 / R6).
-- Open: `scripts/lint.sh` fails on two detekt `StringLiteralDuplication` issues in `TicketCard.kt:184-185` (task 1's previews). They get a follow-up fix before task 3.
 - Next: task 3 (PR 1), then 5 to 7 (PR 2). The TicketCard previews (light, dark, 200%) haven't been looked at yet; task 7 covers them. Branch `fix/checkin-review-follow-ups`, not pushed.
 - Known environment: the Fold has two displays, so `adb exec-out screencap` needs `-d 4619827677550801153` (the outer screen), or it prints a warning into the PNG. Airplane mode drops wireless adb, so offline shots need USB. Airplane mode leaves Wi-Fi on, so also run `svc wifi disable` (and enable it after). iOS can't be built here. `kotlin.bat test` can hang after its summary: run it with a timeout.
 
@@ -19,6 +18,7 @@
 ### Task 1: TicketCard fills the width and shows one detail line
 - `core/ui/src/components/TicketCard.kt`: the inner Column is `fillMaxWidth().padding(space8)`, and `detail: String` replaces `eventLine`/`dateLine`, shown as one centred `bodyMedium` line. A new `TicketCardShortFooterPreview` ("FREE ENTRY") shows the centring.
 - `TicketPresentation.kt`: `ticketDetailLine(title, startsAt)` is used by `TicketContent` and tested in `TicketPresentationTest`. The `QrCode.kt` preview and the `core/ui/README.md` entry were updated.
+- Follow-up fix round: detekt flagged `StringLiteralDuplication` in the previews (task 1's Check didn't run lint). The repeated overline and name are now the private constants `PREVIEW_OVERLINE` and `PREVIEW_NAME`. The formatter re-wrapped `ticketDetailLine`. `scripts/lint.sh` passes.
 - NOTE (review): no one has looked at the previews yet, including the long detail line wrapping at 200%. Task 7 checks them on the device.
 
 ### Task 4: Section gap: screenshots against Figma
@@ -31,7 +31,7 @@
 - `core/domain/src/people/Member.kt`: `isOrganiser` has no default. `MemberDto`'s default is unchanged.
 - 12 call sites now pass it explicitly, all `false` except the `njeri` fixture, which already had `true`. Files: `core/testing/src/fixtures/PeopleFixtures.kt`, `core/data/test/people/PeopleMappersTest.kt`, `core/domain/test/people/MemberFirstNameTest.kt` and `SharedTopicsTest.kt`. `PeopleMappers.kt` and the `me` fixture already passed it.
 - Escalated to Sonnet from the start, because the task touches many files.
-- `scripts/lint.sh` found the task 1 detekt issues above. The formatter's re-wrap of `TicketPresentation.kt` was left out of this commit.
+- `scripts/lint.sh` found the task 1 detekt issues above. They were fixed in a separate follow-up commit.
 
 ## Deviations from spec
 

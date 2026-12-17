@@ -176,13 +176,16 @@ private fun QrPlaceholder(size: Dp) {
     )
 }
 
+private const val PREVIEW_OVERLINE = "YOUR TICKET · TODAY"
+private const val PREVIEW_NAME = "Zawadi Ochieng"
+
 @Android254ComponentPreviews
 @Composable
 private fun TicketCardCompactPreview() {
     ComponentPreviewWrapper {
         TicketCardCompact(
-            overline = "YOUR TICKET · TODAY",
-            name = "Zawadi Ochieng",
+            overline = PREVIEW_OVERLINE,
+            name = PREVIEW_NAME,
             detail = "Free entry · Show at the door",
             qr = { QrPlaceholder(Android254Theme.sizes.ticketQrCompact) },
             onClick = {},
@@ -196,8 +199,8 @@ private fun TicketCardCompactPreview() {
 private fun TicketCardPreview() {
     ComponentPreviewWrapper {
         TicketCard(
-            overline = "YOUR TICKET · TODAY",
-            name = "Zawadi Ochieng",
+            overline = PREVIEW_OVERLINE,
+            name = PREVIEW_NAME,
             detail = "January Android254 & Kotlin Meetup · Sun 24 Jan, 9:30 AM",
             footer = "FREE ENTRY · GENERAL ADMISSION · #A254-0141",
             qr = { QrPlaceholder(Android254Theme.sizes.ticketQrFull) },
@@ -211,8 +214,8 @@ private fun TicketCardPreview() {
 private fun TicketCardShortFooterPreview() {
     ComponentPreviewWrapper {
         TicketCard(
-            overline = "YOUR TICKET · TODAY",
-            name = "Zawadi Ochieng",
+            overline = PREVIEW_OVERLINE,
+            name = PREVIEW_NAME,
             detail = "Android254 Meetup · Sun 24 Jan, 9:30 AM",
             footer = "FREE ENTRY",
             qr = { QrPlaceholder(Android254Theme.sizes.ticketQrFull) },
