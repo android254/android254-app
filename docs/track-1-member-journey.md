@@ -275,4 +275,17 @@ UI PRs attach light and dark screenshots from a real phone.
 
 ## Before release
 
-- CAPTCHA on anonymous sign-ins.
+Track 1 is built and works on staging, except for iPhone push (2026-12-17). These are left:
+
+**Production**
+- **Backend:** deploy the notifications, reminders and push migrations and functions, with the team's OK. They are only on staging today.
+- **Push:** create a production Firebase project, then set its secrets and the sender's Vault values ([`backend/README.md`](../backend/README.md)). Until then, release builds have push turned off.
+- **Sign-ins:** add a CAPTCHA to anonymous sign-ins.
+
+**iPhone**
+- **Push (#5, #89):** needs a paid Apple Developer account for the APNs key, then the iPhone side of push.
+- **Real device:** sign-in and the app have only been checked in the simulator.
+
+**Privacy**
+- **Web pages (#6):** the privacy policy and account deletion pages, due Jan 8. Once the deletion page is live, link it from Settings.
+- **Rest of the privacy screen (#239):** depends on sponsor sharing. Decide whether it ships in the first release or later.
