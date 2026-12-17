@@ -115,18 +115,20 @@ when (camera.status) {
 Push plumbing is split in two so the token source can change without touching registration.
 
 - `PushTokenSource` (`push/PushTokenSource.kt`): `val tokens: Flow<String?>` emits the current push token and each refresh.
-  A null means no token is available yet. `NoPushTokenSource` emits only null, and is what `platformModule` binds until a
-  Firebase config is supplied.
-- `PushTokenRegistration(source, registrar)` (`push/PushTokenRegistration.kt`): `run()` collects the source, skips nulls,
-  and passes each distinct token to `PushTokenRegistrar` (in `core/domain`). A failed registration doesn't stop collection,
-  so a later token still registers. Start `run()` once for the app's life.
+  A null means no token is available yet. `NoPushTokenSource` emits only null, and is what `platformModule` binds when
+  there's no Firebase config.
+- `PushTokenRegistration(source, registrar, authRepository)` (`push/PushTokenRegistration.kt`): while a member is signed in,
+  `run()` collects the source, skips nulls, and passes each distinct token to `PushTokenRegistrar` (in `core/domain`). Guests
+  and signed-out viewers register nothing. A failed registration doesn't stop collection, so a later token still registers.
+  Start `run()` once for the app's life. Signing out removes the phone through `PushTokenRegistrar.unregister()`.
 - `FcmPushTokenSource(context, config)` (Android, `push/FcmPushTokenSource.kt`) emits FCM's token, then each refresh that
   `Android254MessagingService` receives. It initialises Firebase from a `FirebaseConfig(applicationId, apiKey, projectId,
   senderId)` on first collection. A failed fetch emits null.
-- **Switching FCM on:** pass a `FirebaseConfig` built from the Firebase console's app values to
-  `platformModule(firebaseConfig)` in place of the default. Android then binds `FcmPushTokenSource`; iOS always stays on
-  `NoPushTokenSource`. No config is supplied yet, so push is off. The app's manifest already disables FCM auto-init and
-  registers the service, so nothing starts without a config. Don't add the google-services plugin: the config is in code.
+- **Switching FCM on:** bind a `FirebaseConfigSource` (`push/FirebaseConfigSource.kt`) whose `load()` returns a
+  `FirebaseConfig` built from the Firebase console's app values. Android then binds `FcmPushTokenSource`; iOS always stays on
+  `NoPushTokenSource`. `shared` supplies the staging project's values only when the app talks to the staging backend, so
+  push is off everywhere else. The app's manifest disables FCM auto-init, so nothing starts without a config. Don't add the
+  google-services plugin or file: the config is in code, in `BackendConfig`.
 - **Tests:** `PushTokenRegistrationTest` (common) uses `FakePushTokenRegistrar` from `core/testing`, which records accepted
   tokens and can be set to fail.
 

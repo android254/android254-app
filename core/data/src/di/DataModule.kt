@@ -15,6 +15,7 @@ import ke.kotlinke.android254.core.data.community.OfflineFirstJobRepository
 import ke.kotlinke.android254.core.data.events.OfflineFirstEventRepository
 import ke.kotlinke.android254.core.data.events.SavedSessionRepositoryImpl
 import ke.kotlinke.android254.core.data.notifications.OfflineFirstNotificationRepository
+import ke.kotlinke.android254.core.data.notifications.PushTokenRegistrarImpl
 import ke.kotlinke.android254.core.data.onboarding.OnboardingRepositoryImpl
 import ke.kotlinke.android254.core.data.people.OfflineFirstChapterRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstMemberRepository
@@ -27,6 +28,7 @@ import ke.kotlinke.android254.core.domain.account.AccountRepository
 import ke.kotlinke.android254.core.domain.activity.MemberActivityRepository
 import ke.kotlinke.android254.core.domain.auth.AuthRepository
 import ke.kotlinke.android254.core.domain.events.SavedSessionRepository
+import ke.kotlinke.android254.core.domain.notifications.PushTokenRegistrar
 import ke.kotlinke.android254.core.domain.onboarding.OnboardingRepository
 import ke.kotlinke.android254.core.domain.theme.ThemeRepository
 import ke.kotlinke.android254.core.network.auth.TokenStore
@@ -57,6 +59,7 @@ val dataModule: Module =
         singleOf(::SecureTokenStore) { bind<TokenStore>() }
         singleOf(::PkceGeneratorImpl) { bind<PkceGenerator>() }
         singleOf(::ViewerDataCleanerImpl) { bind<ViewerDataCleaner>() }
+        singleOf(::PushTokenRegistrarImpl) { bind<PushTokenRegistrar>() }
         singleOf(::AuthRepositoryImpl) { bind<AuthRepository>() }
         singleOf(::AccountRepositoryImpl) { bind<AccountRepository>() }
         singleOf(::OnboardingRepositoryImpl) { bind<OnboardingRepository>() }

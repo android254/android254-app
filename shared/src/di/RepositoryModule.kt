@@ -8,7 +8,6 @@ import ke.kotlinke.android254.core.data.people.OfflineFirstChapterRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstMemberRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstTopicRepository
 import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
-import ke.kotlinke.android254.core.domain.notifications.PushTokenRegistrar
 import ke.kotlinke.android254.core.domain.repository.ChapterRepository
 import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.repository.ConnectionRepository
@@ -28,14 +27,12 @@ import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeJobRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeNotificationRepository
-import ke.kotlinke.android254.core.testing.fakes.FakePushTokenRegistrar
 import ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeTalkSubmissionRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeTopicRepository
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import ke.kotlinke.android254.debug.DebugConnectivityMonitor
 import ke.kotlinke.android254.demo.DemoModeSwitch
-import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
@@ -98,7 +95,6 @@ val repositoryModule =
                 else -> get<OfflineFirstTopicRepository>()
             }
         }
-        singleOf(::FakePushTokenRegistrar) { bind<PushTokenRegistrar>() }
         factoryOf(::PushTokenRegistration)
         // Lambda: forwards to the class dataPlatformModule binds, which is registered only as ConnectivityMonitor.
         single<ConnectivityMonitor> { DebugConnectivityMonitor(get<PlatformConnectivityMonitor>(), get()) }

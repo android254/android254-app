@@ -5,6 +5,7 @@ import ke.kotlinke.android254.core.data.error.toDomainError
 import ke.kotlinke.android254.core.data.error.toDomainResult
 import ke.kotlinke.android254.core.domain.auth.AuthRepository
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
+import ke.kotlinke.android254.core.domain.notifications.PushTokenRegistrar
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.local.secure.SecureStorage
 import ke.kotlinke.android254.core.network.auth.AuthApi
@@ -22,6 +23,7 @@ internal class AuthRepositoryImpl(
     private val secureStorage: SecureStorage,
     private val pkceGenerator: PkceGenerator,
     private val viewerDataCleaner: ViewerDataCleaner,
+    private val pushTokenRegistrar: PushTokenRegistrar,
 ) : AuthRepository {
     override val auth: Flow<AuthDomain> =
         tokenStore.tokens
@@ -77,6 +79,9 @@ internal class AuthRepositoryImpl(
 
     override suspend fun signOut(): DomainResult<Boolean> {
         tokenStore.awaitLoaded()
+        if (tokenStore.tokens.value != null) {
+            pushTokenRegistrar.unregister()
+        }
         val result = tokenStore.tokens.value?.let { authApi.signOut(it.accessToken) }
         tokenStore.clear()
         secureStorage.remove(VERIFIER_KEY)

@@ -1,19 +1,38 @@
 package ke.kotlinke.android254.core.platform.push
 
+import ke.kotlinke.android254.core.domain.auth.AuthRepository
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.notifications.PushTokenRegistrar
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 
 /**
- * Passes each distinct, non-null token from [source] to [registrar]. [run] collects until the source completes, so start it
+ * While a member is signed in, passes each distinct, non-null token from [source] to [registrar]. Nothing is collected for a
+ * guest or a signed-out viewer, and signing in again registers the token again. [run] collects for the app's life, so start it
  * once. A token the registrar rejects doesn't stop collection, and a later token is still registered.
+ *
+ * @param authRepository tells who is signed in.
  */
 class PushTokenRegistration(
     private val source: PushTokenSource,
     private val registrar: PushTokenRegistrar,
+    private val authRepository: AuthRepository,
 ) {
-    /** Collects [PushTokenSource.tokens] and registers each distinct non-null token. */
+    /** Collects [PushTokenSource.tokens] while a member is signed in, and registers each distinct non-null token. */
     suspend fun run() {
+        authRepository.auth
+            .map { auth -> (auth as? AuthDomain.SignedIn)?.memberId }
+            .distinctUntilChanged()
+            .collectLatest { memberId ->
+                if (memberId != null) {
+                    registerTokens()
+                }
+            }
+    }
+
+    private suspend fun registerTokens() {
         source.tokens
             .filterNotNull()
             .distinctUntilChanged()

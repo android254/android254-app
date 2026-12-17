@@ -18,7 +18,7 @@
             android:roundIcon="@mipmap/ic_launcher_round"
             android:supportsRtl="true"
             android:theme="@android:style/Theme.Material.Light.NoActionBar">
-        <!-- FCM stays off until a FirebaseConfig is supplied: no auto-init, and no token request at launch. -->
+        <!-- FCM starts only from FcmPushTokenSource, once a member is signed in: no auto-init, and no token request at launch. -->
         <meta-data
                 android:name="firebase_messaging_auto_init_enabled"
                 android:value="false" />

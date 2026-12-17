@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.di
 
 import ke.kotlinke.android254.core.network.auth.models.SupabaseConfig
+import ke.kotlinke.android254.core.platform.push.FirebaseConfig
 
 /**
  * Where the backend lives. The `/v1` API is served by the Supabase project's Edge Functions, so its origin is
@@ -16,6 +17,20 @@ object BackendConfig {
 
     const val STAGING_SUPABASE_URL = "https://rwboreklayxvslsliztx.supabase.co"
     const val STAGING_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_gyALw5JmZ5cYBXTdpcyPhQ_aA4Mz8JW"
+
+    private val stagingFirebaseConfig =
+        FirebaseConfig(
+            applicationId = "1:93749474372:android:97c520fdf3fc3728d4f811",
+            apiKey = "AIzaSyBg9qEtIGJT_rkvAubJ1TKSD73dLBS29rA",
+            projectId = "android254-staging-31645",
+            senderId = "93749474372",
+        )
+
+    fun firebaseConfig(supabaseUrl: String): FirebaseConfig? =
+        when (supabaseUrl.trimEnd('/')) {
+            STAGING_SUPABASE_URL -> stagingFirebaseConfig
+            else -> null
+        }
 
     fun fallbackSupabaseConfig(isDebug: Boolean): SupabaseConfig =
         if (isDebug) {

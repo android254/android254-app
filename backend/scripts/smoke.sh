@@ -184,6 +184,40 @@ expect "POST read-all marks the rest" 204 '. == null'
 call GET /me/notifications "$TOKEN"
 expect "GET /me/notifications shows all as read" 200 '[.items[].isRead] == [true, true]'
 
+call GET /me/notification-settings "$GUEST_TOKEN"
+expect "GET notification settings as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /me/notification-settings "$TOKEN"
+expect "GET notification settings starts with everything on" 200 '. == {"meetupReminders": true, "events": true}'
+call PUT /me/notification-settings "$TOKEN" '{"meetupReminders": false, "events": true}'
+expect "PUT notification settings saves them" 200 '. == {"meetupReminders": false, "events": true}'
+call GET /me/notification-settings "$TOKEN"
+expect "GET notification settings returns what was saved" 200 '. == {"meetupReminders": false, "events": true}'
+call PUT /me/notification-settings "$TOKEN" '{"meetupReminders": true}'
+expect "PUT notification settings needs every field" 422 '.field == "events"'
+
+call POST /devices "" '{"token": "t", "platform": "ANDROID"}'
+expect "POST /devices without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call POST /devices "$GUEST_TOKEN" '{"token": "t", "platform": "ANDROID"}'
+expect "POST /devices as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call POST /devices "$TOKEN" "{\"token\": \"smoke-$SUFFIX\", \"platform\": \"ANDROID\"}"
+expect "POST /devices registers a phone" 200 '.id | length == 36'
+DEVICE_ID="$(jq -r '.id' <<<"$BODY")"
+call POST /devices "$TOKEN" "{\"token\": \"smoke-$SUFFIX\", \"platform\": \"ANDROID\"}"
+expect "POST /devices again returns the same ID" 200 ".id == \"$DEVICE_ID\""
+call POST /devices "$TOKEN" '{"token": "", "platform": "ANDROID"}'
+expect "POST /devices with no push token is rejected" 422 '.field == "token"'
+call POST /devices "$TOKEN" '{"token": "t", "platform": "WINDOWS"}'
+expect "POST /devices with an unknown platform is rejected" 422 '.field == "platform"'
+call DELETE "/devices/$DEVICE_ID" "$TOKEN"
+expect "DELETE /devices/{id} removes it" 204 '. == null'
+call DELETE "/devices/$DEVICE_ID" "$TOKEN"
+expect "DELETE /devices/{id} again is not found" 404 '.code == "NOT_FOUND"'
+call DELETE /devices/nope "$TOKEN"
+expect "DELETE /devices with a malformed ID is not found" 404 '.code == "NOT_FOUND"'
+
+call POST /push/send "$TOKEN"
+expect "POST /push/send as a member is unauthorised" 401 '.code == "UNAUTHORIZED"'
+
 call PUT /me/chapters/chp_online/follow "$TOKEN"
 expect "PUT follow follows a chapter" 200 '.followedChapterIds | index("chp_online") != null'
 call DELETE /me/chapters/chp_online/follow "$TOKEN"
