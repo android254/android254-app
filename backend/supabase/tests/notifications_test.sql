@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(31);
+select plan(41);
 
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, is_anonymous, created_at, updated_at)
 select
@@ -55,20 +55,46 @@ create function pg_temp.act_as(p_id text, p_anonymous boolean default false) ret
   );
 $$;
 
-select is(public.create_meetup_reminders('2040-01-20'), 0, 'no reminder 4 days before');
-select is(public.create_meetup_reminders('2040-01-22'), 0, 'no reminder 2 days before');
+select is(
+  (
+    select sum(public.create_meetup_reminders(day::date))::integer
+    from unnest(array['2040-01-16', '2040-01-18', '2040-01-19', '2040-01-20', '2040-01-22', '2040-01-24']) as day
+  ),
+  0,
+  'no reminder on the other days'
+);
+select is(public.create_meetup_reminders('2040-01-17'), 2, 'a reminder for each event 7 Nairobi days away');
 select is(public.create_meetup_reminders('2040-01-21'), 2, 'a reminder for each event 3 Nairobi days away');
-select is(public.create_meetup_reminders('2040-01-21'), 0, 'running the reminders again creates nothing');
+select is(public.create_meetup_reminders('2040-01-23'), 2, 'a reminder for each event the next Nairobi day');
+select is(public.create_meetup_reminders('2040-01-23'), 0, 'running the reminders again creates nothing');
+
+select is(public.create_hour_reminders('2040-01-24 05:25+00'), 0, 'no hour reminder 65 minutes before');
+select is(public.create_hour_reminders('2040-01-24 05:30+00'), 1, 'a reminder 1 hour before');
+select is(public.create_hour_reminders('2040-01-24 05:35+00'), 0, 'the next run creates nothing');
+select is(public.create_hour_reminders('2040-01-24 05:40+00'), 0, 'no hour reminder 50 minutes before');
+
 select results_eq(
-  $$select member_id, title, body, target from public.notifications where dedupe_key like 'reminder:evt_remind:%'$$,
+  $$
+    select member_id, title, push_expires_at from public.notifications
+    where dedupe_key like 'reminder:evt_remind:%' order by push_expires_at
+  $$,
+  $$values
+    ('cccccccc-0000-0000-0000-000000000001'::uuid, 'Meetup in 1 week'::text, '2040-01-17 21:00+00'::timestamptz),
+    ('cccccccc-0000-0000-0000-000000000001'::uuid, 'Meetup in 3 days'::text, '2040-01-21 21:00+00'::timestamptz),
+    ('cccccccc-0000-0000-0000-000000000001'::uuid, 'Meetup tomorrow'::text, '2040-01-23 21:00+00'::timestamptz),
+    ('cccccccc-0000-0000-0000-000000000001'::uuid, 'Meetup in 1 hour'::text, '2040-01-24 06:30+00'::timestamptz)
+  $$,
+  'only a member who is going is reminded, and each push expires when its title stops being true'
+);
+select results_eq(
+  $$select distinct body, target from public.notifications where dedupe_key like 'reminder:evt_remind:%'$$,
   $$values (
-    'cccccccc-0000-0000-0000-000000000001'::uuid, 'Meetup in 3 days'::text,
     'January Meetup, Tue 24 Jan at iHub Nairobi, 9:30 AM EAT.'::text, '{"type": "EVENT", "id": "evt_remind"}'::jsonb
   )$$,
-  'only a member who is going is reminded, in Nairobi time'
+  'every reminder has the details, in Nairobi time'
 );
 select is(
-  (select body from public.notifications where dedupe_key like 'reminder:evt_remind_late:%'),
+  (select distinct body from public.notifications where dedupe_key like 'reminder:evt_remind_late:%'),
   'Midnight hour, Tue 24 Jan online, 12:30 AM EAT.',
   'an online event says so, and uses the Nairobi date'
 );
@@ -78,8 +104,12 @@ update public.events
 set starts_at = starts_at + interval '7 days', ends_at = ends_at + interval '7 days', doors_open_at = doors_open_at + interval '7 days'
 where id = 'evt_remind';
 select is(public.create_meetup_reminders('2040-01-28'), 1, 'a moved event reminds the member again');
+select is(public.create_hour_reminders('2040-01-31 05:30+00'), 1, 'and again 1 hour before');
 
 select is((select schedule from cron.job where jobname = 'meetup-reminders'), '0 6 * * *', 'the reminders run daily at 9:00 in Nairobi');
+select is(
+  (select schedule from cron.job where jobname = 'meetup-hour-reminders'), '*/5 * * * *', 'the hour reminders run every 5 minutes'
+);
 
 set local role authenticated;
 select pg_temp.act_as('cccccccc-0000-0000-0000-000000000001');
@@ -145,7 +175,15 @@ select ok(
   'a member cannot send reminders'
 );
 select ok(
-  not has_function_privilege('authenticated', 'public.notify_about_event(uuid[], text, text, text, text, text)', 'execute'),
+  not has_function_privilege('authenticated', 'public.create_hour_reminders(timestamptz)', 'execute'),
+  'nor hour reminders'
+);
+select ok(
+  not has_function_privilege('authenticated', 'public.remind_about_event(text, text, text, timestamptz)', 'execute'),
+  'nor a reminder for one event'
+);
+select ok(
+  not has_function_privilege('authenticated', 'public.notify_about_event(uuid[], text, text, text, text, text, timestamptz)', 'execute'),
   'a member cannot notify others'
 );
 

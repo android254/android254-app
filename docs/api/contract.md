@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-17):** `MEETUP_REMINDER` is sent 1 week, 3 days, 1 day and 1 hour before an event, instead of only 3 days before. No shapes changed.
 - **v0.1, draft (2026-12-17):** The two device endpoints and the two notification settings endpoints are Live on staging, and pushes are sent there.
 - **v0.1, draft (2026-12-17):** Defined push devices, the push payload and notification settings, and moved them out of Planned areas. They are Pending.
 - **v0.1, draft (2026-12-16):** The three notification endpoints are Live. `Notification.type` gains `EVENT_CANCELLED`, and the section says which types are sent today. The app shows an unknown `type` as `GENERAL` and an unknown `target` as `NONE`.
@@ -687,7 +688,7 @@ Three types are sent today, all with an `EVENT` target. Each other type starts w
 
 | Type | Sent | To |
 | --- | --- | --- |
-| `MEETUP_REMINDER` | At 9:00 in Nairobi, 3 days before the event. Sent again if the event moves to another day. | Members who are going |
+| `MEETUP_REMINDER` | At 9:00 in Nairobi, 1 week, 3 days and 1 day before the event, then 1 hour before it starts. If the event moves to another day, they are sent again for the new date. | Members who are going |
 | `WAITLIST_PROMOTED` | When a spot opens at an upcoming event | The member who got the spot |
 | `EVENT_CANCELLED` | When an upcoming event is cancelled | Members who are going or waitlisted |
 
@@ -723,7 +724,9 @@ Firebase only allows text values in `data`, so `target` is a `NotificationTarget
 
 `NotificationSettings` follows Figma's "Settings / Notifications" screen, with only the switches whose notifications are sent today. `talks`, `mentors`, `content` and `jobs` join when their features send something. In Figma, `content` and `jobs` start off.
 
-**Open:** when reminders go out. Figma's settings offer "1 day + 1 hour", but its inbox shows "Meetup in 3 days", which is what the backend sends. The "Remind me" choice waits for that decision.
+A reminder's push expires when its title stops being true: at midnight in Nairobi for the day reminders, and when the event starts for the 1 hour one. After that, it is only in the inbox.
+
+**Open:** whether members can choose their reminders. Figma's settings have a "Remind me" choice of "1 day + 1 hour". Today everyone gets all four, and `meetupReminders` turns their pushes off together.
 
 ### Models
 
