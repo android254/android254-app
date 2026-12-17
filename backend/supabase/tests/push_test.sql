@@ -86,6 +86,17 @@ select public.finish_push((select id from claimed), 'SENT', array['token-shared'
 select is(pg_temp.status('ready'), 'SENT', 'a sent push is done');
 select is_empty($$select 1 from public.devices where token = 'token-shared'$$, 'a dead token is deleted');
 
+select pg_temp.notify('eeeeeeee-0000-0000-0000-000000000002', 'MEETUP_REMINDER', 'expired');
+select pg_temp.notify('eeeeeeee-0000-0000-0000-000000000002', 'MEETUP_REMINDER', 'in-time');
+update public.notifications set push_expires_at = now() where dedupe_key = 'expired';
+update public.notifications set push_expires_at = now() + interval '1 hour' where dedupe_key = 'in-time';
+select results_eq(
+  $$select expires_at from public.claim_pushes()$$,
+  $$values (now() + interval '1 hour')$$,
+  'a reminder is claimed with its expiry'
+);
+select is(pg_temp.status('expired'), 'SKIPPED', 'an expired reminder is skipped');
+
 insert into public.notification_settings (member_id, meetup_reminders, events)
 values ('eeeeeeee-0000-0000-0000-000000000002', false, true);
 select pg_temp.notify('eeeeeeee-0000-0000-0000-000000000002', 'MEETUP_REMINDER', 'reminder-off');

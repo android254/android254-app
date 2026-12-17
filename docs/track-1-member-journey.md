@@ -271,7 +271,7 @@ UI PRs attach light and dark screenshots from a real phone.
 - **Scope:** the inbox, and push deep links to events.
 - **First PR:** the backend, the inbox and the unread dot. It doesn't need Firebase.
 - **Second PR:** pushes, the permission request and notification settings. It depends on FCM/APNs (#5) and exports of the settings designs.
-- **Sent for now:** a reminder 3 days before an event, a move off the waitlist, and a cancelled event. Talk, mentor and content notifications come with those features.
+- **Sent for now:** reminders 1 week, 3 days, 1 day and 1 hour before an event, a move off the waitlist, and a cancelled event. Talk, mentor and content notifications come with those features.
 
 ## Before release
 

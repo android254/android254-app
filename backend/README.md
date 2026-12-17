@@ -164,13 +164,16 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 - `migrations/20261216130000_guest_upgrade.sql` builds a member from the GitHub identity as well as the user, because linking GitHub to a guest leaves the name, handle and photo on `auth.identities`.
 - `migrations/20261216140000_notifications.sql` adds `notifications` and what fills it:
   - Triggers on `rsvps` and `events` tell members about a waitlist spot or a cancelled event. If one fails, it logs a warning and the change still goes through.
-  - A daily `pg_cron` job, `meetup-reminders`, runs `create_meetup_reminders(day)` at 9:00 in Nairobi for events 3 days later. If a day was missed, run it by hand for that day: `select public.create_meetup_reminders('2027-01-21');`. Running it twice is safe.
+  - A daily `pg_cron` job, `meetup-reminders`, runs `create_meetup_reminders(day)` at 9:00 in Nairobi. If that morning's run was missed, run it by hand the same day: `select public.create_meetup_reminders('2027-01-21');`. Running it twice is safe.
   - To add a type, extend the `type` check, then insert through a function members can't call. Give each row a `dedupe_key` that stays the same when the sender runs again.
 - `migrations/20261217120000_push.sql` adds `devices`, `notification_settings` and each notification's `push_status`:
   - A `pg_cron` job, `send-pushes`, runs every minute. When a push is waiting, it calls the `push` function, which sends it through Firebase.
   - A push is skipped when the member turned that kind off, has no device, or it has waited for more than a day. A failed one is tried 5 times.
   - The job reads `push_sender_url` and `push_sender_secret` from the Vault. The function reads the same secret from `PUSH_SENDER_SECRET`, and the Firebase key from `FIREBASE_SERVICE_ACCOUNT`. A project without them sends nothing.
   - Never commit any of these.
+- `migrations/20261217130000_event_reminders.sql` sends reminders 1 week, 3 days, 1 day and 1 hour before an event:
+  - `create_meetup_reminders(day)` now covers the first three. A second job, `meetup-hour-reminders`, runs `create_hour_reminders()` every 5 minutes for events 50 to 60 minutes away.
+  - Each reminder has a `push_expires_at`, so a late push never says "Meetup in 1 hour" after the event began. Day reminders expire at midnight in Nairobi, and the hour reminder expires when the event starts. After that, the reminder is only in the inbox.
 - Production has no events yet. Add a real meetup with a data migration, reviewed in a PR. `seed.sql` holds sample events for the local stack and staging.
 
 **Files:** Supabase Storage isn't used. Images and other uploads will go to Cloudflare (R2 or Cloudflare Images), with only their URLs in the database. See `docs/architecture.md` → Decisions.

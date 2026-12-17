@@ -1,6 +1,13 @@
 export type ServiceAccount = { project_id: string; client_email: string; private_key: string };
 
-export type Push = { id: string; type: string; title: string; body: string; target: unknown };
+export type Push = {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  target: unknown;
+  expires_at: string | null;
+};
 
 export type SendResult = "SENT" | "DEAD_TOKEN" | "FAILED";
 
@@ -54,6 +61,14 @@ function isDeadToken(body: FirebaseError): boolean {
   );
 }
 
+function timeToLive(expiresAt: string | null): { ttl?: string } {
+  if (!expiresAt) {
+    return {};
+  }
+  const seconds = Math.floor((Date.parse(expiresAt) - Date.now()) / 1000);
+  return { ttl: `${Math.max(seconds, 0)}s` };
+}
+
 export async function sendPush(projectId: string, accessToken: string, token: string, push: Push): Promise<SendResult> {
   try {
     const response = await fetch(`https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`, {
@@ -65,7 +80,11 @@ export async function sendPush(projectId: string, accessToken: string, token: st
           notification: { title: push.title, body: push.body },
           data: { notificationId: push.id, type: push.type, target: JSON.stringify(push.target) },
           // The tag makes a push that is sent twice replace itself instead of showing twice.
-          android: { priority: "HIGH", notification: { channel_id: "events", tag: push.id } },
+          android: {
+            priority: "HIGH",
+            ...timeToLive(push.expires_at),
+            notification: { channel_id: "events", tag: push.id },
+          },
         },
       }),
     });
