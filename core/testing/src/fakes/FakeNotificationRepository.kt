@@ -4,6 +4,8 @@ import androidx.paging.PagingData
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.ids.NotificationId
 import ke.kotlinke.android254.core.domain.notifications.Notification
+import ke.kotlinke.android254.core.domain.notifications.models.NotificationCategoryDomain
+import ke.kotlinke.android254.core.domain.notifications.models.category
 import ke.kotlinke.android254.core.domain.repository.NotificationRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
@@ -36,7 +38,7 @@ class FakeNotificationRepository(
     private val list = MutableStateFlow(notifications)
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    override fun observeNotifications(): Flow<PagingData<Notification>> =
+    override fun observeNotifications(category: NotificationCategoryDomain?): Flow<PagingData<Notification>> =
         combine(session.state, list) { state, all -> state to all }
             .flatMapLatest { (state, all) ->
                 conditions.pager(
@@ -47,7 +49,11 @@ class FakeNotificationRepository(
                             null
                         }
                     },
-                    items = { all.sortedByDescending { it.createdAt } },
+                    items = {
+                        all
+                            .filter { category == null || it.type.category == category }
+                            .sortedByDescending { it.createdAt }
+                    },
                 )
             }
 
@@ -64,13 +70,13 @@ class FakeNotificationRepository(
                 },
         )
 
-    override suspend fun markRead(id: NotificationId): DomainResult<Unit> = conditions.call { markReadIfAllowed(id) }
+    override suspend fun markRead(id: NotificationId): DomainResult<Boolean> = conditions.call { markReadIfAllowed(id) }
 
-    override suspend fun markAllRead(): DomainResult<Unit> = conditions.call { markAllReadIfAllowed() }
+    override suspend fun markAllRead(): DomainResult<Boolean> = conditions.call { markAllReadIfAllowed() }
 
-    override suspend fun refresh(): DomainResult<Unit> = conditions.call { refreshIfAllowed() }
+    override suspend fun refresh(): DomainResult<Boolean> = conditions.call { refreshIfAllowed() }
 
-    private fun markReadIfAllowed(id: NotificationId): DomainResult<Unit> {
+    private fun markReadIfAllowed(id: NotificationId): DomainResult<Boolean> {
         if (session.signedInMemberId == null) {
             return DomainResult.Failure(DomainError.Unauthorized)
         }
@@ -86,21 +92,21 @@ class FakeNotificationRepository(
                 }
             }
         }
-        return DomainResult.Success(Unit)
+        return DomainResult.Success(true)
     }
 
-    private fun markAllReadIfAllowed(): DomainResult<Unit> {
+    private fun markAllReadIfAllowed(): DomainResult<Boolean> {
         if (session.signedInMemberId == null) {
             return DomainResult.Failure(DomainError.Unauthorized)
         }
         list.update { all -> all.map { it.copy(isRead = true) } }
-        return DomainResult.Success(Unit)
+        return DomainResult.Success(true)
     }
 
-    private fun refreshIfAllowed(): DomainResult<Unit> {
+    private fun refreshIfAllowed(): DomainResult<Boolean> {
         if (session.signedInMemberId == null) {
             return DomainResult.Failure(DomainError.Unauthorized)
         }
-        return DomainResult.Success(Unit)
+        return DomainResult.Success(true)
     }
 }

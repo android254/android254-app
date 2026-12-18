@@ -25,11 +25,11 @@ import ke.kotlinke.android254.core.network.events.EventsApi
 import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -125,19 +125,22 @@ class OfflineFirstEventRepository(
      */
     override fun observeSessions(eventId: EventId): Flow<List<Session>> =
         channelFlow {
-            val fetched = CompletableDeferred<Unit>()
-            launch {
-                sessionDao
-                    .observeSessions(eventId.value)
-                    .map { rows -> rows.map { it.toDomain() } }
-                    .filter { it.isNotEmpty() || fetched.isCompleted }
-                    .collect { send(it) }
-            }
-            launch {
-                storeSessions(eventId.value)
-                fetched.complete(Unit)
-                send(sessionDao.observeSessions(eventId.value).first().map { it.toDomain() })
-            }
+            val sessions = sessionDao.observeSessions(eventId.value).map { rows -> rows.map { it.toDomain() } }
+            val cacheRead = CompletableDeferred<Unit>()
+            val cached =
+                launch {
+                    sessions.collect { list ->
+                        if (list.isNotEmpty()) {
+                            send(list)
+                        }
+                        cacheRead.complete(Unit)
+                    }
+                }
+            cacheRead.await()
+            storeSessions(eventId.value)
+            // A new read after the fetch, because the first one may still hold an empty list from before it.
+            cached.cancelAndJoin()
+            sessions.collect { send(it) }
         }.distinctUntilChanged()
 
     override fun observeSession(id: SessionId): Flow<DomainResult<Session>> =

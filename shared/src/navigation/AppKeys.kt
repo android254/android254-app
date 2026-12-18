@@ -12,6 +12,12 @@ import ke.kotlinke.android254.feature.events.api.EventDetailKey
 import ke.kotlinke.android254.feature.events.api.SessionDetailKey
 import ke.kotlinke.android254.feature.events.api.TicketKey
 import ke.kotlinke.android254.feature.home.api.HomeKey
+import ke.kotlinke.android254.feature.notifications.api.NotificationsKey
+import ke.kotlinke.android254.feature.profile.api.EditProfileKey
+import ke.kotlinke.android254.feature.profile.api.MentorshipsKey
+import ke.kotlinke.android254.feature.profile.api.NotificationSettingsKey
+import ke.kotlinke.android254.feature.profile.api.ProfileKey
+import ke.kotlinke.android254.feature.profile.api.SettingsKey
 import ke.kotlinke.android254.feature.talks.api.PanelInviteKey
 import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
 import ke.kotlinke.android254.feature.talks.api.TalkDetailsKey
@@ -29,11 +35,6 @@ sealed interface AppKey : NavKey
 
 /** Community's root: the list pane of a list-detail scene, beside an open job's detail from 600dp. */
 @Serializable data object CommunityRoot : AppKey, ListPaneKey
-
-@Serializable data object ProfileRoot : AppKey
-
-/** The app-wide Notifications destination. */
-@Serializable data object NotificationsKey : AppKey
 
 @Serializable data class PlaceholderDetail(
     val tab: TopLevelDestination,
@@ -61,7 +62,7 @@ val appRootKeys: Map<TopLevelDestination, NavKey> =
         TopLevelDestination.Home to HomeKey,
         TopLevelDestination.Events to EventsRoot,
         TopLevelDestination.Community to CommunityRoot,
-        TopLevelDestination.Profile to ProfileRoot,
+        TopLevelDestination.Profile to ProfileKey,
     )
 
 /**
@@ -73,8 +74,6 @@ val appKeyRegistration =
     NavKeyRegistration {
         subclass(EventsRoot::class, EventsRoot.serializer())
         subclass(CommunityRoot::class, CommunityRoot.serializer())
-        subclass(ProfileRoot::class, ProfileRoot.serializer())
-        subclass(NotificationsKey::class, NotificationsKey.serializer())
         subclass(PlaceholderDetail::class, PlaceholderDetail.serializer())
         subclass(PlaceholderSupporting::class, PlaceholderSupporting.serializer())
         subclass(PlaceholderSheet::class, PlaceholderSheet.serializer())
@@ -95,7 +94,11 @@ fun screenName(key: NavKey): String =
         HomeKey -> "Home"
         EventsRoot -> "Events"
         CommunityRoot -> "Community"
-        ProfileRoot -> "Profile"
+        ProfileKey -> "Profile"
+        EditProfileKey -> "EditProfile"
+        MentorshipsKey -> "Mentorships"
+        SettingsKey -> "Settings"
+        NotificationSettingsKey -> "NotificationSettings"
         NotificationsKey -> "Notifications"
         is PlaceholderDetail -> "${key.tab.name}Detail"
         is PlaceholderSupporting -> "${key.tab.name}Supporting"

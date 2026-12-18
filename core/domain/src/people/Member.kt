@@ -24,6 +24,9 @@ import kotlinx.datetime.LocalDate
  * @property openToWork whether the member is looking for work, which shows on their profile.
  * @property joinedOn the date the member joined, in EAT.
  * @property isOrganiser whether the member can check people in at events.
+ * @property location where the member is based, in their own words, or null.
+ * @property showInNetwork whether others can find the member in search.
+ * @property openToCollaborate whether the member shows as open to collaborate.
  */
 data class Member(
     val id: MemberId,
@@ -41,6 +44,9 @@ data class Member(
     val openToWork: Boolean,
     val joinedOn: LocalDate,
     val isOrganiser: Boolean = false,
+    val location: String? = null,
+    val showInNetwork: Boolean = true,
+    val openToCollaborate: Boolean = false,
 )
 
 /**

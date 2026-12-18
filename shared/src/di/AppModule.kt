@@ -11,20 +11,34 @@ import ke.kotlinke.android254.core.network.NetworkConfig
 import ke.kotlinke.android254.core.network.auth.models.SupabaseConfig
 import ke.kotlinke.android254.core.network.di.networkModule
 import ke.kotlinke.android254.core.platform.di.platformModule
+import ke.kotlinke.android254.core.platform.push.NoPushTokenSource
 import ke.kotlinke.android254.core.platform.push.PushTokenRegistration
+import ke.kotlinke.android254.core.platform.push.PushTokenSource
+import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.feature.checkin.impl.checkInModule
 import ke.kotlinke.android254.feature.community.impl.communityModule
 import ke.kotlinke.android254.feature.events.impl.eventsModule
 import ke.kotlinke.android254.feature.home.impl.homeModule
 import ke.kotlinke.android254.feature.jobs.impl.jobsModule
+import ke.kotlinke.android254.feature.notifications.api.NotificationDestinations
+import ke.kotlinke.android254.feature.notifications.impl.notificationsModule
 import ke.kotlinke.android254.feature.onboarding.impl.onboardingModule
 import ke.kotlinke.android254.feature.people.impl.peopleModule
+import ke.kotlinke.android254.feature.profile.api.ProfileDebugLinks
+import ke.kotlinke.android254.feature.profile.impl.profileModule
+import ke.kotlinke.android254.feature.talks.api.PanelInviteKey
 import ke.kotlinke.android254.feature.talks.impl.talksModule
+import ke.kotlinke.android254.navigation.DebugMenuKey
 import ke.kotlinke.android254.navigation.DeepLinkInbox
 import ke.kotlinke.android254.navigation.appKeyRegistration
+import ke.kotlinke.android254.navigation.notifications.NotificationDestinationsImpl
+import ke.kotlinke.android254.navigation.notifications.viewmodel.UnreadNotificationsViewModel
 import ke.kotlinke.android254.navigation.placeholderNavigationModule
+import ke.kotlinke.android254.navigation.push.PushInbox
+import ke.kotlinke.android254.navigation.push.viewmodel.TappedPushViewModel
 import ke.kotlinke.android254.navigation.root.viewmodel.RootGateViewModel
 import ke.kotlinke.android254.sync.NoOpSyncManager
+import ke.kotlinke.android254.theme.viewmodel.AppThemeViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -46,28 +60,43 @@ val appModule =
         includes(checkInModule)
         includes(eventsModule)
         includes(jobsModule)
+        includes(notificationsModule)
         includes(peopleModule)
+        includes(profileModule)
         includes(talksModule)
         includes(onboardingModule)
         includes(networkModule, localModule, dataModule, platformModule())
         includes(repositoryModule)
         // Lambda: the base URL is derived from the Supabase URL, which no constructor reference can do.
         single { NetworkConfig(baseUrl = BackendConfig.functionsUrl(get<SupabaseConfig>().url)) }
-        // Lambda: platform modules bind the source; with none, or no file, it falls back to constants.
-        single {
-            getOrNull<SupabaseConfigSource>()?.load()
-                ?: SupabaseConfig(url = BackendConfig.SUPABASE_URL, publishableKey = BackendConfig.SUPABASE_PUBLISHABLE_KEY)
-        }
+        // Lambda: platform modules bind the source; with none, or no file, it falls back to the placeholder.
+        single { getOrNull<SupabaseConfigSource>()?.load() ?: BackendConfig.placeholderSupabaseConfig }
         single(named("appName")) { "Android254" }
         single { DeepLinkInbox() }
+        singleOf(::PushInbox)
+        viewModelOf(::TappedPushViewModel)
         viewModelOf(::RootGateViewModel)
-        // Lambda: a constant, so no reference can supply it. Platform modules override it with the real flag.
-        single { BuildFlags(isDebug = false) }
+        viewModelOf(::AppThemeViewModel)
+        viewModelOf(::UnreadNotificationsViewModel)
+        singleOf(::NotificationDestinationsImpl) { bind<NotificationDestinations>() }
+        // Android's module overrides this. iOS can't: a second BuildFlags declaration in this module breaks the native build.
+        singleOf(::defaultBuildFlags)
+        singleOf(::profileDebugLinks)
         // No-op until a platform module overrides it with the real implementation.
         single<Analytics> { NoOpAnalytics }
         // No-op until a platform module overrides it with the background sync.
         singleOf(::NoOpSyncManager) { bind<SyncManager>() }
         navKeys("app", appKeyRegistration)
+    }
+
+internal fun profileDebugLinks(buildFlags: BuildFlags): ProfileDebugLinks =
+    if (buildFlags.isDebug) {
+        ProfileDebugLinks(
+            debugMenu = DebugMenuKey,
+            panelInvite = PanelInviteKey(Fixtures.panelInvitationForMe.submissionId.value),
+        )
+    } else {
+        ProfileDebugLinks()
     }
 
 /** Process-wide, so push registration outlives the caller of [initKoin]. */
@@ -77,12 +106,14 @@ private val pushRegistrationScope = CoroutineScope(SupervisorJob() + Dispatchers
  * Starts Koin with [appModule], then [platformModules]. A platform module can override a binding
  * from [appModule], such as `Analytics`, because it is loaded later. Safe to call again: it only
  * starts Koin when it isn't running yet. On that first start it also launches push token
- * registration once, on a process-wide scope.
+ * registration once, on a process-wide scope, when the build has push set up.
  */
 fun initKoin(platformModules: List<Module> = emptyList()) {
     if (KoinPlatformTools.defaultContext().getOrNull() == null) {
         val koin = startKoin { modules(listOf(appModule) + platformModules) }.koin
-        val registration = koin.get<PushTokenRegistration>()
-        pushRegistrationScope.launch { registration.run() }
+        if (koin.get<PushTokenSource>() != NoPushTokenSource) {
+            val registration = koin.get<PushTokenRegistration>()
+            pushRegistrationScope.launch { registration.run() }
+        }
     }
 }

@@ -4,6 +4,8 @@ import ke.kotlinke.android254.core.network.auth.AuthApi
 import ke.kotlinke.android254.core.network.auth.AuthApiImpl
 import ke.kotlinke.android254.core.network.auth.ExchangeCode
 import ke.kotlinke.android254.core.network.auth.ExchangeCodeImpl
+import ke.kotlinke.android254.core.network.auth.GetGithubLinkUrl
+import ke.kotlinke.android254.core.network.auth.GetGithubLinkUrlImpl
 import ke.kotlinke.android254.core.network.auth.GetGithubSignInUrl
 import ke.kotlinke.android254.core.network.auth.GetGithubSignInUrlImpl
 import ke.kotlinke.android254.core.network.auth.RefreshSession
@@ -23,6 +25,7 @@ internal val authNetworkModule: Module =
     module {
         singleOf(::AuthClientImpl) { bind<AuthClient>() }
         singleOf(::GetGithubSignInUrlImpl) { bind<GetGithubSignInUrl>() }
+        singleOf(::GetGithubLinkUrlImpl) { bind<GetGithubLinkUrl>() }
         singleOf(::ExchangeCodeImpl) { bind<ExchangeCode>() }
         singleOf(::SignInAnonymouslyImpl) { bind<SignInAnonymously>() }
         singleOf(::SignOutImpl) { bind<SignOut>() }

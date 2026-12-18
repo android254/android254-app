@@ -5,6 +5,8 @@ import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.TopicId
 import ke.kotlinke.android254.core.domain.people.Topic
 import ke.kotlinke.android254.core.domain.people.TrendingTopic
+import ke.kotlinke.android254.core.domain.people.sameTopicName
+import ke.kotlinke.android254.core.domain.people.topicName
 import ke.kotlinke.android254.core.domain.repository.TopicRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
@@ -18,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 
 /**
  * An in-memory [TopicRepository]. The catalogue and trending topics are public; the viewer's own topics need a
@@ -46,7 +49,7 @@ class FakeTopicRepository(
     override fun observeTopics(): Flow<List<Topic>> =
         conditions.read(
             whenFailed = { emptyList() },
-            source = topicList.map { list -> list.sortedBy { it.name } },
+            source = topicList.map { list -> list.filterNot { it.isCustom }.sortedBy { it.name } },
         )
 
     override fun observeMyTopics(): Flow<List<Topic>> =
@@ -75,9 +78,15 @@ class FakeTopicRepository(
                 ),
         )
 
-    override suspend fun setMyTopics(ids: List<TopicId>): DomainResult<Unit> = conditions.call { setMyTopicsIfAllowed(ids) }
+    override suspend fun setMyTopics(
+        ids: List<TopicId>,
+        newTopics: List<String>,
+    ): DomainResult<Unit> = conditions.call { setMyTopicsIfAllowed(ids, newTopics) }
 
-    private fun setMyTopicsIfAllowed(ids: List<TopicId>): DomainResult<Unit> {
+    private fun setMyTopicsIfAllowed(
+        ids: List<TopicId>,
+        newTopics: List<String>,
+    ): DomainResult<Unit> {
         if (session.signedInMemberId == null) {
             return DomainResult.Failure(DomainError.Unauthorized)
         }
@@ -85,7 +94,21 @@ class FakeTopicRepository(
         if (ids.any { it !in known }) {
             return DomainResult.Failure(DomainError.Validation(field = "topicIds", reason = "An unknown topic was selected."))
         }
-        mySelection.value = ids
+        val names =
+            newTopics.map { text ->
+                when (val name = topicName(text)) {
+                    is DomainResult.Success -> name.value
+                    is DomainResult.Failure -> return DomainResult.Failure(name.error)
+                }
+            }
+        val selection = ids + names.map { findOrCreate(it).id }
+        mySelection.value = selection.distinct()
+        topicList.update { all -> all.filter { !it.isCustom || it.id in selection } }
         return DomainResult.Success(Unit)
     }
+
+    private fun findOrCreate(name: String): Topic =
+        topicList.value.firstOrNull { sameTopicName(it.name, name) }
+            ?: Topic(id = TopicId("topic-custom-${name.lowercase()}"), name = name, isCustom = true)
+                .also { created -> topicList.update { it + created } }
 }

@@ -1,20 +1,32 @@
 import { invalid, json, notFound, readJson } from "../_shared/http.ts";
+import { nextCursor, readPage } from "../_shared/paging.ts";
 import { chapterExists, loadMe, topicColumns, topicJson } from "../_shared/people.ts";
 import { type Params, serveEndpoints } from "../_shared/router.ts";
 import { failOn, type MemberContext, requireMember } from "../_shared/supabase.ts";
 
 const linkTypes = new Set(["GITHUB", "LINKEDIN", "X", "WEBSITE", "OTHER"]);
 const maxTopics = 50;
+const maxNewTopics = 10;
+const maxNotifications = 50;
+const uuidPattern = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const validationErrorCode = "AN422";
 
 serveEndpoints("me", [
   { method: "GET", path: "/me", handler: getMyProfile },
   { method: "PUT", path: "/me", handler: updateMyProfile },
+  { method: "DELETE", path: "/me", handler: deleteMyAccount },
   { method: "PUT", path: "/me/home-chapter", handler: setMyHomeChapter },
   { method: "PUT", path: "/me/chapters/:chapterId/follow", handler: followChapter },
   { method: "DELETE", path: "/me/chapters/:chapterId/follow", handler: unfollowChapter },
   { method: "GET", path: "/me/topics", handler: listMyTopics },
   { method: "PUT", path: "/me/topics", handler: replaceMyTopics },
   { method: "PUT", path: "/me/onboarding", handler: markOnboardingComplete },
+  { method: "GET", path: "/me/activity", handler: getMyActivity },
+  { method: "GET", path: "/me/notifications", handler: listMyNotifications },
+  { method: "POST", path: "/me/notifications/read-all", handler: markAllNotificationsRead },
+  { method: "POST", path: "/me/notifications/:id/read", handler: markNotificationRead },
+  { method: "GET", path: "/me/notification-settings", handler: getMyNotificationSettings },
+  { method: "PUT", path: "/me/notification-settings", handler: updateMyNotificationSettings },
 ]);
 
 async function signedInMember(req: Request): Promise<MemberContext> {
@@ -46,10 +58,21 @@ async function updateMyProfile(req: Request) {
       bio: optionalText(body, "bio", 1000),
       links: profileLinks(body),
       open_to_work: body.openToWork ?? false,
+      ...(body.location === undefined ? {} : { location: optionalText(body, "location", 80) }),
+      ...optionalFlag(body, "showInNetwork", "show_in_network"),
+      ...optionalFlag(body, "openToCollaborate", "open_to_collaborate"),
+      ...optionalFlag(body, "acceptsMentees", "accepts_mentees"),
     })
     .eq("id", memberId);
   failOn(error);
   return json(await loadMe(client, memberId));
+}
+
+async function deleteMyAccount(req: Request) {
+  const { client } = await requireMember(req);
+  const { error } = await client.rpc("delete_my_account");
+  failOn(error);
+  return new Response(null, { status: 204 });
 }
 
 async function setMyHomeChapter(req: Request) {
@@ -98,9 +121,14 @@ async function listMyTopics(req: Request) {
 
 async function replaceMyTopics(req: Request) {
   const { client, memberId } = await signedInMember(req);
-  const ids = (await readJson(req)).topicIds;
+  const body = await readJson(req);
+  const ids = body.topicIds;
   if (!Array.isArray(ids) || ids.some((id) => typeof id !== "string") || ids.length > maxTopics) {
     throw invalid("topicIds", `topicIds must be a list of at most ${maxTopics} topic IDs.`);
+  }
+  const newTopics = body.newTopics ?? [];
+  if (!Array.isArray(newTopics) || newTopics.some((name) => typeof name !== "string") || newTopics.length > maxNewTopics) {
+    throw invalid("newTopics", `newTopics must be a list of at most ${maxNewTopics} names.`);
   }
   const unique = [...new Set(ids as string[])];
   if (unique.length > 0) {
@@ -110,7 +138,10 @@ async function replaceMyTopics(req: Request) {
       throw invalid("topicIds", "An unknown topic was selected.");
     }
   }
-  const { error } = await client.rpc("set_my_topics", { p_topic_ids: unique });
+  const { error } = await client.rpc("set_my_topics", { p_topic_ids: unique, p_new_topics: newTopics });
+  if (error?.code === validationErrorCode) {
+    throw invalid(error.details, error.message);
+  }
   failOn(error);
   return json(await loadMe(client, memberId));
 }
@@ -124,6 +155,115 @@ async function markOnboardingComplete(req: Request) {
     .is("onboarding_completed_at", null);
   failOn(error);
   return json(await loadMe(client, memberId));
+}
+
+async function getMyActivity(req: Request) {
+  const { client, memberId } = await signedInMember(req);
+  const [badges, earned] = await Promise.all([
+    client.from("badges").select("id, name, locked_text, earned_text, icon").order("position"),
+    client.from("member_badges").select("badge_id, earned_at").eq("member_id", memberId),
+  ]);
+  failOn(badges.error);
+  failOn(earned.error);
+  const earnedAt = new Map((earned.data ?? []).map((row) => [row.badge_id, new Date(row.earned_at).toISOString()]));
+  // Check-ins and mentorship have no tables yet, so nothing has been recorded for any member.
+  return json({
+    season: Number(new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "Africa/Nairobi" }).format(new Date())),
+    meetupsAttended: 0,
+    sessionsAttended: 0,
+    topicsExplored: 0,
+    topicCounts: [],
+    mentorship: { mentorCount: 0, requestCount: 0 },
+    badges: (badges.data ?? []).map((badge) => ({
+      id: badge.id,
+      name: badge.name,
+      description: earnedAt.has(badge.id) ? badge.earned_text : badge.locked_text,
+      icon: badge.icon,
+      earnedAt: earnedAt.get(badge.id) ?? null,
+    })),
+  });
+}
+
+async function listMyNotifications(req: Request) {
+  const { client, memberId } = await signedInMember(req);
+  const page = readPage(new URL(req.url).searchParams, maxNotifications);
+  const { data, error } = await client
+    .from("notifications")
+    .select("id, type, title, body, target, read_at, created_at")
+    .eq("member_id", memberId)
+    .order("created_at", { ascending: false })
+    .order("id")
+    .range(page.offset, page.offset + page.limit);
+  failOn(error);
+  const rows = data ?? [];
+  return json({
+    items: rows.slice(0, page.limit).map((row) => ({
+      id: row.id,
+      type: row.type,
+      title: row.title,
+      body: row.body,
+      createdAt: new Date(row.created_at).toISOString(),
+      isRead: row.read_at !== null,
+      target: row.target,
+    })),
+    nextCursor: nextCursor(page, rows.length),
+  });
+}
+
+async function markNotificationRead(req: Request, { id }: Params) {
+  const { client, memberId } = await signedInMember(req);
+  if (!uuidPattern.test(id)) {
+    throw notFound("No notification with that ID.");
+  }
+  const { data, error } = await client
+    .from("notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("member_id", memberId)
+    .select("id");
+  failOn(error);
+  if ((data ?? []).length === 0) {
+    throw notFound("No notification with that ID.");
+  }
+  return new Response(null, { status: 204 });
+}
+
+async function markAllNotificationsRead(req: Request) {
+  const { client, memberId } = await signedInMember(req);
+  const { error } = await client
+    .from("notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("member_id", memberId)
+    .is("read_at", null);
+  failOn(error);
+  return new Response(null, { status: 204 });
+}
+
+async function getMyNotificationSettings(req: Request) {
+  const { client, memberId } = await signedInMember(req);
+  const { data, error } = await client
+    .from("notification_settings")
+    .select("meetup_reminders, events")
+    .eq("member_id", memberId)
+    .maybeSingle();
+  failOn(error);
+  return json({ meetupReminders: data?.meetup_reminders ?? true, events: data?.events ?? true });
+}
+
+async function updateMyNotificationSettings(req: Request) {
+  const { client, memberId } = await signedInMember(req);
+  const { meetupReminders, events } = await readJson(req);
+  if (typeof meetupReminders !== "boolean") {
+    throw invalid("meetupReminders", "meetupReminders must be true or false.");
+  }
+  if (typeof events !== "boolean") {
+    throw invalid("events", "events must be true or false.");
+  }
+  const { error } = await client
+    .from("notification_settings")
+    .upsert({ member_id: memberId, meetup_reminders: meetupReminders, events, updated_at: new Date().toISOString() });
+  failOn(error);
+  return json({ meetupReminders, events });
 }
 
 async function requireChapter(client: MemberContext["client"], chapterId: string) {
@@ -145,6 +285,17 @@ function optionalText(body: Record<string, unknown>, field: string, max: number)
     throw invalid(field, `${field} can be at most ${max} characters.`);
   }
   return trimmed.length === 0 ? null : trimmed;
+}
+
+function optionalFlag(body: Record<string, unknown>, field: string, column: string): Record<string, boolean> {
+  const value = body[field];
+  if (value === undefined) {
+    return {};
+  }
+  if (typeof value !== "boolean") {
+    throw invalid(field, `${field} must be true or false.`);
+  }
+  return { [column]: value };
 }
 
 function profileLinks(body: Record<string, unknown>) {

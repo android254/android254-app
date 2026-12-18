@@ -18,7 +18,7 @@ description: Run the Maestro screenshot flows on a real phone with scripts/scree
 1. **Find the device:** run `adb devices -l` and pass `-d <serial>` to everything. ANDROID_SERIAL is ignored.
 2. **Phone state** (the user does this):
    - **Unlocked**, with the screen on. A locked screen makes every flow fail at its first step with Home not found, and the failure shot shows the lock screen. The script wakes the screen and dismisses a swipe keyguard, but it can't get past a PIN.
-   - **Plugged in**, with **Developer options → Stay awake** on (`stay_on_while_plugged_in` = 7). The user keeps it on permanently, so the screen never sleeps between runs. The script also forces it on during a run and restores the saved value afterwards.
+   - **Plugged in.** The script turns **Stay awake** on (`stay_on_while_plugged_in` = 7) during a run and restores the saved value afterwards. Between runs the screen sleeps as usual, so ask the user to unlock the phone before each run.
    - The phone isn't being used, and Oh My Android isn't driving it.
    - **OnePlus and OPPO phones** refuse `settings put` over adb ("not granted WRITE_SETTINGS"), so the script stops at the first font change. The user can turn on "Disable permission monitoring" in Developer options, or use an emulator. Don't work around it.
    - Every flow that uses `launch-home` **clears the app's data**. Tell the user before running on their own phone.
@@ -39,9 +39,9 @@ description: Run the Maestro screenshot flows on a real phone with scripts/scree
 
 ```sh
 S=<serial>
-# Stay awake (the user keeps it at 7; never leave it at 0)
-adb -s $S shell settings put global stay_on_while_plugged_in 7
+# Stay awake: note the value first, and put it back when done
 adb -s $S shell settings get global stay_on_while_plugged_in
+adb -s $S shell settings put global stay_on_while_plugged_in 7
 # Do Not Disturb: save first, then restore with the mapping 0→off, 1→priority, 2→on, 3→alarms
 ZEN=$(adb -s $S shell settings get global zen_mode | tr -d '\r')
 adb -s $S shell cmd notification set_dnd on
@@ -92,7 +92,7 @@ Whenever a run is going (when it starts, at every check-in or answer, when anyth
   ```
   adb -s <serial> shell cmd uimode night
   adb -s <serial> shell settings get system font_scale
-  adb -s <serial> shell settings get global stay_on_while_plugged_in   # stays 7
+  adb -s <serial> shell settings get global stay_on_while_plugged_in   # same as before the run
   adb -s <serial> shell settings get global zen_mode
   adb -s <serial> shell settings list global | grep -E "animation_scale|animator"
   ```
@@ -146,5 +146,5 @@ Assertion-only feature tests live apart in `.maestro/tests/` (run with `maestro 
 
 - **Look at every shot before sharing.** Heads-up notifications showed real people's names and messages before DND was added. Reshoot any affected frame. Status-bar icons are fine.
 - **Contact sheets (the standard for every feature PR):** build them with `scripts/contact-sheets.sh --in <screenshots out> --device "Pixel Fold, folded (phone)"` (and again with the unfolded `--out` folder and `"Pixel Fold, unfolded"`). One JPEG per flow, under 2 MB: the title is "<Flow> · <device>", columns are steps ("4 · Saved card", from `04-saved-card.png`; override one with `--label "4=…"` alongside `--flow`), rows are light 1.0, dark 1.0, light 2.0, dark 2.0, and `--note` adds footnotes. Sheets land in `<out>/contact-sheets/<flow>.jpg`. Pillow comes from a cached venv outside the repo; don't hand-roll Pillow code. In the PR, put the sheets under "📱 Screenshots / recordings", one bold heading per flow and posture, each with a `<!-- drag <file> here -->` placeholder.
-- **`gh` can't upload images.** Open the folder in Finder (`open <dir>`) so the user can drag the sheets into the PR description or comment. Put `<!-- drag <file> here -->` placeholders in the PR body.
+- **Uploading the sheets:** recent `gh` versions can (seen in 2.103.3). Write `![<alt>](./settings.jpg)` in the PR body and pass `--attach <path to settings.jpg>` to `gh pr create` or `gh pr comment`, which swaps in the uploaded address. If `gh pr create --help` doesn't list `--attach`, open the folder in Finder (`open <dir>`) so the user can drag the sheets in, and put `<!-- drag <file> here -->` placeholders in the PR body.
 - **This branch stacks on another PR,** so check `git log origin/main..HEAD` before opening one and target the parent branch if needed.

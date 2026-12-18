@@ -22,6 +22,7 @@ data class SupabaseSessionDto(
             expiresAt = expiresAt?.let(Instant::fromEpochSeconds) ?: (now + expiresIn.seconds),
             memberId = user.id,
             isAnonymous = user.isAnonymous,
+            email = user.email?.ifBlank { null },
         )
 }
 
@@ -29,4 +30,5 @@ data class SupabaseSessionDto(
 data class SupabaseUserDto(
     val id: String,
     @SerialName("is_anonymous") val isAnonymous: Boolean = false,
+    val email: String? = null,
 )

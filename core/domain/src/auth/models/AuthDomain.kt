@@ -9,5 +9,6 @@ sealed interface AuthDomain {
 
     data class SignedIn(
         val memberId: MemberId,
+        val email: String? = null,
     ) : AuthDomain
 }

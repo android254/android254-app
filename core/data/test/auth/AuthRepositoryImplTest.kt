@@ -5,10 +5,12 @@ import ke.kotlinke.android254.core.data.auth.pkce.PkceGenerator
 import ke.kotlinke.android254.core.data.support.InMemorySecureStorage
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.ids.MemberId
+import ke.kotlinke.android254.core.domain.notifications.PushTokenRegistrar
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.network.auth.AuthApi
 import ke.kotlinke.android254.core.network.auth.ExchangeCode
+import ke.kotlinke.android254.core.network.auth.GetGithubLinkUrl
 import ke.kotlinke.android254.core.network.auth.GetGithubSignInUrl
 import ke.kotlinke.android254.core.network.auth.InMemoryTokenStore
 import ke.kotlinke.android254.core.network.auth.SignInAnonymously
@@ -31,6 +33,7 @@ class AuthRepositoryImplTest {
     private val api = FakeAuthApi()
     private val tokenStore = InMemoryTokenStore()
     private val cleaner = CountingCleaner()
+    private val registrar = RecordingRegistrar()
     private val repository =
         AuthRepositoryImpl(
             authApi = api,
@@ -38,6 +41,7 @@ class AuthRepositoryImplTest {
             secureStorage = InMemorySecureStorage(),
             pkceGenerator = FixedPkce,
             viewerDataCleaner = cleaner,
+            pushTokenRegistrar = registrar,
         )
 
     @Test
@@ -68,6 +72,24 @@ class AuthRepositoryImplTest {
             assertEquals(DomainResult.Success(true), result)
             assertEquals(listOf("code-1" to "verifier-1"), api.exchanges)
             assertEquals(AuthDomain.SignedIn(MemberId("member-1")), repository.auth.first())
+        }
+
+    @Test
+    fun `a guest who links GitHub becomes a member with the same id`() =
+        runTest {
+            tokenStore.save(guestTokens)
+            api.exchangeResult = NetworkResult.Success(guestTokens.copy(isAnonymous = false))
+
+            val url = repository.githubLinkUrl()
+            val result = repository.completeGithubSignIn("code-1")
+
+            assertEquals(
+                DomainResult.Success("https://auth.test/link?redirect_to=android254://auth/callback&challenge=challenge-1"),
+                url,
+            )
+            assertEquals(DomainResult.Success(true), result)
+            assertEquals(listOf("code-1" to "verifier-1"), api.exchanges)
+            assertEquals(AuthDomain.SignedIn(MemberId("guest-1")), repository.auth.first())
         }
 
     @Test
@@ -164,6 +186,26 @@ class AuthRepositoryImplTest {
         }
 
     @Test
+    fun `signing out removes the phone while the session still works`() =
+        runTest {
+            tokenStore.save(memberTokens)
+
+            repository.signOut()
+
+            assertEquals(listOf<String?>("access-member-1"), registrar.sessionsAtRemoval)
+        }
+
+    @Test
+    fun `signing out succeeds when the phone can't be removed`() =
+        runTest {
+            tokenStore.save(memberTokens)
+            registrar.result = DomainResult.Failure(DomainError.Unknown(null))
+
+            assertEquals(DomainResult.Success(true), repository.signOut())
+            assertEquals(AuthDomain.SignedOut, repository.auth.first())
+        }
+
+    @Test
     fun `signing out while signed out calls nothing`() =
         runTest {
             assertEquals(DomainResult.Success(true), repository.signOut())
@@ -190,12 +232,26 @@ class AuthRepositoryImplTest {
         override fun generate() = Pkce(verifier = "verifier-1", challenge = "challenge-1")
     }
 
+    private inner class RecordingRegistrar : PushTokenRegistrar {
+        val sessionsAtRemoval = mutableListOf<String?>()
+        var result: DomainResult<Boolean> = DomainResult.Success(true)
+
+        override suspend fun register(token: String): DomainResult<Boolean> = result
+
+        override suspend fun unregister(): DomainResult<Boolean> {
+            sessionsAtRemoval += tokenStore.tokens.value?.accessToken
+            return result
+        }
+    }
+
     private class CountingCleaner : ViewerDataCleaner {
         var clears = 0
 
         override suspend fun clear() {
             clears++
         }
+
+        override suspend fun clearAccount(memberId: String) = clear()
     }
 
     private class FakeAuthApi : AuthApi {
@@ -208,6 +264,10 @@ class AuthRepositoryImplTest {
         override val getGithubSignInUrl =
             GetGithubSignInUrl { redirectTo, codeChallenge ->
                 NetworkResult.Success("https://auth.test/authorize?redirect_to=$redirectTo&challenge=$codeChallenge")
+            }
+        override val getGithubLinkUrl =
+            GetGithubLinkUrl { redirectTo, codeChallenge ->
+                NetworkResult.Success("https://auth.test/link?redirect_to=$redirectTo&challenge=$codeChallenge")
             }
         override val exchangeCode =
             ExchangeCode { authCode, codeVerifier ->

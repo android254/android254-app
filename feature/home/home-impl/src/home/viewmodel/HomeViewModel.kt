@@ -10,6 +10,7 @@ import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.people.Chapter
 import ke.kotlinke.android254.core.domain.people.ChapterKind
 import ke.kotlinke.android254.core.domain.people.firstName
+import ke.kotlinke.android254.core.domain.people.observeShownChapter
 import ke.kotlinke.android254.core.domain.repository.ChapterRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.repository.JobFilters
@@ -281,7 +282,7 @@ class HomeViewModel(
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeChapterFeed() {
         viewModelScope.launch {
-            attempts.flatMapLatest { shownChapter() }.collectLatest { chapter ->
+            attempts.flatMapLatest { chapterRepository.observeShownChapter() }.collectLatest { chapter ->
                 chapter.onSuccess { showChapter(it) }
                 chapter.onFailure { setState { copy(loading = false, failed = true) } }
                 chapter.getOrNull()?.let { observeChapter(it.id) }
@@ -292,13 +293,6 @@ class HomeViewModel(
     private fun showChapter(chapter: Chapter) {
         setState { copy(chapterName = chapter.name) }
     }
-
-    private fun shownChapter(): Flow<DomainResult<Chapter>> =
-        combine(chapterRepository.observeHomeChapter(), chapterRepository.observeChapters()) { home, chapters ->
-            home.getOrNull()?.let { DomainResult.Success(it) }
-                ?: chapters.minByOrNull { it.name }?.let { DomainResult.Success(it) }
-                ?: home
-        }.distinctUntilChanged()
 
     private suspend fun observeChapter(chapterId: ChapterId) =
         coroutineScope {

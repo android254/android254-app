@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -30,7 +31,9 @@ import org.jetbrains.compose.resources.painterResource
 /**
  * The trailing content of a [SettingsRow], as in Figma's SettingsRow.
  *
- * - [Switch]: a switch that turns a setting on or off. The whole row toggles, so the switch is display-only.
+ * - [Switch]: a switch that turns a setting on or off. The whole row toggles, so the switch is display-only. With `enabled`
+ *   false the whole row fades and can't be toggled.
+ * - [None]: nothing, for a row that only shows information.
  * - [Chevron]: the row opens a sub-screen or sheet.
  * - [Value]: the current choice in primary, with a chevron, such as "Theme: System".
  * - [External]: the row opens a browser.
@@ -42,7 +45,10 @@ sealed interface SettingsRowTrailing {
     data class Switch(
         val checked: Boolean,
         val onCheckedChange: (Boolean) -> Unit,
+        val enabled: Boolean = true,
     ) : SettingsRowTrailing
+
+    data object None : SettingsRowTrailing
 
     data object Chevron : SettingsRowTrailing
 
@@ -100,7 +106,7 @@ fun SettingsRow(
         headline = title,
         headlineStyle = MaterialTheme.typography.bodyLarge,
         headlineColor = trailing.titleColor(colorScheme),
-        modifier = modifier,
+        modifier = modifier.alpha(switchAlpha(enabled = (trailing as? SettingsRowTrailing.Switch)?.enabled ?: true)),
         supporting = subtitle,
         leading =
             if (icon != null) {
@@ -108,7 +114,12 @@ fun SettingsRow(
             } else {
                 null
             },
-        trailing = { SettingsRowTrailingContent(trailing) },
+        trailing =
+            if (trailing is SettingsRowTrailing.None) {
+                null
+            } else {
+                { SettingsRowTrailingContent(trailing) }
+            },
         onClick =
             if (trailing is SettingsRowTrailing.Switch || trailing is SettingsRowTrailing.Action) {
                 null
@@ -117,7 +128,7 @@ fun SettingsRow(
             },
         toggle =
             (trailing as? SettingsRowTrailing.Switch)?.let {
-                ListItemToggle(checked = it.checked, onCheckedChange = it.onCheckedChange)
+                ListItemToggle(checked = it.checked, onCheckedChange = it.onCheckedChange, enabled = it.enabled)
             },
         mergeRow = trailing !is SettingsRowTrailing.Action,
     )
@@ -142,6 +153,8 @@ private fun SettingsRowIcon(
 private fun SettingsRowTrailingContent(trailing: SettingsRowTrailing) {
     val colorScheme = MaterialTheme.colorScheme
     when (trailing) {
+        SettingsRowTrailing.None -> {}
+
         is SettingsRowTrailing.Switch -> {
             Switch(checked = trailing.checked, onCheckedChange = null)
         }
@@ -211,6 +224,8 @@ class SettingsRowTrailingPreviewProvider : PreviewParameterProvider<SettingsRowT
         sequenceOf(
             SettingsRowTrailing.Switch(checked = true, onCheckedChange = {}),
             SettingsRowTrailing.Switch(checked = false, onCheckedChange = {}),
+            SettingsRowTrailing.Switch(checked = true, onCheckedChange = {}, enabled = false),
+            SettingsRowTrailing.None,
             SettingsRowTrailing.Chevron,
             SettingsRowTrailing.Value(text = "System"),
             SettingsRowTrailing.External,

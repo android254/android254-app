@@ -31,6 +31,7 @@ class ViewerDataCleanerImplTest : RobolectricTests() {
             connectionDao = database.connectionDao(),
             notificationDao = database.notificationDao(),
             talkSubmissionDao = database.talkSubmissionDao(),
+            memberActivityDao = database.memberActivityDao(),
             appPreferences = preferences,
         )
 
@@ -70,6 +71,42 @@ class ViewerDataCleanerImplTest : RobolectricTests() {
             cleaner.clear()
 
             assertNull(memberDao.observeViewer().first())
+        }
+
+    @Test
+    fun clearingAnAccountRemovesItsProfileAndSettingsAndKeepsTheTheme() =
+        runTest {
+            val memberDao = database.memberDao()
+            memberDao.upsertMember(
+                member =
+                    MemberEntity(
+                        id = "member-1",
+                        displayName = "Zawadi",
+                        githubHandle = "zawadi",
+                        avatarUrl = null,
+                        headline = null,
+                        bio = null,
+                        homeChapterId = null,
+                        openToWork = false,
+                        acceptsMentees = false,
+                        joinedOn = "2026-01-01",
+                        isOrganiser = false,
+                    ),
+                links = emptyList(),
+                tags = emptyList(),
+                chapterIds = emptyList(),
+                topicIds = emptyList(),
+            )
+            memberDao.setViewer("member-1")
+            preferences.setTheme(ThemePreference.Dark)
+            preferences.setOnboardedMemberId("member-1")
+
+            cleaner.clearAccount("member-1")
+
+            assertNull(memberDao.observeViewer().first())
+            assertNull(memberDao.observeMember("member-1").first())
+            assertNull(preferences.onboardedMemberId.first())
+            assertEquals(ThemePreference.Dark, preferences.theme.first())
         }
 
     @Test

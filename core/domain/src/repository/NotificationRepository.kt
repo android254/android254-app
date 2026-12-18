@@ -3,6 +3,7 @@ package ke.kotlinke.android254.core.domain.repository
 import androidx.paging.PagingData
 import ke.kotlinke.android254.core.domain.ids.NotificationId
 import ke.kotlinke.android254.core.domain.notifications.Notification
+import ke.kotlinke.android254.core.domain.notifications.models.NotificationCategoryDomain
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import kotlinx.coroutines.flow.Flow
 
@@ -17,8 +18,10 @@ interface NotificationRepository {
      * `LoadState.Error` holding a `DomainException`. [refresh] updates the cache. Newest first.
      *
      * Guest: the first load fails with `LoadState.Error` holding `Unauthorized`.
+     *
+     * @param category the only category to emit, or null for every notification.
      */
-    fun observeNotifications(): Flow<PagingData<Notification>>
+    fun observeNotifications(category: NotificationCategoryDomain? = null): Flow<PagingData<Notification>>
 
     /**
      * How many of the viewer's notifications are unread.
@@ -33,30 +36,30 @@ interface NotificationRepository {
     /**
      * Marks one notification as read.
      *
-     * Returns: `Success(Unit)` once the backend has recorded it. `Failure` with `NotFound`, `Unauthorized` or
+     * Returns: `Success(true)` once the backend has recorded it. `Failure` with `NotFound`, `Unauthorized` or
      * `Network`.
      *
      * Guest: `Failure(Unauthorized)`.
      *
      * @param id the notification to mark as read.
      */
-    suspend fun markRead(id: NotificationId): DomainResult<Unit>
+    suspend fun markRead(id: NotificationId): DomainResult<Boolean>
 
     /**
      * Marks every notification as read.
      *
-     * Returns: `Success(Unit)` once the backend has recorded it. `Failure` with `Unauthorized` or `Network`.
+     * Returns: `Success(true)` once the backend has recorded it. `Failure` with `Unauthorized` or `Network`.
      *
      * Guest: `Failure(Unauthorized)`.
      */
-    suspend fun markAllRead(): DomainResult<Unit>
+    suspend fun markAllRead(): DomainResult<Boolean>
 
     /**
      * Fetches the viewer's notifications from the backend and updates the caches that the observe functions read.
      *
-     * Returns: `Success(Unit)` when the caches are up to date. `Failure` with `Unauthorized`, `Network` or `Unknown`.
+     * Returns: `Success(true)` when the caches are up to date. `Failure` with `Unauthorized`, `Network` or `Unknown`.
      *
      * Guest: `Failure(Unauthorized)`.
      */
-    suspend fun refresh(): DomainResult<Unit>
+    suspend fun refresh(): DomainResult<Boolean>
 }

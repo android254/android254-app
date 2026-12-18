@@ -2,6 +2,7 @@ package ke.kotlinke.android254.core.local.preferences
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -35,6 +36,12 @@ class AppPreferences(
 
     /** Emits the IDs of the sessions saved on this device, empty while none are. */
     val savedSessionIds: Flow<Set<String>> = dataStore.data.map { preferences -> preferences[SAVED_SESSION_IDS_KEY] ?: emptySet() }
+
+    val notificationPromptShown: Flow<Boolean> = dataStore.data.map { preferences -> preferences[NOTIFICATION_PROMPT_SHOWN_KEY] ?: false }
+
+    suspend fun setNotificationPromptShown() {
+        dataStore.edit { preferences -> preferences[NOTIFICATION_PROMPT_SHOWN_KEY] = true }
+    }
 
     /** Stores the theme choice. */
     suspend fun setTheme(theme: ThemePreference) {
@@ -78,6 +85,27 @@ class AppPreferences(
         dataStore.edit { preferences -> preferences.remove(SAVED_SESSION_IDS_KEY) }
     }
 
+    fun seenBadgeIds(memberId: String): Flow<Set<String>?> = dataStore.data.map { preferences -> preferences[seenBadgesKey(memberId)] }
+
+    suspend fun addSeenBadgeIds(
+        memberId: String,
+        ids: Set<String>,
+    ) {
+        dataStore.edit { preferences ->
+            val key = seenBadgesKey(memberId)
+            preferences[key] = preferences[key].orEmpty() + ids
+        }
+    }
+
+    suspend fun clearMember(memberId: String) {
+        dataStore.edit { preferences ->
+            preferences.remove(HOME_CHAPTER_ID_KEY)
+            preferences.remove(ONBOARDED_MEMBER_ID_KEY)
+            preferences.remove(SAVED_SESSION_IDS_KEY)
+            preferences.remove(seenBadgesKey(memberId))
+        }
+    }
+
     /** Removes every stored setting, so each reads as its default again. */
     suspend fun clear() {
         dataStore.edit { preferences -> preferences.clear() }
@@ -88,5 +116,8 @@ class AppPreferences(
         private val HOME_CHAPTER_ID_KEY = stringPreferencesKey("home_chapter_id")
         private val ONBOARDED_MEMBER_ID_KEY = stringPreferencesKey("onboarded_member_id")
         private val SAVED_SESSION_IDS_KEY = stringSetPreferencesKey("saved_session_ids")
+        private val NOTIFICATION_PROMPT_SHOWN_KEY = booleanPreferencesKey("notification_prompt_shown")
+
+        private fun seenBadgesKey(memberId: String) = stringSetPreferencesKey("seen_badges_$memberId")
     }
 }

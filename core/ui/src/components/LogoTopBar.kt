@@ -2,6 +2,7 @@ package ke.kotlinke.android254.core.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,12 +15,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
+import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 
 @Composable
 fun LogoTopBar(
     title: String,
     modifier: Modifier = Modifier,
+    actions: @Composable RowScope.() -> Unit = {},
 ) {
     val spacing = Android254Theme.spacing
     Row(
@@ -35,8 +38,12 @@ fun LogoTopBar(
             text = title,
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.semantics { heading() },
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .semantics { heading() },
         )
+        actions()
     }
 }
 
@@ -45,5 +52,15 @@ fun LogoTopBar(
 private fun LogoTopBarPreview() {
     ComponentPreviewWrapper {
         LogoTopBar(title = "Android254")
+    }
+}
+
+@Android254ComponentPreviews
+@Composable
+private fun LogoTopBarActionPreview() {
+    ComponentPreviewWrapper {
+        LogoTopBar(title = "Profile") {
+            IconButton(icon = Android254Icons.Notifications, contentDescription = "Notifications", onClick = {})
+        }
     }
 }

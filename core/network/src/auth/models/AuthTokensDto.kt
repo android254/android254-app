@@ -10,4 +10,5 @@ data class AuthTokensDto(
     val expiresAt: Instant,
     val memberId: String,
     val isAnonymous: Boolean = false,
+    val email: String? = null,
 )

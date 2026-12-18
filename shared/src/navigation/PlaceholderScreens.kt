@@ -8,14 +8,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import ke.kotlinke.android254.core.navigation.LocalNavigator
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
@@ -23,46 +18,13 @@ import ke.kotlinke.android254.core.ui.components.Button
 import ke.kotlinke.android254.core.ui.components.ButtonStyle
 import ke.kotlinke.android254.core.ui.components.IconButton
 import ke.kotlinke.android254.core.ui.components.SectionHeader
-import ke.kotlinke.android254.core.ui.effects.CollectEffects
-import ke.kotlinke.android254.core.ui.effects.ToastMessage
-import ke.kotlinke.android254.core.ui.effects.rememberToastController
 import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
-import ke.kotlinke.android254.di.BuildFlags
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
-
-/**
- * A tab's root screen: its name, and its actions. Only Community's root has a supporting pane. Reads the navigator, so
- * use [PlaceholderRootRoute].
- */
-@Composable
-fun PlaceholderRootRoute(tab: TopLevelDestination) {
-    val buildFlags = koinInject<BuildFlags>()
-    val viewModel: PlaceholderRootViewModel = viewModel { PlaceholderRootViewModel(tab, isDebugBuild = buildFlags.isDebug) }
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    val navigator = LocalNavigator.current
-    val toasts = rememberToastController()
-    val title = stringResource(tab.labelResource())
-    val helloMessage = stringResource(Android254Strings.PlaceholderHello, title)
-    CollectEffects(viewModel.effects) { effect ->
-        when (effect) {
-            is PlaceholderRootEffect.Navigate -> navigator.push(effect.key)
-            PlaceholderRootEffect.ShowHello -> toasts.show(ToastMessage(message = helloMessage))
-        }
-    }
-    PlaceholderRootContent(
-        title = title,
-        showSupporting = state.showSupporting,
-        showDebugMenu = state.showDebugMenu,
-        showPanelInviteDemo = state.showPanelInviteDemo,
-        onEvent = viewModel::onEvent,
-    )
-}
 
 /** A placeholder detail screen. Pushes the next depth and goes back through the navigator. */
 @Composable
@@ -90,80 +52,6 @@ fun PlaceholderSheetRoute(key: PlaceholderSheet) {
         tabName = stringResource(key.tab.labelResource()),
         onClose = { navigator.goBack() },
     )
-}
-
-/**
- * The stateless root screen. [title] is the tab's name. The supporting pane action shows only when [showSupporting] is
- * true, the debug menu action only when [showDebugMenu] is true, and the panel invite demo only when [showPanelInviteDemo]
- * is true. Every action goes to [onEvent].
- */
-@Composable
-fun PlaceholderRootContent(
-    title: String,
-    showSupporting: Boolean,
-    showDebugMenu: Boolean,
-    showPanelInviteDemo: Boolean,
-    onEvent: (PlaceholderRootEvent) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val spacing = Android254Theme.spacing
-    Android254Scaffold(modifier = modifier) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = spacing.screenMargin),
-            verticalArrangement = Arrangement.spacedBy(spacing.stackGap, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = stringResource(Android254Strings.PlaceholderRootBody, title),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            Button(
-                text = stringResource(Android254Strings.PlaceholderOpenDetail),
-                onClick = { onEvent(PlaceholderRootEvent.OpenDetailClicked) },
-            )
-            if (showSupporting) {
-                Button(
-                    text = stringResource(Android254Strings.PlaceholderOpenSupporting),
-                    onClick = { onEvent(PlaceholderRootEvent.OpenSupportingClicked) },
-                    style = ButtonStyle.Tonal,
-                )
-            }
-            Button(
-                text = stringResource(Android254Strings.PlaceholderOpenSheet),
-                onClick = { onEvent(PlaceholderRootEvent.OpenSheetClicked) },
-                style = ButtonStyle.Outlined,
-            )
-            Button(
-                text = stringResource(Android254Strings.PlaceholderSayHello),
-                onClick = { onEvent(PlaceholderRootEvent.SayHelloClicked) },
-                style = ButtonStyle.Text,
-            )
-            if (showPanelInviteDemo) {
-                Button(
-                    text = stringResource(Android254Strings.HomePanelInviteDemo),
-                    onClick = { onEvent(PlaceholderRootEvent.PanelInviteDemoClicked) },
-                    style = ButtonStyle.Outlined,
-                )
-            }
-            if (showDebugMenu) {
-                Button(
-                    text = stringResource(Android254Strings.DebugMenuOpen),
-                    onClick = { onEvent(PlaceholderRootEvent.OpenDebugMenuClicked) },
-                    style = ButtonStyle.Text,
-                )
-            }
-        }
-    }
 }
 
 /** The stateless supporting pane: its title, and a back button. */
@@ -263,44 +151,9 @@ fun PlaceholderDetailContent(
     }
 }
 
-/** Whether a root shows Community's supporting pane action. */
-class PlaceholderRootPreviewProvider : PreviewParameterProvider<Boolean> {
-    override val values: Sequence<Boolean> = sequenceOf(false, true)
-}
-
 /** The depths the detail preview shows: the first detail and a deeper one. */
 class PlaceholderDepthPreviewProvider : PreviewParameterProvider<Int> {
     override val values: Sequence<Int> = sequenceOf(1, 3)
-}
-
-@Android254ScreenPreviews
-@Composable
-private fun PlaceholderRootContentPreview(
-    @PreviewParameter(PlaceholderRootPreviewProvider::class) withSupporting: Boolean,
-) {
-    ScreenPreviewWrapper {
-        PlaceholderRootContent(
-            title = "Community",
-            showSupporting = withSupporting,
-            showDebugMenu = false,
-            showPanelInviteDemo = false,
-            onEvent = {},
-        )
-    }
-}
-
-@Android254ScreenPreviews
-@Composable
-private fun PlaceholderRootDebugMenuContentPreview() {
-    ScreenPreviewWrapper {
-        PlaceholderRootContent(
-            title = "Profile",
-            showSupporting = false,
-            showDebugMenu = true,
-            showPanelInviteDemo = true,
-            onEvent = {},
-        )
-    }
 }
 
 @Android254ScreenPreviews

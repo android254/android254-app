@@ -34,6 +34,7 @@ internal class AuthCallbackInboxImpl : AuthCallbackInbox {
         val error = params[ERROR]?.takeIf { it.isNotBlank() }
         return when {
             code != null -> AuthCallback.Code(code)
+            params[ERROR_CODE] in ACCOUNT_EXISTS_CODES -> AuthCallback.AccountExists
             error != null -> AuthCallback.Error(error)
             else -> AuthCallback.Error(MISSING_CODE)
         }
@@ -43,6 +44,8 @@ internal class AuthCallbackInboxImpl : AuthCallbackInbox {
         const val CALLBACK_PREFIX = "android254://auth/callback"
         const val CODE = "code"
         const val ERROR = "error"
+        const val ERROR_CODE = "error_code"
+        val ACCOUNT_EXISTS_CODES = setOf("identity_already_exists", "email_exists")
         const val MISSING_CODE = "missing_code"
     }
 }

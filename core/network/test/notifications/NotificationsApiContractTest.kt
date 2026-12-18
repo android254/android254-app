@@ -119,6 +119,34 @@ class NotificationsApiContractTest {
         }
 
     @Test
+    fun `a type and a target this version doesn't know keep the rest of the page`() =
+        runTest {
+            val api =
+                KtorNotificationsApi(
+                    mockClient {
+                        respondJson(
+                            """
+                            {"items":[
+                              {"id":"not_02","type":"BADGE_EARNED","title":"New badge","body":"b","createdAt":"2027-01-12T08:00:00Z","isRead":false,"target":{"type":"BADGE","id":"first_talk"}},
+                              {"id":"not_01","type":"EVENT_CANCELLED","title":"Event cancelled","body":"b","createdAt":"2027-01-11T08:00:00Z","isRead":false,"target":{"type":"EVENT","id":"evt_2701"}}
+                            ],"nextCursor":null}
+                            """.trimIndent(),
+                        )
+                    },
+                )
+
+            val page = (api.getNotifications(cursor = null, limit = null) as NetworkResult.Success).value
+
+            assertEquals(
+                listOf(
+                    NotificationType.GENERAL to NotificationTargetDto.None,
+                    NotificationType.EVENT_CANCELLED to NotificationTargetDto.Event("evt_2701"),
+                ),
+                page.items.map { it.type to it.target },
+            )
+        }
+
+    @Test
     fun `GET notifications leaves out cursor and limit when they are null`() =
         runTest {
             val sent = mutableListOf<HttpRequestData>()

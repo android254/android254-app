@@ -2,6 +2,7 @@ package ke.kotlinke.android254.feature.events.impl.list.viewmodel
 
 import ke.kotlinke.android254.core.domain.attendance.Rsvp
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventLocation
 import ke.kotlinke.android254.core.domain.events.Session
@@ -234,6 +235,18 @@ class EventsViewModelTest {
 
             assertEquals(listOf(laterJanuaryEvent), viewModel.state.value.selectedEvents)
             assertFalse(viewModel.state.value.isEmptyDay)
+        }
+
+    @Test
+    fun `a guest sees Nairobi's events`() =
+        runTest {
+            val viewModel = viewModel(session = FakeSession(AuthDomain.Guest))
+
+            runCurrent()
+
+            assertFalse(viewModel.state.value.isError)
+            assertEquals(Fixtures.nairobi, viewModel.state.value.homeChapter)
+            assertEquals(listOf(januaryEvent), viewModel.state.value.windowEvents)
         }
 
     @Test

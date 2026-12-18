@@ -27,8 +27,8 @@ data class NotificationDto(
     val target: NotificationTargetDto,
 )
 
-/** The kind of a [NotificationDto]. The names are the contract's values. */
-@Serializable
+/** The kind of a [NotificationDto]. The names are the contract's values, and any other value decodes as [GENERAL]. */
+@Serializable(with = NotificationTypeSerializer::class)
 enum class NotificationType {
     TALK_ACCEPTED,
     MEETUP_REMINDER,
@@ -36,12 +36,13 @@ enum class NotificationType {
     RECORDING_AVAILABLE,
     TRENDING_TOPIC,
     WAITLIST_PROMOTED,
+    EVENT_CANCELLED,
     GENERAL,
 }
 
 /**
  * What a [NotificationDto] opens. The `type` discriminator picks the case: [Event], [Session], [TalkSubmission], [Job],
- * [Member], [Topic] or [None].
+ * [Member], [Topic] or [None]. Any other `type` decodes as [None].
  */
 @Serializable
 sealed interface NotificationTargetDto {

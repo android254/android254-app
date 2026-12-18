@@ -21,6 +21,12 @@ export function publicClient(): SupabaseClient {
   return clientWith(null);
 }
 
+export function serviceClient(): SupabaseClient {
+  return createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "", {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+}
+
 export type MemberContext = { client: SupabaseClient; memberId: string };
 
 export async function requireMember(req: Request): Promise<MemberContext> {

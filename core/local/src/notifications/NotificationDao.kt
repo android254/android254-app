@@ -15,6 +15,9 @@ abstract class NotificationDao {
     @Query("SELECT * FROM notifications ORDER BY createdAt DESC, id ASC")
     abstract fun pagingSource(): PagingSource<Int, NotificationEntity>
 
+    @Query("SELECT * FROM notifications WHERE type IN (:types) ORDER BY createdAt DESC, id ASC")
+    abstract fun pagingSourceOfTypes(types: List<String>): PagingSource<Int, NotificationEntity>
+
     /** Deletes every notification, then inserts [rows]. Runs in one transaction. */
     @Transaction
     open suspend fun replaceFirstPage(rows: List<NotificationEntity>) {

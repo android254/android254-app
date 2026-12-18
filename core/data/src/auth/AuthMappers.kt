@@ -13,7 +13,7 @@ internal fun AuthTokensDto?.toAuthDomain(): AuthDomain =
     when {
         this == null -> AuthDomain.SignedOut
         isAnonymous -> AuthDomain.Guest
-        else -> AuthDomain.SignedIn(MemberId(memberId))
+        else -> AuthDomain.SignedIn(MemberId(memberId), email)
     }
 
 internal fun NetworkError.toSignInError(): DomainError =

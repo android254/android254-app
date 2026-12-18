@@ -7,12 +7,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -88,9 +87,10 @@ fun ConfirmDialog(
 
 /**
  * The dialog surface without the window: a surfaceContainerHigh card with the card shape and 24dp padding. The title
- * is a heading and the dialog's pane title for TalkBack. Previews render this, because a Dialog window doesn't
- * render in a preview.
+ * is a heading and the dialog's pane title for TalkBack. The confirm button moves below the dismiss one when the two
+ * don't fit on one line. Previews render this, because a Dialog window doesn't render in a preview.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ConfirmDialogContent(
     title: String,
@@ -135,17 +135,15 @@ fun ConfirmDialogContent(
             style = MaterialTheme.typography.bodyMedium,
             color = colorScheme.onSurfaceVariant,
         )
-        Row(
+        FlowRow(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.inlineGap, Alignment.End),
         ) {
             Button(
                 text = dismissLabel,
                 onClick = onDismiss,
                 style = ButtonStyle.Text,
             )
-            Spacer(Modifier.width(spacing.inlineGap))
             Button(
                 text = confirmLabel,
                 onClick = onConfirm,

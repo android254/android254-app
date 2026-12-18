@@ -8,10 +8,12 @@ import ke.kotlinke.android254.core.domain.events.EventLocation
 import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.notifications.NotificationPromptRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
 import ke.kotlinke.android254.core.platform.calendar.CalendarService
@@ -37,6 +39,7 @@ class EventDetailViewModel(
     private val rsvpRepository: RsvpRepository,
     private val calendarService: CalendarService,
     private val memberRepository: MemberRepository,
+    private val notificationPromptRepository: NotificationPromptRepository,
     eventId: EventId,
     private val clock: Clock,
 ) : Android254ViewModel<EventDetailUiState, EventDetailEvent, EventDetailEffect>(EventDetailUiState.Loading) {
@@ -168,7 +171,15 @@ class EventDetailViewModel(
             }
 
             EventDetailEvent.ConfirmationDismissed -> {
+                val sheetWasOpen = (state.value as? EventDetailUiState.Content)?.confirmationSheet == true
                 updateContent { copy(confirmationSheet = false) }
+                if (sheetWasOpen) {
+                    askForNotifications()
+                }
+            }
+
+            EventDetailEvent.NotificationPromptShown -> {
+                viewModelScope.launch { notificationPromptRepository.markShown() }
             }
 
             EventDetailEvent.CheckInClicked -> {
@@ -316,6 +327,17 @@ class EventDetailViewModel(
         if (status == RsvpStatus.Going && action == PendingAction.Rsvp) {
             actionSequence += 1
             sendEffect(EventDetailEffect.PlayCelebration(actionSequence))
+        }
+        if (status is RsvpStatus.Waitlisted && action == PendingAction.Rsvp) {
+            askForNotifications()
+        }
+    }
+
+    private fun askForNotifications() {
+        viewModelScope.launch {
+            if (notificationPromptRepository.wasShown().getOrNull() == false) {
+                sendEffect(EventDetailEffect.AskForNotifications)
+            }
         }
     }
 

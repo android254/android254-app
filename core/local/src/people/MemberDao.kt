@@ -88,6 +88,23 @@ abstract class MemberDao {
     @Query("DELETE FROM viewer")
     abstract suspend fun clearViewer()
 
+    @Transaction
+    open suspend fun deleteMember(id: String) {
+        deleteLinks(id)
+        deleteTags(id)
+        deleteChapters(id)
+        deleteTopics(id)
+        deleteTalks(id)
+        deleteSummary(id)
+        deleteProfile(id)
+    }
+
+    @Query("DELETE FROM member_summaries WHERE id = :id")
+    protected abstract suspend fun deleteSummary(id: String)
+
+    @Query("DELETE FROM members WHERE id = :id")
+    protected abstract suspend fun deleteProfile(id: String)
+
     /** Inserts or replaces cached member previews. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun upsertSummaries(list: List<MemberSummaryEntity>)

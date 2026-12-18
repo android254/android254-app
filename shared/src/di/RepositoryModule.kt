@@ -3,11 +3,11 @@ package ke.kotlinke.android254.di
 import ke.kotlinke.android254.core.data.attendance.OfflineFirstRsvpRepository
 import ke.kotlinke.android254.core.data.connectivity.PlatformConnectivityMonitor
 import ke.kotlinke.android254.core.data.events.OfflineFirstEventRepository
+import ke.kotlinke.android254.core.data.notifications.OfflineFirstNotificationRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstChapterRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstMemberRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstTopicRepository
 import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
-import ke.kotlinke.android254.core.domain.notifications.PushTokenRegistrar
 import ke.kotlinke.android254.core.domain.repository.ChapterRepository
 import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.repository.ConnectionRepository
@@ -27,24 +27,22 @@ import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeJobRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeNotificationRepository
-import ke.kotlinke.android254.core.testing.fakes.FakePushTokenRegistrar
 import ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeTalkSubmissionRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeTopicRepository
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import ke.kotlinke.android254.debug.DebugConnectivityMonitor
 import ke.kotlinke.android254.demo.DemoModeSwitch
-import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
 // Fakes until each real repository lands. To switch one, replace its line with the class dataModule already binds, e.g.
 // single<JobRepository> { get<OfflineFirstJobRepository>() }
-// Real now: MemberRepository, ChapterRepository, TopicRepository, EventRepository and RsvpRepository, served by the
-// Supabase Edge Functions in backend/.
-// Real classes bound in dataModule, ready to switch to: OfflineFirstJobRepository, OfflineFirstConnectionRepository,
-// OfflineFirstNotificationRepository and OfflineFirstTalkSubmissionRepository (also bound as Resendable).
+// Real now: MemberRepository, ChapterRepository, TopicRepository, EventRepository, RsvpRepository and
+// NotificationRepository, served by the Supabase Edge Functions in backend/.
+// Real classes bound in dataModule, ready to switch to: OfflineFirstJobRepository, OfflineFirstConnectionRepository
+// and OfflineFirstTalkSubmissionRepository (also bound as Resendable).
 // Lambda: a second singleOf on the class would build a second instance, so this forwards to dataModule's binding.
 val repositoryModule =
     module {
@@ -73,21 +71,30 @@ val repositoryModule =
                 else -> get<OfflineFirstMemberRepository>()
             }
         }
-        single<NotificationRepository> { FakeNotificationRepository(get(), conditions = get()) }
+        single<NotificationRepository> {
+            when {
+                get<DemoModeSwitch>().enabled -> FakeNotificationRepository(get(), conditions = get())
+                else -> get<OfflineFirstNotificationRepository>()
+            }
+        }
         single<RsvpRepository> {
             when {
                 get<DemoModeSwitch>().enabled -> FakeRsvpRepository(get(), conditions = get())
                 else -> get<OfflineFirstRsvpRepository>()
             }
         }
-        single<TalkSubmissionRepository> { FakeTalkSubmissionRepository(get(), conditions = get()) }
+        single<TalkSubmissionRepository> {
+            when {
+                get<DemoModeSwitch>().enabled -> FakeTalkSubmissionRepository(get(), conditions = get())
+                else -> FakeTalkSubmissionRepository(get(), submissions = emptyList(), conditions = get())
+            }
+        }
         single<TopicRepository> {
             when {
                 get<DemoModeSwitch>().enabled -> FakeTopicRepository(get(), conditions = get())
                 else -> get<OfflineFirstTopicRepository>()
             }
         }
-        singleOf(::FakePushTokenRegistrar) { bind<PushTokenRegistrar>() }
         factoryOf(::PushTokenRegistration)
         // Lambda: forwards to the class dataPlatformModule binds, which is registered only as ConnectivityMonitor.
         single<ConnectivityMonitor> { DebugConnectivityMonitor(get<PlatformConnectivityMonitor>(), get()) }

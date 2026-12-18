@@ -141,7 +141,9 @@ implementation, change its line there. The other bindings stay as they are.
 - `FakeAuthRepository.completeGithubSignIn(code)`: signs in as `Fixtures.me` for a non-blank code, and fails with `Validation` for a blank one.
 - `FakeAuthRepository.continueAsGuest()`: sets the viewer to `Guest`.
 - `FakeSavedSessionRepository(saved, conditions)`: the in-memory `SavedSessionRepository`. `savedSessionIds` mirrors a `MutableStateFlow`, and `setSaved` runs under the `FakeConditions` write rules, so an injected `writeFailure` returns the failure and leaves the set unchanged.
+- `FakeThemeRepository(theme, conditions)`: the in-memory `ThemeRepository`. `setTheme` runs under the `FakeConditions` write rules.
 - `FakeAuthRepository.signOut()`: sets the viewer to `SignedOut`.
+- `FakeAccountRepository(session, conditions)`: `deleteAccount()` sets the viewer to `SignedOut`, and fails with `Unauthorized` for a guest.
 - `ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository`: the in-memory member repository, which follows the shared `FakeSession`.
 - `FakeMemberRepository.observeMe()`: the signed-in member, or `Unauthorized` for a guest or signed-out viewer.
 - `FakeMemberRepository.observeMember(id)`: a member by ID, `NotFound` for an unknown ID and `Unauthorized` for a guest.
@@ -205,4 +207,5 @@ implementation, change its line there. The other bindings stay as they are.
 - `FakeNotificationRepository.observeUnreadCount()`: the unread count, `0` for a guest.
 - `FakeNotificationRepository.markRead(id)`: `NotFound` for an unknown ID. `markAllRead()` marks every notification read. `refresh()` is `Success`. Writes are `Unauthorized` for a guest.
 - `ke.kotlinke.android254.core.testing.fakes.FakeCalendarService`: the in-memory `CalendarService`. `added` lists each event passed to `addEvent`, in order, and `addEvent` returns `Success(true)`. Set `failWith` to a `DomainError` to make `addEvent` return `Failure(failWith)` and record nothing.
+- `ke.kotlinke.android254.core.testing.fakes.FakeAppVersionReader`: the in-memory `AppVersionReader`. `readVersionName` returns the version passed to the constructor ("0.1.0" by default). Set `failWith` to a `DomainError` to make it return `Failure(failWith)`.
 - `ke.kotlinke.android254.core.testing.fakes.FakeClipboardService`: the in-memory `ClipboardService`. `copied` lists each text passed to `copyText`, in order, and `copyText` returns `Success(true)`. Set `failWith` to a `DomainError` to make `copyText` return `Failure(failWith)` and record nothing.

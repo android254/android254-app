@@ -126,11 +126,11 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `a guest is greeted without a name and sees the first chapter by name`() {
+    fun `a guest is greeted without a name and sees Nairobi`() {
         val state = viewModel(session = FakeSession(AuthDomain.Guest)).state.value
 
         assertNull(state.greeting.firstName)
-        assertEquals(Fixtures.chapters.minBy { it.name }.name, state.chapterName)
+        assertEquals(Fixtures.nairobi.name, state.chapterName)
     }
 
     @Test

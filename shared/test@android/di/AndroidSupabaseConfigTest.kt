@@ -1,8 +1,10 @@
 package ke.kotlinke.android254.di
 
+import ke.kotlinke.android254.config.AssetFirebaseConfigSource
 import ke.kotlinke.android254.config.AssetSupabaseConfigSource
 import ke.kotlinke.android254.config.SupabaseConfigSource
 import ke.kotlinke.android254.core.network.auth.models.SupabaseConfig
+import ke.kotlinke.android254.core.platform.push.FirebaseConfigSource
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -12,6 +14,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 
 @RunWith(RobolectricTestRunner::class)
 class AndroidSupabaseConfigTest {
@@ -21,14 +24,13 @@ class AndroidSupabaseConfigTest {
     }
 
     @Test
-    fun `android reads the asset and falls back to the placeholder without one`() {
+    fun `android reads the assets and has no backend or push without them`() {
         initKoin(listOf(androidContextModule(RuntimeEnvironment.getApplication())))
         val koin = KoinPlatformTools.defaultContext().get()
 
         assertIs<AssetSupabaseConfigSource>(koin.get<SupabaseConfigSource>())
-        assertEquals(
-            SupabaseConfig(BackendConfig.SUPABASE_URL, BackendConfig.SUPABASE_PUBLISHABLE_KEY),
-            koin.get<SupabaseConfig>(),
-        )
+        assertEquals(BackendConfig.placeholderSupabaseConfig, koin.get<SupabaseConfig>())
+        assertIs<AssetFirebaseConfigSource>(koin.get<FirebaseConfigSource>())
+        assertNull(koin.get<FirebaseConfigSource>().load())
     }
 }

@@ -15,6 +15,10 @@ LOG="${TMPDIR:-/tmp}/donatello-coverage.log"
 
 fail() {
   echo "$1" >&2
+  if [ -s "$LOG" ]; then
+    echo "--- Last 60 lines of $LOG ---" >&2
+    tail -n 60 "$LOG" >&2
+  fi
   echo "Full log: $LOG" >&2
   exit 1
 }
@@ -39,7 +43,8 @@ set +e
 TEST_STATUS=$?
 set -e
 if [ "$TEST_STATUS" -ne 0 ]; then
-  grep -E "^e: |error:|FAILED|What went wrong|tests failed" "$LOG" | head -40 >&2 || true
+  # A test class that can't start counts as a failed container, not a failed test. "=>" lines give each failure's reason.
+  grep -E "^e: |error:|ERROR:|FAILED|What went wrong|[1-9][0-9]* (tests|containers) failed|=> " "$LOG" | head -40 >&2 || true
   fail "Tests failed (exit $TEST_STATUS)."
 fi
 [ -s "$EXEC" ] || fail "No coverage data was written to $EXEC."

@@ -1,6 +1,5 @@
 package ke.kotlinke.android254.navigation
 
-import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.navigation.navigation
 import ke.kotlinke.android254.debug.DebugMenuRoute
 import ke.kotlinke.android254.feature.community.impl.CommunityDetailPlaceholder
@@ -16,8 +15,6 @@ val placeholderNavigationModule =
     module {
         navigation<EventsRoot> { EventsRoute() }
         navigation<CommunityRoot>(detailPlaceholder = { CommunityDetailPlaceholder() }) { CommunityRoute() }
-        navigation<ProfileRoot> { PlaceholderRootRoute(TopLevelDestination.Profile) }
-        navigation<NotificationsKey> { NotificationsPlaceholderRoute() }
         navigation<PlaceholderDetail> { PlaceholderDetailRoute(it) }
         navigation<PlaceholderSupporting> { PlaceholderSupportingRoute() }
         navigation<PlaceholderSheet> { PlaceholderSheetRoute(it) }

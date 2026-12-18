@@ -471,6 +471,24 @@ The `kotlin` (macOS/Linux) and `kotlin.bat` (Windows) wrappers download the pinn
 
 You can also use the run configurations in your IDE's toolbar.
 
+### Which backend the app uses
+
+URLs and keys are never in the code. Without them the app builds and runs, but it can't sign in or get pushes.
+
+For everyday work, use the **staging** project, which holds no real members. Ask a maintainer for its values, save them outside the repo, for example in `~/.config/android254/staging-app.env`, and load them once per checkout:
+
+```bash
+set -a; . ~/.config/android254/staging-app.env; set +a
+scripts/supabase-key.sh       # SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY
+scripts/firebase-key.sh       # FIREBASE_APPLICATION_ID, FIREBASE_API_KEY, FIREBASE_PROJECT_ID, FIREBASE_SENDER_ID
+```
+
+To use your local stack instead, pass its URL and publishable key to `scripts/supabase-key.sh`. Run either script with no values to delete its files.
+
+- The scripts write `supabase.properties` and `firebase.properties` into `androidApp/assets/`, and `supabase.properties` into `iosApp/src/`. All are gitignored, and they apply to debug and release builds.
+- **Clear the app's data after switching.** The saved session and cache belong to the other backend.
+- The release workflow writes the production values from GitHub secrets and checks the finished bundle.
+
 ---
 
 ## Open decisions
