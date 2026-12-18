@@ -54,6 +54,7 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 
 ## Current state
 
+- Organiser check-in card for #224 is in the working tree, uncommitted (see "Organiser check-in card (#224)"): it replaces the outlined "Check people in" button on event detail. Demo mode shows it only if the clock is on an organiser's event day, which the fixed fixtures (2027 dates) never are.
 - Figma copy for #224 is in the working tree, uncommitted (see "Figma copy (#224)"). Review fixes for #224 (Donald's comments) are too: main is merged (38c2abe); failure states, ticket-code parsing moved to the domain, one shared EAT time formatter, one result sheet. "Type the code instead" is hidden until #226.
 - PR 1 (#103) merged as #221. Tasks 3–7 done on branch `feat/checkin-scanner`: PR 2 (#104) is fully coded, not pushed.
 - Next: the maintainer takes PR 2's screenshots (`tasks.md` → Screenshots), the main session compares them with Figma, then the full check and the PR. Task 8 starts on a new branch after PR 2 merges.
@@ -122,3 +123,11 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 - Scanner bar title "Check-in" (event-detail button stays "Check people in"); hint "Hold the ticket QR up to the camera"; all three result sheets titled "Ticket scanned".
 - Each sheet leads with a `StatusBadge`: "Checked in · 9:21 AM" (Success, from the check-in instant), "Already checked in · 9:05 AM" (Warning, plus "Check their ID if this looks wrong"), "Not on the RSVP list" (Error, "Unknown ticket", "This code isn't for today's meetup"). Buttons: Next attendee, Scan next, Scan again.
 - `CheckInOutcome.CheckedIn` carries `checkedInAt`; `CheckInOutcome.NotOnList` is now a data object, so the ticket code is no longer shown. Unused strings removed. `CheckInResult.NotOnList.displayCode` stays in the domain (only its own tests use it now).
+
+### Organiser check-in card (#224)
+- New `OrganiserCheckInCard` and `OrganiserCheckInCardState` (`BeforeDoors`, `Open`, `Closed`) in `core/ui`, free of domain types so Home's event day can reuse it. Documented in `core/ui/README.md`; `organiser_check_in_*` strings replace `event_detail_check_in`.
+- Event detail shows it below the date and venue rows and above Seats, in place of the outlined button. It appears for organisers of in-person events on the event's day in EAT only. States are by `doorsOpenAt` and `endsAt`: "Check-in opens 9:15 AM" with "141 expected"; "Check-in open" with "12 of 141 checked in" and a progress bar; "Check-in closed" with the count, the same progress bar and no button.
+- `EventDetailViewModel` takes `CheckInRepository`, observes `observeSummary` only for organisers, and keeps `EventDetailUiState.Content.checkIn` (`EventCheckIn(phase, checkedIn)`). A failed or unloaded summary leaves `checkedIn` null, so the count line and bar are hidden. `canCheckIn` is now derived (card shown and not closed).
+- Left out on purpose: the door ("DOOR 1"), the offline "as of … waiting to sync" state (#227) and "View check-in list".
+- Tests: five `EventDetailViewModelTest` cases (before doors, open with count, closed, another day, non-organiser) replace the three old `canCheckIn` ones.
+- Known limit: the phase is worked out when state changes, so a screen left open across the doors time or the end time updates on the next event, summary or member emission, not on a timer.

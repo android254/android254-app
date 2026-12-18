@@ -22,8 +22,9 @@ sealed interface EventDetailUiState {
         val unresolvedAction: PendingAction? = null,
         val actionError: Boolean = false,
         val refreshing: Boolean = false,
-        val canCheckIn: Boolean = false,
+        val checkIn: EventCheckIn? = null,
     ) : EventDetailUiState {
+        val canCheckIn: Boolean get() = checkIn != null && checkIn.phase != CheckInPhase.Closed
         val seatStatus: SeatStatus get() = seatStatus(event)
     }
 
@@ -61,6 +62,13 @@ sealed interface EventDetailEvent {
 }
 
 enum class PendingAction { Rsvp, Cancel }
+
+enum class CheckInPhase { BeforeDoors, Open, Closed }
+
+data class EventCheckIn(
+    val phase: CheckInPhase,
+    val checkedIn: Int? = null,
+)
 
 sealed interface EventDetailEffect {
     data class PlayCelebration(

@@ -70,7 +70,13 @@
     <string name="event_detail_cancel_rsvp">Cancel RSVP</string>
     <string name="event_detail_ticket">Show my ticket</string>
     <string name="event_detail_add_calendar">Add to calendar</string>
-    <string name="event_detail_check_in">Check people in</string>
+    <string name="organiser_check_in_overline">ORGANISER</string>
+    <string name="organiser_check_in_opens_at">Check-in opens %1$s</string>
+    <string name="organiser_check_in_open">Check-in open</string>
+    <string name="organiser_check_in_closed">Check-in closed</string>
+    <string name="organiser_check_in_expected">%1$d expected</string>
+    <string name="organiser_check_in_progress">%1$d of %2$d checked in</string>
+    <string name="organiser_check_in_open_scanner">Open check-in scanner</string>
     <string name="event_detail_cancel_title">Cancel your RSVP?</string>
     <string name="event_detail_cancel_body">Your place will be given to someone on the waitlist.</string>
     <string name="event_detail_cancel_waitlist_body">You’ll lose your place on the waitlist.</string>

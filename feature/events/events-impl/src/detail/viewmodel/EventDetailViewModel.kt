@@ -9,6 +9,7 @@ import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.notifications.NotificationPromptRepository
+import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
@@ -16,6 +17,7 @@ import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
+import ke.kotlinke.android254.core.domain.time.toEatDate
 import ke.kotlinke.android254.core.platform.calendar.CalendarService
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
@@ -40,6 +43,7 @@ class EventDetailViewModel(
     private val calendarService: CalendarService,
     private val memberRepository: MemberRepository,
     private val notificationPromptRepository: NotificationPromptRepository,
+    private val checkInRepository: CheckInRepository,
     eventId: EventId,
     private val clock: Clock,
 ) : Android254ViewModel<EventDetailUiState, EventDetailEvent, EventDetailEffect>(EventDetailUiState.Loading) {
@@ -53,6 +57,7 @@ class EventDetailViewModel(
     private val visibleRsvp = MutableStateFlow<Rsvp?>(null)
     private val visibleSessions = MutableStateFlow(emptyList<ke.kotlinke.android254.core.domain.events.Session>())
     private val isOrganiser = MutableStateFlow(false)
+    private val checkedIn = MutableStateFlow<Int?>(null)
     private var refreshQueued = false
     private var actionSequence = 0L
     private var confirmedWriteSequence = 0L
@@ -113,7 +118,23 @@ class EventDetailViewModel(
                     result
                         .onSuccess { isOrganiser.value = it.isOrganiser }
                         .onFailure { isOrganiser.value = false }
-                    updateContent { copy(canCheckIn = canCheckIn(event)) }
+                    updateContent { copy(checkIn = checkInFor(event)) }
+                }
+        }
+        viewModelScope.launch {
+            request
+                .flatMapLatest { current ->
+                    isOrganiser.flatMapLatest { organiser ->
+                        if (organiser) {
+                            checkInRepository.observeSummary(current.eventId).map { it.getOrNull()?.checkedIn }
+                        } else {
+                            flowOf(null)
+                        }
+                    }
+                }.catch { emit(null) }
+                .collect { count ->
+                    checkedIn.value = count
+                    updateContent { copy(checkIn = checkInFor(event)) }
                 }
         }
         viewModelScope.launch {
@@ -203,6 +224,7 @@ class EventDetailViewModel(
                     visibleEvent.value = null
                     visibleRsvp.value = null
                     visibleSessions.value = emptyList()
+                    checkedIn.value = null
                     setState { EventDetailUiState.Loading }
                     request.value = Request(event.eventId, request.value.attempt + 1)
                 }
@@ -226,7 +248,7 @@ class EventDetailViewModel(
                     unresolvedAction = old?.unresolvedAction,
                     actionError = old?.actionError ?: false,
                     refreshing = old?.refreshing ?: false,
-                    canCheckIn = canCheckIn(event),
+                    checkIn = checkInFor(event),
                 )
             }
 
@@ -235,7 +257,19 @@ class EventDetailViewModel(
             }
         }
 
-    private fun canCheckIn(event: Event): Boolean = isOrganiser.value && event.location is EventLocation.InPerson && clock.now() < event.endsAt
+    private fun checkInFor(event: Event): EventCheckIn? {
+        val now = clock.now()
+        if (!isOrganiser.value || event.location !is EventLocation.InPerson || event.startsAt.toEatDate() != now.toEatDate()) {
+            return null
+        }
+        val phase =
+            when {
+                now < event.doorsOpenAt -> CheckInPhase.BeforeDoors
+                now < event.endsAt -> CheckInPhase.Open
+                else -> CheckInPhase.Closed
+            }
+        return EventCheckIn(phase, checkedIn.value)
+    }
 
     private fun updateContent(reduce: EventDetailUiState.Content.() -> EventDetailUiState.Content) {
         setState { (this as? EventDetailUiState.Content)?.reduce() ?: this }

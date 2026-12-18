@@ -30,7 +30,7 @@ Read the tokens like this:
 | Token | Where it comes from | Example |
 |---|---|---|
 | Colour roles | `MaterialTheme.colorScheme` | `MaterialTheme.colorScheme.primary` |
-| Status and card colours | `Android254Theme.extendedColors` | `Android254Theme.extendedColors.success`, `.successContainer`, `.warning`, `.warningContainer`, `.surfaceCard`, `.qrPlate` (white behind a QR in both themes), `.qrModule` (black QR modules in both themes) |
+| Status and card colours | `Android254Theme.extendedColors` | `Android254Theme.extendedColors.success`, `.successContainer`, `.warning`, `.warningContainer`, `.surfaceCard`, `.checkInCardContainer` (organiser check-in card: primaryContainer in light, grey surfaceVariant in dark), `.qrPlate` (white behind a QR in both themes), `.qrModule` (black QR modules in both themes) |
 | Brand accent | `Android254Theme.brand` | `Android254Theme.brand.kotlinGradient` (accents only), `.onGradient` (white content on it, both themes) |
 | K mark gradient | `Android254Theme.brand` | `Android254Theme.brand.kotlinMark` is the K's radial gradient, for `AppLogo` and launcher art only |
 | Type | `MaterialTheme.typography` | `MaterialTheme.typography.bodyLarge` |
@@ -852,6 +852,26 @@ PromoCard(
     onAction = onSubmitTalk,
     modifier = Modifier.fillMaxWidth(),
     badge = { StatusBadge("Feb 10", tone = StatusBadgeTone.Warning, showIcon = true) },
+)
+```
+
+### OrganiserCheckInCard
+
+The organiser's door check-in card on an event, from Figma's Event detail (Organiser). It shows the check-in state for the day and opens the scanner. It holds no domain types, so Home's event day can reuse it.
+
+- **Use when** an organiser needs to see door check-in progress for an in-person event on its day, and start scanning.
+- **Don't use when** the viewer isn't an organiser, or the event is online. The caller decides who sees it.
+
+- `OrganiserCheckInCard(state: OrganiserCheckInCardState, onOpenScanner: () -> Unit, modifier: Modifier = Modifier)`.
+- `OrganiserCheckInCardState` has three states. `BeforeDoors(opensAt, expected)` reads "Check-in opens 9:15 AM" and "141 expected", with no progress bar. `Open(checkedIn, total)` reads "Check-in open" and "12 of 141 checked in" with a progress bar. `Closed(checkedIn, total)` reads "Check-in closed" with the same count line and no button. `checkedIn` is null while the count hasn't loaded or failed, which hides the count line and bar. `opensAt` is already formatted by the caller.
+- It's a card at 24dp corners with an outline border. It draws `extendedColors.checkInCardContainer`: primaryContainer in light, and a grey surfaceVariant in dark, where the lavender onPrimaryContainer text and the lavender primary button stay legible. The top row has a primary icon tile with the scanner glyph, the mono "ORGANISER" overline and a `titleMedium` title. The filled "Open check-in scanner" button is full width, and shows in `BeforeDoors` and `Open`.
+- The progress is `checkedIn / total`, or 0 when `total` is 0.
+
+```kotlin
+OrganiserCheckInCard(
+    state = OrganiserCheckInCardState.Open(checkedIn = 12, total = 141),
+    onOpenScanner = onOpenScanner,
+    modifier = Modifier.fillMaxWidth(),
 )
 ```
 

@@ -74,6 +74,7 @@ import ke.kotlinke.android254.core.ui.components.CelebrationSection
 import ke.kotlinke.android254.core.ui.components.ConfirmDialog
 import ke.kotlinke.android254.core.ui.components.IconButton
 import ke.kotlinke.android254.core.ui.components.ListItemIcon
+import ke.kotlinke.android254.core.ui.components.OrganiserCheckInCard
 import ke.kotlinke.android254.core.ui.components.Skeleton
 import ke.kotlinke.android254.core.ui.components.StatTile
 import ke.kotlinke.android254.core.ui.components.StatTileTone
@@ -91,6 +92,8 @@ import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.CheckInPhase
+import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventCheckIn
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailEvent
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailUiState
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.PendingAction
@@ -244,6 +247,13 @@ private fun EventDetailBody(
                     }
                 }
             }
+            checkInCardState(state.checkIn, event)?.let { cardState ->
+                OrganiserCheckInCard(
+                    state = cardState,
+                    onOpenScanner = { onEvent(EventDetailEvent.CheckInClicked) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
                 Text(
                     stats.capacity?.let { stringResource(Android254Strings.EventDetailCapacity, it) } ?: stringResource(Android254Strings.EventDetailOpenCapacity),
@@ -266,15 +276,6 @@ private fun EventDetailBody(
                     }
                 }
                 EventRsvpActions(state, onEvent, onShowTicket)
-                if (state.canCheckIn) {
-                    Button(
-                        text = stringResource(Android254Strings.EventDetailCheckIn),
-                        onClick = { onEvent(EventDetailEvent.CheckInClicked) },
-                        modifier = Modifier.fillMaxWidth(),
-                        style = ButtonStyle.Outlined,
-                        leadingIcon = Android254Icons.QrCodeScanner,
-                    )
-                }
             }
             if (sponsors.isNotEmpty()) {
                 EventSponsorStrip(sponsors)
@@ -781,7 +782,7 @@ private class EventDetailPreviewProvider : PreviewParameterProvider<EventDetailP
             EventDetailPreview(EventDetailUiState.UnsupportedOnline),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going)),
-            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, canCheckIn = true)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, checkIn = EventCheckIn(CheckInPhase.Open, checkedIn = 12))),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, pendingAction = PendingAction.Rsvp)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, pendingAction = PendingAction.Rsvp, checkingStatus = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going, pendingAction = PendingAction.Cancel)),

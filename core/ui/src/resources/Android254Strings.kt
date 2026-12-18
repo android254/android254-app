@@ -76,7 +76,13 @@ object Android254Strings {
     val EventDetailCancelRsvp: StringResource get() = Res.string.event_detail_cancel_rsvp
     val EventDetailTicket: StringResource get() = Res.string.event_detail_ticket
     val EventDetailAddCalendar: StringResource get() = Res.string.event_detail_add_calendar
-    val EventDetailCheckIn: StringResource get() = Res.string.event_detail_check_in
+    val OrganiserCheckInOverline: StringResource get() = Res.string.organiser_check_in_overline
+    val OrganiserCheckInOpensAt: StringResource get() = Res.string.organiser_check_in_opens_at
+    val OrganiserCheckInOpen: StringResource get() = Res.string.organiser_check_in_open
+    val OrganiserCheckInClosed: StringResource get() = Res.string.organiser_check_in_closed
+    val OrganiserCheckInExpected: StringResource get() = Res.string.organiser_check_in_expected
+    val OrganiserCheckInProgress: StringResource get() = Res.string.organiser_check_in_progress
+    val OrganiserCheckInOpenScanner: StringResource get() = Res.string.organiser_check_in_open_scanner
     val EventDetailCancelTitle: StringResource get() = Res.string.event_detail_cancel_title
     val EventDetailCancelBody: StringResource get() = Res.string.event_detail_cancel_body
     val EventDetailCancelWaitlistBody: StringResource get() = Res.string.event_detail_cancel_waitlist_body

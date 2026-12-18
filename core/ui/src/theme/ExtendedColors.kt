@@ -23,6 +23,7 @@ data class ExtendedColors(
     val onWarningContainer: Color,
     /** Card background: surfaceContainerLowest in light, surfaceContainerLow in dark. */
     val surfaceCard: Color,
+    val checkInCardContainer: Color,
     /** The plate behind a QR code: white in both themes, so door scanners read it (Figma: palette neutral-0). */
     val qrPlate: Color,
     /** The dark modules of a QR code: black in both themes, so scanners read it (Figma: palette neutral-0). */
@@ -67,6 +68,7 @@ internal val LightExtendedColors =
         warningContainer = Color(0xFFFFDCC3),
         onWarningContainer = Color(0xFF2F1500),
         surfaceCard = Color(0xFFFFFFFF),
+        checkInCardContainer = Color(0xFFE8DEFF),
         qrPlate = Color(0xFFFFFFFF),
         qrModule = Color(0xFF000000),
     )
@@ -82,6 +84,7 @@ internal val DarkExtendedColors =
         warningContainer = Color(0xFF5E4121),
         onWarningContainer = Color(0xFFFFDCC3),
         surfaceCard = Color(0xFF1A1B22),
+        checkInCardContainer = Color(0xFF34343C),
         qrPlate = Color(0xFFFFFFFF),
         qrModule = Color(0xFF000000),
     )
