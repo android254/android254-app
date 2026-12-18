@@ -43,6 +43,22 @@ class AttendanceTest {
         assertNull(summary(checkedIn = 62, capacity = null).stillToArrive)
     }
 
+    @Test
+    fun `a not on list scan of a short code shows that code`() {
+        assertEquals("ZZ99ZZ", CheckInResult.NotOnList("ZZ99ZZ").displayCode)
+    }
+
+    @Test
+    fun `a not on list scan of a ticket payload shows the code at its end`() {
+        assertEquals("ZZ99ZZ", CheckInResult.NotOnList("kke254:ticket:unknown-ZZ99ZZ").displayCode)
+    }
+
+    @Test
+    fun `a not on list scan with no ticket code shows none`() {
+        assertNull(CheckInResult.NotOnList("kke254:ticket:unknown-abc").displayCode)
+        assertNull(CheckInResult.NotOnList("https://example.com").displayCode)
+    }
+
     private fun ticket(shortCode: String) =
         Ticket(
             id = TicketId("tkt_9981"),

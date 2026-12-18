@@ -6,6 +6,7 @@ import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.result.getOrNull
+import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import kotlinx.coroutines.flow.catch
@@ -20,9 +21,14 @@ class CheckInScannerViewModel(
         viewModelScope.launch {
             eventRepository
                 .observeEvent(eventId)
-                .catch { }
+                .catch { setState { copy(eventFailed = true) } }
                 .collect { result ->
-                    result.getOrNull()?.let { event -> setState { copy(eventTitle = event.title) } }
+                    val event = result.getOrNull()
+                    if (event != null) {
+                        setState { copy(eventTitle = event.title, eventFailed = false) }
+                    } else {
+                        setState { copy(eventFailed = true) }
+                    }
                 }
         }
     }
@@ -36,19 +42,25 @@ class CheckInScannerViewModel(
             CheckInScannerEvent.ResultDismissed -> {
                 setState { copy(result = null) }
             }
+
+            CheckInScannerEvent.FailureDismissed -> {
+                setState { copy(checkInFailed = false) }
+            }
         }
     }
 
     private fun checkIn(payload: String) {
         val current = state.value
-        if (current.isChecking || current.result != null) {
+        if (current.isChecking || current.result != null || current.checkInFailed) {
             return
         }
         setState { copy(isChecking = true) }
         viewModelScope.launch {
             val response = checkInRepository.checkIn(eventId, payload)
             setState { copy(isChecking = false) }
-            response.onSuccess { outcome -> setState { copy(result = outcome.toOutcome()) } }
+            response
+                .onSuccess { outcome -> setState { copy(result = outcome.toOutcome()) } }
+                .onFailure { setState { copy(checkInFailed = true) } }
         }
     }
 
@@ -56,21 +68,6 @@ class CheckInScannerViewModel(
         when (this) {
             is CheckInResult.CheckedIn -> CheckInOutcome.CheckedIn(attendeeName, entryType)
             is CheckInResult.AlreadyCheckedIn -> CheckInOutcome.AlreadyCheckedIn(attendeeName, firstCheckedInAt)
-            is CheckInResult.NotOnList -> CheckInOutcome.NotOnList(displayCode(scannedCode))
+            is CheckInResult.NotOnList -> CheckInOutcome.NotOnList(displayCode)
         }
-
-    private fun displayCode(scanned: String): String? {
-        val candidate =
-            when {
-                TICKET_CODE_PATTERN.matches(scanned) -> scanned
-                scanned.startsWith(TICKET_PAYLOAD_PREFIX) -> scanned.substringAfterLast('-')
-                else -> return null
-            }
-        return candidate.takeIf { TICKET_CODE_PATTERN.matches(it) }
-    }
-
-    private companion object {
-        const val TICKET_PAYLOAD_PREFIX = "kke254:ticket:"
-        val TICKET_CODE_PATTERN = Regex("[A-Z0-9]{6}")
-    }
 }

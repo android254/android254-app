@@ -54,6 +54,7 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 
 ## Current state
 
+- Review fixes for #224 (Donald's comments) are in the working tree, uncommitted: main is merged (38c2abe); failure states, ticket-code parsing moved to the domain, one shared EAT time formatter, one result sheet. "Type the code instead" is hidden until #226.
 - PR 1 (#103) merged as #221. Tasks 3–7 done on branch `feat/checkin-scanner`: PR 2 (#104) is fully coded, not pushed.
 - Next: the maintainer takes PR 2's screenshots (`tasks.md` → Screenshots), the main session compares them with Figma, then the full check and the PR. Task 8 starts on a new branch after PR 2 merges.
 - Known issues: iOS can't be built here. `kotlin.bat build` has no quiet flag, so send its output to a log. `kotlin.bat test` can print its JUnit summary and then never exit: run it with a timeout, read the summary, and stop only the process you started. ViewModel tests with a fixed clock can hang once event-day mode is on: use `movingClock`.
@@ -103,6 +104,15 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 - The first Sonnet run was interrupted when the session ended; a fresh Sonnet run fixed one test that didn't compile and ran the events tests (140), the app build and lint.
 - One fix round: the Koin binding didn't pass the clock, so the demo event-day clock was ignored. The clock is now required and injected, as in `TicketViewModel`.
 - Reviewer notes: `canCheckIn` doesn't flip if the event ends while the screen is open. The binding's untyped `get()`s depend on the constructor's parameter order.
+
+### Review fixes (#224)
+- Failed check-in: `CheckInScannerUiState.checkInFailed`, a `FailureDismissed` event and an Error `StateMessage` with "Scan next" in `CheckInScannerContent`. New strings `CheckInFailedTitle` / `CheckInFailedBody`. PR #227 replaces it with full error states.
+- The event-title `.catch` no longer swallows: a failed load sets `eventFailed` (title stays null).
+- "Type the code instead" removed from the scanner (it returns in #226), with `onTypeCode`; the camera-denied body no longer mentions typing the code.
+- The ticket prefix and `[A-Z0-9]{6}` rule moved to the domain: `CheckInResult.NotOnList.displayCode`. The ViewModel just reads it.
+- One AM/PM formatter: `Instant.formatEatClockTime(padHour, withPeriod)` in `core/domain/time/EatClock.kt`, used by check-in, events (`formatEatTime` deleted) and home (`HomeLabels`, which keeps its zero-padded hours). It lives outside UI code, so AM/PM aren't hard-coded in a UI file.
+- `CheckInResultSheetContent` takes `headline` and `body` only. `CheckInResultSheet` builds the title, actions and body once; the Route uses the modal frame and the preview an inline `BottomSheetContent` frame.
+- Tests: `AttendanceTest` (display code), `EatClockTest`, two new `CheckInScannerViewModelTest` cases.
 
 ### Fix after the PR 2 screenshots: Not on the list text
 - The device screenshots showed Not on the list quoting the raw QR text ("kke254:ticket:unknown-ZZ99ZZ"). R5 now says only the six-character code shows. The ViewModel derives it (a bare code as is, or the part after the last `-` of a ticket payload), `CheckInOutcome.NotOnList.code` is nullable, and a new string "No ticket for this event matches this code." covers no code. Previews cover both cases; 2 tests.

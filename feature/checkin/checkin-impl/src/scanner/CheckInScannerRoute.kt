@@ -1,7 +1,6 @@
 package ke.kotlinke.android254.feature.checkin.impl.scanner
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,17 +12,12 @@ import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.platform.permission.CameraPermissionStatus
 import ke.kotlinke.android254.core.platform.permission.rememberCameraPermission
 import ke.kotlinke.android254.core.platform.qr.QrScanner
-import ke.kotlinke.android254.core.ui.components.Android254BottomSheet
-import ke.kotlinke.android254.core.ui.components.BottomSheetAction
-import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.feature.checkin.api.CheckInKey
 import ke.kotlinke.android254.feature.checkin.impl.scanner.viewmodel.CheckInScannerEvent
 import ke.kotlinke.android254.feature.checkin.impl.scanner.viewmodel.CheckInScannerViewModel
-import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CheckInScannerRoute(
     key: CheckInKey,
@@ -37,12 +31,13 @@ internal fun CheckInScannerRoute(
         eventTitle = state.eventTitle,
         camera = permission.status.toCameraPanelState(hasRequestedCamera),
         isChecking = state.isChecking,
+        checkInFailed = state.checkInFailed,
         onBack = onBack,
         onAllowCamera = {
             hasRequestedCamera = true
             permission.request()
         },
-        onTypeCode = {},
+        onDismissFailure = { viewModel.onEvent(CheckInScannerEvent.FailureDismissed) },
         viewfinder = {
             QrScanner(
                 onScanned = { viewModel.onEvent(CheckInScannerEvent.QrScanned(it)) },
@@ -51,17 +46,10 @@ internal fun CheckInScannerRoute(
         },
     )
     state.result?.let { result ->
-        Android254BottomSheet(
-            onDismissRequest = { viewModel.onEvent(CheckInScannerEvent.ResultDismissed) },
-            title = stringResource(checkInResultTitle(result)),
-            closeContentDescription = stringResource(Android254Strings.SheetClose),
-            primaryAction =
-                BottomSheetAction(stringResource(Android254Strings.CheckInResultScanNext)) {
-                    viewModel.onEvent(CheckInScannerEvent.ResultDismissed)
-                },
-        ) {
-            CheckInResultSheetContent(result = result)
-        }
+        CheckInResultSheet(
+            result = result,
+            onDismiss = { viewModel.onEvent(CheckInScannerEvent.ResultDismissed) },
+        )
     }
 }
 

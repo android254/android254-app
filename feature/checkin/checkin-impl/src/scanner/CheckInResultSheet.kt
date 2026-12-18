@@ -2,8 +2,10 @@ package ke.kotlinke.android254.feature.checkin.impl.scanner
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,7 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import ke.kotlinke.android254.core.domain.attendance.EntryType
-import ke.kotlinke.android254.core.domain.time.toEatDateTime
+import ke.kotlinke.android254.core.domain.time.formatEatClockTime
+import ke.kotlinke.android254.core.ui.components.Android254BottomSheet
 import ke.kotlinke.android254.core.ui.components.BottomSheetAction
 import ke.kotlinke.android254.core.ui.components.BottomSheetContent
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
@@ -31,8 +34,83 @@ internal fun checkInResultTitle(result: CheckInOutcome): StringResource =
     }
 
 @Composable
-internal fun CheckInResultSheetContent(
+internal fun CheckInResultSheet(
     result: CheckInOutcome,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    frame: CheckInResultSheetFrame = ModalCheckInResultSheetFrame,
+) {
+    val headline =
+        when (result) {
+            is CheckInOutcome.CheckedIn -> result.attendeeName
+            is CheckInOutcome.AlreadyCheckedIn -> result.attendeeName
+            is CheckInOutcome.NotOnList -> null
+        }
+    val body =
+        when (result) {
+            is CheckInOutcome.CheckedIn -> {
+                result.entryType?.let { stringResource(entryTypeLabel(it)) }
+            }
+
+            is CheckInOutcome.AlreadyCheckedIn -> {
+                stringResource(Android254Strings.CheckInResultAlreadyBody, result.firstCheckedInAt.formatEatClockTime())
+            }
+
+            is CheckInOutcome.NotOnList -> {
+                val code = result.code
+                if (code != null) {
+                    stringResource(Android254Strings.CheckInResultNotOnListBody, code)
+                } else {
+                    stringResource(Android254Strings.CheckInResultNotOnListBodyNoCode)
+                }
+            }
+        }
+    frame(
+        stringResource(checkInResultTitle(result)),
+        stringResource(Android254Strings.SheetClose),
+        BottomSheetAction(stringResource(Android254Strings.CheckInResultScanNext), onDismiss),
+        onDismiss,
+    ) {
+        CheckInResultSheetContent(headline = headline, body = body, modifier = modifier)
+    }
+}
+
+internal typealias CheckInResultSheetFrame =
+    @Composable (
+        title: String,
+        closeContentDescription: String,
+        primaryAction: BottomSheetAction,
+        onDismiss: () -> Unit,
+        content: @Composable ColumnScope.() -> Unit,
+    ) -> Unit
+
+@OptIn(ExperimentalMaterial3Api::class)
+private val ModalCheckInResultSheetFrame: CheckInResultSheetFrame =
+    { title, closeContentDescription, primaryAction, onDismiss, content ->
+        Android254BottomSheet(
+            onDismissRequest = onDismiss,
+            title = title,
+            closeContentDescription = closeContentDescription,
+            primaryAction = primaryAction,
+            content = content,
+        )
+    }
+
+private val InlineCheckInResultSheetFrame: CheckInResultSheetFrame =
+    { title, closeContentDescription, primaryAction, onDismiss, content ->
+        BottomSheetContent(
+            title = title,
+            onClose = onDismiss,
+            closeContentDescription = closeContentDescription,
+            primaryAction = primaryAction,
+            content = content,
+        )
+    }
+
+@Composable
+private fun CheckInResultSheetContent(
+    headline: String?,
+    body: String?,
     modifier: Modifier = Modifier,
 ) {
     val spacing = Android254Theme.spacing
@@ -42,31 +120,8 @@ internal fun CheckInResultSheetContent(
             .padding(vertical = spacing.space8),
         verticalArrangement = Arrangement.spacedBy(spacing.space4),
     ) {
-        when (result) {
-            is CheckInOutcome.CheckedIn -> {
-                ResultHeadline(result.attendeeName)
-                result.entryType?.let { ResultBody(stringResource(entryTypeLabel(it))) }
-            }
-
-            is CheckInOutcome.AlreadyCheckedIn -> {
-                ResultHeadline(result.attendeeName)
-                ResultBody(
-                    stringResource(
-                        Android254Strings.CheckInResultAlreadyBody,
-                        formatCheckInTime(result.firstCheckedInAt),
-                    ),
-                )
-            }
-
-            is CheckInOutcome.NotOnList -> {
-                val code = result.code
-                if (code != null) {
-                    ResultBody(stringResource(Android254Strings.CheckInResultNotOnListBody, code))
-                } else {
-                    ResultBody(stringResource(Android254Strings.CheckInResultNotOnListBodyNoCode))
-                }
-            }
-        }
+        headline?.let { ResultHeadline(it) }
+        body?.let { ResultBody(it) }
     }
 }
 
@@ -97,23 +152,6 @@ private fun entryTypeLabel(entryType: EntryType): StringResource =
         EntryType.Volunteer -> Android254Strings.TicketEntryVolunteer
     }
 
-internal fun formatCheckInTime(instant: Instant): String {
-    val value = instant.toEatDateTime()
-    val hour =
-        if (value.hour % 12 == 0) {
-            12
-        } else {
-            value.hour % 12
-        }
-    val period =
-        if (value.hour < 12) {
-            "AM"
-        } else {
-            "PM"
-        }
-    return "$hour:${value.minute.toString().padStart(2, '0')} $period"
-}
-
 private class CheckInOutcomeProvider : PreviewParameterProvider<CheckInOutcome> {
     override val values =
         sequenceOf(
@@ -126,17 +164,10 @@ private class CheckInOutcomeProvider : PreviewParameterProvider<CheckInOutcome> 
 
 @Android254ComponentPreviews
 @Composable
-private fun CheckInResultSheetContentPreview(
+private fun CheckInResultSheetPreview(
     @PreviewParameter(CheckInOutcomeProvider::class) result: CheckInOutcome,
 ) {
     ComponentPreviewWrapper {
-        BottomSheetContent(
-            title = stringResource(checkInResultTitle(result)),
-            onClose = {},
-            closeContentDescription = stringResource(Android254Strings.SheetClose),
-            primaryAction = BottomSheetAction(stringResource(Android254Strings.CheckInResultScanNext)) {},
-        ) {
-            CheckInResultSheetContent(result = result)
-        }
+        CheckInResultSheet(result = result, onDismiss = {}, frame = InlineCheckInResultSheetFrame)
     }
 }

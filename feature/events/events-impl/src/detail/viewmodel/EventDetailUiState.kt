@@ -56,6 +56,7 @@ sealed interface EventDetailEvent {
     data object AddToCalendarClicked : EventDetailEvent
 
     data object CheckInClicked : EventDetailEvent
+
     data object NotificationPromptShown : EventDetailEvent
 }
 
@@ -73,5 +74,6 @@ sealed interface EventDetailEffect {
     data object AddToCalendarFailed : EventDetailEffect
 
     data object OpenCheckIn : EventDetailEffect
+
     data object AskForNotifications : EventDetailEffect
 }

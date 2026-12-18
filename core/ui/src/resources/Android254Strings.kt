@@ -624,7 +624,6 @@ object Android254Strings {
     val CheckInScannerTitle: StringResource get() = Res.string.checkin_scanner_title
     val CheckInScannerHint: StringResource get() = Res.string.checkin_scanner_hint
     val CheckInScannerChecking: StringResource get() = Res.string.checkin_scanner_checking
-    val CheckInScannerTypeCode: StringResource get() = Res.string.checkin_scanner_type_code
     val CheckInPermissionTitle: StringResource get() = Res.string.checkin_permission_title
     val CheckInPermissionBody: StringResource get() = Res.string.checkin_permission_body
     val CheckInPermissionAction: StringResource get() = Res.string.checkin_permission_action
@@ -637,6 +636,8 @@ object Android254Strings {
     val CheckInResultNotOnListBody: StringResource get() = Res.string.checkin_result_not_on_list_body
     val CheckInResultNotOnListBodyNoCode: StringResource get() = Res.string.checkin_result_not_on_list_body_no_code
     val CheckInResultScanNext: StringResource get() = Res.string.checkin_result_scan_next
+    val CheckInFailedTitle: StringResource get() = Res.string.checkin_failed_title
+    val CheckInFailedBody: StringResource get() = Res.string.checkin_failed_body
     val AchievementEarned: StringResource get() = Res.string.achievement_earned
     val AchievementLocked: StringResource get() = Res.string.achievement_locked
     val ProfileTitle: StringResource get() = Res.string.profile_title

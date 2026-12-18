@@ -17,8 +17,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
-import ke.kotlinke.android254.core.ui.components.Button
-import ke.kotlinke.android254.core.ui.components.ButtonStyle
 import ke.kotlinke.android254.core.ui.components.StateMessage
 import ke.kotlinke.android254.core.ui.components.StateMessageType
 import ke.kotlinke.android254.core.ui.components.TopBar
@@ -34,9 +32,10 @@ internal fun CheckInScannerContent(
     eventTitle: String?,
     camera: CameraPanelState,
     isChecking: Boolean,
+    checkInFailed: Boolean,
     onBack: () -> Unit,
     onAllowCamera: () -> Unit,
-    onTypeCode: () -> Unit,
+    onDismissFailure: () -> Unit,
     viewfinder: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -74,63 +73,88 @@ internal fun CheckInScannerContent(
                     .fillMaxWidth(),
                 contentAlignment = Alignment.Center,
             ) {
-                when (camera) {
-                    CameraPanelState.NeedsPermission -> {
+                when {
+                    checkInFailed -> {
                         StateMessage(
-                            type = StateMessageType.Empty,
-                            title = stringResource(Android254Strings.CheckInPermissionTitle),
-                            body = stringResource(Android254Strings.CheckInPermissionBody),
-                            icon = Android254Icons.QrCodeScanner,
-                            actionLabel = stringResource(Android254Strings.CheckInPermissionAction),
-                            onAction = onAllowCamera,
+                            type = StateMessageType.Error,
+                            title = stringResource(Android254Strings.CheckInFailedTitle),
+                            body = stringResource(Android254Strings.CheckInFailedBody),
+                            actionLabel = stringResource(Android254Strings.CheckInResultScanNext),
+                            onAction = onDismissFailure,
                         )
                     }
 
-                    CameraPanelState.Denied -> {
-                        StateMessage(
-                            type = StateMessageType.Offline,
-                            title = stringResource(Android254Strings.CheckInDeniedTitle),
-                            body = stringResource(Android254Strings.CheckInDeniedBody),
-                            icon = Android254Icons.QrCodeScanner,
+                    else -> {
+                        CameraPanel(
+                            camera = camera,
+                            isChecking = isChecking,
+                            onAllowCamera = onAllowCamera,
+                            viewfinder = viewfinder,
                         )
-                    }
-
-                    CameraPanelState.Ready -> {
-                        Column(
-                            Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.spacedBy(spacing.stackGap),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Box(
-                                Modifier
-                                    .weight(1f)
-                                    .fillMaxWidth()
-                                    .clip(Android254Theme.shapes.card),
-                            ) {
-                                viewfinder()
-                            }
-                            Text(
-                                text =
-                                    stringResource(
-                                        if (isChecking) {
-                                            Android254Strings.CheckInScannerChecking
-                                        } else {
-                                            Android254Strings.CheckInScannerHint
-                                        },
-                                    ),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
                     }
                 }
             }
-            Button(
-                text = stringResource(Android254Strings.CheckInScannerTypeCode),
-                onClick = onTypeCode,
-                style = ButtonStyle.Text,
+        }
+    }
+}
+
+@Composable
+private fun CameraPanel(
+    camera: CameraPanelState,
+    isChecking: Boolean,
+    onAllowCamera: () -> Unit,
+    viewfinder: @Composable () -> Unit,
+) {
+    val spacing = Android254Theme.spacing
+    when (camera) {
+        CameraPanelState.NeedsPermission -> {
+            StateMessage(
+                type = StateMessageType.Empty,
+                title = stringResource(Android254Strings.CheckInPermissionTitle),
+                body = stringResource(Android254Strings.CheckInPermissionBody),
+                icon = Android254Icons.QrCodeScanner,
+                actionLabel = stringResource(Android254Strings.CheckInPermissionAction),
+                onAction = onAllowCamera,
             )
+        }
+
+        CameraPanelState.Denied -> {
+            StateMessage(
+                type = StateMessageType.Offline,
+                title = stringResource(Android254Strings.CheckInDeniedTitle),
+                body = stringResource(Android254Strings.CheckInDeniedBody),
+                icon = Android254Icons.QrCodeScanner,
+            )
+        }
+
+        CameraPanelState.Ready -> {
+            Column(
+                Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(spacing.stackGap),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .clip(Android254Theme.shapes.card),
+                ) {
+                    viewfinder()
+                }
+                Text(
+                    text =
+                        stringResource(
+                            if (isChecking) {
+                                Android254Strings.CheckInScannerChecking
+                            } else {
+                                Android254Strings.CheckInScannerHint
+                            },
+                        ),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }
@@ -146,12 +170,13 @@ private fun CheckInScannerContentPreview(
 ) {
     ScreenPreviewWrapper {
         CheckInScannerContent(
-            eventTitle = "Kotlin Nairobi Meetup",
+            eventTitle = PREVIEW_EVENT_TITLE,
             camera = camera,
             isChecking = false,
             onBack = {},
             onAllowCamera = {},
-            onTypeCode = {},
+            checkInFailed = false,
+            onDismissFailure = {},
             viewfinder = {
                 Box(
                     Modifier
@@ -168,12 +193,13 @@ private fun CheckInScannerContentPreview(
 private fun CheckInScannerCheckingPreview() {
     ScreenPreviewWrapper {
         CheckInScannerContent(
-            eventTitle = "Kotlin Nairobi Meetup",
+            eventTitle = PREVIEW_EVENT_TITLE,
             camera = CameraPanelState.Ready,
             isChecking = true,
             onBack = {},
             onAllowCamera = {},
-            onTypeCode = {},
+            checkInFailed = false,
+            onDismissFailure = {},
             viewfinder = {
                 Box(
                     Modifier
@@ -184,3 +210,22 @@ private fun CheckInScannerCheckingPreview() {
         )
     }
 }
+
+@Android254ScreenPreviews
+@Composable
+private fun CheckInScannerFailedPreview() {
+    ScreenPreviewWrapper {
+        CheckInScannerContent(
+            eventTitle = PREVIEW_EVENT_TITLE,
+            camera = CameraPanelState.Ready,
+            isChecking = false,
+            checkInFailed = true,
+            onBack = {},
+            onAllowCamera = {},
+            onDismissFailure = {},
+            viewfinder = {},
+        )
+    }
+}
+
+private const val PREVIEW_EVENT_TITLE = "Kotlin Nairobi Meetup"

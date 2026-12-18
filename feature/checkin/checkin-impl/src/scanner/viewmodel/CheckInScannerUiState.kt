@@ -23,6 +23,8 @@ data class CheckInScannerUiState(
     val eventTitle: String? = null,
     val isChecking: Boolean = false,
     val result: CheckInOutcome? = null,
+    val checkInFailed: Boolean = false,
+    val eventFailed: Boolean = false,
 )
 
 sealed interface CheckInScannerEvent {
@@ -31,6 +33,8 @@ sealed interface CheckInScannerEvent {
     ) : CheckInScannerEvent
 
     data object ResultDismissed : CheckInScannerEvent
+
+    data object FailureDismissed : CheckInScannerEvent
 }
 
 sealed interface CheckInScannerEffect
