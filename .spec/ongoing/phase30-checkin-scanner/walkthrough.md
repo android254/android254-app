@@ -139,3 +139,7 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 - The demo member is already an organiser (`Fixtures.me.isOrganiser`), and `FakeCheckInRepository` already allows them, so nothing else was needed. The count comes from check-ins made in the session.
 - Tests: seven `FakeEventRepositoryTest` cases (off unchanged, each option, midnight clamp, `observeEvents`) and one `DebugMenuViewModelTest` case.
 - Known limit: "Before doors" late in the evening (after about 22:30 EAT) puts the start on tomorrow, so the card won't show.
+
+### Result sheet layout (#224)
+- `CheckInResultSheet.kt`: the content is now centred to match Figma: a 48dp `Avatar` (initials, or "?" for Not on the RSVP list), the status chip, the name as a SemiBold `titleLarge`, then the detail line in `bodySmall`, with 8dp gaps and 16dp vertical padding. Copy, actions and previews are unchanged (View list, Undo check-in and Add as walk-in stay out).
+- `CheckInScannerContent.kt`: the top bar uses the close icon ("Close") instead of the back arrow, still running the same back action.

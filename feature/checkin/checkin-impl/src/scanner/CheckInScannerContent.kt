@@ -47,6 +47,8 @@ internal fun CheckInScannerContent(
                 TopBar(
                     title = stringResource(Android254Strings.CheckInScannerTitle),
                     onBack = onBack,
+                    navigationIcon = Android254Icons.Close,
+                    navigationDescription = stringResource(Android254Strings.TopBarClose),
                 )
                 if (eventTitle != null) {
                     Text(

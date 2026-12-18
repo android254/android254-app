@@ -9,12 +9,18 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import ke.kotlinke.android254.core.domain.attendance.EntryType
 import ke.kotlinke.android254.core.domain.time.formatEatClockTime
 import ke.kotlinke.android254.core.ui.components.Android254BottomSheet
+import ke.kotlinke.android254.core.ui.components.Avatar
+import ke.kotlinke.android254.core.ui.components.AvatarSize
 import ke.kotlinke.android254.core.ui.components.BottomSheetAction
 import ke.kotlinke.android254.core.ui.components.BottomSheetContent
 import ke.kotlinke.android254.core.ui.components.StatusBadge
@@ -55,6 +61,12 @@ internal fun CheckInResultSheet(
             is CheckInOutcome.AlreadyCheckedIn -> StatusBadgeTone.Warning
             CheckInOutcome.NotOnList -> StatusBadgeTone.Error
         }
+    val avatarName =
+        when (result) {
+            is CheckInOutcome.CheckedIn -> result.attendeeName
+            is CheckInOutcome.AlreadyCheckedIn -> result.attendeeName
+            CheckInOutcome.NotOnList -> "?"
+        }
     val headline =
         when (result) {
             is CheckInOutcome.CheckedIn -> result.attendeeName
@@ -79,7 +91,14 @@ internal fun CheckInResultSheet(
         BottomSheetAction(actionLabel, onDismiss),
         onDismiss,
     ) {
-        CheckInResultSheetContent(chip = chip, tone = tone, headline = headline, body = body, modifier = modifier)
+        CheckInResultSheetContent(
+            avatarName = avatarName,
+            chip = chip,
+            tone = tone,
+            headline = headline,
+            body = body,
+            modifier = modifier,
+        )
     }
 }
 
@@ -117,6 +136,7 @@ private val InlineCheckInResultSheetFrame: CheckInResultSheetFrame =
 
 @Composable
 private fun CheckInResultSheetContent(
+    avatarName: String,
     chip: String,
     tone: StatusBadgeTone,
     headline: String,
@@ -127,9 +147,11 @@ private fun CheckInResultSheetContent(
     Column(
         modifier
             .fillMaxWidth()
-            .padding(vertical = spacing.space8),
-        verticalArrangement = Arrangement.spacedBy(spacing.space4),
+            .padding(vertical = spacing.space16),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(spacing.space8),
     ) {
+        Avatar(name = avatarName, size = AvatarSize.LG, modifier = Modifier.clearAndSetSemantics {})
         StatusBadge(label = chip, tone = tone, showIcon = true)
         ResultHeadline(headline)
         body?.let { ResultBody(it) }
@@ -140,8 +162,10 @@ private fun CheckInResultSheetContent(
 private fun ResultHeadline(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.headlineSmall,
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurface,
+        textAlign = TextAlign.Center,
     )
 }
 
@@ -149,8 +173,9 @@ private fun ResultHeadline(text: String) {
 private fun ResultBody(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.bodyLarge,
+        style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
     )
 }
 
