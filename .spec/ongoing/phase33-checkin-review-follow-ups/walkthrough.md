@@ -2,11 +2,11 @@
 
 ## Current state
 
-- Done: tasks 1, 2, 3 (PR 1, ready to open; `backend-issue.md` still needs filing) and tasks 4, 5 (event-day Home uses 16dp between sections).
-- Task 6 was replanned on 2026-12-17 after three fix rounds failed review. Its uncommitted attempt (`HomeContent.kt`, `OfflineNoteScroll.kt`, `OfflineNoteScrollTest.kt`) was discarded at the end of the 2026-12-17 session, so task 6's first step has nothing left to do. The cause isn't reproduced: `rememberScrollState` starts at 0 after the loading early return, and there's no focus or bringIntoView code, so something outside Home's code moves the offset.
-- Next: task 6 (temporary scroll logging), then task 8, which **needs the maintainer**: the Fold over USB, folded and unlocked, and a "go" for adb and `./kotlin run`. Then task 9 (the fix) and task 7 (device check), which also covers the TicketCard previews no one has looked at yet. Branch `fix/checkin-review-follow-ups`, not pushed.
-- Task 6's old text put the offline note in `HomeContent`'s Column. It is actually the first child of `HomeEventDayBody`'s Column.
-- Known environment: the Fold has two displays, so `adb exec-out screencap` needs `-d 4619827677550801153` (the outer screen), or it prints a warning into the PNG. Airplane mode drops wireless adb, so offline shots need USB. Airplane mode leaves Wi-Fi on, so also run `svc wifi disable` (and enable it after). iOS can't be built here. `kotlin.bat test` can hang after its summary: run it with a timeout.
+- Done: tasks 1, 2, 3 (PR 1, ready to open; `backend-issue.md` still needs filing), tasks 4, 5 (event-day Home uses 16dp between sections) and task 6 (temporary `OfflineNoteScroll` logging, `println` to logcat `System.out`).
+- Next: task 8, which **needs the maintainer**: the Pixel Fold over USB, folded, unlocked and plugged in, and a "go" approving `./kotlin run -m androidApp -p android -d <serial>` and the adb launches. Then task 9 (fix, and remove the logging) and task 7 (device check, which also covers the TicketCard previews no one has looked at yet).
+- The logging prints on every build until task 9 removes it; don't open PR 2 before then.
+- Branch `fix/checkin-review-follow-ups`, not pushed.
+- Known environment: the Fold has two displays, so `adb exec-out screencap` needs `-d 4619827677550801153` (the outer screen). Airplane mode drops wireless adb, so offline runs need USB. Airplane mode leaves Wi-Fi on, so also run `svc wifi disable` (and enable it after). iOS can't be built here. `kotlin.bat test` can hang after its summary: run it with a timeout.
 
 ## How to verify
 
@@ -15,6 +15,7 @@
 - Task 1: `./kotlin test -m events-impl -p android` (140 tests) and `./kotlin build -m androidApp -p android`; look at the `TicketCard` previews in light, dark and 200%, including the short-footer one.
 - Task 5: `./kotlin build -m home-impl -p android`, `./kotlin test -m home-impl -p android` (70 tests); look at the event-day Home previews in light, dark, 200% and offline.
 - Task 3: read `docs/api/contract.md` (People `isOrganiser`, `PUT /v1/me`, Attendance check-in `FORBIDDEN`, 2026-12-17 changelog) and `backend-issue.md`.
+- Task 6: `./kotlin build -m androidApp -p android`, `./kotlin test -m home-impl -p android` (70 tests), `scripts/lint.sh`; on a device, `adb logcat | grep OfflineNoteScroll` shows the scroll offset, content start and the note's position.
 - Task 2: `./kotlin test -p android` (373 tests); `grep -rn "Member(" --include=*.kt` shows `isOrganiser` passed at every call site.
 
 ## Changes by task
@@ -48,6 +49,13 @@
 - `HomeContent.kt` is unchanged. On event day its scrolling Column has one child, `HomeEventDayBody`, so `sectionGap` (32dp) adds nothing there and still applies to normal Home. Offline, the note sits inside `HomeEventDayBody`, so it also gets 16dp.
 - Lint passes. No one has looked at the previews yet; task 7 covers them.
 - NOTE (review): task 6's text says the offline note is the first child of `HomeContent`'s Column. It is actually the first child of `HomeEventDayBody`'s Column.
+
+### Task 6: Log what scrolls event-day Home (temporary)
+- `HomeContent.kt`: the event-day `ScrollState` is a local created just before the content `Column`, below the loading/error early returns, so it keeps its original lifecycle (new, at 0, each time content replaces loading). A `LaunchedEffect` logs once when content shows and collects `snapshotFlow { value to maxValue }`, logging timestamp, `value`, `maxValue`, `isScrollInProgress` and `offline`.
+- `HomeEventDayBody.kt`: `EventDayOfflineNote` logs when it first composes and, via `onGloballyPositioned`, its top and bottom in the root.
+- No logger exists in the codebase, so it uses `println` with the `OfflineNoteScroll` prefix. No tests (temporary; task 9 removes it).
+- Review round 1: the first version hoisted `rememberScrollState()` above the early returns, which would have kept one ScrollState across content → loading → content and could mask the bug. Moved back below them.
+- NOTE (reviewer): the `println` logging prints on production builds until task 9.
 
 ## Deviations from spec
 

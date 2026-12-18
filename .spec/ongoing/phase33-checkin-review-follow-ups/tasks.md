@@ -80,12 +80,12 @@ Run in the main session, not by the implementer. Ask the maintainer before any a
 
 The note sometimes opens scrolled up under the top bar (see `design.md` "The offline note must not open out of sight"). Three fix attempts failed review because the cause is unknown: `rememberScrollState` starts at 0 after the loading early return, and nothing in Home's code scrolls it. This task adds logging so task 8 can catch the cause on the device. Task 9 removes it.
 
-- [ ] Discard the uncommitted task 6 attempt: `git checkout -- feature/home/home-impl/src/home/HomeContent.kt` and delete `feature/home/home-impl/src/home/OfflineNoteScroll.kt` and `feature/home/home-impl/test/home/OfflineNoteScrollTest.kt`.
-- [ ] In `HomeContent`, hoist the event-day `ScrollState` into a local and, in a `LaunchedEffect(Unit)`, collect `snapshotFlow { scrollState.value to scrollState.maxValue }`. On each change, log one line with the prefix `OfflineNoteScroll`: a millisecond timestamp, `value`, `maxValue`, `isScrollInProgress` and `state.offline`. Log once as well when the loading or error state gives way to content.
-- [ ] In `HomeEventDayBody`, add `Modifier.onGloballyPositioned` to `EventDayOfflineNote` and log (same prefix) the note's top and bottom in the root on each change, plus one line when the note first composes.
-- [ ] Use the logger home-impl already uses. If there is none, use `println`, which shows in logcat under `System.out`. The logging has no tests and is removed in task 9.
-- [ ] Check: `./kotlin build -m androidApp -p android` and `./kotlin test -m home-impl -p android` (70 tests); `scripts/lint.sh --format` then `scripts/lint.sh`.
-- [ ] Commit: `chore(home): log event-day scroll changes to find the hidden offline note`
+- [x] Discard the uncommitted task 6 attempt: `git checkout -- feature/home/home-impl/src/home/HomeContent.kt` and delete `feature/home/home-impl/src/home/OfflineNoteScroll.kt` and `feature/home/home-impl/test/home/OfflineNoteScrollTest.kt`.
+- [x] In `HomeContent`, hoist the event-day `ScrollState` into a local and, in a `LaunchedEffect(Unit)`, collect `snapshotFlow { scrollState.value to scrollState.maxValue }`. On each change, log one line with the prefix `OfflineNoteScroll`: a millisecond timestamp, `value`, `maxValue`, `isScrollInProgress` and `state.offline`. Log once as well when the loading or error state gives way to content.
+- [x] In `HomeEventDayBody`, add `Modifier.onGloballyPositioned` to `EventDayOfflineNote` and log (same prefix) the note's top and bottom in the root on each change, plus one line when the note first composes.
+- [x] Use the logger home-impl already uses. If there is none, use `println`, which shows in logcat under `System.out`. The logging has no tests and is removed in task 9.
+- [x] Check: `./kotlin build -m androidApp -p android` and `./kotlin test -m home-impl -p android` (70 tests); `scripts/lint.sh --format` then `scripts/lint.sh`.
+- [x] Commit: `chore(home): log event-day scroll changes to find the hidden offline note`
 
 ### Task 8: Reproduce the hidden offline note on the Fold
 **Serves:** R6

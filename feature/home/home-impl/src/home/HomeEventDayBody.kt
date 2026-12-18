@@ -4,7 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import ke.kotlinke.android254.core.ui.components.InlineNote
 import ke.kotlinke.android254.core.ui.components.InlineNoteTone
 import ke.kotlinke.android254.core.ui.layout.WideLayout
@@ -56,8 +59,17 @@ internal fun HomeEventDayBody(
 @Composable
 private fun EventDayOfflineNote(offline: Boolean) {
     if (offline) {
+        LaunchedEffect(Unit) {
+            println("OfflineNoteScroll note composed ts=${System.currentTimeMillis()}")
+        }
         InlineNote(
             text = stringResource(Android254Strings.HomeOfflineNote),
+            modifier =
+                Modifier.onGloballyPositioned { coordinates ->
+                    val top = coordinates.positionInRoot().y
+                    val bottom = top + coordinates.size.height
+                    println("OfflineNoteScroll note ts=${System.currentTimeMillis()} top=$top bottom=$bottom")
+                },
             tone = InlineNoteTone.Neutral,
             icon = Android254Icons.Warning,
         )

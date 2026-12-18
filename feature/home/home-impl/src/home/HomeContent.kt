@@ -10,6 +10,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -26,6 +30,7 @@ import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.home.impl.home.viewmodel.HomeEvent
 import ke.kotlinke.android254.feature.home.impl.home.viewmodel.HomeUiState
+import kotlinx.coroutines.flow.distinctUntilChanged
 import org.jetbrains.compose.resources.stringResource
 
 internal const val EXPANDED_MAIN_WEIGHT = 1.6f
@@ -67,14 +72,27 @@ internal fun HomeContent(
                 return@Android254Scaffold
             }
         }
+        val scrollState = rememberScrollState()
+        val currentState by rememberUpdatedState(state)
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(PaddingValues(horizontal = wideLayout.sideMargin(), vertical = spacing.space16)),
             verticalArrangement = Arrangement.spacedBy(spacing.sectionGap),
         ) {
+            LaunchedEffect(Unit) {
+                println("OfflineNoteScroll content ts=${System.currentTimeMillis()} offline=${currentState.offline}")
+            }
+            LaunchedEffect(Unit) {
+                snapshotFlow {
+                    "value=${scrollState.value} maxValue=${scrollState.maxValue} " +
+                        "isScrollInProgress=${scrollState.isScrollInProgress} offline=${currentState.offline}"
+                }.distinctUntilChanged().collect {
+                    println("OfflineNoteScroll scroll ts=${System.currentTimeMillis()} $it")
+                }
+            }
             val eventDay = state.eventDay
             if (eventDay != null) {
                 HomeEventDayBody(
