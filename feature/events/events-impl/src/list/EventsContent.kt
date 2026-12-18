@@ -566,11 +566,11 @@ private fun SelectedDayList(
                     rsvpBadge =
                         when {
                             event.status == EventStatus.Cancelled -> {
-                                { StatusBadge(cancelledLabel, tone = StatusBadgeTone.Error, showIcon = true) }
+                                { StatusBadge(cancelledLabel, tone = StatusBadgeTone.Error, showIcon = true, maxLines = Int.MAX_VALUE) }
                             }
 
                             event.id in rsvpedEventIds -> {
-                                { StatusBadge(rsvpdLabel, tone = StatusBadgeTone.Success, showIcon = true) }
+                                { StatusBadge(rsvpdLabel, tone = StatusBadgeTone.Success, showIcon = true, maxLines = Int.MAX_VALUE) }
                             }
 
                             else -> {
@@ -612,7 +612,7 @@ private fun FeaturedDayEventCard(
         venueLine = venueLine,
         rsvpBadge =
             if (event.going) {
-                { StatusBadge(rsvpdLabel, tone = StatusBadgeTone.Success, showIcon = true) }
+                { StatusBadge(rsvpdLabel, tone = StatusBadgeTone.Success, showIcon = true, maxLines = Int.MAX_VALUE) }
             } else {
                 null
             },
