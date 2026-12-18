@@ -36,19 +36,7 @@ sealed interface CheckInResult {
      */
     data class NotOnList(
         val scannedCode: String,
-    ) : CheckInResult {
-        val displayCode: String? =
-            when {
-                TICKET_CODE.matches(scannedCode) -> scannedCode
-                scannedCode.startsWith(TICKET_PAYLOAD_PREFIX) -> scannedCode.substringAfterLast('-').takeIf { TICKET_CODE.matches(it) }
-                else -> null
-            }
-
-        private companion object {
-            const val TICKET_PAYLOAD_PREFIX = "kke254:ticket:"
-            val TICKET_CODE = Regex("[A-Z0-9]{6}")
-        }
-    }
+    ) : CheckInResult
 }
 
 /**

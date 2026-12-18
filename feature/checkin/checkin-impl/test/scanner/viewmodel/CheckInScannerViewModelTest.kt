@@ -23,6 +23,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CheckInScannerViewModelTest {
@@ -57,6 +58,7 @@ class CheckInScannerViewModelTest {
             val result = assertIs<CheckInOutcome.CheckedIn>(viewModel.state.value.result)
             assertEquals(Fixtures.meTicket.attendeeName, result.attendeeName)
             assertEquals(Fixtures.meTicket.entryType, result.entryType)
+            assertEquals(Instant.parse("2027-01-23T06:15:00Z"), result.checkedInAt)
             assertEquals(false, viewModel.state.value.isChecking)
         }
 
@@ -86,21 +88,7 @@ class CheckInScannerViewModelTest {
             viewModel.onEvent(CheckInScannerEvent.QrScanned("kke254:ticket:unknown-ZZ99ZZ"))
             runCurrent()
 
-            val result = assertIs<CheckInOutcome.NotOnList>(viewModel.state.value.result)
-            assertEquals("ZZ99ZZ", result.code)
-        }
-
-    @Test
-    fun `an unknown payload without a ticket code gives not on the list with no code`() =
-        runTest {
-            val viewModel = viewModel()
-            runCurrent()
-
-            viewModel.onEvent(CheckInScannerEvent.QrScanned("kke254:ticket:unknown-abc"))
-            runCurrent()
-
-            val result = assertIs<CheckInOutcome.NotOnList>(viewModel.state.value.result)
-            assertNull(result.code)
+            assertIs<CheckInOutcome.NotOnList>(viewModel.state.value.result)
         }
 
     @Test

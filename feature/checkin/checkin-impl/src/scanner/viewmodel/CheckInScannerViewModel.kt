@@ -66,8 +66,8 @@ class CheckInScannerViewModel(
 
     private fun CheckInResult.toOutcome(): CheckInOutcome =
         when (this) {
-            is CheckInResult.CheckedIn -> CheckInOutcome.CheckedIn(attendeeName, entryType)
+            is CheckInResult.CheckedIn -> CheckInOutcome.CheckedIn(attendeeName, entryType, at)
             is CheckInResult.AlreadyCheckedIn -> CheckInOutcome.AlreadyCheckedIn(attendeeName, firstCheckedInAt)
-            is CheckInResult.NotOnList -> CheckInOutcome.NotOnList(displayCode)
+            is CheckInResult.NotOnList -> CheckInOutcome.NotOnList
         }
 }

@@ -7,6 +7,7 @@ sealed interface CheckInOutcome {
     data class CheckedIn(
         val attendeeName: String,
         val entryType: EntryType?,
+        val checkedInAt: Instant,
     ) : CheckInOutcome
 
     data class AlreadyCheckedIn(
@@ -14,9 +15,7 @@ sealed interface CheckInOutcome {
         val firstCheckedInAt: Instant,
     ) : CheckInOutcome
 
-    data class NotOnList(
-        val code: String?,
-    ) : CheckInOutcome
+    data object NotOnList : CheckInOutcome
 }
 
 data class CheckInScannerUiState(

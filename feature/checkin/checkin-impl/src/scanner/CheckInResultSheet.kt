@@ -17,6 +17,8 @@ import ke.kotlinke.android254.core.domain.time.formatEatClockTime
 import ke.kotlinke.android254.core.ui.components.Android254BottomSheet
 import ke.kotlinke.android254.core.ui.components.BottomSheetAction
 import ke.kotlinke.android254.core.ui.components.BottomSheetContent
+import ke.kotlinke.android254.core.ui.components.StatusBadge
+import ke.kotlinke.android254.core.ui.components.StatusBadgeTone
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
@@ -26,13 +28,6 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
 
-internal fun checkInResultTitle(result: CheckInOutcome): StringResource =
-    when (result) {
-        is CheckInOutcome.CheckedIn -> Android254Strings.CheckInResultCheckedIn
-        is CheckInOutcome.AlreadyCheckedIn -> Android254Strings.CheckInResultAlreadyTitle
-        is CheckInOutcome.NotOnList -> Android254Strings.CheckInResultNotOnList
-    }
-
 @Composable
 internal fun CheckInResultSheet(
     result: CheckInOutcome,
@@ -40,38 +35,51 @@ internal fun CheckInResultSheet(
     modifier: Modifier = Modifier,
     frame: CheckInResultSheetFrame = ModalCheckInResultSheetFrame,
 ) {
+    val chip =
+        when (result) {
+            is CheckInOutcome.CheckedIn -> {
+                stringResource(Android254Strings.CheckInResultCheckedInChip, result.checkedInAt.formatEatClockTime())
+            }
+
+            is CheckInOutcome.AlreadyCheckedIn -> {
+                stringResource(Android254Strings.CheckInResultAlreadyChip, result.firstCheckedInAt.formatEatClockTime())
+            }
+
+            CheckInOutcome.NotOnList -> {
+                stringResource(Android254Strings.CheckInResultNotOnListChip)
+            }
+        }
+    val tone =
+        when (result) {
+            is CheckInOutcome.CheckedIn -> StatusBadgeTone.Success
+            is CheckInOutcome.AlreadyCheckedIn -> StatusBadgeTone.Warning
+            CheckInOutcome.NotOnList -> StatusBadgeTone.Error
+        }
     val headline =
         when (result) {
             is CheckInOutcome.CheckedIn -> result.attendeeName
             is CheckInOutcome.AlreadyCheckedIn -> result.attendeeName
-            is CheckInOutcome.NotOnList -> null
+            CheckInOutcome.NotOnList -> stringResource(Android254Strings.CheckInResultNotOnListName)
         }
     val body =
         when (result) {
-            is CheckInOutcome.CheckedIn -> {
-                result.entryType?.let { stringResource(entryTypeLabel(it)) }
-            }
-
-            is CheckInOutcome.AlreadyCheckedIn -> {
-                stringResource(Android254Strings.CheckInResultAlreadyBody, result.firstCheckedInAt.formatEatClockTime())
-            }
-
-            is CheckInOutcome.NotOnList -> {
-                val code = result.code
-                if (code != null) {
-                    stringResource(Android254Strings.CheckInResultNotOnListBody, code)
-                } else {
-                    stringResource(Android254Strings.CheckInResultNotOnListBodyNoCode)
-                }
-            }
+            is CheckInOutcome.CheckedIn -> result.entryType?.let { stringResource(entryTypeLabel(it)) }
+            is CheckInOutcome.AlreadyCheckedIn -> stringResource(Android254Strings.CheckInResultAlreadyBody)
+            CheckInOutcome.NotOnList -> stringResource(Android254Strings.CheckInResultNotOnListBody)
+        }
+    val actionLabel =
+        when (result) {
+            is CheckInOutcome.CheckedIn -> stringResource(Android254Strings.CheckInResultNextAttendee)
+            is CheckInOutcome.AlreadyCheckedIn -> stringResource(Android254Strings.CheckInResultScanNext)
+            CheckInOutcome.NotOnList -> stringResource(Android254Strings.CheckInResultScanAgain)
         }
     frame(
-        stringResource(checkInResultTitle(result)),
+        stringResource(Android254Strings.CheckInResultTitle),
         stringResource(Android254Strings.SheetClose),
-        BottomSheetAction(stringResource(Android254Strings.CheckInResultScanNext), onDismiss),
+        BottomSheetAction(actionLabel, onDismiss),
         onDismiss,
     ) {
-        CheckInResultSheetContent(headline = headline, body = body, modifier = modifier)
+        CheckInResultSheetContent(chip = chip, tone = tone, headline = headline, body = body, modifier = modifier)
     }
 }
 
@@ -109,7 +117,9 @@ private val InlineCheckInResultSheetFrame: CheckInResultSheetFrame =
 
 @Composable
 private fun CheckInResultSheetContent(
-    headline: String?,
+    chip: String,
+    tone: StatusBadgeTone,
+    headline: String,
     body: String?,
     modifier: Modifier = Modifier,
 ) {
@@ -120,7 +130,8 @@ private fun CheckInResultSheetContent(
             .padding(vertical = spacing.space8),
         verticalArrangement = Arrangement.spacedBy(spacing.space4),
     ) {
-        headline?.let { ResultHeadline(it) }
+        StatusBadge(label = chip, tone = tone, showIcon = true)
+        ResultHeadline(headline)
         body?.let { ResultBody(it) }
     }
 }
@@ -155,10 +166,9 @@ private fun entryTypeLabel(entryType: EntryType): StringResource =
 private class CheckInOutcomeProvider : PreviewParameterProvider<CheckInOutcome> {
     override val values =
         sequenceOf(
-            CheckInOutcome.CheckedIn("Njeri Kamau", EntryType.General),
+            CheckInOutcome.CheckedIn("Njeri Kamau", EntryType.General, Instant.parse("2026-12-15T06:21:00Z")),
             CheckInOutcome.AlreadyCheckedIn("Njeri Kamau", Instant.parse("2026-12-15T07:42:00Z")),
-            CheckInOutcome.NotOnList("X9Z2KQ"),
-            CheckInOutcome.NotOnList(null),
+            CheckInOutcome.NotOnList,
         )
 }
 
