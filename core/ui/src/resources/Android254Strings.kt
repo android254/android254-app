@@ -110,6 +110,11 @@ object Android254Strings {
     val DebugMenuRsvpTimeoutNoSuccess: StringResource get() = Res.string.debug_menu_rsvp_timeout_no_success
     val DebugMenuRsvpUnresolved: StringResource get() = Res.string.debug_menu_rsvp_unresolved
     val DebugMenuRsvpCancelledEventRace: StringResource get() = Res.string.debug_menu_rsvp_cancelled_event_race
+    val DebugMenuEventDay: StringResource get() = Res.string.debug_menu_event_day
+    val DebugMenuEventDayOff: StringResource get() = Res.string.debug_menu_event_day_off
+    val DebugMenuEventDayBeforeDoors: StringResource get() = Res.string.debug_menu_event_day_before_doors
+    val DebugMenuEventDayCheckInOpen: StringResource get() = Res.string.debug_menu_event_day_check_in_open
+    val DebugMenuEventDayCheckInClosed: StringResource get() = Res.string.debug_menu_event_day_check_in_closed
     val EventDetailHostedBy: StringResource get() = Res.string.event_detail_hosted_by
     val EventDetailSupportedBy: StringResource get() = Res.string.event_detail_supported_by
     val EventDetailAgenda: StringResource get() = Res.string.event_detail_agenda

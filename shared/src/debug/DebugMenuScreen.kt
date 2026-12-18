@@ -17,6 +17,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import ke.kotlinke.android254.core.testing.conditions.EventDayScenario
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.RsvpScenario
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
@@ -141,6 +142,20 @@ fun DebugMenuContent(
                     }
                 }
             }
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
+                SectionHeader(title = stringResource(Android254Strings.DebugMenuEventDay))
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
+                    (listOf(null) + EventDayScenario.entries).forEach { scenario ->
+                        SelectableCard(
+                            selected = scenario == state.eventDay,
+                            title = stringResource(scenario.label()),
+                            description = null,
+                            onClick = { onEvent(DebugMenuEvent.EventDaySelected(scenario)) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
             Button(
                 text = stringResource(Android254Strings.DebugMenuReset),
                 onClick = { onEvent(DebugMenuEvent.ResetClicked) },
@@ -161,6 +176,7 @@ class DebugMenuPreviewProvider : PreviewParameterProvider<DebugMenuUiState> {
                 offline = false,
                 smallPages = false,
                 rsvpScenario = RsvpScenario.Going,
+                eventDay = null,
             ),
             DebugMenuUiState(
                 latency = DebugLatency.Long,
@@ -169,6 +185,7 @@ class DebugMenuPreviewProvider : PreviewParameterProvider<DebugMenuUiState> {
                 offline = false,
                 smallPages = true,
                 rsvpScenario = RsvpScenario.Failure,
+                eventDay = EventDayScenario.CheckInOpen,
             ),
             DebugMenuUiState(
                 latency = DebugLatency.Short,
@@ -177,6 +194,7 @@ class DebugMenuPreviewProvider : PreviewParameterProvider<DebugMenuUiState> {
                 offline = true,
                 smallPages = false,
                 rsvpScenario = RsvpScenario.TimeoutWithSuccess,
+                eventDay = EventDayScenario.BeforeDoors,
             ),
         )
 }
@@ -192,6 +210,15 @@ private fun RsvpScenario.label() =
         RsvpScenario.TimeoutWithoutSuccess -> Android254Strings.DebugMenuRsvpTimeoutNoSuccess
         RsvpScenario.UnresolvedStatus -> Android254Strings.DebugMenuRsvpUnresolved
         RsvpScenario.CancelledEventRace -> Android254Strings.DebugMenuRsvpCancelledEventRace
+    }
+
+@Composable
+private fun EventDayScenario?.label() =
+    when (this) {
+        null -> Android254Strings.DebugMenuEventDayOff
+        EventDayScenario.BeforeDoors -> Android254Strings.DebugMenuEventDayBeforeDoors
+        EventDayScenario.CheckInOpen -> Android254Strings.DebugMenuEventDayCheckInOpen
+        EventDayScenario.CheckInClosed -> Android254Strings.DebugMenuEventDayCheckInClosed
     }
 
 @Android254ComponentPreviews

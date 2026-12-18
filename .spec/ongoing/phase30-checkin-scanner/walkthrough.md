@@ -34,6 +34,7 @@ None
 6. Scan the demo ticket's QR (`kke254:ticket:njeri-meetup-M4XK7Q`, shown on a second phone or printed). A sheet shows "Checked in" with the name and entry type. Tap Scan next and scan it again: "Already checked in" with the time of the first check-in. Scan a ticket that isn't registered (`kke254:ticket:unknown-ZZ99ZZ`): "Not on the list" with "No ticket for this event matches ZZ99ZZ." The raw QR text never shows.
 7. While a sheet is open, point the camera at a QR code. Nothing changes until you tap Scan next.
 8. Press Back on the scanner. You return to the meetup.
+9. To see the organiser check-in card in demo mode: Profile -> Debug menu -> "Event day" -> pick "Before doors", "Check-in open" or "Check-in closed". Open Events and the next upcoming in-person event (the January meetup) now falls today in EAT, and its detail shows the card in that state. Scan the demo ticket to see the count rise. Pick "Off" (or Reset) to restore the January 2027 dates.
 
 ## Evidence
 
@@ -131,3 +132,10 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 - Left out on purpose: the door ("DOOR 1"), the offline "as of … waiting to sync" state (#227) and "View check-in list".
 - Tests: five `EventDetailViewModelTest` cases (before doors, open with count, closed, another day, non-organiser) replace the three old `canCheckIn` ones.
 - Known limit: the phase is worked out when state changes, so a screen left open across the doors time or the end time updates on the next event, summary or member emission, not on a timer.
+
+### Event day debug scenario
+- New debug menu choice "Event day" (Off, Before doors, Check-in open, Check-in closed) under "RSVP scenario". It sets `FakeConditionsState.eventDay` (`EventDayScenario`), and `FakeEventRepository` serves the next upcoming scheduled in-person event (the January meetup) with its times moved to today in EAT relative to its clock, in `observeEvent` and `observeEvents`. Everything else about the event is unchanged.
+- Before doors: doors in 1 h, start in 1.5 h, end in 4 h. Check-in open: doors 30 min ago, start 15 min ago, end in 3 h. Check-in closed: start 4 h ago, end 1 h ago, both clamped to the start of today in EAT.
+- The demo member is already an organiser (`Fixtures.me.isOrganiser`), and `FakeCheckInRepository` already allows them, so nothing else was needed. The count comes from check-ins made in the session.
+- Tests: seven `FakeEventRepositoryTest` cases (off unchanged, each option, midnight clamp, `observeEvents`) and one `DebugMenuViewModelTest` case.
+- Known limit: "Before doors" late in the evening (after about 22:30 EAT) puts the start on tomorrow, so the card won't show.
