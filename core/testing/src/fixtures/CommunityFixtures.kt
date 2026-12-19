@@ -11,10 +11,8 @@ import ke.kotlinke.android254.core.domain.community.NetworkLink
 import ke.kotlinke.android254.core.domain.community.SalaryRange
 import ke.kotlinke.android254.core.domain.community.Seniority
 import ke.kotlinke.android254.core.domain.community.WorkMode
-import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.JobId
 import ke.kotlinke.android254.core.domain.ids.NotificationId
-import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.money.Money
 import ke.kotlinke.android254.core.domain.notifications.Notification
@@ -33,6 +31,7 @@ import ke.kotlinke.android254.core.domain.talks.TalkSubmissionStatus
 import ke.kotlinke.android254.core.domain.talks.models.TalkSlotDomain
 import ke.kotlinke.android254.core.testing.fixtures.EventFixtures.fullEvent
 import ke.kotlinke.android254.core.testing.fixtures.EventFixtures.meetup
+import ke.kotlinke.android254.core.testing.fixtures.EventFixtures.onDeviceTalk
 import ke.kotlinke.android254.core.testing.fixtures.EventFixtures.pwaniLabs
 import ke.kotlinke.android254.core.testing.fixtures.EventFixtures.savannaCloud
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.aiOnDevice
@@ -354,11 +353,11 @@ internal object CommunityFixtures {
                     submittedAt = Instant.parse("2026-12-01T09:00:00Z"),
                     slot =
                         TalkSlotDomain(
-                            eventId = EventId("event-nairobi-2027-02-meetup"),
-                            sessionId = SessionId("session-nairobi-2027-02-offline-sync"),
-                            eventTitle = "Android254 February meetup",
-                            startsAt = Instant.parse("2027-02-23T15:30:00Z"),
-                            venueName = "Main hall, iHub Nairobi",
+                            eventId = meetup.id,
+                            sessionId = onDeviceTalk.id,
+                            eventTitle = meetup.title,
+                            startsAt = onDeviceTalk.startsAt,
+                            venueName = "Hall A, Westlands Tech Hub",
                         ),
                 ),
         )

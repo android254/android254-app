@@ -142,7 +142,7 @@ class MyTalksPresentationTest {
         val row = row(Fixtures.scheduledTalk)
 
         assertEquals(
-            listOf(MyTalkText.Verbatim("Android254 February meetup"), MyTalkText.Verbatim("Tue, 23 Feb, 6:30 pm")),
+            listOf(MyTalkText.Verbatim("Nairobi meetup: January 2027"), MyTalkText.Verbatim("Sat, 23 Jan, 10:45 am")),
             row.supporting,
         )
     }

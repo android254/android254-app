@@ -291,7 +291,7 @@ class TalkDetailsPresentationTest {
                 step(Android254Strings.TalksYourTimelineCallClosed, verbatim("Wed, 10 Feb 2027"), StatusTimelineStepState.Done),
                 step(Android254Strings.TalksYourTimelineInReview, null, StatusTimelineStepState.Done),
                 step(Android254Strings.TalksYourTimelineDecision, text(Android254Strings.TalksYourTimelineDecisionAccepted), StatusTimelineStepState.Done),
-                step(Android254Strings.TalksYourTimelineProgramme, verbatim("Tue, 23 Feb 2027"), StatusTimelineStepState.Done),
+                step(Android254Strings.TalksYourTimelineProgramme, verbatim("Sat, 23 Jan 2027"), StatusTimelineStepState.Done),
             ),
             talk.timeline(closed, closesAt),
         )

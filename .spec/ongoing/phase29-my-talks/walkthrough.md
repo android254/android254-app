@@ -2,10 +2,9 @@
 
 ## Current state
 
-- Done: tasks 1–15 (data layer, `StatusTimeline`, keys, My talks, Your talk, Edit talk, entry points). Koin wiring
-  is checked by `AppModuleVerifyTest`; Profile's My talks button is signed-in only.
-- Next: task 16 (screenshot flow on the user's phone; ask before using the device). Fold in task 15's device check
-  and align `Fixtures.scheduledTalk`'s slot IDs with an event fixture first.
+- Done: all 16 tasks. Screenshot flows pass on the Pixel Fold, folded and unfolded.
+- Next: `/donatello:phase-review`, then `/donatello:phase-archive`. Open a PR with the contact sheets.
+- Still to check by eye: Edit talk previews against Figma (task 14, incl. "Back" on later steps).
 - Turn limits: Sonnet runs out of turns on screen tasks; give UI tasks a ~12-turn code budget, run Check and lint in
   the foreground, report what's left. Start ViewModel/data tasks on Sonnet.
 - Always include `--include-module=shared` when a task adds a navigation entry.
@@ -41,6 +40,8 @@
 - Task 15: `./kotlin test -p android --include-module=home-impl --include-module=shared --include-module=profile-impl`
   (`AppModuleVerifyTest`, `ProfileViewModelTest`); on a device, Home → My talks → Start a new talk → Back, and
   Profile → My talks when signed in (no button as a guest).
+- Task 16: `scripts/screenshots.sh -d <serial> --out build/screenshots/pr --flow my-talks --flow submit-talk --flow
+  panel-talk --flow panel-invite` folded and unfolded (each its own `--out`), then `scripts/contact-sheets.sh`.
 
 ## Changes by task
 
@@ -218,8 +219,7 @@
   `ProfileEvent.MyTalksClicked` (`ProfileUiState`, `ProfileViewModel`, `ProfileContent`, `ProfileSections`), using the
   existing `TalksMineTitle` string, tested in `ProfileViewModelTest`.
 - `docs/architecture.md`: the "no My talks list yet" decision replaced with a dated (2026-12-16) My talks line.
-- On-device check (Home → My talks → Start a new talk → Back) skipped: needs permission to use a device; fold it
-  into task 16's run.
+- On-device check: done inside task 16's my-talks flow.
 - Fix round (user decisions, Sonnet): the `AppModuleTest` step is done with Koin's `appModule.verify(extraTypes = …)`
   in `shared/test@android/di/AppModuleVerifyTest.kt` (`koin-test` added to `libs.versions.toml` and `shared`'s
   Android test dependencies). It checks every constructor dependency, `talksModule` included, without creating
@@ -228,6 +228,22 @@
 - Fix round: Profile's My talks button shows only to signed-in users (`ProfileUiState.showMyTalks = header != null`),
   hidden for guests and on error; `ProfileViewModelTest` covers signed-in, guest, error and retry. It still sits in
   `ProfileDebugSection`, whose name no longer fits.
+
+### Task 16: Screenshot flow and full checks
+- `Fixtures.scheduledTalk`'s slot now points at `meetup`/`onDeviceTalk` ("Hall A, Westlands Tech Hub"); two
+  presentation tests updated for the new dates.
+- New `.maestro/flows/my-talks.yaml`: My talks, Your talk, Edit talk step 1 (3 shots), then task 15's device check
+  (Start a new talk → Back, Profile shows "My talks"). Listed in `docs/screenshots.md`; skill shot counts updated.
+- Differs from the task text: Home's Submit a talk now opens My talks, so `open-call-for-speakers.yaml` taps the
+  demo draft row, not "Start a new talk", which keeps the prefilled shots in submit-talk (still 8), panel-talk and
+  panel-invite. `submit-talk.yaml` only gained a comment.
+- Fix round: after leaving My talks the flow waits for the bottom-nav "Profile", not the chapter switcher, which can
+  scroll off Home.
+- Device run (Pixel Fold, 2026-12-19): my-talks, submit-talk, panel-talk and panel-invite pass folded and unfolded,
+  light/dark × 1.0/2.0 (32 runs). Contact sheets in `build/screenshots/pr` and `build/screenshots/pr-unfolded`.
+  Task 15's device check passed inside my-talks.
+- The USB link dropped five times; runs were split per theme and font so a drop loses one chunk.
+- Reviewer NOTE: the "Profile" wait matches any "Profile" text, not only the nav tab.
 
 ## Deviations from spec
 

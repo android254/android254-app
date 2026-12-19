@@ -219,8 +219,8 @@ Figma: Step 1 `2456:19469`, Step 4 `2456:19496`, Discard changes `2456:19510`.
 **Pattern:** `.maestro/flows/submit-talk.yaml`
 **Skill:** device-screenshots
 
-- [ ] Add `my-talks.yaml`: Home → Submit a talk (My talks), open the submitted talk (Your talk), tap Edit talk (step 1). Capture each in light and dark at 100% and 200%.
-- [ ] Update `submit-talk.yaml` for the extra My talks step (tap Start a new talk).
-- [ ] List the flow in `docs/screenshots.md`.
-- [ ] Check: `scripts/screenshots.sh --flow my-talks` and `--flow submit-talk` pass; then `./kotlin test -p android --include-module=talks-impl --include-module=home-impl --include-module=shared --include-module=ui --include-module=data --include-module=testing`, `./kotlin build -p android` and `scripts/lint.sh`
-- [ ] Commit: `test(talks): My talks screenshot flow`
+- [x] Add `my-talks.yaml`: Home → Submit a talk (My talks), open the submitted talk (Your talk), tap Edit talk (step 1). Capture each in light and dark at 100% and 200%.
+- [x] Update `submit-talk.yaml` for the extra My talks step (tap Start a new talk).
+- [x] List the flow in `docs/screenshots.md`.
+- [x] Check: `scripts/screenshots.sh --flow my-talks` and `--flow submit-talk` pass; then `./kotlin test -p android --include-module=talks-impl --include-module=home-impl --include-module=shared --include-module=ui --include-module=data --include-module=testing`, `./kotlin build -p android` and `scripts/lint.sh`
+- [x] Commit: `test(talks): My talks screenshot flow`
