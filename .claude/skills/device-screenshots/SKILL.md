@@ -9,7 +9,7 @@ description: Run the Maestro screenshot flows on a real phone with scripts/scree
 
 ## Rules
 
-- **Ask before touching the device.** Running the script, `maestro test`, `adb` and `./kotlin run` all need the user's OK. Subagents never touch the device. They may only run `maestro check-syntax`, `scripts/screenshots.sh --dry-run` and `--help`, and they get device findings from you (paths and observed facts).
+- **Ask before touching the device.** Running the script, `maestro test`, `adb` and `./gradlew :androidApp:installDebug` all need the user's OK. Subagents never touch the device. They may only run `maestro check-syntax`, `scripts/screenshots.sh --dry-run` and `--help`, and they get device findings from you (paths and observed facts).
 - **Leave the phone as you found it.** After every run or probe, the theme, font scale, animations, stay-awake and Do Not Disturb must be back to their values from before the run. Check this with adb (see "After a run").
 - **Always show the progress grid** (below) while a run is going.
 
@@ -22,7 +22,7 @@ description: Run the Maestro screenshot flows on a real phone with scripts/scree
    - The phone isn't being used, and Oh My Android isn't driving it.
    - **OnePlus and OPPO phones** refuse `settings put` over adb ("not granted WRITE_SETTINGS"), so the script stops at the first font change. The user can turn on "Disable permission monitoring" in Developer options, or use an emulator. Don't work around it.
    - Every flow that uses `launch-home` **clears the app's data**. Tell the user before running on their own phone.
-3. **The app:** after app code changes, reinstall it with `./kotlin run -m androidApp -p android -d <serial>` (ask first). Confirm the install with `adb shell dumpsys package ke.kotlinke.android254 | grep lastUpdateTime`. The flows run against whatever is installed. The `run-on-device` skill covers the Supabase credentials and a stale asset merge leaving them out of the APK.
+3. **The app:** after app code changes, reinstall it with `ANDROID_SERIAL=<serial> ./gradlew :androidApp:installDebug` (ask first). Confirm the install with `adb shell dumpsys package ke.kotlinke.android254 | grep lastUpdateTime`. The flows run against whatever is installed. The `run-on-device` skill covers the Supabase credentials and a stale asset merge leaving them out of the APK.
 4. **Foldables:** check the posture with `adb shell cmd device_state state` (OPENED or CLOSED) and `wm size`. Use a separate `--out` per posture, e.g. `build/screenshots/pr` (folded) and `build/screenshots/pr-unfolded`. Maestro warns "Multiple displays" on the Fold but targets the active display.
 5. **Syntax:** run `cd .maestro && maestro check-syntax <file>` for every flow or subflow you changed. Maestro is stricter than YAML (see the quirks below). The pyyaml loop alone isn't enough.
 

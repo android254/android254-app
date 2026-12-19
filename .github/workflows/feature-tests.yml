@@ -29,17 +29,37 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Cache Kotlin Toolchain
-        uses: actions/cache@v4
+      - name: Set up JDK 25 (toolchain)
+        uses: actions/setup-java@v4
         with:
-          path: |
-            ~/.cache/JetBrains/Kotlin
-            build/ic-cache
-          key: kotlin-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml', 'project.yaml') }}
-          restore-keys: kotlin-${{ runner.os }}-
+          distribution: zulu
+          java-version: '25'
+
+      - name: Set up JDK 21 (runs Gradle)
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '21'
+
+      # Gradle runs on JDK 21, so it finds the JDK 25 toolchain only if it is listed here.
+      - name: Point Gradle at the JDK 25 toolchain
+        run: |
+          mkdir -p ~/.gradle
+          echo "org.gradle.java.installations.paths=$JAVA_HOME_25_X64" >> ~/.gradle/gradle.properties
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install compileSdk and build tools
+        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
 
       - name: Build debug APK
-        run: ./kotlin build -m androidApp -p android
+        run: ./gradlew :androidApp:assembleDebug
 
       # The build leaves ~4 GB free; the emulator's userdata partition needs more.
       - name: Free disk space

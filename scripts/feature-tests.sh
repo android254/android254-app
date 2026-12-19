@@ -26,7 +26,7 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-APK="$ROOT/build/tasks/_androidApp_buildAndroidDebug/gradle-project-debug.apk"
+APK="$ROOT/androidApp/build/outputs/apk/debug/androidApp-debug.apk"
 OUT="$ROOT/build/maestro"
 SERIAL=""
 INSTALL=1

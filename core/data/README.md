@@ -57,12 +57,11 @@ Internal helpers aren't listed.
 
 ## Sync and outbox
 
-- **Sync.** A repository joins sync by being added to `SyncWorker`'s explicit list in `workModule` (`shared/src@android/di/WorkModule.kt`) when it goes real. The list is explicit, not `getAll()`, because repositories switch one at a time, and a repository still on its fake must not sync. The seven repositories added in phase 18 aren't `Syncable` yet, so their lists refresh when they're read, and each joins the list when it goes real.
+- **Sync.** A repository joins sync by being added to `SyncWorker`'s explicit list in `workModule` (`shared/src/androidMain/kotlin/di/WorkModule.kt`) when it goes real. The list is explicit, not `getAll()`, because repositories switch one at a time, and a repository still on its fake must not sync. The seven repositories added in phase 18 aren't `Syncable` yet, so their lists refresh when they're read, and each joins the list when it goes real.
 - **Outbox.** A feature joins the outbox by binding a `Resendable` in `dataModule`. `ResendWorker` calls `ResendRunner.resendAll()` on a periodic schedule.
 - Both workers run from `shared`, on Android only, and only while `BackendConfig.BACKGROUND_WORK_ENABLED` is true. See `docs/architecture.md`, Background work.
 
 ## Tests
 
-- `./kotlin test -m data`: unit and Robolectric tests for the module.
-- `./kotlin test -m data -p android` covers `PlatformConnectivityMonitorTest` and `DataModuleTest` (Robolectric).
-- Test support: `inMemoryDatabase()` and `RobolectricTests` under `test/support/`, with Android and iOS actuals.
+- `./gradlew :core:data:testAndroidHostTest`: unit and Robolectric tests for the module. It covers `PlatformConnectivityMonitorTest` and `DataModuleTest` (Robolectric).
+- Test support: `inMemoryDatabase()` and `RobolectricTests` under `src/commonTest/kotlin/support/`, with Android and iOS actuals.

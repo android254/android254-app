@@ -4,15 +4,15 @@
 #   SUPABASE_URL=<url> SUPABASE_PUBLISHABLE_KEY=<key> scripts/supabase-key.sh   # write both files below
 #   scripts/supabase-key.sh                                                     # either unset or empty: delete them
 #
-# Android bundles androidApp/assets/supabase.properties; iOS bundles iosApp/src/supabase.properties (the synced src
-# group puts every file in it into the app).
+# Android bundles androidApp/src/main/assets/supabase.properties; iOS bundles iosApp/iosApp/supabase.properties (a bundle resource
+# of the Xcode project).
 #
 # The key is never printed. Without the file, every build uses the placeholder in BackendConfig, which can't sign in. Debug
 # builds normally take the staging values, and release builds need the production ones.
 # Only the publishable key goes here, never the service_role key.
 set -euo pipefail
 
-FILES=("androidApp/assets/supabase.properties" "iosApp/src/supabase.properties")
+FILES=("androidApp/src/main/assets/supabase.properties" "iosApp/iosApp/supabase.properties")
 
 die() {
   echo "supabase-key: $*" >&2

@@ -9,7 +9,7 @@
 # Only the app's own values go here, never the service account key.
 set -euo pipefail
 
-FILE="androidApp/assets/firebase.properties"
+FILE="androidApp/src/main/assets/firebase.properties"
 
 application_id="${FIREBASE_APPLICATION_ID:-}"
 api_key="${FIREBASE_API_KEY:-}"

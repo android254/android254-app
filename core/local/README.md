@@ -5,7 +5,7 @@ preferences, and secure storage backed by Keystore on Android and Keychain on iO
 for android, iosArm64 and iosSimulatorArm64.
 
 It depends on Room, SQLite, DataStore, okio, Paging, kotlinx-coroutines, kotlinx-datetime and `koin-core` only. It has
-**no dependency on other `core/...` modules** (no `//core/...` in `module.yaml`), so entities mirror the domain and
+**no dependency on other `core/...` modules** (no `project(":core:...")` in `build.gradle.kts`), so entities mirror the domain and
 network models by field, not by import.
 
 ## Public API

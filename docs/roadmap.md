@@ -137,7 +137,7 @@ This replaces the earlier phase 1 plan (foundation and app shell), whose tasks b
 6. Fake/real environment switch. Fakes are the default until the API exists.
 7. An analytics interface, with no SDK yet.
 8. String resources for English, with a slot for `sw`.
-9. GitHub Actions CI that builds and tests every PR. Done early: `Tests (Android)` runs `./kotlin test -p android`, and `Build (Android)` runs `./kotlin build -m androidApp -p android`. Both are required checks on `main`.
+9. GitHub Actions CI that builds and tests every PR. Done early: `Tests (Android)` runs `./gradlew testAndroidHostTest`, and `Build (Android)` runs `./gradlew :androidApp:assembleDebug`. Both are required checks on `main`.
 10. Static analysis: **detekt** and **ktlint**. Rules are added later in this sprint, and once added they also become required CI checks.
 
 **Done when:** a developer can create a feature module, render a screen from fake data using shared components, preview it, test it, and open a PR that CI checks.
@@ -157,7 +157,7 @@ This replaces the earlier phase 1 plan (foundation and app shell), whose tasks b
   - The tests that fail show exactly what changed.
 
 ### Track B: `core/local`
-- Room (KMP) with the bundled SQLite driver. KSP runs through the Kotlin Toolchain.
+- Room (KMP) with the bundled SQLite driver. KSP runs through Gradle.
 - Entities for everything a screen needs offline on event day: events, sessions, venue, my RSVPs and my ticket.
 - DataStore preferences: theme, home chapter, onboarding done, notification settings.
 - Secure token storage via `expect`/`actual`: Android Keystore, iOS Keychain.
@@ -291,7 +291,7 @@ gantt
 **Test tooling and debug-build QA (from phase 17)**
 - **QA:** `AesGcmCipher`'s AndroidKeyStore path on a real device. Robolectric can't run it.
 - **Removal:** when fakes leave the app, remove `DebugConnectivityMonitor` and the debug menu. Until then, Profile keeps its debug menu entry in debug builds only.
-- **Toolchain gap:** the Kotlin Toolchain doesn't put library R classes on any module's unit-test classpath, so Compose UI tests can't run under Robolectric. Report it to JetBrains, then link the issue in `walkthrough.md`.
+- **Toolchain gap (before the Gradle move):** the Kotlin Toolchain didn't put library R classes on any module's unit-test classpath, so Compose UI tests couldn't run under Robolectric. The Gradle move (phase 35) removed the gap.
 - **Paused UI tests (phase 17 R12 to R14):** `AppShellUiTest` and `AppNavigationUiTest` (tabs, the bar and rail layouts, sheets, restored state), and the debug menu entry test. They resume when the toolchain can run them. Start from the `ComponentActivity` registration helper in the walkthrough.
 - **Manual check on the Pixel Fold:** Tasks 15 and 16's scenarios, by hand. Check the Bar and Rail layouts, tab switching, sheets, state restore after process death, and the debug menu entry in debug builds.
 - **Decision point, right after the MVP ships:** Gradle migration, or a JVM desktop target for Compose UI tests. The desktop target was surveyed on 2026-11-11 and is feasible but medium. All 8 modules in `shared`'s closure need the jvm platform, about 12 jvm actuals are needed, and Room's bundled SQLite driver failed to load on the host JVM before. R12 and R13 would need a spec amendment. Compose Preview Screenshot Testing (planned in `docs/preferences.md`) is a Gradle plugin, so the same choice blocks it.
@@ -337,7 +337,7 @@ These run in parallel with phase 1.
 
 | Risk | Mitigation |
 |---|---|
-| **Room on iOS under the Kotlin Toolchain.** The Toolchain docs note KSP "gaps in support, such as issues with native targets", and generated code can't be reached from the common fragment. | Week-1 spike gate. If it fails, the options are: move the build to Gradle; use DataStore with JSON for the small MVP offline set; or wait for a Toolchain fix. The choice goes back to the main session. |
+| **Room on iOS under the Kotlin Toolchain (historical; the build is Gradle now).** The Toolchain docs noted KSP "gaps in support, such as issues with native targets", and generated code can't be reached from the common fragment. | Week-1 spike gate. If it fails, the options are: move the build to Gradle; use DataStore with JSON for the small MVP offline set; or wait for a Toolchain fix. The choice goes back to the main session. |
 | **Metro's compiler compatibility with the Toolchain's Kotlin version.** | Week-1 spike gate. If it fails, pin versions or fall back to manual DI, which is cheap while the graph is small. |
 | **Backend API is late or different from the contract.** | Fakes keep features moving. Contract tests show exactly what changed. Screens still on fakes at hardening are hidden for launch. |
 | **Scope is tight: 11 features in 6 weeks.** | Week 6 of Track 2 is spare capacity. The beta from Dec 14 catches problems early. If something must slip, it's Quick connect sponsor sharing, then Notifications, then People, in that order. |

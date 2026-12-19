@@ -7,7 +7,7 @@ lands. Nothing here talks to the network or to storage.
 ## Dependency rule
 
 `core/testing` depends only on `core/domain`, kotlinx-coroutines-core, kotlinx-datetime and paging-common (declared in
-`module.yaml`). Its test libraries (`kotlinx-coroutines-test` and `paging-testing`) sit under `test-dependencies`. No Koin,
+`build.gradle.kts`). Its test libraries (`kotlinx-coroutines-test` and `paging-testing`) sit under `commonTest.dependencies`. No Koin,
 Compose or other test library goes in `dependencies`, so tests, previews and app code can all use it.
 
 ## Seeding a fake
