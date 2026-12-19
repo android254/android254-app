@@ -105,9 +105,9 @@ All work stays on branch `chore/gradle-migration` and goes out as one PR (`Close
 **Serves:** R1, R2, R4
 **Files:** `feature/{notifications,people,profile,onboarding,talks}/*-impl/build.gradle.kts`
 
-- [ ] Same pattern as task 8 for `notifications-impl`, `people-impl`, `profile-impl`, `onboarding-impl` and `talks-impl`.
-- [ ] Check: `./gradlew :feature:notifications:notifications-impl:testAndroidHostTest :feature:people:people-impl:testAndroidHostTest :feature:profile:profile-impl:testAndroidHostTest :feature:onboarding:onboarding-impl:testAndroidHostTest :feature:talks:talks-impl:testAndroidHostTest` passes.
-- [ ] Commit: `chore(build): build remaining feature impl modules with Gradle`
+- [x] Same pattern as task 8 for `notifications-impl`, `people-impl`, `profile-impl`, `onboarding-impl` and `talks-impl`.
+- [x] Check: `./gradlew :feature:notifications:notifications-impl:testAndroidHostTest :feature:people:people-impl:testAndroidHostTest :feature:profile:profile-impl:testAndroidHostTest :feature:onboarding:onboarding-impl:testAndroidHostTest :feature:talks:talks-impl:testAndroidHostTest` passes.
+- [x] Commit: `chore(build): build remaining feature impl modules with Gradle`
 
 ### Task 10: shared and androidApp on Gradle
 **Serves:** R1, R4, R5, R6
