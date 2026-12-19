@@ -1,4 +1,4 @@
-appId: ke.kotlinke.android254
+appId: ${APP_ID}
 name: People network map
 ---
 # Relies on the demo user being connected to Brian Otieno, Faith Achieng and Amani Kimani

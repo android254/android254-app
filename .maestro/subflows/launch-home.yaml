@@ -1,4 +1,4 @@
-appId: ke.kotlinke.android254
+appId: ${APP_ID}
 ---
 # Demo mode (debug builds only) swaps auth, onboarding, members, chapters and topics for
 # the fakes, so the app opens on Home signed in as the demo member, Njeri.
