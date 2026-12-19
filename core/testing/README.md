@@ -7,7 +7,7 @@ lands. Nothing here talks to the network or to storage.
 ## Dependency rule
 
 `core/testing` depends only on `core/domain`, kotlinx-coroutines-core, kotlinx-datetime and paging-common (declared in
-`module.yaml`). Its test libraries (`kotlinx-coroutines-test` and `paging-testing`) sit under `test-dependencies`. No Koin,
+`build.gradle.kts`). Its test libraries (`kotlinx-coroutines-test` and `paging-testing`) sit under `commonTest.dependencies`. No Koin,
 Compose or other test library goes in `dependencies`, so tests, previews and app code can all use it.
 
 ## Seeding a fake
@@ -108,7 +108,10 @@ implementation, change its line there. The other bindings stay as they are.
 - `Fixtures.memberCodes`: the QR payload for each member, keyed by member ID.
 - `Fixtures.draftTalk`: a talk draft with no level and no outline, so it can't be submitted yet.
 - `Fixtures.submittedPanel`: a submitted testing panel with one accepted panelist.
-- `Fixtures.acceptedTalk`: a talk the organisers have accepted.
+- `Fixtures.acceptedTalk`: a talk the organisers have accepted, with no slot.
+- `Fixtures.submittedTalk`: a full session submitted on 3 December 2026.
+- `Fixtures.declinedTalk`: a declined lightning talk.
+- `Fixtures.scheduledTalk`: an accepted talk with a slot on the 23 February 2027 meetup at 18:30 EAT, "Main hall, iHub Nairobi".
 - `Fixtures.talkSubmissions`: every talk submission.
 - `Fixtures.meetupReminder`: an unread reminder for the January meetup, targeting the event.
 - `Fixtures.waitlistPromoted`: a read notice that a seat opened at the Mombasa meetup, targeting the event.
@@ -201,6 +204,7 @@ implementation, change its line there. The other bindings stay as they are.
 - `ke.kotlinke.android254.core.testing.fakes.FakeTalkSubmissionRepository`: the in-memory talk and panel repository, which follows the shared `FakeSession`. Since a submission has no author, the paged list holds every seeded submission, and a guest gets a load error holding `Unauthorized`.
 - `FakeTalkSubmissionRepository.observeSubmission(id)`: the submission, `NotFound` for an unknown ID and `Unauthorized` for a guest.
 - `FakeTalkSubmissionRepository.saveDraft(submission)`: stores the submission as a draft, giving it a new ID when the given one is unknown. `Conflict` once the submission has been submitted.
+- `FakeTalkSubmissionRepository.saveChanges(submission)` / `discardChange(id)`: edit a submitted talk (`editedAt` is the fake's `clock`, `Conflict` after 10 Feb 2027 or when not submitted) and restore its server version. `editError` rejects every `saveChanges`, keeping the edit with `sync = Failed(error)`.
 - `FakeTalkSubmissionRepository.submit(id)`: `Validation` (`field` is the first missing field) while a field is missing, `Conflict` for a submission that is no longer a draft, and otherwise sets it to submitted.
 - `FakeTalkSubmissionRepository.invitePanelist(id, memberId)` and `leavePanel(id)`: change the panelists. An invite needs a panel and a known member, and `Conflict` for a member already on the panel. Leaving removes the viewer, and `NotFound` when they are not on the panel.
 - `ke.kotlinke.android254.core.testing.fakes.FakeNotificationRepository`: the in-memory notification repository, which follows the shared `FakeSession`. The paged list is newest first, and a guest gets a load error holding `Unauthorized`.

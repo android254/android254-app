@@ -22,46 +22,45 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Restore Kotlin Toolchain
-        id: kotlin-cache
-        uses: actions/cache/restore@v4
+      - name: Set up JDK 25 (toolchain)
+        uses: actions/setup-java@v4
         with:
-          path: |
-            ~/.cache/JetBrains/Kotlin
-            build/ic-cache
-          key: kotlin-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml', 'project.yaml') }}
-          restore-keys: kotlin-${{ runner.os }}-
+          distribution: zulu
+          java-version: '25'
 
-      # Robolectric downloads its Android jars while the tests run, outside the toolchain's cache.
+      - name: Set up JDK 21 (runs Gradle)
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '21'
+
+      # Gradle runs on JDK 21, so it finds the JDK 25 toolchain only if it is listed here.
+      - name: Point Gradle at the JDK 25 toolchain
+        run: |
+          mkdir -p ~/.gradle
+          echo "org.gradle.java.installations.paths=$JAVA_HOME_25_X64" >> ~/.gradle/gradle.properties
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install compileSdk and build tools
+        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+
+      # Robolectric downloads its Android jars while the tests run, outside Gradle's cache.
       - name: Cache Robolectric
         uses: actions/cache@v4
         with:
           path: ~/.m2/repository/org/robolectric
-          key: robolectric-${{ runner.os }}-${{ hashFiles('libs.versions.toml') }}
+          key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
           restore-keys: robolectric-${{ runner.os }}-
 
-      # The Amper CLI can spin forever in a gzip decode while downloading dependencies,
-      # so it never exits after the tests finish. A second run finds them on disk.
       - name: Run tests
-        run: |
-          set +e
-          timeout 25m ./kotlin test -p android
-          status=$?
-          if [ "$status" -eq 124 ]; then
-            echo "::warning::./kotlin test didn't exit within 25 minutes; running it again with the dependencies on disk."
-            ./kotlin test -p android
-            status=$?
-          fi
-          exit "$status"
-
-      - name: Save Kotlin Toolchain
-        if: always() && steps.kotlin-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            ~/.cache/JetBrains/Kotlin
-            build/ic-cache
-          key: ${{ steps.kotlin-cache.outputs.cache-primary-key }}
+        run: ./gradlew testAndroidHostTest
 
   build-android:
     name: Build (Android)
@@ -70,17 +69,37 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Cache Kotlin Toolchain
-        uses: actions/cache@v4
+      - name: Set up JDK 25 (toolchain)
+        uses: actions/setup-java@v4
         with:
-          path: |
-            ~/.cache/JetBrains/Kotlin
-            build/ic-cache
-          key: kotlin-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml', 'project.yaml') }}
-          restore-keys: kotlin-${{ runner.os }}-
+          distribution: zulu
+          java-version: '25'
+
+      - name: Set up JDK 21 (runs Gradle)
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '21'
+
+      # Gradle runs on JDK 21, so it finds the JDK 25 toolchain only if it is listed here.
+      - name: Point Gradle at the JDK 25 toolchain
+        run: |
+          mkdir -p ~/.gradle
+          echo "org.gradle.java.installations.paths=$JAVA_HOME_25_X64" >> ~/.gradle/gradle.properties
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install compileSdk and build tools
+        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
 
       - name: Build Android app
-        run: ./kotlin build -m androidApp -p android
+        run: ./gradlew :androidApp:assembleStagingDebug
 
   lint:
     name: Lint

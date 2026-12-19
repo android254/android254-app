@@ -1,4 +1,4 @@
-appId: ke.kotlinke.android254
+appId: ${APP_ID}
 name: People mentorship request
 ---
 # Relies on Faith Achieng (acceptsMentees = true, connected, headline "Mobile lead, KMP"). Brian

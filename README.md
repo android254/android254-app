@@ -427,28 +427,29 @@ A screen isn't done until it has:
 
 ## Project structure
 
-This is a Kotlin Multiplatform project built with the [Kotlin Toolchain](https://kotlin-toolchain.org/dev/) (`project.yaml` / `module.yaml`, not Gradle).
+This is a Kotlin Multiplatform project built with Gradle. Shared build setup lives in convention plugins under `build-logic/`, and versions are in `gradle/libs.versions.toml`.
 
 ```
 Android254/
-├── project.yaml            # module list: androidApp, core/*, iosApp, shared
-├── libs.versions.toml      # version catalog
-├── kotlin / kotlin.bat     # self-bootstrapping toolchain wrappers
+├── settings.gradle.kts     # module list: androidApp, core/*, feature/*, shared
+├── build-logic/            # convention plugins (android254.*)
+├── gradle/libs.versions.toml   # version catalog
+├── gradlew / gradlew.bat   # Gradle wrapper
 ├── androidApp/             # Android app (namespace & applicationId: ke.kotlinke.android254)
-│   ├── src/MainActivity.kt
-│   └── res/
-├── iosApp/                 # iOS app (SwiftUI entry → Compose ViewController)
-│   └── src/
+│   └── src/main/           # kotlin, res, assets, AndroidManifest.xml
+├── iosApp/                 # iOS app (Xcode project; SwiftUI entry → Compose ViewController)
+│   └── iosApp.xcodeproj
 ├── core/
 │   ├── domain/             # models, rules, repository interfaces
 │   ├── navigation/         # navigation keys, Navigator, deep links
 │   └── ui/                 # design system, MVI base, every app string and image
-│       └── composeResources/   # read through Android254Strings, Android254Images, Android254Icons
+│       └── src/commonMain/composeResources/   # read through Android254Strings, Android254Images, Android254Icons
 └── shared/                 # KMP library: app shell, navigation, DI
-    ├── src/                # common code
-    ├── src@android/        # Android-only code
-    ├── src@ios/            # iOS-only code
-    └── test*/              # common and platform tests
+    └── src/
+        ├── commonMain/     # common code
+        ├── androidMain/    # Android-only code
+        ├── iosMain/        # iOS-only code
+        └── *Test/          # common, Android host and iOS tests
 ```
 
 **Current stack**: Kotlin Multiplatform, Compose Multiplatform (runtime, foundation, Material 3, resources, hot reload), AndroidX Lifecycle ViewModel and runtime-compose, and Activity Compose. Targets: Android, `iosArm64`, `iosSimulatorArm64`.
@@ -459,15 +460,18 @@ Android254/
 
 ## Getting started
 
-The `kotlin` (macOS/Linux) and `kotlin.bat` (Windows) wrappers download the pinned toolchain on first use. You don't need to install anything separately.
+The Gradle wrapper (`./gradlew`, or `gradlew.bat` on Windows) downloads Gradle on first use. You need a JDK and the Android SDK. A fresh checkout needs a `local.properties` file with `sdk.dir=/path/to/Android/sdk`, or `ANDROID_HOME` set.
 
 ```bash
-./kotlin build                # build everything
-./kotlin run -m androidApp    # run on Android
-./kotlin run -m iosApp        # run on iOS (macOS + Xcode required)
-./kotlin test                 # run all tests
-./kotlin test -m shared       # test a single module
+./gradlew :androidApp:assembleStagingDebug   # build the staging debug app
+./gradlew :androidApp:installStagingDebug    # install it on a connected device
+./gradlew :androidApp:assembleProdDebug      # build the prod debug app
+./gradlew :androidApp:bundleProdRelease      # build the prod release bundle (what the release workflow ships)
+./gradlew testAndroidHostTest                # run all tests
+./gradlew :shared:testAndroidHostTest        # test a single module
 ```
+
+The iOS app is the Xcode project `iosApp/iosApp.xcodeproj`. Its build phase runs `./gradlew :shared:embedAndSignAppleFrameworkForXcode` (macOS + Xcode required).
 
 You can also use the run configurations in your IDE's toolbar.
 
@@ -475,19 +479,23 @@ You can also use the run configurations in your IDE's toolbar.
 
 URLs and keys are never in the code. Without them the app builds and runs, but it can't sign in or get pushes.
 
-For everyday work, use the **staging** project, which holds no real members. Ask a maintainer for its values, save them outside the repo, for example in `~/.config/android254/staging-app.env`, and load them once per checkout:
+The Android app has two flavours, `staging` and `prod`. Staging installs as `ke.kotlinke.android254.staging` and is named "Android254 [s]", so it sits beside the production app. Prod keeps `ke.kotlinke.android254` and "Android254". Each flavour bundles its own key files, so a build can't pick up the other backend's values. Everyday work uses `stagingDebug`, and releases are `prodRelease`.
+
+For everyday work, use the **staging** project, which holds no real members. Ask a maintainer for its env file and save it as `~/.config/android254/staging-app.env`. Never commit or share it. Then, from the repo root, load it and write the key files once per checkout:
 
 ```bash
 set -a; . ~/.config/android254/staging-app.env; set +a
-scripts/supabase-key.sh       # SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY
-scripts/firebase-key.sh       # FIREBASE_APPLICATION_ID, FIREBASE_API_KEY, FIREBASE_PROJECT_ID, FIREBASE_SENDER_ID
+scripts/supabase-key.sh staging       # SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY
+scripts/firebase-key.sh staging       # FIREBASE_APPLICATION_ID, FIREBASE_API_KEY, FIREBASE_PROJECT_ID, FIREBASE_SENDER_ID
 ```
 
-To use your local stack instead, pass its URL and publishable key to `scripts/supabase-key.sh`. Run either script with no values to delete its files.
+The flavour argument is `staging` (the default) or `prod`. To use your local stack instead, pass its URL and publishable key to `scripts/supabase-key.sh staging`. Run either script with no values to delete its files.
 
-- The scripts write `supabase.properties` and `firebase.properties` into `androidApp/assets/`, and `supabase.properties` into `iosApp/src/`. All are gitignored, and they apply to debug and release builds.
+Then rebuild with `./gradlew :androidApp:assembleStagingDebug`. If the app still shows an old value, run `./gradlew clean` and build again.
+
+- The scripts write `supabase.properties` and `firebase.properties` into `androidApp/src/<flavour>/assets/`, and `supabase.properties` into `iosApp/iosApp/` (iOS has no flavours yet, so it gets whatever values that run had). All are gitignored.
 - **Clear the app's data after switching.** The saved session and cache belong to the other backend.
-- The release workflow writes the production values from GitHub secrets and checks the finished bundle.
+- The release workflow runs the scripts with `prod`, writing the production values from GitHub secrets, builds `:androidApp:bundleProdRelease` and checks the finished bundle.
 
 ---
 
@@ -499,4 +507,4 @@ To use your local stack instead, pass its URL and publishable key to `scripts/su
 
 ---
 
-Learn more: [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html) · [Compose Multiplatform](https://kotlinlang.org/compose-multiplatform/) · [Kotlin Toolchain](https://kotlin-toolchain.org/dev/)
+Learn more: [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html) · [Compose Multiplatform](https://kotlinlang.org/compose-multiplatform/)

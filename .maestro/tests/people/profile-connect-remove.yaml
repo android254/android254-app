@@ -1,4 +1,4 @@
-appId: ke.kotlinke.android254
+appId: ${APP_ID}
 name: People profile connect and remove
 ---
 # Relies on Zawadi Hassan (headline "Designer who codes Compose") not being connected.

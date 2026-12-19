@@ -107,7 +107,7 @@ The order is 1 → 8; task 2 can run alongside task 1. Each task is one PR with 
 - **Testing:** develop against the local stack (`backend/`). Check on a device before switching DI.
 
 **3. Module scaffold, Welcome and gate (#67)**
-- **Modules:** `feature/onboarding/onboarding-api` (keys) and `onboarding-impl` (screens, VMs, Koin module). Register them in `project.yaml`, `shared/module.yaml`, `AppModule.kt` and `screenName()`.
+- **Modules:** `feature/onboarding/onboarding-api` (keys) and `onboarding-impl` (screens, VMs, Koin module). Register them in `settings.gradle.kts`, `shared/build.gradle.kts`, `AppModule.kt` and `screenName()`.
 - **Gate:** the `RootGate`, with tests for `rootDestination`.
 - **Welcome:**
   - GitHub sign-in, the callback, the failure toast with Retry, and the guest path.
@@ -144,8 +144,8 @@ The order is 1 → 8; task 2 can run alongside task 1. Each task is one PR with 
 ### Verification
 
 Every PR passes:
-- `./kotlin test -p android`
-- `./kotlin build -m androidApp -p android`
+- `./gradlew testAndroidHostTest`
+- `./gradlew :androidApp:assembleStagingDebug`
 - `scripts/lint.sh`
 
 Checks on a device:
@@ -219,7 +219,7 @@ UI PRs attach light and dark screenshots from `scripts/screenshots.sh` run on a 
 - **Domain:** add `observeNextEvent` to `EventRepository`, with its implementation in `core/data` and `FakeEventRepository` in `core/testing`.
 - **Modules:**
   - `feature/home/home-api` (`HomeKey` and its registration) and `home-impl` (screen, ViewModel, `homeModule`).
-  - Register them in `project.yaml`, `shared/module.yaml`, `AppModule.kt` and `screenName()`.
+  - Register them in `settings.gradle.kts`, `shared/build.gradle.kts`, `AppModule.kt` and `screenName()`.
   - Remove `HomeRoot` and the Home branch of the placeholder root (its Call for Speakers and panel invite links).
 - **Community:** `community-api` gains a way to open a given tab, so the Jobs shortcut lands on Jobs.
 - **Screen:** `home/HomeRoute.kt`, `HomeContent.kt` and sections, with `home/viewmodel/HomeViewModel.kt` and `HomeUiState.kt` on `Android254ViewModel`.
@@ -242,9 +242,9 @@ UI PRs attach light and dark screenshots from `scripts/screenshots.sh` run on a 
 ### Verification
 
 Every PR passes:
-- `./kotlin test -p android`
-- `./kotlin build -m androidApp -p android`
-- `./kotlin build -m shared -p iosSimulatorArm64`
+- `./gradlew testAndroidHostTest`
+- `./gradlew :androidApp:assembleStagingDebug`
+- `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64`
 - `scripts/lint.sh`
 
 UI PRs attach light and dark screenshots from a real phone.

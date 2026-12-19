@@ -6,11 +6,10 @@ Packages: `theme`, `preview` and `components`, all under `ke.kotlinke.android254
 
 ## Depending on core/ui
 
-A feature module depends on `core/ui` the same way it depends on `core/domain` and `core/platform`. Add it to the `dependencies` list of the module's `module.yaml`:
+A feature module depends on `core/ui` the same way it depends on `core/domain` and `core/platform`. Add it to `commonMain.dependencies` in the module's `build.gradle.kts`:
 
-```yaml
-dependencies:
-  - //core/ui
+```kotlin
+implementation(project(":core:ui"))
 ```
 
 Features depend only on `core/domain`, `core/ui` and `core/platform`, never on each other (see `docs/architecture.md`).
@@ -38,7 +37,7 @@ Read the tokens like this:
 | Material shapes | `MaterialTheme.shapes` | `.small`, `.medium`, `.large` |
 | Semantic shapes | `Android254Theme.shapes` | `.card` (24dp), `.tile` (16dp), `.iconTile` (10dp), `.mark` (6dp), `.checkbox` (2dp), `.sheet` (top corners 24dp), `.toast`, `.button`, `.pill` |
 | Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
-| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin`, `.logoTile`, `.sponsorMark`, `.sponsorMarkWide`, `.sponsorOverflowWidth`, `.topBarHeight`, `.stepProgressHeight`, `.selectableRadio`, `.selectableRadioBorder`, `.selectableRadioDot`, `.selectedCardBorder`, `.selectableCheckbox`, `.selectableCheck`, `.networkSpokeMin`, `.networkSpokeMax`, `.networkLinkStroke`, `.networkLinkDash`, `.networkCentreRing`, `.networkLegendLine` |
+| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin`, `.logoTile`, `.sponsorMark`, `.sponsorMarkWide`, `.sponsorOverflowWidth`, `.topBarHeight`, `.stepProgressHeight`, `.statusTimelineMarker`, `.statusTimelineStroke`, `.selectableRadio`, `.selectableRadioBorder`, `.selectableRadioDot`, `.selectedCardBorder`, `.selectableCheckbox`, `.selectableCheck`, `.networkSpokeMin`, `.networkSpokeMax`, `.networkLinkStroke`, `.networkLinkDash`, `.networkCentreRing`, `.networkLegendLine` |
 | Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
 | Motion tokens | `Android254Theme.motion` | `.DURATION_SHORT_MILLIS` (150), `.DURATION_MEDIUM_MILLIS` (300), `.STAGGER_STEP_MILLIS` (40), `.toastTravel` (24dp), `.BADGE_POP_FROM_SCALE`, `.swipeDismissDistance`, `.TOAST_TIMEOUT_MILLIS`, `.LONG_TOAST_TIMEOUT_MILLIS`, `.toastSpring()`, `.spatial(speed)`, `.effects(speed)` (springs, see Motion) |
 | Logo backdrop | `Android254Theme.logoBackdrop` | `.MIN_CONTRAST_RATIO` (3f), `.SAMPLE_SIZE` (32 px), `.ALPHA_THRESHOLD` (128): the wide sponsor logo's plate choice |
@@ -883,10 +882,10 @@ Two tickets from Figma (Cards, Ticket, `199:5121`), both with the QR in a slot. 
 - **Don't use when** the item is an event (use `EventCard`).
 
 - `TicketCardCompact(overline, name, detail, qr: @Composable () -> Unit, onClick: () -> Unit, modifier = Modifier)`. A 6dp-padded white plate (`shapes.medium`, 12dp) holds the QR at 64dp. Beside it are the overline (`overline`, in primary), the name (`titleSmall`), and the detail (`bodySmall`, in onSurfaceVariant), then a 24dp chevron. The whole row is one button, with the pressed state and focus ring, like `Android254Card` with `onClick`.
-- `TicketCard(overline, name, eventLine, dateLine, footer, qr: @Composable () -> Unit, modifier = Modifier)`. A centred column: the overline, a 12dp-padded white plate (`shapes.tile`, 16dp) holding the QR at 216dp, the name (`headlineSmall`), the event line and the date line (`bodyMedium`), and the footer (Mono/Meta). It has 24dp padding in total (`cardPadding` plus 8dp). It isn't a click target.
+- `TicketCard(overline, name, detail: String, footer, qr: @Composable () -> Unit, modifier = Modifier)`. A centred column that fills the card's width: the overline, a 12dp-padded white plate (`shapes.tile`, 16dp) holding the QR at 216dp, the name (`headlineSmall`), the detail line (`bodyMedium`, in onSurfaceVariant), and the footer (Mono/Meta). It has 24dp padding in total (`cardPadding` plus 8dp). It isn't a click target.
 - The white plate uses `extendedColors.qrPlate` in both themes, so the QR stays scannable in Dark, as Figma requires.
 - **The QR's label:** give the QR a `contentDescription` such as "Your Android254 member code". In `TicketCardCompact` the row merges its descendants, so that label joins the row's TalkBack label. In `TicketCard` the QR is its own node, and it needs the label directly.
-- Figma's full ticket has one line for the event and the date. This API takes them as two lines (`eventLine` and `dateLine`), so each is its own paragraph.
+- Figma's full ticket has one line for the event and the date. The API takes that as one `detail` string, so the event and the date share a single paragraph. Build it as `"$title · $date"`.
 
 ```kotlin
 TicketCardCompact(
@@ -977,6 +976,16 @@ The detail pane's content while a list shows beside no open detail, in `componen
 
 - **Use when** a list-pane key registers `detailPlaceholder` and you own the copy. Say what to pick, such as "Pick a role".
 - **Don't use when** the screen is empty because it has no data. Use `StateMessage` for that.
+
+### StatusTimeline
+
+The vertical progress of a talk through its status steps (Figma: TalkStatusStep, 2455:10586), in `components/StatusTimeline.kt`. It is `StatusTimeline(steps: List<StatusTimelineStep>, modifier)`, where a `StatusTimelineStep(title, supporting: String?, state: StatusTimelineStepState)` has one of four states.
+
+- **States:** `Done` is a filled primary circle with a check, `Current` is a primary ring with a dot, `Upcoming` is an outline ring, and `Closed` is an outline ring with a cross. The marker is `sizes.statusTimelineMarker` (24dp) with a `sizes.statusTimelineStroke` (2dp) ring.
+- **Connectors:** a primary line joins a Done step to the next one, and an outline line joins the rest. Steps are separated by `spacing.stackGap`.
+- **Text:** the title is `titleSmall` in onSurface, and the supporting line is `bodyMedium` in onSurfaceVariant. A missing supporting line is left out.
+- **Accessibility:** each step merges into one item that reads "<title>, <state>, <supporting>". The state words ("done", "current", "not started", "closed") come from `Android254Strings.StatusTimeline*`, through the pure helper `statusTimelineContentDescription(step, stateLabel)`.
+- **Previews:** `StatusTimelinePreview` shows all four states in one timeline, with the light, dark and font-scale variants from `@Android254ComponentPreviews`.
 
 ### InlineNote
 

@@ -29,7 +29,7 @@ None
 1. Open `docs/api/contract.md` → Attendance. The four check-in endpoints (`check-ins`, `check-ins/undo`, `check-in-summary`, `check-ins/recent`) are marked Pending.
 2. In the same file, open People. The `Member` example ends with `"isOrganiser": false`, with a line explaining it.
 3. Update the app over an earlier build and sign in. The app opens normally: the local cache is cleared once because its database version went up.
-4. Launch demo mode (`adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez demo true`) and open Events → 23 January 2027 → the meetup. An outlined "Check people in" button shows below the RSVP actions.
+4. Launch demo mode (`adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez demo true` (the staging debug build is `ke.kotlinke.android254.staging`, so use `-n ke.kotlinke.android254.staging/ke.kotlinke.android254.MainActivity`)) and open Events → 23 January 2027 → the meetup. An outlined "Check people in" button shows below the RSVP actions.
 5. Tap it on a fresh install. The scanner asks for the camera. Deny it: the screen says the camera is off and suggests typing the code. Allow it: the camera view shows with "Point the camera at the ticket’s QR code".
 6. Scan the demo ticket's QR (`kke254:ticket:njeri-meetup-M4XK7Q`, shown on a second phone or printed). A sheet shows "Checked in" with the name and entry type. Tap Scan next and scan it again: "Already checked in" with the time of the first check-in. Scan a ticket that isn't registered (`kke254:ticket:unknown-ZZ99ZZ`): "Not on the list" with "No ticket for this event matches ZZ99ZZ." The raw QR text never shows.
 7. While a sheet is open, point the camera at a QR code. Nothing changes until you tap Scan next.
@@ -38,7 +38,7 @@ None
 
 ## Evidence
 
-Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m androidApp -p android && scripts/lint.sh --format && scripts/lint.sh`.
+Full check, before each code PR: `./gradlew testAndroidHostTest && ./gradlew :androidApp:assembleStagingDebug && scripts/lint.sh --format && scripts/lint.sh`.
 
 | Area | Where | What it covers |
 |---|---|---|
@@ -59,7 +59,7 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 - Figma copy for #224 is in the working tree, uncommitted (see "Figma copy (#224)"). Review fixes for #224 (Donald's comments) are too: main is merged (38c2abe); failure states, ticket-code parsing moved to the domain, one shared EAT time formatter, one result sheet. "Type the code instead" is hidden until #226.
 - PR 1 (#103) merged as #221. Tasks 3–7 done on branch `feat/checkin-scanner`: PR 2 (#104) is fully coded, not pushed.
 - Next: the maintainer takes PR 2's screenshots (`tasks.md` → Screenshots), the main session compares them with Figma, then the full check and the PR. Task 8 starts on a new branch after PR 2 merges.
-- Known issues: iOS can't be built here. `kotlin.bat build` has no quiet flag, so send its output to a log. `kotlin.bat test` can print its JUnit summary and then never exit: run it with a timeout, read the summary, and stop only the process you started. ViewModel tests with a fixed clock can hang once event-day mode is on: use `movingClock`.
+- Known issues: iOS can't be built here. Gradle builds are slow and noisy: send `./gradlew` output to a log and grep it for `e:` and `FAILED`. Needs `local.properties` with `sdk.dir`. ViewModel tests with a fixed clock can hang once event-day mode is on: use `movingClock`.
 
 ## Changes by task
 
@@ -143,3 +143,6 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 ### Result sheet layout (#224)
 - `CheckInResultSheet.kt`: the content is now centred to match Figma: a 48dp `Avatar` (initials, or "?" for Not on the RSVP list), the status chip, the name as a SemiBold `titleLarge`, then the detail line in `bodySmall`, with 8dp gaps and 16dp vertical padding. Copy, actions and previews are unchanged (View list, Undo check-in and Add as walk-in stay out).
 - `CheckInScannerContent.kt`: the top bar uses the close icon ("Close") instead of the back arrow, still running the same back action.
+
+### Gradle move (#224)
+- Main moved the build from Amper to Gradle. `origin/main` is merged in. `EatClock`, `OrganiserCheckInCard` and their tests landed under `src/commonMain/kotlin` and `src/commonTest/kotlin`. The two check-in modules now use `build.gradle.kts` (`android254.feature.api` and `android254.feature.impl`) and are in `settings.gradle.kts`. `events-impl` and `shared` depend on them. The old `module.yaml` files and `project.yaml` are gone.

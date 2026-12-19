@@ -1,4 +1,4 @@
-appId: ke.kotlinke.android254
+appId: ${APP_ID}
 ---
 # The demo user, Njeri, is in the Nairobi chapter and appears in member search.
 - runFlow: ../subflows/launch-home.yaml
