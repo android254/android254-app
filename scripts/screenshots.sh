@@ -139,7 +139,7 @@ preflight() {
   local pm_out
   pm_out="$(adb_shell pm path "$APP_ID" 2>/dev/null || true)"
   if [[ "$pm_out" != package:* ]]; then
-    echo "screenshots: $APP_ID is not installed on $SERIAL; install it with: ./kotlin run -m androidApp -p android -d $SERIAL" >&2
+    echo "screenshots: $APP_ID is not installed on $SERIAL; install it with: ./gradlew :androidApp:installDebug" >&2
     exit 1
   fi
 }

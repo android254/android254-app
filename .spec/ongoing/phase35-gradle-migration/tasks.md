@@ -139,11 +139,11 @@ All work stays on branch `chore/gradle-migration` and goes out as one PR (`Close
 **Serves:** R7
 **Files:** `build-logic/convention/`, `build.gradle.kts`, `scripts/coverage.sh`, `scripts/coverage-badge.sh`, `scripts/feature-tests.sh`, `scripts/sentry-release-android.sh`, `scripts/check-release-backend.sh`, `scripts/firebase-key.sh`, `scripts/posthog-key.sh`, `scripts/screenshots.sh`
 
-- [ ] `android254.kmp.library` applies Kover. The root `build.gradle.kts` applies Kover, adds every module except `:core:ui`, `:androidApp` and `:feature:*:*-api` as `kover(project(...))`, and keeps whatever class excludes `scripts/coverage.sh` has today.
-- [ ] Rewrite `scripts/coverage.sh` to run `./gradlew koverXmlReport` (Android host tests) and read the line coverage percentage from `build/reports/kover/report.xml`, printing it in the same format as today so `scripts/coverage-badge.sh` keeps working. Remove the JaCoCo download and pin.
-- [ ] Point the other scripts at Gradle: `./gradlew :androidApp:assembleDebug` and `androidApp/build/outputs/apk/debug/androidApp-debug.apk` in `feature-tests.sh`; `./gradlew :androidApp:bundleRelease`, `androidApp/build/outputs/bundle/release/` and `androidApp/build/outputs/mapping/release/mapping.txt` in `sentry-release-android.sh`; `androidApp/src/main/assets/` in the key scripts and `check-release-backend.sh`; `./gradlew :androidApp:installDebug` in `screenshots.sh`'s message.
-- [ ] Check: `bash -n` on each changed script passes; `scripts/coverage.sh` prints a percentage; `grep -rn '\./kotlin\|build/tasks\|androidApp/assets' scripts` finds nothing. Record the old and new coverage numbers in the walkthrough.
-- [ ] Commit: `chore(build): switch coverage to Kover and point scripts at Gradle`
+- [x] `android254.kmp.library` applies Kover. The root `build.gradle.kts` applies Kover, adds every module except `:core:ui`, `:androidApp` and `:feature:*:*-api` as `kover(project(...))`, and keeps whatever class excludes `scripts/coverage.sh` has today.
+- [x] Rewrite `scripts/coverage.sh` to run `./gradlew koverXmlReport` (Android host tests) and read the line coverage percentage from `build/reports/kover/report.xml`, printing it in the same format as today so `scripts/coverage-badge.sh` keeps working. Remove the JaCoCo download and pin.
+- [x] Point the other scripts at Gradle: `./gradlew :androidApp:assembleDebug` and `androidApp/build/outputs/apk/debug/androidApp-debug.apk` in `feature-tests.sh`; `./gradlew :androidApp:bundleRelease`, `androidApp/build/outputs/bundle/release/` and `androidApp/build/outputs/mapping/release/mapping.txt` in `sentry-release-android.sh`; `androidApp/src/main/assets/` in the key scripts and `check-release-backend.sh`; `./gradlew :androidApp:installDebug` in `screenshots.sh`'s message.
+- [x] Check: `bash -n` on each changed script passes; `scripts/coverage.sh` prints a percentage; `grep -rn '\./kotlin\|build/tasks\|androidApp/assets' scripts` finds nothing. Record the old and new coverage numbers in the walkthrough.
+- [x] Commit: `chore(build): switch coverage to Kover and point scripts at Gradle`
 
 ### Task 14: CI workflows on Gradle
 **Serves:** R7

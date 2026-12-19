@@ -8,5 +8,34 @@ plugins {
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.room) apply false
     alias(libs.plugins.koin.compiler) apply false
-    alias(libs.plugins.kover) apply false
+    alias(libs.plugins.kover)
+}
+
+val koverExcludedProjects = setOf(":core:ui", ":androidApp")
+
+dependencies {
+    subprojects
+        .map { it.path }
+        .filter { path ->
+            path !in koverExcludedProjects && !path.endsWith("-api") && subprojects.none { it.path.startsWith("$path:") }
+        }
+        .forEach { kover(project(it)) }
+}
+
+kover {
+    reports {
+        filters {
+            excludes {
+                classes(
+                    "*_Impl",
+                    "*_Impl$*",
+                    "*ComposableSingletons*",
+                    "*.BuildConfig",
+                    "*.Res",
+                    "*.Res$*",
+                    "koin.plugin.hints.*",
+                )
+            }
+        }
+    }
 }

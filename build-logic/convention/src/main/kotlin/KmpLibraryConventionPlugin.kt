@@ -6,6 +6,7 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
         with(target) {
             pluginManager.apply(versionCatalog.findPlugin("kotlin-multiplatform").get().get().pluginId)
             pluginManager.apply(versionCatalog.findPlugin("android-kmp-library").get().get().pluginId)
+            pluginManager.apply(versionCatalog.findPlugin("kover").get().get().pluginId)
             configureKotlinMultiplatform()
         }
     }

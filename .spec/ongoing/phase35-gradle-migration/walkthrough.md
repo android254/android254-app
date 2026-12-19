@@ -2,16 +2,17 @@
 
 ## Current state
 
-- Done: tasks 1–12. Amper is gone. Every Gradle module builds; `./gradlew testAndroidHostTest` runs 2041 tests (= Amper baseline); `:androidApp:assembleDebug` passes on AGP 9.5.1; iOS app is `iosApp/iosApp.xcodeproj` building the `Shared` framework through Gradle.
+- Done: tasks 1–13. Amper is gone; every Gradle module builds; `./gradlew testAndroidHostTest` runs 2041 tests (= Amper baseline); `:androidApp:assembleDebug` passes on AGP 9.5.1; iOS app is `iosApp/iosApp.xcodeproj`; coverage on Kover (54%, same as the last JaCoCo badge); scripts use Gradle commands and `androidApp/src/main/assets/`.
 - Builds need `ANDROID_HOME=/Users/donaldisoe/Library/Android/sdk` (this worktree has no `local.properties`, now gitignored).
-- Versions: Kotlin 2.4.20, Compose Multiplatform 1.12.1, material3 1.12.0-alpha03, KSP 2.3.12, AGP 9.5.1, hot-reload runtime 1.2.0, JDK 25 toolchain, `build-logic` on 21, compileSdk/targetSdk 37, minSdk 26.
+- Versions: Kotlin 2.4.20, Compose Multiplatform 1.12.1, material3 1.12.0-alpha03, KSP 2.3.12, AGP 9.5.1, hot-reload runtime 1.2.0, JDK 25 toolchain, `build-logic` on 21, compileSdk/targetSdk 37, minSdk 26, Kover 0.9.11.
 - Robolectric 4.16.1 tops out at SDK 36: Robolectric tests are pinned with `@Config(sdk = [36])`.
 - Deferred (no Xcode): building `iosApp.xcodeproj`, `./gradlew :shared:iosSimulatorArm64Test`.
-- Open: release build and `bundleRelease` (R8) not run yet (task 16). Task 15: architecture.md's api-module rule must mention `core/domain` (task 8).
-- Next: task 13 (Kover and scripts), then CI (14) and docs (15). Scripts and CI still call `./kotlin` until then.
+- Open: release build and `bundleRelease` (R8) not run yet (task 16). Task 15: architecture.md's api-module rule must mention `core/domain` (task 8); README key setup (Jeremy's staging-keys steps) must use the new asset path and drop the `build/tasks/_androidApp_buildAndroidDebug` step.
+- Next: task 14 (CI workflows still call `./kotlin`).
 
 ## How to verify
 
+- Task 13: `scripts/coverage.sh` prints `coverage: 54`; `bash -n scripts/*.sh` passes; `grep -rn '\./kotlin\|build/tasks\|androidApp/assets' scripts` finds nothing.
 - Task 12: R3's `find` prints nothing; `./gradlew :androidApp:assembleDebug` passes.
 - Task 11: `plutil -lint iosApp/iosApp.xcodeproj/project.pbxproj` OK; `./gradlew :shared:tasks --all | grep linkDebugFrameworkIosSimulatorArm64`. Deferred (needs Xcode): build the `iosApp` scheme in Xcode, and `./gradlew :shared:iosSimulatorArm64Test`.
 - Task 10: `ANDROID_HOME=… ./gradlew testAndroidHostTest :androidApp:assembleDebug` passes; test-results XML sums to 2041 tests (baseline 2041). `aapt2 dump badging androidApp/build/outputs/apk/debug/androidApp-debug.apk` shows the package, versions and SDKs.
@@ -101,6 +102,12 @@
 ### Task 12: Remove Amper
 - `git rm` of `project.yaml`, `kotlin`, `kotlin.bat` and all remaining `module.yaml` files (deletes only).
 - `.gitignore`: added `local.properties` (`.gradle/` was added in task 1; no Amper-only lines were left).
+
+### Task 13: Kover and scripts
+- `android254.kmp.library` applies Kover; root `build.gradle.kts` aggregates every module except `:core:ui`, `:androidApp` and `-api` modules, with the old excludes (`*_Impl`, `ComposableSingletons`, `BuildConfig`, `Res`, Koin hints). `core/testing` stays in.
+- `scripts/coverage.sh` runs `./gradlew koverXmlReport koverHtmlReport` and reads `build/reports/kover/report.xml`, printing `coverage: N` as before; JaCoCo download and pin removed. `coverage-badge.sh` unchanged.
+- Coverage: old 54% (badge on `origin/badges`, since JaCoCo can't run without Amper), new 54% with Kover.
+- `sentry-release-android.sh`: `./gradlew :androidApp:bundleRelease`, mapping at `androidApp/build/outputs/mapping/release/mapping.txt`; the bundle/prepare/rebuild/upload order still holds (no AAB path needed). `feature-tests.sh`: default APK `androidApp/build/outputs/apk/debug/androidApp-debug.apk`. Key scripts write to `androidApp/src/main/assets/`. `screenshots.sh` suggests `./gradlew :androidApp:installDebug`. `check-release-backend.sh` unchanged (its `base/assets/` paths are inside the AAB).
 
 ## Deviations from spec
 
