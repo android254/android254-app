@@ -6,15 +6,15 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 class KmpComposeConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
-            pluginManager.apply(libs.findPlugin("compose-multiplatform").get().get().pluginId)
-            pluginManager.apply(libs.findPlugin("compose-compiler").get().get().pluginId)
+            pluginManager.apply(versionCatalog.findPlugin("compose-multiplatform").get().get().pluginId)
+            pluginManager.apply(versionCatalog.findPlugin("compose-compiler").get().get().pluginId)
 
             extensions.configure<KotlinMultiplatformExtension> {
                 sourceSets.getByName("commonMain").dependencies {
-                    implementation(libs.findBundle("compose").get())
+                    implementation(versionCatalog.findBundle("compose").get())
                 }
                 sourceSets.getByName("androidMain").dependencies {
-                    implementation(libs.findLibrary("compose-ui-tooling").get())
+                    implementation(versionCatalog.findLibrary("compose-ui-tooling").get())
                 }
             }
         }

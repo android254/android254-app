@@ -7,16 +7,16 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinBaseExtension
 class AndroidApplicationConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
-            pluginManager.apply(libs.findPlugin("android-application").get().get().pluginId)
-            pluginManager.apply(libs.findPlugin("compose-compiler").get().get().pluginId)
-            pluginManager.apply(libs.findPlugin("compose-multiplatform").get().get().pluginId)
+            pluginManager.apply(versionCatalog.findPlugin("android-application").get().get().pluginId)
+            pluginManager.apply(versionCatalog.findPlugin("compose-compiler").get().get().pluginId)
+            pluginManager.apply(versionCatalog.findPlugin("compose-multiplatform").get().get().pluginId)
 
-            val compileSdkVersion = libs.version("android-compile-sdk").toInt()
+            val compileSdkVersion = versionCatalog.version("android-compile-sdk").toInt()
 
             extensions.configure<ApplicationExtension> {
                 compileSdk = compileSdkVersion
                 defaultConfig {
-                    minSdk = libs.version("android-min-sdk").toInt()
+                    minSdk = versionCatalog.version("android-min-sdk").toInt()
                     targetSdk = compileSdkVersion
                 }
                 buildTypes {
@@ -31,7 +31,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             }
 
             extensions.configure<KotlinBaseExtension> {
-                jvmToolchain(libs.version("jdk").toInt())
+                jvmToolchain(versionCatalog.version("jdk").toInt())
             }
         }
     }

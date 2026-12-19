@@ -2,15 +2,17 @@
 
 ## Current state
 
-- Done: tasks 1–4. Gradle skeleton (baseline 2041 tests), all convention plugins, every module moved to the standard KMP layout (1126 R100 renames).
-- Versions: Kotlin 2.4.20, Compose Multiplatform 1.12.1 (material3 1.9.0), KSP 2.3.12, AGP 9.5.1 (unconfirmed vs Amper; task 10 tests it), JDK 25 toolchain for modules, `build-logic` on 21, compileSdk/targetSdk 37, minSdk 26, Kover 0.9.11.
-- The Amper build is broken from here until task 12, on purpose.
-- Next: task 5 (core domain, navigation, ui build files): the first real compile through the conventions.
-- Open: Room/KSP first runs in task 7. Project deps use `implementation`, so modules declare what they use.
-- Local gitignored assets now go in `androidApp/src/main/assets/` (none existed in this worktree).
+- Done: tasks 1–5. Gradle skeleton (baseline 2041 tests), all conventions, standard layout, and `core/domain`, `core/navigation`, `core/ui` building and testing on Gradle (364 tests).
+- Builds need `ANDROID_HOME=/Users/donaldisoe/Library/Android/sdk` (this worktree has no `local.properties`).
+- Versions: Kotlin 2.4.20, Compose Multiplatform 1.12.1, material3 1.12.0-alpha03 (what Amper resolved), KSP 2.3.12, AGP 9.5.1 (task 10 confirms), JDK 25 toolchain for modules, `build-logic` on 21, compileSdk/targetSdk 37, minSdk 26.
+- The Amper build is broken until task 12, on purpose.
+- Next: task 6 (core platform, testing, network).
+- Conventions: the catalog helper in `build-logic` is `versionCatalog` (not `libs`, which shadows module accessors). A module that sets `compose.resources {}` also lists `alias(libs.plugins.compose.multiplatform)` so the typed accessor exists.
+- Open: Room/KSP first runs in task 7. Project deps use `implementation`, `api` only where `module.yaml` had `exported`.
 
 ## How to verify
 
+- Task 5: `ANDROID_HOME=… ./gradlew :core:domain:testAndroidHostTest :core:navigation:testAndroidHostTest :core:ui:testAndroidHostTest` passes (364 tests).
 - Task 4: `find . -path ./build -prune -o \( -name 'src@*' -o -name 'test@*' \) -print` prints nothing; `git log --follow` on a moved file shows Amper-era history.
 - Task 3: `./gradlew -p build-logic build` passes.
 - Baseline tests (before the move): `./kotlin test -p android` → 2041 tests.
@@ -27,7 +29,7 @@
 
 ### Task 2: Base convention plugins
 - `build-logic/settings.gradle.kts` reads the root catalog; `build-logic/convention` has `ProjectExtensions.kt`, `KotlinMultiplatform.kt` and the three plugins.
-- Catalog: `jdk = "25"`, `android-compile-sdk = 37`, `android-min-sdk = 26`, `compose-material3 = "1.9.0"` (what Compose 1.12.1's accessor resolves), the `-gradle-plugin` libraries, bundles `compose`, `lifecycle-compose`, `koin-compose`, `test-common`, `test-android`.
+- Catalog: `jdk = "25"`, `android-compile-sdk = 37`, `android-min-sdk = 26`, `compose-material3 = "1.9.0"` (corrected to `1.12.0-alpha03` in task 5), the `-gradle-plugin` libraries, bundles `compose`, `lifecycle-compose`, `koin-compose`, `test-common`, `test-android`.
 - `build-logic` compiles on toolchain 21; modules use the catalog's JDK 25.
 - Reviewer NOTE: plugin lookups only run when applied; task 5 is the first real exercise.
 
@@ -42,6 +44,13 @@
 - `androidApp`: `.kt` → `src/main/kotlin/`, manifest → `src/main/AndroidManifest.xml`, `res` → `src/main/res`, new `src/main/assets/.gitkeep`. `proguard-rules.pro` stays at the module root.
 - `.gitignore`: the four `androidApp/assets/*.properties` entries point at `androidApp/src/main/assets/`.
 - The move script stayed in the scratchpad.
+
+### Task 5: core/domain, core/navigation, core/ui on Gradle
+- Added `core/domain`, `core/navigation`, `core/ui` build files. Tests: domain 103, navigation 32, ui 229, all passing.
+- `build-logic`: renamed the `Project.libs` helper to `versionCatalog` in every convention file; it shadowed the generated `libs` accessor in module scripts.
+- Catalog: `compose-material3` → `1.12.0-alpha03`, the version Amper resolved for CMP 1.12.1. `1.9.0` (task 2) lacks `rememberBottomSheetState`. This keeps design.md's "Keep today's versions".
+- `core/ui` also applies `alias(libs.plugins.compose.multiplatform)` so the typed `compose.resources {}` accessor resolves (reviewer: harmless, applied once; the package is module-specific so the convention can't set it).
+- `core/navigation` adds koin-core and koin-compose directly and uses `api` for its `exported` deps.
 
 ## Deviations from spec
 

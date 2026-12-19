@@ -16,12 +16,12 @@ class FeatureImplConventionPlugin : Plugin<Project> {
                     implementation(project(":core:domain"))
                     implementation(project(":core:navigation"))
                     implementation(project(":core:platform"))
-                    implementation(libs.findBundle("koin-compose").get())
-                    implementation(libs.findBundle("lifecycle-compose").get())
+                    implementation(versionCatalog.findBundle("koin-compose").get())
+                    implementation(versionCatalog.findBundle("lifecycle-compose").get())
                 }
                 sourceSets.getByName("commonTest").dependencies {
                     implementation(project(":core:testing"))
-                    implementation(libs.findBundle("test-common").get())
+                    implementation(versionCatalog.findBundle("test-common").get())
                 }
             }
         }

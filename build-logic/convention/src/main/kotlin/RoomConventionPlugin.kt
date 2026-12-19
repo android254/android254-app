@@ -8,8 +8,8 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 class RoomConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
-            pluginManager.apply(libs.findPlugin("ksp").get().get().pluginId)
-            pluginManager.apply(libs.findPlugin("room").get().get().pluginId)
+            pluginManager.apply(versionCatalog.findPlugin("ksp").get().get().pluginId)
+            pluginManager.apply(versionCatalog.findPlugin("room").get().get().pluginId)
 
             extensions.configure<RoomExtension> {
                 schemaDirectory("$projectDir/schemas")
@@ -17,13 +17,13 @@ class RoomConventionPlugin : Plugin<Project> {
 
             extensions.configure<KotlinMultiplatformExtension> {
                 sourceSets.getByName("commonMain").dependencies {
-                    implementation(libs.findLibrary("room-runtime").get())
-                    implementation(libs.findLibrary("sqlite-bundled").get())
+                    implementation(versionCatalog.findLibrary("room-runtime").get())
+                    implementation(versionCatalog.findLibrary("sqlite-bundled").get())
                 }
             }
 
             dependencies {
-                val roomCompiler = libs.findLibrary("room-compiler").get()
+                val roomCompiler = versionCatalog.findLibrary("room-compiler").get()
                 add("kspAndroid", roomCompiler)
                 add("kspIosArm64", roomCompiler)
                 add("kspIosSimulatorArm64", roomCompiler)

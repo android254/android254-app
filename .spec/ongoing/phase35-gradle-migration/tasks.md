@@ -71,9 +71,9 @@ All work stays on branch `chore/gradle-migration` and goes out as one PR (`Close
 **Serves:** R1, R2, R4, R5
 **Files:** `core/domain/build.gradle.kts`, `core/navigation/build.gradle.kts`, `core/ui/build.gradle.kts`
 
-- [ ] Write each build file from its `module.yaml`: apply conventions, list only dependencies the conventions don't add. `core/ui` uses `kmp.library` + `kmp.compose`, adds `coil-compose`, `kotlinx-coroutines-core` and the `lifecycle-compose` bundle, and sets `compose.resources { packageOfResClass = "ke.kotlinke.android254.core.ui.resources"; publicResClass = true }`.
-- [ ] Check: `./gradlew :core:domain:testAndroidHostTest :core:navigation:testAndroidHostTest :core:ui:testAndroidHostTest` passes.
-- [ ] Commit: `chore(build): build core domain, navigation and ui with Gradle`
+- [x] Write each build file from its `module.yaml`: apply conventions, list only dependencies the conventions don't add. `core/ui` uses `kmp.library` + `kmp.compose`, adds `coil-compose`, `kotlinx-coroutines-core` and the `lifecycle-compose` bundle, and sets `compose.resources { packageOfResClass = "ke.kotlinke.android254.core.ui.resources"; publicResClass = true }`.
+- [x] Check: `./gradlew :core:domain:testAndroidHostTest :core:navigation:testAndroidHostTest :core:ui:testAndroidHostTest` passes.
+- [x] Commit: `chore(build): build core domain, navigation and ui with Gradle`
 
 ### Task 6: core/platform, core/testing, core/network on Gradle
 **Serves:** R1, R2, R4, R5
