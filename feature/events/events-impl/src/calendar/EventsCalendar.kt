@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.feature.events.impl.calendar
 
 import ke.kotlinke.android254.core.domain.events.Event
+import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.events.SessionFormat
 import ke.kotlinke.android254.core.domain.ids.EventId
@@ -77,6 +78,7 @@ fun loadWindow(selectedDate: LocalDate): EventsDateRange {
 data class EventsDaySummary(
     val eventCount: Int,
     val hasWorkshop: Boolean,
+    val allCancelled: Boolean = false,
 )
 
 fun daySummaries(
@@ -92,6 +94,7 @@ fun daySummaries(
             EventsDaySummary(
                 eventCount = dayEvents.size,
                 hasWorkshop = dayEvents.any { it.id in workshopEventIds },
+                allCancelled = dayEvents.all { it.status == EventStatus.Cancelled },
             )
         }
 
@@ -102,7 +105,7 @@ fun nextEventDate(
     now: Instant,
 ): LocalDate? =
     events
-        .filter { it.matches(filter, now) }
+        .filter { it.status != EventStatus.Cancelled && it.matches(filter, now) }
         .map { it.startsAt.toEatDate() }
         .filter { it > after }
         .minOrNull()

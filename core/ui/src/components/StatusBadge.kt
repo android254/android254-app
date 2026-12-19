@@ -71,6 +71,8 @@ fun StatusBadgeTone.icon(): DrawableResource =
 /**
  * A non-interactive status label as a pill, such as an RSVP state or a deadline. With [showIcon] it leads with
  * the tone's glyph, which is decorative because the label carries the meaning.
+ *
+ * @param maxLines the most lines the label may take. Longer labels are cut off with an ellipsis.
  */
 @Composable
 fun StatusBadge(
@@ -78,6 +80,7 @@ fun StatusBadge(
     modifier: Modifier = Modifier,
     tone: StatusBadgeTone = StatusBadgeTone.Neutral,
     showIcon: Boolean = false,
+    maxLines: Int = 1,
 ) {
     val colors = tone.colors(MaterialTheme.colorScheme, Android254Theme.extendedColors)
     val spacing = Android254Theme.spacing
@@ -101,7 +104,7 @@ fun StatusBadge(
             text = label,
             style = MaterialTheme.typography.labelMedium,
             color = colors.content,
-            maxLines = 1,
+            maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -191,6 +194,20 @@ private fun StatusBadgeLongLabelPreview() {
             label = "Registration closes on Friday at 5pm",
             tone = StatusBadgeTone.Warning,
             showIcon = true,
+            modifier = Modifier.width(160.dp),
+        )
+    }
+}
+
+@Android254ComponentPreviews
+@Composable
+private fun StatusBadgeWrappingLabelPreview() {
+    ComponentPreviewWrapper {
+        StatusBadge(
+            label = "Event cancelled by the organisers",
+            tone = StatusBadgeTone.Error,
+            showIcon = true,
+            maxLines = Int.MAX_VALUE,
             modifier = Modifier.width(160.dp),
         )
     }

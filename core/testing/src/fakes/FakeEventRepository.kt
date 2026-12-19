@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -65,10 +64,16 @@ class FakeEventRepository(
         return conditions.read(
             whenFailed = { emptyList() },
             source =
-                eventList.map { events ->
+                combine(eventList, conditions.state) { events, conditionsState ->
                     events
                         .filter { it.chapterId == chapterId && it.startsAt >= fromInclusive && it.startsAt < toExclusive }
-                        .sortedWith(compareBy({ it.startsAt }, { it.id.value }))
+                        .map { event ->
+                            if (event.id == conditionsState.eventCancelledDuringWrite) {
+                                event.copy(status = EventStatus.Cancelled)
+                            } else {
+                                event
+                            }
+                        }.sortedWith(compareBy({ it.startsAt }, { it.id.value }))
                 },
         )
     }

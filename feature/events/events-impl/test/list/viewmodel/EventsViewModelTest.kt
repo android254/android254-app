@@ -5,6 +5,7 @@ import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventLocation
+import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.events.SessionFormat
 import ke.kotlinke.android254.core.domain.ids.EventId
@@ -348,6 +349,17 @@ class EventsViewModelTest {
             runCurrent()
 
             assertEquals(LocalDate(2027, 1, 28), viewModel.state.value.selectedDate)
+        }
+
+    @Test
+    fun `a cancelled next event is skipped and the selected date moves to the next scheduled event`() =
+        runTest {
+            val cancelledSoon = fourDaysOutEvent.copy(id = EventId("event-home-cancelled"), status = EventStatus.Cancelled)
+            val viewModel = viewModel(FakeEventRepository(events = listOf(cancelledSoon, laterJanuaryEvent.copy(startsAt = Instant.parse("2027-01-30T06:00:00Z"), endsAt = Instant.parse("2027-01-30T09:00:00Z"))), sessions = emptyList()))
+
+            runCurrent()
+
+            assertEquals(LocalDate(2027, 1, 30), viewModel.state.value.selectedDate)
         }
 
     @Test

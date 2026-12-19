@@ -1290,9 +1290,9 @@ A non-interactive status label as a pill, in five tones from Figma: `Primary`, `
 - **Use when** a short status needs a label and a colour, such as "Going" or "Open".
 - **Don't use when** the status can be changed by the user (use a `Chip`), or when the text is a count (use `CountIndicator`).
 
-`StatusBadge(label: String, modifier: Modifier = Modifier, tone: StatusBadgeTone = StatusBadgeTone.Neutral, showIcon: Boolean = false)`.
+`StatusBadge(label: String, modifier: Modifier = Modifier, tone: StatusBadgeTone = StatusBadgeTone.Neutral, showIcon: Boolean = false, maxLines: Int = 1)`.
 
-- The label is single-line and truncates with an ellipsis at 200% font, so the pill keeps its height. The label has no weight, so the badge's width follows its content, and it works in a `LazyRow`, `horizontalScroll` and `IntrinsicSize` parents.
+- The label is single-line by default and truncates with an ellipsis at 200% font, so the pill keeps its height. `maxLines` raises that cap: pass `Int.MAX_VALUE` where the label must wrap in full, such as the RSVP and cancelled badges on event cards. The label has no weight, so the badge's width follows its content, and it works in a `LazyRow`, `horizontalScroll` and `IntrinsicSize` parents.
 - `showIcon = true` draws the tone's fixed glyph before the label: Primary bolt, Success check_circle, Warning schedule, Error error, Neutral info. The glyph can't be changed, so a status is never shown by colour alone. It's decorative, because the label carries the meaning.
 - Tone colours come from `StatusBadgeTone.colors(colorScheme, extendedColors)`: Primary uses primaryContainer, Success and Warning use the extended container colours, Error uses errorContainer, and Neutral uses surfaceContainerHighest with onSurfaceVariant text.
 - Pure helpers, unit-tested in `StatusBadgeTest`: `colors`, `icon()` and `countLabel(count)`.

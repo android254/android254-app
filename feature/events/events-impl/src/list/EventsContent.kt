@@ -454,7 +454,13 @@ private fun CalendarWeekRow(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space2), modifier = Modifier.padding(top = Android254Theme.spacing.space2)) {
                     if (count > 0) {
-                        Box(Modifier.size(Android254Theme.sizes.badgeDot).background(MaterialTheme.colorScheme.primary, CircleShape))
+                        val dotColor =
+                            if (summary?.allCancelled == true) {
+                                MaterialTheme.colorScheme.outline
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            }
+                        Box(Modifier.size(Android254Theme.sizes.badgeDot).background(dotColor, CircleShape))
                     }
                     if (summary?.hasWorkshop == true) {
                         Box(Modifier.size(Android254Theme.sizes.badgeDot).background(Android254Theme.extendedColors.success, MaterialTheme.shapes.extraSmall))
@@ -503,6 +509,7 @@ private fun SelectedDayList(
 ) {
     val onlineLabel = stringResource(Android254Strings.EventsOnline)
     val rsvpdLabel = stringResource(Android254Strings.EventsRsvpd)
+    val cancelledLabel = stringResource(Android254Strings.EventDetailEventCancelled)
     LazyColumn(
         modifier.fillMaxWidth(),
         state = rememberLazyListState(),
@@ -557,10 +564,18 @@ private fun SelectedDayList(
                     title = event.title,
                     metaLine = event.locationLabel(onlineLabel) + " · " + formatEatTime(event.startsAt) + " EAT",
                     rsvpBadge =
-                        if (event.id in rsvpedEventIds) {
-                            { StatusBadge(rsvpdLabel, tone = StatusBadgeTone.Success, showIcon = true) }
-                        } else {
-                            null
+                        when {
+                            event.status == EventStatus.Cancelled -> {
+                                { StatusBadge(cancelledLabel, tone = StatusBadgeTone.Error, showIcon = true, maxLines = Int.MAX_VALUE) }
+                            }
+
+                            event.id in rsvpedEventIds -> {
+                                { StatusBadge(rsvpdLabel, tone = StatusBadgeTone.Success, showIcon = true, maxLines = Int.MAX_VALUE) }
+                            }
+
+                            else -> {
+                                null
+                            }
                         },
                     onClick = { onOpenEvent(event) },
                 )
@@ -597,7 +612,7 @@ private fun FeaturedDayEventCard(
         venueLine = venueLine,
         rsvpBadge =
             if (event.going) {
-                { StatusBadge(rsvpdLabel, tone = StatusBadgeTone.Success, showIcon = true) }
+                { StatusBadge(rsvpdLabel, tone = StatusBadgeTone.Success, showIcon = true, maxLines = Int.MAX_VALUE) }
             } else {
                 null
             },
@@ -681,6 +696,8 @@ private class EventsPreviewProvider : PreviewParameterProvider<EventsUiState> {
             previewState().copy(now = Instant.parse("2027-01-21T08:00:00Z")),
             previewState().copy(selectedDate = LocalDate(2027, 1, 24)),
             eventTodayPreviewState(),
+            cancelledPreviewState(),
+            cancelledPreviewState().copy(calendarMode = EventsCalendarMode.Month),
         )
 }
 
@@ -703,6 +720,17 @@ private fun eventTodayPreviewState(): EventsUiState {
         windowEvents = listOf(meetup, workshop),
         workshopEventIds = setOf(workshop.id),
         rsvpedEventIds = setOf(meetup.id),
+    )
+}
+
+private fun cancelledPreviewState(): EventsUiState {
+    val cancelled = previewEvent(Instant.parse("2027-01-26T06:30:00Z")).copy(id = EventId("preview-cancelled"), title = "Compose Workshop", status = EventStatus.Cancelled)
+    val scheduled = previewEvent(Instant.parse("2027-01-27T06:30:00Z")).copy(id = EventId("preview-scheduled"))
+    return previewState().copy(
+        selectedDate = LocalDate(2027, 1, 26),
+        windowEvents = listOf(cancelled, scheduled),
+        workshopEventIds = emptySet(),
+        rsvpedEventIds = setOf(cancelled.id),
     )
 }
 
