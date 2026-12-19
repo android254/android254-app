@@ -218,6 +218,7 @@ internal object PeopleFixtures {
             acceptsMentees = false,
             openToWork = true,
             joinedOn = LocalDate(2024, 7, 21),
+            isOrganiser = false,
         )
 
     /** A Mombasa member who works on shared Kotlin code. */
@@ -241,6 +242,7 @@ internal object PeopleFixtures {
             acceptsMentees = true,
             openToWork = false,
             joinedOn = LocalDate(2023, 11, 2),
+            isOrganiser = false,
         )
 
     /** A Kisumu member who tests on TV and on-device models. */
@@ -260,6 +262,7 @@ internal object PeopleFixtures {
             acceptsMentees = false,
             openToWork = true,
             joinedOn = LocalDate(2025, 1, 14),
+            isOrganiser = false,
         )
 
     /** An online member who designs in Figma and writes Compose. */
@@ -279,6 +282,7 @@ internal object PeopleFixtures {
             acceptsMentees = false,
             openToWork = false,
             joinedOn = LocalDate(2025, 5, 30),
+            isOrganiser = false,
         )
 
     /** A Nairobi GDE and mentor, who shares three topics with [me]. */
@@ -298,6 +302,7 @@ internal object PeopleFixtures {
             acceptsMentees = true,
             openToWork = false,
             joinedOn = LocalDate(2023, 2, 11),
+            isOrganiser = false,
         )
 
     /** A Nairobi member who specialises in Kotlin Multiplatform. */
@@ -317,6 +322,7 @@ internal object PeopleFixtures {
             acceptsMentees = false,
             openToWork = false,
             joinedOn = LocalDate(2024, 5, 3),
+            isOrganiser = false,
         )
 
     /** A Nairobi member who writes for the community publication. */
@@ -336,6 +342,7 @@ internal object PeopleFixtures {
             acceptsMentees = false,
             openToWork = false,
             joinedOn = LocalDate(2024, 9, 17),
+            isOrganiser = false,
         )
 
     /** A Mombasa mentor who has no shared topics with [me] except testing. */
@@ -355,6 +362,7 @@ internal object PeopleFixtures {
             acceptsMentees = true,
             openToWork = false,
             joinedOn = LocalDate(2025, 2, 8),
+            isOrganiser = false,
         )
 
     /** A Kisumu speaker. */
@@ -374,6 +382,7 @@ internal object PeopleFixtures {
             acceptsMentees = false,
             openToWork = false,
             joinedOn = LocalDate(2025, 6, 21),
+            isOrganiser = false,
         )
 
     /** Every member, with [me] first. */

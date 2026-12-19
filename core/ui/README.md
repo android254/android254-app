@@ -863,10 +863,10 @@ Two tickets from Figma (Cards, Ticket, `199:5121`), both with the QR in a slot. 
 - **Don't use when** the item is an event (use `EventCard`).
 
 - `TicketCardCompact(overline, name, detail, qr: @Composable () -> Unit, onClick: () -> Unit, modifier = Modifier)`. A 6dp-padded white plate (`shapes.medium`, 12dp) holds the QR at 64dp. Beside it are the overline (`overline`, in primary), the name (`titleSmall`), and the detail (`bodySmall`, in onSurfaceVariant), then a 24dp chevron. The whole row is one button, with the pressed state and focus ring, like `Android254Card` with `onClick`.
-- `TicketCard(overline, name, eventLine, dateLine, footer, qr: @Composable () -> Unit, modifier = Modifier)`. A centred column: the overline, a 12dp-padded white plate (`shapes.tile`, 16dp) holding the QR at 216dp, the name (`headlineSmall`), the event line and the date line (`bodyMedium`), and the footer (Mono/Meta). It has 24dp padding in total (`cardPadding` plus 8dp). It isn't a click target.
+- `TicketCard(overline, name, detail: String, footer, qr: @Composable () -> Unit, modifier = Modifier)`. A centred column that fills the card's width: the overline, a 12dp-padded white plate (`shapes.tile`, 16dp) holding the QR at 216dp, the name (`headlineSmall`), the detail line (`bodyMedium`, in onSurfaceVariant), and the footer (Mono/Meta). It has 24dp padding in total (`cardPadding` plus 8dp). It isn't a click target.
 - The white plate uses `extendedColors.qrPlate` in both themes, so the QR stays scannable in Dark, as Figma requires.
 - **The QR's label:** give the QR a `contentDescription` such as "Your Android254 member code". In `TicketCardCompact` the row merges its descendants, so that label joins the row's TalkBack label. In `TicketCard` the QR is its own node, and it needs the label directly.
-- Figma's full ticket has one line for the event and the date. This API takes them as two lines (`eventLine` and `dateLine`), so each is its own paragraph.
+- Figma's full ticket has one line for the event and the date. The API takes that as one `detail` string, so the event and the date share a single paragraph. Build it as `"$title · $date"`.
 
 ```kotlin
 TicketCardCompact(
