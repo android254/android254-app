@@ -38,7 +38,7 @@ Read the tokens like this:
 | Material shapes | `MaterialTheme.shapes` | `.small`, `.medium`, `.large` |
 | Semantic shapes | `Android254Theme.shapes` | `.card` (24dp), `.tile` (16dp), `.iconTile` (10dp), `.mark` (6dp), `.checkbox` (2dp), `.sheet` (top corners 24dp), `.toast`, `.button`, `.pill` |
 | Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
-| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin`, `.logoTile`, `.sponsorMark`, `.sponsorMarkWide`, `.sponsorOverflowWidth`, `.topBarHeight`, `.stepProgressHeight`, `.selectableRadio`, `.selectableRadioBorder`, `.selectableRadioDot`, `.selectedCardBorder`, `.selectableCheckbox`, `.selectableCheck`, `.networkSpokeMin`, `.networkSpokeMax`, `.networkLinkStroke`, `.networkLinkDash`, `.networkCentreRing`, `.networkLegendLine` |
+| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin`, `.logoTile`, `.sponsorMark`, `.sponsorMarkWide`, `.sponsorOverflowWidth`, `.topBarHeight`, `.stepProgressHeight`, `.statusTimelineMarker`, `.statusTimelineStroke`, `.selectableRadio`, `.selectableRadioBorder`, `.selectableRadioDot`, `.selectedCardBorder`, `.selectableCheckbox`, `.selectableCheck`, `.networkSpokeMin`, `.networkSpokeMax`, `.networkLinkStroke`, `.networkLinkDash`, `.networkCentreRing`, `.networkLegendLine` |
 | Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
 | Motion tokens | `Android254Theme.motion` | `.DURATION_SHORT_MILLIS` (150), `.DURATION_MEDIUM_MILLIS` (300), `.STAGGER_STEP_MILLIS` (40), `.toastTravel` (24dp), `.BADGE_POP_FROM_SCALE`, `.swipeDismissDistance`, `.TOAST_TIMEOUT_MILLIS`, `.LONG_TOAST_TIMEOUT_MILLIS`, `.toastSpring()`, `.spatial(speed)`, `.effects(speed)` (springs, see Motion) |
 | Logo backdrop | `Android254Theme.logoBackdrop` | `.MIN_CONTRAST_RATIO` (3f), `.SAMPLE_SIZE` (32 px), `.ALPHA_THRESHOLD` (128): the wide sponsor logo's plate choice |
@@ -957,6 +957,16 @@ The detail pane's content while a list shows beside no open detail, in `componen
 
 - **Use when** a list-pane key registers `detailPlaceholder` and you own the copy. Say what to pick, such as "Pick a role".
 - **Don't use when** the screen is empty because it has no data. Use `StateMessage` for that.
+
+### StatusTimeline
+
+The vertical progress of a talk through its status steps (Figma: TalkStatusStep, 2455:10586), in `components/StatusTimeline.kt`. It is `StatusTimeline(steps: List<StatusTimelineStep>, modifier)`, where a `StatusTimelineStep(title, supporting: String?, state: StatusTimelineStepState)` has one of four states.
+
+- **States:** `Done` is a filled primary circle with a check, `Current` is a primary ring with a dot, `Upcoming` is an outline ring, and `Closed` is an outline ring with a cross. The marker is `sizes.statusTimelineMarker` (24dp) with a `sizes.statusTimelineStroke` (2dp) ring.
+- **Connectors:** a primary line joins a Done step to the next one, and an outline line joins the rest. Steps are separated by `spacing.stackGap`.
+- **Text:** the title is `titleSmall` in onSurface, and the supporting line is `bodyMedium` in onSurfaceVariant. A missing supporting line is left out.
+- **Accessibility:** each step merges into one item that reads "<title>, <state>, <supporting>". The state words ("done", "current", "not started", "closed") come from `Android254Strings.StatusTimeline*`, through the pure helper `statusTimelineContentDescription(step, stateLabel)`.
+- **Previews:** `StatusTimelinePreview` shows all four states in one timeline, with the light, dark and font-scale variants from `@Android254ComponentPreviews`.
 
 ### InlineNote
 

@@ -10,12 +10,15 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
-- **v0.1, draft (2026-12-17):** The organiser role is team-managed. `isOrganiser` on `GET /v1/me` comes from a separate organiser record, not the member's profile, and `PUT /v1/me` ignores an `isOrganiser` field. All four check-in endpoints return `FORBIDDEN` to a member who isn't an organiser. The backend work is not built yet.
+- **v0.1, draft (2026-12-17):** The backend sends `isOrganiser` on `Member`. It is read-only: it comes from a separate, team-managed organisers record, not the member's profile, and `PUT /v1/me` ignores an `isOrganiser` field. All four check-in endpoints return `FORBIDDEN` to a member who isn't an organiser (not built yet).
 - **v0.1, draft (2026-12-17):** `MEETUP_REMINDER` is sent 1 week, 3 days, 1 day and 1 hour before an event, instead of only 3 days before. No shapes changed.
 - **v0.1, draft (2026-12-17):** The two device endpoints and the two notification settings endpoints are Live on staging, and pushes are sent there.
 - **v0.1, draft (2026-12-17):** Defined push devices, the push payload and notification settings, and moved them out of Planned areas. They are Pending.
 - **v0.1, draft (2026-12-16):** The three notification endpoints are Live. `Notification.type` gains `EVENT_CANCELLED`, and the section says which types are sent today. The app shows an unknown `type` as `GENERAL` and an unknown `target` as `NONE`.
 - **v0.1, draft (2026-12-16):** Added `DELETE /v1/me`, which deletes the signed-in member's account and data, and removed account deletion from Planned areas.
+- **v0.1, draft (2026-12-15):** Talk submissions carry more status detail, and an open call takes edits to a submitted talk (**Pending**, backend to confirm):
+  - `PUT /v1/me/talk-submissions/{id}` also accepts a `SUBMITTED` talk while the call is open. The talk stays `SUBMITTED` with `editedAt` set, every submit field is checked, and the reply is `CONFLICT` after the call closes.
+  - `SUBMITTED` gains `editedAt`, `ACCEPTED` carries `submittedAt` and an optional `slot`, and `DECLINED` carries `submittedAt`.
 - **v0.1, draft (2026-12-15):** Members can create topics: `PUT /v1/me/topics` takes an optional `newTopics`, `Topic` gains `isCustom`, and `Member` gains `customTopics`. `GET /v1/topics` and trending topics leave created topics out. `Member` and `ProfileUpdate` gain `location`, `showInNetwork` and `openToCollaborate`, and `ProfileUpdate` gains `acceptsMentees`. Added `GET /v1/me/activity`, with the journey numbers and badges. A member who turns off `showInNetwork` isn't in `GET /v1/members` results for others.
 - **v0.1, draft (2026-12-15):** The four check-in endpoints (`check-ins`, `check-ins/undo`, `check-in-summary` and `check-ins/recent`) are confirmed Pending. The app serves them from fakes until the backend adds them, and their shapes are checked against the DTOs with no change. `Member` gains `isOrganiser` (boolean, `false` when omitted), which lets a member check people in at events.
 - **v0.1, draft (2026-12-14):** Attendance and Home mark each endpoint Live or Pending. The three `/rsvp` endpoints are Live; the ticket and check-in endpoints are Pending, as `backend/supabase/functions/events/` serves only the RSVP and session routes. Home lists the event-day mode reads: the ticket card (Pending), now and next from sessions (Live), and venue, Wi-Fi and host from the event (Live). Payload shapes don't change.
@@ -270,7 +273,7 @@ An `isOrganiser` field in the `PUT /v1/me` body is ignored.
 
 `topicCounts`: how many attended sessions covered each topic. `badges` is in display order, and `earnedAt` is `null` while a badge is locked. `description` says how to earn a locked badge, and what was done for an earned one. `icon`: `EVENT`, `BOLT`, `TRENDING_UP`, `MIC`, `SCHOOL`, `GROUPS`, `ROCKET`; the app shows a default for an unknown value. The numbers are 0 and the badges locked until check-ins, talks, connections and mentorship have tables.
 
-`isOrganiser`: whether the member can check people in at any event. It is set by the team in a separate organiser record, not part of the member profile. `false` when omitted. `PUT /v1/me` ignores it.
+`isOrganiser`: whether the member can check people in at any event. `false` when omitted. It is read-only: it comes from a separate organisers record that a maintainer manages, not the member profile, and `PUT /v1/me` ignores it.
 
 `tags` is in display order and its set is defined by the server, so the app shows `label` and never switches on `id`. `acceptsMentees` is `false` when absent. `MemberSummary` (`id`, `displayName`, `githubHandle`, `avatarUrl`) also carries `tags`.
 
@@ -666,7 +669,7 @@ Every `PanelInvite` (in `panelists` of a `TalkSubmission` reply, and in the invi
 | --- | --- | --- | --- | --- |
 | `GET /v1/me/talk-submissions?cursor=&limit=` | **Token.** none | Paginated `TalkSubmission`; ordered by most recently changed first | `UNAUTHORIZED` | `TalkSubmissionRepository.observeMySubmissions()` |
 | `GET /v1/me/talk-submissions/{id}` | **Token.** none | `TalkSubmission` | `NOT_FOUND` | `TalkSubmissionRepository.observeSubmission(id)` |
-| `PUT /v1/me/talk-submissions/{id}` | **Token.** `TalkSubmission` (status `DRAFT`) | `TalkSubmission` | `VALIDATION_FAILED` (`field` names the bad field), `CONFLICT` (already submitted, so not a draft), `NOT_FOUND` | `TalkSubmissionRepository.saveDraft(submission)` **Open:** who issues the ID for a new draft. The contract assumes the app generates it and the backend stores it. |
+| `PUT /v1/me/talk-submissions/{id}` | **Token.** `TalkSubmission` (status `DRAFT`, or `SUBMITTED` to edit a submitted talk) | `TalkSubmission` | `VALIDATION_FAILED` (`field` names the bad field; for a `SUBMITTED` talk every submit field is checked), `CONFLICT` (already submitted, so not a draft, or the call for speakers has closed for a `SUBMITTED` talk), `NOT_FOUND` | `TalkSubmissionRepository.saveDraft(submission)` **Open:** who issues the ID for a new draft. The contract assumes the app generates it and the backend stores it. |
 | `POST /v1/me/talk-submissions/{id}/submit` | **Token.** none | `TalkSubmission` (status `SUBMITTED`) | `VALIDATION_FAILED` (`field` is the first missing field), `NOT_FOUND`, `CONFLICT` (already submitted) | `TalkSubmissionRepository.submit(id)` |
 | `POST /v1/me/talk-submissions/{id}/panelists` | **Token.** `{ "memberId": "mem_07", "role": "PANELIST" }`; `role` is `MODERATOR` or `PANELIST` | `201` with `PanelInvite` | `VALIDATION_FAILED` (not a panel, or member not found), `NOT_FOUND`, `CONFLICT` (already invited) | `TalkSubmissionRepository.invitePanelist(id, memberId, role)` |
 | `DELETE /v1/me/talk-submissions/{id}/panelists/me` | **Token.** none | `204` | `NOT_FOUND` | `TalkSubmissionRepository.leavePanel(id)` |
@@ -757,7 +760,11 @@ A reminder's push expires when its title stops being true: at midnight in Nairob
 
 `TalkSubmission.format`: `LIGHTNING`, `FULL_SESSION`, `WORKSHOP`, `PANEL`. `TalkSubmission.ownRole`: `MODERATOR`, `PANELIST`, the submitter's role on a panel; `PANELIST` by default. `level`: `BEGINNER`, `INTERMEDIATE`, `ADVANCED`. `level` is `null` until the author picks one.
 
-`TalkSubmissionStatus` cases: `{ "type": "DRAFT", "lastSavedAt": "..." }`, `{ "type": "SUBMITTED", "at": "..." }`, `{ "type": "ACCEPTED" }`, `{ "type": "DECLINED" }`.
+`TalkSubmissionStatus` cases: `{ "type": "DRAFT", "lastSavedAt": "..." }`, `{ "type": "SUBMITTED", "at": "...", "editedAt": "..." }`, `{ "type": "ACCEPTED", "submittedAt": "...", "slot": { ... } }`, `{ "type": "DECLINED", "submittedAt": "..." }`.
+
+`editedAt` is null until a submitted talk is edited. `slot` is null until the organisers place the talk in a meetup, then `{ "eventId": "evt_05", "sessionId": "ses_12", "eventTitle": "...", "startsAt": "...", "venueName": "..." }`.
+
+**Pending:** editing a `SUBMITTED` talk through `PUT` while the call is open is not yet served; the backend is to confirm.
 
 `PanelInvite`:
 

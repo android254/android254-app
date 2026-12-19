@@ -36,7 +36,7 @@ import ke.kotlinke.android254.feature.community.api.OpenCommunityTab
 import ke.kotlinke.android254.feature.events.api.EventDetailKey
 import ke.kotlinke.android254.feature.events.api.SessionDetailKey
 import ke.kotlinke.android254.feature.events.api.TicketKey
-import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
+import ke.kotlinke.android254.feature.talks.api.MyTalksKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -238,7 +238,7 @@ class HomeViewModelTest {
         }
 
     @Test
-    fun `submit a talk opens the talk form and the meetup opens events`() =
+    fun `submit a talk opens My talks and the meetup opens events`() =
         runTest {
             val viewModel = viewModel(clock = movingClock(MORNING_IN_NAIROBI))
 
@@ -246,7 +246,7 @@ class HomeViewModelTest {
             viewModel.onEvent(HomeEvent.MeetupClicked)
 
             assertEquals(
-                listOf(HomeEffect.Navigate(SubmitTalkKey), HomeEffect.OpenTab(TopLevelDestination.Events)),
+                listOf(HomeEffect.Navigate(MyTalksKey), HomeEffect.OpenTab(TopLevelDestination.Events)),
                 viewModel.effects.flow
                     .take(2)
                     .toList(),

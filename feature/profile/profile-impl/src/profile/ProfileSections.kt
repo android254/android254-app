@@ -56,6 +56,7 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Instant
 
 private const val LARGE_FONT_SCALE = 1.5f
 private const val BADGE_COLUMNS = 3
@@ -373,11 +374,20 @@ internal fun ProfileAccountSection(
 internal fun ProfileDebugSection(
     showDebugMenu: Boolean,
     showPanelInvite: Boolean,
+    showMyTalks: Boolean,
     onDebugMenuClick: () -> Unit,
     onPanelInviteClick: () -> Unit,
+    onMyTalksClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (showMyTalks) {
+            Button(
+                text = stringResource(Android254Strings.TalksMineTitle),
+                onClick = onMyTalksClick,
+                style = ButtonStyle.Text,
+            )
+        }
         if (showPanelInvite) {
             Button(
                 text = stringResource(Android254Strings.HomePanelInviteDemo),
@@ -446,7 +456,14 @@ private fun ProfileAccountSectionPreview() {
 @Composable
 private fun ProfileDebugSectionPreview() {
     ComponentPreviewWrapper {
-        ProfileDebugSection(showDebugMenu = true, showPanelInvite = true, onDebugMenuClick = {}, onPanelInviteClick = {})
+        ProfileDebugSection(
+            showDebugMenu = true,
+            showPanelInvite = true,
+            showMyTalks = true,
+            onDebugMenuClick = {},
+            onPanelInviteClick = {},
+            onMyTalksClick = {},
+        )
     }
 }
 
@@ -491,7 +508,7 @@ internal object ProfilePreviewData {
                         id = TalkSubmissionId("talk-1"),
                         title = "Resilient Compose apps with WindowSizeClass",
                         format = TalkFormat.FullSession,
-                        status = TalkSubmissionStatus.Accepted,
+                        status = TalkSubmissionStatus.Accepted(submittedAt = Instant.parse("2026-12-01T09:00:00Z")),
                     ),
                 ),
         )

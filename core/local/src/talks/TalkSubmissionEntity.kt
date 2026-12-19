@@ -25,7 +25,13 @@ import kotlin.time.Instant
  * @property materialLinks the links to slides or other material, one per line, in the order the author added them.
  * @property ownRole the author's part on a panel: `Moderator` or `Panelist`.
  * @property statusType the status name: `Draft`, `Submitted`, `Accepted` or `Declined`.
- * @property statusAt when the draft was last saved or the submission was sent, or null for the other statuses.
+ * @property statusAt when the draft was last saved or the submission was sent, which an accepted or declined talk keeps.
+ * @property editedAt when a submitted talk was last changed, or null.
+ * @property slotEventId the meetup an accepted talk is scheduled at, or null when it has no slot.
+ * @property slotSessionId the session of the slot, or null.
+ * @property slotEventTitle the meetup's title, or null.
+ * @property slotStartsAt when the slot starts, or null.
+ * @property slotVenueName the slot's venue name, or null.
  * @property synced whether the latest change has reached the server.
  * @property pendingOp the queued operation name, `SAVE`, `SUBMIT`, or `SAVE_SUBMIT` for a submit queued after an unsynced
  *   save, or null when nothing is queued.
@@ -54,6 +60,12 @@ data class TalkSubmissionEntity(
     val ownRole: String,
     val statusType: String,
     val statusAt: Instant?,
+    val editedAt: Instant? = null,
+    val slotEventId: String? = null,
+    val slotSessionId: String? = null,
+    val slotEventTitle: String? = null,
+    val slotStartsAt: Instant? = null,
+    val slotVenueName: String? = null,
     val synced: Boolean,
     val pendingOp: String?,
     val idempotencyKey: String?,

@@ -19,12 +19,24 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 abstract class TalkSubmissionDao {
     /**
-     * Pages the submissions with their topics and panelists. Unsynced rows come first, then the rest, each group in
-     * `position` order.
+     * Pages the submissions with their topics and panelists, grouped by status: Drafts, Submitted, Accepted, then Declined.
+     * With [decidedFirst], the groups are Accepted, Declined, Submitted, then Drafts. Each group is in `position` order, and
+     * an unsynced row keeps its place in its group.
      */
     @Transaction
-    @Query("SELECT * FROM talk_submissions ORDER BY synced ASC, position ASC")
-    abstract fun pagingSource(): PagingSource<Int, TalkSubmissionWithRelations>
+    @Query(
+        """
+        SELECT * FROM talk_submissions ORDER BY
+            CASE statusType
+                WHEN 'Draft' THEN CASE WHEN :decidedFirst THEN 3 ELSE 0 END
+                WHEN 'Submitted' THEN CASE WHEN :decidedFirst THEN 2 ELSE 1 END
+                WHEN 'Accepted' THEN CASE WHEN :decidedFirst THEN 0 ELSE 2 END
+                ELSE CASE WHEN :decidedFirst THEN 1 ELSE 3 END
+            END ASC,
+            position ASC
+        """,
+    )
+    abstract fun pagingSource(decidedFirst: Boolean): PagingSource<Int, TalkSubmissionWithRelations>
 
     /** Emits the submission with [id] and its topics and panelists, or `null` while none is cached. Re-emits on change. */
     @Transaction

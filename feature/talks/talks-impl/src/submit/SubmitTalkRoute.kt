@@ -7,6 +7,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.navigation.LocalNavigator
 import ke.kotlinke.android254.core.ui.components.ToastTone
@@ -20,6 +23,7 @@ import ke.kotlinke.android254.feature.talks.api.TalkDetailsKey
 import ke.kotlinke.android254.feature.talks.impl.invite.InviteSpeakerSheet
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 /**
  * The Submit a talk screen: builds its ViewModel from the injected repositories, shows its toasts, and leaves the flow
@@ -27,8 +31,8 @@ import org.koin.compose.viewmodel.koinViewModel
  * the sheet closes the ViewModel reads the panel again.
  */
 @Composable
-internal fun SubmitTalkRoute() {
-    val viewModel: SubmitTalkViewModel = koinViewModel()
+internal fun SubmitTalkRoute(submissionId: TalkSubmissionId? = null) {
+    val viewModel: SubmitTalkViewModel = koinViewModel { parametersOf(submissionId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val onPitch = rememberWideLayout() == WideLayout.Expanded
     LaunchedEffect(onPitch) {
@@ -42,6 +46,13 @@ internal fun SubmitTalkRoute() {
     val submitFailedMessage = stringResource(Android254Strings.TalksSubmitSubmitFailed)
     val submittedMessage = stringResource(Android254Strings.TalksSubmitSubmitted)
     val submittedQueuedMessage = stringResource(Android254Strings.TalksSubmitSubmittedQueued)
+    val changesSavedMessage = stringResource(Android254Strings.TalksSubmitChangesSaved)
+    val changesSaveFailedMessage = stringResource(Android254Strings.TalksSubmitChangesSaveFailed)
+    NavigationBackHandler(
+        state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
+        isBackEnabled = state.mode == SubmitMode.EditSubmitted,
+        onBackCompleted = { viewModel.onEvent(SubmitTalkEvent.Back) },
+    )
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             SubmitTalkEffect.Close -> {
@@ -52,6 +63,11 @@ internal fun SubmitTalkRoute() {
                 // Pop the form and push its Talk details, so Back from the details goes to where the flow was opened.
                 navigator.goBack()
                 navigator.push(TalkDetailsKey(submissionId = effect.submissionId.value))
+            }
+
+            is SubmitTalkEffect.ReplaceWith -> {
+                navigator.goBack()
+                navigator.push(effect.key)
             }
 
             is SubmitTalkEffect.OpenInviteSheet -> {
@@ -66,11 +82,13 @@ internal fun SubmitTalkRoute() {
                         SubmitTalkMessage.SubmitFailed -> submitFailedMessage to ToastTone.Error
                         SubmitTalkMessage.Submitted -> submittedMessage to ToastTone.Success
                         SubmitTalkMessage.SubmittedQueued -> submittedQueuedMessage to ToastTone.Success
+                        SubmitTalkMessage.ChangesSaved -> changesSavedMessage to ToastTone.Success
+                        SubmitTalkMessage.ChangesSaveFailed -> changesSaveFailedMessage to ToastTone.Error
                     }
                 val toast = ToastMessage(message = text, tone = tone)
                 when (effect.message) {
                     // OpenDetails follows right away and pops this form, so these toasts have to outlive it.
-                    SubmitTalkMessage.Submitted, SubmitTalkMessage.SubmittedQueued -> toasts.showAppScoped(toast)
+                    SubmitTalkMessage.Submitted, SubmitTalkMessage.SubmittedQueued, SubmitTalkMessage.ChangesSaved -> toasts.showAppScoped(toast)
 
                     else -> toasts.show(toast)
                 }

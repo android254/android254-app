@@ -38,6 +38,7 @@ import kotlinx.datetime.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.time.Clock
 import kotlin.time.Instant
 import ke.kotlinke.android254.core.network.talks.PanelInviteStatus as PanelInviteStatusDto
@@ -249,6 +250,194 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             assertEquals(SyncStatus.Failed(DomainError.Conflict("Already submitted")), stored.sync)
         }
 
+    @Test
+    fun aChangeToASubmittedTalkSentOnlineIsEditedAndSynced() =
+        runTest {
+            seedSubmitted("tsb_edit_online")
+            talkSubmissionsApi.saveSubmissionReplies.enqueue(
+                NetworkResult.Success(
+                    submissionDto("tsb_edit_online", title = "Edited", topicIds = listOf(TOPIC_ID), status = editedStatus()),
+                ),
+            )
+
+            val result = repository.saveChanges(draft("tsb_edit_online", title = "Edited", topics = listOf(TOPIC)))
+
+            val saved = (result as DomainResult.Success).value
+            assertEquals("Edited", saved.title)
+            assertEquals(TalkSubmissionStatus.Submitted(savedAt, editedAt = savedAt), saved.status)
+            assertEquals(SyncStatus.Synced, saved.sync)
+        }
+
+    @Test
+    fun aChangeToASubmittedTalkSentOfflineIsPendingAndKeepsTheEdit() =
+        runTest {
+            seedSubmitted("tsb_edit_queued")
+            repeat(3) { talkSubmissionsApi.saveSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+
+            val result = repository.saveChanges(draft("tsb_edit_queued", title = "Edited", topics = listOf(TOPIC)))
+
+            val saved = (result as DomainResult.Success).value
+            assertEquals("Edited", saved.title)
+            assertEquals(TalkSubmissionStatus.Submitted(savedAt, editedAt = savedAt), saved.status)
+            assertEquals(SyncStatus.Pending, saved.sync)
+        }
+
+    @Test
+    fun aRejectedChangeKeepsTheEditedTalkSubmittedWithItsFailure() =
+        runTest {
+            seedSubmitted("tsb_edit_rejected")
+            talkSubmissionsApi.saveSubmissionReplies.enqueue(
+                NetworkResult.Failure(NetworkError.Validation(field = "title", message = "Too short")),
+            )
+            talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            val result = repository.saveChanges(draft("tsb_edit_rejected", title = "Edited", topics = listOf(TOPIC)))
+            val observed = repository.observeSubmission(TalkSubmissionId("tsb_edit_rejected")).first()
+
+            assertEquals(DomainResult.Failure(DomainError.Validation(field = "title", reason = "Too short")), result)
+            val stored = (observed as DomainResult.Success).value
+            assertEquals("Edited", stored.title)
+            assertEquals(TalkSubmissionStatus.Submitted(savedAt, editedAt = savedAt), stored.status)
+            assertEquals(SyncStatus.Failed(DomainError.Validation(field = "title", reason = "Too short")), stored.sync)
+        }
+
+    @Test
+    fun aChangeMissingItsAbstractFailsAndStoresNothing() =
+        runTest {
+            seedSubmitted("tsb_edit_blank")
+            talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            val result = repository.saveChanges(draft("tsb_edit_blank", title = "Edited", abstract = "", topics = listOf(TOPIC)))
+            val observed = repository.observeSubmission(TalkSubmissionId("tsb_edit_blank")).first()
+
+            assertEquals(
+                DomainResult.Failure(DomainError.Validation(field = "abstract", reason = "Required to submit")),
+                result,
+            )
+            val stored = (observed as DomainResult.Success).value
+            assertEquals("Talk tsb_edit_blank", stored.title)
+            assertEquals(SyncStatus.Synced, stored.sync)
+        }
+
+    @Test
+    fun aChangeAfterTheCallClosesFailsWithConflictAndStoresNothing() =
+        runTest {
+            seedSubmitted("tsb_edit_closed")
+            talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+            val closedRepository = repositoryAt(at("2027-02-11T00:00:00Z"))
+
+            val result = closedRepository.saveChanges(draft("tsb_edit_closed", title = "Edited", topics = listOf(TOPIC)))
+            val observed = repository.observeSubmission(TalkSubmissionId("tsb_edit_closed")).first()
+
+            assertEquals(
+                DomainResult.Failure(DomainError.Conflict("The call for speakers has closed")),
+                result,
+            )
+            assertEquals("Talk tsb_edit_closed", (observed as DomainResult.Success).value.title)
+        }
+
+    @Test
+    fun aChangeToATalkThatIsNotSubmittedFailsWithConflict() =
+        runTest {
+            seedTopic()
+            talkSubmissionsApi.saveSubmissionReplies.enqueue(
+                NetworkResult.Success(submissionDto("tsb_edit_draft", status = draftStatus(savedAt))),
+            )
+            repository.saveDraft(draft("tsb_edit_draft", topics = listOf(TOPIC)))
+
+            val result = repository.saveChanges(draft("tsb_edit_draft", title = "Edited", topics = listOf(TOPIC)))
+
+            assertEquals(
+                DomainResult.Failure(DomainError.Conflict("Only a submitted talk can be edited")),
+                result,
+            )
+        }
+
+    @Test
+    fun aQueuedChangeIsSentAgainByResendUnsynced() =
+        runTest {
+            seedSubmitted("tsb_edit_resend")
+            repeat(3) { talkSubmissionsApi.saveSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+            repository.saveChanges(draft("tsb_edit_resend", title = "Edited", topics = listOf(TOPIC)))
+            talkSubmissionsApi.saveSubmissionReplies.enqueue(
+                NetworkResult.Success(
+                    submissionDto("tsb_edit_resend", title = "Edited", topicIds = listOf(TOPIC_ID), status = editedStatus()),
+                ),
+            )
+            talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            repository.resendUnsynced()
+            val observed = repository.observeSubmission(TalkSubmissionId("tsb_edit_resend")).first()
+
+            val stored = (observed as DomainResult.Success).value
+            assertEquals("Edited", stored.title)
+            assertEquals(SyncStatus.Synced, stored.sync)
+            assertEquals(0, talkSubmissionsApi.saveSubmissionReplies.remaining)
+        }
+
+    @Test
+    fun discardingAChangeOnlineTakesTheServersVersionAsSynced() =
+        runTest {
+            seedSubmitted("tsb_discard")
+            repeat(3) { talkSubmissionsApi.saveSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+            repository.saveChanges(draft("tsb_discard", title = "Edited", topics = listOf(TOPIC)))
+            talkSubmissionsApi.getSubmissionReplies.enqueue(
+                NetworkResult.Success(
+                    submissionDto("tsb_discard", title = "Server title", topicIds = listOf(TOPIC_ID), status = submittedStatus(savedAt)),
+                ),
+            )
+
+            val result = repository.discardChange(TalkSubmissionId("tsb_discard"))
+
+            val restored = (result as DomainResult.Success).value
+            assertEquals("Server title", restored.title)
+            assertEquals(TalkSubmissionStatus.Submitted(savedAt), restored.status)
+            assertEquals(SyncStatus.Synced, restored.sync)
+        }
+
+    @Test
+    fun discardingAChangeOfflineFailsWithNetworkAndLeavesTheLocalEdit() =
+        runTest {
+            seedSubmitted("tsb_discard_offline")
+            repeat(3) { talkSubmissionsApi.saveSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+            repository.saveChanges(draft("tsb_discard_offline", title = "Edited", topics = listOf(TOPIC)))
+            talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+            talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            val result = repository.discardChange(TalkSubmissionId("tsb_discard_offline"))
+            val observed = repository.observeSubmission(TalkSubmissionId("tsb_discard_offline")).first()
+
+            assertEquals(DomainResult.Failure(DomainError.Network), result)
+            val stored = (observed as DomainResult.Success).value
+            assertEquals("Edited", stored.title)
+            assertEquals(SyncStatus.Pending, stored.sync)
+        }
+
+    private suspend fun seedSubmitted(id: String) {
+        seedTopic()
+        talkSubmissionsApi.saveSubmissionReplies.enqueue(
+            NetworkResult.Success(submissionDto(id, topicIds = listOf(TOPIC_ID), status = draftStatus(savedAt))),
+        )
+        talkSubmissionsApi.submitReplies.enqueue(
+            NetworkResult.Success(submissionDto(id, topicIds = listOf(TOPIC_ID), status = submittedStatus(savedAt))),
+        )
+        repository.saveDraft(draft(id, topics = listOf(TOPIC)))
+        repository.submit(TalkSubmissionId(id))
+    }
+
+    private fun editedStatus(): TalkSubmissionStatusDto = TalkSubmissionStatusDto.Submitted(savedAt, savedAt)
+
+    private fun repositoryAt(now: Instant): OfflineFirstTalkSubmissionRepository =
+        OfflineFirstTalkSubmissionRepository(
+            talkSubmissionsApi = talkSubmissionsApi,
+            talkSubmissionDao = database.talkSubmissionDao(),
+            memberDao = database.memberDao(),
+            chapterTopicDao = database.chapterTopicDao(),
+            remoteKeyDao = database.remoteKeyDao(),
+            transactionRunner = DirectTransactionRunner,
+            clock = fixedClock(now),
+        )
+
     /** A panel draft saved online, so the invite tests start from a synced panel. */
     private suspend fun savePanelOnline(id: String) {
         talkSubmissionsApi.saveSubmissionReplies.enqueue(
@@ -256,6 +445,38 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
         )
         repository.saveDraft(draft(id, format = TalkFormat.Panel))
     }
+
+    @Test
+    fun reuseAsDraftCopiesACachedDeclinedTalkIntoANewDraft() =
+        runTest {
+            talkSubmissionsApi.getMySubmissionsReplies.enqueue(
+                NetworkResult.Success(
+                    PageDto(
+                        items = listOf(submissionDto("tsb_reuse_declined", title = "Declined title", status = TalkSubmissionStatusDto.Declined(at("2026-03-01T00:00:00Z")))),
+                        nextCursor = null,
+                    ),
+                ),
+            )
+            repeat(3) { talkSubmissionsApi.saveSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+            repository.observeMySubmissions().awaitItems(1)
+
+            val draft = (repository.reuseAsDraft(TalkSubmissionId("tsb_reuse_declined")) as DomainResult.Success).value
+
+            assertNotEquals(TalkSubmissionId("tsb_reuse_declined"), draft.id)
+            assertEquals(TalkSubmissionStatus.Draft(savedAt), draft.status)
+            assertEquals("Declined title", draft.title)
+            assertEquals(emptyList(), draft.panelists)
+            assertEquals(PanelRole.Panelist, draft.ownRole)
+        }
+
+    @Test
+    fun reuseAsDraftOfAnUncachedTalkFailsWithNotFound() =
+        runTest {
+            assertEquals(
+                DomainResult.Failure(DomainError.NotFound),
+                repository.reuseAsDraft(TalkSubmissionId("tsb_not_cached")),
+            )
+        }
 
     private suspend fun seedMember(id: String) {
         database.memberDao().upsertSummaries(

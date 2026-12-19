@@ -33,7 +33,7 @@ import ke.kotlinke.android254.feature.community.api.OpenCommunityTab
 import ke.kotlinke.android254.feature.events.api.EventDetailKey
 import ke.kotlinke.android254.feature.events.api.SessionDetailKey
 import ke.kotlinke.android254.feature.events.api.TicketKey
-import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
+import ke.kotlinke.android254.feature.talks.api.MyTalksKey
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -110,7 +110,7 @@ class HomeViewModel(
             HomeEvent.JobsClicked -> openCommunity(CommunityTabOrder.JOBS)
             HomeEvent.PeopleClicked -> openCommunity(CommunityTabOrder.PEOPLE)
             HomeEvent.QuickConnectClicked -> sendEffect(HomeEffect.OpenTab(TopLevelDestination.Community))
-            HomeEvent.SubmitTalkClicked -> sendEffect(HomeEffect.Navigate(SubmitTalkKey))
+            HomeEvent.SubmitTalkClicked -> sendEffect(HomeEffect.Navigate(MyTalksKey))
             HomeEvent.RetryClicked -> retry()
             HomeEvent.ChapterSwitcherClicked -> sheetOpen.value = true
             HomeEvent.ChapterSheetDismissed -> sheetOpen.value = false

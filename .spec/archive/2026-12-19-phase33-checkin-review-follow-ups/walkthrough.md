@@ -4,7 +4,7 @@
 
 - Shipped: `TicketCard` fills its width and shows one centred "<event> · <date>" detail line (R1, R2); `Member.isOrganiser` has no default (R3); the contract makes the organiser role team-managed, with `FORBIDDEN` on check-in for non-organisers (R4); event-day Home sections are 16dp apart (R5). All were checked on the Pixel Fold on 2026-12-19.
 - Not fixed: R6 (offline note opening out of sight). It didn't reproduce in 60 offline launches and was closed as not reproducible. If it's seen again, capture how the launch happened (touch, tool, posture) before planning a fix.
-- Open: backend work is #253 (assigned to Jeremy-Gitau). Until it ships, real accounts read `isOrganiser = false`.
+- Backend: the organisers table and `isOrganiser` on `/me` shipped in #247 (merged 2026-12-17, before this phase's issue #253 was filed). `FORBIDDEN` on the check-in endpoints waits for those endpoints.
 - Open: PR 1 (tasks 1–3) and PR 2 (tasks 4–9) aren't opened. Branch `fix/checkin-review-follow-ups`.
 - Not checked: a second phone (the Fold at font 2.0 covered the wrapping footer); iOS is deferred (no Xcode).
 - Carried over: none.

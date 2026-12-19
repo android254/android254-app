@@ -27,6 +27,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.time.Instant
 import ke.kotlinke.android254.core.network.talks.PanelInviteStatus as PanelInviteStatusDto
 import ke.kotlinke.android254.core.network.talks.TalkFormat as TalkFormatDto
@@ -52,7 +53,7 @@ class OfflineFirstTalkSubmissionStartTest : RobolectricTests() {
     }
 
     @Test
-    fun startResumesTheNewestDraftWhenTheRefreshSucceeds() =
+    fun startWithNoIdAlwaysStartsANewDraftEvenWhenADraftExists() =
         runTest {
             talkSubmissionsApi.getMySubmissionsReplies.enqueue(
                 NetworkResult.Success(
@@ -69,12 +70,44 @@ class OfflineFirstTalkSubmissionStartTest : RobolectricTests() {
 
             val start = (repository.startSubmission() as DomainResult.Success).value
 
-            assertEquals(TalkSubmissionId("tsb_new_draft"), start.draft.id)
+            assertNotEquals(TalkSubmissionId("tsb_new_draft"), start.draft.id)
+            assertIs<TalkSubmissionStatus.Draft>(start.draft.status)
             assertEquals(false, start.isReturningSpeaker)
         }
 
     @Test
-    fun startResumesFromTheCacheWhenTheRefreshFails() =
+    fun startWithAnIdReturnsThatTalkInAnyStatus() =
+        runTest {
+            talkSubmissionsApi.getMySubmissionsReplies.enqueue(
+                NetworkResult.Success(
+                    PageDto(
+                        items = listOf(submissionDto("tsb_declined", TalkSubmissionStatusDto.Declined(Instant.parse("2026-03-01T00:00:00Z")))),
+                        nextCursor = null,
+                    ),
+                ),
+            )
+
+            val start = (repository.startSubmission(TalkSubmissionId("tsb_declined")) as DomainResult.Success).value
+
+            assertEquals(TalkSubmissionId("tsb_declined"), start.draft.id)
+            assertIs<TalkSubmissionStatus.Declined>(start.draft.status)
+            assertEquals(true, start.isReturningSpeaker)
+        }
+
+    @Test
+    fun startWithAnUnknownIdFailsWithNotFound() =
+        runTest {
+            talkSubmissionsApi.getMySubmissionsReplies.enqueue(
+                NetworkResult.Success(PageDto(items = listOf(submissionDto("tsb_draft", status = TalkSubmissionStatusDto.Draft(Instant.parse("2026-03-01T00:00:00Z")))), nextCursor = null)),
+            )
+
+            val result = repository.startSubmission(TalkSubmissionId("tsb_unknown"))
+
+            assertEquals(DomainResult.Failure(DomainError.NotFound), result)
+        }
+
+    @Test
+    fun startWithAnIdFromTheCacheWhenTheRefreshFails() =
         runTest {
             talkSubmissionsApi.getMySubmissionsReplies.enqueue(
                 NetworkResult.Success(
@@ -84,7 +117,7 @@ class OfflineFirstTalkSubmissionStartTest : RobolectricTests() {
             repository.startSubmission()
             talkSubmissionsApi.getMySubmissionsReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
 
-            val start = (repository.startSubmission() as DomainResult.Success).value
+            val start = (repository.startSubmission(TalkSubmissionId("tsb_cached")) as DomainResult.Success).value
 
             assertEquals(TalkSubmissionId("tsb_cached"), start.draft.id)
         }

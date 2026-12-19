@@ -2,6 +2,7 @@ package ke.kotlinke.android254.core.testing.fakes
 
 import androidx.paging.testing.asSnapshot
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
+import ke.kotlinke.android254.core.domain.common.SyncStatus
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
@@ -26,7 +27,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
 
 class FakeTalkSubmissionRepositoryTest {
     @Test
@@ -104,6 +107,42 @@ class FakeTalkSubmissionRepositoryTest {
         }
 
     @Test
+    fun `observeMySubmissions lists drafts, submitted, accepted, then declined, each most recent first`() =
+        runTest {
+            val repository = FakeTalkSubmissionRepository(FakeSession())
+
+            assertEquals(
+                listOf(
+                    Fixtures.draftTalk,
+                    Fixtures.submittedTalk,
+                    Fixtures.submittedPanel,
+                    Fixtures.scheduledTalk,
+                    Fixtures.acceptedTalk,
+                    Fixtures.declinedTalk,
+                ),
+                repository.observeMySubmissions().asSnapshot(),
+            )
+        }
+
+    @Test
+    fun `observeMySubmissions with decidedFirst lists accepted, declined, submitted, then drafts`() =
+        runTest {
+            val repository = FakeTalkSubmissionRepository(FakeSession())
+
+            assertEquals(
+                listOf(
+                    Fixtures.scheduledTalk,
+                    Fixtures.acceptedTalk,
+                    Fixtures.declinedTalk,
+                    Fixtures.submittedTalk,
+                    Fixtures.submittedPanel,
+                    Fixtures.draftTalk,
+                ),
+                repository.observeMySubmissions(decidedFirst = true).asSnapshot(),
+            )
+        }
+
+    @Test
     fun `saveDraft fails with the write failure and leaves the submissions unchanged`() =
         runTest {
             val conditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.Forbidden))
@@ -111,7 +150,7 @@ class FakeTalkSubmissionRepositoryTest {
             val draft = Fixtures.draftTalk.copy(title = "A changed title")
 
             assertEquals(DomainResult.Failure(DomainError.Forbidden), repository.saveDraft(draft))
-            assertEquals(Fixtures.talkSubmissions, repository.observeMySubmissions().asSnapshot())
+            assertEquals(defaultOrder, repository.observeMySubmissions().asSnapshot())
         }
 
     @Test
@@ -121,7 +160,96 @@ class FakeTalkSubmissionRepositoryTest {
             val repository = FakeTalkSubmissionRepository(FakeSession(), conditions = conditions)
 
             assertEquals(DomainResult.Failure(DomainError.Network), repository.submit(Fixtures.draftTalk.id))
-            assertEquals(Fixtures.talkSubmissions, repository.observeMySubmissions().asSnapshot())
+            assertEquals(defaultOrder, repository.observeMySubmissions().asSnapshot())
+        }
+
+    private val closedClock =
+        object : Clock {
+            override fun now(): Instant = Instant.parse("2027-02-11T00:00:00Z")
+        }
+
+    @Test
+    fun `saveChanges to a submitted talk returns it edited and synced`() =
+        runTest {
+            val repository = FakeTalkSubmissionRepository(FakeSession())
+            val changed = Fixtures.submittedTalk.copy(title = "A new title")
+
+            val saved = assertIs<DomainResult.Success<TalkSubmission>>(repository.saveChanges(changed)).value
+
+            assertEquals("A new title", saved.title)
+            assertEquals(TalkSubmissionStatus.Submitted(at = Fixtures.submittedTalk.status.let { (it as TalkSubmissionStatus.Submitted).at }, editedAt = Fixtures.fixedNow), saved.status)
+            assertEquals(SyncStatus.Synced, saved.sync)
+        }
+
+    @Test
+    fun `saveChanges rejected by editError keeps the edit with a failed sync`() =
+        runTest {
+            val error = DomainError.Validation(field = "title", reason = "Too short")
+            val repository = FakeTalkSubmissionRepository(FakeSession(), editError = error)
+
+            val result = repository.saveChanges(Fixtures.submittedTalk.copy(title = "A new title"))
+            val stored = assertIs<DomainResult.Success<TalkSubmission>>(repository.observeSubmission(Fixtures.submittedTalk.id).first()).value
+
+            assertEquals(DomainResult.Failure(error), result)
+            assertEquals("A new title", stored.title)
+            assertIs<TalkSubmissionStatus.Submitted>(stored.status)
+            assertEquals(SyncStatus.Failed(error), stored.sync)
+        }
+
+    @Test
+    fun `saveChanges fails with Validation for the first missing field`() =
+        runTest {
+            val repository = FakeTalkSubmissionRepository(FakeSession())
+
+            val result = repository.saveChanges(Fixtures.submittedTalk.copy(abstract = ""))
+
+            val failure = assertIs<DomainResult.Failure>(result)
+            assertEquals("abstract", assertIs<DomainError.Validation>(failure.error).field)
+        }
+
+    @Test
+    fun `saveChanges fails with Conflict once the call has closed`() =
+        runTest {
+            val repository = FakeTalkSubmissionRepository(FakeSession(), clock = closedClock)
+
+            val result = repository.saveChanges(Fixtures.submittedTalk.copy(title = "A new title"))
+
+            assertIs<DomainError.Conflict>(assertIs<DomainResult.Failure>(result).error)
+        }
+
+    @Test
+    fun `saveChanges fails with Conflict for a talk that is not submitted`() =
+        runTest {
+            val repository = FakeTalkSubmissionRepository(FakeSession())
+            val complete = Fixtures.draftTalk.copy(outline = "An outline", level = TalkLevel.Beginner)
+
+            val result = repository.saveChanges(complete)
+
+            assertIs<DomainError.Conflict>(assertIs<DomainResult.Failure>(result).error)
+        }
+
+    @Test
+    fun `discardChange brings back the server version as synced`() =
+        runTest {
+            val repository = FakeTalkSubmissionRepository(FakeSession(), editError = DomainError.Network)
+            repository.saveChanges(Fixtures.submittedTalk.copy(title = "A new title"))
+
+            val restored = assertIs<DomainResult.Success<TalkSubmission>>(repository.discardChange(Fixtures.submittedTalk.id)).value
+
+            assertEquals(Fixtures.submittedTalk.title, restored.title)
+            assertEquals(SyncStatus.Synced, restored.sync)
+        }
+
+    @Test
+    fun `discardChange fails with Network while offline and leaves the edit`() =
+        runTest {
+            val repository = FakeTalkSubmissionRepository(FakeSession(), editError = DomainError.Conflict("x"))
+            repository.saveChanges(Fixtures.submittedTalk.copy(title = "A new title"))
+            val offline = FakeTalkSubmissionRepository(FakeSession(), conditions = FakeConditions(FakeConditionsState(offline = true)))
+
+            assertEquals(DomainResult.Failure(DomainError.Network), offline.discardChange(Fixtures.submittedTalk.id))
+            val stored = assertIs<DomainResult.Success<TalkSubmission>>(repository.observeSubmission(Fixtures.submittedTalk.id).first()).value
+            assertEquals("A new title", stored.title)
         }
 
     @Test
@@ -130,20 +258,44 @@ class FakeTalkSubmissionRepositoryTest {
             val conditions = FakeConditions(FakeConditionsState(pageSize = 2))
             val repository = FakeTalkSubmissionRepository(FakeSession(), conditions = conditions)
 
-            val results = repository.observeMySubmissions().asSnapshot { scrollTo(Fixtures.talkSubmissions.lastIndex) }
+            val results = repository.observeMySubmissions().asSnapshot { scrollTo(defaultOrder.lastIndex) }
 
-            assertEquals(Fixtures.talkSubmissions, results)
+            assertEquals(defaultOrder, results)
         }
 
     @Test
-    fun `startSubmission resumes the newest draft and reports a returning speaker`() =
+    fun `startSubmission with no ID starts a new draft even when a draft exists`() =
         runTest {
             val repository = FakeTalkSubmissionRepository(FakeSession())
 
             val start = assertIs<DomainResult.Success<SubmissionStart>>(repository.startSubmission()).value
 
-            assertEquals(Fixtures.draftTalk, start.draft)
+            assertNotEquals(Fixtures.draftTalk.id, start.draft.id)
+            assertIs<TalkSubmissionStatus.Draft>(start.draft.status)
+            assertEquals(TalkFormat.FullSession, start.draft.format)
             assertTrue(start.isReturningSpeaker)
+        }
+
+    @Test
+    fun `startSubmission with an ID returns that talk in any status`() =
+        runTest {
+            val repository = FakeTalkSubmissionRepository(FakeSession())
+
+            val start = assertIs<DomainResult.Success<SubmissionStart>>(repository.startSubmission(Fixtures.declinedTalk.id)).value
+
+            assertEquals(Fixtures.declinedTalk, start.draft)
+            assertTrue(start.isReturningSpeaker)
+        }
+
+    @Test
+    fun `startSubmission with an unknown ID fails with NotFound`() =
+        runTest {
+            val repository = FakeTalkSubmissionRepository(FakeSession())
+
+            assertEquals(
+                DomainResult.Failure(DomainError.NotFound),
+                repository.startSubmission(TalkSubmissionId("talk-unknown")),
+            )
         }
 
     @Test
@@ -168,6 +320,41 @@ class FakeTalkSubmissionRepositoryTest {
             val repository = FakeTalkSubmissionRepository(FakeSession(AuthDomain.Guest))
 
             assertEquals(DomainResult.Failure(DomainError.Unauthorized), repository.startSubmission())
+        }
+
+    @Test
+    fun `reuseAsDraft copies a declined talk into a new draft with no panelists`() =
+        runTest {
+            val source = Fixtures.declinedTalk
+            val repository = FakeTalkSubmissionRepository(FakeSession())
+
+            val draft = assertIs<DomainResult.Success<TalkSubmission>>(repository.reuseAsDraft(source.id)).value
+
+            assertNotEquals(source.id, draft.id)
+            assertIs<TalkSubmissionStatus.Draft>(draft.status)
+            assertEquals(source.title, draft.title)
+            assertEquals(source.format, draft.format)
+            assertEquals(source.abstract, draft.abstract)
+            assertEquals(source.outline, draft.outline)
+            assertEquals(source.level, draft.level)
+            assertEquals(source.topics, draft.topics)
+            assertEquals(source.priorSpeaking, draft.priorSpeaking)
+            assertEquals(source.isFirstTimeSpeaker, draft.isFirstTimeSpeaker)
+            assertEquals(source.materialLinks, draft.materialLinks)
+            assertEquals(emptyList(), draft.panelists)
+            assertEquals(PanelRole.Panelist, draft.ownRole)
+            assertTrue(repository.observeMySubmissions().asSnapshot().any { it.id == draft.id })
+        }
+
+    @Test
+    fun `reuseAsDraft with an unknown ID fails with NotFound`() =
+        runTest {
+            val repository = FakeTalkSubmissionRepository(FakeSession())
+
+            assertEquals(
+                DomainResult.Failure(DomainError.NotFound),
+                repository.reuseAsDraft(TalkSubmissionId("talk-unknown")),
+            )
         }
 
     @Test
@@ -265,4 +452,14 @@ class FakeTalkSubmissionRepositoryTest {
             assertEquals(PanelRole.Moderator, invite.role)
             assertEquals(Fixtures.fixedNow + 5.days, invite.expiresAt)
         }
+
+    private val defaultOrder =
+        listOf(
+            Fixtures.draftTalk,
+            Fixtures.submittedTalk,
+            Fixtures.submittedPanel,
+            Fixtures.scheduledTalk,
+            Fixtures.acceptedTalk,
+            Fixtures.declinedTalk,
+        )
 }

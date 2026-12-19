@@ -22,6 +22,7 @@ import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
 import ke.kotlinke.android254.core.domain.talks.PanelInvitation
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
@@ -81,8 +82,8 @@ class OfflineFirstTalkSubmissionRepository(
 ) : TalkSubmissionRepository,
     Resendable {
     @OptIn(ExperimentalPagingApi::class)
-    override fun observeMySubmissions(): Flow<PagingData<TalkSubmission>> {
-        val sources = RefreshInvalidatedSources { talkSubmissionDao.pagingSource() }
+    override fun observeMySubmissions(decidedFirst: Boolean): Flow<PagingData<TalkSubmission>> {
+        val sources = RefreshInvalidatedSources { talkSubmissionDao.pagingSource(decidedFirst) }
         return combine(
             Pager(
                 config = PagingConfig(pageSize = SUBMISSION_PAGE_SIZE),
@@ -206,24 +207,69 @@ class OfflineFirstTalkSubmissionRepository(
         return result.toTalkResult(key)
     }
 
+    override suspend fun saveChanges(submission: TalkSubmission): DomainResult<TalkSubmission> {
+        val id = submission.id.value
+        val missing = TalkField.entries.firstOrNull { it in submission.missingFields() }
+        if (missing != null) {
+            return DomainResult.Failure(DomainError.Validation(field = missing.jsonName(), reason = MISSING_FIELD_REASON))
+        }
+        val stored = talkSubmissionDao.submission(id) ?: return DomainResult.Failure(DomainError.NotFound)
+        val editedAt = clock.now()
+        if (stored.submission.statusType != STATUS_SUBMITTED) {
+            return DomainResult.Failure(DomainError.Conflict(reason = NOT_SUBMITTED_REASON))
+        }
+        if (editedAt > CallForSpeakers.closesAt) {
+            return DomainResult.Failure(DomainError.Conflict(reason = CALL_CLOSED_REASON))
+        }
+        val edited =
+            submission.copy(
+                status = TalkSubmissionStatus.Submitted(at = checkNotNull(stored.submission.statusAt), editedAt = editedAt),
+            )
+        val result =
+            write(
+                strategy = WriteStrategy.OfflineFirst,
+                localWrite = {
+                    val graph = edited.toLocalEditRow(stored, editedAt)
+                    talkSubmissionDao.upsertLocal(graph.submission, graph.topicIds, graph.panelists)
+                },
+                remotePush = { talkSubmissionsApi.saveSubmission(id, edited.toDto()) },
+                onSynced = { dto -> storeSyncedSubmission(dto) },
+                onNeedsAttention = { error -> storeFailure(id, error) },
+            )
+        return result.toTalkResult(id)
+    }
+
+    override suspend fun discardChange(id: TalkSubmissionId): DomainResult<TalkSubmission> =
+        when (val reply = talkSubmissionsApi.getSubmission(id.value)) {
+            is NetworkResult.Success -> {
+                storeSyncedSubmission(reply.value)
+                val row = checkNotNull(talkSubmissionDao.submission(id.value)) { "Submission ${id.value} was not cached after a discard" }
+                DomainResult.Success(row.toDomain(topicsOf(row)))
+            }
+
+            is NetworkResult.Failure -> {
+                DomainResult.Failure(reply.error.toDomainError())
+            }
+        }
+
     /**
      * Starts a submission under the rules of [TalkSubmissionRepository.startSubmission]. The first page of the viewer's
      * submissions is refreshed into the cache. A failed refresh still answers from the cache, unless the failure is
-     * `Unauthorized` or nothing is cached. The rows are read in list order, so the first draft is the newest one.
+     * `Unauthorized` or nothing is cached. With an [id], the cached talk with that ID is returned, or `NotFound`.
      *
      * A new draft is not stored: it is saved when the viewer first saves it.
      */
-    override suspend fun startSubmission(): DomainResult<SubmissionStart> {
+    override suspend fun startSubmission(id: TalkSubmissionId?): DomainResult<SubmissionStart> {
         val refreshError = refreshFirstPage()
         val rows = talkSubmissionDao.allByPosition()
         if (refreshError != null && (refreshError == DomainError.Unauthorized || rows.isEmpty())) {
             return DomainResult.Failure(refreshError)
         }
         val isReturningSpeaker = rows.any { it.submission.statusType != STATUS_DRAFT }
-        val newestDraft = rows.firstOrNull { it.submission.statusType == STATUS_DRAFT }
-        if (newestDraft != null) {
-            val topics = topicsById(newestDraft.topicIds)
-            return DomainResult.Success(SubmissionStart(draft = newestDraft.toDomain(topics), isReturningSpeaker = isReturningSpeaker))
+        if (id != null) {
+            val row = rows.firstOrNull { it.submission.id == id.value } ?: return DomainResult.Failure(DomainError.NotFound)
+            val topics = topicsById(row.topicIds)
+            return DomainResult.Success(SubmissionStart(draft = row.toDomain(topics), isReturningSpeaker = isReturningSpeaker))
         }
         val previous = rows.firstOrNull { it.submission.statusType != STATUS_DRAFT }
         val draft =
@@ -242,6 +288,18 @@ class OfflineFirstTalkSubmissionRepository(
                 status = TalkSubmissionStatus.Draft(lastSavedAt = clock.now()),
             )
         return DomainResult.Success(SubmissionStart(draft = draft, isReturningSpeaker = isReturningSpeaker))
+    }
+
+    override suspend fun reuseAsDraft(id: TalkSubmissionId): DomainResult<TalkSubmission> {
+        val row = talkSubmissionDao.submission(id.value) ?: return DomainResult.Failure(DomainError.NotFound)
+        val source = row.toDomain(topicsById(row.topicIds))
+        return saveDraft(
+            source.copy(
+                id = TalkSubmissionId(Uuid.random().toString()),
+                panelists = emptyList(),
+                ownRole = PanelRole.Panelist,
+            ),
+        )
     }
 
     /**
@@ -428,6 +486,15 @@ class OfflineFirstTalkSubmissionRepository(
                     onNeedsAttention = { error ->
                         storeFailure(submissionId, error) { change -> change.restoredLastSynced() }
                     },
+                )
+            }
+
+            PENDING_EDIT -> {
+                val edited = row.toDomain(topicsOf(row))
+                resendWrite(
+                    remotePush = { talkSubmissionsApi.saveSubmission(submissionId, edited.toDto()) },
+                    onSynced = { dto -> storeSyncedSubmission(dto) },
+                    onNeedsAttention = { error -> storeFailure(submissionId, error) },
                 )
             }
 
@@ -673,6 +740,8 @@ class OfflineFirstTalkSubmissionRepository(
         const val SUBMISSION_PAGE_SIZE = 20
         const val SUBMISSIONS_LIST_KEY = "talk_submissions"
         const val MISSING_FIELD_REASON = "Required to submit"
+        const val NOT_SUBMITTED_REASON = "Only a submitted talk can be edited"
+        const val CALL_CLOSED_REASON = "The call for speakers has closed"
         const val NOT_A_PANEL_REASON = "Only a panel takes panelists"
         const val MEMBER_NOT_CACHED_REASON = "Member not found"
     }

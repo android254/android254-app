@@ -2,6 +2,7 @@ package ke.kotlinke.android254.navigation
 
 import androidx.navigation3.runtime.NavKey
 import ke.kotlinke.android254.core.navigation.savedStateConfigurationOf
+import ke.kotlinke.android254.feature.talks.api.MyTalksKey
 import ke.kotlinke.android254.feature.talks.api.PanelInviteKey
 import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
 import ke.kotlinke.android254.feature.talks.api.TalkDetailsKey
@@ -17,7 +18,7 @@ class TalksKeysTest {
 
     @Test
     fun `talks keys round trip through json as nav keys`() {
-        listOf<NavKey>(SubmitTalkKey, PanelInviteKey(submissionId = "submission-42"), TalkDetailsKey(submissionId = "submission-42")).forEach { key ->
+        listOf<NavKey>(SubmitTalkKey(), SubmitTalkKey(submissionId = "submission-42"), MyTalksKey, PanelInviteKey(submissionId = "submission-42"), TalkDetailsKey(submissionId = "submission-42")).forEach { key ->
             val encoded = json.encodeToString(serializer, key)
             assertEquals(key, json.decodeFromString(serializer, encoded))
         }
@@ -32,7 +33,13 @@ class TalksKeysTest {
 
     @Test
     fun `submit talk key is named SubmitTalk`() {
-        assertEquals("SubmitTalk", screenName(SubmitTalkKey))
+        assertEquals("SubmitTalk", screenName(SubmitTalkKey()))
+        assertEquals("SubmitTalk", screenName(SubmitTalkKey(submissionId = "submission-42")))
+    }
+
+    @Test
+    fun `my talks key is named MyTalks`() {
+        assertEquals("MyTalks", screenName(MyTalksKey))
     }
 
     @Test

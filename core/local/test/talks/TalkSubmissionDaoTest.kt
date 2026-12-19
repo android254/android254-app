@@ -28,12 +28,23 @@ class TalkSubmissionDaoTest : RobolectricTests() {
     }
 
     @Test
-    fun pagingPutsUnsyncedRowsBeforeSyncedRows() =
+    fun pagingGroupsRowsByStatusThenPositionKeepingUnsyncedInPlace() =
         runTest {
-            dao.upsertFromServer(listOf(graph(talk("synced-first", position = 0))))
-            dao.upsertLocal(talk("unsynced-later", position = 5, synced = false), emptyList(), emptyList())
+            dao.upsertFromServer(
+                listOf(
+                    graph(talk("draft-synced", position = 0)),
+                    graph(talk("submitted", position = 1).copy(statusType = "Submitted")),
+                    graph(talk("accepted", position = 2).copy(statusType = "Accepted")),
+                    graph(talk("declined", position = 3).copy(statusType = "Declined")),
+                ),
+            )
+            dao.upsertLocal(talk("draft-unsynced", position = 5, synced = false), emptyList(), emptyList())
 
-            assertEquals(listOf("unsynced-later", "synced-first"), pagedIds())
+            assertEquals(listOf("draft-synced", "draft-unsynced", "submitted", "accepted", "declined"), pagedIds())
+            assertEquals(
+                listOf("accepted", "declined", "submitted", "draft-synced", "draft-unsynced"),
+                pagedIds(decidedFirst = true),
+            )
         }
 
     @Test
@@ -65,6 +76,27 @@ class TalkSubmissionDaoTest : RobolectricTests() {
             val stored = dao.submission("draft")
             assertEquals(local, stored?.submission)
             assertEquals(listOf("topic-kotlin"), stored?.topicIds)
+        }
+
+    @Test
+    fun editTimeAndSlotReadBackEqual() =
+        runTest {
+            val slotted =
+                talk("accepted", position = 0).copy(
+                    statusType = "Accepted",
+                    slotEventId = "evt_05",
+                    slotSessionId = "ses_12",
+                    slotEventTitle = "February meetup",
+                    slotStartsAt = Instant.parse("2027-02-23T15:30:00Z"),
+                    slotVenueName = "Main hall",
+                )
+            val edited = talk("edited", position = 1).copy(statusType = "Submitted", editedAt = Instant.parse("2026-11-05T10:00:00Z"))
+            val declined = talk("declined", position = 2).copy(statusType = "Declined")
+            dao.upsertFromServer(listOf(graph(slotted), graph(edited), graph(declined)))
+
+            assertEquals(slotted, dao.submission("accepted")?.submission)
+            assertEquals(edited, dao.submission("edited")?.submission)
+            assertEquals(declined, dao.submission("declined")?.submission)
         }
 
     @Test
@@ -204,8 +236,8 @@ class TalkSubmissionDaoTest : RobolectricTests() {
         )
     }
 
-    private suspend fun pagedIds(): List<String> =
-        Pager(PagingConfig(pageSize = 10, enablePlaceholders = false)) { dao.pagingSource() }
+    private suspend fun pagedIds(decidedFirst: Boolean = false): List<String> =
+        Pager(PagingConfig(pageSize = 10, enablePlaceholders = false)) { dao.pagingSource(decidedFirst) }
             .flow
             .asSnapshot()
             .map { it.submission.id }

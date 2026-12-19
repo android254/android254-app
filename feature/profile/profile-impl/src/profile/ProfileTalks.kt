@@ -127,16 +127,16 @@ private fun TalkSubmissionStatus.label(): StringResource =
     when (this) {
         is TalkSubmissionStatus.Draft -> Android254Strings.ProfileTalkDraft
         is TalkSubmissionStatus.Submitted -> Android254Strings.ProfileTalkSubmitted
-        TalkSubmissionStatus.Accepted -> Android254Strings.ProfileTalkAccepted
-        TalkSubmissionStatus.Declined -> Android254Strings.ProfileTalkDeclined
+        is TalkSubmissionStatus.Accepted -> Android254Strings.ProfileTalkAccepted
+        is TalkSubmissionStatus.Declined -> Android254Strings.ProfileTalkDeclined
     }
 
 private fun TalkSubmissionStatus.icon(): DrawableResource =
     when (this) {
         is TalkSubmissionStatus.Draft -> Android254Icons.Edit
         is TalkSubmissionStatus.Submitted -> Android254Icons.Schedule
-        TalkSubmissionStatus.Accepted -> Android254Icons.CheckCircle
-        TalkSubmissionStatus.Declined -> Android254Icons.Info
+        is TalkSubmissionStatus.Accepted -> Android254Icons.CheckCircle
+        is TalkSubmissionStatus.Declined -> Android254Icons.Info
     }
 
 private fun TalkFormat.label(): StringResource =
