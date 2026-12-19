@@ -125,6 +125,6 @@ Run in the main session, not by the implementer. The maintainer's help is needed
 
 Run in the main session. The maintainer takes the shots on their devices, as in phase 29.
 
-- [ ] Ask the maintainer for screenshots of the Ticket screen (demo event day, Events → the meetup → "Show my ticket") on the Fold's outer screen and on a phone where the footer wraps, in light and dark, at font 1.0 and 2.0; and of event-day Home after tasks 5 and 9. Launch event-day Home offline (airplane mode and Wi-Fi off, over USB, not wireless adb) five times in light and dark at font 1.0 and 2.0; the note must show in full every time.
-- [ ] Compare with Figma `199:21901` (ticket) and the task 4 decision. Record what was checked in the walkthrough's "How to verify".
-- [ ] Commit: `docs: record the phase 33 device check`
+- [x] Ask the maintainer for screenshots of the Ticket screen (demo event day, Events → the meetup → "Show my ticket") on the Fold's outer screen and on a phone where the footer wraps, in light and dark, at font 1.0 and 2.0; and of event-day Home after tasks 5 and 9. Launch event-day Home offline (airplane mode and Wi-Fi off, over USB, not wireless adb) five times in light and dark at font 1.0 and 2.0; the note must show in full every time.
+- [x] Compare with Figma `199:21901` (ticket) and the task 4 decision. Record what was checked in the walkthrough's "How to verify".
+- [x] Commit: `docs: record the phase 33 device check`

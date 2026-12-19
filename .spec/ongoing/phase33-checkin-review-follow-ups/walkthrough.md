@@ -2,10 +2,11 @@
 
 ## Current state
 
-- Done: tasks 1–6, 8 and 9. Task 8 didn't reproduce the hidden offline note in 40 launches, and the maintainer closed it on 2026-12-19. Task 9 only removed the logging, so `feature/home` is back to its task 5 state.
-- Next: task 7 (device check), which **needs the maintainer**: Ticket screen shots on the Fold's outer screen and a phone where the footer wraps (light/dark, font 1.0/2.0), event-day Home shots, and five offline launches per theme and font as the regression check for the hidden note.
-- PR 1 (tasks 1–3) is ready to open; `backend-issue.md` still needs filing. Branch `fix/checkin-review-follow-ups`, not pushed.
-- Known environment: the Fold needs `screencap -d 4619827677550801153` (outer screen). Offline runs need USB. Airplane mode leaves Wi-Fi on, so run `svc wifi disable`. macOS has no `timeout`. iOS can't be built here.
+- All nine tasks are done. The phase is ready for `/donatello:phase-review`, then `/donatello:phase-archive`.
+- R6 (hidden offline note) was closed as not reproducible (40 launches in task 8, 20 more in task 7); see "Deviations from spec".
+- Open: PR 1 (tasks 1–3) and PR 2 (tasks 4–9) aren't opened, and `backend-issue.md` still needs filing. Branch `fix/checkin-review-follow-ups`, not pushed.
+- Task 7 used only the Fold's outer screen. Its font 2.0 run wraps the ticket footer, which stands in for "a phone where the footer wraps"; no second phone was checked. iOS is deferred (no Xcode).
+- Known environment: the Fold needs `screencap -d 4619827677550801153` (outer screen). Offline runs need USB. Airplane mode leaves Wi-Fi on, so run `svc wifi disable`. macOS has no `timeout`. `uiautomator dump` exposes Compose text with bounds, which is enough to check positions without adding logging.
 
 ## How to verify
 
@@ -17,6 +18,11 @@
 - Task 6: `./kotlin build -m androidApp -p android`, `./kotlin test -m home-impl -p android` (70 tests), `scripts/lint.sh`; on a device, `adb logcat | grep OfflineNoteScroll` shows the scroll offset, content start and the note's position.
 - Task 8: `design.md` "The offline note must not open out of sight" gives both reproduction rounds and the outcome.
 - Task 9: `git diff ae7a39a -- feature/home` is empty and `grep -rn OfflineNoteScroll --include=*.kt .` finds nothing; `./kotlin test -m home-impl -p android` (70 tests).
+- Task 7 (Pixel Fold, folded, 2026-12-19, build from the task 9 commit): open demo event-day Home (`am start -S … --ez demo true --ez eventDay true`) and tap the ticket card to reach the Ticket screen; light/dark × font 1.0/2.0.
+  - Ticket: the card fills the width and is centred. At 1.0 the detail line "Nairobi meetup: January 2027 · Sat 23 Jan, 9:00 AM" fits on one line. At 2.0 the detail and the footer wrap, centred. Matches Figma `199:21901`.
+  - Event-day Home online: 16dp gaps between sections, as decided in task 4.
+  - Offline (airplane mode and Wi-Fi off, USB): 20 launches, five per theme and font. In every `uiautomator dump`, the note's top (338 px) is below the top bar's bottom (233 px at 1.0, 252 px at 2.0), so the note was in full every time.
+  - The phone was restored and checked: night mode yes, font 1.0, airplane off, Wi-Fi on, DND off, stay-awake 7.
 - Task 2: `./kotlin test -p android` (373 tests); `grep -rn "Member(" --include=*.kt` shows `isOrganiser` passed at every call site.
 
 ## Changes by task
@@ -68,6 +74,11 @@
 - Reduced by the maintainer's decision: no cause was found (task 8), so there's no fix and no new test.
 - `HomeContent.kt` and `HomeEventDayBody.kt` restored to their pre-task-6 content; no `OfflineNoteScroll` left. Home-impl tests (70), androidApp build and lint pass.
 - Commit message changed from "fix(home): keep the offline note in view…" to match what the change does.
+
+### Task 7: Device check
+- Done in the main session over adb on the Fold, with the maintainer's OK, rather than with the maintainer's own shots. The results are under "How to verify".
+- The Ticket screen was reached from the Home ticket card, not Events → meetup → "Show my ticket"; it's the same screen.
+- No second phone. The Fold at font 2.0 covers the wrapping footer.
 
 ## Deviations from spec
 
