@@ -41,3 +41,6 @@ androidApp/assets/firebase.properties
 # Firebase console downloads. The build doesn't read google-services.json, and a service account key is a secret.
 google-services.json
 *firebase-adminsdk*.json
+
+# Gradle
+.gradle/

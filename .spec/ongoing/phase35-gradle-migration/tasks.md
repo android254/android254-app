@@ -26,13 +26,13 @@ All work stays on branch `chore/gradle-migration` and goes out as one PR (`Close
 **Serves:** R1, R4, NF1
 **Files:** `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `gradle/wrapper/`, `gradlew`, `gradlew.bat`, `libs.versions.toml` → `gradle/libs.versions.toml`
 
-- [ ] Before changing anything, run `./kotlin test -p android` once and record the number of tests run in a new `walkthrough.md` under "Current state" (baseline for R4). Also record the Kotlin, Compose Multiplatform, KSP, AGP and JDK versions from `./kotlin show settings -m shared`.
-- [ ] `git mv libs.versions.toml gradle/libs.versions.toml`. Add versions `kotlin`, `compose-multiplatform`, `ksp`, `agp`, `koin-compiler-plugin` (already there), `kover` and the matching `[plugins]` entries: `kotlin-multiplatform`, `kotlin-serialization`, `compose-multiplatform`, `compose-compiler`, `android-application`, `android-kmp-library`, `ksp`, `room`, `koin-compiler`, `kover`. Use the recorded versions, and Kover's current stable.
-- [ ] Add the Gradle wrapper (current stable that supports the recorded AGP) with `gradle wrapper`, committing `gradlew`, `gradlew.bat` and `gradle/wrapper/*`.
-- [ ] Write `settings.gradle.kts`: `pluginManagement { includeBuild("build-logic") ; repositories { google(); mavenCentral(); gradlePluginPortal() } }`, `dependencyResolutionManagement` with `google()` and `mavenCentral()`, `rootProject.name = "Android254"`, and `include(...)` for every `project.yaml` module except `iosApp`, as Gradle paths (`:core:ui`, `:feature:talks:talks-impl`). Create an empty `build-logic/settings.gradle.kts` so the include resolves (task 2 fills it).
-- [ ] Write the root `build.gradle.kts` declaring every catalog plugin with `alias(libs.plugins.x) apply false`, and `gradle.properties` with `org.gradle.configuration-cache=true`, `org.gradle.caching=true`, `org.gradle.jvmargs=-Xmx4g`, `kotlin.code.style=official`, `android.useAndroidX=true`.
-- [ ] Check: `./gradlew help` passes (modules have no build files yet, so they configure as empty projects).
-- [ ] Commit: `chore(build): add Gradle wrapper, settings and plugin catalog`
+- [x] Before changing anything, run `./kotlin test -p android` once and record the number of tests run in a new `walkthrough.md` under "Current state" (baseline for R4). Also record the Kotlin, Compose Multiplatform, KSP, AGP and JDK versions from `./kotlin show settings -m shared`.
+- [x] `git mv libs.versions.toml gradle/libs.versions.toml`. Add versions `kotlin`, `compose-multiplatform`, `ksp`, `agp`, `koin-compiler-plugin` (already there), `kover` and the matching `[plugins]` entries: `kotlin-multiplatform`, `kotlin-serialization`, `compose-multiplatform`, `compose-compiler`, `android-application`, `android-kmp-library`, `ksp`, `room`, `koin-compiler`, `kover`. Use the recorded versions, and Kover's current stable.
+- [x] Add the Gradle wrapper (current stable that supports the recorded AGP) with `gradle wrapper`, committing `gradlew`, `gradlew.bat` and `gradle/wrapper/*`.
+- [x] Write `settings.gradle.kts`: `pluginManagement { includeBuild("build-logic") ; repositories { google(); mavenCentral(); gradlePluginPortal() } }`, `dependencyResolutionManagement` with `google()` and `mavenCentral()`, `rootProject.name = "Android254"`, and `include(...)` for every `project.yaml` module except `iosApp`, as Gradle paths (`:core:ui`, `:feature:talks:talks-impl`). Create an empty `build-logic/settings.gradle.kts` so the include resolves (task 2 fills it).
+- [x] Write the root `build.gradle.kts` declaring every catalog plugin with `alias(libs.plugins.x) apply false`, and `gradle.properties` with `org.gradle.configuration-cache=true`, `org.gradle.caching=true`, `org.gradle.jvmargs=-Xmx4g`, `kotlin.code.style=official`, `android.useAndroidX=true`.
+- [x] Check: `./gradlew help` passes (modules have no build files yet, so they configure as empty projects).
+- [x] Commit: `chore(build): add Gradle wrapper, settings and plugin catalog`
 
 ### Task 2: Base convention plugins
 **Serves:** R2, R5

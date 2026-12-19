@@ -1,4 +1,9 @@
 [versions]
+kotlin = "2.4.20"
+compose-multiplatform = "1.12.1"
+ksp = "2.3.12"
+agp = "9.5.1"
+kover = "0.9.11"
 androidx-activity-compose = "1.13.0"
 androidx-lifecycle = "2.11.0"
 androidx-paging = "3.5.3"
@@ -80,3 +85,15 @@ datastore-preferences-core = { module = "androidx.datastore:datastore-preference
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
 kmpworkmanager = { module = "dev.brewkits:kmpworkmanager", version.ref = "kmpworkmanager" }
 kmpworker-testing = { module = "dev.brewkits:kmpworker-testing", version.ref = "kmpworkmanager" }
+
+[plugins]
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-kmp-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+room = { id = "androidx.room", version.ref = "room" }
+koin-compiler = { id = "io.insert-koin.compiler.plugin", version.ref = "koin-compiler-plugin" }
+kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
