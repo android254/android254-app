@@ -1,7 +1,6 @@
 package ke.kotlinke.android254.core.testing.fakes
 
 import ke.kotlinke.android254.core.domain.events.Event
-import ke.kotlinke.android254.core.domain.events.EventLocation
 import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.ids.ChapterId
@@ -13,8 +12,6 @@ import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.sync.Synchronizer
 import ke.kotlinke.android254.core.domain.time.Eat
-import ke.kotlinke.android254.core.domain.time.toEatDate
-import ke.kotlinke.android254.core.testing.conditions.EventDayScenario
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.call
 import ke.kotlinke.android254.core.testing.conditions.read
@@ -23,15 +20,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Instant
 
 /**
  * An in-memory [EventRepository]. Every read is public, so a guest sees the same events as a member.
@@ -70,8 +65,8 @@ class FakeEventRepository(
         return conditions.read(
             whenFailed = { emptyList() },
             source =
-                combine(conditions.state, eventList) { conditionsState, events ->
-                    eventsFor(conditionsState.eventDay, events)
+                combine(conditions.state, eventList) { _, events ->
+                    events
                         .filter { it.chapterId == chapterId && it.startsAt >= fromInclusive && it.startsAt < toExclusive }
                         .sortedWith(compareBy({ it.startsAt }, { it.id.value }))
                 },
@@ -83,7 +78,7 @@ class FakeEventRepository(
             whenFailed = { DomainResult.Failure(it) },
             source =
                 combine(conditions.state, removedEventIds) { conditionsState, removed ->
-                    eventsFor(conditionsState.eventDay, eventList.value)
+                    eventList.value
                         .firstOrNull { it.id == id && it.id !in removed }
                         ?.let { event ->
                             DomainResult.Success(
@@ -102,13 +97,13 @@ class FakeEventRepository(
         conditions.read(
             whenFailed = { DomainResult.Failure(it) },
             source =
-                flowOf(
+                conditions.state.map {
                     DomainResult.Success(
                         eventList.value
                             .filter { it.chapterId == chapterId && it.status == EventStatus.Scheduled && it.endsAt > clock.now() }
                             .minByOrNull { it.startsAt },
-                    ),
-                ),
+                    )
+                },
         )
 
     override fun observeSessions(eventId: EventId): Flow<List<Session>> =
@@ -153,47 +148,4 @@ class FakeEventRepository(
         }
 
     override suspend fun syncWith(synchronizer: Synchronizer): Boolean = true
-
-    private fun eventsFor(
-        scenario: EventDayScenario?,
-        events: List<Event>,
-    ): List<Event> {
-        if (scenario == null) {
-            return events
-        }
-        val now = clock.now()
-        val target =
-            events
-                .filter { it.location is EventLocation.InPerson && it.status == EventStatus.Scheduled && it.endsAt > now }
-                .minByOrNull { it.startsAt }
-                ?: return events
-        return events.map {
-            if (it.id == target.id) {
-                it.movedToToday(scenario, now)
-            } else {
-                it
-            }
-        }
-    }
-
-    private fun Event.movedToToday(
-        scenario: EventDayScenario,
-        now: Instant,
-    ): Event {
-        val dayStart = now.toEatDate().atStartOfDayIn(Eat)
-        return when (scenario) {
-            EventDayScenario.BeforeDoors -> {
-                copy(doorsOpenAt = now + 1.hours, startsAt = now + 90.minutes, endsAt = now + 4.hours)
-            }
-
-            EventDayScenario.CheckInOpen -> {
-                copy(doorsOpenAt = now - 30.minutes, startsAt = now - 15.minutes, endsAt = now + 3.hours)
-            }
-
-            EventDayScenario.CheckInClosed -> {
-                val started = maxOf(now - 4.hours, dayStart)
-                copy(doorsOpenAt = started, startsAt = started, endsAt = maxOf(now - 1.hours, dayStart))
-            }
-        }
-    }
 }

@@ -17,9 +17,11 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import ke.kotlinke.android254.core.domain.time.formatEatClockTime
 import ke.kotlinke.android254.core.testing.conditions.EventDayScenario
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.RsvpScenario
+import ke.kotlinke.android254.core.testing.conditions.clockStart
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.Button
 import ke.kotlinke.android254.core.ui.components.ButtonStyle
@@ -144,11 +146,16 @@ fun DebugMenuContent(
             }
             Column(verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
                 SectionHeader(title = stringResource(Android254Strings.DebugMenuEventDay))
+                Text(
+                    text = stringResource(Android254Strings.DebugMenuEventDayDescription),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
                     (listOf(null) + EventDayScenario.entries).forEach { scenario ->
                         SelectableCard(
                             selected = scenario == state.eventDay,
-                            title = stringResource(scenario.label()),
+                            title = scenario.title(),
                             description = null,
                             onClick = { onEvent(DebugMenuEvent.EventDaySelected(scenario)) },
                             modifier = Modifier.fillMaxWidth(),
@@ -213,12 +220,12 @@ private fun RsvpScenario.label() =
     }
 
 @Composable
-private fun EventDayScenario?.label() =
+private fun EventDayScenario?.title(): String =
     when (this) {
-        null -> Android254Strings.DebugMenuEventDayOff
-        EventDayScenario.BeforeDoors -> Android254Strings.DebugMenuEventDayBeforeDoors
-        EventDayScenario.CheckInOpen -> Android254Strings.DebugMenuEventDayCheckInOpen
-        EventDayScenario.CheckInClosed -> Android254Strings.DebugMenuEventDayCheckInClosed
+        null -> stringResource(Android254Strings.DebugMenuEventDayOff)
+        EventDayScenario.BeforeDoors -> stringResource(Android254Strings.DebugMenuEventDayBeforeDoors, clockStart().formatEatClockTime())
+        EventDayScenario.CheckInOpen -> stringResource(Android254Strings.DebugMenuEventDayCheckInOpen, clockStart().formatEatClockTime())
+        EventDayScenario.CheckInClosed -> stringResource(Android254Strings.DebugMenuEventDayCheckInClosed, clockStart().formatEatClockTime())
     }
 
 @Android254ComponentPreviews

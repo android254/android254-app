@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
+import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
@@ -38,6 +39,7 @@ import kotlin.time.Instant
  * @param tickets the tickets that can be checked in. Defaults to [Fixtures.tickets].
  * @param organiserIds the members allowed to check people in. Defaults to [Fixtures.me].
  * @param conditions the conditions the reads and writes honour. Defaults to a fast, healthy, online server.
+ * @param clock the clock that stamps each check-in. Defaults to a fixed instant, so results are deterministic.
  */
 class FakeCheckInRepository(
     private val session: FakeSession,
@@ -45,6 +47,10 @@ class FakeCheckInRepository(
     private val tickets: List<Ticket> = Fixtures.tickets,
     private val organiserIds: Set<MemberId> = setOf(Fixtures.me.id),
     private val conditions: FakeConditions = FakeConditions(),
+    private val clock: Clock =
+        object : Clock {
+            override fun now(): Instant = CHECKED_IN_AT
+        },
 ) : CheckInRepository {
     private val checkIns = MutableStateFlow<Map<EventId, List<CheckIn>>>(emptyMap())
 
@@ -142,7 +148,7 @@ class FakeCheckInRepository(
                 ),
             )
         }
-        val record = CheckIn(ticket = ticket, at = CHECKED_IN_AT)
+        val record = CheckIn(ticket = ticket, at = clock.now())
         checkIns.update { all -> all + (eventId to all[eventId].orEmpty() + record) }
         return DomainResult.Success(
             CheckInResult.CheckedIn(
@@ -207,7 +213,7 @@ class FakeCheckInRepository(
         const val QR_PAYLOAD_PREFIX = "kke254:ticket:"
         val SHORT_CODE = Regex("[A-Z0-9]{6}")
 
-        /** The fake's clock: every check-in is stamped with this instant, so results are deterministic. */
+        /** The instant every check-in is stamped with when no clock is given, so results are deterministic. */
         val CHECKED_IN_AT: Instant = Instant.parse("2027-01-23T06:15:00Z")
     }
 }

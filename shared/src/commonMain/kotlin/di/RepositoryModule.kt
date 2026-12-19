@@ -56,7 +56,7 @@ val repositoryModule =
                 else -> get<OfflineFirstChapterRepository>()
             }
         }
-        single<CheckInRepository> { FakeCheckInRepository(get(), conditions = get()) }
+        single<CheckInRepository> { FakeCheckInRepository(get(), conditions = get(), clock = get()) }
         single<ConnectionRepository> { FakeConnectionRepository(get(), conditions = get()) }
         single<EventRepository> {
             when {

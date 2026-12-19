@@ -34,7 +34,7 @@ None
 6. Scan the demo ticket's QR (`kke254:ticket:njeri-meetup-M4XK7Q`, shown on a second phone or printed). A sheet shows "Checked in" with the name and entry type. Tap Scan next and scan it again: "Already checked in" with the time of the first check-in. Scan a ticket that isn't registered (`kke254:ticket:unknown-ZZ99ZZ`): "Not on the list" with "No ticket for this event matches ZZ99ZZ." The raw QR text never shows.
 7. While a sheet is open, point the camera at a QR code. Nothing changes until you tap Scan next.
 8. Press Back on the scanner. You return to the meetup.
-9. To see the organiser check-in card in demo mode: Profile -> Debug menu -> "Event day" -> pick "Before doors", "Check-in open" or "Check-in closed". Open Events and the next upcoming in-person event (the January meetup) now falls today in EAT, and its detail shows the card in that state. Scan the demo ticket to see the count rise. Pick "Off" (or Reset) to restore the January 2027 dates.
+9. To see the organiser check-in card in demo mode: Profile -> Debug menu -> "Event day", which sets the app's clock to the January meetup (Sat 23 Jan 2027). Pick "Before doors · 8:00 AM", "Check-in open · 9:20 AM" or "Check-in closed · 12:30 PM", then open Events → 23 January 2027 → the meetup. The card shows in that state, as the demo member is an organiser. The clock keeps ticking from the time you picked. Scan the demo ticket to see the count rise. Pick "Off" (or Reset) to go back to the real time.
 
 ## Evidence
 
@@ -55,11 +55,11 @@ Full check, before each code PR: `./gradlew testAndroidHostTest && ./gradlew :an
 
 ## Current state
 
-- Organiser check-in card for #224 is in the working tree, uncommitted (see "Organiser check-in card (#224)"): it replaces the outlined "Check people in" button on event detail. Demo mode shows it only if the clock is on an organiser's event day, which the fixed fixtures (2027 dates) never are.
+- Organiser check-in card for #224 is in the working tree, uncommitted (see "Organiser check-in card (#224)"): it replaces the outlined "Check people in" button on event detail. Demo mode shows it when the clock is on the meetup's day, which the debug menu's Event day sets.
 - Figma copy for #224 is in the working tree, uncommitted (see "Figma copy (#224)"). Review fixes for #224 (Donald's comments) are too: main is merged (38c2abe); failure states, ticket-code parsing moved to the domain, one shared EAT time formatter, one result sheet. "Type the code instead" is hidden until #226.
 - PR 1 (#103) merged as #221. Tasks 3–7 done on branch `feat/checkin-scanner`: PR 2 (#104) is fully coded, not pushed.
 - Next: the maintainer takes PR 2's screenshots (`tasks.md` → Screenshots), the main session compares them with Figma, then the full check and the PR. Task 8 starts on a new branch after PR 2 merges.
-- Known issues: iOS can't be built here. Gradle builds are slow and noisy: send `./gradlew` output to a log and grep it for `e:` and `FAILED`. Needs `local.properties` with `sdk.dir`. ViewModel tests with a fixed clock can hang once event-day mode is on: use `movingClock`.
+- Known issues: iOS can't be built here. Gradle builds are slow and noisy: send `./gradlew` output to a log and grep it for `e:` and `FAILED`. Needs `local.properties` with `sdk.dir`. ViewModel tests with a fixed clock can hang once a screen waits on the clock: use `movingClock`.
 
 ## Changes by task
 
@@ -133,12 +133,13 @@ Full check, before each code PR: `./gradlew testAndroidHostTest && ./gradlew :an
 - Tests: five `EventDetailViewModelTest` cases (before doors, open with count, closed, another day, non-organiser) replace the three old `canCheckIn` ones.
 - Known limit: the phase is worked out when state changes, so a screen left open across the doors time or the end time updates on the next event, summary or member emission, not on a timer.
 
-### Event day debug scenario
-- New debug menu choice "Event day" (Off, Before doors, Check-in open, Check-in closed) under "RSVP scenario". It sets `FakeConditionsState.eventDay` (`EventDayScenario`), and `FakeEventRepository` serves the next upcoming scheduled in-person event (the January meetup) with its times moved to today in EAT relative to its clock, in `observeEvent` and `observeEvents`. Everything else about the event is unchanged.
-- Before doors: doors in 1 h, start in 1.5 h, end in 4 h. Check-in open: doors 30 min ago, start 15 min ago, end in 3 h. Check-in closed: start 4 h ago, end 1 h ago, both clamped to the start of today in EAT.
-- The demo member is already an organiser (`Fixtures.me.isOrganiser`), and `FakeCheckInRepository` already allows them, so nothing else was needed. The count comes from check-ins made in the session.
-- Tests: seven `FakeEventRepositoryTest` cases (off unchanged, each option, midnight clamp, `observeEvents`) and one `DebugMenuViewModelTest` case.
-- Known limit: "Before doors" late in the evening (after about 22:30 EAT) puts the start on tomorrow, so the card won't show.
+### Event day moves the clock (#224)
+- Replaces the earlier "Event day" scenario, which moved the January meetup to today and put "Before doors" on tomorrow late in the evening. The meetup now keeps its fixture date (Sat 23 Jan 2027, EAT) and the debug menu moves the app's clock instead.
+- New `DebugClock` in `core/testing` (`conditions/DebugClock.kt`) reads `FakeConditionsState.eventDay`. Off: the real time. Before doors: 8:00 AM (30 min before doors); Check-in open: 9:20 AM (20 min after the start); Check-in closed: 12:30 PM (30 min after the end), all on 23 Jan 2027, and it keeps ticking from the moment the scenario is read after being picked. `EventDayScenario.clockStart()` gives each time.
+- Demo mode binds it as `Clock` (`DemoMode.kt`). The `--ez eventDay true` launch flag now selects Check-in open (9:20 AM, ticking) on the same switchboard, so `EventDayClock` is gone; no Maestro flow or skill uses the flag. `FakeCheckInRepository` stamps check-ins with the injected clock (default still a fixed instant) and `FakeEventRepository` no longer moves events (`eventsFor` removed); `observeNextEvent` re-reads the clock on each conditions change. Events, Home, Ticket, Session detail and the event detail card already take `Clock` from Koin.
+- Debug menu: "Event day" now has a line "Sets the app's clock to the January meetup (Sat 23 Jan 2027).", and the options read "Off", "Before doors · 8:00 AM", "Check-in open · 9:20 AM", "Check-in closed · 12:30 PM" (times from `formatEatClockTime`). Reset turns it off.
+- Changes apply without a restart for screens fed by the events flows (they re-emit when conditions change). A screen that reads the clock once, such as the Events tab's selected date, keeps it until reopened.
+- Tests: `DebugClockTest` (each phase, ticking, switching, off), `DemoModeTest` (launch flag starts at 9:20 AM), `FakeEventRepositoryTest` (override tests removed), `DebugMenuViewModelTest` kept.
 
 ### Result sheet layout (#224)
 - `CheckInResultSheet.kt`: the content is now centred to match Figma: a 48dp `Avatar` (initials, or "?" for Not on the RSVP list), the status chip, the name as a SemiBold `titleLarge`, then the detail line in `bodySmall`, with 8dp gaps and 16dp vertical padding. Copy, actions and previews are unchanged (View list, Undo check-in and Add as walk-in stay out).

@@ -113,6 +113,7 @@ object Android254Strings {
     val DebugMenuRsvpCancelledEventRace: StringResource get() = Res.string.debug_menu_rsvp_cancelled_event_race
     val DebugMenuEventDay: StringResource get() = Res.string.debug_menu_event_day
     val DebugMenuEventDayOff: StringResource get() = Res.string.debug_menu_event_day_off
+    val DebugMenuEventDayDescription: StringResource get() = Res.string.debug_menu_event_day_description
     val DebugMenuEventDayBeforeDoors: StringResource get() = Res.string.debug_menu_event_day_before_doors
     val DebugMenuEventDayCheckInOpen: StringResource get() = Res.string.debug_menu_event_day_check_in_open
     val DebugMenuEventDayCheckInClosed: StringResource get() = Res.string.debug_menu_event_day_check_in_closed

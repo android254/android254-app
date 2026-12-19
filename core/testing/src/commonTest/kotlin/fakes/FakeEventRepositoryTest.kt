@@ -6,7 +6,6 @@ import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
-import ke.kotlinke.android254.core.testing.conditions.EventDayScenario
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
@@ -19,9 +18,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 class FakeEventRepositoryTest {
@@ -195,90 +192,5 @@ class FakeEventRepositoryTest {
                 repository.refresh(Fixtures.nairobi.id),
             )
             assertEquals(DomainResult.Success(Fixtures.meetup), repository.observeEvent(Fixtures.meetup.id).first())
-        }
-
-    private class FixedClock(
-        private val instant: Instant,
-    ) : Clock {
-        override fun now(): Instant = instant
-    }
-
-    private val now = Instant.parse("2026-12-18T09:00:00Z")
-
-    private fun repositoryFor(
-        scenario: EventDayScenario?,
-        at: Instant = now,
-    ) = FakeEventRepository(
-        conditions = FakeConditions(FakeConditionsState(eventDay = scenario)),
-        clock = FixedClock(at),
-    )
-
-    private suspend fun FakeEventRepository.servedMeetup(): Event = (observeEvent(Fixtures.meetup.id).first() as DomainResult.Success).value
-
-    @Test
-    fun `event day off serves the event unchanged`() =
-        runTest {
-            assertEquals(Fixtures.meetup, repositoryFor(null).servedMeetup())
-        }
-
-    @Test
-    fun `event day before doors moves the next event to today with doors in an hour`() =
-        runTest {
-            val served = repositoryFor(EventDayScenario.BeforeDoors).servedMeetup()
-
-            assertEquals(now + 1.hours, served.doorsOpenAt)
-            assertEquals(now + 90.minutes, served.startsAt)
-            assertEquals(now + 4.hours, served.endsAt)
-            assertEquals(Fixtures.meetup.copy(doorsOpenAt = served.doorsOpenAt, startsAt = served.startsAt, endsAt = served.endsAt), served)
-        }
-
-    @Test
-    fun `event day check-in open has doors opened half an hour ago and ends in three hours`() =
-        runTest {
-            val served = repositoryFor(EventDayScenario.CheckInOpen).servedMeetup()
-
-            assertEquals(now - 30.minutes, served.doorsOpenAt)
-            assertEquals(now + 3.hours, served.endsAt)
-        }
-
-    @Test
-    fun `event day check-in closed ended an hour ago`() =
-        runTest {
-            val served = repositoryFor(EventDayScenario.CheckInClosed).servedMeetup()
-
-            assertEquals(now - 4.hours, served.startsAt)
-            assertEquals(now - 1.hours, served.endsAt)
-        }
-
-    @Test
-    fun `event day check-in closed stays within today in EAT just after midnight`() =
-        runTest {
-            val justAfterMidnight = Instant.parse("2026-12-17T21:30:00Z")
-            val served = repositoryFor(EventDayScenario.CheckInClosed, justAfterMidnight).servedMeetup()
-            val dayStart = Instant.parse("2026-12-17T21:00:00Z")
-
-            assertEquals(dayStart, served.startsAt)
-            assertEquals(dayStart, served.endsAt)
-        }
-
-    @Test
-    fun `event day override reaches observeEvents in the window of today`() =
-        runTest {
-            val today = LocalDate(2026, 12, 18)
-            val served =
-                repositoryFor(EventDayScenario.CheckInOpen)
-                    .observeEvents(Fixtures.nairobi.id, today, today)
-                    .first()
-
-            assertEquals(listOf(Fixtures.meetup.id), served.map { it.id })
-            assertEquals(now + 3.hours, served.single().endsAt)
-        }
-
-    @Test
-    fun `event day off leaves observeEvents without events today`() =
-        runTest {
-            val today = LocalDate(2026, 12, 18)
-
-            assertEquals(emptyList(), repositoryFor(null).observeEvents(Fixtures.nairobi.id, today, today).first())
         }
 }

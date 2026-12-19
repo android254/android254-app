@@ -122,9 +122,10 @@
     <string name="debug_menu_rsvp_cancelled_event_race">Event cancelled during RSVP</string>
     <string name="debug_menu_event_day">Event day</string>
     <string name="debug_menu_event_day_off">Off</string>
-    <string name="debug_menu_event_day_before_doors">Before doors</string>
-    <string name="debug_menu_event_day_check_in_open">Check-in open</string>
-    <string name="debug_menu_event_day_check_in_closed">Check-in closed</string>
+    <string name="debug_menu_event_day_description">Sets the app's clock to the January meetup (Sat 23 Jan 2027).</string>
+    <string name="debug_menu_event_day_before_doors">Before doors · %1$s</string>
+    <string name="debug_menu_event_day_check_in_open">Check-in open · %1$s</string>
+    <string name="debug_menu_event_day_check_in_closed">Check-in closed · %1$s</string>
     <string name="tab_community">Community</string>
     <string name="tab_profile">Profile</string>
     <string name="placeholder_open_detail">Open detail</string>
