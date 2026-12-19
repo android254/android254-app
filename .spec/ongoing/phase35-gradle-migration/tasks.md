@@ -167,10 +167,10 @@ All work stays on branch `chore/gradle-migration` and goes out as one PR (`Close
 ### Task 16: Final checks
 **Serves:** R1–R8, NF1, NF3
 
-- [ ] Run `./gradlew :androidApp:assembleDebug :androidApp:bundleRelease testAndroidHostTest` and `scripts/lint.sh` (after `scripts/lint.sh --format` if needed; ktlint now also sees the `.gradle.kts` files). All pass.
-- [ ] Check the debug APK with `aapt2 dump badging` (or `apkanalyzer`) for package `ke.kotlinke.android254`, minSdk 26 and versionName `0.1.0`.
-- [ ] Run `./gradlew :androidApp:assembleDebug` a second time and confirm "Configuration cache entry reused" (NF1).
-- [ ] Run `android preview render --help` from the repo root, or the command the `android-cli` skill gives for detecting the project, and confirm it detects a Gradle build (NF3).
-- [ ] If phase 30 has merged to `main`, rebase, move its new files to the standard layout and turn its `module.yaml` into a `build.gradle.kts`; then rerun the first step.
-- [ ] Rewrite the walkthrough's "Current state", "How to verify" (including the deferred iOS commands) and "Deviations from spec".
-- [ ] Commit: `chore(build): final Gradle migration checks` (only if files changed)
+- [x] Run `./gradlew :androidApp:assembleDebug :androidApp:bundleRelease testAndroidHostTest` and `scripts/lint.sh` (after `scripts/lint.sh --format` if needed; ktlint now also sees the `.gradle.kts` files). All pass.
+- [x] Check the debug APK with `aapt2 dump badging` (or `apkanalyzer`) for package `ke.kotlinke.android254`, minSdk 26 and versionName `0.1.0`.
+- [x] Run `./gradlew :androidApp:assembleDebug` a second time and confirm "Configuration cache entry reused" (NF1).
+- [x] Run `android preview render --help` from the repo root, or the command the `android-cli` skill gives for detecting the project, and confirm it detects a Gradle build (NF3).
+- [x] If phase 30 has merged to `main`, rebase, move its new files to the standard layout and turn its `module.yaml` into a `build.gradle.kts`; then rerun the first step.
+- [x] Rewrite the walkthrough's "Current state", "How to verify" (including the deferred iOS commands) and "Deviations from spec".
+- [x] Commit: `chore(build): final Gradle migration checks` (only if files changed)

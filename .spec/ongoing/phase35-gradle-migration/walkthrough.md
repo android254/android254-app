@@ -2,12 +2,12 @@
 
 ## Current state
 
-- Done: tasks 1–16 (task 16 awaits the coordinator's tick). Amper is gone; every Gradle module builds; the branch is rebased onto `origin/main` (f3c9630, #254) with its edits at the new paths. `./gradlew testAndroidHostTest` runs 2042 tests (2041 baseline plus one from #254), all passing; `:androidApp:assembleDebug` and `:androidApp:bundleRelease` (R8) pass on AGP 9.5.1; `./gradlew tasks --all` passes; `scripts/lint.sh` passes (ktlint and detekt); a second `assembleDebug` reuses the configuration cache (NF1); `android preview list androidApp` detects the Gradle build (NF3). iOS app is `iosApp/iosApp.xcodeproj`; Kover 54%; scripts, CI workflows, docs and skills use Gradle.
+- Done: all 16 tasks. Amper is gone; every Gradle module builds; the branch is rebased onto `origin/main` (f3c9630, #254) with its edits at the new paths. `./gradlew testAndroidHostTest` runs 2042 tests (2041 baseline plus one from #254), all passing; `:androidApp:assembleDebug` and `:androidApp:bundleRelease` (R8) pass on AGP 9.5.1; `./gradlew tasks --all` passes; `scripts/lint.sh` passes (ktlint and detekt); a second `assembleDebug` reuses the configuration cache (NF1); `android preview list androidApp` detects the Gradle build (NF3). iOS app is `iosApp/iosApp.xcodeproj`; Kover 54%; scripts, CI workflows, docs and skills use Gradle.
 - Builds need `local.properties` with `sdk.dir` or `ANDROID_HOME=/Users/donaldisoe/Library/Android/sdk`.
 - Versions: Kotlin 2.4.20, Compose Multiplatform 1.12.1, material3 1.12.0-alpha03, KSP 2.3.12, AGP 9.5.1, hot-reload runtime 1.2.0, JDK 25 toolchain, `build-logic` on 21, compileSdk/targetSdk 37, minSdk 26, Kover 0.9.11.
 - Robolectric 4.16.1 tops out at SDK 36: Robolectric tests are pinned with `@Config(sdk = [36])`.
 - Deferred (no Xcode): building `iosApp.xcodeproj`, `./gradlew :shared:iosSimulatorArm64Test`. CI runs only on the PR.
-- Next: open the PR, then archive the phase. If phase 30 merges first, rebase, move its files to the standard layout and turn its `module.yaml` into `build.gradle.kts`.
+- Not yet reviewed with `/donatello:phase-review`. Next: open the PR (`Closes #248`; CI runs there), then archive the phase. If phase 30 merges first, rebase, move its files to the standard layout and turn its `module.yaml` into `build.gradle.kts`.
 
 ## How to verify
 
@@ -129,6 +129,7 @@
 - Fixed `./gradlew tasks --all`: the android.application convention now sets `testOptions.unitTests.isIncludeAndroidResources = true` and enables the release host unit test through `beforeVariants` (Compose Preview needs both).
 - Fixed `bundleRelease` on a JDK 21 daemon: lint now runs on the JDK 25 toolchain (`lint { toolchain { … } }`) in the application and KMP library conventions.
 - `config/detekt/detekt.yml`: test excludes also cover `commonTest`, `androidHostTest` and `iosTest` (the old `**/test/**` no longer matched, so detekt flagged `TooManyFunctions` in 9 test classes). `scripts/lint.sh --format` also reformatted a few Kotlin files.
+- Reviewer NOTE: the `beforeVariants` host-test enable adds an empty `:androidApp:testReleaseUnitTest`; no extra tests run.
 
 ## Deviations from spec
 
