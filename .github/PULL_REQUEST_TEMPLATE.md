@@ -26,7 +26,7 @@ Closes #<!-- issue number -->
 
 <!-- Required. Numbered steps a reviewer can follow, with the expected result for each. -->
 
-1. `./gradlew :androidApp:assembleDebug && ./gradlew testAndroidHostTest`
+1. `./gradlew :androidApp:assembleStagingDebug && ./gradlew testAndroidHostTest`
 2.
 3.
 
