@@ -61,11 +61,11 @@ All work stays on branch `chore/gradle-migration` and goes out as one PR (`Close
 ### Task 4: Move every module to the standard layout
 **Serves:** R3
 
-- [ ] For each of the 28 non-iOS modules, `git mv` per `design.md` → "Standard Gradle KMP source layout": `src` → `src/commonMain/kotlin` (move through a temporary name, since the target is inside `src`), `src@android` → `src/androidMain/kotlin`, `src@ios` → `src/iosMain/kotlin`, `test` → `src/commonTest/kotlin`, `test@android` → `src/androidHostTest/kotlin`, `test@ios` → `src/iosTest/kotlin`, `composeResources` → `src/commonMain/composeResources`. Do it with a script in the scratchpad; don't commit the script.
-- [ ] `androidApp`: `src/*.kt` → `src/main/kotlin/`, `src/AndroidManifest.xml` → `src/main/AndroidManifest.xml`, `res` → `src/main/res`. Create `src/main/assets/` with a `.gitkeep`, and change the `.gitignore` entry `androidApp/assets/sentry-debug-meta.properties` to `androidApp/src/main/assets/sentry-debug-meta.properties` (add the other three `.properties` assets if they're ignored elsewhere).
-- [ ] Leave `iosApp` as is (task 11) and leave every `module.yaml` in place (task 12).
-- [ ] Check: `find . -path ./build -prune -o \( -name 'src@*' -o -name 'test@*' \) -print` prints nothing, and `git status` shows renames only (`R` entries), no deletes and adds.
-- [ ] Commit: `refactor(build): move sources to the standard Gradle KMP layout`
+- [x] For each of the 28 non-iOS modules, `git mv` per `design.md` → "Standard Gradle KMP source layout": `src` → `src/commonMain/kotlin` (move through a temporary name, since the target is inside `src`), `src@android` → `src/androidMain/kotlin`, `src@ios` → `src/iosMain/kotlin`, `test` → `src/commonTest/kotlin`, `test@android` → `src/androidHostTest/kotlin`, `test@ios` → `src/iosTest/kotlin`, `composeResources` → `src/commonMain/composeResources`. Do it with a script in the scratchpad; don't commit the script.
+- [x] `androidApp`: `src/*.kt` → `src/main/kotlin/`, `src/AndroidManifest.xml` → `src/main/AndroidManifest.xml`, `res` → `src/main/res`. Create `src/main/assets/` with a `.gitkeep`, and change the `.gitignore` entry `androidApp/assets/sentry-debug-meta.properties` to `androidApp/src/main/assets/sentry-debug-meta.properties` (add the other three `.properties` assets if they're ignored elsewhere).
+- [x] Leave `iosApp` as is (task 11) and leave every `module.yaml` in place (task 12).
+- [x] Check: `find . -path ./build -prune -o \( -name 'src@*' -o -name 'test@*' \) -print` prints nothing, and `git status` shows renames only (`R` entries), no deletes and adds.
+- [x] Commit: `refactor(build): move sources to the standard Gradle KMP layout`
 
 ### Task 5: core/domain, core/navigation, core/ui on Gradle
 **Serves:** R1, R2, R4, R5
