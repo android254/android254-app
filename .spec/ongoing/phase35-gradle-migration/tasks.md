@@ -79,9 +79,9 @@ All work stays on branch `chore/gradle-migration` and goes out as one PR (`Close
 **Serves:** R1, R2, R4, R5
 **Files:** `core/platform/build.gradle.kts`, `core/testing/build.gradle.kts`, `core/network/build.gradle.kts`
 
-- [ ] Write each build file from its `module.yaml`, keeping its `@android` and `@ios` dependencies in `androidMain` and `iosMain`, and `test-dependencies@android` as the `test-android` bundle in `androidHostTest`. `core/testing` sets `packageOfResClass = "ke.kotlinke.android254.core.testing.resources"`.
-- [ ] Check: `./gradlew :core:platform:testAndroidHostTest :core:testing:testAndroidHostTest :core:network:testAndroidHostTest` passes.
-- [ ] Commit: `chore(build): build core platform, testing and network with Gradle`
+- [x] Write each build file from its `module.yaml`, keeping its `@android` and `@ios` dependencies in `androidMain` and `iosMain`, and `test-dependencies@android` as the `test-android` bundle in `androidHostTest`. `core/testing` sets `packageOfResClass = "ke.kotlinke.android254.core.testing.resources"`.
+- [x] Check: `./gradlew :core:platform:testAndroidHostTest :core:testing:testAndroidHostTest :core:network:testAndroidHostTest` passes.
+- [x] Commit: `chore(build): build core platform, testing and network with Gradle`
 
 ### Task 7: core/local and core/data on Gradle
 **Serves:** R1, R2, R4, R5

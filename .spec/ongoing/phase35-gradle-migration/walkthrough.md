@@ -2,16 +2,17 @@
 
 ## Current state
 
-- Done: tasks 1–5. Gradle skeleton (baseline 2041 tests), all conventions, standard layout, and `core/domain`, `core/navigation`, `core/ui` building and testing on Gradle (364 tests).
+- Done: tasks 1–6. Gradle skeleton (baseline 2041 tests), all conventions, standard layout, and six core modules on Gradle (domain, navigation, ui, platform, testing, network: 808 tests).
 - Builds need `ANDROID_HOME=/Users/donaldisoe/Library/Android/sdk` (this worktree has no `local.properties`).
-- Versions: Kotlin 2.4.20, Compose Multiplatform 1.12.1, material3 1.12.0-alpha03 (what Amper resolved), KSP 2.3.12, AGP 9.5.1 (task 10 confirms), JDK 25 toolchain for modules, `build-logic` on 21, compileSdk/targetSdk 37, minSdk 26.
-- The Amper build is broken until task 12, on purpose.
-- Next: task 6 (core platform, testing, network).
-- Conventions: the catalog helper in `build-logic` is `versionCatalog` (not `libs`, which shadows module accessors). A module that sets `compose.resources {}` also lists `alias(libs.plugins.compose.multiplatform)` so the typed accessor exists.
-- Open: Room/KSP first runs in task 7. Project deps use `implementation`, `api` only where `module.yaml` had `exported`.
+- Versions: Kotlin 2.4.20, Compose Multiplatform 1.12.1, material3 1.12.0-alpha03, KSP 2.3.12, AGP 9.5.1 (task 10 confirms), JDK 25 toolchain for modules, `build-logic` on 21, compileSdk/targetSdk 37, minSdk 26.
+- Robolectric 4.16.1 tops out at SDK 36, and host-test manifests now say targetSdk 37. A Robolectric test without `@Config(sdk = [..])` fails; pin it (`[36]`) like the repo's other Robolectric tests do. Expect this in `core/local` and `shared`.
+- Open: Amper's app targetSdk was probably below 37; task 10 should check what Amper's `androidApp` used and match it rather than assume compileSdk.
+- Conventions: catalog helper is `versionCatalog`; a module that sets `compose.resources {}` also lists `alias(libs.plugins.compose.multiplatform)`. `api` only where `module.yaml` had `exported`.
+- The Amper build is broken until task 12, on purpose. Next: task 7 (core local, data; first Room/KSP run).
 
 ## How to verify
 
+- Task 6: `ANDROID_HOME=… ./gradlew :core:platform:testAndroidHostTest :core:testing:testAndroidHostTest :core:network:testAndroidHostTest` passes (444 tests).
 - Task 5: `ANDROID_HOME=… ./gradlew :core:domain:testAndroidHostTest :core:navigation:testAndroidHostTest :core:ui:testAndroidHostTest` passes (364 tests).
 - Task 4: `find . -path ./build -prune -o \( -name 'src@*' -o -name 'test@*' \) -print` prints nothing; `git log --follow` on a moved file shows Amper-era history.
 - Task 3: `./gradlew -p build-logic build` passes.
@@ -52,6 +53,12 @@
 - `core/ui` also applies `alias(libs.plugins.compose.multiplatform)` so the typed `compose.resources {}` accessor resolves (reviewer: harmless, applied once; the package is module-specific so the convention can't set it).
 - `core/navigation` adds koin-core and koin-compose directly and uses `api` for its `exported` deps.
 
+### Task 6: core/platform, core/testing, core/network on Gradle
+- Added `core/platform`, `core/testing`, `core/network` build files. Tests: platform 37, testing 251, network 156, all passing.
+- `core/testing` sets only `packageOfResClass` (no public accessors, as in its `module.yaml`).
+- Added `@Config(sdk = [36])` to `ImageLoaderFactoryTest` and `CameraPermissionTest` (`core/platform/src/androidHostTest`): Robolectric 4.16.1 rejects the host-test manifest's targetSdk 37. Assertions unchanged; matches the pin the module's other Robolectric tests already have.
+- Reviewer NOTE: no convention-level fix exists (`withHostTest` has no targetSdk; `robolectric.enabledSdks` only filters). Drop the pins once Robolectric supports SDK 37.
+
 ## Deviations from spec
 
-None.
+- R4: two `core/platform` test files gained `@Config(sdk = [36])` (Robolectric can't run the targetSdk 37 host-test manifest). The tests' assertions are unchanged.

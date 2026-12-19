@@ -3,11 +3,13 @@ package ke.kotlinke.android254.core.platform.image
 import androidx.test.core.app.ApplicationProvider
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
 class ImageLoaderFactoryTest {
     private val loader = newImageLoader(ApplicationProvider.getApplicationContext())
 
