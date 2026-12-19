@@ -101,12 +101,12 @@ Run in the main session, not by the implementer. The maintainer's help is needed
 4. If no launch shows the hidden note, decide what to try next: more launches, unfolded, TalkBack on, or an offline switch while Home is already open.
 
 **Main session:**
-- [ ] Before anything else, record the phone's theme, font scale, airplane mode and Wi-Fi state over adb, and restore them in a `trap … EXIT`.
-- [ ] Install the task 6 build. Turn on airplane mode and run `svc wifi disable`. For light and dark at font 1.0 and 2.0, launch demo event-day Home five times each (`adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez demo true --ez eventDay true`). Before each launch, clear logcat. After about 5 s, take a screenshot with `screencap -d 4619827677550801153` and save `logcat | grep OfflineNoteScroll` beside it in the scratchpad.
-- [ ] Sort launches into hidden and visible by their screenshots. Compare the logs of a hidden launch with a visible one, and find the step where the scroll offset leaves 0 or the note's top goes above the top bar, and what happened just before it.
-- [ ] Record the cause and its evidence (log lines, screenshot paths) in `design.md` "The offline note must not open out of sight", replacing "The cause isn't known yet", and in the walkthrough. If no launch hides the note, record that and stop for the maintainer's decision (step 4 above).
-- [ ] Restore the phone and check over adb: theme, font scale, airplane mode off, Wi-Fi on.
-- [ ] Commit: `docs: record why the offline note opens out of sight`
+- [x] Before anything else, record the phone's theme, font scale, airplane mode and Wi-Fi state over adb, and restore them in a `trap … EXIT`.
+- [x] Install the task 6 build. Turn on airplane mode and run `svc wifi disable`. For light and dark at font 1.0 and 2.0, launch demo event-day Home five times each (`adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez demo true --ez eventDay true`). Before each launch, clear logcat. After about 5 s, take a screenshot with `screencap -d 4619827677550801153` and save `logcat | grep OfflineNoteScroll` beside it in the scratchpad.
+- [x] Sort launches into hidden and visible by their screenshots. Compare the logs of a hidden launch with a visible one, and find the step where the scroll offset leaves 0 or the note's top goes above the top bar, and what happened just before it.
+- [x] Record the cause and its evidence (log lines, screenshot paths) in `design.md` "The offline note must not open out of sight", replacing "The cause isn't known yet", and in the walkthrough. If no launch hides the note, record that and stop for the maintainer's decision (step 4 above).
+- [x] Restore the phone and check over adb: theme, font scale, airplane mode off, Wi-Fi on.
+- [x] Commit: `docs: record why the offline note opens out of sight`
 
 ### Task 9: Fix the offline note's cause
 **Serves:** R6

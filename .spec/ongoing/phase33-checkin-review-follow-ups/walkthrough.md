@@ -2,11 +2,10 @@
 
 ## Current state
 
-- Done: tasks 1, 2, 3 (PR 1, ready to open; `backend-issue.md` still needs filing), tasks 4, 5 (event-day Home uses 16dp between sections) and task 6 (temporary `OfflineNoteScroll` logging, `println` to logcat `System.out`).
-- Next: task 8, which **needs the maintainer**: the Pixel Fold over USB, folded, unlocked and plugged in, and a "go" approving `./kotlin run -m androidApp -p android -d <serial>` and the adb launches. Then task 9 (fix, and remove the logging) and task 7 (device check, which also covers the TicketCard previews no one has looked at yet).
-- The logging prints on every build until task 9 removes it; don't open PR 2 before then.
+- Done: tasks 1, 2, 3 (PR 1, ready to open; `backend-issue.md` still needs filing), tasks 4, 5 (16dp event-day section gap), task 6 (temporary logging) and task 8 (40 launches, not reproducible; closed by the maintainer on 2026-12-19).
+- Next: task 9, reduced to removing task 6's `OfflineNoteScroll` logging (no fix, since there's no cause). Then task 7 (device check, needs the maintainer), whose five offline launches per theme and font act as the regression check for the hidden note.
 - Branch `fix/checkin-review-follow-ups`, not pushed.
-- Known environment: the Fold has two displays, so `adb exec-out screencap` needs `-d 4619827677550801153` (the outer screen). Airplane mode drops wireless adb, so offline runs need USB. Airplane mode leaves Wi-Fi on, so also run `svc wifi disable` (and enable it after). iOS can't be built here. `kotlin.bat test` can hang after its summary: run it with a timeout.
+- Known environment: the Fold needs `screencap -d 4619827677550801153` (outer screen). Offline runs need USB. Airplane mode leaves Wi-Fi on, so run `svc wifi disable`. macOS has no `timeout`. iOS can't be built here.
 
 ## How to verify
 
@@ -16,6 +15,7 @@
 - Task 5: `./kotlin build -m home-impl -p android`, `./kotlin test -m home-impl -p android` (70 tests); look at the event-day Home previews in light, dark, 200% and offline.
 - Task 3: read `docs/api/contract.md` (People `isOrganiser`, `PUT /v1/me`, Attendance check-in `FORBIDDEN`, 2026-12-17 changelog) and `backend-issue.md`.
 - Task 6: `./kotlin build -m androidApp -p android`, `./kotlin test -m home-impl -p android` (70 tests), `scripts/lint.sh`; on a device, `adb logcat | grep OfflineNoteScroll` shows the scroll offset, content start and the note's position.
+- Task 8: `design.md` "The offline note must not open out of sight" gives both reproduction rounds and the outcome.
 - Task 2: `./kotlin test -p android` (373 tests); `grep -rn "Member(" --include=*.kt` shows `isOrganiser` passed at every call site.
 
 ## Changes by task
@@ -57,6 +57,14 @@
 - Review round 1: the first version hoisted `rememberScrollState()` above the early returns, which would have kept one ScrollState across content → loading → content and could mask the bug. Moved back below them.
 - NOTE (reviewer): the `println` logging prints on production builds until task 9.
 
+### Task 8: Reproduce the hidden offline note on the Fold
+- Round 1: 20 launches already offline (light/dark × font 1.0/2.0 × 5), folded, over USB. The note was in full every time, with the scroll at 0 and the note's top at 311 px.
+- Round 2: 20 launches going offline 0, 0.5, 1, 2 and 4 s after launch. This caught the note being inserted above online content, and the offline flag flickering in the 2 s launches. The scroll still stayed 0 and the note stayed in full.
+- The phone was restored after each round and checked over adb (night mode yes, font 1.0, airplane off, Wi-Fi on, DND off, stay-awake 7).
+- The maintainer closed it as not reproducible. Commit message changed from "record why the offline note opens out of sight" to match, since no cause was found.
+
 ## Deviations from spec
+
+- R6 (offline note kept in view): not fixed. The hidden note didn't reproduce in 40 launches on the Fold (task 8), and the maintainer closed it as not reproducible on 2026-12-19. Task 9 only removes the temporary logging.
 
 - R6 was added after planning, at the maintainer's request (2026-12-17).
