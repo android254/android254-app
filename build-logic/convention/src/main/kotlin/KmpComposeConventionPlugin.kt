@@ -6,8 +6,20 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 class KmpComposeConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
-            pluginManager.apply(versionCatalog.findPlugin("compose-multiplatform").get().get().pluginId)
-            pluginManager.apply(versionCatalog.findPlugin("compose-compiler").get().get().pluginId)
+            pluginManager.apply(
+                versionCatalog
+                    .findPlugin("compose-multiplatform")
+                    .get()
+                    .get()
+                    .pluginId,
+            )
+            pluginManager.apply(
+                versionCatalog
+                    .findPlugin("compose-compiler")
+                    .get()
+                    .get()
+                    .pluginId,
+            )
 
             extensions.configure<KotlinMultiplatformExtension> {
                 sourceSets.getByName("commonMain").dependencies {

@@ -6,7 +6,13 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 class KoinConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
-            pluginManager.apply(versionCatalog.findPlugin("koin-compiler").get().get().pluginId)
+            pluginManager.apply(
+                versionCatalog
+                    .findPlugin("koin-compiler")
+                    .get()
+                    .get()
+                    .pluginId,
+            )
 
             extensions.configure<KotlinMultiplatformExtension> {
                 sourceSets.getByName("commonMain").dependencies {

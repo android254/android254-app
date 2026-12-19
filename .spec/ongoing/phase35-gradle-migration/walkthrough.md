@@ -2,16 +2,16 @@
 
 ## Current state
 
-- Done: tasks 1–15. Amper is gone; every Gradle module builds; `./gradlew testAndroidHostTest` runs 2041 tests (= Amper baseline); `:androidApp:assembleDebug` passes on AGP 9.5.1; iOS app is `iosApp/iosApp.xcodeproj`; Kover 54% (same as JaCoCo); scripts, CI workflows, docs and skills use Gradle.
+- Done: tasks 1–16 (task 16 awaits the coordinator's tick). Amper is gone; every Gradle module builds; the branch is rebased onto `origin/main` (f3c9630, #254) with its edits at the new paths. `./gradlew testAndroidHostTest` runs 2042 tests (2041 baseline plus one from #254), all passing; `:androidApp:assembleDebug` and `:androidApp:bundleRelease` (R8) pass on AGP 9.5.1; `./gradlew tasks --all` passes; `scripts/lint.sh` passes (ktlint and detekt); a second `assembleDebug` reuses the configuration cache (NF1); `android preview list androidApp` detects the Gradle build (NF3). iOS app is `iosApp/iosApp.xcodeproj`; Kover 54%; scripts, CI workflows, docs and skills use Gradle.
 - Builds need `local.properties` with `sdk.dir` or `ANDROID_HOME=/Users/donaldisoe/Library/Android/sdk`.
 - Versions: Kotlin 2.4.20, Compose Multiplatform 1.12.1, material3 1.12.0-alpha03, KSP 2.3.12, AGP 9.5.1, hot-reload runtime 1.2.0, JDK 25 toolchain, `build-logic` on 21, compileSdk/targetSdk 37, minSdk 26, Kover 0.9.11.
 - Robolectric 4.16.1 tops out at SDK 36: Robolectric tests are pinned with `@Config(sdk = [36])`.
-- Deferred (no Xcode): building `iosApp.xcodeproj`, `./gradlew :shared:iosSimulatorArm64Test`.
-- Open for task 16: `./gradlew tasks --all` fails in `generateDebugComposePreviewRunfiles` (says `isIncludeAndroidResources` is false), likely related to NF3; release build and `bundleRelease` (R8) not run yet; CI only runs on the PR.
-- Next: task 16 (final checks).
+- Deferred (no Xcode): building `iosApp.xcodeproj`, `./gradlew :shared:iosSimulatorArm64Test`. CI runs only on the PR.
+- Next: open the PR, then archive the phase. If phase 30 merges first, rebase, move its files to the standard layout and turn its `module.yaml` into `build.gradle.kts`.
 
 ## How to verify
 
+- Task 16 (run with `ANDROID_HOME=/Users/donaldisoe/Library/Android/sdk`): `./gradlew tasks --all`; `./gradlew :androidApp:assembleDebug :androidApp:bundleRelease testAndroidHostTest`; `scripts/lint.sh`; `aapt2 dump badging androidApp/build/outputs/apk/debug/androidApp-debug.apk` (package `ke.kotlinke.android254`, versionName `0.1.0`); run `./gradlew :androidApp:assembleDebug` twice and see "Configuration cache entry reused"; `android preview list androidApp` prints "Resolved Gradle project ':androidApp'". Test-results XML sums to 2042. Deferred (needs Xcode): build the `iosApp` scheme in Xcode, `./gradlew :shared:iosSimulatorArm64Test`, `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64`.
 - Task 15: `grep -rn '\./kotlin\|module\.yaml\|project\.yaml\|Kotlin Toolchain' README.md CONTRIBUTING.md docs .claude core --include=*.md` finds only historical entries.
 - Task 14: `grep -rn '\./kotlin\|build/tasks' .github` finds nothing; `actionlint .github/workflows/*.yml` passes. CI itself runs on the phase PR.
 - Task 13: `scripts/coverage.sh` prints `coverage: 54`; `bash -n scripts/*.sh` passes; `grep -rn '\./kotlin\|build/tasks\|androidApp/assets' scripts` finds nothing.
@@ -124,6 +124,13 @@
 - Fix round: a find-and-replace had broken one path in architecture.md (`shared/src/androidHostTest/kotlin`); no other broken paths.
 - Reviewer NOTE: `./gradlew tasks --all` fails in `generateDebugComposePreviewRunfiles` (`isIncludeAndroidResources` false); named tasks resolve with `--dry-run`. For task 16.
 
+### Task 16: Final checks
+- Rebased 16 commits onto `origin/main` (f3c9630, #254). One conflict, in `docs/architecture.md` (both sides appended Decisions); kept both. #254's code edits (`Member.kt`, `TicketCard.kt`, `TicketPresentationTest.kt`) landed at the new `src/commonMain` / `src/commonTest` paths, with no files left in old Amper paths.
+- Fixed `./gradlew tasks --all`: the android.application convention now sets `testOptions.unitTests.isIncludeAndroidResources = true` and enables the release host unit test through `beforeVariants` (Compose Preview needs both).
+- Fixed `bundleRelease` on a JDK 21 daemon: lint now runs on the JDK 25 toolchain (`lint { toolchain { … } }`) in the application and KMP library conventions.
+- `config/detekt/detekt.yml`: test excludes also cover `commonTest`, `androidHostTest` and `iosTest` (the old `**/test/**` no longer matched, so detekt flagged `TooManyFunctions` in 9 test classes). `scripts/lint.sh --format` also reformatted a few Kotlin files.
+
 ## Deviations from spec
 
 - R4: two `core/platform` test files gained `@Config(sdk = [36])` (Robolectric can't run the targetSdk 37 host-test manifest). The same pin was added to the `RobolectricTests` base class in `core/local` and `core/data` (task 7), and to five `shared` Robolectric tests (task 10). The tests' assertions are unchanged.
+- Convention changes beyond the plan (task 16): lint toolchain on JDK 25 and release host unit tests enabled, both needed for `tasks --all` and `bundleRelease` on the JDK 21 daemon the CI uses; detekt test excludes follow the new source set names.

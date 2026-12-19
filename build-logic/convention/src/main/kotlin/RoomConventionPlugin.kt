@@ -8,8 +8,20 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 class RoomConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
-            pluginManager.apply(versionCatalog.findPlugin("ksp").get().get().pluginId)
-            pluginManager.apply(versionCatalog.findPlugin("room").get().get().pluginId)
+            pluginManager.apply(
+                versionCatalog
+                    .findPlugin("ksp")
+                    .get()
+                    .get()
+                    .pluginId,
+            )
+            pluginManager.apply(
+                versionCatalog
+                    .findPlugin("room")
+                    .get()
+                    .get()
+                    .pluginId,
+            )
 
             extensions.configure<RoomExtension> {
                 schemaDirectory("$projectDir/schemas")

@@ -18,8 +18,7 @@ dependencies {
         .map { it.path }
         .filter { path ->
             path !in koverExcludedProjects && !path.endsWith("-api") && subprojects.none { it.path.startsWith("$path:") }
-        }
-        .forEach { kover(project(it)) }
+        }.forEach { kover(project(it)) }
 }
 
 kover {
