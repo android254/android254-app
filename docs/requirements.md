@@ -9,12 +9,21 @@ What the app does today. This file describes current behaviour and is updated as
 - ktlint settings live in `.editorconfig`, and detekt settings in `config/detekt/detekt.yml`, layered on detekt's defaults. Composable functions are exempt from naming and parameter-count rules, and Previews from magic-number and unused-member rules.
 - No lint baseline files exist.
 
+## Build
+- The project builds with Gradle through the wrapper (`./gradlew`). A fresh checkout needs `local.properties` with `sdk.dir`, or `ANDROID_HOME`.
+- Every module applies `android254.*` convention plugins from `build-logic/`. Versions, plugins and dependency bundles live only in `gradle/libs.versions.toml`, and no module build file names a version.
+- Modules use the standard Kotlin Multiplatform source layout (`src/commonMain`, `src/androidMain`, `src/iosMain`, `src/commonTest`, `src/androidHostTest`, `src/iosTest`). Library modules target `android`, `iosArm64` and `iosSimulatorArm64`.
+- `./gradlew testAndroidHostTest` runs every module's common and Android host tests. Robolectric tests pin `@Config(sdk = [36])`, because Robolectric 4.16.1 can't run targetSdk 37.
+- `./gradlew :androidApp:assembleDebug` builds the app as `ke.kotlinke.android254`, minSdk 26, targetSdk 37. `:androidApp:bundleRelease` builds the release bundle with R8. The app bundles the gitignored key files in `androidApp/src/main/assets/` when they exist.
+- `iosApp/iosApp.xcodeproj` builds the static `Shared` framework through `./gradlew :shared:embedAndSignAppleFrameworkForXcode`, links Sentry Cocoa as a Swift package, and copies `iosApp/iosApp/supabase.properties` only when it exists.
+- Gradle's configuration cache and build cache are on.
+
 ## CI
 - `.github/workflows/ci.yml` runs on pull requests, merge groups, and pushes to `main`, with a read-only token. A newer run on the same ref cancels the older one.
 - Jobs `Tests (Android)`, `Build (Android)` and `Lint` run on every PR. `Lint` uploads its reports when it fails.
 - `.github/workflows/release.yml` runs only on manual dispatch, with a read-only token. It builds the release AAB, runs `prepare`, rebuilds, runs `upload` with `SENTRY_AUTH_TOKEN` from a repository secret set on that step only, then uploads the AAB as an artifact and fails if none is found.
 - `.github/workflows/coverage.yml` runs on pushes to `main` and publishes a coverage badge to a separate `badges` branch, with no outside service or added secret. A failed test run leaves the old badge.
-- `scripts/coverage.sh` runs the Android tests under JaCoCo and prints line coverage as a whole percentage. Generated code, `core/ui`, `androidApp` and `iosApp` are left out. `core/testing` counts until the app uses real data.
+- `scripts/coverage.sh` runs the Android host tests with Kover (`./gradlew koverXmlReport`) and prints line coverage as a whole percentage. Generated code, `core/ui`, `androidApp`, `iosApp` and the feature `-api` modules are left out. `core/testing` counts until the app uses real data.
 
 ## Repository rules
 - `main`:

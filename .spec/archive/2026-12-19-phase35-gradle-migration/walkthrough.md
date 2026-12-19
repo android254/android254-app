@@ -2,15 +2,17 @@
 
 ## Current state
 
-- Done: all 16 tasks. Amper is gone; every Gradle module builds; the branch is rebased onto `origin/main` (f3c9630, #254) with its edits at the new paths. `./gradlew testAndroidHostTest` runs 2042 tests (2041 baseline plus one from #254), all passing; `:androidApp:assembleDebug` and `:androidApp:bundleRelease` (R8) pass on AGP 9.5.1; `./gradlew tasks --all` passes; `scripts/lint.sh` passes (ktlint and detekt); a second `assembleDebug` reuses the configuration cache (NF1); `android preview list androidApp` detects the Gradle build (NF3). iOS app is `iosApp/iosApp.xcodeproj`; Kover 54%; scripts, CI workflows, docs and skills use Gradle.
-- Builds need `local.properties` with `sdk.dir` or `ANDROID_HOME=/Users/donaldisoe/Library/Android/sdk`.
-- Versions: Kotlin 2.4.20, Compose Multiplatform 1.12.1, material3 1.12.0-alpha03, KSP 2.3.12, AGP 9.5.1, hot-reload runtime 1.2.0, JDK 25 toolchain, `build-logic` on 21, compileSdk/targetSdk 37, minSdk 26, Kover 0.9.11.
-- Robolectric 4.16.1 tops out at SDK 36: Robolectric tests are pinned with `@Config(sdk = [36])`.
-- Deferred (no Xcode): building `iosApp.xcodeproj`, `./gradlew :shared:iosSimulatorArm64Test`. CI runs only on the PR.
-- Not yet reviewed with `/donatello:phase-review`. Next: open the PR (`Closes #248`; CI runs there), then archive the phase. If phase 30 merges first, rebase, move its files to the standard layout and turn its `module.yaml` into `build.gradle.kts`.
+- Shipped (PR #255, Closes #248): the build moved from Amper to Gradle. `build-logic/` convention plugins (`android254.*`) and catalog `[plugins]`/`[bundles]` in `gradle/libs.versions.toml`; every module in the standard KMP layout (1126 `git mv` renames); `iosApp/iosApp.xcodeproj` builds the `Shared` framework; coverage on Kover (54%, unchanged); CI, scripts, docs and skills on Gradle; Amper removed.
+- Tests: 2042 pass under `./gradlew testAndroidHostTest` (2041 Amper baseline plus one from #254). Debug and release (R8) build on AGP 9.5.1; lint, configuration cache (NF1) and `android preview` detection (NF3) pass. CI green after one fix (setup-android's default `tools` package no longer exists).
+- Versions kept as Amper resolved them: Kotlin 2.4.20, Compose Multiplatform 1.12.1, material3 1.12.0-alpha03, KSP 2.3.12, AGP 9.5.1, JDK 25 toolchain, compileSdk/targetSdk 37, minSdk 26.
+- Robolectric 4.16.1 can't run targetSdk 37: Robolectric tests pin `@Config(sdk = [36])`; drop the pins when Robolectric supports 37.
+- Deferred: iOS isn't verified (no Xcode). Build the `iosApp` scheme in Xcode and run `./gradlew :shared:iosSimulatorArm64Test`. Release and coverage workflows first run on Gradle after the merge.
+- Follow-up: staging/prod flavours ("Android254 [s]", `.staging` app ID, per-flavour keys) are in PR #256, part of #249; the staging Firebase project needs an Android app for `ke.kotlinke.android254.staging` before push works on that build.
+- Carried over: none. Review: approved (round 1).
 
 ## How to verify
 
+- Whole phase (with `ANDROID_HOME` or `local.properties`): `./gradlew tasks --all`; `./gradlew :androidApp:assembleDebug :androidApp:bundleRelease testAndroidHostTest` (2042 tests); `scripts/lint.sh`; `scripts/coverage.sh` (`coverage: 54`); R3's `find` prints nothing; CI green on PR #255. Deferred (needs Xcode): build the `iosApp` scheme, `./gradlew :shared:iosSimulatorArm64Test`.
 - Task 16 (run with `ANDROID_HOME=/Users/donaldisoe/Library/Android/sdk`): `./gradlew tasks --all`; `./gradlew :androidApp:assembleDebug :androidApp:bundleRelease testAndroidHostTest`; `scripts/lint.sh`; `aapt2 dump badging androidApp/build/outputs/apk/debug/androidApp-debug.apk` (package `ke.kotlinke.android254`, versionName `0.1.0`); run `./gradlew :androidApp:assembleDebug` twice and see "Configuration cache entry reused"; `android preview list androidApp` prints "Resolved Gradle project ':androidApp'". Test-results XML sums to 2042. Deferred (needs Xcode): build the `iosApp` scheme in Xcode, `./gradlew :shared:iosSimulatorArm64Test`, `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64`.
 - Task 15: `grep -rn '\./kotlin\|module\.yaml\|project\.yaml\|Kotlin Toolchain' README.md CONTRIBUTING.md docs .claude core --include=*.md` finds only historical entries.
 - Task 14: `grep -rn '\./kotlin\|build/tasks' .github` finds nothing; `actionlint .github/workflows/*.yml` passes. CI itself runs on the phase PR.
