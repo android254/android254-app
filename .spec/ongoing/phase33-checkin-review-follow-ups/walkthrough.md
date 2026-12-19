@@ -2,9 +2,9 @@
 
 ## Current state
 
-- Done: tasks 1, 2, 3 (PR 1, ready to open; `backend-issue.md` still needs filing), tasks 4, 5 (16dp event-day section gap), task 6 (temporary logging) and task 8 (40 launches, not reproducible; closed by the maintainer on 2026-12-19).
-- Next: task 9, reduced to removing task 6's `OfflineNoteScroll` logging (no fix, since there's no cause). Then task 7 (device check, needs the maintainer), whose five offline launches per theme and font act as the regression check for the hidden note.
-- Branch `fix/checkin-review-follow-ups`, not pushed.
+- Done: tasks 1–6, 8 and 9. Task 8 didn't reproduce the hidden offline note in 40 launches, and the maintainer closed it on 2026-12-19. Task 9 only removed the logging, so `feature/home` is back to its task 5 state.
+- Next: task 7 (device check), which **needs the maintainer**: Ticket screen shots on the Fold's outer screen and a phone where the footer wraps (light/dark, font 1.0/2.0), event-day Home shots, and five offline launches per theme and font as the regression check for the hidden note.
+- PR 1 (tasks 1–3) is ready to open; `backend-issue.md` still needs filing. Branch `fix/checkin-review-follow-ups`, not pushed.
 - Known environment: the Fold needs `screencap -d 4619827677550801153` (outer screen). Offline runs need USB. Airplane mode leaves Wi-Fi on, so run `svc wifi disable`. macOS has no `timeout`. iOS can't be built here.
 
 ## How to verify
@@ -16,6 +16,7 @@
 - Task 3: read `docs/api/contract.md` (People `isOrganiser`, `PUT /v1/me`, Attendance check-in `FORBIDDEN`, 2026-12-17 changelog) and `backend-issue.md`.
 - Task 6: `./kotlin build -m androidApp -p android`, `./kotlin test -m home-impl -p android` (70 tests), `scripts/lint.sh`; on a device, `adb logcat | grep OfflineNoteScroll` shows the scroll offset, content start and the note's position.
 - Task 8: `design.md` "The offline note must not open out of sight" gives both reproduction rounds and the outcome.
+- Task 9: `git diff ae7a39a -- feature/home` is empty and `grep -rn OfflineNoteScroll --include=*.kt .` finds nothing; `./kotlin test -m home-impl -p android` (70 tests).
 - Task 2: `./kotlin test -p android` (373 tests); `grep -rn "Member(" --include=*.kt` shows `isOrganiser` passed at every call site.
 
 ## Changes by task
@@ -62,6 +63,11 @@
 - Round 2: 20 launches going offline 0, 0.5, 1, 2 and 4 s after launch. This caught the note being inserted above online content, and the offline flag flickering in the 2 s launches. The scroll still stayed 0 and the note stayed in full.
 - The phone was restored after each round and checked over adb (night mode yes, font 1.0, airplane off, Wi-Fi on, DND off, stay-awake 7).
 - The maintainer closed it as not reproducible. Commit message changed from "record why the offline note opens out of sight" to match, since no cause was found.
+
+### Task 9: Fix the offline note's cause (reduced: remove the logging)
+- Reduced by the maintainer's decision: no cause was found (task 8), so there's no fix and no new test.
+- `HomeContent.kt` and `HomeEventDayBody.kt` restored to their pre-task-6 content; no `OfflineNoteScroll` left. Home-impl tests (70), androidApp build and lint pass.
+- Commit message changed from "fix(home): keep the offline note in view…" to match what the change does.
 
 ## Deviations from spec
 

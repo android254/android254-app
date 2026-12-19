@@ -113,11 +113,11 @@ Run in the main session, not by the implementer. The maintainer's help is needed
 **Files:** `feature/home/home-impl/src/home/HomeContent.kt`, `feature/home/home-impl/src/home/HomeEventDayBody.kt`, and whatever task 8's cause points to
 **Skill:** superpowers:systematic-debugging
 
-- [ ] Remove all of task 6's `OfflineNoteScroll` logging.
-- [ ] Fix the cause recorded in `design.md` "The offline note must not open out of sight", so that when the note appears while the member is at (or near) the top, Home shows it in full. A member who has scrolled down the page, by any input (touch, wheel, keyboard, accessibility), isn't moved.
-- [ ] Test: if the fix includes logic outside Compose, unit-test that function's result in `feature/home/home-impl/test/` (kotlin.test, hand-written fakes), including the case task 8 caught. Compose UI tests aren't available under Amper, so task 7 checks the visible result on the device.
-- [ ] Check: `./kotlin test -m home-impl -p android` (70 tests plus any new ones), `./kotlin build -m androidApp -p android`; `scripts/lint.sh --format` then `scripts/lint.sh`; look at the offline previews.
-- [ ] Commit: `fix(home): keep the offline note in view when Home opens offline`
+- [x] Remove all of task 6's `OfflineNoteScroll` logging.
+- [x] Fix the cause recorded in `design.md` "The offline note must not open out of sight", so that when the note appears while the member is at (or near) the top, Home shows it in full. A member who has scrolled down the page, by any input (touch, wheel, keyboard, accessibility), isn't moved.
+- [x] Test: if the fix includes logic outside Compose, unit-test that function's result in `feature/home/home-impl/test/` (kotlin.test, hand-written fakes), including the case task 8 caught. Compose UI tests aren't available under Amper, so task 7 checks the visible result on the device.
+- [x] Check: `./kotlin test -m home-impl -p android` (70 tests plus any new ones), `./kotlin build -m androidApp -p android`; `scripts/lint.sh --format` then `scripts/lint.sh`; look at the offline previews.
+- [x] Commit: `fix(home): keep the offline note in view when Home opens offline`
 
 ### Task 7: Device check
 **Serves:** R1, R2, R5, R6, NF1
