@@ -50,13 +50,13 @@ All work stays on branch `chore/gradle-migration` and goes out as one PR (`Close
 **Serves:** R2, R5
 **Files:** `build-logic/convention/src/main/kotlin/`, `build-logic/convention/build.gradle.kts`
 
-- [ ] `android254.koin` (`KoinConventionPlugin`) applies the Koin compiler plugin, sets its `moduleId` option to `project.path`, and adds `koin-core` to `commonMain`.
-- [ ] `android254.room` (`RoomConventionPlugin`) applies `ksp` and `room`, sets `room { schemaDirectory("$projectDir/schemas") }`, adds `room-runtime` and `sqlite-bundled` to `commonMain`, and adds `room-compiler` to `kspAndroid`, `kspIosArm64` and `kspIosSimulatorArm64`.
-- [ ] `android254.feature.api` applies `kmp.library` and `kotlin.serialization` and adds `project(":core:navigation")` to `commonMain`.
-- [ ] `android254.feature.impl` applies `kmp.library`, `kmp.compose` and `koin`; adds `:core:ui`, `:core:domain`, `:core:navigation`, `:core:platform` and the `koin-compose` and `lifecycle-compose` bundles to `commonMain`; and adds `:core:testing` and the `test-common` bundle to `commonTest`.
-- [ ] `android254.android.application` applies `android-application`, `kotlin-android` (or the Kotlin plugin AGP needs), `compose-compiler` and `compose-multiplatform`, sets compileSdk, targetSdk, minSdk 26, the JVM toolchain, and enables R8 for `release` with `proguard-rules.pro`. applicationId and version stay in `androidApp`'s own build file.
-- [ ] Register all five IDs. Check: `./gradlew -p build-logic build` passes.
-- [ ] Commit: `chore(build): add Koin, Room, feature and application convention plugins`
+- [x] `android254.koin` (`KoinConventionPlugin`) applies the Koin compiler plugin, sets its `moduleId` option to `project.path`, and adds `koin-core` to `commonMain`.
+- [x] `android254.room` (`RoomConventionPlugin`) applies `ksp` and `room`, sets `room { schemaDirectory("$projectDir/schemas") }`, adds `room-runtime` and `sqlite-bundled` to `commonMain`, and adds `room-compiler` to `kspAndroid`, `kspIosArm64` and `kspIosSimulatorArm64`.
+- [x] `android254.feature.api` applies `kmp.library` and `kotlin.serialization` and adds `project(":core:navigation")` to `commonMain`.
+- [x] `android254.feature.impl` applies `kmp.library`, `kmp.compose` and `koin`; adds `:core:ui`, `:core:domain`, `:core:navigation`, `:core:platform` and the `koin-compose` and `lifecycle-compose` bundles to `commonMain`; and adds `:core:testing` and the `test-common` bundle to `commonTest`.
+- [x] `android254.android.application` applies `android-application`, `kotlin-android` (or the Kotlin plugin AGP needs), `compose-compiler` and `compose-multiplatform`, sets compileSdk, targetSdk, minSdk 26, the JVM toolchain, and enables R8 for `release` with `proguard-rules.pro`. applicationId and version stay in `androidApp`'s own build file.
+- [x] Register all five IDs. Check: `./gradlew -p build-logic build` passes.
+- [x] Commit: `chore(build): add Koin, Room, feature and application convention plugins`
 
 ### Task 4: Move every module to the standard layout
 **Serves:** R3

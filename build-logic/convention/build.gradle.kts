@@ -34,5 +34,25 @@ gradlePlugin {
             id = "android254.kotlin.serialization"
             implementationClass = "KotlinSerializationConventionPlugin"
         }
+        register("koin") {
+            id = "android254.koin"
+            implementationClass = "KoinConventionPlugin"
+        }
+        register("room") {
+            id = "android254.room"
+            implementationClass = "RoomConventionPlugin"
+        }
+        register("featureApi") {
+            id = "android254.feature.api"
+            implementationClass = "FeatureApiConventionPlugin"
+        }
+        register("featureImpl") {
+            id = "android254.feature.impl"
+            implementationClass = "FeatureImplConventionPlugin"
+        }
+        register("androidApplication") {
+            id = "android254.android.application"
+            implementationClass = "AndroidApplicationConventionPlugin"
+        }
     }
 }
