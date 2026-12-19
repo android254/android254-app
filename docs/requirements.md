@@ -377,7 +377,7 @@ What the app does today. This file describes current behaviour and is updated as
 - Only one sync runs at a time. A sync runs on app start and every 6 hours, and only while a network is available. A failed sync is retried by WorkManager.
 - An unsynced write is re-sent while a network is available, at WorkManager's minimum periodic interval. A transient failure leaves the row unsynced for the next run. A permanent failure stops retrying and reaches the feature's `onNeedsAttention`.
 - Background work runs only when `BackendConfig.BACKGROUND_WORK_ENABLED` is true. It is Android only, and iOS has no background work.
-- The Android app's minimum API level is 26 (Android 8.0), set by `minSdk` in `androidApp/module.yaml`.
+- The Android app's minimum API level is 26 (Android 8.0), set by `minSdk` in `androidApp/build.gradle.kts`.
 - `Android254Application` starts Sentry, then PostHog, then Koin, then background work, once per process and before any activity. `Application.onCreate` doesn't build the HTTP client or repositories.
 - The merged manifest has no `SCHEDULE_EXACT_ALARM`.
 - `SyncWorker` tracks `sync_started` and `sync_finished` with a `success` property. Neither holds personal data.

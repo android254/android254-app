@@ -2,16 +2,17 @@
 
 ## Current state
 
-- Done: tasks 1–13. Amper is gone; every Gradle module builds; `./gradlew testAndroidHostTest` runs 2041 tests (= Amper baseline); `:androidApp:assembleDebug` passes on AGP 9.5.1; iOS app is `iosApp/iosApp.xcodeproj`; coverage on Kover (54%, same as the last JaCoCo badge); scripts and CI workflows use Gradle commands and `androidApp/src/main/assets/`.
-- Builds need `ANDROID_HOME=/Users/donaldisoe/Library/Android/sdk` (this worktree has no `local.properties`, now gitignored).
+- Done: tasks 1–15. Amper is gone; every Gradle module builds; `./gradlew testAndroidHostTest` runs 2041 tests (= Amper baseline); `:androidApp:assembleDebug` passes on AGP 9.5.1; iOS app is `iosApp/iosApp.xcodeproj`; Kover 54% (same as JaCoCo); scripts, CI workflows, docs and skills use Gradle.
+- Builds need `local.properties` with `sdk.dir` or `ANDROID_HOME=/Users/donaldisoe/Library/Android/sdk`.
 - Versions: Kotlin 2.4.20, Compose Multiplatform 1.12.1, material3 1.12.0-alpha03, KSP 2.3.12, AGP 9.5.1, hot-reload runtime 1.2.0, JDK 25 toolchain, `build-logic` on 21, compileSdk/targetSdk 37, minSdk 26, Kover 0.9.11.
 - Robolectric 4.16.1 tops out at SDK 36: Robolectric tests are pinned with `@Config(sdk = [36])`.
 - Deferred (no Xcode): building `iosApp.xcodeproj`, `./gradlew :shared:iosSimulatorArm64Test`.
-- Open: release build and `bundleRelease` (R8) not run yet (task 16). Task 15: architecture.md's api-module rule must mention `core/domain` (task 8); README key setup (Jeremy's staging-keys steps) must use the new asset path and drop the `build/tasks/_androidApp_buildAndroidDebug` step.
-- Next: task 15 (docs and skills), then task 16 (final checks, PR, CI).
+- Open for task 16: `./gradlew tasks --all` fails in `generateDebugComposePreviewRunfiles` (says `isIncludeAndroidResources` is false), likely related to NF3; release build and `bundleRelease` (R8) not run yet; CI only runs on the PR.
+- Next: task 16 (final checks).
 
 ## How to verify
 
+- Task 15: `grep -rn '\./kotlin\|module\.yaml\|project\.yaml\|Kotlin Toolchain' README.md CONTRIBUTING.md docs .claude core --include=*.md` finds only historical entries.
 - Task 14: `grep -rn '\./kotlin\|build/tasks' .github` finds nothing; `actionlint .github/workflows/*.yml` passes. CI itself runs on the phase PR.
 - Task 13: `scripts/coverage.sh` prints `coverage: 54`; `bash -n scripts/*.sh` passes; `grep -rn '\./kotlin\|build/tasks\|androidApp/assets' scripts` finds nothing.
 - Task 12: R3's `find` prints nothing; `./gradlew :androidApp:assembleDebug` passes.
@@ -115,6 +116,13 @@
 - `ci.yml`: `./gradlew testAndroidHostTest` and `:androidApp:assembleDebug`; lint job unchanged. `release.yml`: `:androidApp:bundleRelease` in both build steps, AAB at `androidApp/build/outputs/bundle/release/*.aab`; order and secrets unchanged. Amper caches and the 25-minute retry wrapper removed; Robolectric cache key hashes `gradle/libs.versions.toml`.
 - Also updated `.github/PULL_REQUEST_TEMPLATE.md` (`./gradlew :androidApp:assembleDebug && ./gradlew testAndroidHostTest`) and a stale "toolchain's cache" comment in `coverage.yml`.
 - Reviewer NOTE: SDK and JDK setup repeat in four workflows; a composite action could dedupe later. Not run on CI yet (task 16).
+
+### Task 15: Docs and skills
+- `docs/architecture.md`: Stack, source sets, build and test commands, the Koin `moduleId` note, the api-module row (now lists `core/domain`, compose-runtime, coroutines), the Robolectric `@Config(sdk = [36])` pin, and a 2026-12-19 Decision for the move. Coverage, Compose UI tests on hold, Firebase-in-code and `moduleId` Decisions marked "superseded in part by the Gradle move" without rewriting them. The phase 6 spike section is labelled historical.
+- `README.md`: Gradle project structure and getting started; key setup with the staging env file (`~/.config/android254/staging-app.env`, `set -a; . …; set +a`, `scripts/supabase-key.sh`, `scripts/firebase-key.sh`), files in `androidApp/src/main/assets/` and `iosApp/iosApp/`, rebuild with `./gradlew :androidApp:assembleDebug` (`./gradlew clean` if stale), no `build/tasks` step; `local.properties`/`ANDROID_HOME` for fresh checkouts (also in CONTRIBUTING and architecture).
+- Also updated CONTRIBUTING, preferences (Quiet builds, Narrowest command), screenshots, roadmap, track-1 journey, requirements (`module.yaml` → `build.gradle.kts` wording), five `core/*/README.md`, and the `run-on-device` (`ANDROID_SERIAL=<serial> ./gradlew :androidApp:installDebug` + `adb shell am start`) and `device-screenshots` skills.
+- Fix round: a find-and-replace had broken one path in architecture.md (`shared/src/androidHostTest/kotlin`); no other broken paths.
+- Reviewer NOTE: `./gradlew tasks --all` fails in `generateDebugComposePreviewRunfiles` (`isIncludeAndroidResources` false); named tasks resolve with `--dry-run`. For task 16.
 
 ## Deviations from spec
 

@@ -6,11 +6,10 @@ Packages: `theme`, `preview` and `components`, all under `ke.kotlinke.android254
 
 ## Depending on core/ui
 
-A feature module depends on `core/ui` the same way it depends on `core/domain` and `core/platform`. Add it to the `dependencies` list of the module's `module.yaml`:
+A feature module depends on `core/ui` the same way it depends on `core/domain` and `core/platform`. Add it to `commonMain.dependencies` in the module's `build.gradle.kts`:
 
-```yaml
-dependencies:
-  - //core/ui
+```kotlin
+implementation(project(":core:ui"))
 ```
 
 Features depend only on `core/domain`, `core/ui` and `core/platform`, never on each other (see `docs/architecture.md`).

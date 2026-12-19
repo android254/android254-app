@@ -22,7 +22,7 @@ For what tends to go wrong on a real phone, and why, see the article [Screenshot
 The script never builds or installs the app. Install the app first:
 
 ```bash
-./kotlin run -m androidApp -p android -d <serial>
+ANDROID_SERIAL=<serial> ./gradlew :androidApp:installDebug
 ```
 
 ### Run the script

@@ -6,7 +6,7 @@ Packages, all under `ke.kotlinke.android254.core.domain`: `ids`, `time`, `money`
 
 ## Dependency rule
 
-`core/domain` depends only on `kotlinx-datetime`, `kotlinx-coroutines-core` and `paging-common` (declared in `module.yaml`). Paging is used only for the `PagingData` type in paged reads. No Compose, Ktor, Room or serialization, and no network or storage code. Features and the data layer depend on it, never the other way round.
+`core/domain` depends only on `kotlinx-datetime`, `kotlinx-coroutines-core` and `paging-common` (declared in `build.gradle.kts`). Paging is used only for the `PagingData` type in paged reads. No Compose, Ktor, Room or serialization, and no network or storage code. Features and the data layer depend on it, never the other way round.
 
 ## Adding a model
 

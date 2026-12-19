@@ -158,11 +158,11 @@ All work stays on branch `chore/gradle-migration` and goes out as one PR (`Close
 **Serves:** R8
 **Files:** `docs/architecture.md`, `README.md`, `CONTRIBUTING.md`, `docs/preferences.md`, `docs/screenshots.md`, `docs/roadmap.md`, `docs/track-1-member-journey.md`, `core/*/README.md`, `.claude/skills/run-on-device/SKILL.md`, `.claude/skills/device-screenshots/SKILL.md`
 
-- [ ] `docs/architecture.md`: Stack row "Build" → Gradle with `build-logic` conventions and the catalog at `gradle/libs.versions.toml`; the Source sets paragraph → the standard layout; Build and test commands → `./gradlew` equivalents (`testAndroidHostTest`, `:<path>:testAndroidHostTest`, `:androidApp:installDebug`); the Koin `moduleId` note → set by `android254.koin`. Add a Decision dated 2026-12-19: moved from Amper to Gradle, with the reasons from #248 and the tradeoffs from this phase's `design.md`. Mark the coverage, Compose UI tests on hold and Firebase-in-code Decisions as "superseded in part by the Gradle move" without rewriting them.
-- [ ] `docs/preferences.md` → "Quiet builds" and "Narrowest command": `./gradlew` instead of `./kotlin`, e.g. `./gradlew :core:domain:testAndroidHostTest`.
-- [ ] Replace `./kotlin` commands and Amper file names in the other listed files. In `run-on-device`, `./kotlin run -m androidApp -d <serial>` becomes `./gradlew :androidApp:installDebug` with `ANDROID_SERIAL=<serial>` plus an `adb shell am start` line; keep the skill's rules about the backend files and update their paths.
-- [ ] Check: R8's `grep` finds only historical Decision entries.
-- [ ] Commit: `docs: describe the Gradle build`
+- [x] `docs/architecture.md`: Stack row "Build" → Gradle with `build-logic` conventions and the catalog at `gradle/libs.versions.toml`; the Source sets paragraph → the standard layout; Build and test commands → `./gradlew` equivalents (`testAndroidHostTest`, `:<path>:testAndroidHostTest`, `:androidApp:installDebug`); the Koin `moduleId` note → set by `android254.koin`. Add a Decision dated 2026-12-19: moved from Amper to Gradle, with the reasons from #248 and the tradeoffs from this phase's `design.md`. Mark the coverage, Compose UI tests on hold and Firebase-in-code Decisions as "superseded in part by the Gradle move" without rewriting them.
+- [x] `docs/preferences.md` → "Quiet builds" and "Narrowest command": `./gradlew` instead of `./kotlin`, e.g. `./gradlew :core:domain:testAndroidHostTest`.
+- [x] Replace `./kotlin` commands and Amper file names in the other listed files. In `run-on-device`, `./kotlin run -m androidApp -d <serial>` becomes `./gradlew :androidApp:installDebug` with `ANDROID_SERIAL=<serial>` plus an `adb shell am start` line; keep the skill's rules about the backend files and update their paths.
+- [x] Check: R8's `grep` finds only historical Decision entries.
+- [x] Commit: `docs: describe the Gradle build`
 
 ### Task 16: Final checks
 **Serves:** R1–R8, NF1, NF3
