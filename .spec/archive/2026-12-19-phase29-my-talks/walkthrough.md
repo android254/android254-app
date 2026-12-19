@@ -2,17 +2,23 @@
 
 ## Current state
 
-- Done: all 16 tasks. Screenshot flows pass on the Pixel Fold, folded and unfolded.
-- Next: `/donatello:phase-review`, then `/donatello:phase-archive`. Open a PR with the contact sheets.
-- Still to check by eye: Edit talk previews against Figma (task 14, incl. "Back" on later steps).
-- Turn limits: Sonnet runs out of turns on screen tasks; give UI tasks a ~12-turn code budget, run Check and lint in
-  the foreground, report what's left. Start ViewModel/data tasks on Sonnet.
-- Always include `--include-module=shared` when a task adds a navigation entry.
-- To check by eye: Edit talk previews (task 14, incl. "Back" on later steps), Your talk previews (task 12), `StatusTimelinePreview`, TalkBack on topic chips.
-- Known: always pass `-p android` (no Xcode). Agents can't render previews; Figma comparisons are for a person.
-  Run `./kotlin build -p android` when a shared model changes (Profile reads talk statuses).
+- Shipped (PR #251, 2026-12-19): My talks (grouped list, Start a new talk), Your talk (status badge, notes, actions,
+  progress timeline via the new `core/ui` `StatusTimeline`), Edit talk with a discard dialog until the call closes,
+  `saveChanges` / `discardChange` / `reuseAsDraft`, the new status shape with `editedAt` and slot, Home and Profile
+  (signed-in) entry points, Koin `verify()` in `shared/test@android`, and the `my-talks` Maestro flow.
+- Not reviewed with `/donatello:phase-review`; archived anyway.
+- Open: Figma comparisons of the previews (tasks 5, 9, 12, 14, incl. "Back" on later Edit talk steps) and TalkBack on
+  Your talk's topic chips. A new submission's timeline showed "Submitted Sat, 31 Oct" in demo mode, not today.
+- Open: the `PUT` edit of a `SUBMITTED` talk is Pending in the contract (backend to confirm). View session opens the
+  event, not the session, until a follow-up uses `slot.sessionId`.
+- Carried over: none.
 
 ## How to verify
+
+Whole phase: `./kotlin build -p android`, `./kotlin test -p android` and `scripts/lint.sh`; then
+`scripts/screenshots.sh -d <serial> --flow my-talks --flow submit-talk --flow panel-talk --flow panel-invite` (folded
+and unfolded on a foldable) and, on a device, Home → My talks → a submitted talk → Edit talk → change the title → Back
+(discard dialog) → Save changes (toast, Your talk shows the edit). Per task:
 
 - Task 1: `./kotlin test -p android --include-module=domain --include-module=network --include-module=local
   --include-module=data --include-module=testing --include-module=talks-impl`; `scripts/lint.sh`.
