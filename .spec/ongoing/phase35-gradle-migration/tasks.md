@@ -122,11 +122,11 @@ All work stays on branch `chore/gradle-migration` and goes out as one PR (`Close
 **Serves:** R6, NF2
 **Files:** `iosApp/`, `shared/src/iosMain/kotlin/`
 
-- [ ] `git mv iosApp/src/ViewController.kt shared/src/iosMain/kotlin/ViewController.kt` (keep its package and function name).
-- [ ] Replace `iosApp/module.xcodeproj` with `iosApp/iosApp.xcodeproj`: one app target `iosApp` with `iosApp.swift`, `Info.plist`, `Assets.xcassets` (moved with `git mv` from `iosApp/src/` to `iosApp/iosApp/`) and the gitignored `iosApp/iosApp/supabase.properties` as a bundle resource; a "Compile Kotlin framework" run-script phase before Compile Sources running `cd "$SRCROOT/.." && ./gradlew :shared:embedAndSignAppleFrameworkForXcode`; `FRAMEWORK_SEARCH_PATHS` set to `$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)`; `OTHER_LDFLAGS` with `-framework Shared`; and Sentry Cocoa 9.29.2 (`https://github.com/getsentry/sentry-cocoa.git`, product `Sentry`) as a Swift package. Use the bundle ID from the current Xcode project.
-- [ ] Update `iosApp.swift` to `import Shared`, and update `scripts/supabase-key.sh`'s iOS path to `iosApp/iosApp/supabase.properties`. Update the iOS lines in `.gitignore` (drop `module.xcodeproj` and `KotlinMultiplatformLinkedPackage` entries, add `iosApp/iosApp.xcodeproj/xcuserdata`).
-- [ ] Check: `./gradlew :shared:tasks --all | grep linkDebugFrameworkIosSimulatorArm64` prints the task. Log the Xcode build and `./gradlew :shared:iosSimulatorArm64Test` as deferred in the walkthrough.
-- [ ] Commit: `chore(ios): build the iOS app from the shared framework with Gradle`
+- [x] `git mv iosApp/src/ViewController.kt shared/src/iosMain/kotlin/ViewController.kt` (keep its package and function name).
+- [x] Replace `iosApp/module.xcodeproj` with `iosApp/iosApp.xcodeproj`: one app target `iosApp` with `iosApp.swift`, `Info.plist`, `Assets.xcassets` (moved with `git mv` from `iosApp/src/` to `iosApp/iosApp/`) and the gitignored `iosApp/iosApp/supabase.properties` as a bundle resource; a "Compile Kotlin framework" run-script phase before Compile Sources running `cd "$SRCROOT/.." && ./gradlew :shared:embedAndSignAppleFrameworkForXcode`; `FRAMEWORK_SEARCH_PATHS` set to `$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)`; `OTHER_LDFLAGS` with `-framework Shared`; and Sentry Cocoa 9.29.2 (`https://github.com/getsentry/sentry-cocoa.git`, product `Sentry`) as a Swift package. Use the bundle ID from the current Xcode project.
+- [x] Update `iosApp.swift` to `import Shared`, and update `scripts/supabase-key.sh`'s iOS path to `iosApp/iosApp/supabase.properties`. Update the iOS lines in `.gitignore` (drop `module.xcodeproj` and `KotlinMultiplatformLinkedPackage` entries, add `iosApp/iosApp.xcodeproj/xcuserdata`).
+- [x] Check: `./gradlew :shared:tasks --all | grep linkDebugFrameworkIosSimulatorArm64` prints the task. Log the Xcode build and `./gradlew :shared:iosSimulatorArm64Test` as deferred in the walkthrough.
+- [x] Commit: `chore(ios): build the iOS app from the shared framework with Gradle`
 
 ### Task 12: Remove Amper
 **Serves:** R3

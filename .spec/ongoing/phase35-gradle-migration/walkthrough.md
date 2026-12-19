@@ -2,16 +2,17 @@
 
 ## Current state
 
-- Done: tasks 1–10. Every Gradle module builds; `./gradlew testAndroidHostTest` runs 2041 tests (= Amper baseline), all passing; `:androidApp:assembleDebug` passes on AGP 9.5.1.
+- Done: tasks 1–11. Every Gradle module builds; `./gradlew testAndroidHostTest` runs 2041 tests (= Amper baseline); `:androidApp:assembleDebug` passes on AGP 9.5.1; iOS app is an Xcode project (`iosApp/iosApp.xcodeproj`) building the `Shared` framework through Gradle.
 - Builds need `ANDROID_HOME=/Users/donaldisoe/Library/Android/sdk` (this worktree has no `local.properties`).
-- Versions: Kotlin 2.4.20, Compose Multiplatform 1.12.1, material3 1.12.0-alpha03, KSP 2.3.12, AGP 9.5.1, hot-reload runtime 1.2.0, JDK 25 toolchain for modules, `build-logic` on 21, compileSdk/targetSdk 37 (Amper also used 37), minSdk 26.
+- Versions: Kotlin 2.4.20, Compose Multiplatform 1.12.1, material3 1.12.0-alpha03, KSP 2.3.12, AGP 9.5.1, hot-reload runtime 1.2.0, JDK 25 toolchain, `build-logic` on 21, compileSdk/targetSdk 37, minSdk 26.
 - Robolectric 4.16.1 tops out at SDK 36: Robolectric tests are pinned with `@Config(sdk = [36])`.
-- Gradle `implementation` doesn't expose what Amper exposed transitively: modules list such libraries themselves.
+- Deferred (no Xcode): opening and building `iosApp.xcodeproj`, `./gradlew :shared:iosSimulatorArm64Test`. `:shared:compileKotlinIosSimulatorArm64` passes.
 - Open: release build and `bundleRelease` (R8) not run yet (task 16). Task 15: architecture.md's api-module rule must mention `core/domain` (task 8).
-- The Amper build is broken until task 12, on purpose. Next: task 11 (iOS app on Gradle; Xcode builds deferred).
+- Next: task 12 (remove Amper). `iosApp/module.yaml` is already gone.
 
 ## How to verify
 
+- Task 11: `plutil -lint iosApp/iosApp.xcodeproj/project.pbxproj` OK; `./gradlew :shared:tasks --all | grep linkDebugFrameworkIosSimulatorArm64`. Deferred (needs Xcode): build the `iosApp` scheme in Xcode, and `./gradlew :shared:iosSimulatorArm64Test`.
 - Task 10: `ANDROID_HOME=… ./gradlew testAndroidHostTest :androidApp:assembleDebug` passes; test-results XML sums to 2041 tests (baseline 2041). `aapt2 dump badging androidApp/build/outputs/apk/debug/androidApp-debug.apk` shows the package, versions and SDKs.
 - Task 9: the five impl modules' `testAndroidHostTest` pass (282 tests).
 - Task 8: `ANDROID_HOME=… ./gradlew :feature:events:events-impl:testAndroidHostTest :feature:home:home-impl:testAndroidHostTest :feature:jobs:jobs-impl:testAndroidHostTest :feature:community:community-impl:testAndroidHostTest` passes (274 tests).
@@ -87,6 +88,14 @@
 - Catalog: `compose-hot-reload-runtime-api` 1.2.0 (the version Amper resolved). `shared` lists `coil-compose` itself.
 - `@Config(sdk = [36])` added to five `shared` Robolectric tests.
 - Reviewer NOTE: Compose UI tooling sits in `androidApp` (debug) and in `shared`'s androidMain via `kmp.compose`; check previews in `shared` still render later. `:shared:tasks --all` lists `linkDebugFrameworkIosSimulatorArm64`.
+
+### Task 11: iOS app on Gradle
+- `ViewController.kt` → `shared/src/iosMain/kotlin/`; `iosApp.swift`, `Info.plist`, `Assets.xcassets` → `iosApp/iosApp/`; `iosApp.swift` imports `Shared`.
+- Hand-written `iosApp/iosApp.xcodeproj` (plutil-lint clean) with a shared `iosApp` scheme: bundle ID `ke.kotlinke.android254.Android254` (as before), "Compile Kotlin framework" phase running `:shared:embedAndSignAppleFrameworkForXcode`, `FRAMEWORK_SEARCH_PATHS`, `-framework Shared`, Sentry Cocoa 9.29.2 (exact) as a Swift package.
+- Fix round: `supabase.properties` is no longer a required resource; a "Copy supabase.properties" phase copies it only when present (it was optional under Amper).
+- coil-network-ktor3 and ktor-client-darwin reach the framework through `core:platform` and `core:network`.
+- Deleted `iosApp/module.xcodeproj` and `iosApp/module.yaml`; `scripts/supabase-key.sh` and README point at `iosApp/iosApp/supabase.properties`; `.gitignore` updated.
+- Reviewer NOTE: check the copy phase's "runs every build" setting (`alwaysOutOfDate = 1`) when Xcode is back.
 
 ## Deviations from spec
 

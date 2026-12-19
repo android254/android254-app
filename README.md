@@ -485,7 +485,7 @@ scripts/firebase-key.sh       # FIREBASE_APPLICATION_ID, FIREBASE_API_KEY, FIREB
 
 To use your local stack instead, pass its URL and publishable key to `scripts/supabase-key.sh`. Run either script with no values to delete its files.
 
-- The scripts write `supabase.properties` and `firebase.properties` into `androidApp/assets/`, and `supabase.properties` into `iosApp/src/`. All are gitignored, and they apply to debug and release builds.
+- The scripts write `supabase.properties` and `firebase.properties` into `androidApp/assets/`, and `supabase.properties` into `iosApp/iosApp/`. All are gitignored, and they apply to debug and release builds.
 - **Clear the app's data after switching.** The saved session and cache belong to the other backend.
 - The release workflow writes the production values from GitHub secrets and checks the finished bundle.
 
