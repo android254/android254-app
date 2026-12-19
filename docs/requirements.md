@@ -90,7 +90,7 @@ What the app does today. This file describes current behaviour and is updated as
 ### Lists
 - `SectionHeader`: an optional mono overline, a title, and at most one action.
 - `ListItem`: one to three lines (an optional overline, the headline, and supporting text), a `ListItemIcon` or `Avatar` leading, and optional trailing content. The whole row is the tap target and is at least 48dp tall. An optional `status` slot sits above the headline.
-- `SettingsRow`: Switch, Chevron, Value, External, Destructive and Action trailing. A Switch row toggles as one switch, and on an Action row only the button acts.
+- `SettingsRow`: Switch, None, Chevron, Value, External, Destructive and Action trailing. A Switch row toggles as one switch, and on an Action row only the button acts.
 
 ### Cards
 - `Android254Card` follows the README card recipe (surfaceCard fill, 1dp outlineVariant stroke, 24dp shape, 16dp padding, elevation 1 in light theme, the whole card as the tap target, at most 560dp wide). It can be static or clickable.
@@ -135,7 +135,7 @@ What the app does today. This file describes current behaviour and is updated as
 - `StepProgressHeader(step, total, label)`: a "STEP 2 OF 4 · CONTENT" label and a bar that animates to `step / total`. TalkBack reads "Step 2 of 4, Content".
 - `BottomActionBar`: an Outlined secondary and a Filled primary with a trailing arrow, or a single-action overload whose primary (Filled or Outlined, optional icon) fills the bar. It honours the navigation-bar inset.
 - `SelectableCard(selected, title, description, trailingBadge, onClick)`: a radio card, read by TalkBack as a radio button with its selected state.
-- `ConfirmDialog(title, body, confirmLabel, dismissLabel, destructive)`: a destructive confirm uses the error colour.
+- `ConfirmDialog(title, body, confirmLabel, dismissLabel, destructive)`: a destructive confirm uses the error colour. The buttons stack when they don't fit on one line.
 - `WideLayout` is Compact below 600dp, Medium from 600dp and Expanded from 840dp, from `rememberWideLayout()` (the window width). `sideMargin()` gives each class's margin. A 673dp foldable is Medium.
 
 ### Rules
@@ -184,7 +184,7 @@ What the app does today. This file describes current behaviour and is updated as
 - Community: `Job` (Standard or Featured with a `Sponsor`; a Featured job needs a salary range; `employmentType` FullTime, PartTime, Contract or Internship; an optional `seniority` Junior, Mid, Senior or Lead; `responsibilities` as a title and an optional detail; an optional `companyAbout`), `JobFilters` (including `employmentTypes`), `SalaryRange` (min ≤ max), `Connection`, `ConnectionState`.
 - Talks: `TalkSubmission` (`level` is null until chosen in a draft; status `Draft`, `Submitted`, `Accepted` or `Declined`; `sync` defaults to `Synced`; `format` is `Lightning`, `FullSession`, `Workshop` or `Panel`, with `minutes` 15, 35, 60 and 45; `ownRole` is the submitter's `PanelRole`, default `Panelist`; takeaways are stored in `outline`, one per line; `materialLinks` keeps the slot order slide deck, demo repo, with `""` for a blank slide deck) and `PanelInvite` (`role` `Moderator` or `Panelist`, `expiresAt`; `sync` is `Pending` while queued, `Failed(error)` when rejected, else `Synced`). `PanelInvitation` is the invitee's view: the talk's title, format and topics, who invited, `expiresAt`, the viewer's status and role, and the speakers, submitter first. `SubmissionStart(draft, isReturningSpeaker)`. `CallForSpeakers.closesAt` is 10 Feb 2027 23:59 EAT. `missingFields()` lists what's needed to submit: title, abstract, outline, level, a topic, and for a Panel, 2 to 4 active (Pending or Accepted) invites (`Panelists`) and exactly one moderator among the submitter and those invites (`Moderator`).
 - `Member.firstName` is the first word of the trimmed `displayName`, and `Member.summary()` gives its `MemberSummary`.
-- Notifications: `Notification` with a type and a sealed `target` (`Event`, `Session`, `TalkSubmission`, `Job`, `Member`, `Topic` or `None`).
+- Notifications: `Notification` with a type and a sealed `target` (`Event`, `Session`, `TalkSubmission`, `Job`, `Member`, `Topic` or `None`). Each type belongs to one category: Events, Talks, Mentorship, Content or Community. A type or target the app doesn't know decodes as `General` or `None`.
 - Models hold the related objects a screen shows. IDs remain only for links back to a parent, `Event.chapterId`, `Speaker.memberId` and `NotificationTarget`. No state is expressed as null.
 
 ### Rules
@@ -194,12 +194,13 @@ What the app does today. This file describes current behaviour and is updated as
 - `jobStatus(job, now)`: `Closed` when the job is Closed or `now` is at or after `closesAt`, otherwise `Open`.
 
 ### Repositories
-- `AuthRepository`, `MemberRepository`, `ChapterRepository`, `TopicRepository`, `EventRepository`, `RsvpRepository`, `CheckInRepository`, `JobRepository`, `ConnectionRepository`, `TalkSubmissionRepository` and `NotificationRepository`. Each has an in-memory fake in `core/testing`. Every repository except `AuthRepository` also has a real implementation in `core/data`. The app binds the real member, chapter, topic, event and RSVP repositories, and the fakes for the rest.
+- `AuthRepository`, `MemberRepository`, `ChapterRepository`, `TopicRepository`, `EventRepository`, `RsvpRepository`, `CheckInRepository`, `JobRepository`, `ConnectionRepository`, `TalkSubmissionRepository` and `NotificationRepository`. Each has an in-memory fake in `core/testing`. Every repository except `AuthRepository` also has a real implementation in `core/data`. The app binds the real member, chapter, topic, event, RSVP and notification repositories, and the fakes for the rest.
 - Reads return `Flow`; a read of one item returns `Flow<DomainResult<T>>`, so a missing item is `NotFound`. Writes and `refresh()` are `suspend` and return `DomainResult`.
 - Member search, recent check-ins, jobs, connections, my talk submissions and notifications are paged (`Flow<PagingData<T>>`) and fail through `LoadState.Error(DomainException)`. Chapters, topics, trending topics, an event's sessions, saved job IDs and a chapter's events between two dates (`observeEvents(chapterId, from, to)`) are plain lists.
 - `MemberRepository.observeDirectory(query, tag, openToWork)` pages members other than the viewer, most shared topics first, then by name; an empty query is allowed and a guest fails with `Unauthorized`. `observeSuggestions()` emits up to 10 unconnected members (empty for a guest), `observeTalks(id)` a member's accepted talks newest first, and `requestMentorship(id)` returns `Conflict` when already asked, `Validation` when the member doesn't accept mentees. `ConnectionRepository.observeNetwork()` emits `Network` (counts, connections most shared first, and links between connections who know each other), and `connect(memberId)` returns `Conflict`, `Validation` (own ID), `NotFound` or `Unauthorized`. `Member` and `MemberSummary` carry `tags: List<MemberTag>` in server order, and `Member` carries `acceptsMentees`. These endpoints are Pending in the contract.
 - `JobRepository.observeJobCount(query, filters)` emits the number of jobs matching a search, or null while it's unknown or can't be read. It never fails and works for a guest.
 - `SavedSessionRepository` emits `savedSessionIds`, and `setSaved(id, saved)` returns `DomainResult<Boolean>`. It works for guests and offline, and the app binds the real one.
+- `ThemeRepository` emits `theme` (`System` by default), and `setTheme(theme)` returns `DomainResult<Boolean>`. The whole app follows it at once, including the system bars, and nothing is drawn until the stored value is read.
 - Chapter and topic writes return `DomainResult<Unit>`, and the updated member arrives through `observeMe()`. `updateProfile` takes a `ProfileUpdate`; the topic picker reads the complete `observeMyTopics()`.
 - An online event takes RSVPs but has no ticket or check-in: `observeTicket` emits `NotFound` and `checkIn` fails with `Conflict`. Organiser-only calls fail with `Forbidden`.
 - `PushTokenRegistrar.register(token)` registers this device's push token with the backend (`POST /v1/devices`, a Planned area). It has only a fake.
@@ -247,13 +248,19 @@ What the app does today. This file describes current behaviour and is updated as
 
 ## Profile (`feature/profile`)
 
-- Profile's root is `ProfileKey`. It shows the member's header, season stats, topics, badges, talks, mentorships and account. A guest sees a prompt to sign in with GitHub instead, which returns to the welcome screen.
+- Profile's root is `ProfileKey`. It shows the member's header, season stats, topics, badges, talks, mentorships and account. A guest sees a prompt to sign in with GitHub instead. It links GitHub to the guest's account, so the account keeps its ID and saved sessions, and onboarding follows. If that GitHub account is already a member, the app opens the normal GitHub sign-in and signs in to it. A failure shows "Couldn’t sign you in. Try again."
 - Stats, topic counts and badges come from `GET /v1/me/activity` and are cached. When they can't load and nothing is cached, the screen says so and offers a retry. It never shows a made-up zero.
 - Topics are listed by how often they came up in sessions the member attended. A topic with no count shows no number.
 - "Edit topics" opens a sheet that saves only on "Save topics". A member can create up to 10 topics of their own, 2 to 30 characters each, with no links. A name that already exists picks that topic. Topics a member created don't appear in onboarding, filters or trending.
 - A newly earned badge plays its unlock motion once per member on a device, when it is on screen. Badges a member already had the first time a device loads them don't play it.
 - Edit profile keeps the fields it doesn't show (`bio`, `openToWork`, other links), because `PUT /v1/me` replaces the profile. Leaving with changes asks first.
-- Mentorships and Settings open a "Coming soon" screen until they are built.
+- Mentorships opens a "Coming soon" screen until it is built.
+- Settings (`SettingsKey`) shows Developer network, Theme, Chapter, the GitHub account and the installed version. Each choice opens a sheet.
+- Theme is Light, Dark or System (the default). It applies at once to the whole app, survives a restart, belongs to the device and isn't cleared by signing out.
+- Developer network is "Everyone" or "No one", and is the same setting as "Show me in the developer network" in Edit profile. Changing it keeps every other profile field.
+- Chapter offers city chapters only, and sets the member's home chapter.
+- A change shows "Saving…" until it's saved. A failed change keeps the old value and says what to do. When the account can't load and nothing is cached, Theme still works and the rest offers a retry.
+- "Delete account" asks first, then deletes the account for good and returns to the welcome screen. It clears everything about the member from the device except the theme. It needs a connection and is never queued. A failure changes nothing and says what to do.
 - In a debug build, Profile also links to the debug menu and the panel invite demo.
 
 ## Debug menu (`shared`)
@@ -267,8 +274,8 @@ What the app does today. This file describes current behaviour and is updated as
 - `shared` defines `appModule` (Koin DSL, no annotations) and `initKoin(platformModules)`, which starts Koin once per process with `appModule` then the platform modules (a later binding overrides an earlier one) and is safe to call again.
 - Android calls `initKoinWithPostHog(applicationContext)` or `initKoinWithContext(applicationContext)` in `Android254Application`, and iOS calls `initKoin()` in `viewController()`, before any UI is composed.
 - `appModule` includes `networkModule`, `localModule`, `dataModule` and `platformModule()`, and binds `NetworkConfig` from the `SupabaseConfig` in use.
-- `SupabaseConfig` comes from `supabase.properties` when the app bundles a valid one, in debug and release. Without one, a debug build uses the staging project and a release build uses the placeholder `https://example.supabase.co`, never staging. `BuildFlags.isDebug` decides which, on Android and iOS.
-- The release workflow fails if the Supabase secrets are missing, or if `scripts/check-release-backend.sh` finds that the bundle doesn't point at production.
+- `SupabaseConfig` comes from `supabase.properties` when the app bundles a valid one, in debug and release. Without one, every build uses the placeholder `https://example.supabase.co`, which can't sign in. On Android, `FirebaseConfig` comes from `firebase.properties` the same way, and push is off without it. No backend URL or key is in the code.
+- The release workflow fails if the Supabase or Firebase secrets are missing, or if `scripts/check-release-backend.sh` finds that the bundle doesn't use production's projects.
 - `App()` resolves its dependencies with `koinInject`, not from globals. `appName` ("Android254") is provided as a named `String`.
 - `core/domain` and `core/ui` stay free of Koin.
 - `repositoryModule` in `shared/src/di/RepositoryModule.kt` binds one `FakeSession` and one `FakeConditions`, each of the 11 repository interfaces to its fake with both, one line per repository, and `ConnectivityMonitor` to `DebugConnectivityMonitor` over the platform monitor. That monitor emits `false` while `offline` is on, and the real value otherwise. `appModule` includes it. It also binds `PushTokenRegistrar` to `FakePushTokenRegistrar` and provides `PushTokenRegistration`; the call to `initKoin` that starts Koin launches registration once on a process-wide scope. `MemberRepository`, `ChapterRepository`, `TopicRepository`, `EventRepository` and `RsvpRepository` are real, unless demo mode is on (`DemoModeSwitch`), which keeps their fakes. Changing one line switches `CheckInRepository` or another remaining fake to real.
@@ -285,7 +292,8 @@ What the app does today. This file describes current behaviour and is updated as
 - `PUT /v1/me` replaces the profile: an omitted or `null` `headline` or `bio` clears it.
 - The check-in summary's `capacity` is nullable (`null` = unlimited, as for `Event.capacity`), and `stillToArrive` isn't computed then.
 - A ticket's `hall` and `floor` are nullable, for venues without them.
-- A Planned areas section lists backend needs without domain models (push, ratings, polls, content, sponsors, challenges, badges, mentorship, privacy, public profile, role insights, account deletion, impact reports, offline check-in), each with rough endpoints, an owning feature phase and an **Open:** marker.
+- `DELETE /v1/me` deletes the member's account and data in one step and returns `204`. Their spots at upcoming events go to the waitlist, and a speaker entry stays without the link to them.
+- A Planned areas section lists backend needs without domain models (push, ratings, polls, content, sponsors, challenges, badges, mentorship, privacy, public profile, role insights, impact reports, offline check-in), each with rough endpoints, an owning feature phase and an **Open:** marker.
 
 ## Network (`core/network`)
 
@@ -348,7 +356,7 @@ What the app does today. This file describes current behaviour and is updated as
 - `OfflineFirstChapterRepository` and `OfflineFirstTopicRepository` read chapters, topics, my topics and trending topics cache-then-fetch; trending keeps the server's order.
 - `OfflineFirstJobRepository`: `observeJobs` pages from the network and stores each loaded job, a featured job maps its embedded sponsor, and `observeJob` uses cache-then-fetch. `observeSavedJobIds` never fails (a guest gets an empty list), `setSaved` changes the saved row after the server confirms, and `refresh` fetches postings and saved IDs, returning `Success` for a guest. The employment-type filter is passed to the network, and `observeJobCount` reads the first page's `totalCount` for the same query and filters (null before it loads or on failure).
 - `OfflineFirstConnectionRepository`: `observeConnections` pages through `CursorRemoteMediator`, newest first. `observeConnectionState` emits a cached `Connected(since)`, then the fetched state, which stores or deletes the row. `connectByCode` and `removeConnection` are Persistent with one `Idempotency-Key` per call; a new connection goes to the top of the list and a removed one leaves it. `observeMyCode` uses cache-then-fetch, and `resetMyCode` stores the new code.
-- `OfflineFirstNotificationRepository`: `observeNotifications` pages through `CursorRemoteMediator`, newest first. `observeUnreadCount` counts cached unread rows and never fails (a guest gets 0). `markRead` and `markAllRead` update Room after the server confirms, and `refresh` replaces the first page.
+- `OfflineFirstNotificationRepository`: `observeNotifications` pages through `CursorRemoteMediator`, newest first. Given a category, it filters the cache and keeps loading pages until it finds matches or the list ends. `observeUnreadCount` counts cached unread rows and never fails (a guest gets 0). `markRead` and `markAllRead` update Room after the server confirms, and `refresh` replaces the first page.
 - `OfflineFirstTalkSubmissionRepository` reads: `observeMySubmissions` pages through `CursorRemoteMediator`, `observeSubmission` uses cache-then-fetch, topics and panelists are joined from Room, and `sync` comes from the row. `leavePanel` is Persistent and deletes the cached submission on success.
 - Talk writes are OfflineFirst. `saveDraft` stores `Draft(lastSavedAt = now)` and pushes: `Synced` with the server's draft, `Pending` when retries run out, or `Failure` with the local draft left `Failed(error)` when rejected. `submit` returns `Failure(Validation(field))` before storing anything when a field is missing (the first in `TalkField` order); otherwise it stores `Submitted(at = now)` with a new key and pushes, sending the draft save first only when an edit is unsaved. A rejected submit restores the last server-confirmed status with `sync = Failed(error)`. `invitePanelist` returns `Failure(Validation)` for a non-panel and `Validation(field = "memberId")` for a member not in `member_summaries`; otherwise it stores a `Pending` invite with its own key and pushes. A rejected invite fails only that invite: its row keeps `sync = Failed(error)` and no key, and the talk stays `Synced` unless its own save or submit was rejected. Re-inviting the member replaces the failed row with a new `Pending` invite. `resendUnsynced()` sends each unsynced talk's pending save or submit first (unless the talk's own change was rejected), then, when the talk has a server-confirmed version and nothing else is queued, its queued invites. Failed invites are never re-sent.
 - `startSubmission` refreshes the first page of my submissions, then answers from Room: from the cache when the refresh fails, or the mapped failure when nothing is cached. `observeInvitation` fetches on collect with no cache. `respondToInvite` is Persistent: 409 maps to `Validation` and 404 to `NotFound`. Invites carry `role` through the outbox, and an unsent invite's missing `expiresAt` reads as a far-future instant, so it never shows as expired.
@@ -397,7 +405,7 @@ What the app does today. This file describes current behaviour and is updated as
 
 ## Events (`feature/events`)
 
-- The Events tab shows the home chapter's events as a calendar, in week or month mode, above a list of the selected day's events filtered by Upcoming (`endsAt` at or after now) or Past.
+- The Events tab shows the home chapter's events, or Nairobi's for a guest, as a calendar, in week or month mode, above a list of the selected day's events filtered by Upcoming (`endsAt` at or after now) or Past.
 - The screen observes one window from Room: the first day of the month before the selected date's month to the last day of the month after it. The window is the same in both modes and changes only with the selected month. Selecting a date, moving a week or month and switching mode never call the network.
 - `refresh(chapterId)` runs when the home chapter arrives or changes, and on Retry. Skeletons show while a refresh runs and the window has no events. An offline note shows when the last refresh failed and the window has events. The error state shows when the home chapter failed to load, or the refresh failed and the window has no events. A changed home chapter replaces the window's events.
 - A day shows the round dot only when it has an event matching the filter, and the square workshop mark only when one of those events has a Workshop session. The "You're RSVP'd" badge and the workshop mark are worked out only for the window's events and update when RSVPs or sessions change.
@@ -443,8 +451,8 @@ What the app does today. This file describes current behaviour and is updated as
 ## Home (`feature/home`)
 
 - `:feature:home:home-api` holds `HomeKey`, Home's tab root; `:feature:home:home-impl` holds the screen, `HomeViewModel` and `homeModule`. The screen name is Home.
-- The top bar shows the logo and "Android254" (`LogoTopBar`), with no menu or bell.
-- The chapter is the member's home chapter, or the first chapter by name for a guest or a member with none. Its name shows as the overline ("NAIROBI CHAPTER ⌄"). The overline is a button that opens the Chapters sheet. TalkBack reads it as "Change chapter, Nairobi chapter".
+- The top bar shows the logo, "Android254" (`LogoTopBar`) and the notifications bell, with no menu.
+- The chapter is the member's home chapter, or Nairobi for a guest or a member with none (the first chapter by name when Nairobi isn't listed). Home and Events share this rule (`observeShownChapter`). Its name shows as the overline ("NAIROBI CHAPTER ⌄"). The overline is a button that opens the Chapters sheet. TalkBack reads it as "Change chapter, Nairobi chapter".
 - Chapters sheet (`HomeChapterSheet`):
   - **Your home chapter** lists the city chapters by name as `RadioListItem`s ("1,240 members · Next meetup Sat 24 Jan", or "Next meetup TBC" from each chapter's `observeNextEvent`), with the home chapter selected. Picking one calls `setHomeChapter`, and Home moves to it.
   - **Also follow** lists every other chapter with "N members" and an Outlined Follow or Tonal ✓ Following button (`followChapter` / `unfollowChapter`).
@@ -487,6 +495,17 @@ What the app does today. This file describes current behaviour and is updated as
 - Closed (`jobStatus` is `Closed`): the meta line reads "CLOSED <d MMM>" ("CLOSED" with no `closesAt`), an "Applications closed" note offers Browse similar roles, which goes back to the board filtered by the job's topics, and the Apply button is disabled and reads "Applications closed". Save still works.
 - Layout: below 600dp, detail opens as a single pane and the logo and title move across in a shared-element transition. From 600dp, it opens beside the board.
 - Analytics: `job_opened` (once, when the job first loads), `job_saved`, `job_unsaved` and `job_apply_tapped`, each with `job_id` and `featured`, and `job_post_role_tapped`.
+
+## Notifications (`feature/notifications`)
+
+- `notifications-api` holds `NotificationsKey` and `NotificationDestinations`, which says which screen a notification's target opens. `shared` implements it. `notifications-impl` holds the inbox, its ViewModel and `notificationsModule`.
+- The bell on Home, Events and Profile opens the inbox. It shows a red dot while the member has anything unread, and TalkBack reads it as "New notifications". A guest never sees the dot. The first page refreshes when the app opens or returns to the foreground, and when a guest becomes a member.
+- The inbox groups notifications into Today, Earlier this week (the 6 days before today) and Earlier, in Nairobi time. A group with no items has no heading. Unread items are tinted, with a dot after their age.
+- The filters are All, Events, Talks and Mentors. "<n> NEW" and Mark all read show only under All, on the first group, while anything is unread.
+- Tapping an item opens its event, session, talk, job or member profile, and marks it as read. Back returns to the inbox. Offline it still opens, and stays unread with no message. An item with nowhere to go is only marked as read, and does nothing once it's read.
+- A failed Mark all read changes nothing and says so. Pulling down refreshes the list, and a failed pull with items on screen says so.
+- States: Loading (5 skeleton rows), "You’re all caught up", an empty message for each filter, and an error with Try again. Saved items show while offline.
+- A guest sees "Sign in to see your notifications" and a button to Profile, where they sign in.
 
 ## Onboarding (`feature/onboarding`)
 

@@ -7,8 +7,11 @@ import ke.kotlinke.android254.feature.events.api.EventDetailKey
 import ke.kotlinke.android254.feature.events.api.SessionDetailKey
 import ke.kotlinke.android254.feature.events.api.TicketKey
 import ke.kotlinke.android254.feature.events.api.eventsKeyRegistration
+import ke.kotlinke.android254.feature.notifications.api.NotificationsKey
+import ke.kotlinke.android254.feature.notifications.api.notificationsKeyRegistration
 import ke.kotlinke.android254.feature.profile.api.EditProfileKey
 import ke.kotlinke.android254.feature.profile.api.MentorshipsKey
+import ke.kotlinke.android254.feature.profile.api.NotificationSettingsKey
 import ke.kotlinke.android254.feature.profile.api.ProfileKey
 import ke.kotlinke.android254.feature.profile.api.SettingsKey
 import ke.kotlinke.android254.feature.profile.api.profileKeyRegistration
@@ -21,17 +24,21 @@ class AppKeysTest {
     private val json =
         Json {
             serializersModule =
-                savedStateConfigurationOf(listOf(appKeyRegistration, eventsKeyRegistration, profileKeyRegistration)).serializersModule
+                savedStateConfigurationOf(
+                    listOf(appKeyRegistration, eventsKeyRegistration, notificationsKeyRegistration, profileKeyRegistration),
+                ).serializersModule
         }
     private val serializer = PolymorphicSerializer(NavKey::class)
     private val keys: List<NavKey> =
         listOf(
             EventsRoot,
             CommunityRoot,
+            NotificationsKey,
             ProfileKey,
             EditProfileKey,
             MentorshipsKey,
             SettingsKey,
+            NotificationSettingsKey,
             PlaceholderDetail(TopLevelDestination.Events, 2),
             EventDetailKey("evt_2701"),
             SessionDetailKey("ses_next_opening"),
@@ -65,10 +72,15 @@ class AppKeysTest {
     }
 
     @Test
+    fun `notifications key is named Notifications`() {
+        assertEquals("Notifications", screenName(NotificationsKey))
+    }
+
+    @Test
     fun `profile keys are named after their screens`() {
         assertEquals(
-            listOf("Profile", "EditProfile", "Mentorships", "Settings"),
-            listOf(ProfileKey, EditProfileKey, MentorshipsKey, SettingsKey).map(::screenName),
+            listOf("Profile", "EditProfile", "Mentorships", "Settings", "NotificationSettings"),
+            listOf(ProfileKey, EditProfileKey, MentorshipsKey, SettingsKey, NotificationSettingsKey).map(::screenName),
         )
     }
 

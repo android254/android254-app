@@ -15,6 +15,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.LogoTopBar
+import ke.kotlinke.android254.core.ui.components.NotificationsButton
 import ke.kotlinke.android254.core.ui.layout.WideLayout
 import ke.kotlinke.android254.core.ui.layout.rememberWideLayout
 import ke.kotlinke.android254.core.ui.layout.sideMargin
@@ -35,10 +36,16 @@ internal fun HomeContent(
     onEvent: (HomeEvent) -> Unit,
     modifier: Modifier = Modifier,
     wideLayout: WideLayout = rememberWideLayout(),
+    hasUnreadNotifications: Boolean = false,
+    onOpenNotifications: () -> Unit = {},
 ) {
     Android254Scaffold(
         modifier = modifier,
-        topBar = { LogoTopBar(title = stringResource(Android254Strings.HomeTitle)) },
+        topBar = {
+            LogoTopBar(title = stringResource(Android254Strings.HomeTitle)) {
+                NotificationsButton(hasUnread = hasUnreadNotifications, onClick = onOpenNotifications)
+            }
+        },
     ) { padding ->
         val spacing = Android254Theme.spacing
         val nothingShown = state.chapterName == null && state.nextMeetup == null

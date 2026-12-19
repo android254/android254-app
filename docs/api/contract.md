@@ -10,6 +10,12 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-17):** The backend sends `isOrganiser` on `Member`. It is read-only.
+- **v0.1, draft (2026-12-17):** `MEETUP_REMINDER` is sent 1 week, 3 days, 1 day and 1 hour before an event, instead of only 3 days before. No shapes changed.
+- **v0.1, draft (2026-12-17):** The two device endpoints and the two notification settings endpoints are Live on staging, and pushes are sent there.
+- **v0.1, draft (2026-12-17):** Defined push devices, the push payload and notification settings, and moved them out of Planned areas. They are Pending.
+- **v0.1, draft (2026-12-16):** The three notification endpoints are Live. `Notification.type` gains `EVENT_CANCELLED`, and the section says which types are sent today. The app shows an unknown `type` as `GENERAL` and an unknown `target` as `NONE`.
+- **v0.1, draft (2026-12-16):** Added `DELETE /v1/me`, which deletes the signed-in member's account and data, and removed account deletion from Planned areas.
 - **v0.1, draft (2026-12-15):** Talk submissions carry more status detail, and an open call takes edits to a submitted talk (**Pending**, backend to confirm):
   - `PUT /v1/me/talk-submissions/{id}` also accepts a `SUBMITTED` talk while the call is open. The talk stays `SUBMITTED` with `editedAt` set, every submit field is checked, and the reply is `CONFLICT` after the call closes.
   - `SUBMITTED` gains `editedAt`, `ACCEPTED` carries `submittedAt` and an optional `slot`, and `DECLINED` carries `submittedAt`.
@@ -134,6 +140,7 @@ Sign-in uses Supabase Auth, not the API. The providers are GitHub and anonymous 
 | Method and path | Request | Response | Errors | Repository |
 | --- | --- | --- | --- | --- |
 | `GET /auth/v1/authorize` | Query: `provider=github`, `redirect_to`, `code_challenge`, `code_challenge_method=s256` | A redirect to GitHub (opened in a browser, not called by the app's HTTP client) | Redirect with `?error=` | `AuthRepository.githubSignInUrl()` (builds the URL, no request) |
+| `GET /auth/v1/user/identities/authorize` | `Authorization: Bearer <accessToken>` of a guest. Query: as `authorize`, plus `skip_http_redirect=true` | `{ "url": "..." }`, opened in a browser. The callback and code exchange are the same as sign-in, and the session keeps the guest's `user.id` with `is_anonymous: false` | `403` (access token expired): the app refreshes once and retries. Redirect with `error_code=identity_already_exists` when the GitHub account is already a member: the app falls back to `authorize` | `AuthRepository.githubLinkUrl()` |
 | `POST /auth/v1/token?grant_type=pkce` | `{ "auth_code": "...", "code_verifier": "..." }` | `Session` | `400` (code expired, already used, or verifier mismatch) | `AuthRepository.completeGithubSignIn(code)` |
 | `POST /auth/v1/signup` | `{}` (anonymous sign-in) | `Session`, with `user.is_anonymous: true` | `4xx` (anonymous sign-in disabled or rate limited) | `AuthRepository.continueAsGuest()` |
 | `POST /auth/v1/token?grant_type=refresh_token` | `{ "refresh_token": "..." }` | `Session` | `400` or `401` (refresh token revoked or expired): the app clears its tokens | Used by the HTTP layer, not a repository function |
@@ -179,6 +186,7 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
 | `GET /v1/members/{id}/talks` | **Token.** none | `{ "items": [ MemberTalk ] }`; newest `startsAt` first | `NOT_FOUND`, `UNAUTHORIZED` | `MemberRepository.observeTalks(id)`. **Pending.** |
 | `POST /v1/members/{id}/mentorship-requests` | **Token.** none | `201` | `NOT_FOUND`, `VALIDATION_FAILED` (member doesn't accept mentees), `CONFLICT` (already requested), `UNAUTHORIZED` | `MemberRepository.requestMentorship(id)`. **Pending.** |
 | `PUT /v1/me` | **Token.** `ProfileUpdate`: `displayName`, `headline`, `bio`, `links`, `openToWork`, `location`, `showInNetwork`, `openToCollaborate`, `acceptsMentees` | `Member` | `VALIDATION_FAILED` (for example a bad link URL, with `field` set to `links`) | `MemberRepository.updateProfile(update)` |
+| `DELETE /v1/me` | **Token.** none | `204`. Deletes the sign-in account, profile, topics, followed chapters, RSVPs and badges, in one step. The member's spot at each upcoming event goes to the first waitlisted member. Speaker entries stay on their event page, without the link to the member. | `UNAUTHORIZED` | `AccountRepository.deleteAccount()` |
 | `PUT /v1/me/home-chapter` | **Token.** `{ "chapterId": "chp_nairobi" }` | `Member` | `NOT_FOUND` (chapter), `VALIDATION_FAILED` (chapter cannot be a home chapter) | `ChapterRepository.setHomeChapter(id)` |
 | `PUT /v1/me/chapters/{chapterId}/follow` | **Token.** none | `Member` | `NOT_FOUND` | `ChapterRepository.followChapter(id)` |
 | `DELETE /v1/me/chapters/{chapterId}/follow` | **Token.** none | `Member` | `NOT_FOUND` | `ChapterRepository.unfollowChapter(id)` |
@@ -263,7 +271,7 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
 
 `topicCounts`: how many attended sessions covered each topic. `badges` is in display order, and `earnedAt` is `null` while a badge is locked. `description` says how to earn a locked badge, and what was done for an earned one. `icon`: `EVENT`, `BOLT`, `TRENDING_UP`, `MIC`, `SCHOOL`, `GROUPS`, `ROCKET`; the app shows a default for an unknown value. The numbers are 0 and the badges locked until check-ins, talks, connections and mentorship have tables.
 
-`isOrganiser`: whether the member can check people in at events. `false` when omitted.
+`isOrganiser`: whether the member can check people in at events. `false` when omitted. It is read-only: `PUT /v1/me` ignores it, and a maintainer adds organisers in the backend.
 
 `tags` is in display order and its set is defined by the server, so the app shows `label` and never switches on `id`. `acceptsMentees` is `false` when absent. `MemberSummary` (`id`, `displayName`, `githubHandle`, `avatarUrl`) also carries `tags`.
 
@@ -670,13 +678,59 @@ On `submit`, `field` uses the same JSON names as the model: `title`, `abstract`,
 
 ### Notifications
 
+All three are Live.
+
 | Method and path | Request | Response | Errors | Repository |
 | --- | --- | --- | --- | --- |
-| `GET /v1/me/notifications?cursor=&limit=` | **Token.** none | Paginated `Notification`; ordered by newest first | `UNAUTHORIZED` | `NotificationRepository.observeNotifications()`, `refresh()` |
-| `POST /v1/me/notifications/{id}/read` | **Token.** none | `204` | `NOT_FOUND` | `NotificationRepository.markRead(id)` |
+| `GET /v1/me/notifications?cursor=&limit=` | **Token.** none; `limit` is at most 50 | Paginated `Notification`; ordered by newest first | `UNAUTHORIZED`, `VALIDATION_FAILED` (`limit` or `cursor`) | `NotificationRepository.observeNotifications()`, `refresh()` |
+| `POST /v1/me/notifications/{id}/read` | **Token.** none | `204`, also when it's already read | `NOT_FOUND`, also for another member's notification | `NotificationRepository.markRead(id)` |
 | `POST /v1/me/notifications/read-all` | **Token.** none | `204` | `UNAUTHORIZED` | `NotificationRepository.markAllRead()` |
 
 `observeUnreadCount()` is computed from the cached list. It has no endpoint.
+
+Three types are sent today, all with an `EVENT` target. Each other type starts with the feature it belongs to.
+
+| Type | Sent | To |
+| --- | --- | --- |
+| `MEETUP_REMINDER` | At 9:00 in Nairobi, 1 week, 3 days and 1 day before the event, then 1 hour before it starts. If the event moves to another day, they are sent again for the new date. | Members who are going |
+| `WAITLIST_PROMOTED` | When a spot opens at an upcoming event | The member who got the spot |
+| `EVENT_CANCELLED` | When an upcoming event is cancelled | Members who are going or waitlisted |
+
+### Push and notification settings
+
+All four are Live on staging. Production has its own Firebase project, but sends nothing until these endpoints are deployed there and its secrets are set. The Android app registers its phone (#89), and iPhone pushes come later.
+
+| Method and path | Request | Response | Errors | Repository |
+| --- | --- | --- | --- | --- |
+| `POST /v1/devices` | **Token.** `{ "token": "<Firebase token>", "platform": "ANDROID" }`; `platform` is `ANDROID` or `IOS` | `200` with `{ "id": "dev_01" }` | `VALIDATION_FAILED` (`token` or `platform`) | `PushTokenRegistrar.register(token)` |
+| `DELETE /v1/devices/{id}` | **Token.** none | `204` | `NOT_FOUND`, also for another member's device | `PushTokenRegistrar.unregister()` |
+| `GET /v1/me/notification-settings` | **Token.** none | `NotificationSettings` | `UNAUTHORIZED` | `NotificationSettingsRepository.observeSettings()` |
+| `PUT /v1/me/notification-settings` | **Token.** `NotificationSettings`, with every field | Updated `NotificationSettings` | `VALIDATION_FAILED` (`field` names the bad field) | `NotificationSettingsRepository.updateSettings(settings)` |
+
+- **Registering:** sending the same token again returns the same `id`. A token that belonged to another member moves to the caller, so a shared phone only gets the pushes of whoever is signed in.
+- **Removing:** the app calls `DELETE` before it signs out, while it still has a session. Deleting the account removes its devices. The backend deletes a token that Firebase reports as gone.
+- **Settings:** they belong to the member, not the device. They only decide what is pushed, so the inbox always has everything.
+
+Every notification in the table above is also sent as a push, unless the member turned that kind off. Both platforms go through Firebase. `title` and `body` are the inbox item's own text, and `data` holds what the app needs to open it:
+
+```json
+{
+  "notification": { "title": "You're off the waitlist", "body": "<the inbox item's body>" },
+  "data": {
+    "notificationId": "not_01",
+    "type": "WAITLIST_PROMOTED",
+    "target": "{\"type\":\"EVENT\",\"id\":\"evt_2701\"}"
+  }
+}
+```
+
+Firebase only allows text values in `data`, so `target` is a `NotificationTarget` written as a JSON string. Tapping the push opens the target and marks `notificationId` as read. An unknown `type` or `target` is handled as in the inbox.
+
+`NotificationSettings` follows Figma's "Settings / Notifications" screen, with only the switches whose notifications are sent today. `talks`, `mentors`, `content` and `jobs` join when their features send something. In Figma, `content` and `jobs` start off.
+
+A reminder's push expires when its title stops being true: at midnight in Nairobi for the day reminders, and when the event starts for the 1 hour one. After that, it is only in the inbox.
+
+**Open:** whether members can choose their reminders. Figma's settings have a "Remind me" choice of "1 day + 1 hour". Today everyone gets all four, and `meetupReminders` turns their pushes off together.
 
 ### Models
 
@@ -792,9 +846,20 @@ A `409` reply (invite expired or already answered) uses the error body:
 }
 ```
 
-`Notification.type`: `TALK_ACCEPTED`, `MEETUP_REMINDER`, `MENTOR_ASSIGNED`, `RECORDING_AVAILABLE`, `TRENDING_TOPIC`, `WAITLIST_PROMOTED`, `GENERAL`.
+`Notification.type`: `TALK_ACCEPTED`, `MEETUP_REMINDER`, `MENTOR_ASSIGNED`, `RECORDING_AVAILABLE`, `TRENDING_TOPIC`, `WAITLIST_PROMOTED`, `EVENT_CANCELLED`, `GENERAL`. The app shows a type it doesn't know as `GENERAL`, and a target it doesn't know as `NONE`, so the backend can add either without breaking older versions.
 
 `NotificationTarget` cases: `{ "type": "EVENT", "id": "evt_2701" }`, `{ "type": "SESSION", "eventId": "evt_2701", "sessionId": "ses_01" }`, `{ "type": "TALK_SUBMISSION", "id": "tsb_01" }`, `{ "type": "JOB", "id": "job_12" }`, `{ "type": "MEMBER", "id": "mem_07" }`, `{ "type": "TOPIC", "id": "top_compose" }`, `{ "type": "NONE" }`.
+
+`NotificationSettings`, all `true` until the member changes them:
+
+```json
+{
+  "meetupReminders": true,
+  "events": true
+}
+```
+
+`meetupReminders` controls the push for `MEETUP_REMINDER`. `events` controls `WAITLIST_PROMOTED` and `EVENT_CANCELLED`.
 
 ### Open questions (Call for Speakers)
 
@@ -841,8 +906,6 @@ These needs come from `README.md` → Features. Each has no domain model yet, so
 
 | Area | Rough endpoints | Feature (README) | Open |
 | --- | --- | --- | --- |
-| Push tokens | `POST /v1/devices`, `DELETE /v1/devices/{id}` | Notifications (3) | Payloads defined in that feature's first sub-issue. |
-| Notification settings | `GET /v1/me/notification-settings`, `PUT /v1/me/notification-settings` | Notifications (3), Profile & settings (8) | Payloads defined in that feature's first sub-issue. |
 | Meetup ratings and speaker feedback | `POST /v1/events/{id}/rating`, `GET /v1/sessions/{id}/feedback` | Events (5), Profile & settings (8) | Payloads defined in that feature's first sub-issue. |
 | Live poll votes | `POST /v1/sessions/{id}/poll/votes`, `GET /v1/sessions/{id}/poll` | Event day mode (4), Events (5) | Payloads defined in that feature's first sub-issue. |
 | Community content | `GET /v1/community/posts`, `POST /v1/community/posts` | Community (7) | Payloads defined in that feature's first sub-issue. |
@@ -852,6 +915,5 @@ These needs come from `README.md` → Features. Each has no domain model yet, so
 | Privacy settings | `GET /v1/me/privacy`, `PUT /v1/me/privacy` | Profile & settings (8) | Payloads defined in that feature's first sub-issue. |
 | Open to work and public profile | `PUT /v1/me/open-to-work`, `GET /v1/public/members/{id}` | Profile & settings (8) | Payloads defined in that feature's first sub-issue. |
 | Job role insights | `GET /v1/jobs/{id}/insights` | Community (7) | Payloads defined in that feature's first sub-issue. |
-| Account deletion | `DELETE /v1/me` | Profile & settings (8), Web companion (10) | Payloads defined in that feature's first sub-issue. |
 | Sponsor impact reports | `GET /v1/events/{id}/sponsor-report` | Events (5) | Payloads defined in that feature's first sub-issue. |
 | Offline check-in | `GET /v1/events/{id}/guest-list`, `POST /v1/events/{id}/check-ins/sync` | Event day mode (4) | **Open:** payloads defined in that feature's first sub-issue. Whether the guest list carries the ticket QR payloads, and how the app resolves duplicate scans made offline. |

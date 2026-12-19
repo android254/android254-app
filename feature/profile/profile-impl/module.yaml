@@ -4,10 +4,12 @@ product:
 
 dependencies:
   - //feature/profile/profile-api
+  - //feature/onboarding/onboarding-api
   - //feature/talks/talks-api
   - //core/ui
   - //core/domain
   - //core/navigation
+  - //core/platform
   - $compose.runtime
   - $compose.foundation
   - $compose.material3

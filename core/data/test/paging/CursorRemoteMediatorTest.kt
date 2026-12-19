@@ -29,9 +29,11 @@ class CursorRemoteMediatorTest : RobolectricTests() {
     private val stored = mutableListOf<Pair<List<String>, Boolean>>()
     private val requestedCursors = mutableListOf<String?>()
     private val replies = ArrayDeque<NetworkResult<PageDto<String>>>()
-    private val storedWhenRefreshStored = mutableListOf<List<Pair<List<String>, Boolean>>>()
+    private val storedWhenCalledBack = mutableListOf<List<Pair<List<String>, Boolean>>>()
 
-    private val mediator =
+    private val mediator = mediator()
+
+    private fun mediator(hasShownItems: (List<String>) -> Boolean = { true }) =
         CursorRemoteMediator<String, String>(
             listKey = "connections",
             remoteKeyDao = remoteKeyDao,
@@ -43,10 +45,11 @@ class CursorRemoteMediatorTest : RobolectricTests() {
             storePage = { items, isRefresh ->
                 stored += items to isRefresh
             },
-            onRefreshStored = {
+            onStored = {
                 // The callback is not suspend, so it can only see what storePage already recorded.
-                storedWhenRefreshStored += stored.toList()
+                storedWhenCalledBack += stored.toList()
             },
+            hasShownItems = hasShownItems,
         )
 
     @AfterTest
@@ -103,35 +106,35 @@ class CursorRemoteMediatorTest : RobolectricTests() {
         }
 
     @Test
-    fun successfulRefreshCallsOnRefreshStoredOnceAfterThePageIsStored() =
+    fun successfulRefreshCallsOnStoredOnceAfterThePageIsStored() =
         runTest {
             replies.addLast(NetworkResult.Success(PageDto(listOf("a", "b"), nextCursor = "c2")))
 
             mediator.load(LoadType.REFRESH, emptyState())
 
-            assertEquals(listOf(listOf(listOf("a", "b") to true)), storedWhenRefreshStored)
+            assertEquals(listOf(listOf(listOf("a", "b") to true)), storedWhenCalledBack)
             assertEquals("c2", remoteKeyDao.remoteKey("connections")?.nextCursor)
         }
 
     @Test
-    fun successfulAppendDoesNotCallOnRefreshStored() =
+    fun successfulAppendCallsOnStoredOnceAfterThePageIsStored() =
         runTest {
             remoteKeyDao.upsert(RemoteKeyEntity(listKey = "connections", nextCursor = "c2"))
             replies.addLast(NetworkResult.Success(PageDto(listOf("c"), nextCursor = null)))
 
             mediator.load(LoadType.APPEND, emptyState())
 
-            assertEquals(emptyList(), storedWhenRefreshStored)
+            assertEquals(listOf(listOf(listOf("c") to false)), storedWhenCalledBack)
         }
 
     @Test
-    fun failedRefreshDoesNotCallOnRefreshStored() =
+    fun failedRefreshDoesNotCallOnStored() =
         runTest {
             replies.addLast(NetworkResult.Failure(NetworkError.Unauthorized))
 
             mediator.load(LoadType.REFRESH, emptyState())
 
-            assertEquals(emptyList(), storedWhenRefreshStored)
+            assertEquals(emptyList(), storedWhenCalledBack)
         }
 
     @Test
@@ -145,6 +148,51 @@ class CursorRemoteMediatorTest : RobolectricTests() {
             assertEquals(DomainError.Unauthorized, assertIs<DomainException>(error).error)
             assertEquals(emptyList(), stored)
             assertNull(remoteKeyDao.remoteKey("connections"))
+        }
+
+    @Test
+    fun refreshKeepsLoadingUntilAPageHasAnItemToShow() =
+        runTest {
+            replies.addLast(NetworkResult.Success(PageDto(listOf("a"), nextCursor = "c2")))
+            replies.addLast(NetworkResult.Success(PageDto(listOf("b"), nextCursor = "c3")))
+            replies.addLast(NetworkResult.Success(PageDto(listOf("shown"), nextCursor = "c4")))
+
+            val result = mediator { "shown" in it }.load(LoadType.REFRESH, emptyState())
+
+            val pages = listOf(listOf("a") to true, listOf("b") to false, listOf("shown") to false)
+            assertEquals(false, assertIs<RemoteMediator.MediatorResult.Success>(result).endOfPaginationReached)
+            assertEquals(pages, stored)
+            assertEquals(listOf(pages), storedWhenCalledBack)
+            assertEquals("c4", remoteKeyDao.remoteKey("connections")?.nextCursor)
+        }
+
+    @Test
+    fun appendWithNothingToShowLoadsToTheEndOfTheList() =
+        runTest {
+            remoteKeyDao.upsert(RemoteKeyEntity(listKey = "connections", nextCursor = "c2"))
+            replies.addLast(NetworkResult.Success(PageDto(listOf("b"), nextCursor = "c3")))
+            replies.addLast(NetworkResult.Success(PageDto(listOf("c"), nextCursor = null)))
+
+            val result = mediator { "shown" in it }.load(LoadType.APPEND, emptyState())
+
+            val pages = listOf(listOf("b") to false, listOf("c") to false)
+            assertEquals(true, assertIs<RemoteMediator.MediatorResult.Success>(result).endOfPaginationReached)
+            assertEquals(pages, stored)
+            assertEquals(listOf(pages), storedWhenCalledBack)
+        }
+
+    @Test
+    fun aFailureAfterAPageWithNothingToShowKeepsThatPageAndGivesTheError() =
+        runTest {
+            replies.addLast(NetworkResult.Success(PageDto(listOf("a"), nextCursor = "c2")))
+            replies.addLast(NetworkResult.Failure(NetworkError.Unreachable))
+
+            val result = mediator { "shown" in it }.load(LoadType.REFRESH, emptyState())
+
+            val error = assertIs<RemoteMediator.MediatorResult.Error>(result).throwable
+            assertEquals(DomainError.Network, assertIs<DomainException>(error).error)
+            assertEquals(listOf(listOf("a") to true), stored)
+            assertEquals("c2", remoteKeyDao.remoteKey("connections")?.nextCursor)
         }
 
     private fun emptyState() =

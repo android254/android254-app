@@ -41,12 +41,12 @@ Release builds read the URL and publishable key from `androidApp/assets/supabase
 | Redirect URL | `android254://auth/callback` (also the Site URL) |
 | Data | The sample events from `seed.sql`, and test accounts. No real members. |
 
-Debug builds use staging with no setup.
+Debug builds use staging once its values are loaded: see "Which backend the app uses" in the [README](../README.md).
 
 **Deploys are automatic.** `.github/workflows/backend-staging.yml` runs when a change to `backend/supabase/` merges to `main`, or by hand from the Actions tab (on `main` only). It applies migrations, loads `seed.sql`, moves the sample events forward when the next one is less than 7 days away, deploys every function, and checks the Public endpoints. If nobody merges a backend change for a few weeks, run it by hand to bring the events back into the future.
 
 - It logs in with the `STAGING_SUPABASE_ACCESS_TOKEN` secret, a token limited to the staging project. If the run fails with "Unauthorized" or `401`, the token has expired: create a new one in the staging account, limited to that project, and replace the secret.
-- `STAGING_SUPABASE_URL` and `STAGING_SUPABASE_PUBLISHABLE_KEY` are also stored as secrets. Nothing uses them yet.
+- `STAGING_SUPABASE_URL` and `STAGING_SUPABASE_PUBLISHABLE_KEY` are also stored as secrets. The release workflow uses the URL to make sure a release never points at staging.
 
 **Deploying to staging by hand.** Work in a copy, so the repo stays linked to production. From the repo root, with the staging token in `SUPABASE_ACCESS_TOKEN`:
 
@@ -107,12 +107,21 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 |---|---|---|---|
 | `me` | `GET /v1/me` | `getMyProfile` | The signed-in member's profile, created from their GitHub profile on first sign-in |
 | `me` | `PUT /v1/me` | `updateMyProfile` | Replaces the name, headline, bio, links and open-to-work flag, and sets the location and visibility choices when they're sent |
+| `me` | `DELETE /v1/me` | `deleteMyAccount` | Deletes the member's account and data |
 | `me` | `PUT /v1/me/home-chapter` | `setMyHomeChapter` | Sets the home chapter (city chapters only) |
 | `me` | `PUT /v1/me/chapters/{id}/follow` | `followChapter` | Follows a chapter |
 | `me` | `DELETE /v1/me/chapters/{id}/follow` | `unfollowChapter` | Unfollows a chapter |
 | `me` | `GET /v1/me/topics` | `listMyTopics` | The topics the member picked |
 | `me` | `PUT /v1/me/topics` | `replaceMyTopics` | Replaces the member's topics in one go, and creates the ones in `newTopics` (onboarding saves here) |
 | `me` | `GET /v1/me/activity` | `getMyActivity` | The season, attendance numbers, mentorship summary and badges. The numbers are 0 until check-ins have a table |
+| `me` | `GET /v1/me/notifications` | `listMyNotifications` | The member's notifications, newest first, paged |
+| `me` | `POST /v1/me/notifications/{id}/read` | `markNotificationRead` | Marks one as read |
+| `me` | `POST /v1/me/notifications/read-all` | `markAllNotificationsRead` | Marks all as read |
+| `me` | `GET /v1/me/notification-settings` | `getMyNotificationSettings` | Which kinds of notification are pushed; all on until the member changes them |
+| `me` | `PUT /v1/me/notification-settings` | `updateMyNotificationSettings` | Saves them |
+| `devices` | `POST /v1/devices` | `registerDevice` | Registers a phone for pushes; a token another member had moves to the caller |
+| `devices` | `DELETE /v1/devices/{id}` | `removeDevice` | Stops pushes to a phone |
+| `push` | `POST /push/send` | `sendWaitingPushes` | Not part of the app's API. The `send-pushes` job calls it to send the waiting pushes |
 | `me` | `PUT /v1/me/onboarding` | `markOnboardingComplete` | Records when the member finished onboarding (keeps the first time) |
 | `members` | `GET /v1/members/{id}` | `getMemberProfile` | Another member's profile |
 | `members` | `GET /v1/members?q=` | `searchMembers` | Searches members by name or GitHub handle, paged |
@@ -151,6 +160,23 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
   - Topics change only through `set_my_topics`, which checks the names and limits. Its validation errors use the code `AN422`.
   - To add a created topic to our list, write a migration that clears `is_custom` and sets a category.
 - `migrations/20261215130000_badges.sql` adds `badges` (the list) and `member_badges` (who earned what). Nothing awards a badge yet: each rule comes with the table it reads.
+- `migrations/20261216120000_account_deletion.sql` adds `delete_my_account`, which fills the member's spots at upcoming events from the waitlist, then deletes their `auth.users` row. Foreign keys remove the rest, so a new table that holds member data must reference `members` with `on delete cascade`, or `set null` when the row should outlive the member.
+- `migrations/20261216130000_guest_upgrade.sql` builds a member from the GitHub identity as well as the user, because linking GitHub to a guest leaves the name, handle and photo on `auth.identities`.
+- `migrations/20261216140000_notifications.sql` adds `notifications` and what fills it:
+  - Triggers on `rsvps` and `events` tell members about a waitlist spot or a cancelled event. If one fails, it logs a warning and the change still goes through.
+  - A daily `pg_cron` job, `meetup-reminders`, runs `create_meetup_reminders(day)` at 9:00 in Nairobi. If that morning's run was missed, run it by hand the same day: `select public.create_meetup_reminders('2027-01-21');`. Running it twice is safe.
+  - To add a type, extend the `type` check, then insert through a function members can't call. Give each row a `dedupe_key` that stays the same when the sender runs again.
+- `migrations/20261217120000_push.sql` adds `devices`, `notification_settings` and each notification's `push_status`:
+  - A `pg_cron` job, `send-pushes`, runs every minute. When a push is waiting, it calls the `push` function, which sends it through Firebase.
+  - A push is skipped when the member turned that kind off, has no device, or it has waited for more than a day. A failed one is tried 5 times.
+  - The job reads `push_sender_url` and `push_sender_secret` from the Vault. The function reads the same secret from `PUSH_SENDER_SECRET`, and the Firebase key from `FIREBASE_SERVICE_ACCOUNT`. A project without them sends nothing.
+  - Never commit any of these.
+- `migrations/20261217130000_event_reminders.sql` sends reminders 1 week, 3 days, 1 day and 1 hour before an event:
+  - `create_meetup_reminders(day)` now covers the first three. A second job, `meetup-hour-reminders`, runs `create_hour_reminders()` every 5 minutes for events 50 to 60 minutes away.
+  - Each reminder has a `push_expires_at`, so a late push never says "Meetup in 1 hour" after the event began. Day reminders expire at midnight in Nairobi, and the hour reminder expires when the event starts. After that, the reminder is only in the inbox.
+- `migrations/20261217140000_organisers.sql` adds `organisers`, the members who can check people in. `isOrganiser` on a member comes from it:
+  - It is separate from `members` because members can update their own profile. They can read `organisers` but not change it.
+  - Nothing in the app adds one. Run this in the project's SQL editor, with the member's GitHub handle: `insert into public.organisers (member_id) select id from public.members where github_handle = '<handle>';`. The member must have signed in once. To remove one, delete their row.
 - Production has no events yet. Add a real meetup with a data migration, reviewed in a PR. `seed.sql` holds sample events for the local stack and staging.
 
 **Files:** Supabase Storage isn't used. Images and other uploads will go to Cloudflare (R2 or Cloudflare Images), with only their URLs in the database. See `docs/architecture.md` → Decisions.

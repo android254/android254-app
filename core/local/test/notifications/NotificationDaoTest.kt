@@ -2,6 +2,7 @@ package ke.kotlinke.android254.core.local.notifications
 
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
+import androidx.paging.PagingSource
 import androidx.paging.testing.asSnapshot
 import ke.kotlinke.android254.core.local.database.Android254Database
 import ke.kotlinke.android254.core.local.support.RobolectricTests
@@ -31,6 +32,20 @@ class NotificationDaoTest : RobolectricTests() {
             dao.replaceFirstPage(listOf(notification("n-old", older), notification("n-new", newer)))
 
             assertEquals(listOf("n-new", "n-old"), pagedIds())
+        }
+
+    @Test
+    fun pagingSourceOfTypesKeepsOnlyThoseTypesNewestFirst() =
+        runTest {
+            dao.replaceFirstPage(
+                listOf(
+                    notification("n-old", older, type = "MeetupReminder"),
+                    notification("n-talk", newer, type = "TalkAccepted"),
+                    notification("n-new", newer, type = "EventCancelled"),
+                ),
+            )
+
+            assertEquals(listOf("n-new", "n-old"), pagedIds { dao.pagingSourceOfTypes(listOf("MeetupReminder", "EventCancelled")) })
         }
 
     @Test
@@ -79,8 +94,8 @@ class NotificationDaoTest : RobolectricTests() {
             assertEquals(0, dao.observeUnreadCount().first())
         }
 
-    private suspend fun pagedIds(): List<String> =
-        Pager(PagingConfig(pageSize = 2, enablePlaceholders = false)) { dao.pagingSource() }
+    private suspend fun pagedIds(source: () -> PagingSource<Int, NotificationEntity> = { dao.pagingSource() }): List<String> =
+        Pager(PagingConfig(pageSize = 2, enablePlaceholders = false)) { source() }
             .flow
             .asSnapshot()
             .map { it.id }
@@ -89,9 +104,10 @@ class NotificationDaoTest : RobolectricTests() {
         id: String,
         createdAt: Instant,
         isRead: Boolean = false,
+        type: String = "General",
     ) = NotificationEntity(
         id = id,
-        type = "General",
+        type = type,
         title = "Title $id",
         body = "Body $id",
         createdAt = createdAt,

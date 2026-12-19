@@ -10,19 +10,8 @@ object BackendConfig {
     /** The API origin for a Supabase project URL: `https://<ref>.supabase.co` → `https://<ref>.supabase.co/functions`. */
     fun functionsUrl(supabaseUrl: String): String = "${supabaseUrl.trimEnd('/')}/functions"
 
-    /** Used by release builds when `supabase.properties` is missing, i.e. `scripts/supabase-key.sh` wasn't run. */
-    const val SUPABASE_URL = "https://example.supabase.co"
-    const val SUPABASE_PUBLISHABLE_KEY = ""
-
-    const val STAGING_SUPABASE_URL = "https://rwboreklayxvslsliztx.supabase.co"
-    const val STAGING_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_gyALw5JmZ5cYBXTdpcyPhQ_aA4Mz8JW"
-
-    fun fallbackSupabaseConfig(isDebug: Boolean): SupabaseConfig =
-        if (isDebug) {
-            SupabaseConfig(url = STAGING_SUPABASE_URL, publishableKey = STAGING_SUPABASE_PUBLISHABLE_KEY)
-        } else {
-            SupabaseConfig(url = SUPABASE_URL, publishableKey = SUPABASE_PUBLISHABLE_KEY)
-        }
+    /** Used by every build when `supabase.properties` is missing, i.e. `scripts/supabase-key.sh` wasn't run. It can't sign in. */
+    val placeholderSupabaseConfig = SupabaseConfig(url = "https://example.supabase.co", publishableKey = "")
 
     /**
      * Whether background sync and resend are scheduled. Off while repositories still read fakes, so no work runs against

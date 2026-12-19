@@ -29,6 +29,15 @@ class AuthCallbackInboxImplTest {
         }
 
     @Test
+    fun `an error for a GitHub account that is already a member emits account exists`() =
+        runTest {
+            assertTrue(
+                inbox.handle("android254://auth/callback?error=server_error&error_code=identity_already_exists#error=server_error"),
+            )
+            assertEquals(AuthCallback.AccountExists, inbox.callbacks.first())
+        }
+
+    @Test
     fun `a callback with neither emits a missing code error`() =
         runTest {
             assertTrue(inbox.handle("android254://auth/callback"))

@@ -18,6 +18,7 @@ class FakeMembersApi : MembersApi {
     val searchReplies = Replies<PageDto<MemberDto>>("searchMembers")
     val updateMeReplies = Replies<MemberDto>("updateMe")
     val completeOnboardingReplies = Replies<MemberDto>("completeOnboarding")
+    val deleteMeReplies = Replies<Unit>("deleteMe")
 
     val directoryReplies = Replies<PageDto<MemberDto>>("getDirectory")
     val suggestionsReplies = Replies<ItemsDto<MemberDto>>("getSuggestions")
@@ -63,4 +64,6 @@ class FakeMembersApi : MembersApi {
     override suspend fun requestMentorship(id: String): NetworkResult<Unit> = mentorshipReplies.next()
 
     override suspend fun completeOnboarding(): NetworkResult<MemberDto> = completeOnboardingReplies.next()
+
+    override suspend fun deleteMe(): NetworkResult<Unit> = deleteMeReplies.next()
 }

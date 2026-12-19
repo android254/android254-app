@@ -569,9 +569,43 @@ RadioListItem(
 
 The 40dp leading tile for a `ListItem`: a 20dp icon on a primaryContainer tile with 12dp corners and an onPrimaryContainer icon, as in Figma.
 
-- `ListItemIcon(icon: DrawableResource, modifier: Modifier = Modifier)`. `icon` comes from `Android254Icons`.
+- `ListItemIcon(icon: DrawableResource, modifier: Modifier = Modifier, containerColor: Color = primaryContainer, contentColor: Color = onPrimaryContainer)`. `icon` comes from `Android254Icons`. Keep the default colours unless Figma draws the tile in others, as it does for a read `NotificationItem`.
 - It's decorative (no content description), because the row's headline carries the meaning.
 - In `trailing`, Figma puts the meta label and a 24dp chevron 4dp apart.
+
+### NotificationItem
+
+One row of the notifications inbox (Figma NotificationItem), in `components/NotificationItem.kt`: an icon tile, a mono category with the age at the end of the line, a title and a body.
+
+- **Use when** a list shows messages that can be unread.
+- **Don't use when** the rows have no read state. Use `ListItem` for those.
+- `NotificationItem(category: String, icon: DrawableResource, title: String, body: String, age: String, unread: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Modifier, horizontalPadding: Dp = spacing.screenMargin)`.
+- An unread row has a surfaceContainerLow background across its full width, a primaryContainer tile, a primary category and an 8dp primary dot after the age. A read row has no background or dot, a surfaceContainerHighest tile, and its category in onSurfaceVariant.
+- The title wraps. The body stops at two lines with an ellipsis.
+- The row is full width, so don't put it in a padded container. On wide screens, pass the screen's side margin as `horizontalPadding`.
+- TalkBack reads the row as one item, with the state "New" while it's unread. Pass a null `onClick` for a row that does nothing when tapped.
+- Preview: `NotificationItemPreview` shows an unread and a read row.
+
+```kotlin
+NotificationItem(
+    category = "EVENTS",
+    icon = Android254Icons.Event,
+    title = "Meetup in 3 days",
+    body = notification.body,
+    age = "4H AGO",
+    unread = true,
+    onClick = onOpen,
+)
+```
+
+### NotificationsButton
+
+The bell in a tab's top bar, in `components/NotificationsButton.kt`. It's `NotificationsButton(hasUnread: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier)`.
+
+- It's a standard `IconButton`, with a `DotIndicator` on the bell while `hasUnread` is true.
+- TalkBack says "Notifications", or "New notifications" while there's a dot.
+- A Route reads both values from `core/navigation`: `LocalHasUnreadNotifications.current` and `LocalOpenNotifications.current`.
+- Preview: `NotificationsButtonPreview` shows the bell with and without the dot.
 
 ### SettingsRow
 
@@ -581,10 +615,10 @@ A settings list row: a title with optional supporting text, an optional leading 
 - **Don't use when** the row is a list entry such as a person, event or job (use `ListItem`), or the control has more than one choice (use `SegmentedButton` or a sheet).
 
 - `SettingsRow(title: String, modifier: Modifier = Modifier, subtitle: String? = null, icon: DrawableResource? = null, trailing: SettingsRowTrailing = SettingsRowTrailing.Chevron, onClick: (() -> Unit)? = null)`.
-- `SettingsRowTrailing` is a sealed interface: `Switch(checked, onCheckedChange)`, `Chevron`, `Value(text)`, `External`, `Destructive` and `Action(label, onClick, style = ButtonStyle.Text, leadingIcon = null, contentDescription = null)`. `Action`'s `style` and `leadingIcon` go to its `Button`. A `contentDescription` replaces the button's TalkBack label, for a short label such as "Copy" that needs to say what it acts on. For example, a Follow toggle is `Outlined` "Follow" and `Tonal` "Following" with `Android254Icons.Check`.
+- `SettingsRowTrailing` is a sealed interface: `Switch(checked, onCheckedChange, enabled = true)`, `None` (a row that only shows information), `Chevron`, `Value(text)`, `External`, `Destructive` and `Action(label, onClick, style = ButtonStyle.Text, leadingIcon = null, contentDescription = null)`. `Action`'s `style` and `leadingIcon` go to its `Button`. A `contentDescription` replaces the button's TalkBack label, for a short label such as "Copy" that needs to say what it acts on. For example, a Follow toggle is `Outlined` "Follow" and `Tonal` "Following" with `Android254Icons.Check`.
 - Figma's leading icon is a bare 24dp glyph, not a `ListItemIcon` tile. `icon` comes from `Android254Icons`, and its colour is onSurfaceVariant (Destructive uses `error`). The onSurfaceVariant colour is assumed from the Figma render, because the icon colour isn't a Figma variable.
 - The title uses `bodyLarge` (Inter Regular 16/24), in onSurface. Destructive uses `error`, from the pure `SettingsRowTrailing.titleColor(colorScheme)`, which is unit-tested in `SettingsRowTest`. The subtitle uses `bodyMedium` in onSurfaceVariant, as in Figma.
-- `Switch` makes the whole row the toggle (`Role.Switch`, one TalkBack node with its checked state), so `onClick` is ignored. The switch inside is display-only. `Value` and `External` use a chevron or an external-link icon in the trailing slot, with no interaction of their own.
+- `Switch` makes the whole row the toggle (`Role.Switch`, one TalkBack node with its checked state), so `onClick` is ignored. The switch inside is display-only. With `enabled = false` the whole row fades to the disabled switch's opacity and can't be toggled; say why near the row. `Value` and `External` use a chevron or an external-link icon in the trailing slot, with no interaction of their own.
 - `Action` is a `Button` (in the `Text` style by default), a 48dp touch target. It stays a separate TalkBack node, so the row doesn't merge it. The button is the row's only interactive element, so `onClick` is ignored.
 - The `Value` text is single-line and truncates with an ellipsis at 200% font, so the row keeps its height.
 - `SettingsRow` is built on an internal base shared with `ListItem`, which takes the headline style and colour. `ListItem` keeps its own API and look.
@@ -1440,7 +1474,7 @@ A modal that asks the user to confirm an action (Figma: AlertDialog, 440:46388),
 
 - **Use when** an action needs a yes or no before it runs, such as leaving a panel. Keep the copy short. Name both actions with what they do ("Leave panel", "Stay on panel"), not "Yes" and "No".
 - **Destructive:** `destructive = true` draws the confirm label in the error colour, for an action that can't be undone. The dismiss label is always primary.
-- **Layout:** a Dialog window with the scrim, and a surfaceContainerHigh card with the card shape (24dp) and `spacing.space24` padding. The title is `headlineSmall` in onSurface, the body is `bodyMedium` in onSurfaceVariant, and the parts are separated by `spacing.space16`. The two text buttons (`ButtonStyle.Text`) sit at the end, `spacing.inlineGap` apart, with the dismiss first.
+- **Layout:** a Dialog window with the scrim, and a surfaceContainerHigh card with the card shape (24dp) and `spacing.space24` padding. The title is `headlineSmall` in onSurface, the body is `bodyMedium` in onSurfaceVariant, and the parts are separated by `spacing.space16`. The two text buttons (`ButtonStyle.Text`) sit at the end, `spacing.inlineGap` apart, with the dismiss first. When they don't fit on one line, such as at 200% font, the confirm moves below the dismiss.
 - **Dismiss:** `onDismiss` runs for the dismiss button, the back gesture and a tap outside the card.
 - **Accessibility:** the title is a heading and the dialog's pane title, so TalkBack announces it when the dialog opens.
 - **Content:** `ConfirmDialogContent` is the stateless card without the window. Previews render it, since a Dialog window doesn't show in a preview.

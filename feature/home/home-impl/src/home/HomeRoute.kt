@@ -4,7 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ke.kotlinke.android254.core.navigation.LocalHasUnreadNotifications
 import ke.kotlinke.android254.core.navigation.LocalNavigator
+import ke.kotlinke.android254.core.navigation.LocalOpenNotifications
 import ke.kotlinke.android254.core.ui.components.ToastTone
 import ke.kotlinke.android254.core.ui.effects.CollectEffects
 import ke.kotlinke.android254.core.ui.effects.ToastMessage
@@ -57,5 +59,10 @@ internal fun HomeRoute() {
             }
         }
     }
-    HomeContent(state = state, onEvent = viewModel::onEvent)
+    HomeContent(
+        state = state,
+        onEvent = viewModel::onEvent,
+        hasUnreadNotifications = LocalHasUnreadNotifications.current,
+        onOpenNotifications = LocalOpenNotifications.current,
+    )
 }

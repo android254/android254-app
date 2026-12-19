@@ -42,17 +42,17 @@ class RepositoryModuleTest {
         assertIs<FakeCheckInRepository>(koin.get<CheckInRepository>())
         assertIs<FakeConnectionRepository>(koin.get<ConnectionRepository>())
         assertIs<FakeJobRepository>(koin.get<JobRepository>())
-        assertIs<FakeNotificationRepository>(koin.get<NotificationRepository>())
         assertIs<FakeTalkSubmissionRepository>(koin.get<TalkSubmissionRepository>())
     }
 
     @Test
-    fun `demo mode keeps events and RSVPs on their fakes`() {
+    fun `demo mode keeps events and RSVPs and notifications on their fakes`() {
         initKoin()
         val koin = KoinPlatformTools.defaultContext().get()
         koin.get<DemoModeSwitch>().enable()
         assertIs<FakeEventRepository>(koin.get<EventRepository>())
         assertIs<FakeRsvpRepository>(koin.get<RsvpRepository>())
+        assertIs<FakeNotificationRepository>(koin.get<NotificationRepository>())
     }
 
     @Test

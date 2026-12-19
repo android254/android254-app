@@ -94,7 +94,7 @@ class OfflineFirstTalkSubmissionRepository(
                         transactionRunner = transactionRunner,
                         fetch = { cursor, limit -> talkSubmissionsApi.getMySubmissions(cursor, limit) },
                         storePage = { items, isRefresh -> storeSubmissionPage(items, isRefresh) },
-                        onRefreshStored = sources::invalidate,
+                        onStored = sources::invalidate,
                     ),
                 pagingSourceFactory = sources::newSource,
             ).flow,

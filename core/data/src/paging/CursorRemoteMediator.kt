@@ -22,12 +22,17 @@ import ke.kotlinke.android254.core.network.result.NetworkResult
  * [storePage] and its new cursor is saved, in one transaction, so the cache and the cursor never disagree. A failed load writes nothing and returns
  * [RemoteMediator.MediatorResult.Error] holding a [DomainException] with the mapped error.
  *
- * After a REFRESH commits, [onRefreshStored] runs so the list's paging source can be invalidated (see
+ * A list that shows only some of the items it loads passes [hasShownItems]. One load then fetches page after page until a
+ * page has an item to show or the list ends. Paging can drop an APPEND asked for while another load is finishing, and a
+ * list with no rows never asks again, so it would stay empty.
+ *
+ * After a load has stored at least one page, [onStored] runs so the list's paging source can be invalidated (see
  * [RefreshInvalidatedSources]).
  *
  * @property listKey the key of the list in the `remote_keys` table, such as `connections`.
  * @property storePage writes one page: the items, and whether the page starts a fresh list (REFRESH).
- * @property onRefreshStored runs after a REFRESH page and its cursor are committed.
+ * @property onStored runs once per load, after its last page is committed. A load that stores nothing doesn't run it.
+ * @property hasShownItems whether the list shows any of a page's items. By default every page counts.
  */
 @OptIn(ExperimentalPagingApi::class)
 internal class CursorRemoteMediator<D : Any, E : Any>(
@@ -36,7 +41,8 @@ internal class CursorRemoteMediator<D : Any, E : Any>(
     private val transactionRunner: DatabaseTransactionRunner,
     private val fetch: suspend (cursor: String?, limit: Int) -> NetworkResult<PageDto<D>>,
     private val storePage: suspend (items: List<D>, isRefresh: Boolean) -> Unit,
-    private val onRefreshStored: () -> Unit = {},
+    private val onStored: () -> Unit = {},
+    private val hasShownItems: (items: List<D>) -> Boolean = { true },
 ) : RemoteMediator<Int, E>() {
     override suspend fun initialize(): InitializeAction = InitializeAction.LAUNCH_INITIAL_REFRESH
 
@@ -45,7 +51,7 @@ internal class CursorRemoteMediator<D : Any, E : Any>(
         state: PagingState<Int, E>,
     ): MediatorResult =
         when (loadType) {
-            LoadType.REFRESH -> loadPage(cursor = null, pageSize = state.config.pageSize, isRefresh = true)
+            LoadType.REFRESH -> loadPages(cursor = null, pageSize = state.config.pageSize, isRefresh = true)
             LoadType.PREPEND -> MediatorResult.Success(endOfPaginationReached = true)
             LoadType.APPEND -> appendNextPage(state.config.pageSize)
         }
@@ -54,30 +60,49 @@ internal class CursorRemoteMediator<D : Any, E : Any>(
         val cursor =
             remoteKeyDao.remoteKey(listKey)?.nextCursor
                 ?: return MediatorResult.Success(endOfPaginationReached = true)
-        return loadPage(cursor = cursor, pageSize = pageSize, isRefresh = false)
+        return loadPages(cursor = cursor, pageSize = pageSize, isRefresh = false)
     }
 
-    private suspend fun loadPage(
+    private suspend fun loadPages(
         cursor: String?,
         pageSize: Int,
         isRefresh: Boolean,
-    ): MediatorResult =
-        when (val result = fetch(cursor, pageSize)) {
-            is NetworkResult.Success -> {
-                val page = result.value
-                transactionRunner.inTransaction {
-                    storePage(page.items, isRefresh)
-                    remoteKeyDao.upsert(RemoteKeyEntity(listKey = listKey, nextCursor = page.nextCursor))
-                }
-                if (isRefresh) {
-                    onRefreshStored()
-                }
-                MediatorResult.Success(endOfPaginationReached = page.nextCursor == null)
-            }
+    ): MediatorResult {
+        var result = fetchAndStore(cursor, pageSize, isRefresh)
+        val hasStored = result is NetworkResult.Success
+        var nextCursor = cursorToKeepLoading(result)
+        while (nextCursor != null) {
+            result = fetchAndStore(nextCursor, pageSize, isRefresh = false)
+            nextCursor = cursorToKeepLoading(result)
+        }
+        if (hasStored) {
+            onStored()
+        }
+        return when (result) {
+            is NetworkResult.Success -> MediatorResult.Success(endOfPaginationReached = result.value.nextCursor == null)
+            is NetworkResult.Failure -> failure(result.error)
+        }
+    }
 
-            is NetworkResult.Failure -> {
-                failure(result.error)
+    private suspend fun fetchAndStore(
+        cursor: String?,
+        pageSize: Int,
+        isRefresh: Boolean,
+    ): NetworkResult<PageDto<D>> {
+        val result = fetch(cursor, pageSize)
+        if (result is NetworkResult.Success) {
+            transactionRunner.inTransaction {
+                storePage(result.value.items, isRefresh)
+                remoteKeyDao.upsert(RemoteKeyEntity(listKey = listKey, nextCursor = result.value.nextCursor))
             }
+        }
+        return result
+    }
+
+    private fun cursorToKeepLoading(result: NetworkResult<PageDto<D>>): String? =
+        when (result) {
+            is NetworkResult.Success -> result.value.nextCursor.takeUnless { hasShownItems(result.value.items) }
+            is NetworkResult.Failure -> null
         }
 
     private fun failure(error: NetworkError): MediatorResult = MediatorResult.Error(DomainException(error.toDomainError()))

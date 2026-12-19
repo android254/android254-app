@@ -91,27 +91,28 @@ internal fun listItemAlignment(lineCount: Int): Alignment.Vertical =
     }
 
 /**
- * The 40dp leading tile for a ListItem: an [icon] at 20dp on a primaryContainer tile with 12dp corners, as in Figma.
+ * The 40dp leading tile for a ListItem: an [icon] at 20dp on a [containerColor] tile with 12dp corners, as in Figma.
  * It's decorative, so the row's headline is the only label.
  */
 @Composable
 fun ListItemIcon(
     icon: DrawableResource,
     modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
+    contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
 ) {
-    val colorScheme = MaterialTheme.colorScheme
     Box(
         modifier
             .size(Android254Sizes.iconContainer)
             .clip(MaterialTheme.shapes.medium)
-            .background(colorScheme.primaryContainer),
+            .background(containerColor),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             painter = painterResource(icon),
             contentDescription = null,
             modifier = Modifier.size(Android254Sizes.iconMd),
-            tint = colorScheme.onPrimaryContainer,
+            tint = contentColor,
         )
     }
 }
@@ -120,6 +121,7 @@ fun ListItemIcon(
 internal data class ListItemToggle(
     val checked: Boolean,
     val onCheckedChange: (Boolean) -> Unit,
+    val enabled: Boolean = true,
 )
 
 internal data class ListItemSelection(
@@ -176,6 +178,7 @@ internal fun ListItemBase(
                     value = toggle.checked,
                     interactionSource = interactionSource,
                     indication = null,
+                    enabled = toggle.enabled,
                     role = Role.Switch,
                     onValueChange = toggle.onCheckedChange,
                 )

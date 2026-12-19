@@ -20,10 +20,10 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
 import ke.kotlinke.android254.core.ui.components.Android254Card
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
-import ke.kotlinke.android254.core.ui.components.IconButton
 import ke.kotlinke.android254.core.ui.components.InlineNote
 import ke.kotlinke.android254.core.ui.components.InlineNoteTone
 import ke.kotlinke.android254.core.ui.components.LogoTopBar
+import ke.kotlinke.android254.core.ui.components.NotificationsButton
 import ke.kotlinke.android254.core.ui.components.SettingsRow
 import ke.kotlinke.android254.core.ui.components.Skeleton
 import ke.kotlinke.android254.core.ui.components.SkeletonListItem
@@ -59,6 +59,7 @@ internal fun ProfileContent(
     onRetryTalks: () -> Unit,
     onOpenNotifications: () -> Unit,
     modifier: Modifier = Modifier,
+    hasUnreadNotifications: Boolean = false,
 ) {
     val spacing = Android254Theme.spacing
     val margins = PaddingValues(horizontal = rememberWideLayout().sideMargin(), vertical = spacing.space16)
@@ -66,11 +67,7 @@ internal fun ProfileContent(
         modifier = modifier,
         topBar = {
             LogoTopBar(title = stringResource(Android254Strings.ProfileTitle)) {
-                IconButton(
-                    icon = Android254Icons.Notifications,
-                    contentDescription = stringResource(Android254Strings.ProfileNotifications),
-                    onClick = onOpenNotifications,
-                )
+                NotificationsButton(hasUnread = hasUnreadNotifications, onClick = onOpenNotifications)
             }
         },
     ) { padding ->
@@ -99,7 +96,7 @@ internal fun ProfileContent(
                 }
 
                 state.guest -> {
-                    ProfileGuest(signingOut = state.signingOut, onSignInClick = { onEvent(ProfileEvent.SignOutClicked) })
+                    ProfileGuest(signingIn = state.signingIn, onSignInClick = { onEvent(ProfileEvent.SignInClicked) })
                 }
 
                 state.failed -> {
@@ -219,7 +216,7 @@ private fun ProfileError(onRetry: () -> Unit) {
 
 @Composable
 private fun ProfileGuest(
-    signingOut: Boolean,
+    signingIn: Boolean,
     onSignInClick: () -> Unit,
 ) {
     Box(Modifier.fillMaxWidth().padding(vertical = Android254Theme.spacing.space64), contentAlignment = Alignment.Center) {
@@ -230,7 +227,7 @@ private fun ProfileGuest(
             icon = Android254Icons.Person,
             actionLabel = stringResource(Android254Strings.ProfileGuestAction),
             onAction = {
-                if (!signingOut) {
+                if (!signingIn) {
                     onSignInClick()
                 }
             },

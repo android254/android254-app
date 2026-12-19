@@ -82,7 +82,7 @@ class OfflineFirstConnectionRepository(
                     transactionRunner = transactionRunner,
                     fetch = { cursor, limit -> connectionsApi.getConnections(cursor, limit) },
                     storePage = { items, isRefresh -> storeConnectionPage(items, isRefresh) },
-                    onRefreshStored = sources::invalidate,
+                    onStored = sources::invalidate,
                 ),
             pagingSourceFactory = sources::newSource,
         ).flow.map { pages -> pages.map { it.toDomain() } }

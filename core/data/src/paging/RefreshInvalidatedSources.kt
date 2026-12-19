@@ -4,15 +4,14 @@ import androidx.paging.PagingSource
 import kotlin.concurrent.Volatile
 
 /**
- * Hands a Pager its paging sources and invalidates the newest one when a mediator REFRESH has stored its rows.
+ * Hands a Pager its paging sources and invalidates the newest one when a mediator has stored rows.
  *
  * Room's paging source watches its tables from a coroutine it launches when it is created, and ignores changes seen before its
- * first load finishes. A REFRESH that commits while the source is still starting, such as a fast response while
- * the first read of an empty cache is running, can therefore go unnoticed, and the list stays empty. Invalidating after the
- * commit makes Pager read the source again, so it always shows the stored rows. The extra reload is harmless when Room
- * has also invalidated the source.
+ * first load finishes. A page that commits while the source is still starting can therefore go unnoticed. A missed REFRESH
+ * leaves the list empty, and a missed APPEND leaves its page out. Invalidating after every commit makes Pager read the
+ * source again, so it always shows the stored rows. The extra reload is harmless when Room has also invalidated the source.
  *
- * Make one per Pager. Pass [newSource] as the `pagingSourceFactory` and [invalidate] as the mediator's `onRefreshStored`.
+ * Make one per Pager. Pass [newSource] as the `pagingSourceFactory` and [invalidate] as the mediator's `onStored`.
  *
  * @param create creates a fresh paging source over the cache, as `pagingSourceFactory` does.
  */

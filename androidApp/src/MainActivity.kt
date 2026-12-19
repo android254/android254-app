@@ -12,6 +12,7 @@ import ke.kotlinke.android254.demo.DEMO_MODE_ARGUMENT
 import ke.kotlinke.android254.demo.EVENT_DAY_ARGUMENT
 import ke.kotlinke.android254.demo.enableDemoMode
 import ke.kotlinke.android254.navigation.handleDeepLink
+import ke.kotlinke.android254.navigation.push.handlePushIntent
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -23,6 +24,7 @@ class MainActivity : ComponentActivity() {
         }
         if (savedInstanceState == null) {
             intent.data?.toString()?.let(::handleDeepLink)
+            handlePushIntent(intent)
         }
         setContent {
             App()
@@ -32,6 +34,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.data?.toString()?.let(::handleDeepLink)
+        handlePushIntent(intent)
     }
 }
 

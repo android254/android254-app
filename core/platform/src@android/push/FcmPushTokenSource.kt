@@ -4,6 +4,9 @@ import android.content.Context
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.messaging.FirebaseMessaging
+import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -12,6 +15,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.suspendCancellableCoroutine
+import org.jetbrains.compose.resources.getString
 import kotlin.coroutines.resume
 
 /**
@@ -43,8 +47,30 @@ class FcmPushTokenSource(
             emitAll(FcmTokenRefreshes.tokens)
         }
 
+    override suspend fun deleteToken(): DomainResult<Boolean> =
+        try {
+            initialiseFirebase()
+            suspendCancellableCoroutine { continuation ->
+                FirebaseMessaging.getInstance().deleteToken().addOnCompleteListener { task ->
+                    val result =
+                        if (task.isSuccessful) {
+                            DomainResult.Success(true)
+                        } else {
+                            DomainResult.Failure(DomainError.Unknown(task.exception?.message))
+                        }
+                    continuation.resume(result)
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            DomainResult.Failure(DomainError.Unknown(e.message))
+        }
+
     private suspend fun fetchToken(): String? =
         try {
+            // The channel must exist before a push can arrive, and none can without a token.
+            createEventsChannel(context, getString(Android254Strings.PushChannelEvents))
             initialiseFirebase()
             suspendCancellableCoroutine<String?> { continuation ->
                 FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->

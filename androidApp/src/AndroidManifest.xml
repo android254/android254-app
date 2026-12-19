@@ -6,6 +6,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
@@ -18,10 +19,13 @@
             android:roundIcon="@mipmap/ic_launcher_round"
             android:supportsRtl="true"
             android:theme="@android:style/Theme.Material.Light.NoActionBar">
-        <!-- FCM stays off until a FirebaseConfig is supplied: no auto-init, and no token request at launch. -->
+        <!-- FCM starts only from FcmPushTokenSource, with no auto-init: it asks for a token once a member is signed in, and deletes any token otherwise. -->
         <meta-data
                 android:name="firebase_messaging_auto_init_enabled"
                 android:value="false" />
+        <meta-data
+                android:name="com.google.firebase.messaging.default_notification_icon"
+                android:resource="@drawable/ic_notification" />
         <service
                 android:name="ke.kotlinke.android254.core.platform.push.Android254MessagingService"
                 android:exported="false">

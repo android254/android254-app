@@ -34,6 +34,7 @@ call() {
   [[ -n "$data" ]] && args+=(-H 'Content-Type: application/json' -d "$data")
   STATUS="$(curl "${args[@]}")"
   BODY="$(cat /tmp/android254-smoke-body)"
+  BODY="${BODY:-null}"
 }
 
 expect() {
@@ -118,7 +119,12 @@ expect "PUT /me/topics as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
 
 call GET /me "$TOKEN"
 expect "GET /me returns the GitHub profile" 200 \
-  ".displayName == \"Smoke Tester\" and .githubHandle == \"smoke-$SUFFIX\" and .onboardingCompletedAt == null and .links[0].type == \"GITHUB\""
+  ".displayName == \"Smoke Tester\" and .githubHandle == \"smoke-$SUFFIX\" and .onboardingCompletedAt == null and .links[0].type == \"GITHUB\" and .isOrganiser == false"
+call PUT /me "$TOKEN" '{"displayName": "Smoke Tester", "isOrganiser": true}'
+expect "PUT /me cannot make the member an organiser" 200 '.isOrganiser == false'
+curl -s -o /dev/null "${ADMIN[@]}" -X POST "$API_URL/rest/v1/organisers" -d "{\"member_id\": \"$MEMBER_ID\"}"
+call GET /me "$TOKEN"
+expect "GET /me says when the member is an organiser" 200 '.isOrganiser == true'
 
 call PUT /me/home-chapter "$TOKEN" '{"chapterId": "chp_nairobi"}'
 expect "PUT /me/home-chapter sets the home chapter" 200 '.homeChapterId == "chp_nairobi"'
@@ -153,6 +159,69 @@ expect "GET /me/activity as a guest is unauthorised" 401 '.code == "UNAUTHORIZED
 call GET /me/activity "$TOKEN"
 expect "GET /me/activity lists the badges, all locked for a new member" 200 \
   '.season >= 2026 and .meetupsAttended == 0 and (.badges | length) == 6 and ([.badges[].earnedAt] | all(. == null))'
+
+call GET /me/notifications "$GUEST_TOKEN"
+expect "GET /me/notifications as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /me/notifications "$TOKEN"
+expect "GET /me/notifications is empty for a new member" 200 '.items == [] and .nextCursor == null'
+curl -s -o /dev/null "${ADMIN[@]}" -X POST "$API_URL/rest/v1/notifications" -d "[
+  {\"member_id\": \"$MEMBER_ID\", \"type\": \"GENERAL\", \"title\": \"Older\", \"body\": \"b\", \"dedupe_key\": \"1\", \"target\": {\"type\": \"NONE\"}, \"created_at\": \"2026-12-01T09:00:00Z\"},
+  {\"member_id\": \"$MEMBER_ID\", \"type\": \"MEETUP_REMINDER\", \"title\": \"Newer\", \"body\": \"b\", \"dedupe_key\": \"2\", \"target\": {\"type\": \"EVENT\", \"id\": \"evt_nairobi_next\"}, \"created_at\": \"2026-12-02T09:00:00Z\"}
+]"
+call GET "/me/notifications?limit=1" "$TOKEN"
+expect "GET /me/notifications lists the newest first, with a cursor" 200 \
+  '(.items | length) == 1 and .nextCursor != null and .items[0].title == "Newer" and .items[0].isRead == false and .items[0].target == {"type": "EVENT", "id": "evt_nairobi_next"}'
+NOTIFICATION_ID="$(jq -r '.items[0].id' <<<"$BODY")"
+call GET "/me/notifications?limit=1&cursor=$(jq -r '.nextCursor' <<<"$BODY")" "$TOKEN"
+expect "GET /me/notifications follows the cursor" 200 '.items[0].title == "Older" and .nextCursor == null'
+call POST "/me/notifications/$NOTIFICATION_ID/read" "$TOKEN"
+expect "POST read marks one as read" 204 '. == null'
+call POST "/me/notifications/$NOTIFICATION_ID/read" "$TOKEN"
+expect "POST read again succeeds" 204 '. == null'
+call GET /me/notifications "$TOKEN"
+expect "GET /me/notifications shows which one is read" 200 '[.items[].isRead] == [true, false]'
+call POST /me/notifications/00000000-0000-0000-0000-000000000000/read "$TOKEN"
+expect "POST read for an unknown notification is not found" 404 '.code == "NOT_FOUND"'
+call POST /me/notifications/nope/read "$TOKEN"
+expect "POST read for a malformed ID is not found" 404 '.code == "NOT_FOUND"'
+call POST /me/notifications/read-all "$TOKEN"
+expect "POST read-all marks the rest" 204 '. == null'
+call GET /me/notifications "$TOKEN"
+expect "GET /me/notifications shows all as read" 200 '[.items[].isRead] == [true, true]'
+
+call GET /me/notification-settings "$GUEST_TOKEN"
+expect "GET notification settings as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /me/notification-settings "$TOKEN"
+expect "GET notification settings starts with everything on" 200 '. == {"meetupReminders": true, "events": true}'
+call PUT /me/notification-settings "$TOKEN" '{"meetupReminders": false, "events": true}'
+expect "PUT notification settings saves them" 200 '. == {"meetupReminders": false, "events": true}'
+call GET /me/notification-settings "$TOKEN"
+expect "GET notification settings returns what was saved" 200 '. == {"meetupReminders": false, "events": true}'
+call PUT /me/notification-settings "$TOKEN" '{"meetupReminders": true}'
+expect "PUT notification settings needs every field" 422 '.field == "events"'
+
+call POST /devices "" '{"token": "t", "platform": "ANDROID"}'
+expect "POST /devices without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call POST /devices "$GUEST_TOKEN" '{"token": "t", "platform": "ANDROID"}'
+expect "POST /devices as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call POST /devices "$TOKEN" "{\"token\": \"smoke-$SUFFIX\", \"platform\": \"ANDROID\"}"
+expect "POST /devices registers a phone" 200 '.id | length == 36'
+DEVICE_ID="$(jq -r '.id' <<<"$BODY")"
+call POST /devices "$TOKEN" "{\"token\": \"smoke-$SUFFIX\", \"platform\": \"ANDROID\"}"
+expect "POST /devices again returns the same ID" 200 ".id == \"$DEVICE_ID\""
+call POST /devices "$TOKEN" '{"token": "", "platform": "ANDROID"}'
+expect "POST /devices with no push token is rejected" 422 '.field == "token"'
+call POST /devices "$TOKEN" '{"token": "t", "platform": "WINDOWS"}'
+expect "POST /devices with an unknown platform is rejected" 422 '.field == "platform"'
+call DELETE "/devices/$DEVICE_ID" "$TOKEN"
+expect "DELETE /devices/{id} removes it" 204 '. == null'
+call DELETE "/devices/$DEVICE_ID" "$TOKEN"
+expect "DELETE /devices/{id} again is not found" 404 '.code == "NOT_FOUND"'
+call DELETE /devices/nope "$TOKEN"
+expect "DELETE /devices with a malformed ID is not found" 404 '.code == "NOT_FOUND"'
+
+call POST /push/send "$TOKEN"
+expect "POST /push/send as a member is unauthorised" 401 '.code == "UNAUTHORIZED"'
 
 call PUT /me/chapters/chp_online/follow "$TOKEN"
 expect "PUT follow follows a chapter" 200 '.followedChapterIds | index("chp_online") != null'
@@ -238,6 +307,17 @@ expect "POST an RSVP again after cancelling makes the member GOING" 200 '.status
 FIRST_RSVP="$BODY"
 idempotent_call POST /events/evt_nairobi_next/rsvp
 expect "POST again with the same Idempotency-Key replays the first response, not a conflict" 200 ". == $FIRST_RSVP"
+
+call DELETE /me ""
+expect "DELETE /me without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call DELETE /me "$GUEST_TOKEN"
+expect "DELETE /me as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call DELETE /me "$TOKEN"
+expect "DELETE /me deletes the account" 204 '. == null'
+call GET /me "$TOKEN"
+expect "GET /me after deleting the account is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /events/evt_nairobi_next ""
+expect "GET the event no longer counts the deleted member" 200 ".goingCount == $GOING_BEFORE"
 
 echo "$PASSED passed, $FAILED failed"
 [[ "$FAILED" == 0 ]]

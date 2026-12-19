@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
+import ke.kotlinke.android254.core.navigation.LocalHasUnreadNotifications
 import ke.kotlinke.android254.core.navigation.LocalNavigator
 import ke.kotlinke.android254.core.navigation.LocalOpenNotifications
 import ke.kotlinke.android254.core.ui.components.ToastTone
@@ -29,6 +30,7 @@ internal fun ProfileRoute() {
     val openNotifications = LocalOpenNotifications.current
     val uriHandler = LocalUriHandler.current
     val toasts = rememberToastController()
+    val signInFailedMessage = stringResource(Android254Strings.ProfileSignInFailed)
     val signOutFailedMessage = stringResource(Android254Strings.ProfileSignOutFailed)
     val openLinkFailedMessage = stringResource(Android254Strings.ProfileOpenLinkFailed)
     CollectEffects(viewModel.effects) { effect ->
@@ -48,6 +50,7 @@ internal fun ProfileRoute() {
 
             is ProfileEffect.ShowMessage -> {
                 when (effect.message) {
+                    ProfileMessage.SignInFailed -> toasts.show(ToastMessage(signInFailedMessage, ToastTone.Error))
                     ProfileMessage.SignOutFailed -> toasts.show(ToastMessage(signOutFailedMessage, ToastTone.Error))
                 }
             }
@@ -59,6 +62,7 @@ internal fun ProfileRoute() {
         onEvent = viewModel::onEvent,
         onRetryTalks = talks::retry,
         onOpenNotifications = openNotifications,
+        hasUnreadNotifications = LocalHasUnreadNotifications.current,
     )
     if (state.editingTopics) {
         EditTopicsRoute(onClose = { viewModel.onEvent(ProfileEvent.TopicsSheetClosed) })

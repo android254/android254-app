@@ -50,6 +50,8 @@ enum class NotificationType {
     /** The member moved off a waiting list and onto the guest list. */
     WaitlistPromoted,
 
+    EventCancelled,
+
     /** Anything else. */
     General,
 }

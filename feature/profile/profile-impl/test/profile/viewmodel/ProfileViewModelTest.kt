@@ -17,6 +17,8 @@ import ke.kotlinke.android254.core.testing.fakes.FakeTopicRepository
 import ke.kotlinke.android254.core.testing.fixtures.ActivityFixtures
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
+import ke.kotlinke.android254.feature.onboarding.api.AuthCallback
+import ke.kotlinke.android254.feature.onboarding.api.AuthCallbackInbox
 import ke.kotlinke.android254.feature.profile.api.EditProfileKey
 import ke.kotlinke.android254.feature.profile.api.MentorshipsKey
 import ke.kotlinke.android254.feature.profile.api.ProfileDebugLinks
@@ -24,7 +26,10 @@ import ke.kotlinke.android254.feature.profile.api.SettingsKey
 import ke.kotlinke.android254.feature.talks.api.MyTalksKey
 import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -49,6 +54,7 @@ private val LATER = Instant.parse("2026-12-15T09:00:00Z")
 class ProfileViewModelTest {
     private val session = FakeSession()
     private val conditions = FakeConditions()
+    private val inbox = TestCallbackInbox()
 
     @BeforeTest
     fun setUp() {
@@ -142,6 +148,57 @@ class ProfileViewModelTest {
         assertFalse(state.loading)
         assertFalse(state.showMyTalks)
     }
+
+    @Test
+    fun `a guest who signs in stays a guest and opens the GitHub link page`() =
+        runTest {
+            session.set(AuthDomain.Guest)
+            val viewModel = viewModel()
+
+            viewModel.onEvent(ProfileEvent.SignInClicked)
+
+            assertEquals(ProfileEffect.OpenUrl(FakeAuthRepository.LINK_URL), viewModel.effects.flow.first())
+            assertEquals(AuthDomain.Guest, session.state.value)
+            assertFalse(viewModel.state.value.signingIn)
+        }
+
+    @Test
+    fun `a guest back from GitHub sees their profile`() {
+        session.set(AuthDomain.Guest)
+        val viewModel = viewModel()
+
+        inbox.send(AuthCallback.Code("abc"))
+
+        assertFalse(viewModel.state.value.guest)
+        assertEquals(
+            "Njeri Mwangi",
+            viewModel.state.value.header
+                ?.name,
+        )
+    }
+
+    @Test
+    fun `a guest whose GitHub account is already a member opens the normal sign-in`() =
+        runTest {
+            session.set(AuthDomain.Guest)
+            val viewModel = viewModel()
+
+            inbox.send(AuthCallback.AccountExists)
+
+            assertEquals(ProfileEffect.OpenUrl(FakeAuthRepository.SIGN_IN_URL), viewModel.effects.flow.first())
+        }
+
+    @Test
+    fun `a guest whose sign-in fails sees a message`() =
+        runTest {
+            session.set(AuthDomain.Guest)
+            val viewModel = viewModel()
+
+            inbox.send(AuthCallback.Error("access_denied"))
+
+            assertEquals(ProfileEffect.ShowMessage(ProfileMessage.SignInFailed), viewModel.effects.flow.first())
+            assertTrue(viewModel.state.value.guest)
+        }
 
     @Test
     fun `a failed profile shows an error and Retry loads it`() {
@@ -265,6 +322,7 @@ class ProfileViewModelTest {
     ): ProfileViewModel =
         ProfileViewModel(
             authRepository = FakeAuthRepository(session, conditions),
+            callbackInbox = inbox,
             memberRepository = FakeMemberRepository(session, members = listOf(me), conditions = conditions),
             topicRepository = FakeTopicRepository(session, conditions = conditions),
             activityRepository =
@@ -276,4 +334,16 @@ class ProfileViewModelTest {
             debugLinks = debugLinks,
             talkSubmissionRepository = FakeTalkSubmissionRepository(session, conditions = conditions),
         )
+
+    private class TestCallbackInbox : AuthCallbackInbox {
+        private val channel = Channel<AuthCallback>(Channel.BUFFERED)
+
+        override val callbacks: Flow<AuthCallback> = channel.receiveAsFlow()
+
+        override fun handle(uri: String): Boolean = false
+
+        fun send(callback: AuthCallback) {
+            channel.trySend(callback)
+        }
+    }
 }

@@ -123,6 +123,7 @@ network models by field, not by import.
 - `MemberDao.setViewer(memberId)`: makes a member the signed-in member, replacing any earlier one.
 - `MemberDao.observeViewer()`: emits the signed-in member with their relations, or `null` when no viewer is set or their profile isn't cached.
 - `MemberDao.clearViewer()`: clears the signed-in member, so `observeViewer()` emits `null`.
+- `MemberDao.deleteMember(id)`: deletes one member's cached profile, preview, talks, links, tags, chapters and topics in one transaction.
 
 ### community
 
@@ -189,6 +190,7 @@ network models by field, not by import.
 - `AppPreferences(store)`: small on-device settings over an `AppPreferencesDataStore`. `theme` (default `System`, an unknown stored name reads as `System`), `homeChapterId` (default `null`), `onboardedMemberId` (the member who finished onboarding on this device, default `null`).
 - `AppPreferences.setTheme(theme)`, `setHomeChapterId(id)` (`null` removes it), `setOnboardedMemberId(id)`: store a setting.
 - `AppPreferences.savedSessionIds`: the IDs of the sessions saved on this device (default empty). `setSessionSaved(id, saved)` adds or removes one in a single edit, and `clearSavedSessions()` empties the set without touching other settings.
+- `AppPreferences.clearMember(memberId)`: removes what a deleted account leaves behind: the home chapter, the onboarding record, saved sessions and that member's seen badges. The theme stays.
 - `AppPreferences.clear()`: removes every setting, so each reads as its default.
 
 ### secure

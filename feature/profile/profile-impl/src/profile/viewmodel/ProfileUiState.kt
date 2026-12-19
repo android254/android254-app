@@ -16,6 +16,7 @@ data class ProfileUiState(
     val mentorships: ProfileMentorships? = null,
     val activityFailed: Boolean = false,
     val account: String = "",
+    val signingIn: Boolean = false,
     val signingOut: Boolean = false,
     val editingTopics: Boolean = false,
     val showDebugMenu: Boolean = false,
@@ -85,6 +86,7 @@ enum class ProfileBadgeStatus {
 }
 
 enum class ProfileMessage {
+    SignInFailed,
     SignOutFailed,
 }
 
@@ -116,6 +118,8 @@ sealed interface ProfileEvent {
     data object MentorshipsClicked : ProfileEvent
 
     data object SettingsClicked : ProfileEvent
+
+    data object SignInClicked : ProfileEvent
 
     data object SignOutClicked : ProfileEvent
 

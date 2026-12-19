@@ -2,7 +2,6 @@ package ke.kotlinke.android254.di
 
 import androidx.navigation3.runtime.NavKey
 import ke.kotlinke.android254.config.SupabaseConfigSource
-import ke.kotlinke.android254.core.domain.notifications.PushTokenRegistrar
 import ke.kotlinke.android254.core.domain.sync.SyncManager
 import ke.kotlinke.android254.core.navigation.EntryInstaller
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
@@ -10,9 +9,7 @@ import ke.kotlinke.android254.core.navigation.navigationEntryProvider
 import ke.kotlinke.android254.core.navigation.navigationSavedStateConfiguration
 import ke.kotlinke.android254.core.network.auth.models.SupabaseConfig
 import ke.kotlinke.android254.core.platform.push.NoPushTokenSource
-import ke.kotlinke.android254.core.platform.push.PushTokenRegistration
 import ke.kotlinke.android254.core.platform.push.PushTokenSource
-import ke.kotlinke.android254.core.testing.fakes.FakePushTokenRegistrar
 import ke.kotlinke.android254.feature.events.api.EventDetailKey
 import ke.kotlinke.android254.feature.events.api.SessionDetailKey
 import ke.kotlinke.android254.feature.jobs.api.JobDetailKey
@@ -30,7 +27,6 @@ import org.koin.mp.KoinPlatformTools
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
@@ -48,44 +44,23 @@ class AppModuleTest {
     }
 
     @Test
-    fun `a release build without a config file uses the placeholder`() {
-        assertEquals(
-            SupabaseConfig("https://example.supabase.co", ""),
-            supabaseConfig(isDebug = false, file = null),
-        )
+    fun `a build without a config file uses the placeholder`() {
+        assertEquals(SupabaseConfig("https://example.supabase.co", ""), supabaseConfig(file = null))
     }
 
     @Test
-    fun `a debug build without a config file uses staging`() {
-        assertEquals(
-            SupabaseConfig(BackendConfig.STAGING_SUPABASE_URL, BackendConfig.STAGING_SUPABASE_PUBLISHABLE_KEY),
-            supabaseConfig(isDebug = true, file = null),
-        )
-    }
-
-    @Test
-    fun `a config file wins in a debug build`() {
+    fun `a build with a config file uses it`() {
         val file = SupabaseConfig("https://abc.supabase.co", "key")
-        assertEquals(file, supabaseConfig(isDebug = true, file = file))
+        assertEquals(file, supabaseConfig(file = file))
     }
 
-    @Test
-    fun `a config file wins in a release build`() {
-        val file = SupabaseConfig("https://abc.supabase.co", "key")
-        assertEquals(file, supabaseConfig(isDebug = false, file = file))
-    }
-
-    private fun supabaseConfig(
-        isDebug: Boolean,
-        file: SupabaseConfig?,
-    ): SupabaseConfig {
+    private fun supabaseConfig(file: SupabaseConfig?): SupabaseConfig {
         val source =
             object : SupabaseConfigSource {
                 override fun load(): SupabaseConfig? = file
             }
         val platformModule =
             module {
-                single { BuildFlags(isDebug = isDebug) }
                 single<SupabaseConfigSource> { source }
             }
         initKoin(listOf(platformModule))
@@ -96,7 +71,7 @@ class AppModuleTest {
     fun `app modules give one entry installer per root and placeholder key`() {
         initKoin()
         val koin = KoinPlatformTools.defaultContext().get()
-        assertEquals(21, koin.getAll<EntryInstaller>().size)
+        assertEquals(22, koin.getAll<EntryInstaller>().size)
         val provider = koin.navigationEntryProvider()
         assertNotEquals(provider(MemberProfileKey("member-1")).contentKey, provider(JobDetailKey("job-1")).contentKey)
         assertNotEquals(provider(SessionDetailKey("session-1")).contentKey, provider(EventDetailKey("session-1")).contentKey)
@@ -114,18 +89,6 @@ class AppModuleTest {
     fun `push token source is the no-op source when no firebase config is set`() {
         initKoin()
         assertSame(NoPushTokenSource, KoinPlatformTools.defaultContext().get().get<PushTokenSource>())
-    }
-
-    @Test
-    fun `push token registrar resolves to the fake registrar`() {
-        initKoin()
-        assertIs<FakePushTokenRegistrar>(KoinPlatformTools.defaultContext().get().get<PushTokenRegistrar>())
-    }
-
-    @Test
-    fun `push token registration resolves after initKoin`() {
-        initKoin()
-        assertNotNull(KoinPlatformTools.defaultContext().get().get<PushTokenRegistration>())
     }
 
     @Test
