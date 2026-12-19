@@ -4,7 +4,7 @@
 
 - All nine tasks are done. The phase is ready for `/donatello:phase-review`, then `/donatello:phase-archive`.
 - R6 (hidden offline note) was closed as not reproducible (40 launches in task 8, 20 more in task 7); see "Deviations from spec".
-- Open: PR 1 (tasks 1–3) and PR 2 (tasks 4–9) aren't opened, and `backend-issue.md` still needs filing. Branch `fix/checkin-review-follow-ups`, not pushed.
+- Open: PR 1 (tasks 1–3) and PR 2 (tasks 4–9) aren't opened, `backend-issue.md` is filed as #253 (assigned to Jeremy-Gitau). Branch `fix/checkin-review-follow-ups` is 11 commits ahead of its remote branch.
 - Task 7 used only the Fold's outer screen. Its font 2.0 run wraps the ticket footer, which stands in for "a phone where the footer wraps"; no second phone was checked. iOS is deferred (no Xcode).
 - Known environment: the Fold needs `screencap -d 4619827677550801153` (outer screen). Offline runs need USB. Airplane mode leaves Wi-Fi on, so run `svc wifi disable`. macOS has no `timeout`. `uiautomator dump` exposes Compose text with bounds, which is enough to check positions without adding logging.
 
