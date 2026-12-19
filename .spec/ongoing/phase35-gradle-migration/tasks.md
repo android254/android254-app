@@ -38,13 +38,13 @@ All work stays on branch `chore/gradle-migration` and goes out as one PR (`Close
 **Serves:** R2, R5
 **Files:** `build-logic/settings.gradle.kts`, `build-logic/convention/build.gradle.kts`, `build-logic/convention/src/main/kotlin/`, `gradle/libs.versions.toml`
 
-- [ ] `build-logic/settings.gradle.kts` reads the root catalog (`versionCatalogs { create("libs") { from(files("../gradle/libs.versions.toml")) } }`) and includes `:convention`. `build-logic/convention/build.gradle.kts` uses `kotlin-dsl`, depends `compileOnly` on the Kotlin, AGP, Compose, KSP, Room, Koin compiler and Kover Gradle plugins (add their `-gradle-plugin` artifacts to `[libraries]`), and registers each plugin ID in `gradlePlugin { plugins { … } }`.
-- [ ] Add a `Project.libs` extension and a `configureKotlinMultiplatform()` helper. `android254.kmp.library` (`KmpLibraryConventionPlugin`) applies `kotlin-multiplatform` and `android-kmp-library`, declares targets `androidLibrary` (compileSdk and minSdk 26 from the catalog, namespace from the project path as in `design.md`, host tests enabled with `isIncludeAndroidResources = true`), `iosArm64` and `iosSimulatorArm64`, sets the JVM toolchain to the recorded JDK, and adds `kotlin("test")` to `commonTest`.
-- [ ] `android254.kmp.compose` (`KmpComposeConventionPlugin`) applies `compose-multiplatform` and `compose-compiler` and adds the `compose` bundle to `commonMain` and `compose.uiTooling` to `androidMain`.
-- [ ] `android254.kotlin.serialization` applies `kotlin-serialization` and adds `kotlinx-serialization-json` to `commonMain`.
-- [ ] Add `[bundles]`: `compose` (runtime, foundation, material3, ui, components-resources, ui-tooling-preview, as catalog libraries for the Compose Multiplatform artifacts), `lifecycle-compose` (viewmodel-compose, runtime-compose), `koin-compose` (koin-core, koin-compose, koin-compose-viewmodel), `test-common` (kotlinx-coroutines-test), `test-android` (robolectric, junit, androidx-test-core).
-- [ ] Check: `./gradlew -p build-logic build` passes.
-- [ ] Commit: `chore(build): add base KMP, Compose and serialization convention plugins`
+- [x] `build-logic/settings.gradle.kts` reads the root catalog (`versionCatalogs { create("libs") { from(files("../gradle/libs.versions.toml")) } }`) and includes `:convention`. `build-logic/convention/build.gradle.kts` uses `kotlin-dsl`, depends `compileOnly` on the Kotlin, AGP, Compose, KSP, Room, Koin compiler and Kover Gradle plugins (add their `-gradle-plugin` artifacts to `[libraries]`), and registers each plugin ID in `gradlePlugin { plugins { … } }`.
+- [x] Add a `Project.libs` extension and a `configureKotlinMultiplatform()` helper. `android254.kmp.library` (`KmpLibraryConventionPlugin`) applies `kotlin-multiplatform` and `android-kmp-library`, declares targets `androidLibrary` (compileSdk and minSdk 26 from the catalog, namespace from the project path as in `design.md`, host tests enabled with `isIncludeAndroidResources = true`), `iosArm64` and `iosSimulatorArm64`, sets the JVM toolchain to the recorded JDK, and adds `kotlin("test")` to `commonTest`.
+- [x] `android254.kmp.compose` (`KmpComposeConventionPlugin`) applies `compose-multiplatform` and `compose-compiler` and adds the `compose` bundle to `commonMain` and `compose.uiTooling` to `androidMain`.
+- [x] `android254.kotlin.serialization` applies `kotlin-serialization` and adds `kotlinx-serialization-json` to `commonMain`.
+- [x] Add `[bundles]`: `compose` (runtime, foundation, material3, ui, components-resources, ui-tooling-preview, as catalog libraries for the Compose Multiplatform artifacts), `lifecycle-compose` (viewmodel-compose, runtime-compose), `koin-compose` (koin-core, koin-compose, koin-compose-viewmodel), `test-common` (kotlinx-coroutines-test), `test-android` (robolectric, junit, androidx-test-core).
+- [x] Check: `./gradlew -p build-logic build` passes.
+- [x] Commit: `chore(build): add base KMP, Compose and serialization convention plugins`
 
 ### Task 3: Koin, Room, feature and app conventions
 **Serves:** R2, R5
