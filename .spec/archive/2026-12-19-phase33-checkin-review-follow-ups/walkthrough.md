@@ -2,20 +2,23 @@
 
 ## Current state
 
-- All nine tasks are done. The phase is ready for `/donatello:phase-review`, then `/donatello:phase-archive`.
-- R6 (hidden offline note) was closed as not reproducible (40 launches in task 8, 20 more in task 7); see "Deviations from spec".
-- Open: PR 1 (tasks 1–3) and PR 2 (tasks 4–9) aren't opened, `backend-issue.md` is filed as #253 (assigned to Jeremy-Gitau). Branch `fix/checkin-review-follow-ups` is 11 commits ahead of its remote branch.
-- Task 7 used only the Fold's outer screen. Its font 2.0 run wraps the ticket footer, which stands in for "a phone where the footer wraps"; no second phone was checked. iOS is deferred (no Xcode).
-- Known environment: the Fold needs `screencap -d 4619827677550801153` (outer screen). Offline runs need USB. Airplane mode leaves Wi-Fi on, so run `svc wifi disable`. macOS has no `timeout`. `uiautomator dump` exposes Compose text with bounds, which is enough to check positions without adding logging.
+- Shipped: `TicketCard` fills its width and shows one centred "<event> · <date>" detail line (R1, R2); `Member.isOrganiser` has no default (R3); the contract makes the organiser role team-managed, with `FORBIDDEN` on check-in for non-organisers (R4); event-day Home sections are 16dp apart (R5). All were checked on the Pixel Fold on 2026-12-19.
+- Not fixed: R6 (offline note opening out of sight). It didn't reproduce in 60 offline launches and was closed as not reproducible. If it's seen again, capture how the launch happened (touch, tool, posture) before planning a fix.
+- Open: backend work is #253 (assigned to Jeremy-Gitau). Until it ships, real accounts read `isOrganiser = false`.
+- Open: PR 1 (tasks 1–3) and PR 2 (tasks 4–9) aren't opened. Branch `fix/checkin-review-follow-ups`.
+- Not checked: a second phone (the Fold at font 2.0 covered the wrapping footer); iOS is deferred (no Xcode).
+- Carried over: none.
+- Review: approved (round 1, 2026-12-19).
 
 ## How to verify
 
+- Whole phase: run `./kotlin test -p android`, `./kotlin build -m androidApp -p android` and `scripts/lint.sh`, all expected to pass; then repeat task 7's device check (Ticket screen and event-day Home, online and offline, light/dark × font 1.0/2.0).
 - Task 4: `design.md` "Event-day section gap" and "The offline note must not open out of sight" give the measured gaps and the hidden-note finding.
 
 - Task 1: `./kotlin test -m events-impl -p android` (140 tests) and `./kotlin build -m androidApp -p android`; look at the `TicketCard` previews in light, dark and 200%, including the short-footer one.
 - Task 5: `./kotlin build -m home-impl -p android`, `./kotlin test -m home-impl -p android` (70 tests); look at the event-day Home previews in light, dark, 200% and offline.
 - Task 3: read `docs/api/contract.md` (People `isOrganiser`, `PUT /v1/me`, Attendance check-in `FORBIDDEN`, 2026-12-17 changelog) and `backend-issue.md`.
-- Task 6: `./kotlin build -m androidApp -p android`, `./kotlin test -m home-impl -p android` (70 tests), `scripts/lint.sh`; on a device, `adb logcat | grep OfflineNoteScroll` shows the scroll offset, content start and the note's position.
+- Task 6: `./kotlin build -m androidApp -p android`, `./kotlin test -m home-impl -p android` (70 tests), `scripts/lint.sh`; the logging it added was removed in task 9, so this only applies to commit `00e5ae2`.
 - Task 8: `design.md` "The offline note must not open out of sight" gives both reproduction rounds and the outcome.
 - Task 9: `git diff ae7a39a -- feature/home` is empty and `grep -rn OfflineNoteScroll --include=*.kt .` finds nothing; `./kotlin test -m home-impl -p android` (70 tests).
 - Task 7 (Pixel Fold, folded, 2026-12-19, build from the task 9 commit): open demo event-day Home (`am start -S … --ez demo true --ez eventDay true`) and tap the ticket card to reach the Ticket screen; light/dark × font 1.0/2.0.
