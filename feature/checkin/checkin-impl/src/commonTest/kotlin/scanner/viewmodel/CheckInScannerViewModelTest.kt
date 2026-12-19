@@ -63,6 +63,24 @@ class CheckInScannerViewModelTest {
         }
 
     @Test
+    fun `the outcome carries the attendee avatar`() =
+        runTest {
+            val viewModel = viewModel()
+            runCurrent()
+
+            viewModel.onEvent(CheckInScannerEvent.QrScanned(Fixtures.meTicket.qrPayload))
+            runCurrent()
+            val checkedIn = assertIs<CheckInOutcome.CheckedIn>(viewModel.state.value.result)
+            viewModel.onEvent(CheckInScannerEvent.ResultDismissed)
+            viewModel.onEvent(CheckInScannerEvent.QrScanned(Fixtures.meTicket.qrPayload))
+            runCurrent()
+            val already = assertIs<CheckInOutcome.AlreadyCheckedIn>(viewModel.state.value.result)
+
+            assertEquals(Fixtures.me.avatarUrl, checkedIn.attendeeAvatarUrl)
+            assertEquals(Fixtures.me.avatarUrl, already.attendeeAvatarUrl)
+        }
+
+    @Test
     fun `a second scan after dismissing gives already checked in`() =
         runTest {
             val viewModel = viewModel()

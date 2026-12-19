@@ -11,11 +11,13 @@ sealed interface CheckInResult {
      * @property attendeeName the name on the ticket.
      * @property entryType the kind of entry the ticket grants.
      * @property at when the attendee was checked in.
+     * @property attendeeAvatarUrl the attendee's picture, or null when they have none.
      */
     data class CheckedIn(
         val attendeeName: String,
         val entryType: EntryType,
         val at: Instant,
+        val attendeeAvatarUrl: String? = null,
     ) : CheckInResult
 
     /**
@@ -23,10 +25,12 @@ sealed interface CheckInResult {
      *
      * @property attendeeName the name on the ticket.
      * @property firstCheckedInAt when the ticket was first checked in.
+     * @property attendeeAvatarUrl the attendee's picture, or null when they have none.
      */
     data class AlreadyCheckedIn(
         val attendeeName: String,
         val firstCheckedInAt: Instant,
+        val attendeeAvatarUrl: String? = null,
     ) : CheckInResult
 
     /**

@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-19):** `CheckInResult` `CHECKED_IN` and `ALREADY_CHECKED_IN gain an optional `attendeeAvatarUrl` (`null` when the member has no picture); `NOT_ON_LIST` does not. The backend fills it from `members.avatar_url` (the GitHub picture copied at sign-in), so the result sheet needs no extra request. The check-in endpoints stay Pending.
 - **v0.1, draft (2026-12-17):** The backend sends `isOrganiser` on `Member`. It is read-only: it comes from a separate, team-managed organisers record, not the member's profile, and `PUT /v1/me` ignores an `isOrganiser` field. All four check-in endpoints return `FORBIDDEN` to a member who isn't an organiser (not built yet).
 - **v0.1, draft (2026-12-17):** `MEETUP_REMINDER` is sent 1 week, 3 days, 1 day and 1 hour before an event, instead of only 3 days before. No shapes changed.
 - **v0.1, draft (2026-12-17):** The two device endpoints and the two notification settings endpoints are Live on staging, and pushes are sent there.
@@ -528,16 +529,18 @@ The app caches the ticket so it stays visible offline. The ticket shows `shortCo
 `CheckInResult` cases:
 
 ```json
-{ "type": "CHECKED_IN", "attendeeName": "Zawadi Otieno", "entryType": "GENERAL", "at": "2027-01-22T14:30:00Z" }
+{ "type": "CHECKED_IN", "attendeeName": "Zawadi Otieno", "attendeeAvatarUrl": "https://avatars.githubusercontent.com/u/1234567", "entryType": "GENERAL", "at": "2027-01-22T14:30:00Z" }
 ```
 
 ```json
-{ "type": "ALREADY_CHECKED_IN", "attendeeName": "Zawadi Otieno", "firstCheckedInAt": "2027-01-22T14:30:00Z" }
+{ "type": "ALREADY_CHECKED_IN", "attendeeName": "Zawadi Otieno", "attendeeAvatarUrl": null, "firstCheckedInAt": "2027-01-22T14:30:00Z" }
 ```
 
 ```json
 { "type": "NOT_ON_LIST", "scannedCode": "AB12CD" }
 ```
+
+`attendeeAvatarUrl` is on `CHECKED_IN` and `ALREADY_CHECKED_IN` only, and is `null` when the member has no picture. The result sheet shows the picture, or the initials when it is `null`.
 
 `CheckInSummary`:
 

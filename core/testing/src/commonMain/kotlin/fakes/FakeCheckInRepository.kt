@@ -101,6 +101,7 @@ class FakeCheckInRepository(
                                 attendeeName = it.ticket.attendeeName,
                                 entryType = it.ticket.entryType,
                                 at = it.at,
+                                attendeeAvatarUrl = avatarUrlOf(it.ticket),
                             )
                         }
                     },
@@ -134,13 +135,22 @@ class FakeCheckInRepository(
         val earlier = checkIns.value[eventId].orEmpty().firstOrNull { it.ticket.id == ticket.id }
         if (earlier != null) {
             return DomainResult.Success(
-                CheckInResult.AlreadyCheckedIn(attendeeName = ticket.attendeeName, firstCheckedInAt = earlier.at),
+                CheckInResult.AlreadyCheckedIn(
+                    attendeeName = ticket.attendeeName,
+                    firstCheckedInAt = earlier.at,
+                    attendeeAvatarUrl = avatarUrlOf(ticket),
+                ),
             )
         }
         val record = CheckIn(ticket = ticket, at = CHECKED_IN_AT)
         checkIns.update { all -> all + (eventId to all[eventId].orEmpty() + record) }
         return DomainResult.Success(
-            CheckInResult.CheckedIn(attendeeName = ticket.attendeeName, entryType = ticket.entryType, at = record.at),
+            CheckInResult.CheckedIn(
+                attendeeName = ticket.attendeeName,
+                entryType = ticket.entryType,
+                at = record.at,
+                attendeeAvatarUrl = avatarUrlOf(ticket),
+            ),
         )
     }
 
@@ -163,6 +173,7 @@ class FakeCheckInRepository(
                 attendeeName = last.ticket.attendeeName,
                 entryType = last.ticket.entryType,
                 at = last.at,
+                attendeeAvatarUrl = avatarUrlOf(last.ticket),
             ),
         )
     }
@@ -176,6 +187,8 @@ class FakeCheckInRepository(
             else -> null
         }
     }
+
+    private fun avatarUrlOf(ticket: Ticket): String? = Fixtures.members.firstOrNull { it.displayName == ticket.attendeeName }?.avatarUrl
 
     private fun viewerId(state: AuthDomain): MemberId? = (state as? AuthDomain.SignedIn)?.memberId
 

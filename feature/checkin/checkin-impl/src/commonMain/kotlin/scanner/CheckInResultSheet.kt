@@ -67,6 +67,12 @@ internal fun CheckInResultSheet(
             is CheckInOutcome.AlreadyCheckedIn -> result.attendeeName
             CheckInOutcome.NotOnList -> "?"
         }
+    val avatarUrl =
+        when (result) {
+            is CheckInOutcome.CheckedIn -> result.attendeeAvatarUrl
+            is CheckInOutcome.AlreadyCheckedIn -> result.attendeeAvatarUrl
+            CheckInOutcome.NotOnList -> null
+        }
     val headline =
         when (result) {
             is CheckInOutcome.CheckedIn -> result.attendeeName
@@ -93,6 +99,7 @@ internal fun CheckInResultSheet(
     ) {
         CheckInResultSheetContent(
             avatarName = avatarName,
+            avatarUrl = avatarUrl,
             chip = chip,
             tone = tone,
             headline = headline,
@@ -137,6 +144,7 @@ private val InlineCheckInResultSheetFrame: CheckInResultSheetFrame =
 @Composable
 private fun CheckInResultSheetContent(
     avatarName: String,
+    avatarUrl: String?,
     chip: String,
     tone: StatusBadgeTone,
     headline: String,
@@ -151,7 +159,7 @@ private fun CheckInResultSheetContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(spacing.space8),
     ) {
-        Avatar(name = avatarName, size = AvatarSize.LG, modifier = Modifier.clearAndSetSemantics {})
+        Avatar(name = avatarName, size = AvatarSize.LG, model = avatarUrl, modifier = Modifier.clearAndSetSemantics {})
         StatusBadge(label = chip, tone = tone, showIcon = true)
         ResultHeadline(headline)
         body?.let { ResultBody(it) }
@@ -192,6 +200,12 @@ private class CheckInOutcomeProvider : PreviewParameterProvider<CheckInOutcome> 
     override val values =
         sequenceOf(
             CheckInOutcome.CheckedIn("Njeri Kamau", EntryType.General, Instant.parse("2026-12-15T06:21:00Z")),
+            CheckInOutcome.CheckedIn(
+                "Zawadi Otieno",
+                EntryType.Speaker,
+                Instant.parse("2026-12-15T06:21:00Z"),
+                attendeeAvatarUrl = "https://example.com/zawadi.png",
+            ),
             CheckInOutcome.AlreadyCheckedIn("Njeri Kamau", Instant.parse("2026-12-15T07:42:00Z")),
             CheckInOutcome.NotOnList,
         )

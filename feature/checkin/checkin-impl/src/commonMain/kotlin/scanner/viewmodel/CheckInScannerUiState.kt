@@ -8,11 +8,13 @@ sealed interface CheckInOutcome {
         val attendeeName: String,
         val entryType: EntryType?,
         val checkedInAt: Instant,
+        val attendeeAvatarUrl: String? = null,
     ) : CheckInOutcome
 
     data class AlreadyCheckedIn(
         val attendeeName: String,
         val firstCheckedInAt: Instant,
+        val attendeeAvatarUrl: String? = null,
     ) : CheckInOutcome
 
     data object NotOnList : CheckInOutcome
