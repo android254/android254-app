@@ -96,10 +96,10 @@ All work stays on branch `chore/gradle-migration` and goes out as one PR (`Close
 **Serves:** R1, R2, R4
 **Files:** `feature/*/*-api/build.gradle.kts`, `feature/{events,home,jobs,community}/*-impl/build.gradle.kts`
 
-- [ ] Each of the nine `-api` build files is only `plugins { id("android254.feature.api") }`.
-- [ ] Each impl applies `android254.feature.impl` and lists only its own `-api`, other features' `-api` and libraries its `module.yaml` has that the convention doesn't add (e.g. paging). `home-impl`'s Compose resources keep their default package.
-- [ ] Check: `./gradlew :feature:events:events-impl:testAndroidHostTest :feature:home:home-impl:testAndroidHostTest :feature:jobs:jobs-impl:testAndroidHostTest :feature:community:community-impl:testAndroidHostTest` passes.
-- [ ] Commit: `chore(build): build feature api modules and four impl modules with Gradle`
+- [x] Each of the nine `-api` build files is only `plugins { id("android254.feature.api") }`.
+- [x] Each impl applies `android254.feature.impl` and lists only its own `-api`, other features' `-api` and libraries its `module.yaml` has that the convention doesn't add (e.g. paging). `home-impl`'s Compose resources keep their default package.
+- [x] Check: `./gradlew :feature:events:events-impl:testAndroidHostTest :feature:home:home-impl:testAndroidHostTest :feature:jobs:jobs-impl:testAndroidHostTest :feature:community:community-impl:testAndroidHostTest` passes.
+- [x] Commit: `chore(build): build feature api modules and four impl modules with Gradle`
 
 ### Task 9: Remaining feature impl modules
 **Serves:** R1, R2, R4

@@ -12,6 +12,9 @@ class FeatureApiConventionPlugin : Plugin<Project> {
             extensions.configure<KotlinMultiplatformExtension> {
                 sourceSets.getByName("commonMain").dependencies {
                     implementation(project(":core:navigation"))
+                    implementation(project(":core:domain"))
+                    implementation(versionCatalog.findLibrary("compose-runtime").get())
+                    implementation(versionCatalog.findLibrary("kotlinx-coroutines-core").get())
                 }
             }
         }

@@ -2,16 +2,17 @@
 
 ## Current state
 
-- Done: tasks 1–7. Gradle skeleton (baseline 2041 tests), all conventions, standard layout, and all eight core modules on Gradle (1344 tests), Room KSP on Android.
+- Done: tasks 1–8. Gradle skeleton (baseline 2041 tests), conventions, standard layout, all core modules (1344 tests), all nine feature api modules and events, home, jobs, community impl (274 tests).
 - Builds need `ANDROID_HOME=/Users/donaldisoe/Library/Android/sdk` (this worktree has no `local.properties`).
 - Versions: Kotlin 2.4.20, Compose Multiplatform 1.12.1, material3 1.12.0-alpha03, KSP 2.3.12, AGP 9.5.1 (task 10 confirms), JDK 25 toolchain for modules, `build-logic` on 21, compileSdk/targetSdk 37, minSdk 26.
-- Robolectric 4.16.1 tops out at SDK 36; host-test manifests say targetSdk 37. Pin Robolectric tests with `@Config(sdk = [36])`, on a shared base class where one exists. Expect this in `shared`.
-- Open: Amper's app targetSdk was probably below 37; task 10 checks what Amper's `androidApp` used and matches it.
-- Conventions: catalog helper is `versionCatalog`; a module that sets `compose.resources {}` also lists `alias(libs.plugins.compose.multiplatform)`. `api` only where `module.yaml` had `exported`.
-- The Amper build is broken until task 12, on purpose. Next: task 8 (feature api modules and four impl modules).
+- Robolectric 4.16.1 tops out at SDK 36: pin Robolectric tests with `@Config(sdk = [36])`, on a shared base class where one exists. Expect this in `shared`.
+- Gradle `implementation` doesn't expose what Amper exposed transitively (e.g. coil via core/ui): impl modules list such libraries themselves.
+- Open: Amper's app targetSdk was probably below 37; task 10 checks and matches it. Task 15: architecture.md's api-module rule must mention `core/domain` (see task 8).
+- The Amper build is broken until task 12, on purpose. Next: task 9 (notifications, people, profile, onboarding, talks impl).
 
 ## How to verify
 
+- Task 8: `ANDROID_HOME=… ./gradlew :feature:events:events-impl:testAndroidHostTest :feature:home:home-impl:testAndroidHostTest :feature:jobs:jobs-impl:testAndroidHostTest :feature:community:community-impl:testAndroidHostTest` passes (274 tests).
 - Task 7: `ANDROID_HOME=… ./gradlew :core:local:testAndroidHostTest :core:data:testAndroidHostTest` passes (536 tests).
 - Task 6: `ANDROID_HOME=… ./gradlew :core:platform:testAndroidHostTest :core:testing:testAndroidHostTest :core:network:testAndroidHostTest` passes (444 tests).
 - Task 5: `ANDROID_HOME=… ./gradlew :core:domain:testAndroidHostTest :core:navigation:testAndroidHostTest :core:ui:testAndroidHostTest` passes (364 tests).
@@ -65,6 +66,12 @@
 - `@Config(sdk = [36])` added once to each module's `RobolectricTests.android.kt` base class (16 local and 21 data tests failed on targetSdk 37 without it).
 - No Room schema JSON: `Android254Database` sets `exportSchema = false`.
 - Room KSP ran for `kspAndroid`; iOS KSP deferred.
+
+### Task 8: Feature api modules and four impl modules
+- Nine `-api` build files, each only `plugins { id("android254.feature.api") }`; four impl build files (events, home, jobs, community). Tests: events 139, home 70, jobs 57, community 8.
+- `FeatureApiConventionPlugin` now also adds `:core:domain`, compose-runtime and kotlinx-coroutines-core (all `implementation`) to every api module, because community-api, onboarding-api and notifications-api need them and R2 keeps api files to the plugin block. Every api module can now import `core/domain`; architecture.md's module rule gets updated in task 15.
+- `events-impl` lists `coil-compose` itself; Amper exposed it transitively through core/ui (reviewer: keep core/ui's coil as `implementation`).
+- `home-impl` keeps the default resource package.
 
 ## Deviations from spec
 
