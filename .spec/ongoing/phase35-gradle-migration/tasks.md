@@ -131,9 +131,9 @@ All work stays on branch `chore/gradle-migration` and goes out as one PR (`Close
 ### Task 12: Remove Amper
 **Serves:** R3
 
-- [ ] `git rm` `project.yaml`, every `module.yaml`, `kotlin` and `kotlin.bat`. Remove Amper-only `.gitignore` lines (`.kotlin` stays, Gradle's Kotlin daemon uses it); add `.gradle/` and `local.properties`.
-- [ ] Check: R3's `find` command prints nothing, and `./gradlew :androidApp:assembleDebug` still passes.
-- [ ] Commit: `chore(build): remove Amper`
+- [x] `git rm` `project.yaml`, every `module.yaml`, `kotlin` and `kotlin.bat`. Remove Amper-only `.gitignore` lines (`.kotlin` stays, Gradle's Kotlin daemon uses it); add `.gradle/` and `local.properties`.
+- [x] Check: R3's `find` command prints nothing, and `./gradlew :androidApp:assembleDebug` still passes.
+- [x] Commit: `chore(build): remove Amper`
 
 ### Task 13: Kover and scripts
 **Serves:** R7

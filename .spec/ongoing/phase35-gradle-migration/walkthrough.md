@@ -2,16 +2,17 @@
 
 ## Current state
 
-- Done: tasks 1–11. Every Gradle module builds; `./gradlew testAndroidHostTest` runs 2041 tests (= Amper baseline); `:androidApp:assembleDebug` passes on AGP 9.5.1; iOS app is an Xcode project (`iosApp/iosApp.xcodeproj`) building the `Shared` framework through Gradle.
-- Builds need `ANDROID_HOME=/Users/donaldisoe/Library/Android/sdk` (this worktree has no `local.properties`).
+- Done: tasks 1–12. Amper is gone. Every Gradle module builds; `./gradlew testAndroidHostTest` runs 2041 tests (= Amper baseline); `:androidApp:assembleDebug` passes on AGP 9.5.1; iOS app is `iosApp/iosApp.xcodeproj` building the `Shared` framework through Gradle.
+- Builds need `ANDROID_HOME=/Users/donaldisoe/Library/Android/sdk` (this worktree has no `local.properties`, now gitignored).
 - Versions: Kotlin 2.4.20, Compose Multiplatform 1.12.1, material3 1.12.0-alpha03, KSP 2.3.12, AGP 9.5.1, hot-reload runtime 1.2.0, JDK 25 toolchain, `build-logic` on 21, compileSdk/targetSdk 37, minSdk 26.
 - Robolectric 4.16.1 tops out at SDK 36: Robolectric tests are pinned with `@Config(sdk = [36])`.
-- Deferred (no Xcode): opening and building `iosApp.xcodeproj`, `./gradlew :shared:iosSimulatorArm64Test`. `:shared:compileKotlinIosSimulatorArm64` passes.
+- Deferred (no Xcode): building `iosApp.xcodeproj`, `./gradlew :shared:iosSimulatorArm64Test`.
 - Open: release build and `bundleRelease` (R8) not run yet (task 16). Task 15: architecture.md's api-module rule must mention `core/domain` (task 8).
-- Next: task 12 (remove Amper). `iosApp/module.yaml` is already gone.
+- Next: task 13 (Kover and scripts), then CI (14) and docs (15). Scripts and CI still call `./kotlin` until then.
 
 ## How to verify
 
+- Task 12: R3's `find` prints nothing; `./gradlew :androidApp:assembleDebug` passes.
 - Task 11: `plutil -lint iosApp/iosApp.xcodeproj/project.pbxproj` OK; `./gradlew :shared:tasks --all | grep linkDebugFrameworkIosSimulatorArm64`. Deferred (needs Xcode): build the `iosApp` scheme in Xcode, and `./gradlew :shared:iosSimulatorArm64Test`.
 - Task 10: `ANDROID_HOME=… ./gradlew testAndroidHostTest :androidApp:assembleDebug` passes; test-results XML sums to 2041 tests (baseline 2041). `aapt2 dump badging androidApp/build/outputs/apk/debug/androidApp-debug.apk` shows the package, versions and SDKs.
 - Task 9: the five impl modules' `testAndroidHostTest` pass (282 tests).
@@ -96,6 +97,10 @@
 - coil-network-ktor3 and ktor-client-darwin reach the framework through `core:platform` and `core:network`.
 - Deleted `iosApp/module.xcodeproj` and `iosApp/module.yaml`; `scripts/supabase-key.sh` and README point at `iosApp/iosApp/supabase.properties`; `.gitignore` updated.
 - Reviewer NOTE: check the copy phase's "runs every build" setting (`alwaysOutOfDate = 1`) when Xcode is back.
+
+### Task 12: Remove Amper
+- `git rm` of `project.yaml`, `kotlin`, `kotlin.bat` and all remaining `module.yaml` files (deletes only).
+- `.gitignore`: added `local.properties` (`.gradle/` was added in task 1; no Amper-only lines were left).
 
 ## Deviations from spec
 
