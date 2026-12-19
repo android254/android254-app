@@ -8,6 +8,13 @@ class FeatureApiConventionPlugin : Plugin<Project> {
         with(target) {
             pluginManager.apply("android254.kmp.library")
             pluginManager.apply("android254.kotlin.serialization")
+            pluginManager.apply(
+                versionCatalog
+                    .findPlugin("compose-compiler")
+                    .get()
+                    .get()
+                    .pluginId,
+            )
 
             extensions.configure<KotlinMultiplatformExtension> {
                 sourceSets.getByName("commonMain").dependencies {
