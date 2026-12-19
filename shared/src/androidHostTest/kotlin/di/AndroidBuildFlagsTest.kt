@@ -7,10 +7,12 @@ import org.junit.runner.RunWith
 import org.koin.core.context.stopKoin
 import org.koin.mp.KoinPlatformTools
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.RuntimeEnvironment
 import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
 class AndroidBuildFlagsTest {
     @After
     fun tearDown() {

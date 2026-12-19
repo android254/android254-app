@@ -2,16 +2,17 @@
 
 ## Current state
 
-- Done: tasks 1–9. Gradle skeleton (baseline 2041 tests), conventions, standard layout, all core modules (1344 tests), all 18 feature modules (556 impl tests).
+- Done: tasks 1–10. Every Gradle module builds; `./gradlew testAndroidHostTest` runs 2041 tests (= Amper baseline), all passing; `:androidApp:assembleDebug` passes on AGP 9.5.1.
 - Builds need `ANDROID_HOME=/Users/donaldisoe/Library/Android/sdk` (this worktree has no `local.properties`).
-- Versions: Kotlin 2.4.20, Compose Multiplatform 1.12.1, material3 1.12.0-alpha03, KSP 2.3.12, AGP 9.5.1 (task 10 confirms), JDK 25 toolchain for modules, `build-logic` on 21, compileSdk/targetSdk 37, minSdk 26.
-- Robolectric 4.16.1 tops out at SDK 36: pin Robolectric tests with `@Config(sdk = [36])`, on a shared base class where one exists. Expect this in `shared`.
+- Versions: Kotlin 2.4.20, Compose Multiplatform 1.12.1, material3 1.12.0-alpha03, KSP 2.3.12, AGP 9.5.1, hot-reload runtime 1.2.0, JDK 25 toolchain for modules, `build-logic` on 21, compileSdk/targetSdk 37 (Amper also used 37), minSdk 26.
+- Robolectric 4.16.1 tops out at SDK 36: Robolectric tests are pinned with `@Config(sdk = [36])`.
 - Gradle `implementation` doesn't expose what Amper exposed transitively: modules list such libraries themselves.
-- Open: Amper's app targetSdk was probably below 37; task 10 checks and matches it. Task 15: architecture.md's api-module rule must mention `core/domain` (see task 8).
-- The Amper build is broken until task 12, on purpose. Next: task 10 (shared + androidApp, full test count vs baseline).
+- Open: release build and `bundleRelease` (R8) not run yet (task 16). Task 15: architecture.md's api-module rule must mention `core/domain` (task 8).
+- The Amper build is broken until task 12, on purpose. Next: task 11 (iOS app on Gradle; Xcode builds deferred).
 
 ## How to verify
 
+- Task 10: `ANDROID_HOME=… ./gradlew testAndroidHostTest :androidApp:assembleDebug` passes; test-results XML sums to 2041 tests (baseline 2041). `aapt2 dump badging androidApp/build/outputs/apk/debug/androidApp-debug.apk` shows the package, versions and SDKs.
 - Task 9: the five impl modules' `testAndroidHostTest` pass (282 tests).
 - Task 8: `ANDROID_HOME=… ./gradlew :feature:events:events-impl:testAndroidHostTest :feature:home:home-impl:testAndroidHostTest :feature:jobs:jobs-impl:testAndroidHostTest :feature:community:community-impl:testAndroidHostTest` passes (274 tests).
 - Task 7: `ANDROID_HOME=… ./gradlew :core:local:testAndroidHostTest :core:data:testAndroidHostTest` passes (536 tests).
@@ -78,6 +79,15 @@
 - Build files for notifications, people, profile, onboarding and talks impl. Tests: notifications 20, people 53, profile 62, onboarding 42, talks 105.
 - Paging and datetime listed where `module.yaml` had them (core/domain keeps them `implementation`); paging-testing in `commonTest` for notifications, people, talks. Resource packages stay default.
 
+### Task 10: shared and androidApp on Gradle
+- Added `shared` (kmp.library, kmp.compose, koin, serialization, static `Shared` framework on both iOS targets) and `androidApp` build files. `shared` tests: 141, including the Koin `verify()` check.
+- Full run: `./gradlew testAndroidHostTest` → 2041 tests, 0 failures, equal to the baseline (R4).
+- `aapt2 dump badging` on the debug APK: package `ke.kotlinke.android254`, versionName 0.1.0, versionCode 1, minSdk 26, targetSdk 37. Amper's `show settings -m androidApp` also says targetSdk 37, so the open item closed with no change.
+- Assets: a temporary `posthog.properties` in `androidApp/src/main/assets/` ended up in the APK (then removed).
+- Catalog: `compose-hot-reload-runtime-api` 1.2.0 (the version Amper resolved). `shared` lists `coil-compose` itself.
+- `@Config(sdk = [36])` added to five `shared` Robolectric tests.
+- Reviewer NOTE: Compose UI tooling sits in `androidApp` (debug) and in `shared`'s androidMain via `kmp.compose`; check previews in `shared` still render later. `:shared:tasks --all` lists `linkDebugFrameworkIosSimulatorArm64`.
+
 ## Deviations from spec
 
-- R4: two `core/platform` test files gained `@Config(sdk = [36])` (Robolectric can't run the targetSdk 37 host-test manifest). The same pin was added to the `RobolectricTests` base class in `core/local` and `core/data` (task 7). The tests' assertions are unchanged.
+- R4: two `core/platform` test files gained `@Config(sdk = [36])` (Robolectric can't run the targetSdk 37 host-test manifest). The same pin was added to the `RobolectricTests` base class in `core/local` and `core/data` (task 7), and to five `shared` Robolectric tests (task 10). The tests' assertions are unchanged.

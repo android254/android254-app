@@ -13,9 +13,11 @@ import kotlinx.serialization.PolymorphicSerializer
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
 class AppKeysSavedStateTest {
     private val serializer = PolymorphicSerializer(NavKey::class)
     private val savedStateConfiguration = savedStateConfigurationOf(listOf(appKeyRegistration, eventsKeyRegistration, profileKeyRegistration))

@@ -113,10 +113,10 @@ All work stays on branch `chore/gradle-migration` and goes out as one PR (`Close
 **Serves:** R1, R4, R5, R6
 **Files:** `shared/build.gradle.kts`, `androidApp/build.gradle.kts`
 
-- [ ] `shared` applies `kmp.library`, `kmp.compose`, `koin` and `kotlin.serialization`; depends on every module `shared/module.yaml` lists; adds `material3-adaptive-navigation-suite`, `sentry-kotlin-multiplatform` and Compose hot reload's runtime API to `commonMain`, `posthog-android` and `kmpworkmanager` to `androidMain`, and `kmpworker-testing`, `koin-test` and the `test-android` bundle to `androidHostTest`. Declare the iOS framework: `binaries.framework { baseName = "Shared"; isStatic = true }` on both iOS targets.
-- [ ] `androidApp` applies `android254.android.application`, sets `namespace` and `applicationId` to `ke.kotlinke.android254`, `versionName = "0.1.0"`, `versionCode = 1`, and depends on `:shared`, `androidx-activity-compose`, `coil-network-ktor3`, `ktor-client-okhttp` and Compose UI tooling.
-- [ ] Check: `./gradlew :shared:testAndroidHostTest :androidApp:assembleDebug` passes (the Koin `verify()` test in `shared` is the cross-module check). Then `./gradlew testAndroidHostTest` passes, and its test count (sum of `testsuite` `tests` attributes under `*/build/test-results/`) is at least the baseline in the walkthrough.
-- [ ] Commit: `chore(build): build shared and the Android app with Gradle`
+- [x] `shared` applies `kmp.library`, `kmp.compose`, `koin` and `kotlin.serialization`; depends on every module `shared/module.yaml` lists; adds `material3-adaptive-navigation-suite`, `sentry-kotlin-multiplatform` and Compose hot reload's runtime API to `commonMain`, `posthog-android` and `kmpworkmanager` to `androidMain`, and `kmpworker-testing`, `koin-test` and the `test-android` bundle to `androidHostTest`. Declare the iOS framework: `binaries.framework { baseName = "Shared"; isStatic = true }` on both iOS targets.
+- [x] `androidApp` applies `android254.android.application`, sets `namespace` and `applicationId` to `ke.kotlinke.android254`, `versionName = "0.1.0"`, `versionCode = 1`, and depends on `:shared`, `androidx-activity-compose`, `coil-network-ktor3`, `ktor-client-okhttp` and Compose UI tooling.
+- [x] Check: `./gradlew :shared:testAndroidHostTest :androidApp:assembleDebug` passes (the Koin `verify()` test in `shared` is the cross-module check). Then `./gradlew testAndroidHostTest` passes, and its test count (sum of `testsuite` `tests` attributes under `*/build/test-results/`) is at least the baseline in the walkthrough.
+- [x] Commit: `chore(build): build shared and the Android app with Gradle`
 
 ### Task 11: iOS app on Gradle
 **Serves:** R6, NF2
