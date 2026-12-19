@@ -120,6 +120,9 @@ object Fixtures {
     val draftTalk = CommunityFixtures.draftTalk
     val submittedPanel = CommunityFixtures.submittedPanel
     val acceptedTalk = CommunityFixtures.acceptedTalk
+    val submittedTalk = CommunityFixtures.submittedTalk
+    val declinedTalk = CommunityFixtures.declinedTalk
+    val scheduledTalk = CommunityFixtures.scheduledTalk
     val talkSubmissions = CommunityFixtures.talkSubmissions
     val panelInvitationForMe = CommunityFixtures.panelInvitationForMe
     val expiredInvitationForMe = CommunityFixtures.expiredInvitationForMe

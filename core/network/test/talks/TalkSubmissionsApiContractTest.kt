@@ -194,8 +194,19 @@ class TalkSubmissionsApiContractTest {
             val draftStatus = "\"type\": \"DRAFT\", \"lastSavedAt\": \"2027-01-10T09:00:00Z\""
             val cases =
                 mapOf(
-                    "\"type\": \"ACCEPTED\"" to TalkSubmissionStatusDto.Accepted,
-                    "\"type\": \"DECLINED\"" to TalkSubmissionStatusDto.Declined,
+                    "\"type\": \"ACCEPTED\", \"submittedAt\": \"2027-01-02T09:00:00Z\"" to
+                        TalkSubmissionStatusDto.Accepted(submittedAt = Instant.parse("2027-01-02T09:00:00Z")),
+                    "\"type\": \"ACCEPTED\", \"submittedAt\": \"2027-01-02T09:00:00Z\", \"slot\": {\"eventId\": \"evt_05\", \"sessionId\": \"ses_12\", \"eventTitle\": \"February meetup\", \"startsAt\": \"2027-02-23T15:30:00Z\", \"venueName\": \"Main hall\"}" to
+                        TalkSubmissionStatusDto.Accepted(
+                            submittedAt = Instant.parse("2027-01-02T09:00:00Z"),
+                            slot = TalkSlotDto("evt_05", "ses_12", "February meetup", Instant.parse("2027-02-23T15:30:00Z"), "Main hall"),
+                        ),
+                    "\"type\": \"DECLINED\", \"submittedAt\": \"2027-01-02T09:00:00Z\"" to
+                        TalkSubmissionStatusDto.Declined(submittedAt = Instant.parse("2027-01-02T09:00:00Z")),
+                    "\"type\": \"SUBMITTED\", \"at\": \"2027-01-02T09:00:00Z\"" to
+                        TalkSubmissionStatusDto.Submitted(at = Instant.parse("2027-01-02T09:00:00Z")),
+                    "\"type\": \"SUBMITTED\", \"at\": \"2027-01-02T09:00:00Z\", \"editedAt\": \"2027-01-05T09:00:00Z\"" to
+                        TalkSubmissionStatusDto.Submitted(Instant.parse("2027-01-02T09:00:00Z"), Instant.parse("2027-01-05T09:00:00Z")),
                 )
             for ((statusJson, expectedStatus) in cases) {
                 val body = TALK_SUBMISSION_DRAFT_JSON.replace(draftStatus, statusJson)

@@ -23,6 +23,7 @@ import ke.kotlinke.android254.feature.profile.api.EditProfileKey
 import ke.kotlinke.android254.feature.profile.api.MentorshipsKey
 import ke.kotlinke.android254.feature.profile.api.ProfileDebugLinks
 import ke.kotlinke.android254.feature.profile.api.SettingsKey
+import ke.kotlinke.android254.feature.talks.api.MyTalksKey
 import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -75,6 +76,7 @@ class ProfileViewModelTest {
         assertEquals("Android engineer", header.role)
         assertEquals("Nairobi", header.location)
         assertTrue(header.organiser)
+        assertTrue(state.showMyTalks)
     }
 
     @Test
@@ -144,6 +146,7 @@ class ProfileViewModelTest {
         assertTrue(state.guest)
         assertNull(state.header)
         assertFalse(state.loading)
+        assertFalse(state.showMyTalks)
     }
 
     @Test
@@ -202,12 +205,14 @@ class ProfileViewModelTest {
         conditions.set(FakeConditionsState(readFailure = DomainError.Network))
         val viewModel = viewModel()
         assertTrue(viewModel.state.value.failed)
+        assertFalse(viewModel.state.value.showMyTalks)
 
         conditions.set(FakeConditionsState())
         viewModel.onEvent(ProfileEvent.RetryClicked)
 
         assertFalse(viewModel.state.value.failed)
         assertNotNull(viewModel.state.value.header)
+        assertTrue(viewModel.state.value.showMyTalks)
     }
 
     @Test
@@ -284,7 +289,8 @@ class ProfileViewModelTest {
             val expected =
                 mapOf(
                     ProfileEvent.EditProfileClicked to EditProfileKey,
-                    ProfileEvent.SubmitTalkClicked to SubmitTalkKey,
+                    ProfileEvent.SubmitTalkClicked to SubmitTalkKey(),
+                    ProfileEvent.MyTalksClicked to MyTalksKey,
                     ProfileEvent.MentorshipsClicked to MentorshipsKey,
                     ProfileEvent.SettingsClicked to SettingsKey,
                 )

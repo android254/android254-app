@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import ke.kotlinke.android254.core.domain.analytics.Analytics
 import ke.kotlinke.android254.core.domain.common.SyncStatus
 import ke.kotlinke.android254.core.domain.ids.MemberId
+import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.people.firstName
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
@@ -11,33 +12,45 @@ import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
 import ke.kotlinke.android254.core.domain.repository.TopicRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.result.onFailure
+import ke.kotlinke.android254.core.domain.result.onSuccess
+import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.TalkField
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
+import ke.kotlinke.android254.core.domain.talks.TalkSubmissionStatus
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
+import ke.kotlinke.android254.feature.talks.api.TalkDetailsKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
 
 /**
  * Drives the Submit a talk flow: starts or resumes the viewer's draft, checks each step before the author moves on,
  * saves drafts, and submits the talk for review.
  *
+ * @param submissionId the draft to open, or null to start a new one.
  * @param talks the viewer's talk submissions.
  * @param topics the topics the author can pick from.
  * @param members the signed-in member, whose first name greets the author.
  * @param analytics records the draft saves and the submission.
+ * @param clock tells whether the call for speakers has closed, which ends editing a submitted talk.
  */
 class SubmitTalkViewModel(
+    private val submissionId: TalkSubmissionId?,
     private val talks: TalkSubmissionRepository,
     private val topics: TopicRepository,
     private val members: MemberRepository,
     private val analytics: Analytics,
+    private val clock: Clock = Clock.System,
 ) : Android254ViewModel<SubmitTalkUiState, SubmitTalkEvent, SubmitTalkEffect>(SubmitTalkUiState()) {
     /** The submission being edited, which holds the fields the form doesn't show. Null until the draft starts. */
     private var draft: TalkSubmission? = null
 
     /** Watches the stored submission so the panel's invites, and whether each was sent, stay current. */
     private var invitesJob: Job? = null
+
+    private var baseline: TalkSubmission? = null
 
     init {
         load()
@@ -50,6 +63,23 @@ class SubmitTalkViewModel(
     }
 
     override fun onEvent(event: SubmitTalkEvent) {
+        handle(event)
+        refreshUnsavedChanges()
+    }
+
+    private fun refreshUnsavedChanges() {
+        setState {
+            val loaded = baseline
+            val changed = mode == SubmitMode.EditSubmitted && loaded != null && toSubmission(loaded) != loaded
+            if (changed == hasUnsavedChanges) {
+                this
+            } else {
+                copy(hasUnsavedChanges = changed)
+            }
+        }
+    }
+
+    private fun handle(event: SubmitTalkEvent) {
         when (event) {
             is SubmitTalkEvent.TitleChanged -> {
                 setState { copy(title = event.title.take(TITLE_MAX), fieldErrors = fieldErrors - TalkField.Title) }
@@ -159,6 +189,19 @@ class SubmitTalkViewModel(
                 back()
             }
 
+            SubmitTalkEvent.CancelClicked -> {
+                leave()
+            }
+
+            SubmitTalkEvent.KeepEditingClicked -> {
+                setState { copy(showDiscardDialog = false) }
+            }
+
+            SubmitTalkEvent.DiscardClicked -> {
+                setState { copy(showDiscardDialog = false) }
+                sendEffect(SubmitTalkEffect.Close)
+            }
+
             SubmitTalkEvent.Continue -> {
                 continueStep()
             }
@@ -180,11 +223,29 @@ class SubmitTalkViewModel(
     private fun load() {
         viewModelScope.launch {
             setState { copy(loading = true, error = false) }
-            when (val result = talks.startSubmission()) {
+            when (val result = talks.startSubmission(submissionId)) {
                 is DomainResult.Success -> {
                     val start = result.value
+                    val status = start.draft.status
+                    val callClosed = clock.now() >= CallForSpeakers.closesAt
+                    if (status is TalkSubmissionStatus.Accepted || status is TalkSubmissionStatus.Declined ||
+                        (status is TalkSubmissionStatus.Submitted && callClosed)
+                    ) {
+                        sendEffect(SubmitTalkEffect.ReplaceWith(TalkDetailsKey(start.draft.id.value)))
+                        return@launch
+                    }
                     draft = start.draft
-                    setState { withDraft(start.draft).copy(loading = false, error = false, isReturningSpeaker = start.isReturningSpeaker) }
+                    val mode =
+                        when {
+                            status is TalkSubmissionStatus.Submitted -> SubmitMode.EditSubmitted
+                            submissionId == null -> SubmitMode.NewTalk
+                            else -> SubmitMode.Draft
+                        }
+                    setState {
+                        withDraft(start.draft)
+                            .copy(loading = false, error = false, isReturningSpeaker = start.isReturningSpeaker, mode = mode)
+                            .also { baseline = it.toSubmission(start.draft) }
+                    }
                     observeInvites()
                 }
 
@@ -217,6 +278,10 @@ class SubmitTalkViewModel(
     private fun openInviteSheet() {
         val snapshot = state.value
         if (snapshot.saving || draft == null) {
+            return
+        }
+        if (snapshot.mode == SubmitMode.EditSubmitted) {
+            draft?.let { sendEffect(SubmitTalkEffect.OpenInviteSheet(it.id)) }
             return
         }
         viewModelScope.launch {
@@ -259,9 +324,17 @@ class SubmitTalkViewModel(
         val state = state.value
         val index = state.steps.indexOf(state.currentStep)
         if (index <= 0) {
-            sendEffect(SubmitTalkEffect.Close)
+            leave()
         } else {
             setState { copy(currentStep = steps[index - 1], fieldErrors = emptySet(), linkErrors = emptySet()) }
+        }
+    }
+
+    private fun leave() {
+        if (state.value.hasUnsavedChanges) {
+            setState { copy(showDiscardDialog = true) }
+        } else {
+            sendEffect(SubmitTalkEffect.Close)
         }
     }
 
@@ -281,6 +354,10 @@ class SubmitTalkViewModel(
             return
         }
         val next = snapshot.steps.getOrNull(snapshot.steps.indexOf(snapshot.currentStep) + 1) ?: return
+        if (snapshot.mode == SubmitMode.EditSubmitted) {
+            setState { copy(currentStep = next, fieldErrors = emptySet(), linkErrors = emptySet()) }
+            return
+        }
         viewModelScope.launch {
             setState { copy(saving = true, fieldErrors = emptySet(), linkErrors = emptySet()) }
             when (val result = save(snapshot)) {
@@ -298,7 +375,7 @@ class SubmitTalkViewModel(
 
     private fun saveDraft() {
         val snapshot = state.value
-        if (snapshot.saving || draft == null) {
+        if (snapshot.saving || draft == null || snapshot.mode == SubmitMode.EditSubmitted) {
             return
         }
         viewModelScope.launch {
@@ -324,6 +401,10 @@ class SubmitTalkViewModel(
         val errors = snapshot.stepErrors(snapshot.currentStep, draft ?: return)
         if (errors.links.isNotEmpty()) {
             setState { copy(linkErrors = errors.links) }
+            return
+        }
+        if (snapshot.mode == SubmitMode.EditSubmitted) {
+            saveChanges(snapshot)
             return
         }
         viewModelScope.launch {
@@ -367,6 +448,32 @@ class SubmitTalkViewModel(
                     }
                 }
             }
+        }
+    }
+
+    private fun saveChanges(snapshot: SubmitTalkUiState) {
+        val base = draft ?: return
+        viewModelScope.launch {
+            setState { copy(saving = true, fieldErrors = emptySet(), linkErrors = emptySet()) }
+            talks
+                .saveChanges(snapshot.toSubmission(base))
+                .onSuccess { saved ->
+                    draft = saved
+                    baseline = snapshot.toSubmission(saved)
+                    setState { copy(saving = false, hasUnsavedChanges = false) }
+                    sendEffect(SubmitTalkEffect.ShowToast(SubmitTalkMessage.ChangesSaved))
+                    sendEffect(SubmitTalkEffect.ReplaceWith(TalkDetailsKey(saved.id.value)))
+                }.onFailure { error ->
+                    val field = (error as? DomainError.Validation)?.field?.let(::talkFieldNamed)
+                    if (field == null) {
+                        setState { copy(saving = false) }
+                        sendEffect(SubmitTalkEffect.ShowToast(SubmitTalkMessage.ChangesSaveFailed))
+                    } else {
+                        setState {
+                            copy(saving = false, currentStep = field.stepIn(steps, topicsOnPitch), fieldErrors = setOf(field))
+                        }
+                    }
+                }
         }
     }
 

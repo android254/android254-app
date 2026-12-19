@@ -107,6 +107,8 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 ## Talks (`talks`)
 
 - `TalkSubmission`: a talk or panel proposal, with `id`, `title`, `format`, `abstract`, `outline`, `level?`, `topics` (`List<Topic>`), `priorSpeaking`, `isFirstTimeSpeaker`, `materialLinks`, `panelists`, `status`, and `sync` (`SyncStatus`, default `Synced`). `missingFields()` returns the `TalkField`s still needed before submitting; blank strings count as missing.
+- `TalkSubmissionStatus`: `Draft(lastSavedAt)`, `Submitted(at, editedAt = null)`, `Accepted(submittedAt, slot = null)` or `Declined(submittedAt)`.
+- `TalkSlotDomain` (in `talks/models`): where an accepted talk is scheduled, with `eventId`, `sessionId`, `eventTitle`, `startsAt` and `venueName`.
 - `TalkFormat`: `Talk` or `Panel`.
 - `TalkLevel`: `Beginner`, `Intermediate` or `Advanced`.
 - `TalkField`: `Title`, `Abstract`, `Outline`, `Level`, `Topics` or `Panelists`.
@@ -144,7 +146,7 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 - `ThemeRepository`: the theme chosen on this device. `theme` emits a `ThemeDomain` (`System`, `Light` or `Dark`), and `setTheme(theme)` returns `Success(true)` once stored.
 - `JobFilters`: the work modes, topics and featured flag a job search is narrowed by.
 - `ConnectionRepository`: the viewer's connections and own connection code. `observeConnections()`, `observeConnectionState(memberId)`, `connectByCode(qrPayload)`, `connect(memberId)`, `observeNetwork()`, `removeConnection(memberId)`, `observeMyCode()` and `resetMyCode()`.
-- `TalkSubmissionRepository`: talk and panel proposals. `observeMySubmissions()`, `observeSubmission(id)`, `saveDraft(submission)`, `submit(id)`, `invitePanelist(id, memberId)` and `leavePanel(id)`.
+- `TalkSubmissionRepository`: talk and panel proposals. `observeMySubmissions(decidedFirst)`, `observeSubmission(id)`, `startSubmission(id)`, `reuseAsDraft(id)` (copies a talk into a new draft without panelists), `saveDraft(submission)`, `submit(id)`, `saveChanges(submission)` (edits a submitted talk while the call is open), `discardChange(id)` (takes the server's version), `invitePanelist(id, memberId)` and `leavePanel(id)`.
 - `NotificationRepository`: the viewer's notifications. `observeNotifications()`, `observeUnreadCount()`, `markRead(id)`, `markAllRead()` and `refresh()`.
 
 ## Sync (`sync`)

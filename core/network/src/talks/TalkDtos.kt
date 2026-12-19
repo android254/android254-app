@@ -67,7 +67,7 @@ enum class TalkLevel {
 
 /**
  * Where a [TalkSubmissionDto] stands. The `type` discriminator picks the case: `DRAFT` (with a [Draft.lastSavedAt]),
- * `SUBMITTED` (with a [Submitted.at]), `ACCEPTED` or `DECLINED`. The organisers set `ACCEPTED` and `DECLINED`.
+ * `SUBMITTED` (with a [Submitted.at] and an optional [Submitted.editedAt]), `ACCEPTED` (with a [Accepted.submittedAt] and an optional [Accepted.slot]) or `DECLINED` (with a [Declined.submittedAt]). The organisers set `ACCEPTED` and `DECLINED`.
  */
 @Serializable
 sealed interface TalkSubmissionStatusDto {
@@ -86,23 +86,48 @@ sealed interface TalkSubmissionStatusDto {
      * The author submitted the talk.
      *
      * @property at when the talk was submitted.
+     * @property editedAt when the submitted talk was last changed, or null when it hasn't been.
      */
     @Serializable
     @SerialName("SUBMITTED")
     data class Submitted(
         val at: Instant,
+        val editedAt: Instant? = null,
     ) : TalkSubmissionStatusDto
 
-    /** The organisers accepted the talk. */
+    /**
+     * The organisers accepted the talk.
+     *
+     * @property submittedAt when the talk was submitted.
+     * @property slot where and when the talk is scheduled, or null until the organisers place it.
+     */
     @Serializable
     @SerialName("ACCEPTED")
-    data object Accepted : TalkSubmissionStatusDto
+    data class Accepted(
+        val submittedAt: Instant,
+        val slot: TalkSlotDto? = null,
+    ) : TalkSubmissionStatusDto
 
-    /** The organisers declined the talk. */
+    /**
+     * The organisers declined the talk.
+     *
+     * @property submittedAt when the talk was submitted.
+     */
     @Serializable
     @SerialName("DECLINED")
-    data object Declined : TalkSubmissionStatusDto
+    data class Declined(
+        val submittedAt: Instant,
+    ) : TalkSubmissionStatusDto
 }
+
+@Serializable
+data class TalkSlotDto(
+    val eventId: String,
+    val sessionId: String,
+    val eventTitle: String,
+    val startsAt: Instant,
+    val venueName: String,
+)
 
 /**
  * An invite to join a panel, from `docs/api/contract.md` → Talks and notifications → Models. Nests the full [MemberDto].

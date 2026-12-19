@@ -4,6 +4,7 @@ import ke.kotlinke.android254.core.domain.common.SyncStatus
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.people.MemberSummary
 import ke.kotlinke.android254.core.domain.people.Topic
+import ke.kotlinke.android254.core.domain.talks.models.TalkSlotDomain
 import kotlin.time.Instant
 
 /**
@@ -201,14 +202,30 @@ sealed interface TalkSubmissionStatus {
      * The author has submitted the talk for review.
      *
      * @property at when the submission was sent.
+     * @property editedAt when the author last changed the submitted talk, or null when it hasn't been changed.
      */
     data class Submitted(
         val at: Instant,
+        val editedAt: Instant? = null,
     ) : TalkSubmissionStatus
 
-    /** The organisers have accepted the talk. */
-    data object Accepted : TalkSubmissionStatus
+    /**
+     * The organisers have accepted the talk.
+     *
+     * @property submittedAt when the submission was sent.
+     * @property slot where and when the talk is scheduled, or null until the organisers place it.
+     */
+    data class Accepted(
+        val submittedAt: Instant,
+        val slot: TalkSlotDomain? = null,
+    ) : TalkSubmissionStatus
 
-    /** The organisers have declined the talk. */
-    data object Declined : TalkSubmissionStatus
+    /**
+     * The organisers have declined the talk.
+     *
+     * @property submittedAt when the submission was sent.
+     */
+    data class Declined(
+        val submittedAt: Instant,
+    ) : TalkSubmissionStatus
 }

@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.feature.talks.impl.submit
 
+import androidx.navigation3.runtime.NavKey
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.people.Topic
@@ -25,6 +26,12 @@ enum class SubmitTalkStep {
 
     /** The last step: optional links to the slide deck and a demo repo. Its primary action submits. */
     Materials,
+}
+
+enum class SubmitMode {
+    NewTalk,
+    Draft,
+    EditSubmitted,
 }
 
 /** How the screen greets the viewer: by first name when a member is signed in, otherwise as "speaker". */
@@ -79,6 +86,9 @@ enum class MaterialLink {
  * @property greeting how the screen addresses the viewer: by first name when signed in, otherwise anonymous.
  * @property fieldErrors the fields the author must fix before moving on or submitting.
  * @property linkErrors the material links whose text is filled in but is not an http or https URL.
+ * @property mode what the form is for, set from the opened talk's status.
+ * @property hasUnsavedChanges true when an edit of a submitted talk differs from the version that was loaded.
+ * @property showDiscardDialog true while the "Discard your changes?" dialog is on screen.
  * @property saving true while a save or submission is in flight. Buttons are disabled.
  */
 data class SubmitTalkUiState(
@@ -104,6 +114,9 @@ data class SubmitTalkUiState(
     val greeting: Greeting = Greeting.Anonymous,
     val fieldErrors: Set<TalkField> = emptySet(),
     val linkErrors: Set<MaterialLink> = emptySet(),
+    val mode: SubmitMode = SubmitMode.NewTalk,
+    val hasUnsavedChanges: Boolean = false,
+    val showDiscardDialog: Boolean = false,
     val saving: Boolean = false,
 ) {
     /** The steps this submission goes through, in order. A panel has [SubmitTalkStep.PanelSpeakers] and no [SubmitTalkStep.Experience]. */
@@ -215,6 +228,12 @@ sealed interface SubmitTalkEvent {
     /** Submit was tapped on the last step. */
     data object Submit : SubmitTalkEvent
 
+    data object CancelClicked : SubmitTalkEvent
+
+    data object KeepEditingClicked : SubmitTalkEvent
+
+    data object DiscardClicked : SubmitTalkEvent
+
     /** Retry was tapped after the draft failed to start. */
     data object Retry : SubmitTalkEvent
 }
@@ -231,6 +250,10 @@ sealed interface SubmitTalkEffect {
      */
     data class OpenInviteSheet(
         val submissionId: TalkSubmissionId,
+    ) : SubmitTalkEffect
+
+    data class ReplaceWith(
+        val key: NavKey,
     ) : SubmitTalkEffect
 
     /** Show a toast.
@@ -267,4 +290,8 @@ enum class SubmitTalkMessage {
 
     /** The talk was submitted, but it is stored on this device and waits to be sent. */
     SubmittedQueued,
+
+    ChangesSaved,
+
+    ChangesSaveFailed,
 }

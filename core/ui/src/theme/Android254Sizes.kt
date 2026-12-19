@@ -189,6 +189,9 @@ object Android254Sizes {
     /** Height of the step progress track (Figma: StepIndicator / Track, 4dp). */
     val stepProgressHeight = 4.dp
 
+    val statusTimelineMarker = 24.dp
+    val statusTimelineStroke = 2.dp
+
     /** Diameter of a SelectableCard's radio (Figma: OptionCard / Radio, 20dp). */
     val selectableRadio = 20.dp
 

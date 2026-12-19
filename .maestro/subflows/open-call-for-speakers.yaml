@@ -5,6 +5,15 @@ appId: ke.kotlinke.android254
     element: "Submit a talk.*"
     direction: DOWN
 - tapOn: "Submit a talk.*"
+# Submit a talk opens My talks. Open the demo user's saved draft, which keeps the form prefilled.
+- extendedWaitUntil:
+    visible: "My talks"
+    timeout: 20000
+- scrollUntilVisible:
+    element: ".*Previews that earn their place.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn: ".*Previews that earn their place.*"
 - extendedWaitUntil:
     visible: ".*STEP 1 OF 4.*"
     timeout: 20000
