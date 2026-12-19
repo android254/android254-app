@@ -33,6 +33,9 @@
   `2456:8580`, `2456:8635`, `2456:8680`, `2456:8734` and `2456:8822`.
 - Task 10: `./kotlin test -p android --include-module=talks-impl` (`TalkDetailsPresentationTest`: every R8 state).
 - Task 11: `./kotlin test -p android --include-module=talks-impl --include-module=shared` (`TalkDetailsViewModelTest`).
+- Task 12: `./kotlin test -p android --include-module=talks-impl`; `./kotlin build -p android`; compare the Your talk
+  previews with Figma `2455:10587`, `2456:9916`, `2456:9957`, `2456:9985`, `2456:10106`, `2456:10166`, `2456:10298`,
+  `2456:10460` and `2456:19537`.
 - Task 13: `./kotlin test -p android --include-module=talks-impl` (`SubmitTalkViewModelTest`: modes, no draft saved
   while editing, save success, queued, validation jump, failure, discard dialog, closed-call redirect).
 - Task 14: `./kotlin test -p android --include-module=talks-impl`; `./kotlin build -p android`; compare the edit-mode
