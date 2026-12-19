@@ -87,10 +87,10 @@ All work stays on branch `chore/gradle-migration` and goes out as one PR (`Close
 **Serves:** R1, R2, R4, R5
 **Files:** `core/local/build.gradle.kts`, `core/data/build.gradle.kts`, `core/local/schemas/`
 
-- [ ] `core/local` applies `kmp.library`, `koin`, `room` and `kotlin.serialization`; `core/data` applies `kmp.library`, `koin` and `kotlin.serialization`. Both add `sqlite-framework` and the `test-android` bundle to `androidHostTest`.
-- [ ] Commit the schema JSON Room writes to `core/local/schemas/` if it generates one.
-- [ ] Check: `./gradlew :core:local:testAndroidHostTest :core:data:testAndroidHostTest` passes, including the Room DAO tests.
-- [ ] Commit: `chore(build): build core local and data with Gradle`
+- [x] `core/local` applies `kmp.library`, `koin`, `room` and `kotlin.serialization`; `core/data` applies `kmp.library`, `koin` and `kotlin.serialization`. Both add `sqlite-framework` and the `test-android` bundle to `androidHostTest`.
+- [x] Commit the schema JSON Room writes to `core/local/schemas/` if it generates one.
+- [x] Check: `./gradlew :core:local:testAndroidHostTest :core:data:testAndroidHostTest` passes, including the Room DAO tests.
+- [x] Commit: `chore(build): build core local and data with Gradle`
 
 ### Task 8: Feature api modules and the first four impl modules
 **Serves:** R1, R2, R4
