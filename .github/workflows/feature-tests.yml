@@ -59,7 +59,7 @@ jobs:
         run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
 
       - name: Build debug APK
-        run: ./gradlew :androidApp:assembleDebug
+        run: ./gradlew :androidApp:assembleStagingDebug
 
       # The build leaves ~4 GB free; the emulator's userdata partition needs more.
       - name: Free disk space

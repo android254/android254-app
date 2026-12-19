@@ -1,4 +1,4 @@
-appId: ke.kotlinke.android254
+appId: ${APP_ID}
 name: People two-pane profile
 tags:
   - two-pane

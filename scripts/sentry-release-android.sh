@@ -46,7 +46,7 @@ require_upload_tools() {
 
 find_mapping() {
   local mapping
-  mapping="androidApp/build/outputs/mapping/release/mapping.txt"
+  mapping="androidApp/build/outputs/mapping/prodRelease/mapping.txt"
   [[ -f "$mapping" ]] || die "no bundle mapping.txt at ${mapping}. Build the release bundle first (R8 must run)."
   echo "$mapping"
 }
@@ -93,7 +93,7 @@ upload() {
 # --- Default flow: build (R8), prepare, rebuild with the asset, upload ------------
 build_bundle() {
   local build_log="${TMPDIR:-/tmp}/donatello-sentry-release.log"
-  ./gradlew :androidApp:bundleRelease > "$build_log" 2>&1 \
+  ./gradlew :androidApp:bundleProdRelease > "$build_log" 2>&1 \
     || die "release bundle build failed. See ${build_log}."
 }
 

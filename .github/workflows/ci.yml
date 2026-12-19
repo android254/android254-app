@@ -99,7 +99,7 @@ jobs:
         run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
 
       - name: Build Android app
-        run: ./gradlew :androidApp:assembleDebug
+        run: ./gradlew :androidApp:assembleStagingDebug
 
   lint:
     name: Lint

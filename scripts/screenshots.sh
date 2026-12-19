@@ -11,7 +11,7 @@
 # The app must already be installed; this script never builds or installs it.
 set -euo pipefail
 
-APP_ID=ke.kotlinke.android254
+APP_ID=ke.kotlinke.android254.staging
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FLOWS_DIR="$ROOT/.maestro/flows"
 
@@ -139,7 +139,7 @@ preflight() {
   local pm_out
   pm_out="$(adb_shell pm path "$APP_ID" 2>/dev/null || true)"
   if [[ "$pm_out" != package:* ]]; then
-    echo "screenshots: $APP_ID is not installed on $SERIAL; install it with: ./gradlew :androidApp:installDebug" >&2
+    echo "screenshots: $APP_ID is not installed on $SERIAL; install it with: ./gradlew :androidApp:installStagingDebug" >&2
     exit 1
   fi
 }
@@ -261,7 +261,7 @@ run_flow() {
   # doesn't copy back screenshots (or FAILED- shots) from an earlier attempt.
   rm -rf "$raw" "$run_dir"
   mkdir -p "$run_dir" "$raw" "$(dirname "$log")"
-  maestro --device "$SERIAL" test --test-output-dir "$raw" "$FLOWS_DIR/$flow.yaml" >"$log" 2>&1 || status=$?
+  maestro --device "$SERIAL" test -e APP_ID="$APP_ID" --test-output-dir "$raw" "$FLOWS_DIR/$flow.yaml" >"$log" 2>&1 || status=$?
   local png
   while IFS= read -r png; do
     [[ -n "$png" ]] || continue

@@ -26,7 +26,8 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-APK="$ROOT/androidApp/build/outputs/apk/debug/androidApp-debug.apk"
+APP_ID=ke.kotlinke.android254.staging
+APK="$ROOT/androidApp/build/outputs/apk/staging/debug/androidApp-staging-debug.apk"
 OUT="$ROOT/build/maestro"
 SERIAL=""
 INSTALL=1
@@ -256,7 +257,7 @@ for size in "${SIZES[@]}"; do
     adb_shell settings put system font_scale "$font" >/dev/null
     adb_shell cmd statusbar collapse >/dev/null 2>&1 || true
     mkdir -p "$OUT/$run"
-    if ! maestro --device "$SERIAL" test "$ROOT/.maestro/tests" \
+    if ! maestro --device "$SERIAL" test -e APP_ID="$APP_ID" "$ROOT/.maestro/tests" \
         --exclude-tags "$exclude" \
         --format junit --output "$OUT/$run/report.xml" \
         --debug-output "$OUT/$run/debug"; then

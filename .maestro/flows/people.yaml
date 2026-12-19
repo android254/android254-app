@@ -1,4 +1,4 @@
-appId: ke.kotlinke.android254
+appId: ${APP_ID}
 ---
 # Works at every width. At single pane a profile opens full screen, and at 600dp and wider it opens
 # beside the list. The demo user is signed in and already connected to Brian Otieno, Faith Achieng

@@ -1,23 +1,27 @@
 #!/usr/bin/env bash
 # Writes the Supabase project URL and publishable key into gitignored files that the apps bundle and read at startup.
 #
-#   SUPABASE_URL=<url> SUPABASE_PUBLISHABLE_KEY=<key> scripts/supabase-key.sh   # write both files below
-#   scripts/supabase-key.sh                                                     # either unset or empty: delete them
+#   SUPABASE_URL=<url> SUPABASE_PUBLISHABLE_KEY=<key> scripts/supabase-key.sh [staging|prod]   # write both files below
+#   scripts/supabase-key.sh [staging|prod]                                                     # either unset or empty: delete them
 #
-# Android bundles androidApp/src/main/assets/supabase.properties; iOS bundles iosApp/iosApp/supabase.properties (a bundle resource
-# of the Xcode project).
+# The flavour defaults to staging. Android bundles androidApp/src/<flavour>/assets/supabase.properties into that flavour's
+# build; iOS has no flavours yet and bundles iosApp/iosApp/supabase.properties (a bundle resource of the Xcode project) with
+# whatever values this run gets.
 #
-# The key is never printed. Without the file, every build uses the placeholder in BackendConfig, which can't sign in. Debug
-# builds normally take the staging values, and release builds need the production ones.
+# The key is never printed. Without the file, the build uses the placeholder in BackendConfig, which can't sign in. The staging
+# flavour takes the staging values, and the prod flavour needs the production ones.
 # Only the publishable key goes here, never the service_role key.
 set -euo pipefail
-
-FILES=("androidApp/src/main/assets/supabase.properties" "iosApp/iosApp/supabase.properties")
 
 die() {
   echo "supabase-key: $*" >&2
   exit 1
 }
+
+flavour="${1:-staging}"
+[[ "$flavour" == "staging" || "$flavour" == "prod" ]] || die "the flavour must be staging or prod."
+
+FILES=("androidApp/src/${flavour}/assets/supabase.properties" "iosApp/iosApp/supabase.properties")
 
 url="${SUPABASE_URL:-}"
 key="${SUPABASE_PUBLISHABLE_KEY:-}"

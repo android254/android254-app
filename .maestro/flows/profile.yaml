@@ -1,4 +1,4 @@
-appId: ke.kotlinke.android254
+appId: ${APP_ID}
 ---
 # The demo user, Njeri, is an organiser with three topics. The demo starts with the 5-meetup streak
 # badge not seen yet, so it unlocks when the grid comes on screen.
