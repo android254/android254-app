@@ -18,14 +18,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Cache Kotlin Toolchain
-        uses: actions/cache@v4
+      - name: Set up JDK 25 (toolchain)
+        uses: actions/setup-java@v4
         with:
-          path: |
-            ~/.cache/JetBrains/Kotlin
-            build/ic-cache
-          key: kotlin-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml', 'project.yaml') }}
-          restore-keys: kotlin-${{ runner.os }}-
+          distribution: zulu
+          java-version: '25'
+
+      - name: Set up JDK 21 (runs Gradle)
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '21'
+
+      # Gradle runs on JDK 21, so it finds the JDK 25 toolchain only if it is listed here.
+      - name: Point Gradle at the JDK 25 toolchain
+        run: |
+          mkdir -p ~/.gradle
+          echo "org.gradle.java.installations.paths=$JAVA_HOME_25_X64" >> ~/.gradle/gradle.properties
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install compileSdk and build tools
+        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
 
       - name: Install sentry-cli
         run: |
@@ -67,20 +85,20 @@ jobs:
           scripts/firebase-key.sh
 
       - name: Build release bundle (to produce the R8 mapping)
-        run: ./kotlin package -m androidApp -p android -v release -f aab
+        run: ./gradlew :androidApp:bundleRelease
 
       - name: Prepare Sentry ProGuard UUID
         run: scripts/sentry-release-android.sh prepare
 
       - name: Rebuild release bundle (packs the UUID asset)
-        run: ./kotlin package -m androidApp -p android -v release -f aab
+        run: ./gradlew :androidApp:bundleRelease
 
       - name: Check the bundle points at production
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           STAGING_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
           FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
-        run: scripts/check-release-backend.sh "$(find build/tasks/_androidApp_bundleAndroid -path '*/outputs/bundle/release/*.aab' -print -quit)"
+        run: scripts/check-release-backend.sh "$(find androidApp/build/outputs/bundle/release -name '*.aab' -print -quit)"
 
       - name: Upload ProGuard mapping to Sentry
         env:
@@ -91,5 +109,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: android-release-aab
-          path: build/tasks/_androidApp_bundleAndroid/**/outputs/bundle/release/*.aab
+          path: androidApp/build/outputs/bundle/release/*.aab
           if-no-files-found: error

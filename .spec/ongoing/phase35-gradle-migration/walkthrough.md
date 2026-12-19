@@ -2,16 +2,17 @@
 
 ## Current state
 
-- Done: tasks 1–13. Amper is gone; every Gradle module builds; `./gradlew testAndroidHostTest` runs 2041 tests (= Amper baseline); `:androidApp:assembleDebug` passes on AGP 9.5.1; iOS app is `iosApp/iosApp.xcodeproj`; coverage on Kover (54%, same as the last JaCoCo badge); scripts use Gradle commands and `androidApp/src/main/assets/`.
+- Done: tasks 1–13. Amper is gone; every Gradle module builds; `./gradlew testAndroidHostTest` runs 2041 tests (= Amper baseline); `:androidApp:assembleDebug` passes on AGP 9.5.1; iOS app is `iosApp/iosApp.xcodeproj`; coverage on Kover (54%, same as the last JaCoCo badge); scripts and CI workflows use Gradle commands and `androidApp/src/main/assets/`.
 - Builds need `ANDROID_HOME=/Users/donaldisoe/Library/Android/sdk` (this worktree has no `local.properties`, now gitignored).
 - Versions: Kotlin 2.4.20, Compose Multiplatform 1.12.1, material3 1.12.0-alpha03, KSP 2.3.12, AGP 9.5.1, hot-reload runtime 1.2.0, JDK 25 toolchain, `build-logic` on 21, compileSdk/targetSdk 37, minSdk 26, Kover 0.9.11.
 - Robolectric 4.16.1 tops out at SDK 36: Robolectric tests are pinned with `@Config(sdk = [36])`.
 - Deferred (no Xcode): building `iosApp.xcodeproj`, `./gradlew :shared:iosSimulatorArm64Test`.
 - Open: release build and `bundleRelease` (R8) not run yet (task 16). Task 15: architecture.md's api-module rule must mention `core/domain` (task 8); README key setup (Jeremy's staging-keys steps) must use the new asset path and drop the `build/tasks/_androidApp_buildAndroidDebug` step.
-- Next: task 14 (CI workflows still call `./kotlin`).
+- Next: task 15 (docs and skills), then task 16 (final checks, PR, CI).
 
 ## How to verify
 
+- Task 14: `grep -rn '\./kotlin\|build/tasks' .github` finds nothing; `actionlint .github/workflows/*.yml` passes. CI itself runs on the phase PR.
 - Task 13: `scripts/coverage.sh` prints `coverage: 54`; `bash -n scripts/*.sh` passes; `grep -rn '\./kotlin\|build/tasks\|androidApp/assets' scripts` finds nothing.
 - Task 12: R3's `find` prints nothing; `./gradlew :androidApp:assembleDebug` passes.
 - Task 11: `plutil -lint iosApp/iosApp.xcodeproj/project.pbxproj` OK; `./gradlew :shared:tasks --all | grep linkDebugFrameworkIosSimulatorArm64`. Deferred (needs Xcode): build the `iosApp` scheme in Xcode, and `./gradlew :shared:iosSimulatorArm64Test`.
@@ -108,6 +109,12 @@
 - `scripts/coverage.sh` runs `./gradlew koverXmlReport koverHtmlReport` and reads `build/reports/kover/report.xml`, printing `coverage: N` as before; JaCoCo download and pin removed. `coverage-badge.sh` unchanged.
 - Coverage: old 54% (badge on `origin/badges`, since JaCoCo can't run without Amper), new 54% with Kover.
 - `sentry-release-android.sh`: `./gradlew :androidApp:bundleRelease`, mapping at `androidApp/build/outputs/mapping/release/mapping.txt`; the bundle/prepare/rebuild/upload order still holds (no AAB path needed). `feature-tests.sh`: default APK `androidApp/build/outputs/apk/debug/androidApp-debug.apk`. Key scripts write to `androidApp/src/main/assets/`. `screenshots.sh` suggests `./gradlew :androidApp:installDebug`. `check-release-backend.sh` unchanged (its `base/assets/` paths are inside the AAB).
+
+### Task 14: CI workflows on Gradle
+- `ci.yml`, `feature-tests.yml`, `release.yml`, `coverage.yml`: `gradle/actions/setup-gradle@v4`; JDK 25 then 21 via `actions/setup-java`, with `org.gradle.java.installations.paths=$JAVA_HOME_25_X64` in `~/.gradle/gradle.properties` for the toolchain; `android-actions/setup-android@v3` plus `sdkmanager "platforms;android-37.0" "build-tools;37.0.0"`.
+- `ci.yml`: `./gradlew testAndroidHostTest` and `:androidApp:assembleDebug`; lint job unchanged. `release.yml`: `:androidApp:bundleRelease` in both build steps, AAB at `androidApp/build/outputs/bundle/release/*.aab`; order and secrets unchanged. Amper caches and the 25-minute retry wrapper removed; Robolectric cache key hashes `gradle/libs.versions.toml`.
+- Also updated `.github/PULL_REQUEST_TEMPLATE.md` (`./gradlew :androidApp:assembleDebug && ./gradlew testAndroidHostTest`) and a stale "toolchain's cache" comment in `coverage.yml`.
+- Reviewer NOTE: SDK and JDK setup repeat in four workflows; a composite action could dedupe later. Not run on CI yet (task 16).
 
 ## Deviations from spec
 

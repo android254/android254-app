@@ -149,10 +149,10 @@ All work stays on branch `chore/gradle-migration` and goes out as one PR (`Close
 **Serves:** R7
 **Files:** `.github/workflows/ci.yml`, `.github/workflows/feature-tests.yml`, `.github/workflows/release.yml`, `.github/workflows/coverage.yml`
 
-- [ ] Each Gradle job sets up the recorded JDK with `actions/setup-java` and Gradle with `gradle/actions/setup-gradle`, and drops the `./kotlin` caching and the 25-minute retry wrapper.
-- [ ] `ci.yml`: tests with `./gradlew testAndroidHostTest`, builds with `./gradlew :androidApp:assembleDebug`, lint step unchanged. `feature-tests.yml`: `./gradlew :androidApp:assembleDebug`. `release.yml`: `./gradlew :androidApp:bundleRelease` in both build steps, and the AAB path and artifact glob `androidApp/build/outputs/bundle/release/*.aab`. `coverage.yml`: runs `scripts/coverage.sh` as before.
-- [ ] Check: `grep -rn '\./kotlin\|build/tasks' .github` finds nothing; `actionlint` passes if installed. CI itself is checked on the PR in task 16.
-- [ ] Commit: `ci: build, test and release with Gradle`
+- [x] Each Gradle job sets up the recorded JDK with `actions/setup-java` and Gradle with `gradle/actions/setup-gradle`, and drops the `./kotlin` caching and the 25-minute retry wrapper.
+- [x] `ci.yml`: tests with `./gradlew testAndroidHostTest`, builds with `./gradlew :androidApp:assembleDebug`, lint step unchanged. `feature-tests.yml`: `./gradlew :androidApp:assembleDebug`. `release.yml`: `./gradlew :androidApp:bundleRelease` in both build steps, and the AAB path and artifact glob `androidApp/build/outputs/bundle/release/*.aab`. `coverage.yml`: runs `scripts/coverage.sh` as before.
+- [x] Check: `grep -rn '\./kotlin\|build/tasks' .github` finds nothing; `actionlint` passes if installed. CI itself is checked on the PR in task 16.
+- [x] Commit: `ci: build, test and release with Gradle`
 
 ### Task 15: Docs and skills
 **Serves:** R8
