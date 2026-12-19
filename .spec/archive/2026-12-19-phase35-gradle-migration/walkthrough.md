@@ -137,3 +137,4 @@
 
 - R4: two `core/platform` test files gained `@Config(sdk = [36])` (Robolectric can't run the targetSdk 37 host-test manifest). The same pin was added to the `RobolectricTests` base class in `core/local` and `core/data` (task 7), and to five `shared` Robolectric tests (task 10). The tests' assertions are unchanged.
 - Convention changes beyond the plan (task 16): lint toolchain on JDK 25 and release host unit tests enabled, both needed for `tasks --all` and `bundleRelease` on the JDK 21 daemon the CI uses; detekt test excludes follow the new source set names.
+- Found after archiving, on the first device run (2026-12-19): the app crashed at launch and on the Community tab. No check in the phase launched the APK. Two convention fixes followed: `android254.kmp.compose` turns on Android resources so Compose resources are packaged, and `android254.feature.api` applies the Compose compiler so `@Composable` members in `-api` interfaces match their callers.
