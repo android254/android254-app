@@ -145,7 +145,7 @@ The order is 1 → 8; task 2 can run alongside task 1. Each task is one PR with 
 
 Every PR passes:
 - `./gradlew testAndroidHostTest`
-- `./gradlew :androidApp:assembleDebug`
+- `./gradlew :androidApp:assembleStagingDebug`
 - `scripts/lint.sh`
 
 Checks on a device:
@@ -243,7 +243,7 @@ UI PRs attach light and dark screenshots from `scripts/screenshots.sh` run on a 
 
 Every PR passes:
 - `./gradlew testAndroidHostTest`
-- `./gradlew :androidApp:assembleDebug`
+- `./gradlew :androidApp:assembleStagingDebug`
 - `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64`
 - `scripts/lint.sh`
 

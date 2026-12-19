@@ -22,7 +22,7 @@
 #         FIELD_LABEL: "Talk title \\(required\\)"
 #         FIELD_BELOW: "\\d+/65"
 #         TEXT: "Zero-recomposition UI"
-appId: ke.kotlinke.android254
+appId: ${APP_ID}
 ---
 - runFlow:
     file: clear-field.yaml

@@ -1,4 +1,4 @@
-appId: ke.kotlinke.android254
+appId: ${APP_ID}
 ---
 # The demo user (Njeri) has a draft, two submitted talks and three decided ones, all from the
 # fixtures. Home's "Submit a talk" opens My talks. The call for speakers is open until 10 Feb 2027,

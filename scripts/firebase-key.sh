@@ -1,15 +1,22 @@
 #!/usr/bin/env bash
 # Writes the Firebase app values into a gitignored file that the Android app bundles and reads at startup.
 #
-#   FIREBASE_APPLICATION_ID=<id> FIREBASE_API_KEY=<key> FIREBASE_PROJECT_ID=<id> FIREBASE_SENDER_ID=<id> scripts/firebase-key.sh
-#   scripts/firebase-key.sh      # any of them unset or empty: delete the file
+#   FIREBASE_APPLICATION_ID=<id> FIREBASE_API_KEY=<key> FIREBASE_PROJECT_ID=<id> FIREBASE_SENDER_ID=<id> scripts/firebase-key.sh [staging|prod]
+#   scripts/firebase-key.sh [staging|prod]      # any of them unset or empty: delete the file
 #
-# The values are never printed. Without the file, push is off. Use the Firebase project that belongs to the backend in
-# supabase.properties: staging's for staging, production's for production.
+# The flavour defaults to staging, and the file is androidApp/src/<flavour>/assets/firebase.properties. The values are never
+# printed. Without the file, push is off. Use the Firebase project that belongs to the flavour's backend: staging's for staging,
+# production's for prod.
 # Only the app's own values go here, never the service account key.
 set -euo pipefail
 
-FILE="androidApp/src/main/assets/firebase.properties"
+flavour="${1:-staging}"
+if [[ "$flavour" != "staging" && "$flavour" != "prod" ]]; then
+  echo "firebase-key: the flavour must be staging or prod." >&2
+  exit 1
+fi
+
+FILE="androidApp/src/${flavour}/assets/firebase.properties"
 
 application_id="${FIREBASE_APPLICATION_ID:-}"
 api_key="${FIREBASE_API_KEY:-}"

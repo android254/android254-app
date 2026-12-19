@@ -18,9 +18,9 @@ Thanks for helping build the Android254 / Kotlin Kenya community app. This guide
 2. Install Android Studio or IntelliJ IDEA with the Android SDK. For iOS you also need macOS and Xcode.
 3. Build and test:
    ```bash
-   ./gradlew :androidApp:assembleDebug
+   ./gradlew :androidApp:assembleStagingDebug
    ./gradlew testAndroidHostTest
-   ./gradlew :androidApp:installDebug   # the iOS app is iosApp/iosApp.xcodeproj
+   ./gradlew :androidApp:installStagingDebug  # the iOS app is iosApp/iosApp.xcodeproj
    ```
 4. If you use Claude Code, install [Donatello](https://github.com/donald-okara/donatello) and read its README:
    ```

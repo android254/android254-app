@@ -2,6 +2,8 @@ plugins {
     id("android254.android.application")
 }
 
+val backendDimension = "backend"
+
 android {
     namespace = "ke.kotlinke.android254"
 
@@ -9,6 +11,17 @@ android {
         applicationId = "ke.kotlinke.android254"
         versionName = "0.1.0"
         versionCode = 1
+    }
+
+    flavorDimensions += backendDimension
+    productFlavors {
+        create("staging") {
+            dimension = backendDimension
+            applicationIdSuffix = ".staging"
+        }
+        create("prod") {
+            dimension = backendDimension
+        }
     }
 }
 

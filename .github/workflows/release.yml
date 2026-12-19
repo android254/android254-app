@@ -71,7 +71,7 @@ jobs:
             echo "The SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY secret is missing. Add them under Settings → Secrets and variables → Actions." >&2
             exit 1
           fi
-          scripts/supabase-key.sh
+          scripts/supabase-key.sh prod
 
       - name: Write Firebase config into the bundle
         env:
@@ -84,23 +84,23 @@ jobs:
             echo "A FIREBASE_ secret is missing. Add FIREBASE_APPLICATION_ID, FIREBASE_API_KEY, FIREBASE_PROJECT_ID and FIREBASE_SENDER_ID under Settings → Secrets and variables → Actions." >&2
             exit 1
           fi
-          scripts/firebase-key.sh
+          scripts/firebase-key.sh prod
 
       - name: Build release bundle (to produce the R8 mapping)
-        run: ./gradlew :androidApp:bundleRelease
+        run: ./gradlew :androidApp:bundleProdRelease
 
       - name: Prepare Sentry ProGuard UUID
         run: scripts/sentry-release-android.sh prepare
 
       - name: Rebuild release bundle (packs the UUID asset)
-        run: ./gradlew :androidApp:bundleRelease
+        run: ./gradlew :androidApp:bundleProdRelease
 
       - name: Check the bundle points at production
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           STAGING_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
           FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
-        run: scripts/check-release-backend.sh "$(find androidApp/build/outputs/bundle/release -name '*.aab' -print -quit)"
+        run: scripts/check-release-backend.sh "$(find androidApp/build/outputs/bundle/prodRelease -name '*.aab' -print -quit)"
 
       - name: Upload ProGuard mapping to Sentry
         env:
@@ -111,5 +111,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: android-release-aab
-          path: androidApp/build/outputs/bundle/release/*.aab
+          path: androidApp/build/outputs/bundle/prodRelease/*.aab
           if-no-files-found: error

@@ -463,8 +463,10 @@ Android254/
 The Gradle wrapper (`./gradlew`, or `gradlew.bat` on Windows) downloads Gradle on first use. You need a JDK and the Android SDK. A fresh checkout needs a `local.properties` file with `sdk.dir=/path/to/Android/sdk`, or `ANDROID_HOME` set.
 
 ```bash
-./gradlew :androidApp:assembleDebug          # build the debug app
-./gradlew :androidApp:installDebug           # install on a connected device
+./gradlew :androidApp:assembleStagingDebug   # build the staging debug app
+./gradlew :androidApp:installStagingDebug    # install it on a connected device
+./gradlew :androidApp:assembleProdDebug      # build the prod debug app
+./gradlew :androidApp:bundleProdRelease      # build the prod release bundle (what the release workflow ships)
 ./gradlew testAndroidHostTest                # run all tests
 ./gradlew :shared:testAndroidHostTest        # test a single module
 ```
@@ -477,21 +479,23 @@ You can also use the run configurations in your IDE's toolbar.
 
 URLs and keys are never in the code. Without them the app builds and runs, but it can't sign in or get pushes.
 
+The Android app has two flavours, `staging` and `prod`. Staging installs as `ke.kotlinke.android254.staging` and is named "Android254 [s]", so it sits beside the production app. Prod keeps `ke.kotlinke.android254` and "Android254". Each flavour bundles its own key files, so a build can't pick up the other backend's values. Everyday work uses `stagingDebug`, and releases are `prodRelease`.
+
 For everyday work, use the **staging** project, which holds no real members. Ask a maintainer for its env file and save it as `~/.config/android254/staging-app.env`. Never commit or share it. Then, from the repo root, load it and write the key files once per checkout:
 
 ```bash
 set -a; . ~/.config/android254/staging-app.env; set +a
-scripts/supabase-key.sh       # SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY
-scripts/firebase-key.sh       # FIREBASE_APPLICATION_ID, FIREBASE_API_KEY, FIREBASE_PROJECT_ID, FIREBASE_SENDER_ID
+scripts/supabase-key.sh staging       # SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY
+scripts/firebase-key.sh staging       # FIREBASE_APPLICATION_ID, FIREBASE_API_KEY, FIREBASE_PROJECT_ID, FIREBASE_SENDER_ID
 ```
 
-To use your local stack instead, pass its URL and publishable key to `scripts/supabase-key.sh`. Run either script with no values to delete its files.
+The flavour argument is `staging` (the default) or `prod`. To use your local stack instead, pass its URL and publishable key to `scripts/supabase-key.sh staging`. Run either script with no values to delete its files.
 
-Then rebuild with `./gradlew :androidApp:assembleDebug`. If the app still shows an old value, run `./gradlew clean` and build again.
+Then rebuild with `./gradlew :androidApp:assembleStagingDebug`. If the app still shows an old value, run `./gradlew clean` and build again.
 
-- The scripts write `supabase.properties` and `firebase.properties` into `androidApp/src/main/assets/`, and `supabase.properties` into `iosApp/iosApp/`. All are gitignored, and they apply to debug and release builds.
+- The scripts write `supabase.properties` and `firebase.properties` into `androidApp/src/<flavour>/assets/`, and `supabase.properties` into `iosApp/iosApp/` (iOS has no flavours yet, so it gets whatever values that run had). All are gitignored.
 - **Clear the app's data after switching.** The saved session and cache belong to the other backend.
-- The release workflow writes the production values from GitHub secrets and checks the finished bundle.
+- The release workflow runs the scripts with `prod`, writing the production values from GitHub secrets, builds `:androidApp:bundleProdRelease` and checks the finished bundle.
 
 ---
 

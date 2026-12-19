@@ -137,7 +137,7 @@ This replaces the earlier phase 1 plan (foundation and app shell), whose tasks b
 6. Fake/real environment switch. Fakes are the default until the API exists.
 7. An analytics interface, with no SDK yet.
 8. String resources for English, with a slot for `sw`.
-9. GitHub Actions CI that builds and tests every PR. Done early: `Tests (Android)` runs `./gradlew testAndroidHostTest`, and `Build (Android)` runs `./gradlew :androidApp:assembleDebug`. Both are required checks on `main`.
+9. GitHub Actions CI that builds and tests every PR. Done early: `Tests (Android)` runs `./gradlew testAndroidHostTest`, and `Build (Android)` runs `./gradlew :androidApp:assembleStagingDebug`. Both are required checks on `main`.
 10. Static analysis: **detekt** and **ktlint**. Rules are added later in this sprint, and once added they also become required CI checks.
 
 **Done when:** a developer can create a feature module, render a screen from fake data using shared components, preview it, test it, and open a PR that CI checks.

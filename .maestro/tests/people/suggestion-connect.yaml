@@ -1,4 +1,4 @@
-appId: ke.kotlinke.android254
+appId: ${APP_ID}
 name: People suggestion connect
 ---
 # Relies on the suggestions being the not-connected members (Kevin Kipkemboi first, then Zawadi
