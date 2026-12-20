@@ -29,6 +29,7 @@ description: Run the Maestro screenshot flows on a real phone with scripts/scree
 ## What the script handles (save on start, restore in the EXIT/INT/TERM trap)
 
 - Night mode (`cmd uimode night`), font scale (`settings system font_scale`), and the three animation scales (set to 0 during runs).
+- **Unset or unreadable animation scales are restored as 1.0, not deleted or skipped.** Android keeps the in-memory 0 after a `settings delete` and only re-reads the value on change, so a deleted scale leaves the phone on reduced motion until reboot (seen on a Pixel Fold, 2026-12-19).
 - **Stay awake:** sets `stay_on_while_plugged_in` to 7, then restores it. A saved `null` is restored by deleting the key.
 - **Do Not Disturb:** saves `zen_mode` and runs `cmd notification set_dnd on` (total silence, which blocks heads-up notifications). On restore it maps 0→off, 1→priority, 2→on, 3→alarms, anything else→off. Never write `zen_mode` with `settings put`.
 - **Before the loop and before each flow:** it wakes the screen, runs `wm dismiss-keyguard`, and runs `cmd statusbar collapse`. An open notification shade once hid Home and broke a run.
@@ -55,7 +56,7 @@ adb -s $S shell cmd uimode night yes              # the user's normal setting
 adb -s $S shell settings put system font_scale 1.0
 adb -s $S shell settings put global window_animation_scale 1.0
 adb -s $S shell settings put global transition_animation_scale 1.0
-adb -s $S shell settings delete global animator_duration_scale   # it was unset (null) before
+adb -s $S shell settings put global animator_duration_scale 1.0  # deleting it leaves Android at 0 (reduced motion)
 ```
 
 Wrap any change you make outside the script in a `trap … EXIT` that restores it. Never write `zen_mode` with `settings put`.
@@ -96,6 +97,7 @@ Whenever a run is going (when it starts, at every check-in or answer, when anyth
   adb -s <serial> shell settings get global zen_mode
   adb -s <serial> shell settings list global | grep -E "animation_scale|animator"
   ```
+  All three animation scales must read 1.0 (or the value saved before the run). A missing `animator_duration_scale` after a run means check it, not that it's fine: the key was deleted, so Android is probably at 0.
 - **Diagnose a failure:**
   1. Grep `<out>/logs/<flow>-<theme>-<font>.log` for `Assertion is false|not found|No visible|Parsing Failed`.
   2. Look at `FAILED-*.png` in the run folder; it shows what was really on screen.

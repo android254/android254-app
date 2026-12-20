@@ -166,10 +166,13 @@ save_state() {
   SAVED=1
 }
 
-# restore_setting <namespace> <key> <saved value>: "null" means the key was unset.
+# restore_setting <namespace> <key> <saved value> [default]: "null" means the key was unset.
+# Unset or unread keys take the default when one is given (deleting an animation scale leaves Android at 0); otherwise unset keys are deleted.
 restore_setting() {
-  local ns="$1" key="$2" value="$3"
-  if [[ -z "$value" ]]; then
+  local ns="$1" key="$2" value="$3" default="${4:-}"
+  if [[ ( -z "$value" || "$value" == "null" ) && -n "$default" ]]; then
+    adb_shell settings put "$ns" "$key" "$default" >/dev/null 2>&1 || true
+  elif [[ -z "$value" ]]; then
     return 0
   elif [[ "$value" == "null" ]]; then
     adb_shell settings delete "$ns" "$key" >/dev/null 2>&1 || true
@@ -185,9 +188,9 @@ restore_device() {
     adb_shell cmd uimode night "$NIGHT_SAVED" >/dev/null 2>&1 || true
   fi
   restore_setting system font_scale "$FONT_SAVED"
-  restore_setting global window_animation_scale "$WINDOW_SAVED"
-  restore_setting global transition_animation_scale "$TRANSITION_SAVED"
-  restore_setting global animator_duration_scale "$ANIMATOR_SAVED"
+  restore_setting global window_animation_scale "$WINDOW_SAVED" 1.0
+  restore_setting global transition_animation_scale "$TRANSITION_SAVED" 1.0
+  restore_setting global animator_duration_scale "$ANIMATOR_SAVED" 1.0
   restore_setting global stay_on_while_plugged_in "$STAY_SAVED"
   restore_dnd
 }
