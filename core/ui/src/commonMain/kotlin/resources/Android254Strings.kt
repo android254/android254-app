@@ -155,6 +155,7 @@ object Android254Strings {
     val DebugMenuReset: StringResource get() = Res.string.debug_menu_reset
     val DebugMenuOpen: StringResource get() = Res.string.debug_menu_open
     val TopBarBack: StringResource get() = Res.string.top_bar_back
+    val TopBarStaging: StringResource get() = Res.string.top_bar_staging
     val TopBarClose: StringResource get() = Res.string.top_bar_close
     val StepProgressLabel: StringResource get() = Res.string.step_progress_label
     val StepProgressDescription: StringResource get() = Res.string.step_progress_description
