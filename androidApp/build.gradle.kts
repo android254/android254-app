@@ -29,6 +29,7 @@ android {
 
 dependencies {
     implementation(project(":shared"))
+    implementation(project(":core:ui"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.coil.network.ktor3)

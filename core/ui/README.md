@@ -1425,7 +1425,8 @@ The top bar of a tab's root: the app logo and a title, with no navigation icon, 
 - **Use when** a tab's root screen needs its bar, such as Home ("Android254") or Community ("Community").
 - **Don't use when** the screen can go back. Use `TopBar` for that.
 - **Layout:** a row at least `sizes.topBarHeight` (64dp) tall, with `spacing.screenMargin` side padding. It holds a 36dp `AppLogo`, then, `spacing.inlineGap` away, the title in `titleLarge` and onSurface. The title is a TalkBack heading, and the logo is decorative.
-- **Previews:** `LogoTopBarPreview`, and `LogoTopBarActionPreview` with a trailing action.
+- **Staging badge:** when `LocalStagingBuild` (`components/StagingBuild.kt`) is true, a Warning `StatusBadge` reading "Staging" follows the title. Title and badge sit in a `FlowRow`, so at large font sizes the badge moves under the title instead of squeezing it. `androidApp`'s `MainActivity` provides the flag from the `staging_build` resource, which only the staging flavour sets to true. It defaults to false, so iOS and the prod build never show it.
+- **Previews:** `LogoTopBarPreview`, `LogoTopBarActionPreview` with a trailing action, and `LogoTopBarStagingPreview` with the staging badge.
 
 ### StepProgressHeader
 
