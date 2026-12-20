@@ -135,9 +135,12 @@ ANIMATOR_SAVED="$(adb_shell settings get global animator_duration_scale)"
 STAY_SAVED="$(adb_shell settings get global stay_on_while_plugged_in)"
 ZEN_SAVED="$(adb_shell settings get global zen_mode)"
 
-# restore_setting <namespace> <key> <saved value>: "null" means the key was unset.
+# restore_setting <namespace> <key> <saved value> [default]: "null" or empty means the key was unset.
+# Unset keys are deleted, unless a default is given: deleting an animation scale leaves Android at 0.
 restore_setting() {
-  if [[ -z "$3" || "$3" == "null" ]]; then
+  if [[ -z "$3" || "$3" == "null" ]] && [[ -n "${4:-}" ]]; then
+    adb_shell settings put "$1" "$2" "$4" || true
+  elif [[ -z "$3" || "$3" == "null" ]]; then
     adb_shell settings delete "$1" "$2" || true
   else
     adb_shell settings put "$1" "$2" "$3" || true
@@ -152,9 +155,9 @@ restore_size() {
 restore_settings() {
   [[ "$KIND" == "emulator" ]] || restore_size
   restore_setting system font_scale "$FONT_SAVED"
-  restore_setting global window_animation_scale "$WINDOW_SAVED"
-  restore_setting global transition_animation_scale "$TRANSITION_SAVED"
-  restore_setting global animator_duration_scale "$ANIMATOR_SAVED"
+  restore_setting global window_animation_scale "$WINDOW_SAVED" 1.0
+  restore_setting global transition_animation_scale "$TRANSITION_SAVED" 1.0
+  restore_setting global animator_duration_scale "$ANIMATOR_SAVED" 1.0
   restore_setting global stay_on_while_plugged_in "$STAY_SAVED"
   local mode
   case "$ZEN_SAVED" in
