@@ -44,7 +44,7 @@ Tasks 2–7 are heavy (SQL and TypeScript, 3 or more files each), so the impleme
 backend/supabase/tests/jobs_test.sql (new), backend/README.md (edit)
 **Pattern:** backend/supabase/migrations/20261122150000_events.sql
 
-- [ ] Create these tables. Each has RLS, and the `select` policies are as stated:
+- [x] Create these tables. Each has RLS, and the `select` policies are as stated:
       - `jobs`: `employment_type`, `seniority`, `work_mode`, `status`, `placement`, `posted_at`, `closes_at`,
         `salary_min_cents` and `salary_max_cents` in KES, `sponsor_id` referencing `sponsors`, and the rest of the
         `Job` fields. Public read.
@@ -52,21 +52,21 @@ backend/supabase/tests/jobs_test.sql (new), backend/README.md (edit)
       - `job_topics`. Public read.
       - `saved_jobs(member_id references members on delete cascade, job_id)`. Members read, insert and delete only
         their own rows.
-- [ ] Add check constraints: a `FEATURED` job has both salary bounds and a sponsor, and `salary_min_cents <=
+- [x] Add check constraints: a `FEATURED` job has both salary bounds and a sponsor, and `salary_min_cents <=
       salary_max_cents`.
-- [ ] Grant `select` on the public tables to `anon` and `authenticated`, and `select, insert, delete` on `saved_jobs`
+- [x] Grant `select` on the public tables to `anon` and `authenticated`, and `select, insert, delete` on `saved_jobs`
       to `authenticated` only. Revoke the rest.
-- [ ] Seed 6 sample jobs in `seed.sql`: 2 featured (with sponsors that already exist in the seed), one `CLOSED`, and a
+- [x] Seed 6 sample jobs in `seed.sql`: 2 featured (with sponsors that already exist in the seed), one `CLOSED`, and a
       mix of work modes and employment types.
-- [ ] pgTAP `jobs_test.sql`:
+- [x] pgTAP `jobs_test.sql`:
       - a featured job without a salary is rejected
       - anon can read jobs but not `saved_jobs`
       - a member sees only their own saved jobs
       - deleting a member removes their saved jobs
       - the grants are as stated
-- [ ] README: add the tables under **Data**, and the SQL for adding a job.
-- [ ] Check: from `backend/`, `supabase db reset && supabase test db` passes.
-- [ ] Commit: `✨ feat(backend): jobs and saved jobs tables`
+- [x] README: add the tables under **Data**, and the SQL for adding a job.
+- [x] Check: from `backend/`, `supabase db reset && supabase test db` passes.
+- [x] Commit: `✨ feat(backend): jobs and saved jobs tables`
 
 ### Task 3: Jobs: endpoints
 **Serves:** R2, R5

@@ -177,6 +177,17 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 - `migrations/20261217140000_organisers.sql` adds `organisers`, the members who can check people in. `isOrganiser` on a member comes from it:
   - It is separate from `members` because members can update their own profile. They can read `organisers` but not change it.
   - Nothing in the app adds one. Run this in the project's SQL editor, with the member's GitHub handle: `insert into public.organisers (member_id) select id from public.members where github_handle = '<handle>';`. The member must have signed in once. To remove one, delete their row.
+- `migrations/20261221120000_jobs.sql` adds `jobs`, `job_responsibilities`, `job_topics` and `saved_jobs`:
+  - Jobs, their responsibilities and their topics are publicly readable and change only through migrations or the SQL editor. A member reads, adds and removes only their own `saved_jobs` rows, which go when the member is deleted.
+  - A `FEATURED` job needs both salary bounds and a `sponsor_id`, and the minimum can't exceed the maximum. Salaries are in KES cents.
+  - To add a job, in the SQL editor (a data migration, reviewed in a PR, for production):
+    ```sql
+    insert into public.jobs (id, title, company, location, work_mode, employment_type, seniority, apply_url, description)
+    values ('job_example', 'Android engineer', 'Example Ltd', 'Nairobi', 'HYBRID', 'FULL_TIME', 'MID', 'https://example.com/apply', 'What the role is.');
+    insert into public.job_topics (job_id, topic_id) values ('job_example', 'top_compose');
+    insert into public.job_responsibilities (job_id, position, title) values ('job_example', 0, 'Build screens in Compose');
+    ```
+    For a featured job also set `placement = 'FEATURED'`, `sponsor_id`, `salary_min_cents` and `salary_max_cents`. To close one: `update public.jobs set status = 'CLOSED' where id = 'job_example';`.
 - Production has no events yet. Add a real meetup with a data migration, reviewed in a PR. `seed.sql` holds sample events for the local stack and staging.
 
 **Files:** Supabase Storage isn't used. Images and other uploads will go to Cloudflare (R2 or Cloudflare Images), with only their URLs in the database. See `docs/architecture.md` → Decisions.
