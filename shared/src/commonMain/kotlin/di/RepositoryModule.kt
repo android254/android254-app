@@ -1,12 +1,15 @@
 package ke.kotlinke.android254.di
 
 import ke.kotlinke.android254.core.data.attendance.OfflineFirstRsvpRepository
+import ke.kotlinke.android254.core.data.community.OfflineFirstConnectionRepository
+import ke.kotlinke.android254.core.data.community.OfflineFirstJobRepository
 import ke.kotlinke.android254.core.data.connectivity.PlatformConnectivityMonitor
 import ke.kotlinke.android254.core.data.events.OfflineFirstEventRepository
 import ke.kotlinke.android254.core.data.notifications.OfflineFirstNotificationRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstChapterRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstMemberRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstTopicRepository
+import ke.kotlinke.android254.core.data.talks.OfflineFirstTalkSubmissionRepository
 import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
 import ke.kotlinke.android254.core.domain.repository.ChapterRepository
 import ke.kotlinke.android254.core.domain.repository.CheckInRepository
@@ -39,10 +42,9 @@ import org.koin.dsl.module
 
 // Fakes until each real repository lands. To switch one, replace its line with the class dataModule already binds, e.g.
 // single<JobRepository> { get<OfflineFirstJobRepository>() }
-// Real now: MemberRepository, ChapterRepository, TopicRepository, EventRepository, RsvpRepository and
-// NotificationRepository, served by the Supabase Edge Functions in backend/.
-// Real classes bound in dataModule, ready to switch to: OfflineFirstJobRepository, OfflineFirstConnectionRepository
-// and OfflineFirstTalkSubmissionRepository (also bound as Resendable).
+// Real now: MemberRepository, ChapterRepository, TopicRepository, EventRepository, RsvpRepository,
+// NotificationRepository, JobRepository, ConnectionRepository and TalkSubmissionRepository, served by the Supabase
+// Edge Functions in backend/. The talk repository is also bound as Resendable.
 // Lambda: a second singleOf on the class would build a second instance, so this forwards to dataModule's binding.
 val repositoryModule =
     module {
@@ -57,14 +59,24 @@ val repositoryModule =
             }
         }
         single<CheckInRepository> { FakeCheckInRepository(get(), conditions = get()) }
-        single<ConnectionRepository> { FakeConnectionRepository(get(), conditions = get()) }
+        single<ConnectionRepository> {
+            when {
+                get<DemoModeSwitch>().enabled -> FakeConnectionRepository(get(), conditions = get())
+                else -> get<OfflineFirstConnectionRepository>()
+            }
+        }
         single<EventRepository> {
             when {
                 get<DemoModeSwitch>().enabled -> FakeEventRepository(conditions = get(), clock = get())
                 else -> get<OfflineFirstEventRepository>()
             }
         }
-        single<JobRepository> { FakeJobRepository(get(), conditions = get()) }
+        single<JobRepository> {
+            when {
+                get<DemoModeSwitch>().enabled -> FakeJobRepository(get(), conditions = get())
+                else -> get<OfflineFirstJobRepository>()
+            }
+        }
         single<MemberRepository> {
             when {
                 get<DemoModeSwitch>().enabled -> FakeMemberRepository(get(), conditions = get())
@@ -86,7 +98,7 @@ val repositoryModule =
         single<TalkSubmissionRepository> {
             when {
                 get<DemoModeSwitch>().enabled -> FakeTalkSubmissionRepository(get(), conditions = get())
-                else -> FakeTalkSubmissionRepository(get(), submissions = emptyList(), conditions = get())
+                else -> get<OfflineFirstTalkSubmissionRepository>()
             }
         }
         single<TopicRepository> {

@@ -244,17 +244,17 @@ shared/src/commonTest/kotlin/di/RepositoryModuleTest.kt (edit), shared/src/commo
 shared/src/androidHostTest/kotlin/work/BackgroundSchedulingTest.kt (edit)
 **Pattern:** the `MemberRepository` binding in shared/src/commonMain/kotlin/di/RepositoryModule.kt
 
-- [ ] Bind `JobRepository`, `ConnectionRepository` and `TalkSubmissionRepository` the same way as `MemberRepository`:
+- [x] Bind `JobRepository`, `ConnectionRepository` and `TalkSubmissionRepository` the same way as `MemberRepository`:
       the fake when `DemoModeSwitch` is on, otherwise `get<OfflineFirst…Repository>()`. This drops the
       empty-list fake for talks.
-- [ ] Update the comment block at the top of `repositoryModule` so it lists the real repositories correctly. This
+- [x] Update the comment block at the top of `repositoryModule` so it lists the real repositories correctly. This
       edits an existing comment and adds none.
-- [ ] `RepositoryModuleTest`: for each of the three, assert that demo mode resolves the fake and that non-demo mode
+- [x] `RepositoryModuleTest`: for each of the three, assert that demo mode resolves the fake and that non-demo mode
       resolves the `OfflineFirst…` class. Follow the test's existing cases for `MemberRepository`.
-- [ ] `BackendConfig.BACKGROUND_WORK_ENABLED = true`. Update its KDoc so it stays true, and change
+- [x] `BackendConfig.BACKGROUND_WORK_ENABLED = true`. Update its KDoc so it stays true, and change
       `BackgroundSchedulingTest`'s assertion to `true`.
-- [ ] Check: `./gradlew :shared:testAndroidHostTest`, then `scripts/lint.sh`. Send the output to a scratchpad log and
+- [x] Check: `./gradlew :shared:testAndroidHostTest`, then `scripts/lint.sh`. Send the output to a scratchpad log and
       grep it for failures.
 - [ ] Manual (ask before running on a device): a staging debug build with demo mode off shows the seed jobs, saves a
       job, connects to a member, and saves and submits a talk. This works once tasks 2–7 are on staging.
-- [ ] Commit: `✨ feat(community): jobs, connections and talks on the real API`
+- [x] Commit: `✨ feat(community): jobs, connections and talks on the real API`

@@ -67,7 +67,7 @@ class BackgroundSchedulingTest {
         }
 
     @Test
-    fun `the background work switch is off until the repositories are real`() {
-        assertEquals(false, BackendConfig.BACKGROUND_WORK_ENABLED)
+    fun `the background work switch is on for the real repositories`() {
+        assertEquals(true, BackendConfig.BACKGROUND_WORK_ENABLED)
     }
 }

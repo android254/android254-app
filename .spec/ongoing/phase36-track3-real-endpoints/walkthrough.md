@@ -2,15 +2,16 @@
 
 ## Current state
 
-- Tasks 1–7 done and committed; the backend is complete locally. Next: Task 8 (app binding).
-- Open (decision): after the close date, `invite_panelist` and `leave_panel` still work on a SUBMITTED talk, and
-  `leave_panel` can drop a submitted panel below the rule. The spec doesn't cover it.
-- Open: `seed.sql` has no members, so task 4 seeded no connections (see Deviations). Task 6's "first seed member"
-  seed hits the same gap; awaiting the user's call on seeding members and updating `people_test`/`profile_test`.
-- Environment: Docker Desktop and Supabase CLI 3.7.0 installed 2026-12-21. Task 3 renamed `[inbucket]` to
-  `[local_smtp]` in `backend/supabase/config.toml`, so the local stack runs from `backend/` again.
-- Open: task 6 must report the panel rule as `VALIDATION_FAILED` with `field` `panelists`, as the contract now says.
-- Open: when tasks 2–5 land, flip the Home "Jobs shortcut meta" row and the connect and network rows to Live.
+- All 8 tasks implemented, reviewed and committed. Backend verified locally only (test db 305, smoke 217/0).
+- Not done: Task 8's Manual device check. It needs the user's OK and tasks 2–7 deployed to staging (team's OK).
+- Open (decision): seed members? `seed.sql` has none, so no seeded connections or talks (see Deviations); adding
+  members means updating `people_test`/`profile_test`.
+- Open (decision): after the close date, invite and leave still work on a SUBMITTED talk, and leaving can drop a
+  panel below the rule.
+- Open: once on staging, flip the contract's connect, network and Home "Jobs shortcut meta" rows to Live.
+- Environment: Docker Desktop and Supabase CLI 3.7.0 (2026-12-21); `config.toml` uses `[local_smtp]`. Gradle in this
+  worktree needs `ANDROID_HOME=$HOME/Library/Android/sdk` (no `local.properties`).
+- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
 
 ## How to verify
 
@@ -27,6 +28,9 @@
 - Task 6: `supabase db reset && supabase test db` passes (12 files; 77 tests in `talks_test.sql`).
 - Task 7: `supabase db reset && supabase test db` (12 files, 305 tests), then `supabase functions serve` and
   `scripts/smoke.sh` (217 passed, 0 failed).
+- Task 8: `./gradlew :shared:testAndroidHostTest`, then `scripts/lint.sh`; both pass. Manual (needs staging and the
+  user's OK): a staging debug build with demo mode off shows jobs, saves a job, connects to a member, and saves and
+  submits a talk.
 
 ## Changes by task
 
@@ -132,6 +136,15 @@
   Round 2: README entry for the new function.
 - NOTE: the list fetches all of a member's talks before paging; fine at this scale.
 - Escalated to Sonnet from the start (heavy task).
+
+### Task 8: App: bind the real repositories and turn on background work
+- `RepositoryModule.kt`: `JobRepository`, `ConnectionRepository` and `TalkSubmissionRepository` bind the fake in demo
+  mode and the `OfflineFirst…` class otherwise; the empty-list talks fake is gone; the top comment block updated.
+- `BackendConfig.BACKGROUND_WORK_ENABLED = true` with its KDoc updated; `BackgroundSchedulingTest` asserts `true`.
+- Demo-mode assertions are in `RepositoryModuleTest`. The non-demo assertions are in `androidHostTest`'s
+  `DataWiringTest` (not in the task's file list), where `MemberRepository`'s non-demo case already lives, because
+  `commonTest` can't supply the Android `Context` the `OfflineFirst…` classes need.
+- Manual device step not run.
 
 ## Deviations from spec
 
