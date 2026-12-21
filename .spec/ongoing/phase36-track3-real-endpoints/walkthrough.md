@@ -2,7 +2,9 @@
 
 ## Current state
 
-- Tasks 1–5 done and committed. Next: Task 6 (talks schema).
+- Tasks 1–6 done and committed. Next: Task 7 (talks endpoints).
+- Open (decision): after the close date, `invite_panelist` and `leave_panel` still work on a SUBMITTED talk, and
+  `leave_panel` can drop a submitted panel below the rule. The spec doesn't cover it.
 - Open: `seed.sql` has no members, so task 4 seeded no connections (see Deviations). Task 6's "first seed member"
   seed hits the same gap; awaiting the user's call on seeding members and updating `people_test`/`profile_test`.
 - Environment: Docker Desktop and Supabase CLI 3.7.0 installed 2026-12-21. Task 3 renamed `[inbucket]` to
@@ -22,6 +24,7 @@
 - Task 4: from `backend/`, `supabase db reset && supabase test db` passes (11 files, 223 tests, 26 in
   `connections_test.sql`).
 - Task 5: `supabase functions serve` and `scripts/smoke.sh` pass (168 passed, 0 failed).
+- Task 6: `supabase db reset && supabase test db` passes (12 files; 77 tests in `talks_test.sql`).
 
 ## Changes by task
 
@@ -92,8 +95,27 @@
 - NOTE: `/me/network` and `GET /me/connections` skip a member row that no longer loads instead of failing.
 - Escalated to Sonnet from the start (heavy task).
 
+### Task 6: Talks: schema, seed and tests
+- New `backend/supabase/migrations/20261221140000_talk_submissions.sql`: `talk_submissions`, `talk_submission_topics`,
+  `panel_invites` and a single-row `call_for_speakers` (boolean key, seeded in the migration), RLS through two
+  `security definer` helpers (`owns_talk_submission`, `is_invited_to_talk`) to avoid policy recursion, and the five
+  functions, following task 4's error conventions. A broken panel rule is `AN422` with `detail = 'panelists'`.
+- `save_talk_submission(jsonb)` reads the contract's camelCase keys; a missing key keeps the stored value,
+  `level: null` clears it, `panelists` is ignored, and `status: DRAFT` on a SUBMITTED talk is `CONFLICT`. Functions
+  return table rows, except `leave_panel`, which returns `true`.
+- Beyond the task: submit checks the whole panel rule, invite only the upper bounds (more than 4 active, or a second
+  moderator); expired PENDING invites aren't active; submit after the close date is `CONFLICT`; `leave_panel` sets the
+  invite DECLINED; re-inviting a declined or expired member replaces the invite.
+- No `seed.sql` rows: the draft, panel and accepted talk all need a seed member. README says so and gives the
+  organiser SQL to accept (with `slot_session_id`) or decline a talk.
+- NOTE: editing a SUBMITTED talk leaves `last_saved_at` alone, so "most recently changed first" should order by
+  `greatest(last_saved_at, edited_at)` in task 7.
+- NOTE: after close, invite and leave still work on a SUBMITTED talk, and leaving can break the panel rule.
+- Escalated to Sonnet from the start (heavy task).
+
 ## Deviations from spec
 
 - R1: the connect and network rows lose **Pending** but are not yet marked Live; that waits for tasks 4–5 on staging.
 - R3/R5 (task 4): no seeded connections. The seed has no members, and adding them breaks existing tests that assume
   none; task 5's smoke checks create their own members.
+- R4/R5 (task 6): no seeded talks (draft, panel, accepted talk with a slot), for the same reason.

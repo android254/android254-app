@@ -206,6 +206,18 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
   - Nobody writes the tables directly. The functions `my_connection_code()`, `reset_my_connection_code()`, `connect_by_code(payload)`, `connect_to_member(member_id)`, `remove_connection(member_id)` and `my_network()` do, for `authenticated` members only.
   - The code is `kke254:member:<24 hex characters>`; a reset makes the old one `NOT_FOUND`. A malformed payload, your own code or your own ID is `VALIDATION_FAILED` (`AN422`, with `qrPayload` or `memberId` in `detail`), an unknown code or member is `NOT_FOUND` (`P0002`), and an existing connection is `CONFLICT` (`23505`).
   - `seed.sql` has no connections: it has no members, and a seeded member breaks the people tests. `scripts/smoke.sh` makes its own.
+- `migrations/20261221140000_talk_submissions.sql` adds `talk_submissions`, `talk_submission_topics`, `panel_invites` and `call_for_speakers`:
+  - A member reads their own talks, the talks they're invited to, and the invites on their own talks or addressed to them. Nobody writes the tables directly; the functions `save_talk_submission(json)`, `submit_talk_submission(id)`, `invite_panelist(id, member_id, role)`, `leave_panel(id)` and `respond_to_panel_invite(id, accept)` do, for `authenticated` members only. All four tables go with the member (`on delete cascade`).
+  - `call_for_speakers` holds one row, `closes_at` = 10 Feb 2027 23:59 EAT. After it, editing a `SUBMITTED` talk and submitting are `CONFLICT` (`23505`); drafts can still be saved.
+  - The panel rule: exactly one moderator (the submitter's `own_role`, or one `MODERATOR` invite) and 2 to 4 active invites (`PENDING` and not expired, or `ACCEPTED`). `submit_talk_submission` checks all of it; `invite_panelist` checks the upper bounds (4 panelists, one moderator). A broken rule is `VALIDATION_FAILED` (`AN422`) with `panelists` in `detail`. A missing submit field has its name in `detail`, in the order `title`, `abstract`, `outline`, `level`, `topicIds`, `panelists`.
+  - An invite expires 7 days after `sent_at`. Answering an expired or already-answered invite is `CONFLICT`; another member's talk, or a talk you aren't invited to, is `NOT_FOUND` (`P0002`). Leaving a panel sets the invite to `DECLINED`.
+  - `seed.sql` has no talks: they need a member (see connections above). The tests and `scripts/smoke.sh` make their own.
+  - To accept a talk with a slot, or decline it, in the SQL editor (a data migration, reviewed in a PR, for production):
+    ```sql
+    update public.talk_submissions set status = 'ACCEPTED', slot_session_id = 'ses_example' where id = 'tsb_example';
+    update public.talk_submissions set status = 'DECLINED' where id = 'tsb_other';
+    ```
+    The talk's `GET` then shows the new status. Only a `SUBMITTED` talk should be changed; `slot_session_id` is allowed only on an `ACCEPTED` talk, and the session must exist.
 - Production has no events yet. Add a real meetup with a data migration, reviewed in a PR. `seed.sql` holds sample events for the local stack and staging.
 
 **Files:** Supabase Storage isn't used. Images and other uploads will go to Cloudflare (R2 or Cloudflare Images), with only their URLs in the database. See `docs/architecture.md` → Decisions.

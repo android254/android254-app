@@ -163,7 +163,7 @@ backend/scripts/smoke.sh (edit), backend/README.md (edit)
 backend/supabase/tests/talks_test.sql (new), backend/README.md (edit)
 **Pattern:** backend/supabase/migrations/20261122150000_events.sql
 
-- [ ] Create these tables:
+- [x] Create these tables:
       - `talk_submissions`:
         - `id text primary key`, issued by the app
         - `member_id references members on delete cascade`
@@ -175,11 +175,11 @@ backend/supabase/tests/talks_test.sql (new), backend/README.md (edit)
         - `member_id references members on delete cascade`
         - `expires_at` defaults to `sent_at + 7 days`
       - `call_for_speakers(closes_at)`: one row, `2027-02-10 23:59 Africa/Nairobi`
-- [ ] Add RLS:
+- [x] Add RLS:
       - a member reads their own submissions, and the submissions they're invited to
       - a member reads the invites on their own submissions, and their own invites
       - writes go only through functions
-- [ ] Add `security definer` functions:
+- [x] Add `security definer` functions:
       - `save_talk_submission(json)`:
         - creates or updates a draft, and never touches panelists
         - edits a `SUBMITTED` talk and sets `edited_at`, or returns `CONFLICT` after `closes_at`
@@ -189,12 +189,12 @@ backend/supabase/tests/talks_test.sql (new), backend/README.md (edit)
       - `invite_panelist(id, member_id, role)`
       - `leave_panel(id)`
       - `respond_to_panel_invite(id, accept)`: `CONFLICT` when the invite has expired or was already answered
-- [ ] The panel rule is one moderator (the submitter's `own_role`, or one `MODERATOR` invite) and 2 to 4 active
+- [x] The panel rule is one moderator (the submitter's `own_role`, or one `MODERATOR` invite) and 2 to 4 active
       panelists (`PENDING` or `ACCEPTED`). Enforce it in `submit_talk_submission` and `invite_panelist`.
-- [ ] Grants: `select` on the tables and `execute` on the functions to `authenticated` only.
-- [ ] Seed for the first seed member: one draft, one submitted panel with two invites, and one accepted talk with a
+- [x] Grants: `select` on the tables and `execute` on the functions to `authenticated` only.
+- [x] Seed for the first seed member: one draft, one submitted panel with two invites, and one accepted talk with a
       slot on a seed session.
-- [ ] pgTAP `talks_test.sql`:
+- [x] pgTAP `talks_test.sql`:
       - `PUT` creates, then updates, a draft
       - `PUT` leaves panelists unchanged
       - editing a submitted talk sets `edited_at`
@@ -205,9 +205,9 @@ backend/supabase/tests/talks_test.sql (new), backend/README.md (edit)
       - another member can't read a submission
       - deleting a member removes their talks and invites
       - the grants are as stated
-- [ ] README: add the tables under **Data**, and the SQL organisers run to accept a talk (with a slot) or decline it.
-- [ ] Check: `supabase db reset && supabase test db` passes.
-- [ ] Commit: `✨ feat(backend): talk submissions and panel invites tables`
+- [x] README: add the tables under **Data**, and the SQL organisers run to accept a talk (with a slot) or decline it.
+- [x] Check: `supabase db reset && supabase test db` passes.
+- [x] Commit: `✨ feat(backend): talk submissions and panel invites tables`
 
 ### Task 7: Talks: endpoints
 **Serves:** R4, R5
