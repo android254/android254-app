@@ -215,12 +215,12 @@ backend/supabase/tests/talks_test.sql (new), backend/README.md (edit)
 backend/scripts/smoke.sh (edit), backend/README.md (edit)
 **Pattern:** backend/supabase/functions/events/index.ts
 
-- [ ] `_shared/talks.ts`:
+- [x] `_shared/talks.ts`:
       - `toTalkSubmission(row)` returns the contract's `TalkSubmission`. Its `status` is one of the four cases. `slot`
         is `{eventId, sessionId, eventTitle, startsAt, venueName}` or `null`. `panelists` nests the full `Member`.
       - `toPanelInvitation(row)` returns the contract's `PanelInvitation`. The submitter is listed first in
         `speakers`, as `ACCEPTED`.
-- [ ] Add these routes to `me/index.ts`:
+- [x] Add these routes to `me/index.ts`:
       - `GET /me/talk-submissions` (paged, most recently changed first)
       - `GET /me/talk-submissions/{id}`
       - `PUT /me/talk-submissions/{id}`
@@ -229,13 +229,13 @@ backend/scripts/smoke.sh (edit), backend/README.md (edit)
       - `DELETE /me/talk-submissions/{id}/panelists/me`: `204`
       - `GET /me/panel-invites/{submissionId}`
       - `POST /me/panel-invites/{submissionId}/response`
-- [ ] Smoke checks:
+- [x] Smoke checks:
       - as a guest: the list gets 401
       - as a member: `PUT` a new draft with a fresh ID, `GET` it, submit it with a missing field and expect 422 with
         that `field`, fill it in and submit, then list it
-- [ ] README: add the eight rows to the function table.
-- [ ] Check: `supabase functions serve` and `scripts/smoke.sh` pass.
-- [ ] Commit: `✨ feat(backend): talk submissions and panel invites endpoints`
+- [x] README: add the eight rows to the function table.
+- [x] Check: `supabase functions serve` and `scripts/smoke.sh` pass.
+- [x] Commit: `✨ feat(backend): talk submissions and panel invites endpoints`
 
 ### Task 8: App: bind the real repositories and turn on background work
 **Serves:** R6, R7

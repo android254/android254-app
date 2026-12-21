@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Tasks 1–6 done and committed. Next: Task 7 (talks endpoints).
+- Tasks 1–7 done and committed; the backend is complete locally. Next: Task 8 (app binding).
 - Open (decision): after the close date, `invite_panelist` and `leave_panel` still work on a SUBMITTED talk, and
   `leave_panel` can drop a submitted panel below the rule. The spec doesn't cover it.
 - Open: `seed.sql` has no members, so task 4 seeded no connections (see Deviations). Task 6's "first seed member"
@@ -25,6 +25,8 @@
   `connections_test.sql`).
 - Task 5: `supabase functions serve` and `scripts/smoke.sh` pass (168 passed, 0 failed).
 - Task 6: `supabase db reset && supabase test db` passes (12 files; 77 tests in `talks_test.sql`).
+- Task 7: `supabase db reset && supabase test db` (12 files, 305 tests), then `supabase functions serve` and
+  `scripts/smoke.sh` (217 passed, 0 failed).
 
 ## Changes by task
 
@@ -111,6 +113,24 @@
 - NOTE: editing a SUBMITTED talk leaves `last_saved_at` alone, so "most recently changed first" should order by
   `greatest(last_saved_at, edited_at)` in task 7.
 - NOTE: after close, invite and leave still work on a SUBMITTED talk, and leaving can break the panel rule.
+- Escalated to Sonnet from the start (heavy task).
+
+### Task 7: Talks: endpoints
+- New `_shared/talks.ts` (`toTalkSubmission`, `toPanelInvitation`); the eight routes in `me/index.ts`, mapping errors
+  through `failOnConnection` (`AN422`→422 with `field`, `P0002`→404, `23505`→409, `42501`→401). `submit` and
+  `POST panelists` honour `Idempotency-Key`; `PUT` uses the path ID over any body `id`.
+- The list sorts in TypeScript by the later of `last_saved_at` and `edited_at`, then `id`, and pages with the cursor
+  (PostgREST can't order by an expression), so an edited SUBMITTED talk moves up.
+- New migration `20261221150000_talk_panel_invites.sql`: security-definer `talk_panel_invites(id)` returns a panel's
+  invites to its submitter or an invitee (`authenticated` only), since RLS shows an invitee only their own row.
+  `talks_test.sql` gains 5 cases (82 in all). README documents it.
+- Contract-silent choices: `slot.startsAt` is the session start, `venueName` is "Online" for an online event, an
+  unanswered invite past `expires_at` shows as `EXPIRED`, and declined or expired invitees are left out of `speakers`.
+- `smoke.sh` creates its own member and covers guest 401, draft `PUT`/`GET`, submit with a missing field (422 with
+  `field`), full submit, a two-panelist panel, and the list order. README gains the eight function rows.
+- Review round 1: `loadPanelInvitation` read other panelists with `serviceClient()`; replaced with the RPC above.
+  Round 2: README entry for the new function.
+- NOTE: the list fetches all of a member's talks before paging; fine at this scale.
 - Escalated to Sonnet from the start (heavy task).
 
 ## Deviations from spec

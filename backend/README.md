@@ -147,6 +147,14 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `me` | `GET /v1/me/network` | `getMyNetwork` | Connection and shared topic counts, members by shared topics (most first) as `MemberSummary`, and the links between them |
 | `me` | `GET /v1/me/connection-code` | `getMyConnectionCode` | The member's `kke254:member:<code>` payload, made on first read |
 | `me` | `POST /v1/me/connection-code/reset` | `resetMyConnectionCode` | Issues a new code; the old one returns `NOT_FOUND` |
+| `me` | `GET /v1/me/talk-submissions` | `listMyTalkSubmissions` | The member's talks, most recently changed first (the later of `last_saved_at` and `edited_at`), paged; panelists nest the full `Member` |
+| `me` | `GET /v1/me/talk-submissions/{id}` | `getTalkSubmission` | One of the member's talks; another member's talk is `NOT_FOUND` |
+| `me` | `PUT /v1/me/talk-submissions/{id}` | `saveTalkSubmission` | Creates a draft under the app's ID, updates it, or edits a `SUBMITTED` talk (sets `editedAt`) while the call is open; ignores `panelists`; a submitted talk sent as `DRAFT`, or edited after the close date, is `CONFLICT` |
+| `me` | `POST /v1/me/talk-submissions/{id}/submit` | `submitTalkSubmission` | Submits a draft; the first missing field is `VALIDATION_FAILED` (`field`), a repeat is `CONFLICT`; honours `Idempotency-Key` |
+| `me` | `POST /v1/me/talk-submissions/{id}/panelists` | `invitePanelist` | Invites a member to a panel (`201`, `PanelInvite`); not a panel or no such member is `VALIDATION_FAILED`, already invited `CONFLICT`; honours `Idempotency-Key` |
+| `me` | `DELETE /v1/me/talk-submissions/{id}/panelists/me` | `leavePanel` | The member leaves a panel they're on (`204`); not on it is `NOT_FOUND` |
+| `me` | `GET /v1/me/panel-invites/{submissionId}` | `getPanelInvitation` | The viewer's panel invite, with the submitter first in `speakers`; not invited is `NOT_FOUND` |
+| `me` | `POST /v1/me/panel-invites/{submissionId}/response` | `respondToPanelInvitation` | Accepts or declines with `{accept}`; an expired or answered invite is `CONFLICT` |
 
 - `chapters`, `topics`, `sessions`, `jobs` and the event reads are **Public**. `me`, `members` and the RSVP endpoints need a GitHub member's token (a guest gets `401`).
 - Each function sets `verify_jwt = false` in `config.toml` and checks the token itself, so Public endpoints work without one.
@@ -218,6 +226,8 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
     update public.talk_submissions set status = 'DECLINED' where id = 'tsb_other';
     ```
     The talk's `GET` then shows the new status. Only a `SUBMITTED` talk should be changed; `slot_session_id` is allowed only on an `ACCEPTED` talk, and the session must exist.
+- `migrations/20261221150000_talk_panel_invites.sql` adds `talk_panel_invites(id)`:
+  - It is a `security definer` function that returns every invite on a panel to the talk's submitter or to an invited member. It is granted to `authenticated` only. Read a panel's full invite list through it, because the RLS on `panel_invites` shows an invitee only their own row.
 - Production has no events yet. Add a real meetup with a data migration, reviewed in a PR. `seed.sql` holds sample events for the local stack and staging.
 
 **Files:** Supabase Storage isn't used. Images and other uploads will go to Cloudflare (R2 or Cloudflare Images), with only their URLs in the database. See `docs/architecture.md` → Decisions.

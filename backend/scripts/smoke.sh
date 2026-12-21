@@ -507,6 +507,123 @@ expect "DELETE removes the last connection" 204 '. == null'
 call GET /me/connections "$TOKEN"
 expect "GET /me/connections is empty again" 200 '.items == []'
 
+call GET /me/talk-submissions "$GUEST_TOKEN"
+expect "GET /me/talk-submissions as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /me/talk-submissions ""
+expect "GET /me/talk-submissions without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /me/talk-submissions "$TOKEN"
+expect "GET /me/talk-submissions is empty for a new member" 200 '.items == [] and .nextCursor == null'
+
+TALK_ID="tsb_smoke_$SUFFIX"
+SECOND_TALK_ID="tsb_smoke2_$SUFFIX"
+PANEL_ID="tsb_smoke_panel_$SUFFIX"
+call PUT "/me/talk-submissions/$TALK_ID" "$TOKEN" '{"id": "x", "title": "Compose state", "format": "FULL_SESSION", "status": {"type": "DRAFT"}}'
+expect "PUT a new draft under the app's ID creates it" 200 \
+  ".id == \"$TALK_ID\" and .title == \"Compose state\" and .level == null and .panelists == [] and .ownRole == \"PANELIST\" and .status.type == \"DRAFT\" and (.status.lastSavedAt | length) > 0"
+call GET "/me/talk-submissions/$TALK_ID" "$TOKEN"
+expect "GET /me/talk-submissions/{id} returns the draft" 200 ".id == \"$TALK_ID\" and .status.type == \"DRAFT\" and .topicIds == []"
+call GET "/me/talk-submissions/$TALK_ID" "$BOLA_TOKEN"
+expect "GET another member's talk is not found" 404 '.code == "NOT_FOUND"'
+call PUT "/me/talk-submissions/$TALK_ID" "$BOLA_TOKEN" '{"title": "Mine now", "format": "LIGHTNING"}'
+expect "PUT another member's talk ID is not found" 404 '.code == "NOT_FOUND"'
+call GET /me/talk-submissions/tsb_nope "$TOKEN"
+expect "GET an unknown talk is not found" 404 '.code == "NOT_FOUND"'
+call PUT "/me/talk-submissions/$SECOND_TALK_ID" "$TOKEN" '{"format": "NOPE"}'
+expect "PUT a talk with an unknown format is rejected" 422 '.code == "VALIDATION_FAILED" and .field == "format"'
+call POST "/me/talk-submissions/$TALK_ID/submit" "$GUEST_TOKEN"
+expect "POST submit as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call POST "/me/talk-submissions/$TALK_ID/submit" "$TOKEN"
+expect "POST submit with a missing abstract names the field" 422 '.code == "VALIDATION_FAILED" and .field == "abstract"'
+call POST "/me/talk-submissions/$TALK_ID/submit" "$BOLA_TOKEN"
+expect "POST submit on another member's talk is not found" 404 '.code == "NOT_FOUND"'
+call PUT "/me/talk-submissions/$TALK_ID" "$TOKEN" \
+  '{"title": "Compose state", "format": "FULL_SESSION", "abstract": "A tour.", "outline": "Three patterns.", "level": "INTERMEDIATE", "topicIds": ["top_compose"], "materialLinks": ["https://example.com/deck"], "isFirstTimeSpeaker": true, "panelists": [{"ignored": true}]}'
+expect "PUT fills in the draft and ignores panelists" 200 \
+  '.level == "INTERMEDIATE" and .topicIds == ["top_compose"] and .isFirstTimeSpeaker == true and .materialLinks == ["https://example.com/deck"] and .panelists == []'
+call POST "/me/talk-submissions/$TALK_ID/submit" "$TOKEN" "" "submit-$SUFFIX"
+expect "POST submit moves the talk to SUBMITTED" 200 '.status.type == "SUBMITTED" and (.status.at | length) > 0 and .status.editedAt == null'
+FIRST_SUBMIT="$BODY"
+call POST "/me/talk-submissions/$TALK_ID/submit" "$TOKEN" "" "submit-$SUFFIX"
+expect "POST submit again with the same Idempotency-Key replays the first reply" 200 ". == $FIRST_SUBMIT"
+call POST "/me/talk-submissions/$TALK_ID/submit" "$TOKEN"
+expect "POST submit again with no key is a conflict" 409 '.code == "CONFLICT"'
+call PUT "/me/talk-submissions/$TALK_ID" "$TOKEN" '{"title": "Compose state", "format": "FULL_SESSION", "status": {"type": "DRAFT"}}'
+expect "PUT a draft over a submitted talk is a conflict" 409 '.code == "CONFLICT"'
+
+call PUT "/me/talk-submissions/$SECOND_TALK_ID" "$TOKEN" '{"title": "Second", "format": "LIGHTNING"}'
+expect "PUT a second draft" 200 '.status.type == "DRAFT"'
+call GET /me/talk-submissions "$TOKEN"
+expect "GET /me/talk-submissions lists the most recently changed first" 200 \
+  "[.items[].id] == [\"$SECOND_TALK_ID\", \"$TALK_ID\"] and .nextCursor == null"
+call PUT "/me/talk-submissions/$TALK_ID" "$TOKEN" '{"title": "Compose state, edited", "status": {"type": "SUBMITTED"}}'
+expect "PUT edits a submitted talk and sets editedAt" 200 '.title == "Compose state, edited" and .status.type == "SUBMITTED" and (.status.editedAt | length) > 0'
+call GET /me/talk-submissions "$TOKEN"
+expect "GET /me/talk-submissions moves the edited submitted talk up" 200 "[.items[].id] == [\"$TALK_ID\", \"$SECOND_TALK_ID\"]"
+call GET "/me/talk-submissions?limit=1" "$TOKEN"
+expect "GET /me/talk-submissions pages with a cursor" 200 "(.items | length) == 1 and .items[0].id == \"$TALK_ID\" and .nextCursor != null"
+call GET "/me/talk-submissions?limit=1&cursor=$(jq -r '.nextCursor' <<<"$BODY")" "$TOKEN"
+expect "GET /me/talk-submissions follows the cursor" 200 ".items[0].id == \"$SECOND_TALK_ID\" and .nextCursor == null"
+call GET "/me/talk-submissions?limit=0" "$TOKEN"
+expect "GET /me/talk-submissions with limit 0 is rejected" 422 '.field == "limit"'
+
+call PUT "/me/talk-submissions/$PANEL_ID" "$TOKEN" \
+  '{"title": "Panels", "format": "PANEL", "abstract": "A.", "outline": "O.", "level": "BEGINNER", "topicIds": ["top_compose"], "ownRole": "MODERATOR"}'
+expect "PUT a panel draft" 200 '.format == "PANEL" and .ownRole == "MODERATOR"'
+call POST "/me/talk-submissions/$PANEL_ID/submit" "$TOKEN"
+expect "POST submit a panel with no panelists names panelists" 422 '.field == "panelists"'
+call POST "/me/talk-submissions/$TALK_ID/panelists" "$TOKEN" "{\"memberId\": \"$BOLA_ID\", \"role\": \"PANELIST\"}"
+expect "POST panelists on a talk that is not a panel is rejected" 422 '.field == "format"'
+call POST "/me/talk-submissions/$PANEL_ID/panelists" "$GUEST_TOKEN" "{\"memberId\": \"$BOLA_ID\", \"role\": \"PANELIST\"}"
+expect "POST panelists as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call POST "/me/talk-submissions/$PANEL_ID/panelists" "$BOLA_TOKEN" "{\"memberId\": \"$CHIDI_ID\", \"role\": \"PANELIST\"}"
+expect "POST panelists on another member's talk is not found" 404 '.code == "NOT_FOUND"'
+call POST "/me/talk-submissions/$PANEL_ID/panelists" "$TOKEN" '{"memberId": "nope", "role": "PANELIST"}'
+expect "POST panelists with a malformed member ID is rejected" 422 '.field == "memberId"'
+call POST "/me/talk-submissions/$PANEL_ID/panelists" "$TOKEN" "{\"memberId\": \"$BOLA_ID\", \"role\": \"MODERATOR\"}"
+expect "POST panelists with a second moderator is rejected" 422 '.field == "panelists"'
+call POST "/me/talk-submissions/$PANEL_ID/panelists" "$TOKEN" "{\"memberId\": \"$BOLA_ID\", \"role\": \"PANELIST\"}" "invite-$SUFFIX"
+expect "POST panelists invites a member with the full member nested" 201 \
+  ".member.id == \"$BOLA_ID\" and (.member | has(\"topicIds\")) and .role == \"PANELIST\" and .status == \"PENDING\" and (.expiresAt | length) > 0"
+FIRST_INVITE="$BODY"
+call POST "/me/talk-submissions/$PANEL_ID/panelists" "$TOKEN" "{\"memberId\": \"$BOLA_ID\", \"role\": \"PANELIST\"}" "invite-$SUFFIX"
+expect "POST panelists again with the same Idempotency-Key replays the first reply" 201 ". == $FIRST_INVITE"
+call POST "/me/talk-submissions/$PANEL_ID/panelists" "$TOKEN" "{\"memberId\": \"$BOLA_ID\", \"role\": \"PANELIST\"}"
+expect "POST panelists for a member already invited is a conflict" 409 '.code == "CONFLICT"'
+call GET "/me/talk-submissions/$PANEL_ID" "$TOKEN"
+expect "GET a panel lists its panelists with the full member" 200 "(.panelists | length) == 1 and .panelists[0].member.id == \"$BOLA_ID\""
+
+call GET "/me/panel-invites/$PANEL_ID" "$CHIDI_TOKEN"
+expect "GET a panel invitation for a member who is not invited is not found" 404 '.code == "NOT_FOUND"'
+call GET "/me/panel-invites/$PANEL_ID" "$GUEST_TOKEN"
+expect "GET a panel invitation as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET "/me/panel-invites/$PANEL_ID" "$BOLA_TOKEN"
+expect "GET a panel invitation lists the submitter first as ACCEPTED" 200 \
+  ".submissionId == \"$PANEL_ID\" and .invitedBy.id == \"$MEMBER_ID\" and .myStatus == \"PENDING\" and .myRole == \"PANELIST\" and .topicIds == [\"top_compose\"] and ([.speakers[] | {id: .member.id, role, status}] == [{id: \"$MEMBER_ID\", role: \"MODERATOR\", status: \"ACCEPTED\"}, {id: \"$BOLA_ID\", role: \"PANELIST\", status: \"PENDING\"}])"
+call POST "/me/panel-invites/$PANEL_ID/response" "$CHIDI_TOKEN" '{"accept": true}'
+expect "POST a response from a member who is not invited is not found" 404 '.code == "NOT_FOUND"'
+call POST "/me/panel-invites/$PANEL_ID/response" "$BOLA_TOKEN" '{}'
+expect "POST a response without accept is rejected" 422 '.field == "accept"'
+call POST "/me/panel-invites/$PANEL_ID/response" "$BOLA_TOKEN" '{"accept": true}'
+expect "POST a response accepts the invite" 200 '.myStatus == "ACCEPTED"'
+call POST "/me/panel-invites/$PANEL_ID/response" "$BOLA_TOKEN" '{"accept": false}'
+expect "POST a response to an answered invite is a conflict" 409 '.code == "CONFLICT"'
+call POST "/me/talk-submissions/$PANEL_ID/submit" "$TOKEN"
+expect "POST submit a panel with one panelist is rejected" 422 '.field == "panelists"'
+call POST "/me/talk-submissions/$PANEL_ID/panelists" "$TOKEN" "{\"memberId\": \"$DARA_ID\", \"role\": \"PANELIST\"}"
+expect "POST panelists invites a second panelist" 201 ".member.id == \"$DARA_ID\""
+call POST "/me/talk-submissions/$PANEL_ID/submit" "$TOKEN"
+expect "POST submit a panel with a moderator and two panelists" 200 \
+  '.status.type == "SUBMITTED" and ([.panelists[].status] | sort) == ["ACCEPTED", "PENDING"]'
+
+call DELETE "/me/talk-submissions/$PANEL_ID/panelists/me" "$GUEST_TOKEN"
+expect "DELETE leaving a panel as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call DELETE "/me/talk-submissions/$PANEL_ID/panelists/me" "$CHIDI_TOKEN"
+expect "DELETE leaving a panel you are not on is not found" 404 '.code == "NOT_FOUND"'
+call DELETE "/me/talk-submissions/$PANEL_ID/panelists/me" "$BOLA_TOKEN"
+expect "DELETE /me/talk-submissions/{id}/panelists/me leaves the panel" 204 '. == null'
+call GET "/me/panel-invites/$PANEL_ID" "$BOLA_TOKEN"
+expect "GET a panel invitation after leaving shows DECLINED" 200 '.myStatus == "DECLINED"'
+
 call DELETE /me ""
 expect "DELETE /me without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
 call DELETE /me "$GUEST_TOKEN"

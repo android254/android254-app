@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(77);
+select plan(82);
 
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, is_anonymous, created_at, updated_at)
 values
@@ -32,6 +32,8 @@ select ok(not has_table_privilege('authenticated', 'public.talk_submissions', 'u
 select ok(not has_table_privilege('authenticated', 'public.panel_invites', 'delete'), 'no direct delete from panel_invites');
 select ok(not has_table_privilege('anon', 'public.talk_submissions', 'select'), 'a signed-out caller cannot read talks');
 select ok(has_table_privilege('authenticated', 'public.panel_invites', 'select'), 'a signed-in caller can read invites');
+select ok(not has_function_privilege('anon', 'public.talk_panel_invites(text)', 'execute'), 'a signed-out caller cannot read a panel');
+select ok(has_function_privilege('authenticated', 'public.talk_panel_invites(text)', 'execute'), 'a signed-in caller can read a panel');
 select is(
   (select closes_at from public.call_for_speakers), '2027-02-10 20:59:00+00'::timestamptz,
   'the call closes on 10 Feb 2027 at 23:59 EAT'
@@ -178,6 +180,7 @@ select is(
   (select count(*)::integer from public.panel_invites where submission_id = 'tsb_panel'), 4,
   'the submitter reads the invites on their own panel'
 );
+select is((select count(*)::integer from public.talk_panel_invites('tsb_panel')), 4, 'the submitter reads the whole panel');
 
 select pg_temp.act_as('cccccccc-0000-0000-0000-000000000002');
 select is((select count(*)::integer from public.talk_submissions), 2, 'an invited member reads the panels they are invited to');
@@ -185,6 +188,7 @@ select is(
   (select count(*)::integer from public.panel_invites where submission_id = 'tsb_panel'), 1,
   'an invited member reads only their own invite'
 );
+select is((select count(*)::integer from public.talk_panel_invites('tsb_panel')), 4, 'an invited member reads the whole panel');
 select is(
   (select count(*)::integer from public.talk_submission_topics where submission_id = 'tsb_panel'), 1,
   'an invited member reads the topics of the panel'
@@ -193,6 +197,7 @@ select is(
 select pg_temp.act_as('cccccccc-0000-0000-0000-000000000007');
 select is_empty($$select 1 from public.talk_submissions$$, 'a stranger reads no talks');
 select is_empty($$select 1 from public.panel_invites$$, 'a stranger reads no invites');
+select is_empty($$select 1 from public.talk_panel_invites('tsb_panel')$$, 'a stranger reads no panel');
 select throws_ok($$select public.respond_to_panel_invite('tsb_panel', true)$$, 'P0002', null, 'an uninvited member cannot answer');
 select throws_ok($$select public.leave_panel('tsb_panel')$$, 'P0002', null, 'an uninvited member cannot leave');
 
