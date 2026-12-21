@@ -100,13 +100,13 @@ backend/supabase/tests/connections_test.sql (new), backend/README.md (edit)
 **Pattern:** backend/supabase/migrations/20261122150000_events.sql (`rsvp_to_event` for a write that goes only
 through a function)
 
-- [ ] Create `connections(member_a, member_b, connected_at)`:
+- [x] Create `connections(member_a, member_b, connected_at)`:
       - store each pair once, with `member_a < member_b`
       - both columns reference `members on delete cascade`
       - a member reads the rows they're part of
-- [ ] Create `connection_codes(member_id primary key references members on delete cascade, code unique, created_at)`.
+- [x] Create `connection_codes(member_id primary key references members on delete cascade, code unique, created_at)`.
       A member reads only their own.
-- [ ] Add `security definer` functions that the endpoints call. They return the error codes the contract names, as in
+- [x] Add `security definer` functions that the endpoints call. They return the error codes the contract names, as in
       `set_my_topics`:
       - `my_connection_code()`: creates the code on first call
       - `reset_my_connection_code()`: issues a new random code
@@ -116,10 +116,10 @@ through a function)
       - `remove_connection(member_id)`
       - `my_network()`: connection count, shared topic count, members ordered by shared topics, and links between your
         connections
-- [ ] Grant `select` on both tables and `execute` on the functions to `authenticated` only. No direct
+- [x] Grant `select` on both tables and `execute` on the functions to `authenticated` only. No direct
       insert, update or delete.
-- [ ] Seed a few connections between the seed members.
-- [ ] pgTAP `connections_test.sql`:
+- [x] Seed a few connections between the seed members.
+- [x] pgTAP `connections_test.sql`:
       - a connection is visible to both members and to no one else
       - connecting twice is `CONFLICT`
       - your own code is rejected
@@ -127,9 +127,9 @@ through a function)
       - either member can remove the connection
       - deleting a member removes their connections and code
       - the grants are as stated
-- [ ] README: add the tables and functions under **Data**.
-- [ ] Check: `supabase db reset && supabase test db` passes.
-- [ ] Commit: `✨ feat(backend): connections and member connection codes`
+- [x] README: add the tables and functions under **Data**.
+- [x] Check: `supabase db reset && supabase test db` passes.
+- [x] Commit: `✨ feat(backend): connections and member connection codes`
 
 ### Task 5: Connections: endpoints
 **Serves:** R3, R5

@@ -2,7 +2,9 @@
 
 ## Current state
 
-- Tasks 1–3 done and committed. Next: Task 4 (connections schema).
+- Tasks 1–4 done and committed. Next: Task 5 (connections endpoints).
+- Open: `seed.sql` has no members, so task 4 seeded no connections (see Deviations). Task 6's "first seed member"
+  seed hits the same gap; awaiting the user's call on seeding members and updating `people_test`/`profile_test`.
 - Environment: Docker Desktop and Supabase CLI 3.7.0 installed 2026-12-21. Task 3 renamed `[inbucket]` to
   `[local_smtp]` in `backend/supabase/config.toml`, so the local stack runs from `backend/` again.
 - Open: task 6 must report the panel rule as `VALIDATION_FAILED` with `field` `panelists`, as the contract now says.
@@ -17,6 +19,8 @@
   included).
 - Task 3: from `backend/`, `supabase functions serve` in one terminal and `scripts/smoke.sh` in another (115 passed,
   0 failed). `GET /jobs` returns FEATURED jobs first, then STANDARD, newest first within each.
+- Task 4: from `backend/`, `supabase db reset && supabase test db` passes (11 files, 223 tests, 26 in
+  `connections_test.sql`).
 
 ## Changes by task
 
@@ -59,6 +63,25 @@
   sort key.
 - Escalated to Sonnet from the start (heavy task).
 
+### Task 4: Connections: schema, seed and tests
+- New `backend/supabase/migrations/20261221130000_connections.sql`: `connections` (one row per pair,
+  `member_a < member_b`) and `connection_codes`, read-only to their members, with `security definer` functions
+  `my_connection_code`, `reset_my_connection_code`, `connect_by_code`, `connect_to_member`, `remove_connection` and
+  `my_network`, all with `search_path = ''`. `authenticated` only; `anon` gets nothing.
+- Codes are `kke254:member:` plus 24 hex characters; both code functions return the full payload.
+- Errors follow `set_my_topics`: `AN422` with `qrPayload` or `memberId` in `detail` (VALIDATION_FAILED), `P0002`
+  (NOT_FOUND, including removing a connection that doesn't exist), `23505` (CONFLICT), `42501` for guests.
+- Connect functions return `(member_id, connected_at)`; `remove_connection` returns void. `my_network()` returns jsonb
+  (`connectionCount`, `sharedTopicCount`, `members` as `{memberId, sharedTopics}`, `links`); task 5 loads each member.
+- New `connections_test.sql` (26 asserts); README **Data** section.
+- Seed not done: `seed.sql` has no members. Seeding three members broke `people_test` and `profile_test`, which
+  assume an empty `members` table, so the change was reverted.
+- NOTE: `connections_test.sql` asserts only `connectionCount` from `my_network()`; shared topics, ordering and `links`
+  are left to task 5.
+- Escalated to Sonnet from the start (heavy task).
+
 ## Deviations from spec
 
 - R1: the connect and network rows lose **Pending** but are not yet marked Live; that waits for tasks 4–5 on staging.
+- R3/R5 (task 4): no seeded connections. The seed has no members, and adding them breaks existing tests that assume
+  none; task 5's smoke checks create their own members.

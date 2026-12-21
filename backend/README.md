@@ -193,6 +193,11 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
     insert into public.job_responsibilities (job_id, position, title) values ('job_example', 0, 'Build screens in Compose');
     ```
     For a featured job also set `placement = 'FEATURED'`, `sponsor_id`, `salary_min_cents` and `salary_max_cents`. To close one: `update public.jobs set status = 'CLOSED' where id = 'job_example';`.
+- `migrations/20261221130000_connections.sql` adds `connections` and `connection_codes`:
+  - A connection is stored once per pair, with `member_a < member_b`, and both members read it. A member reads only their own code. Both tables go with the member (`on delete cascade`).
+  - Nobody writes the tables directly. The functions `my_connection_code()`, `reset_my_connection_code()`, `connect_by_code(payload)`, `connect_to_member(member_id)`, `remove_connection(member_id)` and `my_network()` do, for `authenticated` members only.
+  - The code is `kke254:member:<24 hex characters>`; a reset makes the old one `NOT_FOUND`. A malformed payload, your own code or your own ID is `VALIDATION_FAILED` (`AN422`, with `qrPayload` or `memberId` in `detail`), an unknown code or member is `NOT_FOUND` (`P0002`), and an existing connection is `CONFLICT` (`23505`).
+  - `seed.sql` has no connections: it has no members, and a seeded member breaks the people tests. `scripts/smoke.sh` makes its own.
 - Production has no events yet. Add a real meetup with a data migration, reviewed in a PR. `seed.sql` holds sample events for the local stack and staging.
 
 **Files:** Supabase Storage isn't used. Images and other uploads will go to Cloudflare (R2 or Cloudflare Images), with only their URLs in the database. See `docs/architecture.md` → Decisions.
