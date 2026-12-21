@@ -28,10 +28,11 @@ FAILED=0
 BODY=""
 
 call() {
-  local method="$1" path="$2" token="$3" data="${4:-}"
+  local method="$1" path="$2" token="$3" data="${4:-}" key="${5:-}"
   local args=(-s -o /tmp/android254-smoke-body -w '%{http_code}' -X "$method" "$BASE$path")
   [[ -n "$token" ]] && args+=(-H "Authorization: Bearer $token")
   [[ -n "$data" ]] && args+=(-H 'Content-Type: application/json' -d "$data")
+  [[ -n "$key" ]] && args+=(-H "Idempotency-Key: $key")
   STATUS="$(curl "${args[@]}")"
   BODY="$(cat /tmp/android254-smoke-body)"
   BODY="${BODY:-null}"
@@ -114,12 +115,26 @@ GUEST="$(curl -s -H "apikey: $ANON_KEY" -H 'Content-Type: application/json' -X P
 GUEST_TOKEN="$(jq -r '.access_token' <<<"$GUEST")"
 GUEST_ID="$(jq -r '.user.id' <<<"$GUEST")"
 TOKEN="$(mint_token "$MEMBER_ID")"
+OTHER_IDS=()
 
 cleanup() {
   curl -s -o /dev/null "${ADMIN[@]}" -X DELETE "$API_URL/auth/v1/admin/users/$MEMBER_ID" || true
   curl -s -o /dev/null "${ADMIN[@]}" -X DELETE "$API_URL/auth/v1/admin/users/$GUEST_ID" || true
+  local other
+  for other in "${OTHER_IDS[@]:-}"; do
+    [[ -n "$other" ]] && curl -s -o /dev/null "${ADMIN[@]}" -X DELETE "$API_URL/auth/v1/admin/users/$other" || true
+  done
 }
 trap cleanup EXIT
+
+create_member() {
+  curl -s "${ADMIN[@]}" -X POST "$API_URL/auth/v1/admin/users" -d "{
+    \"email\": \"smoke-$1-$SUFFIX@example.com\",
+    \"email_confirm\": true,
+    \"user_metadata\": {\"full_name\": \"$2\", \"user_name\": \"smoke-$1-$SUFFIX\", \"iss\": \"https://api.github.com\"},
+    \"app_metadata\": {\"provider\": \"github\", \"providers\": [\"github\"]}
+  }" | jq -r '.id'
+}
 
 call GET /me "$GUEST_TOKEN"
 expect "GET /me as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
@@ -352,6 +367,145 @@ expect "POST an RSVP again after cancelling makes the member GOING" 200 '.status
 FIRST_RSVP="$BODY"
 idempotent_call POST /events/evt_nairobi_next/rsvp
 expect "POST again with the same Idempotency-Key replays the first response, not a conflict" 200 ". == $FIRST_RSVP"
+
+call GET /me/connections "$GUEST_TOKEN"
+expect "GET /me/connections as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /me/connections ""
+expect "GET /me/connections without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /me/network "$GUEST_TOKEN"
+expect "GET /me/network as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /me/connection-code "$GUEST_TOKEN"
+expect "GET /me/connection-code as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call POST "/me/connections/$MEMBER_ID" "$GUEST_TOKEN"
+expect "POST a connection as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+
+BOLA_ID="$(create_member bola "Bola Smoke")"
+CHIDI_ID="$(create_member chidi "Chidi Smoke")"
+DARA_ID="$(create_member dara "Dara Smoke")"
+OTHER_IDS=("$BOLA_ID" "$CHIDI_ID" "$DARA_ID")
+BOLA_TOKEN="$(mint_token "$BOLA_ID")"
+CHIDI_TOKEN="$(mint_token "$CHIDI_ID")"
+DARA_TOKEN="$(mint_token "$DARA_ID")"
+call PUT /me/topics "$BOLA_TOKEN" '{"topicIds": ["top_compose", "top_kmp"]}'
+expect "a second member saves two topics the first member shares" 200 '(.topicIds | length) == 2'
+call PUT /me/topics "$CHIDI_TOKEN" '{"topicIds": ["top_compose", "top_kotlin"]}'
+expect "a third member saves one shared topic" 200 '(.topicIds | length) == 2'
+call GET /me "$DARA_TOKEN"
+expect "a fourth member shares no topics" 200 '.topicIds == []'
+
+call GET /me/connections "$TOKEN"
+expect "GET /me/connections is empty for a new member" 200 '.items == [] and .nextCursor == null'
+call GET /me/network "$TOKEN"
+expect "GET /me/network is empty for a new member" 200 '. == {"connectionCount": 0, "sharedTopicCount": 0, "members": [], "links": []}'
+
+call GET /me/connection-code "$TOKEN"
+expect "GET /me/connection-code returns a kke254 payload" 200 '.qrPayload | test("^kke254:member:[0-9a-f]{24}$")'
+FIRST_CODE="$(jq -r '.qrPayload' <<<"$BODY")"
+call GET /me/connection-code "$TOKEN"
+expect "GET /me/connection-code returns the same code again" 200 ".qrPayload == \"$FIRST_CODE\""
+call POST /me/connection-code/reset "$TOKEN"
+expect "POST /me/connection-code/reset issues a new code" 200 ".qrPayload != \"$FIRST_CODE\" and (.qrPayload | test(\"^kke254:member:[0-9a-f]{24}$\"))"
+NEW_CODE="$(jq -r '.qrPayload' <<<"$BODY")"
+call GET /me/connection-code "$TOKEN"
+expect "GET /me/connection-code returns the reset code" 200 ".qrPayload == \"$NEW_CODE\""
+
+call POST /me/connections "$BOLA_TOKEN" "{\"qrPayload\": \"$FIRST_CODE\"}"
+expect "POST /me/connections with the old code is not found" 404 '.code == "NOT_FOUND"'
+call POST /me/connections "$TOKEN" "{\"qrPayload\": \"$NEW_CODE\"}"
+expect "POST /me/connections with your own code is rejected" 422 '.code == "VALIDATION_FAILED" and .field == "qrPayload"'
+call POST /me/connections "$TOKEN" '{"qrPayload": "hello"}'
+expect "POST /me/connections with a malformed code is rejected" 422 '.field == "qrPayload"'
+call POST /me/connections "$TOKEN" '{}'
+expect "POST /me/connections without a code is rejected" 422 '.field == "qrPayload"'
+call POST /me/connections "$TOKEN" '{"qrPayload": "kke254:member:000000000000000000000000"}'
+expect "POST /me/connections with an unknown code is not found" 404 '.code == "NOT_FOUND"'
+
+call GET "/me/connections/$BOLA_ID" "$TOKEN"
+expect "GET a connection state before connecting is NOT_CONNECTED" 200 '. == {"type": "NOT_CONNECTED"}'
+call GET /me/connections/00000000-0000-0000-0000-000000000000 "$TOKEN"
+expect "GET a connection state for an unknown member is not found" 404 '.code == "NOT_FOUND"'
+call GET /me/connections/nope "$TOKEN"
+expect "GET a connection state for a malformed ID is not found" 404 '.code == "NOT_FOUND"'
+call POST "/me/connections/$MEMBER_ID" "$TOKEN"
+expect "POST a connection to yourself is rejected" 422 '.field == "memberId"'
+call POST /me/connections/00000000-0000-0000-0000-000000000000 "$TOKEN"
+expect "POST a connection to an unknown member is not found" 404 '.code == "NOT_FOUND"'
+
+call POST "/me/connections/$BOLA_ID" "$TOKEN" "" "connect-$SUFFIX"
+expect "POST /me/connections/{memberId} connects and returns the full member" 201 \
+  ".member.id == \"$BOLA_ID\" and .member.githubHandle == \"smoke-bola-$SUFFIX\" and (.member.topicIds | length) == 2 and .connectedAt != null"
+FIRST_CONNECTION="$BODY"
+call POST "/me/connections/$BOLA_ID" "$TOKEN" "" "connect-$SUFFIX"
+expect "POST again with the same Idempotency-Key replays the first reply" 201 ". == $FIRST_CONNECTION"
+call POST "/me/connections/$BOLA_ID" "$TOKEN"
+expect "POST again with no key is a conflict" 409 '.code == "CONFLICT"'
+call POST "/me/connections/$MEMBER_ID" "$BOLA_TOKEN"
+expect "POST from the other side is a conflict too" 409 '.code == "CONFLICT"'
+call GET "/me/connections/$BOLA_ID" "$TOKEN"
+expect "GET a connection state after connecting is CONNECTED" 200 '.type == "CONNECTED" and (.since | length) > 0'
+call GET "/me/connections/$MEMBER_ID" "$BOLA_TOKEN"
+expect "GET a connection state is the same from the other side" 200 '.type == "CONNECTED"'
+
+call GET /me/connection-code "$CHIDI_TOKEN"
+CHIDI_CODE="$(jq -r '.qrPayload' <<<"$BODY")"
+call POST /me/connections "$TOKEN" "{\"qrPayload\": \"$CHIDI_CODE\"}" "code-$SUFFIX"
+expect "POST /me/connections by code connects and returns the full member" 201 ".member.id == \"$CHIDI_ID\" and (.member.topicIds | length) == 2"
+FIRST_CODE_CONNECTION="$BODY"
+call POST /me/connections "$TOKEN" "{\"qrPayload\": \"$CHIDI_CODE\"}" "code-$SUFFIX"
+expect "POST /me/connections by code replays the first reply for the same key" 201 ". == $FIRST_CODE_CONNECTION"
+call POST /me/connections "$TOKEN" "{\"qrPayload\": \"$CHIDI_CODE\"}"
+expect "POST /me/connections by code when connected is a conflict" 409 '.code == "CONFLICT"'
+call POST "/me/connections/$DARA_ID" "$TOKEN"
+expect "POST /me/connections/{memberId} connects a member who shares no topics" 201 ".member.id == \"$DARA_ID\""
+
+call GET /me/connections "$TOKEN"
+expect "GET /me/connections lists the newest first, with full members" 200 \
+  "[.items[].member.id] == [\"$DARA_ID\", \"$CHIDI_ID\", \"$BOLA_ID\"] and ([.items[].connectedAt] == ([.items[].connectedAt] | sort | reverse)) and (.items[0].member | has(\"topicIds\")) and .nextCursor == null"
+call GET "/me/connections?limit=2" "$TOKEN"
+expect "GET /me/connections pages with a cursor" 200 "(.items | length) == 2 and .nextCursor != null"
+call GET "/me/connections?limit=2&cursor=$(jq -r '.nextCursor' <<<"$BODY")" "$TOKEN"
+expect "GET /me/connections follows the cursor" 200 ".items[0].member.id == \"$BOLA_ID\" and .nextCursor == null"
+call GET /me/connections "$BOLA_TOKEN"
+expect "GET /me/connections shows the connection to the other member too" 200 ".items[0].member.id == \"$MEMBER_ID\" and (.items | length) == 1"
+
+call POST "/me/connections/$CHIDI_ID" "$BOLA_TOKEN"
+expect "POST a connection between two other members" 201 ".member.id == \"$CHIDI_ID\""
+call GET /me/network "$TOKEN"
+expect "GET /me/network counts connections and shared topics" 200 \
+  '.connectionCount == 3 and .sharedTopicCount == 2'
+call GET /me/network "$TOKEN"
+expect "GET /me/network orders members by shared topics, most first, with a summary each" 200 \
+  "([.members[] | {id: .member.id, sharedTopics}] == [{id: \"$BOLA_ID\", sharedTopics: 2}, {id: \"$CHIDI_ID\", sharedTopics: 1}, {id: \"$DARA_ID\", sharedTopics: 0}]) and (.members[0].member | keys == [\"avatarUrl\", \"displayName\", \"githubHandle\", \"id\"])"
+call GET /me/network "$TOKEN"
+LOW_ID="$BOLA_ID"
+HIGH_ID="$CHIDI_ID"
+if [[ "$CHIDI_ID" < "$BOLA_ID" ]]; then LOW_ID="$CHIDI_ID"; HIGH_ID="$BOLA_ID"; fi
+expect "GET /me/network links only members of the network who are connected" 200 \
+  ".links == [{a: \"$LOW_ID\", b: \"$HIGH_ID\"}]"
+
+call DELETE "/me/connections/$BOLA_ID" "$GUEST_TOKEN"
+expect "DELETE a connection as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call DELETE "/me/connections/$MEMBER_ID" "$BOLA_TOKEN"
+expect "DELETE /me/connections/{memberId} removes it from the other side" 204 '. == null'
+call GET "/me/connections/$BOLA_ID" "$TOKEN"
+expect "GET a connection state after removal is NOT_CONNECTED" 200 '. == {"type": "NOT_CONNECTED"}'
+call DELETE "/me/connections/$BOLA_ID" "$TOKEN"
+expect "DELETE a connection that is gone is not found" 404 '.code == "NOT_FOUND"'
+call DELETE /me/connections/nope "$TOKEN"
+expect "DELETE a connection with a malformed ID is not found" 404 '.code == "NOT_FOUND"'
+call GET /me/network "$TOKEN"
+expect "GET /me/network drops the removed member and their link" 200 \
+  ".connectionCount == 2 and .sharedTopicCount == 1 and ([.members[].member.id] == [\"$CHIDI_ID\", \"$DARA_ID\"]) and .links == []"
+call POST "/me/connections/$BOLA_ID" "$TOKEN"
+expect "POST /me/connections/{memberId} reconnects after a removal" 201 ".member.id == \"$BOLA_ID\""
+call DELETE "/me/connections/$BOLA_ID" "$TOKEN"
+expect "DELETE removes the reconnection" 204 '. == null'
+call DELETE "/me/connections/$CHIDI_ID" "$TOKEN"
+expect "DELETE removes the connection by code" 204 '. == null'
+call DELETE "/me/connections/$DARA_ID" "$TOKEN"
+expect "DELETE removes the last connection" 204 '. == null'
+call GET /me/connections "$TOKEN"
+expect "GET /me/connections is empty again" 200 '.items == []'
 
 call DELETE /me ""
 expect "DELETE /me without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'

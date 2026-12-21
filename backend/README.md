@@ -139,10 +139,18 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `jobs` | `GET /v1/jobs/{id}` | `getJob` | One job, with its sponsor, responsibilities and topics |
 | `me` | `GET /v1/me/saved-jobs` | `listMySavedJobs` | The IDs of the member's saved jobs |
 | `me` | `PUT` and `DELETE /v1/me/saved-jobs/{id}` | `saveJob`, `unsaveJob` | Saves or unsaves a job (`204`; saving twice is fine; an unknown job is `NOT_FOUND`) |
+| `me` | `GET /v1/me/connections` | `listMyConnections` | The member's connections, newest first, paged; each nests the full `Member` |
+| `me` | `GET /v1/me/connections/{memberId}` | `getConnectionState` | `NOT_CONNECTED` or `CONNECTED` with `since`; an unknown member is `NOT_FOUND` |
+| `me` | `POST /v1/me/connections` | `connectByCode` | Connects by `{qrPayload}` (`201`); a malformed or own code is `VALIDATION_FAILED`, an unknown one `NOT_FOUND`, a repeat `CONFLICT`; honours `Idempotency-Key` |
+| `me` | `POST /v1/me/connections/{memberId}` | `connectToMember` | Connects by member ID (`201`); honours `Idempotency-Key` |
+| `me` | `DELETE /v1/me/connections/{memberId}` | `removeConnection` | Removes the connection from either side (`204`); not connected is `NOT_FOUND` |
+| `me` | `GET /v1/me/network` | `getMyNetwork` | Connection and shared topic counts, members by shared topics (most first) as `MemberSummary`, and the links between them |
+| `me` | `GET /v1/me/connection-code` | `getMyConnectionCode` | The member's `kke254:member:<code>` payload, made on first read |
+| `me` | `POST /v1/me/connection-code/reset` | `resetMyConnectionCode` | Issues a new code; the old one returns `NOT_FOUND` |
 
 - `chapters`, `topics`, `sessions`, `jobs` and the event reads are **Public**. `me`, `members` and the RSVP endpoints need a GitHub member's token (a guest gets `401`).
 - Each function sets `verify_jwt = false` in `config.toml` and checks the token itself, so Public endpoints work without one.
-- `POST` and `DELETE …/rsvp` honour the contract's `Idempotency-Key` header: a repeated key gets the first response back, stored in `idempotency_keys`.
+- `POST` and `DELETE …/rsvp`, and `POST /v1/me/connections` and `/v1/me/connections/{memberId}`, honour the contract's `Idempotency-Key` header: a repeated key gets the first response back, stored in `idempotency_keys`.
 - Shared code lives in `functions/_shared/`:
   - `router.ts` matches the method and path to a handler.
   - `http.ts` holds JSON replies and the contract's error body.

@@ -137,10 +137,10 @@ through a function)
 backend/scripts/smoke.sh (edit), backend/README.md (edit)
 **Pattern:** backend/supabase/functions/events/index.ts (the RSVP handlers, with `_shared/idempotency.ts`)
 
-- [ ] `_shared/connections.ts`:
+- [x] `_shared/connections.ts`:
       - `toConnection(row)` returns `{member, connectedAt}`, with the full `Member` from `_shared/people.ts`
       - `toConnectionState` returns `{type: "NOT_CONNECTED"}` or `{type: "CONNECTED", since}`
-- [ ] Add these routes to `me/index.ts`:
+- [x] Add these routes to `me/index.ts`:
       - `GET /me/connections` (paged, newest first)
       - `GET /me/connections/{memberId}`: `NOT_FOUND` for an unknown member
       - `POST /me/connections` with `{qrPayload}`: `201`
@@ -149,13 +149,13 @@ backend/scripts/smoke.sh (edit), backend/README.md (edit)
       - `GET /me/network`
       - `GET /me/connection-code`
       - `POST /me/connection-code/reset`
-- [ ] Smoke checks:
+- [x] Smoke checks:
       - as a guest: `GET /me/connections` gets 401
       - as a member: read the code, reset it, connect to a seed member by ID (the same key twice gives the same
         reply), check the state, read the network, remove the connection
-- [ ] README: add the eight rows to the function table.
-- [ ] Check: `supabase functions serve` and `scripts/smoke.sh` pass.
-- [ ] Commit: `✨ feat(backend): connections, network and connection code endpoints`
+- [x] README: add the eight rows to the function table.
+- [x] Check: `supabase functions serve` and `scripts/smoke.sh` pass.
+- [x] Commit: `✨ feat(backend): connections, network and connection code endpoints`
 
 ### Task 6: Talks: schema, seed and tests
 **Serves:** R4, R5

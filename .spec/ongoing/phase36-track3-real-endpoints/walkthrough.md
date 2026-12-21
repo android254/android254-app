@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Tasks 1–4 done and committed. Next: Task 5 (connections endpoints).
+- Tasks 1–5 done and committed. Next: Task 6 (talks schema).
 - Open: `seed.sql` has no members, so task 4 seeded no connections (see Deviations). Task 6's "first seed member"
   seed hits the same gap; awaiting the user's call on seeding members and updating `people_test`/`profile_test`.
 - Environment: Docker Desktop and Supabase CLI 3.7.0 installed 2026-12-21. Task 3 renamed `[inbucket]` to
@@ -21,6 +21,7 @@
   0 failed). `GET /jobs` returns FEATURED jobs first, then STANDARD, newest first within each.
 - Task 4: from `backend/`, `supabase db reset && supabase test db` passes (11 files, 223 tests, 26 in
   `connections_test.sql`).
+- Task 5: `supabase functions serve` and `scripts/smoke.sh` pass (168 passed, 0 failed).
 
 ## Changes by task
 
@@ -78,6 +79,17 @@
   assume an empty `members` table, so the change was reverted.
 - NOTE: `connections_test.sql` asserts only `connectionCount` from `my_network()`; shared topics, ordering and `links`
   are left to task 5.
+- Escalated to Sonnet from the start (heavy task).
+
+### Task 5: Connections: endpoints
+- New `_shared/connections.ts` (`toConnection`, `toConnectionState`); the eight routes in `me/index.ts`. Both connect
+  POSTs reply 201 through `idempotent()` with the full `Member`; `GET /me/network` returns `MemberSummary` members
+  with `sharedTopics`, most first, and `links` as `{a, b}`. A malformed member ID is `NOT_FOUND`.
+- `smoke.sh`: creates three members (Bola, Chidi, Dara; shared topics 2, 1, 0) and removes them on exit, since the
+  seed has none. Covers guest 401s, code read/reset, by-code errors, same-key replay, `CONFLICT` from either side,
+  removal, and the network's shared-topic count, ordering and links. `call` takes an optional `Idempotency-Key`.
+- README: the eight function rows and the `Idempotency-Key` note.
+- NOTE: `/me/network` and `GET /me/connections` skip a member row that no longer loads instead of failing.
 - Escalated to Sonnet from the start (heavy task).
 
 ## Deviations from spec
