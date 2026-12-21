@@ -22,21 +22,21 @@ Tasks 2–7 are heavy (SQL and TypeScript, 3 or more files each), so the impleme
 **Serves:** R1
 **Files:** docs/api/contract.md (edit)
 
-- [ ] Jobs: replace both **Open** notes with the rules as they now stand. The backend accepts `employmentType`,
+- [x] Jobs: replace both **Open** notes with the rules as they now stand. The backend accepts `employmentType`,
       returns `totalCount` and every `Job` field, and rejects a featured job without `salaryRange` and a sponsor.
-- [ ] Connections: drop **Pending** from `POST /v1/me/connections/{memberId}` and `GET /v1/me/network`, and drop the
+- [x] Connections: drop **Pending** from `POST /v1/me/connections/{memberId}` and `GET /v1/me/network`, and drop the
       **Open** note on `GET /v1/me/connections/{memberId}`. Replace the `connection-code` **Open** note with the format
       `kke254:member:<code>`, where `<code>` is a random token the server issues and `reset` replaces. Keep the sponsor
       booth note.
-- [ ] Talks: on the `PUT` row, say that the app issues the ID and that `PUT` ignores `panelists` (#171). Replace
+- [x] Talks: on the `PUT` row, say that the app issues the ID and that `PUT` ignores `panelists` (#171). Replace
       **Pending** on editing a `SUBMITTED` talk with the rule: allowed until the close date, `CONFLICT` after it. Turn
       the panel rule, invite expiry, close date, takeaways and submission ID items under "Open questions (Call for
       Speakers)" into confirmed rules, and rename that heading "Call for Speakers rules".
-- [ ] Add a dated Changelog entry (2026-12-21) that lists these changes and says the jobs, connections and talks
+- [x] Add a dated Changelog entry (2026-12-21) that lists these changes and says the jobs, connections and talks
       endpoints are served by the Supabase backend.
-- [ ] Check: `grep -nE "Open|Pending" docs/api/contract.md` shows nothing in the Community or Talk submissions
+- [x] Check: `grep -nE "Open|Pending" docs/api/contract.md` shows nothing in the Community or Talk submissions
       sections apart from sponsor booth sharing.
-- [ ] Commit: `📝 docs(contract): settle jobs, connections and talks for the real backend`
+- [x] Commit: `📝 docs(contract): settle jobs, connections and talks for the real backend`
 
 ### Task 2: Jobs: schema, seed and tests
 **Serves:** R2, R5
