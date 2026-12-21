@@ -1,4 +1,5 @@
 import { invalid, json, notFound, readJson } from "../_shared/http.ts";
+import { jobExists } from "../_shared/jobs.ts";
 import { nextCursor, readPage } from "../_shared/paging.ts";
 import { chapterExists, loadMe, topicColumns, topicJson } from "../_shared/people.ts";
 import { type Params, serveEndpoints } from "../_shared/router.ts";
@@ -22,6 +23,9 @@ serveEndpoints("me", [
   { method: "PUT", path: "/me/topics", handler: replaceMyTopics },
   { method: "PUT", path: "/me/onboarding", handler: markOnboardingComplete },
   { method: "GET", path: "/me/activity", handler: getMyActivity },
+  { method: "GET", path: "/me/saved-jobs", handler: listMySavedJobs },
+  { method: "PUT", path: "/me/saved-jobs/:id", handler: saveJob },
+  { method: "DELETE", path: "/me/saved-jobs/:id", handler: unsaveJob },
   { method: "GET", path: "/me/notifications", handler: listMyNotifications },
   { method: "POST", path: "/me/notifications/read-all", handler: markAllNotificationsRead },
   { method: "POST", path: "/me/notifications/:id/read", handler: markNotificationRead },
@@ -117,6 +121,35 @@ async function listMyTopics(req: Request) {
   failOn(error);
   const items = (data ?? []).map((row) => topicJson((row as unknown as { topics: Parameters<typeof topicJson>[0] }).topics));
   return json({ items });
+}
+
+async function listMySavedJobs(req: Request) {
+  const { client, memberId } = await signedInMember(req);
+  const { data, error } = await client.from("saved_jobs").select("job_id").eq("member_id", memberId);
+  failOn(error);
+  return json({ items: (data ?? []).map((row: { job_id: string }) => row.job_id) });
+}
+
+async function saveJob(req: Request, { id }: Params) {
+  const { client, memberId } = await signedInMember(req);
+  if (!(await jobExists(client, id))) {
+    throw notFound("No job with that ID.");
+  }
+  const { error } = await client
+    .from("saved_jobs")
+    .upsert({ member_id: memberId, job_id: id }, { onConflict: "member_id,job_id", ignoreDuplicates: true });
+  failOn(error);
+  return new Response(null, { status: 204 });
+}
+
+async function unsaveJob(req: Request, { id }: Params) {
+  const { client, memberId } = await signedInMember(req);
+  if (!(await jobExists(client, id))) {
+    throw notFound("No job with that ID.");
+  }
+  const { error } = await client.from("saved_jobs").delete().eq("member_id", memberId).eq("job_id", id);
+  failOn(error);
+  return new Response(null, { status: 204 });
 }
 
 async function replaceMyTopics(req: Request) {

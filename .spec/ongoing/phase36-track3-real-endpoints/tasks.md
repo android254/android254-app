@@ -75,23 +75,23 @@ backend/supabase/functions/me/index.ts (edit), backend/supabase/config.toml (edi
 backend/README.md (edit)
 **Pattern:** backend/supabase/functions/events/index.ts (with `_shared/events.ts` for the JSON shape)
 
-- [ ] `_shared/jobs.ts`: `toJob(row)` returns the contract's `Job` JSON. `placement` is `{type: "STANDARD"}` or
+- [x] `_shared/jobs.ts`: `toJob(row)` returns the contract's `Job` JSON. `placement` is `{type: "STANDARD"}` or
       `{type: "FEATURED", sponsor}`, `salaryRange` is `null` or `{min, max}` as Money, and `responsibilities` is `[]`
       when there are none.
-- [ ] `jobs/index.ts`: `GET /jobs` (handler `searchJobs`) filters by `q` (title or company, case-insensitive), the
+- [x] `jobs/index.ts`: `GET /jobs` (handler `searchJobs`) filters by `q` (title or company, case-insensitive), the
       repeated `workMode`, `employmentType` and `topic`, and `featuredOnly`. It returns `VALIDATION_FAILED` with
       `field` for an unknown enum value. It orders featured first, then newest `posted_at`, pages with
       `_shared/paging.ts`, and adds `totalCount`. `GET /jobs/{id}` (handler `getJob`) returns `NOT_FOUND`.
-- [ ] `me/index.ts`: `GET /me/saved-jobs` (`listMySavedJobs`) returns `{items: [jobId]}`. `PUT` and
+- [x] `me/index.ts`: `GET /me/saved-jobs` (`listMySavedJobs`) returns `{items: [jobId]}`. `PUT` and
       `DELETE /me/saved-jobs/{id}` (`saveJob`, `unsaveJob`) return `204`, or `NOT_FOUND` for an unknown job. `PUT`
       twice is fine.
-- [ ] Add `[functions.jobs] verify_jwt = false` to `config.toml`.
-- [ ] Smoke checks:
+- [x] Add `[functions.jobs] verify_jwt = false` to `config.toml`.
+- [x] Smoke checks:
       - as a guest: list, filter by `featuredOnly=true`, one job, an unknown job gets 404, and saved jobs get 401
       - as a member: save, list saved, unsave
-- [ ] README: add the four rows to the function table and `jobs` to the production deploy command.
-- [ ] Check: `supabase functions serve` in one terminal, `scripts/smoke.sh` in another. Both pass.
-- [ ] Commit: `✨ feat(backend): jobs and saved jobs endpoints`
+- [x] README: add the four rows to the function table and `jobs` to the production deploy command.
+- [x] Check: `supabase functions serve` in one terminal, `scripts/smoke.sh` in another. Both pass.
+- [x] Commit: `✨ feat(backend): jobs and saved jobs endpoints`
 
 ### Task 4: Connections: schema, seed and tests
 **Serves:** R3, R5

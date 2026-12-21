@@ -87,6 +87,15 @@ expect "GET an unknown session is not found" 404 '.code == "NOT_FOUND"'
 call GET /events/evt_nope/rsvp ""
 expect "GET an RSVP without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
 
+call GET /jobs ""
+expect "GET /jobs lists jobs with a total" 200 '(.items | type == "array") and (.totalCount | type == "number")'
+call GET /jobs/job_nope ""
+expect "GET an unknown job is not found" 404 '.code == "NOT_FOUND"'
+call GET "/jobs?workMode=NOPE" ""
+expect "GET /jobs with an unknown workMode is rejected" 422 '.code == "VALIDATION_FAILED" and .field == "workMode"'
+call GET /me/saved-jobs ""
+expect "GET saved jobs without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+
 if [[ "$PUBLIC_ONLY" == yes ]]; then
   echo "$PASSED passed, $FAILED failed"
   [[ "$FAILED" == 0 ]]
@@ -292,6 +301,42 @@ call POST /events/evt_nairobi_cancelled/rsvp "$TOKEN"
 expect "POST an RSVP to a cancelled event is rejected" 422 '.code == "VALIDATION_FAILED"'
 call POST /events/evt_nope/rsvp "$TOKEN"
 expect "POST an RSVP to an unknown event is not found" 404 '.code == "NOT_FOUND"'
+
+call GET "/jobs?featuredOnly=true" ""
+expect "GET /jobs?featuredOnly=true lists only featured jobs" 200 '(.items | length) >= 1 and ([.items[].placement.type] | all(. == "FEATURED")) and .totalCount == (.items | length)'
+call GET /jobs ""
+expect "GET /jobs puts featured jobs first, then newest" 200 '([.items[].placement.type] | . == sort) and ([.items | group_by(.placement.type)[] | [.[].postedAt] | . == (sort | reverse)] | all) and .totalCount >= (.items | length)'
+call GET "/jobs?q=KASHA" ""
+expect "GET /jobs?q= matches the company case-insensitively" 200 '[.items[].id] == ["job_kasha_android"]'
+call GET "/jobs?workMode=REMOTE&workMode=ONSITE&employmentType=FULL_TIME" ""
+expect "GET /jobs filters by repeated workMode and employmentType" 200 '(.items | length) >= 1 and ([.items[] | select(.employmentType != "FULL_TIME" or (.workMode == "HYBRID"))] | length == 0)'
+call GET "/jobs?topic=top_kmp" ""
+expect "GET /jobs?topic= keeps each job's full topic list" 200 '[.items[].id] == ["job_mwanga_kmp"] and (.items[0].topicIds | length) == 2'
+call GET "/jobs?limit=2" ""
+expect "GET /jobs pages with a cursor" 200 '(.items | length) == 2 and .nextCursor != null and .totalCount > 2'
+call GET /jobs/job_kasha_android ""
+expect "GET a job returns the contract's fields" 200 '.placement.type == "FEATURED" and .placement.sponsor.id == "spn_kasha" and .salaryRange.min.currency == "KES" and .employmentType == "FULL_TIME" and .seniority == "SENIOR" and (.responsibilities | length) == 2 and (.companyAbout | type) == "string"'
+call GET /jobs/job_baobab_contract ""
+expect "GET a standard job without a salary has a null range and no responsibilities" 200 '.placement == {"type": "STANDARD"} and .salaryRange == null and .responsibilities == [] and .seniority == null'
+
+call GET /me/saved-jobs "$GUEST_TOKEN"
+expect "GET saved jobs as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call PUT /me/saved-jobs/job_kasha_android "$GUEST_TOKEN"
+expect "PUT a saved job as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call PUT /me/saved-jobs/job_kasha_android "$TOKEN"
+expect "PUT /me/saved-jobs saves a job" 204 '. == null'
+call PUT /me/saved-jobs/job_kasha_android "$TOKEN"
+expect "PUT /me/saved-jobs twice is fine" 204 '. == null'
+call PUT /me/saved-jobs/job_nope "$TOKEN"
+expect "PUT /me/saved-jobs with an unknown job is not found" 404 '.code == "NOT_FOUND"'
+call GET /me/saved-jobs "$TOKEN"
+expect "GET /me/saved-jobs lists the saved job IDs" 200 '.items == ["job_kasha_android"]'
+call DELETE /me/saved-jobs/job_kasha_android "$TOKEN"
+expect "DELETE /me/saved-jobs unsaves the job" 204 '. == null'
+call DELETE /me/saved-jobs/job_nope "$TOKEN"
+expect "DELETE /me/saved-jobs with an unknown job is not found" 404 '.code == "NOT_FOUND"'
+call GET /me/saved-jobs "$TOKEN"
+expect "GET /me/saved-jobs is empty after unsaving" 200 '.items == []'
 
 KEY="smoke-$SUFFIX"
 idempotent_call() {

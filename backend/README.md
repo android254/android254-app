@@ -135,8 +135,12 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `events` | `POST /v1/events/{id}/rsvp` | `rsvpToEvent` | RSVPs as going, or waitlisted when the event is full |
 | `events` | `DELETE /v1/events/{id}/rsvp` | `cancelMyRsvp` | Cancels the RSVP; a freed seat goes to the first waitlisted member |
 | `sessions` | `GET /v1/sessions/{id}` | `getSession` | One session |
+| `jobs` | `GET /v1/jobs` | `searchJobs` | Searches jobs by `q`, repeated `workMode`, `employmentType` and `topic`, and `featuredOnly`; featured first, then newest, paged, with `totalCount` |
+| `jobs` | `GET /v1/jobs/{id}` | `getJob` | One job, with its sponsor, responsibilities and topics |
+| `me` | `GET /v1/me/saved-jobs` | `listMySavedJobs` | The IDs of the member's saved jobs |
+| `me` | `PUT` and `DELETE /v1/me/saved-jobs/{id}` | `saveJob`, `unsaveJob` | Saves or unsaves a job (`204`; saving twice is fine; an unknown job is `NOT_FOUND`) |
 
-- `chapters`, `topics`, `sessions` and the event reads are **Public**. `me`, `members` and the RSVP endpoints need a GitHub member's token (a guest gets `401`).
+- `chapters`, `topics`, `sessions`, `jobs` and the event reads are **Public**. `me`, `members` and the RSVP endpoints need a GitHub member's token (a guest gets `401`).
 - Each function sets `verify_jwt = false` in `config.toml` and checks the token itself, so Public endpoints work without one.
 - `POST` and `DELETE …/rsvp` honour the contract's `Idempotency-Key` header: a repeated key gets the first response back, stored in `idempotency_keys`.
 - Shared code lives in `functions/_shared/`:
@@ -145,6 +149,7 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
   - `supabase.ts` gives a client that acts as the caller, so row-level security applies.
   - `people.ts` holds the `Member` and `Topic` JSON shapes.
   - `events.ts` holds the `Event`, `Session` and `Rsvp` shapes.
+  - `jobs.ts` holds the `Job` shape.
   - `paging.ts` reads `cursor` and `limit`.
   - `idempotency.ts` replays repeated writes.
 
@@ -202,7 +207,7 @@ supabase functions serve     # in a second terminal
 scripts/smoke.sh             # calls every endpoint as a guest and as a member
 ```
 
-**Deploying to production** (with the team's OK, after staging's run passes): `supabase db push`, then `supabase functions deploy me members chapters topics events sessions`. Afterwards, `scripts/smoke.sh --public-only https://tzrxirfqqifvoglskouh.supabase.co` checks the Public endpoints.
+**Deploying to production** (with the team's OK, after staging's run passes): `supabase db push`, then `supabase functions deploy me members chapters topics events sessions jobs`. Afterwards, `scripts/smoke.sh --public-only https://tzrxirfqqifvoglskouh.supabase.co` checks the Public endpoints.
 
 ## Making a change
 
