@@ -10,7 +10,7 @@ appId: ${APP_ID}
     visible: "Njeri Mwangi"
     timeout: 20000
 - assertVisible: "Android engineer, Nairobi"
-- assertVisible: "Organising team volunteer"
+- assertVisible: "Organiser"
 - takeScreenshot: 01-profile
 
 # 02: badges. The grid reads each badge as earned or locked.
