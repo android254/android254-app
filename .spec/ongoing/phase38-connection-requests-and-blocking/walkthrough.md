@@ -6,6 +6,7 @@
 - The database stores connection requests with an optional note: send, withdraw, accept, ignore and undo, a "wants to connect" notification for the recipient, and the received list with shared topics. A Quick connect scan still connects at once and clears any request between the two.
 - Blocking is in the database: a block removes any connection and request between the two, and from then on they don't see each other in the directory, suggestions, search, profiles, talks, network or requests, and can't connect, request or ask for mentorship.
 - Reports are stored in the database with the reason and the note of the latest request between the two; no app role can read them (organisers use SQL).
+- The API serves connection requests: send with a note, withdraw, accept, ignore, undo, and the received list; a member's connection state now reads Requested or Request received. The old instant connect-by-ID route is gone (404).
 
 ## Needs your decision
 
@@ -30,6 +31,7 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 | Database: requests | `backend/supabase/tests/connection_requests_test.sql` | 60 tests: send, withdraw, accept, ignore, restore and their errors, reverse-request auto-accept, list order and shared topics, notification added and removed, scan clears requests, grants |
 | Database: connections | `backend/supabase/tests/connections_test.sql` | 24 tests; connect-by-ID now refused for `authenticated` |
 | Database: blocks and reports | `backend/supabase/tests/blocks_test.sql` | 65 tests: reports store reason and request note, report errors, no read grants; both directions hidden from directory, suggestions, search, members, talks, network and requests; scan and request fail; connection and requests removed; unblock; errors; grants |
+| Edge functions | `backend/scripts/smoke.sh` | 285 checks pass: each request route and its errors, ignore/restore/withdraw seen from both accounts, reverse request connects, guest 401s, old `POST /me/connections/{id}` → 404 |
 | Contract | `docs/api/contract.md` | Request, block, unblock and report rows; `grep -n "connections/{memberId}\` |"` shows no `POST` row |
 
 ---
@@ -38,9 +40,8 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 
 ## Current state
 
-- Tasks 1–4 done (contract and database; pgTAP 16 files / 474 pass). Next: Task 5 (edge functions: connection requests).
-- `me/index.ts` still calls `connect_to_member`, now revoked from `authenticated`; Task 5 removes that route.
-- Known issues: this worktree has no `local.properties`; run Gradle with `ANDROID_HOME=$HOME/Library/Android/sdk`. `psql` isn't on PATH; run SQL through the Supabase db Docker container. iOS builds and tests deferred (Xcode uninstalled). Never boot an emulator or use adb without asking.
+- Tasks 1–5 done (contract, database, request endpoints; pgTAP 474, smoke 285 pass). Next: Task 6 (edge functions: blocks and reports).
+- Known issues: this worktree has no `local.properties`; run Gradle with `ANDROID_HOME=$HOME/Library/Android/sdk`. `psql` isn't on PATH; run SQL through the Supabase db Docker container. iOS builds and tests deferred (Xcode uninstalled). Never boot an emulator or use adb without asking. `deno` isn't on PATH, so `deno fmt` isn't run. Send a JSON body (`{}` for no note) to `POST /me/connection-requests/{id}`.
 
 ## Changes by task
 
@@ -64,3 +65,9 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 ### Task 4: Database: reports
 - New migration `20261223170000_member_reports.sql` (`member_reports`, RLS on, no policies or grants; `report_member` definer, `authenticated` only); +13 tests in `blocks_test.sql`.
 - Beyond the task: guests get `42501` (as sibling functions), unknown reason checked in the function (`AN422`, detail `reason`), `reporter_id <> reported_id` check, 200-character `note` limit (untested). The note copied is the latest request in either direction.
+
+### Task 5: Edge functions: connection requests
+- `me/index.ts`: six `/me/connection-requests` routes; `getConnectionState` returns `REQUEST_SENT`/`REQUEST_RECEIVED`; `POST /me/connections/:memberId` removed. `_shared/connections.ts`: `toConnectionRequest`, extended `toConnectionState`. `smoke.sh` setup moved to request-and-accept, new checks (285 pass); README rows.
+- Send with an empty body → 422 (like `connectByCode`).
+- Haiku ran out of turns mid-edit; escalated to Sonnet, which kept its edits and finished.
+- Reviewer NOTE: `deno fmt` not run (deno not on PATH).

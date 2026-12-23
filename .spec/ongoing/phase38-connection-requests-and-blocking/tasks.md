@@ -77,12 +77,12 @@ Heavy task: run the implementer on Sonnet.
 **Files:** backend/supabase/functions/me/index.ts (edit), backend/supabase/functions/_shared/connections.ts (edit), backend/scripts/smoke.sh (edit), backend/README.md (edit)
 **Pattern:** backend/supabase/functions/me/index.ts (`connectToMember`, `getConnectionState`)
 
-- [ ] Routes in `me/index.ts`: `GET /me/connection-requests`, `POST /me/connection-requests/:memberId` (body `note`, idempotency like `connectByCode`), `DELETE /me/connection-requests/:memberId` (204), `POST /me/connection-requests/:memberId/accept` (201 `Connection`), `/ignore` and `/restore` (204). Non-UUID IDs → 404 via `isMemberId`. Errors through `failOnConnection`.
-- [ ] The list loads each requester as `Member` (`loadMembers` from `_shared/people.ts`) in the function's order.
-- [ ] `getConnectionState` returns `REQUEST_SENT` (`sentAt`) and `REQUEST_RECEIVED` (`request`) from `connection_requests`; extend `toConnectionState` in `_shared/connections.ts`. Remove the `POST /me/connections/:memberId` route and its handler.
-- [ ] Smoke checks: each route's success and its errors in R2–R3, state transitions seen through `GET /me/connections/:memberId` for both accounts, guest 401s, and `POST /me/connections/:memberId` → 404. Add rows to the `backend/README.md` function table.
-- [ ] Check: `supabase functions serve` then `backend/scripts/smoke.sh` (all pass).
-- [ ] Commit: `feat(backend): connection request endpoints`
+- [x] Routes in `me/index.ts`: `GET /me/connection-requests`, `POST /me/connection-requests/:memberId` (body `note`, idempotency like `connectByCode`), `DELETE /me/connection-requests/:memberId` (204), `POST /me/connection-requests/:memberId/accept` (201 `Connection`), `/ignore` and `/restore` (204). Non-UUID IDs → 404 via `isMemberId`. Errors through `failOnConnection`.
+- [x] The list loads each requester as `Member` (`loadMembers` from `_shared/people.ts`) in the function's order.
+- [x] `getConnectionState` returns `REQUEST_SENT` (`sentAt`) and `REQUEST_RECEIVED` (`request`) from `connection_requests`; extend `toConnectionState` in `_shared/connections.ts`. Remove the `POST /me/connections/:memberId` route and its handler.
+- [x] Smoke checks: each route's success and its errors in R2–R3, state transitions seen through `GET /me/connections/:memberId` for both accounts, guest 401s, and `POST /me/connections/:memberId` → 404. Add rows to the `backend/README.md` function table.
+- [x] Check: `supabase functions serve` then `backend/scripts/smoke.sh` (all pass).
+- [x] Commit: `feat(backend): connection request endpoints`
 
 ### Task 6: Edge functions: blocks and reports
 **Serves:** R1, R6, R7

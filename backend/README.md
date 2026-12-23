@@ -147,9 +147,14 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `me` | `GET /v1/me/saved-jobs` | `listMySavedJobs` | The IDs of the member's saved jobs |
 | `me` | `PUT` and `DELETE /v1/me/saved-jobs/{id}` | `saveJob`, `unsaveJob` | Saves or unsaves a job (`204`; saving twice is fine; an unknown job is `NOT_FOUND`) |
 | `me` | `GET /v1/me/connections` | `listMyConnections` | The member's connections, newest first, paged; each nests the full `Member` |
-| `me` | `GET /v1/me/connections/{memberId}` | `getConnectionState` | `NOT_CONNECTED` or `CONNECTED` with `since`; an unknown member is `NOT_FOUND` |
+| `me` | `GET /v1/me/connections/{memberId}` | `getConnectionState` | `NOT_CONNECTED`, `CONNECTED` with `since`, `REQUEST_SENT` with `sentAt`, or `REQUEST_RECEIVED` with the `request`; an unknown or blocked member is `NOT_FOUND` |
 | `me` | `POST /v1/me/connections` | `connectByCode` | Connects by `{qrPayload}` (`201`); a malformed or own code is `VALIDATION_FAILED`, an unknown one `NOT_FOUND`, a repeat `CONFLICT`; honours `Idempotency-Key` |
-| `me` | `POST /v1/me/connections/{memberId}` | `connectToMember` | Connects by member ID (`201`); honours `Idempotency-Key` |
+| `me` | `GET /v1/me/connection-requests` | `listMyConnectionRequests` | Pending requests to the member as `ConnectionRequest` (newest first, each nesting the full `Member`), and `sentCount` |
+| `me` | `POST /v1/me/connection-requests/{memberId}` | `sendConnectionRequest` | Sends a request with an optional `{note}` (`201` with a `ConnectionState`: `REQUEST_SENT`, or `CONNECTED` if they had already asked); own ID or a long note is `VALIDATION_FAILED`, a repeat `CONFLICT`; honours `Idempotency-Key` |
+| `me` | `DELETE /v1/me/connection-requests/{memberId}` | `withdrawConnectionRequest` | Withdraws a request the member sent (`204`); none is `NOT_FOUND` |
+| `me` | `POST /v1/me/connection-requests/{memberId}/accept` | `acceptConnectionRequest` | Connects with the requester (`201` with the `Connection`); none is `NOT_FOUND` |
+| `me` | `POST /v1/me/connection-requests/{memberId}/ignore` | `ignoreConnectionRequest` | Ignores a pending request (`204`); none is `NOT_FOUND` |
+| `me` | `POST /v1/me/connection-requests/{memberId}/restore` | `restoreConnectionRequest` | Undoes an ignore (`204`); none is `NOT_FOUND` |
 | `me` | `DELETE /v1/me/connections/{memberId}` | `removeConnection` | Removes the connection from either side (`204`); not connected is `NOT_FOUND` |
 | `me` | `GET /v1/me/network` | `getMyNetwork` | Connection and shared topic counts, members by shared topics (most first) as `MemberSummary`, and the links between them |
 | `me` | `GET /v1/me/suggested-members` | `listSuggestedMembers` | Up to 10 members to connect with, most shared topics first; leaves out connections and hidden members |
@@ -166,7 +171,7 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 
 - `chapters`, `topics`, `sessions`, `jobs` and the event reads are **Public**. `me`, `members` and the RSVP endpoints need a GitHub member's token (a guest gets `401`).
 - Each function sets `verify_jwt = false` in `config.toml` and checks the token itself, so Public endpoints work without one.
-- `POST` and `DELETE …/rsvp`, and `POST /v1/me/connections` and `/v1/me/connections/{memberId}`, honour the contract's `Idempotency-Key` header: a repeated key gets the first response back, stored in `idempotency_keys`.
+- `POST` and `DELETE …/rsvp`, and `POST /v1/me/connections` and `/v1/me/connection-requests/{memberId}`, honour the contract's `Idempotency-Key` header: a repeated key gets the first response back, stored in `idempotency_keys`.
 - Shared code lives in `functions/_shared/`:
   - `router.ts` matches the method and path to a handler.
   - `http.ts` holds JSON replies and the contract's error body.
