@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(65);
+select plan(81);
 
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, is_anonymous, created_at, updated_at)
 values
@@ -177,6 +177,56 @@ select is((select note from public.member_reports where reporter_id = 'cccccccc-
 set local role authenticated;
 select pg_temp.act_as('cccccccc-0000-0000-0000-000000000001');
 select throws_ok($$select 1 from public.member_reports$$, '42501', null, 'a signed-in member cannot read reports');
+
+create function pg_temp.invite_error(p_id text, p_member uuid) returns text language plpgsql as $$
+declare
+  msg text;
+  det text;
+  code text;
+begin
+  perform public.invite_panelist(p_id, p_member, 'PANELIST');
+  return 'no error';
+exception when others then
+  get stacked diagnostics msg = message_text, det = pg_exception_detail, code = returned_sqlstate;
+  return code || '|' || msg || '|' || coalesce(det, '');
+end;
+$$;
+grant execute on function pg_temp.invite_error(text, uuid) to authenticated;
+
+reset role;
+insert into public.talk_submissions (id, member_id, title, format, own_role, status)
+values
+  ('tsb_amina', 'cccccccc-0000-0000-0000-000000000001', 'Amina panel', 'PANEL', 'MODERATOR', 'DRAFT'),
+  ('tsb_chebet', 'cccccccc-0000-0000-0000-000000000003', 'Chebet panel', 'PANEL', 'MODERATOR', 'DRAFT');
+set local role authenticated;
+select pg_temp.act_as('cccccccc-0000-0000-0000-000000000001');
+select lives_ok($$select public.invite_panelist('tsb_amina', 'cccccccc-0000-0000-0000-000000000002', 'PANELIST')$$, 'an unblocked member is invited to a panel');
+select lives_ok($$select public.invite_panelist('tsb_amina', 'cccccccc-0000-0000-0000-000000000003', 'PANELIST')$$, 'Amina invites Chebet, a pending invite a block should cancel');
+select pg_temp.act_as('cccccccc-0000-0000-0000-000000000003');
+select lives_ok($$select public.invite_panelist('tsb_chebet', 'cccccccc-0000-0000-0000-000000000001', 'PANELIST')$$, 'an unblocked member is invited to a panel the other way');
+select pg_temp.act_as('cccccccc-0000-0000-0000-000000000001');
+select is(public.block_member('cccccccc-0000-0000-0000-000000000003'), true, 'Amina blocks Chebet');
+select throws_ok($$select public.invite_panelist('tsb_amina', 'cccccccc-0000-0000-0000-000000000003', 'PANELIST')$$, 'AN422', 'No member with that ID.', 'the blocker cannot invite the member they blocked to a panel');
+select pg_temp.act_as('cccccccc-0000-0000-0000-000000000003');
+select throws_ok($$select public.invite_panelist('tsb_chebet', 'cccccccc-0000-0000-0000-000000000001', 'PANELIST')$$, 'AN422', 'No member with that ID.', 'a blocked member cannot invite the member who blocked them to a panel');
+select is(pg_temp.invite_error('tsb_chebet', 'cccccccc-0000-0000-0000-000000000001'), pg_temp.invite_error('tsb_chebet', 'cccccccc-0000-0000-0000-0000000000ff'), 'a blocker looks like an unknown member when inviting to a panel');
+select pg_temp.act_as('cccccccc-0000-0000-0000-000000000001');
+select is(pg_temp.invite_error('tsb_amina', 'cccccccc-0000-0000-0000-000000000003'), pg_temp.invite_error('tsb_amina', 'cccccccc-0000-0000-0000-0000000000ff'), 'a blocked member looks like an unknown member when invited to a panel');
+select throws_ok($$select public.respond_to_panel_invite('tsb_chebet', true)$$, 'P0002', null, 'Amina cannot accept the panel invite Chebet sent before the block');
+reset role;
+select is_empty($$select 1 from public.panel_invites where (submission_id = 'tsb_amina' and member_id = 'cccccccc-0000-0000-0000-000000000003') or (submission_id = 'tsb_chebet' and member_id = 'cccccccc-0000-0000-0000-000000000001')$$, 'blocking cancels pending panel invites between the pair, both ways');
+set local role authenticated;
+select pg_temp.act_as('cccccccc-0000-0000-0000-000000000003');
+select throws_ok($$select public.respond_to_panel_invite('tsb_amina', true)$$, 'P0002', null, 'Chebet cannot accept the panel invite Amina sent before the block');
+select pg_temp.act_as('cccccccc-0000-0000-0000-000000000001');
+select is(public.unblock_member('cccccccc-0000-0000-0000-000000000003'), true, 'Amina unblocks Chebet');
+select lives_ok($$select public.invite_panelist('tsb_amina', 'cccccccc-0000-0000-0000-000000000003', 'PANELIST')$$, 'once unblocked, the panel invite works again');
+select pg_temp.act_as('cccccccc-0000-0000-0000-000000000002');
+select lives_ok($$select public.respond_to_panel_invite('tsb_amina', true)$$, 'Baraka accepts the panel invite');
+select pg_temp.act_as('cccccccc-0000-0000-0000-000000000001');
+select is(public.block_member('cccccccc-0000-0000-0000-000000000002'), true, 'Amina blocks Baraka, who has accepted her panel');
+reset role;
+select is((select status from public.panel_invites where submission_id = 'tsb_amina' and member_id = 'cccccccc-0000-0000-0000-000000000002'), 'ACCEPTED', 'blocking leaves an accepted panelist on the panel');
 
 select * from finish();
 
