@@ -19,9 +19,9 @@ import { failOn, type MemberContext, requireMember } from "../_shared/supabase.t
 const linkTypes = new Set(["GITHUB", "LINKEDIN", "X", "WEBSITE", "OTHER"]);
 const maxTopics = 50;
 const maxNewTopics = 10;
-const maxNotifications = 50;
-const maxConnections = 50;
-const maxTalkSubmissions = 50;
+const maxNotifications = 100;
+const maxConnections = 100;
+const maxTalkSubmissions = 100;
 const uuidPattern = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const validationErrorCode = "AN422";
 
