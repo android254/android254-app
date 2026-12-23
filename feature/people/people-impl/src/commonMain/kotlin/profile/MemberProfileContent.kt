@@ -20,6 +20,8 @@ import ke.kotlinke.android254.core.domain.people.ProfileLinkType
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.ConfirmDialog
 import ke.kotlinke.android254.core.ui.components.IconButton
+import ke.kotlinke.android254.core.ui.components.MenuItem
+import ke.kotlinke.android254.core.ui.components.OverflowMenuButton
 import ke.kotlinke.android254.core.ui.components.StateMessage
 import ke.kotlinke.android254.core.ui.components.StateMessageType
 import ke.kotlinke.android254.core.ui.components.TopBar
@@ -35,7 +37,7 @@ import ke.kotlinke.android254.feature.people.impl.connectionrequests.sharedTopic
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The Member profile screen: a top bar with Back and Share, then the member (header, Connect, what you have in common,
+ * The Member profile screen: a top bar with Back, Share and, on someone else's profile, more options, then the member (header, Connect, what you have in common,
  * talks, mentorship), a loading skeleton or an error message. Empty sections are hidden.
  *
  * @param state what to show.
@@ -61,6 +63,19 @@ internal fun MemberProfileContent(
                         contentDescription = stringResource(Android254Strings.PeopleProfileShare),
                         onClick = { onEvent(MemberProfileEvent.Share) },
                     )
+                    if (state is MemberProfileUiState.Loaded && !state.isMe) {
+                        OverflowMenuButton(
+                            items =
+                                listOf(
+                                    MenuItem(stringResource(Android254Strings.PeopleRequestReport), onClick = {}),
+                                    MenuItem(
+                                        stringResource(Android254Strings.PeopleRequestBlock, state.name.trim().substringBefore(' ')),
+                                        onClick = {},
+                                        destructive = true,
+                                    ),
+                                ),
+                        )
+                    }
                 },
             )
         },
@@ -271,6 +286,7 @@ private class MemberProfilePreviewProvider : PreviewParameterProvider<MemberProf
             ),
             previewNotConnected.copy(connection = ConnectionStatus.Requested, confirmingWithdraw = true),
             previewNotConnected.copy(connection = ConnectionStatus.RequestReceived, receivedRequest = previewReceivedRequest),
+            previewNotConnected.copy(isMe = true),
             MemberProfileUiState.Loading,
             MemberProfileUiState.Error,
         )
