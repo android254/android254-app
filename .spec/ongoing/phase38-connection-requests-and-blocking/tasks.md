@@ -100,12 +100,12 @@ Heavy task: run the implementer on Sonnet.
 **Files:** core/domain/src/commonMain/kotlin/connectionrequests/ConnectionRequestRepository.kt (new), core/domain/src/commonMain/kotlin/connectionrequests/models/ConnectionRequestDomain.kt (new), core/domain/src/commonMain/kotlin/safety/BlockRepository.kt (new), core/domain/src/commonMain/kotlin/safety/ReportRepository.kt (new), core/domain/src/commonMain/kotlin/safety/models/ReportReasonDomain.kt (new), core/domain/src/commonMain/kotlin/community/Connection.kt (edit), core/domain/src/commonMain/kotlin/notifications/Notification.kt (edit), core/domain/src/commonMain/kotlin/notifications/models/NotificationCategoryDomain.kt (edit)
 **Pattern:** core/domain/src/commonMain/kotlin/activity/MemberActivityRepository.kt
 
-- [ ] `ConnectionRequestDomain(member: Member, note: String?, sentAt: Instant, sharedTopics: List<String>)` and `ConnectionRequestsDomain(received: List<ConnectionRequestDomain>, sentCount: Int)`.
-- [ ] `ConnectionRequestRepository`: `observeRequests(): Flow<DomainResult<ConnectionRequestsDomain>>`, `refresh(): DomainResult<Boolean>`, `send(memberId, note: String?): DomainResult<ConnectionState>`, `withdraw(memberId)`, `ignore(memberId)`, `restore(memberId)` returning `DomainResult<Boolean>`, and `accept(memberId): DomainResult<Connection>`. KDoc each with errors as in the contract (existing `ConnectionRepository` style).
-- [ ] `BlockRepository.block(memberId): DomainResult<Boolean>`; `ReportRepository.report(memberId, reason: ReportReasonDomain): DomainResult<Boolean>`; `enum class ReportReasonDomain { Spam, Harassment, Other }`.
-- [ ] `ConnectionState` gains `RequestSent(sentAt: Instant)` and `RequestReceived(request: ConnectionRequestDomain)`; fix every `when` over it that stops compiling (map both to the current not-connected behaviour for now). `NotificationType.ConnectionRequest` in the Community category.
-- [ ] Check: `./gradlew :core:domain:testAndroidHostTest :core:data:compileAndroidMain :feature:people:people-impl:compileAndroidMain` (quiet, grep for `e:`).
-- [ ] Commit: `feat(domain): connection request, block and report models`
+- [x] `ConnectionRequestDomain(member: Member, note: String?, sentAt: Instant, sharedTopics: List<String>)` and `ConnectionRequestsDomain(received: List<ConnectionRequestDomain>, sentCount: Int)`.
+- [x] `ConnectionRequestRepository`: `observeRequests(): Flow<DomainResult<ConnectionRequestsDomain>>`, `refresh(): DomainResult<Boolean>`, `send(memberId, note: String?): DomainResult<ConnectionState>`, `withdraw(memberId)`, `ignore(memberId)`, `restore(memberId)` returning `DomainResult<Boolean>`, and `accept(memberId): DomainResult<Connection>`. KDoc each with errors as in the contract (existing `ConnectionRepository` style).
+- [x] `BlockRepository.block(memberId): DomainResult<Boolean>`; `ReportRepository.report(memberId, reason: ReportReasonDomain): DomainResult<Boolean>`; `enum class ReportReasonDomain { Spam, Harassment, Other }`.
+- [x] `ConnectionState` gains `RequestSent(sentAt: Instant)` and `RequestReceived(request: ConnectionRequestDomain)`; fix every `when` over it that stops compiling (map both to the current not-connected behaviour for now). `NotificationType.ConnectionRequest` in the Community category.
+- [x] Check: `./gradlew :core:domain:testAndroidHostTest :core:data:compileAndroidMain :feature:people:people-impl:compileAndroidMain` (quiet, grep for `e:`).
+- [x] Commit: `feat(domain): connection request, block and report models`
 
 ### Task 8: Network: connection request calls
 **Serves:** R8
