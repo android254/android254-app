@@ -13,9 +13,7 @@
 
 1. The contract marks the members endpoints Live before the backend serves them; the rest of this phase builds them, so they land in the same PR.
    Suggested: keep it, since the contract and backend ship together.
-2. The Planned areas "Mentorship" row still lists `POST /v1/mentorship/requests`, which differs from the live `POST /v1/members/{id}/mentorship-requests`.
-   Suggested: remove or update that row in a follow-up edit.
-3. The People device check (task 8's manual step) hasn't run; it needs the PR merged and staging deployed.
+2. The People device check (task 8's manual step) hasn't run; it needs the PR merged and staging deployed.
    Suggested: open the PR, then run "Test it yourself" on staging and tick the box.
 
 ## Deviations from spec
@@ -102,4 +100,5 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 ### Task 8: Phase checks and the People device check
 - No fixes needed; no files changed. Gradle first failed with "SDK location not found"; rerun with `ANDROID_HOME` set (Sonnet) passed.
 - Counts: core:network 156, people-impl 53, lint clean, pgTAP 351 / 14 files, smoke 241 passed. `smoke.sh` lives at `backend/scripts/smoke.sh`.
+- Follow-up: the contract's Planned areas Mentorship row now points at the Live `POST /v1/members/{id}/mentorship-requests` instead of `POST /v1/mentorship/requests`.
 - Manual device step not run (needs merge, staging deploy and the user's OK); its box stays open. No reviewer pass, since there was no diff.
