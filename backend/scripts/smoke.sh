@@ -140,6 +140,10 @@ create_member() {
   }" | jq -r '.id'
 }
 
+call GET /members/a0000000-0000-4000-8000-000000000001 "$TOKEN"
+expect "GET /members/{id} for the seeded speaker lists the speaker tag first" 200 '.tags[0] == {"id": "speaker", "label": "Speaker"}'
+call GET /members/not-a-uuid "$TOKEN"
+expect "GET /members/not-a-uuid is not found" 404 '.code == "NOT_FOUND"'
 call GET /me "$GUEST_TOKEN"
 expect "GET /me as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
 call PUT /me/topics "$GUEST_TOKEN" '{"topicIds": ["top_compose"]}'

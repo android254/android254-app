@@ -71,22 +71,22 @@ backend/supabase/tests/profile_test.sql (edit)
 backend/supabase/functions/_shared/people.ts (edit), backend/supabase/functions/members/index.ts (edit),
 backend/supabase/tests/people_test.sql (edit), backend/scripts/smoke.sh (edit)
 
-- [ ] Add a migration with a stable SQL function `public.member_is_speaker(p_member_id uuid) returns boolean`: true when a
+- [x] Add a migration with a stable SQL function `public.member_is_speaker(p_member_id uuid) returns boolean`: true when a
       `speakers` row with that `member_id` is in `session_speakers`. Grant `execute` to `authenticated` and `anon`.
       Expose it so `loadMember` and every member list can read it (a computed column such as
       `members.is_speaker(members)` that PostgREST can select works).
-- [ ] In `_shared/people.ts` `memberJson`, build `tags` in the order `speaker` ("Speaker"), `mentor` ("Mentor"),
+- [x] In `_shared/people.ts` `memberJson`, build `tags` in the order `speaker` ("Speaker"), `mentor` ("Mentor"),
       `collaborate` ("Open to collaborate"). Apply the same order wherever `MemberSummary` tags are built
       (`_shared/connections.ts` `loadMemberSummaries`, if it builds tags).
-- [ ] In `members/index.ts`, register `/members/directory` before `/members/:memberId`. In `getMemberProfile` (or
+- [x] In `members/index.ts`, register `/members/directory` before `/members/:memberId`. In `getMemberProfile` (or
       `loadMember`), return `NOT_FOUND` for an ID that isn't a UUID instead of querying, using the same UUID check as
       `isMemberId` in `_shared/connections.ts`.
-- [ ] pgTAP in `people_test.sql`: `member_is_speaker` is true for a member linked to a session speaker, false for one
+- [x] pgTAP in `people_test.sql`: `member_is_speaker` is true for a member linked to a session speaker, false for one
       linked to a speaker with no session, and false for a member with no speaker row.
-- [ ] `smoke.sh`: `GET /members/<seeded speaker member id>` has `speaker` first in `tags`; `GET /members/not-a-uuid`
+- [x] `smoke.sh`: `GET /members/<seeded speaker member id>` has `speaker` first in `tags`; `GET /members/not-a-uuid`
       returns 404 `NOT_FOUND`.
-- [ ] Check: `supabase db reset && supabase test db`, then `supabase functions serve` and `scripts/smoke.sh`; all pass.
-- [ ] Commit: `✨ feat(backend): speaker tag and a not-found for bad member IDs`
+- [x] Check: `supabase db reset && supabase test db`, then `supabase functions serve` and `scripts/smoke.sh`; all pass.
+- [x] Commit: `✨ feat(backend): speaker tag and a not-found for bad member IDs`
 
 ### Task 4: Directory and suggestions: database
 **Serves:** R4, R5
