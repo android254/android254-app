@@ -396,6 +396,10 @@ object Android254Strings {
     val PeopleReportCancel: StringResource get() = Res.string.people_report_cancel
     val PeopleRequestsTitle: StringResource get() = Res.string.people_requests_title
     val PeopleRequestsHeader: PluralStringResource get() = Res.plurals.people_requests_header
+    val PeopleRequestsBannerTitle: PluralStringResource get() = Res.plurals.people_requests_banner_title
+    val PeopleRequestsBannerOne: StringResource get() = Res.string.people_requests_banner_one
+    val PeopleRequestsBannerOthers: PluralStringResource get() = Res.plurals.people_requests_banner_others
+    val PeopleRequestsBannerAction: StringResource get() = Res.string.people_requests_banner_action
     val PeopleRequestsSentTitle: StringResource get() = Res.string.people_requests_sent_title
     val PeopleRequestsSentPending: StringResource get() = Res.string.people_requests_sent_pending
     val PeopleRequestsEmptyTitle: StringResource get() = Res.string.people_requests_empty_title

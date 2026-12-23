@@ -6,6 +6,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -20,8 +25,12 @@ import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.feature.people.impl.connect.ConnectRequestSheetContent
+import ke.kotlinke.android254.feature.people.impl.profile.ConnectSheetModel
 import kotlinx.coroutines.flow.flowOf
 import org.jetbrains.compose.resources.stringResource
+
+private const val SHEET_SCRIM_ALPHA = 0.32f
 
 /**
  * The Developer network body: the search field and chips, then either a message (loading, no results, error, offline,
@@ -47,6 +56,17 @@ internal fun DeveloperNetworkContent(
         contentPadding = PaddingValues(vertical = spacing.space16),
         verticalArrangement = Arrangement.spacedBy(spacing.stackGap),
     ) {
+        if (state.requestsBanner != null) {
+            item(key = "requests-banner") {
+                ConnectionRequestsBanner(
+                    count = state.requestsBanner.count,
+                    firstName = state.requestsBanner.firstName,
+                    avatarUrl = state.requestsBanner.avatarUrl,
+                    onClick = { onEvent(DeveloperNetworkEvent.RequestsBannerTapped) },
+                    modifier = Modifier.padding(horizontal = spacing.screenMargin),
+                )
+            }
+        }
         item(key = "search") {
             SearchField(
                 query = state.query,
@@ -111,6 +131,52 @@ internal fun DeveloperNetworkContent(
             appendFooterItem(members.loadState.append, onRetry = { members.retry() })
         }
     }
+    if (state.connectSheet != null) {
+        ConnectSheet(
+            sheet = state.connectSheet,
+            firstName =
+                state.connectTarget
+                    ?.name
+                    ?.substringBefore(' ')
+                    .orEmpty(),
+            sharedTopicsLine = state.connectTarget?.sharedTopicsLine,
+            onEvent = onEvent,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ConnectSheet(
+    sheet: ConnectSheetModel,
+    firstName: String,
+    sharedTopicsLine: String?,
+    onEvent: (DeveloperNetworkEvent) -> Unit,
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    ModalBottomSheet(
+        onDismissRequest = { onEvent(DeveloperNetworkEvent.CancelSheet) },
+        sheetState =
+            rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            ),
+        shape = Android254Theme.shapes.sheet,
+        containerColor = colorScheme.surfaceContainerLow,
+        scrimColor = colorScheme.scrim.copy(alpha = SHEET_SCRIM_ALPHA),
+        dragHandle = null,
+    ) {
+        ConnectRequestSheetContent(
+            firstName = firstName,
+            sharedTopicsLine = sharedTopicsLine,
+            note = sheet.note,
+            onNoteChange = { onEvent(DeveloperNetworkEvent.NoteChanged(it)) },
+            sending = sheet.sending,
+            failed = sheet.failed,
+            onSend = { onEvent(DeveloperNetworkEvent.SendRequest) },
+            onCancel = { onEvent(DeveloperNetworkEvent.CancelSheet) },
+        )
+    }
 }
 
 private data class DeveloperNetworkSample(
@@ -168,6 +234,19 @@ private class DeveloperNetworkPreviewProvider : PreviewParameterProvider<Develop
             DeveloperNetworkSample(defaultState, previewMembers, null),
             DeveloperNetworkSample(defaultState.copy(network = NetworkSection.NewMember), previewMembers, null),
             DeveloperNetworkSample(defaultState.copy(selectedMemberId = "amani"), previewMembers, null),
+            DeveloperNetworkSample(
+                defaultState.copy(requestsBanner = RequestsBannerModel(2, "Brian", null)),
+                previewMembers,
+                null,
+            ),
+            DeveloperNetworkSample(
+                defaultState.copy(
+                    connectSheet = ConnectSheetModel(note = "", sending = false, failed = false),
+                    connectTarget = previewSuggestions.first(),
+                ),
+                previewMembers,
+                null,
+            ),
             DeveloperNetworkSample(DeveloperNetworkUiState(), emptyList(), NetworkMessage.Loading),
             DeveloperNetworkSample(
                 DeveloperNetworkUiState(query = "Flutter"),

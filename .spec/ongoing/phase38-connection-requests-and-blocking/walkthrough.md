@@ -11,7 +11,8 @@
 - The app's data layer can send, withdraw, accept, ignore and undo requests, block (which drops the cached connection and request) and report.
 - The "Connect with <name>" sheet is built (note with a 200 counter, Send failed with Try again); it isn't on a screen yet.
 - On a member's profile, Connect opens the "Connect with <name>" sheet with a note; sending shows "Request sent" with Undo and the button turns to Requested; a failed send keeps the note with Try again; tapping Requested offers Withdraw; a received request shows a card with Accept and Ignore (Ignore has Undo).
-- A Connection requests screen lists received requests with Accept ("You and <name> are now connected" with View), Ignore (with Undo), and a ⋮ menu to Report (reason sheet) or Block (confirm). It has empty, loading and error states and a "Sent requests · N pending" row. Nothing opens it until the People banner (Task 20).
+- A Connection requests screen lists received requests with Accept ("You and <name> are now connected" with View), Ignore (with Undo), and a ⋮ menu to Report (reason sheet) or Block (confirm). It has empty, loading and error states and a "Sent requests · N pending" row. It opens from the People tab's banner.
+- On the People tab, a "N connection requests" banner shows when requests are waiting and opens Connection requests. Connect on a "People you should meet" card opens the same note sheet, and the card then reads Requested.
 - Shared UI: a dropdown Menu with an overflow (⋮) button, and a Requested state on the member suggestion card.
 - The app's domain layer knows about requests (Requested and Request received states), block, report and the connection request notification; nothing uses them on screen yet.
 
@@ -27,6 +28,7 @@
 8. A request's age reads "5m", "2h" or "3d". A failed withdraw, accept or ignore needs a toast (copy comes in Task 16). Suggested: keep the format; "Something went wrong. Try again." for the toast (now built).
 9. Profile details not in a Figma frame we opened: the Requested button's trailing icon is a down chevron; toast tones are Success for sent and connected, Info for ignored; the received-request card sits above the profile's other sections. Suggested: check against `2634:11901` on device.
 10. Copy not in Figma on the Connection requests screen: error "Couldn't load requests" / "Check your connection and try again."; block dialog "Block <first name>?" / "You won't see each other in People, and <first name> can't connect with you or send you requests."; toasts "Report sent. Thanks for telling us." and "<first name> blocked". The Sent requests row keeps Figma's chevron though it isn't tappable yet (#271). Suggested: approve, or send changes.
+11. "Request sent to <first name>" from a suggestion card has no Undo (the profile's does). R12 doesn't ask for one. Suggested: keep; withdraw from the profile.
 
 ## Deviations from spec
 
@@ -35,6 +37,7 @@ None.
 ## Test it yourself
 
 Previews (Android Studio):
+- `feature/people/.../network/DeveloperNetworkContent.kt` and `ConnectionRequestsBannerPreview`. Expected: the lilac banner with avatar, "2 connection requests", "<name> and 1 other want to connect" and a chevron above the search field; "1 connection request" / "<name> wants to connect"; a requested suggestion card; the connect sheet over the list.
 - `feature/people/.../connectionrequests/ConnectionRequestsContent.kt` previews. Expected: two requests, one request (singular header), empty ("No requests right now" with the Sent row), error with Retry, loading, report sheet open, block dialog.
 0. `feature/people/.../profile/MemberProfileContent.kt` previews. Expected: Requested (outlined, clock, chevron), sheet open ("6 topics in common · Compose, Coroutines, KMP +3"), sheet failed, withdraw dialog ("Withdraw request?", Keep request / Withdraw), received request card.
 1. `core/ui/.../components/Menu.kt` → `MenuContentPreview`. Expected: two 48dp rows on a surfaceContainer panel, "Block Brian" in the error colour.
@@ -66,7 +69,7 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 
 ## Current state
 
-- Tasks 1–7 done: backend complete (pgTAP 474, smoke 319 pass), app data layer, fakes and core/ui Menu done. Connect sheet, request card and report sheet built. Profile shows requests; Connection requests screen built; Developer network ViewModel has the banner and suggestion requests. Next: Task 20 (draw the banner and sheet; navigate on `OpenConnectionRequests`; toasts for `RequestSent`/`NowConnected`; pass `requested` to `MemberCard`).
+- Tasks 1–7 done: backend complete (pgTAP 474, smoke 319 pass), app data layer, fakes and core/ui Menu done. Connect sheet, request card and report sheet built. Profile shows requests; Connection requests screen and People banner done. Next: Task 21 (remove instant connect, full phase checks, Test it yourself). Then fix round for decision 4 if approved.
 - Known issues: this worktree has no `local.properties`; run Gradle with `ANDROID_HOME=$HOME/Library/Android/sdk`. `psql` isn't on PATH; run SQL through the Supabase db Docker container. iOS builds and tests deferred (Xcode uninstalled). Never boot an emulator or use adb without asking. `deno` isn't on PATH, so `deno fmt` isn't run. Send a JSON body (`{}` for no note) to `POST /me/connection-requests/{id}`.
 
 ## Changes by task
@@ -182,3 +185,8 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 - To compile: empty Route branches for the new effects; `Sections` maps `requested` to `MemberCard.connected` until Task 20.
 - Sonnet (heavy ViewModel task).
 - Reviewer NOTE: a failed send restores the note captured before sending, not one edited meanwhile.
+
+### Task 20: Developer network: banner and sheet on screen
+- `DeveloperNetworkSections`: `ConnectionRequestsBanner` (local `primaryContainer` Row, one TalkBack node with a click label; `Android254Card` has no colour parameter), above the search field; suggestion cards pass `requested`. `DeveloperNetworkContent`: connect sheet in Material `ModalBottomSheet`. `DeveloperNetworkRoute`: pushes `ConnectionRequestsKey`, toasts for sent and connected. Plural-aware banner strings. Previews added. Lint passes.
+- Sonnet (UI wiring).
+- Reviewer NOTE: the sheet's first name uses `substringBefore(' ')`, the VM `firstWord`; differs only on odd whitespace.

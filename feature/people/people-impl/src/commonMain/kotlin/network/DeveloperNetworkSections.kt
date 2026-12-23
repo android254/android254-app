@@ -3,6 +3,7 @@ package ke.kotlinke.android254.feature.people.impl.network
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,9 +20,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.paging.LoadState
 import ke.kotlinke.android254.core.ui.components.Avatar
 import ke.kotlinke.android254.core.ui.components.AvatarSize
@@ -36,10 +42,13 @@ import ke.kotlinke.android254.core.ui.components.Skeleton
 import ke.kotlinke.android254.core.ui.components.SkeletonListItem
 import ke.kotlinke.android254.core.ui.components.StateMessage
 import ke.kotlinke.android254.core.ui.components.StateMessageType
+import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
+import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val MESSAGE_KEY = "message"
@@ -136,7 +145,8 @@ internal fun LazyListScope.suggestionItems(
                     name = card.name,
                     overline = card.overline,
                     sharedTopics = card.sharedTopicsLine.orEmpty(),
-                    connected = card.requested,
+                    connected = false,
+                    requested = card.requested,
                     onConnect = { onConnect(card) },
                     fillHeight = true,
                     avatarUrl = card.avatarUrl,
@@ -320,4 +330,77 @@ private fun LazyListScope.loadingItems() {
     }
     item(key = "loading-header") { MembersHeader(Modifier.padding(top = Android254Theme.spacing.space16)) }
     items(SKELETON_ROWS, key = { "loading-row-$it" }) { SkeletonListItem() }
+}
+
+@Composable
+internal fun ConnectionRequestsBanner(
+    count: Int,
+    firstName: String,
+    avatarUrl: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = Android254Theme.spacing
+    val colors = MaterialTheme.colorScheme
+    val clickLabel = stringResource(Android254Strings.PeopleRequestsBannerAction)
+    val body =
+        if (count <= 1) {
+            stringResource(Android254Strings.PeopleRequestsBannerOne, firstName)
+        } else {
+            pluralStringResource(Android254Strings.PeopleRequestsBannerOthers, count - 1, firstName, count - 1)
+        }
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .background(colors.primaryContainer, Android254Theme.shapes.card)
+                .clickable(onClickLabel = clickLabel, role = Role.Button, onClick = onClick)
+                .padding(spacing.cardPadding),
+        horizontalArrangement = Arrangement.spacedBy(spacing.space16),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Avatar(name = firstName, model = avatarUrl, size = AvatarSize.MD)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = pluralStringResource(Android254Strings.PeopleRequestsBannerTitle, count, count),
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.onPrimaryContainer,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onPrimaryContainer,
+            )
+        }
+        Icon(
+            painter = painterResource(Android254Icons.ChevronRight),
+            contentDescription = null,
+            modifier = Modifier.size(Android254Theme.sizes.iconMd),
+            tint = colors.onPrimaryContainer,
+        )
+    }
+}
+
+private class ConnectionRequestsBannerPreviewProvider : PreviewParameterProvider<RequestsBannerModel> {
+    override val values =
+        sequenceOf(
+            RequestsBannerModel(count = 1, firstName = "Brian", avatarUrl = null),
+            RequestsBannerModel(count = 2, firstName = "Brian", avatarUrl = null),
+        )
+}
+
+@Android254ComponentPreviews
+@Composable
+private fun ConnectionRequestsBannerPreview(
+    @PreviewParameter(ConnectionRequestsBannerPreviewProvider::class) banner: RequestsBannerModel,
+) {
+    ComponentPreviewWrapper {
+        ConnectionRequestsBanner(
+            count = banner.count,
+            firstName = banner.firstName,
+            avatarUrl = banner.avatarUrl,
+            onClick = {},
+        )
+    }
 }

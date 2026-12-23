@@ -400,6 +400,16 @@
         <item quantity="one">%1$d person wants to connect. Ignoring is private: they won’t be told.</item>
         <item quantity="other">%1$d people want to connect. Ignoring is private: they won’t be told.</item>
     </plurals>
+    <plurals name="people_requests_banner_title">
+        <item quantity="one">%1$d connection request</item>
+        <item quantity="other">%1$d connection requests</item>
+    </plurals>
+    <string name="people_requests_banner_one">%1$s wants to connect</string>
+    <plurals name="people_requests_banner_others">
+        <item quantity="one">%1$s and %2$d other want to connect</item>
+        <item quantity="other">%1$s and %2$d others want to connect</item>
+    </plurals>
+    <string name="people_requests_banner_action">View connection requests</string>
     <string name="people_requests_sent_title">Sent requests</string>
     <string name="people_requests_sent_pending">%1$d pending</string>
     <string name="people_requests_empty_title">No requests right now</string>

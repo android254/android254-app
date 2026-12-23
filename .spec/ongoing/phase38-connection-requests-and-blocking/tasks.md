@@ -274,11 +274,11 @@ Figma: `2635:11039` (default), `2635:11191` (accepted), `2636:12949` (ignored), 
 
 Figma: `2635:10939`.
 
-- [ ] `ConnectionRequestsBanner(count, firstName, avatarUrl, onClick)`: a `primaryContainer` card at the top of the People tab with the avatar, "<n> connection requests" (plural-aware) and "<name> and <n-1> other(s) want to connect" (just "<name> wants to connect" for 1), and a chevron; one TalkBack node with a click label.
-- [ ] Suggestion cards pass `requested`; the modal sheet shows `ConnectRequestSheetContent` when `connectSheet` is set; the Route navigates to `ConnectionRequestsKey` on `OpenConnectionRequests` and shows "Request sent to <first name>".
-- [ ] Previews: the banner component (1 and 2 requests) with `@Android254ComponentPreviews`; add a banner state and a requested suggestion to the screen's preview provider.
-- [ ] Check: `./gradlew :feature:people:people-impl:testAndroidHostTest`; look at the previews.
-- [ ] Commit: `feat(people): connection requests banner on the developer network`
+- [x] `ConnectionRequestsBanner(count, firstName, avatarUrl, onClick)`: a `primaryContainer` card at the top of the People tab with the avatar, "<n> connection requests" (plural-aware) and "<name> and <n-1> other(s) want to connect" (just "<name> wants to connect" for 1), and a chevron; one TalkBack node with a click label.
+- [x] Suggestion cards pass `requested`; the modal sheet shows `ConnectRequestSheetContent` when `connectSheet` is set; the Route navigates to `ConnectionRequestsKey` on `OpenConnectionRequests` and shows "Request sent to <first name>".
+- [x] Previews: the banner component (1 and 2 requests) with `@Android254ComponentPreviews`; add a banner state and a requested suggestion to the screen's preview provider.
+- [x] Check: `./gradlew :feature:people:people-impl:testAndroidHostTest`; look at the previews.
+- [x] Commit: `feat(people): connection requests banner on the developer network`
 
 ### Task 21: Remove instant connect and run the phase checks
 **Serves:** R1, R5, R8, NF4
