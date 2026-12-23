@@ -43,7 +43,7 @@ Release builds read the URL and publishable key from `androidApp/assets/supabase
 
 Debug builds use staging once its values are loaded: see "Which backend the app uses" in the [README](../README.md).
 
-**Deploys are automatic.** `.github/workflows/backend-staging.yml` runs when a change to `backend/supabase/` merges to `main`, or by hand from the Actions tab (on `main` only). It applies migrations, loads `seed.sql`, moves the sample events forward when the next one is less than 7 days away, deploys every function, and checks the Public endpoints. If nobody merges a backend change for a few weeks, run it by hand to bring the events back into the future.
+**Deploys are automatic.** `.github/workflows/backend-staging.yml` runs when a change to `backend/supabase/` merges to `main`, or by hand from the Actions tab (on `main` only). It applies migrations, loads `seed.sql` again (every insert is `on conflict do nothing`, so this only adds rows that are missing; `db push --include-seed` alone runs it just once), moves the sample events forward when the next one is less than 7 days away, deploys every function, and checks the Public endpoints. If nobody merges a backend change for a few weeks, run it by hand to bring the events back into the future.
 
 - It logs in with the `STAGING_SUPABASE_ACCESS_TOKEN` secret, a token limited to the staging project. If the run fails with "Unauthorized" or `401`, the token has expired: create a new one in the staging account, limited to that project, and replace the secret.
 - `STAGING_SUPABASE_URL` and `STAGING_SUPABASE_PUBLISHABLE_KEY` are also stored as secrets. The release workflow uses the URL to make sure a release never points at staging.

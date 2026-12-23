@@ -51,6 +51,9 @@ jobs:
       - name: Apply migrations and sample data
         run: supabase db push --include-seed --yes
 
+      - name: Load sample data added since the first seed
+        run: supabase db query --linked -f supabase/seed.sql
+
       - name: Keep the sample events upcoming
         run: supabase db query --linked -f supabase/staging/refresh_sample_events.sql
 
