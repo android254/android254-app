@@ -22,13 +22,13 @@ Branch: `feat/connection-requests` (stacked on phase 37). One PR, `Closes #268` 
 **Serves:** R1
 **Files:** docs/api/contract.md (edit)
 
-- [ ] Under Community → Connections, add rows for the six request endpoints in R1 (send, withdraw, accept, ignore, restore, list), each with **Token**, body, reply, errors (as in R2–R4) and the `ConnectionRequestRepository` function (`send`, `withdraw`, `accept`, `ignore`, `restore`, `observeRequests`). Send takes the `Idempotency-Key`; add it to the header list at line ~121.
-- [ ] Add a `ConnectionRequest` example and the list reply example next to the `Connection` examples; add `REQUEST_SENT` and `REQUEST_RECEIVED` to the `ConnectionState` cases with the "unknown type reads as `NOT_CONNECTED`" rule.
-- [ ] Remove the `POST /v1/me/connections/{memberId}` row, and add a note: profile Connect sends a request (R2 auto-accept rule included), a scan connects at once and clears any request between the two.
-- [ ] Under People, add block, unblock, blocked list and report rows (R6, R7) with `BlockRepository.block` and `ReportRepository.report`, and a "Blocking" paragraph with the hiding rule.
-- [ ] Under Notifications, add `CONNECTION_REQUEST` (target `MEMBER`, the requester). Add a changelog entry at the top dated 2026-12-23.
-- [ ] Check: every R1 endpoint has a row; no `POST /v1/me/connections/{memberId}` row remains outside the Changelog.
-- [ ] Commit: `docs(contract): connection requests, block and report`
+- [x] Under Community → Connections, add rows for the six request endpoints in R1 (send, withdraw, accept, ignore, restore, list), each with **Token**, body, reply, errors (as in R2–R4) and the `ConnectionRequestRepository` function (`send`, `withdraw`, `accept`, `ignore`, `restore`, `observeRequests`). Send takes the `Idempotency-Key`; add it to the header list at line ~121.
+- [x] Add a `ConnectionRequest` example and the list reply example next to the `Connection` examples; add `REQUEST_SENT` and `REQUEST_RECEIVED` to the `ConnectionState` cases with the "unknown type reads as `NOT_CONNECTED`" rule.
+- [x] Remove the `POST /v1/me/connections/{memberId}` row, and add a note: profile Connect sends a request (R2 auto-accept rule included), a scan connects at once and clears any request between the two.
+- [x] Under People, add block, unblock, blocked list and report rows (R6, R7) with `BlockRepository.block` and `ReportRepository.report`, and a "Blocking" paragraph with the hiding rule.
+- [x] Under Notifications, add `CONNECTION_REQUEST` (target `MEMBER`, the requester). Add a changelog entry at the top dated 2026-12-23.
+- [x] Check: every R1 endpoint has a row; no `POST /v1/me/connections/{memberId}` row remains outside the Changelog.
+- [x] Commit: `docs(contract): connection requests, block and report`
 
 ### Task 2: Database: connection requests
 **Serves:** R2, R3, R4, R5, NF2
