@@ -136,7 +136,7 @@ internal fun LazyListScope.suggestionItems(
                     name = card.name,
                     overline = card.overline,
                     sharedTopics = card.sharedTopicsLine.orEmpty(),
-                    connected = card.connected,
+                    connected = card.requested,
                     onConnect = { onConnect(card) },
                     fillHeight = true,
                     avatarUrl = card.avatarUrl,

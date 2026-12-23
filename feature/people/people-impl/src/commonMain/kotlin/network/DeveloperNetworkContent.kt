@@ -131,8 +131,8 @@ private fun suggestion(
     name: String,
     overline: String,
     shared: String,
-    connected: Boolean = false,
-) = SuggestionModel(MemberId(id), name, null, overline, shared, connected, false)
+    requested: Boolean = false,
+) = SuggestionModel(MemberId(id), name, null, overline, shared, requested)
 
 private val previewMembers =
     listOf(
@@ -146,7 +146,7 @@ private val previewSuggestions =
     listOf(
         suggestion("achieng", "Achieng Odhiambo", "MENTOR", "4 shared topics · Compose, KMP"),
         suggestion("kevin", "Kevin Mutua", "SPEAKER", "3 shared topics · KMP, Ktor"),
-        suggestion("mercy", "Mercy Chelangat", "WRITER", "2 shared topics · Compose, Ktor", connected = true),
+        suggestion("mercy", "Mercy Chelangat", "WRITER", "2 shared topics · Compose, Ktor", requested = true),
     )
 
 private val defaultState = DeveloperNetworkUiState(network = NetworkSection.Hidden, suggestions = previewSuggestions)

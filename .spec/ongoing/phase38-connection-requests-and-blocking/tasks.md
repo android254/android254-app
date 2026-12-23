@@ -261,11 +261,11 @@ Figma: `2635:11039` (default), `2635:11191` (accepted), `2636:12949` (ignored), 
 **Files:** feature/people/people-impl/src/commonMain/kotlin/network/DeveloperNetworkUiState.kt (edit), feature/people/people-impl/src/commonMain/kotlin/network/DeveloperNetworkViewModel.kt (edit), feature/people/people-impl/src/commonTest/kotlin/network/DeveloperNetworkViewModelTest.kt (edit)
 **Pattern:** feature/people/people-impl/src/commonMain/kotlin/network/DeveloperNetworkViewModel.kt
 
-- [ ] State gains `requestsBanner: RequestsBannerModel?` (count, first requester name and avatar) from `ConnectionRequestRepository.observeRequests()`, null for zero or a failure; and per-suggestion `requested`, plus `connectSheet` for the suggestion being requested.
-- [ ] Suggestion Connect opens the sheet instead of connecting; `SendRequest` calls `send` and marks the card requested; failure keeps the sheet with `failed`. `RequestsBannerTapped` emits `OpenConnectionRequests`.
-- [ ] Tests on fakes asserting state: banner with 2 requests names the first requester; no banner at zero or on failure; Connect opens the sheet; send marks the suggestion requested; failure keeps the note.
-- [ ] Check: `./gradlew :feature:people:people-impl:testAndroidHostTest`.
-- [ ] Commit: `feat(people): request banner and suggestion requests`
+- [x] State gains `requestsBanner: RequestsBannerModel?` (count, first requester name and avatar) from `ConnectionRequestRepository.observeRequests()`, null for zero or a failure; and per-suggestion `requested`, plus `connectSheet` for the suggestion being requested.
+- [x] Suggestion Connect opens the sheet instead of connecting; `SendRequest` calls `send` and marks the card requested; failure keeps the sheet with `failed`. `RequestsBannerTapped` emits `OpenConnectionRequests`.
+- [x] Tests on fakes asserting state: banner with 2 requests names the first requester; no banner at zero or on failure; Connect opens the sheet; send marks the suggestion requested; failure keeps the note.
+- [x] Check: `./gradlew :feature:people:people-impl:testAndroidHostTest`.
+- [x] Commit: `feat(people): request banner and suggestion requests`
 
 ### Task 20: Developer network: banner and sheet on screen
 **Serves:** R12, NF1

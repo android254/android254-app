@@ -56,7 +56,7 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 | Android: network | `./gradlew :core:network:testAndroidHostTest` | `ConnectionRequestsContractTest` (9): paths, methods, note body (`{}` for no note), idempotency header, new state types, unknown type → not connected, 404 mapping; `SafetyContractTest` (4): block and report paths, report body, 409 → conflict |
 | Android: data | `./gradlew :core:data:testAndroidHostTest` | `ConnectionRequestRepositoryImplTest` (9): list mapping, ignore and restore, accept stores the connection, send states, error mapping; `NotificationMappersTest`: connection request type; `BlockRepositoryImplTest`: block clears the cached connection, report reason values, errors |
 | Android: fakes | `./gradlew :core:testing:testAndroidHostTest` | `FakeConnectionRequestRepositoryTest`: ignore, restore and accept change the emitted list |
-| Android: People | `./gradlew :feature:people:people-impl:testAndroidHostTest` (62) | `MemberProfileViewModelTest`: Connect opens the sheet, send success/failure, withdraw and Undo, received card, accept, ignore and Undo, guest sign-in; `SharedTopicsLineTest` (4); `ConnectionRequestsViewModelTest` (11): list and sent count, empty, error and Retry, accept, ignore and Undo, report, block, failed accept;  Connect sheet, request card and report sheet compile with previews |
+| Android: People | `./gradlew :feature:people:people-impl:testAndroidHostTest` (62) | `MemberProfileViewModelTest`: Connect opens the sheet, send success/failure, withdraw and Undo, received card, accept, ignore and Undo, guest sign-in; `SharedTopicsLineTest` (4); `DeveloperNetworkViewModelTest` (22): banner names the first requester, none at zero or on failure, suggestion Connect opens the sheet, send marks requested, failure keeps the note; `ConnectionRequestsViewModelTest` (11): list and sent count, empty, error and Retry, accept, ignore and Undo, report, block, failed accept;  Connect sheet, request card and report sheet compile with previews |
 | Android: core/ui | `./gradlew :core:ui:testAndroidHostTest` | Menu and MemberCard previews compile; previews not yet looked at |
 | Contract | `docs/api/contract.md` | Request, block, unblock and report rows; `grep -n "connections/{memberId}\` |"` shows no `POST` row |
 
@@ -66,7 +66,7 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 
 ## Current state
 
-- Tasks 1–7 done: backend complete (pgTAP 474, smoke 319 pass), app data layer, fakes and core/ui Menu done. Connect sheet, request card and report sheet built. Profile shows requests; Connection requests screen built and registered. Next: Task 19 (Developer network ViewModel: banner and suggestion requests).
+- Tasks 1–7 done: backend complete (pgTAP 474, smoke 319 pass), app data layer, fakes and core/ui Menu done. Connect sheet, request card and report sheet built. Profile shows requests; Connection requests screen built; Developer network ViewModel has the banner and suggestion requests. Next: Task 20 (draw the banner and sheet; navigate on `OpenConnectionRequests`; toasts for `RequestSent`/`NowConnected`; pass `requested` to `MemberCard`).
 - Known issues: this worktree has no `local.properties`; run Gradle with `ANDROID_HOME=$HOME/Library/Android/sdk`. `psql` isn't on PATH; run SQL through the Supabase db Docker container. iOS builds and tests deferred (Xcode uninstalled). Never boot an emulator or use adb without asking. `deno` isn't on PATH, so `deno fmt` isn't run. Send a JSON body (`{}` for no note) to `POST /me/connection-requests/{id}`.
 
 ## Changes by task
@@ -176,3 +176,9 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 - Sent row is a non-clickable `ListItem` with Figma's chevron; empty is a `StateMessage` with the Sent row below; loading is 4 skeleton rows; report sheet in Material `ModalBottomSheet`; block is a destructive `ConfirmDialog`. View → `OpenProfile` pushes `MemberProfileKey`.
 - Sonnet (screen with Route, Content and previews).
 - Reviewer NOTE: toast strings mix a `{name}` token with `%1$s` placeholders.
+
+### Task 19: Developer network: requests banner and suggestion requests (ViewModel)
+- `DeveloperNetworkUiState`: `requestsBanner` (null at zero, on failure, for a guest), `connectSheet` (profile's `ConnectSheetModel`), `connectTarget`; `SuggestionModel.connected`/`connecting` replaced by `requested`. VM stops calling `ConnectionRepository.connect`; `ConnectFailed` and the instant-connect analytics event removed; logs `connection_request_sent` (source `suggestion`). Effects `OpenConnectionRequests`, plus `RequestSent`/`NowConnected` mirroring the profile. 22 tests pass. Lint passes.
+- To compile: empty Route branches for the new effects; `Sections` maps `requested` to `MemberCard.connected` until Task 20.
+- Sonnet (heavy ViewModel task).
+- Reviewer NOTE: a failed send restores the note captured before sending, not one edited meanwhile.

@@ -32,7 +32,6 @@ internal fun DeveloperNetworkRoute() {
     val navigator = LocalNavigator.current
     val toasts = rememberToastController()
     val signInMessage = stringResource(Android254Strings.PeopleToastSignInToConnect)
-    val connectFailedMessage = stringResource(Android254Strings.PeopleToastConnectFailed)
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             is DeveloperNetworkEffect.NavigateToMember -> {
@@ -43,9 +42,11 @@ internal fun DeveloperNetworkRoute() {
                 toasts.show(ToastMessage(signInMessage, ToastTone.Info))
             }
 
-            DeveloperNetworkEffect.ConnectFailed -> {
-                toasts.show(ToastMessage(connectFailedMessage, ToastTone.Error))
-            }
+            DeveloperNetworkEffect.OpenConnectionRequests -> {}
+
+            is DeveloperNetworkEffect.RequestSent -> {}
+
+            is DeveloperNetworkEffect.NowConnected -> {}
         }
     }
     val message = networkMessage(members.loadState.refresh, members.itemCount, state.query, state.filter, state.offline, state.guest)
