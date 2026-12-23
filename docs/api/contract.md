@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-23):** Members are settled for the real backend. `GET /v1/members/directory`, `GET /v1/me/suggested-members`, `GET /v1/members/{id}/talks` and `POST /v1/members/{id}/mentorship-requests` are Live, with their parameters, order, errors and the `showInNetwork` rule written down. `Member.tags` gains `speaker` ("Speaker", a member linked to a session speaker), and the tags are listed in order: Speaker, Mentor, Open to collaborate. `GET /v1/members/{id}` returns `NOT_FOUND` for an ID that isn't a member ID. The Home "Jobs shortcut meta" row is Live (`GET /v1/jobs?limit=1`). The connect and network rows were settled on 2026-12-21.
 - **v0.1, draft (2026-12-21):** Jobs, connections and talks are settled for the real backend, and their endpoints are served by the Supabase backend (`backend/supabase/functions/`). Jobs: `GET /v1/jobs` accepts `employmentType`, returns `totalCount`, and every `Job` carries `employmentType`, `seniority`, `responsibilities` and `companyAbout`; a `FEATURED` job without `salaryRange` or a sponsor is rejected. Connections: `POST /v1/me/connections/{memberId}` and `GET /v1/me/network` are no longer Pending, the `GET /v1/me/connections/{memberId}` note is closed, and the connection code is `kke254:member:<code>` (see `GET /v1/me/connection-code`). Talks: the app issues the submission ID, `PUT /v1/me/talk-submissions/{id}` ignores `panelists` (#171), a `SUBMITTED` talk can be edited until the call for speakers closes, and the Call for Speakers open questions are now rules.
 - **v0.1, draft (2026-12-19):** `isOrganiser` is only accurate on the signed-in member's own profile. It is always `false` on another member's. No shapes changed.
 - **v0.1, draft (2026-12-17):** The backend sends `isOrganiser` on `Member`. It is read-only: it comes from a separate, team-managed organisers record, not the member's profile, and `PUT /v1/me` ignores an `isOrganiser` field. All four check-in endpoints return `FORBIDDEN` to a member who isn't an organiser (not built yet).
@@ -181,12 +182,12 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
 | Method and path | Request | Response | Errors | Repository |
 | --- | --- | --- | --- | --- |
 | `GET /v1/me` | **Token.** none | `Member` | `UNAUTHORIZED` | `MemberRepository.observeMe()`, `refresh()` |
-| `GET /v1/members/{id}` | **Token.** none | `Member` | `NOT_FOUND`, `UNAUTHORIZED` | `MemberRepository.observeMember(id)` |
+| `GET /v1/members/{id}` | **Token.** none | `Member` | `NOT_FOUND` (also an ID that isn't a member ID), `UNAUTHORIZED` | `MemberRepository.observeMember(id)` |
 | `GET /v1/members?q=<query>&cursor=&limit=` | **Token.** none | Paginated `Member`; ordered by `displayName`, A to Z | `VALIDATION_FAILED` (query too short) | `MemberRepository.searchMembers(query)` (a paged `Flow`) |
-| `GET /v1/members/directory?q=&tag=&openToWork=&cursor=&limit=` | **Token.** none | Paginated `Member`, not the viewer; ordered by shared topics with the viewer (most first), then `displayName` | `UNAUTHORIZED` | `MemberRepository.observeDirectory(query, tag, openToWork)` (a paged `Flow`). **Pending.** |
-| `GET /v1/me/suggested-members` | **Token.** none | `{ "items": [ Member ] }`, at most 10 members the viewer isn't connected to | `UNAUTHORIZED` | `MemberRepository.observeSuggestions()`. **Pending.** |
-| `GET /v1/members/{id}/talks` | **Token.** none | `{ "items": [ MemberTalk ] }`; newest `startsAt` first | `NOT_FOUND`, `UNAUTHORIZED` | `MemberRepository.observeTalks(id)`. **Pending.** |
-| `POST /v1/members/{id}/mentorship-requests` | **Token.** none | `201` | `NOT_FOUND`, `VALIDATION_FAILED` (member doesn't accept mentees), `CONFLICT` (already requested), `UNAUTHORIZED` | `MemberRepository.requestMentorship(id)`. **Pending.** |
+| `GET /v1/members/directory?q=&tag=&openToWork=&cursor=&limit=` | **Token.** Query: `q` matches display name, GitHub handle, headline or a topic name, case-insensitively; `tag` is `speaker`, `mentor` or `collaborate`; `openToWork=true` keeps only members open to work; `limit` defaults to 20 | Paginated `Member`, not the viewer and not members with `showInNetwork` off; an unknown `tag` returns an empty page. Ordered by shared topics with the viewer (most first), then `displayName`, then ID | `UNAUTHORIZED`, `VALIDATION_FAILED` (`limit` outside 1 to 100) | `MemberRepository.observeDirectory(query, tag, openToWork)` (a paged `Flow`). **Live.** |
+| `GET /v1/me/suggested-members` | **Token.** none | `{ "items": [ Member ] }`, at most 10 members, leaving out the viewer, members the viewer is connected to and members with `showInNetwork` off; ordered like the directory | `UNAUTHORIZED` | `MemberRepository.observeSuggestions()`. **Live.** |
+| `GET /v1/members/{id}/talks` | **Token.** none | `{ "items": [ MemberTalk ] }`; each session where the member is a speaker, newest `startsAt` first | `NOT_FOUND`, `UNAUTHORIZED` | `MemberRepository.observeTalks(id)`. **Live.** |
+| `POST /v1/members/{id}/mentorship-requests` | **Token.** none | `201` | `NOT_FOUND`, `VALIDATION_FAILED` (member doesn't accept mentees, or is the viewer), `CONFLICT` (already requested), `UNAUTHORIZED` | `MemberRepository.requestMentorship(id)`. **Live.** |
 | `PUT /v1/me` | **Token.** `ProfileUpdate`: `displayName`, `headline`, `bio`, `links`, `openToWork`, `location`, `showInNetwork`, `openToCollaborate`, `acceptsMentees` | `Member` | `VALIDATION_FAILED` (for example a bad link URL, with `field` set to `links`) | `MemberRepository.updateProfile(update)` |
 | `DELETE /v1/me` | **Token.** none | `204`. Deletes the sign-in account, profile, topics, followed chapters, RSVPs and badges, in one step. The member's spot at each upcoming event goes to the first waitlisted member. Speaker entries stay on their event page, without the link to the member. | `UNAUTHORIZED` | `AccountRepository.deleteAccount()` |
 | `PUT /v1/me/home-chapter` | **Token.** `{ "chapterId": "chp_nairobi" }` | `Member` | `NOT_FOUND` (chapter), `VALIDATION_FAILED` (chapter cannot be a home chapter) | `ChapterRepository.setHomeChapter(id)` |
@@ -278,6 +279,8 @@ An `isOrganiser` field in the `PUT /v1/me` body is ignored.
 `isOrganiser`: whether the member can check people in at any event. `false` when omitted. It is read-only: it comes from a separate organisers record that a maintainer manages, not the member profile, and `PUT /v1/me` ignores it. Only the signed-in member's own value is accurate: it is always `false` on another member's profile.
 
 `tags` is in display order and its set is defined by the server, so the app shows `label` and never switches on `id`. `acceptsMentees` is `false` when absent. `MemberSummary` (`id`, `displayName`, `githubHandle`, `avatarUrl`) also carries `tags`.
+
+The server's tags are, in this order: `speaker` ("Speaker", a member linked to a session speaker), `mentor` ("Mentor", follows `acceptsMentees`) and `collaborate` ("Open to collaborate", follows `openToCollaborate`). `GET /v1/members/{id}` returns `NOT_FOUND` for an ID that isn't a member ID.
 
 `MemberTalk`:
 
@@ -890,7 +893,7 @@ Home has no endpoints of its own. It reads the endpoints below through the domai
 | Going count and sessions | `Event.goingCount`, `Event.sessionCount` | (from the event) | Live, with the event |
 | Opening session (Expanded width only) | `GET /v1/events/{eventId}/sessions` (the first by `startsAt`) | `EventRepository.observeSessions(eventId)` | Live |
 | Trending topics | `GET /v1/chapters/{chapterId}/trending-topics` | `TopicRepository.observeTrending(chapterId)` | Live |
-| Jobs shortcut meta ("48 open roles") | `GET /v1/jobs?limit=1` (`totalCount`) | `JobRepository.observeJobCount(query, filters)` | Pending |
+| Jobs shortcut meta ("48 open roles") | `GET /v1/jobs?limit=1` (`totalCount`) | `JobRepository.observeJobCount(query, filters)` | Live |
 | People shortcut meta ("184 members") | none yet (see **Open:** below) | none | Pending |
 | Submit a talk shortcut meta ("Closes 10 Feb") | none: `CallForSpeakers.closesAt` in the app (see Call for Speakers rules) | none | App-defined |
 | Challenge card (the promo slot) | `GET /v1/challenges/current` (see Planned areas) | none yet | Pending; hidden until it lands |

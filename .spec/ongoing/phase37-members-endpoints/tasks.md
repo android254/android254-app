@@ -24,25 +24,25 @@ grants are explicit, and every member-data table cascades on member delete.
 **Serves:** R1
 **Files:** docs/api/contract.md (edit)
 
-- [ ] People table: for `GET /v1/members/directory`, replace **Pending** with Live and state the rules: needs a
+- [x] People table: for `GET /v1/members/directory`, replace **Pending** with Live and state the rules: needs a
       token; leaves out the viewer and members with `showInNetwork` off; `q` matches display name, GitHub handle,
       headline or a topic name, case-insensitively; `tag` is `speaker`, `mentor` or `collaborate`, and an unknown tag
       returns an empty page; `openToWork=true` keeps only members open to work; order is most shared topics, then
       `displayName`, then ID; `limit` default 20, max 100.
-- [ ] Same table: `GET /v1/me/suggested-members` Live, at most 10, leaving out the viewer, connected members and
+- [x] Same table: `GET /v1/me/suggested-members` Live, at most 10, leaving out the viewer, connected members and
       members with `showInNetwork` off, ordered like the directory. `GET /v1/members/{id}/talks` Live: each session
       where the member is a speaker, newest `startsAt` first; `NOT_FOUND` for an unknown ID.
       `POST /v1/members/{id}/mentorship-requests` Live: `201`; `VALIDATION_FAILED` when the member doesn't accept
       mentees or is the viewer; `CONFLICT` when already asked; `NOT_FOUND` for an unknown ID.
-- [ ] Under the `Member` shape, next to the `tags` note: the server's tags are `speaker` ("Speaker", a member linked to
+- [x] Under the `Member` shape, next to the `tags` note: the server's tags are `speaker` ("Speaker", a member linked to
       a session speaker), `mentor` ("Mentor", follows `acceptsMentees`) and `collaborate` ("Open to collaborate"), in
       that order. Add that `GET /v1/members/{id}` returns `NOT_FOUND` for an ID that isn't a member ID.
-- [ ] Mark phase 36's `POST /v1/me/connections/{memberId}`, `GET /v1/me/network` and the Home "Jobs shortcut meta" rows
+- [x] Mark phase 36's `POST /v1/me/connections/{memberId}`, `GET /v1/me/network` and the Home "Jobs shortcut meta" rows
       Live.
-- [ ] Add a changelog entry at the top, dated 2026-12-23, listing these changes.
-- [ ] Check: `grep -n "Pending" docs/api/contract.md` shows no members, connections or jobs endpoint outside the
+- [x] Add a changelog entry at the top, dated 2026-12-23, listing these changes.
+- [x] Check: `grep -n "Pending" docs/api/contract.md` shows no members, connections or jobs endpoint outside the
       Changelog.
-- [ ] Commit: `📝 docs(contract): settle the members endpoints`
+- [x] Commit: `📝 docs(contract): settle the members endpoints`
 
 ### Task 2: Seed sample members
 **Serves:** R2
