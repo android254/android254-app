@@ -234,12 +234,12 @@ Figma: `2634:11901` (Requested, toast), `2634:11971` (withdraw), `2634:11277` (r
 
 Heavy task: run the implementer on Sonnet.
 
-- [ ] `@Serializable data object ConnectionRequestsKey : NavKey` registered in `peopleKeyRegistration`.
-- [ ] `ConnectionRequestsUiState`: `Loading`, `Error`, `Loaded(requests: List<RequestModel>, sentCount: Int, reporting: ReportModel?, confirmingBlock: RequestModel?)`; `RequestModel` holds only what the card shows plus the member ID and `busy`. Events: `Accept`, `Ignore`, `UndoIgnore`, `Report`, `ReasonPicked`, `SendReport`, `CancelReport`, `Block`, `ConfirmBlock`, `CancelBlock`, `Retry`, `View`. Effects: `NowConnected(firstName, memberId)`, `Ignored(firstName, memberId)`, `ReportSent`, `Blocked(firstName)`, `ActionFailed`, `OpenProfile(memberId)`.
-- [ ] `ConnectionRequestsViewModel : Android254ViewModel` reads `ConnectionRequestRepository.observeRequests()`, and uses `BlockRepository`, `ReportRepository`, handling results with `onSuccess`/`onFailure`. Koin: `viewModelOf(::ConnectionRequestsViewModel)`.
-- [ ] Tests on fakes asserting emitted state and effects: list shown with sent count; empty list → `Loaded` with no requests; failure → `Error`, Retry → `Loaded`; Accept removes the card and emits `NowConnected`; Ignore removes it, Undo brings it back; Report → pick → Send emits `ReportSent` (the fake's `reported` holds the reason); Block → Confirm removes the card and emits `Blocked`; a failing accept emits `ActionFailed` and keeps the card.
-- [ ] Check: `./gradlew :feature:people:people-impl:testAndroidHostTest`.
-- [ ] Commit: `feat(people): connection requests view model`
+- [x] `@Serializable data object ConnectionRequestsKey : NavKey` registered in `peopleKeyRegistration`.
+- [x] `ConnectionRequestsUiState`: `Loading`, `Error`, `Loaded(requests: List<RequestModel>, sentCount: Int, reporting: ReportModel?, confirmingBlock: RequestModel?)`; `RequestModel` holds only what the card shows plus the member ID and `busy`. Events: `Accept`, `Ignore`, `UndoIgnore`, `Report`, `ReasonPicked`, `SendReport`, `CancelReport`, `Block`, `ConfirmBlock`, `CancelBlock`, `Retry`, `View`. Effects: `NowConnected(firstName, memberId)`, `Ignored(firstName, memberId)`, `ReportSent`, `Blocked(firstName)`, `ActionFailed`, `OpenProfile(memberId)`.
+- [x] `ConnectionRequestsViewModel : Android254ViewModel` reads `ConnectionRequestRepository.observeRequests()`, and uses `BlockRepository`, `ReportRepository`, handling results with `onSuccess`/`onFailure`. Koin: `viewModelOf(::ConnectionRequestsViewModel)`.
+- [x] Tests on fakes asserting emitted state and effects: list shown with sent count; empty list → `Loaded` with no requests; failure → `Error`, Retry → `Loaded`; Accept removes the card and emits `NowConnected`; Ignore removes it, Undo brings it back; Report → pick → Send emits `ReportSent` (the fake's `reported` holds the reason); Block → Confirm removes the card and emits `Blocked`; a failing accept emits `ActionFailed` and keeps the card.
+- [x] Check: `./gradlew :feature:people:people-impl:testAndroidHostTest`.
+- [x] Commit: `feat(people): connection requests view model`
 
 ### Task 18: Connection requests: screen
 **Serves:** R10, R11, NF1

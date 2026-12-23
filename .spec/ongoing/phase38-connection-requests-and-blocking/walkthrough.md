@@ -54,7 +54,7 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 | Android: network | `./gradlew :core:network:testAndroidHostTest` | `ConnectionRequestsContractTest` (9): paths, methods, note body (`{}` for no note), idempotency header, new state types, unknown type → not connected, 404 mapping; `SafetyContractTest` (4): block and report paths, report body, 409 → conflict |
 | Android: data | `./gradlew :core:data:testAndroidHostTest` | `ConnectionRequestRepositoryImplTest` (9): list mapping, ignore and restore, accept stores the connection, send states, error mapping; `NotificationMappersTest`: connection request type; `BlockRepositoryImplTest`: block clears the cached connection, report reason values, errors |
 | Android: fakes | `./gradlew :core:testing:testAndroidHostTest` | `FakeConnectionRequestRepositoryTest`: ignore, restore and accept change the emitted list |
-| Android: People | `./gradlew :feature:people:people-impl:testAndroidHostTest` (62) | `MemberProfileViewModelTest`: Connect opens the sheet, send success/failure, withdraw and Undo, received card, accept, ignore and Undo, guest sign-in; `SharedTopicsLineTest` (4);  Connect sheet, request card and report sheet compile with previews |
+| Android: People | `./gradlew :feature:people:people-impl:testAndroidHostTest` (62) | `MemberProfileViewModelTest`: Connect opens the sheet, send success/failure, withdraw and Undo, received card, accept, ignore and Undo, guest sign-in; `SharedTopicsLineTest` (4); `ConnectionRequestsViewModelTest` (11): list and sent count, empty, error and Retry, accept, ignore and Undo, report, block, failed accept;  Connect sheet, request card and report sheet compile with previews |
 | Android: core/ui | `./gradlew :core:ui:testAndroidHostTest` | Menu and MemberCard previews compile; previews not yet looked at |
 | Contract | `docs/api/contract.md` | Request, block, unblock and report rows; `grep -n "connections/{memberId}\` |"` shows no `POST` row |
 
@@ -64,7 +64,7 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 
 ## Current state
 
-- Tasks 1–7 done: backend complete (pgTAP 474, smoke 319 pass), app data layer, fakes and core/ui Menu done. Connect sheet, request card and report sheet built. Profile shows requests on screen. Next: Task 17 (Connection requests ViewModel and key, Sonnet). Reuse `connectionrequests/SharedTopicsLine.kt` for topic lines.
+- Tasks 1–7 done: backend complete (pgTAP 474, smoke 319 pass), app data layer, fakes and core/ui Menu done. Connect sheet, request card and report sheet built. Profile shows requests; Connection requests ViewModel and key in. Next: Task 18 (Connection requests screen; add `navigation<ConnectionRequestsKey>`; format `RequestModel.sharedTopics` with `connectionrequests/SharedTopicsLine.kt`).
 - Known issues: this worktree has no `local.properties`; run Gradle with `ANDROID_HOME=$HOME/Library/Android/sdk`. `psql` isn't on PATH; run SQL through the Supabase db Docker container. iOS builds and tests deferred (Xcode uninstalled). Never boot an emulator or use adb without asking. `deno` isn't on PATH, so `deno fmt` isn't run. Send a JSON body (`{}` for no note) to `POST /me/connection-requests/{id}`.
 
 ## Changes by task
@@ -162,3 +162,9 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 - Sonnet (UI wiring across several files).
 - One fix round: the topics line now matches Figma through a shared `connectionrequests/SharedTopicsLine.kt` formatter (one/many strings, `SharedTopicsLineTest`).
 - Reviewer NOTE: `PeopleText.kt` still has its own `sharedTopicsLine` for the network cards ("N shared topics").
+
+### Task 17: Connection requests: ViewModel and key
+- `ConnectionRequestsKey` registered; new `connectionrequests/viewmodel/ConnectionRequestsUiState.kt` and `ConnectionRequestsViewModel.kt` (`viewModelOf`; `Clock` is bound in `PlatformModule`); `ConnectionRequestsViewModelTest` (11). Lint passes.
+- `RequestModel` carries topic names and `firstName`; `ReportModel(memberId, firstName, reason, sending)`. `Duration.toAge()` in `MemberProfileViewModel.kt` made internal for reuse.
+- Busy cards ignore a second tap; after a block the VM hides the card itself (local `hiddenIds`).
+- Sonnet from the start (heavy task).

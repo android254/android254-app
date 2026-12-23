@@ -421,7 +421,7 @@ private fun String.displayLink(): String = removePrefix("https://").removePrefix
 private const val MINUTES_PER_HOUR = 60
 private const val HOURS_PER_DAY = 24
 
-private fun Duration.toAge(): String {
+internal fun Duration.toAge(): String {
     val minutes = inWholeMinutes.coerceAtLeast(1)
     return when {
         minutes < MINUTES_PER_HOUR -> "${minutes}m"
