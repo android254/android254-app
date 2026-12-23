@@ -100,8 +100,6 @@ class FakeConnectionRepository(
                 },
         )
 
-    override suspend fun connect(memberId: MemberId): DomainResult<Connection> = conditions.call { connectToMember(memberId) }
-
     override fun observeNetwork(): Flow<DomainResult<Network>> =
         conditions.read(
             whenFailed = { DomainResult.Failure(it) },
@@ -159,22 +157,6 @@ class FakeConnectionRepository(
         }
         val owner = members.firstOrNull { it.id == ownerId } ?: return DomainResult.Failure(DomainError.NotFound)
         val connection = Connection(member = owner.summary(), connectedAt = CONNECTED_AT)
-        connectionList.update { it + connection }
-        return DomainResult.Success(connection)
-    }
-
-    private fun connectToMember(memberId: MemberId): DomainResult<Connection> {
-        val viewerId = session.signedInMemberId ?: return DomainResult.Failure(DomainError.Unauthorized)
-        if (memberId == viewerId) {
-            return DomainResult.Failure(
-                DomainError.Validation(field = "memberId", reason = "You cannot connect with yourself"),
-            )
-        }
-        val target = members.firstOrNull { it.id == memberId } ?: return DomainResult.Failure(DomainError.NotFound)
-        if (connectionList.value.any { it.member.id == memberId }) {
-            return DomainResult.Failure(DomainError.Conflict(reason = "You are already connected"))
-        }
-        val connection = Connection(member = target.summary(), connectedAt = CONNECTED_AT)
         connectionList.update { it + connection }
         return DomainResult.Success(connection)
     }

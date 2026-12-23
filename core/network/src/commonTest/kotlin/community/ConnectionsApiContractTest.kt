@@ -223,41 +223,6 @@ class ConnectionsApiContractTest {
         }
 
     @Test
-    fun `POST connections by member sends the idempotency key and no body, and decodes the connection`() =
-        runTest {
-            val sent = mutableListOf<HttpRequestData>()
-            val api =
-                KtorConnectionsApi(
-                    mockClient { request ->
-                        sent += request
-                        respondJson(CONNECTION_JSON, HttpStatusCode.Created)
-                    },
-                )
-
-            val result = api.connectToMember(memberId = "mem_01", idempotencyKey = "key-connect-2")
-
-            assertEquals(NetworkResult.Success(expectedConnection), result)
-            val request = sent.single()
-            assertEquals("POST", request.method.value)
-            assertEquals("/v1/me/connections/mem_01", request.url.encodedPath)
-            assertEquals("key-connect-2", request.headers["Idempotency-Key"])
-        }
-
-    @Test
-    fun `POST connections by member for a conflict gives Conflict`() =
-        runTest {
-            val api =
-                KtorConnectionsApi(
-                    mockClient { respondJson("""{"code":"CONFLICT"}""", HttpStatusCode.Conflict) },
-                )
-
-            assertEquals(
-                NetworkResult.Failure(NetworkError.Conflict(message = null)),
-                api.connectToMember(memberId = "mem_01", idempotencyKey = "key-connect-3"),
-            )
-        }
-
-    @Test
     fun `GET network sends the request and decodes the counts, members and links`() =
         runTest {
             val sent = mutableListOf<HttpRequestData>()

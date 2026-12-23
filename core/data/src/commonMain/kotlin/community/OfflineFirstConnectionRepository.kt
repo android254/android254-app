@@ -115,12 +115,6 @@ class OfflineFirstConnectionRepository(
         return connectWith { connectionsApi.connect(qrPayload, idempotencyKey) }
     }
 
-    /** Connects to [memberId] with the same rules as [connectByCode], under one idempotency key for every attempt. */
-    override suspend fun connect(memberId: MemberId): DomainResult<Connection> {
-        val idempotencyKey = Uuid.random().toString()
-        return connectWith { connectionsApi.connectToMember(memberId.value, idempotencyKey) }
-    }
-
     /** Emits the network once, read from the backend. Nothing is cached this phase. */
     override fun observeNetwork(): Flow<DomainResult<Network>> = flow { emit(connectionsApi.getNetwork().toDomainResult { it.toDomain() }) }
 

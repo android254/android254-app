@@ -2,30 +2,22 @@
 
 ## Summary
 
-- The API contract now describes connection requests (send with a note, withdraw, accept, ignore and undo), the two new connection states, block, unblock, report, and the connection request notification. The instant connect-by-ID endpoint is gone from the contract.
-- The database stores connection requests with an optional note: send, withdraw, accept, ignore and undo, a "wants to connect" notification for the recipient, and the received list with shared topics. A Quick connect scan still connects at once and clears any request between the two.
-- Blocking is in the database: a block removes any connection and request between the two, and from then on they don't see each other in the directory, suggestions, search, profiles, talks, network or requests, and can't connect, request or ask for mentorship.
-- Reports are stored in the database with the reason and the note of the latest request between the two; no app role can read them (organisers use SQL).
-- The API serves connection requests: send with a note, withdraw, accept, ignore, undo, and the received list; a member's connection state now reads Requested or Request received. The old instant connect-by-ID route is gone (404).
-- The API serves block, unblock, the blocked list and report.
-- The app's data layer can send, withdraw, accept, ignore and undo requests, block (which drops the cached connection and request) and report.
-- The "Connect with <name>" sheet is built (note with a 200 counter, Send failed with Try again); it isn't on a screen yet.
-- On a member's profile, Connect opens the "Connect with <name>" sheet with a note; sending shows "Request sent" with Undo and the button turns to Requested; a failed send keeps the note with Try again; tapping Requested offers Withdraw; a received request shows a card with Accept and Ignore (Ignore has Undo).
-- A Connection requests screen lists received requests with Accept ("You and <name> are now connected" with View), Ignore (with Undo), and a ⋮ menu to Report (reason sheet) or Block (confirm). It has empty, loading and error states and a "Sent requests · N pending" row. It opens from the People tab's banner.
-- On the People tab, a "N connection requests" banner shows when requests are waiting and opens Connection requests. Connect on a "People you should meet" card opens the same note sheet, and the card then reads Requested.
-- Shared UI: a dropdown Menu with an overflow (⋮) button, and a Requested state on the member suggestion card.
-- The app's domain layer knows about requests (Requested and Request received states), block, report and the connection request notification; nothing uses them on screen yet.
+- Connect on a member's profile now sends a request with an optional note (up to 200 characters). The button turns to Requested, "Request sent" has Undo, a failed send keeps the note, and Requested offers Withdraw.
+- The other member gets a "<name> wants to connect" notification. Their People tab shows a "N connection requests" banner that opens the new Connection requests screen. There they Accept ("You and <name> are now connected", with View) or Ignore privately (with Undo). The request also shows as a card on the sender's profile.
+- Connect on a "People you should meet" card opens the same note sheet. A Quick connect scan still connects at once and clears any request between the two members.
+- From a request's ⋮ menu, a member can Report (Spam, Harassment or abuse, Something else) or Block. A block removes any connection or request and hides the two members from each other everywhere. Unblock and the blocked list exist in the API; their screens wait for designs (#272), as does the sent-requests list (#271).
+- The backend serves all of this, and the instant connect-by-ID endpoint is gone from both the backend and the app.
 
 ## Needs your decision
 
 1. Sending a request replies `201` with the new connection state (a request is created). Suggested: keep `201`.
 2. The request notification's body is the note, or a default line when there's no note. Notification is titled "<name> wants to connect"; with no note its body reads "Open their profile to accept or ignore." Suggested: keep.
 3. A blocked member can still be invited to a talk panel by the member who blocked them, or the other way round (`invite_panelist` has no block check; it isn't in the spec's list). Suggested: add the check in a follow-up, since panels are opt-in anyway.
-4. The app holds the received requests in memory and nothing clears them on sign-out, so after switching accounts the next member could briefly see the previous member's requests. Suggested: clear them through `ViewerDataCleaner` as a fix round on Task 21.
+4. The app holds the received requests in memory and nothing clears them on sign-out, so after switching accounts the next member could briefly see the previous member's requests. Suggested: clear them through `ViewerDataCleaner` in a small follow-up fix before the PR.
 5. New copy: the suggestion card reads "Requested" after a request, and the ⋮ button is announced as "More options". The menu's width (112–280dp) is estimated from the Figma screenshot. Suggested: keep.
-6. The Connect sheet was built from the task text, not the Figma frames: check its Cancel/Send row placement and spacing against `2634:11630` and `2634:12059` in the previews. Suggested: look at `ConnectRequestSheet.kt` previews before Task 16 wires it in.
+6. The Connect sheet was built from the task text, not the Figma frames: check its Cancel/Send row placement and spacing against `2634:11630` and `2634:12059` in the previews. Suggested: look at the `ConnectRequestSheet.kt` previews.
 7. The profile's received-request card ("<first name> wants to connect · 2h") has no Figma frame we could open (`2634:11277` wasn't found), so its layout follows the task text. Report sheet copy: "Report <first name>", "Spam", "Harassment or abuse", "Something else", "Send report". Suggested: check the previews and the Figma link in #268.
-8. A request's age reads "5m", "2h" or "3d". A failed withdraw, accept or ignore needs a toast (copy comes in Task 16). Suggested: keep the format; "Something went wrong. Try again." for the toast (now built).
+8. A request's age reads "5m", "2h" or "3d". A failed withdraw, accept or ignore shows "Something went wrong. Try again." Suggested: keep.
 9. Profile details not in a Figma frame we opened: the Requested button's trailing icon is a down chevron; toast tones are Success for sent and connected, Info for ignored; the received-request card sits above the profile's other sections. Suggested: check against `2634:11901` on device.
 10. Copy not in Figma on the Connection requests screen: error "Couldn't load requests" / "Check your connection and try again."; block dialog "Block <first name>?" / "You won't see each other in People, and <first name> can't connect with you or send you requests."; toasts "Report sent. Thanks for telling us." and "<first name> blocked". The Sent requests row keeps Figma's chevron though it isn't tappable yet (#271). Suggested: approve, or send changes.
 11. "Request sent to <first name>" from a suggestion card has no Undo (the profile's does). R12 doesn't ask for one. Suggested: keep; withdraw from the profile.
@@ -36,18 +28,32 @@ None.
 
 ## Test it yourself
 
-Previews (Android Studio):
-- `feature/people/.../network/DeveloperNetworkContent.kt` and `ConnectionRequestsBannerPreview`. Expected: the lilac banner with avatar, "2 connection requests", "<name> and 1 other want to connect" and a chevron above the search field; "1 connection request" / "<name> wants to connect"; a requested suggestion card; the connect sheet over the list.
-- `feature/people/.../connectionrequests/ConnectionRequestsContent.kt` previews. Expected: two requests, one request (singular header), empty ("No requests right now" with the Sent row), error with Retry, loading, report sheet open, block dialog.
-0. `feature/people/.../profile/MemberProfileContent.kt` previews. Expected: Requested (outlined, clock, chevron), sheet open ("6 topics in common · Compose, Coroutines, KMP +3"), sheet failed, withdraw dialog ("Withdraw request?", Keep request / Withdraw), received request card.
-1. `core/ui/.../components/Menu.kt` → `MenuContentPreview`. Expected: two 48dp rows on a surfaceContainer panel, "Block Brian" in the error colour.
-2. `core/ui/.../components/MemberCard.kt` → the Requested sample (Achieng Otieno). Expected: "Requested" with a clock, disabled.
-3. `feature/people/.../connect/ConnectRequestSheet.kt` previews. Expected: empty (placeholder, 0/200), note added, sending (Send disabled), failed (error note, Try again), each in light, dark and 200%.
-4. `feature/people/.../connectionrequests/ConnectionRequestCard.kt` and `ReportMemberSheet.kt` previews. Expected: card with and without note, long name, profile variant, busy (buttons disabled); report sheet with no reason (Send disabled) and one picked.
+Setup: once the PR's staging deploy passes, install a staging debug build (`./gradlew :androidApp:installStagingDebug`) with demo mode off. Use two signed-in staging accounts, A and B, that aren't connected. Take screenshots in light and dark for the PR.
+
+1. As A, open B's profile and tap Connect. Expected: "Connect with <B>" sheet with the topics in common, a note field with a 0/200 counter, Cancel and Send request.
+2. Type a note and tap Send request. Expected: "Request sent to <B>" with Undo; the button reads Requested.
+3. Turn on airplane mode, withdraw (step 5), turn it back off, then tap Connect, type a note and send with airplane mode on. Expected: the sheet stays open with the note and "Couldn't send your request…", and Try again sends it once you're back online.
+4. As B, check notifications. Expected: "<A> wants to connect" with A's note; tapping it opens A's profile with the request card (note, Ignore, Accept).
+5. As A, tap Requested. Expected: "Withdraw request?" with Keep request and Withdraw. Withdraw returns the button to Connect, and B no longer sees the request. Send it again.
+6. As B, open People. Expected: the "1 connection request" banner with A's avatar; tapping it opens Connection requests with A's card, the "1 person wants to connect…" line and "Sent requests · N pending".
+7. As B, tap Ignore. Expected: the card goes and "Request from <A> ignored" shows with Undo; Undo brings it back. As A, the button still reads Requested after the ignore.
+8. As B, tap Accept. Expected: "You and <A> are now connected" with View, which opens A's profile showing Connected. As A, B's profile shows Connected.
+9. As A, tap Connect on a "People you should meet" card. Expected: the same note sheet; after sending, the card reads Requested and is disabled.
+10. As B, with no requests waiting, open Connection requests from a fresh request then clear it. Expected: "No requests right now" with the Quick connect hint.
+11. Have A send B a new request (disconnect first). As B, open the card's ⋮ menu and choose Report. Expected: a sheet with three reasons; Send report is enabled once one is picked and shows "Report sent. Thanks for telling us."
+12. From the ⋮ menu choose Block <A>. Expected: "Block <A>?" dialog; Block removes the card and shows "<A> blocked". A disappears from B's People, search and suggestions, and as A, B's profile can't be opened.
+
+Previews (Android Studio), each in light, dark and 200%:
+- `core/ui/.../components/Menu.kt` → `MenuContentPreview`: two 48dp rows, "Block Brian" in the error colour. `MemberCard.kt` → Requested sample: "Requested" with a clock, disabled.
+- `feature/people/.../connect/ConnectRequestSheet.kt`: empty, note added, sending, failed.
+- `feature/people/.../connectionrequests/ConnectionRequestCard.kt` and `ReportMemberSheet.kt`: card with and without note, long name, profile variant, busy; report sheet with no reason and one picked.
+- `feature/people/.../profile/MemberProfileContent.kt`: Requested, sheet open ("6 topics in common · Compose, Coroutines, KMP +3"), sheet failed, withdraw dialog, received request.
+- `feature/people/.../connectionrequests/ConnectionRequestsContent.kt`: two requests, one request, empty, error, loading, report sheet, block dialog.
+- `feature/people/.../network/DeveloperNetworkContent.kt` and `ConnectionRequestsBannerPreview`: banner (1 and 2 requests), requested suggestion card, connect sheet.
 
 ## Evidence
 
-Full check (backend): from `backend/`, `supabase db reset && supabase test db`, then `supabase functions serve` and `scripts/smoke.sh`.
+Full check: `./gradlew :core:network:testAndroidHostTest :core:data:testAndroidHostTest :core:testing:testAndroidHostTest :core:ui:testAndroidHostTest :feature:people:people-impl:testAndroidHostTest` and `scripts/lint.sh`; from `backend/`, `supabase db reset && supabase test db`, then `supabase functions serve` and `scripts/smoke.sh`. All pass (2026-12-23): pgTAP 16 files / 474, smoke 319, lint clean. iOS deferred.
 
 | Area | Where | What it covers |
 |---|---|---|
@@ -58,9 +64,9 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 | Android: domain | `./gradlew :core:domain:testAndroidHostTest` | Compiles with the new models; data and People still compile |
 | Android: network | `./gradlew :core:network:testAndroidHostTest` | `ConnectionRequestsContractTest` (9): paths, methods, note body (`{}` for no note), idempotency header, new state types, unknown type → not connected, 404 mapping; `SafetyContractTest` (4): block and report paths, report body, 409 → conflict |
 | Android: data | `./gradlew :core:data:testAndroidHostTest` | `ConnectionRequestRepositoryImplTest` (9): list mapping, ignore and restore, accept stores the connection, send states, error mapping; `NotificationMappersTest`: connection request type; `BlockRepositoryImplTest`: block clears the cached connection, report reason values, errors |
-| Android: fakes | `./gradlew :core:testing:testAndroidHostTest` | `FakeConnectionRequestRepositoryTest`: ignore, restore and accept change the emitted list |
-| Android: People | `./gradlew :feature:people:people-impl:testAndroidHostTest` (62) | `MemberProfileViewModelTest`: Connect opens the sheet, send success/failure, withdraw and Undo, received card, accept, ignore and Undo, guest sign-in; `SharedTopicsLineTest` (4); `DeveloperNetworkViewModelTest` (22): banner names the first requester, none at zero or on failure, suggestion Connect opens the sheet, send marks requested, failure keeps the note; `ConnectionRequestsViewModelTest` (11): list and sent count, empty, error and Retry, accept, ignore and Undo, report, block, failed accept;  Connect sheet, request card and report sheet compile with previews |
-| Android: core/ui | `./gradlew :core:ui:testAndroidHostTest` | Menu and MemberCard previews compile; previews not yet looked at |
+| Android: fakes | `./gradlew :core:testing:testAndroidHostTest` | `FakeConnectionRequestRepositoryTest`: ignore, restore and accept change the emitted list; `FakeConnectionRepositoryTest` counts now use connect by code |
+| Android: People | `./gradlew :feature:people:people-impl:testAndroidHostTest` (62) | `MemberProfileViewModelTest`: Connect opens the sheet, send success/failure, withdraw and Undo, received card, accept, ignore and Undo, guest sign-in; `SharedTopicsLineTest` (4); `DeveloperNetworkViewModelTest` (22): banner names the first requester, none at zero or on failure, suggestion Connect opens the sheet, send marks requested, failure keeps the note; `ConnectionRequestsViewModelTest` (11): list and sent count, empty, error and Retry, accept, ignore and Undo, report, block, failed accept; the sheet, card, screen and banner previews compile (not yet looked at) |
+| Android: core/ui | `./gradlew :core:ui:testAndroidHostTest` | Menu and MemberCard previews compile (not yet looked at) |
 | Contract | `docs/api/contract.md` | Request, block, unblock and report rows; `grep -n "connections/{memberId}\` |"` shows no `POST` row |
 
 ---
@@ -69,7 +75,9 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 
 ## Current state
 
-- Tasks 1–7 done: backend complete (pgTAP 474, smoke 319 pass), app data layer, fakes and core/ui Menu done. Connect sheet, request card and report sheet built. Profile shows requests; Connection requests screen and People banner done. Next: Task 21 (remove instant connect, full phase checks, Test it yourself). Then fix round for decision 4 if approved.
+- All 21 tasks done and committed on `feat/connection-requests` (not pushed since the plan). Full check passed: Android tests for network, data, testing, ui and people-impl, lint, pgTAP 474, smoke 319.
+- Next: the maintainer looks at the 11 points in "Needs your decision" (decision 4, clearing requests on sign-out, is a real bug worth a small fix), checks the previews, then `/donatello:phase-review`. The device check runs after the PR's staging deploy.
+- PR: one PR closing #268 and #269, stacked on phase 37's branch per the Track 3 plan; needs device screenshots in light and dark.
 - Known issues: this worktree has no `local.properties`; run Gradle with `ANDROID_HOME=$HOME/Library/Android/sdk`. `psql` isn't on PATH; run SQL through the Supabase db Docker container. iOS builds and tests deferred (Xcode uninstalled). Never boot an emulator or use adb without asking. `deno` isn't on PATH, so `deno fmt` isn't run. Send a JSON body (`{}` for no note) to `POST /me/connection-requests/{id}`.
 
 ## Changes by task
@@ -190,3 +198,10 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 - `DeveloperNetworkSections`: `ConnectionRequestsBanner` (local `primaryContainer` Row, one TalkBack node with a click label; `Android254Card` has no colour parameter), above the search field; suggestion cards pass `requested`. `DeveloperNetworkContent`: connect sheet in Material `ModalBottomSheet`. `DeveloperNetworkRoute`: pushes `ConnectionRequestsKey`, toasts for sent and connected. Plural-aware banner strings. Previews added. Lint passes.
 - Sonnet (UI wiring).
 - Reviewer NOTE: the sheet's first name uses `substringBefore(' ')`, the VM `firstWord`; differs only on odd whitespace.
+
+### Task 21: Remove instant connect and run the phase checks
+- Removed `ConnectionRepository.connect(memberId)` and `ConnectionsApi.connectToMember` with their Ktor and offline-first implementations, fakes and tests; `FakeConnectionRepositoryTest` network-count tests use `connectByCode`. The QR `connect(code, idempotencyKey)` path is intact.
+- Full check passed: five Android modules, lint, pgTAP 474, smoke 319; grep for `connectToMember`/`connections.connect(` empty.
+- "Test it yourself" written by the coordinator from the spec (the implementer's draft put Report/Block on the profile instead of the request card).
+- Sonnet (many files plus the full check).
+- Reviewer NOTE: docs may still mention `connect(memberId)`; no `.kt` references remain.

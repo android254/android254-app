@@ -76,19 +76,6 @@ interface ConnectionRepository {
     suspend fun resetMyCode(): DomainResult<String>
 
     /**
-     * Connects the viewer to a member from their profile or the directory, without a code.
-     *
-     * Returns: `Success` with the new connection. `Failure` with `NotFound` (no such member), `Validation` (the
-     * viewer's own ID), `Conflict` (already connected), `Unauthorized` or `Network`. After it succeeds,
-     * [observeConnectionState] emits `Connected` for [memberId].
-     *
-     * Guest: `Failure(Unauthorized)`.
-     *
-     * @param memberId the member to connect with.
-     */
-    suspend fun connect(memberId: MemberId): DomainResult<Connection>
-
-    /**
      * The viewer's developer network: counts, connections and the links between them.
      *
      * Emits: the fresh network from the backend. It is not cached or paged, since it is read whole to draw the map.
