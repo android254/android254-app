@@ -135,22 +135,22 @@ backend/supabase/functions/_shared/people.ts (edit), backend/scripts/smoke.sh (e
 backend/supabase/tests/mentorship_test.sql (new), backend/README.md (edit)
 **Pattern:** migrations/20261221130000_connections.sql (RLS, grants, cascade, error codes)
 
-- [ ] Add `public.member_talks(p_member_id uuid)`, `security invoker`, returning `session_id`, `event_id`, `title`,
+- [x] Add `public.member_talks(p_member_id uuid)`, `security invoker`, returning `session_id`, `event_id`, `title`,
       `event_title`, `starts_at` and `minutes` for each session where a `speakers` row with that `member_id` speaks,
       ordered by `starts_at` desc. Grant `execute` to `authenticated`.
-- [ ] Create `mentorship_requests(mentee_id uuid references members on delete cascade, mentor_id uuid references members
+- [x] Create `mentorship_requests(mentee_id uuid references members on delete cascade, mentor_id uuid references members
       on delete cascade, created_at timestamptz default now(), primary key (mentee_id, mentor_id),
       check (mentee_id <> mentor_id))`. RLS: a member selects rows where they are mentee or mentor. Grant `select` to
       `authenticated`; no direct insert.
-- [ ] Add `public.request_mentorship(p_mentor_id uuid)`, `security definer`, `set search_path = ''`: raises `P0002`
+- [x] Add `public.request_mentorship(p_mentor_id uuid)`, `security definer`, `set search_path = ''`: raises `P0002`
       (not found) for an unknown member, `AN422` when the mentor is the caller or doesn't accept mentees, `23505` when
       the pair exists; otherwise inserts the row. Grant `execute` to `authenticated` only.
-- [ ] pgTAP in `mentorship_test.sql`: `member_talks` returns a speaker member's sessions newest first and nothing for a
+- [x] pgTAP in `mentorship_test.sql`: `member_talks` returns a speaker member's sessions newest first and nothing for a
       non-speaker; each `request_mentorship` error; a successful request is readable by both members and not by a
       third; the grants; deleting either member removes the row.
-- [ ] `backend/README.md`: add `mentorship_requests` to the tables list.
-- [ ] Check: `supabase db reset && supabase test db` passes.
-- [ ] Commit: `✨ feat(backend): member talks and mentorship requests in the database`
+- [x] `backend/README.md`: add `mentorship_requests` to the tables list.
+- [x] Check: `supabase db reset && supabase test db` passes.
+- [x] Commit: `✨ feat(backend): member talks and mentorship requests in the database`
 
 ### Task 7: Member talks and mentorship: endpoints
 **Serves:** R6, R7, R8
