@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,7 +46,10 @@ fun ConnectRequestSheetContent(
         closeContentDescription = stringResource(Android254Strings.TopBarClose),
         modifier = modifier,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(spacing.stackGap)) {
+        Column(
+            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(spacing.stackGap),
+        ) {
             if (sharedTopicsLine != null) {
                 Text(
                     text = sharedTopicsLine,
@@ -73,25 +79,28 @@ fun ConnectRequestSheetContent(
                     tone = InlineNoteTone.Error,
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.space8)) {
-                Button(
-                    text = stringResource(Android254Strings.PeopleConnectCancel),
-                    onClick = onCancel,
-                    style = ButtonStyle.Outlined,
-                    modifier = Modifier.weight(1f),
-                )
-                Button(
-                    text =
-                        if (failed) {
-                            stringResource(Android254Strings.PeopleTryAgain)
-                        } else {
-                            stringResource(Android254Strings.PeopleConnectSend)
-                        },
-                    onClick = onSend,
-                    enabled = !sending,
-                    modifier = Modifier.weight(1f),
-                )
-            }
+        }
+        Row(
+            Modifier.padding(top = spacing.stackGap),
+            horizontalArrangement = Arrangement.spacedBy(spacing.space8),
+        ) {
+            Button(
+                text = stringResource(Android254Strings.PeopleConnectCancel),
+                onClick = onCancel,
+                style = ButtonStyle.Outlined,
+                modifier = Modifier.weight(1f),
+            )
+            Button(
+                text =
+                    if (failed) {
+                        stringResource(Android254Strings.PeopleTryAgain)
+                    } else {
+                        stringResource(Android254Strings.PeopleConnectSend)
+                    },
+                onClick = onSend,
+                enabled = !sending,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }

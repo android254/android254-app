@@ -1320,7 +1320,7 @@ The body of a bottom sheet (Figma BottomSheet, `70:279`), in `components/BottomS
 
 - **Use when** a sheet needs a header, a body and up to two actions. `BottomSheetContent` is stateless, so previews render it without the modal.
 - **Don't use when** the sheet's content is the whole screen. Use a screen. Don't put a Material drag handle on the modal, because the content draws its own.
-- **Title:** pass a `title` for most sheets. A `null` title shows only the close button, for content that brings its own heading (such as a celebration). The title is a heading, single-line, and truncates with an ellipsis.
+- **Title:** pass a `title` for most sheets. A `null` title shows only the close button, for content that brings its own heading (such as a celebration). The title is a heading and wraps onto more lines at large text sizes, as in Figma (`2636:13045`).
 - **Actions:** `primaryAction` is a `Button(style = Filled)` and `secondaryAction` an outlined `Button` to its left, both sharing the row equally. A secondary action shows only with a primary (`bottomSheetActionCount`: 0, 1 or 2).
 - **Close:** `onClose` runs from the close `IconButton`, and `closeContentDescription` names it for TalkBack.
 - The sheet hugs its content. Callers with long content should put a scrolling column in the content slot.
