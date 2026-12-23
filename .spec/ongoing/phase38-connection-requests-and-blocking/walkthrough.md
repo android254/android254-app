@@ -32,7 +32,7 @@ Setup: once the PR's staging deploy passes, install a staging debug build (`./gr
 
 1. As A, open B's profile and tap Connect. Expected: "Connect with <B>" sheet with the topics in common, a note field with a 0/200 counter, Cancel and Send request.
 2. Type a note and tap Send request. Expected: "Request sent to <B>" with Undo; the button reads Requested.
-3. Turn on airplane mode, withdraw (step 5), turn it back off, then tap Connect, type a note and send with airplane mode on. Expected: the sheet stays open with the note and "Couldn't send your request…", and Try again sends it once you're back online.
+3. As A, on another member's profile, turn on airplane mode, tap Connect, type a note and tap Send request. Expected: the sheet stays open with the note and "Couldn't send your request…"; with airplane mode off, Try again sends it.
 4. As B, check notifications. Expected: "<A> wants to connect" with A's note; tapping it opens A's profile with the request card (note, Ignore, Accept).
 5. As A, tap Requested. Expected: "Withdraw request?" with Keep request and Withdraw. Withdraw returns the button to Connect, and B no longer sees the request. Send it again.
 6. As B, open People. Expected: the "1 connection request" banner with A's avatar; tapping it opens Connection requests with A's card, the "1 person wants to connect…" line and "Sent requests · N pending".
