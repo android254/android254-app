@@ -24,6 +24,8 @@ import ke.kotlinke.android254.core.data.onboarding.OnboardingRepositoryImpl
 import ke.kotlinke.android254.core.data.people.OfflineFirstChapterRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstMemberRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstTopicRepository
+import ke.kotlinke.android254.core.data.safety.BlockRepositoryImpl
+import ke.kotlinke.android254.core.data.safety.ReportRepositoryImpl
 import ke.kotlinke.android254.core.data.sync.ResendRunner
 import ke.kotlinke.android254.core.data.sync.Resendable
 import ke.kotlinke.android254.core.data.talks.OfflineFirstTalkSubmissionRepository
@@ -38,6 +40,8 @@ import ke.kotlinke.android254.core.domain.notifications.NotificationSettingsRepo
 import ke.kotlinke.android254.core.domain.notifications.NotificationTargetParser
 import ke.kotlinke.android254.core.domain.notifications.PushTokenRegistrar
 import ke.kotlinke.android254.core.domain.onboarding.OnboardingRepository
+import ke.kotlinke.android254.core.domain.safety.BlockRepository
+import ke.kotlinke.android254.core.domain.safety.ReportRepository
 import ke.kotlinke.android254.core.domain.theme.ThemeRepository
 import ke.kotlinke.android254.core.network.auth.TokenStore
 import ke.kotlinke.android254.core.network.di.networkModule
@@ -78,6 +82,8 @@ val dataModule: Module =
         singleOf(::ThemeRepositoryImpl) { bind<ThemeRepository>() }
         singleOf(::MemberActivityRepositoryImpl) { bind<MemberActivityRepository>() }
         singleOf(::ConnectionRequestRepositoryImpl) { bind<ConnectionRequestRepository>() }
+        singleOf(::BlockRepositoryImpl) { bind<BlockRepository>() }
+        singleOf(::ReportRepositoryImpl) { bind<ReportRepository>() }
         singleOf(::OfflineFirstEventRepository)
         singleOf(::OfflineFirstRsvpRepository)
         singleOf(::NetworkCheckInRepository)

@@ -152,11 +152,11 @@ Heavy task: run the implementer on Sonnet.
 
 Heavy task: run the implementer on Sonnet.
 
-- [ ] `BlockRepositoryImpl.block`: on success deletes the member's cached connection (`ConnectionDao.delete`) and asks `ConnectionRequestRepository` to drop their request; `ReportRepositoryImpl.report` maps the reason to `SPAM`/`HARASSMENT`/`OTHER`. Koin with `singleOf`.
-- [ ] Fakes, using `conditions.call` like `FakeConnectionRepository`: `FakeConnectionRequestRepository` holds a `ConnectionRequestsDomain`, applies each action to it, and exposes `sent: List<Pair<MemberId, String?>>`, `blocked`, `reported` lists for assertions where the call is the result. `FakeConnectionRepository` can be seeded with `RequestSent`/`RequestReceived` states.
-- [ ] Tests: block removes the cached connection (observe state → `NotConnected`); the fake's ignore/restore/accept change what `observeRequests` emits.
-- [ ] Check: `./gradlew :core:data:testAndroidHostTest :core:testing:testAndroidHostTest`.
-- [ ] Commit: `feat(data): block and report repositories, request fakes`
+- [x] `BlockRepositoryImpl.block`: on success deletes the member's cached connection (`ConnectionDao.delete`) and asks `ConnectionRequestRepository` to drop their request; `ReportRepositoryImpl.report` maps the reason to `SPAM`/`HARASSMENT`/`OTHER`. Koin with `singleOf`.
+- [x] Fakes, using `conditions.call` like `FakeConnectionRepository`: `FakeConnectionRequestRepository` holds a `ConnectionRequestsDomain`, applies each action to it, and exposes `sent: List<Pair<MemberId, String?>>`, `blocked`, `reported` lists for assertions where the call is the result. `FakeConnectionRepository` can be seeded with `RequestSent`/`RequestReceived` states.
+- [x] Tests: block removes the cached connection (observe state → `NotConnected`); the fake's ignore/restore/accept change what `observeRequests` emits.
+- [x] Check: `./gradlew :core:data:testAndroidHostTest :core:testing:testAndroidHostTest`.
+- [x] Commit: `feat(data): block and report repositories, request fakes`
 
 ### Task 12: core/ui: Menu and MemberCard Requested
 **Serves:** R11, R12, NF1

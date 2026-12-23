@@ -42,6 +42,8 @@ import kotlin.time.Instant
  * @param conditions the conditions the reads and writes honour. Defaults to a fast, healthy, online server.
  * @param links the pairs of members who know each other. Defaults to [Fixtures.networkLinks]. The network keeps only
  * the pairs whose ends are both connections.
+ * @param requestStates the `RequestSent` or `RequestReceived` state to report for members who are not connections.
+ * Defaults to none, so such members read `NotConnected`.
  */
 class FakeConnectionRepository(
     private val session: FakeSession,
@@ -50,6 +52,7 @@ class FakeConnectionRepository(
     memberCodes: Map<MemberId, String> = Fixtures.memberCodes,
     private val conditions: FakeConditions = FakeConditions(),
     private val links: List<NetworkLink> = Fixtures.networkLinks,
+    private val requestStates: Map<MemberId, ConnectionState> = emptyMap(),
 ) : ConnectionRepository {
     private val connectionList = MutableStateFlow(connections)
     private val codes = MutableStateFlow(memberCodes)
@@ -89,6 +92,7 @@ class FakeConnectionRepository(
                             val connection = all.firstOrNull { it.member.id == memberId }
                             DomainResult.Success(
                                 connection?.let { ConnectionState.Connected(since = it.connectedAt) }
+                                    ?: requestStates[memberId]
                                     ?: ConnectionState.NotConnected,
                             )
                         }

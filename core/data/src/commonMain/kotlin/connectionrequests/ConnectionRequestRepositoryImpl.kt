@@ -115,6 +115,14 @@ internal class ConnectionRequestRepositoryImpl(
         return result
     }
 
+    internal suspend fun dropRequestsWith(memberId: MemberId) {
+        ignored.update { it - memberId }
+        removeReceived(memberId)
+        if (requests.value != null) {
+            fetch()
+        }
+    }
+
     private suspend fun fetch(): DomainResult<ConnectionRequestsDomain> =
         getConnectionRequests()
             .toDomainResult { it.toDomain() }

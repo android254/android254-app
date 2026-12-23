@@ -8,6 +8,7 @@
 - Reports are stored in the database with the reason and the note of the latest request between the two; no app role can read them (organisers use SQL).
 - The API serves connection requests: send with a note, withdraw, accept, ignore, undo, and the received list; a member's connection state now reads Requested or Request received. The old instant connect-by-ID route is gone (404).
 - The API serves block, unblock, the blocked list and report.
+- The app's data layer can send, withdraw, accept, ignore and undo requests, block (which drops the cached connection and request) and report.
 - The app's domain layer knows about requests (Requested and Request received states), block, report and the connection request notification; nothing uses them on screen yet.
 
 ## Needs your decision
@@ -37,7 +38,8 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 | Edge functions | `backend/scripts/smoke.sh` | 319 checks pass: block hides the member from profile, talks, search, directory and suggestions, requests to a blocker 404, unblock restores, report 201 and 422s; each request route and its errors, ignore/restore/withdraw seen from both accounts, reverse request connects, guest 401s, old `POST /me/connections/{id}` → 404 |
 | Android: domain | `./gradlew :core:domain:testAndroidHostTest` | Compiles with the new models; data and People still compile |
 | Android: network | `./gradlew :core:network:testAndroidHostTest` | `ConnectionRequestsContractTest` (9): paths, methods, note body (`{}` for no note), idempotency header, new state types, unknown type → not connected, 404 mapping; `SafetyContractTest` (4): block and report paths, report body, 409 → conflict |
-| Android: data | `./gradlew :core:data:testAndroidHostTest` | `ConnectionRequestRepositoryImplTest` (9): list mapping, ignore and restore, accept stores the connection, send states, error mapping; `NotificationMappersTest`: connection request type |
+| Android: data | `./gradlew :core:data:testAndroidHostTest` | `ConnectionRequestRepositoryImplTest` (9): list mapping, ignore and restore, accept stores the connection, send states, error mapping; `NotificationMappersTest`: connection request type; `BlockRepositoryImplTest`: block clears the cached connection, report reason values, errors |
+| Android: fakes | `./gradlew :core:testing:testAndroidHostTest` | `FakeConnectionRequestRepositoryTest`: ignore, restore and accept change the emitted list |
 | Contract | `docs/api/contract.md` | Request, block, unblock and report rows; `grep -n "connections/{memberId}\` |"` shows no `POST` row |
 
 ---
@@ -46,7 +48,7 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 
 ## Current state
 
-- Tasks 1–7 done: backend complete (pgTAP 474, smoke 319 pass), domain, network and the request repository in. Next: Task 11 (data and fakes: block, report, requests, Sonnet).
+- Tasks 1–7 done: backend complete (pgTAP 474, smoke 319 pass), app data layer and fakes done. Next: Task 12 (core/ui: Menu and MemberCard Requested).
 - Known issues: this worktree has no `local.properties`; run Gradle with `ANDROID_HOME=$HOME/Library/Android/sdk`. `psql` isn't on PATH; run SQL through the Supabase db Docker container. iOS builds and tests deferred (Xcode uninstalled). Never boot an emulator or use adb without asking. `deno` isn't on PATH, so `deno fmt` isn't run. Send a JSON body (`{}` for no note) to `POST /me/connection-requests/{id}`.
 
 ## Changes by task
@@ -106,3 +108,9 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 - Request members are mapped without chapter or topic lookups. `send` and `withdraw` adjust `sentCount`; `ignore` holds the request so `restore` can put it back (refetch if not held); `accept` stores member and summary before `insertAtTop`. A failed fetch emits `Failure` and completes; collecting again retries.
 - Sonnet from the start (heavy task).
 - Reviewer NOTE: the in-memory requests aren't cleared on sign-out (decision 4).
+
+### Task 11: Data and fakes: block, report, requests
+- New `safety/BlockRepositoryImpl.kt`, `safety/ReportRepositoryImpl.kt`, `BlockRepositoryImplTest`; `ConnectionRequestRepositoryImpl` gains `internal dropRequestsWith(memberId)` (removes then refetches), which `BlockRepositoryImpl` calls on the concrete class. Koin. Lint passes.
+- Fakes: `FakeConnectionRequestRepository` (`sent`), `FakeBlockRepository` (`blocked`), `FakeReportRepository` (`reported`) — split by owner rather than all on the request fake as the task text said; `FakeConnectionRepository` gains `requestStates` for seeding request states.
+- Sonnet from the start (heavy task).
+- Reviewer NOTEs: no test that block drops the request; `FakeBlockRepository` doesn't touch the other fakes.
