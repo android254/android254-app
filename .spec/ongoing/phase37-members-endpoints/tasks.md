@@ -94,21 +94,21 @@ backend/supabase/tests/people_test.sql (edit), backend/scripts/smoke.sh (edit)
 backend/supabase/tests/member_directory_test.sql (new)
 **Pattern:** `search_members` in migrations/20261215120000_custom_topics_and_profile_fields.sql
 
-- [ ] Add `public.member_directory(p_query text, p_tag text, p_open_to_work boolean, p_offset int, p_limit int)`,
+- [x] Add `public.member_directory(p_query text, p_tag text, p_open_to_work boolean, p_offset int, p_limit int)`,
       `security invoker`, returning member IDs with their shared-topic count with `auth.uid()`. It leaves out the
       caller and members with `show_in_network` false; `p_query` (null or empty for none) matches `display_name`,
       `github_handle`, `headline` or a topic name with `ilike`; `p_tag` keeps `speaker` (`member_is_speaker`),
       `mentor` (`accepts_mentees`) or `collaborate` (`open_to_collaborate`), and any other non-null tag returns no rows;
       `p_open_to_work` true keeps `open_to_work`. Order: shared topics desc, `display_name`, `id`.
-- [ ] Add `public.suggested_members(p_limit int default 10)`, `security invoker`: same exclusions plus members connected
+- [x] Add `public.suggested_members(p_limit int default 10)`, `security invoker`: same exclusions plus members connected
       to the caller (either side of `connections`), same order, at most `p_limit` (capped at 10).
-- [ ] Grant `execute` on both to `authenticated` only. Revoke from `anon` and `public`.
-- [ ] pgTAP in `member_directory_test.sql`, with its own members: the caller is never listed; a `show_in_network`
+- [x] Grant `execute` on both to `authenticated` only. Revoke from `anon` and `public`.
+- [x] pgTAP in `member_directory_test.sql`, with its own members: the caller is never listed; a `show_in_network`
       false member is hidden; each filter (`q` by name, by handle, by topic name; each tag; an unknown tag; open to
       work) returns the expected IDs; the order follows shared topics then name; offset and limit page correctly;
       suggestions leave out a connected member and return at most 10; `anon` can't execute either function.
-- [ ] Check: `supabase db reset && supabase test db` passes.
-- [ ] Commit: `✨ feat(backend): member directory and suggestions in the database`
+- [x] Check: `supabase db reset && supabase test db` passes.
+- [x] Commit: `✨ feat(backend): member directory and suggestions in the database`
 
 ### Task 5: Directory and suggestions: endpoints
 **Serves:** R4, R5, R8
