@@ -10,7 +10,7 @@
 
 ## Needs your decision
 
-Nothing open. Settled 2026-12-23: every line of copy not in Figma is approved as built (block dialog, report sheet and toast, load error, failure toast, request notification). Handled without a decision: keep the `201` send reply, "5m/2h/3d" ages, "Requested" and "More options", the toast tones, and no Undo on a suggestion card. Being fixed: clear requests on sign-out, a block check on panel invites, and previews compared with Figma.
+Nothing open. Settled 2026-12-23: every line of copy not in Figma is approved as built (block dialog, report sheet and toast, load error, failure toast, request notification). Handled without a decision: keep the `201` send reply, "5m/2h/3d" ages, "Requested" and "More options", the toast tones, and no Undo on a suggestion card. Fixed: held requests are cleared on sign-out (including a fetch still in flight), and a block now covers talk panels (no invites either way, the error looks like an unknown member, pending invites are deleted). Next: previews compared with Figma.
 
 ## Deviations from spec
 
@@ -68,6 +68,7 @@ Full check: `./gradlew :core:network:testAndroidHostTest :core:data:testAndroidH
 - All 21 tasks done and committed on `feat/connection-requests` (not pushed since the plan). Full check passed: Android tests for network, data, testing, ui and people-impl, lint, pgTAP 474, smoke 319.
 - Next: the maintainer looks at the 11 points in "Needs your decision" (decision 4, clearing requests on sign-out, is a real bug worth a small fix), checks the previews, then `/donatello:phase-review`. The device check runs after the PR's staging deploy.
 - PR: one PR closing #268 and #269, stacked on phase 37's branch per the Track 3 plan; needs device screenshots in light and dark.
+- Follow-ups after Task 21 committed: sign-out clear (`ViewerDataCleaner` → `ConnectionRequestRepositoryImpl.clearHeldRequests`, generation counter drops in-flight fetches) and migration `20261223180000_panel_invite_blocks.sql` (pgTAP 490). Design decisions handed to Designer Desi.
 - Known issues: this worktree has no `local.properties`; run Gradle with `ANDROID_HOME=$HOME/Library/Android/sdk`. `psql` isn't on PATH; run SQL through the Supabase db Docker container. iOS builds and tests deferred (Xcode uninstalled). Never boot an emulator or use adb without asking. `deno` isn't on PATH, so `deno fmt` isn't run. Send a JSON body (`{}` for no note) to `POST /me/connection-requests/{id}`.
 
 ## Changes by task
