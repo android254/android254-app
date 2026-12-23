@@ -382,6 +382,7 @@ object Android254Strings {
     val PeopleToastRequestSent: StringResource get() = Res.string.people_toast_request_sent
     val PeopleToastNowConnected: StringResource get() = Res.string.people_toast_now_connected
     val PeopleToastRequestIgnored: StringResource get() = Res.string.people_toast_request_ignored
+    val PeopleToastRequestWithdrawn: StringResource get() = Res.string.people_toast_request_withdrawn
     val PeopleToastUndo: StringResource get() = Res.string.people_toast_undo
     val PeopleToastSomethingWrong: StringResource get() = Res.string.people_toast_something_wrong
     val PeopleWithdrawTitle: StringResource get() = Res.string.people_withdraw_title

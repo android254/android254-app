@@ -383,6 +383,7 @@
     <string name="people_toast_request_sent">Request sent to %1$s</string>
     <string name="people_toast_now_connected">You and %1$s are now connected</string>
     <string name="people_toast_request_ignored">Request from %1$s ignored</string>
+    <string name="people_toast_request_withdrawn">Request to %1$s withdrawn</string>
     <string name="people_toast_undo">Undo</string>
     <string name="people_toast_something_wrong">Something went wrong. Try again.</string>
     <string name="people_withdraw_title">Withdraw request?</string>

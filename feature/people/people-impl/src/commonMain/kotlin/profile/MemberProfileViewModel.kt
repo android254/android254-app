@@ -277,6 +277,7 @@ class MemberProfileViewModel(
         if (busy.value) {
             return
         }
+        val firstName = loaded()?.name?.firstWord().orEmpty()
         viewModelScope.launch {
             busy.value = true
             connectionRequests
@@ -284,6 +285,7 @@ class MemberProfileViewModel(
                 .onSuccess {
                     requestUi.update { it.copy(override = ConnectionState.NotConnected) }
                     analytics.track("connection_request_withdrawn", mapOf(MEMBER_ID to memberId.value))
+                    sendEffect(MemberProfileEffect.RequestWithdrawn(firstName))
                 }.onFailure { sendEffect(MemberProfileEffect.RequestActionFailed) }
             busy.value = false
         }

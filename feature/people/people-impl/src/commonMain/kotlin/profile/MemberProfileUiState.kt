@@ -162,6 +162,10 @@ sealed interface MemberProfileEffect {
         val firstName: String,
     ) : MemberProfileEffect
 
+    data class RequestWithdrawn(
+        val firstName: String,
+    ) : MemberProfileEffect
+
     data object RequestActionFailed : MemberProfileEffect
 
     /** "Mentorship requested". */

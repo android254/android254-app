@@ -37,6 +37,7 @@ internal fun MemberProfileRoute(memberId: String) {
     val requestSent = stringResource(Android254Strings.PeopleToastRequestSent, NAME_TOKEN)
     val nowConnected = stringResource(Android254Strings.PeopleToastNowConnected, NAME_TOKEN)
     val requestIgnored = stringResource(Android254Strings.PeopleToastRequestIgnored, NAME_TOKEN)
+    val requestWithdrawn = stringResource(Android254Strings.PeopleToastRequestWithdrawn, NAME_TOKEN)
     val undo = stringResource(Android254Strings.PeopleToastUndo)
     val somethingWrong = stringResource(Android254Strings.PeopleToastSomethingWrong)
     val removeFailed = stringResource(Android254Strings.PeopleToastRemoveFailed)
@@ -99,6 +100,10 @@ internal fun MemberProfileRoute(memberId: String) {
                         onAction = { viewModel.onEvent(MemberProfileEvent.UndoIgnore) },
                     ),
                 )
+            }
+
+            is MemberProfileEffect.RequestWithdrawn -> {
+                toasts.show(ToastMessage(requestWithdrawn.replace(NAME_TOKEN, effect.firstName), ToastTone.Success))
             }
 
             MemberProfileEffect.RequestActionFailed -> {

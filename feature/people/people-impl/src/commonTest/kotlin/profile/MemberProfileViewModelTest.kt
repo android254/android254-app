@@ -200,6 +200,20 @@ class MemberProfileViewModelTest {
         }
 
     @Test
+    fun `withdrawing the request says so`() =
+        runTest {
+            val viewModel = viewModel(Fixtures.kevin)
+            viewModel.onEvent(MemberProfileEvent.Connect)
+            viewModel.onEvent(MemberProfileEvent.SendRequest)
+            assertEquals(MemberProfileEffect.RequestSent("Kevin"), viewModel.effects.flow.first())
+            viewModel.onEvent(MemberProfileEvent.RequestedTapped)
+
+            viewModel.onEvent(MemberProfileEvent.ConfirmWithdraw)
+
+            assertEquals(MemberProfileEffect.RequestWithdrawn("Kevin"), viewModel.effects.flow.first())
+        }
+
+    @Test
     fun `a received request shows the card with its note and age`() =
         runTest {
             val viewModel = viewModel(Fixtures.kevin, received = receivedFromKevin)
