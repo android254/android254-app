@@ -114,11 +114,11 @@ Heavy task: run the implementer on Sonnet.
 
 Heavy task: run the implementer on Sonnet.
 
-- [ ] DTOs: `ConnectionRequestDto(member: MemberDto, note, sentAt, sharedTopics)`, `ConnectionRequestsDto(received, sentCount)`, `SendConnectionRequestBodyDto(note)`. `ConnectionStateDto` gains `RequestSent` (`REQUEST_SENT`) and `RequestReceived` (`REQUEST_RECEIVED`), and decodes an unknown type as `NotConnected` (a polymorphic default in `NetworkJson.kt`, like `NotificationTargetDto`).
-- [ ] `fun interface GetConnectionRequests`, `fun interface SendConnectionRequest(memberId, note, idempotencyKey): NetworkResult<ConnectionStateDto>`, and `interface AnswerConnectionRequest` with `withdraw`, `accept` (→ `ConnectionDto`), `ignore`, `restore` (→ `NetworkResult<Unit>`), each an `internal class …Impl` on `BackendClient`; register with `singleOf(::XImpl) { bind<X>() }`.
-- [ ] Contract tests with the contract's JSON examples as fixtures: each path and method, the note body, the idempotency header, the new state types and an unknown type decoding as `NotConnected`, and a 404 → `NetworkError` mapping.
-- [ ] Check: `./gradlew :core:network:testAndroidHostTest`.
-- [ ] Commit: `feat(network): connection request calls`
+- [x] DTOs: `ConnectionRequestDto(member: MemberDto, note, sentAt, sharedTopics)`, `ConnectionRequestsDto(received, sentCount)`, `SendConnectionRequestBodyDto(note)`. `ConnectionStateDto` gains `RequestSent` (`REQUEST_SENT`) and `RequestReceived` (`REQUEST_RECEIVED`), and decodes an unknown type as `NotConnected` (a polymorphic default in `NetworkJson.kt`, like `NotificationTargetDto`).
+- [x] `fun interface GetConnectionRequests`, `fun interface SendConnectionRequest(memberId, note, idempotencyKey): NetworkResult<ConnectionStateDto>`, and `interface AnswerConnectionRequest` with `withdraw`, `accept` (→ `ConnectionDto`), `ignore`, `restore` (→ `NetworkResult<Unit>`), each an `internal class …Impl` on `BackendClient`; register with `singleOf(::XImpl) { bind<X>() }`.
+- [x] Contract tests with the contract's JSON examples as fixtures: each path and method, the note body, the idempotency header, the new state types and an unknown type decoding as `NotConnected`, and a 404 → `NetworkError` mapping.
+- [x] Check: `./gradlew :core:network:testAndroidHostTest`.
+- [x] Commit: `feat(network): connection request calls`
 
 ### Task 9: Network: block, report and the notification type
 **Serves:** R8, R13
