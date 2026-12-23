@@ -395,6 +395,25 @@
     <string name="people_report_reason_other">Something else</string>
     <string name="people_report_send">Send report</string>
     <string name="people_report_cancel">Cancel</string>
+    <string name="people_requests_title">Connection requests</string>
+    <plurals name="people_requests_header">
+        <item quantity="one">%1$d person wants to connect. Ignoring is private: they won’t be told.</item>
+        <item quantity="other">%1$d people want to connect. Ignoring is private: they won’t be told.</item>
+    </plurals>
+    <string name="people_requests_sent_title">Sent requests</string>
+    <string name="people_requests_sent_pending">%1$d pending</string>
+    <string name="people_requests_empty_title">No requests right now</string>
+    <string name="people_requests_empty_body">When someone asks to connect, you’ll see it here. You can also meet people at the next meetup with Quick connect.</string>
+    <string name="people_requests_error_title">Couldn’t load requests</string>
+    <string name="people_requests_error_body">Check your connection and try again.</string>
+    <string name="people_requests_try_again">Try again</string>
+    <string name="people_block_title">Block %1$s?</string>
+    <string name="people_block_body">You won’t see each other in People, and %1$s can’t connect with you or send you requests.</string>
+    <string name="people_block_confirm">Block</string>
+    <string name="people_block_cancel">Cancel</string>
+    <string name="people_toast_view">View</string>
+    <string name="people_toast_report_sent">Report sent. Thanks for telling us.</string>
+    <string name="people_toast_blocked">%1$s blocked</string>
     <string name="people_talk_minutes">{count} min</string>
     <string name="jobs_label">Jobs</string>
     <string name="jobs_detail_placeholder_title">Pick a role</string>

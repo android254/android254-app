@@ -249,12 +249,12 @@ Heavy task: run the implementer on Sonnet.
 
 Figma: `2635:11039` (default), `2635:11191` (accepted), `2636:12949` (ignored), `2635:11246` (empty), `2636:12969` (menu).
 
-- [ ] `ConnectionRequestsContent(state, onEvent)` on `Android254Scaffold` with a back `TopBar` "Connection requests": the header line ("<n> people want to connect. Ignoring is private: they won't be told.", singular for 1), a `ConnectionRequestCard` per request with the menu, the "Sent requests · <n> pending" row (not clickable), the `ReportMemberSheetContent` modal when `reporting`, and the block `ConfirmDialog` ("Block <first name>?", "You won't see each other in People, and <first name> can't connect with you or send you requests.", Block (destructive) / Cancel).
-- [ ] Empty: `StateMessage` "No requests right now" / "When someone asks to connect, you'll see it here. You can also meet people at the next meetup with Quick connect.", with the Sent requests row below. Loading skeleton and Error with Retry.
-- [ ] `ConnectionRequestsRoute`: `val viewModel: ConnectionRequestsViewModel = koinViewModel()`, toasts for each effect ("You and <first name> are now connected" with View, "Request from <first name> ignored" with Undo, "Report sent. Thanks for telling us.", "<first name> blocked", "Something went wrong. Try again."), and `navigation<ConnectionRequestsKey>` in `PeopleModule`. View opens `MemberProfileKey`.
-- [ ] Previews with `@Android254ScreenPreviews` and a provider: two requests, one request, empty, error, report sheet open, block dialog.
-- [ ] Check: `./gradlew :feature:people:people-impl:testAndroidHostTest`; look at the previews.
-- [ ] Commit: `feat(people): connection requests screen`
+- [x] `ConnectionRequestsContent(state, onEvent)` on `Android254Scaffold` with a back `TopBar` "Connection requests": the header line ("<n> people want to connect. Ignoring is private: they won't be told.", singular for 1), a `ConnectionRequestCard` per request with the menu, the "Sent requests · <n> pending" row (not clickable), the `ReportMemberSheetContent` modal when `reporting`, and the block `ConfirmDialog` ("Block <first name>?", "You won't see each other in People, and <first name> can't connect with you or send you requests.", Block (destructive) / Cancel).
+- [x] Empty: `StateMessage` "No requests right now" / "When someone asks to connect, you'll see it here. You can also meet people at the next meetup with Quick connect.", with the Sent requests row below. Loading skeleton and Error with Retry.
+- [x] `ConnectionRequestsRoute`: `val viewModel: ConnectionRequestsViewModel = koinViewModel()`, toasts for each effect ("You and <first name> are now connected" with View, "Request from <first name> ignored" with Undo, "Report sent. Thanks for telling us.", "<first name> blocked", "Something went wrong. Try again."), and `navigation<ConnectionRequestsKey>` in `PeopleModule`. View opens `MemberProfileKey`.
+- [x] Previews with `@Android254ScreenPreviews` and a provider: two requests, one request, empty, error, report sheet open, block dialog.
+- [x] Check: `./gradlew :feature:people:people-impl:testAndroidHostTest`; look at the previews.
+- [x] Commit: `feat(people): connection requests screen`
 
 ### Task 19: Developer network: requests banner and suggestion requests (ViewModel)
 **Serves:** R12
