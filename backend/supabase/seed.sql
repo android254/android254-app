@@ -116,3 +116,85 @@ insert into public.job_topics (job_id, topic_id) values
   ('job_twiga_intern', 'top_kotlin'),
   ('job_zuri_closed', 'top_coroutines')
 on conflict (job_id, topic_id) do nothing;
+
+
+insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, is_anonymous, created_at, updated_at)
+values
+  (
+    'a0000000-0000-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+    'wanjiru-k@example.com', '{"provider": "github", "providers": ["github"]}',
+    '{"full_name": "Wanjiru Kamau", "user_name": "wanjiru-k"}', false, now(), now()
+  ),
+  (
+    'a0000000-0000-4000-8000-000000000002', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+    'amani-juma@example.com', '{"provider": "github", "providers": ["github"]}',
+    '{"full_name": "Amani Juma", "user_name": "amani-juma"}', false, now(), now()
+  ),
+  (
+    'a0000000-0000-4000-8000-000000000003', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+    'njeri-mwangi@example.com', '{"provider": "github", "providers": ["github"]}',
+    '{"full_name": "Njeri Mwangi", "user_name": "njeri-mwangi"}', false, now(), now()
+  ),
+  (
+    'a0000000-0000-4000-8000-000000000004', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+    'kiprono-chebet@example.com', '{"provider": "github", "providers": ["github"]}',
+    '{"full_name": "Kiprono Chebet", "user_name": "kiprono-chebet"}', false, now(), now()
+  ),
+  (
+    'a0000000-0000-4000-8000-000000000005', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+    'zawadi-mutua@example.com', '{"provider": "github", "providers": ["github"]}',
+    '{"full_name": "Zawadi Mutua", "user_name": "zawadi-mutua"}', false, now(), now()
+  ),
+  (
+    'a0000000-0000-4000-8000-000000000006', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+    'achieng-otieno@example.com', '{"provider": "github", "providers": ["github"]}',
+    '{"full_name": "Achieng Otieno", "user_name": "achieng-otieno"}', false, now(), now()
+  )
+on conflict (id) do nothing;
+
+update public.members m
+set headline = v.headline,
+    home_chapter_id = 'chp_nairobi',
+    open_to_work = v.open_to_work,
+    open_to_collaborate = v.open_to_collaborate,
+    accepts_mentees = v.accepts_mentees,
+    show_in_network = v.show_in_network
+from (values
+  ('a0000000-0000-4000-8000-000000000001'::uuid, 'Android lead at Safaricom', false, false, false, true),
+  ('a0000000-0000-4000-8000-000000000002'::uuid, 'Staff engineer who likes mentoring', false, false, true, true),
+  ('a0000000-0000-4000-8000-000000000003'::uuid, 'Android engineer, looking for my next role', true, false, false, true),
+  ('a0000000-0000-4000-8000-000000000004'::uuid, 'Kotlin Multiplatform tinkerer', false, true, false, true),
+  ('a0000000-0000-4000-8000-000000000005'::uuid, 'Keeps a low profile', false, false, false, false),
+  ('a0000000-0000-4000-8000-000000000006'::uuid, 'Performance and Room enthusiast', false, false, false, true)
+) as v (id, headline, open_to_work, open_to_collaborate, accepts_mentees, show_in_network)
+where m.id = v.id and m.headline is null;
+
+insert into public.member_topics (member_id, topic_id)
+select v.member_id::uuid, v.topic_id
+from (values
+  ('a0000000-0000-4000-8000-000000000001', 'top_compose'),
+  ('a0000000-0000-4000-8000-000000000001', 'top_kotlin'),
+  ('a0000000-0000-4000-8000-000000000001', 'top_coroutines'),
+  ('a0000000-0000-4000-8000-000000000001', 'top_architecture'),
+  ('a0000000-0000-4000-8000-000000000002', 'top_architecture'),
+  ('a0000000-0000-4000-8000-000000000002', 'top_testing'),
+  ('a0000000-0000-4000-8000-000000000002', 'top_di'),
+  ('a0000000-0000-4000-8000-000000000003', 'top_compose'),
+  ('a0000000-0000-4000-8000-000000000003', 'top_kotlin'),
+  ('a0000000-0000-4000-8000-000000000003', 'top_testing'),
+  ('a0000000-0000-4000-8000-000000000004', 'top_kmp'),
+  ('a0000000-0000-4000-8000-000000000004', 'top_cmp'),
+  ('a0000000-0000-4000-8000-000000000004', 'top_kotlin'),
+  ('a0000000-0000-4000-8000-000000000004', 'top_ktor'),
+  ('a0000000-0000-4000-8000-000000000004', 'top_di'),
+  ('a0000000-0000-4000-8000-000000000005', 'top_compose'),
+  ('a0000000-0000-4000-8000-000000000005', 'top_ai_on_device'),
+  ('a0000000-0000-4000-8000-000000000006', 'top_compose'),
+  ('a0000000-0000-4000-8000-000000000006', 'top_room_sqldelight'),
+  ('a0000000-0000-4000-8000-000000000006', 'top_performance')
+) as v (member_id, topic_id)
+on conflict do nothing;
+
+update public.speakers
+set member_id = 'a0000000-0000-4000-8000-000000000001'
+where id = 'spk_wanjiru' and member_id is null;

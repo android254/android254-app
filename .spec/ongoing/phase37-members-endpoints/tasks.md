@@ -50,20 +50,20 @@ grants are explicit, and every member-data table cascades on member delete.
 backend/supabase/tests/profile_test.sql (edit)
 **Pattern:** how `tests/people_test.sql` creates auth users and members
 
-- [ ] In `seed.sql`, insert 6 rows into `auth.users` with fixed UUIDs and matching `public.members` rows (display name,
+- [x] In `seed.sql`, insert 6 rows into `auth.users` with fixed UUIDs and matching `public.members` rows (display name,
       GitHub handle, headline, home chapter `chp_nairobi`), all `on conflict do nothing`. Give each 2–5 seeded topics in
       `member_topics`, so shared-topic counts differ.
-- [ ] Make one member accept mentees, one open to work, one open to collaborate, and one with `show_in_network` false.
+- [x] Make one member accept mentees, one open to work, one open to collaborate, and one with `show_in_network` false.
       Set `speakers.member_id` for `spk_wanjiru` to one member (an `update … where member_id is null`, so a rerun
       changes nothing).
-- [ ] `people_test.sql`: change the assertions that count every member (line 67 "a member sees every member", and the
+- [x] `people_test.sql`: change the assertions that count every member (line 67 "a member sees every member", and the
       guest and public counts at 153 and 172) to count only the test's own member IDs, keeping what each asserts.
-- [ ] `profile_test.sql`: scope the unscoped `update public.members set home_chapter_id = 'chp_nairobi'` (line 24) and
+- [x] `profile_test.sql`: scope the unscoped `update public.members set home_chapter_id = 'chp_nairobi'` (line 24) and
       any count over all members (line 136) to the test's own rows.
-- [ ] Check: from `backend/`, `supabase db reset && supabase test db` passes. Then run `seed.sql` again with `psql` (local
+- [x] Check: from `backend/`, `supabase db reset && supabase test db` passes. Then run `seed.sql` again with `psql` (local
       `supabase db query -f` fails on multi-statement files) and confirm `select count(*) from public.members` is
       unchanged.
-- [ ] Commit: `🌱 chore(backend): seed sample members`
+- [x] Commit: `🌱 chore(backend): seed sample members`
 
 ### Task 3: Speaker tag, member ID guard and routing
 **Serves:** R3

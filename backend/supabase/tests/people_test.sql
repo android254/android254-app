@@ -64,7 +64,7 @@ select set_config(
   true
 );
 
-select is((select count(*)::integer from public.members), 2, 'a member sees every member');
+select is((select count(*)::integer from public.members where id in ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', '33333333-3333-3333-3333-333333333333')), 2, 'a member sees every member');
 
 update public.members set display_name = 'Changed' where id = '22222222-2222-2222-2222-222222222222';
 
@@ -118,7 +118,7 @@ select lives_ok(
 );
 
 select is(
-  (select count(*)::integer from public.search_members('wanj', 20, 0)),
+  (select count(*)::integer from public.search_members('wanj', 20, 0) where id in ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', '33333333-3333-3333-3333-333333333333')),
   1,
   'search finds a member by name'
 );
@@ -150,7 +150,7 @@ select set_config(
   true
 );
 
-select is((select count(*)::integer from public.members), 0, 'a guest cannot see members');
+select is((select count(*)::integer from public.members where id in ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', '33333333-3333-3333-3333-333333333333')), 0, 'a guest cannot see members');
 
 select throws_ok(
   $$select public.set_my_topics(array['top_compose'])$$,
@@ -169,7 +169,7 @@ select results_eq(
   'anyone can read chapters and topics'
 );
 
-select is((select count(*)::integer from public.members), 0, 'the public cannot see members');
+select is((select count(*)::integer from public.members where id in ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', '33333333-3333-3333-3333-333333333333')), 0, 'the public cannot see members');
 
 reset role;
 

@@ -3,6 +3,7 @@
 ## Summary
 
 - The API contract now describes the members endpoints as live: the People directory with search, tag and open-to-work filters, suggested members, a member's talks, and mentorship requests.
+- The local and staging databases now have six sample members (Nairobi chapter) with different topics: one speaker linked to a session, one mentor, one open to work, one open to collaborate and one hidden from the network.
 - The contract names the server's member tags (Speaker, Mentor, Open to collaborate) and their order, and says a bad member ID gets "not found".
 
 ## Needs your decision
@@ -26,6 +27,7 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 
 | Area | Where | What it covers |
 |---|---|---|
+| Database | `backend/supabase/tests/` (`supabase test db`) | 12 files, 306 tests pass with the seed loaded; seed rerun leaves counts unchanged |
 | Contract | `docs/api/contract.md` | `grep -n "Pending"` shows no members, connections or jobs endpoint outside the Changelog |
 
 ---
@@ -34,8 +36,9 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 
 ## Current state
 
-- Task 1 (contract) done. Next: task 2, seed sample members (Sonnet implementer).
-- Known issues: none.
+- Tasks 1 (contract) and 2 (seed) done. Next: task 3, speaker tag, member ID guard and routing (Sonnet implementer).
+- Seeded member UUIDs: `a0000000-0000-4000-8000-00000000000N`; N=1 speaker (Wanjiru Kamau, linked to `spk_wanjiru`), N=2 mentor (Amani Juma), N=3 open to work, N=4 open to collaborate, N=5 hidden (`show_in_network` false), N=6 plain.
+- Known issues: `psql` isn't on PATH; run SQL files through the Supabase db Docker container. `supabase test db` prints `Result: PASS` without a count.
 
 ## Changes by task
 
@@ -43,3 +46,8 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 - `docs/api/contract.md`: four People rows Live with rules; tag note (speaker, mentor, collaborate order) and non-member-ID `NOT_FOUND` under `Member`; Home "Jobs shortcut meta" Live; changelog entry 2026-12-23.
 - People shortcut meta row left Pending (no endpoint, tied to the "184 members" question).
 - Reviewer NOTE: directory `limit` max is stated through the `VALIDATION_FAILED` 1–100 range rather than "max 100".
+
+### Task 2: Seed sample members
+- `seed.sql`: 6 `auth.users` rows with fixed UUIDs; the `on_auth_user_change` trigger creates the members, so profiles are filled by an update guarded by `headline is null` (rerun is a no-op); topics, flags and the `spk_wanjiru` link.
+- `people_test.sql`, `profile_test.sql`: counts and `search_members('wanj')` scoped to each test's own IDs; the `chp_nairobi` trending check became "no custom topic trends", since seeded topics now trend there.
+- Reviewer NOTE: the reworked trending check no longer asserts `top_compose` trends (covered elsewhere).
