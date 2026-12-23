@@ -43,6 +43,10 @@ import ke.kotlinke.android254.core.network.people.KtorTopicsApi
 import ke.kotlinke.android254.core.network.people.MembersApi
 import ke.kotlinke.android254.core.network.people.TopicsApi
 import ke.kotlinke.android254.core.network.platformEngine
+import ke.kotlinke.android254.core.network.safety.BlockMember
+import ke.kotlinke.android254.core.network.safety.BlockMemberImpl
+import ke.kotlinke.android254.core.network.safety.ReportMember
+import ke.kotlinke.android254.core.network.safety.ReportMemberImpl
 import ke.kotlinke.android254.core.network.talks.KtorTalkSubmissionsApi
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionsApi
 import org.koin.core.module.Module
@@ -81,4 +85,6 @@ val networkModule: Module =
         singleOf(::GetConnectionRequestsImpl) { bind<GetConnectionRequests>() }
         singleOf(::SendConnectionRequestImpl) { bind<SendConnectionRequest>() }
         singleOf(::AnswerConnectionRequestImpl) { bind<AnswerConnectionRequest>() }
+        singleOf(::BlockMemberImpl) { bind<BlockMember>() }
+        singleOf(::ReportMemberImpl) { bind<ReportMember>() }
     }

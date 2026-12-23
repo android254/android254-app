@@ -35,7 +35,7 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 | Database: blocks and reports | `backend/supabase/tests/blocks_test.sql` | 65 tests: reports store reason and request note, report errors, no read grants; both directions hidden from directory, suggestions, search, members, talks, network and requests; scan and request fail; connection and requests removed; unblock; errors; grants |
 | Edge functions | `backend/scripts/smoke.sh` | 319 checks pass: block hides the member from profile, talks, search, directory and suggestions, requests to a blocker 404, unblock restores, report 201 and 422s; each request route and its errors, ignore/restore/withdraw seen from both accounts, reverse request connects, guest 401s, old `POST /me/connections/{id}` → 404 |
 | Android: domain | `./gradlew :core:domain:testAndroidHostTest` | Compiles with the new models; data and People still compile |
-| Android: network | `./gradlew :core:network:testAndroidHostTest` | `ConnectionRequestsContractTest` (9): paths, methods, note body (`{}` for no note), idempotency header, new state types, unknown type → not connected, 404 mapping |
+| Android: network | `./gradlew :core:network:testAndroidHostTest` | `ConnectionRequestsContractTest` (9): paths, methods, note body (`{}` for no note), idempotency header, new state types, unknown type → not connected, 404 mapping; `SafetyContractTest` (4): block and report paths, report body, 409 → conflict |
 | Contract | `docs/api/contract.md` | Request, block, unblock and report rows; `grep -n "connections/{memberId}\` |"` shows no `POST` row |
 
 ---
@@ -44,7 +44,7 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 
 ## Current state
 
-- Tasks 1–7 done: backend complete (pgTAP 474, smoke 319 pass), domain and request network calls in. Next: Task 9 (network: block, report, notification type).
+- Tasks 1–7 done: backend complete (pgTAP 474, smoke 319 pass), domain and network calls in. Next: Task 10 (data: connection request repository, Sonnet). `core/data` may not compile until Task 10 maps `CONNECTION_REQUEST` (exhaustive `when` in `NotificationMappers.kt`).
 - Known issues: this worktree has no `local.properties`; run Gradle with `ANDROID_HOME=$HOME/Library/Android/sdk`. `psql` isn't on PATH; run SQL through the Supabase db Docker container. iOS builds and tests deferred (Xcode uninstalled). Never boot an emulator or use adb without asking. `deno` isn't on PATH, so `deno fmt` isn't run. Send a JSON body (`{}` for no note) to `POST /me/connection-requests/{id}`.
 
 ## Changes by task
@@ -93,3 +93,7 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 - Tests build `BackendClient` directly; no Koin resolution check added to `NetworkModuleTest`.
 - Sonnet from the start (heavy task).
 - Reviewer NOTE: tests assert the code's paths, not a comparison with the contract.
+
+### Task 9: Network: block, report and the notification type
+- New `safety/BlockMember.kt`, `safety/ReportMember.kt`, `safety/models/ReportBodyDto.kt`; `CONNECTION_REQUEST` in the network `NotificationType` enum (the task text called it `NotificationTypeDto`); Koin bindings; `SafetyContractTest` (4). Lint passes.
+- Reviewer NOTE: `core/data`'s `NotificationMappers.kt` likely needs the new case to compile (Task 10).

@@ -125,11 +125,11 @@ Heavy task: run the implementer on Sonnet.
 **Files:** core/network/src/commonMain/kotlin/safety/BlockMember.kt (new), core/network/src/commonMain/kotlin/safety/ReportMember.kt (new), core/network/src/commonMain/kotlin/safety/models/ReportBodyDto.kt (new), core/network/src/commonMain/kotlin/notifications/NotificationDtos.kt (edit), core/network/src/commonMain/kotlin/di/NetworkModule.kt (edit), core/network/src/commonTest/kotlin/safety/SafetyContractTest.kt (new)
 **Pattern:** core/network/src/commonMain/kotlin/activity/GetMyActivity.kt
 
-- [ ] `fun interface BlockMember(memberId): NetworkResult<Unit>` (`POST me/blocks/{id}`); `fun interface ReportMember(memberId, reason: String): NetworkResult<Unit>` (`POST members/{id}/reports`, body `{ "reason" }`). Unblock and the blocked list have no app caller yet, so no calls for them.
-- [ ] `NotificationTypeDto.CONNECTION_REQUEST`.
-- [ ] Contract tests: paths, methods, the report body, and a 409 → conflict mapping.
-- [ ] Check: `./gradlew :core:network:testAndroidHostTest`.
-- [ ] Commit: `feat(network): block and report calls`
+- [x] `fun interface BlockMember(memberId): NetworkResult<Unit>` (`POST me/blocks/{id}`); `fun interface ReportMember(memberId, reason: String): NetworkResult<Unit>` (`POST members/{id}/reports`, body `{ "reason" }`). Unblock and the blocked list have no app caller yet, so no calls for them.
+- [x] `NotificationTypeDto.CONNECTION_REQUEST`.
+- [x] Contract tests: paths, methods, the report body, and a 409 → conflict mapping.
+- [x] Check: `./gradlew :core:network:testAndroidHostTest`.
+- [x] Commit: `feat(network): block and report calls`
 
 ### Task 10: Data: connection request repository
 **Serves:** R8
