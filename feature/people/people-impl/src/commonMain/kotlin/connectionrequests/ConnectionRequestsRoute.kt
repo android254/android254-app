@@ -59,7 +59,7 @@ internal fun ConnectionRequestsRoute() {
             }
 
             is ConnectionRequestsEffect.Blocked -> {
-                toasts.show(ToastMessage(blocked.replace(NAME_TOKEN, effect.firstName), ToastTone.Info))
+                toasts.show(ToastMessage(blocked.replace(NAME_TOKEN, effect.firstName), ToastTone.Success))
             }
 
             ConnectionRequestsEffect.ActionFailed -> {
