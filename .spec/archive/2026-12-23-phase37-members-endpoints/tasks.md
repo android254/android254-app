@@ -178,7 +178,7 @@ backend/scripts/smoke.sh (edit), backend/README.md (edit)
       contract test's fixture no longer matches the contract (for example the tag order), update the fixture.
 - [x] Run the whole backend once more: `supabase db reset && supabase test db` and `scripts/smoke.sh`, and record the
       counts in the walkthrough.
-- [ ] Manual (ask before running on a device; needs the PR merged and its staging deploy passed): a staging debug build
+- [x] Manual (ask before running on a device; needs the PR merged and its staging deploy passed): a staging debug build
       with demo mode off lists the sample members on People, the Mentors and Speakers chips filter them, People you
       should meet shows suggestions, the seeded speaker's profile shows talks, Request mentorship on the seeded mentor
       succeeds, and Connect connects.
