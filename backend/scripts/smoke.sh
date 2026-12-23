@@ -94,6 +94,10 @@ call GET /jobs/job_nope ""
 expect "GET an unknown job is not found" 404 '.code == "NOT_FOUND"'
 call GET "/jobs?workMode=NOPE" ""
 expect "GET /jobs with an unknown workMode is rejected" 422 '.code == "VALIDATION_FAILED" and .field == "workMode"'
+call GET "/jobs?limit=60" ""
+expect "GET /jobs accepts a limit of 60" 200 '.items | type == "array"'
+call GET "/jobs?limit=101" ""
+expect "GET /jobs with a limit over 100 is rejected" 422 '.code == "VALIDATION_FAILED" and .field == "limit"'
 call GET /me/saved-jobs ""
 expect "GET saved jobs without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
 
@@ -395,6 +399,10 @@ expect "a fourth member shares no topics" 200 '.topicIds == []'
 
 call GET /me/connections "$TOKEN"
 expect "GET /me/connections is empty for a new member" 200 '.items == [] and .nextCursor == null'
+call GET "/me/connections?limit=60" "$TOKEN"
+expect "GET /me/connections accepts a limit of 60" 200 '.items | type == "array"'
+call GET "/me/talk-submissions?limit=60" "$TOKEN"
+expect "GET /me/talk-submissions accepts a limit of 60" 200 '.items | type == "array"'
 call GET /me/network "$TOKEN"
 expect "GET /me/network is empty for a new member" 200 '. == {"connectionCount": 0, "sharedTopicCount": 0, "members": [], "links": []}'
 

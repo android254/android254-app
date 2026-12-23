@@ -4,7 +4,7 @@ import { nextCursor, readPage } from "../_shared/paging.ts";
 import { type Params, serveEndpoints } from "../_shared/router.ts";
 import { failOn, publicClient } from "../_shared/supabase.ts";
 
-const maxLimit = 50;
+const maxLimit = 100;
 const workModes = ["ONSITE", "REMOTE", "HYBRID"];
 const employmentTypes = ["FULL_TIME", "PART_TIME", "CONTRACT", "INTERNSHIP"];
 

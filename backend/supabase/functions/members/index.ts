@@ -4,7 +4,7 @@ import { loadMember, loadMembers } from "../_shared/people.ts";
 import { type Params, serveEndpoints } from "../_shared/router.ts";
 import { failOn, requireMember } from "../_shared/supabase.ts";
 
-const maxLimit = 50;
+const maxLimit = 100;
 
 serveEndpoints("members", [
   { method: "GET", path: "/members", handler: searchMembers },
