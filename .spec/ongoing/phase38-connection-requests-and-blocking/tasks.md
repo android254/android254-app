@@ -138,12 +138,12 @@ Heavy task: run the implementer on Sonnet.
 
 Heavy task: run the implementer on Sonnet.
 
-- [ ] `internal class ConnectionRequestRepositoryImpl`: `observeRequests` emits the latest fetch held in a `MutableStateFlow` (fetching on first collect); `refresh` refetches. `withdraw`, `ignore`, `restore`, `accept` update that state on success (remove or restore the request, decrement nothing for received). `accept` also stores the connection with `ConnectionDao.insertAtTop` like `OfflineFirstConnectionRepository.connect`. `send` generates one idempotency key per call.
-- [ ] Mappers: DTO → `ConnectionRequestDomain`, the two new `ConnectionStateDto` cases → `ConnectionState`, `CONNECTION_REQUEST` → `NotificationType.ConnectionRequest`.
-- [ ] Koin: `singleOf(::ConnectionRequestRepositoryImpl) { bind<ConnectionRequestRepository>() }`.
-- [ ] Tests with lambda fakes of the network calls: first emission maps the list; ignore removes the request and restore brings it back; accept removes it and the connection state reads `Connected`; each failure maps to its `DomainError`; send returns `RequestSent` and `Connected`. `NotificationMappersTest`: the new type.
-- [ ] Check: `./gradlew :core:data:testAndroidHostTest`.
-- [ ] Commit: `feat(data): connection request repository`
+- [x] `internal class ConnectionRequestRepositoryImpl`: `observeRequests` emits the latest fetch held in a `MutableStateFlow` (fetching on first collect); `refresh` refetches. `withdraw`, `ignore`, `restore`, `accept` update that state on success (remove or restore the request, decrement nothing for received). `accept` also stores the connection with `ConnectionDao.insertAtTop` like `OfflineFirstConnectionRepository.connect`. `send` generates one idempotency key per call.
+- [x] Mappers: DTO → `ConnectionRequestDomain`, the two new `ConnectionStateDto` cases → `ConnectionState`, `CONNECTION_REQUEST` → `NotificationType.ConnectionRequest`.
+- [x] Koin: `singleOf(::ConnectionRequestRepositoryImpl) { bind<ConnectionRequestRepository>() }`.
+- [x] Tests with lambda fakes of the network calls: first emission maps the list; ignore removes the request and restore brings it back; accept removes it and the connection state reads `Connected`; each failure maps to its `DomainError`; send returns `RequestSent` and `Connected`. `NotificationMappersTest`: the new type.
+- [x] Check: `./gradlew :core:data:testAndroidHostTest`.
+- [x] Commit: `feat(data): connection request repository`
 
 ### Task 11: Data and fakes: block, report, requests
 **Serves:** R8

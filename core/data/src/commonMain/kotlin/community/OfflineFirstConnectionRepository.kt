@@ -194,9 +194,9 @@ class OfflineFirstConnectionRepository(
         state: ConnectionStateDto,
     ): ConnectionState =
         when (state) {
-            ConnectionStateDto.NotConnected -> {
+            ConnectionStateDto.NotConnected, is ConnectionStateDto.RequestSent, is ConnectionStateDto.RequestReceived -> {
                 connectionDao.delete(memberId)
-                ConnectionState.NotConnected
+                state.toDomain()
             }
 
             is ConnectionStateDto.Connected -> {

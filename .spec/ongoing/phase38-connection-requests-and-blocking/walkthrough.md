@@ -15,6 +15,7 @@
 1. Sending a request replies `201` with the new connection state (a request is created). Suggested: keep `201`.
 2. The request notification's body is the note, or a default line when there's no note. Notification is titled "<name> wants to connect"; with no note its body reads "Open their profile to accept or ignore." Suggested: keep.
 3. A blocked member can still be invited to a talk panel by the member who blocked them, or the other way round (`invite_panelist` has no block check; it isn't in the spec's list). Suggested: add the check in a follow-up, since panels are opt-in anyway.
+4. The app holds the received requests in memory and nothing clears them on sign-out, so after switching accounts the next member could briefly see the previous member's requests. Suggested: clear them through `ViewerDataCleaner` as a fix round on Task 21.
 
 ## Deviations from spec
 
@@ -36,6 +37,7 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 | Edge functions | `backend/scripts/smoke.sh` | 319 checks pass: block hides the member from profile, talks, search, directory and suggestions, requests to a blocker 404, unblock restores, report 201 and 422s; each request route and its errors, ignore/restore/withdraw seen from both accounts, reverse request connects, guest 401s, old `POST /me/connections/{id}` → 404 |
 | Android: domain | `./gradlew :core:domain:testAndroidHostTest` | Compiles with the new models; data and People still compile |
 | Android: network | `./gradlew :core:network:testAndroidHostTest` | `ConnectionRequestsContractTest` (9): paths, methods, note body (`{}` for no note), idempotency header, new state types, unknown type → not connected, 404 mapping; `SafetyContractTest` (4): block and report paths, report body, 409 → conflict |
+| Android: data | `./gradlew :core:data:testAndroidHostTest` | `ConnectionRequestRepositoryImplTest` (9): list mapping, ignore and restore, accept stores the connection, send states, error mapping; `NotificationMappersTest`: connection request type |
 | Contract | `docs/api/contract.md` | Request, block, unblock and report rows; `grep -n "connections/{memberId}\` |"` shows no `POST` row |
 
 ---
@@ -44,7 +46,7 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 
 ## Current state
 
-- Tasks 1–7 done: backend complete (pgTAP 474, smoke 319 pass), domain and network calls in. Next: Task 10 (data: connection request repository, Sonnet). `core/data` may not compile until Task 10 maps `CONNECTION_REQUEST` (exhaustive `when` in `NotificationMappers.kt`).
+- Tasks 1–7 done: backend complete (pgTAP 474, smoke 319 pass), domain, network and the request repository in. Next: Task 11 (data and fakes: block, report, requests, Sonnet).
 - Known issues: this worktree has no `local.properties`; run Gradle with `ANDROID_HOME=$HOME/Library/Android/sdk`. `psql` isn't on PATH; run SQL through the Supabase db Docker container. iOS builds and tests deferred (Xcode uninstalled). Never boot an emulator or use adb without asking. `deno` isn't on PATH, so `deno fmt` isn't run. Send a JSON body (`{}` for no note) to `POST /me/connection-requests/{id}`.
 
 ## Changes by task
@@ -97,3 +99,10 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 ### Task 9: Network: block, report and the notification type
 - New `safety/BlockMember.kt`, `safety/ReportMember.kt`, `safety/models/ReportBodyDto.kt`; `CONNECTION_REQUEST` in the network `NotificationType` enum (the task text called it `NotificationTypeDto`); Koin bindings; `SafetyContractTest` (4). Lint passes.
 - Reviewer NOTE: `core/data`'s `NotificationMappers.kt` likely needs the new case to compile (Task 10).
+
+### Task 10: Data: connection request repository
+- New `connectionrequests/ConnectionRequestRepositoryImpl.kt` and `ConnectionRequestMappers.kt`; state and notification mappers; Koin; `ConnectionRequestRepositoryImplTest` (9). Lint passes.
+- Outside the file list, to compile: `OfflineFirstConnectionRepository.storeConnectionState` deletes the cached row for the two request states; `PeopleMappers` `ProfileLinkTypeDto.toDomain` made internal.
+- Request members are mapped without chapter or topic lookups. `send` and `withdraw` adjust `sentCount`; `ignore` holds the request so `restore` can put it back (refetch if not held); `accept` stores member and summary before `insertAtTop`. A failed fetch emits `Failure` and completes; collecting again retries.
+- Sonnet from the start (heavy task).
+- Reviewer NOTE: the in-memory requests aren't cleared on sign-out (decision 4).
