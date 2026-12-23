@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.feature.people.impl.connectionrequests
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +17,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -69,14 +71,16 @@ internal fun ConnectionRequestsContent(
 
                 ConnectionRequestsUiState.Error -> {
                     item(key = "error") {
-                        StateMessage(
-                            type = StateMessageType.Error,
-                            title = stringResource(Android254Strings.PeopleRequestsErrorTitle),
-                            body = stringResource(Android254Strings.PeopleRequestsErrorBody),
-                            actionLabel = stringResource(Android254Strings.PeopleRequestsTryAgain),
-                            onAction = { onEvent(ConnectionRequestsEvent.Retry) },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                        Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
+                            StateMessage(
+                                type = StateMessageType.Error,
+                                title = stringResource(Android254Strings.PeopleRequestsErrorTitle),
+                                body = stringResource(Android254Strings.PeopleRequestsErrorBody),
+                                actionLabel = stringResource(Android254Strings.PeopleRequestsTryAgain),
+                                onAction = { onEvent(ConnectionRequestsEvent.Retry) },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
                     }
                 }
 
@@ -122,6 +126,7 @@ private fun LazyListScope.loaded(
                 text = pluralStringResource(Android254Strings.PeopleRequestsHeader, state.requests.size, state.requests.size),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = Android254Theme.spacing.space8),
             )
         }
         items(state.requests, key = { "request-${it.memberId.value}" }) { request ->

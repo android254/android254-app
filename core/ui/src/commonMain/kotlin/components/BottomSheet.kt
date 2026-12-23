@@ -67,14 +67,15 @@ internal fun bottomSheetActionCount(
  *
  * Pass a [title] for most sheets. A `null` [title] shows only the close button, for content that brings its own
  * heading, such as a celebration. The sheet's container and handle are drawn here, so don't put a Material drag handle
- * on the modal around it. [closeContentDescription] names the close button for TalkBack. [primaryAction] is a filled
+ * on the modal around it. [closeContentDescription] names the close button for TalkBack. A `null` [onClose] hides the
+ * close button, for a sheet that Figma draws without one. [primaryAction] is a filled
  * button, and [secondaryAction] an outlined one to its left. Both share the row. The secondary action shows only with a
  * primary, see [bottomSheetActionCount].
  */
 @Composable
 fun BottomSheetContent(
     title: String?,
-    onClose: () -> Unit,
+    onClose: (() -> Unit)?,
     closeContentDescription: String,
     modifier: Modifier = Modifier,
     primaryAction: BottomSheetAction? = null,
@@ -110,12 +111,14 @@ fun BottomSheetContent(
             } else {
                 Spacer(Modifier.weight(1f))
             }
-            IconButton(
-                icon = Android254Icons.Close,
-                contentDescription = closeContentDescription,
-                onClick = onClose,
-                style = IconButtonStyle.Standard,
-            )
+            if (onClose != null) {
+                IconButton(
+                    icon = Android254Icons.Close,
+                    contentDescription = closeContentDescription,
+                    onClick = onClose,
+                    style = IconButtonStyle.Standard,
+                )
+            }
         }
         Column(
             Modifier

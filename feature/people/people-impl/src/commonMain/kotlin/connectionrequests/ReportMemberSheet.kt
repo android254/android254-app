@@ -42,7 +42,7 @@ fun ReportMemberSheetContent(
     val spacing = Android254Theme.spacing
     BottomSheetContent(
         title = stringResource(Android254Strings.PeopleReportTitle, firstName),
-        onClose = onCancel,
+        onClose = null,
         closeContentDescription = stringResource(Android254Strings.TopBarClose),
         modifier = modifier,
     ) {

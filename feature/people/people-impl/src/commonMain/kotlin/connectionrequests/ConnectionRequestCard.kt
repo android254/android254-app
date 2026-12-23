@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -91,7 +92,7 @@ fun ConnectionRequestCard(
                     if (headline != null) {
                         Text(
                             text = headline,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onSurfaceVariant,
                         )
                     }
@@ -103,7 +104,7 @@ fun ConnectionRequestCard(
             if (sharedTopicsLine != null) {
                 Text(
                     text = sharedTopicsLine,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -112,13 +113,13 @@ fun ConnectionRequestCard(
             if (note != null) {
                 Text(
                     text = "“$note”",
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = colorScheme.onSurface,
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .background(colorScheme.surfaceContainer, Android254Theme.shapes.tile)
-                            .padding(spacing.space16),
+                            .background(colorScheme.surfaceContainerHigh, RoundedCornerShape(spacing.space12))
+                            .padding(spacing.space12),
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.space8)) {
