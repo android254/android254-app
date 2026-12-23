@@ -255,6 +255,7 @@ shared/src/androidHostTest/kotlin/work/BackgroundSchedulingTest.kt (edit)
       `BackgroundSchedulingTest`'s assertion to `true`.
 - [x] Check: `./gradlew :shared:testAndroidHostTest`, then `scripts/lint.sh`. Send the output to a scratchpad log and
       grep it for failures.
-- [ ] Manual (ask before running on a device): a staging debug build with demo mode off shows the seed jobs, saves a
+- [x] Manual (ask before running on a device): a staging debug build with demo mode off shows the seed jobs, saves a
       job, connects to a member, and saves and submits a talk. This works once tasks 2–7 are on staging.
+      Connect deferred to the Quick connect PR (see Deviations).
 - [x] Commit: `✨ feat(community): jobs, connections and talks on the real API`
