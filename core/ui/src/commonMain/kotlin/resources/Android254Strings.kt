@@ -374,6 +374,17 @@ object Android254Strings {
     val PeopleConnectCancel: StringResource get() = Res.string.people_connect_cancel
     val PeopleConnectSend: StringResource get() = Res.string.people_connect_send
     val PeopleConnectFailedBody: StringResource get() = Res.string.people_connect_failed_body
+    val PeopleRequestIgnore: StringResource get() = Res.string.people_request_ignore
+    val PeopleRequestAccept: StringResource get() = Res.string.people_request_accept
+    val PeopleRequestWantsToConnect: StringResource get() = Res.string.people_request_wants_to_connect
+    val PeopleRequestReport: StringResource get() = Res.string.people_request_report
+    val PeopleRequestBlock: StringResource get() = Res.string.people_request_block
+    val PeopleReportTitle: StringResource get() = Res.string.people_report_title
+    val PeopleReportReasonSpam: StringResource get() = Res.string.people_report_reason_spam
+    val PeopleReportReasonHarassment: StringResource get() = Res.string.people_report_reason_harassment
+    val PeopleReportReasonOther: StringResource get() = Res.string.people_report_reason_other
+    val PeopleReportSend: StringResource get() = Res.string.people_report_send
+    val PeopleReportCancel: StringResource get() = Res.string.people_report_cancel
     val PeopleOpenToWork: StringResource get() = Res.string.people_open_to_work
     val PeopleSharedCount: StringResource get() = Res.string.people_shared_count
     val PeopleSharedTopicsOne: StringResource get() = Res.string.people_shared_topics_one

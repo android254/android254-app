@@ -373,6 +373,17 @@
     <string name="people_connect_cancel">Cancel</string>
     <string name="people_connect_send">Send request</string>
     <string name="people_connect_failed_body">Couldn’t send your request. Check your connection and try again. Your note is saved.</string>
+    <string name="people_request_ignore">Ignore</string>
+    <string name="people_request_accept">Accept</string>
+    <string name="people_request_wants_to_connect">%1$s wants to connect · %2$s</string>
+    <string name="people_request_report">Report</string>
+    <string name="people_request_block">Block %1$s</string>
+    <string name="people_report_title">Report %1$s</string>
+    <string name="people_report_reason_spam">Spam</string>
+    <string name="people_report_reason_harassment">Harassment or abuse</string>
+    <string name="people_report_reason_other">Something else</string>
+    <string name="people_report_send">Send report</string>
+    <string name="people_report_cancel">Cancel</string>
     <string name="people_talk_minutes">{count} min</string>
     <string name="jobs_label">Jobs</string>
     <string name="jobs_detail_placeholder_title">Pick a role</string>

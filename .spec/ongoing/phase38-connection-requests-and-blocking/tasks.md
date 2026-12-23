@@ -193,11 +193,11 @@ Figma: `2634:11630` (empty), `2634:11695` (note added), `2634:12059` (send faile
 
 Figma: `ConnectionRequestCard` `2633:10095`, the cards in `2635:11039`, the profile variant in `2634:11277`, the menu in `2636:12969`.
 
-- [ ] `ConnectionRequestCard(name, avatarUrl, age: String, headline: String?, sharedTopicsLine: String?, note: String?, onAccept, onIgnore, modifier, onReport: (() -> Unit)? = null, onBlock: (() -> Unit)? = null, title: String? = null, busy = false)`: on `Android254Card`, avatar, name with the age, headline, topics line, the note in a quoted `surfaceContainer` box, Ignore (Outlined) and Accept (Filled) side by side. With `onReport`/`onBlock` the `OverflowMenuButton` shows Report and "Block <first name>". With `title` (the profile variant) it shows "<first name> wants to connect · 2h" instead of the name row.
-- [ ] `ReportMemberSheetContent(firstName, selected: ReportReasonDomain?, onSelect, onSend, onCancel, sending)`: title "Report <first name>", one `RadioListItem` per reason ("Spam", "Harassment or abuse", "Something else"), Send report enabled once a reason is picked.
-- [ ] Previews with `@Android254ComponentPreviews` and providers: card with note, without note, long name, profile variant, busy; report sheet none selected and one selected.
-- [ ] Check: `./gradlew :feature:people:people-impl:compileAndroidMain`; look at the previews.
-- [ ] Commit: `feat(people): connection request card and report sheet`
+- [x] `ConnectionRequestCard(name, avatarUrl, age: String, headline: String?, sharedTopicsLine: String?, note: String?, onAccept, onIgnore, modifier, onReport: (() -> Unit)? = null, onBlock: (() -> Unit)? = null, title: String? = null, busy = false)`: on `Android254Card`, avatar, name with the age, headline, topics line, the note in a quoted `surfaceContainer` box, Ignore (Outlined) and Accept (Filled) side by side. With `onReport`/`onBlock` the `OverflowMenuButton` shows Report and "Block <first name>". With `title` (the profile variant) it shows "<first name> wants to connect · 2h" instead of the name row.
+- [x] `ReportMemberSheetContent(firstName, selected: ReportReasonDomain?, onSelect, onSend, onCancel, sending)`: title "Report <first name>", one `RadioListItem` per reason ("Spam", "Harassment or abuse", "Something else"), Send report enabled once a reason is picked.
+- [x] Previews with `@Android254ComponentPreviews` and providers: card with note, without note, long name, profile variant, busy; report sheet none selected and one selected.
+- [x] Check: `./gradlew :feature:people:people-impl:compileAndroidMain`; look at the previews.
+- [x] Commit: `feat(people): connection request card and report sheet`
 
 ### Task 15: Member profile: requests in the ViewModel
 **Serves:** R9, R13
