@@ -53,13 +53,13 @@ Heavy task: run the implementer on Sonnet. Read `backend/README.md` → "Making 
 
 Heavy task: run the implementer on Sonnet.
 
-- [ ] Table `member_blocks (blocker_id, blocked_id, created_at)`, primary key on both, cascades, RLS select for the blocker. Stable definer function `is_blocked_between(a uuid, b uuid)`.
-- [ ] A restrictive select policy on `members` for `authenticated` hiding rows where `is_blocked_between(auth.uid(), id)` (never the viewer's own row).
-- [ ] In the same migration, `create or replace` the definer functions that bypass RLS so they skip blocked members: `my_network`, `connect_by_code` (`P0002`), `send_connection_request` (`P0002`), `my_connection_requests`, and any other definer function returning other members (check `member_talks`, `suggested_members`, `member_directory`, `search_members`).
-- [ ] `block_member(p_member_id)` deletes connection and requests both ways and inserts the block (`AN422` self, `P0002` unknown, `23505` twice); `unblock_member` (`P0002` if none); `my_blocks()` returning `(member_id, blocked_at)` newest first. Each returns as above; grants to `authenticated` only.
-- [ ] pgTAP: for both directions, the blocked member is absent from `member_directory`, `suggested_members`, `search_members`, a direct `members` select, `member_talks`, `my_network`, `my_connection_requests`; `connect_by_code` and `send_connection_request` fail with `P0002`; the connection and requests are gone; unblock restores visibility; errors; `anon` can't execute.
-- [ ] Check: `supabase db reset && supabase test db`.
-- [ ] Commit: `feat(backend): block members`
+- [x] Table `member_blocks (blocker_id, blocked_id, created_at)`, primary key on both, cascades, RLS select for the blocker. Stable definer function `is_blocked_between(a uuid, b uuid)`.
+- [x] A restrictive select policy on `members` for `authenticated` hiding rows where `is_blocked_between(auth.uid(), id)` (never the viewer's own row).
+- [x] In the same migration, `create or replace` the definer functions that bypass RLS so they skip blocked members: `my_network`, `connect_by_code` (`P0002`), `send_connection_request` (`P0002`), `my_connection_requests`, and any other definer function returning other members (check `member_talks`, `suggested_members`, `member_directory`, `search_members`).
+- [x] `block_member(p_member_id)` deletes connection and requests both ways and inserts the block (`AN422` self, `P0002` unknown, `23505` twice); `unblock_member` (`P0002` if none); `my_blocks()` returning `(member_id, blocked_at)` newest first. Each returns as above; grants to `authenticated` only.
+- [x] pgTAP: for both directions, the blocked member is absent from `member_directory`, `suggested_members`, `search_members`, a direct `members` select, `member_talks`, `my_network`, `my_connection_requests`; `connect_by_code` and `send_connection_request` fail with `P0002`; the connection and requests are gone; unblock restores visibility; errors; `anon` can't execute.
+- [x] Check: `supabase db reset && supabase test db`.
+- [x] Commit: `feat(backend): block members`
 
 ### Task 4: Database: reports
 **Serves:** R7, NF2

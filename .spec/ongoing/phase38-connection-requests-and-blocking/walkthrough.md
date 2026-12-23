@@ -4,11 +4,13 @@
 
 - The API contract now describes connection requests (send with a note, withdraw, accept, ignore and undo), the two new connection states, block, unblock, report, and the connection request notification. The instant connect-by-ID endpoint is gone from the contract.
 - The database stores connection requests with an optional note: send, withdraw, accept, ignore and undo, a "wants to connect" notification for the recipient, and the received list with shared topics. A Quick connect scan still connects at once and clears any request between the two.
+- Blocking is in the database: a block removes any connection and request between the two, and from then on they don't see each other in the directory, suggestions, search, profiles, talks, network or requests, and can't connect, request or ask for mentorship.
 
 ## Needs your decision
 
 1. Sending a request replies `201` with the new connection state (a request is created). Suggested: keep `201`.
 2. The request notification's body is the note, or a default line when there's no note. Notification is titled "<name> wants to connect"; with no note its body reads "Open their profile to accept or ignore." Suggested: keep.
+3. A blocked member can still be invited to a talk panel by the member who blocked them, or the other way round (`invite_panelist` has no block check; it isn't in the spec's list). Suggested: add the check in a follow-up, since panels are opt-in anyway.
 
 ## Deviations from spec
 
@@ -26,6 +28,7 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 |---|---|---|
 | Database: requests | `backend/supabase/tests/connection_requests_test.sql` | 60 tests: send, withdraw, accept, ignore, restore and their errors, reverse-request auto-accept, list order and shared topics, notification added and removed, scan clears requests, grants |
 | Database: connections | `backend/supabase/tests/connections_test.sql` | 24 tests; connect-by-ID now refused for `authenticated` |
+| Database: blocks | `backend/supabase/tests/blocks_test.sql` | 52 tests: both directions hidden from directory, suggestions, search, members, talks, network and requests; scan and request fail; connection and requests removed; unblock; errors; grants |
 | Contract | `docs/api/contract.md` | Request, block, unblock and report rows; `grep -n "connections/{memberId}\` |"` shows no `POST` row |
 
 ---
@@ -34,7 +37,7 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 
 ## Current state
 
-- Tasks 1–2 done (contract, requests database; pgTAP 15 files / 409 pass). Next: Task 3 (database: blocks, Sonnet).
+- Tasks 1–3 done (contract, requests and blocks database; pgTAP 16 files / 461 pass). Next: Task 4 (database: reports; append to `blocks_test.sql`).
 - `me/index.ts` still calls `connect_to_member`, now revoked from `authenticated`; Task 5 removes that route.
 - Known issues: this worktree has no `local.properties`; run Gradle with `ANDROID_HOME=$HOME/Library/Android/sdk`. `psql` isn't on PATH; run SQL through the Supabase db Docker container. iOS builds and tests deferred (Xcode uninstalled). Never boot an emulator or use adb without asking.
 
@@ -50,3 +53,9 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 - Notes are trimmed before the 200 check; blank → null. Notification title "<name> wants to connect", body the note or "Open their profile to accept or ignore."
 - Escalated to Sonnet from the start (heavy task).
 - Reviewer NOTE: scan cleanup is tested only where the scanner is the recipient.
+
+### Task 3: Database: blocks
+- New migration `20261223160000_member_blocks.sql`: `member_blocks`, `is_blocked_between`, a restrictive `members` select policy, `block_member`/`unblock_member`/`my_blocks`; block checks added by `create or replace` to `my_network`, `send_connection_request`, `my_connection_requests`, `connect_by_code`, `member_talks` (invoker, reads sessions, so an explicit guard) and `request_mentorship` (beyond the task list). New `blocks_test.sql` (52); README entry.
+- Tests re-insert a connection and requests as postgres after a block to check each filter on its own; the guest needs `act_as(..., true)`.
+- Escalated to Sonnet from the start (heavy task).
+- Reviewer NOTE: `invite_panelist` has no block check (it returns no members); raised as decision 3.
