@@ -76,6 +76,13 @@ internal fun MemberProfileRoute(memberId: String) {
                 toasts.show(ToastMessage(mentorshipFailed, ToastTone.Error))
             }
 
+            is MemberProfileEffect.RequestSent,
+            is MemberProfileEffect.NowConnected,
+            is MemberProfileEffect.RequestIgnored,
+            MemberProfileEffect.RequestActionFailed,
+            -> {
+            }
+
             is MemberProfileEffect.MentorshipAlready -> {
                 toasts.show(ToastMessage(alreadyAsked.replace(NAME_TOKEN, effect.firstName), ToastTone.Info))
             }

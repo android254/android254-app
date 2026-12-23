@@ -20,7 +20,7 @@ val peopleModule =
         singleOf(::PeopleCommunityTab) { bind<CommunityTab>() }
         viewModelOf(::DeveloperNetworkViewModel)
         // The member ID arrives as a parameter, and the Clock has a default Koin would look up.
-        viewModel { params -> MemberProfileViewModel(params.get(), get(), get(), get(), get(), get(), get()) }
+        viewModel { params -> MemberProfileViewModel(params.get(), get(), get(), get(), get(), get(), get(), get()) }
         navigation<MemberProfileKey> { key -> MemberProfileRoute(key.memberId) }
         navKeys("people", peopleKeyRegistration)
     }

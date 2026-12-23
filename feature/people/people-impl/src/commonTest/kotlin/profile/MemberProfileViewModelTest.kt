@@ -2,6 +2,9 @@ package ke.kotlinke.android254.feature.people.impl.profile
 
 import ke.kotlinke.android254.core.domain.analytics.Analytics
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
+import ke.kotlinke.android254.core.domain.community.ConnectionState
+import ke.kotlinke.android254.core.domain.connectionrequests.models.ConnectionRequestDomain
+import ke.kotlinke.android254.core.domain.connectionrequests.models.ConnectionRequestsDomain
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.people.ProfileLinkType
@@ -10,6 +13,7 @@ import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fakes.FakeAuthRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeConnectionRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeConnectionRequestRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeShareService
 import ke.kotlinke.android254.core.testing.fakes.FakeTopicRepository
@@ -28,6 +32,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -89,16 +94,56 @@ class MemberProfileViewModelTest {
         }
 
     @Test
-    fun `connecting logs the profile source and ends connected`() =
+    fun `connect opens the sheet with an empty note`() =
         runTest {
-            val analytics = RecordingAnalytics()
-            val viewModel = viewModel(Fixtures.kevin, analytics = analytics)
-            assertEquals(ConnectionStatus.NotConnected, viewModel.loaded().connection)
+            val viewModel = viewModel(Fixtures.kevin)
 
             viewModel.onEvent(MemberProfileEvent.Connect)
 
-            assertEquals(ConnectionStatus.Connected, viewModel.loaded().connection)
-            assertTrue(Tracked("member_connected", mapOf("member_id" to Fixtures.kevin.id.value, "source" to "profile")) in analytics.events)
+            assertEquals(ConnectSheetModel(note = "", sending = false, failed = false), viewModel.loaded().connectSheet)
+            assertEquals(ConnectionStatus.NotConnected, viewModel.loaded().connection)
+        }
+
+    @Test
+    fun `sending a request closes the sheet, says so and shows requested`() =
+        runTest {
+            val analytics = RecordingAnalytics()
+            val viewModel = viewModel(Fixtures.kevin, analytics = analytics)
+
+            viewModel.onEvent(MemberProfileEvent.Connect)
+            viewModel.onEvent(MemberProfileEvent.NoteChanged("Loved your talk"))
+            viewModel.onEvent(MemberProfileEvent.SendRequest)
+
+            assertNull(viewModel.loaded().connectSheet)
+            assertEquals(ConnectionStatus.Requested, viewModel.loaded().connection)
+            assertEquals(MemberProfileEffect.RequestSent("Kevin"), viewModel.effects.flow.first())
+            assertTrue(Tracked("connection_request_sent", mapOf("member_id" to Fixtures.kevin.id.value, "source" to "profile")) in analytics.events)
+        }
+
+    @Test
+    fun `a failed send keeps the sheet and the note and marks it failed`() =
+        runTest {
+            val conditions = FakeConditions()
+            val viewModel = viewModel(Fixtures.kevin, conditions = conditions)
+            viewModel.onEvent(MemberProfileEvent.Connect)
+            viewModel.onEvent(MemberProfileEvent.NoteChanged("Loved your talk"))
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Network))
+
+            viewModel.onEvent(MemberProfileEvent.SendRequest)
+
+            assertEquals(ConnectSheetModel(note = "Loved your talk", sending = false, failed = true), viewModel.loaded().connectSheet)
+            assertEquals(ConnectionStatus.NotConnected, viewModel.loaded().connection)
+        }
+
+    @Test
+    fun `cancelling the sheet closes it`() =
+        runTest {
+            val viewModel = viewModel(Fixtures.kevin)
+            viewModel.onEvent(MemberProfileEvent.Connect)
+
+            viewModel.onEvent(MemberProfileEvent.CancelSheet)
+
+            assertNull(viewModel.loaded().connectSheet)
         }
 
     @Test
@@ -114,18 +159,78 @@ class MemberProfileViewModelTest {
         }
 
     @Test
-    fun `a failed connect says so and stays not connected`() =
+    fun `tapping requested asks, and withdrawing makes the member not connected`() =
         runTest {
-            val conditions = FakeConditions()
-            val analytics = RecordingAnalytics()
-            val viewModel = viewModel(Fixtures.kevin, conditions = conditions, analytics = analytics)
-            conditions.set(FakeConditionsState(writeFailure = DomainError.Network))
-
+            val viewModel = viewModel(Fixtures.kevin)
             viewModel.onEvent(MemberProfileEvent.Connect)
+            viewModel.onEvent(MemberProfileEvent.SendRequest)
 
-            assertEquals(MemberProfileEffect.ConnectFailed, viewModel.effects.flow.first())
+            viewModel.onEvent(MemberProfileEvent.RequestedTapped)
+            assertTrue(viewModel.loaded().confirmingWithdraw)
+            viewModel.onEvent(MemberProfileEvent.ConfirmWithdraw)
+
+            assertFalse(viewModel.loaded().confirmingWithdraw)
             assertEquals(ConnectionStatus.NotConnected, viewModel.loaded().connection)
-            assertTrue(analytics.events.none { it.event == "member_connected" })
+        }
+
+    @Test
+    fun `keeping the request closes the dialog and stays requested`() =
+        runTest {
+            val viewModel = viewModel(Fixtures.kevin)
+            viewModel.onEvent(MemberProfileEvent.Connect)
+            viewModel.onEvent(MemberProfileEvent.SendRequest)
+
+            viewModel.onEvent(MemberProfileEvent.RequestedTapped)
+            viewModel.onEvent(MemberProfileEvent.KeepRequest)
+
+            assertFalse(viewModel.loaded().confirmingWithdraw)
+            assertEquals(ConnectionStatus.Requested, viewModel.loaded().connection)
+        }
+
+    @Test
+    fun `undo withdraws the request just sent`() =
+        runTest {
+            val viewModel = viewModel(Fixtures.kevin)
+            viewModel.onEvent(MemberProfileEvent.Connect)
+            viewModel.onEvent(MemberProfileEvent.SendRequest)
+
+            viewModel.onEvent(MemberProfileEvent.UndoRequest)
+
+            assertEquals(ConnectionStatus.NotConnected, viewModel.loaded().connection)
+        }
+
+    @Test
+    fun `a received request shows the card with its note and age`() =
+        runTest {
+            val viewModel = viewModel(Fixtures.kevin, received = receivedFromKevin)
+
+            val loaded = viewModel.loaded()
+            assertEquals(ConnectionStatus.RequestReceived, loaded.connection)
+            assertEquals(ReceivedRequestModel(note = "Met you at the meetup", age = "2h"), loaded.receivedRequest)
+        }
+
+    @Test
+    fun `accepting a received request connects and says so`() =
+        runTest {
+            val viewModel = viewModel(Fixtures.kevin, received = receivedFromKevin)
+
+            viewModel.onEvent(MemberProfileEvent.AcceptRequest)
+
+            assertEquals(ConnectionStatus.Connected, viewModel.loaded().connection)
+            assertNull(viewModel.loaded().receivedRequest)
+            assertEquals(MemberProfileEffect.NowConnected("Kevin"), viewModel.effects.flow.first())
+        }
+
+    @Test
+    fun `ignoring a received request leaves the member not connected and says so`() =
+        runTest {
+            val viewModel = viewModel(Fixtures.kevin, received = receivedFromKevin)
+
+            viewModel.onEvent(MemberProfileEvent.IgnoreRequest)
+
+            assertEquals(ConnectionStatus.NotConnected, viewModel.loaded().connection)
+            assertNull(viewModel.loaded().receivedRequest)
+            assertEquals(MemberProfileEffect.RequestIgnored("Kevin"), viewModel.effects.flow.first())
         }
 
     @Test
@@ -309,12 +414,27 @@ class MemberProfileViewModelTest {
         analytics: Analytics = RecordingAnalytics(),
         share: FakeShareService = FakeShareService(),
         members: List<Member> = Fixtures.members,
+        received: ConnectionRequestDomain? = null,
     ): MemberProfileViewModel {
-        val connections = FakeConnectionRepository(session, members = members, conditions = conditions)
+        val connections =
+            FakeConnectionRepository(
+                session,
+                members = members,
+                conditions = conditions,
+                requestStates = received?.let { mapOf(it.member.id to ConnectionState.RequestReceived(it)) }.orEmpty(),
+            )
+        val requests =
+            FakeConnectionRequestRepository(
+                session,
+                members = members,
+                requests = ConnectionRequestsDomain(received = listOfNotNull(received), sentCount = 0),
+                conditions = conditions,
+            )
         return MemberProfileViewModel(
             memberId = MemberId(member.id.value),
             members = FakeMemberRepository(session, members = members, conditions = conditions),
             connections = connections,
+            connectionRequests = requests,
             topics = FakeTopicRepository(session),
             auth = FakeAuthRepository(session),
             shareService = share,
@@ -327,6 +447,14 @@ class MemberProfileViewModelTest {
 private object FixedClock : Clock {
     override fun now(): Instant = Instant.parse("2026-11-20T09:00:00Z")
 }
+
+private val receivedFromKevin =
+    ConnectionRequestDomain(
+        member = Fixtures.kevin,
+        note = "Met you at the meetup",
+        sentAt = Instant.parse("2026-11-20T07:00:00Z"),
+        sharedTopics = emptyList(),
+    )
 
 private val labels =
     PeopleLabels(

@@ -5,6 +5,7 @@ import ke.kotlinke.android254.core.domain.analytics.Analytics
 import ke.kotlinke.android254.core.domain.auth.AuthRepository
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.community.ConnectionState
+import ke.kotlinke.android254.core.domain.connectionrequests.ConnectionRequestRepository
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.people.MemberTalk
@@ -15,6 +16,8 @@ import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.repository.TopicRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.result.onFailure
+import ke.kotlinke.android254.core.domain.result.onSuccess
 import ke.kotlinke.android254.core.platform.share.ShareService
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import ke.kotlinke.android254.feature.people.impl.PeopleLabels
@@ -25,12 +28,18 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlinx.coroutines.Job as CoroutineJob
 
 private const val MEMBER_ID = "member_id"
+private const val SOURCE = "source"
+private const val PROFILE_SOURCE = "profile"
 
 /** A placeholder until a public profile page (and possibly deep links) exists. */
 private const val PROFILE_BASE_URL = "https://android254.dev/members"
@@ -45,6 +54,7 @@ private const val PROFILE_BASE_URL = "https://android254.dev/members"
  * @param memberId the member to show.
  * @param members reads the member and their talks, and sends mentorship requests.
  * @param connections reads and changes the connection.
+ * @param connectionRequests sends, withdraws, accepts and ignores connection requests.
  * @param topics reads the viewer's topics, for what they have in common.
  * @param auth tells who the viewer is.
  * @param shareService opens the share sheet.
@@ -56,6 +66,7 @@ class MemberProfileViewModel(
     private val memberId: MemberId,
     private val members: MemberRepository,
     private val connections: ConnectionRepository,
+    private val connectionRequests: ConnectionRequestRepository,
     private val topics: TopicRepository,
     private val auth: AuthRepository,
     private val shareService: ShareService,
@@ -66,6 +77,7 @@ class MemberProfileViewModel(
     private val busy = MutableStateFlow(false)
     private val confirmingRemove = MutableStateFlow(false)
     private val requestingMentorship = MutableStateFlow(false)
+    private val requestUi = MutableStateFlow(RequestUi())
     private var observeJob: CoroutineJob? = null
     private var openedLogged = false
 
@@ -76,7 +88,44 @@ class MemberProfileViewModel(
     override fun onEvent(event: MemberProfileEvent) {
         when (event) {
             MemberProfileEvent.Connect -> {
-                connect()
+                openConnectSheet()
+            }
+
+            is MemberProfileEvent.NoteChanged -> {
+                requestUi.update { ui -> ui.copy(sheet = ui.sheet?.copy(note = event.note, failed = false)) }
+            }
+
+            MemberProfileEvent.SendRequest -> {
+                sendRequest()
+            }
+
+            MemberProfileEvent.CancelSheet -> {
+                requestUi.update { it.copy(sheet = null) }
+            }
+
+            MemberProfileEvent.RequestedTapped -> {
+                requestUi.update { it.copy(confirmingWithdraw = true) }
+            }
+
+            MemberProfileEvent.KeepRequest -> {
+                requestUi.update { it.copy(confirmingWithdraw = false) }
+            }
+
+            MemberProfileEvent.ConfirmWithdraw -> {
+                requestUi.update { it.copy(confirmingWithdraw = false) }
+                withdrawRequest()
+            }
+
+            MemberProfileEvent.UndoRequest -> {
+                withdrawRequest()
+            }
+
+            MemberProfileEvent.AcceptRequest -> {
+                acceptRequest()
+            }
+
+            MemberProfileEvent.IgnoreRequest -> {
+                ignoreRequest()
             }
 
             MemberProfileEvent.ConnectedTapped -> {
@@ -125,7 +174,7 @@ class MemberProfileViewModel(
                 val sources =
                     combine(
                         members.observeMember(memberId),
-                        connections.observeConnectionState(memberId),
+                        connections.observeConnectionState(memberId).onEach { requestUi.update { it.copy(override = null) } },
                         members.observeTalks(memberId),
                         topics.observeMyTopics(),
                         auth.auth,
@@ -133,8 +182,8 @@ class MemberProfileViewModel(
                 labels
                     .filterNotNull()
                     .flatMapLatest { labels ->
-                        combine(sources, busy, confirmingRemove, requestingMentorship) { sources, busy, confirming, requesting ->
-                            sources.toState(labels, busy, confirming, requesting)
+                        combine(sources, busy, confirmingRemove, requestingMentorship, requestUi) { sources, busy, confirming, requesting, ui ->
+                            sources.toState(labels, busy, confirming, requesting, ui)
                         }
                     }.collect { state ->
                         if (state is MemberProfileUiState.Loaded) {
@@ -150,16 +199,21 @@ class MemberProfileViewModel(
         busy: Boolean,
         confirming: Boolean,
         requesting: Boolean,
+        ui: RequestUi,
     ): MemberProfileUiState {
         val member = (member as? DomainResult.Success)?.value ?: return MemberProfileUiState.Error
         val isMe = (authState as? AuthDomain.SignedIn)?.memberId == member.id
+        val now = clock.now()
+        val connectionState = ui.override ?: (connection as? DomainResult.Success)?.value
         val status =
             when {
                 busy -> ConnectionStatus.Busy
-                (connection as? DomainResult.Success)?.value is ConnectionState.Connected -> ConnectionStatus.Connected
+                connectionState is ConnectionState.Connected -> ConnectionStatus.Connected
+                connectionState is ConnectionState.RequestSent -> ConnectionStatus.Requested
+                connectionState is ConnectionState.RequestReceived -> ConnectionStatus.RequestReceived
                 else -> ConnectionStatus.NotConnected
             }
-        val now = clock.now()
+        val received = (connectionState as? ConnectionState.RequestReceived)?.request
         return MemberProfileUiState.Loaded(
             name = member.displayName,
             avatarUrl = member.avatarUrl,
@@ -173,30 +227,96 @@ class MemberProfileViewModel(
             talks = talks.map { TalkModel(it.sessionId, talkOverline(it, now, labels), it.title, talkMeta(it, labels)) },
             mentorshipVisible = member.acceptsMentees && !isMe,
             requestingMentorship = requesting,
+            connectSheet = ui.sheet,
+            confirmingWithdraw = ui.confirmingWithdraw,
+            receivedRequest = received?.let { ReceivedRequestModel(it.note, (now - it.sentAt).toAge()) },
         )
     }
 
-    private fun connect() {
+    private fun openConnectSheet() {
+        viewModelScope.launch {
+            if (auth.auth.first() !is AuthDomain.SignedIn) {
+                sendEffect(MemberProfileEffect.SignInToConnect)
+            } else {
+                requestUi.update { it.copy(sheet = ConnectSheetModel(note = "", sending = false, failed = false)) }
+            }
+        }
+    }
+
+    private fun sendRequest() {
+        val sheet = requestUi.value.sheet ?: return
+        if (sheet.sending) {
+            return
+        }
+        val firstName = loaded()?.name?.firstWord().orEmpty()
+        viewModelScope.launch {
+            requestUi.update { it.copy(sheet = sheet.copy(sending = true, failed = false)) }
+            connectionRequests
+                .send(memberId, sheet.note.trim().ifBlank { null })
+                .onSuccess { state ->
+                    requestUi.update { it.copy(sheet = null, override = state) }
+                    analytics.track("connection_request_sent", mapOf(MEMBER_ID to memberId.value, SOURCE to PROFILE_SOURCE))
+                    sendEffect(
+                        if (state is ConnectionState.Connected) {
+                            MemberProfileEffect.NowConnected(firstName)
+                        } else {
+                            MemberProfileEffect.RequestSent(firstName)
+                        },
+                    )
+                }.onFailure {
+                    requestUi.update { it.copy(sheet = sheet.copy(sending = false, failed = true)) }
+                }
+        }
+    }
+
+    private fun withdrawRequest() {
         if (busy.value) {
             return
         }
         viewModelScope.launch {
             busy.value = true
-            when (val result = connections.connect(memberId)) {
-                is DomainResult.Success -> {
-                    analytics.track("member_connected", mapOf(MEMBER_ID to memberId.value, "source" to "profile"))
-                }
+            connectionRequests
+                .withdraw(memberId)
+                .onSuccess {
+                    requestUi.update { it.copy(override = ConnectionState.NotConnected) }
+                    analytics.track("connection_request_withdrawn", mapOf(MEMBER_ID to memberId.value))
+                }.onFailure { sendEffect(MemberProfileEffect.RequestActionFailed) }
+            busy.value = false
+        }
+    }
 
-                is DomainResult.Failure -> {
-                    sendEffect(
-                        if (result.error == DomainError.Unauthorized) {
-                            MemberProfileEffect.SignInToConnect
-                        } else {
-                            MemberProfileEffect.ConnectFailed
-                        },
-                    )
-                }
-            }
+    private fun acceptRequest() {
+        if (busy.value) {
+            return
+        }
+        val firstName = loaded()?.name?.firstWord().orEmpty()
+        viewModelScope.launch {
+            busy.value = true
+            connectionRequests
+                .accept(memberId)
+                .onSuccess { connection ->
+                    requestUi.update { it.copy(override = ConnectionState.Connected(connection.connectedAt)) }
+                    analytics.track("connection_request_accepted", mapOf(MEMBER_ID to memberId.value, SOURCE to PROFILE_SOURCE))
+                    sendEffect(MemberProfileEffect.NowConnected(firstName))
+                }.onFailure { sendEffect(MemberProfileEffect.RequestActionFailed) }
+            busy.value = false
+        }
+    }
+
+    private fun ignoreRequest() {
+        if (busy.value) {
+            return
+        }
+        val firstName = loaded()?.name?.firstWord().orEmpty()
+        viewModelScope.launch {
+            busy.value = true
+            connectionRequests
+                .ignore(memberId)
+                .onSuccess {
+                    requestUi.update { it.copy(override = ConnectionState.NotConnected) }
+                    analytics.track("connection_request_ignored", mapOf(MEMBER_ID to memberId.value, SOURCE to PROFILE_SOURCE))
+                    sendEffect(MemberProfileEffect.RequestIgnored(firstName))
+                }.onFailure { sendEffect(MemberProfileEffect.RequestActionFailed) }
             busy.value = false
         }
     }
@@ -259,6 +379,12 @@ class MemberProfileViewModel(
 
     private fun loaded(): MemberProfileUiState.Loaded? = state.value as? MemberProfileUiState.Loaded
 
+    private data class RequestUi(
+        val sheet: ConnectSheetModel? = null,
+        val confirmingWithdraw: Boolean = false,
+        val override: ConnectionState? = null,
+    )
+
     private class Sources(
         val member: DomainResult<Member>,
         val connection: DomainResult<ConnectionState>,
@@ -273,3 +399,15 @@ private val WHITESPACE = Regex("\\s+")
 private fun String.firstWord(): String = trim().split(WHITESPACE).first()
 
 private fun String.displayLink(): String = removePrefix("https://").removePrefix("http://").removeSuffix("/")
+
+private const val MINUTES_PER_HOUR = 60
+private const val HOURS_PER_DAY = 24
+
+private fun Duration.toAge(): String {
+    val minutes = inWholeMinutes.coerceAtLeast(1)
+    return when {
+        minutes < MINUTES_PER_HOUR -> "${minutes}m"
+        inWholeHours < HOURS_PER_DAY -> "${inWholeHours}h"
+        else -> "${inWholeDays}d"
+    }
+}

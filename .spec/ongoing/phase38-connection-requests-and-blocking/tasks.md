@@ -206,12 +206,12 @@ Figma: `ConnectionRequestCard` `2633:10095`, the cards in `2635:11039`, the prof
 
 Heavy task: run the implementer on Sonnet.
 
-- [ ] `ConnectionStatus` gains `Requested` and `RequestReceived`; `Loaded` gains `connectSheet: ConnectSheetModel?` (note, sending, failed), `confirmingWithdraw: Boolean`, and `receivedRequest: ReceivedRequestModel?` (note, age line).
-- [ ] Events: `Connect` opens the sheet (guests still get `SignInToConnect`), `NoteChanged`, `SendRequest`, `CancelSheet`, `RequestedTapped`, `ConfirmWithdraw`, `KeepRequest`, `UndoRequest`, `AcceptRequest`, `IgnoreRequest`. `SendRequest` calls `ConnectionRequestRepository.send`; success closes the sheet and emits `RequestSent(firstName)` (toast with Undo → withdraw); failure keeps the sheet and note with `failed = true`. Accept and Ignore use the repository and emit `NowConnected(firstName)` and `RequestIgnored(firstName)`.
-- [ ] Map `ConnectionState.RequestSent` → `Requested` and `RequestReceived` → `RequestReceived` with the card model. Add `ConnectionRequestRepository` to the constructor and its Koin lambda.
-- [ ] Tests on fakes asserting emitted state and effects: Connect opens the sheet; send success → Requested + `RequestSent`; send failure → sheet still open with note and `failed`; Requested → withdraw dialog → Withdraw → NotConnected; Undo withdraws; a received request shows the card; Accept → Connected + `NowConnected`; Ignore → NotConnected + `RequestIgnored`; guest → `SignInToConnect`.
-- [ ] Check: `./gradlew :feature:people:people-impl:testAndroidHostTest`.
-- [ ] Commit: `feat(people): connection requests on the member profile`
+- [x] `ConnectionStatus` gains `Requested` and `RequestReceived`; `Loaded` gains `connectSheet: ConnectSheetModel?` (note, sending, failed), `confirmingWithdraw: Boolean`, and `receivedRequest: ReceivedRequestModel?` (note, age line).
+- [x] Events: `Connect` opens the sheet (guests still get `SignInToConnect`), `NoteChanged`, `SendRequest`, `CancelSheet`, `RequestedTapped`, `ConfirmWithdraw`, `KeepRequest`, `UndoRequest`, `AcceptRequest`, `IgnoreRequest`. `SendRequest` calls `ConnectionRequestRepository.send`; success closes the sheet and emits `RequestSent(firstName)` (toast with Undo → withdraw); failure keeps the sheet and note with `failed = true`. Accept and Ignore use the repository and emit `NowConnected(firstName)` and `RequestIgnored(firstName)`.
+- [x] Map `ConnectionState.RequestSent` → `Requested` and `RequestReceived` → `RequestReceived` with the card model. Add `ConnectionRequestRepository` to the constructor and its Koin lambda.
+- [x] Tests on fakes asserting emitted state and effects: Connect opens the sheet; send success → Requested + `RequestSent`; send failure → sheet still open with note and `failed`; Requested → withdraw dialog → Withdraw → NotConnected; Undo withdraws; a received request shows the card; Accept → Connected + `NowConnected`; Ignore → NotConnected + `RequestIgnored`; guest → `SignInToConnect`.
+- [x] Check: `./gradlew :feature:people:people-impl:testAndroidHostTest`.
+- [x] Commit: `feat(people): connection requests on the member profile`
 
 ### Task 16: Member profile: requests on screen
 **Serves:** R9, R13, NF1
