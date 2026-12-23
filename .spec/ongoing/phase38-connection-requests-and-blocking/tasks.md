@@ -37,14 +37,14 @@ Branch: `feat/connection-requests` (stacked on phase 37). One PR, `Closes #268` 
 
 Heavy task: run the implementer on Sonnet. Read `backend/README.md` → "Making a change" first.
 
-- [ ] Table `connection_requests (requester_id, recipient_id, note text check (char_length(note) <= 200), status text check in ('PENDING','IGNORED'), created_at)`, primary key `(requester_id, recipient_id)`, cascades on both members, index on `recipient_id`, RLS select for requester or recipient.
-- [ ] Definer functions, each starting with the `is_member()` check and the error codes used in `20261221130000_connections.sql` (`AN422`, `P0002`, `23505`, `42501`): `send_connection_request(p_member_id uuid, p_note text)` returning `(state text, at timestamptz)` (`REQUEST_SENT`, or `CONNECTED` under R2's reverse-request rule; blank note → null), `withdraw_connection_request`, `accept_connection_request` returning `(member_id, connected_at)`, `ignore_connection_request`, `restore_connection_request` (each returns `true`), and `my_connection_requests()` returning jsonb `{ received: [{ memberId, note, sentAt, sharedTopics: [name] }], sentCount }`.
-- [ ] Send inserts a `CONNECTION_REQUEST` notification (add the type to the `notifications.type` check) with target `{"type":"MEMBER","id":<sender>}` and a dedupe key that includes the request time; withdraw deletes it while unread.
-- [ ] `connect_by_code` deletes any request between the pair after connecting; revoke `connect_to_member(uuid)` from `authenticated` (keep it for internal use).
-- [ ] Explicit grants to `authenticated` only. pgTAP: send/withdraw/accept/ignore/restore results and every error in R2–R3, reverse-request auto-accept, ignored hidden from the recipient's list but `REQUEST_SENT` kept, list order and shared topics, notification created and removed, scan clears requests, `anon` can't execute. Use the test's own members, not the seed.
-- [ ] Add the migration to `backend/README.md` beside connections.
-- [ ] Check: from `backend/`, `supabase db reset && supabase test db` (all files pass).
-- [ ] Commit: `feat(backend): connection requests`
+- [x] Table `connection_requests (requester_id, recipient_id, note text check (char_length(note) <= 200), status text check in ('PENDING','IGNORED'), created_at)`, primary key `(requester_id, recipient_id)`, cascades on both members, index on `recipient_id`, RLS select for requester or recipient.
+- [x] Definer functions, each starting with the `is_member()` check and the error codes used in `20261221130000_connections.sql` (`AN422`, `P0002`, `23505`, `42501`): `send_connection_request(p_member_id uuid, p_note text)` returning `(state text, at timestamptz)` (`REQUEST_SENT`, or `CONNECTED` under R2's reverse-request rule; blank note → null), `withdraw_connection_request`, `accept_connection_request` returning `(member_id, connected_at)`, `ignore_connection_request`, `restore_connection_request` (each returns `true`), and `my_connection_requests()` returning jsonb `{ received: [{ memberId, note, sentAt, sharedTopics: [name] }], sentCount }`.
+- [x] Send inserts a `CONNECTION_REQUEST` notification (add the type to the `notifications.type` check) with target `{"type":"MEMBER","id":<sender>}` and a dedupe key that includes the request time; withdraw deletes it while unread.
+- [x] `connect_by_code` deletes any request between the pair after connecting; revoke `connect_to_member(uuid)` from `authenticated` (keep it for internal use).
+- [x] Explicit grants to `authenticated` only. pgTAP: send/withdraw/accept/ignore/restore results and every error in R2–R3, reverse-request auto-accept, ignored hidden from the recipient's list but `REQUEST_SENT` kept, list order and shared topics, notification created and removed, scan clears requests, `anon` can't execute. Use the test's own members, not the seed.
+- [x] Add the migration to `backend/README.md` beside connections.
+- [x] Check: from `backend/`, `supabase db reset && supabase test db` (all files pass).
+- [x] Commit: `feat(backend): connection requests`
 
 ### Task 3: Database: blocks
 **Serves:** R6, NF2
