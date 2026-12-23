@@ -132,6 +132,7 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `members` | `GET /v1/members/directory` | `listDirectory` | The People directory: `q`, `tag`, `openToWork`, paged; leaves out the caller and hidden members; most shared topics first |
 | `members` | `GET /v1/members/{id}/talks` | `listMemberTalks` | The sessions where the member is a speaker, newest first |
 | `members` | `POST /v1/members/{id}/mentorship-requests` | `requestMentorship` | Asks a member who accepts mentees to mentor the caller; `201`, empty body |
+| `members` | `POST /v1/members/{id}/reports` | `reportMember` | Files a report with `{reason}` (`SPAM`, `HARASSMENT` or `OTHER`) and replies `201` with `{}`; yourself or an unknown reason is `VALIDATION_FAILED`, an unknown member `NOT_FOUND` |
 | `chapters` | `GET /v1/chapters` | `listChaptersWithMemberCounts` | Every chapter, with how many members call it home |
 | `chapters` | `GET /v1/chapters/{id}/trending-topics` | `listTrendingTopicsInChapter` | The topics most picked by a chapter's members |
 | `topics` | `GET /v1/topics` | `listTopics` | Every topic, optionally one category |
@@ -156,6 +157,9 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `me` | `POST /v1/me/connection-requests/{memberId}/ignore` | `ignoreConnectionRequest` | Ignores a pending request (`204`); none is `NOT_FOUND` |
 | `me` | `POST /v1/me/connection-requests/{memberId}/restore` | `restoreConnectionRequest` | Undoes an ignore (`204`); none is `NOT_FOUND` |
 | `me` | `DELETE /v1/me/connections/{memberId}` | `removeConnection` | Removes the connection from either side (`204`); not connected is `NOT_FOUND` |
+| `me` | `GET /v1/me/blocks` | `listMyBlocks` | The members the caller blocked, as `MemberSummary`, newest block first (read with the service client, since RLS hides blocked members from their blocker) |
+| `me` | `POST /v1/me/blocks/{memberId}` | `blockMember` | Blocks a member (`204`), deleting any connection or request between the two; yourself is `VALIDATION_FAILED`, a repeat `CONFLICT`, an unknown member `NOT_FOUND` |
+| `me` | `DELETE /v1/me/blocks/{memberId}` | `unblockMember` | Removes a block (`204`); nothing comes back; not blocked is `NOT_FOUND` |
 | `me` | `GET /v1/me/network` | `getMyNetwork` | Connection and shared topic counts, members by shared topics (most first) as `MemberSummary`, and the links between them |
 | `me` | `GET /v1/me/suggested-members` | `listSuggestedMembers` | Up to 10 members to connect with, most shared topics first; leaves out connections and hidden members |
 | `me` | `GET /v1/me/connection-code` | `getMyConnectionCode` | The member's `kke254:member:<code>` payload, made on first read |

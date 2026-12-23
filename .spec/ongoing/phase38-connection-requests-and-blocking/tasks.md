@@ -89,11 +89,11 @@ Heavy task: run the implementer on Sonnet.
 **Files:** backend/supabase/functions/me/index.ts (edit), backend/supabase/functions/members/index.ts (edit), backend/scripts/smoke.sh (edit), backend/README.md (edit)
 **Pattern:** backend/supabase/functions/members/index.ts (`POST /members/:memberId/mentorship-requests`)
 
-- [ ] `me/index.ts`: `POST /me/blocks/:memberId` (204), `DELETE /me/blocks/:memberId` (204), `GET /me/blocks` (`MemberSummary` list via `loadMemberSummaries`, newest first).
-- [ ] `members/index.ts`: `POST /members/:memberId/reports` (body `reason`, 201 `{}`), errors through `failOnConnection`.
-- [ ] Smoke checks: block, then the blocked member is 404 on `GET /members/:id`, absent from the directory and search, and a request to them is 404; unblock restores; report 201 and its 422s; guest 401s. README rows.
-- [ ] Check: `backend/scripts/smoke.sh` (all pass).
-- [ ] Commit: `feat(backend): block and report endpoints`
+- [x] `me/index.ts`: `POST /me/blocks/:memberId` (204), `DELETE /me/blocks/:memberId` (204), `GET /me/blocks` (`MemberSummary` list via `loadMemberSummaries`, newest first).
+- [x] `members/index.ts`: `POST /members/:memberId/reports` (body `reason`, 201 `{}`), errors through `failOnConnection`.
+- [x] Smoke checks: block, then the blocked member is 404 on `GET /members/:id`, absent from the directory and search, and a request to them is 404; unblock restores; report 201 and its 422s; guest 401s. README rows.
+- [x] Check: `backend/scripts/smoke.sh` (all pass).
+- [x] Commit: `feat(backend): block and report endpoints`
 
 ### Task 7: Domain: request, block and report models
 **Serves:** R8

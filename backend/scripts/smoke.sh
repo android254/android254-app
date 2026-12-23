@@ -764,6 +764,77 @@ expect "DELETE /me/talk-submissions/{id}/panelists/me leaves the panel" 204 '. =
 call GET "/me/panel-invites/$PANEL_ID" "$BOLA_TOKEN"
 expect "GET a panel invitation after leaving shows DECLINED" 200 '.myStatus == "DECLINED"'
 
+call GET "/members?q=Bola" "$TOKEN"
+expect "GET /members?q= finds a member before any block" 200 "[.items[].id] | index(\"$BOLA_ID\") != null"
+call POST "/members/$BOLA_ID/reports" "$GUEST_TOKEN" '{"reason": "SPAM"}'
+expect "POST a report as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call POST "/members/$BOLA_ID/reports" "" '{"reason": "SPAM"}'
+expect "POST a report without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call POST "/members/$BOLA_ID/reports" "$TOKEN" '{"reason": "SPAM"}'
+expect "POST /members/{memberId}/reports files the report" 201 '. == {}'
+call POST "/members/$BOLA_ID/reports" "$TOKEN" '{"reason": "RUDE"}'
+expect "POST a report with an unknown reason is rejected" 422 '.code == "VALIDATION_FAILED" and .field == "reason"'
+call POST "/members/$BOLA_ID/reports" "$TOKEN" '{}'
+expect "POST a report with no reason is rejected" 422 '.code == "VALIDATION_FAILED" and .field == "reason"'
+call POST "/members/$MEMBER_ID/reports" "$TOKEN" '{"reason": "SPAM"}'
+expect "POST a report about yourself is rejected" 422 '.code == "VALIDATION_FAILED" and .field == "memberId"'
+call POST /members/00000000-0000-0000-0000-000000000000/reports "$TOKEN" '{"reason": "SPAM"}'
+expect "POST a report about an unknown member is not found" 404 '.code == "NOT_FOUND"'
+call POST /members/nope/reports "$TOKEN" '{"reason": "SPAM"}'
+expect "POST a report with a malformed member ID is not found" 404 '.code == "NOT_FOUND"'
+
+call POST "/me/connection-requests/$BOLA_ID" "$TOKEN" '{}'
+expect "POST a request before blocking sends it" 201 '.type == "REQUEST_SENT"'
+call POST "/me/blocks/$BOLA_ID" "$GUEST_TOKEN"
+expect "POST a block as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call POST "/me/blocks/$BOLA_ID" ""
+expect "POST a block without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call POST "/me/blocks/$MEMBER_ID" "$TOKEN"
+expect "POST a block of yourself is rejected" 422 '.code == "VALIDATION_FAILED" and .field == "memberId"'
+call POST /me/blocks/00000000-0000-0000-0000-000000000000 "$TOKEN"
+expect "POST a block of an unknown member is not found" 404 '.code == "NOT_FOUND"'
+call POST /me/blocks/nope "$TOKEN"
+expect "POST a block with a malformed ID is not found" 404 '.code == "NOT_FOUND"'
+call POST "/me/blocks/$BOLA_ID" "$TOKEN"
+expect "POST /me/blocks/{memberId} blocks the member" 204 '. == null'
+call POST "/me/blocks/$BOLA_ID" "$TOKEN"
+expect "POST a block twice is a conflict" 409 '.code == "CONFLICT"'
+call GET /me/connection-requests "$TOKEN"
+expect "A block deletes the request between the two" 200 '.sentCount == 0 and .received == []'
+call POST "/me/connection-requests/$MEMBER_ID" "$BOLA_TOKEN" '{}'
+expect "POST a request to a member who blocked you is not found" 404 '.code == "NOT_FOUND"'
+call GET "/members/$BOLA_ID" "$TOKEN"
+expect "GET /members/{id} hides a member you blocked" 404 '.code == "NOT_FOUND"'
+call GET "/members/$MEMBER_ID" "$BOLA_TOKEN"
+expect "GET /members/{id} hides you from a member who blocked you" 404 '.code == "NOT_FOUND"'
+call GET "/members?q=Bola" "$TOKEN"
+expect "GET /members?q= leaves out a member you blocked" 200 "[.items[].id] | index(\"$BOLA_ID\") == null"
+call GET "/members/directory?limit=100" "$TOKEN"
+expect "GET /members/directory leaves out a member you blocked" 200 "[.items[].id] | index(\"$BOLA_ID\") == null"
+call GET /me/suggested-members "$TOKEN"
+expect "GET /me/suggested-members leaves out a member you blocked" 200 "[.items[].id] | index(\"$BOLA_ID\") == null"
+call GET "/members/$BOLA_ID/talks" "$TOKEN"
+expect "GET a blocked member's talks is not found" 404 '.code == "NOT_FOUND"'
+call GET /me/blocks "$GUEST_TOKEN"
+expect "GET /me/blocks as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /me/blocks "$TOKEN"
+expect "GET /me/blocks lists the blocked member with a summary" 200 \
+  "([.items[].id] == [\"$BOLA_ID\"]) and (.items[0] | keys == [\"avatarUrl\", \"displayName\", \"githubHandle\", \"id\"])"
+call DELETE "/me/blocks/$BOLA_ID" "$GUEST_TOKEN"
+expect "DELETE /me/blocks/{memberId} as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call DELETE "/me/blocks/$BOLA_ID" "$TOKEN"
+expect "DELETE /me/blocks/{memberId} unblocks the member" 204 '. == null'
+call DELETE "/me/blocks/$BOLA_ID" "$TOKEN"
+expect "DELETE a block that is gone is not found" 404 '.code == "NOT_FOUND"'
+call DELETE /me/blocks/nope "$TOKEN"
+expect "DELETE a block with a malformed ID is not found" 404 '.code == "NOT_FOUND"'
+call GET "/members/$BOLA_ID" "$TOKEN"
+expect "GET /members/{id} shows the member again after unblocking" 200 "$(printf '.id == \"%s\"' "$BOLA_ID")"
+call GET /me/blocks "$TOKEN"
+expect "GET /me/blocks is empty after unblocking" 200 '.items == []'
+call GET /me/connection-requests "$TOKEN"
+expect "Unblocking restores no request" 200 '.sentCount == 0 and .received == []'
+
 call DELETE /me ""
 expect "DELETE /me without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
 call DELETE /me "$GUEST_TOKEN"

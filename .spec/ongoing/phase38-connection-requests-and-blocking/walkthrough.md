@@ -7,6 +7,7 @@
 - Blocking is in the database: a block removes any connection and request between the two, and from then on they don't see each other in the directory, suggestions, search, profiles, talks, network or requests, and can't connect, request or ask for mentorship.
 - Reports are stored in the database with the reason and the note of the latest request between the two; no app role can read them (organisers use SQL).
 - The API serves connection requests: send with a note, withdraw, accept, ignore, undo, and the received list; a member's connection state now reads Requested or Request received. The old instant connect-by-ID route is gone (404).
+- The API serves block, unblock, the blocked list and report.
 
 ## Needs your decision
 
@@ -31,7 +32,7 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 | Database: requests | `backend/supabase/tests/connection_requests_test.sql` | 60 tests: send, withdraw, accept, ignore, restore and their errors, reverse-request auto-accept, list order and shared topics, notification added and removed, scan clears requests, grants |
 | Database: connections | `backend/supabase/tests/connections_test.sql` | 24 tests; connect-by-ID now refused for `authenticated` |
 | Database: blocks and reports | `backend/supabase/tests/blocks_test.sql` | 65 tests: reports store reason and request note, report errors, no read grants; both directions hidden from directory, suggestions, search, members, talks, network and requests; scan and request fail; connection and requests removed; unblock; errors; grants |
-| Edge functions | `backend/scripts/smoke.sh` | 285 checks pass: each request route and its errors, ignore/restore/withdraw seen from both accounts, reverse request connects, guest 401s, old `POST /me/connections/{id}` → 404 |
+| Edge functions | `backend/scripts/smoke.sh` | 319 checks pass: block hides the member from profile, talks, search, directory and suggestions, requests to a blocker 404, unblock restores, report 201 and 422s; each request route and its errors, ignore/restore/withdraw seen from both accounts, reverse request connects, guest 401s, old `POST /me/connections/{id}` → 404 |
 | Contract | `docs/api/contract.md` | Request, block, unblock and report rows; `grep -n "connections/{memberId}\` |"` shows no `POST` row |
 
 ---
@@ -40,7 +41,7 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 
 ## Current state
 
-- Tasks 1–5 done (contract, database, request endpoints; pgTAP 474, smoke 285 pass). Next: Task 6 (edge functions: blocks and reports).
+- Tasks 1–6 done: the backend is complete (pgTAP 474, smoke 319 pass). Next: Task 7 (domain models and interfaces).
 - Known issues: this worktree has no `local.properties`; run Gradle with `ANDROID_HOME=$HOME/Library/Android/sdk`. `psql` isn't on PATH; run SQL through the Supabase db Docker container. iOS builds and tests deferred (Xcode uninstalled). Never boot an emulator or use adb without asking. `deno` isn't on PATH, so `deno fmt` isn't run. Send a JSON body (`{}` for no note) to `POST /me/connection-requests/{id}`.
 
 ## Changes by task
@@ -71,3 +72,8 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 - Send with an empty body → 422 (like `connectByCode`).
 - Haiku ran out of turns mid-edit; escalated to Sonnet, which kept its edits and finished.
 - Reviewer NOTE: `deno fmt` not run (deno not on PATH).
+
+### Task 6: Edge functions: blocks and reports
+- `me/index.ts`: `POST`/`DELETE /me/blocks/:memberId`, `GET /me/blocks`; `members/index.ts`: `POST /members/:memberId/reports`. `smoke.sh` +34 checks (319 pass); README rows.
+- `GET /me/blocks` reads summaries with `serviceClient()` (RLS hides blocked members from the blocker); ids come only from `my_blocks()`. Reviewer confirmed it's safe.
+- Malformed member IDs → `NOT_FOUND`; a non-string `reason` → `VALIDATION_FAILED`.

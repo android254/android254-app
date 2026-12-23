@@ -21,7 +21,7 @@ import {
   type TalkRow,
   toPanelInvite,
 } from "../_shared/talks.ts";
-import { failOn, type MemberContext, requireMember } from "../_shared/supabase.ts";
+import { failOn, type MemberContext, requireMember, serviceClient } from "../_shared/supabase.ts";
 
 const linkTypes = new Set(["GITHUB", "LINKEDIN", "X", "WEBSITE", "OTHER"]);
 const maxTopics = 50;
@@ -52,6 +52,9 @@ serveEndpoints("me", [
   { method: "POST", path: "/me/connections", handler: connectByCode },
   { method: "GET", path: "/me/connections/:memberId", handler: getConnectionState },
   { method: "DELETE", path: "/me/connections/:memberId", handler: removeConnection },
+  { method: "GET", path: "/me/blocks", handler: listMyBlocks },
+  { method: "POST", path: "/me/blocks/:memberId", handler: blockMember },
+  { method: "DELETE", path: "/me/blocks/:memberId", handler: unblockMember },
   { method: "GET", path: "/me/connection-requests", handler: listMyConnectionRequests },
   { method: "POST", path: "/me/connection-requests/:memberId", handler: sendConnectionRequest },
   { method: "DELETE", path: "/me/connection-requests/:memberId", handler: withdrawConnectionRequest },
@@ -468,6 +471,40 @@ async function removeConnection(req: Request, { memberId: otherId }: Params) {
   const { error } = await client.rpc("remove_connection", { p_member_id: otherId });
   failOnConnection(error);
   return new Response(null, { status: 204 });
+}
+
+async function blockMember(req: Request, { memberId: otherId }: Params) {
+  const { client } = await signedInMember(req);
+  if (!isMemberId(otherId)) {
+    throw notFound("No member with that ID.");
+  }
+  const { error } = await client.rpc("block_member", { p_member_id: otherId });
+  failOnConnection(error);
+  return new Response(null, { status: 204 });
+}
+
+async function unblockMember(req: Request, { memberId: otherId }: Params) {
+  const { client } = await signedInMember(req);
+  if (!isMemberId(otherId)) {
+    throw notFound("You have not blocked that member.");
+  }
+  const { error } = await client.rpc("unblock_member", { p_member_id: otherId });
+  failOnConnection(error);
+  return new Response(null, { status: 204 });
+}
+
+async function listMyBlocks(req: Request) {
+  const { client } = await signedInMember(req);
+  const { data, error } = await client.rpc("my_blocks");
+  failOnConnection(error);
+  const rows = (data ?? []) as { member_id: string }[];
+  const summaries = await loadMemberSummaries(serviceClient(), rows.map((row) => row.member_id));
+  return json({
+    items: rows.flatMap((row) => {
+      const member = summaries.get(row.member_id);
+      return member ? [member] : [];
+    }),
+  });
 }
 
 async function getMyNetwork(req: Request) {
