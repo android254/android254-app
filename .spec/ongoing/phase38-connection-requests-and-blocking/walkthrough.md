@@ -10,7 +10,7 @@
 - The API serves block, unblock, the blocked list and report.
 - The app's data layer can send, withdraw, accept, ignore and undo requests, block (which drops the cached connection and request) and report.
 - The "Connect with <name>" sheet is built (note with a 200 counter, Send failed with Try again); it isn't on a screen yet.
-- The member profile's logic handles requests: Connect opens the note sheet, sending marks Requested (failure keeps the note), Withdraw and Undo, and Accept or Ignore on a received request. Not drawn on screen until Task 16.
+- On a member's profile, Connect opens the "Connect with <name>" sheet with a note; sending shows "Request sent" with Undo and the button turns to Requested; a failed send keeps the note with Try again; tapping Requested offers Withdraw; a received request shows a card with Accept and Ignore (Ignore has Undo).
 - The connection request card (with Ignore, Accept and the Report / Block menu, plus a profile variant) and the Report sheet with three reasons are built; not on a screen yet.
 - Shared UI: a dropdown Menu with an overflow (⋮) button, and a Requested state on the member suggestion card.
 - The app's domain layer knows about requests (Requested and Request received states), block, report and the connection request notification; nothing uses them on screen yet.
@@ -24,7 +24,8 @@
 5. New copy: the suggestion card reads "Requested" after a request, and the ⋮ button is announced as "More options". The menu's width (112–280dp) is estimated from the Figma screenshot. Suggested: keep.
 6. The Connect sheet was built from the task text, not the Figma frames: check its Cancel/Send row placement and spacing against `2634:11630` and `2634:12059` in the previews. Suggested: look at `ConnectRequestSheet.kt` previews before Task 16 wires it in.
 7. The profile's received-request card ("<first name> wants to connect · 2h") has no Figma frame we could open (`2634:11277` wasn't found), so its layout follows the task text. Report sheet copy: "Report <first name>", "Spam", "Harassment or abuse", "Something else", "Send report". Suggested: check the previews and the Figma link in #268.
-8. A request's age reads "5m", "2h" or "3d". A failed withdraw, accept or ignore needs a toast (copy comes in Task 16). Suggested: keep the format; "Something went wrong. Try again." for the toast.
+8. A request's age reads "5m", "2h" or "3d". A failed withdraw, accept or ignore needs a toast (copy comes in Task 16). Suggested: keep the format; "Something went wrong. Try again." for the toast (now built).
+9. Profile details not in a Figma frame we opened: the Requested button's trailing icon is a down chevron; toast tones are Success for sent and connected, Info for ignored; the received-request card sits above the profile's other sections. Suggested: check against `2634:11901` on device.
 
 ## Deviations from spec
 
@@ -33,6 +34,7 @@ None.
 ## Test it yourself
 
 Previews (Android Studio):
+0. `feature/people/.../profile/MemberProfileContent.kt` previews. Expected: Requested (outlined, clock, chevron), sheet open ("6 topics in common · Compose, Coroutines, KMP +3"), sheet failed, withdraw dialog ("Withdraw request?", Keep request / Withdraw), received request card.
 1. `core/ui/.../components/Menu.kt` → `MenuContentPreview`. Expected: two 48dp rows on a surfaceContainer panel, "Block Brian" in the error colour.
 2. `core/ui/.../components/MemberCard.kt` → the Requested sample (Achieng Otieno). Expected: "Requested" with a clock, disabled.
 3. `feature/people/.../connect/ConnectRequestSheet.kt` previews. Expected: empty (placeholder, 0/200), note added, sending (Send disabled), failed (error note, Try again), each in light, dark and 200%.
@@ -52,7 +54,7 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 | Android: network | `./gradlew :core:network:testAndroidHostTest` | `ConnectionRequestsContractTest` (9): paths, methods, note body (`{}` for no note), idempotency header, new state types, unknown type → not connected, 404 mapping; `SafetyContractTest` (4): block and report paths, report body, 409 → conflict |
 | Android: data | `./gradlew :core:data:testAndroidHostTest` | `ConnectionRequestRepositoryImplTest` (9): list mapping, ignore and restore, accept stores the connection, send states, error mapping; `NotificationMappersTest`: connection request type; `BlockRepositoryImplTest`: block clears the cached connection, report reason values, errors |
 | Android: fakes | `./gradlew :core:testing:testAndroidHostTest` | `FakeConnectionRequestRepositoryTest`: ignore, restore and accept change the emitted list |
-| Android: People | `./gradlew :feature:people:people-impl:testAndroidHostTest` (62) | `MemberProfileViewModelTest`: Connect opens the sheet, send success/failure, withdraw and Undo, received card, accept, ignore, guest sign-in;  Connect sheet, request card and report sheet compile with previews |
+| Android: People | `./gradlew :feature:people:people-impl:testAndroidHostTest` (62) | `MemberProfileViewModelTest`: Connect opens the sheet, send success/failure, withdraw and Undo, received card, accept, ignore and Undo, guest sign-in; `SharedTopicsLineTest` (4);  Connect sheet, request card and report sheet compile with previews |
 | Android: core/ui | `./gradlew :core:ui:testAndroidHostTest` | Menu and MemberCard previews compile; previews not yet looked at |
 | Contract | `docs/api/contract.md` | Request, block, unblock and report rows; `grep -n "connections/{memberId}\` |"` shows no `POST` row |
 
@@ -62,7 +64,7 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 
 ## Current state
 
-- Tasks 1–7 done: backend complete (pgTAP 474, smoke 319 pass), app data layer, fakes and core/ui Menu done. Connect sheet, request card and report sheet built. Profile ViewModel handles requests. Next: Task 16 (profile on screen; remove the dead `ConnectFailed` effect and branch).
+- Tasks 1–7 done: backend complete (pgTAP 474, smoke 319 pass), app data layer, fakes and core/ui Menu done. Connect sheet, request card and report sheet built. Profile shows requests on screen. Next: Task 17 (Connection requests ViewModel and key, Sonnet). Reuse `connectionrequests/SharedTopicsLine.kt` for topic lines.
 - Known issues: this worktree has no `local.properties`; run Gradle with `ANDROID_HOME=$HOME/Library/Android/sdk`. `psql` isn't on PATH; run SQL through the Supabase db Docker container. iOS builds and tests deferred (Xcode uninstalled). Never boot an emulator or use adb without asking. `deno` isn't on PATH, so `deno fmt` isn't run. Send a JSON body (`{}` for no note) to `POST /me/connection-requests/{id}`.
 
 ## Changes by task
@@ -153,3 +155,10 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 - Route has an empty branch for the four new effects; Task 16 shows the toasts. New statuses still draw as Connect until Task 16.
 - Sonnet from the start (heavy task).
 - Reviewer NOTE: `MemberProfileEffect.ConnectFailed` is now dead; remove it in Task 16.
+
+### Task 16: Member profile: requests on screen
+- `MemberProfileContent`/`Sections`/`Route`: Requested button, the connect sheet in Material `ModalBottomSheet` (`Android254BottomSheet` would double-wrap `BottomSheetContent`), the withdraw `ConfirmDialog`, the profile variant of the request card, toasts for the effects; `ConnectFailed` removed; new strings including "Something went wrong. Try again.". Previews added. Lint passes.
+- Beyond the task: `MemberProfileEvent.UndoIgnore` + `restoreRequest()` + a test, for the ignored toast's Undo.
+- Sonnet (UI wiring across several files).
+- One fix round: the topics line now matches Figma through a shared `connectionrequests/SharedTopicsLine.kt` formatter (one/many strings, `SharedTopicsLineTest`).
+- Reviewer NOTE: `PeopleText.kt` still has its own `sharedTopicsLine` for the network cards ("N shared topics").

@@ -338,6 +338,8 @@
     <string name="people_shared_count">{count} SHARED</string>
     <string name="people_shared_topics_one">1 shared topic</string>
     <string name="people_shared_topics_many">{count} shared topics</string>
+    <string name="people_topics_in_common_one">1 topic in common</string>
+    <string name="people_topics_in_common_many">{count} topics in common</string>
     <string name="people_talk_upcoming">UPCOMING</string>
     <string name="people_talk_past">PAST</string>
     <string name="people_search_placeholder">Search by skill or name</string>
@@ -378,6 +380,15 @@
     <string name="people_request_wants_to_connect">%1$s wants to connect · %2$s</string>
     <string name="people_request_report">Report</string>
     <string name="people_request_block">Block %1$s</string>
+    <string name="people_toast_request_sent">Request sent to %1$s</string>
+    <string name="people_toast_now_connected">You and %1$s are now connected</string>
+    <string name="people_toast_request_ignored">Request from %1$s ignored</string>
+    <string name="people_toast_undo">Undo</string>
+    <string name="people_toast_something_wrong">Something went wrong. Try again.</string>
+    <string name="people_withdraw_title">Withdraw request?</string>
+    <string name="people_withdraw_body">Your request will be removed. %1$s may already have seen it.</string>
+    <string name="people_withdraw_keep">Keep request</string>
+    <string name="people_withdraw_confirm">Withdraw</string>
     <string name="people_report_title">Report %1$s</string>
     <string name="people_report_reason_spam">Spam</string>
     <string name="people_report_reason_harassment">Harassment or abuse</string>

@@ -234,6 +234,18 @@ class MemberProfileViewModelTest {
         }
 
     @Test
+    fun `undoing an ignore brings the received request back`() =
+        runTest {
+            val viewModel = viewModel(Fixtures.kevin, received = receivedFromKevin)
+
+            viewModel.onEvent(MemberProfileEvent.IgnoreRequest)
+            viewModel.onEvent(MemberProfileEvent.UndoIgnore)
+
+            assertEquals(ConnectionStatus.RequestReceived, viewModel.loaded().connection)
+            assertEquals("Met you at the meetup", viewModel.loaded().receivedRequest?.note)
+        }
+
+    @Test
     fun `tapping connected asks, and confirming removes the connection`() =
         runTest {
             val analytics = RecordingAnalytics()

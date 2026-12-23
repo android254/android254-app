@@ -6,6 +6,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -23,6 +28,10 @@ import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.feature.people.impl.connect.ConnectRequestSheetContent
+import ke.kotlinke.android254.feature.people.impl.connectionrequests.ConnectionRequestCard
+import ke.kotlinke.android254.feature.people.impl.connectionrequests.SharedTopicsLabels
+import ke.kotlinke.android254.feature.people.impl.connectionrequests.sharedTopicsLine
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -102,11 +111,26 @@ private fun MemberProfileBody(
                     links = state.links,
                     onOpenLink = { onEvent(MemberProfileEvent.OpenLink(it)) },
                 )
-                if (!state.isMe) {
+                if (!state.isMe && state.receivedRequest != null) {
+                    ConnectionRequestCard(
+                        name = state.name,
+                        avatarUrl = state.avatarUrl,
+                        age = state.receivedRequest.age,
+                        headline = state.headline,
+                        sharedTopicsLine = inCommonLine(state.inCommon),
+                        note = state.receivedRequest.note,
+                        onAccept = { onEvent(MemberProfileEvent.AcceptRequest) },
+                        onIgnore = { onEvent(MemberProfileEvent.IgnoreRequest) },
+                        modifier = Modifier.padding(horizontal = spacing.screenMargin),
+                        title = stringResource(Android254Strings.PeopleRequestWantsToConnect, firstName, state.receivedRequest.age),
+                        busy = state.connection == ConnectionStatus.Busy,
+                    )
+                } else if (!state.isMe) {
                     ConnectButton(
                         status = state.connection,
                         onConnect = { onEvent(MemberProfileEvent.Connect) },
                         onConnected = { onEvent(MemberProfileEvent.ConnectedTapped) },
+                        onRequested = { onEvent(MemberProfileEvent.RequestedTapped) },
                     )
                 }
             }
@@ -138,7 +162,72 @@ private fun MemberProfileBody(
             destructive = true,
         )
     }
+    if (state.confirmingWithdraw) {
+        ConfirmDialog(
+            title = stringResource(Android254Strings.PeopleWithdrawTitle),
+            body = stringResource(Android254Strings.PeopleWithdrawBody, firstName),
+            confirmLabel = stringResource(Android254Strings.PeopleWithdrawConfirm),
+            dismissLabel = stringResource(Android254Strings.PeopleWithdrawKeep),
+            onConfirm = { onEvent(MemberProfileEvent.ConfirmWithdraw) },
+            onDismiss = { onEvent(MemberProfileEvent.KeepRequest) },
+        )
+    }
+    if (state.connectSheet != null) {
+        ConnectSheet(
+            sheet = state.connectSheet,
+            firstName = firstName,
+            sharedTopicsLine = inCommonLine(state.inCommon),
+            onEvent = onEvent,
+        )
+    }
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ConnectSheet(
+    sheet: ConnectSheetModel,
+    firstName: String,
+    sharedTopicsLine: String?,
+    onEvent: (MemberProfileEvent) -> Unit,
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    ModalBottomSheet(
+        onDismissRequest = { onEvent(MemberProfileEvent.CancelSheet) },
+        sheetState =
+            rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            ),
+        shape = Android254Theme.shapes.sheet,
+        containerColor = colorScheme.surfaceContainerLow,
+        scrimColor = colorScheme.scrim.copy(alpha = SHEET_SCRIM_ALPHA),
+        dragHandle = null,
+    ) {
+        ConnectRequestSheetContent(
+            firstName = firstName,
+            sharedTopicsLine = sharedTopicsLine,
+            note = sheet.note,
+            onNoteChange = { onEvent(MemberProfileEvent.NoteChanged(it)) },
+            sending = sheet.sending,
+            failed = sheet.failed,
+            onSend = { onEvent(MemberProfileEvent.SendRequest) },
+            onCancel = { onEvent(MemberProfileEvent.CancelSheet) },
+        )
+    }
+}
+
+@Composable
+private fun inCommonLine(topicNames: List<String>): String? =
+    sharedTopicsLine(
+        topicNames = topicNames,
+        labels =
+            SharedTopicsLabels(
+                one = stringResource(Android254Strings.PeopleTopicsInCommonOne),
+                many = stringResource(Android254Strings.PeopleTopicsInCommonMany),
+            ),
+    )
+
+private const val SHEET_SCRIM_ALPHA = 0.32f
 
 private val previewNotConnected =
     MemberProfileUiState.Loaded(
@@ -165,6 +254,9 @@ private val previewNotConnected =
         requestingMentorship = false,
     )
 
+private val previewReceivedRequest =
+    ReceivedRequestModel(note = "Loved your coroutines talk. I'd like to swap notes on KMP.", age = "2h")
+
 private class MemberProfilePreviewProvider : PreviewParameterProvider<MemberProfileUiState> {
     override val values: Sequence<MemberProfileUiState> =
         sequenceOf(
@@ -172,6 +264,13 @@ private class MemberProfilePreviewProvider : PreviewParameterProvider<MemberProf
             previewNotConnected.copy(connection = ConnectionStatus.Connected),
             previewNotConnected.copy(mentorshipVisible = true),
             previewNotConnected.copy(connection = ConnectionStatus.Connected, confirmingRemove = true),
+            previewNotConnected.copy(connection = ConnectionStatus.Requested),
+            previewNotConnected.copy(connectSheet = ConnectSheetModel(note = "", sending = false, failed = false)),
+            previewNotConnected.copy(
+                connectSheet = ConnectSheetModel(note = previewReceivedRequest.note.orEmpty(), sending = false, failed = true),
+            ),
+            previewNotConnected.copy(connection = ConnectionStatus.Requested, confirmingWithdraw = true),
+            previewNotConnected.copy(connection = ConnectionStatus.RequestReceived, receivedRequest = previewReceivedRequest),
             MemberProfileUiState.Loading,
             MemberProfileUiState.Error,
         )

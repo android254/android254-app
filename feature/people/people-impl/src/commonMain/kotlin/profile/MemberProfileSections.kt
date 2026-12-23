@@ -105,12 +105,13 @@ private fun LinkModel.chipLabel(): String =
         ProfileLinkType.Website, ProfileLinkType.Other -> label
     }
 
-/** Connect (Filled), or Connected (Outlined, with the check). Disabled while a change is on its way. */
+/** Connect (Filled), Requested (Outlined, with the clock and a chevron), or Connected (Outlined, with the check). Disabled while a change is on its way. */
 @Composable
 internal fun ConnectButton(
     status: ConnectionStatus,
     onConnect: () -> Unit,
     onConnected: () -> Unit,
+    onRequested: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val enabled = status != ConnectionStatus.Busy
@@ -121,6 +122,14 @@ internal fun ConnectButton(
                 onClick = onConnected,
                 style = ButtonStyle.Outlined,
                 leadingIcon = Android254Icons.Check,
+            )
+        } else if (status == ConnectionStatus.Requested) {
+            Button(
+                text = stringResource(Android254Strings.MemberRequested),
+                onClick = onRequested,
+                style = ButtonStyle.Outlined,
+                leadingIcon = Android254Icons.Schedule,
+                trailingIcon = Android254Icons.ExpandMore,
             )
         } else {
             Button(

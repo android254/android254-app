@@ -379,6 +379,15 @@ object Android254Strings {
     val PeopleRequestWantsToConnect: StringResource get() = Res.string.people_request_wants_to_connect
     val PeopleRequestReport: StringResource get() = Res.string.people_request_report
     val PeopleRequestBlock: StringResource get() = Res.string.people_request_block
+    val PeopleToastRequestSent: StringResource get() = Res.string.people_toast_request_sent
+    val PeopleToastNowConnected: StringResource get() = Res.string.people_toast_now_connected
+    val PeopleToastRequestIgnored: StringResource get() = Res.string.people_toast_request_ignored
+    val PeopleToastUndo: StringResource get() = Res.string.people_toast_undo
+    val PeopleToastSomethingWrong: StringResource get() = Res.string.people_toast_something_wrong
+    val PeopleWithdrawTitle: StringResource get() = Res.string.people_withdraw_title
+    val PeopleWithdrawBody: StringResource get() = Res.string.people_withdraw_body
+    val PeopleWithdrawKeep: StringResource get() = Res.string.people_withdraw_keep
+    val PeopleWithdrawConfirm: StringResource get() = Res.string.people_withdraw_confirm
     val PeopleReportTitle: StringResource get() = Res.string.people_report_title
     val PeopleReportReasonSpam: StringResource get() = Res.string.people_report_reason_spam
     val PeopleReportReasonHarassment: StringResource get() = Res.string.people_report_reason_harassment
@@ -389,6 +398,8 @@ object Android254Strings {
     val PeopleSharedCount: StringResource get() = Res.string.people_shared_count
     val PeopleSharedTopicsOne: StringResource get() = Res.string.people_shared_topics_one
     val PeopleSharedTopicsMany: StringResource get() = Res.string.people_shared_topics_many
+    val PeopleTopicsInCommonOne: StringResource get() = Res.string.people_topics_in_common_one
+    val PeopleTopicsInCommonMany: StringResource get() = Res.string.people_topics_in_common_many
     val PeopleTalkUpcoming: StringResource get() = Res.string.people_talk_upcoming
     val PeopleTalkPast: StringResource get() = Res.string.people_talk_past
     val PeopleTalkMinutes: StringResource get() = Res.string.people_talk_minutes

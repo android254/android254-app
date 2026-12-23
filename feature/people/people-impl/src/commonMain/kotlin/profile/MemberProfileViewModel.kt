@@ -128,6 +128,10 @@ class MemberProfileViewModel(
                 ignoreRequest()
             }
 
+            MemberProfileEvent.UndoIgnore -> {
+                restoreRequest()
+            }
+
             MemberProfileEvent.ConnectedTapped -> {
                 confirmingRemove.value = true
             }
@@ -317,6 +321,20 @@ class MemberProfileViewModel(
                     analytics.track("connection_request_ignored", mapOf(MEMBER_ID to memberId.value, SOURCE to PROFILE_SOURCE))
                     sendEffect(MemberProfileEffect.RequestIgnored(firstName))
                 }.onFailure { sendEffect(MemberProfileEffect.RequestActionFailed) }
+            busy.value = false
+        }
+    }
+
+    private fun restoreRequest() {
+        if (busy.value) {
+            return
+        }
+        viewModelScope.launch {
+            busy.value = true
+            connectionRequests
+                .restore(memberId)
+                .onSuccess { requestUi.update { it.copy(override = null) } }
+                .onFailure { sendEffect(MemberProfileEffect.RequestActionFailed) }
             busy.value = false
         }
     }

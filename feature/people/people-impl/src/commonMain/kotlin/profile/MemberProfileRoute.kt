@@ -34,7 +34,11 @@ internal fun MemberProfileRoute(memberId: String) {
     val uriHandler = LocalUriHandler.current
     val toasts = rememberToastController()
     val signIn = stringResource(Android254Strings.PeopleToastSignInToConnect)
-    val connectFailed = stringResource(Android254Strings.PeopleToastConnectFailed)
+    val requestSent = stringResource(Android254Strings.PeopleToastRequestSent, NAME_TOKEN)
+    val nowConnected = stringResource(Android254Strings.PeopleToastNowConnected, NAME_TOKEN)
+    val requestIgnored = stringResource(Android254Strings.PeopleToastRequestIgnored, NAME_TOKEN)
+    val undo = stringResource(Android254Strings.PeopleToastUndo)
+    val somethingWrong = stringResource(Android254Strings.PeopleToastSomethingWrong)
     val removeFailed = stringResource(Android254Strings.PeopleToastRemoveFailed)
     val mentorshipSent = stringResource(Android254Strings.PeopleToastMentorshipSent)
     val mentorshipFailed = stringResource(Android254Strings.PeopleToastMentorshipFailed)
@@ -60,10 +64,6 @@ internal fun MemberProfileRoute(memberId: String) {
                 toasts.show(ToastMessage(signIn, ToastTone.Info))
             }
 
-            MemberProfileEffect.ConnectFailed -> {
-                toasts.show(ToastMessage(connectFailed, ToastTone.Error))
-            }
-
             MemberProfileEffect.RemoveFailed -> {
                 toasts.show(ToastMessage(removeFailed, ToastTone.Error))
             }
@@ -76,11 +76,33 @@ internal fun MemberProfileRoute(memberId: String) {
                 toasts.show(ToastMessage(mentorshipFailed, ToastTone.Error))
             }
 
-            is MemberProfileEffect.RequestSent,
-            is MemberProfileEffect.NowConnected,
-            is MemberProfileEffect.RequestIgnored,
-            MemberProfileEffect.RequestActionFailed,
-            -> {
+            is MemberProfileEffect.RequestSent -> {
+                toasts.show(
+                    ToastMessage(
+                        message = requestSent.replace(NAME_TOKEN, effect.firstName),
+                        actionLabel = undo,
+                        onAction = { viewModel.onEvent(MemberProfileEvent.UndoRequest) },
+                    ),
+                )
+            }
+
+            is MemberProfileEffect.NowConnected -> {
+                toasts.show(ToastMessage(nowConnected.replace(NAME_TOKEN, effect.firstName)))
+            }
+
+            is MemberProfileEffect.RequestIgnored -> {
+                toasts.show(
+                    ToastMessage(
+                        message = requestIgnored.replace(NAME_TOKEN, effect.firstName),
+                        tone = ToastTone.Info,
+                        actionLabel = undo,
+                        onAction = { viewModel.onEvent(MemberProfileEvent.UndoIgnore) },
+                    ),
+                )
+            }
+
+            MemberProfileEffect.RequestActionFailed -> {
+                toasts.show(ToastMessage(somethingWrong, ToastTone.Error))
             }
 
             is MemberProfileEffect.MentorshipAlready -> {

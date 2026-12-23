@@ -112,6 +112,8 @@ sealed interface MemberProfileEvent {
 
     data object IgnoreRequest : MemberProfileEvent
 
+    data object UndoIgnore : MemberProfileEvent
+
     data object RequestMentorship : MemberProfileEvent
 
     data object Share : MemberProfileEvent
@@ -144,9 +146,6 @@ sealed interface MemberProfileEffect {
 
     /** "Sign in to connect". */
     data object SignInToConnect : MemberProfileEffect
-
-    /** "Couldn't connect. Try again." */
-    data object ConnectFailed : MemberProfileEffect
 
     /** "Couldn't remove the connection. Try again." */
     data object RemoveFailed : MemberProfileEffect

@@ -220,12 +220,12 @@ Heavy task: run the implementer on Sonnet.
 
 Figma: `2634:11901` (Requested, toast), `2634:11971` (withdraw), `2634:11277` (received).
 
-- [ ] `ConnectButton` draws Requested as an Outlined button with the clock icon and a chevron; tapping it sends `RequestedTapped`.
-- [ ] `MemberProfileContent` shows `ConnectRequestSheetContent` in the modal sheet when `connectSheet` is set, the `ConfirmDialog` "Withdraw request?" / "Your request will be removed. <first name> may already have seen it." with Keep request and Withdraw, and the profile variant of `ConnectionRequestCard` in place of Connect when `receivedRequest` is set.
-- [ ] The Route shows the toasts: "Request sent to <first name>" with Undo, "You and <first name> are now connected", "Request from <first name> ignored" with Undo.
-- [ ] Add previews to the existing provider: Requested, sheet open, sheet failed, withdraw dialog, received request.
-- [ ] Check: `./gradlew :feature:people:people-impl:testAndroidHostTest`; look at the profile previews.
-- [ ] Commit: `feat(people): connect sheet, requested and received request on the profile`
+- [x] `ConnectButton` draws Requested as an Outlined button with the clock icon and a chevron; tapping it sends `RequestedTapped`.
+- [x] `MemberProfileContent` shows `ConnectRequestSheetContent` in the modal sheet when `connectSheet` is set, the `ConfirmDialog` "Withdraw request?" / "Your request will be removed. <first name> may already have seen it." with Keep request and Withdraw, and the profile variant of `ConnectionRequestCard` in place of Connect when `receivedRequest` is set.
+- [x] The Route shows the toasts: "Request sent to <first name>" with Undo, "You and <first name> are now connected", "Request from <first name> ignored" with Undo.
+- [x] Add previews to the existing provider: Requested, sheet open, sheet failed, withdraw dialog, received request.
+- [x] Check: `./gradlew :feature:people:people-impl:testAndroidHostTest`; look at the profile previews.
+- [x] Commit: `feat(people): connect sheet, requested and received request on the profile`
 
 ### Task 17: Connection requests: ViewModel and key
 **Serves:** R10, R11
