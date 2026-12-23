@@ -66,11 +66,11 @@ Heavy task: run the implementer on Sonnet.
 **Files:** backend/supabase/migrations/20261223170000_member_reports.sql (new), backend/supabase/tests/blocks_test.sql (edit)
 **Pattern:** backend/supabase/migrations/20261223140000_member_talks_and_mentorship.sql
 
-- [ ] Table `member_reports (id uuid, reporter_id, reported_id, reason text check in ('SPAM','HARASSMENT','OTHER'), note text, created_at)` with RLS on and no policies, and no grants to `anon` or `authenticated`.
-- [ ] `report_member(p_member_id uuid, p_reason text)` (definer): `AN422` for self or an unknown reason, `P0002` for an unknown member; copies the note of any request between the two into `note`; returns `true`. Grant execute to `authenticated` only.
-- [ ] pgTAP (append to `blocks_test.sql`): a report stores the reason and the request note, errors, `authenticated` can't select `member_reports`.
-- [ ] Check: `supabase db reset && supabase test db`.
-- [ ] Commit: `feat(backend): report members`
+- [x] Table `member_reports (id uuid, reporter_id, reported_id, reason text check in ('SPAM','HARASSMENT','OTHER'), note text, created_at)` with RLS on and no policies, and no grants to `anon` or `authenticated`.
+- [x] `report_member(p_member_id uuid, p_reason text)` (definer): `AN422` for self or an unknown reason, `P0002` for an unknown member; copies the note of any request between the two into `note`; returns `true`. Grant execute to `authenticated` only.
+- [x] pgTAP (append to `blocks_test.sql`): a report stores the reason and the request note, errors, `authenticated` can't select `member_reports`.
+- [x] Check: `supabase db reset && supabase test db`.
+- [x] Commit: `feat(backend): report members`
 
 ### Task 5: Edge functions: connection requests
 **Serves:** R1, R2, R3, R4, R5

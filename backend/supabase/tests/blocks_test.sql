@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(52);
+select plan(65);
 
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, is_anonymous, created_at, updated_at)
 values
@@ -155,6 +155,28 @@ select pg_temp.act_as('cccccccc-0000-0000-0000-000000000002');
 select is(public.unblock_member('cccccccc-0000-0000-0000-000000000001'), true, 'the reverse block is lifted');
 select pg_temp.act_as('cccccccc-0000-0000-0000-000000000001');
 select isnt(pg_temp.leaks('cccccccc-0000-0000-0000-000000000002'::uuid), '', 'both can see each other again');
+
+reset role;
+insert into public.connection_requests (requester_id, recipient_id, note) values ('cccccccc-0000-0000-0000-000000000001', 'cccccccc-0000-0000-0000-000000000002', 'Met at the meetup');
+select ok(not has_function_privilege('anon', 'public.report_member(uuid, text)', 'execute'), 'a signed-out caller cannot call report_member');
+select ok(has_function_privilege('authenticated', 'public.report_member(uuid, text)', 'execute'), 'a signed-in caller can call report_member');
+select ok(not has_table_privilege('anon', 'public.member_reports', 'select'), 'a signed-out caller cannot read reports');
+set local role authenticated;
+select pg_temp.act_as('cccccccc-0000-0000-0000-000000000004', true);
+select throws_ok($$select public.report_member('cccccccc-0000-0000-0000-000000000001', 'SPAM')$$, '42501', null, 'a guest cannot report');
+select pg_temp.act_as('cccccccc-0000-0000-0000-000000000001');
+select throws_ok($$select public.report_member('cccccccc-0000-0000-0000-000000000001', 'SPAM')$$, 'AN422', null, 'reporting yourself is invalid');
+select throws_ok($$select public.report_member('cccccccc-0000-0000-0000-000000000002', 'RUDE')$$, 'AN422', null, 'an unknown reason is invalid');
+select throws_ok($$select public.report_member('cccccccc-0000-0000-0000-0000000000ff', 'SPAM')$$, 'P0002', null, 'reporting an unknown member is not found');
+select is(public.report_member('cccccccc-0000-0000-0000-000000000002', 'HARASSMENT'), true, 'a member reports another');
+select is(public.report_member('cccccccc-0000-0000-0000-000000000003', 'OTHER'), true, 'a member reports a member with no request between them');
+reset role;
+select is((select reason from public.member_reports where reporter_id = 'cccccccc-0000-0000-0000-000000000001' and reported_id = 'cccccccc-0000-0000-0000-000000000002'), 'HARASSMENT', 'the report stores its reason');
+select is((select note from public.member_reports where reporter_id = 'cccccccc-0000-0000-0000-000000000001' and reported_id = 'cccccccc-0000-0000-0000-000000000002'), 'Met at the meetup', 'the report copies the note of the request between them');
+select is((select note from public.member_reports where reporter_id = 'cccccccc-0000-0000-0000-000000000001' and reported_id = 'cccccccc-0000-0000-0000-000000000003'), null, 'a report with no request between them has no note');
+set local role authenticated;
+select pg_temp.act_as('cccccccc-0000-0000-0000-000000000001');
+select throws_ok($$select 1 from public.member_reports$$, '42501', null, 'a signed-in member cannot read reports');
 
 select * from finish();
 
