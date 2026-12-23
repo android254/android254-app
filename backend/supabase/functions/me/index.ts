@@ -45,6 +45,7 @@ serveEndpoints("me", [
   { method: "POST", path: "/me/connections/:memberId", handler: connectToMember },
   { method: "DELETE", path: "/me/connections/:memberId", handler: removeConnection },
   { method: "GET", path: "/me/network", handler: getMyNetwork },
+  { method: "GET", path: "/me/suggested-members", handler: listSuggestedMembers },
   { method: "GET", path: "/me/connection-code", handler: getMyConnectionCode },
   { method: "POST", path: "/me/connection-code/reset", handler: resetMyConnectionCode },
   { method: "GET", path: "/me/talk-submissions", handler: listMyTalkSubmissions },
@@ -66,6 +67,14 @@ async function signedInMember(req: Request): Promise<MemberContext> {
   const context = await requireMember(req);
   await loadMe(context.client, context.memberId);
   return context;
+}
+
+async function listSuggestedMembers(req: Request) {
+  const { client } = await signedInMember(req);
+  const { data, error } = await client.rpc("suggested_members", { p_limit: 10 });
+  failOn(error);
+  const rows = (data ?? []) as { member_id: string }[];
+  return json({ items: await loadMembers(client, rows.map((row) => row.member_id)) });
 }
 
 async function getMyProfile(req: Request) {

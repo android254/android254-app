@@ -2,17 +2,19 @@
 
 ## Current state
 
-- All 8 tasks implemented, reviewed and committed. Backend verified locally only (test db 305, smoke 217/0).
-- Not done: Task 8's Manual device check. It needs the user's OK and tasks 2–7 deployed to staging (team's OK).
-- Open (decision): seed members? `seed.sql` has none, so no seeded connections or talks (see Deviations); adding
-  members means updating `people_test`/`profile_test`.
-- Open (decision): after the close date, invite and leave still work on a SUBMITTED talk, and leaving can drop a
-  panel below the rule.
-- Open: once on staging, flip the contract's connect, network and Home "Jobs shortcut meta" rows to Live.
-- Environment: Supabase CLI pinned to 2.84.2 (CI's version) in `~/.local/bin`; `config.toml` back to `[inbucket]`,
-  since 2.84.2 rejects `[local_smtp]` (2026-12-23). Gradle here needs `ANDROID_HOME=$HOME/Library/Android/sdk`.
-- PR #265 open. Merge triggers the staging deploy; the device check follows it.
-- Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
+- Shipped (#265, plus #266 seed reload on each staging deploy and #267 page limit 100): jobs, connections and talk
+  submissions served by Supabase on staging; the app binds the real repositories outside demo mode; background work on.
+- Device check 2026-12-23 (staging, demo off): jobs, save a job, talk draft and submit pass. Connect not checked: People
+  calls `GET /members/directory`, still Pending, and no seeded speaker is a member.
+- Closed #108, #115, #171. #120 stays open for directory, suggested members, member talks and mentorship requests.
+- Open decisions: seed members (none, so no seeded connections or talks); invite and leave still work on a SUBMITTED
+  talk after the close date.
+- Open: mark the contract's connect, network and Home "Jobs shortcut meta" rows Live. Production deploy needs the team.
+- A test talk, "Device check talk", is on staging under the user's account.
+- Environment: Supabase CLI 2.84.2 in `~/.local/bin` (CI's version); the 3.x upgrade is a separate change.
+- Carried over: none.
+- Deferred: Quick connect screens and the connect device check (next phase, with the members endpoints); sponsor booth
+  sharing (#127); talk-decision and panel-invite notifications.
 
 ## How to verify
 
@@ -30,8 +32,10 @@
 - Task 7: `supabase db reset && supabase test db` (12 files, 305 tests), then `supabase functions serve` and
   `scripts/smoke.sh` (217 passed, 0 failed).
 - Task 8: `./gradlew :shared:testAndroidHostTest`, then `scripts/lint.sh`; both pass. Manual (needs staging and the
-  user's OK): a staging debug build with demo mode off shows jobs, saves a job, connects to a member, and saves and
-  submits a talk.
+  user's OK): a staging debug build with demo mode off shows jobs, saves a job, and saves and submits a talk.
+  Connecting waits for `GET /members/directory` or Quick connect.
+- Whole phase: on the local stack, `supabase db reset && supabase test db` (306 tests) and `scripts/smoke.sh`
+  (217 passed); on staging, `GET /jobs?limit=60` returns the 6 seeded jobs.
 
 ## Changes by task
 
@@ -145,7 +149,7 @@
 - Demo-mode assertions are in `RepositoryModuleTest`. The non-demo assertions are in `androidHostTest`'s
   `DataWiringTest` (not in the task's file list), where `MemberRepository`'s non-demo case already lives, because
   `commonTest` can't supply the Android `Context` the `OfflineFirst…` classes need.
-- Manual device step not run.
+- Manual device step run on 2026-12-23: jobs, save job, talk draft and submit pass; connect deferred (see Deviations).
 
 ## Deviations from spec
 
@@ -153,3 +157,5 @@
 - R3/R5 (task 4): no seeded connections. The seed has no members, and adding them breaks existing tests that assume
   none; task 5's smoke checks create their own members.
 - R4/R5 (task 6): no seeded talks (draft, panel, accepted talk with a slot), for the same reason.
+- Task 8 manual: connect not checked on device. The People directory endpoint (`GET /members/directory`) is still
+  Pending and seeded speakers aren't members, so there's no profile to connect from. Checked in the Quick connect PR.

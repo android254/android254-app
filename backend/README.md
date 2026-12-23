@@ -129,6 +129,9 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `me` | `PUT /v1/me/onboarding` | `markOnboardingComplete` | Records when the member finished onboarding (keeps the first time) |
 | `members` | `GET /v1/members/{id}` | `getMemberProfile` | Another member's profile |
 | `members` | `GET /v1/members?q=` | `searchMembers` | Searches members by name or GitHub handle, paged |
+| `members` | `GET /v1/members/directory` | `listDirectory` | The People directory: `q`, `tag`, `openToWork`, paged; leaves out the caller and hidden members; most shared topics first |
+| `members` | `GET /v1/members/{id}/talks` | `listMemberTalks` | The sessions where the member is a speaker, newest first |
+| `members` | `POST /v1/members/{id}/mentorship-requests` | `requestMentorship` | Asks a member who accepts mentees to mentor the caller; `201`, empty body |
 | `chapters` | `GET /v1/chapters` | `listChaptersWithMemberCounts` | Every chapter, with how many members call it home |
 | `chapters` | `GET /v1/chapters/{id}/trending-topics` | `listTrendingTopicsInChapter` | The topics most picked by a chapter's members |
 | `topics` | `GET /v1/topics` | `listTopics` | Every topic, optionally one category |
@@ -149,6 +152,7 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `me` | `POST /v1/me/connections/{memberId}` | `connectToMember` | Connects by member ID (`201`); honours `Idempotency-Key` |
 | `me` | `DELETE /v1/me/connections/{memberId}` | `removeConnection` | Removes the connection from either side (`204`); not connected is `NOT_FOUND` |
 | `me` | `GET /v1/me/network` | `getMyNetwork` | Connection and shared topic counts, members by shared topics (most first) as `MemberSummary`, and the links between them |
+| `me` | `GET /v1/me/suggested-members` | `listSuggestedMembers` | Up to 10 members to connect with, most shared topics first; leaves out connections and hidden members |
 | `me` | `GET /v1/me/connection-code` | `getMyConnectionCode` | The member's `kke254:member:<code>` payload, made on first read |
 | `me` | `POST /v1/me/connection-code/reset` | `resetMyConnectionCode` | Issues a new code; the old one returns `NOT_FOUND` |
 | `me` | `GET /v1/me/talk-submissions` | `listMyTalkSubmissions` | The member's talks, most recently changed first (the later of `last_saved_at` and `edited_at`), paged; panelists nest the full `Member` |
@@ -218,6 +222,9 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
   - Nobody writes the tables directly. The functions `my_connection_code()`, `reset_my_connection_code()`, `connect_by_code(payload)`, `connect_to_member(member_id)`, `remove_connection(member_id)` and `my_network()` do, for `authenticated` members only.
   - The code is `kke254:member:<24 hex characters>`; a reset makes the old one `NOT_FOUND`. A malformed payload, your own code or your own ID is `VALIDATION_FAILED` (`AN422`, with `qrPayload` or `memberId` in `detail`), an unknown code or member is `NOT_FOUND` (`P0002`), and an existing connection is `CONFLICT` (`23505`).
   - `seed.sql` has no connections: it has no members, and a seeded member breaks the people tests. `scripts/smoke.sh` makes its own.
+- `migrations/20261223140000_member_talks_and_mentorship.sql` adds `member_talks(member_id)` and `mentorship_requests`:
+  - `member_talks` lists the sessions where a speaker linked to the member speaks, newest `starts_at` first, with `minutes` from `starts_at` to `ends_at`. For `authenticated` members only.
+  - A member reads the mentorship requests they sent or received. Nobody writes the table directly; `request_mentorship(mentor_id)` does, for `authenticated` members only. An unknown member is `NOT_FOUND` (`P0002`), yourself or a member who doesn't accept mentees is `VALIDATION_FAILED` (`AN422`, `memberId` in `detail`), and a repeat is `CONFLICT` (`23505`). The table goes with the member (`on delete cascade`).
 - `migrations/20261221140000_talk_submissions.sql` adds `talk_submissions`, `talk_submission_topics`, `panel_invites` and `call_for_speakers`:
   - A member reads their own talks, the talks they're invited to, and the invites on their own talks or addressed to them. Nobody writes the tables directly; the functions `save_talk_submission(json)`, `submit_talk_submission(id)`, `invite_panelist(id, member_id, role)`, `leave_panel(id)` and `respond_to_panel_invite(id, accept)` do, for `authenticated` members only. All four tables go with the member (`on delete cascade`).
   - `call_for_speakers` holds one row, `closes_at` = 10 Feb 2027 23:59 EAT. After it, editing a `SUBMITTED` talk and submitting are `CONFLICT` (`23505`); drafts can still be saved.
