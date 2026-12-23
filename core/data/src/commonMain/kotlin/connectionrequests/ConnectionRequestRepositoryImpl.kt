@@ -27,6 +27,8 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.uuid.Uuid
 
 internal class ConnectionRequestRepositoryImpl(
@@ -39,10 +41,12 @@ internal class ConnectionRequestRepositoryImpl(
 ) : ConnectionRequestRepository {
     private val requests = MutableStateFlow<ConnectionRequestsDomain?>(null)
     private val ignored = MutableStateFlow<Map<MemberId, ConnectionRequestDomain>>(emptyMap())
+    private val storeLock = Mutex()
+    private var generation = 0
 
     override fun observeRequests(): Flow<DomainResult<ConnectionRequestsDomain>> =
         flow {
-            if (requests.value == null) {
+            while (requests.value == null) {
                 val fetched = fetch()
                 if (fetched is DomainResult.Failure) {
                     emit(fetched)
@@ -123,13 +127,27 @@ internal class ConnectionRequestRepositoryImpl(
         }
     }
 
-    private suspend fun fetch(): DomainResult<ConnectionRequestsDomain> =
-        getConnectionRequests()
-            .toDomainResult { it.toDomain() }
-            .onSuccess { fresh ->
-                requests.value = fresh
-                ignored.value = emptyMap()
+    internal suspend fun clearHeldRequests() {
+        storeLock.withLock {
+            generation++
+            requests.value = null
+            ignored.value = emptyMap()
+        }
+    }
+
+    private suspend fun fetch(): DomainResult<ConnectionRequestsDomain> {
+        val started = storeLock.withLock { generation }
+        val result = getConnectionRequests().toDomainResult { it.toDomain() }
+        if (result is DomainResult.Success) {
+            storeLock.withLock {
+                if (generation == started) {
+                    requests.value = result.value
+                    ignored.value = emptyMap()
+                }
             }
+        }
+        return result
+    }
 
     private fun removeReceived(memberId: MemberId) {
         requests.update { current -> current?.copy(received = current.received.filterNot { it.member.id == memberId }) }
