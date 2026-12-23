@@ -650,7 +650,7 @@
     <string name="achievement_earned">%1$s, earned. %2$s</string>
     <string name="achievement_locked">%1$s, locked. %2$s</string>
     <string name="profile_title">Profile</string>
-    <string name="profile_organiser">Organising team volunteer</string>
+    <string name="profile_organiser">Organiser</string>
     <string name="profile_new_member">New member</string>
     <string name="profile_open_to_collaborate">Open to collaborate</string>
     <string name="profile_role_and_location">%1$s, %2$s</string>
