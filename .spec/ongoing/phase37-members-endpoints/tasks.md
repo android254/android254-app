@@ -173,13 +173,13 @@ backend/scripts/smoke.sh (edit), backend/README.md (edit)
 **Serves:** R9
 **Files:** none expected; fix only what the checks find
 
-- [ ] Run `./gradlew :core:network:testAndroidHostTest` and `./gradlew :feature:people:people-impl:testAndroidHostTest`,
+- [x] Run `./gradlew :core:network:testAndroidHostTest` and `./gradlew :feature:people:people-impl:testAndroidHostTest`,
       then `scripts/lint.sh`. Send the output to a scratchpad log and grep it for failures. If a `MembersApi`
       contract test's fixture no longer matches the contract (for example the tag order), update the fixture.
-- [ ] Run the whole backend once more: `supabase db reset && supabase test db` and `scripts/smoke.sh`, and record the
+- [x] Run the whole backend once more: `supabase db reset && supabase test db` and `scripts/smoke.sh`, and record the
       counts in the walkthrough.
 - [ ] Manual (ask before running on a device; needs the PR merged and its staging deploy passed): a staging debug build
       with demo mode off lists the sample members on People, the Mentors and Speakers chips filter them, People you
       should meet shows suggestions, the seeded speaker's profile shows talks, Request mentorship on the seeded mentor
       succeeds, and Connect connects.
-- [ ] Commit (only if a fix was needed): `🐛 fix(people): <what the checks found>`
+- [x] Commit (only if a fix was needed): `🐛 fix(people): <what the checks found>`

@@ -15,6 +15,8 @@
    Suggested: keep it, since the contract and backend ship together.
 2. The Planned areas "Mentorship" row still lists `POST /v1/mentorship/requests`, which differs from the live `POST /v1/members/{id}/mentorship-requests`.
    Suggested: remove or update that row in a follow-up edit.
+3. The People device check (task 8's manual step) hasn't run; it needs the PR merged and staging deployed.
+   Suggested: open the PR, then run "Test it yourself" on staging and tick the box.
 
 ## Deviations from spec
 
@@ -22,7 +24,14 @@ None. Beyond the spec: `request_mentorship` also requires the caller to be a mem
 
 ## Test it yourself
 
-Nothing visible yet; device steps come with task 8.
+Setup: the PR merged and its staging deploy passed, then a staging debug build (`./gradlew :androidApp:installStagingDebug`) with demo mode off, signed in.
+
+1. Open People. Expected: the sample members are listed (Wanjiru Kamau, Amani Juma, Njeri Mwangi, Kiprono Chebet, Achieng Otieno), never yourself and never Zawadi Mutua (hidden).
+2. Tap the Mentors chip. Expected: only Amani Juma. Tap the Speakers chip. Expected: Wanjiru Kamau.
+3. Check "People you should meet". Expected: up to 10 suggestions, none you're already connected to.
+4. Open Wanjiru Kamau's profile. Expected: Speaker is the first tag and her talks are listed.
+5. On Amani Juma's profile, tap Request mentorship. Expected: it succeeds; a second try says you've already asked.
+6. Tap Connect on a member. Expected: they're connected.
 
 ## Evidence
 
@@ -30,6 +39,9 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 
 | Area | Where | What it covers |
 |---|---|---|
+| Android: network | `./gradlew :core:network:testAndroidHostTest` | 156 tests pass, incl. MembersApi contract fixtures (no change needed) |
+| Android: People | `./gradlew :feature:people:people-impl:testAndroidHostTest` | 53 tests pass |
+| Lint | `scripts/lint.sh` | ktlint and detekt pass |
 | Database | `backend/supabase/tests/` (`supabase test db`) | 14 files, 351 tests pass with the seed loaded; seed rerun leaves counts unchanged |
 | Directory (database) | `backend/supabase/tests/member_directory_test.sql` | 25 tests: exclusions, each filter, order, paging, suggestions, grants |
 | Mentorship (database) | `backend/supabase/tests/mentorship_test.sql` | 17 tests: talks order, request errors, visibility, grants, cascade |
@@ -42,9 +54,10 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 
 ## Current state
 
-- Tasks 1–7 done (all backend work). Next: task 8, phase checks (Android tests, lint, full backend rerun); its device check needs the PR merged, staging deployed and the user's OK.
+- All tasks done except task 8's manual People device check, which waits on the PR merge, its staging deploy, and the user's OK.
+- Final counts: pgTAP 351 tests / 14 files, smoke 241 passed, core:network 156, people-impl 53, lint clean.
 - Seeded member UUIDs: `a0000000-0000-4000-8000-00000000000N`; N=1 speaker (Wanjiru Kamau, linked to `spk_wanjiru`), N=2 mentor (Amani Juma), N=3 open to work, N=4 open to collaborate, N=5 hidden (`show_in_network` false), N=6 plain.
-- Known issues: `psql` isn't on PATH; run SQL files through the Supabase db Docker container. `supabase test db` prints `Result: PASS` without a count.
+- Known issues: this worktree has no `local.properties`; run Gradle with `ANDROID_HOME=$HOME/Library/Android/sdk`. `psql` isn't on PATH; run SQL files through the Supabase db Docker container. `supabase test db` prints `Result: PASS` without a count.
 
 ## Changes by task
 
@@ -85,3 +98,8 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 - `members/index.ts`: `GET /members/:memberId/talks` (existence via a direct `members` query) and `POST /members/:memberId/mentorship-requests` (201, errors through `failOnConnection`: `P0002`→404, `AN422`→422, `23505`→409, `42501`→401). `_shared/people.ts` not needed.
 - `smoke.sh` +11 checks (incl. guest 401s and non-UUID talks 404); `backend/README.md` rows added.
 - Reviewer NOTE: the seeded speaker has one talk, so the newest-first smoke check is trivial until a second talk is seeded.
+
+### Task 8: Phase checks and the People device check
+- No fixes needed; no files changed. Gradle first failed with "SDK location not found"; rerun with `ANDROID_HOME` set (Sonnet) passed.
+- Counts: core:network 156, people-impl 53, lint clean, pgTAP 351 / 14 files, smoke 241 passed. `smoke.sh` lives at `backend/scripts/smoke.sh`.
+- Manual device step not run (needs merge, staging deploy and the user's OK); its box stays open. No reviewer pass, since there was no diff.
