@@ -366,6 +366,14 @@ object Android254Strings {
     val PeopleGuestBody: StringResource get() = Res.string.people_guest_body
     val PeopleToastSignInToConnect: StringResource get() = Res.string.people_toast_sign_in_to_connect
     val PeopleToastConnectFailed: StringResource get() = Res.string.people_toast_connect_failed
+    val PeopleConnectTitle: StringResource get() = Res.string.people_connect_title
+    val PeopleConnectNoteLabel: StringResource get() = Res.string.people_connect_note_label
+    val PeopleConnectNotePlaceholder: StringResource get() = Res.string.people_connect_note_placeholder
+    val PeopleConnectNoteSupport: StringResource get() = Res.string.people_connect_note_support
+    val PeopleConnectNotice: StringResource get() = Res.string.people_connect_notice
+    val PeopleConnectCancel: StringResource get() = Res.string.people_connect_cancel
+    val PeopleConnectSend: StringResource get() = Res.string.people_connect_send
+    val PeopleConnectFailedBody: StringResource get() = Res.string.people_connect_failed_body
     val PeopleOpenToWork: StringResource get() = Res.string.people_open_to_work
     val PeopleSharedCount: StringResource get() = Res.string.people_shared_count
     val PeopleSharedTopicsOne: StringResource get() = Res.string.people_shared_topics_one

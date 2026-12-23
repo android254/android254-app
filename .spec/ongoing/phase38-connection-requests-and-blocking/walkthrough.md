@@ -9,6 +9,7 @@
 - The API serves connection requests: send with a note, withdraw, accept, ignore, undo, and the received list; a member's connection state now reads Requested or Request received. The old instant connect-by-ID route is gone (404).
 - The API serves block, unblock, the blocked list and report.
 - The app's data layer can send, withdraw, accept, ignore and undo requests, block (which drops the cached connection and request) and report.
+- The "Connect with <name>" sheet is built (note with a 200 counter, Send failed with Try again); it isn't on a screen yet.
 - Shared UI: a dropdown Menu with an overflow (⋮) button, and a Requested state on the member suggestion card.
 - The app's domain layer knows about requests (Requested and Request received states), block, report and the connection request notification; nothing uses them on screen yet.
 
@@ -19,6 +20,7 @@
 3. A blocked member can still be invited to a talk panel by the member who blocked them, or the other way round (`invite_panelist` has no block check; it isn't in the spec's list). Suggested: add the check in a follow-up, since panels are opt-in anyway.
 4. The app holds the received requests in memory and nothing clears them on sign-out, so after switching accounts the next member could briefly see the previous member's requests. Suggested: clear them through `ViewerDataCleaner` as a fix round on Task 21.
 5. New copy: the suggestion card reads "Requested" after a request, and the ⋮ button is announced as "More options". The menu's width (112–280dp) is estimated from the Figma screenshot. Suggested: keep.
+6. The Connect sheet was built from the task text, not the Figma frames: check its Cancel/Send row placement and spacing against `2634:11630` and `2634:12059` in the previews. Suggested: look at `ConnectRequestSheet.kt` previews before Task 16 wires it in.
 
 ## Deviations from spec
 
@@ -29,6 +31,7 @@ None.
 Previews (Android Studio):
 1. `core/ui/.../components/Menu.kt` → `MenuContentPreview`. Expected: two 48dp rows on a surfaceContainer panel, "Block Brian" in the error colour.
 2. `core/ui/.../components/MemberCard.kt` → the Requested sample (Achieng Otieno). Expected: "Requested" with a clock, disabled.
+3. `feature/people/.../connect/ConnectRequestSheet.kt` previews. Expected: empty (placeholder, 0/200), note added, sending (Send disabled), failed (error note, Try again), each in light, dark and 200%.
 
 ## Evidence
 
@@ -44,6 +47,7 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 | Android: network | `./gradlew :core:network:testAndroidHostTest` | `ConnectionRequestsContractTest` (9): paths, methods, note body (`{}` for no note), idempotency header, new state types, unknown type → not connected, 404 mapping; `SafetyContractTest` (4): block and report paths, report body, 409 → conflict |
 | Android: data | `./gradlew :core:data:testAndroidHostTest` | `ConnectionRequestRepositoryImplTest` (9): list mapping, ignore and restore, accept stores the connection, send states, error mapping; `NotificationMappersTest`: connection request type; `BlockRepositoryImplTest`: block clears the cached connection, report reason values, errors |
 | Android: fakes | `./gradlew :core:testing:testAndroidHostTest` | `FakeConnectionRequestRepositoryTest`: ignore, restore and accept change the emitted list |
+| Android: People | `./gradlew :feature:people:people-impl:compileAndroidMain` | Connect sheet compiles with previews for four states |
 | Android: core/ui | `./gradlew :core:ui:testAndroidHostTest` | Menu and MemberCard previews compile; previews not yet looked at |
 | Contract | `docs/api/contract.md` | Request, block, unblock and report rows; `grep -n "connections/{memberId}\` |"` shows no `POST` row |
 
@@ -53,7 +57,7 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 
 ## Current state
 
-- Tasks 1–7 done: backend complete (pgTAP 474, smoke 319 pass), app data layer, fakes and core/ui Menu done. Next: Task 13 (People: Connect sheet).
+- Tasks 1–7 done: backend complete (pgTAP 474, smoke 319 pass), app data layer, fakes and core/ui Menu done. Connect sheet built. Next: Task 14 (People: request card and report sheet).
 - Known issues: this worktree has no `local.properties`; run Gradle with `ANDROID_HOME=$HOME/Library/Android/sdk`. `psql` isn't on PATH; run SQL through the Supabase db Docker container. iOS builds and tests deferred (Xcode uninstalled). Never boot an emulator or use adb without asking. `deno` isn't on PATH, so `deno fmt` isn't run. Send a JSON body (`{}` for no note) to `POST /me/connection-requests/{id}`.
 
 ## Changes by task
@@ -125,3 +129,8 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 - Outside the file list: `Android254Sizes` `menuMinWidth`/`menuMaxWidth`; strings `member_requested`, `more_options`.
 - Built on M3 `DropdownMenu`, surfaceContainer, medium shape; width estimated from Figma.
 - One fix round: KDoc removed from the new `Android254Sizes` entries.
+
+### Task 13: People: Connect sheet
+- New `connect/ConnectRequestSheet.kt` (`ConnectRequestSheetContent`, four preview states); eight `people_connect_*` strings; Try again reuses `people_try_again`. Lint passes.
+- Cancel/Send sit in the content slot, not `BottomSheetAction`, which has no `enabled` flag (reviewer agreed; extend it later if more sheets need it).
+- Built from the task text; Figma not fetched (decision 6).

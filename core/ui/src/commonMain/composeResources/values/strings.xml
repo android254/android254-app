@@ -365,6 +365,14 @@
     <string name="people_guest_body">Members, connections and suggestions show once you’re signed in.</string>
     <string name="people_toast_sign_in_to_connect">Sign in to connect</string>
     <string name="people_toast_connect_failed">Couldn’t connect. Try again.</string>
+    <string name="people_connect_title">Connect with %1$s</string>
+    <string name="people_connect_note_label">Add a note (optional)</string>
+    <string name="people_connect_note_placeholder">e.g. Loved your coroutines talk. I’d like to swap notes on KMP.</string>
+    <string name="people_connect_note_support">Say why you’d like to connect</string>
+    <string name="people_connect_notice">%1$s gets a notification and can accept or ignore your request.</string>
+    <string name="people_connect_cancel">Cancel</string>
+    <string name="people_connect_send">Send request</string>
+    <string name="people_connect_failed_body">Couldn’t send your request. Check your connection and try again. Your note is saved.</string>
     <string name="people_talk_minutes">{count} min</string>
     <string name="jobs_label">Jobs</string>
     <string name="jobs_detail_placeholder_title">Pick a role</string>

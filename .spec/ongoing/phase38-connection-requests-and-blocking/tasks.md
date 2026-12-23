@@ -179,12 +179,12 @@ Read `core/ui/README.md` first. Figma: the card menu in `2636:12969` (file `DsYW
 
 Figma: `2634:11630` (empty), `2634:11695` (note added), `2634:12059` (send failed), component `2633:10094`.
 
-- [ ] `ConnectRequestSheetContent(firstName, sharedTopicsLine: String?, note, onNoteChange, sending: Boolean, failed: Boolean, onSend, onCancel)` on `BottomSheetContent`: title "Connect with <first name>", the shared-topics line, `TextField` labelled "Add a note (optional)" with the placeholder "e.g. Loved your coroutines talk. I'd like to swap notes on KMP.", supporting "Say why you'd like to connect", `maxLength = 200`, `minLines` for the multiline box, then "<first name> gets a notification and can accept or ignore your request." Actions: Cancel and Send request (Try again when `failed`, disabled while `sending`).
-- [ ] When `failed`, an `InlineNote` with the error tone: "Couldn't send your request. Check your connection and try again. Your note is saved."
-- [ ] Strings through `Android254Strings` (check the strings file path with `grep -rn MemberConnected core/ui/src`).
-- [ ] Previews with `@Android254ComponentPreviews` and a `PreviewParameterProvider` for empty, note added, sending and failed.
-- [ ] Check: `./gradlew :feature:people:people-impl:compileAndroidMain`; look at the previews.
-- [ ] Commit: `feat(people): connect request sheet`
+- [x] `ConnectRequestSheetContent(firstName, sharedTopicsLine: String?, note, onNoteChange, sending: Boolean, failed: Boolean, onSend, onCancel)` on `BottomSheetContent`: title "Connect with <first name>", the shared-topics line, `TextField` labelled "Add a note (optional)" with the placeholder "e.g. Loved your coroutines talk. I'd like to swap notes on KMP.", supporting "Say why you'd like to connect", `maxLength = 200`, `minLines` for the multiline box, then "<first name> gets a notification and can accept or ignore your request." Actions: Cancel and Send request (Try again when `failed`, disabled while `sending`).
+- [x] When `failed`, an `InlineNote` with the error tone: "Couldn't send your request. Check your connection and try again. Your note is saved."
+- [x] Strings through `Android254Strings` (check the strings file path with `grep -rn MemberConnected core/ui/src`).
+- [x] Previews with `@Android254ComponentPreviews` and a `PreviewParameterProvider` for empty, note added, sending and failed.
+- [x] Check: `./gradlew :feature:people:people-impl:compileAndroidMain`; look at the previews.
+- [x] Commit: `feat(people): connect request sheet`
 
 ### Task 14: People: request card and report sheet
 **Serves:** R9, R10, R11, NF1
