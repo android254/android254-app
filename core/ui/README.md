@@ -777,7 +777,8 @@ A member in the People you should meet row, from Figma (People tab, Developer ne
 
 - **Use when** a member is offered as a connection: one card in a horizontal row of suggestions. Use `Avatar` inside a list row for a member in a plain list.
 - **Don't use when** the item is a job, a talk or a session (use `JobCard`, `EventCard` or `TicketCard`), or the row is a full-width list item (use `ListItem`).
-- `MemberCard(name: String, overline: String?, sharedTopics: String, connected: Boolean, onConnect: () -> Unit, modifier: Modifier = Modifier, avatarUrl: String? = null)`. `avatarUrl` goes to Coil through `Avatar`, and without it the card shows the initials of `name`.
+- `MemberCard(name: String, overline: String?, sharedTopics: String, connected: Boolean, onConnect: () -> Unit, modifier: Modifier = Modifier, avatarUrl: String? = null, fillHeight: Boolean = false, requested: Boolean = false)`. `avatarUrl` goes to Coil through `Avatar`, and without it the card shows the initials of `name`.
+- `requested` marks a connection request already sent. The button reads "Requested", shows a clock and is disabled, the same as `connected` with its check. Pass `requested = true` for a member the user has asked to connect with, and `connected` for one who has accepted.
 - The avatar is `AvatarSize.MD`. The overline is the mono overline style in primary (the caller passes the first tag, or null to hide it). The name is `titleSmall` over up to two lines, and the shared-topics line is `bodyMedium` over up to two.
 - The Connect button is a full-width `Tonal` `Button`. When `connected` it reads "Connected", shows a check and is disabled. `onConnect` is the only action.
 - The name, overline and shared-topics text merge into one TalkBack item, separate from the button.
@@ -1479,6 +1480,27 @@ A modal that asks the user to confirm an action (Figma: AlertDialog, 440:46388),
 - **Accessibility:** the title is a heading and the dialog's pane title, so TalkBack announces it when the dialog opens.
 - **Content:** `ConfirmDialogContent` is the stateless card without the window. Previews render it, since a Dialog window doesn't show in a preview.
 - **Previews:** `ConfirmDialogPreview` (`ConfirmDialogPreviewProvider`) covers a destructive and a non-destructive confirm.
+
+### Menu
+
+A dropdown of actions anchored to a button, from Figma (the card menu, node `2636:12969`), in `components/Menu.kt`. It is `Menu(expanded, onDismiss, items: List<MenuItem>, modifier)` with `MenuItem(label, onClick, destructive = false)`, and `OverflowMenuButton(items, modifier)` is the usual entry point.
+
+- **Use when** a card or row has several secondary actions that don't need a screen of their own, such as Report and Block on a member's card. `OverflowMenuButton` is an `IconButton` with the more-vert icon and the "More options" content description. It owns the open state, so the caller passes only the items.
+- **Don't use when** there's one action (use a `Button` or `IconButton`), or the choice is a set of options with a current value (use a `RadioListItem` in a sheet).
+- **Layout:** a `DropdownMenu` on `surfaceContainer` with the medium (12dp) shape. Each item is a row at least `touchMin` (48dp) tall, `bodyLarge` in onSurface, with `spacing.space16` side padding. The menu is `menuMinWidth` to `menuMaxWidth` wide (112dp to 280dp). `destructive = true` draws the label in the error colour, for Block and similar actions.
+- **Behaviour:** tapping an item closes the menu, then runs its `onClick`. Dismissing (outside tap or back) closes the menu without running anything.
+- **Accessibility:** the trigger's content description is "More options". Each item is a button role.
+- **Content:** `MenuContent(items, onItemClick, modifier)` is the stateless list, and previews render it on a `surfaceContainer` surface, since a popup doesn't draw in a preview. `OverflowMenuButtonPreview` shows the trigger.
+- **Previews:** `MenuContentPreview` (`MenuPreviewProvider`) covers a two-item menu with a destructive item and a longer three-item menu, in light, dark and 200% font.
+
+```kotlin
+OverflowMenuButton(
+    items = listOf(
+        MenuItem(label = "Report", onClick = onReport),
+        MenuItem(label = "Block ${member.firstName}", onClick = onBlock, destructive = true),
+    ),
+)
+```
 
 ## Layout
 

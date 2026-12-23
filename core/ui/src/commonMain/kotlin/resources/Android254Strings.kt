@@ -136,6 +136,8 @@ object Android254Strings {
     val JobVerified: StringResource get() = Res.string.job_verified
     val MemberConnect: StringResource get() = Res.string.member_connect
     val MemberConnected: StringResource get() = Res.string.member_connected
+    val MemberRequested: StringResource get() = Res.string.member_requested
+    val MoreOptions: StringResource get() = Res.string.more_options
     val ToastDismiss: StringResource get() = Res.string.toast_dismiss
     val SearchFiltersApplied: StringResource get() = Res.string.search_filters_applied
     val SponsorOverflow: StringResource get() = Res.string.sponsor_overflow

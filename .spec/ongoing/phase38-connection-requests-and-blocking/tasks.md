@@ -165,12 +165,12 @@ Heavy task: run the implementer on Sonnet.
 
 Read `core/ui/README.md` first. Figma: the card menu in `2636:12969` (file `DsYW3jrxkn1IyYGIQKwstT`).
 
-- [ ] `Menu(expanded, onDismiss, items: List<MenuItem>, modifier)` with `MenuItem(label, onClick, destructive = false)`: a dropdown on `surfaceContainer` with the theme's shape and `bodyLarge` items at 48dp, matching the Figma menu; plus an `OverflowMenuButton` (IconButton with the more-vert icon and a content description) that anchors it. Previews render the stateless `MenuContent` list.
-- [ ] `MemberCard` gains `requested: Boolean = false`: the button reads "Requested", shows the clock icon and is disabled, as `connected` does with its check. Add a Requested sample to `MemberCardPreviewProvider`.
-- [ ] README: a `### Menu` section (use when / don't, API, previews) and the `requested` parameter under MemberCard, in the same commit.
-- [ ] Previews with `@Android254ComponentPreviews`.
-- [ ] Check: `./gradlew :core:ui:testAndroidHostTest`; look at the Menu and MemberCard previews.
-- [ ] Commit: `feat(ui): menu and requested member card`
+- [x] `Menu(expanded, onDismiss, items: List<MenuItem>, modifier)` with `MenuItem(label, onClick, destructive = false)`: a dropdown on `surfaceContainer` with the theme's shape and `bodyLarge` items at 48dp, matching the Figma menu; plus an `OverflowMenuButton` (IconButton with the more-vert icon and a content description) that anchors it. Previews render the stateless `MenuContent` list.
+- [x] `MemberCard` gains `requested: Boolean = false`: the button reads "Requested", shows the clock icon and is disabled, as `connected` does with its check. Add a Requested sample to `MemberCardPreviewProvider`.
+- [x] README: a `### Menu` section (use when / don't, API, previews) and the `requested` parameter under MemberCard, in the same commit.
+- [x] Previews with `@Android254ComponentPreviews`.
+- [x] Check: `./gradlew :core:ui:testAndroidHostTest`; look at the Menu and MemberCard previews.
+- [x] Commit: `feat(ui): menu and requested member card`
 
 ### Task 13: People: Connect sheet
 **Serves:** R9, R12, NF1
