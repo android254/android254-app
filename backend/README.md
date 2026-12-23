@@ -65,7 +65,11 @@ If `db push` fails with "no route to host", add `--dns-resolver https`.
 ## Prerequisites
 
 - Docker Desktop, running.
-- Supabase CLI: `brew install supabase/tap/supabase`.
+- Supabase CLI **2.84.2**, the version `.github/workflows/backend-staging.yml` deploys with. CLI 3.x rejects
+  `config.toml`'s `[inbucket]` section, and 2.x rejects the 3.x name `[local_smtp]`, so local and CI must match.
+  Homebrew installs the latest, so download the release instead:
+  `curl -sSfL https://github.com/supabase/cli/releases/download/v2.84.2/supabase_darwin_arm64.tar.gz | tar xz -C ~/.local/bin supabase`
+  (use `supabase_darwin_amd64` on an Intel Mac). Move to 3.x in its own change, workflow and `config.toml` together.
 - The local stack runs about 10 containers. On an 8 GB machine, close the Android emulator and Android Studio while it runs, and keep 15 GB or more of disk free.
 
 ## Local GitHub sign-in (one-time)

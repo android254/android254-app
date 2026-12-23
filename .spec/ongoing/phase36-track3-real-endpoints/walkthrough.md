@@ -9,8 +9,9 @@
 - Open (decision): after the close date, invite and leave still work on a SUBMITTED talk, and leaving can drop a
   panel below the rule.
 - Open: once on staging, flip the contract's connect, network and Home "Jobs shortcut meta" rows to Live.
-- Environment: Docker Desktop and Supabase CLI 3.7.0 (2026-12-21); `config.toml` uses `[local_smtp]`. Gradle in this
-  worktree needs `ANDROID_HOME=$HOME/Library/Android/sdk` (no `local.properties`).
+- Environment: Supabase CLI pinned to 2.84.2 (CI's version) in `~/.local/bin`; `config.toml` back to `[inbucket]`,
+  since 2.84.2 rejects `[local_smtp]` (2026-12-23). Gradle here needs `ANDROID_HOME=$HOME/Library/Android/sdk`.
+- PR #265 open. Merge triggers the staging deploy; the device check follows it.
 - Next: `/donatello:phase-review`, then `/donatello:phase-archive`.
 
 ## How to verify
@@ -61,8 +62,8 @@
 ### Task 3: Jobs: endpoints
 - New `_shared/jobs.ts` (`toJob`) and `functions/jobs/index.ts` (`searchJobs`, `getJob`); `me/index.ts` gains
   `listMySavedJobs`, `saveJob`, `unsaveJob`. `config.toml` adds `[functions.jobs] verify_jwt = false`.
-- Beyond the task: `config.toml`'s `[inbucket]` is renamed `[local_smtp]` (settings kept), because Supabase CLI 3.7.0
-  refuses to start with the old name.
+- Beyond the task: `config.toml`'s `[inbucket]` was renamed `[local_smtp]` for Supabase CLI 3.7.0; reverted on
+  2026-12-23 because CI's pinned CLI 2.84.2 rejects `[local_smtp]` and the staging deploy would fail at link.
 - `GET /jobs` also rejects an unknown `topic` ID and a non-boolean `featuredOnly` as `VALIDATION_FAILED` with
   `field`. CLOSED jobs are listed. `toJob` leaves out `jobs.detail`, which the contract's `Job` doesn't have.
 - `smoke.sh`: guest checks also run under `--public-only`; checks that need the seed run only locally. README gains
