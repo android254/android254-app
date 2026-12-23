@@ -10,17 +10,7 @@
 
 ## Needs your decision
 
-1. Sending a request replies `201` with the new connection state (a request is created). Suggested: keep `201`.
-2. The request notification's body is the note, or a default line when there's no note. Notification is titled "<name> wants to connect"; with no note its body reads "Open their profile to accept or ignore." Suggested: keep.
-3. A blocked member can still be invited to a talk panel by the member who blocked them, or the other way round (`invite_panelist` has no block check; it isn't in the spec's list). Suggested: add the check in a follow-up, since panels are opt-in anyway.
-4. The app holds the received requests in memory and nothing clears them on sign-out, so after switching accounts the next member could briefly see the previous member's requests. Suggested: clear them through `ViewerDataCleaner` in a small follow-up fix before the PR.
-5. New copy: the suggestion card reads "Requested" after a request, and the ⋮ button is announced as "More options". The menu's width (112–280dp) is estimated from the Figma screenshot. Suggested: keep.
-6. The Connect sheet was built from the task text, not the Figma frames: check its Cancel/Send row placement and spacing against `2634:11630` and `2634:12059` in the previews. Suggested: look at the `ConnectRequestSheet.kt` previews.
-7. The profile's received-request card ("<first name> wants to connect · 2h") has no Figma frame we could open (`2634:11277` wasn't found), so its layout follows the task text. Report sheet copy: "Report <first name>", "Spam", "Harassment or abuse", "Something else", "Send report". Suggested: check the previews and the Figma link in #268.
-8. A request's age reads "5m", "2h" or "3d". A failed withdraw, accept or ignore shows "Something went wrong. Try again." Suggested: keep.
-9. Profile details not in a Figma frame we opened: the Requested button's trailing icon is a down chevron; toast tones are Success for sent and connected, Info for ignored; the received-request card sits above the profile's other sections. Suggested: check against `2634:11901` on device.
-10. Copy not in Figma on the Connection requests screen: error "Couldn't load requests" / "Check your connection and try again."; block dialog "Block <first name>?" / "You won't see each other in People, and <first name> can't connect with you or send you requests."; toasts "Report sent. Thanks for telling us." and "<first name> blocked". The Sent requests row keeps Figma's chevron though it isn't tappable yet (#271). Suggested: approve, or send changes.
-11. "Request sent to <first name>" from a suggestion card has no Undo (the profile's does). R12 doesn't ask for one. Suggested: keep; withdraw from the profile.
+Nothing open. Settled 2026-12-23: every line of copy not in Figma is approved as built (block dialog, report sheet and toast, load error, failure toast, request notification). Handled without a decision: keep the `201` send reply, "5m/2h/3d" ages, "Requested" and "More options", the toast tones, and no Undo on a suggestion card. Being fixed: clear requests on sign-out, a block check on panel invites, and previews compared with Figma.
 
 ## Deviations from spec
 
