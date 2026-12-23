@@ -495,6 +495,25 @@ if [[ "$CHIDI_ID" < "$BOLA_ID" ]]; then LOW_ID="$CHIDI_ID"; HIGH_ID="$BOLA_ID"; 
 expect "GET /me/network links only members of the network who are connected" 200 \
   ".links == [{a: \"$LOW_ID\", b: \"$HIGH_ID\"}]"
 
+call GET /members/directory ""
+expect "GET /members/directory without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET "/members/directory?limit=101" "$TOKEN"
+expect "GET /members/directory with limit 101 is rejected" 422 '.field == "limit"'
+call GET "/members/directory?limit=100" "$TOKEN"
+expect "GET /members/directory returns seeded members, never the caller or the hidden one" 200 \
+  "([.items[].id] | index(\"a0000000-0000-4000-8000-000000000002\") != null) and ([.items[].id] | index(\"$MEMBER_ID\") == null) and ([.items[].id] | index(\"a0000000-0000-4000-8000-000000000005\") == null)"
+call GET "/members/directory?tag=mentor&limit=100" "$TOKEN"
+expect "GET /members/directory?tag=mentor returns only Mentor members" 200 \
+  '(.items | length) > 0 and all(.items[]; [.tags[].label] | index("Mentor") != null)'
+call GET "/members/directory?tag=speaker&limit=100" "$TOKEN"
+expect "GET /members/directory?tag=speaker returns the seeded speaker" 200 \
+  '[.items[].id] | index("a0000000-0000-4000-8000-000000000001") != null'
+call GET /me/suggested-members ""
+expect "GET /me/suggested-members without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /me/suggested-members "$TOKEN"
+expect "GET /me/suggested-members returns at most 10, none connected to the caller" 200 \
+  "(.items | length) <= 10 and ([.items[].id] | index(\"$BOLA_ID\") == null and index(\"$CHIDI_ID\") == null and index(\"$DARA_ID\") == null and index(\"$MEMBER_ID\") == null)"
+
 call DELETE "/me/connections/$BOLA_ID" "$GUEST_TOKEN"
 expect "DELETE a connection as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
 call DELETE "/me/connections/$MEMBER_ID" "$BOLA_TOKEN"

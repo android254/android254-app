@@ -129,6 +129,7 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `me` | `PUT /v1/me/onboarding` | `markOnboardingComplete` | Records when the member finished onboarding (keeps the first time) |
 | `members` | `GET /v1/members/{id}` | `getMemberProfile` | Another member's profile |
 | `members` | `GET /v1/members?q=` | `searchMembers` | Searches members by name or GitHub handle, paged |
+| `members` | `GET /v1/members/directory` | `listDirectory` | The People directory: `q`, `tag`, `openToWork`, paged; leaves out the caller and hidden members; most shared topics first |
 | `chapters` | `GET /v1/chapters` | `listChaptersWithMemberCounts` | Every chapter, with how many members call it home |
 | `chapters` | `GET /v1/chapters/{id}/trending-topics` | `listTrendingTopicsInChapter` | The topics most picked by a chapter's members |
 | `topics` | `GET /v1/topics` | `listTopics` | Every topic, optionally one category |
@@ -149,6 +150,7 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `me` | `POST /v1/me/connections/{memberId}` | `connectToMember` | Connects by member ID (`201`); honours `Idempotency-Key` |
 | `me` | `DELETE /v1/me/connections/{memberId}` | `removeConnection` | Removes the connection from either side (`204`); not connected is `NOT_FOUND` |
 | `me` | `GET /v1/me/network` | `getMyNetwork` | Connection and shared topic counts, members by shared topics (most first) as `MemberSummary`, and the links between them |
+| `me` | `GET /v1/me/suggested-members` | `listSuggestedMembers` | Up to 10 members to connect with, most shared topics first; leaves out connections and hidden members |
 | `me` | `GET /v1/me/connection-code` | `getMyConnectionCode` | The member's `kke254:member:<code>` payload, made on first read |
 | `me` | `POST /v1/me/connection-code/reset` | `resetMyConnectionCode` | Issues a new code; the old one returns `NOT_FOUND` |
 | `me` | `GET /v1/me/talk-submissions` | `listMyTalkSubmissions` | The member's talks, most recently changed first (the later of `last_saved_at` and `edited_at`), paged; panelists nest the full `Member` |

@@ -8,6 +8,7 @@ const maxLimit = 100;
 
 serveEndpoints("members", [
   { method: "GET", path: "/members", handler: searchMembers },
+  { method: "GET", path: "/members/directory", handler: listDirectory },
   { method: "GET", path: "/members/:memberId", handler: getMemberProfile },
 ]);
 
@@ -33,6 +34,25 @@ async function searchMembers(req: Request) {
   const rows = (data ?? []) as { id: string }[];
   return json({
     items: await loadMembers(client, rows.slice(0, page.limit).map((row) => row.id)),
+    nextCursor: nextCursor(page, rows.length),
+  });
+}
+
+async function listDirectory(req: Request) {
+  const { client } = await requireMember(req);
+  const params = new URL(req.url).searchParams;
+  const page = readPage(params, maxLimit);
+  const { data, error } = await client.rpc("member_directory", {
+    p_query: (params.get("q") ?? "").trim().slice(0, 80),
+    p_tag: params.get("tag") || null,
+    p_open_to_work: params.get("openToWork") === "true",
+    p_offset: page.offset,
+    p_limit: page.limit + 1,
+  });
+  failOn(error);
+  const rows = (data ?? []) as { member_id: string }[];
+  return json({
+    items: await loadMembers(client, rows.slice(0, page.limit).map((row) => row.member_id)),
     nextCursor: nextCursor(page, rows.length),
   });
 }

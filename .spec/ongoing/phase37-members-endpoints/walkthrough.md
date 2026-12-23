@@ -5,7 +5,7 @@
 - The API contract now describes the members endpoints as live: the People directory with search, tag and open-to-work filters, suggested members, a member's talks, and mentorship requests.
 - The local and staging databases now have six sample members (Nairobi chapter) with different topics: one speaker linked to a session, one mentor, one open to work, one open to collaborate and one hidden from the network.
 - A member linked to a session speaker now carries a Speaker tag first on their profile (then Mentor, then Open to collaborate), and a malformed member ID returns "not found" instead of an error.
-- The database can list the member directory (search by name, handle, headline or topic; Speaker, Mentor or Open to collaborate tags; open to work), ranked by shared topics, and suggest up to 10 members you aren't connected to.
+- The app's People directory and "People you should meet" now have live endpoints (`GET /members/directory`, `GET /me/suggested-members`). The database lists the member directory (search by name, handle, headline or topic; Speaker, Mentor or Open to collaborate tags; open to work), ranked by shared topics, and suggest up to 10 members you aren't connected to.
 - The contract names the server's member tags (Speaker, Mentor, Open to collaborate) and their order, and says a bad member ID gets "not found".
 
 ## Needs your decision
@@ -31,7 +31,7 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 |---|---|---|
 | Database | `backend/supabase/tests/` (`supabase test db`) | all files pass with the seed loaded (306 tests after task 2; `member_is_speaker` cases added in task 3); seed rerun leaves counts unchanged |
 | Directory (database) | `backend/supabase/tests/member_directory_test.sql` | 25 tests: exclusions, each filter, order, paging, suggestions, grants |
-| Edge functions | `backend/scripts/smoke.sh` | 223 checks pass, incl. speaker tag first and `/members/not-a-uuid` → 404 |
+| Edge functions | `backend/scripts/smoke.sh` | 230 checks pass, incl. speaker tag first, `/members/not-a-uuid` → 404, directory exclusions and tags, `limit=101` → 422, no token → 401, suggestions ≤ 10 and none connected |
 | Contract | `docs/api/contract.md` | `grep -n "Pending"` shows no members, connections or jobs endpoint outside the Changelog |
 
 ---
@@ -40,8 +40,7 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 
 ## Current state
 
-- Tasks 1–4 done. Next: task 5, directory and suggestions endpoints (Sonnet implementer).
-- Task 5 must register `/members/directory` before `/members/:memberId` in `members/index.ts` (task 3 left routing alone; no handler yet).
+- Tasks 1–5 done. Next: task 6, member talks and mentorship in the database (Sonnet implementer).
 - Seeded member UUIDs: `a0000000-0000-4000-8000-00000000000N`; N=1 speaker (Wanjiru Kamau, linked to `spk_wanjiru`), N=2 mentor (Amani Juma), N=3 open to work, N=4 open to collaborate, N=5 hidden (`show_in_network` false), N=6 plain.
 - Known issues: `psql` isn't on PATH; run SQL files through the Supabase db Docker container. `supabase test db` prints `Result: PASS` without a count.
 
@@ -68,3 +67,9 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 - Order uses `lower(display_name)` like `search_members`; `q` escapes `\`, `%`, `_` so they match literally; suggestions cap the limit at 10 and exclude connections on either side.
 - New `member_directory_test.sql` (25 tests).
 - Reviewer NOTE: the speaker-tag test relies on seeded member N=1 instead of its own speaker; it breaks if the seed changes.
+
+### Task 5: Directory and suggestions: endpoints
+- `members/index.ts`: `/members/directory` (`listDirectory`) registered before `/members/:memberId`; fetches `limit+1` for `nextCursor`, loads members in order via `loadMembers`.
+- `me/index.ts`: `/me/suggested-members` (`listSuggestedMembers`) via `signedInMember` and `suggested_members(10)`. `_shared/people.ts` unchanged.
+- `smoke.sh` +7 checks; `backend/README.md` function table rows added.
+- Reviewer NOTEs: the suggestions smoke check would pass on an empty list; no smoke check for `openToWork` or cursor paging (not asked).

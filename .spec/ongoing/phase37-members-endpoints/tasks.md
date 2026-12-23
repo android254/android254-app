@@ -116,18 +116,18 @@ backend/supabase/tests/member_directory_test.sql (new)
 backend/supabase/functions/_shared/people.ts (edit), backend/scripts/smoke.sh (edit), backend/README.md (edit)
 **Pattern:** `searchMembers` in members/index.ts; paging in `_shared/paging.ts`
 
-- [ ] `GET /members/directory`: needs a member's token (`UNAUTHORIZED` otherwise). Read `q`, `tag`, `openToWork`,
+- [x] `GET /members/directory`: needs a member's token (`UNAUTHORIZED` otherwise). Read `q`, `tag`, `openToWork`,
       `cursor` and `limit` (default 20, max 100, through `_shared/paging.ts`), call `member_directory`, load the
       members in the returned order with the same `memberJson` as `/members/:id`, and reply
       `{ items, nextCursor }`.
-- [ ] `GET /me/suggested-members` in `me/index.ts`: needs a member's token; calls `suggested_members` and replies
+- [x] `GET /me/suggested-members` in `me/index.ts`: needs a member's token; calls `suggested_members` and replies
       `{ "items": [Member] }` in order.
-- [ ] `smoke.sh`: the directory returns seeded members but never the caller or the hidden seeded member;
+- [x] `smoke.sh`: the directory returns seeded members but never the caller or the hidden seeded member;
       `?tag=mentor` returns only members tagged Mentor; `?tag=speaker` returns the seeded speaker member;
       `?limit=101` → 422; no token → 401. Suggestions return at most 10 and none the caller is connected to.
-- [ ] `backend/README.md`: add both endpoints to the function table.
-- [ ] Check: `supabase functions serve` and `scripts/smoke.sh` pass.
-- [ ] Commit: `✨ feat(backend): serve the member directory and suggestions`
+- [x] `backend/README.md`: add both endpoints to the function table.
+- [x] Check: `supabase functions serve` and `scripts/smoke.sh` pass.
+- [x] Commit: `✨ feat(backend): serve the member directory and suggestions`
 
 ### Task 6: Member talks and mentorship: database
 **Serves:** R6, R7, R8
