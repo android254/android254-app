@@ -6,7 +6,7 @@
 - The local and staging databases now have six sample members (Nairobi chapter) with different topics: one speaker linked to a session, one mentor, one open to work, one open to collaborate and one hidden from the network.
 - A member linked to a session speaker now carries a Speaker tag first on their profile (then Mentor, then Open to collaborate), and a malformed member ID returns "not found" instead of an error.
 - The app's People directory and "People you should meet" now have live endpoints (`GET /members/directory`, `GET /me/suggested-members`). The database lists the member directory (search by name, handle, headline or topic; Speaker, Mentor or Open to collaborate tags; open to work), ranked by shared topics, and suggest up to 10 members you aren't connected to.
-- The database can list a member's talks (newest first) and record mentorship requests, which only the mentee and mentor can see and which go away when either member is deleted.
+- A member's profile can show their talks and offer Request mentorship through live endpoints (`GET /members/{id}/talks`, `POST /members/{id}/mentorship-requests`). The database lists talks newest first and records mentorship requests, which only the mentee and mentor can see and which go away when either member is deleted.
 - The contract names the server's member tags (Speaker, Mentor, Open to collaborate) and their order, and says a bad member ID gets "not found".
 
 ## Needs your decision
@@ -33,7 +33,7 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 | Database | `backend/supabase/tests/` (`supabase test db`) | 14 files, 351 tests pass with the seed loaded; seed rerun leaves counts unchanged |
 | Directory (database) | `backend/supabase/tests/member_directory_test.sql` | 25 tests: exclusions, each filter, order, paging, suggestions, grants |
 | Mentorship (database) | `backend/supabase/tests/mentorship_test.sql` | 17 tests: talks order, request errors, visibility, grants, cascade |
-| Edge functions | `backend/scripts/smoke.sh` | 230 checks pass, incl. speaker tag first, `/members/not-a-uuid` → 404, directory exclusions and tags, `limit=101` → 422, no token → 401, suggestions ≤ 10 and none connected |
+| Edge functions | `backend/scripts/smoke.sh` | 241 checks pass, incl. talks for speaker and non-speaker, mentorship 201/409/422/422/404 and guest 401, speaker tag first, `/members/not-a-uuid` → 404, directory exclusions and tags, `limit=101` → 422, no token → 401, suggestions ≤ 10 and none connected |
 | Contract | `docs/api/contract.md` | `grep -n "Pending"` shows no members, connections or jobs endpoint outside the Changelog |
 
 ---
@@ -42,8 +42,7 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 
 ## Current state
 
-- Tasks 1–6 done. Next: task 7, member talks and mentorship endpoints (Sonnet implementer).
-- Task 7: `request_mentorship` also raises `42501` when the caller isn't a member (`is_member()` check); map it like the connections endpoints do.
+- Tasks 1–7 done (all backend work). Next: task 8, phase checks (Android tests, lint, full backend rerun); its device check needs the PR merged, staging deployed and the user's OK.
 - Seeded member UUIDs: `a0000000-0000-4000-8000-00000000000N`; N=1 speaker (Wanjiru Kamau, linked to `spk_wanjiru`), N=2 mentor (Amani Juma), N=3 open to work, N=4 open to collaborate, N=5 hidden (`show_in_network` false), N=6 plain.
 - Known issues: `psql` isn't on PATH; run SQL files through the Supabase db Docker container. `supabase test db` prints `Result: PASS` without a count.
 
@@ -81,3 +80,8 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 - New migration `20261223140000_member_talks_and_mentorship.sql`: `member_talks(uuid)` (invoker, order `starts_at` desc then id), `mentorship_requests` table (RLS mentee/mentor select, cascade both sides, index on `mentor_id`), `request_mentorship(uuid)` (definer, returns `true`, errors `P0002`/`AN422`/`23505`, plus `42501` via `is_member()`).
 - New `mentorship_test.sql` (17 tests, own members, no seed dependency).
 - `backend/README.md` has no tables list, so the migration entry sits beside connections and talk submissions.
+
+### Task 7: Member talks and mentorship: endpoints
+- `members/index.ts`: `GET /members/:memberId/talks` (existence via a direct `members` query) and `POST /members/:memberId/mentorship-requests` (201, errors through `failOnConnection`: `P0002`→404, `AN422`→422, `23505`→409, `42501`→401). `_shared/people.ts` not needed.
+- `smoke.sh` +11 checks (incl. guest 401s and non-UUID talks 404); `backend/README.md` rows added.
+- Reviewer NOTE: the seeded speaker has one talk, so the newest-first smoke check is trivial until a second talk is seeded.

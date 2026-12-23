@@ -1,4 +1,5 @@
-import { invalid, json } from "../_shared/http.ts";
+import { failOnConnection, isMemberId } from "../_shared/connections.ts";
+import { invalid, json, notFound } from "../_shared/http.ts";
 import { nextCursor, readPage } from "../_shared/paging.ts";
 import { loadMember, loadMembers } from "../_shared/people.ts";
 import { type Params, serveEndpoints } from "../_shared/router.ts";
@@ -10,6 +11,8 @@ serveEndpoints("members", [
   { method: "GET", path: "/members", handler: searchMembers },
   { method: "GET", path: "/members/directory", handler: listDirectory },
   { method: "GET", path: "/members/:memberId", handler: getMemberProfile },
+  { method: "GET", path: "/members/:memberId/talks", handler: listMemberTalks },
+  { method: "POST", path: "/members/:memberId/mentorship-requests", handler: requestMentorship },
 ]);
 
 async function getMemberProfile(req: Request, { memberId }: Params) {
@@ -55,4 +58,46 @@ async function listDirectory(req: Request) {
     items: await loadMembers(client, rows.slice(0, page.limit).map((row) => row.member_id)),
     nextCursor: nextCursor(page, rows.length),
   });
+}
+
+async function listMemberTalks(req: Request, { memberId: otherId }: Params) {
+  const { client } = await requireMember(req);
+  if (!isMemberId(otherId)) {
+    throw notFound("No member with that ID.");
+  }
+  const member = await client.from("members").select("id").eq("id", otherId).maybeSingle();
+  failOn(member.error);
+  if (!member.data) {
+    throw notFound("No member with that ID.");
+  }
+  const { data, error } = await client.rpc("member_talks", { p_member_id: otherId });
+  failOn(error);
+  const rows = (data ?? []) as {
+    session_id: string;
+    event_id: string;
+    title: string;
+    event_title: string;
+    starts_at: string;
+    minutes: number;
+  }[];
+  return json({
+    items: rows.map((row) => ({
+      sessionId: row.session_id,
+      eventId: row.event_id,
+      title: row.title,
+      eventTitle: row.event_title,
+      startsAt: new Date(row.starts_at).toISOString(),
+      minutes: row.minutes,
+    })),
+  });
+}
+
+async function requestMentorship(req: Request, { memberId: mentorId }: Params) {
+  const { client } = await requireMember(req);
+  if (!isMemberId(mentorId)) {
+    throw notFound("No member with that ID.");
+  }
+  const { error } = await client.rpc("request_mentorship", { p_mentor_id: mentorId });
+  failOnConnection(error);
+  return new Response(null, { status: 201 });
 }

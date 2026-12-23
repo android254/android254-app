@@ -130,6 +130,8 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `members` | `GET /v1/members/{id}` | `getMemberProfile` | Another member's profile |
 | `members` | `GET /v1/members?q=` | `searchMembers` | Searches members by name or GitHub handle, paged |
 | `members` | `GET /v1/members/directory` | `listDirectory` | The People directory: `q`, `tag`, `openToWork`, paged; leaves out the caller and hidden members; most shared topics first |
+| `members` | `GET /v1/members/{id}/talks` | `listMemberTalks` | The sessions where the member is a speaker, newest first |
+| `members` | `POST /v1/members/{id}/mentorship-requests` | `requestMentorship` | Asks a member who accepts mentees to mentor the caller; `201`, empty body |
 | `chapters` | `GET /v1/chapters` | `listChaptersWithMemberCounts` | Every chapter, with how many members call it home |
 | `chapters` | `GET /v1/chapters/{id}/trending-topics` | `listTrendingTopicsInChapter` | The topics most picked by a chapter's members |
 | `topics` | `GET /v1/topics` | `listTopics` | Every topic, optionally one category |

@@ -144,6 +144,29 @@ call GET /members/a0000000-0000-4000-8000-000000000001 "$TOKEN"
 expect "GET /members/{id} for the seeded speaker lists the speaker tag first" 200 '.tags[0] == {"id": "speaker", "label": "Speaker"}'
 call GET /members/not-a-uuid "$TOKEN"
 expect "GET /members/not-a-uuid is not found" 404 '.code == "NOT_FOUND"'
+call GET /members/a0000000-0000-4000-8000-000000000001/talks "$TOKEN"
+expect "GET a speaker's talks lists them newest first" 200 \
+  '(.items | length) >= 1 and ([.items[].startsAt] == ([.items[].startsAt] | sort | reverse)) and (.items[0] | has("sessionId") and has("eventId") and has("title") and has("eventTitle") and has("minutes") and (.startsAt | endswith("Z")))'
+call GET /members/a0000000-0000-4000-8000-000000000006/talks "$TOKEN"
+expect "GET a non-speaker's talks is empty" 200 '.items == []'
+call GET /members/a0000000-0000-4000-8000-000000000001/talks "$GUEST_TOKEN"
+expect "GET talks as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /members/not-a-uuid/talks "$TOKEN"
+expect "GET talks for a non-UUID is not found" 404 '.code == "NOT_FOUND"'
+call GET /members/00000000-0000-0000-0000-000000000000/talks "$TOKEN"
+expect "GET talks for an unknown member is not found" 404 '.code == "NOT_FOUND"'
+call POST /members/a0000000-0000-4000-8000-000000000002/mentorship-requests "$GUEST_TOKEN"
+expect "POST a mentorship request as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call POST /members/a0000000-0000-4000-8000-000000000002/mentorship-requests "$TOKEN"
+expect "POST a mentorship request to the seeded mentor is created" 201 '. == null'
+call POST /members/a0000000-0000-4000-8000-000000000002/mentorship-requests "$TOKEN"
+expect "POST a second mentorship request is a conflict" 409 '.code == "CONFLICT"'
+call POST /members/a0000000-0000-4000-8000-000000000003/mentorship-requests "$TOKEN"
+expect "POST a mentorship request to a member who doesn't accept mentees is rejected" 422 '.code == "VALIDATION_FAILED"'
+call POST "/members/$MEMBER_ID/mentorship-requests" "$TOKEN"
+expect "POST a mentorship request to yourself is rejected" 422 '.code == "VALIDATION_FAILED"'
+call POST /members/00000000-0000-0000-0000-000000000000/mentorship-requests "$TOKEN"
+expect "POST a mentorship request to an unknown member is not found" 404 '.code == "NOT_FOUND"'
 call GET /me "$GUEST_TOKEN"
 expect "GET /me as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
 call PUT /me/topics "$GUEST_TOKEN" '{"topicIds": ["top_compose"]}'

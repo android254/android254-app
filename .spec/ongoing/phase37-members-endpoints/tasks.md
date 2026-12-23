@@ -158,16 +158,16 @@ backend/supabase/tests/mentorship_test.sql (new), backend/README.md (edit)
 backend/scripts/smoke.sh (edit), backend/README.md (edit)
 **Pattern:** `failOnConnection` in `_shared/connections.ts` for mapping database errors
 
-- [ ] `GET /members/:memberId/talks`: needs a token; `NOT_FOUND` for a non-UUID or unknown member; otherwise
+- [x] `GET /members/:memberId/talks`: needs a token; `NOT_FOUND` for a non-UUID or unknown member; otherwise
       `{ "items": [MemberTalk] }` from `member_talks`, with `startsAt` as ISO-8601 UTC.
-- [ ] `POST /members/:memberId/mentorship-requests`: needs a token; calls `request_mentorship` and replies `201` with an
+- [x] `POST /members/:memberId/mentorship-requests`: needs a token; calls `request_mentorship` and replies `201` with an
       empty body. Map `P0002` → 404 `NOT_FOUND`, `AN422` → 422 `VALIDATION_FAILED`, `23505` → 409 `CONFLICT`.
-- [ ] `smoke.sh`: the seeded speaker member's talks are non-empty and newest first; a non-speaker's are empty; a
+- [x] `smoke.sh`: the seeded speaker member's talks are non-empty and newest first; a non-speaker's are empty; a
       mentorship request to the seeded mentor → 201, again → 409, to a member who doesn't accept mentees → 422, to
       yourself → 422, to an unknown UUID → 404.
-- [ ] `backend/README.md`: add both endpoints to the function table.
-- [ ] Check: `supabase db reset && supabase test db`, then `supabase functions serve` and `scripts/smoke.sh`; all pass.
-- [ ] Commit: `✨ feat(backend): serve member talks and mentorship requests`
+- [x] `backend/README.md`: add both endpoints to the function table.
+- [x] Check: `supabase db reset && supabase test db`, then `supabase functions serve` and `scripts/smoke.sh`; all pass.
+- [x] Commit: `✨ feat(backend): serve member talks and mentorship requests`
 
 ### Task 8: Phase checks and the People device check
 **Serves:** R9
