@@ -40,6 +40,13 @@ class RepositoryModuleTest {
         initKoin()
         val koin = KoinPlatformTools.defaultContext().get()
         assertIs<FakeCheckInRepository>(koin.get<CheckInRepository>())
+    }
+
+    @Test
+    fun `demo mode keeps jobs, connections and talk submissions on their fakes`() {
+        initKoin()
+        val koin = KoinPlatformTools.defaultContext().get()
+        koin.get<DemoModeSwitch>().enable()
         assertIs<FakeConnectionRepository>(koin.get<ConnectionRepository>())
         assertIs<FakeJobRepository>(koin.get<JobRepository>())
         assertIs<FakeTalkSubmissionRepository>(koin.get<TalkSubmissionRepository>())

@@ -7,7 +7,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.tooling.preview.Preview
+import ke.kotlinke.android254.core.ui.components.LocalStagingBuild
 import ke.kotlinke.android254.demo.DEMO_MODE_ARGUMENT
 import ke.kotlinke.android254.demo.EVENT_DAY_ARGUMENT
 import ke.kotlinke.android254.demo.enableDemoMode
@@ -26,8 +28,11 @@ class MainActivity : ComponentActivity() {
             intent.data?.toString()?.let(::handleDeepLink)
             handlePushIntent(intent)
         }
+        val stagingBuild = resources.getBoolean(R.bool.staging_build)
         setContent {
-            App()
+            CompositionLocalProvider(LocalStagingBuild provides stagingBuild) {
+                App()
+            }
         }
     }
 

@@ -1,13 +1,27 @@
+import { failOnConnection, isMemberId, loadMemberSummaries, toConnection, toConnectionState } from "../_shared/connections.ts";
 import { invalid, json, notFound, readJson } from "../_shared/http.ts";
+import { idempotent } from "../_shared/idempotency.ts";
+import { jobExists } from "../_shared/jobs.ts";
 import { nextCursor, readPage } from "../_shared/paging.ts";
-import { chapterExists, loadMe, topicColumns, topicJson } from "../_shared/people.ts";
+import { chapterExists, loadMe, loadMembers, topicColumns, topicJson } from "../_shared/people.ts";
 import { type Params, serveEndpoints } from "../_shared/router.ts";
+import {
+  lastChangedAt,
+  loadPanelInvitation,
+  loadTalkSubmission,
+  loadTalkSubmissions,
+  talkColumns,
+  type TalkRow,
+  toPanelInvite,
+} from "../_shared/talks.ts";
 import { failOn, type MemberContext, requireMember } from "../_shared/supabase.ts";
 
 const linkTypes = new Set(["GITHUB", "LINKEDIN", "X", "WEBSITE", "OTHER"]);
 const maxTopics = 50;
 const maxNewTopics = 10;
-const maxNotifications = 50;
+const maxNotifications = 100;
+const maxConnections = 100;
+const maxTalkSubmissions = 100;
 const uuidPattern = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const validationErrorCode = "AN422";
 
@@ -22,6 +36,26 @@ serveEndpoints("me", [
   { method: "PUT", path: "/me/topics", handler: replaceMyTopics },
   { method: "PUT", path: "/me/onboarding", handler: markOnboardingComplete },
   { method: "GET", path: "/me/activity", handler: getMyActivity },
+  { method: "GET", path: "/me/saved-jobs", handler: listMySavedJobs },
+  { method: "PUT", path: "/me/saved-jobs/:id", handler: saveJob },
+  { method: "DELETE", path: "/me/saved-jobs/:id", handler: unsaveJob },
+  { method: "GET", path: "/me/connections", handler: listMyConnections },
+  { method: "POST", path: "/me/connections", handler: connectByCode },
+  { method: "GET", path: "/me/connections/:memberId", handler: getConnectionState },
+  { method: "POST", path: "/me/connections/:memberId", handler: connectToMember },
+  { method: "DELETE", path: "/me/connections/:memberId", handler: removeConnection },
+  { method: "GET", path: "/me/network", handler: getMyNetwork },
+  { method: "GET", path: "/me/suggested-members", handler: listSuggestedMembers },
+  { method: "GET", path: "/me/connection-code", handler: getMyConnectionCode },
+  { method: "POST", path: "/me/connection-code/reset", handler: resetMyConnectionCode },
+  { method: "GET", path: "/me/talk-submissions", handler: listMyTalkSubmissions },
+  { method: "GET", path: "/me/talk-submissions/:id", handler: getTalkSubmission },
+  { method: "PUT", path: "/me/talk-submissions/:id", handler: saveTalkSubmission },
+  { method: "POST", path: "/me/talk-submissions/:id/submit", handler: submitTalkSubmission },
+  { method: "POST", path: "/me/talk-submissions/:id/panelists", handler: invitePanelist },
+  { method: "DELETE", path: "/me/talk-submissions/:id/panelists/me", handler: leavePanel },
+  { method: "GET", path: "/me/panel-invites/:submissionId", handler: getPanelInvitation },
+  { method: "POST", path: "/me/panel-invites/:submissionId/response", handler: respondToPanelInvitation },
   { method: "GET", path: "/me/notifications", handler: listMyNotifications },
   { method: "POST", path: "/me/notifications/read-all", handler: markAllNotificationsRead },
   { method: "POST", path: "/me/notifications/:id/read", handler: markNotificationRead },
@@ -33,6 +67,14 @@ async function signedInMember(req: Request): Promise<MemberContext> {
   const context = await requireMember(req);
   await loadMe(context.client, context.memberId);
   return context;
+}
+
+async function listSuggestedMembers(req: Request) {
+  const { client } = await signedInMember(req);
+  const { data, error } = await client.rpc("suggested_members", { p_limit: 10 });
+  failOn(error);
+  const rows = (data ?? []) as { member_id: string }[];
+  return json({ items: await loadMembers(client, rows.map((row) => row.member_id)) });
 }
 
 async function getMyProfile(req: Request) {
@@ -119,6 +161,35 @@ async function listMyTopics(req: Request) {
   return json({ items });
 }
 
+async function listMySavedJobs(req: Request) {
+  const { client, memberId } = await signedInMember(req);
+  const { data, error } = await client.from("saved_jobs").select("job_id").eq("member_id", memberId);
+  failOn(error);
+  return json({ items: (data ?? []).map((row: { job_id: string }) => row.job_id) });
+}
+
+async function saveJob(req: Request, { id }: Params) {
+  const { client, memberId } = await signedInMember(req);
+  if (!(await jobExists(client, id))) {
+    throw notFound("No job with that ID.");
+  }
+  const { error } = await client
+    .from("saved_jobs")
+    .upsert({ member_id: memberId, job_id: id }, { onConflict: "member_id,job_id", ignoreDuplicates: true });
+  failOn(error);
+  return new Response(null, { status: 204 });
+}
+
+async function unsaveJob(req: Request, { id }: Params) {
+  const { client, memberId } = await signedInMember(req);
+  if (!(await jobExists(client, id))) {
+    throw notFound("No job with that ID.");
+  }
+  const { error } = await client.from("saved_jobs").delete().eq("member_id", memberId).eq("job_id", id);
+  failOn(error);
+  return new Response(null, { status: 204 });
+}
+
 async function replaceMyTopics(req: Request) {
   const { client, memberId } = await signedInMember(req);
   const body = await readJson(req);
@@ -182,6 +253,211 @@ async function getMyActivity(req: Request) {
       earnedAt: earnedAt.get(badge.id) ?? null,
     })),
   });
+}
+
+async function listMyConnections(req: Request) {
+  const { client, memberId } = await signedInMember(req);
+  const page = readPage(new URL(req.url).searchParams, maxConnections);
+  const { data, error } = await client
+    .from("connections")
+    .select("member_a, member_b, connected_at")
+    .or(`member_a.eq.${memberId},member_b.eq.${memberId}`)
+    .order("connected_at", { ascending: false })
+    .order("member_a")
+    .order("member_b")
+    .range(page.offset, page.offset + page.limit);
+  failOn(error);
+  const rows = data ?? [];
+  const shown = rows.slice(0, page.limit);
+  const otherIds = shown.map((row) => (row.member_a === memberId ? row.member_b : row.member_a) as string);
+  const members = await loadMembers(client, otherIds);
+  const byId = new Map(members.map((member) => [member.id, member]));
+  return json({
+    items: shown.flatMap((row, index) => {
+      const member = byId.get(otherIds[index]);
+      return member ? [toConnection({ member, connectedAt: row.connected_at })] : [];
+    }),
+    nextCursor: nextCursor(page, rows.length),
+  });
+}
+
+async function getConnectionState(req: Request, { memberId: otherId }: Params) {
+  const { client, memberId } = await signedInMember(req);
+  if (!isMemberId(otherId)) {
+    throw notFound("No member with that ID.");
+  }
+  const member = await client.from("members").select("id").eq("id", otherId).maybeSingle();
+  failOn(member.error);
+  if (!member.data) {
+    throw notFound("No member with that ID.");
+  }
+  const first = memberId < otherId ? memberId : otherId;
+  const second = memberId < otherId ? otherId : memberId;
+  const { data, error } = await client
+    .from("connections")
+    .select("connected_at")
+    .eq("member_a", first)
+    .eq("member_b", second)
+    .maybeSingle();
+  failOn(error);
+  return json(toConnectionState(data?.connected_at ?? null));
+}
+
+async function respondWithConnection(client: MemberContext["client"], row: { member_id: string; connected_at: string }) {
+  const [member] = await loadMembers(client, [row.member_id]);
+  return json(toConnection({ member, connectedAt: row.connected_at }), 201);
+}
+
+async function connectByCode(req: Request) {
+  const context = await signedInMember(req);
+  const body = await readJson(req);
+  const payload = body.qrPayload;
+  if (typeof payload !== "string" || payload.length === 0) {
+    throw invalid("qrPayload", "qrPayload is required.");
+  }
+  return idempotent(req, context, async () => {
+    const { data, error } = await context.client.rpc("connect_by_code", { p_payload: payload });
+    failOnConnection(error);
+    return respondWithConnection(context.client, (data as { member_id: string; connected_at: string }[])[0]);
+  });
+}
+
+async function connectToMember(req: Request, { memberId: otherId }: Params) {
+  const context = await signedInMember(req);
+  if (!isMemberId(otherId)) {
+    throw notFound("No member with that ID.");
+  }
+  return idempotent(req, context, async () => {
+    const { data, error } = await context.client.rpc("connect_to_member", { p_member_id: otherId });
+    failOnConnection(error);
+    return respondWithConnection(context.client, (data as { member_id: string; connected_at: string }[])[0]);
+  });
+}
+
+async function removeConnection(req: Request, { memberId: otherId }: Params) {
+  const { client } = await signedInMember(req);
+  if (!isMemberId(otherId)) {
+    throw notFound("You are not connected to that member.");
+  }
+  const { error } = await client.rpc("remove_connection", { p_member_id: otherId });
+  failOnConnection(error);
+  return new Response(null, { status: 204 });
+}
+
+async function getMyNetwork(req: Request) {
+  const { client } = await signedInMember(req);
+  const { data, error } = await client.rpc("my_network");
+  failOnConnection(error);
+  const network = data as {
+    connectionCount: number;
+    sharedTopicCount: number;
+    members: { memberId: string; sharedTopics: number }[];
+    links: { a: string; b: string }[];
+  };
+  const summaries = await loadMemberSummaries(client, network.members.map((it) => it.memberId));
+  return json({
+    connectionCount: network.connectionCount,
+    sharedTopicCount: network.sharedTopicCount,
+    members: network.members.flatMap((it) => {
+      const member = summaries.get(it.memberId);
+      return member ? [{ member, sharedTopics: it.sharedTopics }] : [];
+    }),
+    links: network.links,
+  });
+}
+
+async function getMyConnectionCode(req: Request) {
+  const { client } = await signedInMember(req);
+  const { data, error } = await client.rpc("my_connection_code");
+  failOnConnection(error);
+  return json({ qrPayload: data });
+}
+
+async function resetMyConnectionCode(req: Request) {
+  const { client } = await signedInMember(req);
+  const { data, error } = await client.rpc("reset_my_connection_code");
+  failOnConnection(error);
+  return json({ qrPayload: data });
+}
+
+async function listMyTalkSubmissions(req: Request) {
+  const { client, memberId } = await signedInMember(req);
+  const page = readPage(new URL(req.url).searchParams, maxTalkSubmissions);
+  const { data, error } = await client.from("talk_submissions").select(talkColumns).eq("member_id", memberId);
+  failOn(error);
+  const rows = ((data ?? []) as unknown as TalkRow[]).sort((a, b) => lastChangedAt(b) - lastChangedAt(a) || a.id.localeCompare(b.id));
+  const fetched = rows.slice(page.offset, page.offset + page.limit + 1);
+  return json({
+    items: await loadTalkSubmissions(client, fetched.slice(0, page.limit)),
+    nextCursor: nextCursor(page, fetched.length),
+  });
+}
+
+async function getTalkSubmission(req: Request, { id }: Params) {
+  const { client, memberId } = await signedInMember(req);
+  return json(await loadTalkSubmission(client, memberId, id));
+}
+
+async function saveTalkSubmission(req: Request, { id }: Params) {
+  const { client, memberId } = await signedInMember(req);
+  const body = await readJson(req);
+  const { error } = await client.rpc("save_talk_submission", { p_submission: { ...body, id } });
+  failOnConnection(error);
+  return json(await loadTalkSubmission(client, memberId, id));
+}
+
+async function submitTalkSubmission(req: Request, { id }: Params) {
+  const context = await signedInMember(req);
+  return idempotent(req, context, async () => {
+    const { error } = await context.client.rpc("submit_talk_submission", { p_id: id });
+    failOnConnection(error);
+    return json(await loadTalkSubmission(context.client, context.memberId, id));
+  });
+}
+
+async function invitePanelist(req: Request, { id }: Params) {
+  const context = await signedInMember(req);
+  const body = await readJson(req);
+  if (typeof body.memberId !== "string" || !isMemberId(body.memberId)) {
+    throw invalid("memberId", "No member with that ID.");
+  }
+  if (typeof body.role !== "string") {
+    throw invalid("role", "Pick a role.");
+  }
+  return idempotent(req, context, async () => {
+    const { data, error } = await context.client.rpc("invite_panelist", {
+      p_id: id,
+      p_member_id: body.memberId,
+      p_role: body.role,
+    });
+    failOnConnection(error);
+    const invite = data as { member_id: string; role: string; status: string; expires_at: string };
+    const [member] = await loadMembers(context.client, [invite.member_id]);
+    return json(toPanelInvite(invite, member), 201);
+  });
+}
+
+async function leavePanel(req: Request, { id }: Params) {
+  const { client } = await signedInMember(req);
+  const { error } = await client.rpc("leave_panel", { p_id: id });
+  failOnConnection(error);
+  return new Response(null, { status: 204 });
+}
+
+async function getPanelInvitation(req: Request, { submissionId }: Params) {
+  const { client, memberId } = await signedInMember(req);
+  return json(await loadPanelInvitation(client, memberId, submissionId));
+}
+
+async function respondToPanelInvitation(req: Request, { submissionId }: Params) {
+  const { client, memberId } = await signedInMember(req);
+  const { accept } = await readJson(req);
+  if (typeof accept !== "boolean") {
+    throw invalid("accept", "accept must be true or false.");
+  }
+  const { error } = await client.rpc("respond_to_panel_invite", { p_id: submissionId, p_accept: accept });
+  failOnConnection(error);
+  return json(await loadPanelInvitation(client, memberId, submissionId));
 }
 
 async function listMyNotifications(req: Request) {

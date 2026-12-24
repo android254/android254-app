@@ -14,8 +14,8 @@ object BackendConfig {
     val placeholderSupabaseConfig = SupabaseConfig(url = "https://example.supabase.co", publishableKey = "")
 
     /**
-     * Whether background sync and resend are scheduled. Off while repositories still read fakes, so no work runs against
-     * fake data. The change that moves `EventRepository` to its real class flips this to `true`.
+     * Whether background sync and resend are scheduled. On, so `SyncWorker` and `ResendWorker` run against the real
+     * repositories outside demo mode.
      */
-    const val BACKGROUND_WORK_ENABLED = false
+    const val BACKGROUND_WORK_ENABLED = true
 }
