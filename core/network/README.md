@@ -51,6 +51,7 @@ It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-dateti
 - `MembersApi.getMember(id)`: `GET members/{id}`, giving `MemberDto`.
 - `MembersApi.searchMembers(query, cursor, limit)`: `GET members`, giving `PageDto<MemberDto>`.
 - `MembersApi.updateMe(body)`: `PUT me`, giving `MemberDto`.
+- `MembersApi.deleteMe()`: `DELETE me`, which deletes the account and gives `Unit`.
 - `ChapterDto(id, name, city, kind, memberCount)`: a chapter, from the contract's `Chapter` model.
 - `ChapterKind` (enum): `CITY`, `ONLINE`.
 - `TopicDto(id, name)`: a topic.
@@ -131,7 +132,8 @@ It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-dateti
 - `TalkSubmissionDto(...)`: a talk or panel submission, from the contract's `TalkSubmission` model.
 - `TalkFormat` (enum): `TALK`, `PANEL`.
 - `TalkLevel` (enum): `BEGINNER`, `INTERMEDIATE`, `ADVANCED`.
-- `TalkSubmissionStatusDto` (sealed): `Draft(lastSavedAt)`, `Submitted(at)`, `Accepted`, `Declined`, by the `type` discriminator.
+- `TalkSubmissionStatusDto` (sealed): `Draft(lastSavedAt)`, `Submitted(at, editedAt?)`, `Accepted(submittedAt, slot?)`, `Declined(submittedAt)`, by the `type` discriminator.
+- `TalkSlotDto(eventId, sessionId, eventTitle, startsAt, venueName)`: the slot of an accepted talk.
 - `PanelInviteDto(member, status)`: a panel invite, nesting the full `MemberDto`.
 - `PanelInviteStatus` (enum): `PENDING`, `ACCEPTED`, `DECLINED`, `EXPIRED`.
 - `InvitePanelistRequestDto(memberId)`: the body of `POST me/talk-submissions/{id}/panelists`.

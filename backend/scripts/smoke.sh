@@ -28,12 +28,14 @@ FAILED=0
 BODY=""
 
 call() {
-  local method="$1" path="$2" token="$3" data="${4:-}"
+  local method="$1" path="$2" token="$3" data="${4:-}" key="${5:-}"
   local args=(-s -o /tmp/android254-smoke-body -w '%{http_code}' -X "$method" "$BASE$path")
   [[ -n "$token" ]] && args+=(-H "Authorization: Bearer $token")
   [[ -n "$data" ]] && args+=(-H 'Content-Type: application/json' -d "$data")
+  [[ -n "$key" ]] && args+=(-H "Idempotency-Key: $key")
   STATUS="$(curl "${args[@]}")"
   BODY="$(cat /tmp/android254-smoke-body)"
+  BODY="${BODY:-null}"
 }
 
 expect() {
@@ -86,6 +88,19 @@ expect "GET an unknown session is not found" 404 '.code == "NOT_FOUND"'
 call GET /events/evt_nope/rsvp ""
 expect "GET an RSVP without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
 
+call GET /jobs ""
+expect "GET /jobs lists jobs with a total" 200 '(.items | type == "array") and (.totalCount | type == "number")'
+call GET /jobs/job_nope ""
+expect "GET an unknown job is not found" 404 '.code == "NOT_FOUND"'
+call GET "/jobs?workMode=NOPE" ""
+expect "GET /jobs with an unknown workMode is rejected" 422 '.code == "VALIDATION_FAILED" and .field == "workMode"'
+call GET "/jobs?limit=60" ""
+expect "GET /jobs accepts a limit of 60" 200 '.items | type == "array"'
+call GET "/jobs?limit=101" ""
+expect "GET /jobs with a limit over 100 is rejected" 422 '.code == "VALIDATION_FAILED" and .field == "limit"'
+call GET /me/saved-jobs ""
+expect "GET saved jobs without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+
 if [[ "$PUBLIC_ONLY" == yes ]]; then
   echo "$PASSED passed, $FAILED failed"
   [[ "$FAILED" == 0 ]]
@@ -104,13 +119,54 @@ GUEST="$(curl -s -H "apikey: $ANON_KEY" -H 'Content-Type: application/json' -X P
 GUEST_TOKEN="$(jq -r '.access_token' <<<"$GUEST")"
 GUEST_ID="$(jq -r '.user.id' <<<"$GUEST")"
 TOKEN="$(mint_token "$MEMBER_ID")"
+OTHER_IDS=()
 
 cleanup() {
   curl -s -o /dev/null "${ADMIN[@]}" -X DELETE "$API_URL/auth/v1/admin/users/$MEMBER_ID" || true
   curl -s -o /dev/null "${ADMIN[@]}" -X DELETE "$API_URL/auth/v1/admin/users/$GUEST_ID" || true
+  local other
+  for other in "${OTHER_IDS[@]:-}"; do
+    [[ -n "$other" ]] && curl -s -o /dev/null "${ADMIN[@]}" -X DELETE "$API_URL/auth/v1/admin/users/$other" || true
+  done
 }
 trap cleanup EXIT
 
+create_member() {
+  curl -s "${ADMIN[@]}" -X POST "$API_URL/auth/v1/admin/users" -d "{
+    \"email\": \"smoke-$1-$SUFFIX@example.com\",
+    \"email_confirm\": true,
+    \"user_metadata\": {\"full_name\": \"$2\", \"user_name\": \"smoke-$1-$SUFFIX\", \"iss\": \"https://api.github.com\"},
+    \"app_metadata\": {\"provider\": \"github\", \"providers\": [\"github\"]}
+  }" | jq -r '.id'
+}
+
+call GET /members/a0000000-0000-4000-8000-000000000001 "$TOKEN"
+expect "GET /members/{id} for the seeded speaker lists the speaker tag first" 200 '.tags[0] == {"id": "speaker", "label": "Speaker"}'
+call GET /members/not-a-uuid "$TOKEN"
+expect "GET /members/not-a-uuid is not found" 404 '.code == "NOT_FOUND"'
+call GET /members/a0000000-0000-4000-8000-000000000001/talks "$TOKEN"
+expect "GET a speaker's talks lists them newest first" 200 \
+  '(.items | length) >= 1 and ([.items[].startsAt] == ([.items[].startsAt] | sort | reverse)) and (.items[0] | has("sessionId") and has("eventId") and has("title") and has("eventTitle") and has("minutes") and (.startsAt | endswith("Z")))'
+call GET /members/a0000000-0000-4000-8000-000000000006/talks "$TOKEN"
+expect "GET a non-speaker's talks is empty" 200 '.items == []'
+call GET /members/a0000000-0000-4000-8000-000000000001/talks "$GUEST_TOKEN"
+expect "GET talks as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /members/not-a-uuid/talks "$TOKEN"
+expect "GET talks for a non-UUID is not found" 404 '.code == "NOT_FOUND"'
+call GET /members/00000000-0000-0000-0000-000000000000/talks "$TOKEN"
+expect "GET talks for an unknown member is not found" 404 '.code == "NOT_FOUND"'
+call POST /members/a0000000-0000-4000-8000-000000000002/mentorship-requests "$GUEST_TOKEN"
+expect "POST a mentorship request as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call POST /members/a0000000-0000-4000-8000-000000000002/mentorship-requests "$TOKEN"
+expect "POST a mentorship request to the seeded mentor is created" 201 '. == null'
+call POST /members/a0000000-0000-4000-8000-000000000002/mentorship-requests "$TOKEN"
+expect "POST a second mentorship request is a conflict" 409 '.code == "CONFLICT"'
+call POST /members/a0000000-0000-4000-8000-000000000003/mentorship-requests "$TOKEN"
+expect "POST a mentorship request to a member who doesn't accept mentees is rejected" 422 '.code == "VALIDATION_FAILED"'
+call POST "/members/$MEMBER_ID/mentorship-requests" "$TOKEN"
+expect "POST a mentorship request to yourself is rejected" 422 '.code == "VALIDATION_FAILED"'
+call POST /members/00000000-0000-0000-0000-000000000000/mentorship-requests "$TOKEN"
+expect "POST a mentorship request to an unknown member is not found" 404 '.code == "NOT_FOUND"'
 call GET /me "$GUEST_TOKEN"
 expect "GET /me as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
 call PUT /me/topics "$GUEST_TOKEN" '{"topicIds": ["top_compose"]}'
@@ -118,7 +174,12 @@ expect "PUT /me/topics as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
 
 call GET /me "$TOKEN"
 expect "GET /me returns the GitHub profile" 200 \
-  ".displayName == \"Smoke Tester\" and .githubHandle == \"smoke-$SUFFIX\" and .onboardingCompletedAt == null and .links[0].type == \"GITHUB\""
+  ".displayName == \"Smoke Tester\" and .githubHandle == \"smoke-$SUFFIX\" and .onboardingCompletedAt == null and .links[0].type == \"GITHUB\" and .isOrganiser == false"
+call PUT /me "$TOKEN" '{"displayName": "Smoke Tester", "isOrganiser": true}'
+expect "PUT /me cannot make the member an organiser" 200 '.isOrganiser == false'
+curl -s -o /dev/null "${ADMIN[@]}" -X POST "$API_URL/rest/v1/organisers" -d "{\"member_id\": \"$MEMBER_ID\"}"
+call GET /me "$TOKEN"
+expect "GET /me says when the member is an organiser" 200 '.isOrganiser == true'
 
 call PUT /me/home-chapter "$TOKEN" '{"chapterId": "chp_nairobi"}'
 expect "PUT /me/home-chapter sets the home chapter" 200 '.homeChapterId == "chp_nairobi"'
@@ -134,6 +195,89 @@ expect "PUT /me/topics rejects an unknown topic" 422 '.field == "topicIds"'
 call GET /me/topics "$TOKEN"
 expect "GET /me/topics lists the saved topics" 200 '[.items[].id] | sort == ["top_compose", "top_kmp", "top_testing"]'
 
+CUSTOM="Smoke $SUFFIX"
+call PUT /me/topics "$TOKEN" "{\"topicIds\": [\"top_compose\"], \"newTopics\": [\"$CUSTOM\"]}"
+expect "PUT /me/topics creates a topic" 200 \
+  "(.topicIds | length) == 2 and .customTopics[0].name == \"$CUSTOM\" and .customTopics[0].isCustom == true"
+CUSTOM_ID="$(jq -r '.customTopics[0].id' <<<"$BODY")"
+call PUT /me/topics "$TOKEN" "{\"topicIds\": [\"top_compose\", \"$CUSTOM_ID\"]}"
+expect "PUT /me/topics keeps a created topic by its ID" 200 ".customTopics[0].id == \"$CUSTOM_ID\""
+call PUT /me/topics "$TOKEN" '{"topicIds": [], "newTopics": ["https://spam.example"]}'
+expect "PUT /me/topics rejects a link as a topic" 422 '.field == "newTopics" and (.message | length) > 0'
+call GET /topics ""
+expect "GET /topics leaves created topics out" 200 "[.items[].id] | index(\"$CUSTOM_ID\") == null"
+call PUT /me/topics "$TOKEN" '{"topicIds": ["top_compose", "top_kmp", "top_testing"]}'
+expect "PUT /me/topics without newTopics drops the created topic" 200 '.customTopics == []'
+
+call GET /me/activity "$GUEST_TOKEN"
+expect "GET /me/activity as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /me/activity "$TOKEN"
+expect "GET /me/activity lists the badges, all locked for a new member" 200 \
+  '.season >= 2026 and .meetupsAttended == 0 and (.badges | length) == 6 and ([.badges[].earnedAt] | all(. == null))'
+
+call GET /me/notifications "$GUEST_TOKEN"
+expect "GET /me/notifications as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /me/notifications "$TOKEN"
+expect "GET /me/notifications is empty for a new member" 200 '.items == [] and .nextCursor == null'
+curl -s -o /dev/null "${ADMIN[@]}" -X POST "$API_URL/rest/v1/notifications" -d "[
+  {\"member_id\": \"$MEMBER_ID\", \"type\": \"GENERAL\", \"title\": \"Older\", \"body\": \"b\", \"dedupe_key\": \"1\", \"target\": {\"type\": \"NONE\"}, \"created_at\": \"2026-12-01T09:00:00Z\"},
+  {\"member_id\": \"$MEMBER_ID\", \"type\": \"MEETUP_REMINDER\", \"title\": \"Newer\", \"body\": \"b\", \"dedupe_key\": \"2\", \"target\": {\"type\": \"EVENT\", \"id\": \"evt_nairobi_next\"}, \"created_at\": \"2026-12-02T09:00:00Z\"}
+]"
+call GET "/me/notifications?limit=1" "$TOKEN"
+expect "GET /me/notifications lists the newest first, with a cursor" 200 \
+  '(.items | length) == 1 and .nextCursor != null and .items[0].title == "Newer" and .items[0].isRead == false and .items[0].target == {"type": "EVENT", "id": "evt_nairobi_next"}'
+NOTIFICATION_ID="$(jq -r '.items[0].id' <<<"$BODY")"
+call GET "/me/notifications?limit=1&cursor=$(jq -r '.nextCursor' <<<"$BODY")" "$TOKEN"
+expect "GET /me/notifications follows the cursor" 200 '.items[0].title == "Older" and .nextCursor == null'
+call POST "/me/notifications/$NOTIFICATION_ID/read" "$TOKEN"
+expect "POST read marks one as read" 204 '. == null'
+call POST "/me/notifications/$NOTIFICATION_ID/read" "$TOKEN"
+expect "POST read again succeeds" 204 '. == null'
+call GET /me/notifications "$TOKEN"
+expect "GET /me/notifications shows which one is read" 200 '[.items[].isRead] == [true, false]'
+call POST /me/notifications/00000000-0000-0000-0000-000000000000/read "$TOKEN"
+expect "POST read for an unknown notification is not found" 404 '.code == "NOT_FOUND"'
+call POST /me/notifications/nope/read "$TOKEN"
+expect "POST read for a malformed ID is not found" 404 '.code == "NOT_FOUND"'
+call POST /me/notifications/read-all "$TOKEN"
+expect "POST read-all marks the rest" 204 '. == null'
+call GET /me/notifications "$TOKEN"
+expect "GET /me/notifications shows all as read" 200 '[.items[].isRead] == [true, true]'
+
+call GET /me/notification-settings "$GUEST_TOKEN"
+expect "GET notification settings as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /me/notification-settings "$TOKEN"
+expect "GET notification settings starts with everything on" 200 '. == {"meetupReminders": true, "events": true}'
+call PUT /me/notification-settings "$TOKEN" '{"meetupReminders": false, "events": true}'
+expect "PUT notification settings saves them" 200 '. == {"meetupReminders": false, "events": true}'
+call GET /me/notification-settings "$TOKEN"
+expect "GET notification settings returns what was saved" 200 '. == {"meetupReminders": false, "events": true}'
+call PUT /me/notification-settings "$TOKEN" '{"meetupReminders": true}'
+expect "PUT notification settings needs every field" 422 '.field == "events"'
+
+call POST /devices "" '{"token": "t", "platform": "ANDROID"}'
+expect "POST /devices without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call POST /devices "$GUEST_TOKEN" '{"token": "t", "platform": "ANDROID"}'
+expect "POST /devices as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call POST /devices "$TOKEN" "{\"token\": \"smoke-$SUFFIX\", \"platform\": \"ANDROID\"}"
+expect "POST /devices registers a phone" 200 '.id | length == 36'
+DEVICE_ID="$(jq -r '.id' <<<"$BODY")"
+call POST /devices "$TOKEN" "{\"token\": \"smoke-$SUFFIX\", \"platform\": \"ANDROID\"}"
+expect "POST /devices again returns the same ID" 200 ".id == \"$DEVICE_ID\""
+call POST /devices "$TOKEN" '{"token": "", "platform": "ANDROID"}'
+expect "POST /devices with no push token is rejected" 422 '.field == "token"'
+call POST /devices "$TOKEN" '{"token": "t", "platform": "WINDOWS"}'
+expect "POST /devices with an unknown platform is rejected" 422 '.field == "platform"'
+call DELETE "/devices/$DEVICE_ID" "$TOKEN"
+expect "DELETE /devices/{id} removes it" 204 '. == null'
+call DELETE "/devices/$DEVICE_ID" "$TOKEN"
+expect "DELETE /devices/{id} again is not found" 404 '.code == "NOT_FOUND"'
+call DELETE /devices/nope "$TOKEN"
+expect "DELETE /devices with a malformed ID is not found" 404 '.code == "NOT_FOUND"'
+
+call POST /push/send "$TOKEN"
+expect "POST /push/send as a member is unauthorised" 401 '.code == "UNAUTHORIZED"'
+
 call PUT /me/chapters/chp_online/follow "$TOKEN"
 expect "PUT follow follows a chapter" 200 '.followedChapterIds | index("chp_online") != null'
 call DELETE /me/chapters/chp_online/follow "$TOKEN"
@@ -141,6 +285,13 @@ expect "DELETE follow unfollows it" 200 '.followedChapterIds | index("chp_online
 
 call PUT /me "$TOKEN" '{"displayName": "Smoke T.", "headline": "Android engineer", "bio": null, "links": [{"type": "WEBSITE", "url": "https://example.com"}], "openToWork": true}'
 expect "PUT /me updates the profile" 200 '.displayName == "Smoke T." and .openToWork == true and .links[0].type == "WEBSITE"'
+call PUT /me "$TOKEN" '{"displayName": "Smoke T.", "links": [], "openToWork": false, "location": "Nairobi", "openToCollaborate": true, "acceptsMentees": true}'
+expect "PUT /me saves the location and visibility, with their tags" 200 \
+  '.location == "Nairobi" and .showInNetwork == true and [.tags[].id] == ["mentor", "collaborate"]'
+call PUT /me "$TOKEN" '{"displayName": "Smoke T.", "links": [], "openToWork": false}'
+expect "PUT /me without the new fields keeps them" 200 '.location == "Nairobi" and .openToCollaborate == true'
+call PUT /me "$TOKEN" '{"displayName": "Smoke T.", "links": [], "openToWork": false, "location": ""}'
+expect "PUT /me with an empty location clears it" 200 '.location == null'
 call PUT /me "$TOKEN" '{"displayName": "Smoke T.", "links": [{"type": "WEBSITE", "url": "ftp://example.com"}], "openToWork": false}'
 expect "PUT /me rejects a bad link" 422 '.field == "links"'
 
@@ -197,6 +348,42 @@ expect "POST an RSVP to a cancelled event is rejected" 422 '.code == "VALIDATION
 call POST /events/evt_nope/rsvp "$TOKEN"
 expect "POST an RSVP to an unknown event is not found" 404 '.code == "NOT_FOUND"'
 
+call GET "/jobs?featuredOnly=true" ""
+expect "GET /jobs?featuredOnly=true lists only featured jobs" 200 '(.items | length) >= 1 and ([.items[].placement.type] | all(. == "FEATURED")) and .totalCount == (.items | length)'
+call GET /jobs ""
+expect "GET /jobs puts featured jobs first, then newest" 200 '([.items[].placement.type] | . == sort) and ([.items | group_by(.placement.type)[] | [.[].postedAt] | . == (sort | reverse)] | all) and .totalCount >= (.items | length)'
+call GET "/jobs?q=KASHA" ""
+expect "GET /jobs?q= matches the company case-insensitively" 200 '[.items[].id] == ["job_kasha_android"]'
+call GET "/jobs?workMode=REMOTE&workMode=ONSITE&employmentType=FULL_TIME" ""
+expect "GET /jobs filters by repeated workMode and employmentType" 200 '(.items | length) >= 1 and ([.items[] | select(.employmentType != "FULL_TIME" or (.workMode == "HYBRID"))] | length == 0)'
+call GET "/jobs?topic=top_kmp" ""
+expect "GET /jobs?topic= keeps each job's full topic list" 200 '[.items[].id] == ["job_mwanga_kmp"] and (.items[0].topicIds | length) == 2'
+call GET "/jobs?limit=2" ""
+expect "GET /jobs pages with a cursor" 200 '(.items | length) == 2 and .nextCursor != null and .totalCount > 2'
+call GET /jobs/job_kasha_android ""
+expect "GET a job returns the contract's fields" 200 '.placement.type == "FEATURED" and .placement.sponsor.id == "spn_kasha" and .salaryRange.min.currency == "KES" and .employmentType == "FULL_TIME" and .seniority == "SENIOR" and (.responsibilities | length) == 2 and (.companyAbout | type) == "string"'
+call GET /jobs/job_baobab_contract ""
+expect "GET a standard job without a salary has a null range and no responsibilities" 200 '.placement == {"type": "STANDARD"} and .salaryRange == null and .responsibilities == [] and .seniority == null'
+
+call GET /me/saved-jobs "$GUEST_TOKEN"
+expect "GET saved jobs as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call PUT /me/saved-jobs/job_kasha_android "$GUEST_TOKEN"
+expect "PUT a saved job as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call PUT /me/saved-jobs/job_kasha_android "$TOKEN"
+expect "PUT /me/saved-jobs saves a job" 204 '. == null'
+call PUT /me/saved-jobs/job_kasha_android "$TOKEN"
+expect "PUT /me/saved-jobs twice is fine" 204 '. == null'
+call PUT /me/saved-jobs/job_nope "$TOKEN"
+expect "PUT /me/saved-jobs with an unknown job is not found" 404 '.code == "NOT_FOUND"'
+call GET /me/saved-jobs "$TOKEN"
+expect "GET /me/saved-jobs lists the saved job IDs" 200 '.items == ["job_kasha_android"]'
+call DELETE /me/saved-jobs/job_kasha_android "$TOKEN"
+expect "DELETE /me/saved-jobs unsaves the job" 204 '. == null'
+call DELETE /me/saved-jobs/job_nope "$TOKEN"
+expect "DELETE /me/saved-jobs with an unknown job is not found" 404 '.code == "NOT_FOUND"'
+call GET /me/saved-jobs "$TOKEN"
+expect "GET /me/saved-jobs is empty after unsaving" 200 '.items == []'
+
 KEY="smoke-$SUFFIX"
 idempotent_call() {
   local method="$1" path="$2"
@@ -211,6 +398,296 @@ expect "POST an RSVP again after cancelling makes the member GOING" 200 '.status
 FIRST_RSVP="$BODY"
 idempotent_call POST /events/evt_nairobi_next/rsvp
 expect "POST again with the same Idempotency-Key replays the first response, not a conflict" 200 ". == $FIRST_RSVP"
+
+call GET /me/connections "$GUEST_TOKEN"
+expect "GET /me/connections as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /me/connections ""
+expect "GET /me/connections without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /me/network "$GUEST_TOKEN"
+expect "GET /me/network as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /me/connection-code "$GUEST_TOKEN"
+expect "GET /me/connection-code as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call POST "/me/connections/$MEMBER_ID" "$GUEST_TOKEN"
+expect "POST a connection as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+
+BOLA_ID="$(create_member bola "Bola Smoke")"
+CHIDI_ID="$(create_member chidi "Chidi Smoke")"
+DARA_ID="$(create_member dara "Dara Smoke")"
+OTHER_IDS=("$BOLA_ID" "$CHIDI_ID" "$DARA_ID")
+BOLA_TOKEN="$(mint_token "$BOLA_ID")"
+CHIDI_TOKEN="$(mint_token "$CHIDI_ID")"
+DARA_TOKEN="$(mint_token "$DARA_ID")"
+call PUT /me/topics "$BOLA_TOKEN" '{"topicIds": ["top_compose", "top_kmp"]}'
+expect "a second member saves two topics the first member shares" 200 '(.topicIds | length) == 2'
+call PUT /me/topics "$CHIDI_TOKEN" '{"topicIds": ["top_compose", "top_kotlin"]}'
+expect "a third member saves one shared topic" 200 '(.topicIds | length) == 2'
+call GET /me "$DARA_TOKEN"
+expect "a fourth member shares no topics" 200 '.topicIds == []'
+
+call GET /me/connections "$TOKEN"
+expect "GET /me/connections is empty for a new member" 200 '.items == [] and .nextCursor == null'
+call GET "/me/connections?limit=60" "$TOKEN"
+expect "GET /me/connections accepts a limit of 60" 200 '.items | type == "array"'
+call GET "/me/talk-submissions?limit=60" "$TOKEN"
+expect "GET /me/talk-submissions accepts a limit of 60" 200 '.items | type == "array"'
+call GET /me/network "$TOKEN"
+expect "GET /me/network is empty for a new member" 200 '. == {"connectionCount": 0, "sharedTopicCount": 0, "members": [], "links": []}'
+
+call GET /me/connection-code "$TOKEN"
+expect "GET /me/connection-code returns a kke254 payload" 200 '.qrPayload | test("^kke254:member:[0-9a-f]{24}$")'
+FIRST_CODE="$(jq -r '.qrPayload' <<<"$BODY")"
+call GET /me/connection-code "$TOKEN"
+expect "GET /me/connection-code returns the same code again" 200 ".qrPayload == \"$FIRST_CODE\""
+call POST /me/connection-code/reset "$TOKEN"
+expect "POST /me/connection-code/reset issues a new code" 200 ".qrPayload != \"$FIRST_CODE\" and (.qrPayload | test(\"^kke254:member:[0-9a-f]{24}$\"))"
+NEW_CODE="$(jq -r '.qrPayload' <<<"$BODY")"
+call GET /me/connection-code "$TOKEN"
+expect "GET /me/connection-code returns the reset code" 200 ".qrPayload == \"$NEW_CODE\""
+
+call POST /me/connections "$BOLA_TOKEN" "{\"qrPayload\": \"$FIRST_CODE\"}"
+expect "POST /me/connections with the old code is not found" 404 '.code == "NOT_FOUND"'
+call POST /me/connections "$TOKEN" "{\"qrPayload\": \"$NEW_CODE\"}"
+expect "POST /me/connections with your own code is rejected" 422 '.code == "VALIDATION_FAILED" and .field == "qrPayload"'
+call POST /me/connections "$TOKEN" '{"qrPayload": "hello"}'
+expect "POST /me/connections with a malformed code is rejected" 422 '.field == "qrPayload"'
+call POST /me/connections "$TOKEN" '{}'
+expect "POST /me/connections without a code is rejected" 422 '.field == "qrPayload"'
+call POST /me/connections "$TOKEN" '{"qrPayload": "kke254:member:000000000000000000000000"}'
+expect "POST /me/connections with an unknown code is not found" 404 '.code == "NOT_FOUND"'
+
+call GET "/me/connections/$BOLA_ID" "$TOKEN"
+expect "GET a connection state before connecting is NOT_CONNECTED" 200 '. == {"type": "NOT_CONNECTED"}'
+call GET /me/connections/00000000-0000-0000-0000-000000000000 "$TOKEN"
+expect "GET a connection state for an unknown member is not found" 404 '.code == "NOT_FOUND"'
+call GET /me/connections/nope "$TOKEN"
+expect "GET a connection state for a malformed ID is not found" 404 '.code == "NOT_FOUND"'
+call POST "/me/connections/$MEMBER_ID" "$TOKEN"
+expect "POST a connection to yourself is rejected" 422 '.field == "memberId"'
+call POST /me/connections/00000000-0000-0000-0000-000000000000 "$TOKEN"
+expect "POST a connection to an unknown member is not found" 404 '.code == "NOT_FOUND"'
+
+call POST "/me/connections/$BOLA_ID" "$TOKEN" "" "connect-$SUFFIX"
+expect "POST /me/connections/{memberId} connects and returns the full member" 201 \
+  ".member.id == \"$BOLA_ID\" and .member.githubHandle == \"smoke-bola-$SUFFIX\" and (.member.topicIds | length) == 2 and .connectedAt != null"
+FIRST_CONNECTION="$BODY"
+call POST "/me/connections/$BOLA_ID" "$TOKEN" "" "connect-$SUFFIX"
+expect "POST again with the same Idempotency-Key replays the first reply" 201 ". == $FIRST_CONNECTION"
+call POST "/me/connections/$BOLA_ID" "$TOKEN"
+expect "POST again with no key is a conflict" 409 '.code == "CONFLICT"'
+call POST "/me/connections/$MEMBER_ID" "$BOLA_TOKEN"
+expect "POST from the other side is a conflict too" 409 '.code == "CONFLICT"'
+call GET "/me/connections/$BOLA_ID" "$TOKEN"
+expect "GET a connection state after connecting is CONNECTED" 200 '.type == "CONNECTED" and (.since | length) > 0'
+call GET "/me/connections/$MEMBER_ID" "$BOLA_TOKEN"
+expect "GET a connection state is the same from the other side" 200 '.type == "CONNECTED"'
+
+call GET /me/connection-code "$CHIDI_TOKEN"
+CHIDI_CODE="$(jq -r '.qrPayload' <<<"$BODY")"
+call POST /me/connections "$TOKEN" "{\"qrPayload\": \"$CHIDI_CODE\"}" "code-$SUFFIX"
+expect "POST /me/connections by code connects and returns the full member" 201 ".member.id == \"$CHIDI_ID\" and (.member.topicIds | length) == 2"
+FIRST_CODE_CONNECTION="$BODY"
+call POST /me/connections "$TOKEN" "{\"qrPayload\": \"$CHIDI_CODE\"}" "code-$SUFFIX"
+expect "POST /me/connections by code replays the first reply for the same key" 201 ". == $FIRST_CODE_CONNECTION"
+call POST /me/connections "$TOKEN" "{\"qrPayload\": \"$CHIDI_CODE\"}"
+expect "POST /me/connections by code when connected is a conflict" 409 '.code == "CONFLICT"'
+call POST "/me/connections/$DARA_ID" "$TOKEN"
+expect "POST /me/connections/{memberId} connects a member who shares no topics" 201 ".member.id == \"$DARA_ID\""
+
+call GET /me/connections "$TOKEN"
+expect "GET /me/connections lists the newest first, with full members" 200 \
+  "[.items[].member.id] == [\"$DARA_ID\", \"$CHIDI_ID\", \"$BOLA_ID\"] and ([.items[].connectedAt] == ([.items[].connectedAt] | sort | reverse)) and (.items[0].member | has(\"topicIds\")) and .nextCursor == null"
+call GET "/me/connections?limit=2" "$TOKEN"
+expect "GET /me/connections pages with a cursor" 200 "(.items | length) == 2 and .nextCursor != null"
+call GET "/me/connections?limit=2&cursor=$(jq -r '.nextCursor' <<<"$BODY")" "$TOKEN"
+expect "GET /me/connections follows the cursor" 200 ".items[0].member.id == \"$BOLA_ID\" and .nextCursor == null"
+call GET /me/connections "$BOLA_TOKEN"
+expect "GET /me/connections shows the connection to the other member too" 200 ".items[0].member.id == \"$MEMBER_ID\" and (.items | length) == 1"
+
+call POST "/me/connections/$CHIDI_ID" "$BOLA_TOKEN"
+expect "POST a connection between two other members" 201 ".member.id == \"$CHIDI_ID\""
+call GET /me/network "$TOKEN"
+expect "GET /me/network counts connections and shared topics" 200 \
+  '.connectionCount == 3 and .sharedTopicCount == 2'
+call GET /me/network "$TOKEN"
+expect "GET /me/network orders members by shared topics, most first, with a summary each" 200 \
+  "([.members[] | {id: .member.id, sharedTopics}] == [{id: \"$BOLA_ID\", sharedTopics: 2}, {id: \"$CHIDI_ID\", sharedTopics: 1}, {id: \"$DARA_ID\", sharedTopics: 0}]) and (.members[0].member | keys == [\"avatarUrl\", \"displayName\", \"githubHandle\", \"id\"])"
+call GET /me/network "$TOKEN"
+LOW_ID="$BOLA_ID"
+HIGH_ID="$CHIDI_ID"
+if [[ "$CHIDI_ID" < "$BOLA_ID" ]]; then LOW_ID="$CHIDI_ID"; HIGH_ID="$BOLA_ID"; fi
+expect "GET /me/network links only members of the network who are connected" 200 \
+  ".links == [{a: \"$LOW_ID\", b: \"$HIGH_ID\"}]"
+
+call GET /members/directory ""
+expect "GET /members/directory without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET "/members/directory?limit=101" "$TOKEN"
+expect "GET /members/directory with limit 101 is rejected" 422 '.field == "limit"'
+call GET "/members/directory?limit=100" "$TOKEN"
+expect "GET /members/directory returns seeded members, never the caller or the hidden one" 200 \
+  "([.items[].id] | index(\"a0000000-0000-4000-8000-000000000002\") != null) and ([.items[].id] | index(\"$MEMBER_ID\") == null) and ([.items[].id] | index(\"a0000000-0000-4000-8000-000000000005\") == null)"
+call GET "/members/directory?tag=mentor&limit=100" "$TOKEN"
+expect "GET /members/directory?tag=mentor returns only Mentor members" 200 \
+  '(.items | length) > 0 and all(.items[]; [.tags[].label] | index("Mentor") != null)'
+call GET "/members/directory?tag=speaker&limit=100" "$TOKEN"
+expect "GET /members/directory?tag=speaker returns the seeded speaker" 200 \
+  '[.items[].id] | index("a0000000-0000-4000-8000-000000000001") != null'
+call GET /me/suggested-members ""
+expect "GET /me/suggested-members without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /me/suggested-members "$TOKEN"
+expect "GET /me/suggested-members returns at most 10, none connected to the caller" 200 \
+  "(.items | length) <= 10 and ([.items[].id] | index(\"$BOLA_ID\") == null and index(\"$CHIDI_ID\") == null and index(\"$DARA_ID\") == null and index(\"$MEMBER_ID\") == null)"
+
+call DELETE "/me/connections/$BOLA_ID" "$GUEST_TOKEN"
+expect "DELETE a connection as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call DELETE "/me/connections/$MEMBER_ID" "$BOLA_TOKEN"
+expect "DELETE /me/connections/{memberId} removes it from the other side" 204 '. == null'
+call GET "/me/connections/$BOLA_ID" "$TOKEN"
+expect "GET a connection state after removal is NOT_CONNECTED" 200 '. == {"type": "NOT_CONNECTED"}'
+call DELETE "/me/connections/$BOLA_ID" "$TOKEN"
+expect "DELETE a connection that is gone is not found" 404 '.code == "NOT_FOUND"'
+call DELETE /me/connections/nope "$TOKEN"
+expect "DELETE a connection with a malformed ID is not found" 404 '.code == "NOT_FOUND"'
+call GET /me/network "$TOKEN"
+expect "GET /me/network drops the removed member and their link" 200 \
+  ".connectionCount == 2 and .sharedTopicCount == 1 and ([.members[].member.id] == [\"$CHIDI_ID\", \"$DARA_ID\"]) and .links == []"
+call POST "/me/connections/$BOLA_ID" "$TOKEN"
+expect "POST /me/connections/{memberId} reconnects after a removal" 201 ".member.id == \"$BOLA_ID\""
+call DELETE "/me/connections/$BOLA_ID" "$TOKEN"
+expect "DELETE removes the reconnection" 204 '. == null'
+call DELETE "/me/connections/$CHIDI_ID" "$TOKEN"
+expect "DELETE removes the connection by code" 204 '. == null'
+call DELETE "/me/connections/$DARA_ID" "$TOKEN"
+expect "DELETE removes the last connection" 204 '. == null'
+call GET /me/connections "$TOKEN"
+expect "GET /me/connections is empty again" 200 '.items == []'
+
+call GET /me/talk-submissions "$GUEST_TOKEN"
+expect "GET /me/talk-submissions as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /me/talk-submissions ""
+expect "GET /me/talk-submissions without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /me/talk-submissions "$TOKEN"
+expect "GET /me/talk-submissions is empty for a new member" 200 '.items == [] and .nextCursor == null'
+
+TALK_ID="tsb_smoke_$SUFFIX"
+SECOND_TALK_ID="tsb_smoke2_$SUFFIX"
+PANEL_ID="tsb_smoke_panel_$SUFFIX"
+call PUT "/me/talk-submissions/$TALK_ID" "$TOKEN" '{"id": "x", "title": "Compose state", "format": "FULL_SESSION", "status": {"type": "DRAFT"}}'
+expect "PUT a new draft under the app's ID creates it" 200 \
+  ".id == \"$TALK_ID\" and .title == \"Compose state\" and .level == null and .panelists == [] and .ownRole == \"PANELIST\" and .status.type == \"DRAFT\" and (.status.lastSavedAt | length) > 0"
+call GET "/me/talk-submissions/$TALK_ID" "$TOKEN"
+expect "GET /me/talk-submissions/{id} returns the draft" 200 ".id == \"$TALK_ID\" and .status.type == \"DRAFT\" and .topicIds == []"
+call GET "/me/talk-submissions/$TALK_ID" "$BOLA_TOKEN"
+expect "GET another member's talk is not found" 404 '.code == "NOT_FOUND"'
+call PUT "/me/talk-submissions/$TALK_ID" "$BOLA_TOKEN" '{"title": "Mine now", "format": "LIGHTNING"}'
+expect "PUT another member's talk ID is not found" 404 '.code == "NOT_FOUND"'
+call GET /me/talk-submissions/tsb_nope "$TOKEN"
+expect "GET an unknown talk is not found" 404 '.code == "NOT_FOUND"'
+call PUT "/me/talk-submissions/$SECOND_TALK_ID" "$TOKEN" '{"format": "NOPE"}'
+expect "PUT a talk with an unknown format is rejected" 422 '.code == "VALIDATION_FAILED" and .field == "format"'
+call POST "/me/talk-submissions/$TALK_ID/submit" "$GUEST_TOKEN"
+expect "POST submit as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call POST "/me/talk-submissions/$TALK_ID/submit" "$TOKEN"
+expect "POST submit with a missing abstract names the field" 422 '.code == "VALIDATION_FAILED" and .field == "abstract"'
+call POST "/me/talk-submissions/$TALK_ID/submit" "$BOLA_TOKEN"
+expect "POST submit on another member's talk is not found" 404 '.code == "NOT_FOUND"'
+call PUT "/me/talk-submissions/$TALK_ID" "$TOKEN" \
+  '{"title": "Compose state", "format": "FULL_SESSION", "abstract": "A tour.", "outline": "Three patterns.", "level": "INTERMEDIATE", "topicIds": ["top_compose"], "materialLinks": ["https://example.com/deck"], "isFirstTimeSpeaker": true, "panelists": [{"ignored": true}]}'
+expect "PUT fills in the draft and ignores panelists" 200 \
+  '.level == "INTERMEDIATE" and .topicIds == ["top_compose"] and .isFirstTimeSpeaker == true and .materialLinks == ["https://example.com/deck"] and .panelists == []'
+call POST "/me/talk-submissions/$TALK_ID/submit" "$TOKEN" "" "submit-$SUFFIX"
+expect "POST submit moves the talk to SUBMITTED" 200 '.status.type == "SUBMITTED" and (.status.at | length) > 0 and .status.editedAt == null'
+FIRST_SUBMIT="$BODY"
+call POST "/me/talk-submissions/$TALK_ID/submit" "$TOKEN" "" "submit-$SUFFIX"
+expect "POST submit again with the same Idempotency-Key replays the first reply" 200 ". == $FIRST_SUBMIT"
+call POST "/me/talk-submissions/$TALK_ID/submit" "$TOKEN"
+expect "POST submit again with no key is a conflict" 409 '.code == "CONFLICT"'
+call PUT "/me/talk-submissions/$TALK_ID" "$TOKEN" '{"title": "Compose state", "format": "FULL_SESSION", "status": {"type": "DRAFT"}}'
+expect "PUT a draft over a submitted talk is a conflict" 409 '.code == "CONFLICT"'
+
+call PUT "/me/talk-submissions/$SECOND_TALK_ID" "$TOKEN" '{"title": "Second", "format": "LIGHTNING"}'
+expect "PUT a second draft" 200 '.status.type == "DRAFT"'
+call GET /me/talk-submissions "$TOKEN"
+expect "GET /me/talk-submissions lists the most recently changed first" 200 \
+  "[.items[].id] == [\"$SECOND_TALK_ID\", \"$TALK_ID\"] and .nextCursor == null"
+call PUT "/me/talk-submissions/$TALK_ID" "$TOKEN" '{"title": "Compose state, edited", "status": {"type": "SUBMITTED"}}'
+expect "PUT edits a submitted talk and sets editedAt" 200 '.title == "Compose state, edited" and .status.type == "SUBMITTED" and (.status.editedAt | length) > 0'
+call GET /me/talk-submissions "$TOKEN"
+expect "GET /me/talk-submissions moves the edited submitted talk up" 200 "[.items[].id] == [\"$TALK_ID\", \"$SECOND_TALK_ID\"]"
+call GET "/me/talk-submissions?limit=1" "$TOKEN"
+expect "GET /me/talk-submissions pages with a cursor" 200 "(.items | length) == 1 and .items[0].id == \"$TALK_ID\" and .nextCursor != null"
+call GET "/me/talk-submissions?limit=1&cursor=$(jq -r '.nextCursor' <<<"$BODY")" "$TOKEN"
+expect "GET /me/talk-submissions follows the cursor" 200 ".items[0].id == \"$SECOND_TALK_ID\" and .nextCursor == null"
+call GET "/me/talk-submissions?limit=0" "$TOKEN"
+expect "GET /me/talk-submissions with limit 0 is rejected" 422 '.field == "limit"'
+
+call PUT "/me/talk-submissions/$PANEL_ID" "$TOKEN" \
+  '{"title": "Panels", "format": "PANEL", "abstract": "A.", "outline": "O.", "level": "BEGINNER", "topicIds": ["top_compose"], "ownRole": "MODERATOR"}'
+expect "PUT a panel draft" 200 '.format == "PANEL" and .ownRole == "MODERATOR"'
+call POST "/me/talk-submissions/$PANEL_ID/submit" "$TOKEN"
+expect "POST submit a panel with no panelists names panelists" 422 '.field == "panelists"'
+call POST "/me/talk-submissions/$TALK_ID/panelists" "$TOKEN" "{\"memberId\": \"$BOLA_ID\", \"role\": \"PANELIST\"}"
+expect "POST panelists on a talk that is not a panel is rejected" 422 '.field == "format"'
+call POST "/me/talk-submissions/$PANEL_ID/panelists" "$GUEST_TOKEN" "{\"memberId\": \"$BOLA_ID\", \"role\": \"PANELIST\"}"
+expect "POST panelists as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call POST "/me/talk-submissions/$PANEL_ID/panelists" "$BOLA_TOKEN" "{\"memberId\": \"$CHIDI_ID\", \"role\": \"PANELIST\"}"
+expect "POST panelists on another member's talk is not found" 404 '.code == "NOT_FOUND"'
+call POST "/me/talk-submissions/$PANEL_ID/panelists" "$TOKEN" '{"memberId": "nope", "role": "PANELIST"}'
+expect "POST panelists with a malformed member ID is rejected" 422 '.field == "memberId"'
+call POST "/me/talk-submissions/$PANEL_ID/panelists" "$TOKEN" "{\"memberId\": \"$BOLA_ID\", \"role\": \"MODERATOR\"}"
+expect "POST panelists with a second moderator is rejected" 422 '.field == "panelists"'
+call POST "/me/talk-submissions/$PANEL_ID/panelists" "$TOKEN" "{\"memberId\": \"$BOLA_ID\", \"role\": \"PANELIST\"}" "invite-$SUFFIX"
+expect "POST panelists invites a member with the full member nested" 201 \
+  ".member.id == \"$BOLA_ID\" and (.member | has(\"topicIds\")) and .role == \"PANELIST\" and .status == \"PENDING\" and (.expiresAt | length) > 0"
+FIRST_INVITE="$BODY"
+call POST "/me/talk-submissions/$PANEL_ID/panelists" "$TOKEN" "{\"memberId\": \"$BOLA_ID\", \"role\": \"PANELIST\"}" "invite-$SUFFIX"
+expect "POST panelists again with the same Idempotency-Key replays the first reply" 201 ". == $FIRST_INVITE"
+call POST "/me/talk-submissions/$PANEL_ID/panelists" "$TOKEN" "{\"memberId\": \"$BOLA_ID\", \"role\": \"PANELIST\"}"
+expect "POST panelists for a member already invited is a conflict" 409 '.code == "CONFLICT"'
+call GET "/me/talk-submissions/$PANEL_ID" "$TOKEN"
+expect "GET a panel lists its panelists with the full member" 200 "(.panelists | length) == 1 and .panelists[0].member.id == \"$BOLA_ID\""
+
+call GET "/me/panel-invites/$PANEL_ID" "$CHIDI_TOKEN"
+expect "GET a panel invitation for a member who is not invited is not found" 404 '.code == "NOT_FOUND"'
+call GET "/me/panel-invites/$PANEL_ID" "$GUEST_TOKEN"
+expect "GET a panel invitation as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET "/me/panel-invites/$PANEL_ID" "$BOLA_TOKEN"
+expect "GET a panel invitation lists the submitter first as ACCEPTED" 200 \
+  ".submissionId == \"$PANEL_ID\" and .invitedBy.id == \"$MEMBER_ID\" and .myStatus == \"PENDING\" and .myRole == \"PANELIST\" and .topicIds == [\"top_compose\"] and ([.speakers[] | {id: .member.id, role, status}] == [{id: \"$MEMBER_ID\", role: \"MODERATOR\", status: \"ACCEPTED\"}, {id: \"$BOLA_ID\", role: \"PANELIST\", status: \"PENDING\"}])"
+call POST "/me/panel-invites/$PANEL_ID/response" "$CHIDI_TOKEN" '{"accept": true}'
+expect "POST a response from a member who is not invited is not found" 404 '.code == "NOT_FOUND"'
+call POST "/me/panel-invites/$PANEL_ID/response" "$BOLA_TOKEN" '{}'
+expect "POST a response without accept is rejected" 422 '.field == "accept"'
+call POST "/me/panel-invites/$PANEL_ID/response" "$BOLA_TOKEN" '{"accept": true}'
+expect "POST a response accepts the invite" 200 '.myStatus == "ACCEPTED"'
+call POST "/me/panel-invites/$PANEL_ID/response" "$BOLA_TOKEN" '{"accept": false}'
+expect "POST a response to an answered invite is a conflict" 409 '.code == "CONFLICT"'
+call POST "/me/talk-submissions/$PANEL_ID/submit" "$TOKEN"
+expect "POST submit a panel with one panelist is rejected" 422 '.field == "panelists"'
+call POST "/me/talk-submissions/$PANEL_ID/panelists" "$TOKEN" "{\"memberId\": \"$DARA_ID\", \"role\": \"PANELIST\"}"
+expect "POST panelists invites a second panelist" 201 ".member.id == \"$DARA_ID\""
+call POST "/me/talk-submissions/$PANEL_ID/submit" "$TOKEN"
+expect "POST submit a panel with a moderator and two panelists" 200 \
+  '.status.type == "SUBMITTED" and ([.panelists[].status] | sort) == ["ACCEPTED", "PENDING"]'
+
+call DELETE "/me/talk-submissions/$PANEL_ID/panelists/me" "$GUEST_TOKEN"
+expect "DELETE leaving a panel as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call DELETE "/me/talk-submissions/$PANEL_ID/panelists/me" "$CHIDI_TOKEN"
+expect "DELETE leaving a panel you are not on is not found" 404 '.code == "NOT_FOUND"'
+call DELETE "/me/talk-submissions/$PANEL_ID/panelists/me" "$BOLA_TOKEN"
+expect "DELETE /me/talk-submissions/{id}/panelists/me leaves the panel" 204 '. == null'
+call GET "/me/panel-invites/$PANEL_ID" "$BOLA_TOKEN"
+expect "GET a panel invitation after leaving shows DECLINED" 200 '.myStatus == "DECLINED"'
+
+call DELETE /me ""
+expect "DELETE /me without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call DELETE /me "$GUEST_TOKEN"
+expect "DELETE /me as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call DELETE /me "$TOKEN"
+expect "DELETE /me deletes the account" 204 '. == null'
+call GET /me "$TOKEN"
+expect "GET /me after deleting the account is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /events/evt_nairobi_next ""
+expect "GET the event no longer counts the deleted member" 200 ".goingCount == $GOING_BEFORE"
 
 echo "$PASSED passed, $FAILED failed"
 [[ "$FAILED" == 0 ]]

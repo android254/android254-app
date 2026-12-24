@@ -101,13 +101,13 @@ The order is 1 → 8; task 2 can run alongside task 1. Each task is one PR with 
 - **Config:**
   - `SupabaseConfig` is read from `androidApp/assets/supabase.properties` (gitignored); iOS uses Info.plist keys from an xcconfig.
   - A new `scripts/supabase-key.sh`, modelled on `scripts/posthog-key.sh`, writes that file in CI.
-  - With no config, the app stays on fakes.
+  - With no config, the app uses a placeholder address and can't sign in.
 - **Deep link:** `DeepLink.AuthCallback(code, error)` for `android254://auth/callback`, routed to onboarding.
 - **Browser:** `LocalUriHandler` for M1.
 - **Testing:** develop against the local stack (`backend/`). Check on a device before switching DI.
 
 **3. Module scaffold, Welcome and gate (#67)**
-- **Modules:** `feature/onboarding/onboarding-api` (keys) and `onboarding-impl` (screens, VMs, Koin module). Register them in `project.yaml`, `shared/module.yaml`, `AppModule.kt` and `screenName()`.
+- **Modules:** `feature/onboarding/onboarding-api` (keys) and `onboarding-impl` (screens, VMs, Koin module). Register them in `settings.gradle.kts`, `shared/build.gradle.kts`, `AppModule.kt` and `screenName()`.
 - **Gate:** the `RootGate`, with tests for `rootDestination`.
 - **Welcome:**
   - GitHub sign-in, the callback, the failure toast with Retry, and the guest path.
@@ -144,8 +144,8 @@ The order is 1 → 8; task 2 can run alongside task 1. Each task is one PR with 
 ### Verification
 
 Every PR passes:
-- `./kotlin test -p android`
-- `./kotlin build -m androidApp -p android`
+- `./gradlew testAndroidHostTest`
+- `./gradlew :androidApp:assembleStagingDebug`
 - `scripts/lint.sh`
 
 Checks on a device:
@@ -172,7 +172,7 @@ UI PRs attach light and dark screenshots from `scripts/screenshots.sh` run on a 
 
 - **Next meetup:** a new `EventRepository.observeNextEvent(chapterId): Flow<DomainResult<Event?>>` returns the first `Scheduled` event, in `startsAt` order, whose `endsAt` is still ahead. Home doesn't page.
 - **Data:** which parts are live and which are pending is in [API contract → Home](api/contract.md#home). Pending parts read fakes.
-- **Top bar:** only the logo and "Android254". The menu (the drawer is post-MVP) and the bell (Notifications) come back with their features.
+- **Top bar:** the logo, "Android254" and, since Notifications (2026-12-16), the bell. The menu comes back with the drawer, which is post-MVP.
 - **Promo slot:** it's the sponsored challenge card, and it stays hidden until `GET /v1/challenges/current` lands. Call for Speakers is reached through the Submit a talk shortcut.
 - **People shortcut:** shows no meta line until the member count's source is settled.
 - **Module:** `HomeRoot` moves out of `shared` into `feature/home/home-api` as `HomeKey`, the way a tab's root does when its feature arrives.
@@ -192,7 +192,7 @@ UI PRs attach light and dark screenshots from `scripts/screenshots.sh` run on a 
 
 ### Behaviour
 
-- **Chapter:** the chapter is the switcher's pick, or else the member's home chapter. A guest, or a member with no home chapter, gets the first chapter by name.
+- **Chapter:** the chapter is the switcher's pick, or else the member's home chapter. A guest, or a member with no home chapter, gets Nairobi.
 - **Greeting:** "Good morning", "Good afternoon" or "Good evening" by local hour (before 12, before 17, after). The member's first name follows when there is one. A guest sees the greeting alone.
 - **Next meetup:** taken from `observeNextEvent`, with:
   - the overline "UPCOMING MEETUP · <date>"
@@ -219,7 +219,7 @@ UI PRs attach light and dark screenshots from `scripts/screenshots.sh` run on a 
 - **Domain:** add `observeNextEvent` to `EventRepository`, with its implementation in `core/data` and `FakeEventRepository` in `core/testing`.
 - **Modules:**
   - `feature/home/home-api` (`HomeKey` and its registration) and `home-impl` (screen, ViewModel, `homeModule`).
-  - Register them in `project.yaml`, `shared/module.yaml`, `AppModule.kt` and `screenName()`.
+  - Register them in `settings.gradle.kts`, `shared/build.gradle.kts`, `AppModule.kt` and `screenName()`.
   - Remove `HomeRoot` and the Home branch of the placeholder root (its Call for Speakers and panel invite links).
 - **Community:** `community-api` gains a way to open a given tab, so the Jobs shortcut lands on Jobs.
 - **Screen:** `home/HomeRoute.kt`, `HomeContent.kt` and sections, with `home/viewmodel/HomeViewModel.kt` and `HomeUiState.kt` on `Android254ViewModel`.
@@ -242,9 +242,9 @@ UI PRs attach light and dark screenshots from `scripts/screenshots.sh` run on a 
 ### Verification
 
 Every PR passes:
-- `./kotlin test -p android`
-- `./kotlin build -m androidApp -p android`
-- `./kotlin build -m shared -p iosSimulatorArm64`
+- `./gradlew testAndroidHostTest`
+- `./gradlew :androidApp:assembleStagingDebug`
+- `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64`
 - `scripts/lint.sh`
 
 UI PRs attach light and dark screenshots from a real phone.
@@ -260,15 +260,32 @@ UI PRs attach light and dark screenshots from a real phone.
 
 ⚠️ **Contact Don before starting this phase.**
 
-- **Scope:** profile, edit profile, theme sheet, notification and privacy settings, sign-out and account deletion (the Supabase user and member data).
+- **Scope:** profile, edit profile, theme sheet, privacy settings, sign-out and account deletion (the Supabase user and member data).
+- **Moved:** notification settings (#83) are part of Notifications.
+- **Hidden in Settings until their features exist:** Public profile, Shared with sponsors, Open to work, Language and Download my data.
 - **Guest upgrade:** linking a guest to GitHub.
 - **Debug menu:** keeps its entry in debug builds.
 
-## Notifications (#86–#89)
+## Notifications (#83, #86–#89)
 
 - **Scope:** the inbox, and push deep links to events.
-- **Depends on:** FCM/APNs (#5) and the backend sending pushes.
+- **First PR:** the backend, the inbox and the unread dot. It doesn't need Firebase.
+- **Second PR:** pushes, the permission request and notification settings. It depends on FCM/APNs (#5) and exports of the settings designs.
+- **Sent for now:** reminders 1 week, 3 days, 1 day and 1 hour before an event, a move off the waitlist, and a cancelled event. Talk, mentor and content notifications come with those features.
 
 ## Before release
 
-- CAPTCHA on anonymous sign-ins.
+Track 1 is built and works on staging, except for iPhone push (2026-12-17). These are left:
+
+**Production**
+- **Backend:** deploy the notifications, reminders and push migrations and functions, with the team's OK. They are only on staging today.
+- **Push:** set the production Firebase project's secrets and the sender's Vault values ([`backend/README.md`](../backend/README.md)), then send a test push from a release build. The project exists, and the release workflow adds its app values from GitHub secrets.
+- **Sign-ins:** add a CAPTCHA to anonymous sign-ins.
+
+**iPhone**
+- **Push (#5, #89):** needs a paid Apple Developer account for the APNs key, then the iPhone side of push.
+- **Real device:** sign-in and the app have only been checked in the simulator.
+
+**Privacy**
+- **Web pages (#6):** the privacy policy and account deletion pages, due Jan 8. Once the deletion page is live, link it from Settings.
+- **Rest of the privacy screen (#239):** depends on sponsor sharing. Decide whether it ships in the first release or later.

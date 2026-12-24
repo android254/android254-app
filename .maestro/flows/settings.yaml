@@ -1,0 +1,133 @@
+appId: ${APP_ID}
+---
+# The demo user, Njeri, is in the Nairobi chapter and appears in member search.
+- runFlow: ../subflows/launch-home.yaml
+- tapOn: "Profile"
+- extendedWaitUntil:
+    visible: "Njeri Mwangi"
+    timeout: 20000
+- scrollUntilVisible:
+    element: ".*Privacy, theme, chapter, account.*"
+    direction: DOWN
+    timeout: 60000
+- tapOn: ".*Privacy, theme, chapter, account.*"
+
+# 01: the current choices.
+- extendedWaitUntil:
+    visible: ".*Developer network.*"
+    timeout: 20000
+- assertVisible: ".*Everyone.*"
+- assertVisible: ".*Nairobi.*"
+- assertVisible: ".*njeri-mwangi.*"
+- takeScreenshot: 01-settings
+
+# 12: the notification settings, when this build has push. They're numbered last so the other shots keep their names.
+- runFlow:
+    when:
+      visible: ".*What we notify you about.*"
+    commands:
+      - tapOn: ".*What we notify you about.*"
+      - extendedWaitUntil:
+          visible: ".*Waitlist spots and cancelled events.*"
+          timeout: 20000
+      - takeScreenshot: 12-notification-settings
+      - back
+      - extendedWaitUntil:
+          visible: ".*Developer network.*"
+          timeout: 20000
+
+# 02: pick the light theme, then the dark one. The whole app follows at once.
+- tapOn: ".*Theme.*"
+- extendedWaitUntil:
+    visible: ".*Follows your phone.*"
+    timeout: 20000
+- takeScreenshot: 02-theme-sheet
+- tapOn: "Light"
+- extendedWaitUntil:
+    notVisible: ".*Follows your phone.*"
+    timeout: 20000
+- takeScreenshot: 03-light
+- tapOn: ".*Theme.*"
+- extendedWaitUntil:
+    visible: ".*Follows your phone.*"
+    timeout: 20000
+- tapOn: "Dark"
+- extendedWaitUntil:
+    notVisible: ".*Follows your phone.*"
+    timeout: 20000
+- takeScreenshot: 04-dark
+
+# 05: leave member search.
+- tapOn: ".*Developer network.*"
+- extendedWaitUntil:
+    visible: ".*You don’t appear in member search.*"
+    timeout: 20000
+- takeScreenshot: 05-network-sheet
+- tapOn: ".*You don’t appear in member search.*"
+- extendedWaitUntil:
+    notVisible: ".*You don’t appear in member search.*"
+    timeout: 20000
+- assertVisible: ".*No one.*"
+
+# 06: change chapter.
+- tapOn: ".*Chapter.*"
+- extendedWaitUntil:
+    visible: "Mombasa"
+    timeout: 20000
+- takeScreenshot: 06-chapter-sheet
+- tapOn: "Mombasa"
+- extendedWaitUntil:
+    notVisible: "Kisumu"
+    timeout: 20000
+- assertVisible: ".*Mombasa.*"
+- takeScreenshot: 07-changed
+
+# 08: the theme is kept after a restart. The demo data starts over.
+- stopApp
+- launchApp:
+    arguments:
+      demo: true
+- extendedWaitUntil:
+    visible: "Change chapter, .*"
+    timeout: 20000
+- takeScreenshot: 08-dark-after-restart
+
+# 09: cancel the deletion. The account is still there.
+- tapOn: "Profile"
+- extendedWaitUntil:
+    visible: "Njeri Mwangi"
+    timeout: 20000
+- scrollUntilVisible:
+    element: ".*Privacy, theme, chapter, account.*"
+    direction: DOWN
+    timeout: 60000
+- tapOn: ".*Privacy, theme, chapter, account.*"
+- extendedWaitUntil:
+    visible: ".*Developer network.*"
+    timeout: 20000
+- scrollUntilVisible:
+    element: ".*Permanently remove your account.*"
+    direction: DOWN
+    timeout: 60000
+- takeScreenshot: 09-delete-row
+- tapOn: ".*Permanently remove your account.*"
+- extendedWaitUntil:
+    visible: "Delete your account\\?"
+    timeout: 20000
+- takeScreenshot: 10-delete-confirm
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    notVisible: "Delete your account\\?"
+    timeout: 20000
+- assertVisible: ".*njeri-mwangi.*"
+
+# 11: confirm it. The app goes back to Welcome and keeps the dark theme.
+- tapOn: ".*Permanently remove your account.*"
+- extendedWaitUntil:
+    visible: "Delete your account\\?"
+    timeout: 20000
+- tapOn: "Delete account"
+- extendedWaitUntil:
+    visible: "Continue with GitHub"
+    timeout: 20000
+- takeScreenshot: 11-deleted

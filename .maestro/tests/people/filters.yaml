@@ -1,4 +1,4 @@
-appId: ke.kotlinke.android254
+appId: ${APP_ID}
 name: People filters
 ---
 # Relies on the tags in core/testing PeopleFixtures:

@@ -6,11 +6,10 @@ Packages: `theme`, `preview` and `components`, all under `ke.kotlinke.android254
 
 ## Depending on core/ui
 
-A feature module depends on `core/ui` the same way it depends on `core/domain` and `core/platform`. Add it to the `dependencies` list of the module's `module.yaml`:
+A feature module depends on `core/ui` the same way it depends on `core/domain` and `core/platform`. Add it to `commonMain.dependencies` in the module's `build.gradle.kts`:
 
-```yaml
-dependencies:
-  - //core/ui
+```kotlin
+implementation(project(":core:ui"))
 ```
 
 Features depend only on `core/domain`, `core/ui` and `core/platform`, never on each other (see `docs/architecture.md`).
@@ -30,7 +29,7 @@ Read the tokens like this:
 | Token | Where it comes from | Example |
 |---|---|---|
 | Colour roles | `MaterialTheme.colorScheme` | `MaterialTheme.colorScheme.primary` |
-| Status and card colours | `Android254Theme.extendedColors` | `Android254Theme.extendedColors.success`, `.successContainer`, `.warning`, `.warningContainer`, `.surfaceCard`, `.qrPlate` (white behind a QR in both themes), `.qrModule` (black QR modules in both themes) |
+| Status and card colours | `Android254Theme.extendedColors` | `Android254Theme.extendedColors.success`, `.successContainer`, `.warning`, `.warningContainer`, `.surfaceCard`, `.checkInCardContainer` (organiser check-in card: primaryContainer in light, grey surfaceVariant in dark), `.qrPlate` (white behind a QR in both themes), `.qrModule` (black QR modules in both themes) |
 | Brand accent | `Android254Theme.brand` | `Android254Theme.brand.kotlinGradient` (accents only), `.onGradient` (white content on it, both themes) |
 | K mark gradient | `Android254Theme.brand` | `Android254Theme.brand.kotlinMark` is the K's radial gradient, for `AppLogo` and launcher art only |
 | Type | `MaterialTheme.typography` | `MaterialTheme.typography.bodyLarge` |
@@ -38,7 +37,7 @@ Read the tokens like this:
 | Material shapes | `MaterialTheme.shapes` | `.small`, `.medium`, `.large` |
 | Semantic shapes | `Android254Theme.shapes` | `.card` (24dp), `.tile` (16dp), `.iconTile` (10dp), `.mark` (6dp), `.checkbox` (2dp), `.sheet` (top corners 24dp), `.toast`, `.button`, `.pill` |
 | Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
-| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin`, `.logoTile`, `.sponsorMark`, `.sponsorMarkWide`, `.sponsorOverflowWidth`, `.topBarHeight`, `.stepProgressHeight`, `.selectableRadio`, `.selectableRadioBorder`, `.selectableRadioDot`, `.selectedCardBorder`, `.selectableCheckbox`, `.selectableCheck`, `.networkSpokeMin`, `.networkSpokeMax`, `.networkLinkStroke`, `.networkLinkDash`, `.networkCentreRing`, `.networkLegendLine` |
+| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin`, `.logoTile`, `.sponsorMark`, `.sponsorMarkWide`, `.sponsorOverflowWidth`, `.topBarHeight`, `.stepProgressHeight`, `.statusTimelineMarker`, `.statusTimelineStroke`, `.selectableRadio`, `.selectableRadioBorder`, `.selectableRadioDot`, `.selectedCardBorder`, `.selectableCheckbox`, `.selectableCheck`, `.networkSpokeMin`, `.networkSpokeMax`, `.networkLinkStroke`, `.networkLinkDash`, `.networkCentreRing`, `.networkLegendLine` |
 | Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
 | Motion tokens | `Android254Theme.motion` | `.DURATION_SHORT_MILLIS` (150), `.DURATION_MEDIUM_MILLIS` (300), `.STAGGER_STEP_MILLIS` (40), `.toastTravel` (24dp), `.BADGE_POP_FROM_SCALE`, `.swipeDismissDistance`, `.TOAST_TIMEOUT_MILLIS`, `.LONG_TOAST_TIMEOUT_MILLIS`, `.toastSpring()`, `.spatial(speed)`, `.effects(speed)` (springs, see Motion) |
 | Logo backdrop | `Android254Theme.logoBackdrop` | `.MIN_CONTRAST_RATIO` (3f), `.SAMPLE_SIZE` (32 px), `.ALPHA_THRESHOLD` (128): the wide sponsor logo's plate choice |
@@ -173,11 +172,11 @@ Icon(painter = painterResource(Android254Icons.Search), contentDescription = "Se
 Every string the app shows lives in `core/ui/composeResources/values/strings.xml`, one file for the whole app. The one exception is `app_name` in `androidApp/res/values/strings.xml`, because the Android manifest needs it.
 
 - Read a string only through `Android254Strings`, such as `Android254Strings.TabHome`. Never call `Res.string` outside `core/ui/src/resources/`.
-- To add a string, add a snake_case key to `strings.xml`, then an accessor in PascalCase to `Android254Strings`, such as `placeholder_say_hello` and `PlaceholderSayHello`.
+- To add a string, add a snake_case key to `strings.xml`, then an accessor in PascalCase to `Android254Strings`, such as `profile_sign_out` and `ProfileSignOut`.
 - Labels wrap rather than truncate, so every text must still fit when the translation is longer. This keeps the app ready for Swahili (`sw`).
 
 ```kotlin
-Text(text = stringResource(Android254Strings.PlaceholderRootBody, title))
+Text(text = stringResource(Android254Strings.ProfileSignedInAs, account))
 ```
 
 ### Images
@@ -594,9 +593,43 @@ RadioListItem(
 
 The 40dp leading tile for a `ListItem`: a 20dp icon on a primaryContainer tile with 12dp corners and an onPrimaryContainer icon, as in Figma.
 
-- `ListItemIcon(icon: DrawableResource, modifier: Modifier = Modifier)`. `icon` comes from `Android254Icons`.
+- `ListItemIcon(icon: DrawableResource, modifier: Modifier = Modifier, containerColor: Color = primaryContainer, contentColor: Color = onPrimaryContainer)`. `icon` comes from `Android254Icons`. Keep the default colours unless Figma draws the tile in others, as it does for a read `NotificationItem`.
 - It's decorative (no content description), because the row's headline carries the meaning.
 - In `trailing`, Figma puts the meta label and a 24dp chevron 4dp apart.
+
+### NotificationItem
+
+One row of the notifications inbox (Figma NotificationItem), in `components/NotificationItem.kt`: an icon tile, a mono category with the age at the end of the line, a title and a body.
+
+- **Use when** a list shows messages that can be unread.
+- **Don't use when** the rows have no read state. Use `ListItem` for those.
+- `NotificationItem(category: String, icon: DrawableResource, title: String, body: String, age: String, unread: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Modifier, horizontalPadding: Dp = spacing.screenMargin)`.
+- An unread row has a surfaceContainerLow background across its full width, a primaryContainer tile, a primary category and an 8dp primary dot after the age. A read row has no background or dot, a surfaceContainerHighest tile, and its category in onSurfaceVariant.
+- The title wraps. The body stops at two lines with an ellipsis.
+- The row is full width, so don't put it in a padded container. On wide screens, pass the screen's side margin as `horizontalPadding`.
+- TalkBack reads the row as one item, with the state "New" while it's unread. Pass a null `onClick` for a row that does nothing when tapped.
+- Preview: `NotificationItemPreview` shows an unread and a read row.
+
+```kotlin
+NotificationItem(
+    category = "EVENTS",
+    icon = Android254Icons.Event,
+    title = "Meetup in 3 days",
+    body = notification.body,
+    age = "4H AGO",
+    unread = true,
+    onClick = onOpen,
+)
+```
+
+### NotificationsButton
+
+The bell in a tab's top bar, in `components/NotificationsButton.kt`. It's `NotificationsButton(hasUnread: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier)`.
+
+- It's a standard `IconButton`, with a `DotIndicator` on the bell while `hasUnread` is true.
+- TalkBack says "Notifications", or "New notifications" while there's a dot.
+- A Route reads both values from `core/navigation`: `LocalHasUnreadNotifications.current` and `LocalOpenNotifications.current`.
+- Preview: `NotificationsButtonPreview` shows the bell with and without the dot.
 
 ### SettingsRow
 
@@ -606,10 +639,10 @@ A settings list row: a title with optional supporting text, an optional leading 
 - **Don't use when** the row is a list entry such as a person, event or job (use `ListItem`), or the control has more than one choice (use `SegmentedButton` or a sheet).
 
 - `SettingsRow(title: String, modifier: Modifier = Modifier, subtitle: String? = null, icon: DrawableResource? = null, trailing: SettingsRowTrailing = SettingsRowTrailing.Chevron, onClick: (() -> Unit)? = null)`.
-- `SettingsRowTrailing` is a sealed interface: `Switch(checked, onCheckedChange)`, `Chevron`, `Value(text)`, `External`, `Destructive` and `Action(label, onClick, style = ButtonStyle.Text, leadingIcon = null, contentDescription = null)`. `Action`'s `style` and `leadingIcon` go to its `Button`. A `contentDescription` replaces the button's TalkBack label, for a short label such as "Copy" that needs to say what it acts on. For example, a Follow toggle is `Outlined` "Follow" and `Tonal` "Following" with `Android254Icons.Check`.
+- `SettingsRowTrailing` is a sealed interface: `Switch(checked, onCheckedChange, enabled = true)`, `None` (a row that only shows information), `Chevron`, `Value(text)`, `External`, `Destructive` and `Action(label, onClick, style = ButtonStyle.Text, leadingIcon = null, contentDescription = null)`. `Action`'s `style` and `leadingIcon` go to its `Button`. A `contentDescription` replaces the button's TalkBack label, for a short label such as "Copy" that needs to say what it acts on. For example, a Follow toggle is `Outlined` "Follow" and `Tonal` "Following" with `Android254Icons.Check`.
 - Figma's leading icon is a bare 24dp glyph, not a `ListItemIcon` tile. `icon` comes from `Android254Icons`, and its colour is onSurfaceVariant (Destructive uses `error`). The onSurfaceVariant colour is assumed from the Figma render, because the icon colour isn't a Figma variable.
 - The title uses `bodyLarge` (Inter Regular 16/24), in onSurface. Destructive uses `error`, from the pure `SettingsRowTrailing.titleColor(colorScheme)`, which is unit-tested in `SettingsRowTest`. The subtitle uses `bodyMedium` in onSurfaceVariant, as in Figma.
-- `Switch` makes the whole row the toggle (`Role.Switch`, one TalkBack node with its checked state), so `onClick` is ignored. The switch inside is display-only. `Value` and `External` use a chevron or an external-link icon in the trailing slot, with no interaction of their own.
+- `Switch` makes the whole row the toggle (`Role.Switch`, one TalkBack node with its checked state), so `onClick` is ignored. The switch inside is display-only. With `enabled = false` the whole row fades to the disabled switch's opacity and can't be toggled; say why near the row. `Value` and `External` use a chevron or an external-link icon in the trailing slot, with no interaction of their own.
 - `Action` is a `Button` (in the `Text` style by default), a 48dp touch target. It stays a separate TalkBack node, so the row doesn't merge it. The button is the row's only interactive element, so `onClick` is ignored.
 - The `Value` text is single-line and truncates with an ellipsis at 200% font, so the row keeps its height.
 - `SettingsRow` is built on an internal base shared with `ListItem`, which takes the headline style and colour. `ListItem` keeps its own API and look.
@@ -666,6 +699,19 @@ A stat in a small card: a large value, with a status glyph for the non-neutral t
 ```kotlin
 StatTile(value = "8", label = "Meetups attended", tone = StatTileTone.Success)
 ```
+
+### AchievementBadge
+
+A badge a member can earn (Figma `151:11686`), in `components/AchievementBadge.kt`: a card with a round medallion, a title and a caption. An earned badge has the Kotlin gradient and a white icon. A locked one is grey with a dashed outline and a small lock.
+
+- **Use when** showing an achievement that is either earned or still locked. Lay them out three to a row, or two when the font scale is 1.5 or more, with 8dp gaps.
+- **Don't use when** the tile is a number (use `StatTile`) or a link (use `ShortcutTile`). It isn't clickable.
+
+- `AchievementBadge(title: String, caption: String, icon: DrawableResource, earned: Boolean, modifier: Modifier = Modifier, unlocking: Boolean = false)`.
+- `unlocking` plays Figma's unlock motion once (`168:14644`, 2 seconds): the lock pops off, then the gradient medallion springs in. It only applies to an earned badge. Under reduce motion the earned badge crossfades in and nothing moves.
+- TalkBack reads the tile as one item, such as "First talk, locked. Give your first talk".
+- The tile is at least `sizes.achievementMinHeight` tall. Title and caption take up to two lines each at the default font size, and grow at larger ones.
+- **Previews:** `AchievementBadgePreview` (earned and locked), `AchievementBadgeUnlockFramePreview` (the motion at set moments).
 
 ### ShortcutTile
 
@@ -833,6 +879,26 @@ PromoCard(
 )
 ```
 
+### OrganiserCheckInCard
+
+The organiser's door check-in card on an event, from Figma's Event detail (Organiser). It shows the check-in state for the day and opens the scanner. It holds no domain types, so Home's event day can reuse it.
+
+- **Use when** an organiser needs to see door check-in progress for an in-person event on its day, and start scanning.
+- **Don't use when** the viewer isn't an organiser, or the event is online. The caller decides who sees it.
+
+- `OrganiserCheckInCard(state: OrganiserCheckInCardState, onOpenScanner: () -> Unit, modifier: Modifier = Modifier)`.
+- `OrganiserCheckInCardState` has three states. `BeforeDoors(opensAt, expected)` reads "Check-in opens 9:15 AM" and "141 expected", with no progress bar. `Open(checkedIn, total)` reads "Check-in open" and "12 of 141 checked in" with a progress bar. `Closed(checkedIn, total)` reads "Check-in closed" with the same count line and no button. `checkedIn` is null while the count hasn't loaded or failed, which hides the count line and bar. `opensAt` is already formatted by the caller.
+- It's a card at 24dp corners with an outline border. It draws `extendedColors.checkInCardContainer`: primaryContainer in light, and a grey surfaceVariant in dark, where the lavender onPrimaryContainer text and the lavender primary button stay legible. The top row has a primary icon tile with the scanner glyph, the mono "ORGANISER" overline and a `titleMedium` title. The filled "Open check-in scanner" button is full width, and shows in `BeforeDoors` and `Open`.
+- The progress is `checkedIn / total`, or 0 when `total` is 0.
+
+```kotlin
+OrganiserCheckInCard(
+    state = OrganiserCheckInCardState.Open(checkedIn = 12, total = 141),
+    onOpenScanner = onOpenScanner,
+    modifier = Modifier.fillMaxWidth(),
+)
+```
+
 ### TicketCard and TicketCardCompact
 
 Two tickets from Figma (Cards, Ticket, `199:5121`), both with the QR in a slot. The QR is the caller's: the app renders the real member code at runtime, and the previews use a grey placeholder box. Both sit on `Android254Card`, at 24dp corners.
@@ -841,10 +907,10 @@ Two tickets from Figma (Cards, Ticket, `199:5121`), both with the QR in a slot. 
 - **Don't use when** the item is an event (use `EventCard`).
 
 - `TicketCardCompact(overline, name, detail, qr: @Composable () -> Unit, onClick: () -> Unit, modifier = Modifier)`. A 6dp-padded white plate (`shapes.medium`, 12dp) holds the QR at 64dp. Beside it are the overline (`overline`, in primary), the name (`titleSmall`), and the detail (`bodySmall`, in onSurfaceVariant), then a 24dp chevron. The whole row is one button, with the pressed state and focus ring, like `Android254Card` with `onClick`.
-- `TicketCard(overline, name, eventLine, dateLine, footer, qr: @Composable () -> Unit, modifier = Modifier)`. A centred column: the overline, a 12dp-padded white plate (`shapes.tile`, 16dp) holding the QR at 216dp, the name (`headlineSmall`), the event line and the date line (`bodyMedium`), and the footer (Mono/Meta). It has 24dp padding in total (`cardPadding` plus 8dp). It isn't a click target.
+- `TicketCard(overline, name, detail: String, footer, qr: @Composable () -> Unit, modifier = Modifier)`. A centred column that fills the card's width: the overline, a 12dp-padded white plate (`shapes.tile`, 16dp) holding the QR at 216dp, the name (`headlineSmall`), the detail line (`bodyMedium`, in onSurfaceVariant), and the footer (Mono/Meta). It has 24dp padding in total (`cardPadding` plus 8dp). It isn't a click target.
 - The white plate uses `extendedColors.qrPlate` in both themes, so the QR stays scannable in Dark, as Figma requires.
 - **The QR's label:** give the QR a `contentDescription` such as "Your Android254 member code". In `TicketCardCompact` the row merges its descendants, so that label joins the row's TalkBack label. In `TicketCard` the QR is its own node, and it needs the label directly.
-- Figma's full ticket has one line for the event and the date. This API takes them as two lines (`eventLine` and `dateLine`), so each is its own paragraph.
+- Figma's full ticket has one line for the event and the date. The API takes that as one `detail` string, so the event and the date share a single paragraph. Build it as `"$title · $date"`.
 
 ```kotlin
 TicketCardCompact(
@@ -935,6 +1001,16 @@ The detail pane's content while a list shows beside no open detail, in `componen
 
 - **Use when** a list-pane key registers `detailPlaceholder` and you own the copy. Say what to pick, such as "Pick a role".
 - **Don't use when** the screen is empty because it has no data. Use `StateMessage` for that.
+
+### StatusTimeline
+
+The vertical progress of a talk through its status steps (Figma: TalkStatusStep, 2455:10586), in `components/StatusTimeline.kt`. It is `StatusTimeline(steps: List<StatusTimelineStep>, modifier)`, where a `StatusTimelineStep(title, supporting: String?, state: StatusTimelineStepState)` has one of four states.
+
+- **States:** `Done` is a filled primary circle with a check, `Current` is a primary ring with a dot, `Upcoming` is an outline ring, and `Closed` is an outline ring with a cross. The marker is `sizes.statusTimelineMarker` (24dp) with a `sizes.statusTimelineStroke` (2dp) ring.
+- **Connectors:** a primary line joins a Done step to the next one, and an outline line joins the rest. Steps are separated by `spacing.stackGap`.
+- **Text:** the title is `titleSmall` in onSurface, and the supporting line is `bodyMedium` in onSurfaceVariant. A missing supporting line is left out.
+- **Accessibility:** each step merges into one item that reads "<title>, <state>, <supporting>". The state words ("done", "current", "not started", "closed") come from `Android254Strings.StatusTimeline*`, through the pure helper `statusTimelineContentDescription(step, stateLabel)`.
+- **Previews:** `StatusTimelinePreview` shows all four states in one timeline, with the light, dark and font-scale variants from `@Android254ComponentPreviews`.
 
 ### InlineNote
 
@@ -1389,12 +1465,13 @@ The top app bar for a screen that isn't a tab (Figma: TopAppBar, 112:690), in `c
 
 ### LogoTopBar
 
-The top bar of a tab's root: the app logo and a title, with no navigation icon, in `components/LogoTopBar.kt`. It is `LogoTopBar(title: String, modifier)`.
+The top bar of a tab's root: the app logo and a title, with no navigation icon, in `components/LogoTopBar.kt`. It is `LogoTopBar(title: String, modifier, actions: @Composable RowScope.() -> Unit = {})`. `actions` sits at the end of the row, for an `IconButton` such as the Notifications bell.
 
 - **Use when** a tab's root screen needs its bar, such as Home ("Android254") or Community ("Community").
 - **Don't use when** the screen can go back. Use `TopBar` for that.
 - **Layout:** a row at least `sizes.topBarHeight` (64dp) tall, with `spacing.screenMargin` side padding. It holds a 36dp `AppLogo`, then, `spacing.inlineGap` away, the title in `titleLarge` and onSurface. The title is a TalkBack heading, and the logo is decorative.
-- **Previews:** `LogoTopBarPreview`.
+- **Staging badge:** when `LocalStagingBuild` (`components/StagingBuild.kt`) is true, a Warning `StatusBadge` reading "Staging" follows the title. Title and badge sit in a `FlowRow`, so at large font sizes the badge moves under the title instead of squeezing it. `androidApp`'s `MainActivity` provides the flag from the `staging_build` resource, which only the staging flavour sets to true. It defaults to false, so iOS and the prod build never show it.
+- **Previews:** `LogoTopBarPreview`, `LogoTopBarActionPreview` with a trailing action, and `LogoTopBarStagingPreview` with the staging badge.
 
 ### StepProgressHeader
 
@@ -1442,7 +1519,7 @@ A modal that asks the user to confirm an action (Figma: AlertDialog, 440:46388),
 
 - **Use when** an action needs a yes or no before it runs, such as leaving a panel. Keep the copy short. Name both actions with what they do ("Leave panel", "Stay on panel"), not "Yes" and "No".
 - **Destructive:** `destructive = true` draws the confirm label in the error colour, for an action that can't be undone. The dismiss label is always primary.
-- **Layout:** a Dialog window with the scrim, and a surfaceContainerHigh card with the card shape (24dp) and `spacing.space24` padding. The title is `headlineSmall` in onSurface, the body is `bodyMedium` in onSurfaceVariant, and the parts are separated by `spacing.space16`. The two text buttons (`ButtonStyle.Text`) sit at the end, `spacing.inlineGap` apart, with the dismiss first.
+- **Layout:** a Dialog window with the scrim, and a surfaceContainerHigh card with the card shape (24dp) and `spacing.space24` padding. The title is `headlineSmall` in onSurface, the body is `bodyMedium` in onSurfaceVariant, and the parts are separated by `spacing.space16`. The two text buttons (`ButtonStyle.Text`) sit at the end, `spacing.inlineGap` apart, with the dismiss first. When they don't fit on one line, such as at 200% font, the confirm moves below the dismiss.
 - **Dismiss:** `onDismiss` runs for the dismiss button, the back gesture and a tap outside the card.
 - **Accessibility:** the title is a heading and the dialog's pane title, so TalkBack announces it when the dialog opens.
 - **Content:** `ConfirmDialogContent` is the stateless card without the window. Previews render it, since a Dialog window doesn't show in a preview.

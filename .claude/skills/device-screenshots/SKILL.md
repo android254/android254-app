@@ -9,7 +9,7 @@ description: Run the Maestro screenshot flows on a real phone with scripts/scree
 
 ## Rules
 
-- **Ask before touching the device.** Running the script, `maestro test`, `adb` and `./kotlin run` all need the user's OK. Subagents never touch the device. They may only run `maestro check-syntax`, `scripts/screenshots.sh --dry-run` and `--help`, and they get device findings from you (paths and observed facts).
+- **Ask before touching the device.** Running the script, `maestro test`, `adb` and `./gradlew :androidApp:installStagingDebug` all need the user's OK. Subagents never touch the device. They may only run `maestro check-syntax`, `scripts/screenshots.sh --dry-run` and `--help`, and they get device findings from you (paths and observed facts).
 - **Leave the phone as you found it.** After every run or probe, the theme, font scale, animations, stay-awake and Do Not Disturb must be back to their values from before the run. Check this with adb (see "After a run").
 - **Always show the progress grid** (below) while a run is going.
 
@@ -18,17 +18,18 @@ description: Run the Maestro screenshot flows on a real phone with scripts/scree
 1. **Find the device:** run `adb devices -l` and pass `-d <serial>` to everything. ANDROID_SERIAL is ignored.
 2. **Phone state** (the user does this):
    - **Unlocked**, with the screen on. A locked screen makes every flow fail at its first step with Home not found, and the failure shot shows the lock screen. The script wakes the screen and dismisses a swipe keyguard, but it can't get past a PIN.
-   - **Plugged in**, with **Developer options → Stay awake** on (`stay_on_while_plugged_in` = 7). The user keeps it on permanently, so the screen never sleeps between runs. The script also forces it on during a run and restores the saved value afterwards.
+   - **Plugged in.** The script turns **Stay awake** on (`stay_on_while_plugged_in` = 7) during a run and restores the saved value afterwards. Between runs the screen sleeps as usual, so ask the user to unlock the phone before each run.
    - The phone isn't being used, and Oh My Android isn't driving it.
    - **OnePlus and OPPO phones** refuse `settings put` over adb ("not granted WRITE_SETTINGS"), so the script stops at the first font change. The user can turn on "Disable permission monitoring" in Developer options, or use an emulator. Don't work around it.
    - Every flow that uses `launch-home` **clears the app's data**. Tell the user before running on their own phone.
-3. **The app:** after app code changes, reinstall it with `./kotlin run -m androidApp -p android -d <serial>` (ask first). Confirm the install with `adb shell dumpsys package ke.kotlinke.android254 | grep lastUpdateTime`. The flows run against whatever is installed. The `run-on-device` skill covers the Supabase credentials and a stale asset merge leaving them out of the APK.
+3. **The app:** after app code changes, reinstall it with `ANDROID_SERIAL=<serial> ./gradlew :androidApp:installStagingDebug` (ask first). Confirm the install with `adb shell dumpsys package ke.kotlinke.android254.staging | grep lastUpdateTime`. The flows run against whatever is installed. The `run-on-device` skill covers the Supabase credentials and a stale asset merge leaving them out of the APK.
 4. **Foldables:** check the posture with `adb shell cmd device_state state` (OPENED or CLOSED) and `wm size`. Use a separate `--out` per posture, e.g. `build/screenshots/pr` (folded) and `build/screenshots/pr-unfolded`. Maestro warns "Multiple displays" on the Fold but targets the active display.
-5. **Syntax:** run `cd .maestro && maestro check-syntax <file>` for every flow or subflow you changed. Maestro is stricter than YAML (see the quirks below). The pyyaml loop alone isn't enough.
+5. **Syntax:** run `cd .maestro && maestro check-syntax <file>` for every flow or subflow you changed. Maestro is stricter than YAML (see the quirks below). The pyyaml loop alone isn't enough. Flows start with `appId: ${APP_ID}`; the scripts pass `-e APP_ID=ke.kotlinke.android254.staging`, so pass it too when you run `maestro test` by hand.
 
 ## What the script handles (save on start, restore in the EXIT/INT/TERM trap)
 
 - Night mode (`cmd uimode night`), font scale (`settings system font_scale`), and the three animation scales (set to 0 during runs).
+- **Unset or unreadable animation scales are restored as 1.0, not deleted or skipped.** Android keeps the in-memory 0 after a `settings delete` and only re-reads the value on change, so a deleted scale leaves the phone on reduced motion until reboot (seen on a Pixel Fold, 2026-12-19).
 - **Stay awake:** sets `stay_on_while_plugged_in` to 7, then restores it. A saved `null` is restored by deleting the key.
 - **Do Not Disturb:** saves `zen_mode` and runs `cmd notification set_dnd on` (total silence, which blocks heads-up notifications). On restore it maps 0→off, 1→priority, 2→on, 3→alarms, anything else→off. Never write `zen_mode` with `settings put`.
 - **Before the loop and before each flow:** it wakes the screen, runs `wm dismiss-keyguard`, and runs `cmd statusbar collapse`. An open notification shade once hid Home and broke a run.
@@ -39,9 +40,9 @@ description: Run the Maestro screenshot flows on a real phone with scripts/scree
 
 ```sh
 S=<serial>
-# Stay awake (the user keeps it at 7; never leave it at 0)
-adb -s $S shell settings put global stay_on_while_plugged_in 7
+# Stay awake: note the value first, and put it back when done
 adb -s $S shell settings get global stay_on_while_plugged_in
+adb -s $S shell settings put global stay_on_while_plugged_in 7
 # Do Not Disturb: save first, then restore with the mapping 0→off, 1→priority, 2→on, 3→alarms
 ZEN=$(adb -s $S shell settings get global zen_mode | tr -d '\r')
 adb -s $S shell cmd notification set_dnd on
@@ -55,7 +56,7 @@ adb -s $S shell cmd uimode night yes              # the user's normal setting
 adb -s $S shell settings put system font_scale 1.0
 adb -s $S shell settings put global window_animation_scale 1.0
 adb -s $S shell settings put global transition_animation_scale 1.0
-adb -s $S shell settings delete global animator_duration_scale   # it was unset (null) before
+adb -s $S shell settings put global animator_duration_scale 1.0  # deleting it leaves Android at 0 (reduced motion)
 ```
 
 Wrap any change you make outside the script in a `trap … EXIT` that restores it. Never write `zen_mode` with `settings put`.
@@ -92,16 +93,17 @@ Whenever a run is going (when it starts, at every check-in or answer, when anyth
   ```
   adb -s <serial> shell cmd uimode night
   adb -s <serial> shell settings get system font_scale
-  adb -s <serial> shell settings get global stay_on_while_plugged_in   # stays 7
+  adb -s <serial> shell settings get global stay_on_while_plugged_in   # same as before the run
   adb -s <serial> shell settings get global zen_mode
   adb -s <serial> shell settings list global | grep -E "animation_scale|animator"
   ```
+  All three animation scales must read 1.0 (or the value saved before the run). A missing `animator_duration_scale` after a run means check it, not that it's fine: the key was deleted, so Android is probably at 0.
 - **Diagnose a failure:**
   1. Grep `<out>/logs/<flow>-<theme>-<font>.log` for `Assertion is false|not found|No visible|Parsing Failed`.
   2. Look at `FAILED-*.png` in the run folder; it shows what was really on screen.
   3. If an element is "not found" but visible, get Maestro's view with `maestro --device <serial> hierarchy`, and summarise the JSON with a short Python script rather than reading it in full.
   4. Test the fix with a scratch-flow probe before handing it to an agent.
-- **Count the shots:** each `<flow>/<combo>/` should hold that flow's full set (submit-talk 8, panel-talk 6, panel-invite 4, jobs 6), with no `FAILED-*` files left.
+- **Count the shots:** each `<flow>/<combo>/` should hold that flow's full set (submit-talk 8, my-talks 3, panel-talk 6, panel-invite 4, jobs 6), with no `FAILED-*` files left.
 
 Assertion-only feature tests live apart in `.maestro/tests/` (run with `maestro test .maestro/tests`, not by `scripts/screenshots.sh`). The quirks below apply to them too. Run them with `scripts/feature-tests.sh [-d <serial>] [--size phone|foldable|tablet|desktop]... [--font 1.0|2.0]... [--no-install]` (defaults: phone and foldable, each at font 1.0 and 2.0). It turns on Do Not Disturb, keeps the screen awake, turns animations off and collapses the shade, and restores all of it (plus font scale and any `wm` override) on exit. On a Pixel Fold, phone is the folded posture and foldable the unfolded one: the script prints "Fold/Unfold the phone" and waits for the hinge. **Never force the posture with `adb shell cmd device_state state`**: on a physically folded Fold it left the cover screen black until the phone was unfolded and refolded. When running it for the user, ask them to fold or unfold before each posture's run. On an emulator from the `resizable` profile it uses `adb emu resize-display`; on other phones, foldable, tablet and desktop are `wm size`/`wm density` overrides. Flows tagged `single-pane` run only at phone size and flows tagged `two-pane` only at the others; untagged flows must pass at every width and font. Select profile buttons with `rightOf: "Back"` (the profile's Back arrow), and open a member by their headline via `subflows/open-member.yaml`: their name is also on their suggestion card, which opens nothing. In CI the same script runs only for release candidates (`v*-rc*` tags or a manual run of `.github/workflows/feature-tests.yml`).
 
@@ -131,7 +133,7 @@ Assertion-only feature tests live apart in `.maestro/tests/` (run with `maestro 
 
 - **Demo mode:** since #183 a cleared app opens on Welcome, not Home. `launch-home.yaml` launches with `arguments: {demo: true}`, which makes a debug build swap auth, onboarding, members, chapters and topics for the fakes (`enableDemoMode()` in `shared/src/demo/DemoMode.kt`: it turns on `DemoModeSwitch`, which `repositoryModule` reads for members, chapters and topics, and overrides auth and onboarding. A second `single<MemberRepository>` anywhere in `shared` fails the iOS compile, because the Koin compiler plugin's generated helpers clash on Kotlin/Native), so it opens on Home as Njeri, offline. A flow that skips `launch-home` needs the same argument. A release build ignores it. Only `onboarding.yaml` signs in for real, and it needs a GitHub account that hasn't onboarded yet.
 
-- The demo user is **Njeri, a returning speaker with a saved draft**. Call for Speakers opens prefilled with the title "Previews that earn their place", Full session, the abstract and the Jetpack Compose track. The experience step still shows, even though her note says it was skipped (a known copy mismatch). submit-talk has 8 shots, not 9.
+- The demo user is **Njeri, a returning speaker with a saved draft**. Call for Speakers opens prefilled with the title "Previews that earn their place", Full session, the abstract and the Jetpack Compose track. The experience step still shows, even though her note says it was skipped (a known copy mismatch). submit-talk has 8 shots, not 9. Home's "Submit a talk" opens My talks (draft, two submitted, three decided talks from the fixtures), so `open-call-for-speakers.yaml` taps the draft row to reach the prefilled form; a new talk starts blank. Edit talk and Start a new talk need the device clock before the call closes (10 Feb 2027).
 - **Toasts sent just before navigating** must use `showAppScoped`, or they die with the screen. Two were fixed: "You left the panel" and "submitted".
 - **Gboard autocorrect adds a space after "."** in plain text fields. URL fields need the URI keyboard (`TextField(keyboardOptions = …)`), as the Materials links now have.
 - **The invite sheet clears its search on close.** A reopened sheet shows "Type a name to find a member.".
@@ -146,5 +148,5 @@ Assertion-only feature tests live apart in `.maestro/tests/` (run with `maestro 
 
 - **Look at every shot before sharing.** Heads-up notifications showed real people's names and messages before DND was added. Reshoot any affected frame. Status-bar icons are fine.
 - **Contact sheets (the standard for every feature PR):** build them with `scripts/contact-sheets.sh --in <screenshots out> --device "Pixel Fold, folded (phone)"` (and again with the unfolded `--out` folder and `"Pixel Fold, unfolded"`). One JPEG per flow, under 2 MB: the title is "<Flow> · <device>", columns are steps ("4 · Saved card", from `04-saved-card.png`; override one with `--label "4=…"` alongside `--flow`), rows are light 1.0, dark 1.0, light 2.0, dark 2.0, and `--note` adds footnotes. Sheets land in `<out>/contact-sheets/<flow>.jpg`. Pillow comes from a cached venv outside the repo; don't hand-roll Pillow code. In the PR, put the sheets under "📱 Screenshots / recordings", one bold heading per flow and posture, each with a `<!-- drag <file> here -->` placeholder.
-- **`gh` can't upload images.** Open the folder in Finder (`open <dir>`) so the user can drag the sheets into the PR description or comment. Put `<!-- drag <file> here -->` placeholders in the PR body.
+- **Uploading the sheets:** recent `gh` versions can (seen in 2.103.3). Write `![<alt>](./settings.jpg)` in the PR body and pass `--attach <path to settings.jpg>` to `gh pr create` or `gh pr comment`, which swaps in the uploaded address. If `gh pr create --help` doesn't list `--attach`, open the folder in Finder (`open <dir>`) so the user can drag the sheets in, and put `<!-- drag <file> here -->` placeholders in the PR body.
 - **This branch stacks on another PR,** so check `git log origin/main..HEAD` before opening one and target the parent branch if needed.
