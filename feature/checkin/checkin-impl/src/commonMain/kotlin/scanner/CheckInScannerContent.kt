@@ -17,6 +17,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
+import ke.kotlinke.android254.core.ui.components.Button
+import ke.kotlinke.android254.core.ui.components.ButtonStyle
+import ke.kotlinke.android254.core.ui.components.ManualCodeField
 import ke.kotlinke.android254.core.ui.components.StateMessage
 import ke.kotlinke.android254.core.ui.components.StateMessageType
 import ke.kotlinke.android254.core.ui.components.TopBar
@@ -33,8 +36,14 @@ internal fun CheckInScannerContent(
     camera: CameraPanelState,
     isChecking: Boolean,
     checkInFailed: Boolean,
+    isManualEntryOpen: Boolean,
+    manualCode: String,
+    canSubmitCode: Boolean,
     onBack: () -> Unit,
     onAllowCamera: () -> Unit,
+    onTypeCode: () -> Unit,
+    onManualCodeChange: (String) -> Unit,
+    onSubmitCode: () -> Unit,
     onDismissFailure: () -> Unit,
     viewfinder: @Composable () -> Unit,
     modifier: Modifier = Modifier,
@@ -94,6 +103,33 @@ internal fun CheckInScannerContent(
                             viewfinder = viewfinder,
                         )
                     }
+                }
+            }
+            if (!checkInFailed) {
+                if (isManualEntryOpen) {
+                    ManualCodeField(
+                        value = manualCode,
+                        onValueChange = onManualCodeChange,
+                        label = stringResource(Android254Strings.CheckInManualCodeLabel),
+                        modifier = Modifier.fillMaxWidth(),
+                        onDone = {
+                            if (canSubmitCode) {
+                                onSubmitCode()
+                            }
+                        },
+                    )
+                    Button(
+                        text = stringResource(Android254Strings.CheckInManualCodeSubmit),
+                        onClick = onSubmitCode,
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = canSubmitCode,
+                    )
+                } else {
+                    Button(
+                        text = stringResource(Android254Strings.CheckInScannerTypeCode),
+                        onClick = onTypeCode,
+                        style = ButtonStyle.Text,
+                    )
                 }
             }
         }
@@ -177,7 +213,13 @@ private fun CheckInScannerContentPreview(
             isChecking = false,
             onBack = {},
             onAllowCamera = {},
+            onTypeCode = {},
+            onManualCodeChange = {},
+            onSubmitCode = {},
             checkInFailed = false,
+            isManualEntryOpen = false,
+            manualCode = "",
+            canSubmitCode = false,
             onDismissFailure = {},
             viewfinder = {
                 Box(
@@ -200,7 +242,13 @@ private fun CheckInScannerCheckingPreview() {
             isChecking = true,
             onBack = {},
             onAllowCamera = {},
+            onTypeCode = {},
+            onManualCodeChange = {},
+            onSubmitCode = {},
             checkInFailed = false,
+            isManualEntryOpen = false,
+            manualCode = "",
+            canSubmitCode = false,
             onDismissFailure = {},
             viewfinder = {
                 Box(
@@ -222,10 +270,74 @@ private fun CheckInScannerFailedPreview() {
             camera = CameraPanelState.Ready,
             isChecking = false,
             checkInFailed = true,
+            isManualEntryOpen = false,
+            manualCode = "",
+            canSubmitCode = false,
             onBack = {},
             onAllowCamera = {},
+            onTypeCode = {},
+            onManualCodeChange = {},
+            onSubmitCode = {},
             onDismissFailure = {},
             viewfinder = {},
+        )
+    }
+}
+
+@Android254ScreenPreviews
+@Composable
+private fun CheckInScannerManualEntryEmptyPreview() {
+    ScreenPreviewWrapper {
+        CheckInScannerContent(
+            eventTitle = PREVIEW_EVENT_TITLE,
+            camera = CameraPanelState.Ready,
+            isChecking = false,
+            checkInFailed = false,
+            isManualEntryOpen = true,
+            manualCode = "",
+            canSubmitCode = false,
+            onBack = {},
+            onAllowCamera = {},
+            onTypeCode = {},
+            onManualCodeChange = {},
+            onSubmitCode = {},
+            onDismissFailure = {},
+            viewfinder = {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                )
+            },
+        )
+    }
+}
+
+@Android254ScreenPreviews
+@Composable
+private fun CheckInScannerManualEntryFullPreview() {
+    ScreenPreviewWrapper {
+        CheckInScannerContent(
+            eventTitle = PREVIEW_EVENT_TITLE,
+            camera = CameraPanelState.Ready,
+            isChecking = false,
+            checkInFailed = false,
+            isManualEntryOpen = true,
+            manualCode = "M4XK7Q",
+            canSubmitCode = true,
+            onBack = {},
+            onAllowCamera = {},
+            onTypeCode = {},
+            onManualCodeChange = {},
+            onSubmitCode = {},
+            onDismissFailure = {},
+            viewfinder = {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                )
+            },
         )
     }
 }

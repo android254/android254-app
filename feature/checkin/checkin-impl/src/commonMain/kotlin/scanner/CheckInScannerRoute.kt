@@ -31,12 +31,18 @@ internal fun CheckInScannerRoute(
         eventTitle = state.eventTitle,
         camera = permission.status.toCameraPanelState(hasRequestedCamera),
         isChecking = state.isChecking,
+        isManualEntryOpen = state.isManualEntryOpen,
+        manualCode = state.manualCode,
+        canSubmitCode = state.canSubmitCode,
         checkInFailed = state.checkInFailed,
         onBack = onBack,
         onAllowCamera = {
             hasRequestedCamera = true
             permission.request()
         },
+        onTypeCode = { viewModel.onEvent(CheckInScannerEvent.TypeCodeClicked) },
+        onManualCodeChange = { viewModel.onEvent(CheckInScannerEvent.ManualCodeChanged(it)) },
+        onSubmitCode = { viewModel.onEvent(CheckInScannerEvent.ManualCodeSubmitted) },
         onDismissFailure = { viewModel.onEvent(CheckInScannerEvent.FailureDismissed) },
         viewfinder = {
             QrScanner(

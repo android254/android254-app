@@ -8,6 +8,7 @@ import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
+import ke.kotlinke.android254.core.ui.components.filterManualCode
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
@@ -40,7 +41,21 @@ class CheckInScannerViewModel(
             }
 
             CheckInScannerEvent.ResultDismissed -> {
-                setState { copy(result = null) }
+                setState { copy(result = null, manualCode = "") }
+            }
+
+            CheckInScannerEvent.TypeCodeClicked -> {
+                setState { copy(isManualEntryOpen = true) }
+            }
+
+            is CheckInScannerEvent.ManualCodeChanged -> {
+                setState { copy(manualCode = filterManualCode(event.value)) }
+            }
+
+            CheckInScannerEvent.ManualCodeSubmitted -> {
+                if (state.value.canSubmitCode) {
+                    checkIn(state.value.manualCode)
+                }
             }
 
             CheckInScannerEvent.FailureDismissed -> {
