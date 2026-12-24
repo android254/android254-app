@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-24):** Organisers are always `GOING`. `GET /v1/events/{eventId}/rsvp` returns `GOING` for an organiser who never RSVP'd, an in-person event gives them a ticket, and they don't count in `goingCount` or against `capacity`. An `ONLINE` event's `capacity` is `null`. The organiser role stays profile-wide, a known issue once there is more than one chapter. No shapes changed; the backend part is Pending.
 - **v0.1, draft (2026-12-23):** Members are settled for the real backend. `GET /v1/members/directory`, `GET /v1/me/suggested-members`, `GET /v1/members/{id}/talks` and `POST /v1/members/{id}/mentorship-requests` are Live, with their parameters, order, errors and the `showInNetwork` rule written down. `Member.tags` gains `speaker` ("Speaker", a member linked to a session speaker), and the tags are listed in order: Speaker, Mentor, Open to collaborate. `GET /v1/members/{id}` returns `NOT_FOUND` for an ID that isn't a member ID. The Home "Jobs shortcut meta" row is Live (`GET /v1/jobs?limit=1`). The connect and network rows were settled on 2026-12-21. The Planned areas Mentorship row drops `POST /v1/mentorship/requests`, replaced by the Live People endpoint.
 - **v0.1, draft (2026-12-21):** Jobs, connections and talks are settled for the real backend, and their endpoints are served by the Supabase backend (`backend/supabase/functions/`). Jobs: `GET /v1/jobs` accepts `employmentType`, returns `totalCount`, and every `Job` carries `employmentType`, `seniority`, `responsibilities` and `companyAbout`; a `FEATURED` job without `salaryRange` or a sponsor is rejected. Connections: `POST /v1/me/connections/{memberId}` and `GET /v1/me/network` are no longer Pending, the `GET /v1/me/connections/{memberId}` note is closed, and the connection code is `kke254:member:<code>` (see `GET /v1/me/connection-code`). Talks: the app issues the submission ID, `PUT /v1/me/talk-submissions/{id}` ignores `panelists` (#171), a `SUBMITTED` talk can be edited until the call for speakers closes, and the Call for Speakers open questions are now rules.
 - **v0.1, draft (2026-12-19):** `isOrganiser` is only accurate on the signed-in member's own profile. It is always `false` on another member's. No shapes changed.
@@ -491,6 +492,15 @@ A check-in that is not on the list, or is already checked in, returns `200` with
 **Decided:** `FORBIDDEN` (`403`, not an organiser) maps to `DomainError.Forbidden`. Undo with nothing to undo is `CONFLICT` (`409`), which maps to `DomainError.Conflict`.
 
 **Open:** `observeRecentCheckIns` returns `CheckInResult` items. The app expects `CHECKED_IN` items only, and the backend may send others.
+
+**Decided (2026-12-20):** organisers are always `GOING`, on every event, in person or online. Status: Pending, the backend doesn't do this yet.
+- `GET /v1/events/{eventId}/rsvp` returns `GOING` for an organiser without a `POST`, and an in-person event gives them a `Ticket`, so event detail shows "You're RSVP'd" and "Show my ticket" as in the organiser Figma frames.
+- Organisers don't take up seats: `goingCount` and the seats left against `capacity` count attendees only. A 50-seat event holds 50 attendees plus the organisers.
+- An `ONLINE` event has no attendee limit (`capacity` is `null`), no ticket and no door check-in. RSVP adds it to the member's calendar, as for an in-person event.
+
+**Open:** what `DELETE /v1/events/{eventId}/rsvp` does for an organiser.
+
+**Known issue:** the organiser role is profile-wide (one `organisers` table), so an organiser is `GOING` and can check people in at every chapter's events. That is fine while there is one chapter; revisit it before a second chapter is added.
 
 **Decided:** `Rsvp.updatedAt` is always non-null. For `NOT_RESPONDED` (no RSVP yet), the backend sends the event's creation time. The app models no state as `null`.
 

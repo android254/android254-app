@@ -55,11 +55,11 @@ Full check, before each code PR: `./gradlew testAndroidHostTest && ./gradlew :an
 
 ## Current state
 
-- Organiser check-in card for #224 is in the working tree, uncommitted (see "Organiser check-in card (#224)"): it replaces the outlined "Check people in" button on event detail. Demo mode shows it when the clock is on the meetup's day, which the debug menu's Event day sets.
-- Figma copy for #224 is in the working tree, uncommitted (see "Figma copy (#224)"). Review fixes for #224 (Donald's comments) are too: main is merged (38c2abe); failure states, ticket-code parsing moved to the domain, one shared EAT time formatter, one result sheet. "Type the code instead" is hidden until #226.
-- PR 1 (#103) merged as #221. Tasks 3–7 done on branch `feat/checkin-scanner`: PR 2 (#104) is fully coded, not pushed.
-- Next: the maintainer takes PR 2's screenshots (`tasks.md` → Screenshots), the main session compares them with Figma, then the full check and the PR. Task 8 starts on a new branch after PR 2 merges.
-- Known issues: iOS can't be built here. Gradle builds are slow and noisy: send `./gradlew` output to a log and grep it for `e:` and `FAILED`. Needs `local.properties` with `sdk.dir`. ViewModel tests with a fixed clock can hang once a screen waits on the clock: use `movingClock`.
+- #224 (`feat/checkin-scanner`) has every review fix, the Figma copy and layout, the organiser card, the attendee avatar, the Event day clock and the Gradle move, all committed locally and not pushed. Main is merged up to #270 (24 Dec).
+- Don answered on Slack (20 Dec): organisers are always Going with a ticket and don't take seats; the role stays profile-wide (known issue for more chapters); online events RSVP with no limit, no ticket, no check-in. The contract records it; the backend part is Pending, and the app needs no change because event detail already shows what the API returns.
+- Next: push #224 (needs the maintainer's OK), update its description, then move #226 and #227 to Gradle and merge #224 into them.
+- Not in #224: the online event detail screen (still "Online event details aren't available yet"), and what Cancel RSVP does for an organiser (open in the contract).
+- Known issues: iOS can't be built here. Gradle builds are slow and noisy: send `./gradlew` output to a log and grep it for `e:` and `FAILED`. Needs `local.properties` with `sdk.dir`. ViewModel tests with a fixed clock can hang once a screen waits on the clock: use `movingClock`. Demo mode's `Fixtures.me` is an organiser, so the demo doesn't make organisers Going; that would hide the RSVP scenarios.
 
 ## Changes by task
 
@@ -153,3 +153,9 @@ Full check, before each code PR: `./gradlew testAndroidHostTest && ./gradlew :an
 - `CheckInResult` `CHECKED_IN` and `ALREADY_CHECKED_IN` gain an optional `attendeeAvatarUrl` (contract changelog 2026-12-19; the backend fills it from `members.avatar_url`). It is carried through the DTOs, mappers, domain model and `CheckInOutcome`, and `CheckInResultSheet` passes it to `Avatar`. Initials show when it is null; "Not on the list" keeps "?".
 - `FakeCheckInRepository` fills it from the matching fixture member, so the demo and debug app show the Figma placeholder avatars.
 - Tests: `CheckInMappersTest` (present and omitted) and a scanner ViewModel test. The sheet preview with an avatar uses a placeholder URL, so it renders initials offline.
+
+### Main merged and Don's answers (#224)
+
+- Merged main up to #270 (8b5686c). Conflicts: the contract changelog and `docs/requirements.md` kept both sides; `RepositoryModule` keeps main's demo switch for connections and passes the clock to `FakeCheckInRepository`.
+- `DebugClock.kt`: removed the KDoc the review flagged.
+- `docs/api/contract.md`: Attendance records Don's 20 Dec decisions (organisers always `GOING` with a ticket, not counted in `goingCount` or against `capacity`; online events have no limit), the open question about an organiser cancelling, and the profile-wide known issue.
