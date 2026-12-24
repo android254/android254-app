@@ -9,16 +9,16 @@
 # The Sentry Gradle plugin is not used, so this does it by hand. sentry-cli upload-proguard
 # cannot take a chosen UUID: it derives one from the mapping's contents. So `prepare` asks
 # sentry-cli for that UUID (`--no-upload --write-properties`, no token needed) and writes it to
-# androidApp/assets/sentry-debug-meta.properties (key io.sentry.ProguardUuids, gitignored).
+# androidApp/src/main/assets/sentry-debug-meta.properties (key io.sentry.ProguardUuids, gitignored).
 # The next bundle build packs the asset, and `upload` checks the asset still equals the UUID
 # of the mapping, then uploads it. The asset is an app asset, so it does not change the R8
 # mapping; the default flow builds once to get the mapping, then rebuilds with the asset.
 #
 # Needs bash, sentry-cli (https://docs.sentry.io/cli/installation/) and the Kotlin
-# Toolchain (./kotlin) on PATH. `upload` needs SENTRY_AUTH_TOKEN, an org auth token.
+# Gradle (./gradlew). `upload` needs SENTRY_AUTH_TOKEN, an org auth token.
 set -euo pipefail
 
-ASSET_FILE="androidApp/assets/sentry-debug-meta.properties"
+ASSET_FILE="androidApp/src/main/assets/sentry-debug-meta.properties"
 SENTRY_ORG="org-5n"
 SENTRY_PROJECT="android-254"
 UUID_KEY="io.sentry.ProguardUuids"
@@ -46,8 +46,8 @@ require_upload_tools() {
 
 find_mapping() {
   local mapping
-  mapping="$(find build -name mapping.txt -path '*bundleAndroid*/outputs/mapping/release/*' -print 2>/dev/null | head -1 || true)"
-  [[ -n "$mapping" ]] || die "no bundle mapping.txt found under build/. Build the release bundle first (R8 must run)."
+  mapping="androidApp/build/outputs/mapping/prodRelease/mapping.txt"
+  [[ -f "$mapping" ]] || die "no bundle mapping.txt at ${mapping}. Build the release bundle first (R8 must run)."
   echo "$mapping"
 }
 
@@ -93,7 +93,7 @@ upload() {
 # --- Default flow: build (R8), prepare, rebuild with the asset, upload ------------
 build_bundle() {
   local build_log="${TMPDIR:-/tmp}/donatello-sentry-release.log"
-  ./kotlin package -m androidApp -p android -v release -f aab > "$build_log" 2>&1 \
+  ./gradlew :androidApp:bundleProdRelease > "$build_log" 2>&1 \
     || die "release bundle build failed. See ${build_log}."
 }
 

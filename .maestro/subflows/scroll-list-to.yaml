@@ -5,7 +5,7 @@
 #
 # Parameters (env):
 #   TARGET  text (or regex) to bring on screen.
-appId: ke.kotlinke.android254
+appId: ${APP_ID}
 ---
 - repeat:
     while:

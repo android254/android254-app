@@ -2,7 +2,7 @@
 
 The app's Supabase project: auth, and later database tables and policies, as a [Supabase CLI](https://supabase.com/docs/guides/local-development) project in `supabase/`.
 
-**Rule: local first.** Every change is written here as a migration, run and tested on the local stack in Docker, and only then pushed to production, with the team's OK. Nobody edits the production schema in the dashboard.
+**Rule: local first.** Every change is written here as a migration, run and tested on the local stack in Docker, then deployed to staging when its PR merges, and only then pushed to production, with the team's OK. Nobody edits the staging or production schema in the dashboard.
 
 ## What's here
 
@@ -12,7 +12,8 @@ backend/supabase/
   migrations/       schema, functions and RLS policies, as timestamped SQL files
   functions/        the /v1 API as Edge Functions (see "The /v1 API" below)
   tests/            database tests (pgTAP), run with `supabase test db`
-  seed.sql          local test data (never runs in production)
+  seed.sql          sample data for the local stack and staging (never runs in production)
+  staging/          SQL that keeps staging's sample events upcoming, and its test
   .env.example      template for the local GitHub OAuth secrets; copy to .env (gitignored)
 ```
 
@@ -27,12 +28,48 @@ backend/supabase/
 | Redirect URL | `android254://auth/callback` (also the Site URL) |
 | RLS | Enabled automatically on new `public` tables (`migrations/20261120140000_rls_auto_enable.sql`) |
 
-The app reads the URL and publishable key from `androidApp/assets/supabase.properties` (gitignored). The `service_role` key, the database password and the GitHub client secret never go in the repo or the app.
+Release builds read the URL and publishable key from `androidApp/assets/supabase.properties` (gitignored), which the release workflow writes from the `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` secrets. The `service_role` key, the database password, access tokens and the GitHub client secret never go in the repo or the app.
+
+## Staging project
+
+| | |
+|---|---|
+| Account | A separate Supabase account and organization, so no staging credential reaches production |
+| Project | ref `rwboreklayxvslsliztx`, region Paris |
+| URL | `https://rwboreklayxvslsliztx.supabase.co` |
+| Auth | Same as production, with its own GitHub OAuth app, `Android254 (staging)`. Changed by hand in the dashboard. |
+| Redirect URL | `android254://auth/callback` (also the Site URL) |
+| Data | The sample events from `seed.sql`, and test accounts. No real members. |
+
+Debug builds use staging once its values are loaded: see "Which backend the app uses" in the [README](../README.md).
+
+**Deploys are automatic.** `.github/workflows/backend-staging.yml` runs when a change to `backend/supabase/` merges to `main`, or by hand from the Actions tab (on `main` only). It applies migrations, loads `seed.sql` again (every insert is `on conflict do nothing`, so this only adds rows that are missing; `db push --include-seed` alone runs it just once), moves the sample events forward when the next one is less than 7 days away, deploys every function, and checks the Public endpoints. If nobody merges a backend change for a few weeks, run it by hand to bring the events back into the future.
+
+- It logs in with the `STAGING_SUPABASE_ACCESS_TOKEN` secret, a token limited to the staging project. If the run fails with "Unauthorized" or `401`, the token has expired: create a new one in the staging account, limited to that project, and replace the secret.
+- `STAGING_SUPABASE_URL` and `STAGING_SUPABASE_PUBLISHABLE_KEY` are also stored as secrets. The release workflow uses the URL to make sure a release never points at staging.
+
+**Deploying to staging by hand.** Work in a copy, so the repo stays linked to production. From the repo root, with the staging token in `SUPABASE_ACCESS_TOKEN`:
+
+```sh
+copy="$(mktemp -d)" && cp -R backend/supabase "$copy/" && rm -rf "$copy/supabase/.temp"
+supabase link --project-ref rwboreklayxvslsliztx --workdir "$copy"
+supabase db push --include-seed --dry-run --workdir "$copy"   # check what will run
+supabase db push --include-seed --workdir "$copy"
+supabase db query --linked --workdir "$copy" -f backend/supabase/staging/refresh_sample_events.sql
+supabase functions deploy --project-ref rwboreklayxvslsliztx --use-api --workdir "$copy"
+backend/scripts/smoke.sh --public-only https://rwboreklayxvslsliztx.supabase.co
+```
+
+If `db push` fails with "no route to host", add `--dns-resolver https`.
 
 ## Prerequisites
 
 - Docker Desktop, running.
-- Supabase CLI: `brew install supabase/tap/supabase`.
+- Supabase CLI **2.84.2**, the version `.github/workflows/backend-staging.yml` deploys with. CLI 3.x rejects
+  `config.toml`'s `[inbucket]` section, and 2.x rejects the 3.x name `[local_smtp]`, so local and CI must match.
+  Homebrew installs the latest, so download the release instead:
+  `curl -sSfL https://github.com/supabase/cli/releases/download/v2.84.2/supabase_darwin_arm64.tar.gz | tar xz -C ~/.local/bin supabase`
+  (use `supabase_darwin_amd64` on an Intel Mac). Move to 3.x in its own change, workflow and `config.toml` together.
 - The local stack runs about 10 containers. On an 8 GB machine, close the Android emulator and Android Studio while it runs, and keep 15 GB or more of disk free.
 
 ## Local GitHub sign-in (one-time)
@@ -73,15 +110,28 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | Function | Endpoint | Handler | What it does |
 |---|---|---|---|
 | `me` | `GET /v1/me` | `getMyProfile` | The signed-in member's profile, created from their GitHub profile on first sign-in |
-| `me` | `PUT /v1/me` | `updateMyProfile` | Replaces the name, headline, bio, links and open-to-work flag |
+| `me` | `PUT /v1/me` | `updateMyProfile` | Replaces the name, headline, bio, links and open-to-work flag, and sets the location and visibility choices when they're sent |
+| `me` | `DELETE /v1/me` | `deleteMyAccount` | Deletes the member's account and data |
 | `me` | `PUT /v1/me/home-chapter` | `setMyHomeChapter` | Sets the home chapter (city chapters only) |
 | `me` | `PUT /v1/me/chapters/{id}/follow` | `followChapter` | Follows a chapter |
 | `me` | `DELETE /v1/me/chapters/{id}/follow` | `unfollowChapter` | Unfollows a chapter |
 | `me` | `GET /v1/me/topics` | `listMyTopics` | The topics the member picked |
-| `me` | `PUT /v1/me/topics` | `replaceMyTopics` | Replaces the member's topics in one go (onboarding saves here) |
+| `me` | `PUT /v1/me/topics` | `replaceMyTopics` | Replaces the member's topics in one go, and creates the ones in `newTopics` (onboarding saves here) |
+| `me` | `GET /v1/me/activity` | `getMyActivity` | The season, attendance numbers, mentorship summary and badges. The numbers are 0 until check-ins have a table |
+| `me` | `GET /v1/me/notifications` | `listMyNotifications` | The member's notifications, newest first, paged |
+| `me` | `POST /v1/me/notifications/{id}/read` | `markNotificationRead` | Marks one as read |
+| `me` | `POST /v1/me/notifications/read-all` | `markAllNotificationsRead` | Marks all as read |
+| `me` | `GET /v1/me/notification-settings` | `getMyNotificationSettings` | Which kinds of notification are pushed; all on until the member changes them |
+| `me` | `PUT /v1/me/notification-settings` | `updateMyNotificationSettings` | Saves them |
+| `devices` | `POST /v1/devices` | `registerDevice` | Registers a phone for pushes; a token another member had moves to the caller |
+| `devices` | `DELETE /v1/devices/{id}` | `removeDevice` | Stops pushes to a phone |
+| `push` | `POST /push/send` | `sendWaitingPushes` | Not part of the app's API. The `send-pushes` job calls it to send the waiting pushes |
 | `me` | `PUT /v1/me/onboarding` | `markOnboardingComplete` | Records when the member finished onboarding (keeps the first time) |
 | `members` | `GET /v1/members/{id}` | `getMemberProfile` | Another member's profile |
 | `members` | `GET /v1/members?q=` | `searchMembers` | Searches members by name or GitHub handle, paged |
+| `members` | `GET /v1/members/directory` | `listDirectory` | The People directory: `q`, `tag`, `openToWork`, paged; leaves out the caller and hidden members; most shared topics first |
+| `members` | `GET /v1/members/{id}/talks` | `listMemberTalks` | The sessions where the member is a speaker, newest first |
+| `members` | `POST /v1/members/{id}/mentorship-requests` | `requestMentorship` | Asks a member who accepts mentees to mentor the caller; `201`, empty body |
 | `chapters` | `GET /v1/chapters` | `listChaptersWithMemberCounts` | Every chapter, with how many members call it home |
 | `chapters` | `GET /v1/chapters/{id}/trending-topics` | `listTrendingTopicsInChapter` | The topics most picked by a chapter's members |
 | `topics` | `GET /v1/topics` | `listTopics` | Every topic, optionally one category |
@@ -92,16 +142,38 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `events` | `POST /v1/events/{id}/rsvp` | `rsvpToEvent` | RSVPs as going, or waitlisted when the event is full |
 | `events` | `DELETE /v1/events/{id}/rsvp` | `cancelMyRsvp` | Cancels the RSVP; a freed seat goes to the first waitlisted member |
 | `sessions` | `GET /v1/sessions/{id}` | `getSession` | One session |
+| `jobs` | `GET /v1/jobs` | `searchJobs` | Searches jobs by `q`, repeated `workMode`, `employmentType` and `topic`, and `featuredOnly`; featured first, then newest, paged, with `totalCount` |
+| `jobs` | `GET /v1/jobs/{id}` | `getJob` | One job, with its sponsor, responsibilities and topics |
+| `me` | `GET /v1/me/saved-jobs` | `listMySavedJobs` | The IDs of the member's saved jobs |
+| `me` | `PUT` and `DELETE /v1/me/saved-jobs/{id}` | `saveJob`, `unsaveJob` | Saves or unsaves a job (`204`; saving twice is fine; an unknown job is `NOT_FOUND`) |
+| `me` | `GET /v1/me/connections` | `listMyConnections` | The member's connections, newest first, paged; each nests the full `Member` |
+| `me` | `GET /v1/me/connections/{memberId}` | `getConnectionState` | `NOT_CONNECTED` or `CONNECTED` with `since`; an unknown member is `NOT_FOUND` |
+| `me` | `POST /v1/me/connections` | `connectByCode` | Connects by `{qrPayload}` (`201`); a malformed or own code is `VALIDATION_FAILED`, an unknown one `NOT_FOUND`, a repeat `CONFLICT`; honours `Idempotency-Key` |
+| `me` | `POST /v1/me/connections/{memberId}` | `connectToMember` | Connects by member ID (`201`); honours `Idempotency-Key` |
+| `me` | `DELETE /v1/me/connections/{memberId}` | `removeConnection` | Removes the connection from either side (`204`); not connected is `NOT_FOUND` |
+| `me` | `GET /v1/me/network` | `getMyNetwork` | Connection and shared topic counts, members by shared topics (most first) as `MemberSummary`, and the links between them |
+| `me` | `GET /v1/me/suggested-members` | `listSuggestedMembers` | Up to 10 members to connect with, most shared topics first; leaves out connections and hidden members |
+| `me` | `GET /v1/me/connection-code` | `getMyConnectionCode` | The member's `kke254:member:<code>` payload, made on first read |
+| `me` | `POST /v1/me/connection-code/reset` | `resetMyConnectionCode` | Issues a new code; the old one returns `NOT_FOUND` |
+| `me` | `GET /v1/me/talk-submissions` | `listMyTalkSubmissions` | The member's talks, most recently changed first (the later of `last_saved_at` and `edited_at`), paged; panelists nest the full `Member` |
+| `me` | `GET /v1/me/talk-submissions/{id}` | `getTalkSubmission` | One of the member's talks; another member's talk is `NOT_FOUND` |
+| `me` | `PUT /v1/me/talk-submissions/{id}` | `saveTalkSubmission` | Creates a draft under the app's ID, updates it, or edits a `SUBMITTED` talk (sets `editedAt`) while the call is open; ignores `panelists`; a submitted talk sent as `DRAFT`, or edited after the close date, is `CONFLICT` |
+| `me` | `POST /v1/me/talk-submissions/{id}/submit` | `submitTalkSubmission` | Submits a draft; the first missing field is `VALIDATION_FAILED` (`field`), a repeat is `CONFLICT`; honours `Idempotency-Key` |
+| `me` | `POST /v1/me/talk-submissions/{id}/panelists` | `invitePanelist` | Invites a member to a panel (`201`, `PanelInvite`); not a panel or no such member is `VALIDATION_FAILED`, already invited `CONFLICT`; honours `Idempotency-Key` |
+| `me` | `DELETE /v1/me/talk-submissions/{id}/panelists/me` | `leavePanel` | The member leaves a panel they're on (`204`); not on it is `NOT_FOUND` |
+| `me` | `GET /v1/me/panel-invites/{submissionId}` | `getPanelInvitation` | The viewer's panel invite, with the submitter first in `speakers`; not invited is `NOT_FOUND` |
+| `me` | `POST /v1/me/panel-invites/{submissionId}/response` | `respondToPanelInvitation` | Accepts or declines with `{accept}`; an expired or answered invite is `CONFLICT` |
 
-- `chapters`, `topics`, `sessions` and the event reads are **Public**. `me`, `members` and the RSVP endpoints need a GitHub member's token (a guest gets `401`).
+- `chapters`, `topics`, `sessions`, `jobs` and the event reads are **Public**. `me`, `members` and the RSVP endpoints need a GitHub member's token (a guest gets `401`).
 - Each function sets `verify_jwt = false` in `config.toml` and checks the token itself, so Public endpoints work without one.
-- `POST` and `DELETE …/rsvp` honour the contract's `Idempotency-Key` header: a repeated key gets the first response back, stored in `idempotency_keys`.
+- `POST` and `DELETE …/rsvp`, and `POST /v1/me/connections` and `/v1/me/connections/{memberId}`, honour the contract's `Idempotency-Key` header: a repeated key gets the first response back, stored in `idempotency_keys`.
 - Shared code lives in `functions/_shared/`:
   - `router.ts` matches the method and path to a handler.
   - `http.ts` holds JSON replies and the contract's error body.
   - `supabase.ts` gives a client that acts as the caller, so row-level security applies.
   - `people.ts` holds the `Member` and `Topic` JSON shapes.
   - `events.ts` holds the `Event`, `Session` and `Rsvp` shapes.
+  - `jobs.ts` holds the `Job` shape.
   - `paging.ts` reads `cursor` and `limit`.
   - `idempotency.ts` replays repeated writes.
 
@@ -112,7 +184,62 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
   - Everything but `rsvps` and `idempotency_keys` is publicly readable.
   - A member reads only their own RSVP.
   - RSVPs change only through `rsvp_to_event` and `cancel_rsvp`, which handle capacity and the waitlist.
-- Production has no events yet. Add a real meetup with a data migration, reviewed in a PR. `seed.sql` holds local sample events.
+- `migrations/20261215120000_custom_topics_and_profile_fields.sql` lets members create topics and adds the location and visibility columns:
+  - A created topic has `is_custom` set. Only members see those, and they never trend.
+  - Topics change only through `set_my_topics`, which checks the names and limits. Its validation errors use the code `AN422`.
+  - To add a created topic to our list, write a migration that clears `is_custom` and sets a category.
+- `migrations/20261215130000_badges.sql` adds `badges` (the list) and `member_badges` (who earned what). Nothing awards a badge yet: each rule comes with the table it reads.
+- `migrations/20261216120000_account_deletion.sql` adds `delete_my_account`, which fills the member's spots at upcoming events from the waitlist, then deletes their `auth.users` row. Foreign keys remove the rest, so a new table that holds member data must reference `members` with `on delete cascade`, or `set null` when the row should outlive the member.
+- `migrations/20261216130000_guest_upgrade.sql` builds a member from the GitHub identity as well as the user, because linking GitHub to a guest leaves the name, handle and photo on `auth.identities`.
+- `migrations/20261216140000_notifications.sql` adds `notifications` and what fills it:
+  - Triggers on `rsvps` and `events` tell members about a waitlist spot or a cancelled event. If one fails, it logs a warning and the change still goes through.
+  - A daily `pg_cron` job, `meetup-reminders`, runs `create_meetup_reminders(day)` at 9:00 in Nairobi. If that morning's run was missed, run it by hand the same day: `select public.create_meetup_reminders('2027-01-21');`. Running it twice is safe.
+  - To add a type, extend the `type` check, then insert through a function members can't call. Give each row a `dedupe_key` that stays the same when the sender runs again.
+- `migrations/20261217120000_push.sql` adds `devices`, `notification_settings` and each notification's `push_status`:
+  - A `pg_cron` job, `send-pushes`, runs every minute. When a push is waiting, it calls the `push` function, which sends it through Firebase.
+  - A push is skipped when the member turned that kind off, has no device, or it has waited for more than a day. A failed one is tried 5 times.
+  - The job reads `push_sender_url` and `push_sender_secret` from the Vault. The function reads the same secret from `PUSH_SENDER_SECRET`, and the Firebase key from `FIREBASE_SERVICE_ACCOUNT`. A project without them sends nothing.
+  - Never commit any of these.
+- `migrations/20261217130000_event_reminders.sql` sends reminders 1 week, 3 days, 1 day and 1 hour before an event:
+  - `create_meetup_reminders(day)` now covers the first three. A second job, `meetup-hour-reminders`, runs `create_hour_reminders()` every 5 minutes for events 50 to 60 minutes away.
+  - Each reminder has a `push_expires_at`, so a late push never says "Meetup in 1 hour" after the event began. Day reminders expire at midnight in Nairobi, and the hour reminder expires when the event starts. After that, the reminder is only in the inbox.
+- `migrations/20261217140000_organisers.sql` adds `organisers`, the members who can check people in. `isOrganiser` on a member comes from it:
+  - It is separate from `members` because members can update their own profile. They can't change `organisers`, and since `migrations/20261219183703_organisers_own_row.sql` an organiser can read only their own row. So `isOrganiser` is always `false` on someone else's profile.
+  - Nothing in the app adds one. Run this in the project's SQL editor, with the member's GitHub handle: `insert into public.organisers (member_id) select id from public.members where github_handle = '<handle>';`. The member must have signed in once. To remove one, delete their row.
+- `migrations/20261221120000_jobs.sql` adds `jobs`, `job_responsibilities`, `job_topics` and `saved_jobs`:
+  - Jobs, their responsibilities and their topics are publicly readable and change only through migrations or the SQL editor. A member reads, adds and removes only their own `saved_jobs` rows, which go when the member is deleted.
+  - A `FEATURED` job needs both salary bounds and a `sponsor_id`, and the minimum can't exceed the maximum. Salaries are in KES cents.
+  - To add a job, in the SQL editor (a data migration, reviewed in a PR, for production):
+    ```sql
+    insert into public.jobs (id, title, company, location, work_mode, employment_type, seniority, apply_url, description)
+    values ('job_example', 'Android engineer', 'Example Ltd', 'Nairobi', 'HYBRID', 'FULL_TIME', 'MID', 'https://example.com/apply', 'What the role is.');
+    insert into public.job_topics (job_id, topic_id) values ('job_example', 'top_compose');
+    insert into public.job_responsibilities (job_id, position, title) values ('job_example', 0, 'Build screens in Compose');
+    ```
+    For a featured job also set `placement = 'FEATURED'`, `sponsor_id`, `salary_min_cents` and `salary_max_cents`. To close one: `update public.jobs set status = 'CLOSED' where id = 'job_example';`.
+- `migrations/20261221130000_connections.sql` adds `connections` and `connection_codes`:
+  - A connection is stored once per pair, with `member_a < member_b`, and both members read it. A member reads only their own code. Both tables go with the member (`on delete cascade`).
+  - Nobody writes the tables directly. The functions `my_connection_code()`, `reset_my_connection_code()`, `connect_by_code(payload)`, `connect_to_member(member_id)`, `remove_connection(member_id)` and `my_network()` do, for `authenticated` members only.
+  - The code is `kke254:member:<24 hex characters>`; a reset makes the old one `NOT_FOUND`. A malformed payload, your own code or your own ID is `VALIDATION_FAILED` (`AN422`, with `qrPayload` or `memberId` in `detail`), an unknown code or member is `NOT_FOUND` (`P0002`), and an existing connection is `CONFLICT` (`23505`).
+  - `seed.sql` has no connections: it has no members, and a seeded member breaks the people tests. `scripts/smoke.sh` makes its own.
+- `migrations/20261223140000_member_talks_and_mentorship.sql` adds `member_talks(member_id)` and `mentorship_requests`:
+  - `member_talks` lists the sessions where a speaker linked to the member speaks, newest `starts_at` first, with `minutes` from `starts_at` to `ends_at`. For `authenticated` members only.
+  - A member reads the mentorship requests they sent or received. Nobody writes the table directly; `request_mentorship(mentor_id)` does, for `authenticated` members only. An unknown member is `NOT_FOUND` (`P0002`), yourself or a member who doesn't accept mentees is `VALIDATION_FAILED` (`AN422`, `memberId` in `detail`), and a repeat is `CONFLICT` (`23505`). The table goes with the member (`on delete cascade`).
+- `migrations/20261221140000_talk_submissions.sql` adds `talk_submissions`, `talk_submission_topics`, `panel_invites` and `call_for_speakers`:
+  - A member reads their own talks, the talks they're invited to, and the invites on their own talks or addressed to them. Nobody writes the tables directly; the functions `save_talk_submission(json)`, `submit_talk_submission(id)`, `invite_panelist(id, member_id, role)`, `leave_panel(id)` and `respond_to_panel_invite(id, accept)` do, for `authenticated` members only. All four tables go with the member (`on delete cascade`).
+  - `call_for_speakers` holds one row, `closes_at` = 10 Feb 2027 23:59 EAT. After it, editing a `SUBMITTED` talk and submitting are `CONFLICT` (`23505`); drafts can still be saved.
+  - The panel rule: exactly one moderator (the submitter's `own_role`, or one `MODERATOR` invite) and 2 to 4 active invites (`PENDING` and not expired, or `ACCEPTED`). `submit_talk_submission` checks all of it; `invite_panelist` checks the upper bounds (4 panelists, one moderator). A broken rule is `VALIDATION_FAILED` (`AN422`) with `panelists` in `detail`. A missing submit field has its name in `detail`, in the order `title`, `abstract`, `outline`, `level`, `topicIds`, `panelists`.
+  - An invite expires 7 days after `sent_at`. Answering an expired or already-answered invite is `CONFLICT`; another member's talk, or a talk you aren't invited to, is `NOT_FOUND` (`P0002`). Leaving a panel sets the invite to `DECLINED`.
+  - `seed.sql` has no talks: they need a member (see connections above). The tests and `scripts/smoke.sh` make their own.
+  - To accept a talk with a slot, or decline it, in the SQL editor (a data migration, reviewed in a PR, for production):
+    ```sql
+    update public.talk_submissions set status = 'ACCEPTED', slot_session_id = 'ses_example' where id = 'tsb_example';
+    update public.talk_submissions set status = 'DECLINED' where id = 'tsb_other';
+    ```
+    The talk's `GET` then shows the new status. Only a `SUBMITTED` talk should be changed; `slot_session_id` is allowed only on an `ACCEPTED` talk, and the session must exist.
+- `migrations/20261221150000_talk_panel_invites.sql` adds `talk_panel_invites(id)`:
+  - It is a `security definer` function that returns every invite on a panel to the talk's submitter or to an invited member. It is granted to `authenticated` only. Read a panel's full invite list through it, because the RLS on `panel_invites` shows an invitee only their own row.
+- Production has no events yet. Add a real meetup with a data migration, reviewed in a PR. `seed.sql` holds sample events for the local stack and staging.
 
 **Files:** Supabase Storage isn't used. Images and other uploads will go to Cloudflare (R2 or Cloudflare Images), with only their URLs in the database. See `docs/architecture.md` → Decisions.
 
@@ -121,11 +248,12 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 ```sh
 supabase start -x studio,imgproxy,realtime,storage-api,logflare,vector,supavisor,mailpit,postgres-meta
 supabase test db             # database tests in supabase/tests/
+scripts/test-staging-refresh.sh   # the staging refresh, which `supabase test db` can't load
 supabase functions serve     # in a second terminal
 scripts/smoke.sh             # calls every endpoint as a guest and as a member
 ```
 
-**Deploying** (with the team's OK): `supabase db push`, then `supabase functions deploy me members chapters topics events sessions`. Afterwards, `scripts/smoke.sh --public-only https://tzrxirfqqifvoglskouh.supabase.co` checks the Public endpoints.
+**Deploying to production** (with the team's OK, after staging's run passes): `supabase db push`, then `supabase functions deploy me members chapters topics events sessions jobs`. Afterwards, `scripts/smoke.sh --public-only https://tzrxirfqqifvoglskouh.supabase.co` checks the Public endpoints.
 
 ## Making a change
 
@@ -134,7 +262,8 @@ scripts/smoke.sh             # calls every endpoint as a guest and as a member
    - **Grants:** the local stack grants `anon` and `authenticated` access to new tables automatically, but production doesn't. Grant what each role needs explicitly (`grant select on public.x to anon, authenticated;`), and `revoke` what it mustn't have. Without the grant, production returns 500 (`42501`) while every local test passes.
 2. `supabase db reset`, then test it: in Studio, and from the app pointed at the local API.
 3. Open a PR with the migration. Another developer reviews it.
-4. After merge, and with the team's OK, push to production:
+4. The merge deploys it to staging. Check that the "Backend (staging)" run passes, and try the change from a debug build. Staging has production's strict grants, so it catches a missing one. If a migration fails there, fix it with a new migration.
+5. Once staging is good, and with the team's OK, push to production:
    ```sh
    supabase link --project-ref tzrxirfqqifvoglskouh
    supabase db push --dry-run   # check what will run

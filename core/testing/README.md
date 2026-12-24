@@ -7,7 +7,7 @@ lands. Nothing here talks to the network or to storage.
 ## Dependency rule
 
 `core/testing` depends only on `core/domain`, kotlinx-coroutines-core, kotlinx-datetime and paging-common (declared in
-`module.yaml`). Its test libraries (`kotlinx-coroutines-test` and `paging-testing`) sit under `test-dependencies`. No Koin,
+`build.gradle.kts`). Its test libraries (`kotlinx-coroutines-test` and `paging-testing`) sit under `commonTest.dependencies`. No Koin,
 Compose or other test library goes in `dependencies`, so tests, previews and app code can all use it.
 
 ## Seeding a fake
@@ -108,7 +108,10 @@ implementation, change its line there. The other bindings stay as they are.
 - `Fixtures.memberCodes`: the QR payload for each member, keyed by member ID.
 - `Fixtures.draftTalk`: a talk draft with no level and no outline, so it can't be submitted yet.
 - `Fixtures.submittedPanel`: a submitted testing panel with one accepted panelist.
-- `Fixtures.acceptedTalk`: a talk the organisers have accepted.
+- `Fixtures.acceptedTalk`: a talk the organisers have accepted, with no slot.
+- `Fixtures.submittedTalk`: a full session submitted on 3 December 2026.
+- `Fixtures.declinedTalk`: a declined lightning talk.
+- `Fixtures.scheduledTalk`: an accepted talk with a slot on the 23 February 2027 meetup at 18:30 EAT, "Main hall, iHub Nairobi".
 - `Fixtures.talkSubmissions`: every talk submission.
 - `Fixtures.meetupReminder`: an unread reminder for the January meetup, targeting the event.
 - `Fixtures.waitlistPromoted`: a read notice that a seat opened at the Mombasa meetup, targeting the event.
@@ -141,7 +144,9 @@ implementation, change its line there. The other bindings stay as they are.
 - `FakeAuthRepository.completeGithubSignIn(code)`: signs in as `Fixtures.me` for a non-blank code, and fails with `Validation` for a blank one.
 - `FakeAuthRepository.continueAsGuest()`: sets the viewer to `Guest`.
 - `FakeSavedSessionRepository(saved, conditions)`: the in-memory `SavedSessionRepository`. `savedSessionIds` mirrors a `MutableStateFlow`, and `setSaved` runs under the `FakeConditions` write rules, so an injected `writeFailure` returns the failure and leaves the set unchanged.
+- `FakeThemeRepository(theme, conditions)`: the in-memory `ThemeRepository`. `setTheme` runs under the `FakeConditions` write rules.
 - `FakeAuthRepository.signOut()`: sets the viewer to `SignedOut`.
+- `FakeAccountRepository(session, conditions)`: `deleteAccount()` sets the viewer to `SignedOut`, and fails with `Unauthorized` for a guest.
 - `ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository`: the in-memory member repository, which follows the shared `FakeSession`.
 - `FakeMemberRepository.observeMe()`: the signed-in member, or `Unauthorized` for a guest or signed-out viewer.
 - `FakeMemberRepository.observeMember(id)`: a member by ID, `NotFound` for an unknown ID and `Unauthorized` for a guest.
@@ -199,10 +204,12 @@ implementation, change its line there. The other bindings stay as they are.
 - `ke.kotlinke.android254.core.testing.fakes.FakeTalkSubmissionRepository`: the in-memory talk and panel repository, which follows the shared `FakeSession`. Since a submission has no author, the paged list holds every seeded submission, and a guest gets a load error holding `Unauthorized`.
 - `FakeTalkSubmissionRepository.observeSubmission(id)`: the submission, `NotFound` for an unknown ID and `Unauthorized` for a guest.
 - `FakeTalkSubmissionRepository.saveDraft(submission)`: stores the submission as a draft, giving it a new ID when the given one is unknown. `Conflict` once the submission has been submitted.
+- `FakeTalkSubmissionRepository.saveChanges(submission)` / `discardChange(id)`: edit a submitted talk (`editedAt` is the fake's `clock`, `Conflict` after 10 Feb 2027 or when not submitted) and restore its server version. `editError` rejects every `saveChanges`, keeping the edit with `sync = Failed(error)`.
 - `FakeTalkSubmissionRepository.submit(id)`: `Validation` (`field` is the first missing field) while a field is missing, `Conflict` for a submission that is no longer a draft, and otherwise sets it to submitted.
 - `FakeTalkSubmissionRepository.invitePanelist(id, memberId)` and `leavePanel(id)`: change the panelists. An invite needs a panel and a known member, and `Conflict` for a member already on the panel. Leaving removes the viewer, and `NotFound` when they are not on the panel.
 - `ke.kotlinke.android254.core.testing.fakes.FakeNotificationRepository`: the in-memory notification repository, which follows the shared `FakeSession`. The paged list is newest first, and a guest gets a load error holding `Unauthorized`.
 - `FakeNotificationRepository.observeUnreadCount()`: the unread count, `0` for a guest.
 - `FakeNotificationRepository.markRead(id)`: `NotFound` for an unknown ID. `markAllRead()` marks every notification read. `refresh()` is `Success`. Writes are `Unauthorized` for a guest.
 - `ke.kotlinke.android254.core.testing.fakes.FakeCalendarService`: the in-memory `CalendarService`. `added` lists each event passed to `addEvent`, in order, and `addEvent` returns `Success(true)`. Set `failWith` to a `DomainError` to make `addEvent` return `Failure(failWith)` and record nothing.
+- `ke.kotlinke.android254.core.testing.fakes.FakeAppVersionReader`: the in-memory `AppVersionReader`. `readVersionName` returns the version passed to the constructor ("0.1.0" by default). Set `failWith` to a `DomainError` to make it return `Failure(failWith)`.
 - `ke.kotlinke.android254.core.testing.fakes.FakeClipboardService`: the in-memory `ClipboardService`. `copied` lists each text passed to `copyText`, in order, and `copyText` returns `Success(true)`. Set `failWith` to a `DomainError` to make `copyText` return `Failure(failWith)` and record nothing.

@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Writes the PostHog project key into a gitignored file that the app bundles and reads at startup.
 #
-#   POSTHOG_API_KEY=<key> scripts/posthog-key.sh   # write androidApp/assets/posthog.properties
+#   POSTHOG_API_KEY=<key> scripts/posthog-key.sh   # write androidApp/src/main/assets/posthog.properties
 #   scripts/posthog-key.sh                         # key unset or empty: delete that file
 #
 # The key is never printed. Without the file the app doesn't set up PostHog, so nothing is sent.
 set -euo pipefail
 
-ASSET_FILE="androidApp/assets/posthog.properties"
+ASSET_FILE="androidApp/src/main/assets/posthog.properties"
 KEY_NAME="posthog.apiKey"
 
 die() {

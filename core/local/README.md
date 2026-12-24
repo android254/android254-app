@@ -5,7 +5,7 @@ preferences, and secure storage backed by Keystore on Android and Keychain on iO
 for android, iosArm64 and iosSimulatorArm64.
 
 It depends on Room, SQLite, DataStore, okio, Paging, kotlinx-coroutines, kotlinx-datetime and `koin-core` only. It has
-**no dependency on other `core/...` modules** (no `//core/...` in `module.yaml`), so entities mirror the domain and
+**no dependency on other `core/...` modules** (no `project(":core:...")` in `build.gradle.kts`), so entities mirror the domain and
 network models by field, not by import.
 
 ## Public API
@@ -15,7 +15,7 @@ network models by field, not by import.
 - `InstantConverter`: Room type converter that stores `kotlin.time.Instant` as epoch milliseconds.
 - `InstantConverter.fromInstant(value)`: `Instant?` to `Long?` (epoch millis).
 - `InstantConverter.toInstant(value)`: `Long?` to `Instant?`.
-- `Android254Database`: the app's Room database (version 4), with one DAO accessor per area: `venueDao()`, `eventDao()`, `sessionDao()`, `myAttendanceDao()`, `remoteKeyDao()`, `chapterTopicDao()`, `memberDao()`, `jobDao()`, `connectionDao()`, `notificationDao()` and `talkSubmissionDao()`.
+- `Android254Database`: the app's Room database (version 7), with one DAO accessor per area: `venueDao()`, `eventDao()`, `sessionDao()`, `myAttendanceDao()`, `remoteKeyDao()`, `chapterTopicDao()`, `memberDao()`, `jobDao()`, `connectionDao()`, `notificationDao()` and `talkSubmissionDao()`.
 - `Android254DatabaseConstructor`: expect object Room's KSP processor implements per platform for `Android254Database`.
 - `buildAndroid254Database(builder)`: finishes a platform builder with the bundled SQLite driver and IO dispatching.
 - `android254DatabaseBuilder(context)` (Android): builder for `android254.db` at the app's database path.
@@ -123,6 +123,7 @@ network models by field, not by import.
 - `MemberDao.setViewer(memberId)`: makes a member the signed-in member, replacing any earlier one.
 - `MemberDao.observeViewer()`: emits the signed-in member with their relations, or `null` when no viewer is set or their profile isn't cached.
 - `MemberDao.clearViewer()`: clears the signed-in member, so `observeViewer()` emits `null`.
+- `MemberDao.deleteMember(id)`: deletes one member's cached profile, preview, talks, links, tags, chapters and topics in one transaction.
 
 ### community
 
@@ -161,13 +162,13 @@ network models by field, not by import.
 
 ### talks
 
-- `TalkSubmissionEntity`: cached talk or panel submission (table `talk_submissions`), with its status flattened into `statusType` and `statusAt`. Its pending write is held in `synced`, `pendingOp`, `idempotencyKey` and the `failed*` columns, and the last server status in `lastSyncedStatusType` and `lastSyncedStatusAt`.
+- `TalkSubmissionEntity`: cached talk or panel submission (table `talk_submissions`), with its status flattened into `statusType` and `statusAt`, plus `editedAt` and the `slot*` columns for an edited or scheduled talk. Its pending write is held in `synced`, `pendingOp`, `idempotencyKey` and the `failed*` columns, and the last server status in `lastSyncedStatusType` and `lastSyncedStatusAt`.
 - `TalkTopicCrossRef`: a submission's topic with its `position` (table `talk_topics`); deleting the submission deletes its rows.
 - `PanelistEntity`: a member invited to a panel submission, with the invite's `status`, `position` and `pendingInviteKey` (table `talk_panelists`).
 - `PanelistWithMember`: a panelist row read with the invited member's cached summary.
 - `TalkSubmissionWithRelations`: a submission read with its topic links and panelists. `topicIds` and `panelists` sort them by position.
 - `TalkSubmissionGraph`: one submission with its topic IDs and panelists, written in one call.
-- `TalkSubmissionDao.pagingSource()`: pages the submissions with their topics and panelists; unsynced rows come first, then the rest, each in `position` order.
+- `TalkSubmissionDao.pagingSource(decidedFirst)`: pages the submissions with their topics and panelists, grouped by status (Drafts, Submitted, Accepted, Declined, or Accepted, Declined, Submitted, Drafts with `decidedFirst`), each group in `position` order; an unsynced row keeps its place in its group.
 - `TalkSubmissionDao.observeSubmission(id)`: emits a submission with its topics and panelists, or `null` while none is cached, and re-emits on change.
 - `TalkSubmissionDao.submission(id)`: returns a submission with its topics and panelists, or `null` while none is cached.
 - `TalkSubmissionDao.unsynced()`: returns every unsynced submission, ordered by `position`.
@@ -189,6 +190,7 @@ network models by field, not by import.
 - `AppPreferences(store)`: small on-device settings over an `AppPreferencesDataStore`. `theme` (default `System`, an unknown stored name reads as `System`), `homeChapterId` (default `null`), `onboardedMemberId` (the member who finished onboarding on this device, default `null`).
 - `AppPreferences.setTheme(theme)`, `setHomeChapterId(id)` (`null` removes it), `setOnboardedMemberId(id)`: store a setting.
 - `AppPreferences.savedSessionIds`: the IDs of the sessions saved on this device (default empty). `setSessionSaved(id, saved)` adds or removes one in a single edit, and `clearSavedSessions()` empties the set without touching other settings.
+- `AppPreferences.clearMember(memberId)`: removes what a deleted account leaves behind: the home chapter, the onboarding record, saved sessions and that member's seen badges. The theme stays.
 - `AppPreferences.clear()`: removes every setting, so each reads as its default.
 
 ### secure

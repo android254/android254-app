@@ -1,0 +1,75 @@
+package ke.kotlinke.android254.core.network.di
+
+import io.ktor.client.HttpClient
+import ke.kotlinke.android254.core.network.activity.GetMyActivity
+import ke.kotlinke.android254.core.network.activity.GetMyActivityImpl
+import ke.kotlinke.android254.core.network.attendance.CheckInApi
+import ke.kotlinke.android254.core.network.attendance.KtorCheckInApi
+import ke.kotlinke.android254.core.network.attendance.KtorRsvpApi
+import ke.kotlinke.android254.core.network.attendance.RsvpApi
+import ke.kotlinke.android254.core.network.auth.di.authNetworkModule
+import ke.kotlinke.android254.core.network.client.BackendClient
+import ke.kotlinke.android254.core.network.client.BackendClientImpl
+import ke.kotlinke.android254.core.network.client.HttpClientBuilder
+import ke.kotlinke.android254.core.network.client.HttpClientBuilderImpl
+import ke.kotlinke.android254.core.network.community.ConnectionsApi
+import ke.kotlinke.android254.core.network.community.JobsApi
+import ke.kotlinke.android254.core.network.community.KtorConnectionsApi
+import ke.kotlinke.android254.core.network.community.KtorJobsApi
+import ke.kotlinke.android254.core.network.events.EventsApi
+import ke.kotlinke.android254.core.network.events.KtorEventsApi
+import ke.kotlinke.android254.core.network.notifications.DecodeNotificationTarget
+import ke.kotlinke.android254.core.network.notifications.DecodeNotificationTargetImpl
+import ke.kotlinke.android254.core.network.notifications.GetNotificationSettings
+import ke.kotlinke.android254.core.network.notifications.GetNotificationSettingsImpl
+import ke.kotlinke.android254.core.network.notifications.KtorNotificationsApi
+import ke.kotlinke.android254.core.network.notifications.NotificationsApi
+import ke.kotlinke.android254.core.network.notifications.RegisterDevice
+import ke.kotlinke.android254.core.network.notifications.RegisterDeviceImpl
+import ke.kotlinke.android254.core.network.notifications.RemoveDevice
+import ke.kotlinke.android254.core.network.notifications.RemoveDeviceImpl
+import ke.kotlinke.android254.core.network.notifications.UpdateNotificationSettings
+import ke.kotlinke.android254.core.network.notifications.UpdateNotificationSettingsImpl
+import ke.kotlinke.android254.core.network.people.ChaptersApi
+import ke.kotlinke.android254.core.network.people.KtorChaptersApi
+import ke.kotlinke.android254.core.network.people.KtorMembersApi
+import ke.kotlinke.android254.core.network.people.KtorTopicsApi
+import ke.kotlinke.android254.core.network.people.MembersApi
+import ke.kotlinke.android254.core.network.people.TopicsApi
+import ke.kotlinke.android254.core.network.platformEngine
+import ke.kotlinke.android254.core.network.talks.KtorTalkSubmissionsApi
+import ke.kotlinke.android254.core.network.talks.TalkSubmissionsApi
+import org.koin.core.module.Module
+import org.koin.core.module.dsl.bind
+import org.koin.core.module.dsl.singleOf
+import org.koin.dsl.module
+
+// The app binds NetworkConfig, SupabaseConfig and TokenStore.
+val networkModule: Module =
+    module {
+        includes(authNetworkModule)
+
+        // Tests replace the engine with a MockEngine; every client picks it up through the builder.
+        singleOf(::platformEngine)
+        singleOf(::HttpClientBuilderImpl) { bind<HttpClientBuilder>() }
+        singleOf(::BackendClientImpl) { bind<BackendClient>() }
+        // Lambda: the Ktor*Api classes still take an HttpClient until they move to data sources.
+        single<HttpClient> { get<BackendClient>().httpClient }
+
+        singleOf(::KtorMembersApi) { bind<MembersApi>() }
+        singleOf(::KtorChaptersApi) { bind<ChaptersApi>() }
+        singleOf(::KtorTopicsApi) { bind<TopicsApi>() }
+        singleOf(::KtorEventsApi) { bind<EventsApi>() }
+        singleOf(::KtorRsvpApi) { bind<RsvpApi>() }
+        singleOf(::KtorCheckInApi) { bind<CheckInApi>() }
+        singleOf(::KtorJobsApi) { bind<JobsApi>() }
+        singleOf(::KtorConnectionsApi) { bind<ConnectionsApi>() }
+        singleOf(::KtorTalkSubmissionsApi) { bind<TalkSubmissionsApi>() }
+        singleOf(::KtorNotificationsApi) { bind<NotificationsApi>() }
+        singleOf(::RegisterDeviceImpl) { bind<RegisterDevice>() }
+        singleOf(::RemoveDeviceImpl) { bind<RemoveDevice>() }
+        singleOf(::GetNotificationSettingsImpl) { bind<GetNotificationSettings>() }
+        singleOf(::UpdateNotificationSettingsImpl) { bind<UpdateNotificationSettings>() }
+        singleOf(::DecodeNotificationTargetImpl) { bind<DecodeNotificationTarget>() }
+        singleOf(::GetMyActivityImpl) { bind<GetMyActivity>() }
+    }

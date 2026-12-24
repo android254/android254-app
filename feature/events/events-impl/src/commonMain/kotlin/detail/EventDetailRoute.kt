@@ -1,0 +1,91 @@
+package ke.kotlinke.android254.feature.events.impl.detail
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.navigation.LocalNavigator
+import ke.kotlinke.android254.core.platform.permission.NotificationPermissionStatus
+import ke.kotlinke.android254.core.platform.permission.rememberNotificationPermission
+import ke.kotlinke.android254.core.ui.components.ToastTone
+import ke.kotlinke.android254.core.ui.effects.CollectEffects
+import ke.kotlinke.android254.core.ui.effects.ToastMessage
+import ke.kotlinke.android254.core.ui.effects.rememberToastController
+import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.feature.checkin.api.CheckInKey
+import ke.kotlinke.android254.feature.events.api.SessionDetailKey
+import ke.kotlinke.android254.feature.events.api.TicketKey
+import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailEffect
+import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailEvent
+import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailViewModel
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
+
+@Composable
+internal fun EventDetailRoute(eventId: String) {
+    val id = EventId(eventId)
+    val viewModel: EventDetailViewModel = koinViewModel(key = id.value) { parametersOf(id) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val navigator = LocalNavigator.current
+    val toasts = rememberToastController()
+    val notificationPermission = rememberNotificationPermission()
+    var celebrationActionId by remember { mutableLongStateOf(0L) }
+    val refreshFailedMessage = stringResource(Android254Strings.EventDetailRefreshFailed)
+    val calendarFailedMessage = stringResource(Android254Strings.EventDetailCalendarFailed)
+    val waitlistPromotedMessage = stringResource(Android254Strings.EventDetailWaitlistPromoted)
+    val viewTicketLabel = stringResource(Android254Strings.EventDetailViewTicket)
+
+    LaunchedEffect(id) { viewModel.onEvent(EventDetailEvent.EventChanged(id)) }
+    CollectEffects(viewModel.effects) { effect ->
+        when (effect) {
+            is EventDetailEffect.PlayCelebration -> {
+                celebrationActionId = effect.actionId
+            }
+
+            EventDetailEffect.RefreshFailed -> {
+                toasts.show(ToastMessage(refreshFailedMessage, tone = ToastTone.Error))
+            }
+
+            EventDetailEffect.AddToCalendarFailed -> {
+                toasts.show(ToastMessage(calendarFailedMessage, tone = ToastTone.Error))
+            }
+
+            EventDetailEffect.OpenCheckIn -> {
+                navigator.push(CheckInKey(id.value))
+            }
+
+            EventDetailEffect.AskForNotifications -> {
+                if (notificationPermission.status == NotificationPermissionStatus.NotGranted) {
+                    notificationPermission.request()
+                    viewModel.onEvent(EventDetailEvent.NotificationPromptShown)
+                }
+            }
+
+            EventDetailEffect.WaitlistPromoted -> {
+                toasts.show(
+                    ToastMessage(
+                        message = waitlistPromotedMessage,
+                        tone = ToastTone.Celebrate,
+                        actionLabel = viewTicketLabel,
+                        onAction = { navigator.push(TicketKey(id.value)) },
+                    ),
+                )
+            }
+        }
+    }
+
+    EventDetailContent(
+        state = state,
+        onBack = { navigator.goBack() },
+        onRetry = { viewModel.onEvent(EventDetailEvent.Retry) },
+        onEvent = viewModel::onEvent,
+        onSessionClick = { navigator.push(SessionDetailKey(it.value)) },
+        onShowTicket = { navigator.push(TicketKey(id.value)) },
+        celebrationActionId = celebrationActionId.takeIf { it > 0L },
+    )
+}

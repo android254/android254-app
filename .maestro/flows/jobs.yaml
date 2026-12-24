@@ -1,4 +1,4 @@
-appId: ke.kotlinke.android254
+appId: ${APP_ID}
 ---
 # Works at every width. At single pane a job opens full screen (with a shared-element morph), and
 # at 600dp and wider it opens beside the board. The back arrow exists in both, so the steps below
