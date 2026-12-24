@@ -158,37 +158,37 @@ Launch with `adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez 
 **Files:** feature/checkin/checkin-impl/src/scanner/viewmodel/CheckInScannerUiState.kt (edit), feature/checkin/checkin-impl/src/scanner/viewmodel/CheckInScannerViewModel.kt (edit), feature/checkin/checkin-impl/test/scanner/viewmodel/CheckInScannerViewModelTest.kt (edit)
 **Pattern:** the offline handling in feature/events/events-impl/src/ticket/viewmodel/TicketViewModel.kt
 
-- [ ] Add `failure: CheckInFailure?` (`Retryable`, `NotATicket`, `NotOrganiser`, `OnlineEvent`, `EventNotFound`) and `isOffline` to the state. Map `DomainError`: `Forbidden` → `NotOrganiser`, `Conflict` → `OnlineEvent`, `NotFound` → `EventNotFound`, `Validation` → `NotATicket`, anything else → `Retryable`. Add `RetryClicked`, which sends the same code again, and `FailureDismissed`.
-- [ ] Remember the clock time a failed attempt started, per code. If the retry for that code returns `AlreadyCheckedIn` with `firstCheckedInAt` at or after it, show `CheckInOutcome.CheckedIn(attendeeName, entryType = null)` instead.
-- [ ] Collect `ConnectivityMonitor`; while offline, `isOffline` is true, scans are ignored and `canSubmitCode` is false.
-- [ ] Tests with `FakeConditions` and `FakeConnectivityMonitor`: a scanned payload that isn't a ticket (e.g. `https://example.com`) gives `NotATicket`, not `Retryable` or a result; a network failure gives `Retryable`, and Retry after the network returns gives `CheckedIn`; a lost reply (first call lands, reported as failed) followed by Retry gives `CheckedIn`, not `AlreadyCheckedIn`; a non-organiser gets `NotOrganiser`; going offline sets `isOffline` and ignores a scan; coming back clears it.
-- [ ] Check: `./kotlin test -p android --include-module=checkin-impl`
-- [ ] Commit: `feat(checkin): retry without double check-ins, and an offline state`
+- [x] Add `failure: CheckInFailure?` (`Retryable`, `NotATicket`, `NotOrganiser`, `OnlineEvent`, `EventNotFound`) and `isOffline` to the state. Map `DomainError`: `Forbidden` → `NotOrganiser`, `Conflict` → `OnlineEvent`, `NotFound` → `EventNotFound`, `Validation` → `NotATicket`, anything else → `Retryable`. Add `RetryClicked`, which sends the same code again, and `FailureDismissed`.
+- [x] Remember the clock time a failed attempt started, per code. If the retry for that code returns `AlreadyCheckedIn` with `firstCheckedInAt` at or after it, show `CheckInOutcome.CheckedIn(attendeeName, entryType = null)` instead.
+- [x] Collect `ConnectivityMonitor`; while offline, `isOffline` is true, scans are ignored and `canSubmitCode` is false.
+- [x] Tests with `FakeConditions` and `FakeConnectivityMonitor`: a scanned payload that isn't a ticket (e.g. `https://example.com`) gives `NotATicket`, not `Retryable` or a result; a network failure gives `Retryable`, and Retry after the network returns gives `CheckedIn`; a lost reply (first call lands, reported as failed) followed by Retry gives `CheckedIn`, not `AlreadyCheckedIn`; a non-organiser gets `NotOrganiser`; going offline sets `isOffline` and ignores a scan; coming back clears it.
+- [x] Check: `./kotlin test -p android --include-module=checkin-impl`
+- [x] Commit: `feat(checkin): retry without double check-ins, and an offline state`
 
 ### Task 12: Error and offline UI
 **Serves:** R7, R8, NF1, NF2, NF3
 **Files:** feature/checkin/checkin-impl/src/scanner/CheckInScannerContent.kt (edit), feature/checkin/checkin-impl/src/scanner/CheckInScannerRoute.kt (edit), core/ui/composeResources/values/strings.xml (edit), core/ui/src/resources/Android254Strings.kt (edit)
 
-- [ ] Show `failure` as a `StateMessage` over the camera panel: `Retryable` → "Couldn’t check them in" / "Check your connection and try again." with Retry; `NotOrganiser` → "You can’t check people in here" / "Only this event’s organisers can."; `OnlineEvent` → "This event is online" / "Online events have no door check-in."; `EventNotFound` → "Couldn’t find this event" / "Go back and open it again."; `NotATicket` → "This isn’t an Android254 ticket" / "Scan the QR code on the attendee’s ticket, or type their code." with "Scan next", which dismisses it and resumes scanning. Each but Retryable and NotATicket has only Close.
-- [ ] Show an offline note at the top while `isOffline`: "You’re offline. Check-ins need a connection." Announce it with a polite live region.
-- [ ] Add previews for each failure and for offline (screen annotations, so 200% font is covered).
-- [ ] Check: `./kotlin build -m androidApp -p android`, then look at the previews.
-- [ ] Commit: `feat(checkin): error and offline states`
+- [x] Show `failure` as a `StateMessage` over the camera panel: `Retryable` → "Couldn’t check them in" / "Check your connection and try again." with Retry; `NotOrganiser` → "You can’t check people in here" / "Only this event’s organisers can."; `OnlineEvent` → "This event is online" / "Online events have no door check-in."; `EventNotFound` → "Couldn’t find this event" / "Go back and open it again."; `NotATicket` → "This isn’t an Android254 ticket" / "Scan the QR code on the attendee’s ticket, or type their code." with "Scan next", which dismisses it and resumes scanning. Each but Retryable and NotATicket has only Close.
+- [x] Show an offline note at the top while `isOffline`: "You’re offline. Check-ins need a connection." Announce it with a polite live region.
+- [x] Add previews for each failure and for offline (screen annotations, so 200% font is covered).
+- [x] Check: `./kotlin build -m androidApp -p android`, then look at the previews.
+- [x] Commit: `feat(checkin): error and offline states`
 
 ### Task 13: Analytics
 **Serves:** R9
 **Files:** feature/checkin/checkin-impl/src/scanner/viewmodel/CheckInScannerViewModel.kt (edit), feature/checkin/checkin-impl/test/scanner/viewmodel/CheckInScannerViewModelTest.kt (edit)
 **Pattern:** feature/jobs/jobs-impl/src/detail/JobDetailViewModel.kt
 
-- [ ] Inject `Analytics` and `Clock`. When a check-in finishes, track `check_in_completed` with `method` (`scan` or `code`), `result` (`checked_in`, `already_checked_in`, `not_on_list`, `failed`) and `duration_ms` from the scan or submit to the result. Send no name or code.
-- [ ] Tests with `RecordingAnalytics`: a scan that checks in records one event with `method=scan`, `result=checked_in` and a `duration_ms` key; a failed code records `method=code`, `result=failed`; properties never contain the code.
-- [ ] Check: `./kotlin test -p android --include-module=checkin-impl`
-- [ ] Commit: `feat(checkin): track check-in results and timing`
+- [x] Inject `Analytics` and `Clock`. When a check-in finishes, track `check_in_completed` with `method` (`scan` or `code`), `result` (`checked_in`, `already_checked_in`, `not_on_list`, `failed`) and `duration_ms` from the scan or submit to the result. Send no name or code.
+- [x] Tests with `RecordingAnalytics`: a scan that checks in records one event with `method=scan`, `result=checked_in` and a `duration_ms` key; a failed code records `method=code`, `result=failed`; properties never contain the code.
+- [x] Check: `./kotlin test -p android --include-module=checkin-impl`
+- [x] Commit: `feat(checkin): track check-in results and timing`
 
 ### Task 14: Final checks
 **Serves:** NF1, NF2, NF4
 
-- [ ] Run `./kotlin test -p android`, `./kotlin build -m androidApp -p android`, `scripts/lint.sh --format` and `scripts/lint.sh`. Fix any failures in this phase's files.
-- [ ] Update `docs/requirements.md` and `docs/architecture.md` only if a task changed something they describe beyond this phase (they're promoted on archive otherwise).
-- [ ] Write the walkthrough's How to verify, including the manual #106 checks: scan-to-result time on a low-end phone in dim light (target under 1.5 s), Wi-Fi off mid-scan then Retry, TalkBack through the scanner and each sheet, 200% font.
-- [ ] Commit: `docs: phase 30 walkthrough`
+- [x] Run `./kotlin test -p android`, `./kotlin build -m androidApp -p android`, `scripts/lint.sh --format` and `scripts/lint.sh`. Fix any failures in this phase's files.
+- [x] Update `docs/requirements.md` and `docs/architecture.md` only if a task changed something they describe beyond this phase (they're promoted on archive otherwise).
+- [x] Write the walkthrough's How to verify, including the manual #106 checks: scan-to-result time on a low-end phone in dim light (target under 1.5 s), Wi-Fi off mid-scan then Retry, TalkBack through the scanner and each sheet, 200% font.
+- [x] Commit: `docs: phase 30 walkthrough`

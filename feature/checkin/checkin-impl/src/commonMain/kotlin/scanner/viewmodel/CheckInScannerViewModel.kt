@@ -1,10 +1,13 @@
 package ke.kotlinke.android254.feature.checkin.impl.scanner.viewmodel
 
 import androidx.lifecycle.viewModelScope
+import ke.kotlinke.android254.core.domain.analytics.Analytics
 import ke.kotlinke.android254.core.domain.attendance.CheckInResult
+import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
+import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
@@ -12,13 +15,25 @@ import ke.kotlinke.android254.core.ui.components.filterManualCode
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 class CheckInScannerViewModel(
     private val eventId: EventId,
     private val eventRepository: EventRepository,
     private val checkInRepository: CheckInRepository,
+    private val clock: Clock,
+    private val connectivityMonitor: ConnectivityMonitor,
+    private val analytics: Analytics,
 ) : Android254ViewModel<CheckInScannerUiState, CheckInScannerEvent, CheckInScannerEffect>(CheckInScannerUiState()) {
+    private val failedAttemptStartedAt = mutableMapOf<String, Instant>()
+    private var lastPayload: String? = null
+    private var lastMethod = METHOD_SCAN
+
     init {
+        viewModelScope.launch {
+            connectivityMonitor.isOnline.collect { online -> setState { copy(isOffline = !online) } }
+        }
         viewModelScope.launch {
             eventRepository
                 .observeEvent(eventId)
@@ -37,7 +52,15 @@ class CheckInScannerViewModel(
     override fun onEvent(event: CheckInScannerEvent) {
         when (event) {
             is CheckInScannerEvent.QrScanned -> {
-                checkIn(event.payload)
+                checkIn(event.payload, METHOD_SCAN)
+            }
+
+            CheckInScannerEvent.RetryClicked -> {
+                lastPayload?.let { payload -> checkIn(payload, lastMethod, isRetry = true) }
+            }
+
+            CheckInScannerEvent.FailureDismissed -> {
+                setState { copy(failure = null) }
             }
 
             CheckInScannerEvent.ResultDismissed -> {
@@ -54,35 +77,101 @@ class CheckInScannerViewModel(
 
             CheckInScannerEvent.ManualCodeSubmitted -> {
                 if (state.value.canSubmitCode) {
-                    checkIn(state.value.manualCode)
+                    checkIn(state.value.manualCode, METHOD_CODE)
                 }
-            }
-
-            CheckInScannerEvent.FailureDismissed -> {
-                setState { copy(checkInFailed = false) }
             }
         }
     }
 
-    private fun checkIn(payload: String) {
+    private fun checkIn(
+        payload: String,
+        method: String,
+        isRetry: Boolean = false,
+    ) {
         val current = state.value
-        if (current.isChecking || current.result != null || current.checkInFailed) {
+        val blocked = current.isChecking || current.result != null || current.isOffline || (current.failure != null && !isRetry)
+        if (blocked) {
             return
         }
-        setState { copy(isChecking = true) }
+        lastPayload = payload
+        lastMethod = method
+        val startedAt = clock.now()
+        setState { copy(isChecking = true, failure = null) }
         viewModelScope.launch {
             val response = checkInRepository.checkIn(eventId, payload)
             setState { copy(isChecking = false) }
             response
-                .onSuccess { outcome -> setState { copy(result = outcome.toOutcome()) } }
-                .onFailure { setState { copy(checkInFailed = true) } }
+                .onSuccess { outcome ->
+                    val earlierAttempt = failedAttemptStartedAt.remove(payload)
+                    val shown = outcome.toOutcome(earlierAttempt)
+                    setState { copy(result = shown) }
+                    trackCompleted(method, shown.analyticsResult(), startedAt)
+                }.onFailure { error ->
+                    val failure = error.toFailure()
+                    if (failure == CheckInFailure.Retryable) {
+                        failedAttemptStartedAt.getOrPut(payload) { startedAt }
+                    } else {
+                        failedAttemptStartedAt.remove(payload)
+                    }
+                    setState { copy(failure = failure) }
+                    trackCompleted(method, RESULT_FAILED, startedAt)
+                }
         }
     }
 
-    private fun CheckInResult.toOutcome(): CheckInOutcome =
+    private fun trackCompleted(
+        method: String,
+        result: String,
+        startedAt: Instant,
+    ) {
+        analytics.track(
+            "check_in_completed",
+            mapOf(
+                "method" to method,
+                "result" to result,
+                "duration_ms" to (clock.now() - startedAt).inWholeMilliseconds,
+            ),
+        )
+    }
+
+    private fun CheckInOutcome.analyticsResult(): String =
         when (this) {
-            is CheckInResult.CheckedIn -> CheckInOutcome.CheckedIn(attendeeName, entryType, at, attendeeAvatarUrl)
-            is CheckInResult.AlreadyCheckedIn -> CheckInOutcome.AlreadyCheckedIn(attendeeName, firstCheckedInAt, attendeeAvatarUrl)
-            is CheckInResult.NotOnList -> CheckInOutcome.NotOnList
+            is CheckInOutcome.CheckedIn -> "checked_in"
+            is CheckInOutcome.AlreadyCheckedIn -> "already_checked_in"
+            CheckInOutcome.NotOnList -> "not_on_list"
         }
+
+    private fun DomainError.toFailure(): CheckInFailure =
+        when (this) {
+            DomainError.Forbidden -> CheckInFailure.NotOrganiser
+            is DomainError.Conflict -> CheckInFailure.OnlineEvent
+            DomainError.NotFound -> CheckInFailure.EventNotFound
+            is DomainError.Validation -> CheckInFailure.NotATicket
+            else -> CheckInFailure.Retryable
+        }
+
+    private fun CheckInResult.toOutcome(retryStartedAt: Instant?): CheckInOutcome =
+        when (this) {
+            is CheckInResult.CheckedIn -> {
+                CheckInOutcome.CheckedIn(attendeeName, entryType, at, attendeeAvatarUrl)
+            }
+
+            is CheckInResult.AlreadyCheckedIn -> {
+                if (retryStartedAt != null && firstCheckedInAt >= retryStartedAt) {
+                    CheckInOutcome.CheckedIn(attendeeName, entryType = null, checkedInAt = firstCheckedInAt, attendeeAvatarUrl = attendeeAvatarUrl)
+                } else {
+                    CheckInOutcome.AlreadyCheckedIn(attendeeName, firstCheckedInAt, attendeeAvatarUrl)
+                }
+            }
+
+            is CheckInResult.NotOnList -> {
+                CheckInOutcome.NotOnList
+            }
+        }
+
+    private companion object {
+        const val METHOD_SCAN = "scan"
+        const val METHOD_CODE = "code"
+        const val RESULT_FAILED = "failed"
+    }
 }

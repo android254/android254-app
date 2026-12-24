@@ -34,7 +34,8 @@ internal fun CheckInScannerRoute(
         isManualEntryOpen = state.isManualEntryOpen,
         manualCode = state.manualCode,
         canSubmitCode = state.canSubmitCode,
-        checkInFailed = state.checkInFailed,
+        failure = state.failure,
+        isOffline = state.isOffline,
         onBack = onBack,
         onAllowCamera = {
             hasRequestedCamera = true
@@ -43,6 +44,7 @@ internal fun CheckInScannerRoute(
         onTypeCode = { viewModel.onEvent(CheckInScannerEvent.TypeCodeClicked) },
         onManualCodeChange = { viewModel.onEvent(CheckInScannerEvent.ManualCodeChanged(it)) },
         onSubmitCode = { viewModel.onEvent(CheckInScannerEvent.ManualCodeSubmitted) },
+        onRetry = { viewModel.onEvent(CheckInScannerEvent.RetryClicked) },
         onDismissFailure = { viewModel.onEvent(CheckInScannerEvent.FailureDismissed) },
         viewfinder = {
             QrScanner(
