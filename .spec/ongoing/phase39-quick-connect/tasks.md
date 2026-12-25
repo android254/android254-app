@@ -84,12 +84,12 @@ Read `backend/README.md` → "Making a change" first.
 **Files:** core/platform/src/commonMain/kotlin/permission/CameraPermission.kt (edit), core/platform/src/androidMain/kotlin/permission/CameraPermission.android.kt (edit), core/platform/src/iosMain/kotlin/permission/CameraPermission.ios.kt (edit), core/platform/src/androidHostTest/kotlin/permission/CameraPermissionTest.kt (edit), core/platform/README.md (edit)
 **Pattern:** `openSettings()` in core/platform/src/androidMain/kotlin/permission/NotificationPermission.android.kt
 
-- [ ] Add `fun openSettings()` to `CameraPermissionState`. Android: start `Settings.ACTION_APPLICATION_DETAILS_SETTINGS` for the app's package (`FLAG_ACTIVITY_NEW_TASK` when the context isn't an Activity). iOS: does nothing.
-- [ ] Android: read the status again when the app resumes (as the notification permission does), so returning from settings updates it.
-- [ ] Add a `permanentlyDenied` flag (or equivalent) so callers can tell "ask again" from "open settings": true once a request has been answered with a refusal and `shouldShowRationale` is false. Test the pure decision function on its own in `CameraPermissionTest` (asked + no rationale → true; never asked → false; rationale → false).
-- [ ] Update the Camera permission section of `core/platform/README.md` (new function, flag, resume behaviour) in the same commit.
-- [ ] Check: `./gradlew :core:platform:testAndroidHostTest`.
-- [ ] Commit: `feat(platform): open camera settings`
+- [x] Add `fun openSettings()` to `CameraPermissionState`. Android: start `Settings.ACTION_APPLICATION_DETAILS_SETTINGS` for the app's package (`FLAG_ACTIVITY_NEW_TASK` when the context isn't an Activity). iOS: does nothing.
+- [x] Android: read the status again when the app resumes (as the notification permission does), so returning from settings updates it.
+- [x] Add a `permanentlyDenied` flag (or equivalent) so callers can tell "ask again" from "open settings": true once a request has been answered with a refusal and `shouldShowRationale` is false. Test the pure decision function on its own in `CameraPermissionTest` (asked + no rationale → true; never asked → false; rationale → false).
+- [x] Update the Camera permission section of `core/platform/README.md` (new function, flag, resume behaviour) in the same commit.
+- [x] Check: `./gradlew :core:platform:testAndroidHostTest`.
+- [x] Commit: `feat(platform): open camera settings`
 
 ### Task 7: core/ui: ScannerViewfinder
 **Serves:** R5, R11

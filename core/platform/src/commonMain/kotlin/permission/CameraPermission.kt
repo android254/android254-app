@@ -9,9 +9,13 @@ sealed interface CameraPermissionStatus {
     /**
      * The user hasn't granted the camera. [shouldShowRationale] is true when the platform suggests explaining why the
      * app needs the camera before asking again.
+     *
+     * @param permanentlyDenied true once the user has refused a request and Android has stopped showing the dialog, so
+     * the only way to grant the camera is the app's settings.
      */
     data class NotGranted(
         val shouldShowRationale: Boolean,
+        val permanentlyDenied: Boolean,
     ) : CameraPermissionStatus
 
     data object Unavailable : CameraPermissionStatus
@@ -22,6 +26,8 @@ interface CameraPermissionState {
     val status: CameraPermissionStatus
 
     fun request()
+
+    fun openSettings()
 }
 
 /** Remembers the camera permission state for the calling composable. Check [CameraPermissionState.status] before showing `QrScanner`. */

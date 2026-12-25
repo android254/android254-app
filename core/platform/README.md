@@ -90,25 +90,36 @@ screen the app doesn't draw match the app's theme. `AppTheme` in `shared` calls 
 ## Camera permission
 
 `rememberCameraPermission(): CameraPermissionState` remembers the camera permission for the calling composable. It exposes
-`status` (`CameraPermissionStatus`) and `request()`.
+`status` (`CameraPermissionStatus`), `request()` and `openSettings()`.
 
-- **Status:** `Granted`; `NotGranted(shouldShowRationale)`, where the flag is true when Android suggests explaining the camera
-  before asking again; or `Unavailable` on iOS, where `request()` does nothing.
-- **Android:** `request()` asks for `CAMERA`, and the status is read again once the user answers. `androidApp`'s manifest
-  declares the permission, with `android.hardware.camera` not required, so devices without a camera still install.
-- **Check before `QrScanner`:** show the scanner only when the status is `Granted`, and offer `request()` otherwise.
+- **Status:** `Granted`; `NotGranted(shouldShowRationale, permanentlyDenied)`, where `shouldShowRationale` is true when Android
+  suggests explaining the camera before asking again, and `permanentlyDenied` is true once a request has been refused and
+  Android no longer shows the dialog (so only settings can grant it); or `Unavailable` on iOS, where `request()` and
+  `openSettings()` do nothing.
+- **Android:** `request()` asks for `CAMERA`, and the status is read again once the user answers. A refusal is remembered
+  with `rememberSaveable`, so `permanentlyDenied` survives rotation but not a process death; after a process death the
+  first tap asks again, Android answers at once, and the button turns into settings. `openSettings()` opens the app's
+  details settings (with `FLAG_ACTIVITY_NEW_TASK` when the context isn't an Activity). The status is read again each time
+  the app resumes, so returning from settings updates it. `androidApp`'s manifest declares the permission, with
+  `android.hardware.camera` not required, so devices without a camera still install.
+- **Check before `QrScanner`:** show the scanner only when the status is `Granted`. Otherwise offer `request()`, or
+  `openSettings()` when `permanentlyDenied` is true.
 
 ```kotlin
 val camera = rememberCameraPermission()
-when (camera.status) {
+val status = camera.status
+when (status) {
     CameraPermissionStatus.Granted -> QrScanner(onScanned = ::onPayload, modifier = Modifier.fillMaxSize())
-    is CameraPermissionStatus.NotGranted -> Button(onClick = camera::request) { Text("Allow camera") }
+    is CameraPermissionStatus.NotGranted -> Button(
+        onClick = { if (status.permanentlyDenied) camera.openSettings() else camera.request() },
+    ) { Text(if (status.permanentlyDenied) "Open settings" else "Allow camera") }
     CameraPermissionStatus.Unavailable -> Unit // iOS: QrScanner shows its own message
 }
 ```
 
-- **Tests:** `CameraPermissionTest` (Robolectric) checks `cameraPermissionStatus(context)` with and without `CAMERA` granted.
-  The launcher and `request()` are checked by hand on a device.
+- **Tests:** `CameraPermissionTest` (Robolectric) checks `cameraPermissionStatus` with and without `CAMERA` granted, and
+  `cameraPermanentlyDenied` (refused without rationale is permanent; never asked or with rationale is not). The launcher,
+  `request()` and `openSettings()` are checked by hand on a device.
 
 ## Notification permission
 
