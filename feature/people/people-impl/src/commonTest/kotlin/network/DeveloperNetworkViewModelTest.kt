@@ -5,6 +5,9 @@ import androidx.paging.testing.asSnapshot
 import ke.kotlinke.android254.core.domain.analytics.Analytics
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.community.Connection
+import ke.kotlinke.android254.core.domain.connectionrequests.models.ConnectionRequestDomain
+import ke.kotlinke.android254.core.domain.connectionrequests.models.ConnectionRequestsDomain
+import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.repository.ConnectionRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
@@ -13,11 +16,13 @@ import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.connectivity.FakeConnectivityMonitor
 import ke.kotlinke.android254.core.testing.fakes.FakeAuthRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeConnectionRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeConnectionRequestRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeTopicRepository
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import ke.kotlinke.android254.feature.people.impl.PeopleLabels
+import ke.kotlinke.android254.feature.people.impl.profile.ConnectSheetModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -29,10 +34,12 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 class DeveloperNetworkViewModelTest {
     @BeforeTest
@@ -222,7 +229,7 @@ class DeveloperNetworkViewModelTest {
 
             assertTrue(suggestions.isNotEmpty())
             assertTrue(suggestions.none { it.id in connected })
-            assertTrue(suggestions.none { it.connected || it.connecting })
+            assertTrue(suggestions.none { it.requested })
             val achieng = suggestions.first { it.id == Fixtures.achieng.id }
             assertEquals(
                 Fixtures.achieng.tags
@@ -234,57 +241,126 @@ class DeveloperNetworkViewModelTest {
         }
 
     @Test
-    fun `connecting marks the card connected and logs the suggestion source`() =
+    fun `two waiting requests show the banner naming the first requester`() =
         runTest {
-            val analytics = RecordingAnalytics()
-            val viewModel = viewModel(analytics = analytics)
+            val viewModel = viewModel(requests = requests(Fixtures.kevin, Fixtures.achieng))
+
+            assertEquals(
+                RequestsBannerModel(count = 2, firstName = Fixtures.kevin.displayName.substringBefore(" "), avatarUrl = Fixtures.kevin.avatarUrl),
+                viewModel.state.value.requestsBanner,
+            )
+        }
+
+    @Test
+    fun `no banner with no requests, on a failed read, or for a guest`() =
+        runTest {
+            assertNull(viewModel().state.value.requestsBanner)
+            val failing = FakeConditions(FakeConditionsState(readFailure = DomainError.Network))
+            assertNull(viewModel(requests = requests(Fixtures.kevin), conditions = failing).state.value.requestsBanner)
+            assertNull(viewModel(session = FakeSession(AuthDomain.Guest), requests = requests(Fixtures.kevin)).state.value.requestsBanner)
+        }
+
+    @Test
+    fun `tapping the banner opens the connection requests`() =
+        runTest {
+            val viewModel = viewModel(requests = requests(Fixtures.kevin))
+
+            viewModel.onEvent(DeveloperNetworkEvent.RequestsBannerTapped)
+
+            assertEquals(DeveloperNetworkEffect.OpenConnectionRequests, viewModel.effects.flow.first())
+        }
+
+    @Test
+    fun `connect opens the sheet for the suggestion and cancel closes it`() =
+        runTest {
+            val viewModel = viewModel()
             val target =
                 viewModel.state.value.suggestions
                     .first()
 
             viewModel.onEvent(DeveloperNetworkEvent.Connect(target.id))
 
-            val card =
+            assertEquals(ConnectSheetModel(note = "", sending = false, failed = false), viewModel.state.value.connectSheet)
+            assertEquals(target, viewModel.state.value.connectTarget)
+            assertFalse(
                 viewModel.state.value.suggestions
                     .first { it.id == target.id }
-            assertTrue(card.connected)
-            assertEquals(false, card.connecting)
+                    .requested,
+            )
+
+            viewModel.onEvent(DeveloperNetworkEvent.CancelSheet)
+
+            assertNull(viewModel.state.value.connectSheet)
+            assertNull(viewModel.state.value.connectTarget)
+        }
+
+    @Test
+    fun `sending marks the suggestion requested, closes the sheet and logs the suggestion source`() =
+        runTest {
+            val analytics = RecordingAnalytics()
+            val requestRepository = requestRepository()
+            val viewModel = viewModel(analytics = analytics, requestRepository = requestRepository)
+            val target =
+                viewModel.state.value.suggestions
+                    .first()
+
+            viewModel.onEvent(DeveloperNetworkEvent.Connect(target.id))
+            viewModel.onEvent(DeveloperNetworkEvent.NoteChanged("  Loved your talk  "))
+            viewModel.onEvent(DeveloperNetworkEvent.SendRequest)
+
+            assertTrue(
+                viewModel.state.value.suggestions
+                    .first { it.id == target.id }
+                    .requested,
+            )
+            assertNull(viewModel.state.value.connectSheet)
+            assertEquals(listOf(target.id to "Loved your talk"), requestRepository.sent)
             assertEquals(
-                listOf(Tracked("member_connected", mapOf("member_id" to target.id.value, "source" to "suggestion"))),
+                DeveloperNetworkEffect.RequestSent(
+                    Fixtures.members
+                        .first { it.id == target.id }
+                        .displayName
+                        .substringBefore(" "),
+                ),
+                viewModel.effects.flow.first(),
+            )
+            assertEquals(
+                listOf(Tracked("connection_request_sent", mapOf("member_id" to target.id.value, "source" to "suggestion"))),
                 analytics.events,
             )
         }
 
     @Test
-    fun `a guest connecting is asked to sign in and nothing is logged`() =
+    fun `a guest connecting is asked to sign in and no sheet opens`() =
         runTest {
-            val analytics = RecordingAnalytics()
-            val viewModel = viewModel(session = FakeSession(AuthDomain.Guest), analytics = analytics)
+            val viewModel = viewModel(session = FakeSession(AuthDomain.Guest))
 
             viewModel.onEvent(DeveloperNetworkEvent.Connect(Fixtures.kevin.id))
 
             assertEquals(DeveloperNetworkEffect.SignInToConnect, viewModel.effects.flow.first())
-            assertEquals(emptyList(), analytics.events)
+            assertNull(viewModel.state.value.connectSheet)
         }
 
     @Test
-    fun `a failed connect says so and the card stays unconnected`() =
+    fun `a failed send keeps the sheet and the note and marks it failed`() =
         runTest {
             val analytics = RecordingAnalytics()
-            val conditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.Network))
+            val conditions = FakeConditions()
             val viewModel = viewModel(analytics = analytics, conditions = conditions)
             val target =
                 viewModel.state.value.suggestions
                     .first()
-
             viewModel.onEvent(DeveloperNetworkEvent.Connect(target.id))
+            viewModel.onEvent(DeveloperNetworkEvent.NoteChanged("Hello"))
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Network))
 
-            assertEquals(DeveloperNetworkEffect.ConnectFailed, viewModel.effects.flow.first())
-            assertEquals(
-                false,
+            viewModel.onEvent(DeveloperNetworkEvent.SendRequest)
+
+            assertEquals(ConnectSheetModel(note = "Hello", sending = false, failed = true), viewModel.state.value.connectSheet)
+            assertFalse(
                 viewModel.state.value.suggestions
                     .first { it.id == target.id }
-                    .connected,
+                    .requested,
             )
             assertEquals(emptyList(), analytics.events)
         }
@@ -328,6 +404,18 @@ class DeveloperNetworkViewModelTest {
         assertEquals(NetworkMessage.Guest, networkMessage(error, 0, "", everyone, offline = true, guest = true))
     }
 
+    private fun requestRepository(
+        session: FakeSession = FakeSession(),
+        requests: ConnectionRequestsDomain = ConnectionRequestsDomain(received = emptyList(), sentCount = 0),
+        conditions: FakeConditions = FakeConditions(),
+    ) = FakeConnectionRequestRepository(session, requests = requests, conditions = conditions)
+
+    private fun requests(vararg senders: Member) =
+        ConnectionRequestsDomain(
+            received = senders.map { ConnectionRequestDomain(it, note = null, sentAt = Instant.parse("2027-01-30T09:00:00Z"), sharedTopics = emptyList()) },
+            sentCount = 0,
+        )
+
     private suspend fun DeveloperNetworkViewModel.names(): List<String> = members.asSnapshot().map { it.name }
 
     private fun viewModel(
@@ -336,6 +424,8 @@ class DeveloperNetworkViewModelTest {
         conditions: FakeConditions = FakeConditions(),
         connectivity: FakeConnectivityMonitor = FakeConnectivityMonitor(),
         connections: List<Connection> = Fixtures.connections,
+        requests: ConnectionRequestsDomain = ConnectionRequestsDomain(received = emptyList(), sentCount = 0),
+        requestRepository: FakeConnectionRequestRepository = requestRepository(session, requests, conditions),
     ): DeveloperNetworkViewModel {
         val connectionRepository: ConnectionRepository =
             FakeConnectionRepository(session, connections = connections, conditions = conditions)
@@ -347,6 +437,7 @@ class DeveloperNetworkViewModelTest {
                     connectedIds = { connections.mapTo(HashSet()) { it.member.id } },
                 ),
             connections = connectionRepository,
+            connectionRequests = requestRepository,
             topics = FakeTopicRepository(session),
             auth = FakeAuthRepository(session),
             analytics = analytics,

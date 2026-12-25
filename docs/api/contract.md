@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-23):** Connection requests, blocking and reporting (phase 38). Connect on a member's profile sends a request with an optional note (`POST /v1/me/connection-requests/{memberId}`); if the recipient had already asked the sender, the two connect at once. Withdraw, accept, ignore, undo and the request list are under Community → Connections. `POST /v1/me/connections/{memberId}` is removed; a Quick connect scan (`POST /v1/me/connections`) still connects at once and clears any request between the two. `ConnectionState` gains `REQUEST_SENT` and `REQUEST_RECEIVED`. People gains block, unblock, the blocked list and report, with the hiding rule. Notifications gain `CONNECTION_REQUEST`.
 - **v0.1, draft (2026-12-23):** Members are settled for the real backend. `GET /v1/members/directory`, `GET /v1/me/suggested-members`, `GET /v1/members/{id}/talks` and `POST /v1/members/{id}/mentorship-requests` are Live, with their parameters, order, errors and the `showInNetwork` rule written down. `Member.tags` gains `speaker` ("Speaker", a member linked to a session speaker), and the tags are listed in order: Speaker, Mentor, Open to collaborate. `GET /v1/members/{id}` returns `NOT_FOUND` for an ID that isn't a member ID. The Home "Jobs shortcut meta" row is Live (`GET /v1/jobs?limit=1`). The connect and network rows were settled on 2026-12-21. The Planned areas Mentorship row drops `POST /v1/mentorship/requests`, replaced by the Live People endpoint.
 - **v0.1, draft (2026-12-21):** Jobs, connections and talks are settled for the real backend, and their endpoints are served by the Supabase backend (`backend/supabase/functions/`). Jobs: `GET /v1/jobs` accepts `employmentType`, returns `totalCount`, and every `Job` carries `employmentType`, `seniority`, `responsibilities` and `companyAbout`; a `FEATURED` job without `salaryRange` or a sponsor is rejected. Connections: `POST /v1/me/connections/{memberId}` and `GET /v1/me/network` are no longer Pending, the `GET /v1/me/connections/{memberId}` note is closed, and the connection code is `kke254:member:<code>` (see `GET /v1/me/connection-code`). Talks: the app issues the submission ID, `PUT /v1/me/talk-submissions/{id}` ignores `panelists` (#171), a `SUBMITTED` talk can be edited until the call for speakers closes, and the Call for Speakers open questions are now rules.
 - **v0.1, draft (2026-12-19):** `isOrganiser` is only accurate on the signed-in member's own profile. It is always `false` on another member's. No shapes changed.
@@ -118,7 +119,7 @@ A `401` on an authenticated call triggers one Supabase refresh (`POST /auth/v1/t
 
 Writes that change state on the server send an `Idempotency-Key` header: an app-generated UUID, created once per user action and reused on every retry of that action. The backend returns the first response for a repeated key without applying the write again, so a retry over a bad venue network never checks someone in twice or RSVPs twice.
 
-Endpoints that take the header: `POST /v1/events/{eventId}/check-ins`, `POST /v1/events/{eventId}/check-ins/undo`, `POST /v1/events/{eventId}/rsvp`, `DELETE /v1/events/{eventId}/rsvp`, `POST /v1/me/connections`, `POST /v1/me/talk-submissions/{id}/submit` and `POST /v1/me/talk-submissions/{id}/panelists`.
+Endpoints that take the header: `POST /v1/events/{eventId}/check-ins`, `POST /v1/events/{eventId}/check-ins/undo`, `POST /v1/events/{eventId}/rsvp`, `DELETE /v1/events/{eventId}/rsvp`, `POST /v1/me/connections`, `POST /v1/me/connection-requests/{memberId}`, `POST /v1/me/talk-submissions/{id}/submit` and `POST /v1/me/talk-submissions/{id}/panelists`.
 
 **Open:** how long the backend keeps an idempotency key, and what it returns for a key reused after that.
 
@@ -188,6 +189,10 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
 | `GET /v1/me/suggested-members` | **Token.** none | `{ "items": [ Member ] }`, at most 10 members, leaving out the viewer, members the viewer is connected to and members with `showInNetwork` off; ordered like the directory | `UNAUTHORIZED` | `MemberRepository.observeSuggestions()`. **Live.** |
 | `GET /v1/members/{id}/talks` | **Token.** none | `{ "items": [ MemberTalk ] }`; each session where the member is a speaker, newest `startsAt` first | `NOT_FOUND`, `UNAUTHORIZED` | `MemberRepository.observeTalks(id)`. **Live.** |
 | `POST /v1/members/{id}/mentorship-requests` | **Token.** none | `201` | `NOT_FOUND`, `VALIDATION_FAILED` (member doesn't accept mentees, or is the viewer), `CONFLICT` (already requested), `UNAUTHORIZED` | `MemberRepository.requestMentorship(id)`. **Live.** |
+| `POST /v1/me/blocks/{memberId}` | **Token.** none | `204`. Deletes any connection and request between the two members, in both directions. | `NOT_FOUND` (member), `VALIDATION_FAILED` (own ID), `CONFLICT` (already blocked), `UNAUTHORIZED` | `BlockRepository.block(memberId)`. **Live.** |
+| `DELETE /v1/me/blocks/{memberId}` | **Token.** none | `204`. The block is removed; nothing that the block deleted comes back. | `NOT_FOUND` (not blocked), `UNAUTHORIZED` | None yet; no app caller in phase 38. |
+| `GET /v1/me/blocks` | **Token.** none | `{ "items": [ MemberSummary ] }`; newest block first | `UNAUTHORIZED` | None yet; no app caller in phase 38. |
+| `POST /v1/members/{memberId}/reports` | **Token.** `{ "reason": "SPAM" \| "HARASSMENT" \| "OTHER" }` | `201` with `{}` | `NOT_FOUND` (member), `VALIDATION_FAILED` (own ID, or an unknown `reason`, `field` `reason`), `UNAUTHORIZED` | `ReportRepository.report(memberId, reason)`. **Live.** |
 | `PUT /v1/me` | **Token.** `ProfileUpdate`: `displayName`, `headline`, `bio`, `links`, `openToWork`, `location`, `showInNetwork`, `openToCollaborate`, `acceptsMentees` | `Member` | `VALIDATION_FAILED` (for example a bad link URL, with `field` set to `links`) | `MemberRepository.updateProfile(update)` |
 | `DELETE /v1/me` | **Token.** none | `204`. Deletes the sign-in account, profile, topics, followed chapters, RSVPs and badges, in one step. The member's spot at each upcoming event goes to the first waitlisted member. Speaker entries stay on their event page, without the link to the member. | `UNAUTHORIZED` | `AccountRepository.deleteAccount()` |
 | `PUT /v1/me/home-chapter` | **Token.** `{ "chapterId": "chp_nairobi" }` | `Member` | `NOT_FOUND` (chapter), `VALIDATION_FAILED` (chapter cannot be a home chapter) | `ChapterRepository.setHomeChapter(id)` |
@@ -206,6 +211,8 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
 An `isOrganiser` field in the `PUT /v1/me` body is ignored.
 
 `newTopics` are names the member typed. The backend trims them, and finds a topic by name without regard to case or repeated spaces before creating one, so members who type the same name share a topic. A name is 2 to 30 characters, has a letter or digit, and can't be a link. A member can have up to 10 created topics. One that no member has any more is deleted.
+
+**Blocking.** A block is one row, and it hides the two members from each other in both directions. Neither sees the other in the directory, suggestions, search, `GET /v1/members/{id}` (`NOT_FOUND`), talks, network, connections, connection requests, or a connect-by-code scan (`NOT_FOUND`), and neither can send the other a request. Blocking also deletes any connection and request between them. Unblocking removes the block and restores nothing. Reports are kept for the organisers; no API role can read them.
 
 `observeHomeChapter()` reads `homeChapterId` from `GET /v1/me`. It has no endpoint of its own.
 
@@ -562,7 +569,7 @@ The app caches the ticket so it stays visible offline. The ticket shows `shortCo
 
 ## Community
 
-Covers `JobRepository` and `ConnectionRepository` (R9, R11). Models: `Job`, `JobResponsibility`, `JobPlacement`, `SalaryRange`, `Connection`, `ConnectionState`, `JobFilters`.
+Covers `JobRepository`, `ConnectionRepository` and `ConnectionRequestRepository` (R9, R11). Models: `Job`, `JobResponsibility`, `JobPlacement`, `SalaryRange`, `Connection`, `ConnectionState`, `ConnectionRequest`, `JobFilters`.
 
 Replies that return a `Connection` nest the full `Member` (the shape in People and topics → Models), so the app can store the member for offline profile reads. Requests stay ID-only.
 
@@ -589,13 +596,20 @@ A `Job` with `placement` `FEATURED` requires `salaryRange` and a sponsor. The ba
 | `GET /v1/me/connections?cursor=&limit=` | **Token.** none | Paginated `Connection`; ordered by newest `connectedAt` first | `UNAUTHORIZED` | `ConnectionRepository.observeConnections()` |
 | `GET /v1/me/connections/{memberId}` | **Token.** none | `ConnectionState` | `NOT_FOUND` (member) | `ConnectionRepository.observeConnectionState(memberId)` |
 | `POST /v1/me/connections` | **Token.** `{ "qrPayload": "..." }` | `201` with `Connection` | `NOT_FOUND` (not a member code), `VALIDATION_FAILED` (malformed payload or own code), `CONFLICT` (already connected) | `ConnectionRepository.connectByCode(qrPayload)` |
-| `POST /v1/me/connections/{memberId}` | **Token.** none (sent with an `Idempotency-Key`) | `201` with `Connection` | `NOT_FOUND` (member), `VALIDATION_FAILED` (own ID), `CONFLICT` (already connected), `UNAUTHORIZED` | `ConnectionRepository.connect(memberId)` |
+| `GET /v1/me/connection-requests` | **Token.** none | `{ "received": [ ConnectionRequest ], "sentCount" }`. `received` is pending requests only, newest `sentAt` first. `sentCount` counts the viewer's pending and ignored sent requests. | `UNAUTHORIZED` | `ConnectionRequestRepository.observeRequests()`, `refresh()` |
+| `POST /v1/me/connection-requests/{memberId}` | **Token.** `{ "note": "..." }`, or `{ "note": null }`; `note` is at most 200 characters, and a blank one is stored as `null`. Sent with an `Idempotency-Key`. | `201` with `ConnectionState`: `REQUEST_SENT`, or `CONNECTED` when the recipient already had a pending or ignored request to the viewer (the two connect and the request is gone) | `NOT_FOUND` (member, or blocked either way), `VALIDATION_FAILED` (own ID, or a note over 200 characters), `CONFLICT` (already connected or already requested), `UNAUTHORIZED` | `ConnectionRequestRepository.send(memberId, note)` |
+| `DELETE /v1/me/connection-requests/{memberId}` | **Token.** none | `204`. Withdraws a pending or ignored request sent by the viewer, and deletes its unread `CONNECTION_REQUEST` notification. | `NOT_FOUND` (no such request), `UNAUTHORIZED` | `ConnectionRequestRepository.withdraw(memberId)` |
+| `POST /v1/me/connection-requests/{memberId}/accept` | **Token.** none | `201` with `Connection`. Connects the viewer and the requester, and removes the request. Works on a pending or ignored request. | `NOT_FOUND` (no such request), `UNAUTHORIZED` | `ConnectionRequestRepository.accept(memberId)` |
+| `POST /v1/me/connection-requests/{memberId}/ignore` | **Token.** none | `204`. Moves a pending request to `IGNORED`: it leaves the viewer's list, and the requester still sees `REQUEST_SENT`. | `NOT_FOUND` (no pending request), `UNAUTHORIZED` | `ConnectionRequestRepository.ignore(memberId)` |
+| `POST /v1/me/connection-requests/{memberId}/restore` | **Token.** none | `204`. Undoes an ignore: the request is pending again. | `NOT_FOUND` (no ignored request), `UNAUTHORIZED` | `ConnectionRequestRepository.restore(memberId)` |
 | `GET /v1/me/network` | **Token.** none | `Network`: `{ "connectionCount", "sharedTopicCount", "members": [ { "member": MemberSummary, "sharedTopics" } ], "links": [ { "a", "b" } ] }`; `members` ordered by `sharedTopics`, most first | `UNAUTHORIZED` | `ConnectionRepository.observeNetwork()` |
 | `DELETE /v1/me/connections/{memberId}` | **Token.** none | `204` | `NOT_FOUND` | `ConnectionRepository.removeConnection(memberId)` |
 | `GET /v1/me/connection-code` | **Token.** none | `{ "qrPayload": "..." }` | `UNAUTHORIZED` | `ConnectionRepository.observeMyCode()`. The `qrPayload` is `kke254:member:<code>`, where `<code>` is a random token the server issues; `reset` replaces it. |
 | `POST /v1/me/connection-code/reset` | **Token.** none | `{ "qrPayload": "..." }` (new code; the old one stops working) | `UNAUTHORIZED` | `ConnectionRepository.resetMyCode()` |
 
 **Open:** `connectByCode` with a sponsor booth code is not part of this endpoint. Sponsor booth sharing is a planned area.
+
+There are two ways to connect. On a member's profile, Connect sends a connection request, which the recipient accepts, ignores or lets stand; if the recipient already asked the viewer, it connects at once. A Quick connect scan (`POST /v1/me/connections`) connects at once and deletes any request between the two members. A request's note is shown only to its recipient.
 
 ### Models
 
@@ -658,7 +672,38 @@ A `Job` with `placement` `FEATURED` requires `salaryRange` and a sponsor. The ba
 }
 ```
 
-`ConnectionState` cases: `{ "type": "NOT_CONNECTED" }`, `{ "type": "CONNECTED", "since": "2027-01-22T16:05:00Z" }`.
+`ConnectionRequest` and the list reply:
+
+```json
+{
+  "received": [
+    {
+      "member": {
+        "id": "mem_11",
+        "displayName": "Amina Otieno",
+        "githubHandle": "amina",
+        "avatarUrl": null,
+        "headline": "Kotlin developer",
+        "bio": null,
+        "homeChapterId": "chp_nairobi",
+        "followedChapterIds": ["chp_nairobi"],
+        "topicIds": ["top_compose", "top_ktor"],
+        "links": [],
+        "openToWork": true,
+        "joinedOn": "2026-08-14"
+      },
+      "note": "Saw your Ktor talk. Would love to compare notes.",
+      "sentAt": "2027-01-20T09:30:00Z",
+      "sharedTopics": ["Compose", "Ktor"]
+    }
+  ],
+  "sentCount": 2
+}
+```
+
+`ConnectionRequest.note` is `null` when none was given. `sharedTopics` holds the names of the topics both members follow, in name order.
+
+`ConnectionState` cases: `{ "type": "NOT_CONNECTED" }`, `{ "type": "CONNECTED", "since": "2027-01-22T16:05:00Z" }`, `{ "type": "REQUEST_SENT", "sentAt": "2027-01-20T09:30:00Z" }` (the viewer asked the member, and the request is pending or ignored), `{ "type": "REQUEST_RECEIVED", "request": ConnectionRequest }` (the member asked the viewer, and the request is pending). The app treats a `type` it doesn't know as `NOT_CONNECTED`, so the backend can add states without breaking older versions.
 
 ---
 
@@ -697,13 +742,14 @@ All three are Live.
 
 `observeUnreadCount()` is computed from the cached list. It has no endpoint.
 
-Three types are sent today, all with an `EVENT` target. Each other type starts with the feature it belongs to.
+Four types are sent today. The first three have an `EVENT` target, and `CONNECTION_REQUEST` has a `MEMBER` target. Each other type starts with the feature it belongs to.
 
 | Type | Sent | To |
 | --- | --- | --- |
 | `MEETUP_REMINDER` | At 9:00 in Nairobi, 1 week, 3 days and 1 day before the event, then 1 hour before it starts. If the event moves to another day, they are sent again for the new date. | Members who are going |
 | `WAITLIST_PROMOTED` | When a spot opens at an upcoming event | The member who got the spot |
 | `EVENT_CANCELLED` | When an upcoming event is cancelled | Members who are going or waitlisted |
+| `CONNECTION_REQUEST` | When a member sends a connection request. The body is the note, or a default line. Withdrawing the request deletes the notification while it is unread. | The member who received the request. Its target is the requester's profile (`MEMBER`). |
 
 ### Push and notification settings
 
@@ -855,7 +901,7 @@ A `409` reply (invite expired or already answered) uses the error body:
 }
 ```
 
-`Notification.type`: `TALK_ACCEPTED`, `MEETUP_REMINDER`, `MENTOR_ASSIGNED`, `RECORDING_AVAILABLE`, `TRENDING_TOPIC`, `WAITLIST_PROMOTED`, `EVENT_CANCELLED`, `GENERAL`. The app shows a type it doesn't know as `GENERAL`, and a target it doesn't know as `NONE`, so the backend can add either without breaking older versions.
+`Notification.type`: `TALK_ACCEPTED`, `MEETUP_REMINDER`, `MENTOR_ASSIGNED`, `RECORDING_AVAILABLE`, `TRENDING_TOPIC`, `WAITLIST_PROMOTED`, `EVENT_CANCELLED`, `CONNECTION_REQUEST`, `GENERAL`. The app shows a type it doesn't know as `GENERAL`, and a target it doesn't know as `NONE`, so the backend can add either without breaking older versions.
 
 `NotificationTarget` cases: `{ "type": "EVENT", "id": "evt_2701" }`, `{ "type": "SESSION", "eventId": "evt_2701", "sessionId": "ses_01" }`, `{ "type": "TALK_SUBMISSION", "id": "tsb_01" }`, `{ "type": "JOB", "id": "job_12" }`, `{ "type": "MEMBER", "id": "mem_07" }`, `{ "type": "TOPIC", "id": "top_compose" }`, `{ "type": "NONE" }`.
 

@@ -21,6 +21,9 @@ sealed interface MemberProfileUiState {
      * @property inCommon the names of the topics the member shares with the viewer.
      * @property mentorshipVisible whether the member accepts mentees and this isn't the viewer.
      * @property requestingMentorship whether a mentorship request is on its way.
+     * @property connectSheet the connect sheet while it's open, or null.
+     * @property confirmingWithdraw whether the withdraw-request dialog is showing.
+     * @property receivedRequest the request the member sent the viewer, or null.
      */
     data class Loaded(
         val name: String,
@@ -35,6 +38,9 @@ sealed interface MemberProfileUiState {
         val talks: List<TalkModel>,
         val mentorshipVisible: Boolean,
         val requestingMentorship: Boolean,
+        val connectSheet: ConnectSheetModel? = null,
+        val confirmingWithdraw: Boolean = false,
+        val receivedRequest: ReceivedRequestModel? = null,
     ) : MemberProfileUiState
 }
 
@@ -53,10 +59,23 @@ data class TalkModel(
     val meta: String,
 )
 
+data class ConnectSheetModel(
+    val note: String,
+    val sending: Boolean,
+    val failed: Boolean,
+)
+
+data class ReceivedRequestModel(
+    val note: String?,
+    val age: String,
+)
+
 /** Where the viewer stands with the member. */
 enum class ConnectionStatus {
     Connected,
     NotConnected,
+    Requested,
+    RequestReceived,
 
     /** A connect or remove is on its way. */
     Busy,
@@ -72,6 +91,28 @@ sealed interface MemberProfileEvent {
     data object ConfirmRemove : MemberProfileEvent
 
     data object CancelRemove : MemberProfileEvent
+
+    data class NoteChanged(
+        val note: String,
+    ) : MemberProfileEvent
+
+    data object SendRequest : MemberProfileEvent
+
+    data object CancelSheet : MemberProfileEvent
+
+    data object RequestedTapped : MemberProfileEvent
+
+    data object ConfirmWithdraw : MemberProfileEvent
+
+    data object KeepRequest : MemberProfileEvent
+
+    data object UndoRequest : MemberProfileEvent
+
+    data object AcceptRequest : MemberProfileEvent
+
+    data object IgnoreRequest : MemberProfileEvent
+
+    data object UndoIgnore : MemberProfileEvent
 
     data object RequestMentorship : MemberProfileEvent
 
@@ -106,11 +147,26 @@ sealed interface MemberProfileEffect {
     /** "Sign in to connect". */
     data object SignInToConnect : MemberProfileEffect
 
-    /** "Couldn't connect. Try again." */
-    data object ConnectFailed : MemberProfileEffect
-
     /** "Couldn't remove the connection. Try again." */
     data object RemoveFailed : MemberProfileEffect
+
+    data class RequestSent(
+        val firstName: String,
+    ) : MemberProfileEffect
+
+    data class NowConnected(
+        val firstName: String,
+    ) : MemberProfileEffect
+
+    data class RequestIgnored(
+        val firstName: String,
+    ) : MemberProfileEffect
+
+    data class RequestWithdrawn(
+        val firstName: String,
+    ) : MemberProfileEffect
+
+    data object RequestActionFailed : MemberProfileEffect
 
     /** "Mentorship requested". */
     data object MentorshipSent : MemberProfileEffect

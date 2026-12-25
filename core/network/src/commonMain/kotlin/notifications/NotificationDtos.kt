@@ -37,6 +37,7 @@ enum class NotificationType {
     TRENDING_TOPIC,
     WAITLIST_PROMOTED,
     EVENT_CANCELLED,
+    CONNECTION_REQUEST,
     GENERAL,
 }
 

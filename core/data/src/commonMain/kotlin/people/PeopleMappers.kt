@@ -297,7 +297,7 @@ private fun ChapterKindDto.toDomain(): ChapterKind =
         ChapterKindDto.ONLINE -> ChapterKind.Online
     }
 
-private fun ProfileLinkTypeDto.toDomain(): ProfileLinkType =
+internal fun ProfileLinkTypeDto.toDomain(): ProfileLinkType =
     when (this) {
         ProfileLinkTypeDto.GITHUB -> ProfileLinkType.GitHub
         ProfileLinkTypeDto.LINKEDIN -> ProfileLinkType.LinkedIn

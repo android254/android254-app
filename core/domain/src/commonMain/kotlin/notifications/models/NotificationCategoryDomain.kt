@@ -25,6 +25,7 @@ val NotificationType.category: NotificationCategoryDomain
             NotificationType.RecordingAvailable -> NotificationCategoryDomain.Content
 
             NotificationType.TrendingTopic,
+            NotificationType.ConnectionRequest,
             NotificationType.General,
             -> NotificationCategoryDomain.Community
         }

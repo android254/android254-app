@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.data.community
 
+import ke.kotlinke.android254.core.data.connectionrequests.toDomain
 import ke.kotlinke.android254.core.data.people.toDomain
 import ke.kotlinke.android254.core.data.people.toEntities
 import ke.kotlinke.android254.core.data.people.toSummaryEntity
@@ -51,6 +52,8 @@ internal fun ConnectionStateDto.toDomain(): ConnectionState =
     when (this) {
         ConnectionStateDto.NotConnected -> ConnectionState.NotConnected
         is ConnectionStateDto.Connected -> ConnectionState.Connected(since)
+        is ConnectionStateDto.RequestSent -> ConnectionState.RequestSent(sentAt)
+        is ConnectionStateDto.RequestReceived -> ConnectionState.RequestReceived(request.toDomain())
     }
 
 /** Maps the network payload to the domain [Network], keeping the server's order. */

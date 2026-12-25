@@ -42,6 +42,8 @@ import kotlin.time.Instant
  * @param conditions the conditions the reads and writes honour. Defaults to a fast, healthy, online server.
  * @param links the pairs of members who know each other. Defaults to [Fixtures.networkLinks]. The network keeps only
  * the pairs whose ends are both connections.
+ * @param requestStates the `RequestSent` or `RequestReceived` state to report for members who are not connections.
+ * Defaults to none, so such members read `NotConnected`.
  */
 class FakeConnectionRepository(
     private val session: FakeSession,
@@ -50,6 +52,7 @@ class FakeConnectionRepository(
     memberCodes: Map<MemberId, String> = Fixtures.memberCodes,
     private val conditions: FakeConditions = FakeConditions(),
     private val links: List<NetworkLink> = Fixtures.networkLinks,
+    private val requestStates: Map<MemberId, ConnectionState> = emptyMap(),
 ) : ConnectionRepository {
     private val connectionList = MutableStateFlow(connections)
     private val codes = MutableStateFlow(memberCodes)
@@ -89,14 +92,13 @@ class FakeConnectionRepository(
                             val connection = all.firstOrNull { it.member.id == memberId }
                             DomainResult.Success(
                                 connection?.let { ConnectionState.Connected(since = it.connectedAt) }
+                                    ?: requestStates[memberId]
                                     ?: ConnectionState.NotConnected,
                             )
                         }
                     }
                 },
         )
-
-    override suspend fun connect(memberId: MemberId): DomainResult<Connection> = conditions.call { connectToMember(memberId) }
 
     override fun observeNetwork(): Flow<DomainResult<Network>> =
         conditions.read(
@@ -155,22 +157,6 @@ class FakeConnectionRepository(
         }
         val owner = members.firstOrNull { it.id == ownerId } ?: return DomainResult.Failure(DomainError.NotFound)
         val connection = Connection(member = owner.summary(), connectedAt = CONNECTED_AT)
-        connectionList.update { it + connection }
-        return DomainResult.Success(connection)
-    }
-
-    private fun connectToMember(memberId: MemberId): DomainResult<Connection> {
-        val viewerId = session.signedInMemberId ?: return DomainResult.Failure(DomainError.Unauthorized)
-        if (memberId == viewerId) {
-            return DomainResult.Failure(
-                DomainError.Validation(field = "memberId", reason = "You cannot connect with yourself"),
-            )
-        }
-        val target = members.firstOrNull { it.id == memberId } ?: return DomainResult.Failure(DomainError.NotFound)
-        if (connectionList.value.any { it.member.id == memberId }) {
-            return DomainResult.Failure(DomainError.Conflict(reason = "You are already connected"))
-        }
-        val connection = Connection(member = target.summary(), connectedAt = CONNECTED_AT)
         connectionList.update { it + connection }
         return DomainResult.Success(connection)
     }

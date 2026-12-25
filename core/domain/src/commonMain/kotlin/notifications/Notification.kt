@@ -52,6 +52,8 @@ enum class NotificationType {
 
     EventCancelled,
 
+    ConnectionRequest,
+
     /** Anything else. */
     General,
 }
