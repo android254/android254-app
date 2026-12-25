@@ -35,12 +35,12 @@ Strings go in `core/ui/src/commonMain/composeResources/values/strings.xml` with 
 
 Read `backend/README.md` → "Making a change" first.
 
-- [ ] Function `public.look_up_member_code(p_payload text) returns uuid`, `security definer`, `set search_path = ''`: same member check, payload regex (`AN422`, detail `qrPayload`), unknown code (`P0002`) and own-code (`AN422`) errors as `connect_by_code`. When `public.is_blocked_between(auth.uid(), owner)` is true, raise `P0002`. Returns the owner's ID and changes nothing.
-- [ ] Revoke execute from `public, anon`, grant to `authenticated`, in the same migration.
-- [ ] Tests (pgTAP): owner returned for a valid code; malformed payload, own code, unknown code, reset (old) code and blocked pair each raise the expected error; anon can't execute; no row is added to `connections`.
-- [ ] Add a `backend/README.md` entry for the migration, in the style of the other entries.
-- [ ] Check: from `backend/`, `supabase db reset && supabase test db` (all files pass).
-- [ ] Commit: `feat(backend): look up a member code`
+- [x] Function `public.look_up_member_code(p_payload text) returns uuid`, `security definer`, `set search_path = ''`: same member check, payload regex (`AN422`, detail `qrPayload`), unknown code (`P0002`) and own-code (`AN422`) errors as `connect_by_code`. When `public.is_blocked_between(auth.uid(), owner)` is true, raise `P0002`. Returns the owner's ID and changes nothing.
+- [x] Revoke execute from `public, anon`, grant to `authenticated`, in the same migration.
+- [x] Tests (pgTAP): owner returned for a valid code; malformed payload, own code, unknown code, reset (old) code and blocked pair each raise the expected error; anon can't execute; no row is added to `connections`.
+- [x] Add a `backend/README.md` entry for the migration, in the style of the other entries.
+- [x] Check: from `backend/`, `supabase db reset && supabase test db` (all files pass).
+- [x] Commit: `feat(backend): look up a member code`
 
 ### Task 3: Function: by-code route
 **Serves:** R1

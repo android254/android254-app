@@ -258,6 +258,9 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 - `migrations/20261221150000_talk_panel_invites.sql` adds `talk_panel_invites(id)`:
   - It is a `security definer` function that returns every invite on a panel to the talk's submitter or to an invited member. It is granted to `authenticated` only. Read a panel's full invite list through it, because the RLS on `panel_invites` shows an invitee only their own row.
 - `migrations/20261223180000_panel_invite_blocks.sql` makes `invite_panelist` refuse a blocked pair, in either direction. It raises `VALIDATION_FAILED` (`AN422`) with `memberId` in `detail` and the message "No member with that ID.", the same error as an unknown member, so a blocked member looks like no member. It also changes `block_member`: it deletes the pending panel invites between the pair, in both directions, and keeps accepted ones. Its grants are restated, as before.
+- `migrations/20261225120000_connection_code_lookup.sql` adds `look_up_member_code(payload)`, which reads a member's code without connecting:
+  - It returns the owner's member ID and writes nothing. It applies the same checks as `connect_by_code`: a guest is `UNAUTHORIZED` (`42501`), a malformed payload or your own code is `VALIDATION_FAILED` (`AN422`, with `qrPayload` in `detail`), and an unknown or reset code is `NOT_FOUND` (`P0002`).
+  - A block in either direction between the two members is also `NOT_FOUND`, so a blocked member looks like an unknown code. `authenticated` members only.
 - Production has no events yet. Add a real meetup with a data migration, reviewed in a PR. `seed.sql` holds sample events for the local stack and staging.
 
 **Files:** Supabase Storage isn't used. Images and other uploads will go to Cloudflare (R2 or Cloudflare Images), with only their URLs in the database. See `docs/architecture.md` → Decisions.
