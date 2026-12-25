@@ -6,12 +6,15 @@
 - The database can look a member up by their code without connecting: unknown, reset and blocked codes all read as "not found", and your own code is refused.
 - The members API answers `GET /members/by-code` with the member and your connection state with them, without connecting.
 - The shared camera permission can now tell "ask again" from "open settings", opens the app's settings page on Android, and refreshes when you come back.
+- A shared scanner viewfinder (`ScannerViewfinder` in core/ui) frames the camera with white corner brackets and a hint, ready for Quick connect and the check-in scanner.
 - The app can look up a scanned code (`ConnectionRepository.lookUpCode`) and gets the member, with their topics and chapters filled from the offline cache, plus the connection state; nothing is stored. The demo fake answers the demo member's code (`kke254:member:kevin-kipkemboi`, see `core/testing/README.md`).
 
 ## Needs your decision
 
 1. The contract's `MemberFound` example shortens the member (no `bio`, `links`, …), as the other examples do, so it doesn't decode as a full `Member`; the app's contract test uses a complete fixture instead.
    Suggested: leave it shortened, in line with the other examples.
+2. Nobody has looked at the `ScannerViewfinder` previews yet (agents can't render core/ui previews; sizes were checked against Figma `136:1976` numerically).
+   Suggested: open them in Android Studio in light, dark and 200% before the PR (step 4 under Test it yourself).
 
 ## Deviations from spec
 
@@ -22,6 +25,7 @@ None
 1. Open `docs/api/contract.md` → Community → Connections. The `GET /v1/members/by-code?qrPayload=` row is there, with a `MemberFound` example under the Connection examples and a 2026-12-25 changelog entry.
 2. (Once Quick connect's scan view exists, task 10) On a phone where the camera isn't granted, tap Allow camera and deny it twice. Expected: the button becomes Open settings, and it opens the app's settings page.
 3. Grant the camera there and return to the app. Expected: the scanner appears without reopening the screen.
+4. In Android Studio, open the `ScannerViewfinder` previews (`core/ui/.../components/ScannerViewfinder.kt`) in light, dark and 200% font. Expected: black area, a 248dp centred square marked by thick round-capped white corner brackets, the hint 24dp below it; the second preview shows a grey box behind.
 
 ## Evidence
 
@@ -34,6 +38,7 @@ Full check: `./gradlew :androidApp:assembleStagingDebug` plus the Android tests 
 | Data | `core/data/src/commonTest/kotlin/community/OfflineFirstConnectionRepositoryTest.kt` | lookUpCode success, cached topics resolved, 404/422/network mapping, nothing stored |
 | Fake | `core/testing/src/commonTest/kotlin/fakes/FakeConnectionRepositoryTest.kt` | guest, malformed, own, known (connected / requested / not), unknown code, conditions |
 | Platform | `core/platform/src/androidHostTest/kotlin/permission/CameraPermissionTest.kt` | permanently-denied rule: refused + no rationale → true; never asked → false; rationale → false |
+| UI | `core/ui/src/commonMain/kotlin/components/ScannerViewfinder.kt` | compiles in `:core:ui:compileAndroidMain`; two previews (empty and placeholder camera) |
 | Function | `backend/scripts/smoke.sh` | with `supabase functions serve`: by-code returns the member with `NOT_CONNECTED`; own, malformed, missing → 422; unknown → 404; no token or guest → 401; `GET /members/<uuid>` unchanged |
 | Database | `backend/supabase/tests/connection_code_lookup_test.sql` | `supabase db reset && supabase test db`: valid, malformed, own, unknown, reset and blocked codes; guest can't execute; nothing written |
 
@@ -43,9 +48,9 @@ Full check: `./gradlew :androidApp:assembleStagingDebug` plus the Android tests 
 
 ## Current state
 
-- Done: tasks 1–6 (backend lookup end to end; `lookUpCode` through network, data and the fake; camera `openSettings()` + `permanentlyDenied`).
-- Next: task 7 (`ScannerViewfinder` in core/ui).
-- Known issues: this worktree needs a git-ignored `local.properties` with `sdk.dir=~/Library/Android/sdk` (added; `ANDROID_HOME` is unset); iOS builds and tests deferred (Xcode uninstalled); `supabase test db` prints a WARNING from notifications_test.sql (intentional `always_fails` constraint), not a failure; `deno` isn't installed, so the smoke run is the only type check for functions.
+- Done: tasks 1–7 (backend lookup; `lookUpCode` through network, data, fake; camera `openSettings()` + `permanentlyDenied`; `ScannerViewfinder`).
+- Next: task 8 (feature/quickconnect modules and `QuickConnectKey`).
+- Known issues: this worktree needs a git-ignored `local.properties` with `sdk.dir=~/Library/Android/sdk` (added; `ANDROID_HOME` is unset); iOS builds and tests deferred (Xcode uninstalled); `supabase test db` prints a WARNING from notifications_test.sql (intentional `always_fails` constraint), not a failure; agents can't render core/ui previews (no screenshot-test setup), so check Figma numerically via the REST API; `deno` isn't installed, so the smoke run is the only type check for functions.
 
 ## Changes by task
 
@@ -80,3 +85,8 @@ Full check: `./gradlew :androidApp:assembleStagingDebug` plus the Android tests 
 - `NotGranted(permanentlyDenied)` from the pure `cameraPermanentlyDenied(refusedBefore, shouldShowRationale)`, 3 new tests; README Camera permission section updated.
 - The refusal flag is `rememberSaveable`: survives rotation, not process death (after which the first tap asks, Android answers at once, and the button turns to Open settings).
 - Reviewer NOTE: after rotation the status is recomputed on `ON_RESUME`, which fires on recreation; fine in practice.
+
+### Task 7: core/ui: ScannerViewfinder
+- New `ScannerViewfinder(hint, modifier, camera)` with `drawBehind` brackets (248dp square, 36dp arms, 4dp round stroke centred on the edges so it bleeds 2dp out), hint 24dp below; extended colours `cameraSurface`/`onCameraSurface`; two previews; README entry and token row.
+- Haiku ran out of turns after the Figma fetch; escalated to Sonnet, which finished it. Review found the stroke at 2dp and inset inside the box (Figma: 4dp, centred on the edge); fixed in one round.
+- Previews not rendered by agents.

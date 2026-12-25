@@ -98,12 +98,12 @@ Read `backend/README.md` → "Making a change" first.
 
 Read `core/ui/README.md` first; check Figma `136:1976` (Camera frame inside Quick connect / Scan).
 
-- [ ] `@Composable fun ScannerViewfinder(hint: String, modifier: Modifier = Modifier, camera: @Composable () -> Unit)`: a `Box` filling `modifier` with a black background, `camera()` filling it behind, a 248dp square centred horizontally with four white L-shaped corner brackets (stroke and arm length from Figma, drawn with `drawBehind`), and `hint` centred below the square in white `bodyLarge`, 24dp from it.
-- [ ] Use theme roles and spacing tokens; the black and white are the camera surface, so add them as named extended colours if the theme lacks them (no raw hex in the composable).
-- [ ] Previews at the bottom with the component wrapper and grouped annotation: an empty camera slot, and a slot with a grey placeholder box. Check them in light, dark and 200%.
-- [ ] Add a `ScannerViewfinder` entry to `core/ui/README.md` (slot API, used by Quick connect and the check-in scanner) in the same commit.
-- [ ] Check: `./gradlew :core:ui:testAndroidHostTest :core:ui:compileAndroidMain`; look at the previews.
-- [ ] Commit: `feat(ui): scanner viewfinder`
+- [x] `@Composable fun ScannerViewfinder(hint: String, modifier: Modifier = Modifier, camera: @Composable () -> Unit)`: a `Box` filling `modifier` with a black background, `camera()` filling it behind, a 248dp square centred horizontally with four white L-shaped corner brackets (stroke and arm length from Figma, drawn with `drawBehind`), and `hint` centred below the square in white `bodyLarge`, 24dp from it.
+- [x] Use theme roles and spacing tokens; the black and white are the camera surface, so add them as named extended colours if the theme lacks them (no raw hex in the composable).
+- [x] Previews at the bottom with the component wrapper and grouped annotation: an empty camera slot, and a slot with a grey placeholder box. Check them in light, dark and 200%.
+- [x] Add a `ScannerViewfinder` entry to `core/ui/README.md` (slot API, used by Quick connect and the check-in scanner) in the same commit.
+- [x] Check: `./gradlew :core:ui:testAndroidHostTest :core:ui:compileAndroidMain`; look at the previews.
+- [x] Commit: `feat(ui): scanner viewfinder`
 
 ### Task 8: feature/quickconnect module
 **Serves:** R3

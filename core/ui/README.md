@@ -29,7 +29,7 @@ Read the tokens like this:
 | Token | Where it comes from | Example |
 |---|---|---|
 | Colour roles | `MaterialTheme.colorScheme` | `MaterialTheme.colorScheme.primary` |
-| Status and card colours | `Android254Theme.extendedColors` | `Android254Theme.extendedColors.success`, `.successContainer`, `.warning`, `.warningContainer`, `.surfaceCard`, `.qrPlate` (white behind a QR in both themes), `.qrModule` (black QR modules in both themes) |
+| Status and card colours | `Android254Theme.extendedColors` | `Android254Theme.extendedColors.success`, `.successContainer`, `.warning`, `.warningContainer`, `.surfaceCard`, `.qrPlate` (white behind a QR in both themes), `.qrModule` (black QR modules in both themes), `.cameraSurface` (black camera area in both themes), `.onCameraSurface` (white content on it, both themes) |
 | Brand accent | `Android254Theme.brand` | `Android254Theme.brand.kotlinGradient` (accents only), `.onGradient` (white content on it, both themes) |
 | K mark gradient | `Android254Theme.brand` | `Android254Theme.brand.kotlinMark` is the K's radial gradient, for `AppLogo` and launcher art only |
 | Type | `MaterialTheme.typography` | `MaterialTheme.typography.bodyLarge` |
@@ -1000,6 +1000,26 @@ InlineNote(
     tone = InlineNoteTone.Warning,
     actionLabel = "Refresh",
     onAction = onRefresh,
+)
+```
+
+### ScannerViewfinder
+
+A camera area for scanning: a black surface that fills its space, the caller's camera slot behind it, four white corner brackets (4dp round stroke, centred on the edges of a 248dp square, so they bleed 2dp outside it), and a hint below the square in white `bodyLarge`. The square and hint are centred, with 24dp between them.
+
+- **Use when** a screen scans a code with the camera (Quick connect, the check-in scanner).
+- **Don't use when** the screen has no camera. The component doesn't request permission or open a camera, so the caller passes the camera as a slot.
+
+Overload and parameters:
+
+- `ScannerViewfinder(hint: String, modifier: Modifier = Modifier, camera: @Composable () -> Unit)`. `camera` fills the area behind the brackets. Pass an empty lambda for a placeholder.
+- The slot keeps `core/ui` free of a dependency on `core/platform`.
+
+```kotlin
+ScannerViewfinder(
+    hint = "Point your camera at a member's code",
+    modifier = Modifier.fillMaxSize(),
+    camera = { CameraPreview(onCode = onCode) },
 )
 ```
 
