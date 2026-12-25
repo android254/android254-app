@@ -988,4 +988,19 @@ object Android254Strings {
     val QuickConnectToastOwnCode: StringResource get() = Res.string.quick_connect_toast_own_code
     val QuickConnectToastNetworkError: StringResource get() = Res.string.quick_connect_toast_network_error
     val QuickConnectToastConnected: StringResource get() = Res.string.quick_connect_toast_connected
+    val QuickConnectViewScan: StringResource get() = Res.string.quick_connect_view_scan
+    val QuickConnectViewMyCode: StringResource get() = Res.string.quick_connect_view_my_code
+    val QuickConnectMyCodeDescription: StringResource get() = Res.string.quick_connect_my_code_description
+    val QuickConnectMyCodeHint: StringResource get() = Res.string.quick_connect_my_code_hint
+    val QuickConnectShareCode: StringResource get() = Res.string.quick_connect_share_code
+    val QuickConnectResetCode: StringResource get() = Res.string.quick_connect_reset_code
+    val QuickConnectCodeErrorTitle: StringResource get() = Res.string.quick_connect_code_error_title
+    val QuickConnectCodeErrorBody: StringResource get() = Res.string.quick_connect_code_error_body
+    val QuickConnectTryAgain: StringResource get() = Res.string.quick_connect_try_again
+    val QuickConnectResetTitle: StringResource get() = Res.string.quick_connect_reset_title
+    val QuickConnectResetBody: StringResource get() = Res.string.quick_connect_reset_body
+    val QuickConnectResetConfirm: StringResource get() = Res.string.quick_connect_reset_confirm
+    val QuickConnectResetCancel: StringResource get() = Res.string.quick_connect_reset_cancel
+    val QuickConnectToastReset: StringResource get() = Res.string.quick_connect_toast_reset
+    val QuickConnectToastResetFailed: StringResource get() = Res.string.quick_connect_toast_reset_failed
 }

@@ -1023,4 +1023,19 @@
     <string name="quick_connect_toast_own_code">That’s your code. Ask the other person to show theirs.</string>
     <string name="quick_connect_toast_network_error">Couldn’t reach Android254. Check your connection and try again.</string>
     <string name="quick_connect_toast_connected">Connected with %1$s</string>
+    <string name="quick_connect_view_scan">Scan</string>
+    <string name="quick_connect_view_my_code">My code</string>
+    <string name="quick_connect_my_code_description">Your Android254 member code</string>
+    <string name="quick_connect_my_code_hint">Ask the other person to open Quick connect and scan this code.</string>
+    <string name="quick_connect_share_code">Share my code</string>
+    <string name="quick_connect_reset_code">Reset my code</string>
+    <string name="quick_connect_code_error_title">Couldn’t load your code</string>
+    <string name="quick_connect_code_error_body">Check your connection and try again.</string>
+    <string name="quick_connect_try_again">Try again</string>
+    <string name="quick_connect_reset_title">Reset your code?</string>
+    <string name="quick_connect_reset_body">Codes you’ve already shared will stop working. Your connections stay.</string>
+    <string name="quick_connect_reset_confirm">Reset code</string>
+    <string name="quick_connect_reset_cancel">Cancel</string>
+    <string name="quick_connect_toast_reset">Your code has been reset</string>
+    <string name="quick_connect_toast_reset_failed">Couldn’t reset your code. Check your connection and try again.</string>
 </resources>

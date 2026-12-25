@@ -166,13 +166,13 @@ Heavy task (4 new files): run the implementer on Sonnet. Read `core/ui/README.md
 
 Read `core/ui/README.md` and `core/platform/README.md` first. Figma: `136:2236`, `136:2283`, `138:9880`, and the top bar and switch in `136:1950`.
 
-- [ ] `MyCodeContent(state, onEvent)`: the card (`Card` with `QrCode(payload, …)` on the `qrPlate` padding as `TicketCard` does, name in `titleLarge`, "@handle · location"), the hint, Share my code (tonal button with share icon), Reset my code (text button). No Copy profile link. Loading → skeleton card; Error → `StateMessage` with Try again. `confirmingReset` → `ConfirmDialog` with R9's copy and the destructive confirm.
-- [ ] `MyCodeRoute()`: local `koinViewModel()`, effects → toasts (`Info` for Reset, `Error` for ResetFailed).
-- [ ] `QuickConnectContent(selected: QuickConnectView, onSelect, onClose, scan: @Composable () -> Unit, myCode: @Composable () -> Unit)`: `Android254Scaffold` with the top bar (×, "Quick connect") and the `SegmentedButton` Scan / My code under it, then the selected slot. `QuickConnectRoute(source)` keeps `selected` in `rememberSaveable` (starts on Scan) and passes `ScanRoute(onShowMyCode = { selected = MyCode })` and `MyCodeRoute()`.
-- [ ] Add R8 and R9 strings to `strings.xml` and `Android254Strings.kt`.
-- [ ] Previews at the bottom with the screen wrapper and grouped annotations: `MyCodeContent` ready, loading, error, reset dialog (provider); `QuickConnectContent` on each view with placeholder slots.
-- [ ] Check: `./gradlew :feature:quickconnect:quickconnect-impl:testAndroidHostTest :feature:quickconnect:quickconnect-impl:compileAndroidMain`; look at the previews against Figma, light and dark.
-- [ ] Commit: `feat(quickconnect): my code view and the quick connect screen`
+- [x] `MyCodeContent(state, onEvent)`: the card (`Card` with `QrCode(payload, …)` on the `qrPlate` padding as `TicketCard` does, name in `titleLarge`, "@handle · location"), the hint, Share my code (tonal button with share icon), Reset my code (text button). No Copy profile link. Loading → skeleton card; Error → `StateMessage` with Try again. `confirmingReset` → `ConfirmDialog` with R9's copy and the destructive confirm.
+- [x] `MyCodeRoute()`: local `koinViewModel()`, effects → toasts (`Info` for Reset, `Error` for ResetFailed).
+- [x] `QuickConnectContent(selected: QuickConnectView, onSelect, onClose, scan: @Composable () -> Unit, myCode: @Composable () -> Unit)`: `Android254Scaffold` with the top bar (×, "Quick connect") and the `SegmentedButton` Scan / My code under it, then the selected slot. `QuickConnectRoute(source)` keeps `selected` in `rememberSaveable` (starts on Scan) and passes `ScanRoute(onShowMyCode = { selected = MyCode })` and `MyCodeRoute()`.
+- [x] Add R8 and R9 strings to `strings.xml` and `Android254Strings.kt`.
+- [x] Previews at the bottom with the screen wrapper and grouped annotations: `MyCodeContent` ready, loading, error, reset dialog (provider); `QuickConnectContent` on each view with placeholder slots.
+- [x] Check: `./gradlew :feature:quickconnect:quickconnect-impl:testAndroidHostTest :feature:quickconnect:quickconnect-impl:compileAndroidMain`; look at the previews against Figma, light and dark.
+- [x] Commit: `feat(quickconnect): my code view and the quick connect screen`
 
 ### Task 13: Entry points
 **Serves:** R3, R10
