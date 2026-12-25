@@ -21,12 +21,12 @@ Strings go in `core/ui/src/commonMain/composeResources/values/strings.xml` with 
 **Serves:** R1
 **Files:** docs/api/contract.md (edit)
 
-- [ ] Under Community → Connections (around line 598), add the row `GET /v1/members/by-code?qrPayload=` | **Token.** none | `{ "member": Member, "connection": ConnectionState }` | `VALIDATION_FAILED` (malformed payload or own code), `NOT_FOUND` (unknown or reset code, or a block between the two), `UNAUTHORIZED` | `ConnectionRepository.lookUpCode(qrPayload)`.
-- [ ] Add a short `MemberFound` example next to the `Connection` examples, using the existing `Member` example's fields (shortened) and `{ "type": "NOT_CONNECTED" }`.
-- [ ] Extend the "two ways to connect" note: a scan looks the code up first, then `POST /v1/me/connections` connects at once. In the Blocking paragraph, add the lookup to the list of places a block hides a member (`NOT_FOUND`).
-- [ ] Add a changelog entry at the top dated 2026-12-25.
-- [ ] Check: the row, example and changelog entry are there; `grep -n "by-code" docs/api/contract.md` lists at least three lines.
-- [ ] Commit: `docs(contract): look up a member code`
+- [x] Under Community → Connections (around line 598), add the row `GET /v1/members/by-code?qrPayload=` | **Token.** none | `{ "member": Member, "connection": ConnectionState }` | `VALIDATION_FAILED` (malformed payload or own code), `NOT_FOUND` (unknown or reset code, or a block between the two), `UNAUTHORIZED` | `ConnectionRepository.lookUpCode(qrPayload)`.
+- [x] Add a short `MemberFound` example next to the `Connection` examples, using the existing `Member` example's fields (shortened) and `{ "type": "NOT_CONNECTED" }`.
+- [x] Extend the "two ways to connect" note: a scan looks the code up first, then `POST /v1/me/connections` connects at once. In the Blocking paragraph, add the lookup to the list of places a block hides a member (`NOT_FOUND`).
+- [x] Add a changelog entry at the top dated 2026-12-25.
+- [x] Check: the row, example and changelog entry are there; `grep -n "by-code" docs/api/contract.md` lists at least three lines.
+- [x] Commit: `docs(contract): look up a member code`
 
 ### Task 2: Database: code lookup
 **Serves:** R1
