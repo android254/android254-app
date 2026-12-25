@@ -1,16 +1,18 @@
 package ke.kotlinke.android254.feature.quickconnect.impl
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import ke.kotlinke.android254.core.navigation.LocalNavigator
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.TopBar
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.feature.quickconnect.api.QuickConnectSource
+import ke.kotlinke.android254.feature.quickconnect.impl.scan.ScanRoute
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-@Suppress("UnusedParameter")
 internal fun QuickConnectRoute(source: QuickConnectSource) {
     val navigator = LocalNavigator.current
     Android254Scaffold(
@@ -22,5 +24,7 @@ internal fun QuickConnectRoute(source: QuickConnectSource) {
                 navigationDescription = stringResource(Android254Strings.TopBarClose),
             )
         },
-    ) {}
+    ) { padding ->
+        ScanRoute(source = source, onShowMyCode = {}, modifier = Modifier.padding(padding))
+    }
 }
