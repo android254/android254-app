@@ -9,6 +9,7 @@
 - A shared scanner viewfinder (`ScannerViewfinder` in core/ui) frames the camera with white corner brackets and a hint, ready for Quick connect and the check-in scanner.
 - A Quick connect screen exists in navigation (`QuickConnectKey`, from People or Home) with its close button and title; nothing opens it yet (task 13).
 - Quick connect's Scan view is built: camera viewfinder with hint and note, camera-permission and guest messages, Find by name or handle, the Member found sheet and the first-connection celebration. A member code opens "Member found" with shared topics; other codes, your own code and network errors give a toast; connecting shows the first-connection celebration on your first connection, otherwise a "Connected" toast; analytics events are tracked.
+- The My code logic is in place (not on screen yet): your code with name, handle and location, share text, and reset with a confirmation step; a failed reset keeps the old code.
 - The app can look up a scanned code (`ConnectionRepository.lookUpCode`) and gets the member, with their topics and chapters filled from the offline cache, plus the connection state; nothing is stored. The demo fake answers the demo member's code (`kke254:member:kevin-kipkemboi`, see `core/testing/README.md`).
 
 ## Needs your decision
@@ -19,6 +20,8 @@
    Suggested: open them in Android Studio in light, dark and 200% before the PR (steps 4–5 under Test it yourself).
 3. If you tap Connect on someone you're already connected to by another route (the server answers "conflict"), the app shows the Connected toast but doesn't send `quick_connect_connected`, since no new connection was made. The spec doesn't say.
    Suggested: keep it; the event then counts only new connections.
+4. The share text "Connect with me on Android254: @<handle>" is written in English in the ViewModel, as the other share texts (profile, talk, session) are, so it isn't translatable.
+   Suggested: keep it in line with the others; move all share texts to strings together later.
 
 ## Deviations from spec
 
@@ -48,6 +51,7 @@ Full check: `./gradlew :androidApp:assembleStagingDebug` plus the Android tests 
 | Platform | `core/platform/src/androidHostTest/kotlin/permission/CameraPermissionTest.kt` | permanently-denied rule: refused + no rationale → true; never asked → false; rationale → false |
 | UI | `core/ui/src/commonMain/kotlin/components/ScannerViewfinder.kt` | compiles in `:core:ui:compileAndroidMain`; two previews (empty and placeholder camera) |
 | Scan UI | `feature/quickconnect/quickconnect-impl/src/commonMain/kotlin/scan/` | compiles in `:feature:quickconnect:quickconnect-impl:compileAndroidMain`; previews for each ScanContent state and sheet variant |
+| My code VM | `feature/quickconnect/quickconnect-impl/src/commonTest/kotlin/mycode/viewmodel/MyCodeViewModelTest.kt` | 7 tests: ready with/without location, error then Retry, share text + event, dialog open/cancel, reset success (new payload, toast, event), failed reset keeps payload |
 | Scan VM | `feature/quickconnect/quickconnect-impl/src/commonTest/kotlin/scan/viewmodel/ScanViewModelTest.kt` | 16 tests: member found + shared topics, already connected, non-member / unknown / own / network, ignored second scan, first connection vs toast, count failure, connect failure, dismiss, find by name, guest, view profile, events |
 | App wiring | `shared/src/commonTest/kotlin/AppModuleTest.kt` | Koin graph resolves with `quickConnectModule`; 24 entry installers; staging debug APK assembles |
 | Function | `backend/scripts/smoke.sh` | with `supabase functions serve`: by-code returns the member with `NOT_CONNECTED`; own, malformed, missing → 422; unknown → 404; no token or guest → 401; `GET /members/<uuid>` unchanged |
@@ -59,8 +63,8 @@ Full check: `./gradlew :androidApp:assembleStagingDebug` plus the Android tests 
 
 ## Current state
 
-- Done: tasks 1–10 (backend lookup; `lookUpCode` through network, data, fake; camera `openSettings()` + `permanentlyDenied`; `ScannerViewfinder`; feature/quickconnect modules; Scan VM and UI).
-- Next: task 11 (My code ViewModel). `QuickConnectRoute` passes `onShowMyCode = {}` until task 12.
+- Done: tasks 1–11 (backend lookup; `lookUpCode` through network, data, fake; camera `openSettings()` + `permanentlyDenied`; `ScannerViewfinder`; feature/quickconnect modules; Scan VM and UI; My code VM).
+- Next: task 12 (My code UI and `QuickConnectContent`). `QuickConnectRoute` passes `onShowMyCode = {}` until task 12.
 - Known issues: this worktree needs a git-ignored `local.properties` with `sdk.dir=~/Library/Android/sdk` (added; `ANDROID_HOME` is unset); iOS builds and tests deferred (Xcode uninstalled); `supabase test db` prints a WARNING from notifications_test.sql (intentional `always_fails` constraint), not a failure; agents can't render core/ui previews (no screenshot-test setup), so check Figma numerically via the REST API; `deno` isn't installed, so the smoke run is the only type check for functions.
 
 ## Changes by task
@@ -118,3 +122,8 @@ Full check: `./gradlew :androidApp:assembleStagingDebug` plus the Android tests 
 - Permission mapping: `permanentlyDenied` → OpenSettings, other not-granted → Ask. Toasts: Error (not a member, network), Info (own code), Celebrate + View (Connected). `OpenPeople` → `goBack()` then `selectTab(Community)`.
 - First Sonnet run hit its turn limit just before lint; a second Sonnet run checked it, found no gaps, and format, Check and lint passed.
 - Reviewer NOTE: preview-only `*SheetContent` composables duplicate the sheets' title and action wiring; could drift.
+
+### Task 11: My code ViewModel
+- `MyCodeUiState`/`MyCode`/`MyCodeEvent`/`MyCodeEffect`/`MyCodeToast`, `MyCodeViewModel` (`viewModelOf`), 7 tests.
+- Share text is a ViewModel constant, like the other share texts. `Error` when the code or `observeMe` fails; `Retry` → Loading and resubscribe. Reset copies the new payload on success (and `observeMyCode` re-emits); a second confirm while resetting is ignored; a failed reset tracks nothing.
+- Sonnet from the start (heavy task).
