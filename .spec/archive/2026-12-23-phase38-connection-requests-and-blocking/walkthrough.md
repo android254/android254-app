@@ -65,11 +65,13 @@ Full check: `./gradlew :core:network:testAndroidHostTest :core:data:testAndroidH
 
 ## Current state
 
-- All 21 tasks done and committed on `feat/connection-requests` (not pushed since the plan). Full check passed: Android tests for network, data, testing, ui and people-impl, lint, pgTAP 474, smoke 319.
-- Next: the maintainer looks at the 11 points in "Needs your decision" (decision 4, clearing requests on sign-out, is a real bug worth a small fix), checks the previews, then `/donatello:phase-review`. The device check runs after the PR's staging deploy.
-- PR: one PR closing #268 and #269, stacked on phase 37's branch per the Track 3 plan; needs device screenshots in light and dark.
-- Follow-ups after Task 21 committed: sign-out clear (`ViewerDataCleaner` → `ConnectionRequestRepositoryImpl.clearHeldRequests`, generation counter drops in-flight fetches) and migration `20261223180000_panel_invite_blocks.sql` (pgTAP 490). Design decisions handed to Designer Desi.
-- Known issues: this worktree has no `local.properties`; run Gradle with `ANDROID_HOME=$HOME/Library/Android/sdk`. `psql` isn't on PATH; run SQL through the Supabase db Docker container. iOS builds and tests deferred (Xcode uninstalled). Never boot an emulator or use adb without asking. `deno` isn't on PATH, so `deno fmt` isn't run. Send a JSON body (`{}` for no note) to `POST /me/connection-requests/{id}`.
+- Closed 2026-12-25. All 21 tasks shipped on `feat/connection-requests` in PR #273 (closes #268 and #269), stacked on phase 37's branch.
+- Shipped: connection requests (note, withdraw, accept, ignore, Undo, banner and Connection requests screen, suggestion Requested), Report and Block on request cards, and the backend for requests, blocks and reports. The instant connect-by-ID endpoint is gone.
+- Follow-up fixes: requests clear on sign-out (including a fetch in flight), and blocks cover talk-panel invites.
+- Aligned with the designer's updated Figma; profiles have a ⋮ menu whose items do nothing yet.
+- Checks: Android tests for network, data, testing, ui and people-impl, lint, pgTAP 490, smoke 319. No `/donatello:phase-review` was run.
+- Open: PR #273 not merged; device check and light and dark screenshots wait for the staging deploy; iOS deferred (Xcode uninstalled); previews not looked at.
+- Follow-up issues: #271 (Sent requests list), #272 (Blocked members screen). Nothing carried over.
 
 ## Changes by task
 
