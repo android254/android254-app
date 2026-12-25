@@ -145,6 +145,7 @@ class ConnectionRequestRepositoryImplTest : RobolectricTests() {
                     connectionsApi = connectionsApi,
                     connectionDao = database.connectionDao(),
                     memberDao = database.memberDao(),
+                    chapterTopicDao = database.chapterTopicDao(),
                     remoteKeyDao = database.remoteKeyDao(),
                     transactionRunner = DirectTransactionRunner,
                 )

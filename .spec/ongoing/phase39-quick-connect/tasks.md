@@ -71,13 +71,13 @@ Read `backend/README.md` → "Making a change" first.
 **Files:** core/data/src/commonMain/kotlin/community/OfflineFirstConnectionRepository.kt (edit), core/data/src/commonMain/kotlin/community/ConnectionMappers.kt (edit), core/data/src/commonTest/kotlin/support/FakeConnectionsApi.kt (edit), core/data/src/commonTest/kotlin/community/OfflineFirstConnectionRepositoryTest.kt (edit), core/testing/src/commonMain/kotlin/fakes/FakeConnectionRepository.kt (edit), core/testing/src/commonTest/kotlin/fakes/FakeConnectionRepositoryTest.kt (edit), core/data/README.md (edit), core/testing/README.md (edit)
 **Pattern:** `connectByCode` in core/data/src/commonMain/kotlin/community/OfflineFirstConnectionRepository.kt
 
-- [ ] `OfflineFirstConnectionRepository.lookUpCode`: calls the API, maps with a new `MemberFoundDto.toDomain()` in `ConnectionMappers.kt` (reuse the existing member and state mappers), maps errors as `connectByCode` does, writes nothing to Room.
-- [ ] `FakeConnectionsApi`: a settable `lookUpCode` result.
-- [ ] Data tests: success returns the member and state; 404 → `NotFound`; 422 → `Validation`; a network failure → `Network`; nothing is cached afterwards.
-- [ ] `FakeConnectionRepository.lookUpCode`: guest → `Unauthorized`; malformed → `Validation`; own code → `Validation`; a code in `memberCodes` → that member with `Connected` if connected, else `requestStates[id]` or `NotConnected`; unknown → `NotFound`; honours `conditions`. Tests for each. Document the demo member's code (from `Fixtures.memberCodes`) in `core/testing/README.md` so it can be printed for a device check.
-- [ ] Add the function to `core/data/README.md`.
-- [ ] Check: `./gradlew :core:data:testAndroidHostTest :core:testing:testAndroidHostTest`.
-- [ ] Commit: `feat(data): look up a member code`
+- [x] `OfflineFirstConnectionRepository.lookUpCode`: calls the API, maps with a new `MemberFoundDto.toDomain()` in `ConnectionMappers.kt` (reuse the existing member and state mappers), maps errors as `connectByCode` does, writes nothing to Room.
+- [x] `FakeConnectionsApi`: a settable `lookUpCode` result.
+- [x] Data tests: success returns the member and state; 404 → `NotFound`; 422 → `Validation`; a network failure → `Network`; nothing is cached afterwards.
+- [x] `FakeConnectionRepository.lookUpCode`: guest → `Unauthorized`; malformed → `Validation`; own code → `Validation`; a code in `memberCodes` → that member with `Connected` if connected, else `requestStates[id]` or `NotConnected`; unknown → `NotFound`; honours `conditions`. Tests for each. Document the demo member's code (from `Fixtures.memberCodes`) in `core/testing/README.md` so it can be printed for a device check.
+- [x] Add the function to `core/data/README.md`.
+- [x] Check: `./gradlew :core:data:testAndroidHostTest :core:testing:testAndroidHostTest`.
+- [x] Commit: `feat(data): look up a member code`
 
 ### Task 6: core/platform: camera openSettings
 **Serves:** R4, R11

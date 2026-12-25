@@ -5,7 +5,7 @@
 - The API contract now describes looking a member up by their QR code (`GET /v1/members/by-code`) before connecting, and says a block hides a member from that lookup too.
 - The database can look a member up by their code without connecting: unknown, reset and blocked codes all read as "not found", and your own code is refused.
 - The members API answers `GET /members/by-code` with the member and your connection state with them, without connecting.
-- The app can ask the API to look up a scanned code (`ConnectionRepository.lookUpCode`); the repository and fake are stubs until task 5.
+- The app can look up a scanned code (`ConnectionRepository.lookUpCode`) and gets the member, with their topics and chapters filled from the offline cache, plus the connection state; nothing is stored. The demo fake answers the demo member's code (`kke254:member:kevin-kipkemboi`, see `core/testing/README.md`).
 
 ## Needs your decision
 
@@ -28,6 +28,8 @@ Full check: `./gradlew :androidApp:assembleStagingDebug` plus the Android tests 
 |---|---|---|
 | Contract | `docs/api/contract.md` | `grep -n "by-code"` lists the row, example and changelog lines |
 | Network | `core/network/src/commonTest/kotlin/community/ConnectionsApiContractTest.kt` | `MemberFound` decodes; `GET members/by-code?qrPayload=`; 404 → `NotFound`, 422 → `Validation` |
+| Data | `core/data/src/commonTest/kotlin/community/OfflineFirstConnectionRepositoryTest.kt` | lookUpCode success, cached topics resolved, 404/422/network mapping, nothing stored |
+| Fake | `core/testing/src/commonTest/kotlin/fakes/FakeConnectionRepositoryTest.kt` | guest, malformed, own, known (connected / requested / not), unknown code, conditions |
 | Function | `backend/scripts/smoke.sh` | with `supabase functions serve`: by-code returns the member with `NOT_CONNECTED`; own, malformed, missing → 422; unknown → 404; no token or guest → 401; `GET /members/<uuid>` unchanged |
 | Database | `backend/supabase/tests/connection_code_lookup_test.sql` | `supabase db reset && supabase test db`: valid, malformed, own, unknown, reset and blocked codes; guest can't execute; nothing written |
 
@@ -37,8 +39,8 @@ Full check: `./gradlew :androidApp:assembleStagingDebug` plus the Android tests 
 
 ## Current state
 
-- Done: tasks 1–4 (contract, `look_up_member_code`, `GET /members/by-code`, domain + network `lookUpCode`).
-- Next: task 5 (data and fakes `lookUpCode`, replacing the two stubs).
+- Done: tasks 1–5 (backend lookup end to end; `lookUpCode` through network, data and the fake).
+- Next: task 6 (`CameraPermissionState.openSettings()` and `permanentlyDenied`).
 - Known issues: this worktree needs a git-ignored `local.properties` with `sdk.dir=~/Library/Android/sdk` (added; `ANDROID_HOME` is unset); iOS builds and tests deferred (Xcode uninstalled); `supabase test db` prints a WARNING from notifications_test.sql (intentional `always_fails` constraint), not a failure; `deno` isn't installed, so the smoke run is the only type check for functions.
 
 ## Changes by task
@@ -62,3 +64,9 @@ Full check: `./gradlew :androidApp:assembleStagingDebug` plus the Android tests 
 - Contract test decodes a full `MEMBER_FOUND_JSON` fixture (`CommunityFixtures.kt`), since the contract's shortened example doesn't decode into `MemberDto`.
 - Stubs returning `Failure(DomainError.Unknown(null))` in `OfflineFirstConnectionRepository` and `FakeConnectionRepository` (the only two implementations).
 - First run blocked: no SDK location in this worktree; added `local.properties` and re-ran with a fresh implementer, which also repaired two misplaced KDoc blocks.
+
+### Task 5: Data and fakes: lookUpCode
+- `OfflineFirstConnectionRepository.lookUpCode` + `MemberFoundDto.toDomain(chapters, topics)`; the repository now takes `ChapterTopicDao` to fill the member's topics and chapters from the cache (no Koin change needed). Writes nothing.
+- `FakeConnectionsApi` settable result; 6 data tests; `FakeConnectionRepository.lookUpCode` with 8 tests (Validation errors pulled into `malformedCode()`/`ownCode()` for detekt). READMEs for data and testing (demo code `kke254:member:kevin-kipkemboi`).
+- Review round 1 found the looked-up member had no topic items (shared topics would always be empty) and new KDoc in existing files; fixed in one round (Sonnet, as planned for this heavy task).
+- A member whose topics aren't cached still gets the right count but no items.

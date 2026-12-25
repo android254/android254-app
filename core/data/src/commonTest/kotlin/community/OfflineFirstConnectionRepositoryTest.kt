@@ -16,10 +16,12 @@ import ke.kotlinke.android254.core.domain.result.DomainException
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.local.community.ConnectionEntity
 import ke.kotlinke.android254.core.local.database.Android254Database
+import ke.kotlinke.android254.core.local.people.TopicEntity
 import ke.kotlinke.android254.core.network.common.PageDto
 import ke.kotlinke.android254.core.network.community.ConnectionCodeDto
 import ke.kotlinke.android254.core.network.community.ConnectionDto
 import ke.kotlinke.android254.core.network.community.ConnectionStateDto
+import ke.kotlinke.android254.core.network.community.MemberFoundDto
 import ke.kotlinke.android254.core.network.community.NetworkDto
 import ke.kotlinke.android254.core.network.community.NetworkLinkDto
 import ke.kotlinke.android254.core.network.community.NetworkMemberDto
@@ -47,6 +49,7 @@ class OfflineFirstConnectionRepositoryTest : RobolectricTests() {
             connectionsApi = connectionsApi,
             connectionDao = database.connectionDao(),
             memberDao = database.memberDao(),
+            chapterTopicDao = database.chapterTopicDao(),
             remoteKeyDao = database.remoteKeyDao(),
             transactionRunner = DirectTransactionRunner,
         )
@@ -140,6 +143,84 @@ class OfflineFirstConnectionRepositoryTest : RobolectricTests() {
             val result = repository.observeConnectionState(MemberId("mem_missing")).first()
 
             assertEquals(DomainResult.Failure(DomainError.NotFound), result)
+        }
+
+    @Test
+    fun lookUpCodeReturnsTheMemberAndTheState() =
+        runTest {
+            val since = Instant.parse("2026-03-03T00:00:00Z")
+            connectionsApi.lookUpCodeReplies.enqueue(
+                NetworkResult.Success(MemberFoundDto(memberDto("mem_ada", "Ada"), ConnectionStateDto.Connected(since))),
+            )
+
+            val result = repository.lookUpCode("A254:mem_ada:code_1")
+
+            val found = (result as DomainResult.Success).value
+            assertEquals("mem_ada", found.member.id.value)
+            assertEquals("Ada", found.member.displayName)
+            assertEquals(ConnectionState.Connected(since), found.connection)
+        }
+
+    @Test
+    fun lookUpCodeNotFoundReturnsNotFound() =
+        runTest {
+            connectionsApi.lookUpCodeReplies.enqueue(NetworkResult.Failure(NetworkError.NotFound))
+
+            assertEquals(DomainResult.Failure(DomainError.NotFound), repository.lookUpCode("A254:mem_x:code_0"))
+        }
+
+    @Test
+    fun lookUpCodeValidationReturnsValidation() =
+        runTest {
+            connectionsApi.lookUpCodeReplies.enqueue(NetworkResult.Failure(NetworkError.Validation("qrPayload", "Bad code")))
+
+            assertEquals(
+                DomainResult.Failure(DomainError.Validation("qrPayload", "Bad code")),
+                repository.lookUpCode("nonsense"),
+            )
+        }
+
+    @Test
+    fun lookUpCodeNetworkFailureReturnsNetwork() =
+        runTest {
+            connectionsApi.lookUpCodeReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            assertEquals(DomainResult.Failure(DomainError.Network), repository.lookUpCode("A254:mem_ada:code_1"))
+        }
+
+    @Test
+    fun lookUpCodeResolvesTheCachedTopics() =
+        runTest {
+            database.chapterTopicDao().replaceTopics(listOf(TopicEntity(id = "top_kotlin", name = "Kotlin")))
+            connectionsApi.lookUpCodeReplies.enqueue(
+                NetworkResult.Success(
+                    MemberFoundDto(
+                        memberDto("mem_ada", "Ada").copy(topicIds = listOf("top_kotlin")),
+                        ConnectionStateDto.NotConnected,
+                    ),
+                ),
+            )
+
+            val found = (repository.lookUpCode("A254:mem_ada:code_1") as DomainResult.Success).value
+
+            assertEquals(
+                listOf("Kotlin"),
+                found.member.topics.items
+                    .map { it.name },
+            )
+        }
+
+    @Test
+    fun lookUpCodeStoresNothing() =
+        runTest {
+            connectionsApi.lookUpCodeReplies.enqueue(
+                NetworkResult.Success(MemberFoundDto(memberDto("mem_ada", "Ada"), ConnectionStateDto.NotConnected)),
+            )
+
+            repository.lookUpCode("A254:mem_ada:code_1")
+
+            assertEquals(emptyList(), listedMemberIds())
+            assertEquals(null, database.memberDao().observeMember("mem_ada").first())
         }
 
     @Test

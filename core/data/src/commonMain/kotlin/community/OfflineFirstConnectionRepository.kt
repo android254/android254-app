@@ -30,6 +30,7 @@ import ke.kotlinke.android254.core.local.database.DatabaseTransactionRunner
 import ke.kotlinke.android254.core.local.events.MemberSummaryEntity
 import ke.kotlinke.android254.core.local.events.MemberSummaryTag
 import ke.kotlinke.android254.core.local.paging.RemoteKeyDao
+import ke.kotlinke.android254.core.local.people.ChapterTopicDao
 import ke.kotlinke.android254.core.local.people.MemberDao
 import ke.kotlinke.android254.core.local.people.MemberEntity
 import ke.kotlinke.android254.core.local.people.MemberTagEntity
@@ -68,6 +69,7 @@ class OfflineFirstConnectionRepository(
     private val connectionsApi: ConnectionsApi,
     private val connectionDao: ConnectionDao,
     private val memberDao: MemberDao,
+    private val chapterTopicDao: ChapterTopicDao,
     private val remoteKeyDao: RemoteKeyDao,
     private val transactionRunner: DatabaseTransactionRunner,
 ) : ConnectionRepository {
@@ -107,7 +109,14 @@ class OfflineFirstConnectionRepository(
             }
         }.distinctUntilChanged()
 
-    override suspend fun lookUpCode(qrPayload: String): DomainResult<MemberFoundDomain> = DomainResult.Failure(DomainError.Unknown(null))
+    override suspend fun lookUpCode(qrPayload: String): DomainResult<MemberFoundDomain> =
+        connectionsApi.lookUpCode(qrPayload).toDomainResult { found ->
+            val member = found.member
+            val chapterIds = member.followedChapterIds + listOfNotNull(member.homeChapterId)
+            val chapters = chapterTopicDao.chaptersByIds(chapterIds).associateBy { it.id }
+            val topics = chapterTopicDao.topicsByIds(member.topicIds).associateBy { it.id }
+            found.toDomain(chapters = chapters, topics = topics)
+        }
 
     /**
      * Sends the connect under the Persistent rules, with one idempotency key for every attempt. On success the member and
