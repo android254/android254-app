@@ -179,12 +179,12 @@ Read `core/ui/README.md` and `core/platform/README.md` first. Figma: `136:2236`,
 **Files:** feature/people/people-impl/src/commonMain/kotlin/network/DeveloperNetworkContent.kt (edit), feature/people/people-impl/src/commonMain/kotlin/network/DeveloperNetworkUiState.kt (edit), feature/people/people-impl/src/commonMain/kotlin/network/DeveloperNetworkViewModel.kt (edit), feature/people/people-impl/src/commonMain/kotlin/network/DeveloperNetworkRoute.kt (edit), feature/people/people-impl/src/commonTest/kotlin/network/DeveloperNetworkViewModelTest.kt (edit), feature/people/people-impl/build.gradle.kts (edit), feature/home/home-impl/src/commonMain/kotlin/home/viewmodel/HomeUiState.kt (edit), feature/home/home-impl/src/commonMain/kotlin/home/viewmodel/HomeViewModel.kt (edit), feature/home/home-impl/src/commonTest/kotlin/home/viewmodel/HomeViewModelTest.kt (edit), feature/home/home-impl/build.gradle.kts (edit)
 **Pattern:** the `OpenConnectionRequests` effect in DeveloperNetworkViewModel and DeveloperNetworkRoute
 
-- [ ] People: put the search field and a scan `IconButton` (QR scanner icon, content description "Quick connect") in a `Row`, the field taking the remaining width. New `DeveloperNetworkEvent.QuickConnectTapped`: a guest gets `SignInToConnect`, a member gets `DeveloperNetworkEffect.OpenQuickConnect`, which the route pushes as `QuickConnectKey(QuickConnectSource.People)`. Add `quickconnect-api` to people-impl.
-- [ ] Home: `HomeEvent.QuickConnectClicked` sends `HomeEffect.Navigate(QuickConnectKey(QuickConnectSource.Home))` (or the existing push effect `HomeRoute` handles) instead of opening the Community tab. Add `quickconnect-api` to home-impl.
-- [ ] Tests: `DeveloperNetworkViewModelTest` asserts `OpenQuickConnect` for a member and `SignInToConnect` for a guest; `HomeViewModelTest` asserts the Quick connect key effect.
-- [ ] Update the People previews so the scan button shows.
-- [ ] Check: `./gradlew :feature:people:people-impl:testAndroidHostTest :feature:home:home-impl:testAndroidHostTest`.
-- [ ] Commit: `feat(people): open quick connect from people and home`
+- [x] People: put the search field and a scan `IconButton` (QR scanner icon, content description "Quick connect") in a `Row`, the field taking the remaining width. New `DeveloperNetworkEvent.QuickConnectTapped`: a guest gets `SignInToConnect`, a member gets `DeveloperNetworkEffect.OpenQuickConnect`, which the route pushes as `QuickConnectKey(QuickConnectSource.People)`. Add `quickconnect-api` to people-impl.
+- [x] Home: `HomeEvent.QuickConnectClicked` sends `HomeEffect.Navigate(QuickConnectKey(QuickConnectSource.Home))` (or the existing push effect `HomeRoute` handles) instead of opening the Community tab. Add `quickconnect-api` to home-impl.
+- [x] Tests: `DeveloperNetworkViewModelTest` asserts `OpenQuickConnect` for a member and `SignInToConnect` for a guest; `HomeViewModelTest` asserts the Quick connect key effect.
+- [x] Update the People previews so the scan button shows.
+- [x] Check: `./gradlew :feature:people:people-impl:testAndroidHostTest :feature:home:home-impl:testAndroidHostTest`.
+- [x] Commit: `feat(people): open quick connect from people and home`
 
 ### Task 14: Phase checks
 **Serves:** NF1, NF2, NF4, R11

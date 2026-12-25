@@ -331,6 +331,26 @@ class DeveloperNetworkViewModelTest {
         }
 
     @Test
+    fun `a member tapping quick connect opens it`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.onEvent(DeveloperNetworkEvent.QuickConnectTapped)
+
+            assertEquals(DeveloperNetworkEffect.OpenQuickConnect, viewModel.effects.flow.first())
+        }
+
+    @Test
+    fun `a guest tapping quick connect is asked to sign in`() =
+        runTest {
+            val viewModel = viewModel(session = FakeSession(AuthDomain.Guest))
+
+            viewModel.onEvent(DeveloperNetworkEvent.QuickConnectTapped)
+
+            assertEquals(DeveloperNetworkEffect.SignInToConnect, viewModel.effects.flow.first())
+        }
+
+    @Test
     fun `a guest connecting is asked to sign in and no sheet opens`() =
         runTest {
             val viewModel = viewModel(session = FakeSession(AuthDomain.Guest))

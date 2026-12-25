@@ -9,6 +9,7 @@ kotlin {
             implementation(project(":feature:community:community-api"))
             implementation(project(":feature:talks:talks-api"))
             implementation(project(":feature:events:events-api"))
+            implementation(project(":feature:quickconnect:quickconnect-api"))
             implementation(libs.kotlinx.datetime)
         }
     }
