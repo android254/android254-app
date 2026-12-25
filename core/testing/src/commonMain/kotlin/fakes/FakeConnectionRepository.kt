@@ -7,6 +7,7 @@ import ke.kotlinke.android254.core.domain.community.ConnectionState
 import ke.kotlinke.android254.core.domain.community.Network
 import ke.kotlinke.android254.core.domain.community.NetworkLink
 import ke.kotlinke.android254.core.domain.community.NetworkMember
+import ke.kotlinke.android254.core.domain.community.models.MemberFoundDomain
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.people.sharedTopics
@@ -113,6 +114,8 @@ class FakeConnectionRepository(
                     }
                 },
         )
+
+    override suspend fun lookUpCode(qrPayload: String): DomainResult<MemberFoundDomain> = DomainResult.Failure(DomainError.Unknown(null))
 
     override suspend fun connectByCode(qrPayload: String): DomainResult<Connection> = conditions.call { connectIfAllowed(qrPayload) }
 

@@ -17,6 +17,7 @@ import ke.kotlinke.android254.core.data.write.write
 import ke.kotlinke.android254.core.domain.community.Connection
 import ke.kotlinke.android254.core.domain.community.ConnectionState
 import ke.kotlinke.android254.core.domain.community.Network
+import ke.kotlinke.android254.core.domain.community.models.MemberFoundDomain
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.repository.ConnectionRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
@@ -105,6 +106,8 @@ class OfflineFirstConnectionRepository(
                 fetchConnectionState(memberId.value)
             }
         }.distinctUntilChanged()
+
+    override suspend fun lookUpCode(qrPayload: String): DomainResult<MemberFoundDomain> = DomainResult.Failure(DomainError.Unknown(null))
 
     /**
      * Sends the connect under the Persistent rules, with one idempotency key for every attempt. On success the member and

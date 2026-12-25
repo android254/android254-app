@@ -58,13 +58,13 @@ Read `backend/README.md` → "Making a change" first.
 **Files:** core/domain/src/commonMain/kotlin/community/models/MemberFoundDomain.kt (new), core/domain/src/commonMain/kotlin/repository/ConnectionRepository.kt (edit), core/network/src/commonMain/kotlin/community/ConnectionDtos.kt (edit), core/network/src/commonMain/kotlin/community/ConnectionsApi.kt (edit), core/network/src/commonTest/kotlin/community/ConnectionsApiContractTest.kt (edit), core/network/README.md (edit)
 **Pattern:** `getConnection` in core/network/src/commonMain/kotlin/community/ConnectionsApi.kt
 
-- [ ] `data class MemberFoundDomain(val member: Member, val connection: ConnectionState)` in package `…core.domain.community.models`.
-- [ ] `suspend fun lookUpCode(qrPayload: String): DomainResult<MemberFoundDomain>` on `ConnectionRepository`, with a KDoc in the style of `connectByCode` (Returns: `Success`; `Failure` with `NotFound`, `Validation`, `Unauthorized` or `Network`; Guest: `Unauthorized`; online-only).
-- [ ] `@Serializable data class MemberFoundDto(val member: MemberDto, val connection: ConnectionStateDto)` and `suspend fun lookUpCode(qrPayload: String): NetworkResult<MemberFoundDto>` on `ConnectionsApi`, `GET members/by-code` with the `qrPayload` query parameter.
-- [ ] Contract test: decode the contract's `MemberFound` example; assert the request path and query, and that a 404 and a 422 map to the same `NetworkResult` failures as `connect`.
-- [ ] Add a stub `lookUpCode` returning `Failure(DomainError.Unknown)` to every other `ConnectionRepository` implementation so the build stays green (Task 5 replaces them). Add the method to `core/network/README.md`.
-- [ ] Check: `./gradlew :core:network:testAndroidHostTest :core:domain:testAndroidHostTest :core:data:compileAndroidMain :core:testing:compileAndroidMain` (quiet, grep for `e:` and `FAILED`).
-- [ ] Commit: `feat(network): look up a member code`
+- [x] `data class MemberFoundDomain(val member: Member, val connection: ConnectionState)` in package `…core.domain.community.models`.
+- [x] `suspend fun lookUpCode(qrPayload: String): DomainResult<MemberFoundDomain>` on `ConnectionRepository`, with a KDoc in the style of `connectByCode` (Returns: `Success`; `Failure` with `NotFound`, `Validation`, `Unauthorized` or `Network`; Guest: `Unauthorized`; online-only).
+- [x] `@Serializable data class MemberFoundDto(val member: MemberDto, val connection: ConnectionStateDto)` and `suspend fun lookUpCode(qrPayload: String): NetworkResult<MemberFoundDto>` on `ConnectionsApi`, `GET members/by-code` with the `qrPayload` query parameter.
+- [x] Contract test: decode the contract's `MemberFound` example; assert the request path and query, and that a 404 and a 422 map to the same `NetworkResult` failures as `connect`.
+- [x] Add a stub `lookUpCode` returning `Failure(DomainError.Unknown)` to every other `ConnectionRepository` implementation so the build stays green (Task 5 replaces them). Add the method to `core/network/README.md`.
+- [x] Check: `./gradlew :core:network:testAndroidHostTest :core:domain:testAndroidHostTest :core:data:compileAndroidMain :core:testing:compileAndroidMain` (quiet, grep for `e:` and `FAILED`).
+- [x] Commit: `feat(network): look up a member code`
 
 ### Task 5: Data and fakes: lookUpCode
 **Serves:** R2

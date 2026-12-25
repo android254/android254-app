@@ -5,10 +5,12 @@
 - The API contract now describes looking a member up by their QR code (`GET /v1/members/by-code`) before connecting, and says a block hides a member from that lookup too.
 - The database can look a member up by their code without connecting: unknown, reset and blocked codes all read as "not found", and your own code is refused.
 - The members API answers `GET /members/by-code` with the member and your connection state with them, without connecting.
+- The app can ask the API to look up a scanned code (`ConnectionRepository.lookUpCode`); the repository and fake are stubs until task 5.
 
 ## Needs your decision
 
-Nothing open.
+1. The contract's `MemberFound` example shortens the member (no `bio`, `links`, …), as the other examples do, so it doesn't decode as a full `Member`; the app's contract test uses a complete fixture instead.
+   Suggested: leave it shortened, in line with the other examples.
 
 ## Deviations from spec
 
@@ -25,6 +27,7 @@ Full check: `./gradlew :androidApp:assembleStagingDebug` plus the Android tests 
 | Area | Where | What it covers |
 |---|---|---|
 | Contract | `docs/api/contract.md` | `grep -n "by-code"` lists the row, example and changelog lines |
+| Network | `core/network/src/commonTest/kotlin/community/ConnectionsApiContractTest.kt` | `MemberFound` decodes; `GET members/by-code?qrPayload=`; 404 → `NotFound`, 422 → `Validation` |
 | Function | `backend/scripts/smoke.sh` | with `supabase functions serve`: by-code returns the member with `NOT_CONNECTED`; own, malformed, missing → 422; unknown → 404; no token or guest → 401; `GET /members/<uuid>` unchanged |
 | Database | `backend/supabase/tests/connection_code_lookup_test.sql` | `supabase db reset && supabase test db`: valid, malformed, own, unknown, reset and blocked codes; guest can't execute; nothing written |
 
@@ -34,9 +37,9 @@ Full check: `./gradlew :androidApp:assembleStagingDebug` plus the Android tests 
 
 ## Current state
 
-- Done: tasks 1–3 (contract, `look_up_member_code`, `GET /members/by-code`).
-- Next: task 4 (domain and network `lookUpCode`).
-- Known issues: iOS builds and tests deferred (Xcode uninstalled); `supabase test db` prints a WARNING from notifications_test.sql (intentional `always_fails` constraint), not a failure; `deno` isn't installed, so the smoke run is the only type check for functions.
+- Done: tasks 1–4 (contract, `look_up_member_code`, `GET /members/by-code`, domain + network `lookUpCode`).
+- Next: task 5 (data and fakes `lookUpCode`, replacing the two stubs).
+- Known issues: this worktree needs a git-ignored `local.properties` with `sdk.dir=~/Library/Android/sdk` (added; `ANDROID_HOME` is unset); iOS builds and tests deferred (Xcode uninstalled); `supabase test db` prints a WARNING from notifications_test.sql (intentional `always_fails` constraint), not a failure; `deno` isn't installed, so the smoke run is the only type check for functions.
 
 ## Changes by task
 
@@ -53,3 +56,9 @@ Full check: `./gradlew :androidApp:assembleStagingDebug` plus the Android tests 
 - `members/index.ts`: `GET /members/by-code` before `/members/:memberId`; missing `qrPayload` → `VALIDATION_FAILED`, other errors via `failOnConnection`.
 - `loadConnectionState` (and `loadConnectionRequest`) moved from `me/index.ts` to `_shared/connections.ts`, used by both routes. `smoke.sh`: 8 new by-code cases.
 - Reviewer NOTE: `connections.ts` ↔ `people.ts` now import each other; safe (both used only inside function bodies). To remove the cycle later, move `isMemberId` to a leaf module such as `http.ts`.
+
+### Task 4: Domain and network: lookUpCode
+- `MemberFoundDomain`, `ConnectionRepository.lookUpCode` (with KDoc), `MemberFoundDto` and `ConnectionsApi.lookUpCode` (`GET members/by-code`), contract tests, `core/network/README.md`.
+- Contract test decodes a full `MEMBER_FOUND_JSON` fixture (`CommunityFixtures.kt`), since the contract's shortened example doesn't decode into `MemberDto`.
+- Stubs returning `Failure(DomainError.Unknown(null))` in `OfflineFirstConnectionRepository` and `FakeConnectionRepository` (the only two implementations).
+- First run blocked: no SDK location in this worktree; added `local.properties` and re-ran with a fresh implementer, which also repaired two misplaced KDoc blocks.

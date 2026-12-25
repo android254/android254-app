@@ -4,6 +4,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
+import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import ke.kotlinke.android254.core.network.common.PageDto
@@ -34,6 +35,13 @@ interface ConnectionsApi {
      * @param memberId the member to check.
      */
     suspend fun getConnection(memberId: String): NetworkResult<ConnectionStateDto>
+
+    /**
+     * `GET /v1/members/by-code?qrPayload=`: the member a connection code belongs to, without connecting.
+     *
+     * @param qrPayload the payload read from the other member's connection code.
+     */
+    suspend fun lookUpCode(qrPayload: String): NetworkResult<MemberFoundDto>
 
     /**
      * `POST /v1/me/connections`: connects the signed-in member to the owner of a connection code.
@@ -88,6 +96,16 @@ internal class KtorConnectionsApi(
         safeRequest(
             block = { client.get(connectionPath(memberId)) },
             decode = { response -> response.body<ConnectionStateDto>() },
+        )
+
+    override suspend fun lookUpCode(qrPayload: String): NetworkResult<MemberFoundDto> =
+        safeRequest(
+            block = {
+                client.get("members/by-code") {
+                    parameter("qrPayload", qrPayload)
+                }
+            },
+            decode = { response -> response.body<MemberFoundDto>() },
         )
 
     override suspend fun connect(
