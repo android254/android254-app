@@ -8,6 +8,7 @@
 - The shared camera permission can now tell "ask again" from "open settings", opens the app's settings page on Android, and refreshes when you come back.
 - A shared scanner viewfinder (`ScannerViewfinder` in core/ui) frames the camera with white corner brackets and a hint, ready for Quick connect and the check-in scanner.
 - A Quick connect screen exists in navigation (`QuickConnectKey`, from People or Home) with its close button and title; nothing opens it yet (task 13).
+- The scan logic is in place (not on screen yet): a member code opens "Member found" with shared topics; other codes, your own code and network errors give a toast; connecting shows the first-connection celebration on your first connection, otherwise a "Connected" toast; analytics events are tracked.
 - The app can look up a scanned code (`ConnectionRepository.lookUpCode`) and gets the member, with their topics and chapters filled from the offline cache, plus the connection state; nothing is stored. The demo fake answers the demo member's code (`kke254:member:kevin-kipkemboi`, see `core/testing/README.md`).
 
 ## Needs your decision
@@ -16,6 +17,8 @@
    Suggested: leave it shortened, in line with the other examples.
 2. Nobody has looked at the `ScannerViewfinder` previews yet (agents can't render core/ui previews; sizes were checked against Figma `136:1976` numerically).
    Suggested: open them in Android Studio in light, dark and 200% before the PR (step 4 under Test it yourself).
+3. If you tap Connect on someone you're already connected to by another route (the server answers "conflict"), the app shows the Connected toast but doesn't send `quick_connect_connected`, since no new connection was made. The spec doesn't say.
+   Suggested: keep it; the event then counts only new connections.
 
 ## Deviations from spec
 
@@ -40,6 +43,7 @@ Full check: `./gradlew :androidApp:assembleStagingDebug` plus the Android tests 
 | Fake | `core/testing/src/commonTest/kotlin/fakes/FakeConnectionRepositoryTest.kt` | guest, malformed, own, known (connected / requested / not), unknown code, conditions |
 | Platform | `core/platform/src/androidHostTest/kotlin/permission/CameraPermissionTest.kt` | permanently-denied rule: refused + no rationale → true; never asked → false; rationale → false |
 | UI | `core/ui/src/commonMain/kotlin/components/ScannerViewfinder.kt` | compiles in `:core:ui:compileAndroidMain`; two previews (empty and placeholder camera) |
+| Scan VM | `feature/quickconnect/quickconnect-impl/src/commonTest/kotlin/scan/viewmodel/ScanViewModelTest.kt` | 16 tests: member found + shared topics, already connected, non-member / unknown / own / network, ignored second scan, first connection vs toast, count failure, connect failure, dismiss, find by name, guest, view profile, events |
 | App wiring | `shared/src/commonTest/kotlin/AppModuleTest.kt` | Koin graph resolves with `quickConnectModule`; 24 entry installers; staging debug APK assembles |
 | Function | `backend/scripts/smoke.sh` | with `supabase functions serve`: by-code returns the member with `NOT_CONNECTED`; own, malformed, missing → 422; unknown → 404; no token or guest → 401; `GET /members/<uuid>` unchanged |
 | Database | `backend/supabase/tests/connection_code_lookup_test.sql` | `supabase db reset && supabase test db`: valid, malformed, own, unknown, reset and blocked codes; guest can't execute; nothing written |
@@ -50,8 +54,8 @@ Full check: `./gradlew :androidApp:assembleStagingDebug` plus the Android tests 
 
 ## Current state
 
-- Done: tasks 1–8 (backend lookup; `lookUpCode` through network, data, fake; camera `openSettings()` + `permanentlyDenied`; `ScannerViewfinder`; feature/quickconnect modules).
-- Next: task 9 (Scan ViewModel, Sonnet). `QuickConnectRoute`'s `source` has a temporary `@Suppress("UnusedParameter")`; drop it once the source is used.
+- Done: tasks 1–9 (backend lookup; `lookUpCode` through network, data, fake; camera `openSettings()` + `permanentlyDenied`; `ScannerViewfinder`; feature/quickconnect modules; `ScanViewModel`).
+- Next: task 10 (Scan UI, Sonnet). `QuickConnectRoute`'s `source` has a temporary `@Suppress("UnusedParameter")`; drop it once the source is used.
 - Known issues: this worktree needs a git-ignored `local.properties` with `sdk.dir=~/Library/Android/sdk` (added; `ANDROID_HOME` is unset); iOS builds and tests deferred (Xcode uninstalled); `supabase test db` prints a WARNING from notifications_test.sql (intentional `always_fails` constraint), not a failure; agents can't render core/ui previews (no screenshot-test setup), so check Figma numerically via the REST API; `deno` isn't installed, so the smoke run is the only type check for functions.
 
 ## Changes by task
@@ -96,4 +100,10 @@ Full check: `./gradlew :androidApp:assembleStagingDebug` plus the Android tests 
 ### Task 8: feature/quickconnect module
 - New `quickconnect-api` (`QuickConnectKey(source)`, `QuickConnectSource { People, Home }`, registration) and `quickconnect-impl` (`quickConnectModule`, placeholder `QuickConnectRoute` with ×/title top bar); wired into settings, shared, `AppModule`, `AppKeys` ("QuickConnect"), `AppModuleTest` (23 → 24).
 - × calls `navigator.goBack()` (there's no `pop()`); title reuses `Android254Strings.HomeQuickConnect`.
+- Sonnet from the start (heavy task).
+
+### Task 9: Scan ViewModel
+- `ScanUiState`/`ScanEvent`/`ScanEffect`/`ScanToast`, `ScanViewModel` (registered with a `viewModel { params -> … }` lambda for `source`), 16 tests.
+- `quick_connect_connected` only on Success (`first` = network count 1), not on Conflict; `quick_connect_scanned` results member / not_member / own_code / error. `DismissSheet` ignored while connecting; `ConnectTapped` ignored when already connected; a failed connect also sends `NetworkError`.
+- Reviewer NOTE: Conflict, the own_code/error analytics results and the two ignore guards have no tests (not in the task's list).
 - Sonnet from the start (heavy task).
