@@ -110,12 +110,12 @@ Read `core/ui/README.md` first; check Figma `136:1976` (Camera frame inside Quic
 **Files:** feature/quickconnect/quickconnect-api/build.gradle.kts (new), feature/quickconnect/quickconnect-api/src/commonMain/kotlin/QuickConnectKeys.kt (new), feature/quickconnect/quickconnect-impl/build.gradle.kts (new), feature/quickconnect/quickconnect-impl/src/commonMain/kotlin/QuickConnectModule.kt (new), feature/quickconnect/quickconnect-impl/src/commonMain/kotlin/QuickConnectRoute.kt (new), settings.gradle.kts (edit), shared/build.gradle.kts (edit), shared/src/commonMain/kotlin/di/AppModule.kt (edit), shared/src/commonMain/kotlin/navigation/AppKeys.kt (edit), shared/src/commonTest/kotlin/AppModuleTest.kt (edit)
 **Pattern:** feature/notifications (both modules) and feature/people/people-api/src/commonMain/kotlin/PeopleKeys.kt
 
-- [ ] `@Serializable data class QuickConnectKey(val source: QuickConnectSource) : NavKey` with `enum class QuickConnectSource { People, Home }` (both `@Serializable`), and `quickConnectKeyRegistration` registering it, in package `…feature.quickconnect.api`.
-- [ ] `quickconnect-impl` depends on `quickconnect-api`, `people-api` and `community-api`. `quickConnectModule` registers `navigation<QuickConnectKey> { key -> QuickConnectRoute(key.source) }` and `navKeys("quickconnect", quickConnectKeyRegistration)`.
-- [ ] `QuickConnectRoute(source)` for now shows an `Android254Scaffold` with the top bar (× closes via `LocalNavigator.current.pop()` or the project's back call, title "Quick connect"). Tasks 10 and 12 fill it.
-- [ ] Wire both modules into `settings.gradle.kts` and `shared/build.gradle.kts`, include `quickConnectModule` in `AppModule.kt`, add a title in `AppKeys.kt`, and update the counts in `AppModuleTest`.
-- [ ] Check: `./gradlew :shared:testAndroidHostTest :androidApp:assembleStagingDebug` (quiet, grep for `e:` and `FAILED`).
-- [ ] Commit: `feat(quickconnect): add the feature module`
+- [x] `@Serializable data class QuickConnectKey(val source: QuickConnectSource) : NavKey` with `enum class QuickConnectSource { People, Home }` (both `@Serializable`), and `quickConnectKeyRegistration` registering it, in package `…feature.quickconnect.api`.
+- [x] `quickconnect-impl` depends on `quickconnect-api`, `people-api` and `community-api`. `quickConnectModule` registers `navigation<QuickConnectKey> { key -> QuickConnectRoute(key.source) }` and `navKeys("quickconnect", quickConnectKeyRegistration)`.
+- [x] `QuickConnectRoute(source)` for now shows an `Android254Scaffold` with the top bar (× closes via `LocalNavigator.current.pop()` or the project's back call, title "Quick connect"). Tasks 10 and 12 fill it.
+- [x] Wire both modules into `settings.gradle.kts` and `shared/build.gradle.kts`, include `quickConnectModule` in `AppModule.kt`, add a title in `AppKeys.kt`, and update the counts in `AppModuleTest`.
+- [x] Check: `./gradlew :shared:testAndroidHostTest :androidApp:assembleStagingDebug` (quiet, grep for `e:` and `FAILED`).
+- [x] Commit: `feat(quickconnect): add the feature module`
 
 ### Task 9: Scan ViewModel
 **Serves:** R5, R6, R7, R10
