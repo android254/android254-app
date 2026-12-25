@@ -47,11 +47,11 @@ Read `backend/README.md` → "Making a change" first.
 **Files:** backend/supabase/functions/members/index.ts (edit), backend/supabase/functions/_shared/connections.ts (edit), backend/scripts/smoke.sh (edit)
 **Pattern:** backend/supabase/functions/members/index.ts (the `GET /members/:memberId` handler)
 
-- [ ] Add `{ method: "GET", path: "/members/by-code", handler: lookUpMemberCode }` **before** `/members/:memberId`. It reads `qrPayload` from the query (missing → `VALIDATION_FAILED`), calls `look_up_member_code`, maps errors with `failOnConnection`, then loads the member the same way `GET /members/:memberId` does and the state the same way `GET /me/connections/:memberId` does (move that state lookup into `_shared/connections.ts` if it lives in `me/index.ts`, and use it from both).
-- [ ] Reply `200` with `{ member, connection }`.
-- [ ] Smoke cases: a seeded member's code returns that member with `NOT_CONNECTED`; own code → 422 `VALIDATION_FAILED`; `kke254:member:000000000000000000000000` → 404; `not-a-code` → 422; no token → 401; `GET /members/<uuid>` still works.
-- [ ] Check: `supabase functions serve` then `backend/scripts/smoke.sh` (all pass).
-- [ ] Commit: `feat(backend): by-code member lookup route`
+- [x] Add `{ method: "GET", path: "/members/by-code", handler: lookUpMemberCode }` **before** `/members/:memberId`. It reads `qrPayload` from the query (missing → `VALIDATION_FAILED`), calls `look_up_member_code`, maps errors with `failOnConnection`, then loads the member the same way `GET /members/:memberId` does and the state the same way `GET /me/connections/:memberId` does (move that state lookup into `_shared/connections.ts` if it lives in `me/index.ts`, and use it from both).
+- [x] Reply `200` with `{ member, connection }`.
+- [x] Smoke cases: a seeded member's code returns that member with `NOT_CONNECTED`; own code → 422 `VALIDATION_FAILED`; `kke254:member:000000000000000000000000` → 404; `not-a-code` → 422; no token → 401; `GET /members/<uuid>` still works.
+- [x] Check: `supabase functions serve` then `backend/scripts/smoke.sh` (all pass).
+- [x] Commit: `feat(backend): by-code member lookup route`
 
 ### Task 4: Domain and network: lookUpCode
 **Serves:** R2

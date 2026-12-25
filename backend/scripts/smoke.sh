@@ -563,6 +563,23 @@ expect "GET a connection state is the same from the other side" 200 '.type == "C
 
 call GET /me/connection-code "$CHIDI_TOKEN"
 CHIDI_CODE="$(jq -r '.qrPayload' <<<"$BODY")"
+call GET "/members/by-code?qrPayload=$CHIDI_CODE" "$TOKEN"
+expect "GET /members/by-code returns the member with NOT_CONNECTED" 200 \
+  ".member.id == \"$CHIDI_ID\" and .connection == {\"type\": \"NOT_CONNECTED\"}"
+call GET "/members/by-code?qrPayload=$NEW_CODE" "$TOKEN"
+expect "GET /members/by-code with your own code is rejected" 422 '.code == "VALIDATION_FAILED" and .field == "qrPayload"'
+call GET "/members/by-code?qrPayload=kke254:member:000000000000000000000000" "$TOKEN"
+expect "GET /members/by-code with an unknown code is not found" 404 '.code == "NOT_FOUND"'
+call GET "/members/by-code?qrPayload=not-a-code" "$TOKEN"
+expect "GET /members/by-code with a malformed code is rejected" 422 '.code == "VALIDATION_FAILED" and .field == "qrPayload"'
+call GET /members/by-code "$TOKEN"
+expect "GET /members/by-code without a code is rejected" 422 '.code == "VALIDATION_FAILED" and .field == "qrPayload"'
+call GET "/members/by-code?qrPayload=$CHIDI_CODE" ""
+expect "GET /members/by-code without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET "/members/by-code?qrPayload=$CHIDI_CODE" "$GUEST_TOKEN"
+expect "GET /members/by-code as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET "/members/$CHIDI_ID" "$TOKEN"
+expect "GET /members/{id} still works next to the by-code route" 200 ".id == \"$CHIDI_ID\""
 call POST /me/connections "$TOKEN" "{\"qrPayload\": \"$CHIDI_CODE\"}" "code-$SUFFIX"
 expect "POST /me/connections by code connects and returns the full member" 201 ".member.id == \"$CHIDI_ID\" and (.member.topicIds | length) == 2"
 FIRST_CODE_CONNECTION="$BODY"

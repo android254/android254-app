@@ -1,4 +1,4 @@
-import { failOnConnection, isMemberId } from "../_shared/connections.ts";
+import { failOnConnection, isMemberId, loadConnectionState } from "../_shared/connections.ts";
 import { invalid, json, notFound, readJson } from "../_shared/http.ts";
 import { nextCursor, readPage } from "../_shared/paging.ts";
 import { loadMember, loadMembers } from "../_shared/people.ts";
@@ -10,11 +10,27 @@ const maxLimit = 100;
 serveEndpoints("members", [
   { method: "GET", path: "/members", handler: searchMembers },
   { method: "GET", path: "/members/directory", handler: listDirectory },
+  { method: "GET", path: "/members/by-code", handler: lookUpMemberCode },
   { method: "GET", path: "/members/:memberId", handler: getMemberProfile },
   { method: "GET", path: "/members/:memberId/talks", handler: listMemberTalks },
   { method: "POST", path: "/members/:memberId/mentorship-requests", handler: requestMentorship },
   { method: "POST", path: "/members/:memberId/reports", handler: reportMember },
 ]);
+
+async function lookUpMemberCode(req: Request) {
+  const { client, memberId } = await requireMember(req);
+  const qrPayload = new URL(req.url).searchParams.get("qrPayload");
+  if (!qrPayload) {
+    throw invalid("qrPayload", "qrPayload is required.");
+  }
+  const { data, error } = await client.rpc("look_up_member_code", { p_payload: qrPayload });
+  failOnConnection(error);
+  const otherId = data as string;
+  return json({
+    member: await loadMember(client, otherId),
+    connection: await loadConnectionState(client, memberId, otherId),
+  });
+}
 
 async function getMemberProfile(req: Request, { memberId }: Params) {
   const { client } = await requireMember(req);

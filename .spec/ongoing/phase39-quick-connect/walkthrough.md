@@ -4,6 +4,7 @@
 
 - The API contract now describes looking a member up by their QR code (`GET /v1/members/by-code`) before connecting, and says a block hides a member from that lookup too.
 - The database can look a member up by their code without connecting: unknown, reset and blocked codes all read as "not found", and your own code is refused.
+- The members API answers `GET /members/by-code` with the member and your connection state with them, without connecting.
 
 ## Needs your decision
 
@@ -24,6 +25,7 @@ Full check: `./gradlew :androidApp:assembleStagingDebug` plus the Android tests 
 | Area | Where | What it covers |
 |---|---|---|
 | Contract | `docs/api/contract.md` | `grep -n "by-code"` lists the row, example and changelog lines |
+| Function | `backend/scripts/smoke.sh` | with `supabase functions serve`: by-code returns the member with `NOT_CONNECTED`; own, malformed, missing → 422; unknown → 404; no token or guest → 401; `GET /members/<uuid>` unchanged |
 | Database | `backend/supabase/tests/connection_code_lookup_test.sql` | `supabase db reset && supabase test db`: valid, malformed, own, unknown, reset and blocked codes; guest can't execute; nothing written |
 
 ---
@@ -32,9 +34,9 @@ Full check: `./gradlew :androidApp:assembleStagingDebug` plus the Android tests 
 
 ## Current state
 
-- Done: tasks 1–2 (contract, `look_up_member_code`).
-- Next: task 3 (members function: `GET /members/by-code`).
-- Known issues: iOS builds and tests deferred (Xcode uninstalled); `supabase test db` prints a WARNING from notifications_test.sql (intentional `always_fails` constraint), not a failure.
+- Done: tasks 1–3 (contract, `look_up_member_code`, `GET /members/by-code`).
+- Next: task 4 (domain and network `lookUpCode`).
+- Known issues: iOS builds and tests deferred (Xcode uninstalled); `supabase test db` prints a WARNING from notifications_test.sql (intentional `always_fails` constraint), not a failure; `deno` isn't installed, so the smoke run is the only type check for functions.
 
 ## Changes by task
 
@@ -46,3 +48,8 @@ Full check: `./gradlew :androidApp:assembleStagingDebug` plus the Android tests 
 - New migration `20261225120000_connection_code_lookup.sql` (`look_up_member_code`, security definer, execute for `authenticated` only) and a 13-case pgTAP file; `backend/README.md` entry.
 - Follows the current `connect_by_code` (after the member_blocks and connection_requests migrations), including the block check; a block in either direction raises `P0002`.
 - Reviewer NOTE: the block check runs before the own-code check; harmless, since a member can't block themselves.
+
+### Task 3: Function: by-code route
+- `members/index.ts`: `GET /members/by-code` before `/members/:memberId`; missing `qrPayload` → `VALIDATION_FAILED`, other errors via `failOnConnection`.
+- `loadConnectionState` (and `loadConnectionRequest`) moved from `me/index.ts` to `_shared/connections.ts`, used by both routes. `smoke.sh`: 8 new by-code cases.
+- Reviewer NOTE: `connections.ts` ↔ `people.ts` now import each other; safe (both used only inside function bodies). To remove the cycle later, move `isMemberId` to a leaf module such as `http.ts`.
