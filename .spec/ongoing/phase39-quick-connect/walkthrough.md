@@ -2,26 +2,28 @@
 
 ## Summary
 
-- The API contract now describes looking a member up by their QR code (`GET /v1/members/by-code`) before connecting, and says a block hides a member from that lookup too.
-- The database can look a member up by their code without connecting: unknown, reset and blocked codes all read as "not found", and your own code is refused.
-- The members API answers `GET /members/by-code` with the member and your connection state with them, without connecting.
-- The shared camera permission can now tell "ask again" from "open settings", opens the app's settings page on Android, and refreshes when you come back.
-- A shared scanner viewfinder (`ScannerViewfinder` in core/ui) frames the camera with white corner brackets and a hint, ready for Quick connect and the check-in scanner.
-- Members open Quick connect from a scan button beside the People search field or from Home's Quick connect shortcut (which used to switch to the Community tab); guests tapping the People button get the sign-in prompt.
-- Quick connect's Scan view is built: camera viewfinder with hint and note, camera-permission and guest messages, Find by name or handle, the Member found sheet and the first-connection celebration. A member code opens "Member found" with shared topics; other codes, your own code and network errors give a toast; connecting shows the first-connection celebration on your first connection, otherwise a "Connected" toast; analytics events are tracked.
-- Quick connect switches between Scan and My code. My code shows your QR card with name, "@handle · location", Share my code and Reset my code (with a confirmation step; a failed reset keeps the old code). "Show my code instead" on the scan view jumps to it.
-- The app can look up a scanned code (`ConnectionRepository.lookUpCode`) and gets the member, with their topics and chapters filled from the offline cache, plus the connection state; nothing is stored. The demo fake answers the demo member's code (`kke254:member:kevin-kipkemboi`, see `core/testing/README.md`).
+- Members open Quick connect from a scan button beside the People search field or from Home's Quick connect shortcut (which used to switch to the Community tab). Guests who tap the People button get the sign-in prompt.
+- **Scan:** a camera viewfinder with a hint, camera-permission messages (Allow camera, then Open settings once Android stops asking), and Find by name or handle. A member's code opens "Member found" with your topics in common; Connect shows a celebration on your first connection, otherwise a "Connected" toast. Other codes, your own code and network errors each give a toast.
+- **My code:** your QR card with name and "@handle · location", Share my code, and Reset my code behind a confirmation (a failed reset keeps the old code). "Show my code instead" on Scan switches to it.
+- **Backend:** `GET /v1/members/by-code` (contract, database function, members function) looks a code up without connecting. Unknown, reset and blocked codes read as "not found", and your own code is refused.
+- **Shared pieces:** `ScannerViewfinder` (core/ui) and `CameraPermissionState.openSettings()` / `permanentlyDenied` (core/platform), ready for the check-in scanner (phase 30's walkthrough now says so). README and requirements are updated.
 
 ## Needs your decision
 
-1. The contract's `MemberFound` example shortens the member (no `bio`, `links`, …), as the other examples do, so it doesn't decode as a full `Member`; the app's contract test uses a complete fixture instead.
-   Suggested: leave it shortened, in line with the other examples.
-2. Nobody has looked at the previews yet: `ScannerViewfinder` (sizes checked against Figma `136:1976` numerically), the Scan screen, Member found and first-connection sheets (Figma `136:1950`, `136:1989`, `136:2089`, `151:11471`, `136:2141`, `136:2186`), and My code / Quick connect (`136:2236` checked for the QR card only; `136:2283`, `138:9880` not compared). The My code copy comes from R8/R9 and hasn't been checked against Figma either. Agents can't render previews here.
-   Suggested: open them in Android Studio in light, dark and 200% before the PR (steps 4–5 under Test it yourself).
-3. If you tap Connect on someone you're already connected to by another route (the server answers "conflict"), the app shows the Connected toast but doesn't send `quick_connect_connected`, since no new connection was made. The spec doesn't say.
+1. Nobody has looked at the previews yet: `ScannerViewfinder` (sizes checked against Figma `136:1976` numerically), Scan, Member found and first connection (Figma `136:1950`, `136:1989`, `136:2089`, `151:11471`, `136:2141`, `136:2186`), My code and the Scan/My code switch (`136:2236` checked for the QR card only; `136:2283` and `138:9880` not compared). The My code copy comes from R8/R9 and hasn't been checked against Figma. Agents can't render previews here.
+   Suggested: open them in Android Studio in light, dark and 200% before the PR (steps 9–11 under Test it yourself).
+2. NF3: the device screenshots for the PR are waiting for you (they need your phone).
+   Suggested: run the device-screenshots flow once the previews look right.
+3. iOS builds and tests were not run (NF4), since Xcode is uninstalled.
+   Suggested: run them when Xcode is back, before or after merging, your call.
+4. If you tap Connect on someone you're already connected to by another route (the server answers "conflict"), the app shows the Connected toast but doesn't send `quick_connect_connected`, since no new connection was made. The spec doesn't say.
    Suggested: keep it; the event then counts only new connections.
-4. The share text "Connect with me on Android254: @<handle>" is written in English in the ViewModel, as the other share texts (profile, talk, session) are, so it isn't translatable.
+5. The share text "Connect with me on Android254: @<handle>" is written in English in the ViewModel, as the other share texts (profile, talk, session) are, so it can't be translated.
    Suggested: keep it in line with the others; move all share texts to strings together later.
+6. The contract's `MemberFound` example shortens the member (no `bio`, `links`, …), as the other examples do, so the app's contract test uses a complete fixture instead.
+   Suggested: leave it shortened.
+7. The new Quick connect section in `docs/requirements.md` was written from R3–R9. In `README.md` → Quick connect, a "Not yet built" bullet for Copy profile link and sponsor booths sits above a bullet that describes the sponsor-booth flow in the present tense.
+   Suggested: read both and reword the sponsor bullet as planned.
 
 ## Deviations from spec
 
@@ -29,40 +31,40 @@ None
 
 ## Test it yourself
 
-1. Open `docs/api/contract.md` → Community → Connections. The `GET /v1/members/by-code?qrPayload=` row is there, with a `MemberFound` example under the Connection examples and a 2026-12-25 changelog entry.
-2. On a phone where the camera isn't granted, tap Allow camera and deny it twice. Expected: the button becomes Open settings, and it opens the app's settings page.
-3. Grant the camera there and return to the app. Expected: the scanner appears without reopening the screen.
-4. In Android Studio, open the `ScannerViewfinder` previews (`core/ui/.../components/ScannerViewfinder.kt`) in light, dark and 200% font. Expected: black area, a 248dp centred square marked by thick round-capped white corner brackets, the hint 24dp below it; the second preview shows a grey box behind.
-5. Open the previews in `feature/quickconnect/quickconnect-impl/.../scan/` (`ScanContent`, `MemberFoundSheet`, `FirstConnectionSheet`) next to the Figma frames. Expected: they match the Scan, Member found (with topics, no topics, already connected, connecting) and first-connection frames.
-6. Signed in, open Community → People and tap the scan icon next to the search field; also tap Home's Quick connect shortcut. Expected: both open Quick connect on Scan (Home no longer switches to the Community tab). As a guest, the People icon shows the sign-in-to-connect prompt and opens nothing.
-6a. With the camera granted, look at the Scan view. Expected: the viewfinder, the hint, the note and Find by name or handle.
-7. Scan a member's code (staging), or `kke254:member:kevin-kipkemboi` on the demo build. Expected: Member found opens with their topics in common; Connect with <first name> ends in the first-connection celebration (your first connection) or a Connected toast with View.
-8. Scan any other QR code, then your own code. Expected: a "not a member code" error toast, then an info toast that it's your own code.
-9. Switch to My code. Expected: your QR on a white plate in a card, your name, "@handle · location"; no Copy profile link.
-10. Tap Share my code. Expected: the share sheet with "Connect with me on Android254: @<handle>".
-11. Tap Reset my code, then Reset code. Expected: the QR changes and a "Your code has been reset" info toast appears. Your old code now scans as "not a member code" on another phone.
-12. Open the `MyCodeContent` and `QuickConnectContent` previews. Expected: they match Figma `136:2236`, `136:2283`, `138:9880` (ready, loading, error, reset dialog; each switch view).
+Staging debug build on your phone, signed in, unless a step says otherwise.
+
+1. Open Community → People and tap the scan icon next to the search field. Expected: Quick connect opens on Scan. Close it, then tap Home's Quick connect shortcut. Expected: Quick connect opens again (Home no longer switches to the Community tab).
+2. Signed out (guest), tap the People scan icon. Expected: the sign-in-to-connect prompt; nothing opens.
+3. With the camera not yet granted, open Quick connect, tap Allow camera and deny it twice. Expected: the button becomes Open settings, and it opens the app's settings page.
+4. Grant the camera there and return to the app. Expected: the viewfinder appears without reopening the screen, with the hint, the note and Find by name or handle.
+5. Scan another member's code (from their My code), or `kke254:member:kevin-kipkemboi` on the demo build. Expected: Member found opens with your topics in common; "Connect with <first name>" ends in the first-connection celebration (if it's your first connection) or a Connected toast with View.
+6. Scan any other QR code, then your own code. Expected: a "not a member code" error toast, then an info toast saying it's your own code.
+7. Switch to My code. Expected: your QR on a white plate in a card, your name and "@handle · location"; no Copy profile link. Tap Share my code. Expected: the share sheet with "Connect with me on Android254: @<handle>".
+8. Tap Reset my code, then Reset code. Expected: the QR changes and a "Your code has been reset" info toast appears; your old code now scans as "not a member code" from another phone.
+9. In Android Studio, open the `ScannerViewfinder` previews (`core/ui/.../components/ScannerViewfinder.kt`) in light, dark and 200% font. Expected: a black area, a 248dp centred square marked by thick round-capped white corner brackets, the hint 24dp below; the second preview has a grey box behind.
+10. Open the previews in `feature/quickconnect/quickconnect-impl/.../scan/` (`ScanContent`, `MemberFoundSheet`, `FirstConnectionSheet`). Expected: they match the Scan, Member found (with topics, no topics, already connected, connecting) and first-connection Figma frames.
+11. Open the `MyCodeContent` and `QuickConnectContent` previews. Expected: they match Figma `136:2236`, `136:2283`, `138:9880` (ready, loading, error, reset dialog; each switch view).
+12. Open `docs/api/contract.md` → Community → Connections. Expected: the `GET /v1/members/by-code?qrPayload=` row, a `MemberFound` example and a 2026-12-25 changelog entry.
 
 ## Evidence
 
-Full check: `./gradlew :androidApp:assembleStagingDebug` plus the Android tests of every touched module (run in task 14).
+Full check (task 14, all passing): `scripts/lint.sh`, `./gradlew :androidApp:assembleStagingDebug`, and `testAndroidHostTest` for core network, data, testing, platform and ui, quickconnect-impl, people-impl, home-impl and shared. Backend: from `backend/`, `supabase db reset && supabase test db`, then `supabase functions serve` and `scripts/smoke.sh`. iOS not run.
 
 | Area | Where | What it covers |
 |---|---|---|
+| Database | `backend/supabase/tests/connection_code_lookup_test.sql` | valid, malformed, own, unknown, reset and blocked codes; guest can't execute; nothing written |
+| Function | `backend/scripts/smoke.sh` | by-code returns the member with `NOT_CONNECTED`; own, malformed, missing → 422; unknown → 404; no token or guest → 401; `GET /members/<uuid>` unchanged |
 | Contract | `docs/api/contract.md` | `grep -n "by-code"` lists the row, example and changelog lines |
 | Network | `core/network/src/commonTest/kotlin/community/ConnectionsApiContractTest.kt` | `MemberFound` decodes; `GET members/by-code?qrPayload=`; 404 → `NotFound`, 422 → `Validation` |
 | Data | `core/data/src/commonTest/kotlin/community/OfflineFirstConnectionRepositoryTest.kt` | lookUpCode success, cached topics resolved, 404/422/network mapping, nothing stored |
 | Fake | `core/testing/src/commonTest/kotlin/fakes/FakeConnectionRepositoryTest.kt` | guest, malformed, own, known (connected / requested / not), unknown code, conditions |
 | Platform | `core/platform/src/androidHostTest/kotlin/permission/CameraPermissionTest.kt` | permanently-denied rule: refused + no rationale → true; never asked → false; rationale → false |
-| UI | `core/ui/src/commonMain/kotlin/components/ScannerViewfinder.kt` | compiles in `:core:ui:compileAndroidMain`; two previews (empty and placeholder camera) |
-| Scan UI | `feature/quickconnect/quickconnect-impl/src/commonMain/kotlin/scan/` | compiles in `:feature:quickconnect:quickconnect-impl:compileAndroidMain`; previews for each ScanContent state and sheet variant |
-| Entry points | `feature/people/people-impl/src/commonTest/kotlin/network/DeveloperNetworkViewModelTest.kt`, `feature/home/home-impl/src/commonTest/kotlin/home/viewmodel/HomeViewModelTest.kt` | member → `OpenQuickConnect`, guest → `SignInToConnect`; Home → `QuickConnectKey(Home)` |
-| My code UI | `feature/quickconnect/quickconnect-impl/src/commonMain/kotlin/mycode/`, `QuickConnectContent.kt` | compiles; previews for ready, no location, loading, error, reset dialog, and each switch view |
-| My code VM | `feature/quickconnect/quickconnect-impl/src/commonTest/kotlin/mycode/viewmodel/MyCodeViewModelTest.kt` | 7 tests: ready with/without location, error then Retry, share text + event, dialog open/cancel, reset success (new payload, toast, event), failed reset keeps payload |
+| UI | `core/ui/src/commonMain/kotlin/components/ScannerViewfinder.kt` | compiles; two previews (empty and placeholder camera) |
 | Scan VM | `feature/quickconnect/quickconnect-impl/src/commonTest/kotlin/scan/viewmodel/ScanViewModelTest.kt` | 16 tests: member found + shared topics, already connected, non-member / unknown / own / network, ignored second scan, first connection vs toast, count failure, connect failure, dismiss, find by name, guest, view profile, events |
-| App wiring | `shared/src/commonTest/kotlin/AppModuleTest.kt` | Koin graph resolves with `quickConnectModule`; 24 entry installers; staging debug APK assembles |
-| Function | `backend/scripts/smoke.sh` | with `supabase functions serve`: by-code returns the member with `NOT_CONNECTED`; own, malformed, missing → 422; unknown → 404; no token or guest → 401; `GET /members/<uuid>` unchanged |
-| Database | `backend/supabase/tests/connection_code_lookup_test.sql` | `supabase db reset && supabase test db`: valid, malformed, own, unknown, reset and blocked codes; guest can't execute; nothing written |
+| My code VM | `feature/quickconnect/quickconnect-impl/src/commonTest/kotlin/mycode/viewmodel/MyCodeViewModelTest.kt` | 7 tests: ready with/without location, error then Retry, share text + event, dialog open/cancel, reset success, failed reset keeps payload |
+| Quick connect UI | `feature/quickconnect/quickconnect-impl/src/commonMain/kotlin/` (`scan/`, `mycode/`, `QuickConnectContent.kt`) | compiles; previews for every screen state and sheet variant |
+| Entry points | `DeveloperNetworkViewModelTest.kt` (people-impl), `HomeViewModelTest.kt` (home-impl) | member → `OpenQuickConnect`, guest → `SignInToConnect`; Home → `QuickConnectKey(Home)` |
+| App wiring | `shared/.../AppModuleTest.kt`, `shared/src/androidHostTest/kotlin/di/AppModuleVerifyTest.kt` | Koin graph resolves with `quickConnectModule` (24 entry installers); verify knows `QuickConnectSource` |
 
 ---
 
@@ -70,8 +72,8 @@ Full check: `./gradlew :androidApp:assembleStagingDebug` plus the Android tests 
 
 ## Current state
 
-- Done: tasks 1–13 (backend lookup; `lookUpCode` through network, data, fake; camera `openSettings()` + `permanentlyDenied`; `ScannerViewfinder`; feature/quickconnect; Scan and My code; entry points from People and Home).
-- Next: task 14 (phase checks: lint, full build and tests, README and requirements, phase 30 note).
+- Done: all 14 tasks; the full Android check and lint pass.
+- Next: maintainer review (`/donatello:phase-review`), then `/donatello:phase-archive`. Open: previews unchecked, NF3 device screenshots (user), iOS deferred (NF4).
 - Known issues: this worktree needs a git-ignored `local.properties` with `sdk.dir=~/Library/Android/sdk` (added; `ANDROID_HOME` is unset); iOS builds and tests deferred (Xcode uninstalled); `supabase test db` prints a WARNING from notifications_test.sql (intentional `always_fails` constraint), not a failure; agents can't render core/ui previews (no screenshot-test setup), so check Figma numerically via the REST API; `deno` isn't installed, so the smoke run is the only type check for functions.
 
 ## Changes by task
@@ -145,3 +147,9 @@ Full check: `./gradlew :androidApp:assembleStagingDebug` plus the Android tests 
 - People: search field + scan `IconButton` in a `Row`; `QuickConnectTapped` → `SignInToConnect` (guest) or `OpenQuickConnect` → route pushes `QuickConnectKey(People)`. Home: `QuickConnectClicked` → `HomeEffect.Navigate(QuickConnectKey(Home))` (existing effect; `HomeUiState` unchanged). `quickconnect-api` added to both.
 - 3 new tests. Existing People previews show the button, so they weren't edited. Content description reuses `HomeQuickConnect`; `quick_connect_opened` stays in `ScanViewModel`.
 - Reviewer NOTE: the People button uses a Home-named string resource.
+
+### Task 14: Phase checks
+- Lint, staging debug build and all touched modules' Android tests pass. `:shared` failed at first: `AppModuleVerifyTest` didn't know `ScanViewModel`'s `QuickConnectSource` parameter; added it to `extraTypes` as the other ID parameters are.
+- `README.md` Quick connect: Copy profile link and sponsor booths not yet built. `docs/requirements.md`: lookup under Connections, new Quick connect section. Phase 30 walkthrough Current state: reuse `ScannerViewfinder` and `openSettings()`, update tasks 3+.
+- iOS deferred (NF4); NF3 device screenshots wait for the user.
+- Reviewer NOTE: the README's sponsor-booth bullet still reads as present tense below the "Not yet built" note.

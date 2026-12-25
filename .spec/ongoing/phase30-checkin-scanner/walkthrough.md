@@ -38,6 +38,7 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 
 - Tasks 1–2 done, so PR 1 (#103) is complete on branch `feat/checkin-contract`, not yet pushed.
 - Next: open and merge PR 1, then Task 3 on a new branch from `main` (PR 2, #104).
+- Phase 39 (Quick connect) adds `ScannerViewfinder` (`core/ui`) and `CameraPermissionState.openSettings()`: reuse both in phase 30, and update tasks 3+ before resuming.
 - Known issues: iOS can't be built here. `kotlin.bat build` has no quiet flag, so send its output to a log. `kotlin.bat test` can print its JUnit summary and then never exit: run it with a timeout, read the summary, and stop only the process you started. ViewModel tests with a fixed clock can hang once event-day mode is on: use `movingClock`.
 
 ## Changes by task

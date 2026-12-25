@@ -190,9 +190,9 @@ Read `core/ui/README.md` and `core/platform/README.md` first. Figma: `136:2236`,
 **Serves:** NF1, NF2, NF4, R11
 **Files:** docs/requirements.md (edit), README.md (edit), .spec/ongoing/phase30-checkin-scanner/walkthrough.md (edit)
 
-- [ ] `scripts/lint.sh --format`, then `scripts/lint.sh`, `./gradlew :androidApp:assembleStagingDebug` and the Android tests for every touched module (core network, data, testing, platform, ui; quickconnect-impl, people-impl, home-impl; shared). Report failures only.
-- [ ] In `README.md` → Quick connect, note that Copy profile link and sponsor booths wait. In `docs/requirements.md`, add the lookup to Connections and a Quick connect entry (scan, member found, first connection, my code, reset).
-- [ ] In phase 30's walkthrough "Current state", add: reuse `ScannerViewfinder` (`core/ui`) and `CameraPermissionState.openSettings()` from phase 39; update tasks 3+ before resuming.
-- [ ] Log iOS as deferred and NF3 (device screenshots) as waiting for the user in the walkthrough.
-- [ ] Check: all commands above pass.
-- [ ] Commit: `docs: phase 39 checks and requirements`
+- [x] `scripts/lint.sh --format`, then `scripts/lint.sh`, `./gradlew :androidApp:assembleStagingDebug` and the Android tests for every touched module (core network, data, testing, platform, ui; quickconnect-impl, people-impl, home-impl; shared). Report failures only.
+- [x] In `README.md` → Quick connect, note that Copy profile link and sponsor booths wait. In `docs/requirements.md`, add the lookup to Connections and a Quick connect entry (scan, member found, first connection, my code, reset).
+- [x] In phase 30's walkthrough "Current state", add: reuse `ScannerViewfinder` (`core/ui`) and `CameraPermissionState.openSettings()` from phase 39; update tasks 3+ before resuming.
+- [x] Log iOS as deferred and NF3 (device screenshots) as waiting for the user in the walkthrough.
+- [x] Check: all commands above pass.
+- [x] Commit: `docs: phase 39 checks and requirements`
