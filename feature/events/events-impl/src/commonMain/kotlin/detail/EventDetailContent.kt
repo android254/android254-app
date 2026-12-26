@@ -64,6 +64,7 @@ import ke.kotlinke.android254.core.domain.ids.SpeakerId
 import ke.kotlinke.android254.core.domain.ids.SponsorId
 import ke.kotlinke.android254.core.domain.ids.VenueId
 import ke.kotlinke.android254.core.domain.rules.SeatStatus
+import ke.kotlinke.android254.core.domain.time.formatEatClockTime
 import ke.kotlinke.android254.core.ui.components.Android254BottomSheet
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.BottomSheetAction
@@ -73,6 +74,7 @@ import ke.kotlinke.android254.core.ui.components.CelebrationSection
 import ke.kotlinke.android254.core.ui.components.ConfirmDialog
 import ke.kotlinke.android254.core.ui.components.IconButton
 import ke.kotlinke.android254.core.ui.components.ListItemIcon
+import ke.kotlinke.android254.core.ui.components.OrganiserCheckInCard
 import ke.kotlinke.android254.core.ui.components.Skeleton
 import ke.kotlinke.android254.core.ui.components.StatTile
 import ke.kotlinke.android254.core.ui.components.StatTileTone
@@ -90,10 +92,11 @@ import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.CheckInPhase
+import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventCheckIn
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailEvent
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailUiState
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.PendingAction
-import ke.kotlinke.android254.feature.events.impl.formatEatTime
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
@@ -244,6 +247,13 @@ private fun EventDetailBody(
                     }
                 }
             }
+            checkInCardState(state.checkIn, event)?.let { cardState ->
+                OrganiserCheckInCard(
+                    state = cardState,
+                    onOpenScanner = { onEvent(EventDetailEvent.CheckInClicked) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
                 Text(
                     stats.capacity?.let { stringResource(Android254Strings.EventDetailCapacity, it) } ?: stringResource(Android254Strings.EventDetailOpenCapacity),
@@ -288,7 +298,7 @@ private fun EventDetailBody(
                     Text(stringResource(Android254Strings.EventDetailGettingThere), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
                     Text(
                         buildString {
-                            append(stringResource(Android254Strings.EventDetailDoorsOpen, formatEatTime(event.doorsOpenAt)))
+                            append(stringResource(Android254Strings.EventDetailDoorsOpen, event.doorsOpenAt.formatEatClockTime()))
                             detailVenue.directions?.let {
                                 append(" ")
                                 append(it)
@@ -530,7 +540,7 @@ private fun ConfirmationSheet(
         }
     val venue = inPersonVenue(state.event.location)?.name.orEmpty()
     val date = formatEatDateTime(state.event.startsAt, state.event.endsAt).date
-    val body = stringResource(Android254Strings.EventDetailConfirmationBody, venue, date, formatEatTime(state.event.startsAt))
+    val body = stringResource(Android254Strings.EventDetailConfirmationBody, venue, date, state.event.startsAt.formatEatClockTime())
     Android254BottomSheet(
         onDismissRequest = { onEvent(EventDetailEvent.ConfirmationDismissed) },
         title = stringResource(Android254Strings.EventDetailConfirmationTitle),
@@ -631,7 +641,7 @@ private fun EventAgendaCard(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "${formatEatTime(session.startsAt)} – ${formatEatTime(session.endsAt)} EAT",
+                "${session.startsAt.formatEatClockTime()} – ${session.endsAt.formatEatClockTime()} EAT",
                 Modifier.weight(1f),
                 style = Android254Theme.monoTypography.meta,
                 color = MaterialTheme.colorScheme.primary,
@@ -772,6 +782,7 @@ private class EventDetailPreviewProvider : PreviewParameterProvider<EventDetailP
             EventDetailPreview(EventDetailUiState.UnsupportedOnline),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, checkIn = EventCheckIn(CheckInPhase.Open, checkedIn = 12))),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, pendingAction = PendingAction.Rsvp)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, pendingAction = PendingAction.Rsvp, checkingStatus = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going, pendingAction = PendingAction.Cancel)),

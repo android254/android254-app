@@ -5,11 +5,20 @@
 - The check-in part of the API contract is confirmed: the four check-in endpoints stay Pending, and the app will run on fake data until the backend serves them.
 - Members now carry an organiser flag (`isOrganiser`) from the API through the offline cache to the app. It decides who will see "Check people in". The demo member is an organiser.
 - Real members read `false` until the backend sends the field.
+- A new check-in feature module is set up, with its screen key saved across process death and reported to analytics as `CheckIn`. Its scanner logic is in place: a scan checks the ticket in and gives Checked in, Already checked in or Not on the list, and further scans are ignored while a result is showing. The scanner screen and the three result sheets are drawn, with previews for each camera state (camera permission needed, denied, ready) and each result. The screen now runs for real: it asks for the camera, scans with the phone's camera, and shows each result in a bottom sheet with "Scan next". Organisers reach it from an in-person event's detail screen with "Check people in"; members who aren't organisers, online events and events that have ended don't show it.
 
 ## Needs your decision
 
 1. The backend team hasn't agreed the check-in section yet (#103).
    Suggested: open PR 1 with `Part of #103` and close the issue once they agree.
+2. Scanner copy was drafted without Figma: the permission body "The camera reads each ticket’s QR code at the door.", the denied body "Turn it on in your phone’s settings, or type the ticket’s code instead.", Not on the list "No ticket for this event matches <code>.", and "Checking the ticket…".
+   Suggested: compare with the Figma frames when the PR 2 screenshots are reviewed.
+3. The event's title sits as a small line under the top bar, because the top bar has no subtitle slot. The camera prompts use the QR scanner icon, as there's no camera icon.
+   Suggested: check both against Figma with the screenshots.
+4. Nobody has looked at the new scanner and result-sheet previews yet.
+   Suggested: open them in light, dark and 200% font before PR 2.
+5. Until Tasks 11–12, a failed check-in shows nothing. A random QR code that isn't a ticket looks like a scan that did nothing. Decided: it will get its own message (see design.md).
+   Suggested: test it again after Task 12.
 
 ## Deviations from spec
 
@@ -20,14 +29,24 @@ None
 1. Open `docs/api/contract.md` → Attendance. The four check-in endpoints (`check-ins`, `check-ins/undo`, `check-in-summary`, `check-ins/recent`) are marked Pending.
 2. In the same file, open People. The `Member` example ends with `"isOrganiser": false`, with a line explaining it.
 3. Update the app over an earlier build and sign in. The app opens normally: the local cache is cleared once because its database version went up.
+4. Launch demo mode (`adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez demo true` (the staging debug build is `ke.kotlinke.android254.staging`, so use `-n ke.kotlinke.android254.staging/ke.kotlinke.android254.MainActivity`)) and open Events → 23 January 2027 → the meetup. An outlined "Check people in" button shows below the RSVP actions.
+5. Tap it on a fresh install. The scanner asks for the camera. Deny it: the screen says the camera is off and suggests typing the code. Allow it: the camera view shows with "Point the camera at the ticket’s QR code".
+6. Scan the demo ticket's QR (`kke254:ticket:njeri-meetup-M4XK7Q`, shown on a second phone or printed). A sheet shows "Checked in" with the name and entry type. Tap Scan next and scan it again: "Already checked in" with the time of the first check-in. Scan a ticket that isn't registered (`kke254:ticket:unknown-ZZ99ZZ`): "Not on the list" with "No ticket for this event matches ZZ99ZZ." The raw QR text never shows.
+7. While a sheet is open, point the camera at a QR code. Nothing changes until you tap Scan next.
+8. Press Back on the scanner. You return to the meetup.
+9. To see the organiser check-in card in demo mode: Profile -> Debug menu -> "Event day", which sets the app's clock to the January meetup (Sat 23 Jan 2027). Pick "Before doors · 8:00 AM", "Check-in open · 9:20 AM" or "Check-in closed · 12:30 PM", then open Events → 23 January 2027 → the meetup. The card shows in that state, as the demo member is an organiser. The clock keeps ticking from the time you picked. Scan the demo ticket to see the count rise. Pick "Off" (or Reset) to go back to the real time.
 
 ## Evidence
 
-Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m androidApp -p android && scripts/lint.sh --format && scripts/lint.sh`.
+Full check, before each code PR: `./gradlew testAndroidHostTest && ./gradlew :androidApp:assembleStagingDebug && scripts/lint.sh --format && scripts/lint.sh`.
 
 | Area | Where | What it covers |
 |---|---|---|
 | Contract | `docs/api/contract.md` | Attendance read against `core/network/src/attendance/CheckInDtos.kt` and `CheckInApi.kt` |
+| Check-in key | `shared` → `AppKeysTest`, `AppModuleTest` | `CheckInKey` survives saved state, reports `CheckIn`, and is one of the app's 18 screens |
+| Scanner logic | `checkin-impl` → `CheckInScannerViewModelTest` | Event title, the three results, a second scan after dismissing, and scans ignored while a result shows |
+| Scanner UI | `checkin-impl` → `CheckInScannerContent.kt`, `CheckInResultSheet.kt` previews | Each camera state and each result, light, dark and 200% font |
+| Entry point | `events-impl` → `EventDetailViewModelTest` | "Check people in" only for an organiser, an in-person event, and one that hasn't ended; tapping it opens check-in |
 | Organiser flag | `network` → `MembersApiContractTest`; `data` → `PeopleMappersTest` | A payload without `isOrganiser` reads `false`, with `true` reads `true`, and `true` survives the Room cache |
 
 ---
@@ -36,9 +55,11 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 
 ## Current state
 
-- Tasks 1–2 done, so PR 1 (#103) is complete on branch `feat/checkin-contract`, not yet pushed.
-- Next: open and merge PR 1, then Task 3 on a new branch from `main` (PR 2, #104).
-- Known issues: iOS can't be built here. `kotlin.bat build` has no quiet flag, so send its output to a log. `kotlin.bat test` can print its JUnit summary and then never exit: run it with a timeout, read the summary, and stop only the process you started. ViewModel tests with a fixed clock can hang once event-day mode is on: use `movingClock`.
+- #224 (`feat/checkin-scanner`) has every review fix, the Figma copy and layout, the organiser card, the attendee avatar, the Event day clock and the Gradle move, all pushed. Main is merged up to #273 (26 Dec).
+- Don answered on Slack (20 Dec): organisers are always Going with a ticket and don't take seats; the role stays profile-wide (known issue for more chapters); online events RSVP with no limit, no ticket, no check-in. The contract records it; the backend part is Pending, and the app needs no change because event detail already shows what the API returns.
+- Next: push #224 (needs the maintainer's OK), update its description, then move #226 and #227 to Gradle and merge #224 into them.
+- Not in #224: the online event detail screen (still "Online event details aren't available yet"), and what Cancel RSVP does for an organiser (open in the contract).
+- Known issues: iOS can't be built here. Gradle builds are slow and noisy: send `./gradlew` output to a log and grep it for `e:` and `FAILED`. Needs `local.properties` with `sdk.dir`. ViewModel tests with a fixed clock can hang once a screen waits on the clock: use `movingClock`. Demo mode's `Fixtures.me` is an organiser, so the demo doesn't make organisers Going; that would hide the RSVP scenarios.
 
 ## Changes by task
 
@@ -52,3 +73,90 @@ Full check, before each code PR: `./kotlin test -p android && ./kotlin build -m 
 - Tests: `MembersApiContractTest` (field missing → false, `true` → true) and a `PeopleMappersTest` round trip through Room.
 - `ViewerDataCleanerImplTest` and `MemberDaoTest` also changed, as they build `MemberEntity` directly. They weren't in the task's list.
 - The Haiku implementer ran out of turns before reporting. Escalated to Sonnet, which kept its work, removed one added KDoc and ran the check (341 tests pass in `network`, `data`, `testing`).
+
+### Task 3: Check-in module and key
+- New `feature/checkin/checkin-api` (`CheckInKey(eventId)`) and `checkin-impl` (`checkInModule`), added to `project.yaml`, `shared/module.yaml` and `appModule`. `CheckInKey` is registered in `AppKeys.kt` with screen name `CheckIn`.
+- `checkInModule` isn't empty: it holds `navKeys("checkin", checkInKeyRegistration)`, as `eventsModule` does, so the key is saved across process death.
+- Implemented on Sonnet from the start (4 new files).
+- Reviewer notes: `AppKeysTest` passes the registration directly, so it wouldn't catch it missing from the Koin module. The `checkInModule` import in `AppModule.kt` is out of alphabetical order (cosmetic).
+
+### Task 4: Scanner ViewModel
+- `CheckInScannerUiState.kt` (`CheckInOutcome`, state, events, empty effect), `CheckInScannerViewModel.kt`, bound in `checkInModule`; 5 tests in `CheckInScannerViewModelTest`.
+- The title comes from `observeEvent(eventId)`; a failed load leaves it null. A failed check-in only clears `isChecking` until Tasks 11–12 add error handling.
+- Implemented on Sonnet from the start (3 new files).
+- Reviewer notes: the title flow's `.catch { }` swallows errors silently. No test covers the `isChecking` guard (the fake answers instantly).
+
+### Task 5: Scanner and result sheets UI
+- `CheckInScannerContent.kt`, `CheckInResultSheet.kt` and `CameraPanelState.kt` (an extra file, since detekt's MatchingDeclarationName rejected the enum inside the content file), new `checkin_*` strings. `lint --format` also reordered the `checkInModule` import in `AppModule.kt`, fixing Task 3's lint finding.
+- `isChecking` shows "Checking the ticket…" as the hint in the Ready state. Entry types reuse the ticket strings. `formatCheckInTime` is a private copy of the events time formatter, which is internal to `events-impl`.
+- Not wired to the permission hook yet; Task 6 maps `rememberCameraPermission()` to `CameraPanelState`. The sheet's pane title comes from `Android254BottomSheet` in Task 6.
+- Implemented on Sonnet from the start. Reviewer built the app and ran lint (both pass), and read the previews' code without rendering them.
+- Reviewer note: `formatCheckInTime` hardcodes AM/PM, which is fine for EAT but not localizable.
+
+### Task 6: Scanner route
+- `CheckInScannerRoute.kt` (permission → `CameraPanelState`, `QrScanner` as the viewfinder, the result in `Android254BottomSheet`), the `CheckInKey` entry in `checkInModule`, and `AppModuleTest` expecting 18 screens.
+- `CheckInResultSheet.kt` changed too (not in the task's list): the content no longer wraps itself in `BottomSheetContent`, since `Android254BottomSheet` draws it. `checkInResultTitle(result)` supplies the sheet title and pane title, and the preview wraps the content itself.
+- The ViewModel binding is a lambda with an `EventId` parameter and a one-line comment, like `TicketViewModel` and `SessionDetailViewModel` in `EventsModule.kt`. "Type the code instead" does nothing until Task 10.
+- The Haiku implementer ran out of turns before reporting. Escalated to Sonnet, which fixed two imports and ran the build, the tests (137 + 5) and lint.
+- Reviewer notes: nobody has tried `viewModelOf(::CheckInScannerViewModel)` with `parametersOf`; the preferences would prefer it if it resolves. The route keys the ViewModel by event, so each event gets its own.
+
+### Task 7: Entry point on event detail
+- `events-impl` depends on `checkin-api`. `EventDetailViewModel` takes `MemberRepository` and the app's `Clock`; `canCheckIn` is organiser + `InPerson` + `now < endsAt`. `CheckInClicked` → `OpenCheckIn`, and the route pushes `CheckInKey`. An outlined "Check people in" button with the QR scanner icon sits below the RSVP actions, with a preview state.
+- Tests: organiser, not an organiser, ended, online (through the `UnsupportedOnline` state), and the click effect.
+- The first Sonnet run was interrupted when the session ended; a fresh Sonnet run fixed one test that didn't compile and ran the events tests (140), the app build and lint.
+- One fix round: the Koin binding didn't pass the clock, so the demo event-day clock was ignored. The clock is now required and injected, as in `TicketViewModel`.
+- Reviewer notes: `canCheckIn` doesn't flip if the event ends while the screen is open. The binding's untyped `get()`s depend on the constructor's parameter order.
+
+### Review fixes (#224)
+- Failed check-in: `CheckInScannerUiState.checkInFailed`, a `FailureDismissed` event and an Error `StateMessage` with "Scan next" in `CheckInScannerContent`. New strings `CheckInFailedTitle` / `CheckInFailedBody`. PR #227 replaces it with full error states.
+- The event-title `.catch` no longer swallows: a failed load sets `eventFailed` (title stays null).
+- "Type the code instead" removed from the scanner (it returns in #226), with `onTypeCode`; the camera-denied body no longer mentions typing the code.
+- The ticket prefix and `[A-Z0-9]{6}` rule moved to the domain: `CheckInResult.NotOnList.displayCode`. The ViewModel just reads it.
+- One AM/PM formatter: `Instant.formatEatClockTime(padHour, withPeriod)` in `core/domain/time/EatClock.kt`, used by check-in, events (`formatEatTime` deleted) and home (`HomeLabels`, which keeps its zero-padded hours). It lives outside UI code, so AM/PM aren't hard-coded in a UI file.
+- `CheckInResultSheetContent` takes `headline` and `body` only. `CheckInResultSheet` builds the title, actions and body once; the Route uses the modal frame and the preview an inline `BottomSheetContent` frame.
+- Tests: `AttendanceTest` (display code), `EatClockTest`, two new `CheckInScannerViewModelTest` cases.
+
+### Fix after the PR 2 screenshots: Not on the list text
+- The device screenshots showed Not on the list quoting the raw QR text ("kke254:ticket:unknown-ZZ99ZZ"). R5 now says only the six-character code shows. The ViewModel derives it (a bare code as is, or the part after the last `-` of a ticket payload), `CheckInOutcome.NotOnList.code` is nullable, and a new string "No ticket for this event matches this code." covers no code. Previews cover both cases; 2 tests.
+- Implemented on Sonnet, passed review first time. Reviewer notes: typed codes must be uppercased before checking (Task 9 does this); a bare six-character QR that isn't a ticket shows as a code.
+
+### Figma copy (#224)
+- Scanner bar title "Check-in" (event-detail button stays "Check people in"); hint "Hold the ticket QR up to the camera"; all three result sheets titled "Ticket scanned".
+- Each sheet leads with a `StatusBadge`: "Checked in · 9:21 AM" (Success, from the check-in instant), "Already checked in · 9:05 AM" (Warning, plus "Check their ID if this looks wrong"), "Not on the RSVP list" (Error, "Unknown ticket", "This code isn't for today's meetup"). Buttons: Next attendee, Scan next, Scan again.
+- `CheckInOutcome.CheckedIn` carries `checkedInAt`; `CheckInOutcome.NotOnList` is now a data object, so the ticket code is no longer shown. Unused strings removed. `CheckInResult.NotOnList.displayCode` stays in the domain (only its own tests use it now).
+
+### Organiser check-in card (#224)
+- New `OrganiserCheckInCard` and `OrganiserCheckInCardState` (`BeforeDoors`, `Open`, `Closed`) in `core/ui`, free of domain types so Home's event day can reuse it. Documented in `core/ui/README.md`; `organiser_check_in_*` strings replace `event_detail_check_in`.
+- Event detail shows it below the date and venue rows and above Seats, in place of the outlined button. It appears for organisers of in-person events on the event's day in EAT only. States are by `doorsOpenAt` and `endsAt`: "Check-in opens 9:15 AM" with "141 expected"; "Check-in open" with "12 of 141 checked in" and a progress bar; "Check-in closed" with the count, the same progress bar and no button.
+- `EventDetailViewModel` takes `CheckInRepository`, observes `observeSummary` only for organisers, and keeps `EventDetailUiState.Content.checkIn` (`EventCheckIn(phase, checkedIn)`). A failed or unloaded summary leaves `checkedIn` null, so the count line and bar are hidden. `canCheckIn` is now derived (card shown and not closed).
+- Left out on purpose: the door ("DOOR 1"), the offline "as of … waiting to sync" state (#227) and "View check-in list".
+- Tests: five `EventDetailViewModelTest` cases (before doors, open with count, closed, another day, non-organiser) replace the three old `canCheckIn` ones.
+- Known limit: the phase is worked out when state changes, so a screen left open across the doors time or the end time updates on the next event, summary or member emission, not on a timer.
+
+### Event day moves the clock (#224)
+- Replaces the earlier "Event day" scenario, which moved the January meetup to today and put "Before doors" on tomorrow late in the evening. The meetup now keeps its fixture date (Sat 23 Jan 2027, EAT) and the debug menu moves the app's clock instead.
+- New `DebugClock` in `core/testing` (`conditions/DebugClock.kt`) reads `FakeConditionsState.eventDay`. Off: the real time. Before doors: 8:00 AM (30 min before doors); Check-in open: 9:20 AM (20 min after the start); Check-in closed: 12:30 PM (30 min after the end), all on 23 Jan 2027, and it keeps ticking from the moment the scenario is read after being picked. `EventDayScenario.clockStart()` gives each time.
+- Demo mode binds it as `Clock` (`DemoMode.kt`). The `--ez eventDay true` launch flag now selects Check-in open (9:20 AM, ticking) on the same switchboard, so `EventDayClock` is gone; no Maestro flow or skill uses the flag. `FakeCheckInRepository` stamps check-ins with the injected clock (default still a fixed instant) and `FakeEventRepository` no longer moves events (`eventsFor` removed); `observeNextEvent` re-reads the clock on each conditions change. Events, Home, Ticket, Session detail and the event detail card already take `Clock` from Koin.
+- Debug menu: "Event day" now has a line "Sets the app's clock to the January meetup (Sat 23 Jan 2027).", and the options read "Off", "Before doors · 8:00 AM", "Check-in open · 9:20 AM", "Check-in closed · 12:30 PM" (times from `formatEatClockTime`). Reset turns it off.
+- Changes apply without a restart for screens fed by the events flows (they re-emit when conditions change). A screen that reads the clock once, such as the Events tab's selected date, keeps it until reopened.
+- Tests: `DebugClockTest` (each phase, ticking, switching, off), `DemoModeTest` (launch flag starts at 9:20 AM), `FakeEventRepositoryTest` (override tests removed), `DebugMenuViewModelTest` kept.
+
+### Result sheet layout (#224)
+- `CheckInResultSheet.kt`: the content is now centred to match Figma: a 48dp `Avatar` (initials, or "?" for Not on the RSVP list), the status chip, the name as a SemiBold `titleLarge`, then the detail line in `bodySmall`, with 8dp gaps and 16dp vertical padding. Copy, actions and previews are unchanged (View list, Undo check-in and Add as walk-in stay out).
+- `CheckInScannerContent.kt`: the top bar uses the close icon ("Close") instead of the back arrow, still running the same back action.
+
+### Gradle move (#224)
+- Main moved the build from Amper to Gradle. `origin/main` is merged in. `EatClock`, `OrganiserCheckInCard` and their tests landed under `src/commonMain/kotlin` and `src/commonTest/kotlin`. The two check-in modules now use `build.gradle.kts` (`android254.feature.api` and `android254.feature.impl`) and are in `settings.gradle.kts`. `events-impl` and `shared` depend on them. The old `module.yaml` files and `project.yaml` are gone.
+
+### Attendee avatar on the result sheet (#224)
+
+- `CheckInResult` `CHECKED_IN` and `ALREADY_CHECKED_IN` gain an optional `attendeeAvatarUrl` (contract changelog 2026-12-19; the backend fills it from `members.avatar_url`). It is carried through the DTOs, mappers, domain model and `CheckInOutcome`, and `CheckInResultSheet` passes it to `Avatar`. Initials show when it is null; "Not on the list" keeps "?".
+- `FakeCheckInRepository` fills it from the matching fixture member, so the demo and debug app show the Figma placeholder avatars.
+- Tests: `CheckInMappersTest` (present and omitted) and a scanner ViewModel test. The sheet preview with an avatar uses a placeholder URL, so it renders initials offline.
+
+### Main merged and Don's answers (#224)
+
+- Merged main up to #270 (8b5686c). Conflicts: the contract changelog and `docs/requirements.md` kept both sides; `RepositoryModule` keeps main's demo switch for connections and passes the clock to `FakeCheckInRepository`.
+- Merged main up to #273. The contract changelog kept both sides; `AppModuleTest` now expects 24 entry installers, since both sides added one.
+- `DebugClock.kt`: removed the KDoc the review flagged.
+- `docs/api/contract.md`: Attendance records Don's 20 Dec decisions (organisers always `GOING` with a ticket, not counted in `goingCount` or against `capacity`; online events have no limit), the open question about an organiser cancelling, and the profile-wide known issue.

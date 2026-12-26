@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.debug
 
 import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.testing.conditions.EventDayScenario
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.conditions.RsvpScenario
@@ -17,6 +18,7 @@ class DebugMenuViewModelTest {
             offline = false,
             smallPages = false,
             rsvpScenario = RsvpScenario.Going,
+            eventDay = null,
         )
 
     @Test
@@ -112,6 +114,22 @@ class DebugMenuViewModelTest {
     }
 
     @Test
+    fun `event day selection is exposed and reset turns it off`() {
+        val conditions = FakeConditions()
+        val viewModel = DebugMenuViewModel(conditions)
+
+        viewModel.onEvent(DebugMenuEvent.EventDaySelected(EventDayScenario.CheckInOpen))
+
+        assertEquals(EventDayScenario.CheckInOpen, viewModel.state.value.eventDay)
+        assertEquals(EventDayScenario.CheckInOpen, conditions.state.value.eventDay)
+
+        viewModel.onEvent(DebugMenuEvent.ResetClicked)
+
+        assertEquals(null, viewModel.state.value.eventDay)
+        assertEquals(null, conditions.state.value.eventDay)
+    }
+
+    @Test
     fun `cancelled event race scenario is selectable and reset clears its event`() {
         val conditions = FakeConditions()
         val viewModel = DebugMenuViewModel(conditions)
@@ -151,6 +169,7 @@ class DebugMenuViewModelTest {
                 offline = true,
                 smallPages = true,
                 rsvpScenario = RsvpScenario.Waitlisted,
+                eventDay = null,
             ),
             viewModel.state.value,
         )

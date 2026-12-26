@@ -22,13 +22,13 @@ import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.ids.TopicId
 import ke.kotlinke.android254.core.domain.people.Topic
 import ke.kotlinke.android254.core.domain.rules.Phase
+import ke.kotlinke.android254.core.domain.time.formatEatClockTime
 import ke.kotlinke.android254.core.ui.components.StatusBadge
 import ke.kotlinke.android254.core.ui.components.StatusBadgeTone
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
-import ke.kotlinke.android254.feature.events.impl.formatEatTime
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
 
@@ -47,7 +47,7 @@ internal fun SessionDetailHeader(
     val badgeText =
         when (badge) {
             SessionBadge.Cancelled -> stringResource(Android254Strings.EventDetailEventCancelled)
-            SessionBadge.Upcoming -> stringResource(Android254Strings.SessionDetailBadgeUpcoming, formatEatTime(session.startsAt))
+            SessionBadge.Upcoming -> stringResource(Android254Strings.SessionDetailBadgeUpcoming, session.startsAt.formatEatClockTime())
             SessionBadge.Live -> stringResource(Android254Strings.SessionDetailBadgeLive)
             SessionBadge.Ended -> stringResource(Android254Strings.SessionDetailBadgeEnded)
         }

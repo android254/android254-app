@@ -15,6 +15,7 @@ import ke.kotlinke.android254.core.platform.push.NoPushTokenSource
 import ke.kotlinke.android254.core.platform.push.PushTokenRegistration
 import ke.kotlinke.android254.core.platform.push.PushTokenSource
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
+import ke.kotlinke.android254.feature.checkin.impl.checkInModule
 import ke.kotlinke.android254.feature.community.impl.communityModule
 import ke.kotlinke.android254.feature.events.impl.eventsModule
 import ke.kotlinke.android254.feature.home.impl.homeModule
@@ -56,6 +57,7 @@ val appModule =
         includes(placeholderNavigationModule)
         includes(homeModule)
         includes(communityModule)
+        includes(checkInModule)
         includes(eventsModule)
         includes(jobsModule)
         includes(notificationsModule)

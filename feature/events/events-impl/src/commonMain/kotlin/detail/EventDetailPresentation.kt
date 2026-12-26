@@ -9,8 +9,12 @@ import ke.kotlinke.android254.core.domain.events.Speaker
 import ke.kotlinke.android254.core.domain.events.SponsorRole
 import ke.kotlinke.android254.core.domain.events.Venue
 import ke.kotlinke.android254.core.domain.rules.SeatStatus
+import ke.kotlinke.android254.core.domain.time.formatEatClockTime
 import ke.kotlinke.android254.core.domain.time.toEatDateTime
+import ke.kotlinke.android254.core.ui.components.OrganiserCheckInCardState
 import ke.kotlinke.android254.core.ui.components.StatTileTone
+import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.CheckInPhase
+import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventCheckIn
 import ke.kotlinke.android254.feature.events.impl.month
 import ke.kotlinke.android254.feature.events.impl.weekday
 import kotlinx.datetime.isoDayNumber
@@ -113,34 +117,6 @@ internal fun formatEatDateTime(
 ): EatDateTime {
     val start = startsAt.toEatDateTime()
     val end = endsAt.toEatDateTime()
-    val startHour =
-        (start.hour % 12).let {
-            if (it == 0) {
-                12
-            } else {
-                it
-            }
-        }
-    val endHour =
-        (end.hour % 12).let {
-            if (it == 0) {
-                12
-            } else {
-                it
-            }
-        }
-    val startPeriod =
-        if (start.hour < 12) {
-            "AM"
-        } else {
-            "PM"
-        }
-    val endPeriod =
-        if (end.hour < 12) {
-            "AM"
-        } else {
-            "PM"
-        }
     val sameDate = start.date == end.date
     val endDate =
         if (sameDate) {
@@ -150,6 +126,19 @@ internal fun formatEatDateTime(
         }
     return EatDateTime(
         date = "${weekday(start.date.dayOfWeek.isoDayNumber)}, ${start.date.day} ${month(start.date.month)} ${start.date.year}",
-        time = "$endDate$startHour:${start.minute.toString().padStart(2, '0')} $startPeriod – $endHour:${end.minute.toString().padStart(2, '0')} $endPeriod EAT",
+        time = "$endDate${startsAt.formatEatClockTime()} – ${endsAt.formatEatClockTime()} EAT",
     )
+}
+
+internal fun checkInCardState(
+    checkIn: EventCheckIn?,
+    event: Event,
+): OrganiserCheckInCardState? {
+    val total = event.attendees.totalCount
+    return when (checkIn?.phase) {
+        null -> null
+        CheckInPhase.BeforeDoors -> OrganiserCheckInCardState.BeforeDoors(event.doorsOpenAt.formatEatClockTime(), total)
+        CheckInPhase.Open -> OrganiserCheckInCardState.Open(checkIn.checkedIn, total)
+        CheckInPhase.Closed -> OrganiserCheckInCardState.Closed(checkIn.checkedIn, total)
+    }
 }

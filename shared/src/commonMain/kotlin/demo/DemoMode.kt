@@ -5,6 +5,9 @@ import ke.kotlinke.android254.core.domain.activity.MemberActivityRepository
 import ke.kotlinke.android254.core.domain.auth.AuthRepository
 import ke.kotlinke.android254.core.domain.notifications.NotificationSettingsRepository
 import ke.kotlinke.android254.core.domain.onboarding.OnboardingRepository
+import ke.kotlinke.android254.core.testing.conditions.DebugClock
+import ke.kotlinke.android254.core.testing.conditions.EventDayScenario
+import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.fakes.FakeAccountRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeAuthRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeMemberActivityRepository
@@ -37,6 +40,8 @@ internal val demoModule =
         single<AccountRepository> { FakeAccountRepository(get(), conditions = get()) }
         single<OnboardingRepository> { FakeOnboardingRepository(done = true, conditions = get()) }
         single<NotificationSettingsRepository> { FakeNotificationSettingsRepository(conditions = get()) }
+        // Lambda: DebugClock also takes a real clock, which Koin would resolve to this same binding.
+        single<Clock> { DebugClock(get()) }
         single<MemberActivityRepository> {
             FakeMemberActivityRepository(
                 session = get(),
@@ -44,12 +49,6 @@ internal val demoModule =
                 seenBadgeIds = setOf(ActivityFixtures.firstMeetupBadge.id, ActivityFixtures.composeChampionBadge.id),
             )
         }
-    }
-
-internal val eventDayModule =
-    module {
-        // Lambda: EventDayClock is an object, which singleOf can't build from a constructor reference.
-        single<Clock> { EventDayClock }
     }
 
 private var demoModeKoin: Koin? = null
@@ -60,7 +59,8 @@ fun enableDemoMode(eventDay: Boolean = false) {
         koin.get<DemoModeSwitch>().enable()
         koin.loadModules(listOf(demoModule), allowOverride = true)
         if (eventDay) {
-            koin.loadModules(listOf(eventDayModule), allowOverride = true)
+            val conditions = koin.get<FakeConditions>()
+            conditions.set(conditions.state.value.copy(eventDay = EventDayScenario.CheckInOpen))
         }
         demoModeKoin = koin
     }

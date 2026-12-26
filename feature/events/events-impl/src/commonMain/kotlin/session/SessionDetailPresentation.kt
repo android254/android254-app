@@ -7,8 +7,8 @@ import ke.kotlinke.android254.core.domain.events.SessionFormat
 import ke.kotlinke.android254.core.domain.events.models.SessionResourceDomain
 import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.rules.Phase
+import ke.kotlinke.android254.core.domain.time.formatEatClockTime
 import ke.kotlinke.android254.core.domain.time.toEatDateTime
-import ke.kotlinke.android254.feature.events.impl.formatEatTime
 import ke.kotlinke.android254.feature.events.impl.month
 import ke.kotlinke.android254.feature.events.impl.weekday
 import kotlinx.datetime.isoDayNumber
@@ -43,8 +43,8 @@ internal fun sessionTimeRange(
     startsAt: Instant,
     endsAt: Instant,
 ): String {
-    val start = formatEatTime(startsAt)
-    val end = formatEatTime(endsAt)
+    val start = startsAt.formatEatClockTime()
+    val end = endsAt.formatEatClockTime()
     val startPeriod = start.substringAfterLast(' ')
     val endPeriod = end.substringAfterLast(' ')
     val startText =
@@ -62,7 +62,7 @@ internal fun sessionShareText(session: Session): String {
     val date = "${weekday(start.date.dayOfWeek.isoDayNumber)}, ${start.date.day} ${month(start.date.month)} ${start.date.year}"
     return listOfNotNull(
         session.title,
-        "$date, ${formatEatTime(session.startsAt)} EAT",
+        "$date, ${session.startsAt.formatEatClockTime()} EAT",
         session.room?.takeIf(String::isNotBlank),
         "Android254",
     ).joinToString(" · ")

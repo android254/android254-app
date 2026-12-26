@@ -17,8 +17,11 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import ke.kotlinke.android254.core.domain.time.formatEatClockTime
+import ke.kotlinke.android254.core.testing.conditions.EventDayScenario
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.RsvpScenario
+import ke.kotlinke.android254.core.testing.conditions.clockStart
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.Button
 import ke.kotlinke.android254.core.ui.components.ButtonStyle
@@ -141,6 +144,25 @@ fun DebugMenuContent(
                     }
                 }
             }
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
+                SectionHeader(title = stringResource(Android254Strings.DebugMenuEventDay))
+                Text(
+                    text = stringResource(Android254Strings.DebugMenuEventDayDescription),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
+                    (listOf(null) + EventDayScenario.entries).forEach { scenario ->
+                        SelectableCard(
+                            selected = scenario == state.eventDay,
+                            title = scenario.title(),
+                            description = null,
+                            onClick = { onEvent(DebugMenuEvent.EventDaySelected(scenario)) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
             Button(
                 text = stringResource(Android254Strings.DebugMenuReset),
                 onClick = { onEvent(DebugMenuEvent.ResetClicked) },
@@ -161,6 +183,7 @@ class DebugMenuPreviewProvider : PreviewParameterProvider<DebugMenuUiState> {
                 offline = false,
                 smallPages = false,
                 rsvpScenario = RsvpScenario.Going,
+                eventDay = null,
             ),
             DebugMenuUiState(
                 latency = DebugLatency.Long,
@@ -169,6 +192,7 @@ class DebugMenuPreviewProvider : PreviewParameterProvider<DebugMenuUiState> {
                 offline = false,
                 smallPages = true,
                 rsvpScenario = RsvpScenario.Failure,
+                eventDay = EventDayScenario.CheckInOpen,
             ),
             DebugMenuUiState(
                 latency = DebugLatency.Short,
@@ -177,6 +201,7 @@ class DebugMenuPreviewProvider : PreviewParameterProvider<DebugMenuUiState> {
                 offline = true,
                 smallPages = false,
                 rsvpScenario = RsvpScenario.TimeoutWithSuccess,
+                eventDay = EventDayScenario.BeforeDoors,
             ),
         )
 }
@@ -192,6 +217,15 @@ private fun RsvpScenario.label() =
         RsvpScenario.TimeoutWithoutSuccess -> Android254Strings.DebugMenuRsvpTimeoutNoSuccess
         RsvpScenario.UnresolvedStatus -> Android254Strings.DebugMenuRsvpUnresolved
         RsvpScenario.CancelledEventRace -> Android254Strings.DebugMenuRsvpCancelledEventRace
+    }
+
+@Composable
+private fun EventDayScenario?.title(): String =
+    when (this) {
+        null -> stringResource(Android254Strings.DebugMenuEventDayOff)
+        EventDayScenario.BeforeDoors -> stringResource(Android254Strings.DebugMenuEventDayBeforeDoors, clockStart().formatEatClockTime())
+        EventDayScenario.CheckInOpen -> stringResource(Android254Strings.DebugMenuEventDayCheckInOpen, clockStart().formatEatClockTime())
+        EventDayScenario.CheckInClosed -> stringResource(Android254Strings.DebugMenuEventDayCheckInClosed, clockStart().formatEatClockTime())
     }
 
 @Android254ComponentPreviews

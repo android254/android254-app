@@ -65,7 +65,7 @@ class FakeEventRepository(
         return conditions.read(
             whenFailed = { emptyList() },
             source =
-                eventList.map { events ->
+                combine(conditions.state, eventList) { _, events ->
                     events
                         .filter { it.chapterId == chapterId && it.startsAt >= fromInclusive && it.startsAt < toExclusive }
                         .sortedWith(compareBy({ it.startsAt }, { it.id.value }))
@@ -97,13 +97,13 @@ class FakeEventRepository(
         conditions.read(
             whenFailed = { DomainResult.Failure(it) },
             source =
-                flowOf(
+                conditions.state.map {
                     DomainResult.Success(
                         eventList.value
                             .filter { it.chapterId == chapterId && it.status == EventStatus.Scheduled && it.endsAt > clock.now() }
                             .minByOrNull { it.startsAt },
-                    ),
-                ),
+                    )
+                },
         )
 
     override fun observeSessions(eventId: EventId): Flow<List<Session>> =

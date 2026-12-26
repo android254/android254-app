@@ -25,6 +25,8 @@ kotlin {
             implementation(project(":core:local"))
             implementation(project(":core:data"))
             implementation(project(":core:platform"))
+            implementation(project(":feature:checkin:checkin-api"))
+            implementation(project(":feature:checkin:checkin-impl"))
             implementation(project(":feature:community:community-api"))
             implementation(project(":feature:community:community-impl"))
             implementation(project(":feature:events:events-api"))
