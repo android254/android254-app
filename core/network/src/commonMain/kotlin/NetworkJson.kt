@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.network
 
+import ke.kotlinke.android254.core.network.community.ConnectionStateDto
 import ke.kotlinke.android254.core.network.notifications.NotificationTargetDto
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.modules.SerializersModule
@@ -19,5 +20,6 @@ internal val NetworkJson: Json =
         serializersModule =
             SerializersModule {
                 polymorphicDefaultDeserializer(NotificationTargetDto::class) { NotificationTargetDto.None.serializer() }
+                polymorphicDefaultDeserializer(ConnectionStateDto::class) { ConnectionStateDto.NotConnected.serializer() }
             }
     }

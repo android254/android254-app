@@ -132,6 +132,7 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `members` | `GET /v1/members/directory` | `listDirectory` | The People directory: `q`, `tag`, `openToWork`, paged; leaves out the caller and hidden members; most shared topics first |
 | `members` | `GET /v1/members/{id}/talks` | `listMemberTalks` | The sessions where the member is a speaker, newest first |
 | `members` | `POST /v1/members/{id}/mentorship-requests` | `requestMentorship` | Asks a member who accepts mentees to mentor the caller; `201`, empty body |
+| `members` | `POST /v1/members/{id}/reports` | `reportMember` | Files a report with `{reason}` (`SPAM`, `HARASSMENT` or `OTHER`) and replies `201` with `{}`; yourself or an unknown reason is `VALIDATION_FAILED`, an unknown member `NOT_FOUND` |
 | `chapters` | `GET /v1/chapters` | `listChaptersWithMemberCounts` | Every chapter, with how many members call it home |
 | `chapters` | `GET /v1/chapters/{id}/trending-topics` | `listTrendingTopicsInChapter` | The topics most picked by a chapter's members |
 | `topics` | `GET /v1/topics` | `listTopics` | Every topic, optionally one category |
@@ -147,10 +148,18 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `me` | `GET /v1/me/saved-jobs` | `listMySavedJobs` | The IDs of the member's saved jobs |
 | `me` | `PUT` and `DELETE /v1/me/saved-jobs/{id}` | `saveJob`, `unsaveJob` | Saves or unsaves a job (`204`; saving twice is fine; an unknown job is `NOT_FOUND`) |
 | `me` | `GET /v1/me/connections` | `listMyConnections` | The member's connections, newest first, paged; each nests the full `Member` |
-| `me` | `GET /v1/me/connections/{memberId}` | `getConnectionState` | `NOT_CONNECTED` or `CONNECTED` with `since`; an unknown member is `NOT_FOUND` |
+| `me` | `GET /v1/me/connections/{memberId}` | `getConnectionState` | `NOT_CONNECTED`, `CONNECTED` with `since`, `REQUEST_SENT` with `sentAt`, or `REQUEST_RECEIVED` with the `request`; an unknown or blocked member is `NOT_FOUND` |
 | `me` | `POST /v1/me/connections` | `connectByCode` | Connects by `{qrPayload}` (`201`); a malformed or own code is `VALIDATION_FAILED`, an unknown one `NOT_FOUND`, a repeat `CONFLICT`; honours `Idempotency-Key` |
-| `me` | `POST /v1/me/connections/{memberId}` | `connectToMember` | Connects by member ID (`201`); honours `Idempotency-Key` |
+| `me` | `GET /v1/me/connection-requests` | `listMyConnectionRequests` | Pending requests to the member as `ConnectionRequest` (newest first, each nesting the full `Member`), and `sentCount` |
+| `me` | `POST /v1/me/connection-requests/{memberId}` | `sendConnectionRequest` | Sends a request with an optional `{note}` (`201` with a `ConnectionState`: `REQUEST_SENT`, or `CONNECTED` if they had already asked); own ID or a long note is `VALIDATION_FAILED`, a repeat `CONFLICT`; honours `Idempotency-Key` |
+| `me` | `DELETE /v1/me/connection-requests/{memberId}` | `withdrawConnectionRequest` | Withdraws a request the member sent (`204`); none is `NOT_FOUND` |
+| `me` | `POST /v1/me/connection-requests/{memberId}/accept` | `acceptConnectionRequest` | Connects with the requester (`201` with the `Connection`); none is `NOT_FOUND` |
+| `me` | `POST /v1/me/connection-requests/{memberId}/ignore` | `ignoreConnectionRequest` | Ignores a pending request (`204`); none is `NOT_FOUND` |
+| `me` | `POST /v1/me/connection-requests/{memberId}/restore` | `restoreConnectionRequest` | Undoes an ignore (`204`); none is `NOT_FOUND` |
 | `me` | `DELETE /v1/me/connections/{memberId}` | `removeConnection` | Removes the connection from either side (`204`); not connected is `NOT_FOUND` |
+| `me` | `GET /v1/me/blocks` | `listMyBlocks` | The members the caller blocked, as `MemberSummary`, newest block first (read with the service client, since RLS hides blocked members from their blocker) |
+| `me` | `POST /v1/me/blocks/{memberId}` | `blockMember` | Blocks a member (`204`), deleting any connection or request between the two; yourself is `VALIDATION_FAILED`, a repeat `CONFLICT`, an unknown member `NOT_FOUND` |
+| `me` | `DELETE /v1/me/blocks/{memberId}` | `unblockMember` | Removes a block (`204`); nothing comes back; not blocked is `NOT_FOUND` |
 | `me` | `GET /v1/me/network` | `getMyNetwork` | Connection and shared topic counts, members by shared topics (most first) as `MemberSummary`, and the links between them |
 | `me` | `GET /v1/me/suggested-members` | `listSuggestedMembers` | Up to 10 members to connect with, most shared topics first; leaves out connections and hidden members |
 | `me` | `GET /v1/me/connection-code` | `getMyConnectionCode` | The member's `kke254:member:<code>` payload, made on first read |
@@ -166,7 +175,7 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 
 - `chapters`, `topics`, `sessions`, `jobs` and the event reads are **Public**. `me`, `members` and the RSVP endpoints need a GitHub member's token (a guest gets `401`).
 - Each function sets `verify_jwt = false` in `config.toml` and checks the token itself, so Public endpoints work without one.
-- `POST` and `DELETE …/rsvp`, and `POST /v1/me/connections` and `/v1/me/connections/{memberId}`, honour the contract's `Idempotency-Key` header: a repeated key gets the first response back, stored in `idempotency_keys`.
+- `POST` and `DELETE …/rsvp`, and `POST /v1/me/connections` and `/v1/me/connection-requests/{memberId}`, honour the contract's `Idempotency-Key` header: a repeated key gets the first response back, stored in `idempotency_keys`.
 - Shared code lives in `functions/_shared/`:
   - `router.ts` matches the method and path to a handler.
   - `http.ts` holds JSON replies and the contract's error body.
@@ -222,6 +231,15 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
   - Nobody writes the tables directly. The functions `my_connection_code()`, `reset_my_connection_code()`, `connect_by_code(payload)`, `connect_to_member(member_id)`, `remove_connection(member_id)` and `my_network()` do, for `authenticated` members only.
   - The code is `kke254:member:<24 hex characters>`; a reset makes the old one `NOT_FOUND`. A malformed payload, your own code or your own ID is `VALIDATION_FAILED` (`AN422`, with `qrPayload` or `memberId` in `detail`), an unknown code or member is `NOT_FOUND` (`P0002`), and an existing connection is `CONFLICT` (`23505`).
   - `seed.sql` has no connections: it has no members, and a seeded member breaks the people tests. `scripts/smoke.sh` makes its own.
+- `migrations/20261223150000_connection_requests.sql` adds `connection_requests` and the `CONNECTION_REQUEST` notification type:
+  - A request is one row per `(requester_id, recipient_id)` with an optional note (200 characters at most) and a status, `PENDING` or `IGNORED`. Both members read it; the table goes with either member (`on delete cascade`).
+  - Nobody writes the table directly. The functions `send_connection_request(member_id, note)`, `withdraw_connection_request(member_id)`, `accept_connection_request(member_id)`, `ignore_connection_request(member_id)`, `restore_connection_request(member_id)` and `my_connection_requests()` do, for `authenticated` members only. A guest is `UNAUTHORIZED` (`42501`), yourself or a note over 200 characters is `VALIDATION_FAILED` (`AN422`), an unknown member or a request that isn't there is `NOT_FOUND` (`P0002`), and an existing connection or request is `CONFLICT` (`23505`).
+  - Sending to a member who already asked you (pending or ignored) connects the two and returns `CONNECTED`. Sending creates a `CONNECTION_REQUEST` notification for the recipient; withdrawing deletes it while it is unread.
+  - `connect_by_code` also deletes any request between the two members. `connect_to_member(member_id)` is no longer callable by `authenticated`; `connect_by_code` still uses it.
+- `migrations/20261223160000_member_blocks.sql` adds `member_blocks` and blocking:
+  - A block is one row `(blocker_id, blocked_id)`; only the blocker reads it. `is_blocked_between(a, b)` is true for a block in either direction.
+  - A restrictive select policy on `members` hides a blocked pair from each other, never your own row, so the directory, suggestions, search, profile and `member_talks` skip them. The definer functions `my_network`, `my_connection_requests`, `connect_by_code`, `send_connection_request` and `request_mentorship` check `is_blocked_between` themselves: a blocked member is `NOT_FOUND` (`P0002`).
+  - `block_member(member_id)` deletes the connection and requests both ways, then inserts the block; `unblock_member(member_id)` removes it; `my_blocks()` lists `(member_id, blocked_at)` newest first. Yourself is `VALIDATION_FAILED` (`AN422`), an unknown member or no block is `NOT_FOUND` (`P0002`), a second block is `CONFLICT` (`23505`). `authenticated` members only.
 - `migrations/20261223140000_member_talks_and_mentorship.sql` adds `member_talks(member_id)` and `mentorship_requests`:
   - `member_talks` lists the sessions where a speaker linked to the member speaks, newest `starts_at` first, with `minutes` from `starts_at` to `ends_at`. For `authenticated` members only.
   - A member reads the mentorship requests they sent or received. Nobody writes the table directly; `request_mentorship(mentor_id)` does, for `authenticated` members only. An unknown member is `NOT_FOUND` (`P0002`), yourself or a member who doesn't accept mentees is `VALIDATION_FAILED` (`AN422`, `memberId` in `detail`), and a repeat is `CONFLICT` (`23505`). The table goes with the member (`on delete cascade`).
@@ -239,6 +257,7 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
     The talk's `GET` then shows the new status. Only a `SUBMITTED` talk should be changed; `slot_session_id` is allowed only on an `ACCEPTED` talk, and the session must exist.
 - `migrations/20261221150000_talk_panel_invites.sql` adds `talk_panel_invites(id)`:
   - It is a `security definer` function that returns every invite on a panel to the talk's submitter or to an invited member. It is granted to `authenticated` only. Read a panel's full invite list through it, because the RLS on `panel_invites` shows an invitee only their own row.
+- `migrations/20261223180000_panel_invite_blocks.sql` makes `invite_panelist` refuse a blocked pair, in either direction. It raises `VALIDATION_FAILED` (`AN422`) with `memberId` in `detail` and the message "No member with that ID.", the same error as an unknown member, so a blocked member looks like no member. It also changes `block_member`: it deletes the pending panel invites between the pair, in both directions, and keeps accepted ones. Its grants are restated, as before.
 - Production has no events yet. Add a real meetup with a data migration, reviewed in a PR. `seed.sql` holds sample events for the local stack and staging.
 
 **Files:** Supabase Storage isn't used. Images and other uploads will go to Cloudflare (R2 or Cloudflare Images), with only their URLs in the database. See `docs/architecture.md` → Decisions.

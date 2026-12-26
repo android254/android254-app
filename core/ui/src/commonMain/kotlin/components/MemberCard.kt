@@ -31,7 +31,8 @@ import org.jetbrains.compose.resources.stringResource
  * It shows the [avatarUrl] photo, or the initials of [name] while there's no photo, then the [overline] (the member's
  * first tag, in the primary mono overline style; omitted when null), the [name] over up to two lines, and the
  * [sharedTopics] line. The Connect button is a full-width Tonal button. When [connected] it reads "Connected", shows a
- * check and is disabled. [onConnect] runs when Connect is tapped.
+ * check and is disabled. When [requested] it reads "Requested", shows a clock and is disabled. [onConnect] runs when
+ * Connect is tapped.
  *
  * The name, overline and shared-topics text merge into one TalkBack item, separate from the button. The row is a
  * fixed width. By default the card wraps its content. To keep cards level, a caller puts them in a non-lazy `Row` with
@@ -49,12 +50,14 @@ fun MemberCard(
     modifier: Modifier = Modifier,
     avatarUrl: String? = null,
     fillHeight: Boolean = false,
+    requested: Boolean = false,
 ) {
     MemberCardLayout(
         name = name,
         overline = overline,
         sharedTopics = sharedTopics,
         connected = connected,
+        requested = requested,
         onConnect = onConnect,
         modifier = modifier,
         fillHeight = fillHeight,
@@ -72,6 +75,7 @@ internal fun MemberCardLayout(
     overline: String?,
     sharedTopics: String,
     connected: Boolean,
+    requested: Boolean,
     onConnect: () -> Unit,
     modifier: Modifier,
     fillHeight: Boolean = false,
@@ -129,22 +133,22 @@ internal fun MemberCardLayout(
                 )
             }
             val label =
-                if (connected) {
-                    Android254Strings.MemberConnected
-                } else {
-                    Android254Strings.MemberConnect
+                when {
+                    connected -> Android254Strings.MemberConnected
+                    requested -> Android254Strings.MemberRequested
+                    else -> Android254Strings.MemberConnect
                 }
             Button(
                 text = stringResource(label),
                 onClick = onConnect,
                 modifier = Modifier.fillMaxWidth(),
                 style = ButtonStyle.Tonal,
-                enabled = !connected,
+                enabled = !connected && !requested,
                 leadingIcon =
-                    if (connected) {
-                        Android254Icons.Check
-                    } else {
-                        null
+                    when {
+                        connected -> Android254Icons.Check
+                        requested -> Android254Icons.Schedule
+                        else -> null
                     },
             )
         }
@@ -160,6 +164,7 @@ data class MemberCardSample(
     val overline: String?,
     val sharedTopics: String,
     val connected: Boolean,
+    val requested: Boolean,
     val hasPhoto: Boolean,
 )
 
@@ -171,6 +176,7 @@ class MemberCardPreviewProvider : PreviewParameterProvider<MemberCardSample> {
                 overline = "MENTOR",
                 sharedTopics = "4 shared topics · Compose, KMP",
                 connected = false,
+                requested = false,
                 hasPhoto = true,
             ),
             MemberCardSample(
@@ -178,6 +184,7 @@ class MemberCardPreviewProvider : PreviewParameterProvider<MemberCardSample> {
                 overline = "SPEAKER",
                 sharedTopics = "3 shared topics · KMP, Ktor",
                 connected = false,
+                requested = false,
                 hasPhoto = false,
             ),
             MemberCardSample(
@@ -185,6 +192,15 @@ class MemberCardPreviewProvider : PreviewParameterProvider<MemberCardSample> {
                 overline = "KMP SPECIALIST",
                 sharedTopics = "4 shared topics · Compose, KMP",
                 connected = true,
+                requested = false,
+                hasPhoto = false,
+            ),
+            MemberCardSample(
+                name = "Achieng Otieno",
+                overline = "MENTOR",
+                sharedTopics = "2 shared topics · Ktor",
+                connected = false,
+                requested = true,
                 hasPhoto = false,
             ),
             MemberCardSample(
@@ -192,6 +208,7 @@ class MemberCardPreviewProvider : PreviewParameterProvider<MemberCardSample> {
                 overline = "GDE · MENTOR",
                 sharedTopics = "12 shared topics · Compose, KMP, Ktor, Testing",
                 connected = false,
+                requested = false,
                 hasPhoto = false,
             ),
         )
@@ -202,8 +219,8 @@ class MemberCardPreviewProvider : PreviewParameterProvider<MemberCardSample> {
 private fun MemberCardFixedHeightPreview() {
     ComponentPreviewWrapper {
         Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MemberCard("Kevin Mutua", "SPEAKER", "3 shared topics", false, {}, fillHeight = true)
-            MemberCard("Nyambura Wanjiku Kamau-Mbugua Njoroge", "GDE · MENTOR", "12 shared topics · Compose, KMP, Ktor", false, {}, fillHeight = true)
+            MemberCard("Kevin Mutua", "SPEAKER", "3 shared topics", false, onConnect = {}, fillHeight = true)
+            MemberCard("Nyambura Wanjiku Kamau-Mbugua Njoroge", "GDE · MENTOR", "12 shared topics · Compose, KMP, Ktor", false, onConnect = {}, fillHeight = true)
         }
     }
 }
@@ -220,6 +237,7 @@ private fun MemberCardPreview(
                 overline = sample.overline,
                 sharedTopics = sample.sharedTopics,
                 connected = sample.connected,
+                requested = sample.requested,
                 onConnect = {},
                 modifier = Modifier,
                 avatar = {
@@ -237,6 +255,7 @@ private fun MemberCardPreview(
                 overline = sample.overline,
                 sharedTopics = sample.sharedTopics,
                 connected = sample.connected,
+                requested = sample.requested,
                 onConnect = {},
             )
         }

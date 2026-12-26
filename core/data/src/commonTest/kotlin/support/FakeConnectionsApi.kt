@@ -22,11 +22,8 @@ class FakeConnectionsApi : ConnectionsApi {
 
     /** The idempotency key of every connect request received, in call order, so a test can check retries reuse it. */
     val connectKeys = mutableListOf<String>()
-    val connectToMemberReplies = Replies<ConnectionDto>("connectToMember")
     val getNetworkReplies = Replies<NetworkDto>("getNetwork")
 
-    /** The member ID of every connect-by-member request received, in call order. */
-    val connectToMemberIds = mutableListOf<String>()
     val removeConnectionReplies = Replies<Unit>("removeConnection")
     val getMyCodeReplies = Replies<ConnectionCodeDto>("getMyCode")
     val resetMyCodeReplies = Replies<ConnectionCodeDto>("resetMyCode")
@@ -47,15 +44,6 @@ class FakeConnectionsApi : ConnectionsApi {
     ): NetworkResult<ConnectionDto> {
         connectKeys += idempotencyKey
         return connectReplies.next()
-    }
-
-    override suspend fun connectToMember(
-        memberId: String,
-        idempotencyKey: String,
-    ): NetworkResult<ConnectionDto> {
-        connectToMemberIds += memberId
-        connectKeys += idempotencyKey
-        return connectToMemberReplies.next()
     }
 
     override suspend fun getNetwork(): NetworkResult<NetworkDto> = getNetworkReplies.next()

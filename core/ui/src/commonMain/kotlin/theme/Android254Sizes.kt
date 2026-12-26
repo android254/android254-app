@@ -177,6 +177,10 @@ object Android254Sizes {
     /** Height of a rail footer item's icon pill (Figma: NavigationRailSecondaryItem / Indicator, 28dp). */
     val navigationSecondaryIndicatorHeight = 28.dp
 
+    val menuMinWidth = 112.dp
+
+    val menuMaxWidth = 280.dp
+
     /** Width of the divider above a rail footer (Figma: NavigationRail / Divider, 48dp). */
     val navigationRailDividerWidth = 48.dp
 

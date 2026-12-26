@@ -13,8 +13,11 @@ import kotlinx.serialization.Serializable
 ) : NavKey,
     DetailPaneKey
 
+@Serializable data object ConnectionRequestsKey : NavKey
+
 /** Registers the people keys for saved state. `peopleModule` contributes it to Koin under the name "people". */
 val peopleKeyRegistration =
     NavKeyRegistration {
         subclass(MemberProfileKey::class, MemberProfileKey.serializer())
+        subclass(ConnectionRequestsKey::class, ConnectionRequestsKey.serializer())
     }
