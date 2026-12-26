@@ -36,11 +36,6 @@ interface ConnectionsApi {
      */
     suspend fun getConnection(memberId: String): NetworkResult<ConnectionStateDto>
 
-    /**
-     * `GET /v1/members/by-code?qrPayload=`: the member a connection code belongs to, without connecting.
-     *
-     * @param qrPayload the payload read from the other member's connection code.
-     */
     suspend fun lookUpCode(qrPayload: String): NetworkResult<MemberFoundDto>
 
     /**

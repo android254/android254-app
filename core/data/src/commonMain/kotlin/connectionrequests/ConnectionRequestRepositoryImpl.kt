@@ -6,6 +6,7 @@ import ke.kotlinke.android254.core.data.community.toEntities
 import ke.kotlinke.android254.core.data.error.toDomainResult
 import ke.kotlinke.android254.core.data.people.toEntities
 import ke.kotlinke.android254.core.data.sync.Resendable
+import ke.kotlinke.android254.core.data.write.RetryPolicy
 import ke.kotlinke.android254.core.data.write.WriteResult
 import ke.kotlinke.android254.core.data.write.WriteStrategy
 import ke.kotlinke.android254.core.data.write.resendWrite
@@ -96,6 +97,7 @@ internal class ConnectionRequestRepositoryImpl(
                 remotePush = { sendConnectionRequest(memberId.value, note, idempotencyKey) },
                 onSynced = { state -> applySent(memberId, state) },
                 onNeedsAttention = { pendingConnectionRequestDao.deleteByMember(memberId.value) },
+                policy = RetryPolicy(maxAttempts = 1),
             )
         return when (result) {
             is WriteResult.Synced -> DomainResult.Success(result.value.toDomain())

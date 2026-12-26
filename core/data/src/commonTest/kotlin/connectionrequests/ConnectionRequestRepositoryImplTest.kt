@@ -268,6 +268,30 @@ class ConnectionRequestRepositoryImplTest : RobolectricTests() {
         }
 
     @Test
+    fun sendingOfflineReturnsWithoutWaitingForARetry() =
+        runTest {
+            sendReply = NetworkResult.Failure(NetworkError.Unreachable)
+
+            repository.send(MemberId("mem_ada"), null)
+
+            assertEquals(0, testScheduler.currentTime)
+        }
+
+    @Test
+    fun scanningAMemberWithAQueuedRequestDropsItFromTheQueueAndTheCount() =
+        runTest {
+            sendReply = NetworkResult.Failure(NetworkError.Unreachable)
+            repository.observeRequests().first()
+            repository.send(MemberId("mem_ada"), null)
+            connectionsApi.connectReplies.enqueue(NetworkResult.Success(connectionDto("mem_ada")))
+
+            connections().connectByCode("A254:mem_ada:code_1")
+
+            assertEquals(emptyList(), pendingRows())
+            assertEquals(2, sentCount())
+        }
+
+    @Test
     fun aSentRequestLeavesNothingQueuedAndCountsOnce() =
         runTest {
             repository.observeRequests().first()

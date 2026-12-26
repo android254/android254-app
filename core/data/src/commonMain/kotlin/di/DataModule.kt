@@ -50,6 +50,7 @@ import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.Qualifier
 import org.koin.core.qualifier.named
+import org.koin.dsl.bind
 import org.koin.dsl.module
 
 val RealConnectionRequestRepository: Qualifier = named("RealConnectionRequestRepository")
@@ -85,11 +86,12 @@ val dataModule: Module =
         singleOf(::SavedSessionRepositoryImpl) { bind<SavedSessionRepository>() }
         singleOf(::ThemeRepositoryImpl) { bind<ThemeRepository>() }
         singleOf(::MemberActivityRepositoryImpl) { bind<MemberActivityRepository>() }
-        singleOf(::ConnectionRequestRepositoryImpl) { bind<ConnectionRequestRepository>() }
+        singleOf(::ConnectionRequestRepositoryImpl) {
+            bind<ConnectionRequestRepository>()
+            bind<Resendable>()
+        }
         // Lambda: the Impl is internal, so this named binding is how shared reaches it once its own binding replaces the plain one.
         single<ConnectionRequestRepository>(RealConnectionRequestRepository) { get<ConnectionRequestRepositoryImpl>() }
-        // Lambda: a constructor reference can't add a second binding of the same instance as Resendable.
-        single<Resendable> { get<ConnectionRequestRepositoryImpl>() }
         singleOf(::BlockRepositoryImpl) { bind<BlockRepository>() }
         singleOf(::ReportRepositoryImpl) { bind<ReportRepository>() }
         singleOf(::OfflineFirstEventRepository)
@@ -101,9 +103,8 @@ val dataModule: Module =
         singleOf(::OfflineFirstJobRepository)
         singleOf(::OfflineFirstConnectionRepository)
         singleOf(::OfflineFirstNotificationRepository)
-        // Lambda: the defaulted clock parameter has no binding, so the constructor reference can't resolve. Resendable forwards to the same instance.
-        single { OfflineFirstTalkSubmissionRepository(get(), get(), get(), get(), get(), get()) }
-        single<Resendable> { get<OfflineFirstTalkSubmissionRepository>() }
+        // Lambda: the defaulted clock parameter has no binding, so the constructor reference can't resolve.
+        single { OfflineFirstTalkSubmissionRepository(get(), get(), get(), get(), get(), get()) } bind Resendable::class
 
         // A constructor reference can't collect multibound types, so getAll() gathers every bound Resendable here.
         single { ResendRunner(getAll()) }

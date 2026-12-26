@@ -55,13 +55,6 @@ sealed interface ConnectionStateDto {
     ) : ConnectionStateDto
 }
 
-/**
- * The member a connection code belongs to, and the signed-in member's connection state with them, from
- * `docs/api/contract.md` → Community → Connections. Returned by `GET /v1/members/by-code`.
- *
- * @property member the scanned member's full profile.
- * @property connection whether the signed-in member is connected to them.
- */
 @Serializable
 data class MemberFoundDto(
     val member: MemberDto,

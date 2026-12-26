@@ -164,6 +164,7 @@ class OfflineFirstConnectionRepository(
                     storeMember(graph.member)
                     memberDao.upsertSummaries(listOf(graph.summary))
                     connectionDao.insertAtTop(graph.connection)
+                    pendingConnectionRequestDao.deleteByMember(graph.connection.memberId)
                 }
             },
             onNeedsAttention = {},

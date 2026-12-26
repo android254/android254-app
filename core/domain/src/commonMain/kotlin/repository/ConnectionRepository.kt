@@ -33,17 +33,6 @@ interface ConnectionRepository {
      */
     fun observeConnectionState(memberId: MemberId): Flow<DomainResult<ConnectionState>>
 
-    /**
-     * Looks up the member whose connection code is [qrPayload], without connecting to them.
-     *
-     * Returns: `Success` with the member and the viewer's connection state with them. `Failure` with `NotFound` (not a
-     * member's code, or a block between the two), `Validation` (a malformed payload, or the viewer's own code),
-     * `Unauthorized` or `Network`.
-     *
-     * Guest: `Failure(Unauthorized)`. Online only: nothing is cached.
-     *
-     * @param qrPayload the payload read from the other member's connection code.
-     */
     suspend fun lookUpCode(qrPayload: String): DomainResult<MemberFoundDomain>
 
     /**
