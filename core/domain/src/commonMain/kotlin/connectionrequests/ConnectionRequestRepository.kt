@@ -31,12 +31,16 @@ interface ConnectionRequestRepository {
     /**
      * Asks a member to connect, with an optional note.
      *
+     * The request is stored first, then sent. When it can't be sent yet (offline), it stays queued and is sent when
+     * the network is back, so the call still returns `Success(RequestSent)` and [observeRequests] counts it. A queued
+     * request the server refuses later is dropped silently.
+     *
      * Returns: `Success` with the new state: `RequestSent`, or `Connected` when the member had already asked the
      * viewer, in which case the two connect at once. `Failure` with `NotFound` (no such member, or blocked either
      * way), `Validation` (the viewer's own ID, or a note over 200 characters), `Conflict` (already connected or
-     * already requested), `Unauthorized` or `Network`.
+     * already requested) or `Unauthorized`, when the server refuses it on the first try.
      *
-     * Guest: `Failure(Unauthorized)`.
+     * Guest: `Failure(Unauthorized)`, and nothing is stored.
      *
      * @param memberId the member to ask.
      * @param note what to tell them, at most 200 characters, or null for none. A blank note is stored as none.
@@ -47,7 +51,8 @@ interface ConnectionRequestRepository {
     ): DomainResult<ConnectionState>
 
     /**
-     * Withdraws a request the viewer sent that is still pending or ignored.
+     * Withdraws a request the viewer sent that is still pending or ignored. A request still queued on this device is
+     * deleted locally, and nothing is sent.
      *
      * Returns: `Success(true)` once it is withdrawn. `Failure` with `NotFound` (no such request), `Unauthorized` or
      * `Network`.

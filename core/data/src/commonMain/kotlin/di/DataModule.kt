@@ -82,6 +82,8 @@ val dataModule: Module =
         singleOf(::ThemeRepositoryImpl) { bind<ThemeRepository>() }
         singleOf(::MemberActivityRepositoryImpl) { bind<MemberActivityRepository>() }
         singleOf(::ConnectionRequestRepositoryImpl) { bind<ConnectionRequestRepository>() }
+        // Lambda: a constructor reference can't add a second binding of the same instance as Resendable.
+        single<Resendable> { get<ConnectionRequestRepositoryImpl>() }
         singleOf(::BlockRepositoryImpl) { bind<BlockRepository>() }
         singleOf(::ReportRepositoryImpl) { bind<ReportRepository>() }
         singleOf(::OfflineFirstEventRepository)

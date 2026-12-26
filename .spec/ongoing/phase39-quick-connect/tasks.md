@@ -245,14 +245,14 @@ Added 2026-12-26: optimistic, offline-queued connection requests (R12). Tasks 17
 
 Heavy task: run the implementer on Sonnet.
 
-- [ ] `send`: guest → `Unauthorized`, nothing stored. Otherwise `write(WriteStrategy.OfflineFirst)`: store the pending row (new key), push with it. `Synced` → delete the row, apply the reply as today (`RequestSent` → `sentCount + 1`; `Connected` → as today). `Pending` → keep the row, return `Success(RequestSent)`. `NeedsAttention` on the first try → delete the row, return the `Failure` as today.
-- [ ] `ConnectionRequestRepositoryImpl` implements `Resendable`: each pending row goes through `resendWrite` with its stored key; `Synced` → delete and apply; `Pending` → keep; a permanent failure → delete silently. Bind it with `single<Resendable> { get<ConnectionRequestRepositoryImpl>() }` beside the talk submissions one, so `ResendRunner(getAll())` picks it up.
-- [ ] Reads: `observeRequests().sentCount` adds the queued rows; `observeConnectionState(memberId)` emits `RequestSent` while a row is queued for that member (a fetched `NotConnected` doesn't override it).
-- [ ] `withdraw` of a queued member deletes the row and returns `Success(true)` with no call. `clearHeldRequests` and `dropRequestsWith` also delete queued rows.
-- [ ] Update `send`'s KDoc (offline: queued, returns `RequestSent`; a queued request refused later is dropped silently) and `withdraw`'s.
-- [ ] Tests per R12's Check, on fakes, asserting results (returned values, emitted state, stored rows), not calls.
-- [ ] Check: `./gradlew :core:data:testAndroidHostTest :core:testing:testAndroidHostTest :shared:testAndroidHostTest`.
-- [ ] Commit: `feat(data): queue connection requests offline`
+- [x] `send`: guest → `Unauthorized`, nothing stored. Otherwise `write(WriteStrategy.OfflineFirst)`: store the pending row (new key), push with it. `Synced` → delete the row, apply the reply as today (`RequestSent` → `sentCount + 1`; `Connected` → as today). `Pending` → keep the row, return `Success(RequestSent)`. `NeedsAttention` on the first try → delete the row, return the `Failure` as today.
+- [x] `ConnectionRequestRepositoryImpl` implements `Resendable`: each pending row goes through `resendWrite` with its stored key; `Synced` → delete and apply; `Pending` → keep; a permanent failure → delete silently. Bind it with `single<Resendable> { get<ConnectionRequestRepositoryImpl>() }` beside the talk submissions one, so `ResendRunner(getAll())` picks it up.
+- [x] Reads: `observeRequests().sentCount` adds the queued rows; `observeConnectionState(memberId)` emits `RequestSent` while a row is queued for that member (a fetched `NotConnected` doesn't override it).
+- [x] `withdraw` of a queued member deletes the row and returns `Success(true)` with no call. `clearHeldRequests` and `dropRequestsWith` also delete queued rows.
+- [x] Update `send`'s KDoc (offline: queued, returns `RequestSent`; a queued request refused later is dropped silently) and `withdraw`'s.
+- [x] Tests per R12's Check, on fakes, asserting results (returned values, emitted state, stored rows), not calls.
+- [x] Check: `./gradlew :core:data:testAndroidHostTest :core:testing:testAndroidHostTest :shared:testAndroidHostTest`.
+- [x] Commit: `feat(data): queue connection requests offline`
 
 ### Task 19: People: optimistic connect in the UI
 **Serves:** R12

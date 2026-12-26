@@ -5,30 +5,41 @@ import ke.kotlinke.android254.core.data.community.toDomain
 import ke.kotlinke.android254.core.data.community.toEntities
 import ke.kotlinke.android254.core.data.error.toDomainResult
 import ke.kotlinke.android254.core.data.people.toEntities
+import ke.kotlinke.android254.core.data.sync.Resendable
+import ke.kotlinke.android254.core.data.write.WriteResult
+import ke.kotlinke.android254.core.data.write.WriteStrategy
+import ke.kotlinke.android254.core.data.write.resendWrite
+import ke.kotlinke.android254.core.data.write.write
 import ke.kotlinke.android254.core.domain.community.Connection
 import ke.kotlinke.android254.core.domain.community.ConnectionState
 import ke.kotlinke.android254.core.domain.connectionrequests.ConnectionRequestRepository
 import ke.kotlinke.android254.core.domain.connectionrequests.models.ConnectionRequestDomain
 import ke.kotlinke.android254.core.domain.connectionrequests.models.ConnectionRequestsDomain
 import ke.kotlinke.android254.core.domain.ids.MemberId
+import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.map
 import ke.kotlinke.android254.core.domain.result.onSuccess
 import ke.kotlinke.android254.core.local.community.ConnectionDao
+import ke.kotlinke.android254.core.local.community.PendingConnectionRequestDao
+import ke.kotlinke.android254.core.local.community.PendingConnectionRequestEntity
 import ke.kotlinke.android254.core.local.database.DatabaseTransactionRunner
 import ke.kotlinke.android254.core.local.people.MemberDao
+import ke.kotlinke.android254.core.network.auth.TokenStore
+import ke.kotlinke.android254.core.network.community.ConnectionStateDto
 import ke.kotlinke.android254.core.network.connectionrequests.AnswerConnectionRequest
 import ke.kotlinke.android254.core.network.connectionrequests.GetConnectionRequests
 import ke.kotlinke.android254.core.network.connectionrequests.SendConnectionRequest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.time.Clock
 import kotlin.uuid.Uuid
 
 internal class ConnectionRequestRepositoryImpl(
@@ -38,22 +49,29 @@ internal class ConnectionRequestRepositoryImpl(
     private val connectionDao: ConnectionDao,
     private val memberDao: MemberDao,
     private val transactionRunner: DatabaseTransactionRunner,
-) : ConnectionRequestRepository {
-    private val requests = MutableStateFlow<ConnectionRequestsDomain?>(null)
+    private val pendingConnectionRequestDao: PendingConnectionRequestDao,
+    private val tokenStore: TokenStore,
+) : ConnectionRequestRepository,
+    Resendable {
+    private val held = MutableStateFlow<HeldRequests?>(null)
     private val ignored = MutableStateFlow<Map<MemberId, ConnectionRequestDomain>>(emptyMap())
     private val storeLock = Mutex()
     private var generation = 0
 
     override fun observeRequests(): Flow<DomainResult<ConnectionRequestsDomain>> =
         flow {
-            while (requests.value == null) {
+            while (held.value == null) {
                 val fetched = fetch()
                 if (fetched is DomainResult.Failure) {
                     emit(fetched)
                     return@flow
                 }
             }
-            emitAll(requests.filterNotNull().map { DomainResult.Success(it) })
+            emitAll(
+                combine(held.filterNotNull(), pendingConnectionRequestDao.observeAll()) { current, queued ->
+                    DomainResult.Success(current.data.copy(sentCount = current.data.sentCount + queued.count { it.memberId !in current.confirmed }))
+                },
+            )
         }
 
     override suspend fun refresh(): DomainResult<Boolean> = fetch().map { true }
@@ -62,23 +80,50 @@ internal class ConnectionRequestRepositoryImpl(
         memberId: MemberId,
         note: String?,
     ): DomainResult<ConnectionState> {
+        tokenStore.awaitLoaded()
+        if (tokenStore.tokens.value?.takeUnless { it.isAnonymous } == null) {
+            return DomainResult.Failure(DomainError.Unauthorized)
+        }
         val idempotencyKey = Uuid.random().toString()
-        return sendConnectionRequest(memberId.value, note, idempotencyKey)
-            .toDomainResult { it.toDomain() }
-            .onSuccess { state ->
-                when (state) {
-                    is ConnectionState.RequestSent -> requests.update { it?.copy(sentCount = it.sentCount + 1) }
-                    is ConnectionState.Connected -> removeReceived(memberId)
-                    else -> Unit
-                }
-            }
+        val queuedAt = Clock.System.now()
+        val result =
+            write(
+                strategy = WriteStrategy.OfflineFirst,
+                localWrite = {
+                    held.update { it?.copy(confirmed = it.confirmed - memberId.value) }
+                    pendingConnectionRequestDao.insert(PendingConnectionRequestEntity(memberId.value, note, idempotencyKey, queuedAt))
+                },
+                remotePush = { sendConnectionRequest(memberId.value, note, idempotencyKey) },
+                onSynced = { state -> applySent(memberId, state) },
+                onNeedsAttention = { pendingConnectionRequestDao.deleteByMember(memberId.value) },
+            )
+        return when (result) {
+            is WriteResult.Synced -> DomainResult.Success(result.value.toDomain())
+            WriteResult.Pending -> DomainResult.Success(ConnectionState.RequestSent(sentAt = queuedAt))
+            is WriteResult.NeedsAttention -> DomainResult.Failure(result.error)
+        }
     }
 
-    override suspend fun withdraw(memberId: MemberId): DomainResult<Boolean> =
-        answerConnectionRequest
+    override suspend fun resendUnsynced() {
+        for (row in pendingConnectionRequestDao.getAll()) {
+            resendWrite(
+                remotePush = { sendConnectionRequest(row.memberId, row.note, row.idempotencyKey) },
+                onSynced = { state -> applySent(MemberId(row.memberId), state) },
+                onNeedsAttention = { pendingConnectionRequestDao.deleteByMember(row.memberId) },
+            )
+        }
+    }
+
+    override suspend fun withdraw(memberId: MemberId): DomainResult<Boolean> {
+        if (pendingConnectionRequestDao.getAll().any { it.memberId == memberId.value }) {
+            pendingConnectionRequestDao.deleteByMember(memberId.value)
+            return DomainResult.Success(true)
+        }
+        return answerConnectionRequest
             .withdraw(memberId.value)
             .toDomainResult { true }
-            .onSuccess { requests.update { it?.copy(sentCount = (it.sentCount - 1).coerceAtLeast(0)) } }
+            .onSuccess { updateData { it.copy(sentCount = (it.sentCount - 1).coerceAtLeast(0)) } }
+    }
 
     override suspend fun accept(memberId: MemberId): DomainResult<Connection> =
         answerConnectionRequest.accept(memberId.value).toDomainResult { dto ->
@@ -97,7 +142,7 @@ internal class ConnectionRequestRepositoryImpl(
             .ignore(memberId.value)
             .toDomainResult { true }
             .onSuccess {
-                requests.value?.received?.firstOrNull { it.member.id == memberId }?.let { request ->
+                held.value?.data?.received?.firstOrNull { it.member.id == memberId }?.let { request ->
                     ignored.update { it + (memberId to request) }
                 }
                 removeReceived(memberId)
@@ -111,26 +156,26 @@ internal class ConnectionRequestRepositoryImpl(
                 fetch()
             } else {
                 ignored.update { it - memberId }
-                requests.update { current ->
-                    current?.copy(received = (current.received + request).sortedByDescending { it.sentAt })
-                }
+                updateData { current -> current.copy(received = (current.received + request).sortedByDescending { it.sentAt }) }
             }
         }
         return result
     }
 
     internal suspend fun dropRequestsWith(memberId: MemberId) {
+        pendingConnectionRequestDao.deleteByMember(memberId.value)
         ignored.update { it - memberId }
         removeReceived(memberId)
-        if (requests.value != null) {
+        if (held.value != null) {
             fetch()
         }
     }
 
     internal suspend fun clearHeldRequests() {
+        pendingConnectionRequestDao.deleteAll()
         storeLock.withLock {
             generation++
-            requests.value = null
+            held.value = null
             ignored.value = emptyMap()
         }
     }
@@ -141,7 +186,7 @@ internal class ConnectionRequestRepositoryImpl(
         if (result is DomainResult.Success) {
             storeLock.withLock {
                 if (generation == started) {
-                    requests.value = result.value
+                    held.value = HeldRequests(result.value)
                     ignored.value = emptyMap()
                 }
             }
@@ -150,6 +195,38 @@ internal class ConnectionRequestRepositoryImpl(
     }
 
     private fun removeReceived(memberId: MemberId) {
-        requests.update { current -> current?.copy(received = current.received.filterNot { it.member.id == memberId }) }
+        updateData { current -> current.copy(received = current.received.filterNot { it.member.id == memberId }) }
+    }
+
+    private fun updateData(transform: (ConnectionRequestsDomain) -> ConnectionRequestsDomain) {
+        held.update { it?.copy(data = transform(it.data)) }
+    }
+
+    private suspend fun applySent(
+        memberId: MemberId,
+        state: ConnectionStateDto,
+    ) {
+        val stillQueued = pendingConnectionRequestDao.getAll().any { it.memberId == memberId.value }
+        when (state.toDomain()) {
+            is ConnectionState.RequestSent -> {
+                if (stillQueued) {
+                    held.update { it?.copy(data = it.data.copy(sentCount = it.data.sentCount + 1), confirmed = it.confirmed + memberId.value) }
+                } else {
+                    answerConnectionRequest.withdraw(memberId.value)
+                }
+            }
+
+            is ConnectionState.Connected -> {
+                removeReceived(memberId)
+            }
+
+            else -> {}
+        }
+        pendingConnectionRequestDao.deleteByMember(memberId.value)
     }
 }
+
+private data class HeldRequests(
+    val data: ConnectionRequestsDomain,
+    val confirmed: Set<String> = emptySet(),
+)

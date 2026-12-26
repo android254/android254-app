@@ -26,6 +26,7 @@ import ke.kotlinke.android254.core.domain.result.map
 import ke.kotlinke.android254.core.local.community.ConnectionDao
 import ke.kotlinke.android254.core.local.community.ConnectionEntity
 import ke.kotlinke.android254.core.local.community.ConnectionWithMember
+import ke.kotlinke.android254.core.local.community.PendingConnectionRequestDao
 import ke.kotlinke.android254.core.local.database.DatabaseTransactionRunner
 import ke.kotlinke.android254.core.local.events.MemberSummaryEntity
 import ke.kotlinke.android254.core.local.events.MemberSummaryTag
@@ -39,10 +40,12 @@ import ke.kotlinke.android254.core.network.community.ConnectionStateDto
 import ke.kotlinke.android254.core.network.community.ConnectionsApi
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -68,6 +71,7 @@ import kotlin.uuid.Uuid
 class OfflineFirstConnectionRepository(
     private val connectionsApi: ConnectionsApi,
     private val connectionDao: ConnectionDao,
+    private val pendingConnectionRequestDao: PendingConnectionRequestDao,
     private val memberDao: MemberDao,
     private val chapterTopicDao: ChapterTopicDao,
     private val remoteKeyDao: RemoteKeyDao,
@@ -93,20 +97,40 @@ class OfflineFirstConnectionRepository(
 
     override fun observeConnectionState(memberId: MemberId): Flow<DomainResult<ConnectionState>> =
         channelFlow {
+            val remote = MutableStateFlow<DomainResult<ConnectionState>?>(null)
             // The fetch waits for the first cache read, so the cached state is emitted before any fetch result.
             val cacheRead = CompletableDeferred<Unit>()
             launch {
                 connectionDao.observeConnection(memberId.value).collect { row ->
                     if (row != null) {
-                        send(DomainResult.Success(ConnectionState.Connected(row.connectedAt)))
+                        remote.value = DomainResult.Success(ConnectionState.Connected(row.connectedAt))
                     }
                     cacheRead.complete(Unit)
                 }
             }
             launch {
                 cacheRead.await()
-                fetchConnectionState(memberId.value)
+                fetchConnectionState(memberId.value) { remote.value = it }
             }
+            launch {
+                var wasQueued = false
+                pendingConnectionRequestDao.observeByMember(memberId.value).collect { queued ->
+                    if (queued == null && wasQueued) {
+                        // The queued request was sent or dropped, so the state fetched before it is stale.
+                        remote.value = null
+                        fetchConnectionState(memberId.value) { remote.value = it }
+                    }
+                    wasQueued = queued != null
+                }
+            }
+            combine(remote, pendingConnectionRequestDao.observeByMember(memberId.value)) { state, queued ->
+                val connected = state is DomainResult.Success && state.value is ConnectionState.Connected
+                if (queued != null && !connected) {
+                    DomainResult.Success(ConnectionState.RequestSent(queued.queuedAt))
+                } else {
+                    state
+                }
+            }.filterNotNull().collect { send(it) }
         }.distinctUntilChanged()
 
     override suspend fun lookUpCode(qrPayload: String): DomainResult<MemberFoundDomain> =
@@ -175,17 +199,20 @@ class OfflineFirstConnectionRepository(
      * Fetches the state with [memberId] and stores it. A success is sent as the fresh state. A failure is sent when the
      * error is `Unauthorized`, or when nothing is cached to show instead.
      */
-    private suspend fun ProducerScope<DomainResult<ConnectionState>>.fetchConnectionState(memberId: String) {
+    private suspend fun fetchConnectionState(
+        memberId: String,
+        emit: (DomainResult<ConnectionState>) -> Unit,
+    ) {
         val hadCache = connectionDao.observeConnection(memberId).first() != null
         when (val result = connectionsApi.getConnection(memberId)) {
             is NetworkResult.Success -> {
-                send(DomainResult.Success(storeConnectionState(memberId, result.value)))
+                emit(DomainResult.Success(storeConnectionState(memberId, result.value)))
             }
 
             is NetworkResult.Failure -> {
                 val error = result.error.toDomainError()
                 if (error == DomainError.Unauthorized || !hadCache) {
-                    send(DomainResult.Failure(error))
+                    emit(DomainResult.Failure(error))
                 }
             }
         }

@@ -48,6 +48,7 @@ class OfflineFirstConnectionRepositoryTest : RobolectricTests() {
         OfflineFirstConnectionRepository(
             connectionsApi = connectionsApi,
             connectionDao = database.connectionDao(),
+            pendingConnectionRequestDao = database.pendingConnectionRequestDao(),
             memberDao = database.memberDao(),
             chapterTopicDao = database.chapterTopicDao(),
             remoteKeyDao = database.remoteKeyDao(),

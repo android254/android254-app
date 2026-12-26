@@ -7,6 +7,7 @@
 - **My code:** your QR card with name and "@handle · location", Share my code, and Reset my code behind a confirmation (a failed reset keeps the old code). "Show my code instead" on Scan switches to it.
 - **Backend:** `GET /v1/members/by-code` (contract, database function, members function) looks a code up without connecting. Unknown, reset and blocked codes read as "not found", and your own code is refused.
 - **Sheet buttons:** buttons in sheet action rows size to their labels and stack (wrapping to two lines) when they don't fit, so long labels like "Connect with Wanjiru" or "Send request" no longer cut off. This also fixes the People connect-request sheet.
+- **Offline connection requests (in progress):** sending a request is stored first and sent with retries; with no signal it stays queued and goes out when you're back online, and the app treats it as sent straight away. A queued request the server later refuses is dropped silently. Withdrawing a queued request never reaches the server. (The People screens pick this up in task 19.)
 - **Shared pieces:** `ScannerViewfinder` (core/ui) and `CameraPermissionState.openSettings()` / `permanentlyDenied` (core/platform), ready for the check-in scanner (phase 30's walkthrough now says so). README and requirements are updated.
 
 ## Needs your decision
@@ -68,6 +69,7 @@ Full check (task 14, all passing): `scripts/lint.sh`, `./gradlew :androidApp:ass
 | Quick connect UI | `feature/quickconnect/quickconnect-impl/src/commonMain/kotlin/` (`scan/`, `mycode/`, `QuickConnectContent.kt`) | compiles; previews for every screen state and sheet variant |
 | Entry points | `DeveloperNetworkViewModelTest.kt` (people-impl), `HomeViewModelTest.kt` (home-impl) | member → `OpenQuickConnect`, guest → `SignInToConnect`; Home → `QuickConnectKey(Home)` |
 | Maestro | `.maestro/tests/quickconnect/` (open/close, my code, reset, find by name), `.maestro/flows/quick-connect.yaml` | `maestro check-syntax` passes; device run pending |
+| Data (requests) | `core/data/src/commonTest/kotlin/connectionrequests/ConnectionRequestRepositoryImplTest.kt`, `OfflineFirstConnectionRepositoryTest.kt`, `ViewerDataCleanerImplTest.kt`, `BlockRepositoryImplTest.kt` | offline send queues and returns RequestSent; resend with the stored key; refused resend dropped; queued withdraw makes no call; withdraw during an in-flight resend withdraws on the server; sentCount never double counts; queued state in connection state; sign-out and block clear the queue |
 | Local | `core/local/src/commonTest/kotlin/community/PendingConnectionRequestDaoTest.kt` | queued requests: insert/replace, delete one/all, get and observe in queue order |
 | Previews vs Figma | `render-previews` skill (renders in the chat scratch folder) | Scan, Member found (light, dark, 200%), first connection, camera permission, My code, reset dialog, People connect sheet |
 | Button row | `core/ui/src/commonTest/kotlin/components/ActionButtonRowTest.kt` | fits → one row; too wide → stack; single button |
@@ -80,7 +82,8 @@ Full check (task 14, all passing): `scripts/lint.sh`, `./gradlew :androidApp:ass
 ## Current state
 
 - Done: tasks 1–17. Tasks 17–21 (added 2026-12-26, R12) make connection requests optimistic and queued offline. Staging debug build (before R12) is on the user's Pixel Fold (34281FDHS0003A).
-- Next: task 18 (core/data: OfflineFirst send, Resendable, reads; also bind `PendingConnectionRequestDao` in `LocalModule`). Device runs of Maestro wait for the user's OK.
+- Next: task 19 (People ViewModels: optimistic connect). Device runs of Maestro wait for the user's OK.
+- Note: another session has uncommitted, unrelated changes in this worktree (talk submissions paging, Sentry navigation breadcrumbs in `shared/.../monitoring`, `AppNavigation.kt`). They break `:shared` compile and `OfflineFirstTalkSubmissionRepositoryTest`. Don't commit or "fix" them; commit task files by path.
 - Known issues: this worktree needs a git-ignored `local.properties` with `sdk.dir=~/Library/Android/sdk` (added; `ANDROID_HOME` is unset); iOS builds and tests deferred (Xcode uninstalled); `supabase test db` prints a WARNING from notifications_test.sql (intentional `always_fails` constraint), not a failure; agents can't render core/ui previews (no screenshot-test setup), so check Figma numerically via the REST API; `deno` isn't installed, so the smoke run is the only type check for functions.
 
 ## Changes by task
@@ -173,3 +176,8 @@ Full check (task 14, all passing): `scripts/lint.sh`, `./gradlew :androidApp:ass
 ### Task 17: core/local: queued connection requests
 - `PendingConnectionRequestEntity` (`pending_connection_requests`: memberId PK, note, idempotencyKey, queuedAt) and `PendingConnectionRequestDao` (oldest first); database version 7 → 8 (destructive migration); 8 DAO tests; README.
 - Reviewer NOTE: the DAO isn't bound in `LocalModule` yet; task 18 adds `singleOf(Android254Database::pendingConnectionRequestDao)`.
+
+### Task 18: core/data: optimistic send, outbox and reads
+- `ConnectionRequestRepositoryImpl.send` is an OfflineFirst write (row with key → push; Pending → `Success(RequestSent)`; first-try failure → row deleted, `Failure`); it implements `Resendable` (bound beside talk submissions); queued rows count in `sentCount` and show as `RequestSent` in `observeConnectionState`; queued withdraw is local; sign-out and block clear the queue. `PendingConnectionRequestDao` bound in `LocalModule`. `send`/`withdraw` KDoc updated. New test helper `support/SignedInTokens.kt`.
+- First Sonnet run hit its turn limit; a second finished it. Fix round: a withdraw during an in-flight resend now withdraws on the server; `sentCount` no longer briefly double counts (confirmed sends held with the count in one state).
+- Reviewer NOTE: a resend starting between withdraw's check and delete can still slip through (small window).
