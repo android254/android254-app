@@ -22,6 +22,17 @@ name: People filters
 - assertVisible: ".*Amani Kimani.*"
 - assertNotVisible: ".*Kevin Kipkemboi.*"
 
+# In a narrow list pane at 2.0 font, Speakers is past the pane's edge, so swipe the chip row first.
+- repeat:
+    while:
+      notVisible: "Speakers"
+    times: 4
+    commands:
+      - swipe:
+          from:
+            text: "Everyone|Mentors|Speakers|Open to work"
+            index: 0
+          direction: LEFT
 - tapOn:
     text: "Speakers"
     index: 0
@@ -42,17 +53,19 @@ name: People filters
 
 # Faith is not open to work, so she leaves the list; Brian is, so he stays.
 # At 2.0 font the chip row is wider than the screen, so swipe it left until the chip shows.
-# Swiping left past the row's end is harmless: People is the last tab. Swipe from Mentors, not
-# Speakers: at 2.0 font Speakers sits at the right edge, where a swipe is the system back gesture.
+# Swiping left past the row's end is harmless: People is the last tab. Swipe from the second chip
+# in the row: the first and last can be clipped at the screen edges, where a swipe is the system
+# back gesture. Swipe until Mentors leaves the row: in two-pane, a chip clipped by the list pane
+# still counts as visible, so "Open to work" being visible doesn't mean it can be tapped.
 - repeat:
     while:
-      notVisible: "Open to work"
+      visible: "Mentors"
     times: 4
     commands:
       - swipe:
           from:
-            text: "Mentors"
-            index: 0
+            text: "Everyone|Mentors|Speakers|Open to work"
+            index: 1
           direction: LEFT
 - tapOn:
     text: "Open to work"

@@ -11,8 +11,19 @@ name: People mentorship request
     env:
       HEADLINE: "Mobile lead, KMP"
 - extendedWaitUntil:
-    visible: "Request mentorship"
+    visible: "In common"
     timeout: 20000
+# At 2.0 font the mentorship card is below the fold. Swipe up at 78% across: the detail pane in
+# two-pane, anywhere on a phone.
+- repeat:
+    while:
+      notVisible: "Request mentorship"
+    times: 4
+    commands:
+      - swipe:
+          start: "78%, 70%"
+          end: "78%, 35%"
+- assertVisible: "Request mentorship"
 - assertVisible: "Mentors first-time speakers"
 
 - tapOn: "Request mentorship"
