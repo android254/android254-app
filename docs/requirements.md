@@ -273,7 +273,6 @@ What the app does today. This file describes current behaviour and is updated as
 - Chapter offers city chapters only, and sets the member's home chapter.
 - A change shows "Saving…" until it's saved. A failed change keeps the old value and says what to do. When the account can't load and nothing is cached, Theme still works and the rest offers a retry.
 - "Delete account" asks first, then deletes the account for good and returns to the welcome screen. It clears everything about the member from the device except the theme. It needs a connection and is never queued. A failure changes nothing and says what to do.
-- A signed-in member gets a "My talks" link that opens My talks. Guests and the error state don't show it.
 - In a debug build, Profile also links to the debug menu and the panel invite demo.
 
 ## Debug menu (`shared`)

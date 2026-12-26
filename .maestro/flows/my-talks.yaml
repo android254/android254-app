@@ -61,18 +61,3 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: "My talks"
     timeout: 20000
-
-# Profile shows a My talks button for the signed-in demo user.
-- back
-- extendedWaitUntil:
-    visible: "Profile"
-    timeout: 20000
-- tapOn: "Profile"
-- extendedWaitUntil:
-    visible: "Njeri Mwangi"
-    timeout: 20000
-- scrollUntilVisible:
-    element: "My talks"
-    direction: DOWN
-    timeout: 60000
-- assertVisible: "My talks"
