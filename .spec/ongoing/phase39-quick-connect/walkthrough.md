@@ -7,7 +7,7 @@
 - **My code:** your QR card with name and "@handle · location", Share my code, and Reset my code behind a confirmation (a failed reset keeps the old code). "Show my code instead" on Scan switches to it.
 - **Backend:** `GET /v1/members/by-code` (contract, database function, members function) looks a code up without connecting. Unknown, reset and blocked codes read as "not found", and your own code is refused.
 - **Sheet buttons:** buttons in sheet action rows size to their labels and stack (wrapping to two lines) when they don't fit, so long labels like "Connect with Wanjiru" or "Send request" no longer cut off. This also fixes the People connect-request sheet.
-- **Offline connection requests (in progress):** sending a request is stored first and sent with retries; with no signal it stays queued and goes out when you're back online, and the app treats it as sent straight away. A queued request the server later refuses is dropped silently. Withdrawing a queued request never reaches the server. (The People screens pick this up in task 19.)
+- **Offline connection requests:** tapping Send on a profile or a People suggestion shows "Requested" straight away, even with no signal. The request is stored and sent with retries, and a queued one goes out when you're back online. A queued request the server later refuses is dropped silently, LinkedIn-style. Withdrawing a queued request never reaches the server.
 - **Shared pieces:** `ScannerViewfinder` (core/ui) and `CameraPermissionState.openSettings()` / `permanentlyDenied` (core/platform), ready for the check-in scanner (phase 30's walkthrough now says so). README and requirements are updated.
 
 ## Needs your decision
@@ -48,7 +48,9 @@ Staging debug build on your phone, signed in, unless a step says otherwise.
 9. In Android Studio, open the `ScannerViewfinder` previews (`core/ui/.../components/ScannerViewfinder.kt`) in light, dark and 200% font. Expected: a black area, a 248dp centred square marked by thick round-capped white corner brackets, the hint 24dp below; the second preview has a grey box behind.
 10. Open the previews in `feature/quickconnect/quickconnect-impl/.../scan/` (`ScanContent`, `MemberFoundSheet`, `FirstConnectionSheet`). Expected: they match the Scan, Member found (with topics, no topics, already connected, connecting) and first-connection Figma frames.
 11. Open the `MyCodeContent` and `QuickConnectContent` previews. Expected: they match Figma `136:2236`, `136:2283`, `138:9880` (ready, loading, error, reset dialog; each switch view).
-12. Open `docs/api/contract.md` → Community → Connections. Expected: the `GET /v1/members/by-code?qrPayload=` row, a `MemberFound` example and a 2026-12-25 changelog entry.
+12. Turn on airplane mode, open a member's profile, tap Connect, then Send. Expected: the sheet closes and the button reads Requested. Turn airplane mode off and wait a moment (or reopen the app); reopen the profile. Expected: still Requested, and the request appears for the other member.
+13. With airplane mode on, send a request, then withdraw it before going back online. Expected: the button goes back to Connect, and the other member never receives a request.
+14. Open `docs/api/contract.md` → Community → Connections. Expected: the `GET /v1/members/by-code?qrPayload=` row, a `MemberFound` example and a 2026-12-25 changelog entry.
 
 ## Evidence
 
@@ -69,6 +71,7 @@ Full check (task 14, all passing): `scripts/lint.sh`, `./gradlew :androidApp:ass
 | Quick connect UI | `feature/quickconnect/quickconnect-impl/src/commonMain/kotlin/` (`scan/`, `mycode/`, `QuickConnectContent.kt`) | compiles; previews for every screen state and sheet variant |
 | Entry points | `DeveloperNetworkViewModelTest.kt` (people-impl), `HomeViewModelTest.kt` (home-impl) | member → `OpenQuickConnect`, guest → `SignInToConnect`; Home → `QuickConnectKey(Home)` |
 | Maestro | `.maestro/tests/quickconnect/` (open/close, my code, reset, find by name), `.maestro/flows/quick-connect.yaml` | `maestro check-syntax` passes; device run pending |
+| People VMs | `MemberProfileViewModelTest.kt`, `DeveloperNetworkViewModelTest.kt` (people-impl), `FakeConnectionRequestRepositoryTest.kt` | offline send closes the sheet and shows Requested; queued withdraw → Connect; the fake queues offline like the real repository |
 | Data (requests) | `core/data/src/commonTest/kotlin/connectionrequests/ConnectionRequestRepositoryImplTest.kt`, `OfflineFirstConnectionRepositoryTest.kt`, `ViewerDataCleanerImplTest.kt`, `BlockRepositoryImplTest.kt` | offline send queues and returns RequestSent; resend with the stored key; refused resend dropped; queued withdraw makes no call; withdraw during an in-flight resend withdraws on the server; sentCount never double counts; queued state in connection state; sign-out and block clear the queue |
 | Local | `core/local/src/commonTest/kotlin/community/PendingConnectionRequestDaoTest.kt` | queued requests: insert/replace, delete one/all, get and observe in queue order |
 | Previews vs Figma | `render-previews` skill (renders in the chat scratch folder) | Scan, Member found (light, dark, 200%), first connection, camera permission, My code, reset dialog, People connect sheet |
@@ -81,8 +84,8 @@ Full check (task 14, all passing): `scripts/lint.sh`, `./gradlew :androidApp:ass
 
 ## Current state
 
-- Done: tasks 1–17. Tasks 17–21 (added 2026-12-26, R12) make connection requests optimistic and queued offline. Staging debug build (before R12) is on the user's Pixel Fold (34281FDHS0003A).
-- Next: task 19 (People ViewModels: optimistic connect). Device runs of Maestro wait for the user's OK.
+- Done: tasks 1–19. Tasks 17–21 (added 2026-12-26, R12) make connection requests optimistic and queued offline. Staging debug build (before R12) is on the user's Pixel Fold (34281FDHS0003A).
+- Next: task 20 (preview check for request states; likely nothing changed visually) and 21 (Maestro offline-connect test). Device runs of Maestro wait for the user's OK.
 - Note: another session has uncommitted, unrelated changes in this worktree (talk submissions paging, Sentry navigation breadcrumbs in `shared/.../monitoring`, `AppNavigation.kt`). They break `:shared` compile and `OfflineFirstTalkSubmissionRepositoryTest`. Don't commit or "fix" them; commit task files by path.
 - Known issues: this worktree needs a git-ignored `local.properties` with `sdk.dir=~/Library/Android/sdk` (added; `ANDROID_HOME` is unset); iOS builds and tests deferred (Xcode uninstalled); `supabase test db` prints a WARNING from notifications_test.sql (intentional `always_fails` constraint), not a failure; agents can't render core/ui previews (no screenshot-test setup), so check Figma numerically via the REST API; `deno` isn't installed, so the smoke run is the only type check for functions.
 
@@ -181,3 +184,7 @@ Full check (task 14, all passing): `scripts/lint.sh`, `./gradlew :androidApp:ass
 - `ConnectionRequestRepositoryImpl.send` is an OfflineFirst write (row with key → push; Pending → `Success(RequestSent)`; first-try failure → row deleted, `Failure`); it implements `Resendable` (bound beside talk submissions); queued rows count in `sentCount` and show as `RequestSent` in `observeConnectionState`; queued withdraw is local; sign-out and block clear the queue. `PendingConnectionRequestDao` bound in `LocalModule`. `send`/`withdraw` KDoc updated. New test helper `support/SignedInTokens.kt`.
 - First Sonnet run hit its turn limit; a second finished it. Fix round: a withdraw during an in-flight resend now withdraws on the server; `sentCount` no longer briefly double counts (confirmed sends held with the count in one state).
 - Reviewer NOTE: a resend starting between withdraw's check and delete can still slip through (small window).
+
+### Task 19: People: optimistic connect in the UI
+- Both ViewModels already close the sheet and show Requested on `Success(RequestSent)`, so no VM change. `FakeConnectionRequestRepository` now queues offline sends (counted, `RequestSent`) and withdraws queued ones without network, like the real repository; tests in core/testing and both VM tests.
+- Reviewer NOTE: the fake queues only when `offline`; the real repository also queues on other retryable failures (5xx).

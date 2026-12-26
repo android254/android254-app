@@ -259,10 +259,10 @@ Heavy task: run the implementer on Sonnet.
 **Files:** feature/people/people-impl/src/commonMain/kotlin/profile/MemberProfileViewModel.kt (edit if needed), feature/people/people-impl/src/commonMain/kotlin/network/DeveloperNetworkViewModel.kt (edit if needed), their tests (edit)
 **Pattern:** the existing send handling in both ViewModels
 
-- [ ] Offline, Send closes the sheet and the profile / suggestion shows "Requested" right away (the repository now returns `Success(RequestSent)`). Remove any offline-only error path that can no longer happen; keep the first-try failure handling.
-- [ ] Tests: with the fake set to queue (offline), send → sheet closed, state Requested; withdraw of a queued request → Connect again.
-- [ ] Check: `./gradlew :feature:people:people-impl:testAndroidHostTest`.
-- [ ] Commit: `feat(people): optimistic connection requests`
+- [x] Offline, Send closes the sheet and the profile / suggestion shows "Requested" right away (the repository now returns `Success(RequestSent)`). Remove any offline-only error path that can no longer happen; keep the first-try failure handling.
+- [x] Tests: with the fake set to queue (offline), send → sheet closed, state Requested; withdraw of a queued request → Connect again.
+- [x] Check: `./gradlew :feature:people:people-impl:testAndroidHostTest`.
+- [x] Commit: `feat(people): optimistic connection requests`
 
 ### Task 20: Preview check (requests)
 **Serves:** NF1

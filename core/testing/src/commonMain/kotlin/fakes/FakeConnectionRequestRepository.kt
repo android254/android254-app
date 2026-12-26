@@ -32,6 +32,7 @@ class FakeConnectionRequestRepository(
     private val ignored = MutableStateFlow<List<ConnectionRequestDomain>>(emptyList())
     private val sentRequests = mutableListOf<Pair<MemberId, String?>>()
     private val withdrawnIds = mutableListOf<MemberId>()
+    private val queuedIds = mutableSetOf<MemberId>()
 
     val sent: List<Pair<MemberId, String?>> get() = sentRequests.toList()
 
@@ -60,24 +61,35 @@ class FakeConnectionRequestRepository(
     override suspend fun send(
         memberId: MemberId,
         note: String?,
-    ): DomainResult<ConnectionState> = conditions.call { sendIfAllowed(memberId, note) }
+    ): DomainResult<ConnectionState> =
+        if (conditions.state.value.offline) {
+            sendIfAllowed(memberId, note, queued = true)
+        } else {
+            conditions.call { sendIfAllowed(memberId, note, queued = false) }
+        }
 
     override suspend fun withdraw(memberId: MemberId): DomainResult<Boolean> =
-        conditions.call {
-            when {
-                session.signedInMemberId == null -> {
-                    DomainResult.Failure(DomainError.Unauthorized)
-                }
+        if (conditions.state.value.offline && memberId in queuedIds && memberId !in withdrawnIds) {
+            withdrawIfAllowed(memberId)
+        } else {
+            conditions.call { withdrawIfAllowed(memberId) }
+        }
 
-                sentRequests.none { it.first == memberId } || memberId in withdrawnIds -> {
-                    DomainResult.Failure(DomainError.NotFound)
-                }
+    private fun withdrawIfAllowed(memberId: MemberId): DomainResult<Boolean> =
+        when {
+            session.signedInMemberId == null -> {
+                DomainResult.Failure(DomainError.Unauthorized)
+            }
 
-                else -> {
-                    withdrawnIds += memberId
-                    current.update { it.copy(sentCount = (it.sentCount - 1).coerceAtLeast(0)) }
-                    DomainResult.Success(true)
-                }
+            sentRequests.none { it.first == memberId } || memberId in withdrawnIds -> {
+                DomainResult.Failure(DomainError.NotFound)
+            }
+
+            else -> {
+                withdrawnIds += memberId
+                queuedIds -= memberId
+                current.update { it.copy(sentCount = (it.sentCount - 1).coerceAtLeast(0)) }
+                DomainResult.Success(true)
             }
         }
 
@@ -123,6 +135,7 @@ class FakeConnectionRequestRepository(
     private fun sendIfAllowed(
         memberId: MemberId,
         note: String?,
+        queued: Boolean,
     ): DomainResult<ConnectionState> {
         val viewerId = session.signedInMemberId ?: return DomainResult.Failure(DomainError.Unauthorized)
         if (memberId == viewerId) {
@@ -137,12 +150,15 @@ class FakeConnectionRequestRepository(
         if (sentRequests.any { it.first == memberId } && memberId !in withdrawnIds) {
             return DomainResult.Failure(DomainError.Conflict(reason = "You have already sent a request"))
         }
-        if (current.value.received.any { it.member.id == memberId }) {
+        if (!queued && current.value.received.any { it.member.id == memberId }) {
             removeRequest(memberId)
             return DomainResult.Success(ConnectionState.Connected(since = ANSWERED_AT))
         }
         withdrawnIds -= memberId
         sentRequests += memberId to note
+        if (queued) {
+            queuedIds += memberId
+        }
         current.update { it.copy(sentCount = it.sentCount + 1) }
         return DomainResult.Success(ConnectionState.RequestSent(sentAt = ANSWERED_AT))
     }
