@@ -134,7 +134,7 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 
 ## Legal (`legal`)
 
-- `LegalLinksReader`: `readLegalLinks()` gives the addresses of the terms and code of conduct as `models/LegalLinksDomain`. It fails with `NotFound` when the build has no website address. Implemented in `shared`.
+- `LegalLinksReader`: `readLegalLinks()` gives the addresses of the terms, code of conduct and privacy policy as `models/LegalLinksDomain`. It fails with `NotFound` when the build has no website address. Implemented in `shared`.
 
 ## Repositories (`repository`)
 

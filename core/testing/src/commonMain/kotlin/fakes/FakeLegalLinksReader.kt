@@ -10,6 +10,7 @@ class FakeLegalLinksReader(
         LegalLinksDomain(
             termsUrl = "https://example.com/terms",
             codeOfConductUrl = "https://example.com/code-of-conduct",
+            privacyPolicyUrl = "https://example.com/privacy",
         ),
 ) : LegalLinksReader {
     var failWith: DomainError? = null

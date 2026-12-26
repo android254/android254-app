@@ -14,6 +14,7 @@ internal class LegalLinksReaderImpl(
             LegalLinksDomain(
                 termsUrl = "$url/terms",
                 codeOfConductUrl = "$url/code-of-conduct",
+                privacyPolicyUrl = "$url/privacy",
             ),
         )
     }

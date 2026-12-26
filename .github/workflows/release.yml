@@ -91,7 +91,7 @@ jobs:
           WEBSITE_URL: ${{ vars.WEBSITE_URL }}
         run: |
           if [ -z "$WEBSITE_URL" ]; then
-            echo "::warning::The WEBSITE_URL variable is missing, so the welcome screen has no links to the code of conduct and terms. Add it under Settings → Secrets and variables → Actions → Variables."
+            echo "::warning::The WEBSITE_URL variable is missing, so the app has no links to the code of conduct, terms and privacy policy. Add it under Settings → Secrets and variables → Actions → Variables."
           fi
           scripts/website-url.sh prod
 

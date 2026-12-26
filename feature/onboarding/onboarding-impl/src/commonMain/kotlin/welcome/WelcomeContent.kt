@@ -211,6 +211,7 @@ private val PREVIEW_LINKS =
     LegalLinksDomain(
         termsUrl = "https://example.com/terms",
         codeOfConductUrl = "https://example.com/code-of-conduct",
+        privacyPolicyUrl = "https://example.com/privacy",
     )
 
 private class WelcomeBusyProvider : PreviewParameterProvider<Boolean> {

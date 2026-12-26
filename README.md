@@ -13,6 +13,8 @@ The app is built with **Kotlin Multiplatform + Compose Multiplatform**. It uses 
 
 > 🎨 **Design source of truth:** [Android254 on Figma](https://www.figma.com/design/DsYW3jrxkn1IyYGIQKwstT/Kotlin-Kenya-app?node-id=50-240)
 > Design system v1.1: 131 components, Android + iOS, Oct 2026.
+>
+> 🌐 **Website:** [www.android254.workers.dev](https://www.android254.workers.dev) ([source](https://github.com/android254/android254-web))
 
 ---
 
@@ -232,7 +234,7 @@ The app generates share-ready **speaker posters** for each meetup edition.
 
 ### 10. Web companion
 
-The companion website is responsive: Desktop 1280 and Mobile 360, Light and Dark.
+The companion website is responsive: Desktop 1280 and Mobile 360, Light and Dark. It lives in [android254-web](https://github.com/android254/android254-web) and is online at [www.android254.workers.dev](https://www.android254.workers.dev), on staging data for now. The home page, [privacy policy](https://www.android254.workers.dev/privacy), [terms](https://www.android254.workers.dev/terms) and [account deletion](https://www.android254.workers.dev/delete-account) pages are up; the legal pages are drafts, and the rest is planned.
 
 - **W1 (public)**: About us, Sponsor pitch, Sponsor tiers, Terms of service, Privacy policy, **Account deletion** (required by the Play Store).
 - **W2 (forms)**: Call for Speakers (sign in → 4 steps → submitted), Call for Sponsors (form, errors, success), Call for Donations.
@@ -491,13 +493,13 @@ scripts/firebase-key.sh staging       # FIREBASE_APPLICATION_ID, FIREBASE_API_KE
 
 The flavour argument is `staging` (the default) or `prod`. To use your local stack instead, pass its URL and publishable key to `scripts/supabase-key.sh staging`. Run either script with no values to delete its files.
 
-The code of conduct and terms are pages on the website. To link to them from the welcome screen, write the website's address the same way:
+The code of conduct, terms and privacy policy are pages on the website. To link to them from the welcome screen and Settings, write the website's address the same way:
 
 ```bash
-WEBSITE_URL=<url> scripts/website-url.sh staging
+WEBSITE_URL=https://www.android254.workers.dev scripts/website-url.sh staging
 ```
 
-Without it, the welcome screen names the pages without linking to them.
+Without it, the welcome screen names the pages without linking to them, and Settings has no "Privacy policy" row.
 
 Then rebuild with `./gradlew :androidApp:assembleStagingDebug`. If the app still shows an old value, run `./gradlew clean` and build again.
 

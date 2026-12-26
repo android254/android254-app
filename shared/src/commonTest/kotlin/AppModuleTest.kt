@@ -96,6 +96,7 @@ class AppModuleTest {
                 LegalLinksDomain(
                     termsUrl = "https://site.example/terms",
                     codeOfConductUrl = "https://site.example/code-of-conduct",
+                    privacyPolicyUrl = "https://site.example/privacy",
                 ),
             ),
             reader.readLegalLinks(),

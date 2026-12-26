@@ -13,6 +13,7 @@ data class SettingsUiState(
     val savingNetwork: Boolean = false,
     val savingChapter: Boolean = false,
     val versionName: String? = null,
+    val privacyPolicyUrl: String? = null,
     val sheet: SettingsSheet? = null,
     val confirmDelete: Boolean = false,
     val deleting: Boolean = false,
@@ -60,6 +61,8 @@ sealed interface SettingsEvent {
         val chapter: SettingsChapter,
     ) : SettingsEvent
 
+    data object PrivacyPolicyClicked : SettingsEvent
+
     data object DeleteClicked : SettingsEvent
 
     data object DeleteConfirmed : SettingsEvent
@@ -72,5 +75,9 @@ sealed interface SettingsEvent {
 sealed interface SettingsEffect {
     data class ShowMessage(
         val message: SettingsMessage,
+    ) : SettingsEffect
+
+    data class OpenUrl(
+        val url: String,
     ) : SettingsEffect
 }
