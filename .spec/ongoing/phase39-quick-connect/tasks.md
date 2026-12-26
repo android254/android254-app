@@ -231,12 +231,12 @@ Added 2026-12-26: optimistic, offline-queued connection requests (R12). Tasks 17
 **Files:** core/local/src/commonMain/kotlin/community/PendingConnectionRequestEntity.kt (new), core/local/src/commonMain/kotlin/community/ConnectionDao.kt (edit) or a new PendingConnectionRequestDao.kt, core/local/src/commonMain/kotlin/database/Android254Database.kt (edit), core/local tests, core/local/README.md (edit)
 **Pattern:** `TalkSubmissionEntity`'s `pendingOp` / `idempotencyKey` and its DAO
 
-- [ ] `PendingConnectionRequestEntity(memberId: String @PrimaryKey, note: String?, idempotencyKey: String, queuedAt: Instant)`.
-- [ ] DAO: insert (replace), delete by member, delete all, get all, observe all, observe one by member.
-- [ ] Register the entity and bump the database version (7 → 8; the database uses destructive migration).
-- [ ] Tests for the DAO in the style of the existing core/local tests; README entry.
-- [ ] Check: `./gradlew :core:local:testAndroidHostTest`.
-- [ ] Commit: `feat(local): store queued connection requests`
+- [x] `PendingConnectionRequestEntity(memberId: String @PrimaryKey, note: String?, idempotencyKey: String, queuedAt: Instant)`.
+- [x] DAO: insert (replace), delete by member, delete all, get all, observe all, observe one by member.
+- [x] Register the entity and bump the database version (7 → 8; the database uses destructive migration).
+- [x] Tests for the DAO in the style of the existing core/local tests; README entry.
+- [x] Check: `./gradlew :core:local:testAndroidHostTest`.
+- [x] Commit: `feat(local): store queued connection requests`
 
 ### Task 18: core/data: optimistic send, outbox and reads
 **Serves:** R12

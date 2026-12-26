@@ -68,6 +68,7 @@ Full check (task 14, all passing): `scripts/lint.sh`, `./gradlew :androidApp:ass
 | Quick connect UI | `feature/quickconnect/quickconnect-impl/src/commonMain/kotlin/` (`scan/`, `mycode/`, `QuickConnectContent.kt`) | compiles; previews for every screen state and sheet variant |
 | Entry points | `DeveloperNetworkViewModelTest.kt` (people-impl), `HomeViewModelTest.kt` (home-impl) | member → `OpenQuickConnect`, guest → `SignInToConnect`; Home → `QuickConnectKey(Home)` |
 | Maestro | `.maestro/tests/quickconnect/` (open/close, my code, reset, find by name), `.maestro/flows/quick-connect.yaml` | `maestro check-syntax` passes; device run pending |
+| Local | `core/local/src/commonTest/kotlin/community/PendingConnectionRequestDaoTest.kt` | queued requests: insert/replace, delete one/all, get and observe in queue order |
 | Previews vs Figma | `render-previews` skill (renders in the chat scratch folder) | Scan, Member found (light, dark, 200%), first connection, camera permission, My code, reset dialog, People connect sheet |
 | Button row | `core/ui/src/commonTest/kotlin/components/ActionButtonRowTest.kt` | fits → one row; too wide → stack; single button |
 | App wiring | `shared/.../AppModuleTest.kt`, `shared/src/androidHostTest/kotlin/di/AppModuleVerifyTest.kt` | Koin graph resolves with `quickConnectModule` (24 entry installers); verify knows `QuickConnectSource` |
@@ -78,8 +79,8 @@ Full check (task 14, all passing): `scripts/lint.sh`, `./gradlew :androidApp:ass
 
 ## Current state
 
-- Done: all 16 tasks. Staging debug build installed on the user's Pixel Fold (34281FDHS0003A) for hand testing, 2026-12-26.
-- Next: with the user's OK, run the Maestro feature tests and the quick-connect screenshot flow on the phone; then phase review and PR.
+- Done: tasks 1–17. Tasks 17–21 (added 2026-12-26, R12) make connection requests optimistic and queued offline. Staging debug build (before R12) is on the user's Pixel Fold (34281FDHS0003A).
+- Next: task 18 (core/data: OfflineFirst send, Resendable, reads; also bind `PendingConnectionRequestDao` in `LocalModule`). Device runs of Maestro wait for the user's OK.
 - Known issues: this worktree needs a git-ignored `local.properties` with `sdk.dir=~/Library/Android/sdk` (added; `ANDROID_HOME` is unset); iOS builds and tests deferred (Xcode uninstalled); `supabase test db` prints a WARNING from notifications_test.sql (intentional `always_fails` constraint), not a failure; agents can't render core/ui previews (no screenshot-test setup), so check Figma numerically via the REST API; `deno` isn't installed, so the smoke run is the only type check for functions.
 
 ## Changes by task
@@ -168,3 +169,7 @@ Full check (task 14, all passing): `scripts/lint.sh`, `./gradlew :androidApp:ass
 ### Task 16: Maestro tests
 - Feature tests in `.maestro/tests/quickconnect/` (open-close, my-code, reset-code, find-by-name; demo member Njeri Mwangi, text selectors from strings.xml), added to `tests/config.yaml`; screenshot flow `flows/quick-connect.yaml` (scan permission, my code, reset confirm). All pass `maestro check-syntax`; device run pending.
 - Review round 1: Home's merged `ShortcutTile` needs `"Quick connect.*"`; fixed. `docs/screenshots.md`'s flow list is stale (misses many flows); left for a separate change.
+
+### Task 17: core/local: queued connection requests
+- `PendingConnectionRequestEntity` (`pending_connection_requests`: memberId PK, note, idempotencyKey, queuedAt) and `PendingConnectionRequestDao` (oldest first); database version 7 → 8 (destructive migration); 8 DAO tests; README.
+- Reviewer NOTE: the DAO isn't bound in `LocalModule` yet; task 18 adds `singleOf(Android254Database::pendingConnectionRequestDao)`.

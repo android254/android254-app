@@ -15,7 +15,7 @@ network models by field, not by import.
 - `InstantConverter`: Room type converter that stores `kotlin.time.Instant` as epoch milliseconds.
 - `InstantConverter.fromInstant(value)`: `Instant?` to `Long?` (epoch millis).
 - `InstantConverter.toInstant(value)`: `Long?` to `Instant?`.
-- `Android254Database`: the app's Room database (version 7), with one DAO accessor per area: `venueDao()`, `eventDao()`, `sessionDao()`, `myAttendanceDao()`, `remoteKeyDao()`, `chapterTopicDao()`, `memberDao()`, `jobDao()`, `connectionDao()`, `notificationDao()` and `talkSubmissionDao()`.
+- `Android254Database`: the app's Room database (version 8), with one DAO accessor per area: `venueDao()`, `eventDao()`, `sessionDao()`, `myAttendanceDao()`, `remoteKeyDao()`, `chapterTopicDao()`, `memberDao()`, `jobDao()`, `connectionDao()`, `notificationDao()`, `talkSubmissionDao()` and `pendingConnectionRequestDao()`.
 - `Android254DatabaseConstructor`: expect object Room's KSP processor implements per platform for `Android254Database`.
 - `buildAndroid254Database(builder)`: finishes a platform builder with the bundled SQLite driver and IO dispatching.
 - `android254DatabaseBuilder(context)` (Android): builder for `android254.db` at the app's database path.
@@ -149,6 +149,12 @@ network models by field, not by import.
 - `ConnectionDao.observeCode()`: emits the connection code, or `null` when none is set.
 - `ConnectionDao.setCode(qrPayload)`: sets the connection code, replacing any earlier one.
 - `ConnectionDao.clearMine()`: deletes every connection and the connection code, keeping member summaries.
+- `PendingConnectionRequestEntity`: a connection request queued while offline (table `pending_connection_requests`), keyed by `memberId`, with an optional `note`, the `idempotencyKey` it is sent with, and `queuedAt`.
+- `PendingConnectionRequestDao.insert(request)`: stores a request, replacing any queued one for the same member.
+- `PendingConnectionRequestDao.deleteByMember(memberId)` and `deleteAll()`: delete one member's queued request, or every queued request.
+- `PendingConnectionRequestDao.getAll()`: returns every queued request, oldest first.
+- `PendingConnectionRequestDao.observeAll()`: emits every queued request, oldest first, and re-emits on change.
+- `PendingConnectionRequestDao.observeByMember(memberId)`: emits the member's queued request, or `null` when none is queued.
 
 ### notifications
 
