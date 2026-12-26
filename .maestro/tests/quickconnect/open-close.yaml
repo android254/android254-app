@@ -30,6 +30,8 @@ name: Quick connect opens from People and Home
     visible: "Find by name or handle"
     timeout: 20000
 - tapOn: "Close"
+# Home keeps its scroll position, so at 2.0 font the chapter header is off screen; the tile is not.
 - extendedWaitUntil:
-    visible: "Change chapter, .*"
+    visible: "Quick connect.*"
     timeout: 20000
+- assertNotVisible: "Find by name or handle"
