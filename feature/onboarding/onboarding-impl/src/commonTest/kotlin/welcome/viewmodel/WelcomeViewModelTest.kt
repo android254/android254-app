@@ -2,11 +2,13 @@ package ke.kotlinke.android254.feature.onboarding.impl.welcome.viewmodel
 
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.testing.analytics.RecordingAnalytics
 import ke.kotlinke.android254.core.testing.analytics.RecordingAnalytics.Call
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fakes.FakeAuthRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeLegalLinksReader
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import ke.kotlinke.android254.feature.onboarding.api.AuthCallback
@@ -24,6 +26,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WelcomeViewModelTest {
@@ -44,9 +47,20 @@ class WelcomeViewModelTest {
 
     private val analytics = RecordingAnalytics()
 
-    private fun viewModel() = WelcomeViewModel(repository, inbox, analytics)
+    private val legalLinks = FakeLegalLinksReader()
+
+    private fun viewModel() = WelcomeViewModel(repository, inbox, analytics, legalLinks)
 
     private val github = mapOf("variant" to "B", "provider" to "github")
+
+    @Test
+    fun `the legal links are shown when the build has them`() {
+        assertEquals(legalLinks.readLegalLinks().getOrNull(), viewModel().state.value.legalLinks)
+
+        legalLinks.failWith = DomainError.NotFound
+
+        assertNull(viewModel().state.value.legalLinks)
+    }
 
     @Test
     fun `a GitHub sign-in is tracked from start to success`() =

@@ -2,6 +2,7 @@ package ke.kotlinke.android254.feature.profile.impl.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ke.kotlinke.android254.core.navigation.LocalNavigator
 import ke.kotlinke.android254.core.platform.permission.rememberNotificationPermission
@@ -27,11 +28,13 @@ internal fun SettingsRoute() {
     val notifications by notificationsViewModel.state.collectAsStateWithLifecycle()
     val notificationPermission = rememberNotificationPermission()
     val navigator = LocalNavigator.current
+    val uriHandler = LocalUriHandler.current
     val toasts = rememberToastController()
     val networkFailedMessage = stringResource(Android254Strings.SettingsNetworkFailed)
     val themeFailedMessage = stringResource(Android254Strings.SettingsThemeFailed)
     val chapterFailedMessage = stringResource(Android254Strings.SettingsChapterFailed)
     val deleteFailedMessage = stringResource(Android254Strings.SettingsDeleteFailed)
+    val openLinkFailedMessage = stringResource(Android254Strings.ProfileOpenLinkFailed)
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             is SettingsEffect.ShowMessage -> {
@@ -43,6 +46,15 @@ internal fun SettingsRoute() {
                         SettingsMessage.DeleteFailed -> deleteFailedMessage
                     }
                 toasts.show(ToastMessage(text, ToastTone.Error))
+            }
+
+            is SettingsEffect.OpenUrl -> {
+                @Suppress("TooGenericExceptionCaught")
+                try {
+                    uriHandler.openUri(effect.url)
+                } catch (_: Exception) {
+                    toasts.show(ToastMessage(openLinkFailedMessage, ToastTone.Error))
+                }
             }
         }
     }

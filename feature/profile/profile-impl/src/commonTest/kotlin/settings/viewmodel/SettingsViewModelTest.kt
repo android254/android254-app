@@ -11,6 +11,7 @@ import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fakes.FakeAccountRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeAppVersionReader
 import ke.kotlinke.android254.core.testing.fakes.FakeChapterRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeLegalLinksReader
 import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeThemeRepository
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
@@ -51,6 +52,7 @@ class SettingsViewModelTest {
     private val themes = FakeThemeRepository()
     private val accounts = FakeAccountRepository(session, conditions)
     private val version = FakeAppVersionReader("2.4.0")
+    private val legalLinks = FakeLegalLinksReader()
 
     @BeforeTest
     fun setUp() {
@@ -78,6 +80,23 @@ class SettingsViewModelTest {
         version.failWith = DomainError.NotFound
 
         assertNull(viewModel().state.value.versionName)
+    }
+
+    @Test
+    fun `the privacy policy opens on the website`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.onEvent(SettingsEvent.PrivacyPolicyClicked)
+
+            assertEquals(SettingsEffect.OpenUrl("https://example.com/privacy"), viewModel.effects.flow.first())
+        }
+
+    @Test
+    fun `there is no privacy policy link without a website address`() {
+        legalLinks.failWith = DomainError.NotFound
+
+        assertNull(viewModel().state.value.privacyPolicyUrl)
     }
 
     @Test
@@ -109,7 +128,7 @@ class SettingsViewModelTest {
         runTest {
             val full = FakeConditionsState(writeFailure = DomainError.Unknown("disk full"))
             val failing = FakeThemeRepository(conditions = FakeConditions(full))
-            val viewModel = SettingsViewModel(members, chapters, failing, accounts, version)
+            val viewModel = SettingsViewModel(members, chapters, failing, accounts, version, legalLinks)
 
             viewModel.onEvent(SettingsEvent.ThemePicked(ThemeDomain.Dark))
 
@@ -290,7 +309,7 @@ class SettingsViewModelTest {
             assertNull(withTimeoutOrNull(1.seconds) { viewModel.effects.flow.first() })
         }
 
-    private fun viewModel() = SettingsViewModel(members, chapters, themes, accounts, version)
+    private fun viewModel() = SettingsViewModel(members, chapters, themes, accounts, version, legalLinks)
 
     private fun SettingsViewModel.chapter(name: String): SettingsChapter = state.value.chapters.first { it.name == name }
 

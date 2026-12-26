@@ -142,7 +142,7 @@ The brand images live in `docs/assets/brand/`:
 - `logo-tile.png`: the logo tile (240×240).
 - `lockup-light.png` and `lockup-dark.png`: the wordmark lockups (884×124).
 - `feature-graphic.jpg`: the Play Store feature graphic (1024×500).
-- `share-image.jpg`: the link-preview image for android254.dev (1200×630).
+- `share-image.jpg`: the link-preview image for the website (1200×630).
 
 For the store set (app icons, adaptive icon layers, phone, tablet and foldable screenshots), see the Figma frame "Store & brand assets": https://www.figma.com/design/DsYW3jrxkn1IyYGIQKwstT/Android254?node-id=2033-1206
 

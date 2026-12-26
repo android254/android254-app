@@ -900,6 +900,7 @@ object Android254Strings {
     val SettingsChaptersMissing: StringResource get() = Res.string.settings_chapters_missing
     val SettingsAccount: StringResource get() = Res.string.settings_account
     val SettingsSignedIn: StringResource get() = Res.string.settings_signed_in
+    val SettingsPrivacyPolicy: StringResource get() = Res.string.settings_privacy_policy
     val SettingsDelete: StringResource get() = Res.string.settings_delete
     val SettingsDeleteBody: StringResource get() = Res.string.settings_delete_body
     val SettingsDeleting: StringResource get() = Res.string.settings_deleting

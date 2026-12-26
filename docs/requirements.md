@@ -268,6 +268,7 @@ What the app does today. This file describes current behaviour and is updated as
 - Edit profile keeps the fields it doesn't show (`bio`, `openToWork`, other links), because `PUT /v1/me` replaces the profile. Leaving with changes asks first.
 - Mentorships opens a "Coming soon" screen until it is built.
 - Settings (`SettingsKey`) shows Developer network, Theme, Chapter, the GitHub account and the installed version. Each choice opens a sheet.
+- "Privacy policy", above "Delete account", opens the website's privacy policy in the browser. It shows even when the account can't load, and is hidden without a website address.
 - Theme is Light, Dark or System (the default). It applies at once to the whole app, survives a restart, belongs to the device and isn't cleared by signing out.
 - Developer network is "Everyone" or "No one", and is the same setting as "Show me in the developer network" in Edit profile. Changing it keeps every other profile field.
 - Chapter offers city chapters only, and sets the member's home chapter.
@@ -535,6 +536,7 @@ What the app does today. This file describes current behaviour and is updated as
 
 ## Onboarding (`feature/onboarding`)
 
+- Welcome ends with "By continuing you agree to the Android254 Code of Conduct and Terms.", linking both pages on the website. Without a website address the line has no links.
 - Analytics, each with `variant` `B`:
   - Sign-in: `sign_in_started`, `sign_in_succeeded` and `sign_in_failed`, each with `provider` (`github`), and `guest_continued`.
   - Steps:
