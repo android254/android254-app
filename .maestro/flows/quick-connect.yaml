@@ -1,8 +1,22 @@
 appId: ${APP_ID}
 ---
-# A fresh install has no camera permission, so Scan shows its permission state. The camera isn't
-# automated and the permission is never granted here, so no live viewfinder is shown.
-- runFlow: ../subflows/open-people.yaml
+# launchApp grants every permission unless told otherwise, so this flow launches with the camera
+# denied and Scan shows its permission state. The camera isn't automated, so no live viewfinder
+# is shown. Same launch as subflows/launch-home.yaml apart from the permission.
+- launchApp:
+    clearState: true
+    arguments:
+      demo: true
+    permissions:
+      camera: deny
+- extendedWaitUntil:
+    visible: "Change chapter, .*"
+    timeout: 20000
+- tapOn: "Community"
+- tapOn: "People"
+- extendedWaitUntil:
+    visible: "Your network"
+    timeout: 20000
 - tapOn: "Quick connect"
 - extendedWaitUntil:
     visible: "Allow camera access"
