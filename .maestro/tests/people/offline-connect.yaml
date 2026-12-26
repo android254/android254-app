@@ -3,7 +3,8 @@ name: People offline connection request
 ---
 # Airplane mode does nothing in demo mode: the fakes' offline flag is the debug menu's Offline switch, not the
 # device's connectivity, so the flow uses that switch. The switch lives in memory, and launch-home clears the app's
-# data, so no later flow starts offline.
+# data, so no later flow starts offline. Inside this flow the app is never relaunched: the fakes keep their state in
+# memory, so a relaunch would drop both the Offline switch and the queued request.
 # Relies on Zawadi Hassan (headline "Designer who codes Compose") not being connected.
 - runFlow: ../../subflows/launch-home.yaml
 
@@ -24,7 +25,11 @@ name: People offline connection request
 - tapOn: "Close"
 
 # Connect while offline: the request shows as Requested.
-- runFlow: ../../subflows/open-people.yaml
+- tapOn: "Community"
+- tapOn: "People"
+- extendedWaitUntil:
+    visible: "Your network"
+    timeout: 20000
 - runFlow:
     file: ../../subflows/open-member.yaml
     env:
@@ -47,7 +52,8 @@ name: People offline connection request
       rightOf: "Back"
     timeout: 20000
 
-# Back online: reopen the profile and the request is still there.
+# Back online: reopen the profile and the request is still there. The member page has no bottom bar, so go back first.
+- tapOn: "Back"
 - tapOn: "Profile"
 - scrollUntilVisible:
     element: "Debug menu"
@@ -62,7 +68,12 @@ name: People offline connection request
     direction: UP
     timeout: 10000
 - tapOn: "Close"
-- runFlow: ../../subflows/open-people.yaml
+- tapOn: "Community"
+- tapOn: "People"
+# The list keeps its scroll position from the first visit, so its header may be off screen.
+- extendedWaitUntil:
+    visible: "Jobs"
+    timeout: 20000
 - runFlow:
     file: ../../subflows/open-member.yaml
     env:

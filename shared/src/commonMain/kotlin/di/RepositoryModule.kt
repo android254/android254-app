@@ -34,6 +34,7 @@ import ke.kotlinke.android254.core.testing.fakes.FakeJobRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeNotificationRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeSentRequests
 import ke.kotlinke.android254.core.testing.fakes.FakeTalkSubmissionRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeTopicRepository
 import ke.kotlinke.android254.core.testing.session.FakeSession
@@ -55,6 +56,7 @@ val repositoryModule =
         // Lambda: FakeConditions has a defaulted parameter, so no reference resolves it. Every fake shares it.
         single { FakeConditions() }
         singleOf(::DemoModeSwitch)
+        singleOf(::FakeSentRequests)
         single<ChapterRepository> {
             when {
                 get<DemoModeSwitch>().enabled -> FakeChapterRepository(get(), conditions = get())
@@ -64,13 +66,13 @@ val repositoryModule =
         single<CheckInRepository> { FakeCheckInRepository(get(), conditions = get()) }
         single<ConnectionRepository> {
             when {
-                get<DemoModeSwitch>().enabled -> FakeConnectionRepository(get(), conditions = get())
+                get<DemoModeSwitch>().enabled -> FakeConnectionRepository(get(), conditions = get(), sentRequests = get())
                 else -> get<OfflineFirstConnectionRepository>()
             }
         }
         single<ConnectionRequestRepository> {
             when {
-                get<DemoModeSwitch>().enabled -> FakeConnectionRequestRepository(get(), conditions = get())
+                get<DemoModeSwitch>().enabled -> FakeConnectionRequestRepository(get(), conditions = get(), sentRequestIds = get())
                 else -> get<ConnectionRequestRepository>(RealConnectionRequestRepository)
             }
         }

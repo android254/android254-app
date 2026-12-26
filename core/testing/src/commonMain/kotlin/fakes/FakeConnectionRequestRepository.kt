@@ -27,6 +27,7 @@ class FakeConnectionRequestRepository(
     private val members: List<Member> = Fixtures.members,
     requests: ConnectionRequestsDomain = ConnectionRequestsDomain(received = emptyList(), sentCount = 0),
     private val conditions: FakeConditions = FakeConditions(),
+    private val sentRequestIds: FakeSentRequests = FakeSentRequests(),
 ) : ConnectionRequestRepository {
     private val current = MutableStateFlow(requests)
     private val ignored = MutableStateFlow<List<ConnectionRequestDomain>>(emptyList())
@@ -88,6 +89,7 @@ class FakeConnectionRequestRepository(
             else -> {
                 withdrawnIds += memberId
                 queuedIds -= memberId
+                sentRequestIds.remove(memberId)
                 current.update { it.copy(sentCount = (it.sentCount - 1).coerceAtLeast(0)) }
                 DomainResult.Success(true)
             }
@@ -159,6 +161,7 @@ class FakeConnectionRequestRepository(
         if (queued) {
             queuedIds += memberId
         }
+        sentRequestIds.add(memberId)
         current.update { it.copy(sentCount = it.sentCount + 1) }
         return DomainResult.Success(ConnectionState.RequestSent(sentAt = ANSWERED_AT))
     }

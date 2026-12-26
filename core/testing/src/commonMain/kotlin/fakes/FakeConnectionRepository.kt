@@ -45,6 +45,8 @@ import kotlin.time.Instant
  * the pairs whose ends are both connections.
  * @param requestStates the `RequestSent` or `RequestReceived` state to report for members who are not connections.
  * Defaults to none, so such members read `NotConnected`.
+ * @param sentRequests the requests sent through a [FakeConnectionRequestRepository] sharing this instance. Those
+ * members read `RequestSent`.
  */
 class FakeConnectionRepository(
     private val session: FakeSession,
@@ -54,6 +56,7 @@ class FakeConnectionRepository(
     private val conditions: FakeConditions = FakeConditions(),
     private val links: List<NetworkLink> = Fixtures.networkLinks,
     private val requestStates: Map<MemberId, ConnectionState> = emptyMap(),
+    private val sentRequests: FakeSentRequests = FakeSentRequests(),
 ) : ConnectionRepository {
     private val connectionList = MutableStateFlow(connections)
     private val codes = MutableStateFlow(memberCodes)
@@ -79,7 +82,7 @@ class FakeConnectionRepository(
         conditions.read(
             whenFailed = { DomainResult.Failure(it) },
             source =
-                combine(session.state, connectionList) { state, all ->
+                combine(session.state, connectionList, sentRequests.ids) { state, all, sent ->
                     when {
                         state !is AuthDomain.SignedIn -> {
                             DomainResult.Failure(DomainError.Unauthorized)
@@ -94,7 +97,7 @@ class FakeConnectionRepository(
                             DomainResult.Success(
                                 connection?.let { ConnectionState.Connected(since = it.connectedAt) }
                                     ?: requestStates[memberId]
-                                    ?: ConnectionState.NotConnected,
+                                    ?: sentState(memberId, sent),
                             )
                         }
                     }
@@ -137,6 +140,16 @@ class FakeConnectionRepository(
         )
 
     override suspend fun resetMyCode(): DomainResult<String> = conditions.call { resetIfAllowed() }
+
+    private fun sentState(
+        memberId: MemberId,
+        sent: Set<MemberId>,
+    ): ConnectionState =
+        if (memberId in sent) {
+            ConnectionState.RequestSent(sentAt = CONNECTED_AT)
+        } else {
+            ConnectionState.NotConnected
+        }
 
     private fun malformedCode() = DomainResult.Failure(DomainError.Validation(field = "qrPayload", reason = "The code is not a connection code"))
 

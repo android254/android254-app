@@ -50,6 +50,24 @@ class FakeConnectionRepositoryTest {
         }
 
     @Test
+    fun `a request sent offline reads RequestSent once back online`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(offline = true))
+            val sent = FakeSentRequests()
+            val session = FakeSession()
+            val requests = FakeConnectionRequestRepository(session, conditions = conditions, sentRequestIds = sent)
+            val connections = FakeConnectionRepository(session, conditions = conditions, sentRequests = sent)
+            val target = Fixtures.members.first { member -> member.id != Fixtures.me.id && Fixtures.connections.none { it.member.id == member.id } }.id
+
+            requests.send(target, "Hi")
+            conditions.set(FakeConditionsState(offline = false))
+
+            val state = connections.observeConnectionState(target).first()
+
+            assertIs<ConnectionState.RequestSent>(assertIs<DomainResult.Success<ConnectionState>>(state).value)
+        }
+
+    @Test
     fun `lookUpCode returns the request state when there is one`() =
         runTest {
             val state = ConnectionState.RequestSent(Instant.parse("2026-11-01T00:00:00Z"))
