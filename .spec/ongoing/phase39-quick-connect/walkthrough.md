@@ -13,8 +13,10 @@
 
 1. Previews were rendered and compared with Figma (task 15). Two small differences are left: "You're already connected" is left-aligned in an otherwise centred sheet, and the celebration medallion's gradient (shared `CelebrationSheet`, from before this phase) is purple→pink where Figma is magenta→red.
    Suggested: centre the already-connected line now; take the gradient up separately.
-2. NF3: the device screenshots for the PR are waiting for you (they need your phone).
-   Suggested: run the device-screenshots flow once the previews look right.
+2. NF3: the Maestro feature tests (`.maestro/tests/quickconnect/`) and the screenshot flow (`.maestro/flows/quick-connect.yaml`) are written and syntax-checked but haven't run on a device. They clear the app's data.
+   Suggested: when you're done testing by hand, let me run `scripts/feature-tests.sh -d <serial>` and `scripts/screenshots.sh -d <serial> --flow quick-connect --out build/screenshots/pr`.
+8. Scanning a real member's code won't work on staging until the new lookup route and migration are deployed (after the PR merges).
+   Suggested: test scanning on the demo build (`kke254:member:kevin-kipkemboi`) until then.
 3. iOS builds and tests were not run (NF4), since Xcode is uninstalled.
    Suggested: run them when Xcode is back, before or after merging, your call.
 4. If you tap Connect on someone you're already connected to by another route (the server answers "conflict"), the app shows the Connected toast but doesn't send `quick_connect_connected`, since no new connection was made. The spec doesn't say.
@@ -65,6 +67,7 @@ Full check (task 14, all passing): `scripts/lint.sh`, `./gradlew :androidApp:ass
 | My code VM | `feature/quickconnect/quickconnect-impl/src/commonTest/kotlin/mycode/viewmodel/MyCodeViewModelTest.kt` | 7 tests: ready with/without location, error then Retry, share text + event, dialog open/cancel, reset success, failed reset keeps payload |
 | Quick connect UI | `feature/quickconnect/quickconnect-impl/src/commonMain/kotlin/` (`scan/`, `mycode/`, `QuickConnectContent.kt`) | compiles; previews for every screen state and sheet variant |
 | Entry points | `DeveloperNetworkViewModelTest.kt` (people-impl), `HomeViewModelTest.kt` (home-impl) | member → `OpenQuickConnect`, guest → `SignInToConnect`; Home → `QuickConnectKey(Home)` |
+| Maestro | `.maestro/tests/quickconnect/` (open/close, my code, reset, find by name), `.maestro/flows/quick-connect.yaml` | `maestro check-syntax` passes; device run pending |
 | Previews vs Figma | `render-previews` skill (renders in the chat scratch folder) | Scan, Member found (light, dark, 200%), first connection, camera permission, My code, reset dialog, People connect sheet |
 | Button row | `core/ui/src/commonTest/kotlin/components/ActionButtonRowTest.kt` | fits → one row; too wide → stack; single button |
 | App wiring | `shared/.../AppModuleTest.kt`, `shared/src/androidHostTest/kotlin/di/AppModuleVerifyTest.kt` | Koin graph resolves with `quickConnectModule` (24 entry installers); verify knows `QuickConnectSource` |
@@ -75,8 +78,8 @@ Full check (task 14, all passing): `scripts/lint.sh`, `./gradlew :androidApp:ass
 
 ## Current state
 
-- Done: tasks 1–15 (15 = preview check: rendered against Figma, fixed in two rounds).
-- Next: task 16 (Maestro feature tests + screenshot flow; running them waits for the user's OK). Then phase review.
+- Done: all 16 tasks. Staging debug build installed on the user's Pixel Fold (34281FDHS0003A) for hand testing, 2026-12-26.
+- Next: with the user's OK, run the Maestro feature tests and the quick-connect screenshot flow on the phone; then phase review and PR.
 - Known issues: this worktree needs a git-ignored `local.properties` with `sdk.dir=~/Library/Android/sdk` (added; `ANDROID_HOME` is unset); iOS builds and tests deferred (Xcode uninstalled); `supabase test db` prints a WARNING from notifications_test.sql (intentional `always_fails` constraint), not a failure; agents can't render core/ui previews (no screenshot-test setup), so check Figma numerically via the REST API; `deno` isn't installed, so the smoke run is the only type check for functions.
 
 ## Changes by task
@@ -161,3 +164,7 @@ Full check (task 14, all passing): `scripts/lint.sh`, `./gradlew :androidApp:ass
 - Rendered with the new `render-previews` skill (temporary previews in androidApp). Fixed: new `core/ui` `ActionButtonRow` (label-sized buttons, stack when too wide, labels wrap to 2 lines when stacked via `LocalButtonLabelMaxLines`) used by `BottomSheetContent`, `MemberFoundSheet` and people's `ConnectRequestSheet`; `MemberFoundSheet` centred like Figma (XL avatar, `StatusBadge` tags, tonal chips), note hidden when already connected; camera-permission links grouped under the button.
 - Round 2: `ConnectRequestSheet` had its own equal-width row (switched to `ActionButtonRow`); stacked labels ellipsized (now wrap). `ActionButtonRowTest` for the fit decision.
 - Reviewer NOTE: only the fit predicate is tested, not the layout itself (covered by renders).
+
+### Task 16: Maestro tests
+- Feature tests in `.maestro/tests/quickconnect/` (open-close, my-code, reset-code, find-by-name; demo member Njeri Mwangi, text selectors from strings.xml), added to `tests/config.yaml`; screenshot flow `flows/quick-connect.yaml` (scan permission, my code, reset confirm). All pass `maestro check-syntax`; device run pending.
+- Review round 1: Home's merged `ShortcutTile` needs `"Quick connect.*"`; fixed. `docs/screenshots.md`'s flow list is stale (misses many flows); left for a separate change.

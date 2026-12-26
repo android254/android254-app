@@ -216,8 +216,8 @@ Previews rendered on 2026-12-26 differ from Figma:
 **Files:** .maestro/tests/quickconnect/*.yaml (new), .maestro/tests/config.yaml (edit), .maestro/flows/quick-connect.yaml (new)
 **Pattern:** .maestro/tests/people/ (feature tests) and .maestro/flows/ (screenshot flows); the `device-screenshots` skill
 
-- [ ] Feature tests (assertions, no screenshots): open Quick connect from People and from Home; close with ×; switch to My code and back; My code shows name and handle; Reset my code → dialog → Cancel closes it; Reset code shows the toast; Find by name or handle lands on People. Camera scanning can't be automated, so Member found and first connection stay on previews.
-- [ ] Add `quickconnect/*.yaml` to `.maestro/tests/config.yaml`.
-- [ ] Screenshot flow `quick-connect.yaml`: Scan (camera permission state), My code, Reset confirm.
-- [ ] Check: `cd .maestro && maestro check-syntax <file>` for each new file. Running on the phone waits for the user's OK.
-- [ ] Commit: `test(quickconnect): maestro tests and screenshot flow`
+- [x] Feature tests (assertions, no screenshots): open Quick connect from People and from Home; close with ×; switch to My code and back; My code shows name and handle; Reset my code → dialog → Cancel closes it; Reset code shows the toast; Find by name or handle lands on People. Camera scanning can't be automated, so Member found and first connection stay on previews.
+- [x] Add `quickconnect/*.yaml` to `.maestro/tests/config.yaml`.
+- [x] Screenshot flow `quick-connect.yaml`: Scan (camera permission state), My code, Reset confirm.
+- [x] Check: `cd .maestro && maestro check-syntax <file>` for each new file. Running on the phone waits for the user's OK.
+- [x] Commit: `test(quickconnect): maestro tests and screenshot flow`

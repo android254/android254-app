@@ -1,0 +1,35 @@
+appId: ${APP_ID}
+name: Quick connect opens from People and Home
+---
+# Relies on the demo member Njeri Mwangi (subflows/launch-home.yaml). A fresh install has no camera
+# permission, so the Scan view shows its permission state. The camera can't be automated, so
+# nothing here scans.
+- runFlow: ../../subflows/open-people.yaml
+
+# From People: the scan button in the top bar (content description "Quick connect").
+- tapOn: "Quick connect"
+- extendedWaitUntil:
+    visible: "Find by name or handle"
+    timeout: 20000
+- assertVisible: "Scan"
+- assertVisible: "My code"
+
+# Close with the × and land back on People.
+- tapOn: "Close"
+- extendedWaitUntil:
+    visible: "Your network"
+    timeout: 20000
+
+# From Home: the Quick connect shortcut.
+- runFlow: ../../subflows/launch-home.yaml
+- scrollUntilVisible:
+    element: "Quick connect.*"
+    direction: DOWN
+- tapOn: "Quick connect.*"
+- extendedWaitUntil:
+    visible: "Find by name or handle"
+    timeout: 20000
+- tapOn: "Close"
+- extendedWaitUntil:
+    visible: "Change chapter, .*"
+    timeout: 20000

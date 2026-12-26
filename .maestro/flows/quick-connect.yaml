@@ -1,0 +1,26 @@
+appId: ${APP_ID}
+---
+# A fresh install has no camera permission, so Scan shows its permission state. The camera isn't
+# automated and the permission is never granted here, so no live viewfinder is shown.
+- runFlow: ../subflows/open-people.yaml
+- tapOn: "Quick connect"
+- extendedWaitUntil:
+    visible: "Allow camera access"
+    timeout: 20000
+
+# 01: Scan, camera permission state.
+- takeScreenshot: 01-scan-permission
+
+# 02: My code.
+- tapOn: "My code"
+- extendedWaitUntil:
+    visible: "Reset my code"
+    timeout: 20000
+- takeScreenshot: 02-my-code
+
+# 03: the reset confirmation.
+- tapOn: "Reset my code"
+- extendedWaitUntil:
+    visible: "Reset your code\\?"
+    timeout: 20000
+- takeScreenshot: 03-reset-confirm
