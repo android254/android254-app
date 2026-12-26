@@ -535,6 +535,7 @@ What the app does today. This file describes current behaviour and is updated as
 
 ## Onboarding (`feature/onboarding`)
 
+- Welcome ends with "By continuing you agree to the Android254 Code of Conduct and Terms.", linking both pages on the website. Without a website address the line has no links.
 - Analytics, each with `variant` `B`:
   - Sign-in: `sign_in_started`, `sign_in_succeeded` and `sign_in_failed`, each with `provider` (`github`), and `guest_continued`.
   - Steps:

@@ -939,7 +939,7 @@
     <string name="settings_delete_body">Permanently remove your account and data</string>
     <string name="settings_deleting">Deleting your account…</string>
     <string name="settings_delete_title">Delete your account?</string>
-    <string name="settings_delete_confirm_body">This removes your profile, topics, badges and RSVPs. Talks you already gave stay on their event page without a link to you. You can’t undo this.</string>
+    <string name="settings_delete_confirm_body">This removes your profile, RSVPs, connections and talk submissions. Talks you already gave stay on their event page without a link to you. You can’t undo this.</string>
     <string name="settings_delete_cancel">Cancel</string>
     <string name="settings_delete_failed">Couldn’t delete your account. Check your connection and try again.</string>
     <string name="settings_saving">Saving…</string>

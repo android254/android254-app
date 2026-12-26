@@ -86,6 +86,15 @@ jobs:
           fi
           scripts/firebase-key.sh prod
 
+      - name: Write the website address into the bundle
+        env:
+          WEBSITE_URL: ${{ vars.WEBSITE_URL }}
+        run: |
+          if [ -z "$WEBSITE_URL" ]; then
+            echo "::warning::The WEBSITE_URL variable is missing, so the welcome screen has no links to the code of conduct and terms. Add it under Settings → Secrets and variables → Actions → Variables."
+          fi
+          scripts/website-url.sh prod
+
       - name: Build release bundle (to produce the R8 mapping)
         run: ./gradlew :androidApp:bundleProdRelease
 

@@ -2,6 +2,11 @@ package ke.kotlinke.android254.di
 
 import androidx.navigation3.runtime.NavKey
 import ke.kotlinke.android254.config.SupabaseConfigSource
+import ke.kotlinke.android254.config.WebsiteConfigSource
+import ke.kotlinke.android254.core.domain.legal.LegalLinksReader
+import ke.kotlinke.android254.core.domain.legal.models.LegalLinksDomain
+import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.sync.SyncManager
 import ke.kotlinke.android254.core.navigation.EntryInstaller
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
@@ -65,6 +70,36 @@ class AppModuleTest {
             }
         initKoin(listOf(platformModule))
         return KoinPlatformTools.defaultContext().get().get()
+    }
+
+    @Test
+    fun `a build without a website address has no legal links`() {
+        initKoin()
+        val reader = KoinPlatformTools.defaultContext().get().get<LegalLinksReader>()
+        assertEquals(DomainResult.Failure(DomainError.NotFound), reader.readLegalLinks())
+    }
+
+    @Test
+    fun `a build with a website address links to its legal pages`() {
+        val source =
+            object : WebsiteConfigSource {
+                override fun loadUrl(): String = "https://site.example"
+            }
+        val platformModule =
+            module {
+                single<WebsiteConfigSource> { source }
+            }
+        initKoin(listOf(platformModule))
+        val reader = KoinPlatformTools.defaultContext().get().get<LegalLinksReader>()
+        assertEquals(
+            DomainResult.Success(
+                LegalLinksDomain(
+                    termsUrl = "https://site.example/terms",
+                    codeOfConductUrl = "https://site.example/code-of-conduct",
+                ),
+            ),
+            reader.readLegalLinks(),
+        )
     }
 
     @Test

@@ -491,11 +491,19 @@ scripts/firebase-key.sh staging       # FIREBASE_APPLICATION_ID, FIREBASE_API_KE
 
 The flavour argument is `staging` (the default) or `prod`. To use your local stack instead, pass its URL and publishable key to `scripts/supabase-key.sh staging`. Run either script with no values to delete its files.
 
+The code of conduct and terms are pages on the website. To link to them from the welcome screen, write the website's address the same way:
+
+```bash
+WEBSITE_URL=<url> scripts/website-url.sh staging
+```
+
+Without it, the welcome screen names the pages without linking to them.
+
 Then rebuild with `./gradlew :androidApp:assembleStagingDebug`. If the app still shows an old value, run `./gradlew clean` and build again.
 
-- The scripts write `supabase.properties` and `firebase.properties` into `androidApp/src/<flavour>/assets/`, and `supabase.properties` into `iosApp/iosApp/` (iOS has no flavours yet, so it gets whatever values that run had). All are gitignored.
+- The scripts write `supabase.properties`, `firebase.properties` and `website.properties` into `androidApp/src/<flavour>/assets/`, and `supabase.properties` and `website.properties` into `iosApp/iosApp/` (iOS has no flavours yet, so it gets whatever values that run had). All are gitignored.
 - **Clear the app's data after switching.** The saved session and cache belong to the other backend.
-- The release workflow runs the scripts with `prod`, writing the production values from GitHub secrets, builds `:androidApp:bundleProdRelease` and checks the finished bundle.
+- The release workflow runs the scripts with `prod`, writing the production values from GitHub secrets (and the website address from the `WEBSITE_URL` repository variable), builds `:androidApp:bundleProdRelease` and checks the finished bundle.
 
 ---
 

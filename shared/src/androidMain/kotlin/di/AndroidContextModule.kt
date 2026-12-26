@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import ke.kotlinke.android254.config.AssetFirebaseConfigSource
 import ke.kotlinke.android254.config.AssetSupabaseConfigSource
+import ke.kotlinke.android254.config.AssetWebsiteConfigSource
 import ke.kotlinke.android254.config.SupabaseConfigSource
+import ke.kotlinke.android254.config.WebsiteConfigSource
 import ke.kotlinke.android254.core.platform.push.FirebaseConfigSource
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.bind
@@ -24,6 +26,7 @@ fun androidContextModule(context: Context): Module =
         single { BuildFlags(isDebug = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) }
         singleOf(::AssetSupabaseConfigSource) { bind<SupabaseConfigSource>() }
         singleOf(::AssetFirebaseConfigSource) { bind<FirebaseConfigSource>() }
+        singleOf(::AssetWebsiteConfigSource) { bind<WebsiteConfigSource>() }
     }
 
 /** Starts Koin with the Android [Context] bound. androidApp passes only the context, since it doesn't see Koin. */

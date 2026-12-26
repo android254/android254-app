@@ -132,6 +132,10 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 - `AccountRepository` (package `account`): `deleteAccount()` deletes the signed-in member's account for good, then signs out and clears their data from the device. A failure changes nothing on the device. It fails with `Unauthorized` for a guest.
 - `models/AuthDomain`: sealed, `SignedOut`, `Guest` or `SignedIn(memberId)`.
 
+## Legal (`legal`)
+
+- `LegalLinksReader`: `readLegalLinks()` gives the addresses of the terms and code of conduct as `models/LegalLinksDomain`. It fails with `NotFound` when the build has no website address. Implemented in `shared`.
+
 ## Repositories (`repository`)
 
 - `MemberRepository`: the signed-in member and other members. `observeMe()`, `observeMember(id)`, `searchMembers(query)` (paged), `observeDirectory(query, tag, openToWork)` (paged), `observeSuggestions()`, `observeTalks(id)`, `requestMentorship(id)`, `updateProfile(update)` and `refresh()`.

@@ -27,6 +27,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
+import ke.kotlinke.android254.core.domain.legal.models.LegalLinksDomain
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.AppLogo
 import ke.kotlinke.android254.core.ui.components.Button
@@ -47,8 +48,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun WelcomeContent(
     busy: Boolean,
-    codeOfConductUrl: String,
-    termsUrl: String,
+    legalLinks: LegalLinksDomain?,
     onEvent: (WelcomeEvent) -> Unit,
 ) {
     Android254Scaffold { padding ->
@@ -74,7 +74,7 @@ internal fun WelcomeContent(
                 Spacer(Modifier.padding(top = Android254Theme.spacing.space40))
                 WelcomeActions(busy = busy, onEvent = onEvent, modifier = margin)
                 Spacer(Modifier.padding(top = Android254Theme.spacing.space16))
-                WelcomeLegal(codeOfConductUrl = codeOfConductUrl, termsUrl = termsUrl, modifier = margin)
+                WelcomeLegal(legalLinks = legalLinks, modifier = margin)
             }
         }
     }
@@ -166,8 +166,7 @@ private fun WelcomeActions(
 
 @Composable
 private fun WelcomeLegal(
-    codeOfConductUrl: String,
-    termsUrl: String,
+    legalLinks: LegalLinksDomain?,
     modifier: Modifier = Modifier,
 ) {
     val codeOfConduct = stringResource(Android254Strings.OnboardingWelcomeCodeOfConduct)
@@ -184,7 +183,7 @@ private fun WelcomeLegal(
         )
     val text =
         buildAnnotatedString {
-            val links = listOf(codeOfConduct to codeOfConductUrl, terms to termsUrl)
+            val links = legalLinks?.let { listOf(codeOfConduct to it.codeOfConductUrl, terms to it.termsUrl) }.orEmpty()
             var cursor = 0
             links
                 .map { (label, url) -> Triple(sentence.indexOf(label), label, url) }
@@ -208,6 +207,12 @@ private fun WelcomeLegal(
 
 private val MAX_CONTENT_WIDTH = 480.dp
 
+private val PREVIEW_LINKS =
+    LegalLinksDomain(
+        termsUrl = "https://example.com/terms",
+        codeOfConductUrl = "https://example.com/code-of-conduct",
+    )
+
 private class WelcomeBusyProvider : PreviewParameterProvider<Boolean> {
     override val values = sequenceOf(false, true)
 }
@@ -218,7 +223,7 @@ private fun WelcomeContentPreview(
     @PreviewParameter(WelcomeBusyProvider::class) busy: Boolean,
 ) {
     ScreenPreviewWrapper {
-        WelcomeContent(busy = busy, codeOfConductUrl = "", termsUrl = "", onEvent = {})
+        WelcomeContent(busy = busy, legalLinks = PREVIEW_LINKS, onEvent = {})
     }
 }
 
@@ -226,6 +231,6 @@ private fun WelcomeContentPreview(
 @Composable
 private fun WelcomeContentWidePreview() {
     ScreenPreviewWrapper {
-        WelcomeContent(busy = false, codeOfConductUrl = "", termsUrl = "", onEvent = {})
+        WelcomeContent(busy = false, legalLinks = PREVIEW_LINKS, onEvent = {})
     }
 }
