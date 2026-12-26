@@ -1,0 +1,77 @@
+appId: ${APP_ID}
+name: People offline connection request
+---
+# Airplane mode does nothing in demo mode: the fakes' offline flag is the debug menu's Offline switch, not the
+# device's connectivity, so the flow uses that switch. The switch lives in memory, and launch-home clears the app's
+# data, so no later flow starts offline.
+# Relies on Zawadi Hassan (headline "Designer who codes Compose") not being connected.
+- runFlow: ../../subflows/launch-home.yaml
+
+# Go offline through the debug menu.
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element: "Debug menu"
+    direction: DOWN
+- tapOn: "Debug menu"
+- extendedWaitUntil:
+    visible: "Offline"
+    timeout: 10000
+- tapOn: "Offline"
+- scrollUntilVisible:
+    element: "Close"
+    direction: UP
+    timeout: 10000
+- tapOn: "Close"
+
+# Connect while offline: the request shows as Requested.
+- runFlow: ../../subflows/open-people.yaml
+- runFlow:
+    file: ../../subflows/open-member.yaml
+    env:
+      HEADLINE: "Designer who codes Compose"
+- extendedWaitUntil:
+    visible:
+      text: "Connect"
+      rightOf: "Back"
+    timeout: 20000
+- tapOn:
+    text: "Connect"
+    rightOf: "Back"
+- extendedWaitUntil:
+    visible: "Send request"
+    timeout: 20000
+- tapOn: "Send request"
+- extendedWaitUntil:
+    visible:
+      text: "Requested"
+      rightOf: "Back"
+    timeout: 20000
+
+# Back online: reopen the profile and the request is still there.
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element: "Debug menu"
+    direction: DOWN
+- tapOn: "Debug menu"
+- extendedWaitUntil:
+    visible: "Offline"
+    timeout: 10000
+- tapOn: "Offline"
+- scrollUntilVisible:
+    element: "Close"
+    direction: UP
+    timeout: 10000
+- tapOn: "Close"
+- runFlow: ../../subflows/open-people.yaml
+- runFlow:
+    file: ../../subflows/open-member.yaml
+    env:
+      HEADLINE: "Designer who codes Compose"
+- extendedWaitUntil:
+    visible:
+      text: "Requested"
+      rightOf: "Back"
+    timeout: 20000
+- assertNotVisible:
+    text: "Connect"
+    rightOf: "Back"

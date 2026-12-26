@@ -2,7 +2,7 @@ appId: ${APP_ID}
 name: People suggestion connect
 ---
 # Relies on the suggestions being the not-connected members (Kevin Kipkemboi first, then Zawadi
-# Hassan and others), so the row has Connect buttons and no Connected ones. Brian, Faith and Amani
+# Hassan and others), so the row has Connect buttons and no Connected ones; Connect opens the request sheet and sending it shows Requested. Brian, Faith and Amani
 # are connected, so they never appear in the row.
 # No profile is open and member rows show no Connect or Connected text, so the suggestion cards are
 # the only matches. No section anchors: at 2.0 font or in a short two-pane list they scroll away.
@@ -17,5 +17,9 @@ name: People suggestion connect
     text: "Connect"
     index: 0
 - extendedWaitUntil:
-    visible: "Connected"
+    visible: "Send request"
+    timeout: 20000
+- tapOn: "Send request"
+- extendedWaitUntil:
+    visible: "Requested"
     timeout: 20000

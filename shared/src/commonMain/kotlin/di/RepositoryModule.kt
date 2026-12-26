@@ -4,12 +4,14 @@ import ke.kotlinke.android254.core.data.attendance.OfflineFirstRsvpRepository
 import ke.kotlinke.android254.core.data.community.OfflineFirstConnectionRepository
 import ke.kotlinke.android254.core.data.community.OfflineFirstJobRepository
 import ke.kotlinke.android254.core.data.connectivity.PlatformConnectivityMonitor
+import ke.kotlinke.android254.core.data.di.RealConnectionRequestRepository
 import ke.kotlinke.android254.core.data.events.OfflineFirstEventRepository
 import ke.kotlinke.android254.core.data.notifications.OfflineFirstNotificationRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstChapterRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstMemberRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstTopicRepository
 import ke.kotlinke.android254.core.data.talks.OfflineFirstTalkSubmissionRepository
+import ke.kotlinke.android254.core.domain.connectionrequests.ConnectionRequestRepository
 import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
 import ke.kotlinke.android254.core.domain.repository.ChapterRepository
 import ke.kotlinke.android254.core.domain.repository.CheckInRepository
@@ -26,6 +28,7 @@ import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.fakes.FakeChapterRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeCheckInRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeConnectionRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeConnectionRequestRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeJobRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
@@ -63,6 +66,12 @@ val repositoryModule =
             when {
                 get<DemoModeSwitch>().enabled -> FakeConnectionRepository(get(), conditions = get())
                 else -> get<OfflineFirstConnectionRepository>()
+            }
+        }
+        single<ConnectionRequestRepository> {
+            when {
+                get<DemoModeSwitch>().enabled -> FakeConnectionRequestRepository(get(), conditions = get())
+                else -> get<ConnectionRequestRepository>(RealConnectionRequestRepository)
             }
         }
         single<EventRepository> {

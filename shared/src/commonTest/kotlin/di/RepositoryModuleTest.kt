@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.di
 
+import ke.kotlinke.android254.core.domain.connectionrequests.ConnectionRequestRepository
 import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.repository.ConnectionRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
@@ -13,6 +14,7 @@ import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fakes.FakeCheckInRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeConnectionRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeConnectionRequestRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeJobRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeNotificationRepository
@@ -50,6 +52,14 @@ class RepositoryModuleTest {
         assertIs<FakeConnectionRepository>(koin.get<ConnectionRepository>())
         assertIs<FakeJobRepository>(koin.get<JobRepository>())
         assertIs<FakeTalkSubmissionRepository>(koin.get<TalkSubmissionRepository>())
+    }
+
+    @Test
+    fun `demo mode serves connection requests from the fake`() {
+        initKoin()
+        val koin = KoinPlatformTools.defaultContext().get()
+        koin.get<DemoModeSwitch>().enable()
+        assertIs<FakeConnectionRequestRepository>(koin.get<ConnectionRequestRepository>())
     }
 
     @Test

@@ -268,14 +268,14 @@ Heavy task: run the implementer on Sonnet.
 **Serves:** NF1
 **Pattern:** the `render-previews` skill
 
-- [ ] Render any preview whose state changed in tasks 18–19 (profile connect button, suggestion card, connect request sheet), light, dark, 200%; show them beside Figma in chat; fix differences. If no preview changed, note that and skip.
-- [ ] Commit: `fix(people): match request previews to Figma` (only if something changed)
+- [x] Render any preview whose state changed in tasks 18–19 (profile connect button, suggestion card, connect request sheet), light, dark, 200%; show them beside Figma in chat; fix differences. If no preview changed, note that and skip.
+- [x] Commit: `fix(people): match request previews to Figma` (only if something changed)
 
 ### Task 21: Maestro: offline request
 **Serves:** R12, NF3
 **Files:** .maestro/tests/people/offline-connect.yaml (new)
 **Pattern:** .maestro/tests/people/profile-connect-remove.yaml
 
-- [ ] Feature test: with airplane mode on (`setAirplaneMode: enabled`), open a member, Connect, Send → "Requested" shows; turn airplane mode off; reopen the profile → still "Requested". Turn airplane mode off in every exit path.
-- [ ] Check: `maestro check-syntax`; running on the phone waits for the user's OK.
-- [ ] Commit: `test(people): offline connection request`
+- [x] Feature test: with airplane mode on (`setAirplaneMode: enabled`), open a member, Connect, Send → "Requested" shows; turn airplane mode off; reopen the profile → still "Requested". Turn airplane mode off in every exit path.
+- [x] Check: `maestro check-syntax`; running on the phone waits for the user's OK.
+- [x] Commit: `test(people): offline connection request`

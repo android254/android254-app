@@ -16,6 +16,8 @@
    Suggested: centre the already-connected line now; take the gradient up separately.
 2. NF3: the Maestro feature tests (`.maestro/tests/quickconnect/`) and the screenshot flow (`.maestro/flows/quick-connect.yaml`) are written and syntax-checked but haven't run on a device. They clear the app's data.
    Suggested: when you're done testing by hand, let me run `scripts/feature-tests.sh -d <serial>` and `scripts/screenshots.sh -d <serial> --flow quick-connect --out build/screenshots/pr`.
+9. Demo mode can now send and withdraw connection requests (it had no fake for them, so sending failed), but it starts with no received requests, so Accept and Ignore have nothing to act on in the demo build.
+   Suggested: seed one or two received requests in the demo fake in a later change.
 8. Scanning a real member's code won't work on staging until the new lookup route and migration are deployed (after the PR merges).
    Suggested: test scanning on the demo build (`kke254:member:kevin-kipkemboi`) until then.
 3. iOS builds and tests were not run (NF4), since Xcode is uninstalled.
@@ -31,7 +33,7 @@
 
 ## Deviations from spec
 
-None
+- Task 21 / R12: the Maestro offline test turns on the debug menu's Offline switch instead of airplane mode. Maestro runs the demo build, whose fake repositories read that switch and ignore the real network, so airplane mode would test nothing there. The real offline queue and resend are covered by the core/data tests.
 
 ## Test it yourself
 
@@ -71,6 +73,7 @@ Full check (task 14, all passing): `scripts/lint.sh`, `./gradlew :androidApp:ass
 | Quick connect UI | `feature/quickconnect/quickconnect-impl/src/commonMain/kotlin/` (`scan/`, `mycode/`, `QuickConnectContent.kt`) | compiles; previews for every screen state and sheet variant |
 | Entry points | `DeveloperNetworkViewModelTest.kt` (people-impl), `HomeViewModelTest.kt` (home-impl) | member → `OpenQuickConnect`, guest → `SignInToConnect`; Home → `QuickConnectKey(Home)` |
 | Maestro | `.maestro/tests/quickconnect/` (open/close, my code, reset, find by name), `.maestro/flows/quick-connect.yaml` | `maestro check-syntax` passes; device run pending |
+| Maestro (requests) | `.maestro/tests/people/offline-connect.yaml`, `profile-connect-remove.yaml`, `suggestion-connect.yaml` | offline send shows Requested and survives reopening; connect and withdraw; connect from a suggestion (flows updated to the request sheet); syntax-checked, device run pending |
 | People VMs | `MemberProfileViewModelTest.kt`, `DeveloperNetworkViewModelTest.kt` (people-impl), `FakeConnectionRequestRepositoryTest.kt` | offline send closes the sheet and shows Requested; queued withdraw → Connect; the fake queues offline like the real repository |
 | Data (requests) | `core/data/src/commonTest/kotlin/connectionrequests/ConnectionRequestRepositoryImplTest.kt`, `OfflineFirstConnectionRepositoryTest.kt`, `ViewerDataCleanerImplTest.kt`, `BlockRepositoryImplTest.kt` | offline send queues and returns RequestSent; resend with the stored key; refused resend dropped; queued withdraw makes no call; withdraw during an in-flight resend withdraws on the server; sentCount never double counts; queued state in connection state; sign-out and block clear the queue |
 | Local | `core/local/src/commonTest/kotlin/community/PendingConnectionRequestDaoTest.kt` | queued requests: insert/replace, delete one/all, get and observe in queue order |
@@ -84,9 +87,9 @@ Full check (task 14, all passing): `scripts/lint.sh`, `./gradlew :androidApp:ass
 
 ## Current state
 
-- Done: tasks 1–19. Tasks 17–21 (added 2026-12-26, R12) make connection requests optimistic and queued offline. Staging debug build (before R12) is on the user's Pixel Fold (34281FDHS0003A).
-- Next: task 20 (preview check for request states; likely nothing changed visually) and 21 (Maestro offline-connect test). Device runs of Maestro wait for the user's OK.
-- Note: another session has uncommitted, unrelated changes in this worktree (talk submissions paging, Sentry navigation breadcrumbs in `shared/.../monitoring`, `AppNavigation.kt`). They break `:shared` compile and `OfflineFirstTalkSubmissionRepositoryTest`. Don't commit or "fix" them; commit task files by path.
+- Done: all 21 tasks. Tasks 17–21 (added 2026-12-26, R12) make connection requests optimistic and queued offline. Staging debug build (before R12) is on the user's Pixel Fold (34281FDHS0003A).
+- Next: with the user's OK, reinstall on the phone and run the Maestro feature tests (`scripts/feature-tests.sh -d 34281FDHS0003A`) and the quick-connect screenshot flow; then phase review and PR. Device runs of Maestro wait for the user's OK.
+- Note: another session also commits to this branch (d0aca11 submissions list fix, 8c86e68 Sentry navigation breadcrumbs). Commit task files by path.
 - Known issues: this worktree needs a git-ignored `local.properties` with `sdk.dir=~/Library/Android/sdk` (added; `ANDROID_HOME` is unset); iOS builds and tests deferred (Xcode uninstalled); `supabase test db` prints a WARNING from notifications_test.sql (intentional `always_fails` constraint), not a failure; agents can't render core/ui previews (no screenshot-test setup), so check Figma numerically via the REST API; `deno` isn't installed, so the smoke run is the only type check for functions.
 
 ## Changes by task
@@ -188,3 +191,10 @@ Full check (task 14, all passing): `scripts/lint.sh`, `./gradlew :androidApp:ass
 ### Task 19: People: optimistic connect in the UI
 - Both ViewModels already close the sheet and show Requested on `Success(RequestSent)`, so no VM change. `FakeConnectionRequestRepository` now queues offline sends (counted, `RequestSent`) and withdraws queued ones without network, like the real repository; tests in core/testing and both VM tests.
 - Reviewer NOTE: the fake queues only when `offline`; the real repository also queues on other retryable failures (5xx).
+
+### Task 20: Preview check (requests)
+- No preview or UI code changed in tasks 18–19, so nothing to render.
+
+### Task 21: Maestro: offline request
+- New `.maestro/tests/people/offline-connect.yaml` (debug Offline switch → Connect → Send request → Requested, still Requested after reopening). Updated `profile-connect-remove.yaml` (now connect and withdraw) and `suggestion-connect.yaml` to the phase 38 request sheet; they still expected an instant connect.
+- Fix round: demo mode had no `ConnectionRequestRepository` fake (sending failed with Unauthorized). `RepositoryModule` now switches to `FakeConnectionRequestRepository` behind `DemoModeSwitch`; the real one is reached through a new public `RealConnectionRequestRepository` qualifier in `DataModule` (the Impl is internal). `RepositoryModuleTest` case added. Coordinator moved the qualifier above `dataModule`'s KDoc after review.
