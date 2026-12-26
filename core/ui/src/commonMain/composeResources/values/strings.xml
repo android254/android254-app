@@ -757,7 +757,7 @@
     <string name="profile_mentorship_summary">%1$s · %2$s</string>
     <string name="profile_mentorships_new">%1$d new</string>
     <string name="profile_settings">Settings</string>
-    <string name="profile_settings_body">Privacy, theme, chapter, account</string>
+    <string name="profile_settings_body">Privacy, notifications, theme, account</string>
     <string name="profile_sign_out">Sign out</string>
     <string name="profile_signed_in_as">Signed in as %1$s</string>
     <string name="profile_error_title">Couldn’t load your profile</string>

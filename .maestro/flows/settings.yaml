@@ -7,10 +7,10 @@ appId: ${APP_ID}
     visible: "Njeri Mwangi"
     timeout: 20000
 - scrollUntilVisible:
-    element: ".*Privacy, theme, chapter, account.*"
+    element: ".*Privacy, notifications, theme, account.*"
     direction: DOWN
     timeout: 60000
-- tapOn: ".*Privacy, theme, chapter, account.*"
+- tapOn: ".*Privacy, notifications, theme, account.*"
 
 # 01: the current choices.
 - extendedWaitUntil:
@@ -98,10 +98,10 @@ appId: ${APP_ID}
     visible: "Njeri Mwangi"
     timeout: 20000
 - scrollUntilVisible:
-    element: ".*Privacy, theme, chapter, account.*"
+    element: ".*Privacy, notifications, theme, account.*"
     direction: DOWN
     timeout: 60000
-- tapOn: ".*Privacy, theme, chapter, account.*"
+- tapOn: ".*Privacy, notifications, theme, account.*"
 - extendedWaitUntil:
     visible: ".*Developer network.*"
     timeout: 20000
