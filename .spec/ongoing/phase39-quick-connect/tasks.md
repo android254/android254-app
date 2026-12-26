@@ -196,3 +196,28 @@ Read `core/ui/README.md` and `core/platform/README.md` first. Figma: `136:2236`,
 - [x] Log iOS as deferred and NF3 (device screenshots) as waiting for the user in the walkthrough.
 - [x] Check: all commands above pass.
 - [x] Commit: `docs: phase 39 checks and requirements`
+
+### Task 15: Preview check against Figma
+**Serves:** NF1, NF2
+**Files:** feature/quickconnect/quickconnect-impl/src/commonMain/kotlin/scan/MemberFoundSheet.kt (edit), feature/quickconnect/quickconnect-impl/src/commonMain/kotlin/scan/ScanContent.kt (edit), core/ui/src/commonMain/kotlin/components/BottomSheet.kt (edit), core/ui/README.md (edit)
+**Pattern:** the `render-previews` skill
+
+Previews rendered on 2026-12-26 differ from Figma:
+- [ ] Sheet action rows truncate long labels ("Connect wi…", "Scan anot…", "View Wanji…"; worse at 200%): both buttons take `weight(1f)`. Size buttons to their labels as Figma does (the primary wider), and stack them full-width when they don't fit on one line. Fix it in `core/ui` `BottomSheet` (used by `CelebrationSheet`) and in `MemberFoundSheet`'s own row; update `core/ui/README.md`.
+- [ ] `MemberFoundSheet` matches Figma `136:1989`: centred column with the large avatar on top, name in a large title, headline, tags as a tinted pill with the lightning icon (reuse an existing `core/ui` badge/pill if one fits), "N topics in common" centred over filled (tonal) topic chips, centred note.
+- [ ] Already connected: hide the "You'll both see each other…" line.
+- [ ] Camera permission (Ask / OpenSettings): "Show my code instead" and "Find by name or handle" sit right under the primary button, as in Figma `136:2186`, not pinned to the bottom.
+- [ ] Render again with the `render-previews` skill (light, dark, 200%) and compare with Figma.
+- [ ] Check: `./gradlew :core:ui:testAndroidHostTest :feature:quickconnect:quickconnect-impl:testAndroidHostTest :feature:quickconnect:quickconnect-impl:compileAndroidMain`, `scripts/lint.sh`.
+- [ ] Commit: `fix(quickconnect): match the scan sheets to Figma`
+
+### Task 16: Maestro tests
+**Serves:** NF3
+**Files:** .maestro/tests/quickconnect/*.yaml (new), .maestro/tests/config.yaml (edit), .maestro/flows/quick-connect.yaml (new)
+**Pattern:** .maestro/tests/people/ (feature tests) and .maestro/flows/ (screenshot flows); the `device-screenshots` skill
+
+- [ ] Feature tests (assertions, no screenshots): open Quick connect from People and from Home; close with ×; switch to My code and back; My code shows name and handle; Reset my code → dialog → Cancel closes it; Reset code shows the toast; Find by name or handle lands on People. Camera scanning can't be automated, so Member found and first connection stay on previews.
+- [ ] Add `quickconnect/*.yaml` to `.maestro/tests/config.yaml`.
+- [ ] Screenshot flow `quick-connect.yaml`: Scan (camera permission state), My code, Reset confirm.
+- [ ] Check: `cd .maestro && maestro check-syntax <file>` for each new file. Running on the phone waits for the user's OK.
+- [ ] Commit: `test(quickconnect): maestro tests and screenshot flow`
