@@ -47,9 +47,11 @@ import ke.kotlinke.android254.core.network.talks.PanelInviteDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionsApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 
@@ -84,7 +86,7 @@ class OfflineFirstTalkSubmissionRepository(
     @OptIn(ExperimentalPagingApi::class)
     override fun observeMySubmissions(decidedFirst: Boolean): Flow<PagingData<TalkSubmission>> {
         val sources = RefreshInvalidatedSources { talkSubmissionDao.pagingSource(decidedFirst) }
-        return combine(
+        val pager =
             Pager(
                 config = PagingConfig(pageSize = SUBMISSION_PAGE_SIZE),
                 remoteMediator =
@@ -97,11 +99,11 @@ class OfflineFirstTalkSubmissionRepository(
                         onStored = sources::invalidate,
                     ),
                 pagingSourceFactory = sources::newSource,
-            ).flow,
-            chapterTopicDao.observeTopics(),
-        ) { pages, topics ->
-            val topicsById = topics.associateBy { it.id }
-            pages.map { row -> row.toDomain(topicsById) }
+            )
+        return channelFlow {
+            // A PagingData can be collected only once, so a topic change reloads the source instead of mapping the same pages again.
+            launch { chapterTopicDao.observeTopics().drop(1).collect { sources.invalidate() } }
+            pager.flow.collect { pages -> send(pages.map { row -> row.toDomain(topicsOf(row)) }) }
         }
     }
 

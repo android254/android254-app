@@ -4,6 +4,7 @@ import ke.kotlinke.android254.core.data.support.DirectTransactionRunner
 import ke.kotlinke.android254.core.data.support.FakeTalkSubmissionsApi
 import ke.kotlinke.android254.core.data.support.RobolectricTests
 import ke.kotlinke.android254.core.data.support.awaitItems
+import ke.kotlinke.android254.core.data.support.awaitPresented
 import ke.kotlinke.android254.core.data.support.awaitRefreshFailure
 import ke.kotlinke.android254.core.data.support.inMemoryDatabase
 import ke.kotlinke.android254.core.domain.common.SyncStatus
@@ -39,6 +40,7 @@ import ke.kotlinke.android254.core.network.talks.TalkSubmissionStatusDto
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlin.test.AfterTest
@@ -129,6 +131,28 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
                 listOf(PanelInvite(member = memberSummary("mem_07"), status = PanelInviteStatus.Pending, role = PanelRole.Panelist, expiresAt = INVITE_EXPIRY)),
                 panel.panelists,
             )
+        }
+
+    @Test
+    fun aTopicChangeUpdatesAListThatIsAlreadyShowing() =
+        runTest {
+            database.chapterTopicDao().replaceTopics(listOf(TopicEntity(id = "top_compose", name = "Compose")))
+            talkSubmissionsApi.getMySubmissionsReplies.enqueue(
+                NetworkResult.Success(PageDto(items = listOf(submissionDto("tsb_1", topicIds = listOf("top_compose"))), nextCursor = null)),
+            )
+            var renamed = false
+
+            val shown =
+                repository.observeMySubmissions().awaitPresented { list ->
+                    val names = list.items.flatMap { talk -> talk.topics.map { it.name } }
+                    if (names == listOf("Compose") && !renamed) {
+                        renamed = true
+                        runBlocking { database.chapterTopicDao().replaceTopics(listOf(TopicEntity(id = "top_compose", name = "Jetpack Compose"))) }
+                    }
+                    names == listOf("Jetpack Compose")
+                }
+
+            assertEquals(listOf("tsb_1"), shown.items.map { it.id.value })
         }
 
     @Test
