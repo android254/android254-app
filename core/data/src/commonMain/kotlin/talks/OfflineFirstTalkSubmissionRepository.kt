@@ -47,7 +47,6 @@ import ke.kotlinke.android254.core.network.talks.PanelInviteDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionsApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
@@ -84,25 +83,19 @@ class OfflineFirstTalkSubmissionRepository(
     @OptIn(ExperimentalPagingApi::class)
     override fun observeMySubmissions(decidedFirst: Boolean): Flow<PagingData<TalkSubmission>> {
         val sources = RefreshInvalidatedSources { talkSubmissionDao.pagingSource(decidedFirst) }
-        return combine(
-            Pager(
-                config = PagingConfig(pageSize = SUBMISSION_PAGE_SIZE),
-                remoteMediator =
-                    CursorRemoteMediator<TalkSubmissionDto, TalkSubmissionWithRelations>(
-                        listKey = SUBMISSIONS_LIST_KEY,
-                        remoteKeyDao = remoteKeyDao,
-                        transactionRunner = transactionRunner,
-                        fetch = { cursor, limit -> talkSubmissionsApi.getMySubmissions(cursor, limit) },
-                        storePage = { items, isRefresh -> storeSubmissionPage(items, isRefresh) },
-                        onStored = sources::invalidate,
-                    ),
-                pagingSourceFactory = sources::newSource,
-            ).flow,
-            chapterTopicDao.observeTopics(),
-        ) { pages, topics ->
-            val topicsById = topics.associateBy { it.id }
-            pages.map { row -> row.toDomain(topicsById) }
-        }
+        return Pager(
+            config = PagingConfig(pageSize = SUBMISSION_PAGE_SIZE),
+            remoteMediator =
+                CursorRemoteMediator<TalkSubmissionDto, TalkSubmissionWithRelations>(
+                    listKey = SUBMISSIONS_LIST_KEY,
+                    remoteKeyDao = remoteKeyDao,
+                    transactionRunner = transactionRunner,
+                    fetch = { cursor, limit -> talkSubmissionsApi.getMySubmissions(cursor, limit) },
+                    storePage = { items, isRefresh -> storeSubmissionPage(items, isRefresh) },
+                    onStored = sources::invalidate,
+                ),
+            pagingSourceFactory = sources::newSource,
+        ).flow.map { pages -> pages.map { row -> row.toDomain(topicsOf(row)) } }
     }
 
     override fun observeSubmission(id: TalkSubmissionId): Flow<DomainResult<TalkSubmission>> =
