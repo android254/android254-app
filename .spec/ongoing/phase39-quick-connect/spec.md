@@ -72,6 +72,15 @@
 - `core/ui/README.md` and `core/platform/README.md` describe the new pieces in the same commits.
 - **Check:** the `ScannerViewfinder` previews (light, dark, 200%) match the Figma camera area. The READMEs have the entries.
 
+### R12. Connection requests are optimistic and queue offline
+Added 2026-12-26 at the maintainer's request.
+- Sending a connection request (profile Connect, People suggestion Connect) is an `OfflineFirst` write: the request is stored in Room with its `Idempotency-Key` first, and the UI shows "Requested" at once, online or offline. The push retries with the existing backoff; a push that can't finish stays queued and the outbox (`Resendable`, `ResendWorker`) sends it when the network is back, with the same key.
+- A queued request looks exactly like a sent one: the profile button reads "Requested" and it counts in Connection requests → Sent. Withdrawing a queued request deletes it locally and sends nothing.
+- If the server later refuses a queued request (blocked, member gone, already connected or requested), it's dropped silently and the profile goes back to its real state, as LinkedIn does. No toast or notification. If the server answers `Connected` (they had already asked the viewer), the two are connected.
+- A request refused on the first try while the viewer is still on the screen fails as today (the sheet shows the error); only queued requests revert silently.
+- Signing out clears queued requests; blocking a member drops a queued request to them. Guests still get `Unauthorized`, and nothing is stored.
+- **Check:** data tests: offline send stores the row and returns `RequestSent`; resend sends with the stored key and deletes the row on success; a refused resend deletes the row silently; withdraw of a queued request makes no call; the queued request shows in `observeConnectionState` and `sentCount`; sign-out and block clear it. ViewModel tests: offline send closes the sheet and shows Requested.
+
 ## Non-Functional Requirements
 
 - **NF1. States and previews:** every screen and sheet state above has a preview in light, dark and 200% font, built with the `core/ui` wrappers and grouped annotations. Checked by looking at the previews.

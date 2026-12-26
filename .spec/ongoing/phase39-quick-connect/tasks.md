@@ -221,3 +221,61 @@ Previews rendered on 2026-12-26 differ from Figma:
 - [x] Screenshot flow `quick-connect.yaml`: Scan (camera permission state), My code, Reset confirm.
 - [x] Check: `cd .maestro && maestro check-syntax <file>` for each new file. Running on the phone waits for the user's OK.
 - [x] Commit: `test(quickconnect): maestro tests and screenshot flow`
+
+---
+
+Added 2026-12-26: optimistic, offline-queued connection requests (R12). Tasks 17–19 build it; 20–21 repeat the preview check and Maestro tests for what it changes.
+
+### Task 17: core/local: queued connection requests
+**Serves:** R12
+**Files:** core/local/src/commonMain/kotlin/community/PendingConnectionRequestEntity.kt (new), core/local/src/commonMain/kotlin/community/ConnectionDao.kt (edit) or a new PendingConnectionRequestDao.kt, core/local/src/commonMain/kotlin/database/Android254Database.kt (edit), core/local tests, core/local/README.md (edit)
+**Pattern:** `TalkSubmissionEntity`'s `pendingOp` / `idempotencyKey` and its DAO
+
+- [ ] `PendingConnectionRequestEntity(memberId: String @PrimaryKey, note: String?, idempotencyKey: String, queuedAt: Instant)`.
+- [ ] DAO: insert (replace), delete by member, delete all, get all, observe all, observe one by member.
+- [ ] Register the entity and bump the database version (7 → 8; the database uses destructive migration).
+- [ ] Tests for the DAO in the style of the existing core/local tests; README entry.
+- [ ] Check: `./gradlew :core:local:testAndroidHostTest`.
+- [ ] Commit: `feat(local): store queued connection requests`
+
+### Task 18: core/data: optimistic send, outbox and reads
+**Serves:** R12
+**Files:** core/domain/src/commonMain/kotlin/connectionrequests/ConnectionRequestRepository.kt (edit, KDoc), core/data/src/commonMain/kotlin/connectionrequests/ConnectionRequestRepositoryImpl.kt (edit), core/data/src/commonMain/kotlin/community/OfflineFirstConnectionRepository.kt (edit), core/data/src/commonMain/kotlin/di/DataModule.kt (edit), core/data tests, core/testing/src/commonMain/kotlin/fakes/FakeConnectionRequestRepository.kt (edit if its behaviour must match), core/data/README.md (edit)
+**Pattern:** `OfflineFirstTalkSubmissionRepository` (`write(WriteStrategy.OfflineFirst, …)`, `resendWrite`, `Resendable`) and its tests
+
+Heavy task: run the implementer on Sonnet.
+
+- [ ] `send`: guest → `Unauthorized`, nothing stored. Otherwise `write(WriteStrategy.OfflineFirst)`: store the pending row (new key), push with it. `Synced` → delete the row, apply the reply as today (`RequestSent` → `sentCount + 1`; `Connected` → as today). `Pending` → keep the row, return `Success(RequestSent)`. `NeedsAttention` on the first try → delete the row, return the `Failure` as today.
+- [ ] `ConnectionRequestRepositoryImpl` implements `Resendable`: each pending row goes through `resendWrite` with its stored key; `Synced` → delete and apply; `Pending` → keep; a permanent failure → delete silently. Bind it with `single<Resendable> { get<ConnectionRequestRepositoryImpl>() }` beside the talk submissions one, so `ResendRunner(getAll())` picks it up.
+- [ ] Reads: `observeRequests().sentCount` adds the queued rows; `observeConnectionState(memberId)` emits `RequestSent` while a row is queued for that member (a fetched `NotConnected` doesn't override it).
+- [ ] `withdraw` of a queued member deletes the row and returns `Success(true)` with no call. `clearHeldRequests` and `dropRequestsWith` also delete queued rows.
+- [ ] Update `send`'s KDoc (offline: queued, returns `RequestSent`; a queued request refused later is dropped silently) and `withdraw`'s.
+- [ ] Tests per R12's Check, on fakes, asserting results (returned values, emitted state, stored rows), not calls.
+- [ ] Check: `./gradlew :core:data:testAndroidHostTest :core:testing:testAndroidHostTest :shared:testAndroidHostTest`.
+- [ ] Commit: `feat(data): queue connection requests offline`
+
+### Task 19: People: optimistic connect in the UI
+**Serves:** R12
+**Files:** feature/people/people-impl/src/commonMain/kotlin/profile/MemberProfileViewModel.kt (edit if needed), feature/people/people-impl/src/commonMain/kotlin/network/DeveloperNetworkViewModel.kt (edit if needed), their tests (edit)
+**Pattern:** the existing send handling in both ViewModels
+
+- [ ] Offline, Send closes the sheet and the profile / suggestion shows "Requested" right away (the repository now returns `Success(RequestSent)`). Remove any offline-only error path that can no longer happen; keep the first-try failure handling.
+- [ ] Tests: with the fake set to queue (offline), send → sheet closed, state Requested; withdraw of a queued request → Connect again.
+- [ ] Check: `./gradlew :feature:people:people-impl:testAndroidHostTest`.
+- [ ] Commit: `feat(people): optimistic connection requests`
+
+### Task 20: Preview check (requests)
+**Serves:** NF1
+**Pattern:** the `render-previews` skill
+
+- [ ] Render any preview whose state changed in tasks 18–19 (profile connect button, suggestion card, connect request sheet), light, dark, 200%; show them beside Figma in chat; fix differences. If no preview changed, note that and skip.
+- [ ] Commit: `fix(people): match request previews to Figma` (only if something changed)
+
+### Task 21: Maestro: offline request
+**Serves:** R12, NF3
+**Files:** .maestro/tests/people/offline-connect.yaml (new)
+**Pattern:** .maestro/tests/people/profile-connect-remove.yaml
+
+- [ ] Feature test: with airplane mode on (`setAirplaneMode: enabled`), open a member, Connect, Send → "Requested" shows; turn airplane mode off; reopen the profile → still "Requested". Turn airplane mode off in every exit path.
+- [ ] Check: `maestro check-syntax`; running on the phone waits for the user's OK.
+- [ ] Commit: `test(people): offline connection request`
