@@ -30,6 +30,8 @@ Agents can't see previews in an IDE. This skill renders them to PNG so they can 
 6. **Revert:** `git checkout --` every edited tracked file, delete `TempPreviews.kt`, and check that `git status --porcelain` is empty.
 7. **Compare** each render with its Figma frame by opening both images. Look at layout, alignment, component choice (chip style, pill, button type), copy, colours, and whether anything truncates or overlaps at 200%. Copy the spec changes on purpose; check the spec's NF copy line before calling copy a mismatch.
 
+8. **Show the user, side by side:** build one HTML page that puts each Figma frame next to its render (and the 200% render where it matters), with a short list under each pair marking what matches, what's still wrong, and what differs on purpose (spec changes, sample data). In an Orca chat, use the `orca-chat-visuals` skill: copy the PNGs into `ORCA_CHAT_SCRATCH_DIR` under new names and reference them by relative path. Show the page after each render round, not just at the end.
+
 ## Who does what
 
 - A subagent does steps 1–6 and reports PNG paths only. The main session opens the images and judges the match, so the subagent doesn't need to be trusted on visuals.

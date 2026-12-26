@@ -48,6 +48,6 @@
 # UI phases
 
 - Every phase that adds or changes UI ends with these two tasks, in this order, just before the phase is committed and opened as a PR:
-  1. **Preview check:** render every new or changed preview (light, dark, 200% font) with the `render-previews` skill, compare each with its Figma frame, and fix what differs. Render again after the fix.
+  1. **Preview check:** render every new or changed preview (light, dark, 200% font) with the `render-previews` skill, compare each with its Figma frame, show the user each pair side by side with the differences marked, and fix what differs. Render again after the fix and show the new pairs.
   2. **Maestro tests:** write feature tests in `.maestro/tests/<feature>/` (assertions, no screenshots; add the folder to `.maestro/tests/config.yaml`) and a screenshot flow in `.maestro/flows/` for the states the PR shows. Check them with `maestro check-syntax`. Running them needs the phone, so ask the user first (see the `device-screenshots` skill).
 - Planning a UI phase (`/donatello:phase-new`) adds both tasks to `tasks.md`.
