@@ -14,6 +14,8 @@ import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.feature.people.api.ConnectionRequestsKey
 import ke.kotlinke.android254.feature.people.api.MemberProfileKey
 import ke.kotlinke.android254.feature.people.impl.PeopleLabels
+import ke.kotlinke.android254.feature.quickconnect.api.QuickConnectKey
+import ke.kotlinke.android254.feature.quickconnect.api.QuickConnectSource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -49,6 +51,10 @@ internal fun DeveloperNetworkRoute() {
 
             DeveloperNetworkEffect.OpenConnectionRequests -> {
                 navigator.push(ConnectionRequestsKey)
+            }
+
+            DeveloperNetworkEffect.OpenQuickConnect -> {
+                navigator.push(QuickConnectKey(QuickConnectSource.People))
             }
 
             is DeveloperNetworkEffect.RequestSent -> {

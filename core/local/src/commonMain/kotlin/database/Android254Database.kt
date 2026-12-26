@@ -16,6 +16,8 @@ import ke.kotlinke.android254.core.local.community.ConnectionEntity
 import ke.kotlinke.android254.core.local.community.JobDao
 import ke.kotlinke.android254.core.local.community.JobEntity
 import ke.kotlinke.android254.core.local.community.JobTopicCrossRef
+import ke.kotlinke.android254.core.local.community.PendingConnectionRequestDao
+import ke.kotlinke.android254.core.local.community.PendingConnectionRequestEntity
 import ke.kotlinke.android254.core.local.community.SavedJobEntity
 import ke.kotlinke.android254.core.local.events.ChapterEventListEntity
 import ke.kotlinke.android254.core.local.events.EventAttendeeCrossRef
@@ -92,13 +94,14 @@ import ke.kotlinke.android254.core.local.talks.TalkTopicCrossRef
         SavedJobEntity::class,
         ConnectionEntity::class,
         ConnectionCodeEntity::class,
+        PendingConnectionRequestEntity::class,
         NotificationEntity::class,
         TalkSubmissionEntity::class,
         TalkTopicCrossRef::class,
         PanelistEntity::class,
         MemberActivityEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = false,
 )
 @TypeConverters(InstantConverter::class, MemberSummaryTagsConverter::class, SessionContentConverter::class)
@@ -138,6 +141,8 @@ abstract class Android254Database : RoomDatabase() {
     abstract fun talkSubmissionDao(): TalkSubmissionDao
 
     abstract fun memberActivityDao(): MemberActivityDao
+
+    abstract fun pendingConnectionRequestDao(): PendingConnectionRequestDao
 }
 
 /**

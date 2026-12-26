@@ -29,7 +29,7 @@ Read the tokens like this:
 | Token | Where it comes from | Example |
 |---|---|---|
 | Colour roles | `MaterialTheme.colorScheme` | `MaterialTheme.colorScheme.primary` |
-| Status and card colours | `Android254Theme.extendedColors` | `Android254Theme.extendedColors.success`, `.successContainer`, `.warning`, `.warningContainer`, `.surfaceCard`, `.qrPlate` (white behind a QR in both themes), `.qrModule` (black QR modules in both themes) |
+| Status and card colours | `Android254Theme.extendedColors` | `Android254Theme.extendedColors.success`, `.successContainer`, `.warning`, `.warningContainer`, `.surfaceCard`, `.qrPlate` (white behind a QR in both themes), `.qrModule` (black QR modules in both themes), `.cameraSurface` (black camera area in both themes), `.onCameraSurface` (white content on it, both themes) |
 | Brand accent | `Android254Theme.brand` | `Android254Theme.brand.kotlinGradient` (accents only), `.onGradient` (white content on it, both themes) |
 | K mark gradient | `Android254Theme.brand` | `Android254Theme.brand.kotlinMark` is the K's radial gradient, for `AppLogo` and launcher art only |
 | Type | `MaterialTheme.typography` | `MaterialTheme.typography.bodyLarge` |
@@ -1003,6 +1003,26 @@ InlineNote(
 )
 ```
 
+### ScannerViewfinder
+
+A camera area for scanning: a black surface that fills its space, the caller's camera slot behind it, four white corner brackets (4dp round stroke, centred on the edges of a 248dp square, so they bleed 2dp outside it), and a hint below the square in white `bodyLarge`. The square and hint are centred, with 24dp between them.
+
+- **Use when** a screen scans a code with the camera (Quick connect, the check-in scanner).
+- **Don't use when** the screen has no camera. The component doesn't request permission or open a camera, so the caller passes the camera as a slot.
+
+Overload and parameters:
+
+- `ScannerViewfinder(hint: String, modifier: Modifier = Modifier, camera: @Composable () -> Unit)`. `camera` fills the area behind the brackets. Pass an empty lambda for a placeholder.
+- The slot keeps `core/ui` free of a dependency on `core/platform`.
+
+```kotlin
+ScannerViewfinder(
+    hint = "Point your camera at a member's code",
+    modifier = Modifier.fillMaxSize(),
+    camera = { CameraPreview(onCode = onCode) },
+)
+```
+
 ### TextLineIcon
 
 A decorative icon centred on the first line of a text block. Its box is as tall as the line height of `lineStyle`, so it lines up with a `Text` that uses the same style. The icon grows with the system font scale, from `baseSize`.
@@ -1314,6 +1334,21 @@ BadgedBox(badge = { CountIndicator(count = unreadCount) }) {
 }
 ```
 
+### ActionButtonRow
+
+A row for two buttons (secondary, then primary) in `components/ActionButtonRow.kt`. Each button is as wide as its label, and the spare width is split between them. When the two don't fit on one line, they stack full-width with the last child (the primary) on top, and their labels may then wrap to 2 lines (centred) instead of truncating. A single child fills the row.
+
+- **Use when** a sheet or card ends in a secondary and a primary `Button` whose labels can be long, such as "Connect with Wanjiru". `BottomSheetContent` uses it for its actions.
+- **Don't use when** the buttons should share the row equally whatever their labels (use a `Row` with `weight(1f)`), because labels can then truncate.
+- Don't give the buttons `weight` or `fillMaxWidth`. The row sizes them.
+
+```kotlin
+ActionButtonRow(Modifier.fillMaxWidth()) {
+    Button(text = "Not now", onClick = onDismiss, style = ButtonStyle.Outlined)
+    Button(text = "Connect with Wanjiru", onClick = onConnect)
+}
+```
+
 ### BottomSheet
 
 The body of a bottom sheet (Figma BottomSheet, `70:279`), in `components/BottomSheet.kt`. It draws the surfaceContainerLow container with top-only 24dp corners, the 32x4dp drag handle (onSurfaceVariant at 40%), a header with an optional title and a close `IconButton`, the content slot, and an optional actions row.
@@ -1321,7 +1356,7 @@ The body of a bottom sheet (Figma BottomSheet, `70:279`), in `components/BottomS
 - **Use when** a sheet needs a header, a body and up to two actions. `BottomSheetContent` is stateless, so previews render it without the modal.
 - **Don't use when** the sheet's content is the whole screen. Use a screen. Don't put a Material drag handle on the modal, because the content draws its own.
 - **Title:** pass a `title` for most sheets. A `null` title shows only the close button, for content that brings its own heading (such as a celebration). The title is a heading and wraps onto more lines at large text sizes, as in Figma (`2636:13045`).
-- **Actions:** `primaryAction` is a `Button(style = Filled)` and `secondaryAction` an outlined `Button` to its left, both sharing the row equally. A secondary action shows only with a primary (`bottomSheetActionCount`: 0, 1 or 2).
+- **Actions:** `primaryAction` is a `Button(style = Filled)` and `secondaryAction` an outlined `Button` to its left, sharing the row through `ActionButtonRow`: each button is as wide as its label and the spare width is split between them, so a long label never truncates. When both labels don't fit on one line (long labels or 200% text), the buttons stack full-width with the primary on top. A secondary action shows only with a primary (`bottomSheetActionCount`: 0, 1 or 2).
 - **Close:** `onClose` runs from the close `IconButton`, and `closeContentDescription` names it for TalkBack. A `null` `onClose` hides the button, as in Figma's Report sheet (`2730:12139`).
 - The sheet hugs its content. Callers with long content should put a scrolling column in the content slot.
 

@@ -1,6 +1,7 @@
 import {
   failOnConnection,
   isMemberId,
+  loadConnectionState,
   loadMemberSummaries,
   toConnection,
   toConnectionRequest,
@@ -308,55 +309,7 @@ async function getConnectionState(req: Request, { memberId: otherId }: Params) {
   if (!member.data) {
     throw notFound("No member with that ID.");
   }
-  const first = memberId < otherId ? memberId : otherId;
-  const second = memberId < otherId ? otherId : memberId;
-  const { data, error } = await client
-    .from("connections")
-    .select("connected_at")
-    .eq("member_a", first)
-    .eq("member_b", second)
-    .maybeSingle();
-  failOn(error);
-  const { data: requests, error: requestError } = await client
-    .from("connection_requests")
-    .select("requester_id, recipient_id, note, status, created_at")
-    .or(
-      `and(requester_id.eq.${memberId},recipient_id.eq.${otherId}),and(requester_id.eq.${otherId},recipient_id.eq.${memberId})`,
-    );
-  failOn(requestError);
-  const sent = (requests ?? []).find((row) => row.requester_id === memberId);
-  const received = (requests ?? []).find((row) => row.requester_id === otherId && row.status === "PENDING");
-  return json(
-    toConnectionState({
-      connectedAt: data?.connected_at ?? null,
-      sentAt: sent?.created_at ?? null,
-      request: received ? await loadConnectionRequest(client, memberId, otherId, received.note, received.created_at) : null,
-    }),
-  );
-}
-
-async function loadConnectionRequest(
-  client: MemberContext["client"],
-  viewerId: string,
-  requesterId: string,
-  note: string | null,
-  sentAt: string,
-) {
-  const [member] = await loadMembers(client, [requesterId]);
-  const { data, error } = await client
-    .from("member_topics")
-    .select("member_id, topic_id, topics(name)")
-    .in("member_id", [viewerId, requesterId]);
-  failOn(error);
-  const rows = data ?? [];
-  const viewerTopics = new Set(rows.filter((row) => row.member_id === viewerId).map((row) => row.topic_id));
-  const sharedTopics = rows
-    .flatMap((row) => {
-      const topic = row.topics as unknown as { name: string } | null;
-      return row.member_id === requesterId && viewerTopics.has(row.topic_id) && topic ? [topic.name] : [];
-    })
-    .sort();
-  return toConnectionRequest({ member, note, sentAt, sharedTopics });
+  return json(await loadConnectionState(client, memberId, otherId));
 }
 
 async function listMyConnectionRequests(req: Request) {

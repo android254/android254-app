@@ -37,6 +37,8 @@ kotlin {
             implementation(project(":feature:notifications:notifications-impl"))
             implementation(project(":feature:people:people-api"))
             implementation(project(":feature:people:people-impl"))
+            implementation(project(":feature:quickconnect:quickconnect-api"))
+            implementation(project(":feature:quickconnect:quickconnect-impl"))
             implementation(project(":feature:profile:profile-api"))
             implementation(project(":feature:profile:profile-impl"))
             implementation(project(":feature:talks:talks-api"))

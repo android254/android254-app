@@ -121,6 +121,33 @@ class MemberProfileViewModelTest {
         }
 
     @Test
+    fun `offline, sending closes the sheet and shows requested`() =
+        runTest {
+            val viewModel = viewModel(Fixtures.kevin, conditions = FakeConditions(FakeConditionsState(offline = true)))
+            viewModel.onEvent(MemberProfileEvent.Connect)
+            viewModel.onEvent(MemberProfileEvent.NoteChanged("Loved your talk"))
+
+            viewModel.onEvent(MemberProfileEvent.SendRequest)
+
+            assertNull(viewModel.loaded().connectSheet)
+            assertEquals(ConnectionStatus.Requested, viewModel.loaded().connection)
+            assertEquals(MemberProfileEffect.RequestSent("Kevin"), viewModel.effects.flow.first())
+        }
+
+    @Test
+    fun `offline, withdrawing a queued request lets the member connect again`() =
+        runTest {
+            val viewModel = viewModel(Fixtures.kevin, conditions = FakeConditions(FakeConditionsState(offline = true)))
+            viewModel.onEvent(MemberProfileEvent.Connect)
+            viewModel.onEvent(MemberProfileEvent.SendRequest)
+
+            viewModel.onEvent(MemberProfileEvent.RequestedTapped)
+            viewModel.onEvent(MemberProfileEvent.ConfirmWithdraw)
+
+            assertEquals(ConnectionStatus.NotConnected, viewModel.loaded().connection)
+        }
+
+    @Test
     fun `a failed send keeps the sheet and the note and marks it failed`() =
         runTest {
             val conditions = FakeConditions()

@@ -25,6 +25,7 @@ import ke.kotlinke.android254.feature.onboarding.impl.onboardingModule
 import ke.kotlinke.android254.feature.people.impl.peopleModule
 import ke.kotlinke.android254.feature.profile.api.ProfileDebugLinks
 import ke.kotlinke.android254.feature.profile.impl.profileModule
+import ke.kotlinke.android254.feature.quickconnect.impl.quickConnectModule
 import ke.kotlinke.android254.feature.talks.api.PanelInviteKey
 import ke.kotlinke.android254.feature.talks.impl.talksModule
 import ke.kotlinke.android254.navigation.DebugMenuKey
@@ -61,6 +62,7 @@ val appModule =
         includes(notificationsModule)
         includes(peopleModule)
         includes(profileModule)
+        includes(quickConnectModule)
         includes(talksModule)
         includes(onboardingModule)
         includes(networkModule, localModule, dataModule, platformModule())

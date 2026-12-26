@@ -33,6 +33,8 @@ import ke.kotlinke.android254.feature.community.api.OpenCommunityTab
 import ke.kotlinke.android254.feature.events.api.EventDetailKey
 import ke.kotlinke.android254.feature.events.api.SessionDetailKey
 import ke.kotlinke.android254.feature.events.api.TicketKey
+import ke.kotlinke.android254.feature.quickconnect.api.QuickConnectKey
+import ke.kotlinke.android254.feature.quickconnect.api.QuickConnectSource
 import ke.kotlinke.android254.feature.talks.api.MyTalksKey
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
@@ -109,7 +111,7 @@ class HomeViewModel(
             HomeEvent.AllEventsClicked -> sendEffect(HomeEffect.OpenTab(TopLevelDestination.Events))
             HomeEvent.JobsClicked -> openCommunity(CommunityTabOrder.JOBS)
             HomeEvent.PeopleClicked -> openCommunity(CommunityTabOrder.PEOPLE)
-            HomeEvent.QuickConnectClicked -> sendEffect(HomeEffect.OpenTab(TopLevelDestination.Community))
+            HomeEvent.QuickConnectClicked -> sendEffect(HomeEffect.Navigate(QuickConnectKey(QuickConnectSource.Home)))
             HomeEvent.SubmitTalkClicked -> sendEffect(HomeEffect.Navigate(MyTalksKey))
             HomeEvent.RetryClicked -> retry()
             HomeEvent.ChapterSwitcherClicked -> sheetOpen.value = true

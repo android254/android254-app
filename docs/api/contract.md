@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-25):** Quick connect looks a code up before it connects. `GET /v1/members/by-code?qrPayload=` returns the owner's `Member` and their `ConnectionState` without connecting, so the app can show who was scanned and offer Connect or Send request. It returns `VALIDATION_FAILED` for a malformed payload or the viewer's own code, and `NOT_FOUND` for an unknown or reset code or a block between the two. `POST /v1/me/connections` is unchanged. A blocked pair gets `NOT_FOUND` from the lookup too.
 - **v0.1, draft (2026-12-23):** Connection requests, blocking and reporting (phase 38). Connect on a member's profile sends a request with an optional note (`POST /v1/me/connection-requests/{memberId}`); if the recipient had already asked the sender, the two connect at once. Withdraw, accept, ignore, undo and the request list are under Community → Connections. `POST /v1/me/connections/{memberId}` is removed; a Quick connect scan (`POST /v1/me/connections`) still connects at once and clears any request between the two. `ConnectionState` gains `REQUEST_SENT` and `REQUEST_RECEIVED`. People gains block, unblock, the blocked list and report, with the hiding rule. Notifications gain `CONNECTION_REQUEST`.
 - **v0.1, draft (2026-12-23):** Members are settled for the real backend. `GET /v1/members/directory`, `GET /v1/me/suggested-members`, `GET /v1/members/{id}/talks` and `POST /v1/members/{id}/mentorship-requests` are Live, with their parameters, order, errors and the `showInNetwork` rule written down. `Member.tags` gains `speaker` ("Speaker", a member linked to a session speaker), and the tags are listed in order: Speaker, Mentor, Open to collaborate. `GET /v1/members/{id}` returns `NOT_FOUND` for an ID that isn't a member ID. The Home "Jobs shortcut meta" row is Live (`GET /v1/jobs?limit=1`). The connect and network rows were settled on 2026-12-21. The Planned areas Mentorship row drops `POST /v1/mentorship/requests`, replaced by the Live People endpoint.
 - **v0.1, draft (2026-12-21):** Jobs, connections and talks are settled for the real backend, and their endpoints are served by the Supabase backend (`backend/supabase/functions/`). Jobs: `GET /v1/jobs` accepts `employmentType`, returns `totalCount`, and every `Job` carries `employmentType`, `seniority`, `responsibilities` and `companyAbout`; a `FEATURED` job without `salaryRange` or a sponsor is rejected. Connections: `POST /v1/me/connections/{memberId}` and `GET /v1/me/network` are no longer Pending, the `GET /v1/me/connections/{memberId}` note is closed, and the connection code is `kke254:member:<code>` (see `GET /v1/me/connection-code`). Talks: the app issues the submission ID, `PUT /v1/me/talk-submissions/{id}` ignores `panelists` (#171), a `SUBMITTED` talk can be edited until the call for speakers closes, and the Call for Speakers open questions are now rules.
@@ -212,7 +213,7 @@ An `isOrganiser` field in the `PUT /v1/me` body is ignored.
 
 `newTopics` are names the member typed. The backend trims them, and finds a topic by name without regard to case or repeated spaces before creating one, so members who type the same name share a topic. A name is 2 to 30 characters, has a letter or digit, and can't be a link. A member can have up to 10 created topics. One that no member has any more is deleted.
 
-**Blocking.** A block is one row, and it hides the two members from each other in both directions. Neither sees the other in the directory, suggestions, search, `GET /v1/members/{id}` (`NOT_FOUND`), talks, network, connections, connection requests, or a connect-by-code scan (`NOT_FOUND`), and neither can send the other a request. Blocking also deletes any connection and request between them. Unblocking removes the block and restores nothing. Reports are kept for the organisers; no API role can read them.
+**Blocking.** A block is one row, and it hides the two members from each other in both directions. Neither sees the other in the directory, suggestions, search, `GET /v1/members/{id}` (`NOT_FOUND`), talks, network, connections, connection requests, a code lookup or connect-by-code scan (`NOT_FOUND`), and neither can send the other a request. Blocking also deletes any connection and request between them. Unblocking removes the block and restores nothing. Reports are kept for the organisers; no API role can read them.
 
 `observeHomeChapter()` reads `homeChapterId` from `GET /v1/me`. It has no endpoint of its own.
 
@@ -595,6 +596,7 @@ A `Job` with `placement` `FEATURED` requires `salaryRange` and a sponsor. The ba
 | --- | --- | --- | --- | --- |
 | `GET /v1/me/connections?cursor=&limit=` | **Token.** none | Paginated `Connection`; ordered by newest `connectedAt` first | `UNAUTHORIZED` | `ConnectionRepository.observeConnections()` |
 | `GET /v1/me/connections/{memberId}` | **Token.** none | `ConnectionState` | `NOT_FOUND` (member) | `ConnectionRepository.observeConnectionState(memberId)` |
+| `GET /v1/members/by-code?qrPayload=` | **Token.** none | `{ "member": Member, "connection": ConnectionState }` | `VALIDATION_FAILED` (malformed payload or own code), `NOT_FOUND` (unknown or reset code, or a block between the two), `UNAUTHORIZED` | `ConnectionRepository.lookUpCode(qrPayload)` |
 | `POST /v1/me/connections` | **Token.** `{ "qrPayload": "..." }` | `201` with `Connection` | `NOT_FOUND` (not a member code), `VALIDATION_FAILED` (malformed payload or own code), `CONFLICT` (already connected) | `ConnectionRepository.connectByCode(qrPayload)` |
 | `GET /v1/me/connection-requests` | **Token.** none | `{ "received": [ ConnectionRequest ], "sentCount" }`. `received` is pending requests only, newest `sentAt` first. `sentCount` counts the viewer's pending and ignored sent requests. | `UNAUTHORIZED` | `ConnectionRequestRepository.observeRequests()`, `refresh()` |
 | `POST /v1/me/connection-requests/{memberId}` | **Token.** `{ "note": "..." }`, or `{ "note": null }`; `note` is at most 200 characters, and a blank one is stored as `null`. Sent with an `Idempotency-Key`. | `201` with `ConnectionState`: `REQUEST_SENT`, or `CONNECTED` when the recipient already had a pending or ignored request to the viewer (the two connect and the request is gone) | `NOT_FOUND` (member, or blocked either way), `VALIDATION_FAILED` (own ID, or a note over 200 characters), `CONFLICT` (already connected or already requested), `UNAUTHORIZED` | `ConnectionRequestRepository.send(memberId, note)` |
@@ -609,7 +611,7 @@ A `Job` with `placement` `FEATURED` requires `salaryRange` and a sponsor. The ba
 
 **Open:** `connectByCode` with a sponsor booth code is not part of this endpoint. Sponsor booth sharing is a planned area.
 
-There are two ways to connect. On a member's profile, Connect sends a connection request, which the recipient accepts, ignores or lets stand; if the recipient already asked the viewer, it connects at once. A Quick connect scan (`POST /v1/me/connections`) connects at once and deletes any request between the two members. A request's note is shown only to its recipient.
+There are two ways to connect. On a member's profile, Connect sends a connection request, which the recipient accepts, ignores or lets stand; if the recipient already asked the viewer, it connects at once. A Quick connect scan looks the code up first (`GET /v1/members/by-code`), then `POST /v1/me/connections` connects at once and deletes any request between the two members. A request's note is shown only to its recipient.
 
 ### Models
 
@@ -669,6 +671,23 @@ There are two ways to connect. On a member's profile, Connect sends a connection
     "joinedOn": "2026-05-02"
   },
   "connectedAt": "2027-01-22T16:05:00Z"
+}
+```
+
+`MemberFound` from `GET /v1/members/by-code` (the scanned member, not yet connected):
+
+```json
+{
+  "member": {
+    "id": "mem_07",
+    "displayName": "Wanjiru Kamau",
+    "githubHandle": "wanjiru",
+    "avatarUrl": null,
+    "headline": "Android engineer",
+    "topicIds": ["top_compose"],
+    "openToWork": false
+  },
+  "connection": { "type": "NOT_CONNECTED" }
 }
 ```
 

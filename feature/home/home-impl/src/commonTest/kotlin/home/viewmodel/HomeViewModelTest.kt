@@ -36,6 +36,8 @@ import ke.kotlinke.android254.feature.community.api.OpenCommunityTab
 import ke.kotlinke.android254.feature.events.api.EventDetailKey
 import ke.kotlinke.android254.feature.events.api.SessionDetailKey
 import ke.kotlinke.android254.feature.events.api.TicketKey
+import ke.kotlinke.android254.feature.quickconnect.api.QuickConnectKey
+import ke.kotlinke.android254.feature.quickconnect.api.QuickConnectSource
 import ke.kotlinke.android254.feature.talks.api.MyTalksKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -235,6 +237,16 @@ class HomeViewModelTest {
 
             assertEquals(listOf(CommunityTabOrder.PEOPLE), opened)
             assertEquals(HomeEffect.OpenTab(TopLevelDestination.Community), viewModel.effects.flow.first())
+        }
+
+    @Test
+    fun `quick connect opens the quick connect screen from home`() =
+        runTest {
+            val viewModel = viewModel(clock = movingClock(MORNING_IN_NAIROBI))
+
+            viewModel.onEvent(HomeEvent.QuickConnectClicked)
+
+            assertEquals(HomeEffect.Navigate(QuickConnectKey(QuickConnectSource.Home)), viewModel.effects.flow.first())
         }
 
     @Test

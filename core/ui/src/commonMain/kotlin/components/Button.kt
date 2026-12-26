@@ -269,7 +269,7 @@ fun Button(
             style = MaterialTheme.typography.labelLarge,
             color = contentColor,
             textAlign = TextAlign.Center,
-            maxLines = 1,
+            maxLines = LocalButtonLabelMaxLines.current,
             overflow = TextOverflow.Ellipsis,
         )
         if (trailingIcon != null) {

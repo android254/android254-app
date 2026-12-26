@@ -5,12 +5,14 @@ import ke.kotlinke.android254.core.data.support.DirectTransactionRunner
 import ke.kotlinke.android254.core.data.support.RobolectricTests
 import ke.kotlinke.android254.core.data.support.awaitUntil
 import ke.kotlinke.android254.core.data.support.inMemoryDatabase
+import ke.kotlinke.android254.core.data.support.signedInTokens
 import ke.kotlinke.android254.core.domain.connectionrequests.models.ConnectionRequestsDomain
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.local.database.Android254Database
 import ke.kotlinke.android254.core.local.people.MemberEntity
 import ke.kotlinke.android254.core.local.preferences.ThemePreference
 import ke.kotlinke.android254.core.local.preferences.createAppPreferences
+import ke.kotlinke.android254.core.network.auth.InMemoryTokenStore
 import ke.kotlinke.android254.core.network.community.ConnectionDto
 import ke.kotlinke.android254.core.network.connectionrequests.AnswerConnectionRequest
 import ke.kotlinke.android254.core.network.connectionrequests.GetConnectionRequests
@@ -57,6 +59,8 @@ class ViewerDataCleanerImplTest : RobolectricTests() {
             connectionDao = database.connectionDao(),
             memberDao = database.memberDao(),
             transactionRunner = DirectTransactionRunner,
+            pendingConnectionRequestDao = database.pendingConnectionRequestDao(),
+            tokenStore = InMemoryTokenStore(signedInTokens()),
         )
     private val cleaner =
         ViewerDataCleanerImpl(

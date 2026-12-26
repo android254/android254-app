@@ -9,6 +9,7 @@ import ke.kotlinke.android254.core.network.fixtures.CONNECTION_CODE_JSON
 import ke.kotlinke.android254.core.network.fixtures.CONNECTION_JSON
 import ke.kotlinke.android254.core.network.fixtures.CONNECTION_STATE_CONNECTED_JSON
 import ke.kotlinke.android254.core.network.fixtures.CONNECTION_STATE_NOT_CONNECTED_JSON
+import ke.kotlinke.android254.core.network.fixtures.MEMBER_FOUND_JSON
 import ke.kotlinke.android254.core.network.fixtures.NETWORK_JSON
 import ke.kotlinke.android254.core.network.people.MemberDto
 import ke.kotlinke.android254.core.network.people.MemberSummaryDto
@@ -273,6 +274,62 @@ class ConnectionsApiContractTest {
             val request = sent.single()
             assertEquals("GET", request.method.value)
             assertEquals("/v1/me/network", request.url.encodedPath)
+        }
+
+    @Test
+    fun `GET members by-code sends the payload and decodes the member with the connection state`() =
+        runTest {
+            val sent = mutableListOf<HttpRequestData>()
+            val api =
+                KtorConnectionsApi(
+                    mockClient { request ->
+                        sent += request
+                        respondJson(MEMBER_FOUND_JSON)
+                    },
+                )
+
+            val result = api.lookUpCode(qrPayload = "A254:mem_01:code_7c1e")
+
+            assertEquals(
+                NetworkResult.Success(
+                    MemberFoundDto(member = expectedMember, connection = ConnectionStateDto.NotConnected),
+                ),
+                result,
+            )
+            val request = sent.single()
+            assertEquals("GET", request.method.value)
+            assertEquals("/v1/members/by-code", request.url.encodedPath)
+            assertEquals("A254:mem_01:code_7c1e", request.url.parameters["qrPayload"])
+        }
+
+    @Test
+    fun `GET members by-code gives NotFound on a 404`() =
+        runTest {
+            val api =
+                KtorConnectionsApi(
+                    mockClient { respondJson("""{"code":"NOT_FOUND"}""", HttpStatusCode.NotFound) },
+                )
+
+            assertEquals(NetworkResult.Failure(NetworkError.NotFound), api.lookUpCode(qrPayload = "A254:mem_x:code_0"))
+        }
+
+    @Test
+    fun `GET members by-code gives Validation with the field on a 422`() =
+        runTest {
+            val api =
+                KtorConnectionsApi(
+                    mockClient {
+                        respondJson(
+                            """{"code":"VALIDATION_FAILED","message":"Own code","field":"qrPayload"}""",
+                            HttpStatusCode.UnprocessableEntity,
+                        )
+                    },
+                )
+
+            assertEquals(
+                NetworkResult.Failure(NetworkError.Validation(field = "qrPayload", message = "Own code")),
+                api.lookUpCode(qrPayload = "A254:mem_01:code_7c1e"),
+            )
         }
 
     /** The request body as parsed JSON, so key order and whitespace don't matter. */

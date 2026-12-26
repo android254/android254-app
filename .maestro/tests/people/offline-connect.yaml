@@ -1,0 +1,88 @@
+appId: ${APP_ID}
+name: People offline connection request
+---
+# Airplane mode does nothing in demo mode: the fakes' offline flag is the debug menu's Offline switch, not the
+# device's connectivity, so the flow uses that switch. The switch lives in memory, and launch-home clears the app's
+# data, so no later flow starts offline. Inside this flow the app is never relaunched: the fakes keep their state in
+# memory, so a relaunch would drop both the Offline switch and the queued request.
+# Relies on Zawadi Hassan (headline "Designer who codes Compose") not being connected.
+- runFlow: ../../subflows/launch-home.yaml
+
+# Go offline through the debug menu.
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element: "Debug menu"
+    direction: DOWN
+- tapOn: "Debug menu"
+- extendedWaitUntil:
+    visible: "Offline"
+    timeout: 10000
+- tapOn: "Offline"
+- scrollUntilVisible:
+    element: "Close"
+    direction: UP
+    timeout: 10000
+- tapOn: "Close"
+
+# Connect while offline: the request shows as Requested.
+- tapOn: "Community"
+- tapOn: "People"
+- extendedWaitUntil:
+    visible: "Your network"
+    timeout: 20000
+- runFlow:
+    file: ../../subflows/open-member.yaml
+    env:
+      HEADLINE: "Designer who codes Compose"
+- extendedWaitUntil:
+    visible:
+      text: "Connect"
+      rightOf: "Back"
+    timeout: 20000
+- tapOn:
+    text: "Connect"
+    rightOf: "Back"
+- extendedWaitUntil:
+    visible: "Send request"
+    timeout: 20000
+- tapOn: "Send request"
+- extendedWaitUntil:
+    visible:
+      text: "Requested"
+      rightOf: "Back"
+    timeout: 20000
+
+# Back online: reopen the profile and the request is still there. The member page has no bottom bar, so go back first.
+- tapOn: "Back"
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element: "Debug menu"
+    direction: DOWN
+- tapOn: "Debug menu"
+- extendedWaitUntil:
+    visible: "Offline"
+    timeout: 10000
+- tapOn: "Offline"
+- scrollUntilVisible:
+    element: "Close"
+    direction: UP
+    timeout: 10000
+- tapOn: "Close"
+- tapOn: "Community"
+- tapOn: "People"
+# The list keeps its scroll position from the first visit, so its header may be off screen.
+- extendedWaitUntil:
+    visible: "Jobs"
+    timeout: 20000
+- runFlow:
+    file: ../../subflows/open-member.yaml
+    env:
+      HEADLINE: "Designer who codes Compose"
+- extendedWaitUntil:
+    visible:
+      text: "Requested"
+      rightOf: "Back"
+    timeout: 20000
+- assertNotVisible:
+    text: "Connect"
+    rightOf: "Back"

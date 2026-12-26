@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.data.talks
 
+import androidx.paging.cachedIn
 import ke.kotlinke.android254.core.data.support.DirectTransactionRunner
 import ke.kotlinke.android254.core.data.support.FakeTalkSubmissionsApi
 import ke.kotlinke.android254.core.data.support.RobolectricTests
@@ -328,6 +329,25 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
             statuses.forEachIndexed { index, (_, expected) ->
                 assertEquals(expected, submissions.single { it.id == TalkSubmissionId("tsb_$index") }.status)
             }
+        }
+
+    @Test
+    fun aTopicChangeWhileTheListIsCollectedKeepsItsTopicsResolved() =
+        runTest {
+            database.chapterTopicDao().replaceTopics(listOf(TopicEntity(id = "top_compose", name = "Compose")))
+            talkSubmissionsApi.getMySubmissionsReplies.enqueue(
+                NetworkResult.Success(
+                    PageDto(items = listOf(submissionDto("tsb_1", topicIds = listOf("top_compose"))), nextCursor = null),
+                ),
+            )
+            val submissions = repository.observeMySubmissions().cachedIn(backgroundScope)
+            assertEquals(listOf(Topic(TopicId("top_compose"), "Compose")), submissions.awaitItems(1).single().topics)
+
+            database.chapterTopicDao().replaceTopics(
+                listOf(TopicEntity(id = "top_compose", name = "Compose"), TopicEntity(id = "top_kotlin", name = "Kotlin")),
+            )
+
+            assertEquals(listOf(Topic(TopicId("top_compose"), "Compose")), submissions.awaitItems(1).single().topics)
         }
 
     private fun submissionDto(

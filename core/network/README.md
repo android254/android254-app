@@ -125,6 +125,8 @@ It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-dateti
 - `ConnectionsApi` (interface): the connection and connection-code endpoints, all with a bearer token.
 - `ConnectionsApi.getConnections(cursor, limit)`: `GET me/connections`, giving `PageDto<ConnectionDto>`.
 - `ConnectionsApi.getConnection(memberId)`: `GET me/connections/{memberId}`, giving `ConnectionStateDto`.
+- `MemberFoundDto(member, connection)`: the member a connection code belongs to, with the viewer's `ConnectionStateDto` for them.
+- `ConnectionsApi.lookUpCode(qrPayload)`: `GET members/by-code?qrPayload=`, giving `MemberFoundDto`.
 - `ConnectionsApi.connect(code, idempotencyKey)`: `POST me/connections`, giving `ConnectionDto`.
 - `ConnectionsApi.removeConnection(memberId)`: `DELETE me/connections/{memberId}`, giving `Unit`.
 - `ConnectionsApi.getMyCode()`: `GET me/connection-code`, giving `ConnectionCodeDto`.

@@ -1,0 +1,37 @@
+appId: ${APP_ID}
+name: Quick connect reset code
+---
+# The toast is drawn by the app's own Android254ToastHost, so Maestro can see it. It is
+# short-lived, so wait for it straight after the tap.
+- runFlow: ../../subflows/open-people.yaml
+- tapOn: "Quick connect"
+- extendedWaitUntil:
+    visible: "Find by name or handle"
+    timeout: 20000
+- tapOn: "My code"
+- extendedWaitUntil:
+    visible: "Reset my code"
+    timeout: 20000
+
+# Cancel closes the dialog and leaves My code as it was. While a dialog is open only its
+# nodes are in the hierarchy.
+- tapOn: "Reset my code"
+- extendedWaitUntil:
+    visible: "Reset your code\\?"
+    timeout: 20000
+- assertVisible: "Codes you.*stop working.*"
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    notVisible: "Reset your code\\?"
+    timeout: 20000
+- assertVisible: "Reset my code"
+
+# Confirming resets the code and shows the toast.
+- tapOn: "Reset my code"
+- extendedWaitUntil:
+    visible: "Reset your code\\?"
+    timeout: 20000
+- tapOn: "Reset code"
+- extendedWaitUntil:
+    visible: "Your code has been reset"
+    timeout: 20000

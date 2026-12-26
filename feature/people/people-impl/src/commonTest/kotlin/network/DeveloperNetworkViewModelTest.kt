@@ -331,6 +331,45 @@ class DeveloperNetworkViewModelTest {
         }
 
     @Test
+    fun `offline, sending closes the sheet and marks the suggestion requested`() =
+        runTest {
+            val viewModel = viewModel(conditions = FakeConditions(FakeConditionsState(offline = true)))
+            val target =
+                viewModel.state.value.suggestions
+                    .first()
+            viewModel.onEvent(DeveloperNetworkEvent.Connect(target.id))
+
+            viewModel.onEvent(DeveloperNetworkEvent.SendRequest)
+
+            assertNull(viewModel.state.value.connectSheet)
+            assertTrue(
+                viewModel.state.value.suggestions
+                    .first { it.id == target.id }
+                    .requested,
+            )
+        }
+
+    @Test
+    fun `a member tapping quick connect opens it`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.onEvent(DeveloperNetworkEvent.QuickConnectTapped)
+
+            assertEquals(DeveloperNetworkEffect.OpenQuickConnect, viewModel.effects.flow.first())
+        }
+
+    @Test
+    fun `a guest tapping quick connect is asked to sign in`() =
+        runTest {
+            val viewModel = viewModel(session = FakeSession(AuthDomain.Guest))
+
+            viewModel.onEvent(DeveloperNetworkEvent.QuickConnectTapped)
+
+            assertEquals(DeveloperNetworkEffect.SignInToConnect, viewModel.effects.flow.first())
+        }
+
+    @Test
     fun `a guest connecting is asked to sign in and no sheet opens`() =
         runTest {
             val viewModel = viewModel(session = FakeSession(AuthDomain.Guest))

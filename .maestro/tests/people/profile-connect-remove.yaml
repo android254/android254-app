@@ -1,5 +1,5 @@
 appId: ${APP_ID}
-name: People profile connect and remove
+name: People profile connect and withdraw
 ---
 # Relies on Zawadi Hassan (headline "Designer who codes Compose") not being connected.
 # Profile buttons are matched right of the profile's Back arrow. At 600dp and wider the list
@@ -16,42 +16,46 @@ name: People profile connect and remove
       rightOf: "Back"
     timeout: 20000
 
-# Connect.
+# Connect opens the request sheet; Send request sends it and the profile shows Requested.
 - tapOn:
     text: "Connect"
     rightOf: "Back"
 - extendedWaitUntil:
+    visible: "Send request"
+    timeout: 20000
+- tapOn: "Send request"
+- extendedWaitUntil:
     visible:
-      text: "Connected"
+      text: "Requested"
       rightOf: "Back"
     timeout: 20000
 
-# Connected opens the dialog. Cancel keeps the connection.
+# Requested opens the withdraw dialog. Keep request keeps it.
 - tapOn:
-    text: "Connected"
+    text: "Requested"
     rightOf: "Back"
 - extendedWaitUntil:
-    visible: "Remove connection\\?"
+    visible: "Withdraw request\\?"
     timeout: 20000
-- tapOn: "Cancel"
+- tapOn: "Keep request"
 - extendedWaitUntil:
     visible:
-      text: "Connected"
+      text: "Requested"
       rightOf: "Back"
     timeout: 20000
-- assertNotVisible: "Remove connection\\?"
+- assertNotVisible: "Withdraw request\\?"
 
-# Again, then Remove: the profile offers Connect.
+# Again, then Withdraw: the profile offers Connect.
 - tapOn:
-    text: "Connected"
+    text: "Requested"
     rightOf: "Back"
 - extendedWaitUntil:
-    visible: "Remove connection\\?"
+    visible: "Withdraw request\\?"
     timeout: 20000
-- tapOn: "Remove"
+- tapOn: "Withdraw"
 - extendedWaitUntil:
     visible:
       text: "Connect"
       rightOf: "Back"
     timeout: 20000
-- assertNotVisible: "Remove connection\\?"
+- assertNotVisible: "Withdraw request\\?"

@@ -2,7 +2,6 @@ package ke.kotlinke.android254.feature.people.impl.connect
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -13,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import ke.kotlinke.android254.core.ui.components.ActionButtonRow
 import ke.kotlinke.android254.core.ui.components.BottomSheetContent
 import ke.kotlinke.android254.core.ui.components.Button
 import ke.kotlinke.android254.core.ui.components.ButtonStyle
@@ -80,15 +80,11 @@ fun ConnectRequestSheetContent(
                 )
             }
         }
-        Row(
-            Modifier.padding(top = spacing.stackGap),
-            horizontalArrangement = Arrangement.spacedBy(spacing.space8),
-        ) {
+        ActionButtonRow(Modifier.fillMaxWidth().padding(top = spacing.stackGap)) {
             Button(
                 text = stringResource(Android254Strings.PeopleConnectCancel),
                 onClick = onCancel,
                 style = ButtonStyle.Outlined,
-                modifier = Modifier.weight(1f),
             )
             Button(
                 text =
@@ -99,7 +95,6 @@ fun ConnectRequestSheetContent(
                     },
                 onClick = onSend,
                 enabled = !sending,
-                modifier = Modifier.weight(1f),
             )
         }
     }

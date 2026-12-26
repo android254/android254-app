@@ -150,6 +150,8 @@ sealed interface DeveloperNetworkEvent {
 
     data object RequestsBannerTapped : DeveloperNetworkEvent
 
+    data object QuickConnectTapped : DeveloperNetworkEvent
+
     data class OpenMember(
         val memberId: MemberId,
     ) : DeveloperNetworkEvent
@@ -173,6 +175,8 @@ sealed interface DeveloperNetworkEffect {
     data object SignInToConnect : DeveloperNetworkEffect
 
     data object OpenConnectionRequests : DeveloperNetworkEffect
+
+    data object OpenQuickConnect : DeveloperNetworkEffect
 
     data class RequestSent(
         val firstName: String,
