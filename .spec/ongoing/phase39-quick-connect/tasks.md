@@ -203,13 +203,13 @@ Read `core/ui/README.md` and `core/platform/README.md` first. Figma: `136:2236`,
 **Pattern:** the `render-previews` skill
 
 Previews rendered on 2026-12-26 differ from Figma:
-- [ ] Sheet action rows truncate long labels ("Connect wi…", "Scan anot…", "View Wanji…"; worse at 200%): both buttons take `weight(1f)`. Size buttons to their labels as Figma does (the primary wider), and stack them full-width when they don't fit on one line. Fix it in `core/ui` `BottomSheet` (used by `CelebrationSheet`) and in `MemberFoundSheet`'s own row; update `core/ui/README.md`.
-- [ ] `MemberFoundSheet` matches Figma `136:1989`: centred column with the large avatar on top, name in a large title, headline, tags as a tinted pill with the lightning icon (reuse an existing `core/ui` badge/pill if one fits), "N topics in common" centred over filled (tonal) topic chips, centred note.
-- [ ] Already connected: hide the "You'll both see each other…" line.
-- [ ] Camera permission (Ask / OpenSettings): "Show my code instead" and "Find by name or handle" sit right under the primary button, as in Figma `136:2186`, not pinned to the bottom.
-- [ ] Render again with the `render-previews` skill (light, dark, 200%) and compare with Figma.
-- [ ] Check: `./gradlew :core:ui:testAndroidHostTest :feature:quickconnect:quickconnect-impl:testAndroidHostTest :feature:quickconnect:quickconnect-impl:compileAndroidMain`, `scripts/lint.sh`.
-- [ ] Commit: `fix(quickconnect): match the scan sheets to Figma`
+- [x] Sheet action rows truncate long labels ("Connect wi…", "Scan anot…", "View Wanji…"; worse at 200%): both buttons take `weight(1f)`. Size buttons to their labels as Figma does (the primary wider), and stack them full-width when they don't fit on one line. Fix it in `core/ui` `BottomSheet` (used by `CelebrationSheet`) and in `MemberFoundSheet`'s own row; update `core/ui/README.md`.
+- [x] `MemberFoundSheet` matches Figma `136:1989`: centred column with the large avatar on top, name in a large title, headline, tags as a tinted pill with the lightning icon (reuse an existing `core/ui` badge/pill if one fits), "N topics in common" centred over filled (tonal) topic chips, centred note.
+- [x] Already connected: hide the "You'll both see each other…" line.
+- [x] Camera permission (Ask / OpenSettings): "Show my code instead" and "Find by name or handle" sit right under the primary button, as in Figma `136:2186`, not pinned to the bottom.
+- [x] Render again with the `render-previews` skill (light, dark, 200%) and compare with Figma.
+- [x] Check: `./gradlew :core:ui:testAndroidHostTest :feature:quickconnect:quickconnect-impl:testAndroidHostTest :feature:quickconnect:quickconnect-impl:compileAndroidMain`, `scripts/lint.sh`.
+- [x] Commit: `fix(quickconnect): match the scan sheets to Figma`
 
 ### Task 16: Maestro tests
 **Serves:** NF3

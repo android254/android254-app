@@ -52,33 +52,36 @@ internal fun ScanContent(
 
         permission == ScanPermission.Ask || permission == ScanPermission.OpenSettings -> {
             val openSettings = permission == ScanPermission.OpenSettings
-            Column(modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    StateMessage(
-                        type = StateMessageType.Empty,
-                        title = stringResource(Android254Strings.QuickConnectPermissionTitle),
-                        body = stringResource(Android254Strings.QuickConnectPermissionBody),
-                        icon = Android254Icons.QrCodeScanner,
-                        actionLabel =
-                            if (openSettings) {
-                                stringResource(Android254Strings.QuickConnectOpenSettings)
-                            } else {
-                                stringResource(Android254Strings.QuickConnectAllowCamera)
-                            },
-                        onAction =
-                            if (openSettings) {
-                                onOpenSettings
-                            } else {
-                                onAllowCamera
-                            },
-                    )
-                }
+            Column(
+                modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                StateMessage(
+                    type = StateMessageType.Empty,
+                    title = stringResource(Android254Strings.QuickConnectPermissionTitle),
+                    body = stringResource(Android254Strings.QuickConnectPermissionBody),
+                    icon = Android254Icons.QrCodeScanner,
+                    actionLabel =
+                        if (openSettings) {
+                            stringResource(Android254Strings.QuickConnectOpenSettings)
+                        } else {
+                            stringResource(Android254Strings.QuickConnectAllowCamera)
+                        },
+                    onAction =
+                        if (openSettings) {
+                            onOpenSettings
+                        } else {
+                            onAllowCamera
+                        },
+                )
                 Button(
                     text = stringResource(Android254Strings.QuickConnectShowMyCode),
                     onClick = onShowMyCode,
+                    modifier = Modifier.padding(top = spacing.stackGap),
                     style = ButtonStyle.Text,
                 )
-                FindByNameButton(onFindByName, Modifier.padding(bottom = spacing.stackGap))
+                FindByNameButton(onFindByName)
             }
         }
 

@@ -69,8 +69,9 @@ internal fun bottomSheetActionCount(
  * heading, such as a celebration. The sheet's container and handle are drawn here, so don't put a Material drag handle
  * on the modal around it. [closeContentDescription] names the close button for TalkBack. A `null` [onClose] hides the
  * close button, for a sheet that Figma draws without one. [primaryAction] is a filled
- * button, and [secondaryAction] an outlined one to its left. Both share the row. The secondary action shows only with a
- * primary, see [bottomSheetActionCount].
+ * button, and [secondaryAction] an outlined one to its left. They share the row, each sized to its label with the spare
+ * width split between them, and stack full-width (primary on top) when they don't fit on one line, see
+ * [ActionButtonRow]. The secondary action shows only with a primary, see [bottomSheetActionCount].
  */
 @Composable
 fun BottomSheetContent(
@@ -127,18 +128,16 @@ fun BottomSheetContent(
             content = content,
         )
         if (actionCount > 0) {
-            Row(
+            ActionButtonRow(
                 Modifier
                     .fillMaxWidth()
                     .padding(top = spacing.space16, start = spacing.space24, end = spacing.space24),
-                horizontalArrangement = Arrangement.spacedBy(spacing.space8),
             ) {
                 if (actionCount == 2 && secondaryAction != null) {
                     Button(
                         text = secondaryAction.label,
                         onClick = secondaryAction.onClick,
                         style = ButtonStyle.Outlined,
-                        modifier = Modifier.weight(1f),
                     )
                 }
                 if (primaryAction != null) {
@@ -146,7 +145,6 @@ fun BottomSheetContent(
                         text = primaryAction.label,
                         onClick = primaryAction.onClick,
                         style = ButtonStyle.Filled,
-                        modifier = Modifier.weight(1f),
                     )
                 }
             }

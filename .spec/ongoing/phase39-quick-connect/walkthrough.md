@@ -6,12 +6,13 @@
 - **Scan:** a camera viewfinder with a hint, camera-permission messages (Allow camera, then Open settings once Android stops asking), and Find by name or handle. A member's code opens "Member found" with your topics in common; Connect shows a celebration on your first connection, otherwise a "Connected" toast. Other codes, your own code and network errors each give a toast.
 - **My code:** your QR card with name and "@handle · location", Share my code, and Reset my code behind a confirmation (a failed reset keeps the old code). "Show my code instead" on Scan switches to it.
 - **Backend:** `GET /v1/members/by-code` (contract, database function, members function) looks a code up without connecting. Unknown, reset and blocked codes read as "not found", and your own code is refused.
+- **Sheet buttons:** buttons in sheet action rows size to their labels and stack (wrapping to two lines) when they don't fit, so long labels like "Connect with Wanjiru" or "Send request" no longer cut off. This also fixes the People connect-request sheet.
 - **Shared pieces:** `ScannerViewfinder` (core/ui) and `CameraPermissionState.openSettings()` / `permanentlyDenied` (core/platform), ready for the check-in scanner (phase 30's walkthrough now says so). README and requirements are updated.
 
 ## Needs your decision
 
-1. Nobody has looked at the previews yet: `ScannerViewfinder` (sizes checked against Figma `136:1976` numerically), Scan, Member found and first connection (Figma `136:1950`, `136:1989`, `136:2089`, `151:11471`, `136:2141`, `136:2186`), My code and the Scan/My code switch (`136:2236` checked for the QR card only; `136:2283` and `138:9880` not compared). The My code copy comes from R8/R9 and hasn't been checked against Figma. Agents can't render previews here.
-   Suggested: open them in Android Studio in light, dark and 200% before the PR (steps 9–11 under Test it yourself).
+1. Previews were rendered and compared with Figma (task 15). Two small differences are left: "You're already connected" is left-aligned in an otherwise centred sheet, and the celebration medallion's gradient (shared `CelebrationSheet`, from before this phase) is purple→pink where Figma is magenta→red.
+   Suggested: centre the already-connected line now; take the gradient up separately.
 2. NF3: the device screenshots for the PR are waiting for you (they need your phone).
    Suggested: run the device-screenshots flow once the previews look right.
 3. iOS builds and tests were not run (NF4), since Xcode is uninstalled.
@@ -64,6 +65,8 @@ Full check (task 14, all passing): `scripts/lint.sh`, `./gradlew :androidApp:ass
 | My code VM | `feature/quickconnect/quickconnect-impl/src/commonTest/kotlin/mycode/viewmodel/MyCodeViewModelTest.kt` | 7 tests: ready with/without location, error then Retry, share text + event, dialog open/cancel, reset success, failed reset keeps payload |
 | Quick connect UI | `feature/quickconnect/quickconnect-impl/src/commonMain/kotlin/` (`scan/`, `mycode/`, `QuickConnectContent.kt`) | compiles; previews for every screen state and sheet variant |
 | Entry points | `DeveloperNetworkViewModelTest.kt` (people-impl), `HomeViewModelTest.kt` (home-impl) | member → `OpenQuickConnect`, guest → `SignInToConnect`; Home → `QuickConnectKey(Home)` |
+| Previews vs Figma | `render-previews` skill (renders in the chat scratch folder) | Scan, Member found (light, dark, 200%), first connection, camera permission, My code, reset dialog, People connect sheet |
+| Button row | `core/ui/src/commonTest/kotlin/components/ActionButtonRowTest.kt` | fits → one row; too wide → stack; single button |
 | App wiring | `shared/.../AppModuleTest.kt`, `shared/src/androidHostTest/kotlin/di/AppModuleVerifyTest.kt` | Koin graph resolves with `quickConnectModule` (24 entry installers); verify knows `QuickConnectSource` |
 
 ---
@@ -72,8 +75,8 @@ Full check (task 14, all passing): `scripts/lint.sh`, `./gradlew :androidApp:ass
 
 ## Current state
 
-- Done: all 14 tasks; the full Android check and lint pass.
-- Next: maintainer review (`/donatello:phase-review`), then `/donatello:phase-archive`. Open: previews unchecked, NF3 device screenshots (user), iOS deferred (NF4).
+- Done: tasks 1–15 (15 = preview check: rendered against Figma, fixed in two rounds).
+- Next: task 16 (Maestro feature tests + screenshot flow; running them waits for the user's OK). Then phase review.
 - Known issues: this worktree needs a git-ignored `local.properties` with `sdk.dir=~/Library/Android/sdk` (added; `ANDROID_HOME` is unset); iOS builds and tests deferred (Xcode uninstalled); `supabase test db` prints a WARNING from notifications_test.sql (intentional `always_fails` constraint), not a failure; agents can't render core/ui previews (no screenshot-test setup), so check Figma numerically via the REST API; `deno` isn't installed, so the smoke run is the only type check for functions.
 
 ## Changes by task
@@ -153,3 +156,8 @@ Full check (task 14, all passing): `scripts/lint.sh`, `./gradlew :androidApp:ass
 - `README.md` Quick connect: Copy profile link and sponsor booths not yet built. `docs/requirements.md`: lookup under Connections, new Quick connect section. Phase 30 walkthrough Current state: reuse `ScannerViewfinder` and `openSettings()`, update tasks 3+.
 - iOS deferred (NF4); NF3 device screenshots wait for the user.
 - Reviewer NOTE: the README's sponsor-booth bullet still reads as present tense below the "Not yet built" note.
+
+### Task 15: Preview check against Figma
+- Rendered with the new `render-previews` skill (temporary previews in androidApp). Fixed: new `core/ui` `ActionButtonRow` (label-sized buttons, stack when too wide, labels wrap to 2 lines when stacked via `LocalButtonLabelMaxLines`) used by `BottomSheetContent`, `MemberFoundSheet` and people's `ConnectRequestSheet`; `MemberFoundSheet` centred like Figma (XL avatar, `StatusBadge` tags, tonal chips), note hidden when already connected; camera-permission links grouped under the button.
+- Round 2: `ConnectRequestSheet` had its own equal-width row (switched to `ActionButtonRow`); stacked labels ellipsized (now wrap). `ActionButtonRowTest` for the fit decision.
+- Reviewer NOTE: only the fit predicate is tested, not the layout itself (covered by renders).
