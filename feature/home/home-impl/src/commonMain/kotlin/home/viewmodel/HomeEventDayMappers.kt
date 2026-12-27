@@ -37,7 +37,7 @@ internal fun toHomeEventDay(
     return HomeEventDay(
         eventId = event.id.value,
         doorsOpenAt = event.doorsOpenAt,
-        ticket = ticket?.toHomeTicket().takeUnless { isOrganiser },
+        ticket = ticket?.toHomeTicket(),
         now = sessions.filter { sessionPhase(it, now) == Phase.Live }.minByOrNull { it.startsAt }?.toHomeAgendaItem(),
         next = sessions.filter { sessionPhase(it, now) == Phase.Upcoming }.minByOrNull { it.startsAt }?.toHomeAgendaItem(),
         venue = location.venue.toHomeVenue(),

@@ -83,7 +83,7 @@ private fun EventDayTicketAndAgenda(
             modifier = Modifier.fillMaxWidth(),
         )
     }
-    eventDay.ticket?.takeUnless { eventDay.isOrganiser }?.let { ticket ->
+    eventDay.ticket?.let { ticket ->
         EventDayTicketSection(ticket = ticket, onClick = { onEvent(HomeEvent.TicketClicked) })
     }
     NowAndNextSection(
@@ -172,7 +172,6 @@ private fun HomeEventDayOrganiserPreview() {
                     isOrganiser = true,
                     eventDay =
                         HomePreviewData.eventDay.copy(
-                            ticket = null,
                             isOrganiser = true,
                             checkIn = HomeCheckIn(CheckInPhase.Open, checkedIn = 12, expected = 45),
                         ),

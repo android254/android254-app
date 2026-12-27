@@ -740,7 +740,7 @@ class HomeViewModelTest {
         }
 
     @Test
-    fun `an organiser on the day sees the check in card and count, and no ticket, without an rsvp`() =
+    fun `an organiser on the day with no ticket sees the check in card and count without an rsvp`() =
         runTest {
             val checkIns = FakeCheckInRepository(FakeSession())
             checkIns.checkIn(Fixtures.meetup.id, Fixtures.meTicket.shortCode)
@@ -757,6 +757,23 @@ class HomeViewModelTest {
             assertTrue(state.isOrganiser)
             assertNull(state.eventDay?.ticket)
             assertEquals(HomeCheckIn(CheckInPhase.Open, checkedIn = 1, expected = Fixtures.meetup.attendees.totalCount), state.eventDay?.checkIn)
+        }
+
+    @Test
+    fun `an organiser on the day with a ticket sees it beside the check in card and can open it`() =
+        runTest {
+            val viewModel = viewModel(clock = movingClock(eat(23, 10, 0)), organiser = true)
+            runCurrent()
+            val effects = mutableListOf<HomeEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+
+            viewModel.onEvent(HomeEvent.TicketClicked)
+            runCurrent()
+
+            val day = viewModel.state.value.eventDay
+            assertEquals(Fixtures.meTicket.qrPayload, day?.ticket?.qrPayload)
+            assertNotNull(day?.checkIn)
+            assertEquals(listOf<HomeEffect>(HomeEffect.Navigate(TicketKey(Fixtures.meetup.id.value))), effects)
         }
 
     @Test

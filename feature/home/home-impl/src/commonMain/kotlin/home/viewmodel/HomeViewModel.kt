@@ -123,7 +123,7 @@ class HomeViewModel(
             is HomeEvent.HomeChapterPicked -> pickHomeChapter(ChapterId(event.chapterId))
             is HomeEvent.FollowToggled -> toggleFollow(ChapterId(event.chapterId))
             HomeEvent.StartChapterClicked -> sendEffect(HomeEffect.OpenUrl(START_CHAPTER_URL))
-            HomeEvent.TicketClicked -> openForEventDay { openTicket(it) }
+            HomeEvent.TicketClicked -> openForEventDay { sendEffect(HomeEffect.Navigate(TicketKey(it.eventId))) }
             HomeEvent.OpenScannerClicked -> openForEventDay { openScanner(it) }
             HomeEvent.AgendaSeeAllClicked -> openForEventDay { sendEffect(HomeEffect.Navigate(EventDetailKey(it.eventId))) }
             is HomeEvent.AgendaItemClicked -> sendEffect(HomeEffect.Navigate(SessionDetailKey(event.sessionId)))
@@ -135,12 +135,6 @@ class HomeViewModel(
 
     private fun openForEventDay(action: (HomeEventDay) -> Unit) {
         state.value.eventDay?.let(action)
-    }
-
-    private fun openTicket(day: HomeEventDay) {
-        if (!day.isOrganiser) {
-            sendEffect(HomeEffect.Navigate(TicketKey(day.eventId)))
-        }
     }
 
     private fun openScanner(day: HomeEventDay) {
