@@ -917,6 +917,17 @@ Skeleton(Modifier.fillMaxWidth().height(Android254Theme.spacing.space64), shape 
 SkeletonListItem()
 ```
 
+### PullToRefresh
+
+Pull to refresh with a rubber band, in `components/PullToRefresh.kt`. It is `PullToRefresh(refreshing, onRefresh, refreshDescription, modifier, content)`, built on Material's `PullToRefreshBox`.
+
+- **Use when** a whole page refreshes on a pull. The content follows the finger with growing resistance, the spinner shows in the gap above it, and the content springs back. While `refreshing` is true the content rests below the spinner.
+- **Don't use when** the content doesn't scroll vertically (the pull comes from the scroll), or the list should stay still under a floating spinner. Use Material's `PullToRefreshBox` for that, as Notifications does.
+- **Content:** it fills the component, which clips it. Make it a `verticalScroll` or a lazy list that fills the size, so a short page can be pulled too.
+- **Accessibility:** the spinner carries `refreshDescription` while pulled or refreshing.
+- **Reduce motion:** the content still follows the finger, and it snaps instead of springing back.
+- **Previews:** `PullToRefreshPreview` (`PullToRefreshPreviewProvider`) covers at rest and refreshing.
+
 ### StateMessage
 
 A centred full-area state for a list or screen: an icon in a tile, a title, a body and at most one action.

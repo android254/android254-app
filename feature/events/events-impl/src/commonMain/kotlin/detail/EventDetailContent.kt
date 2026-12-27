@@ -25,17 +25,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -43,7 +35,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import androidx.compose.ui.unit.Velocity
 import coil3.compose.SubcomposeAsyncImage
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.common.CappedList
@@ -76,6 +67,7 @@ import ke.kotlinke.android254.core.ui.components.ConfirmDialog
 import ke.kotlinke.android254.core.ui.components.IconButton
 import ke.kotlinke.android254.core.ui.components.ListItemIcon
 import ke.kotlinke.android254.core.ui.components.OrganiserCheckInCard
+import ke.kotlinke.android254.core.ui.components.PullToRefresh
 import ke.kotlinke.android254.core.ui.components.Skeleton
 import ke.kotlinke.android254.core.ui.components.StatTile
 import ke.kotlinke.android254.core.ui.components.StatTileTone
@@ -172,38 +164,12 @@ private fun EventDetailBody(
     val dateTime = formatEatDateTime(event.startsAt, event.endsAt)
     val sponsors = sponsorAttributions(event.sponsors)
     val over = state.hasEnded && event.status != EventStatus.Cancelled
-    var pullDistance by remember { mutableFloatStateOf(0f) }
-    val refreshThreshold = with(androidx.compose.ui.platform.LocalDensity.current) { Android254Theme.spacing.sectionGap.toPx() }
-    val pullConnection =
-        remember(onEvent, state.refreshing) {
-            object : NestedScrollConnection {
-                override fun onPostScroll(
-                    consumed: androidx.compose.ui.geometry.Offset,
-                    available: androidx.compose.ui.geometry.Offset,
-                    source: NestedScrollSource,
-                ): androidx.compose.ui.geometry.Offset {
-                    if (available.y > 0f && !state.refreshing) {
-                        pullDistance = (pullDistance + available.y).coerceAtMost(refreshThreshold * 2)
-                    }
-                    if (available.y < 0f) {
-                        pullDistance = (pullDistance + available.y).coerceAtLeast(0f)
-                    }
-                    return androidx.compose.ui.geometry.Offset.Zero
-                }
-
-                override suspend fun onPostFling(
-                    consumed: Velocity,
-                    available: Velocity,
-                ): Velocity {
-                    if (pullDistance >= refreshThreshold) {
-                        onEvent(EventDetailEvent.RefreshPulled)
-                    }
-                    pullDistance = 0f
-                    return Velocity.Zero
-                }
-            }
-        }
-    Box(modifier.nestedScroll(pullConnection)) {
+    PullToRefresh(
+        refreshing = state.refreshing,
+        onRefresh = { onEvent(EventDetailEvent.RefreshPulled) },
+        refreshDescription = stringResource(Android254Strings.EventDetailRefreshStatus),
+        modifier = modifier,
+    ) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -341,22 +307,6 @@ private fun EventDetailBody(
                     )
                 }
             }
-        }
-        if (pullDistance > 0f || state.refreshing) {
-            val refreshDescription = stringResource(Android254Strings.EventDetailRefreshStatus)
-            val maxIndicatorOffset = with(androidx.compose.ui.platform.LocalDensity.current) { Android254Theme.spacing.space24.toPx() }
-            CircularProgressIndicator(
-                modifier =
-                    Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = Android254Theme.spacing.space8)
-                        .size(Android254Theme.sizes.iconLg)
-                        .graphicsLayer {
-                            rotationZ = pullDistance * 2f
-                            translationY = (pullDistance / refreshThreshold).coerceIn(0f, 1f) * maxIndicatorOffset
-                        }.semantics { contentDescription = refreshDescription },
-                strokeWidth = Android254Theme.sizes.outlineBorder,
-            )
         }
     }
     if (state.cancelDialog) {
